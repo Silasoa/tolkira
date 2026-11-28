@@ -83,3 +83,21 @@ Non-blocking improvements, all folded:
 Open for implementation: no blocker remains. Both verdicts PASS after
 folding. No production code has been written; the change awaits user
 approval of the spec.
+
+## TDD-Red state, 2026-11-29 (commit `1a841c6`)
+
+`npx vitest run test/sidecar-reader.test.ts` on the unmodified tree at
+`2403908` plus the new test file: **1 failed | 11 passed | 4 skipped
+(16)**. The one failure is exactly the structural pin
+(`src/sidecar.ts` does not exist; ENOENT on the source read). Every
+runnable six-case row passes against today's readers — baseline
+missing/directory/over-cap/BOM/invalid-UTF-8, history
+missing/directory/over-cap/BOM/in-string-lossy/structural-invalid —
+and every pinned message reproduced as the AC1/AC2 texts. The four
+symlink rows are pinned but skip on this host (Windows 11 without
+symlink rights: `symlinkSync` refuses with EPERM for both kinds); POSIX
+CI runs them. Regression net confirmed before Red on the same tree:
+`baseline-reader`, `history`, `history-window`, `cli-baseline`,
+`cli-history`, `cli-history-window` — 6 files, 237 passed | 4 skipped,
+1.28 s. No expectation was corrected, loosened or deleted; no existing
+test file touched.
