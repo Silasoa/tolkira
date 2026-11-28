@@ -5,6 +5,7 @@ import {
   type SummaryScenarioIdentity,
   type SummaryStatus,
 } from './summary.js';
+import { isReportStatus } from './report/status.js';
 import { compareText, oneLine } from './text.js';
 
 /** A baseline summary is one JSON document; the input cap does not apply. */
@@ -12,15 +13,6 @@ export const BASELINE_MAX_BYTES = 10_485_760;
 const MAX_DEPTH = 64;
 const NOT_IN_THIS_RUN_LIMIT = 50;
 
-const STATUSES: ReadonlySet<string> = new Set([
-  'passed',
-  'failed',
-  'skipped',
-  'pending',
-  'undefined',
-  'ambiguous',
-  'unknown',
-]);
 const FAILING = new Set<SummaryStatus>(['failed', 'undefined', 'ambiguous']);
 const PROTO_KEYS = ['__proto__', 'constructor', 'prototype'] as const;
 
@@ -118,10 +110,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-function isSummaryStatus(value: string): value is SummaryStatus {
-  return STATUSES.has(value);
-}
-
 function decodeText(file: string, bytes: Uint8Array): string {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
@@ -210,7 +198,7 @@ function parseScenario(
   const feature = stringField(row, 'feature', index, file);
   const name = stringField(row, 'name', index, file);
   const uri = stringField(row, 'uri', index, file);
-  if (typeof row.status !== 'string' || !isSummaryStatus(row.status)) {
+  if (typeof row.status !== 'string' || !isReportStatus(row.status)) {
     fail(
       file,
       `scenarios[${index}].status is not a documented scenario status`,
@@ -268,7 +256,7 @@ export async function readBaseline(file: string): Promise<BaselineSummary> {
       `unsupported schema version ${excerpt(data.schemaVersion)}; expected 2`,
     );
   }
-  if (typeof data.status !== 'string' || !isSummaryStatus(data.status)) {
+  if (typeof data.status !== 'string' || !isReportStatus(data.status)) {
     fail(file, 'status is not a documented scenario status');
   }
   if (!Array.isArray(data.scenarios)) {

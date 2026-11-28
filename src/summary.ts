@@ -25,6 +25,7 @@ import {
 } from './report/index-run.js';
 import {
   type ReportStatus,
+  isReportStatus,
   statusSeverity,
   worstExecutedStatus,
 } from './report/status.js';
@@ -102,23 +103,9 @@ export interface ReportSummary {
   scenarios: SummaryScenario[];
 }
 
-const VALID_STATUSES: ReadonlySet<string> = new Set([
-  'passed',
-  'failed',
-  'skipped',
-  'pending',
-  'undefined',
-  'ambiguous',
-  'unknown',
-]);
-
-function isSummaryStatus(value: string): value is SummaryStatus {
-  return VALID_STATUSES.has(value);
-}
-
 function toStatus(status: unknown): SummaryStatus {
   const normalized = typeof status === 'string' ? status.toLowerCase() : '';
-  return isSummaryStatus(normalized) ? normalized : 'unknown';
+  return isReportStatus(normalized) ? normalized : 'unknown';
 }
 
 function emptyCounts(): StatusCounts {

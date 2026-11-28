@@ -1,5 +1,5 @@
 import type { HistoryRun } from '../history.js';
-import type { ReportStatus } from '../report/status.js';
+import { type ReportStatus, isReportStatus } from '../report/status.js';
 import type { StatusCounts } from '../summary.js';
 import { DOM_IDS } from './dom-contract.js';
 import { escapeHtml } from './escape.js';
@@ -80,20 +80,6 @@ function time(run: HistoryRun): number {
   const parsed =
     typeof run?.recordedAt === 'string' ? Date.parse(run.recordedAt) : NaN;
   return Number.isFinite(parsed) ? parsed : 0;
-}
-
-const REPORT_STATUSES: ReadonlySet<string> = new Set([
-  'passed',
-  'failed',
-  'skipped',
-  'pending',
-  'undefined',
-  'ambiguous',
-  'unknown',
-]);
-
-function isReportStatus(value: string): value is ReportStatus {
-  return REPORT_STATUSES.has(value);
 }
 
 function statusOf(

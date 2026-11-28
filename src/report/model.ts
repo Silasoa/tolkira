@@ -37,7 +37,11 @@ import {
   type RunIndex,
   type RunStepDefinition,
 } from './index-run.js';
-import { type ReportStatus, worstExecutedStatus } from './status.js';
+import {
+  type ReportStatus,
+  isReportStatus,
+  worstExecutedStatus,
+} from './status.js';
 
 export interface ReportAttachment {
   fileName: string;
@@ -218,20 +222,6 @@ export interface ReportModel {
   scenarios: ReportScenario[];
   runHooks: ReportRunHook[];
   runAttachments: ReportAttachment[];
-}
-
-const VALID_STATUS: ReadonlySet<string> = new Set([
-  'passed',
-  'failed',
-  'skipped',
-  'pending',
-  'undefined',
-  'ambiguous',
-  'unknown',
-]);
-
-function isReportStatus(value: string): value is ReportStatus {
-  return VALID_STATUS.has(value);
 }
 
 function statusOf(status: unknown): ReportStatus {

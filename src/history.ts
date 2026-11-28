@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { open, type FileHandle } from 'node:fs/promises';
 import { writeAtomic } from './output.js';
+import { isReportStatus } from './report/status.js';
 import type { ReportSummary, StatusCounts, SummaryStatus } from './summary.js';
 import { oneLine } from './text.js';
 
@@ -36,16 +37,6 @@ export interface HistoryRun {
   /** Executed non-skipped tagged or passed-after-retry scenarios. */
   flaky?: number;
 }
-
-const STATUSES: ReadonlySet<string> = new Set([
-  'passed',
-  'failed',
-  'skipped',
-  'pending',
-  'undefined',
-  'ambiguous',
-  'unknown',
-]);
 
 /** A rejected sidecar; the message already names the file and the action. */
 class HistoryValidationError extends Error {}
@@ -123,10 +114,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-function isSummaryStatus(value: string): value is SummaryStatus {
-  return STATUSES.has(value);
-}
-
 function errorCode(error: unknown): string | undefined {
   return error instanceof Error &&
     'code' in error &&
@@ -192,7 +179,7 @@ function parseRun(value: unknown, reject: Reject, index: number): HistoryRun {
   if (Array.from(run.title).length > HISTORY_MAX_TITLE) {
     reject(`${at}.title is longer than ${HISTORY_MAX_TITLE} characters`);
   }
-  if (typeof run.status !== 'string' || !isSummaryStatus(run.status)) {
+  if (typeof run.status !== 'string' || !isReportStatus(run.status)) {
     reject(`${at}.status is not a known status`);
   }
   if (!isRecord(run.counts)) {
