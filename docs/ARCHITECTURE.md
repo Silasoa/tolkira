@@ -178,16 +178,23 @@ and is covered by real producer fixtures.
   0.6.0 report.
 - Renderer module map (top to bottom; a module imports only lower layers, and
   same-layer modules never import each other — `report.ts`, `details.ts` and
-  `trends.ts` are peers, as are `triage.ts`, `matrix.ts`, `tags.ts`,
-  `attachments.ts` and `ci.ts`): `html.ts` owns the shell, CSP, `renderRun` (the
+  `trends.ts` are peers, as are `incident.ts`, `triage.ts`, `matrix.ts`,
+  `tags.ts` and `ci.ts`; below them `scenarios.ts`, `steps.ts` and the
+  `attachments.ts`/`baseline.ts` pair sit on three further layers, in that
+  order): `html.ts` owns the shell, CSP, `renderRun` (the
   trusted entry over a loaded run) and the `renderHtml` wrapper that builds one
   loaded run and delegates; `report.ts` owns the report header, toolbar,
-  incident panel and selector, features, scenarios,
-  steps, hooks and feature-row chrome; the incident panel reuses the shared
-  scenario detail builder (`scenarioBody`) and wraps it in a copy scope;
+  metadata line and the `renderReportView` shell assembly;
   `details.ts` owns the Details header,
   run/environment panels and analysis layout; `trends.ts` owns the Trends header,
-  the recorded-runs table and the sparkline; `triage.ts` owns the
+  the recorded-runs table and the sparkline; `incident.ts` owns lead
+  selection (`INCIDENT_STATUSES`), the cause classification and the incident
+  panel, reusing the shared scenario detail builder exported by
+  `scenarios.ts` and wrapping it in a copy scope; `scenarios.ts` owns the
+  feature-row tree: backgrounds, rule blocks, outlines with their examples
+  blocks, scenario rows, the shared detail builder and the row search text;
+  `steps.ts` owns the step and hook leaf renderers — diagnostics, step
+  parameter highlighting, data tables and run hooks; `triage.ts` owns the
   needs-attention index and source strip, taking the selected incident id as a
   parameter so its first incident link points at the panel; `matrix.ts` owns the
   feature-by-status matrix; `tags.ts` owns the tag overview rows, sort/cap and

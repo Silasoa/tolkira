@@ -138,11 +138,19 @@ describe the viewport, not the font.
 - `print-script.ts` - static `beforeprint`/`afterprint` lifecycle, imported only
   by `html.ts` and emitted as a second CSP-hashed inline script outside the
   interactive client bundle.
-- `report.ts` - report header, toolbar, features, scenarios, steps, hooks and
-  feature-row chrome.
+- `report.ts` - report header, toolbar, metadata line and the
+  `renderReportView` shell assembly.
 - `details.ts` - Details header, run/environment panels and analysis layout.
 - `trends.ts` - Trends header, recorded-runs table with Flaky and Flaky share
   columns and the proxy note, and the pass-rate sparkline.
+- `incident.ts` - incident lead selection (`INCIDENT_STATUSES`), cause
+  classification, summary and panel, reusing the shared detail builder
+  exported by `scenarios.ts` in a copy scope.
+- `scenarios.ts` - the feature-row tree: backgrounds, rule blocks, outlines
+  with examples, scenario rows, the shared scenario detail builder and the
+  row search text.
+- `steps.ts` - step and hook leaf rendering: diagnostics, parameter
+  highlighting, data tables and run hooks.
 - `triage.ts` - needs-attention index and source strip.
 - `matrix.ts` - feature-by-status matrix.
 - `tags.ts` - tag overview row builder (dedupe, executed-only counts, sort, cap)
@@ -157,9 +165,11 @@ describe the viewport, not the font.
 - `client-i18n.ts` - browser formatter for the embedded `client.*` block, with
   every `Intl.PluralRules` category and numeric `#` parameters.
 
-`report.ts`, `details.ts` and `trends.ts` are peers, as are `triage.ts`,
-`matrix.ts`, `tags.ts`, `attachments.ts` and `ci.ts`; a module imports only from
-a lower layer. `src/capabilities.ts` owns the schema-1 capabilities document and
+`report.ts`, `details.ts` and `trends.ts` are peers, as are `incident.ts`,
+`triage.ts`, `matrix.ts`, `tags.ts` and `ci.ts`; below them `scenarios.ts`,
+`steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on three further
+layers, in that order. A module imports only from a lower layer.
+`src/capabilities.ts` owns the schema-1 capabilities document and
 `src/artifacts.ts` owns the run manifest builder and artifact ledger; both are
 CLI-side and do not join the renderer layer order.
 

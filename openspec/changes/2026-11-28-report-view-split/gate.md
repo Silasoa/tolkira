@@ -111,3 +111,52 @@ The baseline byte-harness run before Red was green: 22 tests across
 `test/render-modules.test.ts` at 27/27 in 154 ms. Only two files changed
 for this record: `test/render-modules.test.ts` and this gate.md entry.
 No production code was written, and nothing was committed.
+
+## Implementation record, 2026-11-28
+
+Slices, each byte-verified and pushed before the next: Red pin `ab737e4`,
+`steps.ts` `af6d7c9`, `scenarios.ts` `9174b8c`, `incident.ts` `33607ef`.
+`src/render/report.ts` measured 1,076 -> 119 `split('\n')` lines;
+`steps.ts` 150, `scenarios.ts` 702, `incident.ts` 156. The per-slice
+line-multiset proof against the pre-slice tree shows `steps.ts` and
+`scenarios.ts` add only import lines; `incident.ts` adds import lines
+plus one formatter reflow of the `selectIncident` declaration line (the
+added `export` keyword pushes it past the print width, so oxfmt wraps
+the parameter list; the signature tokens are unchanged). No moved
+function body or template literal was edited.
+
+Gate numbers:
+
+- `npm run check` green in a single run: i18n catalog check, typecheck
+  (both projects), oxlint, knip, oxfmt, build, coverage 2,212 passed |
+  11 skipped. A first run had eight `TestTimeoutError` failures under
+  the 109-worker coverage load (history and size-diagnostics files,
+  untouched by this change); the full coverage suite passed on
+  immediate re-run and in the recorded green run.
+- Byte suites green at every slice and at the end: characterisation +
+  goldens + incident-html 22/22, `render-incident` 38/38,
+  `render-modules` 31/31 (module set 15, trigger pin 119 < 801); zero
+  snapshots updated, no golden or hash regenerated, no fixture changed.
+- `npm run package:check` green: publint `--strict` and attw pass,
+  97 tarball entries.
+- Bundle deltas (AC5), measured against the same-tree baseline build:
+  `dist/index.js` 378,487 -> 378,566 B (+79 B, +0.021 %);
+  `dist/cli.js` 428,620 -> 428,699 B (+79 B, +0.018 %). Both inside the
+  |Δ| ≤ 500 B range; the 2 % PCA hard stop is not reached, so no PCA
+  run is triggered.
+- Declaration proofs (AC5/AC6): `dist/index.d.ts` byte-identical
+  (sha256 24f07109c7beb01f1e9b7a70672d7602a783dc4b5177dc783063036aaf902f66);
+  `dist/render/report.d.ts` byte-identical (sha256
+  4d434346084648660382f9e5c005de26d1f423233f5d225539e188c64cfedccb);
+  tarball 94 -> 97 entries, gaining exactly `dist/render/steps.d.ts`,
+  `dist/render/scenarios.d.ts` and `dist/render/incident.d.ts`.
+- Browser gate (task 4.3): `npm run test:e2e` green on Chromium,
+  Firefox and WebKit — 518 passed, 10 skipped, 2.2 m at the standard
+  viewport matrix. No DROP-IN host row: output bytes are identical and
+  no input adapter, entry point or output byte changed (the
+  `2026-11-28-status-vocabulary` precedent for byte-identical internal
+  seams).
+
+Docs (task 4.4): `docs/ARCHITECTURE.md` renderer module map and peer
+sentence, `DESIGN.md` Renderer modules list and peer note;
+`GLOSSARY.md` unchanged.
