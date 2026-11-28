@@ -1,10 +1,9 @@
 import { createHash } from 'node:crypto';
-import { constants } from 'node:fs';
-import { open, type FileHandle } from 'node:fs/promises';
 import { writeAtomic } from './output.js';
 import { isReportStatus } from './report/status.js';
+import { readCappedText } from './sidecar.js';
 import type { ReportSummary, StatusCounts, SummaryStatus } from './summary.js';
-import { oneLine } from './text.js';
+import { excerpt, oneLine } from './text.js';
 
 /** The default write version; schema 2 only marks a wider window. */
 export const HISTORY_SCHEMA_VERSION = 1;
@@ -62,23 +61,6 @@ export function historyWindow(limit: number | undefined): number {
     );
   }
   return window;
-}
-
-/** A short, control-free rendering of an unexpected value for an error message. */
-function excerpt(value: unknown): string {
-  let text: string;
-  try {
-    text =
-      typeof value === 'string'
-        ? value
-        : typeof value === 'number'
-          ? String(value)
-          : (JSON.stringify(value) ?? String(value));
-  } catch {
-    text = String(value);
-  }
-  const flat = oneLine(text);
-  return JSON.stringify(flat.length > 40 ? `${flat.slice(0, 40)}…` : flat);
 }
 
 function capTitle(title: string): string {
@@ -293,22 +275,6 @@ function readError(file: string, error: unknown): Error {
   return new Error(`Cannot read history file ${oneLine(file)}: ${detail}`);
 }
 
-async function readBounded(handle: FileHandle, size: number): Promise<string> {
-  const buffer = Buffer.alloc(size);
-  let offset = 0;
-  while (offset < size) {
-    const { bytesRead } = await handle.read(
-      buffer,
-      offset,
-      size - offset,
-      offset,
-    );
-    if (bytesRead === 0) break;
-    offset += bytesRead;
-  }
-  return buffer.toString('utf8', 0, offset);
-}
-
 /**
  * Opens and reads a sidecar with the shared non-blocking, regular-file and size
  * checks. A missing file returns undefined; a rejected or unreadable file
@@ -318,25 +284,16 @@ async function readSidecar(
   file: string,
   reject: Reject,
 ): Promise<string | undefined> {
-  let handle: FileHandle;
   try {
-    // O_NONBLOCK is undefined on Windows; the fstat regular-file guard does the work.
-    handle = await open(file, constants.O_RDONLY | constants.O_NONBLOCK);
+    return await readCappedText(file, {
+      reject,
+      cap: HISTORY_MAX_BYTES,
+      capReason: `file is larger than ${HISTORY_MAX_BYTES} bytes`,
+      decoding: 'lossy',
+    });
   } catch (error) {
     if (errorCode(error) === 'ENOENT') return undefined;
     throw error;
-  }
-  try {
-    const info = await handle.stat();
-    if (!info.isFile()) reject('not a regular file');
-    if (info.size > HISTORY_MAX_BYTES) {
-      reject(`file is larger than ${HISTORY_MAX_BYTES} bytes`);
-    }
-    const text = await readBounded(handle, info.size);
-    // Exactly one leading UTF-8 BOM, as the baseline reader does.
-    return text.codePointAt(0) === 0xfeff ? text.slice(1) : text;
-  } finally {
-    await handle.close().catch(() => undefined);
   }
 }
 

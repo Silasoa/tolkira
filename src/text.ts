@@ -22,6 +22,23 @@ export function oneLine(value: string): string {
   );
 }
 
+/** A short, control-free rendering of an unexpected value for an error message. */
+export function excerpt(value: unknown): string {
+  let text: string;
+  try {
+    text =
+      typeof value === 'string'
+        ? value
+        : typeof value === 'number'
+          ? String(value)
+          : (JSON.stringify(value) ?? String(value));
+  } catch {
+    text = String(value);
+  }
+  const flat = oneLine(text);
+  return JSON.stringify(flat.length > 40 ? `${flat.slice(0, 40)}…` : flat);
+}
+
 // Returns the index just past the CSI sequence that starts at `start`, where
 // `start` is ESC + '[' or a single C1 CSI byte.
 function csiEnd(text: string, start: number): number {

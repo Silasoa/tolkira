@@ -1,12 +1,12 @@
-import { constants } from 'node:fs';
-import { open, stat, type FileHandle } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import {
   displayUri,
   type SummaryScenarioIdentity,
   type SummaryStatus,
 } from './summary.js';
 import { isReportStatus } from './report/status.js';
-import { compareText, oneLine } from './text.js';
+import { readCappedText } from './sidecar.js';
+import { compareText, excerpt, oneLine } from './text.js';
 
 /** A baseline summary is one JSON document; the input cap does not apply. */
 export const BASELINE_MAX_BYTES = 10_485_760;
@@ -74,86 +74,31 @@ function readError(file: string, error: unknown): Error {
   return new Error(`Cannot read baseline ${oneLine(file)}: ${oneLine(detail)}`);
 }
 
-function excerpt(value: unknown): string {
-  let text: string;
-  try {
-    text =
-      typeof value === 'string'
-        ? value
-        : typeof value === 'number'
-          ? String(value)
-          : (JSON.stringify(value) ?? String(value));
-  } catch {
-    text = String(value);
-  }
-  const flat = oneLine(text);
-  return JSON.stringify(flat.length > 40 ? `${flat.slice(0, 40)}…` : flat);
-}
-
-async function readBounded(handle: FileHandle, size: number): Promise<Buffer> {
-  const buffer = Buffer.alloc(size);
-  let offset = 0;
-  while (offset < size) {
-    const { bytesRead } = await handle.read(
-      buffer,
-      offset,
-      size - offset,
-      offset,
-    );
-    if (bytesRead === 0) break;
-    offset += bytesRead;
-  }
-  return buffer.subarray(0, offset);
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-function decodeText(file: string, bytes: Uint8Array): string {
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    return fail(file, 'not valid UTF-8');
-  }
-}
-
 async function readText(file: string): Promise<string> {
-  let size: number;
   try {
     const info = await stat(file);
     if (!info.isFile()) fail(file, 'not a regular file');
     if (info.size > BASELINE_MAX_BYTES) {
       fail(file, `file is larger than ${BASELINE_MAX_BYTES} bytes (10 MiB)`);
     }
-    size = info.size;
   } catch (error) {
     if (error instanceof BaselineValidationError) throw error;
     throw readError(file, error);
   }
-
-  let handle: FileHandle;
   try {
-    // O_NONBLOCK is undefined on Windows; the regular-file checks do the work.
-    handle = await open(file, constants.O_RDONLY | constants.O_NONBLOCK);
+    return await readCappedText(file, {
+      reject: (reason) => fail(file, reason),
+      cap: BASELINE_MAX_BYTES,
+      capReason: `file is larger than ${BASELINE_MAX_BYTES} bytes (10 MiB)`,
+      decoding: 'strict',
+    });
   } catch (error) {
+    if (error instanceof BaselineValidationError) throw error;
     throw readError(file, error);
-  }
-  try {
-    // The pre-open stat guards a directory or device; this one closes TOCTOU.
-    const info = await handle.stat().catch((error: unknown) => {
-      throw readError(file, error);
-    });
-    if (!info.isFile()) fail(file, 'not a regular file');
-    if (info.size > BASELINE_MAX_BYTES) {
-      fail(file, `file is larger than ${BASELINE_MAX_BYTES} bytes (10 MiB)`);
-    }
-    const bytes = await readBounded(handle, size).catch((error: unknown) => {
-      throw readError(file, error);
-    });
-    return decodeText(file, bytes);
-  } finally {
-    await handle.close().catch(() => undefined);
   }
 }
 
@@ -226,8 +171,7 @@ function parseScenario(
  * rewritten.
  */
 export async function readBaseline(file: string): Promise<BaselineSummary> {
-  let text = await readText(file);
-  if (text.codePointAt(0) === 0xfeff) text = text.slice(1);
+  const text = await readText(file);
 
   let document: unknown;
   try {
