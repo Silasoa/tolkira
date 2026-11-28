@@ -82,10 +82,10 @@
 
 ## 5. Review and handover
 
-- [ ] 5.1 Run the reviewer set (SCR, CR, DAR, STR; PCA additionally if a
+- [x] 5.1 Run the reviewer set (SCR, CR, DAR, STR; PCA additionally if a
   bundle delta leaves the AC6 range or the change counter reaches
   three), fix findings through a separate fixer, re-run the gate.
-- [ ] 5.2 Run `npm run hygiene` before every commit; one logical change
+- [x] 5.2 Run `npm run hygiene` before every commit; one logical change
   per commit with a conventional prefix and the change reference.
 - [ ] 5.3 Handover: the user approves archive; workers never close,
   archive or publish.
