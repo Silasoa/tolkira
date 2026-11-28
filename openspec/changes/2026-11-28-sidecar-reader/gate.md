@@ -167,3 +167,43 @@ every commit.
   report shell, print/PDF/email or compatibility-shim file is touched
   — the byte-identical internal-seam precedents apply. The tree stayed
   clean through the assets hook.
+
+## Review round, 2026-11-29 (fixer commit `0a627bb`)
+
+SCR, CR, DAR, STR, SEC and PCA (triggered by the cli.js range leave)
+ran blind in one parallel batch over `2403908..8a38c89`, each with a
+disjoint lane. SCR independently reproduced the red state, the
+`dist/index.d.ts` hash, both bundle sizes, the 97 → 98 tarball counts
+and the coverage numbers in a throwaway worktree at `2403908`. **All
+six verdicts PASS, zero blockers.**
+
+Folded by a separate fixer (`0a627bb`, comments and assertions only):
+the leaf's handle-stat TOCTOU comment restored (CR, DAR); history's
+widened ENOENT catch justified in place (SEC); the baseline
+missing-file error source pinned (the pre-open-stat ENOENT detail) and
+the history over-cap text end-anchored in the contract test (SCR); the
+third history message family named in ARCHITECTURE.md (DAR, SCR);
+task 3.1 annotated with the module-private alias deviation (CR, DAR).
+
+Ledgered in `docs/BACKLOG.md`: B-085 history's `readError` does not
+flatten its detail (SEC, pre-existing, kept byte-identical); B-086
+the history at-cap accepted boundary is unpinned (STR); B-087 the
+symlink probe copy (STR); B-088 the internal-seam bundle-delta
+template wording (SCR, PCA).
+
+Accepted as recorded, no action: the history missing-file and BOM rows
+duplicate existing pins by AC3's own symmetric-table mandate (STR);
+baseline's leaf-side capReason and handle-stat rejections are reachable
+only through the TOCTOU window and unpinnable on static fixtures by
+construction (SCR); `capReason` is built eagerly on a once-per-
+invocation path (PCA, leave as is). One premise corrected: the DXR
+note "both bundles carry the duplicated code today, so both shrink"
+is wrong for `dist/index.js` — baseline's reader is tree-shaken from
+the public bundle, so index.js carried one copy and grew by the
+leaf's plumbing while cli.js carried both copies and shrank (PCA);
+that fully explains the +435/−874 asymmetry.
+
+The gate re-ran green on the fixed tree before the fixer commit:
+hygiene, `npm run check` with the same coverage
+(95.28/88.68/97.38/96.61), full unit suite and the focused sidecar
+suites. Handover: the user approves archive; B-057 stays open.
