@@ -200,8 +200,8 @@ const layers: Record<string, number> = {
 
 New edges: report→{incident, scenarios, steps} (1<2,3,4),
 incident→scenarios (2<3), scenarios→steps (3<4), scenarios→{attachments,
-baseline} (3<5), steps→attachments (4<5), incident→baseline (2<5), and all
-new modules→format/types. No same-layer edge exists; no cycle exists (the
+baseline} (3<5), steps→attachments (4<5), incident→baseline (2<5), and the
+new modules→format (`scenarios.ts` and `incident.ts` also→types). No same-layer edge exists; no cycle exists (the
 chain report→incident→scenarios→steps is strictly descending). The test
 file carries no peer comment to update (its two comments state the rule and
 the foundation set, both still true); the peer sentences that name the
@@ -324,7 +324,7 @@ moves or edits — they all call the public entries. New direct unit tests for
 the three modules are deliberately not written: the characterisation, golden,
 incident, locale, static and e2e suites already assert every byte these
 modules emit, and duplicating that coverage at module level would be bloat
-(STR judgement recorded in `tasks.md`).
+(STR judgement recorded in this Test-migration section).
 
 ## Data flow
 

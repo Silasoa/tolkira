@@ -121,7 +121,7 @@ describe the viewport, not the font.
 | Run header | `.runHead`, `.health` | Title, metadata, pass rate, segmented status bar |
 | Attachment notice | `.noticeShell`, `.attachmentWarning` | One shared warning above all views when path attachments were skipped; uses the pending tokens; hidden when the count is zero |
 | Toolbar | `.toolbar`, `.search`, `.filter`, `.presetFilter` | Search and status filters; search opens matching features and scenarios; status chips only for present statuses; the `Failed only` preset appears when failed plus another present status, or when an unexecuted row can be hidden. Expand/collapse scopes to scenario rows and keeps the incident panel open |
-| Incident panel | `.incident`, `.incidentDetail` | First incident in the ordered list; full-border tinted block below the toolbar and above the baseline and triage; summary names feature, scenario, status, first failing step or diagnostic lead, tags, source, attempt, start and baseline badge; reused `scenarioBody` detail; no index CTA and no filter effect |
+| Incident panel | `.incident`, `.incidentDetail` | First incident in the ordered list; full-border tinted block below the toolbar and above the baseline and triage; summary names feature, scenario, status, first failing step or diagnostic lead, tags, source, attempt, start and baseline badge; reuses the shared `renderScenarioDetail` builder from `scenarios.ts`; no index CTA and no filter effect |
 | Triage index | `.triage` | Needs-attention rows with status text, counts and up to three scenario links; five rows visible, up to fifteen more behind a disclosure; the first incident link points at `#incident`, the rest at their rows |
 | Source strip | `.sources` | Per-input cards for multi-file runs with real provenance; status, counts and a proportion bar; hidden at 560 px or narrower. The Report row's source badge hides at 900 px or narrower, so the Details matrix keeps the source label |
 | Feature | `details.feature` | Native disclosure; status, name, counts, proportion bar, source badge (file path or `N spec files`), URI |
@@ -287,8 +287,9 @@ template strings. A local utility layer is fine when it removes repetition.
 ## Agent workflow
 
 1. Read `docs/PRODUCT.md`, this file, `src/report/model.ts`,
-   `src/render/report.ts`, `src/render/details.ts` and
-   `src/render/styles.ts`.
+   `src/render/report.ts` (the report-view shell), `src/render/scenarios.ts`,
+   `src/render/steps.ts`, `src/render/incident.ts`, `src/render/details.ts`
+   and `src/render/styles.ts`.
 2. Change the view model first if the data is missing; keep `src/summary.ts`
    independent.
 3. Use tokens and existing component classes; do not add a UI framework.

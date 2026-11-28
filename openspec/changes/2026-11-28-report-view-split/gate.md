@@ -160,3 +160,58 @@ Gate numbers:
 Docs (task 4.4): `docs/ARCHITECTURE.md` renderer module map and peer
 sentence, `DESIGN.md` Renderer modules list and peer note;
 `GLOSSARY.md` unchanged.
+
+## Reviewer set (task 5.1), 2026-11-28
+
+SCR, CR, DAR and STR ran blind, read-only and in parallel over
+`6b62ea5..ad7812d`; each re-verified the load-bearing claims with its
+own commands, treating this record as claims, not evidence. All four
+verdicts PASS with no blocker, so no fixer pass was required; every
+non-blocking finding is folded or recorded below.
+
+- **SCR — PASS.** AC1-AC8 re-verified, including a red-state
+  reproduction on the pre-split tree (5 failed / 26 passed, exactly the
+  recorded failures), mutation checks that the suite has teeth (padding
+  report.ts to 819 lines fails the pin; an unmapped file and a
+  layer-violating import each fail their case), and a partition proof
+  that every moved block is byte-for-byte at its recorded old range
+  with forward and reverse coverage complete. The disclosed
+  `selectIncident` print-width reflow is judged within AC2/AC3 (same
+  tokens, body untouched). Notes: the pre-change bundle baselines and
+  the 94-to-97 tarball count are the coordinator's own pre-change
+  measurements (taken on the unmodified tree before the Red worker
+  started); `scenarios.ts` at 702 lines is the disclosed residue with
+  its recorded trigger.
+- **CR — PASS.** All 41 old top-level declarations moved exactly once
+  (38 byte-identical, 7 modulo the added `export` keyword, 1 the
+  disclosed reflow); typecheck of both projects, knip, oxlint, oxfmt
+  and the 91/91 byte proof re-run green; the moved module-level
+  constants are pure literals, so no import-order or initialisation
+  hazard hides behind the byte identity. Two no-action observations
+  (the repo documents no import-order rule; the reflow is disclosed).
+- **DAR — PASS.** Both docs sections match the code, every checkable
+  gate number matches measured reality, and commit prefix, reference
+  and trailer rules hold; out-of-scope compliance confirmed. Five
+  non-blocking findings: the stale `scenarioBody` wording and the
+  agent-workflow reading list are folded in the handover commit; the
+  `design.md` edge overstatement is folded; the pre-existing missing
+  `baseline.ts` bullet becomes B-083; the handover reminders (tick
+  tasks.md, append the B-057 slice record) are followed.
+- **STR — PASS.** All 27 render modules' import edges re-enumerated by
+  hand: the renumbering breaks no pre-existing edge, no same-layer
+  edge, no cycle. The no-new-direct-unit-tests judgement re-endorsed
+  suite by suite, every moved path named to a suite that asserts its
+  bytes. The 801 pin judged healthy: it fires the next extraction
+  decision instead of inviting compaction. Findings: the false
+  `tasks.md` cross-reference in design.md is folded; the pin's
+  below-trigger headroom is the standing decision's own semantics (the
+  B-079 lesson), recorded, no action; the pre-existing byte-suite
+  overlap becomes B-084.
+
+Folded in the handover commit: design.md's Test-migration
+cross-reference (STR), the stale `scenarioBody` symbol and the
+agent-workflow reading list (DAR), and the "all new modules import
+format/types" overstatement (DAR). Recorded as decisions: the pin
+headroom (no action — the recorded trigger's own semantics), and
+B-083/B-084 for the two out-of-scope findings. The change awaits the
+user's archive approval; workers never close, archive or publish.
