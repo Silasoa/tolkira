@@ -4,6 +4,7 @@ import {
   TestStepResultStatus,
 } from '@cucumber/messages';
 import { analyzePath } from '../display-path.js';
+import { REPORT_STATUSES } from '../report/status.js';
 import { markSyntheticBackground } from './background.js';
 import type {
   Attachment,
@@ -117,14 +118,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-const LEGACY_STATUSES = new Set([
-  'passed',
-  'failed',
-  'skipped',
-  'pending',
-  'undefined',
-  'ambiguous',
-  'unknown',
+// 'error', 'hook_error' and 'cleanup_error' are legacy-only input statuses.
+const LEGACY_STATUSES = new Set<string>([
+  ...REPORT_STATUSES,
   'error',
   'hook_error',
   'cleanup_error',
