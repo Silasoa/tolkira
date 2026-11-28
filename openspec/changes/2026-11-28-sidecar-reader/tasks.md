@@ -47,6 +47,8 @@
   `excerpt` to `src/text.ts`. Rewire `readText` in `baseline.ts` (keep
   the pre-open stat) and `readSidecar` in `history.ts` (keep the ENOENT
   catch) per the design sketches. No other file changes.
+  (AC8 knip deviation, commit `5f22f4d`, `gate.md`: `RejectSidecar` and
+  `SidecarDecoding` stay module-private; re-exporting breaks the knip gate.)
 - [x] 3.2 Make Red green without deleting, skipping or loosening an
   assertion; verify with `git diff -M` that moved blocks show no
   intra-block edit beyond import lines; full unit suite green; commit.

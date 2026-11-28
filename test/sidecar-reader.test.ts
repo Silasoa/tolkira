@@ -76,7 +76,7 @@ describe('readBaseline over hostile sidecar shapes', () => {
     const file = path.join(await makeTempDir(), 'absent-baseline.json');
 
     await expect(readBaseline(file)).rejects.toThrow(
-      /Cannot read baseline .*absent-baseline\.json/,
+      /Cannot read baseline .*absent-baseline\.json: ENOENT: no such file or directory, stat '.*absent-baseline\.json'/,
     );
   });
 
@@ -207,7 +207,7 @@ describe('readHistory over hostile sidecar shapes', () => {
     const before = await readFile(file, 'utf8');
 
     await expect(readHistory(file)).rejects.toThrow(
-      /Invalid history file .*oversized\.json: file is larger than 1048576 bytes/,
+      /Invalid history file .*oversized\.json: file is larger than 1048576 bytes$/,
     );
     await expect(readFile(file, 'utf8')).resolves.toBe(before);
   });

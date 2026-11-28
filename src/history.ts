@@ -292,6 +292,8 @@ async function readSidecar(
       decoding: 'lossy',
     });
   } catch (error) {
+    // Only `open` can raise ENOENT; the handle is already open for stat and read.
+    // The catch is the pre-change open-only one; narrowing reopens the design.
     if (errorCode(error) === 'ENOENT') return undefined;
     throw error;
   }

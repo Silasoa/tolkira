@@ -32,6 +32,7 @@ export async function readCappedText(
   // O_NONBLOCK is undefined on Windows; the regular-file checks do the work.
   const handle = await open(file, constants.O_RDONLY | constants.O_NONBLOCK);
   try {
+    // Stats the opened descriptor; a check-to-open path swap cannot slip past.
     const info = await handle.stat();
     if (!info.isFile()) options.reject('not a regular file');
     if (info.size > options.cap) options.reject(options.capReason);

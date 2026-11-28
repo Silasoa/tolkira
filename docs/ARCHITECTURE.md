@@ -387,8 +387,8 @@ and is covered by real producer fixtures.
   1 to 365 runs on the CLI/`generateReport` path and a 1 MiB size cap checked on
   the open descriptor before reading. The open, handle-stat, cap, bounded-read,
   lossy-decode and one-BOM-strip mechanics are the same shared `src/sidecar.ts`
-  leaf; the ENOENT-to-empty rule and every `Invalid history file`/`Cannot write
-  history file` message stay here.
+  leaf; the ENOENT-to-empty rule and every `Invalid history file`/`Cannot read
+  history file`/`Cannot write history file` message stay here.
 - The seam is read → append unless dedupe → keep the newest n. `readHistory`
   returns the newest `limit` runs without rewriting the file; `appendHistory`
   appends one run and slices to the window; `writeHistory` slices, caps titles
