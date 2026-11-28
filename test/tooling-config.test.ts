@@ -600,10 +600,9 @@ describe('dead code and package surface', () => {
   it('declares the knip entries, the spawned tools and the optional peer', () => {
     const config = readJson<KnipConfig>('knip.json');
     const entries = config.entry ?? [];
+    // The three package.json-resolved entries and the four no-op ignores were
+    // trimmed in be40a10; knip auto-detects them and runs clean without them.
     for (const expected of [
-      'src/index.ts',
-      'src/cli.ts',
-      'src/compat/cucumber-html-reporter.ts',
       'src/compat/cucumber-html-reporter.cts',
       'src/render/report-client.ts',
       'scripts/*.mjs',
@@ -619,12 +618,7 @@ describe('dead code and package surface', () => {
       'scripts/**/*.mjs',
       'test/**/*.ts',
     ]);
-    expect(config.ignore).toEqual([
-      'test/fixtures/**',
-      'src/render/client-bundle.ts',
-      'src/i18n/catalogs.ts',
-      'src/render/styles.ts',
-    ]);
+    expect(config.ignore).toBeUndefined();
     expect(config.ignoreDependencies).toEqual([
       '@arethetypeswrong/cli',
       'playwright-core',
