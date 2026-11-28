@@ -88,3 +88,26 @@ recorded below.
 Open for implementation: no blocker remains. Both verdicts PASS after
 folding. No production code has been written; the change awaits user
 approval of the spec.
+
+## TDD-Red (tasks 2.1-2.3), 2026-11-28
+
+`test/render-modules.test.ts` now pins the target state: the layer map
+covers 15 modules (`incident: 2`, `scenarios: 3`, `steps: 4`, with
+`attachments`/`baseline` renumbered to 5, `format` to 6 and `types` to
+7), and a new trigger pin requires `report.ts` to stay below 801
+`split('\n')` lines. The suite is red on the production-unmodified tree,
+exactly as intended: the module-set assertion fails because
+`incident.ts`, `scenarios.ts` and `steps.ts` do not exist yet (12 actual
+modules against 15 expected), the three new `it.each` import cases fail
+on the same missing files (ENOENT from `source()`), and the trigger pin
+fails at the audited 1,076 lines. The remaining 26 of 31 tests stay
+green. No existing assertion was deleted, skipped, loosened or reworded,
+and the file's own comments (the layering rule and the foundation set)
+are untouched; only the `layers` record and the new pin block changed.
+
+The baseline byte-harness run before Red was green: 22 tests across
+`test/render-characterization.test.ts`, `test/render-golden.test.ts` and
+`test/render-incident-html.test.ts` in 359 ms vitest duration, plus
+`test/render-modules.test.ts` at 27/27 in 154 ms. Only two files changed
+for this record: `test/render-modules.test.ts` and this gate.md entry.
+No production code was written, and nothing was committed.

@@ -11,14 +11,17 @@ const layers: Record<string, number> = {
   report: 1,
   details: 1,
   trends: 1,
+  incident: 2,
   triage: 2,
   matrix: 2,
   tags: 2,
-  attachments: 2,
   ci: 2,
-  format: 3,
-  baseline: 2,
-  types: 4,
+  scenarios: 3,
+  steps: 4,
+  attachments: 5,
+  baseline: 5,
+  format: 6,
+  types: 7,
 };
 
 // Shared foundation: importable from every layer, but it must not import a
@@ -89,6 +92,10 @@ describe('render modules', () => {
     expect(html).not.toMatch(
       /function\s+render\w*View\b|const\s+render\w*View\b/,
     );
+  });
+
+  it('keeps report.ts below the split trigger', () => {
+    expect(source('report').split('\n').length).toBeLessThan(801);
   });
 
   it('keeps the generated catalog a leaf and i18n on it', () => {
