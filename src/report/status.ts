@@ -9,6 +9,51 @@ export type ReportStatus =
   | 'ambiguous'
   | 'unknown';
 
+/** Canonical order; `ci.ts` summary rows and the legacy superset derive from it. */
+export const REPORT_STATUSES = [
+  'passed',
+  'failed',
+  'skipped',
+  'pending',
+  'undefined',
+  'ambiguous',
+  'unknown',
+] as const satisfies readonly ReportStatus[];
+
+export const REPORT_STATUS_SET: ReadonlySet<ReportStatus> = new Set(
+  REPORT_STATUSES,
+);
+
+/** Exact-match guard; callers keep their own lowercasing. */
+export function isReportStatus(value: string): value is ReportStatus {
+  // ReadonlySet<ReportStatus> has no .has(string) overload; the set is closed.
+  return (REPORT_STATUS_SET as ReadonlySet<string>).has(value);
+}
+
+/** Label key derivation without any i18n import. */
+export type StatusLabelKey = `status.${ReportStatus}`;
+
+export const STATUS_LABEL_KEYS: Record<ReportStatus, StatusLabelKey> = {
+  passed: 'status.passed',
+  failed: 'status.failed',
+  skipped: 'status.skipped',
+  pending: 'status.pending',
+  undefined: 'status.undefined',
+  ambiguous: 'status.ambiguous',
+  unknown: 'status.unknown',
+};
+
+/** Report presentation order (the former `format.ts` display list). */
+export const STATUS_DISPLAY_ORDER: readonly ReportStatus[] = [
+  'passed',
+  'failed',
+  'pending',
+  'undefined',
+  'ambiguous',
+  'skipped',
+  'unknown',
+];
+
 const STATUS_ORDER: TestStepResultStatus[] = [
   TestStepResultStatus.UNKNOWN,
   TestStepResultStatus.PASSED,
