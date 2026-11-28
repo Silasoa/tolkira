@@ -109,8 +109,10 @@ internal; the `exports` map blocks deep imports anyway).
   `Record<ReportStatus, T>` map in the codebase (including `STATUS_KEYS` and
   `STEP_GLYPHS`), the typecheck still compiles with all seven keys, and a
   deliberately added bogus member in a subset site or a `@ts-expect-error`
-  probe on `isReportStatus('passedd')` fails as expected. A test renames a
-  status in a scratch type to prove the derivation property.
+  probe on `isReportStatus('passedd')` fails as expected — the guard call
+  itself is well-typed, so the probe errors on the excluded value used as a
+  `ReportStatus` inside the rejected branch. A test renames a status in a
+  scratch type to prove the derivation property.
 - **AC3 — Guard semantics:** `isReportStatus` is exact-match on lowercase
   values: true for the seven, false for `''`, `'PASSED'`, `'passed '`,
   `'error'`, `'hook_error'` and `'timedOut'`; existing callers' lowercasing is

@@ -41,3 +41,18 @@ Findings folded into the contract:
 5. Byte-identity suite list confirmed to exist and named in tasks 3.6.
 
 Open for implementation: none. Both verdicts PASS; no blocker remains.
+
+## TDD-Red (task 2.4), 2026-11-28
+
+`test/report-status.test.ts` written against the target API before any
+production code: 13 of 20 tests red on the missing exports
+(`REPORT_STATUSES`, `REPORT_STATUS_SET`, `isReportStatus`,
+`STATUS_LABEL_KEYS`, `STATUS_DISPLAY_ORDER`, `StatusLabelKey`); the 7 green
+tests are the AC6 severity/`worstExecutedStatus` regression pins and the
+runtime bodies of the compile probes, which only use today's exports.
+`tsc --noEmit` is red on exactly the missing exports plus the wanted
+narrowing-probe collateral; no unused `@ts-expect-error` directive, so the
+two-sided compile proof holds in red and green. No existing test touched.
+AC2's guard probe is realized as a false-branch misuse (the guard call
+itself is well-typed); design.md AC2 records this reading.
+
