@@ -1,5 +1,7 @@
 # Product
 
+<!-- This file is the machine-readable product schema consumed by the impeccable skill (impeccable:product-schema 1). It is NOT the human product doc; that lives in docs/PRODUCT.md. -->
+
 <!-- impeccable:product-schema 1 -->
 
 ## Platform

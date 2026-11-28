@@ -1,5 +1,10 @@
 # Tolkira — Product Context
 
+<!-- This is the human-readable product document. The machine-readable product
+schema for the impeccable skill lives in the root PRODUCT.md (which carries the
+`impeccable:product-schema` marker); the two files are complementary, not
+duplicates. -->
+
 ## Vision
 
 One embeddable, offline HTML report for every test result that matters —
