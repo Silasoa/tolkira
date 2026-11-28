@@ -2,10 +2,10 @@ import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 
 /** Reports a rejected sidecar shape; the message prefix is the caller's. */
-export type RejectSidecar = (reason: string) => never;
+type RejectSidecar = (reason: string) => never;
 
 /** 'strict' rejects invalid UTF-8; 'lossy' keeps U+FFFD replacement. */
-export type SidecarDecoding = 'strict' | 'lossy';
+type SidecarDecoding = 'strict' | 'lossy';
 
 export interface ReadCappedTextOptions {
   /** Rejects the file's shape or bytes with the caller's own prefix. */
