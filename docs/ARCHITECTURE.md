@@ -264,6 +264,10 @@ and is covered by real producer fixtures.
   and after opening, caps it at 10 MiB (10,485,760 bytes), decodes strict UTF-8,
   strips a BOM, rejects a history sidecar, prototype keys, values deeper than 64
   levels and malformed entries, and applies `displayUri` to every baseline URI.
+  The open, handle-stat, cap, bounded-read, strict-decode and one-BOM-strip
+  mechanics are the shared `src/sidecar.ts` leaf (`readCappedText`); the
+  pre-open stat and every `Invalid baseline`/`Cannot read baseline` message
+  stay here.
   It trusts only identity, status and `executed` (plus optional `example`);
   steps, tags, counts, attachments and a nested `baseline` block are ignored.
 - `compareBaseline(baseline, current)` groups by feature + scenario name, matches
@@ -381,7 +385,10 @@ and is covered by real producer fixtures.
 
 - Owns the opt-in aggregate history sidecar: schema version 1 or 2, a window of
   1 to 365 runs on the CLI/`generateReport` path and a 1 MiB size cap checked on
-  the open descriptor before reading.
+  the open descriptor before reading. The open, handle-stat, cap, bounded-read,
+  lossy-decode and one-BOM-strip mechanics are the same shared `src/sidecar.ts`
+  leaf; the ENOENT-to-empty rule and every `Invalid history file`/`Cannot write
+  history file` message stay here.
 - The seam is read → append unless dedupe → keep the newest n. `readHistory`
   returns the newest `limit` runs without rewriting the file; `appendHistory`
   appends one run and slices to the window; `writeHistory` slices, caps titles

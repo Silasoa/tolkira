@@ -101,3 +101,69 @@ CI runs them. Regression net confirmed before Red on the same tree:
 `cli-history`, `cli-history-window` — 6 files, 237 passed | 4 skipped,
 1.28 s. No expectation was corrected, loosened or deleted; no existing
 test file touched.
+
+## Implementation gate, 2026-11-29 (commits `3389acc`, `5f22f4d`)
+
+Host: Windows 11 Pro, Node 26.13.1. Implementer of record made the Red
+contract green without touching any test; coordinator verified the
+moved blocks with `git diff -M` (no intra-block edit beyond import
+lines) before each commit, and `npm run hygiene` ran green before
+every commit.
+
+- **Full unit suite:** 110 files, **2224 passed | 15 skipped**, zero
+  failures, zero snapshots updated, no fixture change (implementer
+  run); coordinator re-ran the contract file plus the six regression
+  suites: 7 files, 249 passed | 8 skipped.
+- **`npm run check`** green after one gate failure folded (below):
+  typecheck both projects, oxlint, knip, oxfmt, build, coverage at
+  95.28 % statements / 88.68 % branches / 97.38 % functions / 96.61 %
+  lines against the 93/86/95/95 thresholds.
+- **AC1 CLI spot-checks** (fresh `dist/cli.js`): missing baseline →
+  `tolkira: Cannot read baseline <file>: ENOENT: no such file or
+  directory, stat '<file>'`, exit 1; directory baseline →
+  `tolkira: Invalid baseline <dir>: not a regular file`, exit 1 — the
+  pre-open-stat error source unchanged, byte-exact.
+- **AC6 byte-proof:** `dist/index.d.ts` SHA-256 identical before
+  (`2403908`) and after: `24F07109C7BEB01F1E9B7A70672D7602A783DC4B517
+  7DC783063036AAF902F66` (1,616 B both sides); public surface
+  unchanged by construction.
+- **AC6 bundle deltas:** `dist/index.js` 378,566 → 379,001 B
+  (**+435**, inside the |Δ| ≤ 500 B range); `dist/cli.js` 428,699 →
+  427,825 B (**−874, 0.20 %** — outside the ±500 B range, diagnosed
+  below). Both far below the 2 % stop.
+- **Bundle diagnosis (the ±500 B range left on cli.js):** the
+  pre-change tree `42a4d8b` was rebuilt in a throwaway worktree and
+  byte-diffed against the new bundle: 186 changed lines (78+/108−),
+  every hunk either the moved read machinery (`excerpt`, the new
+  `readCappedText`, the rewired `readText`/`readSidecar`) or esbuild's
+  rename-suffix cascade (three modules imported `open` before, two
+  after, so `open3`→`open2`, `open4`→`open3` and one `constants`/`stat`
+  shift propagate through unrelated render code). Nothing else moved;
+  the size drop is the collapsed duplication net of the options
+  indirection, and the range leave is cosmetic. Consequence per
+  tasks 5.1: the **PCA reviewer runs additionally**.
+- **AC7 package:** `npm run package:check` green (publint strict,
+  attw); tarball **97 → 98 entries**, exactly
+  `package/dist/sidecar.d.ts` gained — 79 dist entries (78 + 1) plus
+  19 root/doc entries.
+- **AC8 deviation, recorded:** `npm run check` first failed at knip
+  (`Unused exported types: RejectSidecar, SidecarDecoding`). knip's
+  types rule accepts type exports referenced directly in an
+  externally-used signature — that is why `ReadCappedTextOptions` (the
+  imported `readCappedText` parameter type) is clean — but flags types
+  nested as interface properties; the DXR `EscapeScan`-precedent
+  assumption was wrong at that depth. Fix (commit `5f22f4d`): the two
+  aliases stay named and referenced but module-private;
+  `src/sidecar.ts` exports exactly `readCappedText` and
+  `ReadCappedTextOptions`. No knip.json change, no artificial import,
+  no behaviour change; `dist/sidecar.d.ts` carries both aliases.
+- **Browser gate (full matrix, above the required targeted specs):**
+  `npm run test:e2e` green on all three engines — chromium, firefox
+  and webkit — **518 passed | 10 skipped, 1.9 m**. The 10 skips are
+  the specs' own pre-existing
+  `test.skip(browserName !== 'chromium')` gates (page.pdf is
+  Chromium-only: incident 423, pdf 164/199/221, print 779 across the
+  two non-chromium engines). No DROP-IN host row: no input adapter,
+  report shell, print/PDF/email or compatibility-shim file is touched
+  — the byte-identical internal-seam precedents apply. The tree stayed
+  clean through the assets hook.
