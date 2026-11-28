@@ -52,8 +52,9 @@ work, one independent IR (Issue Review) runs before it is posted.
   guards, the ordered pairs (`ci.ts`) and the display order are replaced by the
   module exports; subset sites (`baseline.ts:24`, `ci.ts:16/21`,
   `report.ts:69`) keep their literal members but are typed against
-  `ReportStatus`, so adding, removing or renaming a status fails to compile in
-  every one of them; `legacy.ts` derives the seven shared statuses from the
+  `ReportStatus`, so removing or renaming a status fails to compile in every
+  one of them (adding one does not silently extend them);
+  `legacy.ts` derives the seven shared statuses from the
   module and keeps its three legacy-only input statuses local.
 - Update `docs/ARCHITECTURE.md` and `GLOSSARY.md` where they name the status
   lists; `docs/I18N.md` is untouched (no catalog change).

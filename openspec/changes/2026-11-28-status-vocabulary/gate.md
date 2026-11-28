@@ -56,3 +56,47 @@ two-sided compile proof holds in red and green. No existing test touched.
 AC2's guard probe is realized as a false-branch misuse (the guard call
 itself is well-typed); design.md AC2 records this reading.
 
+## Implementation and gate, 2026-11-28
+
+Four green slices, each verified at its own tree state before committing
+(`4bb4868` module + Red suite, `dfd4262` five full-set sites, `01c57fa`
+format/ci, `957f7bd` legacy), plus the docs commit `72b6292`.
+
+- `npm run check` green: typecheck (both projects), oxlint type-aware,
+  knip, oxfmt, build, coverage 95.13 % statements / 88.51 % branches /
+  97.08 % functions / 96.51 % lines (thresholds 93/86/95/95).
+- Unit: 109 files, 2,208 passed, 11 skipped (pre-change 2,188 + the 20 new).
+- Browser gate (`npm run test:e2e`, Windows host, 2026-11-28): chromium,
+  firefox and webkit, 518 passed / 10 skipped in 2.7 min — report-level
+  change, gate required and run.
+- `npm run package:check` green: 94 tarball entries, attw node16/bundler
+  profiles green.
+- Byte-proof (AC4): characterisation suites 390 passed / 3 skipped with no
+  golden or hash regenerated; `dist/index.d.ts` byte-identical to the
+  pre-change build (SHA-256 24F07109…, `fc /b` clean);
+  `dist/index.js` 378,487 B (−579 B / −0.153 % from collapsed duplicates).
+- Task 3.4 note: `baseline.ts` `FAILING` and `report.ts`
+  `INCIDENT_STATUSES` were already typed against the status type at the
+  measured commit, so the migration correctly resolved to a no-op for them;
+  only the legacy superset changed (`957f7bd`).
+
+## Review (SCR + CR + DAR + STR, parallel, blind), 2026-11-28
+
+All four PASS, no blockers. Findings and their disposition:
+
+- SCR/CR/STR independently flagged `STATUS_CLASSES` (`trends.ts:37`,
+  `Record<string, string>`) as the one unfenced seven-status map —
+  pre-existing, outside the approved 12-site table. Decision, not reopened:
+  backlog row B-081 with a one-word retyping trigger; the non-goals in
+  `design.md` now name the three local presentation maps.
+- STR noted `REPORT_STATUS_SET` has no production consumer (guard wraps it;
+  the test imports it) and lacks a JSDoc one-liner — per-contract
+  (design target shape); backlog row B-082 records the un-export trigger.
+- DAR found the change directory's pre-state prose overstated: the
+  subset sites were already typed (only the legacy superset was loose) and
+  the local guards numbered five, not two. Fixed in `design.md` Context;
+  `proposal.md` no longer claims a status *addition* fails to compile at
+  subset sites (matching the derivation rule).
+- No fixer pass was required: no blocking finding, and every code-level
+  claim was re-verified green by the reviewers themselves.
+

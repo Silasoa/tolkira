@@ -8,9 +8,12 @@ Current shape (2026-11-28, commit `359ffd6`):
   `worstExecutedStatus`, but every consumer re-declares the seven-element list
   when it needs the set, a guard, the ordered pairs or the display order.
 - The five full-set copies (`model.ts:223`, `summary.ts:105`, `baseline.ts:15`,
-  `history.ts:40`, `trends.ts:85`) and the two local guards are exact
-  duplicates of the type; the six subset/pair sites are typed loosely or not at
-  all, so a status-set change compiles cleanly through all of them.
+  `history.ts:40`, `trends.ts:85`) and the five local guards (`model.ts`,
+  `summary.ts`, `baseline.ts`, `history.ts`, `trends.ts`) are exact duplicates
+  of the type. The subset/pair sites were already typed against the alias at
+  the measured commit and only `legacy.ts`'s superset was loose, so a rename
+  or removal already failed to compile there — but a status addition still
+  compiled silently through every subset and every full-set copy.
 - The canonical member order and the display order differ
   (`format.ts:75` puts `pending` before `undefined`/`ambiguous` and `skipped`
   after them); both orders are load-bearing: the canonical order drives
@@ -93,7 +96,12 @@ export function worstExecutedStatus(...): ReportStatus;         // unchanged
 
 No helper for "is failing", no severity rework, no `DisplayStatus` type change
 (it is already an alias), no re-export from `src/index.ts` (the module stays
-internal; the `exports` map blocks deep imports anyway).
+internal; the `exports` map blocks deep imports anyway). The three
+status→value presentation maps stay local hand-written declarations, not
+vocabulary declarations the seam derives: `STEP_GLYPHS` (`format.ts`) and
+`STATUS_COLORS` (`email.ts`) are exhaustively typed Records; `STATUS_CLASSES`
+(`trends.ts:37`) stays `Record<string, string>` — the one remaining loose map,
+recorded as backlog row B-081 with a one-word retyping trigger.
 
 ## Acceptance criteria
 
