@@ -6,22 +6,21 @@ import type {
   ReportScenario,
 } from '../report/model.js';
 import { positiveLine } from '../report/model.js';
-import { statusSeverity, type ReportStatus } from '../report/status.js';
+import {
+  STATUS_DISPLAY_ORDER,
+  STATUS_LABEL_KEYS,
+  statusSeverity,
+  type ReportStatus,
+} from '../report/status.js';
 import { displayUri, type StatusCounts } from '../summary.js';
 import { stripBidiControls } from '../text.js';
 import { escapeHtml } from './escape.js';
 import type { MessageKey, Translator } from './i18n.js';
 import type { DisplayStatus, OrderedFeature } from './types.js';
 
-const STATUS_KEYS: Record<ReportStatus, MessageKey> = {
-  passed: 'status.passed',
-  failed: 'status.failed',
-  skipped: 'status.skipped',
-  pending: 'status.pending',
-  undefined: 'status.undefined',
-  ambiguous: 'status.ambiguous',
-  unknown: 'status.unknown',
-};
+// The annotation is the compile-time proof that every status.<status> label
+// key from the status module is a real catalog key.
+const STATUS_KEYS: Record<ReportStatus, MessageKey> = STATUS_LABEL_KEYS;
 
 export function statusLabel(status: ReportStatus, t: Translator): string {
   return t.t(STATUS_KEYS[status]);
@@ -72,15 +71,7 @@ export function dateLabel(iso: string | undefined, t: Translator): string {
   return t.date(iso);
 }
 
-export const ALL_STATUSES: DisplayStatus[] = [
-  'passed',
-  'failed',
-  'pending',
-  'undefined',
-  'ambiguous',
-  'skipped',
-  'unknown',
-];
+export const ALL_STATUSES: readonly DisplayStatus[] = STATUS_DISPLAY_ORDER;
 
 export function displayStatuses(model: ReportModel): DisplayStatus[] {
   return ALL_STATUSES.filter((status) => model.counts.scenarios[status] > 0);

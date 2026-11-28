@@ -1,3 +1,4 @@
+import { REPORT_STATUSES } from './report/status.js';
 import type {
   ReportSummary,
   StatusCounts,
@@ -23,15 +24,9 @@ const NOTICE_STATUSES = new Set<SummaryStatus>([
   'pending',
   'unknown',
 ]);
-const STATUS_LABELS: Array<[SummaryStatus, string]> = [
-  ['passed', 'passed'],
-  ['failed', 'failed'],
-  ['skipped', 'skipped'],
-  ['pending', 'pending'],
-  ['undefined', 'undefined'],
-  ['ambiguous', 'ambiguous'],
-  ['unknown', 'unknown'],
-];
+const STATUS_LABELS = REPORT_STATUSES.map(
+  (status) => [status, status] as const,
+);
 
 const CI_IDENTITY_LIMIT = 200;
 const GITHUB_MESSAGE_LIMIT = 4000;
