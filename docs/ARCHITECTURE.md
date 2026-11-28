@@ -119,6 +119,11 @@ and is covered by real producer fixtures.
 
 ### `src/report`
 
+- `src/report/status.ts` owns the status vocabulary: the `ReportStatus` type,
+  the canonical `REPORT_STATUSES` tuple and set, the `isReportStatus` guard,
+  the `status.*` label keys, the display order and the severity ranking. Every
+  other module derives its status sets, pair lists and orders from it; only
+  `src/input/legacy.ts` adds its three legacy-only input statuses on top.
 - Builds a `ReportModel` from Messages: features, scenarios, steps, statuses,
   durations, tags, descriptions, doc strings, data tables, errors and
   attachments.
