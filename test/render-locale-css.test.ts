@@ -6,15 +6,21 @@ import { parseMessages } from '../src/input/messages.js';
 import { renderHtml } from '../src/render/html.js';
 import { localeShellCss } from '../src/render/i18n.js';
 
+// The block is frozen for this slice: any German change that moves a byte
+// updates this literal together with its byte proof in the same commit.
 const GERMAN_BLOCK_SHA256 =
   '5e35b7a5ac8fc0245f753becf6327002006ebc4b2459f7584a7b506f2a2122f8';
 const screenshotFixture = fileURLToPath(
   new URL('./fixtures/messages/screenshot.ndjson', import.meta.url),
 );
 
-// The `fr`, `fr-CA`, `es` and `''` rows are the synthetic non-German class:
+// `en-DE` is reachable today (English catalog, `de` only as its region), so a
+// gate rewritten on the substring `de` would leak here; `den` is the primary-
+// subtag prefix boundary that a `startsWith('de')` rewrite would leak on. The
+// `fr`, `fr-CA`, `es`, `den` and `''` rows are the synthetic non-German class:
 // `resolveLocale` rejects those locales today, so no shipped report reaches
-// them. They are the Red rows on the unmodified tree and pin the gate.
+// them. `fr`, `fr-CA`, `es` and `''` were the recorded Red rows on the
+// unmodified tree; `den` was added after the Red run as the prefix boundary.
 const blockRows = [
   { lang: 'de' },
   { lang: 'de-AT' },
@@ -26,6 +32,8 @@ const blockRows = [
 const emptyRows = [
   { lang: 'en' },
   { lang: 'en-GB' },
+  { lang: 'en-DE' },
+  { lang: 'den' },
   { lang: 'fr' },
   { lang: 'fr-CA' },
   { lang: 'es' },
@@ -93,6 +101,9 @@ describe('report style wiring', () => {
   });
 
   it('includes the exact German block in the German report', () => {
-    expect(germanStyle).toContain(localeShellCss({ lang: 'de' }));
+    const block = localeShellCss({ lang: 'de' });
+
+    expect(block).not.toBe('');
+    expect(germanStyle).toContain(block);
   });
 });

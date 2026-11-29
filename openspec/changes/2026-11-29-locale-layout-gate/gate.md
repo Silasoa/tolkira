@@ -25,9 +25,10 @@ inert outside German and the unscoped `.expand` declaration duplicates
 `report.css:112`; the fix removes dead bytes and a future-rule trap, not German
 layout); the host-row fallback now names all five rows on the
 `0.7-tag-overview` template; the approver is the maintainer/user with the
-coordinator recording it; the B-066 resolution records the declined
-stylesheet-pipeline move, the corrected file reference and the early closure
-before the third-locale trigger; the I18N bullet names `localeShellCss`,
+coordinator recording it; the prepared B-066 resolution text (see Handover)
+records the declined stylesheet-pipeline move, the corrected file reference and
+the early closure before the third-locale trigger; the I18N bullet names
+`localeShellCss`,
 `src/render/i18n.ts` and the primary-subtag gate; AC1 is narrowed to this helper;
 `html.ts` is 99 lines; the scoping figure is 10 bytes; `de-Latn-DE` is in the AC
 and test table; "synthetic non-German class" replaces "only `fr`"; the German
@@ -62,7 +63,7 @@ tarball has 99 entries (80 under `dist`), not 80; the B-066 row citation is
 corrected and the declined move recorded; the I18N bullet names the module and
 the gate; task 1.3 stays tied to `gate.md` and task 5.5 adds the handover line;
 the scoping figure is 10 bytes; all five host rows are the fallback with the
-maintainer approval path; the 0.5 changelog sentence is recorded as historical
+maintainer approval path; the 0.4.0 changelog sentence is recorded as historical
 and left unchanged.
 
 Closure round: FAIL on the same 17-vs-18 count; fixed as above.
@@ -131,8 +132,9 @@ Measured in this session on Windows, Node v26.13.1, npm 10.8.2, from a clean
 ## TDD-Red (2026-11-29, pre-change tree `1d7ebb0` + new test only)
 
 Worker: TDD-Red worker, separate from the implementer. It wrote
-`test/render-locale-css.test.ts` (98 lines) and no other file. No existing test,
-fixture, snapshot or hash was edited; `src/` was untouched.
+`test/render-locale-css.test.ts` (98 lines) and no other source or test file;
+the coordinator recorded this section in `gate.md`. No existing test, fixture,
+snapshot or hash was edited; `src/` was untouched.
 
 - Focused run `npx vitest run test/render-locale-css.test.ts`: **1 file failed,
   15 tests, 4 failed / 11 passed (306 ms)**. The failures are exactly the four
@@ -154,30 +156,37 @@ fixture, snapshot or hash was edited; `src/` was untouched.
   (`render-characterization`, `render-golden`, `render-locale`, `render-seam`,
   `styles`, `i18n`, `cli-locale`, `cli-static`, `cli-pdf`, `email`): **10 files,
   161 tests passed, 790 ms**, no snapshot or hash moved.
-- Raw output: `%TEMP%/opencode/tolkira-red-output.txt` (local, not committed).
+- Raw output stayed in the implementation session; this summary is the committed
+  record.
 
 ## Implementation, Green and gate (2026-11-29)
 
 - **Implementation** `d169cae`: `src/render/i18n.ts` only, 3 insertions / 3
   deletions - the comment, the structural parameter and the primary-subtag
-  gate. Every block line is unchanged and out of the hunk. `src/render/html.ts`
-  is untouched: 99 lines, `localeShellCss(t)` at line 68. **Docs** `1e66d45`:
+  gate. Every block line is unchanged and outside the changed lines.
+  `src/render/html.ts` is untouched: 99 lines, `localeShellCss(t)` at line 68.
+  **Docs** `1e66d45`:
   the one `docs/I18N.md` bullet; `docs/BACKLOG.md` was not edited (B-066 stays
-  open by instruction).
+  open by instruction). `docs/ARCHITECTURE.md` was not edited: its existing I18N
+  link covers the new-locale clause.
 - **Red -> Green:** `test/render-locale-css.test.ts` 15/15 passed; the same
-  expectations that were red are green, none edited or loosened.
+  expectations that were red are green, none edited or loosened. After the
+  review additions it is 17/17 (14 table rows, the byte pin, two wiring rows).
 - **`npm run check`:** green on Windows 11 Pro 10.0.26300, Node v26.13.1, npm
   10.8.2. `i18n:check` 24/24, typecheck clean (both programs), oxlint
   `--max-warnings=0` clean, knip clean, oxfmt 255 files clean, build clean,
   coverage **112 files / 2,298 passed / 22 skipped (2,320) in 12.13 s**.
   Coverage 95.30 % statements / 88.68 % branches / 97.38 % functions / 96.63 %
   lines against the 93/86/95/95 floors.
-- **Browser gate** (`npm run test:e2e`, Playwright 1.65.1, 2.2 min): chromium
-  **176 passed**, firefox **171 passed / 5 skipped**, webkit **171 passed /
-  5 skipped**; total **518 passed / 10 skipped / 0 failed**. The five skips per
-  engine are the Chromium-only PDF and print rows. The gate exercises the
-  standard matrix 320, 390, 768, 1024 and 1440 px plus 320 px at 200 % text in
-  `responsive.spec.ts`, the German rows in `locale.spec.ts`,
+- **Hygiene:** `npm run hygiene` green at HEAD (`hygiene: checked 989 tracked
+  files and 630 commits; hygiene: ok`), run before every commit.
+- **Browser gate** (local Windows 11 Pro 10.0.26300, Node v26.13.1, npm 10.8.2;
+  `npm run test:e2e`, Playwright 1.65.1, 2.2 min): chromium **176 passed**,
+  firefox **171 passed / 5 skipped**, webkit **171 passed / 5 skipped**; total
+  **518 passed / 10 skipped / 0 failed**. The five skips on Firefox and WebKit
+  each (Chromium none) are the Chromium-only PDF and print rows. The gate
+  exercises the standard matrix 320, 390, 768, 1024 and 1440 px plus 320 px at
+  200 % text in `responsive.spec.ts`, the German rows in `locale.spec.ts`,
   `size-diagnostics.spec.ts`, `tags.spec.ts` and `print.spec.ts`.
 - **Byte proof** (same fixture, title `Tolkira report`, pre/post the change):
 
@@ -198,12 +207,33 @@ fixture, snapshot or hash was edited; `src/` was untouched.
   | `dist/compat/cucumber-html-reporter.js` | 16,600 B / `1E59CA03…D70B1` | 16,600 B / `1E59CA03…D70B1` | 0 B, unchanged |
   | `dist/index.d.ts` | 1,616 B / `24F07109…02F66` | 1,616 B / `24F07109…02F66` | 0 B, byte-identical |
 
-  Diagnosis of the 0 B leave: the gate swaps `=== 'en'` for `!== 'de'` (both
-  six characters) and esbuild drops the changed doc comment, so both carrying
-  bundles keep their byte count and only their hash moves. No rename cascade.
+  Diagnosis of the 0 B leave: the gate swaps the comparison operator and the
+  two-character locale literal for length-equal text, and esbuild drops the
+  changed doc comment, so both carrying bundles keep their byte count and only
+  the hash moves; no rename cascade.
   `dist/render/i18n.d.ts` gains `localeShellCss(t: { lang: string }): string`,
   an internal declaration. `npm run package:check` is green (publint strict,
   attw); the tarball stays **99 entries, 80 under `dist`**.
+
+### Final CI (Linux and macOS)
+
+Run `46220517636` (workflow CI, event push, commit
+`5ee3acde3abf0c2fe32074b9a8b4aeda5c159e8`): conclusion success, all nine jobs
+green - hygiene, check (22/24/26), check-windows, workflows, package, e2e and
+e2e-macos. `e2e` on ubuntu-latest: **518 passed / 10 skipped**, all three engines
+and the standard viewport matrix, 4.9 min. `e2e-macos` on macos-latest: **518
+passed / 10 skipped**, same matrix, 2.0 min. `check (24)` on ubuntu: 112 files,
+**2,306 passed / 14 skipped (2,320)**; `check-windows`: 112 files, **2,311
+passed / 9 skipped (2,320)**. The split is host-dependent symlink/PDF skips, not
+a test change; the local Windows full-unit run was 2,298 / 22.
+
+After the review-driven test additions, the local gate was re-run on the fixer
+tree: `npm run check` **112 files / 2,300 passed / 22 skipped (2,322) in
+12.44 s** at the same coverage percentages, the focused suite 17/17, and
+`npm run test:e2e` **518 passed / 10 skipped in 2.1 min**. The English/German
+report bytes, the German block hash, both carrying bundle hashes, the compat
+bundle and `dist/index.d.ts` were re-measured and are identical to the values
+above (the fix touches tests and records only).
 
 ## Decisions carried into implementation
 
@@ -213,7 +243,8 @@ fixture, snapshot or hash was edited; `src/` was untouched.
 - **Gate:** primary subtag `de`, case-insensitive, the JS equivalent of
   `:lang(de)`; `de*` tags keep the block.
 - **No stylesheet-pipeline move:** it would add 1,168 B to every English report;
-  B-066's resolution records the deliberate deviation.
+  the prepared B-066 resolution text (see Handover) records the deliberate
+  deviation.
 - **Unscoped/redundant `.expand` declaration stays verbatim:** triggering change
   is the next one allowed to move German bytes; it must update the pinned hash.
 - **`skip_specs: true`:** internal, byte-identical for shipped locales; the
@@ -221,7 +252,7 @@ fixture, snapshot or hash was edited; `src/` was untouched.
   contract and must stay green.
 - **`de-DE` / `de-Latn-DE`** are requestable today and unchanged; no new support
   claim.
-- **0.5 changelog sentence** stays historical; no changelog entry for an
+- **0.4.0 changelog sentence** stays historical; no changelog entry for an
   unobservable fix.
 - **No spec delta, no release, no version bump.**
 
@@ -238,16 +269,57 @@ matrix regardless, as the `report-size-units` precedent records
 `0.7-tag-overview` (`:646-681`) remains the template if the exception is
 withdrawn before merge.
 
-## Open questions at handover
+## Review batch (2026-11-29)
 
-1. **Spec approval:** the user/coordinator approves this contract before the
-   TDD-Red worker starts (AGENTS: no production code before approval).
-2. **Host-row exception:** approved by the user on 2026-11-29; no host row runs
-   for this slice, the substitute evidence above is recorded, and the next tag
-   re-runs the full matrix.
-3. **Deferred scoping:** confirm that textually scoping the unscoped `.expand`
-   declaration (and removing the redundant duplicate) waits for the next
-   byte-moving German change, as recorded in `design.md`.
+Six blind reviewers ran in parallel, read-only and with disjoint scopes (SCR, CR,
+DAR, ILA, UXR, STR), each against the spec and the diff, not the implementer's
+self-report.
+
+- **SCR - FAIL** on two record gaps only: the missing hygiene proof and the
+  missing Linux/macOS CI record. The code and its acceptance evidence passed.
+- **DAR - FAIL** on docs and state only: stale `tasks.md` checkboxes, the
+  misdated 0.5 changelog sentence, the contradictory B-066 policy in the change
+  records and the stale handover section.
+- **CR, ILA, UXR, STR - PASS** with findings, none blocking.
+- **CMP** was not required: the change is latent and ships no report feature.
+  STR ran per the change contract.
+
+This fix commit addresses the blockers: the hygiene and CI records are added
+above, `tasks.md` is current, every changelog reference names 0.4.0, the B-066
+policy is recorded as Open by user instruction with one prepared resolution
+text, and the handover below replaces the open-questions list. The code and all
+byte, bundle and package proofs were already green and are unchanged by this
+fix; the test file is only strengthened (two boundary rows, a non-vacuous German
+wiring assertion, a frozen-hash note) and now runs 17 tests.
+
+## Handover (2026-11-29)
+
+Done: contract with the PIR/DXR folds, TDD-Red evidence, implementation
+`d169cae`, docs `1e66d45`, local and CI gate, six blind reviews and this fix
+commit.
+
+Remaining user decisions:
+
+- **Accept the shipped slice and archive.** Workers never archive; the user
+  approves the archive.
+- **B-066 stays Open by user instruction.** The corrected reference
+  `src/render/i18n.ts:396-417`, the declined stylesheet-pipeline move and the
+  unscoped `.expand` trigger are recorded here for acceptance; no resolution
+  entry was added. The next German-byte-moving change scopes or deletes the rule
+  and updates the pinned hash.
+- `docs/BACKLOG.md` row B-066 was knowingly left stale because the user
+  instructed that it not be closed or edited; this section is the decision
+  record.
+
+Prepared B-066 resolution text (not applied):
+
+> B-066 resolved by `2026-11-29-locale-layout-gate`: `localeShellCss` emits the
+> German layout block only for the primary subtag `de`
+> (`src/render/i18n.ts:396-417`, not `src/render/html.ts:65-84`). The
+> stylesheet-pipeline move was declined for byte identity; the unscoped
+> `.expand` declaration stays verbatim until the next change that is allowed to
+> move German bytes, which scopes or deletes it and updates the pinned hash.
+> Closed early at the user's request, before the third-locale trigger.
 
 ## Estimate
 

@@ -1,5 +1,10 @@
 # Proposal
 
+> Implementation status (2026-11-29): implemented and green; the host-row
+> exception was approved by the user and no host row was run; B-066 stays Open by
+> user instruction, so the ship-time "moves to Resolved" steps below are deferred
+> to user acceptance. See `gate.md`.
+
 ## Why
 
 The report shell's German layout block is gated on "not English", not on German.
@@ -65,12 +70,11 @@ including the `de-AT` regional fallback at 107 and the rejected-locale row at
   document's primary language subtag is `de` (the German catalog and its
   regional fallbacks), so a new locale adds its own scoped block instead of
   inheriting the German one.
-- `docs/BACKLOG.md`: B-066 moves from Open work to Resolved when the change
-  ships (task 5.3). The resolution notes that the row's "move language layout
-  into the stylesheet pipeline" clause was deliberately declined because it
-  would add the block to every English report, and corrects the row's stale
-  file reference (`src/render/html.ts:65-84` → `src/render/i18n.ts:396-417`).
-  The row is not edited in the contract commit.
+- `docs/BACKLOG.md`: B-066 was to move from Open work to Resolved on ship
+  (task 5.3); by user instruction it stays Open in this slice and the row is not
+  edited. The prepared resolution text in `gate.md` Handover notes the declined
+  stylesheet-pipeline move and corrects the row's stale file reference
+  (`src/render/html.ts:65-84` → `src/render/i18n.ts:396-417`).
 
 No production code path, option, default, message, catalog, copy, layout or
 report byte moves for any shipped `en*` or `de*` tag.
@@ -119,17 +123,17 @@ are identical before and after, and only the synthetic non-German class (`fr`,
   type, while the public `dist/index.d.ts` stays byte-identical.
 - Test surface: one new file; no existing test, fixture, snapshot or hash is
   edited or regenerated.
-- Docs: one bullet in `docs/I18N.md` and the B-066 resolution entry. No changelog
-  or version change; this is folded into the next meaningful patch per AGENTS.
-  The 0.5-localisation changelog sentence "Non-English reports add a small style
-  override" stays: it describes that release, and today's only non-English
-  report is still German.
+- Docs: one bullet in `docs/I18N.md`; the prepared B-066 resolution text lives in
+  `gate.md` Handover, and `docs/BACKLOG.md` is not edited (B-066 stays Open by
+  user instruction). No changelog or version change; this is folded into the next
+  meaningful patch per AGENTS. The 0.4.0-localisation changelog sentence
+  "Non-English reports add a small style override" stays: it describes that
+  release, and today's only non-English report is still German.
 - Host rows: the change touches the report shell, so `docs/DROP-IN-VALIDATION.md`
   rows apply by classification. Because no shipped report byte or layout moves,
-  `design.md` proposes the written exception the page allows (lines 12-18) with
-  substitute evidence, and marks the approval **pending with the
-  maintainer/user**, recorded by the coordinator; if it is not approved, all five
-  rows re-render their recorded artifacts before merge.
+  `design.md` proposed the written exception the page allows (lines 12-18) with
+  substitute evidence. Status 2026-11-29: approved by the user; no host row was
+  run; see `gate.md`.
 
 Out of scope, deliberately:
 
@@ -139,7 +143,7 @@ Out of scope, deliberately:
 - moving the German block into `report.css`/`styles.ts` (the B-066 revisit text
   says "move language layout into the stylesheet pipeline"); that would add the
   1,168 B block to every English report and break the byte-identity requirement
-  of this change. The resolution records the deviation;
+  of this change. The prepared resolution text records the deviation;
 - textually scoping the unscoped narrow `.expand` rule to `:lang(de) .expand`:
   it would add 10 bytes to every German report and is not needed while emission
   is German-only; recorded as a decision with a trigger in `design.md`;

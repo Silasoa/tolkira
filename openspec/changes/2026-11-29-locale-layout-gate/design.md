@@ -1,5 +1,10 @@
 # Design - locale layout gate
 
+> Implementation status (2026-11-29): implemented and green; the host-row
+> exception was approved by the user and no host row was run; B-066 stays Open by
+> user instruction, so the ship-time "moves to Resolved" steps below are deferred
+> to user acceptance. See `gate.md`.
+
 ## Context
 
 At the pre-change tree (`0b74f4d`; renderer source identical to `1cfe54d`) the
@@ -91,7 +96,7 @@ Three production decisions:
    change's byte-identity requirement. The user's instruction for this slice is
    to close the leak now with the shipped bytes frozen, so the gate moves and the
    text stays. The stylesheet pipeline (`report.css` → `styles.ts`) is not
-   touched; the B-066 resolution records the declined move.
+   touched; the prepared resolution text records the declined move.
 
 ## Why this is latent
 
@@ -199,11 +204,13 @@ The new `test/render-locale-css.test.ts` calls the helper with object literals
 
 ## Host-row classification (DROP-IN-VALIDATION)
 
+Status 2026-11-29: approved by the user; no host row was run; see `gate.md`.
+
 `docs/DROP-IN-VALIDATION.md:12-18` makes the required hosts apply before and
 after a change to the report shell, and adds: "A small code change can rely on
 the fixture/e2e gate; record in the change why the host rows were not run."
 
-Classification: **report shell, rows apply**. Proposed **written exception**
+Classification: **report shell, rows apply**. Approved **written exception**
 with substitute evidence, because the change provably moves no shipped report
 byte and no layout for `en`/`de`:
 
@@ -220,10 +227,12 @@ byte and no layout for `en`/`de`:
   artifacts for a shell-only change (`:646-681`) and is the template for the
   fallback.
 
-**The exception is not approved by this document.** It is a proposal to the
+**This document does not approve the exception.** It was a proposal to the
 **maintainer/user**, recorded by the coordinator in `gate.md`; the precedent's
-approver is the maintainer (`:442-445`). If it is not approved, all five required
-rows re-render their recorded artifacts before merge, as in `0.7-tag-overview`:
+approver is the maintainer (`:442-445`). The user approved it on 2026-11-29, so
+no host row runs in this slice; if the exception were withdrawn before merge,
+all five required rows would re-render their recorded artifacts, as in
+`0.7-tag-overview`:
 `en` and `de` reports at 1440x900, 390x844 and 320x700 at 200 % text, static
 and print media by emulation, one `<main>`, no console/page error and no
 request; English bytes against the recorded values, German bytes against a
@@ -239,8 +248,8 @@ matrix regardless (`:12-13`).
   `''` for every other input. The table test covers `de`, `de-AT`, `de-DE`,
   `DE`, `De-at`, `de-Latn-DE`, `en`, `en-GB`, `fr`, `fr-CA`, `es` and `''`. There
   is no other caller of `localeShellCss` and no other gate for this block in
-  `src/` (the number/date `isEnglish` branches in `i18n.ts:214` and
-  `client-i18n.ts:20` are unrelated and stay). Proof:
+  `src/` (the number/date English-locale branches (`isEnglish` in `i18n.ts:214`,
+  `english` in `client-i18n.ts:20`) are unrelated and stay). Proof:
   `test/render-locale-css.test.ts`.
 - **AC2 — The German block is byte-identical to today.** The returned string for
   `de`/`de-AT` equals the pre-change block: 1,168 bytes, SHA-256
@@ -276,13 +285,14 @@ matrix regardless (`:12-13`).
   locale" gains one bullet naming `localeShellCss` and `src/render/i18n.ts`: the
   German layout block is emitted only when the document's primary language
   subtag is `de` (the German catalog and its regional fallbacks), so a new locale
-  adds its own scoped block and never inherits the German one. On ship, B-066
-  moves to Resolved with the gate numbers, the corrected file reference
-  (`src/render/i18n.ts:396-417`, not `src/render/html.ts:65-84`) and the note
-  that the stylesheet-pipeline move was declined for byte identity.
+  adds its own scoped block and never inherits the German one. The prepared
+  B-066 resolution text in `gate.md` Handover carries the gate numbers, the
+  corrected file reference (`src/render/i18n.ts:396-417`, not
+  `src/render/html.ts:65-84`) and the note that the stylesheet-pipeline move was
+  declined for byte identity; B-066 stays Open by user instruction.
   `docs/ARCHITECTURE.md`, `DESIGN.md` and `docs/CHANGELOG.md` need no edit:
   neither architecture doc claims language layout lives in `report.css`, the
-  `i18n.ts` bullets stay true, and the 0.5 changelog sentence describes that
+  `i18n.ts` bullets stay true, and the 0.4.0 changelog sentence describes that
   release (today's only non-English report is still German). Proof: diff and a
   DAR pass.
 - **AC8 — The gate and the host classification are recorded.** `npm run
@@ -290,9 +300,9 @@ matrix regardless (`:12-13`).
   report-shell change (report-level) on Linux and macOS Chromium, Firefox and
   WebKit at the five viewports plus 320 px at 200 % text zoom. The DROP-IN
   classification above is recorded in `gate.md` with the substitute evidence and
-  the maintainer/user's explicit decision on the proposed exception; without that
-  approval all five rows re-render first. On ship, B-066 records that the row
-  was closed early at the user's request, before its third-locale trigger.
+  the user's approval of the exception; no host row was run. The prepared B-066
+  text records that the row was to be closed early at the user's request, before
+  its third-locale trigger; no resolution entry was added.
 
 ## Test plan
 
@@ -353,9 +363,9 @@ report).
   their tags; the gate uses the primary subtag, so they stay German. The test
   pins both, and the existing regional-fallback scenarios
   (`openspec/specs/localisation/spec.md:107-111`) stay green.
-- **No host run by default.** The exception is a proposal with a pending
-  maintainer decision; if it is rejected, all five rows re-render. This is an
-  explicit open decision, not an assumed waiver.
+- **No host run in this slice.** The exception was approved by the user with the
+  substitute evidence above; no host row runs, and if the exception is withdrawn
+  all five rows re-render. The approval is explicit, not an assumed waiver.
 
 ## Estimate
 
@@ -379,7 +389,7 @@ engine) are unaffected.
   reversible.
 - **No stylesheet-pipeline move.** Decided by the byte-identity requirement of
   this slice; the B-066 revisit text is answered by the gate, not by the move,
-  and the resolution records the deviation.
+  and the prepared resolution text records the deviation.
 - **The unscoped narrow `.expand` rule stays verbatim; the redundant duplicate
   stays.** Revisit trigger: the next change that is allowed to move German
   report bytes (for example a German layout fix or a real third locale); then
@@ -388,14 +398,14 @@ engine) are unaffected.
 - **No spec delta, `skip_specs: true`.** Follows the five internal-seam
   precedents named in `proposal.md`; the existing `report-rendering` requirement
   "Keep German layout usable" remains the normative contract and stays green.
-- **Host-row exception proposed, not approved.** Maintainer/user approval,
-  recorded by the coordinator in `gate.md` before merge; fallback is all five
-  rows on recorded artifacts.
+- **Host-row exception approved by the user on 2026-11-29; no host row was
+  run.** Recorded in `gate.md`; if the exception is withdrawn, the fallback is
+  all five rows on recorded artifacts.
 - **`de-DE` and `de-Latn-DE`** are requestable today: `Intl.getCanonicalLocales`
   keeps the tag, `resolveLocale` falls back to the `de` catalog by primary
   subtag, so they get the block before and after. The unit table documents that
   answer; it adds no support claim.
-- **The 0.5 changelog sentence stays.** "Non-English reports add a small style
+- **The 0.4.0 changelog sentence stays.** "Non-English reports add a small style
   override" describes that release; the only non-English report that ships is
   still German, so it is not false. No changelog entry for an unobservable fix.
 
