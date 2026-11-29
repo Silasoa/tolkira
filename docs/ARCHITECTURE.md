@@ -122,12 +122,12 @@ and is covered by real producer fixtures.
 ### `src/path-identity`
 
 - One leaf for the file-identity vocabulary: `samePath` (two spellings name the
-  same file, a missing tail is kept as spelled, symlinked or junctioned
-  ancestors resolve, case folds on Windows and macOS), the ancestor-walk
-  `isInside` (a target that may not exist yet sits under an existing
-  directory), the lexical `isContained` (an already-realpath'ed target against
-  a real root) and the async `realPathOf` (the OS real path, or the resolved
-  spelling when the OS cannot resolve it).
+  same file: `.`/`..` resolve lexically first, the nearest existing ancestor
+  resolves through symlinks and junctions, only the unresolved tail is kept and
+  case folds on Windows and macOS), the ancestor-walk `isInside` (a target that
+  may not exist yet sits under the given parent), the lexical `isContained` (an
+  already-realpath'ed target against a real root) and the async `realPathOf`
+  (the OS real path, or the resolved spelling when the OS cannot resolve it).
 - `isInside` and `isContained` stay two functions on purpose: the first resolves
   the target's ancestors, the second is lexical and adds no I/O to the
   attachment hot path. Merging them would change a caller.
@@ -748,6 +748,10 @@ Test names, metadata, file names and attachments are untrusted input.
   Chromium-only `test/e2e/pdf.spec.ts` asserts the real `%PDF`, page count, A4
   MediaBox, 12 mm
   inset, German text and embedded screenshots.
+- `test/path-identity.test.ts` pins the file-identity leaf directly: symlink,
+  junction, case, dot-dot and missing-tail rows on Windows and Linux, plus a
+  structural pin that each of the four declarations exists only in
+  `src/path-identity.ts`.
 - Fixtures: cucumber-js legacy JSON, Behave 1.3.3 real runs (statuses, doc
   strings, tables and inline images), cucumber-jvm and cucumber-ruby real runs,
   and a hand-built Messages stream with passing/failing scenarios and

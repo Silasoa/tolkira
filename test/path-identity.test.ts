@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
@@ -19,11 +19,27 @@ import {
 } from '../src/path-identity.js';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
+const srcDir = path.join(repoRoot, 'src');
 const sep = path.sep;
 const folds = process.platform === 'win32' || process.platform === 'darwin';
 
 function source(relativePath: string): string {
   return readFileSync(path.join(repoRoot, relativePath), 'utf8');
+}
+
+function declaringFiles(name: string): string[] {
+  const declaration = new RegExp(`\\b(?:async\\s+)?function\\s+${name}\\s*\\(`);
+  const files: string[] = [];
+  for (const entry of readdirSync(srcDir, {
+    recursive: true,
+    encoding: 'utf8',
+  })) {
+    if (!entry.endsWith('.ts')) continue;
+    if (declaration.test(readFileSync(path.join(srcDir, entry), 'utf8'))) {
+      files.push(entry.split(path.sep).join('/'));
+    }
+  }
+  return files.sort();
 }
 
 function importedNames(relativePath: string, specifier: string): string[] {
@@ -43,8 +59,12 @@ function importedNames(relativePath: string, specifier: string): string[] {
 }
 
 describe('path identity structure', () => {
-  it('adds src/path-identity.ts', () => {
-    expect(source('src/path-identity.ts').length).toBeGreaterThan(0);
+  it('declares the four functions only in src/path-identity.ts', () => {
+    for (const name of ['samePath', 'isInside', 'isContained', 'realPathOf']) {
+      expect(declaringFiles(name), `${name} is declared`).toEqual([
+        'path-identity.ts',
+      ]);
+    }
   });
 
   it('moves the samePath helpers out of output.ts', () => {
@@ -145,10 +165,9 @@ async function makeFileLink(target: string, link: string): Promise<boolean> {
 async function makeFixture(): Promise<Fixture> {
   // Canonical root: Windows `mkdtemp` may return an 8.3 short name while
   // `realpath` returns the long form, and the isContained alias row mixes both.
-  const root = await realpath(
-    await mkdtemp(path.join(tmpdir(), 'tolkira-path-identity-')),
-  );
-  roots.push(root);
+  const created = await mkdtemp(path.join(tmpdir(), 'tolkira-path-identity-'));
+  roots.push(created);
+  const root = await realpath(created);
   const real = path.join(root, 'real');
   const realSub = path.join(real, 'sub');
   const nested = path.join(root, 'nested');
@@ -413,6 +432,10 @@ describe('isContained', () => {
       check: async (f) => [isContained(f.real, f.real), true] as const,
     },
     {
+      name: 'parent of the root is outside',
+      check: async (f) => [isContained(f.real, f.root), false] as const,
+    },
+    {
       name: 'realpath of the alias leaf is inside the alias target',
       check: async (f) =>
         [
@@ -467,9 +490,25 @@ describe('realPathOf', () => {
         [await realPathOf(f.real), await realpath(f.real)] as const,
     },
     {
+      name: 'dot-dot spelling of the root file',
+      check: async (f) =>
+        [
+          await realPathOf(`${f.nested}${sep}..${sep}x.txt`),
+          await realpath(f.rootX),
+        ] as const,
+    },
+    {
       name: 'directory alias',
       check: async (f) =>
         [await realPathOf(f.alias), await realpath(f.realSub)] as const,
+    },
+    {
+      name: 'alias leaf',
+      check: async (f) =>
+        [
+          await realPathOf(path.join(f.alias, 'leaf.txt')),
+          await realpath(path.join(f.realSub, 'leaf.txt')),
+        ] as const,
     },
     {
       name: 'file symlink',
@@ -482,6 +521,13 @@ describe('realPathOf', () => {
       check: async (f) => {
         const missing = path.join(f.alias, 'missing.txt');
         return [await realPathOf(missing), path.resolve(missing)] as const;
+      },
+    },
+    {
+      name: 'missing relative path resolves against the cwd',
+      check: async () => {
+        const relative = path.join('missing-path-identity', 'missing.txt');
+        return [await realPathOf(relative), path.resolve(relative)] as const;
       },
     },
     {

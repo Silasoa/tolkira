@@ -34,9 +34,9 @@ function canonicalPath(file: string): string {
 }
 
 /**
- * True when both paths name the same file. Resolves symlinks and junctions
- * through the nearest existing ancestor, keeps a missing tail as spelled and
- * folds case on Windows and macOS.
+ * True when both paths name the same file. Resolves `.`/`..` lexically first,
+ * resolves the nearest existing ancestor through symlinks and junctions, keeps
+ * only the unresolved tail and folds case on Windows and macOS.
  */
 export function samePath(a: string, b: string): boolean {
   return canonicalPath(a) === canonicalPath(b);
