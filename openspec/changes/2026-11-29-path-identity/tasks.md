@@ -112,7 +112,7 @@ fixer ≈ 1-2 h), two workers, no new dependency, no fixture.
 
 ## 5. Review and handover
 
-- [ ] 5.1 Run the reviewer set (SCR, CR, DAR, STR, plus SEC because the change
+- [x] 5.1 Run the reviewer set (SCR, CR, DAR, STR, plus SEC because the change
   touches path handling and the attachment boundary; PCA additionally if a
   bundle delta leaves the ±500 B diagnostic trigger or the change counter
   reaches three), fix findings through a separate fixer, re-run the gate.

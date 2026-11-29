@@ -231,5 +231,124 @@ not run. The substitute suites are `playwright`, `playwright-retry-evidence`,
   junction and every non-symlink edge row ran; the file-symlink and dangling
   rows skipped visibly because `symlink(..., 'file')` raises `EPERM` without
   Developer Mode.
-- Linux: the table runs in CI `check` (Linux, Node 22/24/26). Result recorded
-  below once the run for `0431243` completes.
+- Linux: CI run `46210711060` for `0431243` concluded success. The Linux
+  `check (22)` job ran `test/path-identity.test.ts` with 62 tests, 6 skipped,
+  79 ms; the 6 skips are the win32-only UNC/drive rows, so the directory
+  alias, file symlink and dangling-link rows executed there. The same run's
+  `check (24)`, `check (26)`, `check-windows`, `package`, `e2e` and
+  `e2e-macos` jobs are green, and the `npm pack --dry-run` step lists
+  `dist/path-identity.d.ts`. The final commit is re-run by CI after the review
+  fixes below; this run is the first Linux proof of the table.
+
+## Independent review, 2026-11-29 (blind)
+
+Reviewer batch SCR, CR, DAR, STR, SEC ran in parallel against the contract and
+the diff `0811238..b39aed6`; `gate.md` was excluded from their evidence. All
+five returned PASS with no blockers. Their non-blocking findings were folded by
+a separate fixer (not the implementer) or are recorded here with a reason.
+
+### Verdicts
+
+- **SCR — PASS, no blockers.** AC1-AC9 met and exercised; the table was audited
+  row by row and every export has a discriminating assertion; bodies are
+  verbatim; the source surface is exactly the seven files. Non-blocking: the
+  structural pin was narrower than "only definition"; two `realPathOf` matrix
+  cells were unpinned; `isContained`'s no-I/O claim has no mechanical pin; the
+  `realPathOf` fallback was pinned only with absolute inputs.
+- **CR — PASS, no blockers.** Verbatim extraction verified programmatically;
+  every caller keeps its guards, order, arguments and I/O; four exports, helpers
+  private, no cycle, no re-export. Non-blocking: the same pin-width and matrix
+  gaps, the relative fallback, the darwin case assumption and the shared
+  `fileLinks` boolean.
+- **DAR — PASS, no blockers.** The new ARCHITECTURE section, the load sentence,
+  the CLI tree line, B-089 and the task ticks are accurate;
+  `GLOSSARY.md`, `DESIGN.md`, `docs/PDF.md` and `docs/PLAYWRIGHT-JSON.md` remain
+  true. Non-blocking: the "kept as spelled" wording hid the lexical resolve
+  step, "existing directory" was too strong, the B-087 trigger cell still read
+  as unfired, and the Testing inventory did not name the suite.
+- **STR — PASS, no blockers.** Leaf placement, layer direction, export surface
+  and `cli/paths.ts` as policy are coherent; the suite is sufficient without
+  per-caller duplication; no existing test file changed. Non-blocking: no row
+  reached `relative === '..'`, the existence pin was tautological, the cold UNC
+  row costs 2.7 s, and B-087 undercounted the probe shapes.
+- **SEC — PASS, no blockers.** The attachment boundary is byte-identical: roots,
+  `lstat` refusal, `realpath` check, handle read, caps and skip-reason order are
+  untouched; no new I/O, root, allowlist or cap; the fixture stays inside its
+  temp root. Non-blocking: the two predicates differ by one letter and opposite
+  I/O assumptions (documented), `samePath` is no longer an `output.ts` export
+  (unsupported deep import), the fixture leaks a temp dir if the root
+  `realpath` throws, and the B-089 pin must move with any future fix.
+
+### Fixer round
+
+Fix commit: `4b70699` (parent `b39aed6`; amended twice during the confirmation
+rounds — the normalised dot-dot spelling and the cross-drive relative row).
+A separate fixer folded the accepted findings without touching a body:
+
+- the tautological existence pin is replaced by a scan of every `src/**/*.ts`
+  that asserts each of `samePath`, `isInside`, `isContained` and `realPathOf`
+  is declared only in `src/path-identity.ts` (this also closes AC1's "only
+  definition" wording);
+- one `isContained` row now pins the parent-of-root answer (`relative === '..'`);
+- the two missing `realPathOf` matrix rows are added
+  (`<root>/nested/../x.txt` and `<root>/alias/leaf.txt`). The first fix used
+  `path.join(nested, '..', 'x.txt')`, which normalises before the call and
+  duplicated the existing-file row; SCR and STR both caught it in confirmation,
+  and the row now passes the literal `..` spelling. The relative-fallback row
+  uses a drive-independent relative spelling after SCR and STR flagged that
+  `path.relative(cwd, tempRoot)` degenerates to an absolute path on a
+  cross-drive Windows host. A temp-root cleanup on a throwing root `realpath`
+  was folded in the same correction;
+- the `samePath` JSDoc and the ARCHITECTURE bullet now say `.`/`..` resolve
+  lexically first and only the unresolved tail is kept; "existing directory" is
+  dropped; the Testing inventory names the suite;
+- B-087 records that the trigger fired, that the hoist is deferred, and every
+  shape it must cover: the two `symlinkSupported(type)` copies
+  (`test/baseline-reader.test.ts`, `test/sidecar-reader.test.ts`), the async
+  file-only probe in `test/path-identity.test.ts` and the inline silent
+  EPERM/EACCES probes in `test/cli-plan-paths.test.ts`.
+
+After the fixes: `test/path-identity.test.ts` is 66 tests (59 passed, 7 skipped
+on this Windows host; Linux runs the symlink rows), full unit suite 111 files /
+2283 passed / 22 skipped. `npm run check` is green with the same coverage
+summary, `npm run hygiene` is ok, `npm run package:check` is 99 entries, and the
+JSDoc-only source edit leaves all three bundle sizes and hashes unchanged.
+
+### Re-review
+
+The confirmation round caught two defects the first pass had missed at the
+wording level. SCR and STR independently found that
+`path.join(nested, '..', 'x.txt')` normalises the `..` before the call, so the
+new matrix row duplicated the existing-file row; DAR found that the rewritten
+B-087 trigger no longer named the two `symlinkSupported(type)` copies it tracks.
+Both were fixed in `4b70699`. SCR and STR then flagged that
+`path.relative(cwd, tempRoot)` degenerates to an absolute path on a cross-drive
+Windows host, making the relative-fallback row's name false there; the row now
+uses a literal relative spelling, is independent of the host drives, and both
+confirmed again. Final: SCR CONFIRMED, STR CONFIRMED, DAR CONFIRMED.
+
+### Deferred with reason
+
+- **`isContained` no-I/O spy.** The guarantee is the verbatim body; a spy on
+  `node:fs` would pin the module's import shape, not the contract, and the
+  caller suites plus the equivalent body are the proof. Filed as B-090 so the
+  deferred mechanical pin has an owner.
+- **macOS case assumption.** Design decision 4 accepts the gap: CI runs unit
+  tests on Linux and Windows only, and a platform stub would pin a hybrid no
+  host has.
+- **Cold UNC row (2.7 s).** The contract's matrix requires the row; it stays.
+  The default 5 s timeout is adequate and Linux skips it.
+- **Shared `fileLinks` boolean.** Both links come from the same probe; a partial
+  host failure skips visibly instead of reporting a false green.
+- **`canonicalPath`'s private comment.** "keep the rest as given" describes the
+  post-`path.resolve` tail the JSDoc now spells out; it is the moved body's
+  original comment and stays verbatim.
+- **Research snapshots.** `docs/research/architecture-2026-11.md` and
+  `docs/research/repo-layout-audit-2026-11.md` still describe the four old
+  sites; they are self-declared snapshots at pinned commits and are not updated
+  by convention.
+
+### Final CI
+
+The fix commit and this record are pushed together; the final CI run is
+recorded here after it completes.
