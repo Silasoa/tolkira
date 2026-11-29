@@ -350,5 +350,14 @@ confirmed again. Final: SCR CONFIRMED, STR CONFIRMED, DAR CONFIRMED.
 
 ### Final CI
 
-The fix commit and this record are pushed together; the final CI run is
-recorded here after it completes.
+CI run `46212434256` for `5cf5ed8` concluded success: `hygiene`,
+`check` on Linux Node 22/24/26, `check-windows`, `package`, `e2e` and
+`e2e-macos` are all green. The Linux `check (22)` job ran the final
+`test/path-identity.test.ts` with 66 tests, 6 skipped, 141 ms; the 6 skips are
+the win32-only UNC/drive rows, so the directory alias, file symlink and
+dangling-link rows executed on Linux. The Windows job ran the junction rows and
+skipped the file-symlink rows visibly. This is the Linux proof of the table
+the seam was waiting for.
+
+The docs-only commit that records this line changes no code; its CI run is the
+same tree plus this record.
