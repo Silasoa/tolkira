@@ -105,6 +105,57 @@ session; the change is contract-only by instruction. The Red matrix is derived
 from the old body and was executed by DXR; the TDD-Red worker records it again
 in this file before the implementation.
 
+## Pre-change baseline measured at `1d7ebb0`
+
+Measured in this session on Windows, Node v26.13.1, npm 10.8.2, from a clean
+`npm run build` of the contract commit.
+
+- German block: 1,168 B, SHA-256
+  `5e35b7a5ac8fc0245f753becf6327002006ebc4b2459f7584a7b506f2a2122f8`,
+  extracted from a rendered German report. Matches the contract literal.
+- Report bytes, `test/fixtures/messages/screenshot.ndjson`, title
+  `Tolkira report`: English 101,786 B / SHA-256
+  `703f6ea5850b10ea38d7c9b8fadb1e47c07f4ac08cfcc293861a594ce6bd36bd`;
+  German 103,810 B / SHA-256
+  `3e8d284c2da642b80fdc9daa26c45e50c05e447319e425393d03e7cc9e378f36`.
+- Bundles: `dist/index.js` 379,092 B /
+  `3746EC15A725B9CC0A7C2BECD932DE1AF942E525D56D0E51B3C7E2BEEB792668`;
+  `dist/cli.js` 427,914 B /
+  `B6B44CA96C7FE900D4717717B7F6C4B859F0050A89104F3A0CCE091E6A556DF6`;
+  `dist/compat/cucumber-html-reporter.js` 16,600 B /
+  `1E59CA03A59F460DF11B7208E4DC2006BC20BC7BFEFA953DC9EF48A94CDD70B1`.
+- `dist/index.d.ts` 1,616 B /
+  `24F07109C7BEB01F1E9B7A70672D7602A783DC4B5177DC783063036AAF902F66`.
+- Tarball: 99 entries, 80 under `dist`.
+
+## TDD-Red (2026-11-29, pre-change tree `1d7ebb0` + new test only)
+
+Worker: TDD-Red worker, separate from the implementer. It wrote
+`test/render-locale-css.test.ts` (98 lines) and no other file. No existing test,
+fixture, snapshot or hash was edited; `src/` was untouched.
+
+- Focused run `npx vitest run test/render-locale-css.test.ts`: **1 file failed,
+  15 tests, 4 failed / 11 passed (306 ms)**. The failures are exactly the four
+  synthetic rows, each at the table assertion
+  `expect(localeShellCss(input)).toBe('')` (line 42):
+  - `locale shell CSS gate > emits no German block for "fr"`
+  - `... for "fr-CA"`
+  - `... for "es"`
+  - `... for ""`
+  Each received the full 1,168-byte block because the old gate only rejects
+  primary subtag `en`. All six `de*` rows, both `en*` rows, the byte pin (1,168
+  B, SHA-256 `5e35b7a5…2122f8`, five anchors, `de-AT` equals `de`) and both
+  report-wiring rows pass before the change - the latent proof.
+- `npx tsc --noEmit`: seven diagnostics, all the expected TS2740 class, one per
+  `{ lang }` call site (lines 37 twice, 38, 42, 48, 63, 96): the old parameter is
+  `Translator` and the new file passes the structural object. No other new
+  diagnostic. This is the only expected Red error class; task 3.1 clears it.
+- Regression net on the unmodified tree
+  (`render-characterization`, `render-golden`, `render-locale`, `render-seam`,
+  `styles`, `i18n`, `cli-locale`, `cli-static`, `cli-pdf`, `email`): **10 files,
+  161 tests passed, 790 ms**, no snapshot or hash moved.
+- Raw output: `%TEMP%/opencode/tolkira-red-output.txt` (local, not committed).
+
 ## Decisions carried into implementation
 
 - **Parameter:** `localeShellCss(t: { lang: string })`; structural, not
@@ -125,28 +176,26 @@ in this file before the implementation.
   unobservable fix.
 - **No spec delta, no release, no version bump.**
 
-## Host-row classification (proposed, pending)
+## Host-row classification (approved exception)
 
 Classified as a **report-shell** change, so the `docs/DROP-IN-VALIDATION.md` rows
-apply. The contract proposes the written exception the page allows (lines 12-18)
-with substitute evidence: the untouched byte suites, the new hash-pinned German
-block and the full browser gate at five viewports plus 320 px at 200 % text.
-
-**This exception is not approved.** It is a proposal to the maintainer/user,
-recorded here; the precedent's approver is the maintainer
-(`docs/DROP-IN-VALIDATION.md:442-445`). If rejected, all five required rows
-re-render their recorded artifacts before merge as in `0.7-tag-overview`
-(`:646-681`): `en` and `de` at 1440x900, 390x844 and 320x700 at 200 % text,
-static and print by emulation, English bytes against the recorded values, German
-bytes against a pre-change render of the same artifact. The next tag re-runs the
-full matrix regardless.
+apply. The exception the page allows (lines 12-18) was **approved by the user**
+for this change on 2026-11-29, with substitute evidence: the untouched byte
+suites, the new hash-pinned German block, the measured pre/post English and
+German report bytes and the full browser gate at five viewports plus 320 px at
+200 % text. **No host row was run** for this slice; the next tag re-runs the full
+matrix regardless, as the `report-size-units` precedent records
+(`docs/DROP-IN-VALIDATION.md:442-451`). The five-row fallback in
+`0.7-tag-overview` (`:646-681`) remains the template if the exception is
+withdrawn before merge.
 
 ## Open questions at handover
 
 1. **Spec approval:** the user/coordinator approves this contract before the
    TDD-Red worker starts (AGENTS: no production code before approval).
-2. **Host-row exception:** accept or reject the written exception above; without
-   approval, all five rows re-render first.
+2. **Host-row exception:** approved by the user on 2026-11-29; no host row runs
+   for this slice, the substitute evidence above is recorded, and the next tag
+   re-runs the full matrix.
 3. **Deferred scoping:** confirm that textually scoping the unscoped `.expand`
    declaration (and removing the redundant duplicate) waits for the next
    byte-moving German change, as recorded in `design.md`.
