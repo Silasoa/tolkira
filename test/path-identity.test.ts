@@ -199,7 +199,7 @@ interface Row {
 
 function rowTests(rows: readonly Row[]): void {
   for (const row of rows) {
-    it(row.name, async (context) => {
+    it(`path identity: ${row.name}`, async (context) => {
       const fixture = await makeFixture();
       if (row.fileLinks === true && !fixture.fileLinks) {
         context.skip('file symlinks are not available on this host');

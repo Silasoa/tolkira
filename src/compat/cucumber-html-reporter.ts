@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { isFeatureLike } from '../input/detect.js';
 import { generateReport } from '../index.js';
-import { outputOverwritesInput, samePath, writeAtomic } from '../output.js';
+import { outputOverwritesInput, writeAtomic } from '../output.js';
+import { samePath } from '../path-identity.js';
 import { ATTACHMENT_HINT, attachmentWarning } from '../warnings.js';
 import {
   flattenMetadata,

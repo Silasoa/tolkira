@@ -1,17 +1,6 @@
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
-import { samePath } from '../output.js';
-
-/** True when `file` names `parent` or sits inside it, even when `file` is missing. */
-function isInside(parent: string, file: string): boolean {
-  let current = path.resolve(file);
-  for (;;) {
-    if (samePath(current, parent)) return true;
-    const next = path.dirname(current);
-    if (next === current) return false;
-    current = next;
-  }
-}
+import { isInside, samePath } from '../path-identity.js';
 
 /** True when `file` would replace or join any input, file or directory. */
 export async function conflictsWithInputs(

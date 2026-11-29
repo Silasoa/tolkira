@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { realpathSync } from 'node:fs';
 import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { collectReportFiles } from './input/files.js';
+import { samePath } from './path-identity.js';
 
 /** True when writing `output` would replace an input file or the logo. */
 export async function outputOverwritesInput(
@@ -30,46 +30,6 @@ export async function outputOverwritesInput(
     }
   }
   return false;
-}
-
-function foldCase(value: string): string {
-  return process.platform === 'win32' || process.platform === 'darwin'
-    ? value.toLowerCase()
-    : value;
-}
-
-function existingRealPath(file: string): string | undefined {
-  try {
-    return realpathSync(file);
-  } catch {
-    return undefined;
-  }
-}
-
-// Canonicalizes a path even when the file itself is missing: resolve the
-// nearest existing ancestor through symlinks, keep the rest as given, then
-// fold case on case-insensitive filesystems.
-function canonicalPath(file: string): string {
-  const resolved = path.resolve(file);
-  let current = resolved;
-  const tail: string[] = [];
-  for (;;) {
-    const real = existingRealPath(current);
-    if (real !== undefined) return foldCase(path.join(real, ...tail));
-    const parent = path.dirname(current);
-    if (parent === current) return foldCase(resolved);
-    tail.unshift(path.basename(current));
-    current = parent;
-  }
-}
-
-/**
- * True when both paths name the same file. Windows and macOS compare
- * case-insensitively; symlinked or junctioned parents resolve even when the
- * target file does not exist yet.
- */
-export function samePath(a: string, b: string): boolean {
-  return canonicalPath(a) === canonicalPath(b);
 }
 
 export async function writeAtomic(

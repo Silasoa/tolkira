@@ -32,6 +32,7 @@ import {
   retryEvidenceFits,
   safeMediaType,
 } from '../attachment.js';
+import { isContained } from '../path-identity.js';
 import { stripAnsi, stripBidiControls } from '../text.js';
 import {
   markRetryEvidence,
@@ -611,16 +612,6 @@ function fileUri(value: string | undefined, inputDir: string): string {
   return relativeFile(value ?? 'playwright.spec.ts', inputDir);
 }
 
-function isInside(root: string, target: string): boolean {
-  const relative = path.relative(root, target);
-  return (
-    relative === '' ||
-    (!path.isAbsolute(relative) &&
-      relative !== '..' &&
-      !relative.startsWith(`..${path.sep}`))
-  );
-}
-
 function relativeFile(file: string, inputDir: string): string {
   if (!path.isAbsolute(file)) {
     const normalized = file.replaceAll('\\', '/').replace(/^\.\//, '');
@@ -925,7 +916,7 @@ async function readAttachment(
   if (!info || info.isSymbolicLink() || !info.isFile()) return undefined;
 
   const target = await realpath(candidate).catch(() => undefined);
-  if (!target || !context.roots.some((root) => isInside(root, target))) {
+  if (!target || !context.roots.some((root) => isContained(root, target))) {
     return undefined;
   }
 
@@ -1005,7 +996,7 @@ async function resolveAttachmentPath(
       unreadable += 1;
       continue;
     }
-    if (!context.roots.some((root) => isInside(root, target))) {
+    if (!context.roots.some((root) => isContained(root, target))) {
       outside += 1;
       continue;
     }

@@ -1,5 +1,6 @@
 import type { CiFormat } from '../ci.js';
-import { outputOverwritesInput, samePath } from '../output.js';
+import { outputOverwritesInput } from '../output.js';
+import { samePath } from '../path-identity.js';
 import { resolveLocale } from '../render/i18n.js';
 import { oneLine } from '../text.js';
 import {

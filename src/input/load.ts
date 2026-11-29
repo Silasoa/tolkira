@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
-import { readFile, realpath, stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { Envelope } from '@cucumber/messages';
+import { realPathOf } from '../path-identity.js';
 import { compareText } from '../text.js';
 import { detectInput } from './detect.js';
 import { parseLegacyJson, parseLegacyValue } from './legacy.js';
@@ -43,14 +44,6 @@ export interface ResolvedInputs {
 
 export type InputSource = string | string[];
 
-async function canonicalPath(file: string): Promise<string> {
-  try {
-    return await realpath(file);
-  } catch {
-    return path.resolve(file);
-  }
-}
-
 /** Resolves explicit files and directory scans once, with duplicate paths removed. */
 export async function resolveInputFiles(
   inputs: string | string[],
@@ -63,7 +56,7 @@ export async function resolveInputFiles(
   const files = new Map<string, ResolvedInputFile>();
 
   const add = async (file: string, explicit: boolean): Promise<void> => {
-    const resolved = await canonicalPath(file);
+    const resolved = await realPathOf(file);
     const existing = files.get(resolved);
     files.set(resolved, {
       file: resolved,
@@ -75,7 +68,7 @@ export async function resolveInputFiles(
     const info = await stat(input);
 
     if (info.isDirectory()) {
-      const directory = await canonicalPath(input);
+      const directory = await realPathOf(input);
       for (const file of await collectReportFiles(directory)) {
         await add(file, false);
       }
