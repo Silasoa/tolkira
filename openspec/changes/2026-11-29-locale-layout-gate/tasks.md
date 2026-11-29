@@ -102,7 +102,7 @@ fixer ~1 h), two workers, no new dependency, no fixture, no new module.
 - [ ] 5.3 Deferred by user instruction: B-066 stays Open in this slice and the
   row is not moved to Resolved in `docs/BACKLOG.md`; the corrected reference, the
   declined stylesheet-pipeline move and the unscoped `.expand` trigger are
-  prepared in the `gate.md` Handover.
+  recorded in the `gate.md` Handover.
   No GitHub issue is opened (the backlog row remains the tracker).
 - [x] 5.4 Run `npm run hygiene` before every commit; one logical change per
   commit with a conventional prefix and the change reference.

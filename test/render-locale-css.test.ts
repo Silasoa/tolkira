@@ -20,7 +20,8 @@ const screenshotFixture = fileURLToPath(
 // `fr`, `fr-CA`, `es`, `den` and `''` rows are the synthetic non-German class:
 // `resolveLocale` rejects those locales today, so no shipped report reaches
 // them. `fr`, `fr-CA`, `es` and `''` were the recorded Red rows on the
-// unmodified tree; `den` was added after the Red run as the prefix boundary.
+// unmodified tree; `en-DE` (green before the fix) and `den` (would have leaked)
+// were added after the Red run as the reachable-region and prefix boundaries.
 const blockRows = [
   { lang: 'de' },
   { lang: 'de-AT' },

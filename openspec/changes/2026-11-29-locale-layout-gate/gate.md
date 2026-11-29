@@ -25,9 +25,9 @@ inert outside German and the unscoped `.expand` declaration duplicates
 `report.css:112`; the fix removes dead bytes and a future-rule trap, not German
 layout); the host-row fallback now names all five rows on the
 `0.7-tag-overview` template; the approver is the maintainer/user with the
-coordinator recording it; the prepared B-066 resolution text (see Handover)
-records the declined stylesheet-pipeline move, the corrected file reference and
-the early closure before the third-locale trigger; the I18N bullet names
+coordinator recording it; the B-066 notes (see Handover) record the declined
+stylesheet-pipeline move, the corrected file reference and the early closure
+before the third-locale trigger; the I18N bullet names
 `localeShellCss`,
 `src/render/i18n.ts` and the primary-subtag gate; AC1 is narrowed to this helper;
 `html.ts` is 99 lines; the scoping figure is 10 bytes; `de-Latn-DE` is in the AC
@@ -178,8 +178,9 @@ snapshot or hash was edited; `src/` was untouched.
   coverage **112 files / 2,298 passed / 22 skipped (2,320) in 12.13 s**.
   Coverage 95.30 % statements / 88.68 % branches / 97.38 % functions / 96.63 %
   lines against the 93/86/95/95 floors.
-- **Hygiene:** `npm run hygiene` green at HEAD (`hygiene: checked 989 tracked
-  files and 630 commits; hygiene: ok`), run before every commit.
+- **Hygiene:** `npm run hygiene` green before every commit; the final run before
+  this record is `checked 989 tracked files and 631 commits; hygiene: ok` (the
+  pre-fix run recorded 630 commits).
 - **Browser gate** (local Windows 11 Pro 10.0.26300, Node v26.13.1, npm 10.8.2;
   `npm run test:e2e`, Playwright 1.65.1, 2.2 min): chromium **176 passed**,
   firefox **171 passed / 5 skipped**, webkit **171 passed / 5 skipped**; total
@@ -217,7 +218,7 @@ snapshot or hash was edited; `src/` was untouched.
 
 ### Final CI (Linux and macOS)
 
-Run `46220517636` (workflow CI, event push, commit
+Implementation CI run `46220517636` (workflow CI, event push, commit
 `5ee3acde3abf0c2fe32074b9a8b4aeda5c159e8`): conclusion success, all nine jobs
 green - hygiene, check (22/24/26), check-windows, workflows, package, e2e and
 e2e-macos. `e2e` on ubuntu-latest: **518 passed / 10 skipped**, all three engines
@@ -226,6 +227,14 @@ passed / 10 skipped**, same matrix, 2.0 min. `check (24)` on ubuntu: 112 files,
 **2,306 passed / 14 skipped (2,320)**; `check-windows`: 112 files, **2,311
 passed / 9 skipped (2,320)**. The split is host-dependent symlink/PDF skips, not
 a test change; the local Windows full-unit run was 2,298 / 22.
+
+Final CI run `46222284684` (workflow CI, event push, commit
+`3c147f6`, the review-fix tree): conclusion success, all nine jobs green. `e2e`
+on ubuntu-latest: **518 passed / 10 skipped**, 4.9 min; `e2e-macos` on
+macos-latest: **518 passed / 10 skipped**, 4.4 min. `check (24)` on ubuntu: 112
+files, **2,308 passed / 14 skipped (2,322)**; `check-windows`: 112 files,
+**2,313 passed / 9 skipped (2,322)**. The later record-and-comment commit changes
+no production code and no assertion; its CI is this tree plus this record.
 
 After the review-driven test additions, the local gate was re-run on the fixer
 tree: `npm run check` **112 files / 2,300 passed / 22 skipped (2,322) in
@@ -243,8 +252,7 @@ above (the fix touches tests and records only).
 - **Gate:** primary subtag `de`, case-insensitive, the JS equivalent of
   `:lang(de)`; `de*` tags keep the block.
 - **No stylesheet-pipeline move:** it would add 1,168 B to every English report;
-  the prepared B-066 resolution text (see Handover) records the deliberate
-  deviation.
+  the B-066 notes (see Handover) record the deliberate deviation.
 - **Unscoped/redundant `.expand` declaration stays verbatim:** triggering change
   is the next one allowed to move German bytes; it must update the pinned hash.
 - **`skip_specs: true`:** internal, byte-identical for shipped locales; the
@@ -273,53 +281,83 @@ withdrawn before merge.
 
 Six blind reviewers ran in parallel, read-only and with disjoint scopes (SCR, CR,
 DAR, ILA, UXR, STR), each against the spec and the diff, not the implementer's
-self-report.
+self-report. The review-fix commit is `3c147f6`.
+
+First pass:
 
 - **SCR - FAIL** on two record gaps only: the missing hygiene proof and the
   missing Linux/macOS CI record. The code and its acceptance evidence passed.
 - **DAR - FAIL** on docs and state only: stale `tasks.md` checkboxes, the
-  misdated 0.5 changelog sentence, the contradictory B-066 policy in the change
-  records and the stale handover section.
-- **CR, ILA, UXR, STR - PASS** with findings, none blocking.
+  changelog sentence misdated as 0.5, the contradictory B-066 policy in the
+  change records, the stale handover, the host-row status split and the false
+  `isEnglish` reference.
+- **CR, ILA, UXR, STR - PASS** with non-blocking findings.
 - **CMP** was not required: the change is latent and ships no report feature.
   STR ran per the change contract.
 
-This fix commit addresses the blockers: the hygiene and CI records are added
-above, `tasks.md` is current, every changelog reference names 0.4.0, the B-066
-policy is recorded as Open by user instruction with one prepared resolution
-text, and the handover below replaces the open-questions list. The code and all
-byte, bundle and package proofs were already green and are unchanged by this
-fix; the test file is only strengthened (two boundary rows, a non-vacuous German
-wiring assertion, a frozen-hash note) and now runs 17 tests.
+Non-blocking findings and dispositions (durable record):
+
+- **CR:** gate character count corrected; Red-worker file wording corrected;
+  tasks ticked; the vacuous German wiring assertion got a non-empty guard;
+  `en-DE`/`den` added; the I18N wording fixed. The host-row approval is a
+  session record held by the coordinator, not independently verifiable from the
+  diff; `gate.md` records it.
+- **ILA:** `en-DE` (reachable region case) and `den` (prefix boundary) added;
+  I18N wording fixed; the design's `isEnglish`/`english` reference corrected;
+  design AC1/test-plan row lists updated. The `de-` non-canonical input stays
+  unreachable through `resolveLocale`, and the `:lang(de)` equivalence claim
+  stays scoped to canonical tags.
+- **UXR:** handover replaced; I18N bullet made unambiguous; the knowingly stale
+  B-066 row accepted and recorded; the final CI proof added.
+- **STR:** shared-helper reuse deferred to B-057 (the sibling
+  `render-locale.test.ts` uses the same direct read/parse pattern and
+  `docs/BACKLOG.md` assigns test-helper consolidation to B-057); the vacuous
+  assertion fixed; the hash-update note added; tasks/handover current. The
+  17-test file is proportionate.
+- **DAR optional:** test-plan rows updated, hygiene count updated, final CI
+  added, the residual "0.5" description reworded. `docs/ARCHITECTURE.md` stays
+  unchanged because its existing I18N link covers the new-locale clause; the
+  research note remains dated history.
+
+Closure round:
+
+- **SCR - PASS.** Both record blockers closed; the test additions are additive.
+- **ILA - PASS.**
+- **UXR - PASS.**
+- **STR - PASS.**
+- **CR - FAIL on two record timing items** (the final CI still cited the parent
+  commit, and the hygiene count was one commit behind). Both are fixed in this
+  record commit: the `3c147f6` run is recorded above and hygiene is updated.
+- **DAR - FAIL on two blockers** (the B-066 policy was still contradictory and
+  the non-blocking findings were hidden). Both are fixed in this record commit:
+  B-066 is single-policy Open with no resolution entry or prepared closure text,
+  and the findings above are durable.
+
+The code and all byte, bundle and package proofs were already green and are
+unchanged by the fix; the test file is only strengthened (two boundary rows, a
+non-vacuous German assertion, a frozen-hash note) and runs 17 tests. The later
+record-and-comment commit changes no production code and no assertion.
 
 ## Handover (2026-11-29)
 
 Done: contract with the PIR/DXR folds, TDD-Red evidence, implementation
-`d169cae`, docs `1e66d45`, local and CI gate, six blind reviews and this fix
-commit.
+`d169cae`, docs `1e66d45`, local and CI gate, six blind reviews, the closure
+round (`3c147f6` plus this record) and the final Linux/macOS CI run.
 
 Remaining user decisions:
 
 - **Accept the shipped slice and archive.** Workers never archive; the user
   approves the archive.
-- **B-066 stays Open by user instruction.** The corrected reference
-  `src/render/i18n.ts:396-417`, the declined stylesheet-pipeline move and the
-  unscoped `.expand` trigger are recorded here for acceptance; no resolution
-  entry was added. The next German-byte-moving change scopes or deletes the rule
-  and updates the pinned hash.
+- **B-066 stays Open by user instruction.** No resolution entry was added and
+  no closure is pending; the ship-time resolution steps in the contract are not
+  applied. The decision record is this section: the live row's correction is
+  `src/render/i18n.ts:396-417` (not `src/render/html.ts:65-84`), the
+  stylesheet-pipeline move was declined for byte identity, and the unscoped
+  `.expand` declaration stays verbatim until the next change that is allowed to
+  move German bytes, which scopes or deletes it and updates the pinned hash.
 - `docs/BACKLOG.md` row B-066 was knowingly left stale because the user
   instructed that it not be closed or edited; this section is the decision
   record.
-
-Prepared B-066 resolution text (not applied):
-
-> B-066 resolved by `2026-11-29-locale-layout-gate`: `localeShellCss` emits the
-> German layout block only for the primary subtag `de`
-> (`src/render/i18n.ts:396-417`, not `src/render/html.ts:65-84`). The
-> stylesheet-pipeline move was declined for byte identity; the unscoped
-> `.expand` declaration stays verbatim until the next change that is allowed to
-> move German bytes, which scopes or deletes it and updates the pinned hash.
-> Closed early at the user's request, before the third-locale trigger.
 
 ## Estimate
 

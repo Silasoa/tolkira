@@ -2,8 +2,8 @@
 
 > Implementation status (2026-11-29): implemented and green; the host-row
 > exception was approved by the user and no host row was run; B-066 stays Open by
-> user instruction, so the ship-time "moves to Resolved" steps below are deferred
-> to user acceptance. See `gate.md`.
+> user instruction, so the ship-time "moves to Resolved" steps below are not
+> applied. See `gate.md`.
 
 ## Context
 
@@ -96,7 +96,7 @@ Three production decisions:
    change's byte-identity requirement. The user's instruction for this slice is
    to close the leak now with the shipped bytes frozen, so the gate moves and the
    text stays. The stylesheet pipeline (`report.css` → `styles.ts`) is not
-   touched; the prepared resolution text records the declined move.
+   touched; the B-066 notes in `gate.md` Handover record the declined move.
 
 ## Why this is latent
 
@@ -246,7 +246,9 @@ matrix regardless (`:12-13`).
 - **AC1 — The German layout is emitted only for German.** `localeShellCss(t)`
   returns the block exactly for a primary subtag `de` (case-insensitive) and
   `''` for every other input. The table test covers `de`, `de-AT`, `de-DE`,
-  `DE`, `De-at`, `de-Latn-DE`, `en`, `en-GB`, `fr`, `fr-CA`, `es` and `''`. There
+  `DE`, `De-at`, `de-Latn-DE`, `en`, `en-GB`, `fr`, `fr-CA`, `es` and `''`. The
+  review fix adds `en-DE` (reachable region case) and `den` (prefix boundary) to
+  the empty rows; the twelve rows above remain covered. There
   is no other caller of `localeShellCss` and no other gate for this block in
   `src/` (the number/date English-locale branches (`isEnglish` in `i18n.ts:214`,
   `english` in `client-i18n.ts:20`) are unrelated and stay). Proof:
@@ -285,11 +287,11 @@ matrix regardless (`:12-13`).
   locale" gains one bullet naming `localeShellCss` and `src/render/i18n.ts`: the
   German layout block is emitted only when the document's primary language
   subtag is `de` (the German catalog and its regional fallbacks), so a new locale
-  adds its own scoped block and never inherits the German one. The prepared
-  B-066 resolution text in `gate.md` Handover carries the gate numbers, the
-  corrected file reference (`src/render/i18n.ts:396-417`, not
-  `src/render/html.ts:65-84`) and the note that the stylesheet-pipeline move was
-  declined for byte identity; B-066 stays Open by user instruction.
+  adds its own scoped block and never inherits the German one. No B-066
+  resolution is applied: the corrected reference
+  (`src/render/i18n.ts:396-417`, not `src/render/html.ts:65-84`), the declined
+  stylesheet-pipeline move and the trigger are recorded in `gate.md` Handover;
+  B-066 stays Open by user instruction.
   `docs/ARCHITECTURE.md`, `DESIGN.md` and `docs/CHANGELOG.md` need no edit:
   neither architecture doc claims language layout lives in `report.css`, the
   `i18n.ts` bullets stay true, and the 0.4.0 changelog sentence describes that
@@ -300,9 +302,9 @@ matrix regardless (`:12-13`).
   report-shell change (report-level) on Linux and macOS Chromium, Firefox and
   WebKit at the five viewports plus 320 px at 200 % text zoom. The DROP-IN
   classification above is recorded in `gate.md` with the substitute evidence and
-  the user's approval of the exception; no host row was run. The prepared B-066
-  text records that the row was to be closed early at the user's request, before
-  its third-locale trigger; no resolution entry was added.
+  the user's approval of the exception; no host row was run. No B-066
+  resolution entry was added; the row stays Open by user instruction, before its
+  third-locale trigger.
 
 ## Test plan
 
@@ -314,7 +316,9 @@ New file `test/render-locale-css.test.ts` (no existing test edited):
    `{ lang: 'en' }`, `{ lang: 'en-GB' }`, `{ lang: 'fr' }`, `{ lang: 'fr-CA' }`,
    `{ lang: 'es' }`, `{ lang: '' }`. Red rows: `fr`, `fr-CA`, `es`, `''` (today
    non-empty). The comment names `fr` as the synthetic third-locale case and
-   explains that `resolveLocale` rejects it today.
+   explains that `resolveLocale` rejects it today. The review fix adds
+   `{ lang: 'en-DE' }` and `{ lang: 'den' }` to the empty rows; the recorded
+   Red rows above are unchanged.
 2. **Byte pin** (AC2): `createHash('sha256').update(localeShellCss({ lang: 'de' })).digest('hex')`
    equals the literal above; `Buffer.byteLength(..., 'utf8')` is 1,168; the
    string contains the four anchors and
@@ -389,7 +393,7 @@ engine) are unaffected.
   reversible.
 - **No stylesheet-pipeline move.** Decided by the byte-identity requirement of
   this slice; the B-066 revisit text is answered by the gate, not by the move,
-  and the prepared resolution text records the deviation.
+  and the B-066 notes in `gate.md` Handover record the deviation.
 - **The unscoped narrow `.expand` rule stays verbatim; the redundant duplicate
   stays.** Revisit trigger: the next change that is allowed to move German
   report bytes (for example a German layout fix or a real third locale); then
