@@ -2,8 +2,8 @@
 
 ## Context
 
-At HEAD `1cfe54d` the German layout block is returned for every non-English
-locale. The exact code:
+At the pre-change tree (`0b74f4d`; renderer source identical to `1cfe54d`) the
+German layout block is returned for every non-English locale. The exact code:
 
 ```ts
 // src/render/i18n.ts:396-417
@@ -12,7 +12,7 @@ export function localeShellCss(t: Translator): string {
   if ((t.lang.split('-')[0] ?? '').toLowerCase() === 'en') return '';
   return (
     ':lang(de) .statusText{overflow-wrap:anywhere;text-align:center}' +
-    ... 16 concatenated rules, 1,168 bytes ...
+    ... 16 concatenated source lines, 1,168 bytes ...
   );
 }
 ```
@@ -27,47 +27,57 @@ const localeCss = localeShellCss(t);
 
 and `html.ts:90` assembles
 `<style>${REPORT_CSS}${accent}${localeCss}${trends ? TRENDS_SHELL_CSS : ''}${...}</style>`.
+`src/render/html.ts` is 99 lines and stays 99.
 
 `resolveLocale` (`i18n.ts:78-105`) returns `lang` as the canonical requested tag
-(`de`, `de-AT`, …) and `catalog` as the matched supported catalog (`de`). Today
-`SUPPORTED_LOCALES` is `en` and `de`, so a non-English, non-German tag cannot
-reach `renderRun`: it throws `Unsupported locale` first
-(`test/render-locale.test.ts:336-338`). The leak is therefore latent: it would
-surface with the first third catalog.
+(`de`, `de-AT`, `de-Latn-DE`) and `catalog` as the matched supported catalog
+(`de`). Today `SUPPORTED_LOCALES` is `en` and `de`, so a non-English, non-German
+tag cannot reach `renderRun`: it throws `Unsupported locale` first
+(`test/render-locale.test.ts:336-338`). The leak is therefore latent: when the
+first third catalog ships it would add 1,168 B of dead CSS to that report and
+expose the unscoped-rule trap, not apply German layout.
 
-The block has one selector that is not `:lang(de)`-prefixed, the narrow-control
-declaration inside a media query:
+The block has 18 rule blocks (19 `:lang(de)` selector occurrences): 17 rule
+blocks are `:lang(de)`-scoped, and one selector is not `:lang(de)`-prefixed —
+the narrow-control declaration inside a media query:
 
 ```css
 @media (max-width:560px){.expand{flex-wrap:wrap}html:lang(de){scroll-padding-top:8em}}
 ```
 
-Everything else in the block is `:lang(de)`-scoped, including the container
-query for the Details metadata list, the 560 px Run-panel stack, the
-`@container (min-width:260px)` feature-summary rule and the print override.
+Everything else is gated: the container query for the Details metadata list, the
+560 px Run-panel stack, the `@container (min-width:260px)` feature-summary rule
+and the print override. The unscoped declaration duplicates `report.css:112`
+(`.expand { display:flex; flex-wrap:wrap; ... }`), so it is redundant in a
+German document today, and it was never a German *layout* leak to a third
+locale — it is dead weight plus a template for the next mistake. The 17 scoped
+rules are inert in a document whose language is not German.
 
 ## Target shape
 
 ```ts
 // src/render/i18n.ts:396-417
 /** Scoped shell rules for the German report; empty for every other locale. */
-export function localeShellCss(lang: string): string {
-  if ((lang.split('-')[0] ?? '').toLowerCase() !== 'de') return '';
+export function localeShellCss(t: { lang: string }): string {
+  if ((t.lang.split('-')[0] ?? '').toLowerCase() !== 'de') return '';
   return ( ...the 1,168-byte block, byte-identical... );
 }
 ```
 
-```ts
-// src/render/html.ts:68
-const localeCss = localeShellCss(t.lang);
-```
+`src/render/html.ts` is untouched: `localeShellCss(t)` still type-checks because
+`Translator` is structurally assignable to `{ lang: string }`.
 
 Three production decisions:
 
-1. **The parameter is `lang`, not `Translator`.** The function reads exactly one
-   field, and the third-locale case must be constructible in a test without
-   faking a whole translator. No other caller exists; the function is not
-   re-exported from `src/index.ts` and not part of the public declaration.
+1. **The parameter is the structural `{ lang: string }`, not `Translator` and
+   not a plain string.** The function reads exactly one field. The structural
+   type is the smallest honest seam: it keeps `html.ts` unchanged, it does not
+   couple the helper to the translator's methods, and — the deciding point — the
+   old body already reads `t.lang`, so the new table can run **before** the
+   change and show the real Red rows. A plain `string` parameter would throw
+   `TypeError` for every row on the unmodified tree and turn the latent proof
+   into a story. The function is not re-exported from `src/index.ts` and not
+   part of the public declaration.
 2. **The gate is the primary subtag `de`, case-insensitive.** That is the
    JavaScript equivalent of the `:lang(de)` range: `:lang(de)` matches `de`,
    `de-AT`, `de-Latn-DE` and any other tag whose language range is German, and
@@ -81,18 +91,18 @@ Three production decisions:
    change's byte-identity requirement. The user's instruction for this slice is
    to close the leak now with the shipped bytes frozen, so the gate moves and the
    text stays. The stylesheet pipeline (`report.css` → `styles.ts`) is not
-   touched.
+   touched; the B-066 resolution records the declined move.
 
 ## Why this is latent
 
-Decision table over the resolved `lang` (the new gate's input). "Block" means
+Decision table over the resolved `lang` (the gate's only input). "Block" means
 the exact 1,168-byte string; "''" means an empty contribution to `<style>`.
 
 | Input `lang` | Today | After | Shipped report changes? |
 | --- | --- | --- | --- |
 | `de` | block | block | no — identical bytes |
 | `de-AT` | block (non-`en`) | block (primary `de`) | no — identical bytes |
-| `de-DE`, `de-Latn-DE` | block | block | no (no catalog ships for them; `de-DE` falls back to `de` and keeps its tag) |
+| `de-DE`, `de-Latn-DE` | block | block | no — requestable today, `resolveLocale` falls back to the `de` catalog and keeps the tag |
 | `DE`, `De-at` | block | block | no (canonicalised upstream; the lowercase fold keeps the helper total) |
 | `en` | `''` | `''` | no |
 | `en-GB` | `''` | `''` | no (falls back to the `en` catalog) |
@@ -104,28 +114,48 @@ the exact 1,168-byte string; "''" means an empty contribution to `<style>`.
 The two proof obligations follow directly:
 
 - **Nothing that ships moves.** The only inputs a shipped report can produce are
-  `en`, `en-*`, `de` and `de-*`; all four columns are unchanged. English never
-  received the block, German still receives exactly the same string.
-- **Only the synthetic third locale changes.** `fr` (and any non-`en`, non-`de`
-  tag) changes from 1,168 B of German CSS to nothing. A full `fr` report cannot
-  be produced in this change, so the locale-CSS seam is the honest place to pin
-  it.
+  `en`, `en-*`, `de` and `de-*`; all of those columns are unchanged. English
+  never received the block, German still receives exactly the same string.
+- **Only the synthetic non-German class changes.** `fr`, `fr-CA`, `es` and `''`
+  change from 1,168 B of German CSS to nothing. A full `fr` report cannot be
+  produced in this change, so the locale-CSS seam is the honest place to pin it.
 
-## The two unscoped-declaration questions
+## Red and latent proof
 
-1. **`.expand{flex-wrap:wrap}` is not `:lang(de)`-scoped.** That is safe after
-   this change only because the whole block is emitted only for German: a
-   non-German document never contains the declaration. Textually scoping it to
-   `:lang(de) .expand` would add 9 bytes to every German report, which this
-   change forbids. Decision: keep the declaration byte-identical, prove the
-   emission gate, and revisit only in a change that is allowed to move German
-   bytes. The new test pins the German block hash, so such a change is visible.
-2. **The declaration appears redundant.** `report.css:112` already sets
-   `.expand { display:flex; flex-wrap:wrap; ... }` globally, so the narrow
-   override likely has no visual effect today. It is still removed from scope:
-   removal (not rescoping) would shrink every German report and is a layout
-   cleanup, not part of the leak. Recorded as a decision with a trigger in
-   "Decisions and confirmations".
+The new `test/render-locale-css.test.ts` calls the helper with object literals
+(`localeShellCss({ lang: 'de' })`, `{ lang: 'fr' }`, …), not with a string.
+
+- **On the unmodified tree** the old body reads `t.lang`, so the suite executes:
+  the `de`, `de-AT`, `de-DE`, `DE`, `De-at`, `de-Latn-DE`, `en` and `en-GB` rows
+  are green, and the `fr`, `fr-CA`, `es` and `''` rows are red because they
+  return the 1,168-byte block. The report-level pair is also green before and
+  after: the English `<style>` has no `:lang(de)` and the German one already
+  contains the block.
+- **The Red phase has one expected error class**, not a runtime one: the new
+  test passes `{ lang }` where the old signature says `Translator`, so `tsc`
+  reports that argument mismatch once per call site in the new file. Vitest
+  executes the suite (types erased); the typecheck gate turns green in task 3.1
+  when the parameter widens. This is recorded in `gate.md` and is why the
+  production slice is the signature change, not a test cast (a cast would weaken
+  the proof).
+- **The latent matrix is recorded** in `gate.md` from the Red run, and the same
+  rows are green after the change. No expectation is edited between Red and
+  Green.
+
+## The unscoped and redundant declarations
+
+1. **The `.expand{flex-wrap:wrap}` declaration is not `:lang(de)`-scoped.** That
+   is safe after this change only because the whole block is emitted only for
+   German: a non-German document never contains the declaration. It is also
+   redundant with `report.css:112` today, so it changes no layout even where it
+   applies. Textually scoping it to `:lang(de) .expand` would add 10 bytes to
+   every German report, which this change forbids. Decision: keep it
+   byte-identical, prove the emission gate, and revisit only in a change that is
+   allowed to move German bytes. The new test pins the German block hash, so
+   such a change is visible.
+2. **The declaration is redundant and stays.** Removing it would shrink every
+   German report and is a layout cleanup, not part of the leak. Recorded as a
+   decision with a trigger in "Decisions and confirmations".
 
 ## Byte and surface proof
 
@@ -133,32 +163,39 @@ The two proof obligations follow directly:
   `5e35b7a5ac8fc0245f753becf6327002006ebc4b2459f7584a7b506f2a2122f8`,
   measured on the pre-change tree by extracting the returned string from
   `src/render/i18n.ts:399-416`. The new test carries this hash as a literal; it
-  must be green on the unmodified tree for the `de` rows (the latent proof) and
-  stays green after the change.
+  is green before and after (the latent proof).
 - **English bytes:** nine characterization hashes
   (`test/render-characterization.test.ts`) and two golden snapshots
   (`test/render-golden.test.ts`) already pin full English documents; neither is
   edited.
-- **German bytes:** the German report's `<style>` receives `localeShellCss('de')`
-  at the same position (`html.ts:90`), and the string is hash-pinned. The German
-  locale suite (`test/render-locale.test.ts`), the seam parity suite
-  (`test/render-seam.test.ts:225-236`) and the CLI locale suite
-  (`test/cli-locale.test.ts:52-82`) stay green unmodified. No new full-document
-  suite is added: B-084 already records the overlap between
-  `render-characterization`, `render-golden` and `render-incident-html`; the
-  hash-pinned seam string plus the existing suites are sufficient for the one
-  string this change touches.
+- **German bytes:** the German proof is three facts together — the block string
+  is verbatim (diff), it is appended at the same position (`html.ts:90`, code
+  untouched), and its hash is pinned in the new test. The German locale suite
+  (`test/render-locale.test.ts:155-166`) asserts the `@container` rule, not full
+  bytes; the seam parity suite (`test/render-seam.test.ts:225-236`) and the CLI
+  locale suite (`test/cli-locale.test.ts:52-82`) stay green unmodified. No new
+  full-document suite is added: B-084 already records the overlap between
+  `render-characterization`, `render-golden` and `render-incident-html`.
 - **Public/package surface:** `src/index.ts` untouched; `dist/index.d.ts`
-  byte-identical (hash `24F07109C7BEB01F1E9B7A70672D7602A783DC4B5177DC783063036AAF902F66`
-  at HEAD); `dist/render/i18n.d.ts` gains `localeShellCss(lang: string): string`
-  (internal declaration); tarball entry count unchanged (80 files under `dist`
-  at HEAD, no new module).
-- **Bundle:** `dist/index.js` (SHA-256
-  `3746EC15A725B9CC0A7C2BECD932DE1AF942E525D56D0E51B3C7E2BEEB792668` at HEAD)
-  is the only bundle that carries the renderer. Expected direction: flat, a few
-  bytes plus a possible esbuild rename cascade. B-088 applies: ±500 B is a
-  diagnostic trigger per bundle, a leave is diagnosed and recorded, above 2 %
-  stops and triggers PCA.
+  byte-identical (SHA-256
+  `24F07109C7BEB01F1E9B7A70672D7602A783DC4B5177DC783063036AAF902F66`
+  at HEAD); `dist/render/i18n.d.ts` gains
+  `localeShellCss(t: { lang: string }): string` (internal declaration). The
+  tarball has 99 entries at HEAD (80 under `dist`) and does not change, because
+  no module or declaration file is added.
+- **Bundles:** two bundles carry the renderer, and both are measured (B-088,
+  per bundle; ±500 B is the diagnostic trigger, a leave is diagnosed, above 2 %
+  stops and triggers PCA):
+
+  | Bundle | HEAD size | HEAD SHA-256 | Carries the block? |
+  | --- | --- | --- | --- |
+  | `dist/index.js` | 379,092 B | `3746EC15A725B9CC0A7C2BECD932DE1AF942E525D56D0E51B3C7E2BEEB792668` | yes |
+  | `dist/cli.js` | 427,914 B | `B6B44CA96C7FE900D4717717B7F6C4B859F0050A89104F3A0CCE091E6A556DF6` | yes |
+  | `dist/compat/cucumber-html-reporter.js` | 16,600 B | — | no, externalises `../index.js` |
+
+  Expected direction: a few bytes per carrying bundle, plus a possible esbuild
+  rename cascade. A compat delta would be a red flag (the file must stay
+  unchanged).
 
 ## Host-row classification (DROP-IN-VALIDATION)
 
@@ -177,27 +214,34 @@ byte and no layout for `en`/`de`:
   German specs (`test/e2e/locale.spec.ts`, `test/e2e/responsive.spec.ts`); the
   German stacked-Run row and 320 px/200 % behaviour are exactly the B-039/B-046
   layout the block owns;
-- the DROP-IN precedent for a small change that relies on the fixture/e2e gate
-  exists (`docs/DROP-IN-VALIDATION.md:442-451`, `report-size-units`; and
-  `:309-319`, `history-window`, for a change with no report-shell effect).
+- precedent: `report-size-units` records the small-change exception
+  (`docs/DROP-IN-VALIDATION.md:442-451`) and says the next release re-runs every
+  required row; `0.7-tag-overview` re-rendered all five hosts' recorded
+  artifacts for a shell-only change (`:646-681`) and is the template for the
+  fallback.
 
-**The exception is not approved by this document.** It is a proposal; the
-coordinator accepts or rejects it explicitly and records the decision in
-`gate.md`. If it is rejected, the relevant rows for the report shell are re-run
-before merge: row 2 (official Cucumber-js host, `out.json`/`out.ndjson`) and row
-3 (Playwright movies-app) re-render the recorded artifacts in `en` and `de` and
-compare counts and bytes at 1440x900 and 390x844, with print media checked by
-emulation. That is a blocker to fold, not an assumption. The other three rows
-are not relevant to a renderer-internal CSS gate (no adapter, shim, PDF or email
-change); row 1 exercises the shim, which this change does not touch.
+**The exception is not approved by this document.** It is a proposal to the
+**maintainer/user**, recorded by the coordinator in `gate.md`; the precedent's
+approver is the maintainer (`:442-445`). If it is not approved, all five required
+rows re-render their recorded artifacts before merge, as in `0.7-tag-overview`:
+`en` and `de` reports at 1440x900, 390x844 and 320x700 at 200 % text, static
+and print media by emulation, one `<main>`, no console/page error and no
+request; English bytes against the recorded values, German bytes against a
+pre-change render of the same artifact captured for this change (no German
+host baseline is on record; the block hash remains the German proof).
+That is a blocker to fold, not an assumption. The next tag re-runs the full
+matrix regardless (`:12-13`).
 
 ## Acceptance criteria
 
-- **AC1 — The German layout is emitted only for German.** `localeShellCss(lang)`
+- **AC1 — The German layout is emitted only for German.** `localeShellCss(t)`
   returns the block exactly for a primary subtag `de` (case-insensitive) and
   `''` for every other input. The table test covers `de`, `de-AT`, `de-DE`,
-  `DE`, `De-at`, `en`, `en-GB`, `fr`, `fr-CA`, `es` and `''`. No other caller or
-  locale sniff exists in `src/`. Proof: `test/render-locale-css.test.ts`.
+  `DE`, `De-at`, `de-Latn-DE`, `en`, `en-GB`, `fr`, `fr-CA`, `es` and `''`. There
+  is no other caller of `localeShellCss` and no other gate for this block in
+  `src/` (the number/date `isEnglish` branches in `i18n.ts:214` and
+  `client-i18n.ts:20` are unrelated and stay). Proof:
+  `test/render-locale-css.test.ts`.
 - **AC2 — The German block is byte-identical to today.** The returned string for
   `de`/`de-AT` equals the pre-change block: 1,168 bytes, SHA-256
   `5e35b7a5ac8fc0245f753becf6327002006ebc4b2459f7584a7b506f2a2122f8`, with the
@@ -212,60 +256,68 @@ change); row 1 exercises the shim, which this change does not touch.
   `<style>` contains no `:lang(de)` rule (as today); the German report's
   `<style>` contains the exact pinned block (as today). Proof: suites green and
   `git status` limited to the change's files.
-- **AC4 — Only the synthetic third locale changes.** The Red rows
-  `fr`, `fr-CA`, `es` and `''` fail on the unmodified tree (they return the
-  block) and pass after the gate; no shipped locale reaches those rows. The
-  test file states the synthetic nature of the case in its comment. Proof: the
-  Red run recorded in `gate.md`, the Green run after implementation.
-- **AC5 — The seam stays one call, and the shell stays under its line budget.**
-  `html.ts:68` calls `localeShellCss(t.lang)`; `html.ts` remains at 98 lines and
-  no other render file changes. `i18n.ts` changes only the comment, the
-  signature and the gate; the block lines are untouched. Proof: diff and line
-  count.
+- **AC4 — Only the synthetic non-German class changes.** The Red rows `fr`,
+  `fr-CA`, `es` and `''` fail on the unmodified tree (they return the block) and
+  pass after the gate; no shipped locale reaches those rows. The test file states
+  the synthetic nature of the case in its comment. Proof: the Red and Green runs
+  recorded in `gate.md`.
+- **AC5 — `html.ts` is untouched and the seam stays one call.** The only
+  production file is `src/render/i18n.ts` (comment, signature, gate); the block
+  lines are untouched and `src/render/html.ts` remains 99 lines with
+  `localeShellCss(t)` at line 68. Proof: diff and line count.
 - **AC6 — No public, catalog, copy or CLI surface changes.** `src/index.ts`
   untouched; `dist/index.d.ts` byte-identical to the HEAD hash above; no file
   under `src/i18n/locales/` added or edited; no `MessageKey`; no CLI option,
-  default, message, exit code, summary, CI, email or PDF byte. `dist/index.js`
-  moves per the B-088 rule (diagnose a leave; stop above 2 %); the tarball entry
-  count does not change. Proof: hashes, `npm run package:check`, recorded deltas
-  in `gate.md`.
+  default, message, exit code, summary, CI, email or PDF byte. Both
+  renderer-carrying bundles move per the B-088 rule (diagnose a leave; stop
+  above 2 %); the compat bundle is unchanged; the tarball entry count stays 99.
+  Proof: hashes, `npm run package:check`, recorded deltas in `gate.md`.
 - **AC7 — Docs tell the next locale author the rule.** `docs/I18N.md` "Adding a
-  locale" gains one bullet: the German layout block is emitted only for the
-  German catalog, so a new locale adds its own scoped block and never inherits
-  the German one. `docs/ARCHITECTURE.md` and `DESIGN.md` need no edit: neither
-  claims that language layout lives in `report.css`, and the `i18n.ts` bullets
-  stay true. On ship, B-066 moves to Resolved in `docs/BACKLOG.md` with the gate
-  numbers. Proof: diff and a DAR pass.
+  locale" gains one bullet naming `localeShellCss` and `src/render/i18n.ts`: the
+  German layout block is emitted only when the document's primary language
+  subtag is `de` (the German catalog and its regional fallbacks), so a new locale
+  adds its own scoped block and never inherits the German one. On ship, B-066
+  moves to Resolved with the gate numbers, the corrected file reference
+  (`src/render/i18n.ts:396-417`, not `src/render/html.ts:65-84`) and the note
+  that the stylesheet-pipeline move was declined for byte identity.
+  `docs/ARCHITECTURE.md`, `DESIGN.md` and `docs/CHANGELOG.md` need no edit:
+  neither architecture doc claims language layout lives in `report.css`, the
+  `i18n.ts` bullets stay true, and the 0.5 changelog sentence describes that
+  release (today's only non-English report is still German). Proof: diff and a
+  DAR pass.
 - **AC8 — The gate and the host classification are recorded.** `npm run
   hygiene` and `npm run check` are green; the browser gate runs for this
   report-shell change (report-level) on Linux and macOS Chromium, Firefox and
   WebKit at the five viewports plus 320 px at 200 % text zoom. The DROP-IN
   classification above is recorded in `gate.md` with the substitute evidence and
-  an explicit coordinator decision on the proposed exception; without that
-  approval the relevant rows are re-run first.
+  the maintainer/user's explicit decision on the proposed exception; without that
+  approval all five rows re-render first. On ship, B-066 records that the row
+  was closed early at the user's request, before its third-locale trigger.
 
 ## Test plan
 
 New file `test/render-locale-css.test.ts` (no existing test edited):
 
-1. **Gate table** (AC1, AC4): one `it` per equivalence class or one table over
-   `it.each`; `de`, `de-AT`, `de-DE`, `DE`, `De-at` → the block;
-   `en`, `en-GB`, `fr`, `fr-CA`, `es`, `''` → `''`. Red rows: `fr`, `fr-CA`,
-   `es`, `''` (today non-empty). The comment names `fr` as the synthetic
-   third-locale case and explains that `resolveLocale` rejects it today.
-2. **Byte pin** (AC2): `createHash('sha256').update(localeShellCss('de')).digest('hex')`
+1. **Gate table** (AC1, AC4): one table over object inputs. Block:
+   `{ lang: 'de' }`, `{ lang: 'de-AT' }`, `{ lang: 'de-DE' }`,
+   `{ lang: 'DE' }`, `{ lang: 'De-at' }`, `{ lang: 'de-Latn-DE' }`. Empty:
+   `{ lang: 'en' }`, `{ lang: 'en-GB' }`, `{ lang: 'fr' }`, `{ lang: 'fr-CA' }`,
+   `{ lang: 'es' }`, `{ lang: '' }`. Red rows: `fr`, `fr-CA`, `es`, `''` (today
+   non-empty). The comment names `fr` as the synthetic third-locale case and
+   explains that `resolveLocale` rejects it today.
+2. **Byte pin** (AC2): `createHash('sha256').update(localeShellCss({ lang: 'de' })).digest('hex')`
    equals the literal above; `Buffer.byteLength(..., 'utf8')` is 1,168; the
-   string contains the four anchors and `@media (max-width:560px){.expand{flex-wrap:wrap}`;
-   `localeShellCss('de-AT')` is identical to `localeShellCss('de')`.
-   This row is green before and after the change — the latent proof.
-3. **Report wiring** (AC3, AC5): render `test/fixtures/messages/screenshot.ndjson`
-   through `renderHtml` once with no locale and once with `locale: 'de'`;
-   the English `<style>` slice contains no `:lang(de)` and the German one
-   contains the exact pinned block. The English assertion is green today; the
-   German one is the call-site proof that the gate receives `t.lang`.
-4. Optional defensive row: alphabetically comparable tags (`da`, `el`) return
-   `''` — they share no prefix with `de`; the case rows already cover the
-   substring trap (`de` inside `de-AT`, not inside `da`).
+   string contains the four anchors and
+   `@media (max-width:560px){.expand{flex-wrap:wrap}`;
+   `localeShellCss({ lang: 'de-AT' })` is identical to
+   `localeShellCss({ lang: 'de' })`. This row is green before and after the
+   change — the latent proof.
+3. **Report wiring** (AC3, AC5): render
+   `test/fixtures/messages/screenshot.ndjson` through `renderHtml` once with no
+   locale and once with `locale: 'de'`; the English `<style>` slice contains no
+   `:lang(de)` and the German one contains the exact pinned block. Both rows are
+   green before and after; they prove the call site receives the resolved `lang`
+   and that the block reaches the German document and no other.
 
 Run the focused suite, then the untouched byte suites, then `npm run check`.
 The browser gate runs `test/e2e/locale.spec.ts` and
@@ -273,43 +325,45 @@ The browser gate runs `test/e2e/locale.spec.ts` and
 
 ## Data flow
 
-`options.locale` → `createTranslator` → `resolveLocale` → `t.lang` (canonical
-tag) and `t.catalog` → `localeShellCss(t.lang)` → `localeCss` → the single
-`<style>` string in `renderRun` → one HTML file. The gate reads only `t.lang`;
-no catalog lookup, no second resolution and no extra `Intl` call. The email and
-PDF paths do not call this function (the email has its own inline styles; the
-PDF prints the report).
+`options.locale` → `createTranslator` → `resolveLocale` → `t` (canonical `lang`
+tag, `catalog`) → `localeShellCss(t)` → `localeCss` → the single `<style>`
+string in `renderRun` → one HTML file. The gate reads only `t.lang`; no catalog
+lookup, no second resolution and no extra `Intl` call. The email and PDF paths do
+not call this function (the email has its own inline styles; the PDF prints the
+report).
 
 ## Hard parts and risks
 
 - **Byte freeze vs. "gated by `:lang(de)` only".** The unscoped narrow `.expand`
-  declaration is inside the block; scoping it textually would move German bytes.
-  The design resolves the tension by gating emission (which makes the whole block
-  unreachable for every non-German document) and by keeping the block verbatim;
-  the decision is written down so a reviewer can judge it, rather than silently
-  rescoping or silently leaving it unsaid.
+  declaration is inside the block; scoping it textually would add 10 bytes to
+  German. The design resolves the tension by gating emission (which makes the
+  whole block unreachable for every non-German document) and by keeping the
+  block verbatim. The honest claim is "unreachable outside German", not "every
+  selector is textually scoped"; the decision is written down so a reviewer can
+  judge it.
+- **The structural parameter is load-bearing for the proof.** With `string`, the
+  pre-change helper throws and the Red matrix would be fiction. With
+  `{ lang: string }`, the old body runs and the real Red rows are visible. A
+  reviewer must not "simplify" it back to a string before implementation without
+  rewriting the Red evidence.
 - **A helper signature change could look like API drift.** It is not: the
   function is not exported from `src/index.ts`; the only importer is
   `src/render/html.ts`. The bundle and declaration proofs check this.
-- **The synthetic test can drift into a fake.** Passing a raw string is the
-  smallest honest seam; the alternative (a cast `{ lang: 'fr' } as Translator`)
-  would couple the test to an unused interface. The report-level pair keeps the
-  test honest about the real call site.
-- **Regional tags.** `:lang(de)` is a range match, and `de-AT` keeps its tag; the
-  gate uses the primary subtag, so `de-AT` stays German. The test pins it, and
-  the existing regional-fallback scenarios
+- **Regional tags.** `:lang(de)` is a range match, and `de-AT`/`de-Latn-DE` keep
+  their tags; the gate uses the primary subtag, so they stay German. The test
+  pins both, and the existing regional-fallback scenarios
   (`openspec/specs/localisation/spec.md:107-111`) stay green.
 - **No host run by default.** The exception is a proposal with a pending
-  approval; if the coordinator says no, rows 2 and 3 run. This is an explicit
-  open decision, not an assumed waiver.
+  maintainer decision; if it is rejected, all five rows re-render. This is an
+  explicit open decision, not an assumed waiver.
 
 ## Estimate
 
-3-4 h for two workers: TDD-Red ~45 min (new file, hash measured on the
-pre-change tree, Red recorded), implementer ~30 min (two production lines), gate
-and proofs ~1 h (focused + byte suites, browser gate, bundle/declaration
-measurements), review and fixer ~1 h. No new dependency, no fixture, no new
-module.
+3-4 h for two workers: TDD-Red ~45 min (new file, hash and Red matrix measured on
+the pre-change tree), implementer ~20 min (one production file: comment,
+signature, gate), gate and proofs ~1 h (focused + byte suites, browser gate,
+three bundle measurements, declaration/tarball checks), review and fixer ~1 h.
+No new dependency, no fixture, no new module.
 
 ## ADRs
 
@@ -320,10 +374,12 @@ engine) are unaffected.
 
 ## Decisions and confirmations
 
-- **Gate input is `lang`.** Decided here; the function reads exactly one field
-  and the third-locale test needs a plain input. Coordinator-level, reversible.
+- **Gate input is `{ lang: string }`.** Decided here; it reads exactly one field,
+  keeps `html.ts` untouched and makes the Red rows executable. Coordinator-level,
+  reversible.
 - **No stylesheet-pipeline move.** Decided by the byte-identity requirement of
-  this slice; the B-066 revisit text is answered by the gate, not by the move.
+  this slice; the B-066 revisit text is answered by the gate, not by the move,
+  and the resolution records the deviation.
 - **The unscoped narrow `.expand` rule stays verbatim; the redundant duplicate
   stays.** Revisit trigger: the next change that is allowed to move German
   report bytes (for example a German layout fix or a real third locale); then
@@ -332,29 +388,36 @@ engine) are unaffected.
 - **No spec delta, `skip_specs: true`.** Follows the five internal-seam
   precedents named in `proposal.md`; the existing `report-rendering` requirement
   "Keep German layout usable" remains the normative contract and stays green.
-- **Host-row exception proposed, not approved.** See the classification section;
-  the coordinator records the decision in `gate.md` before merge.
-- **`de-DE` and `de-Latn-DE` rows** are unit-level inputs only; no catalog
-  exists for them, `resolveLocale` would fall back to `de` (or reject an
-  unsupported variant region), and the table documents the helper's answer, not
-  a shipped locale.
+- **Host-row exception proposed, not approved.** Maintainer/user approval,
+  recorded by the coordinator in `gate.md` before merge; fallback is all five
+  rows on recorded artifacts.
+- **`de-DE` and `de-Latn-DE`** are requestable today: `Intl.getCanonicalLocales`
+  keeps the tag, `resolveLocale` falls back to the `de` catalog by primary
+  subtag, so they get the block before and after. The unit table documents that
+  answer; it adds no support claim.
+- **The 0.5 changelog sentence stays.** "Non-English reports add a small style
+  override" describes that release; the only non-English report that ships is
+  still German, so it is not false. No changelog entry for an unobservable fix.
 
 ## Stop conditions
 
-- `localeShellCss('de')` differs by one byte or one character from the pre-change
-  block, or its hash differs.
-- Any non-`de*` input returns non-empty CSS, or the German rows stop returning
-  the block (including `de-AT`).
+- `localeShellCss({ lang: 'de' })` differs by one byte or one character from the
+  pre-change block, or its hash differs.
+- Any non-`de*` input returns non-empty CSS, or a shipped `de*` tag
+  (`de`, `de-AT`, `de-DE`, `de-Latn-DE`) stops returning the block.
+- The Red matrix recorded in `gate.md` is not actually red on the pre-change
+  tree, or a Red expectation is edited after the change.
 - An existing test, fixture, snapshot, hash or golden is edited, skipped or
   regenerated to make this change pass.
 - A catalog file, catalog key, copy, CLI option/message, public export or
-  `dist/index.d.ts` changes; the tarball entry count changes.
-- The diff reaches beyond `src/render/i18n.ts`, `src/render/html.ts`, the new
-  test, `docs/I18N.md`, `docs/BACKLOG.md` (resolution row only) and this change
-  directory.
-- The unscoped narrow `.expand` rule or the redundant duplicate is rescoped,
-  removed or moved — that is a byte-moving layout change, not this fix.
-- `dist/index.js` leaves the ±500 B diagnostic trigger without a line-by-line
-  diagnosis, or exceeds 2 %.
-- The host-row exception is treated as approved without the coordinator's
-  explicit record.
+  `dist/index.d.ts` changes; the tarball entry count changes from 99.
+- The diff reaches beyond `src/render/i18n.ts`, the new test, `docs/I18N.md`,
+  `docs/BACKLOG.md` (resolution row only) and this change directory; in
+  particular `src/render/html.ts` must not appear in the diff.
+- The unscoped narrow `.expand` rule or its redundant global duplicate is
+  rescoped, removed or moved — that is a byte-moving layout change, not this fix.
+- `dist/index.js` or `dist/cli.js` leaves the ±500 B diagnostic trigger without
+  a line-by-line diagnosis, exceeds 2 %, or `dist/compat/cucumber-html-reporter.js`
+  changes at all.
+- The host-row exception is recorded as approved without the maintainer/user's
+  explicit decision.
