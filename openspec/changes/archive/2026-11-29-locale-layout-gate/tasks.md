@@ -99,15 +99,14 @@ fixer ~1 h), two workers, no new dependency, no fixture, no new module.
   run it if the coordinator classifies the change as a report feature.
 - [x] 5.2 Update the pinned German block hash only if a reviewer-approved fix
   legitimately moves the block; otherwise treat a hash move as a blocker.
-- [ ] 5.3 Deferred by user instruction: B-066 stays Open in this slice and the
-  row is not moved to Resolved in `docs/BACKLOG.md`; the corrected reference, the
-  declined stylesheet-pipeline move and the unscoped `.expand` trigger are
-  recorded in the `gate.md` Handover.
-  No GitHub issue is opened (the backlog row remains the tracker).
+- [x] 5.3 B-066 is resolved and moved to Resolved in `docs/BACKLOG.md`, with the
+  corrected reference, the declined stylesheet-pipeline move and the unscoped
+  `.expand` trigger recorded. No GitHub issue is opened (the backlog row was
+  the tracker).
 - [x] 5.4 Run `npm run hygiene` before every commit; one logical change per
   commit with a conventional prefix and the change reference.
-- [ ] 5.5 Handover done; user acceptance and archive pending. Workers never
-  close, archive, merge or publish.
+- [x] 5.5 Handover done; user accepted and the change is archived. Workers
+  never close, archive, merge or publish.
 
 ## Stop conditions
 
