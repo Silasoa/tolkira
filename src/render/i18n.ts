@@ -393,9 +393,9 @@ export function createTranslator(
   };
 }
 
-/** Scoped shell rules for the German report; empty for English. */
-export function localeShellCss(t: Translator): string {
-  if ((t.lang.split('-')[0] ?? '').toLowerCase() === 'en') return '';
+/** Scoped shell rules for the German report; empty for every other locale. */
+export function localeShellCss(t: { lang: string }): string {
+  if ((t.lang.split('-')[0] ?? '').toLowerCase() !== 'de') return '';
   return (
     ':lang(de) .statusText{overflow-wrap:anywhere;text-align:center}' +
     ':lang(de) .legendRow{overflow-wrap:anywhere}' +
