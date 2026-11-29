@@ -124,7 +124,7 @@ fixer ≈ 1-2 h), two workers, no new dependency, no fixture.
   file byte-identical); do not edit `test/` to hoist it here.
 - [x] 5.3 Run `npm run hygiene` before every commit; one logical change per
   commit with a conventional prefix and the change reference.
-- [ ] 5.4 Handover: the user approves archive; workers never close, archive or
+- [x] 5.4 Handover: the user approves archive; workers never close, archive or
   publish. B-057 stays open (b1-b3 are done, b4 is this change).
 
 ## Stop conditions
