@@ -40,17 +40,24 @@ and junction for the CLI; `test/playwright.test.ts` covers outside, missing,
 directory and symlink attachments for the adapter; `test/input-resolve-scan.test.ts`
 covers dedupe through a symlinked directory and the "resolve once" contract.
 There is no single table that states what each predicate returns for the same
-path pair, and the platform-conditional answers are not written down anywhere.
+edge class, and the platform-conditional answers are not written down anywhere.
 
 This is the b4 step of the deferred B-057 set. It is a pure internal refactor:
 every caller keeps its exact answer, every existing suite stays byte-identical,
 and the new table test makes the edge-case answers explicit and contractual.
-The older §3.10 caution against a standalone drive-by ("do it inside the CLI
-planner or the Playwright split") is honoured by making the change behaviour-
-free and fully proven, not by bundling it with one: the newer 2026-11 audit's
-row b4 and the 2026-11-26 scope decision ("never bundle a refactor with a
-behaviour or markup change") govern here. It is deliberately **not** bundled
-with a CLI or input-pipeline change.
+Two recorded cautions are reconciled here rather than ignored. The older §3.10
+candidate says "do it inside the CLI planner (3.1) or the Playwright split
+(3.6), not as a standalone drive-by"; both of those changes are now archived
+(2026-11-26 CLI plan/execute, 2026-11-28 report view split), and the newer
+2026-11 audit's row b4 says "home it inside b2 or the next CLI-adjacent
+change" while also requiring "no standalone drive-by; never inside a behaviour
+change". The only surviving CLI-adjacent item is B-079 (`plan.ts` compacted to
+its soft budget), which is unrelated to path semantics; bundling this seam into
+it would make both unprovable. The 2026-11-26 scope decision ("never bundle a
+refactor with a behaviour or markup change") and the audit's own acceptance
+(symlink/junction/case/`..` table on Windows and Linux) are satisfied by a
+dedicated, behaviour-free change with a per-caller equivalence proof. It is
+deliberately **not** bundled with a CLI or input-pipeline change.
 
 No remote tracking issue is open for this slice; the tracker is the local
 backlog row B-057 and the audit's plan row b4. If an issue is opened for this
@@ -60,17 +67,21 @@ work, one independent IR (Issue Review) runs before it is posted.
 
 - Add `src/path-identity.ts`, one internal leaf exporting exactly four
   functions: `samePath`, `isInside`, `isContained`, `realPathOf`.
-- Delete the four local implementations and rewire their importers:
+- Delete the four local implementations and rewire their six import sites:
   `src/output.ts` (keeps `outputOverwritesInput` and `writeAtomic`),
   `src/cli/paths.ts` (keeps `conflictsWithInputs`, `pathConflicts`,
   `cannotExpressRelative` and imports `samePath`/`isInside`),
-  `src/input/load.ts` (imports `realPathOf`), and
-  `src/input/playwright.ts` (imports `isContained`).
+  `src/cli/plan.ts` and `src/compat/cucumber-html-reporter.ts` (import
+  `samePath` from the leaf; their `output.js` imports stay for
+  `outputOverwritesInput`/`writeAtomic`), `src/input/load.ts` (imports
+  `realPathOf`), and `src/input/playwright.ts` (imports `isContained`). Seven
+  source files in total: one new, six import-line rewires.
 - Add `test/path-identity.test.ts`: the structural pin (the module exists and
   the four former sites declare none of the four bodies) plus one table over
-  symlink, junction, case, dot-dot, missing target, sibling-prefix, equal and
-  outside pairs, run on Windows and Linux with platform-conditional
-  expectations. The table is the deliverable as much as the module is.
+  symlink, junction, dangling link, case, dot-dot, missing target,
+  sibling-prefix, equal and outside pairs, run on Windows and Linux with
+  platform-conditional expectations. The table is the deliverable as much as
+  the module is.
 - Update `docs/ARCHITECTURE.md`: one short `src/path-identity` section, one
   sentence in `src/input/load`, and the CLI tree line that currently claims
   `src/cli/paths.ts` owns identity.
@@ -87,7 +98,9 @@ Out of scope, deliberately:
   `realpath`-based containment in the Playwright adapter;
 - any CLI default, flag, validation order, message or write order; any
   input-pipeline or adapter-registry work; `src/input/{detect,legacy,messages,junit,files}`;
-  `src/cli/{plan,args,execute,logo}.ts`; `src/cli.ts`;
+  `src/cli/{args,execute,logo}.ts`; `src/cli.ts`; any `src/cli/plan.ts` change
+  beyond its single import line, or any compat-shim change beyond its import
+  line;
 - the entry-point comparison in `src/cli.ts:78-86` (`isMainModule`) and the
   display-path helpers (`relativeFile` in the Playwright adapter,
   `src/display-path.ts`) — they are named in `design.md` as deliberately not
@@ -112,14 +125,17 @@ named in `tasks.md`.
   of the public surface and the `exports` map blocks deep imports, so moving it
   is not observable to a consumer. `dist/index.d.ts` must stay byte-identical.
 - Output bytes: unchanged and proven — every existing path, attachment, CLI,
-  compat, render-characterisation and golden suite runs unmodified. The only
-  new test file pins today's answers before any code moves.
+  compat, render-characterisation and golden suite runs unmodified. The new
+  table test states today's answers; it is validated against the caller suites
+  and the probes in `gate.md` before any code moves.
 - CLI defaults and the trust model: unchanged and proven — no message, exit
   code, root, cap or skip reason moves. B-058 stays open as it is.
-- Bundle: `dist/index.js` swaps one local resolver for an import from the new
-  leaf (expected near-flat, hard range |Δ| ≤ 300 B); `dist/cli.js` collapses
-  the four copies (expected small decrease, hard range |Δ| ≤ 500 B); the 2 %
-  PCA stop applies. Measured and recorded in `gate.md`.
+- Bundle: expected direction per bundle, no hard range (B-088). `dist/index.js`
+  is near-flat (it carries the input resolver but not `output.ts`/`samePath`);
+  `dist/cli.js` and `dist/compat/cucumber-html-reporter.js` each carry the moved
+  bodies and may move either way because esbuild renames and reorders
+  declarations. ±500 B per bundle is the diagnostic trigger; a leave is
+  diagnosed and recorded, above 2 % stops (PCA).
 - Package contents: one new internal declaration file,
   `dist/path-identity.d.ts` (98 → 99 entries); `dist/output.d.ts` loses exactly
   the `samePath` declaration. No public entry point changes.
