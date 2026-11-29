@@ -87,7 +87,7 @@
   three), fix findings through a separate fixer, re-run the gate.
 - [x] 5.2 Run `npm run hygiene` before every commit; one logical change
   per commit with a conventional prefix and the change reference.
-- [ ] 5.3 Handover: the user approves archive; workers never close,
+- [x] 5.3 Handover: the user approves archive; workers never close,
   archive or publish.
 
 ## Stop conditions
