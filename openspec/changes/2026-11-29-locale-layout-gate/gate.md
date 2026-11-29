@@ -26,8 +26,8 @@ inert outside German and the unscoped `.expand` declaration duplicates
 layout); the host-row fallback now names all five rows on the
 `0.7-tag-overview` template; the approver is the maintainer/user with the
 coordinator recording it; the B-066 notes (see Handover) record the declined
-stylesheet-pipeline move, the corrected file reference and the early closure
-before the third-locale trigger; the I18N bullet names
+stylesheet-pipeline move, the corrected file reference and the early fix of the
+leak before the third-locale trigger; the I18N bullet names
 `localeShellCss`,
 `src/render/i18n.ts` and the primary-subtag gate; AC1 is narrowed to this helper;
 `html.ts` is 99 lines; the scoping figure is 10 bytes; `de-Latn-DE` is in the AC
@@ -59,8 +59,9 @@ Blockers, all folded:
 
 Non-blocking, folded: `es` in the Red list; `de-Latn-DE` in the test/AC table;
 AC1 narrowed to this helper (the `isEnglish` number/date branches stay); the
-tarball has 99 entries (80 under `dist`), not 80; the B-066 row citation is
-corrected and the declined move recorded; the I18N bullet names the module and
+tarball has 99 entries (80 under `dist`), not 80; the B-066 citation correction
+is recorded in the Handover and the declined move recorded; the I18N bullet
+names the module and
 the gate; task 1.3 stays tied to `gate.md` and task 5.5 adds the handover line;
 the scoping figure is 10 bytes; all five host rows are the fallback with the
 maintainer approval path; the 0.4.0 changelog sentence is recorded as historical
@@ -336,7 +337,10 @@ Closure round:
 The code and all byte, bundle and package proofs were already green and are
 unchanged by the fix; the test file is only strengthened (two boundary rows, a
 non-vacuous German assertion, a frozen-hash note) and runs 17 tests. The later
-record-and-comment commit changes no production code and no assertion.
+record-and-comment commits change no production code and no assertion.
+
+Final confirmation after the record fixes: **SCR PASS, CR PASS, DAR PASS,
+ILA PASS, UXR PASS, STR PASS** - no open blocker.
 
 ## Handover (2026-11-29)
 

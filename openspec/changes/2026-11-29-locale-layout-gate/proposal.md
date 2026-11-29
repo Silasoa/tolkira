@@ -70,11 +70,10 @@ including the `de-AT` regional fallback at 107 and the rejected-locale row at
   document's primary language subtag is `de` (the German catalog and its
   regional fallbacks), so a new locale adds its own scoped block instead of
   inheriting the German one.
-- `docs/BACKLOG.md`: B-066 was to move from Open work to Resolved on ship
-  (task 5.3); by user instruction it stays Open in this slice and the row is not
-  edited. The B-066 notes in `gate.md` Handover record the declined
-  stylesheet-pipeline move and correct the row's stale file reference
-  (`src/render/html.ts:65-84` → `src/render/i18n.ts:396-417`).
+- `docs/BACKLOG.md`: B-066 stays Open by user instruction (task 5.3 is
+  deferred) and the row is not edited. The B-066 notes in `gate.md` Handover
+  record the declined stylesheet-pipeline move and correct the row's stale file
+  reference (`src/render/html.ts:65-84` → `src/render/i18n.ts:396-417`).
 
 No production code path, option, default, message, catalog, copy, layout or
 report byte moves for any shipped `en*` or `de*` tag.
