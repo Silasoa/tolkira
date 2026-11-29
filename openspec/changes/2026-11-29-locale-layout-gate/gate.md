@@ -156,6 +156,55 @@ fixture, snapshot or hash was edited; `src/` was untouched.
   161 tests passed, 790 ms**, no snapshot or hash moved.
 - Raw output: `%TEMP%/opencode/tolkira-red-output.txt` (local, not committed).
 
+## Implementation, Green and gate (2026-11-29)
+
+- **Implementation** `d169cae`: `src/render/i18n.ts` only, 3 insertions / 3
+  deletions - the comment, the structural parameter and the primary-subtag
+  gate. Every block line is unchanged and out of the hunk. `src/render/html.ts`
+  is untouched: 99 lines, `localeShellCss(t)` at line 68. **Docs** `1e66d45`:
+  the one `docs/I18N.md` bullet; `docs/BACKLOG.md` was not edited (B-066 stays
+  open by instruction).
+- **Red -> Green:** `test/render-locale-css.test.ts` 15/15 passed; the same
+  expectations that were red are green, none edited or loosened.
+- **`npm run check`:** green on Windows 11 Pro 10.0.26300, Node v26.13.1, npm
+  10.8.2. `i18n:check` 24/24, typecheck clean (both programs), oxlint
+  `--max-warnings=0` clean, knip clean, oxfmt 255 files clean, build clean,
+  coverage **112 files / 2,298 passed / 22 skipped (2,320) in 12.13 s**.
+  Coverage 95.30 % statements / 88.68 % branches / 97.38 % functions / 96.63 %
+  lines against the 93/86/95/95 floors.
+- **Browser gate** (`npm run test:e2e`, Playwright 1.65.1, 2.2 min): chromium
+  **176 passed**, firefox **171 passed / 5 skipped**, webkit **171 passed /
+  5 skipped**; total **518 passed / 10 skipped / 0 failed**. The five skips per
+  engine are the Chromium-only PDF and print rows. The gate exercises the
+  standard matrix 320, 390, 768, 1024 and 1440 px plus 320 px at 200 % text in
+  `responsive.spec.ts`, the German rows in `locale.spec.ts`,
+  `size-diagnostics.spec.ts`, `tags.spec.ts` and `print.spec.ts`.
+- **Byte proof** (same fixture, title `Tolkira report`, pre/post the change):
+
+  | Input | Before | After | Verdict |
+  | --- | --- | --- | --- |
+  | English report | 101,786 B / `703f6ea5…bd36bd` | 101,786 B / `703f6ea5…bd36bd` | identical |
+  | German report | 103,810 B / `3e8d284c…378f36` | 103,810 B / `3e8d284c…378f36` | identical |
+  | German block | 1,168 B / `5e35b7a5…2122f8` | 1,168 B / `5e35b7a5…2122f8` | identical |
+
+  The German block was extracted from the rendered German report at the same
+  call position; `git diff` shows no edit inside the concatenation.
+- **Bundles and package (B-088, per bundle):**
+
+  | Artifact | Before | After | Delta |
+  | --- | --- | --- | --- |
+  | `dist/index.js` | 379,092 B / `3746EC15…92668` | 379,092 B / `7A2D7FB8…B1A7D` | 0 B (0 %) |
+  | `dist/cli.js` | 427,914 B / `B6B44CA9…56DF6` | 427,914 B / `A5E803EA…2D7A6` | 0 B (0 %) |
+  | `dist/compat/cucumber-html-reporter.js` | 16,600 B / `1E59CA03…D70B1` | 16,600 B / `1E59CA03…D70B1` | 0 B, unchanged |
+  | `dist/index.d.ts` | 1,616 B / `24F07109…02F66` | 1,616 B / `24F07109…02F66` | 0 B, byte-identical |
+
+  Diagnosis of the 0 B leave: the gate swaps `=== 'en'` for `!== 'de'` (both
+  six characters) and esbuild drops the changed doc comment, so both carrying
+  bundles keep their byte count and only their hash moves. No rename cascade.
+  `dist/render/i18n.d.ts` gains `localeShellCss(t: { lang: string }): string`,
+  an internal declaration. `npm run package:check` is green (publint strict,
+  attw); the tarball stays **99 entries, 80 under `dist`**.
+
 ## Decisions carried into implementation
 
 - **Parameter:** `localeShellCss(t: { lang: string })`; structural, not
