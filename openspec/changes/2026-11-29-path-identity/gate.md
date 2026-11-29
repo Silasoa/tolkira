@@ -140,3 +140,96 @@ stops and triggers PCA.
 
 Open for implementation: no blocker remains. No production code has been
 written; the change awaits user approval of the spec.
+
+## Implementation and gate, 2026-11-29
+
+Contract commit: `0811238`. Implementation history on `main`:
+
+- `600b13a` — `test(path): pin the path-identity seam contract red (B-057)`.
+  Red state on the unmodified tree: `npx vitest run test/path-identity.test.ts`
+  fails collection with `Cannot find module '../src/path-identity.js'`
+  (0 tests collected, exit 1). The Red state is import-red, not
+  "only the structural pin", as the design states.
+- `0431243` — `refactor(path): extract the shared path-identity leaf (B-057)`.
+  Eight files: the new `src/path-identity.ts`, the six import rewires, and the
+  Red test's one-line lint title fix.
+
+The Red test was lint-red at HEAD after its own commit: `vitest/valid-title`
+rejected `it(row.name, …)`. The owning Red worker changed only the title
+expression to ``it(`path identity: ${row.name}`, …)``; a bare template literal
+failed `typescript(no-unnecessary-template-expression)`, so the static prefix
+is the minimal form that satisfies both rules with `--max-warnings=0`. No
+expectation, assertion, fixture, skip condition or import changed. This is the
+only edit to the new test file after 600b13a.
+
+### TDD checkpoint (task 3.1)
+
+After creating `src/path-identity.ts` and before rewiring the six imports,
+`npx vitest run test/path-identity.test.ts` was
+`6 failed | 49 passed | 7 skipped (62)`: the table was green and only the
+structural-pin tests failed. (`adds src/path-identity.ts` necessarily passes
+once the module exists; six, not seven, pins can fail.) After rewiring:
+`55 passed | 7 skipped (62)`. The 7 skips are the file-symlink/dangling rows
+(`symlink(..., 'file')` is `EPERM` on this Windows host); the junction rows
+ran.
+
+### Gate numbers
+
+- `npm run hygiene`: `checked 981 tracked files and 618 commits`, `ok`.
+- `npm run check`: green. Typecheck (both projects), oxlint `--max-warnings=0`,
+  knip (all four exports have a production consumer), oxfmt, build, and
+  coverage at the existing thresholds:
+  statements 95.3 % (4933/5176), branches 88.68 % (4114/4639),
+  functions 97.38 % (931/956), lines 96.63 % (4477/4633).
+- Unit suite: 111 files, 2279 passed, 22 skipped (7 new host skips + 15
+  pre-existing host/platform skips); no existing test edited, skipped or
+  loosened.
+- `npm run test:e2e` (required by the coordinator for this change): 518 passed,
+  10 skipped, three engines (chromium, firefox, webkit), 2.5 min.
+- Verbatim move proof: brace-matched bodies from `git show 600b13a:<file>`
+  compared with the new module are byte-identical for all seven moved bodies
+  (`foldCase` 113 B, `existingRealPath` 80 B, `canonicalPath` 390 B, `samePath`
+  51 B, CLI `isInside` 204 B, loader resolver 91 B, Playwright predicate
+  197 B), including the two-line `canonicalPath` comment. The only
+  declaration-line edits are the gained `export`s and the two renames.
+
+### Byte and package proofs (AC6/AC7)
+
+Baseline built at `0811238` before the move; after built from `0431243` with
+`npm run package:check` (build + pack + publint + attw).
+
+| Artifact | Before | After | Delta | % |
+| --- | --- | --- | --- | --- |
+| `dist/index.js` | 379,001 B | 379,092 B | +91 B | +0.0240 % |
+| `dist/cli.js` | 427,825 B | 427,914 B | +89 B | +0.0208 % |
+| `dist/compat/cucumber-html-reporter.js` | 16,544 B | 16,600 B | +56 B | +0.3385 % |
+| `dist/index.d.ts` | 1,616 B | 1,616 B | 0 B | 0 % |
+
+All three bundle deltas are inside the ±500 B diagnostic trigger and far below
+the 2 % stop, so no PCA trigger. `dist/index.d.ts` SHA-256 is
+`24f07109c7beb01f1e9b7a70672d7602a783dc4b5177dc783063036aaf902f66` before
+and after — byte-identical (AC6).
+
+`npm run package:check`: `99 entries` (98 → 99). `dist/path-identity.d.ts`
+(1,076 B) appears; `dist/output.d.ts` no longer declares `samePath`; no other
+source module was added, so no other declaration file can be new.
+
+### DROP-IN classification (approved)
+
+The coordinator/lead approved the written exception in
+`docs/DROP-IN-VALIDATION.md` ("record in the change why the host rows were not
+run"): `src/input/playwright.ts` and `src/compat/cucumber-html-reporter.ts`
+change by import-line rewiring only — no adapter, shim, root, cap, skip-reason
+or output behaviour moves. Rows 1 (Seed-Test/compat) and 3 (Playwright) were
+not run. The substitute suites are `playwright`, `playwright-retry-evidence`,
+`playwright-source-line`, `compat`, `compat-sidecar`, `compat-cjs` and
+`cli-plan-paths`, all green. The next tag re-runs the full host matrix.
+
+### Platform table status
+
+- Windows (this host, Windows 11, Node 26.13.1): 55 passed, 7 skipped. The
+  junction and every non-symlink edge row ran; the file-symlink and dangling
+  rows skipped visibly because `symlink(..., 'file')` raises `EPERM` without
+  Developer Mode.
+- Linux: the table runs in CI `check` (Linux, Node 22/24/26). Result recorded
+  below once the run for `0431243` completes.

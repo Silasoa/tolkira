@@ -102,6 +102,8 @@ and is covered by real producer fixtures.
   host locale. That order is the report model's feature order (the Details
   matrix order) and the stable tie-break inside the Report's status-first
   feature grouping; the top-level Report list itself sorts by status first.
+- The real-path resolver is `realPathOf` in `src/path-identity`; this module
+  still resolves each requested path once and stores the returned string.
 - The scan reads no content and returns the summed `stat` sizes; the loader
   keeps its own per-file stat guard before reading, its content dedupe and the
   100 MB total-input cap over unique loaded content after dedupe and skip.
@@ -116,6 +118,21 @@ and is covered by real producer fixtures.
   total attachment caps, the MIME allowlist, fallback naming, attachment kind and
   the JSON/URI-list/ANSI/plain text presentation lookup.
 - The encoded base64 length and padding are counted without decoding the body.
+
+### `src/path-identity`
+
+- One leaf for the file-identity vocabulary: `samePath` (two spellings name the
+  same file, a missing tail is kept as spelled, symlinked or junctioned
+  ancestors resolve, case folds on Windows and macOS), the ancestor-walk
+  `isInside` (a target that may not exist yet sits under an existing
+  directory), the lexical `isContained` (an already-realpath'ed target against
+  a real root) and the async `realPathOf` (the OS real path, or the resolved
+  spelling when the OS cannot resolve it).
+- `isInside` and `isContained` stay two functions on purpose: the first resolves
+  the target's ancestors, the second is lexical and adds no I/O to the
+  attachment hot path. Merging them would change a caller.
+- The output writer, the CLI planner, the compat shim and the input/Playwright
+  layers consume this leaf; no layer keeps its own copy.
 
 ### `src/report`
 
@@ -548,7 +565,7 @@ The CLI is a thin entry over one planning step and one execution step:
 src/cli.ts                  entry: USAGE, DEFAULT_IO, CliIO re-export, runCli, main guard
   ├── src/cli/plan.ts       planCli + CliPlan
   │     ├── src/cli/args.ts     parseArgs + scalar parsers
-  │     ├── src/cli/paths.ts    identity/containment/collision checks
+  │     ├── src/cli/paths.ts    collision checks + manifest expressibility
   │     └── src/cli/logo.ts     logo type/size/content -> data URI
   └── src/cli/execute.ts    executePlan + CliIO + writers + stdout
         └── src/cli/plan.ts (type import only)

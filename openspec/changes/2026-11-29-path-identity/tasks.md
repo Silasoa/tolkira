@@ -26,7 +26,7 @@ fixer ≈ 1-2 h), two workers, no new dependency, no fixture.
 
 ## 2. TDD-Red
 
-- [ ] 2.1 Write `test/path-identity.test.ts` only: the structural pin
+- [x] 2.1 Write `test/path-identity.test.ts` only: the structural pin
   (`src/path-identity.ts` exists; `src/output.ts`, `src/cli/paths.ts`,
   `src/input/load.ts` and `src/input/playwright.ts` import it and declare none
   of the four bodies, matched as declarations) and the exact edge-case table
@@ -37,7 +37,7 @@ fixer ≈ 1-2 h), two workers, no new dependency, no fixture.
   (`test/input-resolve-scan.test.ts:100-121`); no existing test file is
   touched. This is the third test that needs the symlink probe, so note B-087's
   fired trigger for task 5.2.
-- [ ] 2.2 Record the red state: on the unmodified tree the new file is not
+- [x] 2.2 Record the red state: on the unmodified tree the new file is not
   collectable because `src/path-identity.js` does not exist (unresolved static
   import), so every row errors — that is the Red state, not "only the
   structural pin". Prove the expectations separately before the move: run the
@@ -45,7 +45,7 @@ fixer ≈ 1-2 h), two workers, no new dependency, no fixture.
   `resolveInputFiles` and `parsePlaywright`) and the probe commands in
   `gate.md`; paste the outputs. No existing assertion is deleted, skipped or
   loosened.
-- [ ] 2.3 Confirm the regression net green on the unmodified tree:
+- [x] 2.3 Confirm the regression net green on the unmodified tree:
   `cli-plan-paths`, `playwright`, `playwright-retry-evidence`,
   `playwright-source-line`, `input-resolve-scan`, `inputs`, `compat`,
   `compat-sidecar`, `compat-attachments`, `compat-cjs`, `attachment`,
@@ -54,7 +54,7 @@ fixer ≈ 1-2 h), two workers, no new dependency, no fixture.
 
 ## 3. Implementation (one slice, green and committed)
 
-- [ ] 3.1 Create `src/path-identity.ts` (move `foldCase`, `existingRealPath`,
+- [x] 3.1 Create `src/path-identity.ts` (move `foldCase`, `existingRealPath`,
   `canonicalPath`/`samePath` verbatim from `src/output.ts:35-73`; `isInside`
   verbatim from `src/cli/paths.ts:5-14`; the async resolver verbatim from
   `src/input/load.ts:46-52` as `realPathOf`; the lexical predicate verbatim
@@ -64,19 +64,19 @@ fixer ≈ 1-2 h), two workers, no new dependency, no fixture.
   `src/compat/cucumber-html-reporter.ts`, `src/input/load.ts`,
   `src/input/playwright.ts`. Check: the 2.1 table plus the full unit suite; no
   other file changes.
-- [ ] 3.2 Make Red green without deleting, skipping or loosening an assertion;
+- [x] 3.2 Make Red green without deleting, skipping or loosening an assertion;
   verify with `git diff -M` that the four moved bodies show no intra-block edit
   beyond the declaration lines and the two renames; full unit suite green;
   commit.
 
 ## 4. Proofs and docs
 
-- [ ] 4.1 Behaviour proof (AC2/AC4): full unit suite plus the regression net
+- [x] 4.1 Behaviour proof (AC2/AC4): full unit suite plus the regression net
   from 2.3; zero snapshots updated; no golden or fixture changed;
   `test/input-resolve-scan.test.ts` still proves resolution happens once;
   spot-check the CLI messages for a case variant, a symlinked parent and a
   dot-dot spelling (the design's probe commands) against the fresh build.
-- [ ] 4.2 Byte and package proofs (AC6/AC7): `npm run check` green at the
+- [x] 4.2 Byte and package proofs (AC6/AC7): `npm run check` green at the
   existing coverage thresholds; `npm run package:check`; `dist/index.d.ts`
   byte-identical (record the hash comparison); measure and record the deltas of
   **all three** bundles — `dist/index.js`, `dist/cli.js` and
@@ -85,7 +85,7 @@ fixer ≈ 1-2 h), two workers, no new dependency, no fixture.
   above 2 % stops and triggers PCA); confirm the tarball 98 → 99 entries
   gaining exactly `dist/path-identity.d.ts` and `dist/output.d.ts` losing
   exactly the `samePath` declaration; record all numbers in `gate.md`.
-- [ ] 4.3 Security and gate classification (AC5): prove the attachment boundary
+- [x] 4.3 Security and gate classification (AC5): prove the attachment boundary
   is unchanged (roots construction, `lstat` refusal, `realpath` check, handle
   read, caps, skip-reason order — all untouched, diff-visible); no new root,
   allowlist, option or default; B-058 stays open as is. No DROP-IN host row:
@@ -99,12 +99,12 @@ fixer ≈ 1-2 h), two workers, no new dependency, no fixture.
   coordinator accept the classification explicitly in `gate.md`. If the
   coordinator or a reviewer disputes it, rows 1 (Seed-Test/compat) and 3
   (Playwright) run before merge; that is a blocker to fold, not an assumption.
-- [ ] 4.4 Docs (AC9): one short `src/path-identity` section in
+- [x] 4.4 Docs (AC9): one short `src/path-identity` section in
   `docs/ARCHITECTURE.md`, one sentence in the `src/input/load` section (the
   resolver lives in the leaf) and a corrected CLI tree line for
   `src/cli/paths.ts` (collision/expressibility, not identity). `GLOSSARY.md`,
   `DESIGN.md`, `docs/PDF.md` and `docs/PLAYWRIGHT-JSON.md` stay unchanged.
-- [ ] 4.5 Browser gate: not a report-level change — no render, markup, CSS or
+- [x] 4.5 Browser gate: not a report-level change — no render, markup, CSS or
   client byte is touched — so the required gate is `npm run hygiene` +
   `npm run check`. Run `test/e2e/incident.spec.ts` only if the coordinator
   wants a smoke confirmation; a full e2e run is the coordinator's call if a
@@ -116,13 +116,13 @@ fixer ≈ 1-2 h), two workers, no new dependency, no fixture.
   touches path handling and the attachment boundary; PCA additionally if a
   bundle delta leaves the ±500 B diagnostic trigger or the change counter
   reaches three), fix findings through a separate fixer, re-run the gate.
-- [ ] 5.2 Record the POSIX `..`-after-symlink divergence as backlog row B-089
+- [x] 5.2 Record the POSIX `..`-after-symlink divergence as backlog row B-089
   (next free ID) with the trigger "the next change that touches the CLI
   output-path policy or the attachment-root policy (B-058)". Also update
   B-087 to record that the third symlink probe now exists and that the hoist is
   deferred to a test-only hygiene pass (this contract keeps every existing test
   file byte-identical); do not edit `test/` to hoist it here.
-- [ ] 5.3 Run `npm run hygiene` before every commit; one logical change per
+- [x] 5.3 Run `npm run hygiene` before every commit; one logical change per
   commit with a conventional prefix and the change reference.
 - [ ] 5.4 Handover: the user approves archive; workers never close, archive or
   publish. B-057 stays open (b1-b3 are done, b4 is this change).
