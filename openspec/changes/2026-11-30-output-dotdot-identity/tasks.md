@@ -47,7 +47,10 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
   `--pdf` row on both platforms, the out-link `--email` allowed row on both
   platforms, the previous-output `--ci-out` byte row, the strengthened Windows
   row, the previous-output `--out` byte equality and the plain `nested/../`
-  two-run byte row. Reuse `tempDir`, `cli`, `DIRECTORY_LINKS` and
+  two-run byte row. After the CR/STR review, add the missing-intermediate
+  `--out` row (both platforms) and the missing-segment-before-link `--out` and
+  `--pdf` rows (POSIX); the frozen table diff stays four cells plus the out-link
+  row. Reuse `tempDir`, `cli`, `DIRECTORY_LINKS` and
   `generateReport`; no new helper beyond a small layout
   builder. ≤ 1.5 h.
 - [ ] 2.3 `test/cli-output-scan.test.ts`: add the direct `withoutWrittenOutputs`
@@ -76,16 +79,21 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
 ## 3. Implementation (one slice, green and committed)
 
 - [ ] 3.1 `src/path-identity.ts`: add the private `absoluteSpelling` and
-  `targetPath` helpers; change `canonicalPath` to walk the spelling from the
-  full spelled path up to the first OS-resolvable prefix; change `isInside` to
+  `targetPath` helpers; change `canonicalPath` to walk each existing component
+  in order on POSIX and keep the first-existing-prefix walk on Windows (its
+  `..` order is lexical before a reparse point); change `isInside` to
   walk `targetPath(file)`'s ancestors. Update the `canonicalPath`, `samePath`
   and `isInside` JSDoc/comments to state the OS order, the leaf/parent rule and
-  the drive-relative `shortcut:`. `foldCase`, `existingRealPath`, `pathKey`,
-  `isContained` and `realPathOf` stay byte-identical.
+  the drive-relative `shortcut:`. `foldCase`, `pathKey`, `isContained` and
+  `realPathOf` stay byte-identical. `existingRealPath` changes `realpathSync`
+  to `realpathSync.native` so the OS applies `..` after a link (Linux gate
+  finding, design decision 12).
   `src/output.ts`: in `outputOverwritesInput`, keep the lexical
-  `path.resolve(output)` for the exact-spelling branch and pass the **spelling**
-  to `stat` and the three `samePath` calls; add the comment explaining the OS
-  target. Do not add an import to `output.ts`; the partial `path-identity` mock
+  `path.resolve(output)` for the exact-spelling branch, pass the **spelling**
+  to `stat` and the three `samePath` calls, and fall back to the lexical
+  `outputPath` stat when a missing intermediate makes the spelled stat fail
+  (design decision 13); add the comment explaining the OS target. Do not add an
+  import to `output.ts`; the partial `path-identity` mock
   in `test/cli-output-scan.test.ts` stays complete. `src/cli/execute.ts`: add
   the `export` and the "Test seam" comment to the existing
   `withoutWrittenOutputs`; the body is unchanged. Check: the 2.1-2.4 tests plus
@@ -99,7 +107,9 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
 
 - [ ] 4.1 Behaviour proof (AC1-AC9): the new CLI rows green; the POSIX rejection
   rows leave the input byte-identical and write nothing; the stale lexical row
-  leaves both files unchanged; the Windows row loads the real input and is
+  leaves both files unchanged; the missing-intermediate and
+  missing-segment-before-link rows reject the real input on POSIX; the Windows
+  row loads the real input and is
   byte-identical across two runs; the plain-`..` two-run report and stdout equal
   the first run and `generateReport` on the sorted explicit inputs; the ordinary
   real-input guard is unchanged; the alias-leaf and out-link rows pin both
@@ -160,8 +170,9 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
   in bytes → stop.
 - The table needs a change outside the four cases and one new out-link row →
   stop and re-open the design.
-- `isContained`, `realPathOf`, `pathKey`, the attachment roots, the caps, the
-  `lstat` refusal or the skip-reason order move at all → stop.
+- `isContained`, `realPathOf`, `pathKey`, `foldCase`, the attachment roots, the
+  caps, the `lstat` refusal or the skip-reason order move at all → stop.
+  `existingRealPath` may change only its `realpathSync.native` call.
 - `src/input/playwright.ts`, `src/attachment.ts`, `src/input/load.ts`,
   `src/input/files.ts`, `src/cli/args.ts`, `src/index.ts`, a writer or a render
   file appears in the diff → stop. `src/output.ts` is in scope for the
