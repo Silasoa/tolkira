@@ -89,18 +89,49 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
     "playwright-json"
   ],
   "outputs": [
-    { "kind": "report", "flag": "--out" },
-    { "kind": "pdf", "flag": "--pdf" },
-    { "kind": "email", "flag": "--email" },
-    { "kind": "json-summary", "flag": "--json" },
-    { "kind": "ci-github", "flag": "--ci github" },
-    { "kind": "ci-azure", "flag": "--ci azure" },
-    { "kind": "ci-markdown", "flag": "--ci markdown", "fileFlag": "--ci-out" },
-    { "kind": "history", "flag": "--history" },
-    { "kind": "manifest", "flag": "--manifest" }
+    {
+      "kind": "report",
+      "flag": "--out"
+    },
+    {
+      "kind": "pdf",
+      "flag": "--pdf"
+    },
+    {
+      "kind": "email",
+      "flag": "--email"
+    },
+    {
+      "kind": "json-summary",
+      "flag": "--json"
+    },
+    {
+      "kind": "ci-github",
+      "flag": "--ci github"
+    },
+    {
+      "kind": "ci-azure",
+      "flag": "--ci azure"
+    },
+    {
+      "kind": "ci-markdown",
+      "flag": "--ci markdown",
+      "fileFlag": "--ci-out"
+    },
+    {
+      "kind": "history",
+      "flag": "--history"
+    },
+    {
+      "kind": "manifest",
+      "flag": "--manifest"
+    }
   ],
   "summarySchemaVersion": 2,
-  "locales": ["en", "de"],
+  "locales": [
+    "en",
+    "de"
+  ],
   "limits": {
     "inputTotalBytes": 104857600,
     "inputWarnBytes": 52428800,
