@@ -339,8 +339,11 @@ The first run's report and `--json` bytes are also asserted equal to
 - `dist/index.js`: 379,092 -> 379,108 B (+16 B, +0.004 %).
 - `dist/cli.js`: 427,914 -> 429,683 B (+1,769 B, +0.413 %), outside the ±500 B
   soft range; diagnosed as the new prefix helper, the executor filter and their
-  imports in the CLI bundle (B-088 per-bundle rule). Both are far below the 2 %
-  PCA stop; no hot path, streaming or memory change.
+  imports in the CLI bundle (B-088 per-bundle rule). `dist/index.js` (+16 B) and
+  `dist/cli.js` are below the 2 % PCA stop; no hot path, streaming or memory
+  change. This first Green build record does not include the compat bundle: the
+  later PCA pass found it at 17,358 B (+4.57 %, above the 2 % stop) before the
+  predicate fix; see the PCA section for that pre-fix over-stop and its fix.
 - `dist/index.d.ts` is byte-identical: SHA-256
   `24F07109C7BEB01F1E9B7A70672D7602A783DC4B5177DC783063036AAF902F66`.
 - `dist/input/files.d.ts` gains `hasWrittenOutputPrefix`;
@@ -414,12 +417,19 @@ b4 path identity, B-066 locale gate, B-065 output scan.
   loop canonicalised every remaining file in that directory. Measured with
   1,001 files and the previous output first: the second run made 10,002
   `realpathSync` calls and took 1,622–1,645 ms, against 895–999 ms on the first
-  run. The approved match now `break`s out of the directory scan, because only
-  one collected file can name the output path (`samePath` folds case on
-  Windows/macOS). The measured variant made 2 sync calls and took 910–937 ms.
-  External behaviour is unchanged: the second run still succeeds with identical
-  bytes, a real input at an ordinary output path still exits 2, and AC10 still
-  loads the real input at the POSIX alias/`..` spelling.
+  run. The first fix `break`s out of the directory scan after an approved match.
+  The CR closure re-check then found the unconditional `break` order-dependent
+  on a case-sensitive volume: a case-folded sibling can be a real input, and
+  when it is yielded after the approved case variant the `break` skips it, the
+  planner allows, and the write replaces it. The fix stops only when the
+  approved match is the exact output spelling
+  (`path.resolve(file) === outputPath`) and otherwise continues scanning, so a
+  case-folded sibling still returns true and the planner rejects. For the common
+  exact/relative-normalised spelling the measurement above is unchanged: the
+  measured variant made 2 sync calls and took 910–937 ms. External behaviour is
+  unchanged: the second run still succeeds with identical bytes, a real input
+  at an ordinary output path still exits 2, and AC10 still loads the real input
+  at the POSIX alias/`..` spelling.
 - **B2 — prefix helper in the compat bundle.**
   `dist/compat/cucumber-html-reporter.js` imported `outputOverwritesInput`,
   and `src/output.ts` imported `hasWrittenOutputPrefix`; the compat bundle grew
@@ -436,12 +446,50 @@ Bundle measurements:
 | pre-B-065 | 379,092 B | 427,914 B | 16,600 B |
 | HEAD `a58ce41` | 379,108 B | 429,683 B | 17,358 B |
 | fixer (after B1/B2) | 379,108 B | 429,710 B | 16,755 B |
+| CR fixer (conditional break) | 379,108 B | 429,770 B | 16,815 B |
 
 `dist/index.d.ts` stays byte-identical; the tarball keeps 99 entries; the unit
 suite is 2,316 passed; e2e is 518 passed; the stress bytes are identical.
 
 Fixer `<fixer-commit>` folds both findings; PCA/CR re-checks follow (closure
 re-check pending). No final PASS is claimed here.
+
+## CR closure (pending coordinator)
+
+The CR closure re-check returned FAIL on one data-loss edge introduced by the
+PCA B1 fix. The unconditional `break` after an approved previous output is
+order-dependent on a case-sensitive macOS APFS volume (or a per-directory
+case-sensitive Windows directory): a real input at the ordinary output spelling
+and a previous HTML output at a case variant both match `samePath`; if the case
+variant is yielded first, `break` skips the real input, the planner allows, and
+the write replaces it. The old unconditional `continue` was order-independent
+but caused the PCA B1 scan cost.
+
+Fix (`src/output.ts`): after `options.isWrittenOutput` approves the matched
+file, stop the directory scan only for the exact output spelling
+(`path.resolve(file) === outputPath`); otherwise continue scanning, so a
+case-folded sibling that is a real input still returns `true` and the planner
+rejects with the existing message. The false-predicate branch, the outer inputs
+loop, the logo/explicit-input checks and the `--email` call are unchanged. The
+common exact/relative-normalised spelling still stops, so the PCA B1 gain is
+preserved.
+
+Regression test (`test/cli-output-scan.test.ts`, last row): mocks
+`collectReportFiles` to yield `REPORT.NDJSON` (approved previous output) then
+`report.ndjson` (real input), mocks `samePath` to `true`, and asserts
+`outputOverwritesInput` returns `true`. It fails with the unconditional `break`
+(returns `false`) and passes with the conditional one; the other 17 rows and
+the existing suite are unchanged.
+
+Gate re-run on the CR fixer: `test/cli-output-scan.test.ts` 17 passed / 1
+skipped (18); full unit 2,317 passed / 23 skipped (2,340); typecheck, lint,
+`format:check`, build and hygiene green. Bundle sizes are in the PCA table
+above: index flat, CLI +60 B, compat +60 B versus the B1/B2 fixer, and the
+compat bundle is back below the 2 % stop at 16,815 B versus the 16,600 B
+pre-B-065 baseline.
+
+Coordinator: add the final CR/PCA/DAR verdicts and this fixer's commit hash
+here. No final PASS is claimed in this section.
 
 ## Residuals and handover
 

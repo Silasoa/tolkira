@@ -62,8 +62,9 @@ fixture.
   `src/output.ts`: add the internal `isWrittenOutput` predicate option (not a
   CLI option) and the prefix skip; when the option is absent the answer is
   unchanged, so the compat shim does not bundle the helper. An approved match
-  breaks the directory scan, because only one collected file can name the
-  output path on a case-folding host. `src/path-identity.ts`:
+  stops the directory scan only when it is the exact output spelling; a
+  case-folded sibling keeps scanning because on a case-sensitive volume it can
+  be a real input (CR closure fix). `src/path-identity.ts`:
   add `pathKey` (the existing `foldCase` on an already-resolved path); the four
   existing functions stay byte-identical. `src/cli/plan.ts`: supply
   `hasWrittenOutputPrefix` at the `--out` and `--ci-out` calls only.

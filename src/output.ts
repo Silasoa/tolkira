@@ -39,9 +39,11 @@ export async function outputOverwritesInput(
           options.isWrittenOutput !== undefined &&
           (await options.isWrittenOutput(file))
         ) {
-          // One file can name the output path: samePath folds case on
-          // Windows/macOS, so stop scanning this directory.
-          break;
+          // The write replaces only the exact output spelling; on a
+          // case-sensitive volume a case-folded sibling can be a real input,
+          // so scan on unless this is the exact output path.
+          if (path.resolve(file) === outputPath) break;
+          continue;
         }
         return true;
       }

@@ -64,10 +64,10 @@ run scans it:
 | --- | --- | --- | --- | --- | --- | --- |
 | Report | `--out` | HTML, starts `<!doctype html>` (`src/render/html.ts:90`) | `outputOverwritesInput` (`src/cli/plan.ts:329`) | allowed when the path is new | yes for a supported extension → exit 2 | **excluded by prefix** |
 | CI Markdown | `--ci-out` | Markdown, starts `## ` (`src/ci.ts:412`) | `outputOverwritesInput` (`src/cli/plan.ts:334`) | allowed when the path is new | yes for a supported extension → exit 2 | **excluded by prefix** |
-| PDF | `--pdf` | PDF, starts `%PDF-` | `conflictsWithInputs` (`src/cli/plan.ts:353`) | rejected exit 2 | never | no; guard unchanged |
-| Email | `--email` | HTML, starts `<!doctype html>` (`src/email.ts:204`) | `conflictsWithInputs` (`src/cli/plan.ts:341`) | rejected exit 2 | never | no; guard unchanged |
-| History | `--history` | JSON sidecar | `pathConflicts` → `conflictsWithInputs` (`src/cli/plan.ts:317`) | rejected exit 2 | never | no; guard unchanged |
-| Manifest | `--manifest` | JSON | `pathConflicts` → `conflictsWithInputs` (`src/cli/plan.ts:296`) | rejected exit 2 | never | no; guard unchanged |
+| PDF | `--pdf` | PDF, starts `%PDF-` | `conflictsWithInputs` (`src/cli/plan.ts:353`) | rejected exit 2 | never at an ordinary spelling | no; guard unchanged; the executor includes the path in its defensive filter but the previous `%PDF-` bytes are not recognized (B-089) |
+| Email | `--email` | HTML, starts `<!doctype html>` (`src/email.ts:204`) | `conflictsWithInputs` (`src/cli/plan.ts:341`) | rejected exit 2 | never at an ordinary spelling | no; guard unchanged; the executor includes the path in its defensive filter, and the HTML prefix is recognized if a previous email is there |
+| History | `--history` | JSON sidecar | `pathConflicts` → `conflictsWithInputs` (`src/cli/plan.ts:317`) | rejected exit 2 | never at an ordinary spelling | no; guard unchanged; the executor includes the path in its defensive filter but the JSON sidecar bytes are not recognized (B-089) |
+| Manifest | `--manifest` | JSON | `pathConflicts` → `conflictsWithInputs` (`src/cli/plan.ts:296`) | rejected exit 2 | never at an ordinary spelling | no; guard unchanged; the executor includes the path in its defensive filter but the JSON bytes are not recognized (B-089) |
 | Summary | `--json` | stdout | none | n/a | n/a | no |
 | CI annotations | `--ci github/azure` | stdout | none | n/a | n/a | no |
 | Baseline | `--baseline` | read-only input | `pathConflicts` (`src/cli/plan.ts:323`) | rejected exit 2 | n/a | no; it is an input |
@@ -84,8 +84,13 @@ inside an existing input directory, or by the pairwise output checks in
 for a path inside a directory and stays as it is.
 
 The executor, by contrast, filters the resolved list by all six file outputs of
-the plan. The filter is content-aware, so an unreachable family or a real input
-at an excluded path is never dropped.
+the plan. The filter is content-aware, so a real input at an excluded path is
+never dropped, and an unreachable family at an ordinary spelling never reaches
+it. At the POSIX alias/`..` spelling the executor does see a previous PDF,
+history or manifest output; it includes the path in the defensive filter but
+the `%PDF-` or JSON bytes are not recognized, so the file is kept and may fail
+in the loader (B-089 residual). A previous email is HTML and matches the report
+prefix.
 
 ## Target shape
 
@@ -159,9 +164,11 @@ export async function outputOverwritesInput(
         options.isWrittenOutput !== undefined &&
         (await options.isWrittenOutput(file))
       ) {
-        // One file can name the output path: samePath folds case on
-        // Windows/macOS, so stop scanning this directory.
-        break;
+        // The write replaces only the exact output spelling; on a
+        // case-sensitive volume a case-folded sibling can be a real input,
+        // so scan on unless this is the exact output path.
+        if (path.resolve(file) === outputPath) break;
+        continue;
       }
       return true;
     }
@@ -174,19 +181,25 @@ When `isWrittenOutput` is absent, the compatibility shim
 (`src/compat/cucumber-html-reporter.ts:158`) and any other caller keep their
 current answer and message. The CLI supplies `hasWrittenOutputPrefix`; the
 `samePath` branch is the existing check, and the new option only skips a match
-that is a previous output. An approved match stops the directory scan: only one
-scanned file can name the output path, because `samePath` folds case on
-Windows/macOS. The outer inputs loop still checks other directories and explicit
-inputs. A real input at the output path still returns true. The `stat(outputPath)`
-and the explicit-input check are unchanged.
+that is a previous output. An approved match stops the directory scan only when
+it is the exact output spelling (`path.resolve(file) === outputPath`). The
+common exact and relative-normalised spellings stop there, keeping the PCA gain.
+A case-folded sibling keeps scanning: on a case-sensitive volume it can be a
+real input, so the CR closure fix rejected the previous unconditional `break`,
+which was order-dependent and could skip that input and let the write replace
+it. The outer inputs loop still checks other directories and explicit inputs. A
+real input at the output path still returns true. The `stat(outputPath)` and the
+explicit-input check are unchanged.
 
 **PCA fold.** The option is a predicate supplied by the CLI rather than a
 boolean plus a helper import inside `src/output.ts`: a boolean had pulled the
 prefix helper into `dist/compat/cucumber-html-reporter.js` (+758 B, +4.57 %,
-over the 2 % stop). With the predicate the compat bundle returns near 16.6 KB
-and the helper stays in the CLI bundle. An approved match `break`s out of the
-directory scan instead of continuing, because only one collected file can name
-the output path on a case-folding host.
+over the 2 % stop). With the predicate the compat bundle stays near its B1/B2
+size (16,815 B measured after the CR fix; see `gate.md`) and the helper stays
+in the CLI bundle. An approved match `break`s out of the
+directory scan only when it is the exact output spelling; a case-folded sibling
+keeps scanning, because on a case-sensitive volume it can be a real input (CR
+closure finding, fixed by the CR fixer).
 
 ### 3. `src/path-identity.ts`: a case-folded key
 
@@ -552,7 +565,10 @@ Existing suites that are the regression net and must run unmodified:
   prefixes are the exact first bytes of the report/email HTML and the CI
   Markdown. The AC9 pin ties them to the writers. The PDF prefix is not
   included because `--pdf` inside an input directory is rejected before the
-  scan and is out of scope.
+  scan at ordinary spellings. At the POSIX alias/`..` spelling the executor
+  includes the previous PDF in its defensive filter but keeps it, because the
+  `%PDF-` bytes are not recognized; the run may then fail in the loader
+  (B-089 residual).
 - **The prefix is exact and case-sensitive.** The writers emit lowercase
   `<!doctype html>` and `## `; a user-edited report with `<!DOCTYPE html>` or a
   leading BOM is not recognised and keeps the current rejection. The AC9 pin

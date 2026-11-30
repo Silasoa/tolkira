@@ -87,9 +87,12 @@ Out of scope, deliberately:
   50/100 MB caps, the `lstat` leaf refusal and the skip-reason order; ADR 0006
   owns the attachment trust model and is not altered;
 - the `--pdf`, `--email`, `--history`, `--manifest` and `--baseline`
-  inside-a-directory rejection: those paths are rejected on the first run by
-  `conflictsWithInputs`/`pathConflicts`, so they never reach the scan and no
-  second run exists;
+  inside-a-directory rejection: at ordinary spellings those paths are rejected
+  on the first run by `conflictsWithInputs`/`pathConflicts`, so they do not
+  reach the scan and no second run exists. The POSIX alias/`..` spelling can
+  bypass the planner; the executor includes all six outputs in its defensive
+  filter, but only the report/email HTML prefix is recognized, so a previous
+  PDF, history or manifest at that spelling is not excluded (B-089 residual);
 - the compatibility shim's `output`/`<output>.json` policy: the shim is a
   separate entry point, its previous sidecar is already recognized by
   `isPreviousSidecar`, and it does not supply `isWrittenOutput`;

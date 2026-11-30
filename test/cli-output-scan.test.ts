@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runCli } from '../src/cli.js';
 import { generateReport, type ReportSummary } from '../src/index.js';
 import { resolveInputFiles } from '../src/input/load.js';
@@ -518,5 +518,35 @@ describe('default scan and writer prefixes', () => {
     await expect(
       hasWrittenOutputPrefix(path.join(root, 'missing.txt')),
     ).resolves.toBe(false);
+  });
+});
+
+describe('case-folded output sibling', () => {
+  it('rejects a real input scanned after an approved case variant', async () => {
+    const root = await tempDir();
+    const previousOutput = path.join(root, 'REPORT.NDJSON');
+    const realInput = path.join(root, 'report.ndjson');
+    await writeFile(previousOutput, '<!doctype html>previous report');
+    await writeFile(realInput, '{"gherkinDocument":{"uri":"a.feature"}}\n');
+
+    vi.resetModules();
+    vi.doMock('../src/input/files.js', () => ({
+      collectReportFiles: async () => [previousOutput, realInput],
+    }));
+    vi.doMock('../src/path-identity.js', () => ({
+      samePath: () => true,
+    }));
+    try {
+      const { outputOverwritesInput } = await import('../src/output.js');
+      await expect(
+        outputOverwritesInput([root], realInput, undefined, {
+          isWrittenOutput: async (file) => file === previousOutput,
+        }),
+      ).resolves.toBe(true);
+    } finally {
+      vi.doUnmock('../src/input/files.js');
+      vi.doUnmock('../src/path-identity.js');
+      vi.resetModules();
+    }
   });
 });
