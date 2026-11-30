@@ -47,10 +47,12 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
   `--pdf` row on both platforms, the out-link `--email` allowed row on both
   platforms, the previous-output `--ci-out` byte row, the strengthened Windows
   row, the previous-output `--out` byte equality and the plain `nested/../`
-  two-run byte row. After the CR/STR review, add the missing-intermediate
-  `--out` row (both platforms) and the missing-segment-before-link `--out` and
-  `--pdf` rows (POSIX); the frozen table diff stays four cells plus the out-link
-  row. Reuse `tempDir`, `cli`, `DIRECTORY_LINKS` and
+  two-run byte row. After the CR/STR/SEC review, add the
+  missing-intermediate `--out` row (both platforms), the
+  missing-segment-before-link `--out` and `--pdf` rows (POSIX), and the
+  missing→link→`..` scanned/explicit/`--ci-out` rows (POSIX); the frozen table
+  diff stays four cells plus the out-link row. Reuse `tempDir`, `cli`,
+  `DIRECTORY_LINKS` and
   `generateReport`; no new helper beyond a small layout
   builder. ≤ 1.5 h.
 - [ ] 2.3 `test/cli-output-scan.test.ts`: add the direct `withoutWrittenOutputs`
@@ -78,25 +80,25 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
 
 ## 3. Implementation (one slice, green and committed)
 
-- [ ] 3.1 `src/path-identity.ts`: add the private `absoluteSpelling` and
-  `targetPath` helpers; change `canonicalPath` to walk each existing component
-  in order on POSIX and keep the first-existing-prefix walk on Windows (its
-  `..` order is lexical before a reparse point); change `isInside` to
-  walk `targetPath(file)`'s ancestors. Update the `canonicalPath`, `samePath`
-  and `isInside` JSDoc/comments to state the OS order, the leaf/parent rule and
-  the drive-relative `shortcut:`. `foldCase`, `pathKey`, `isContained` and
-  `realPathOf` stay byte-identical. `existingRealPath` changes `realpathSync`
-  to `realpathSync.native` so the OS applies `..` after a link (Linux gate
-  finding, design decision 12).
+- [ ] 3.1 `src/path-identity.ts`: add the private `targetPath` helper and
+  export `canonicalPath`; remove `absoluteSpelling`; change `canonicalPath` to
+  walk each existing component and pre-normalise `..` on Windows with
+  `path.resolve` (its `..` order is lexical before a reparse point); change
+  `isInside` to walk `targetPath(file)`'s ancestors. Update the `canonicalPath`,
+  `samePath` and `isInside` JSDoc/comments to state the OS order, the
+  leaf/parent rule and the drive-relative `path.resolve` handling. `foldCase`,
+  `pathKey`, `isContained` and `realPathOf` stay byte-identical.
+  `existingRealPath` changes `realpathSync` to `realpathSync.native` so the OS
+  applies `..` after a link (Linux gate finding, design decision 12).
   `src/output.ts`: in `outputOverwritesInput`, keep the lexical
-  `path.resolve(output)` for the exact-spelling branch, pass the **spelling**
-  to `stat` and the three `samePath` calls, and fall back to the lexical
-  `outputPath` stat when a missing intermediate makes the spelled stat fail
-  (design decision 13); add the comment explaining the OS target. Do not add an
-  import to `output.ts`; the partial `path-identity` mock
-  in `test/cli-output-scan.test.ts` stays complete. `src/cli/execute.ts`: add
-  the `export` and the "Test seam" comment to the existing
-  `withoutWrittenOutputs`; the body is unchanged. Check: the 2.1-2.4 tests plus
+  `path.resolve(output)` for the exact-spelling branch, pass the **spelling** to
+  `stat` and the three `samePath` calls, and lazily stat the rename target
+  (`canonicalPath(path.dirname(output))` + leaf) when a missing segment makes
+  the spelled stat fail (design decision 13); import `canonicalPath` and update
+  the partial `path-identity` mock in `test/cli-output-scan.test.ts` to spread
+  the actual module. `src/cli/execute.ts`: add the `export` and the "Test seam"
+  comment to the existing `withoutWrittenOutputs`; the body is unchanged. Check:
+  the 2.1-2.4 tests plus
   the full unit suite; no other source file changes. ≤ 1.5 h.
 - [ ] 3.2 Make Red green without deleting, skipping or loosening an assertion;
   confirm the ordinary `test/cli-plan-paths.test.ts:295-313` and the B-065 byte
@@ -107,9 +109,9 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
 
 - [ ] 4.1 Behaviour proof (AC1-AC9): the new CLI rows green; the POSIX rejection
   rows leave the input byte-identical and write nothing; the stale lexical row
-  leaves both files unchanged; the missing-intermediate and
-  missing-segment-before-link rows reject the real input on POSIX; the Windows
-  row loads the real input and is
+  leaves both files unchanged; the missing-intermediate,
+  missing-segment-before-link and missing→link→`..` rows reject the real input
+  on POSIX; the Windows row loads the real input and is
   byte-identical across two runs; the plain-`..` two-run report and stdout equal
   the first run and `generateReport` on the sorted explicit inputs; the ordinary
   real-input guard is unchanged; the alias-leaf and out-link rows pin both

@@ -96,48 +96,32 @@ Three production files; no other caller changes.
 ### `src/path-identity.ts`
 
 ```ts
-function absoluteSpelling(file: string): string {
-  if (path.isAbsolute(file)) return file;
-  // shortcut: a drive-relative spelling (C:foo) is resolved against a per-drive
-  // cwd the spelled walk cannot express; keep today's lexical answer. Upgrade if
-  // drive-relative output paths become supported.
-  if (path.parse(file).root !== '') return path.resolve(file);
-  return `${process.cwd()}${path.sep}${file}`;
-}
-
-// Canonicalizes a path even when the file itself is missing. POSIX resolves
-// each existing component in order, so a `..` after a link and a link after a
-// missing segment follow the kernel's order. Windows resolves the first
-// existing spelled prefix because its `..` order is lexical before a reparse
-// point. The missing tail is lexical only until an existing component is
-// reached; case folds on Windows and macOS.
-function canonicalPath(file: string): string {
-  const spelled = absoluteSpelling(file);
-  const direct = existingRealPath(spelled);
-  if (direct !== undefined) return foldCase(direct);
-  if (process.platform !== 'win32') {
-    let current = path.parse(spelled).root;
-    for (const part of spelled.slice(current.length).split(path.sep)) {
-      if (part === '' || part === '.') continue;
-      if (part === '..') {
-        current = path.dirname(current);
-        continue;
-      }
-      const candidate = path.join(current, part);
-      current = existingRealPath(candidate) ?? candidate;
+// Canonicalizes a path even when the file itself is missing. Windows
+// pre-normalises `..` lexically before the walk (its order before a reparse
+// point); POSIX keeps the spelling because the kernel applies `..` after a
+// link. Each existing component then resolves in order, so a link after a
+// missing segment is still resolved; the missing tail is lexical only until an
+// existing component is reached. Case folds on Windows and macOS.
+export function canonicalPath(file: string): string {
+  // Windows `path.resolve` also handles a drive-relative C:foo against the
+  // per-drive cwd.
+  const spelled =
+    process.platform === 'win32'
+      ? path.resolve(file)
+      : path.isAbsolute(file)
+        ? file
+        : `${process.cwd()}${path.sep}${file}`;
+  let current = path.parse(spelled).root;
+  for (const part of spelled.slice(current.length).split(path.sep)) {
+    if (part === '..') {
+      current = path.dirname(current);
+      continue;
     }
-    return foldCase(current);
+    if (part === '' || part === '.') continue;
+    const candidate = path.join(current, part);
+    current = existingRealPath(candidate) ?? candidate;
   }
-  let current = spelled;
-  const tail: string[] = [];
-  for (;;) {
-    const real = existingRealPath(current);
-    if (real !== undefined) return foldCase(path.join(real, ...tail));
-    const parent = path.dirname(current);
-    if (parent === current) return foldCase(path.resolve(spelled));
-    tail.unshift(path.basename(current));
-    current = parent;
-  }
+  return foldCase(current);
 }
 
 export function samePath(a: string, b: string): boolean {
@@ -145,11 +129,10 @@ export function samePath(a: string, b: string): boolean {
 }
 
 // The rename target: the parent is resolved through the OS, the leaf is kept
-// because `rename` replaces the leaf entry (a symlink at the leaf is not
-// followed by the write). This is deliberately not `canonicalPath(file)`.
+// because `rename` replaces the leaf entry. This is deliberately not
+// `canonicalPath(file)`.
 function targetPath(file: string): string {
-  const spelled = absoluteSpelling(file);
-  return path.join(canonicalPath(path.dirname(spelled)), path.basename(spelled));
+  return path.join(canonicalPath(path.dirname(file)), path.basename(file));
 }
 
 export function isInside(parent: string, file: string): boolean {
@@ -169,18 +152,25 @@ export function isInside(parent: string, file: string): boolean {
 lexically on POSIX before following the symlink (Linux 22.22.0 probe: JS
 `realpathSync` returns ENOENT while `.native` and `stat` hit the real input).
 The helper's signature, try/catch and `undefined` answer stay. `samePath`'s body
-is unchanged; its private walk changes.
+is unchanged; its private walk changes. `absoluteSpelling` is removed:
+`canonicalPath` owns the spelling form and is exported for the output gate;
+`targetPath` stays private to `isInside`. The `direct` whole-path fast path is
+removed so the compat bundle stays under the B-088 2 % stop; every existing
+component resolves in order.
 
 ### `src/output.ts`
 
 ```ts
-const outputPath = path.resolve(output); // lexical, exact-spelling branch only
-// The spelled stat asks the OS for the write target. A missing intermediate
-// makes it fail; the lexical path is still the mkdir+rename `..` target, so
-// stat it too. A genuinely new target returns false before the input scan.
+const outputPath = path.resolve(output); // exact-spelling branch only
+// The spelled stat is the fast path; a missing intermediate makes it fail, so
+// stat the rename target (canonical parent + kept leaf), which is what `mkdir`
+// + `rename` produce. A genuinely new target returns false before the input
+// scan; the canonical walk runs only on the fallback.
 const outputInfo =
   (await stat(output).catch(() => undefined)) ??
-  (await stat(outputPath).catch(() => undefined));
+  (await stat(
+    path.join(canonicalPath(path.dirname(output)), path.basename(output)),
+  ).catch(() => undefined));
 if (!outputInfo?.isFile()) return false;
 
 if (logo) {
@@ -200,18 +190,18 @@ if (
 }
 ```
 
-The only change is the spelled stat with the lexical fallback and the three
+The only change is the lazily computed rename-target stat and the three
 `samePath` second arguments; the operator order, the early return and the
 exact-spelling comparison stay. The shim calls the same function, so its
 report-output collision is corrected without a shim edit.
 
-Why not pass a `writeTarget` helper (canonical parent + leaf) instead? The
-spelled `samePath` resolves the leaf for this same-file check, and the lexical
-stat fallback covers a missing intermediate; a helper would add a new
-`path-identity` import, breaking the partial mock in
-`test/cli-output-scan.test.ts:536-538`, and widen the diff for no behavioural
-gain. `isInside` is the only predicate that needs the leaf-kept target, because
-its question is containment of the write.
+Why not a separate exported `writeTarget`/`targetPath` helper for the gate? The
+gate computes the rename target from the exported `canonicalPath` only on the
+fallback; a separate exported helper adds a function to the compat bundle and
+pushes it over the B-088 2 % stop. The partial `path-identity` mock in
+`test/cli-output-scan.test.ts` now spreads the actual module and overrides only
+`samePath`. `isInside` keeps its private `targetPath` with the same
+canonical-parent + kept-leaf rule.
 
 ### `src/cli/execute.ts`
 
@@ -249,22 +239,26 @@ prefix:
 - `<root>/alias/../run.json` (missing file): the full spelling fails; the
   component walk resolves `alias` → `<root>/real/sub`, applies `..` →
   `<root>/real` and appends `run.json`. Windows applies `..` lexically before
-  the junction, so its prefix walk yields `<root>/run.json`.
+  the junction; Windows pre-normalises `..` before the component walk, so it
+  yields `<root>/run.json`.
 - `<root>/alias/../sub/../run.json`: every existing component resolves in order,
   so the OS order is preserved for every link the kernel traverses.
 - `<root>/missing/../run.json` (missing `missing`, `run.json` an input): the
-  spelled stat fails, but the lexical stat sees `<root>/run.json`; the POSIX
-  component walk reaches `<root>/run.json` after the lexical `missing`, so the
-  input is rejected. `mkdir` + `rename` produce the same write target.
+  spelled stat fails, but the rename-target stat sees `<root>/run.json`; the
+  POSIX component walk reaches `<root>/run.json` after the lexical `missing`, so
+  the input is rejected. `mkdir` + `rename` produce the same write target.
 - `<root>/missing/../link/run.json` (missing `missing`, `link` → `<root>/outside`):
   the component walk creates `missing` lexically, applies `..`, resolves `link`
   and reaches `<root>/outside/run.json`. Stopping at the first existing prefix
   would have kept `link` literal and missed the explicit input.
-- On Windows the first-existing-prefix walk is correct because the OS applies
-  `..` lexically before a reparse point; the table pins both splits.
+- On Windows, pre-normalising `..` with `path.resolve` before the component
+  walk is correct because the OS applies `..` lexically before a reparse point;
+  the table pins both splits.
 - relative spellings: the walk starts at the spelling and resolves each
   component from the cwd, so the result is absolute and cwd-correct.
-- a drive-relative `C:foo` keeps `path.resolve` (see the `shortcut:` comment).
+- a drive-relative `C:foo` is resolved by `path.resolve` on Windows against the
+  per-drive cwd; there is no dedicated fixture (test gap, not a behaviour
+  residual).
 
 ## Call-site impact
 
@@ -277,7 +271,7 @@ prefix:
 | `conflictsWithInputs` `--pdf`/`--email` | alias/`..` into an input dir → false | `isInside` true → the existing per-flag message | stricter, same policy as the ordinary spelling |
 | `pathConflicts` `--history`/`--manifest` | alias/`..` inside an input dir → false | `isInside` true → the existing per-flag message | stricter, same policy as the ordinary spelling |
 | `planCli` `same` peer pair | `--ci-out alias/../report.html` vs `--out real/report.html` → false | `samePath` true → `--ci-out must not overwrite --out` | stricter, same policy as the ordinary spelling |
-| `outputOverwritesInput` `--out` with a missing intermediate | lexical stat misses the OS target → false | spelled stat fails, lexical stat sees the input; the component walk matches → true → exit 2 | the fix |
+| `outputOverwritesInput` `--out` with a missing intermediate | lexical stat misses the OS target → false | spelled stat fails, the rename-target stat sees the input; the component walk matches → true → exit 2 | the fix |
 | `conflictsWithInputs`/peer with a missing segment before a link | the first-prefix walk keeps the link literal → false | the component walk resolves the link → true → the existing per-flag message | the fix |
 | compat shim report output | same lexical miss | same correction through `outputOverwritesInput` | a `compat` row; no option/format/byte change |
 | target through a link that points outside the input dir | lexical `isInside` true → rejected | resolved target outside → allowed, like its ordinary spelling | a deliberate loosening, pinned |
@@ -614,15 +608,17 @@ The Red worker records the exact run output in `gate.md`.
 - **The early gate.** `outputOverwritesInput` must stat the spelling. Statting
   `path.resolve(output)` makes every B-089 `--out`/`--ci-out` row exit 0 before
   the predicate runs. A spelling with a missing intermediate makes the spelled
-  stat fail, so the lexical `outputPath` is stat'ed as a fallback; the
-  comparisons still use the spelling. The stale-lexical and missing-intermediate
-  rows are the guards against a partial fix.
-- **The missing segment.** A missing component before a `..` can return to an
-  existing directory, and a later component can be an existing link. The POSIX
-  component walk resolves each existing component in order; the first-prefix
-  walk would keep the later link literal. Windows keeps the prefix walk because
-  its `..` order is lexical before a reparse point. B1/B2 CLI rows pin both
-  without changing the frozen table diff.
+  stat fail, so the rename target (canonical parent + kept leaf) is stat'ed as
+  the fallback, lazily; the comparisons still use the spelling. The
+  stale-lexical and missing-segment rows are the guards against a partial fix.
+- **The missing segment.** A missing component before or after a `..` can return
+  to an existing directory, and a later component can be an existing link. The
+  POSIX component walk resolves each existing component in order; the
+  first-prefix walk would keep the later link literal, and the spelled/lexical
+  stats would miss the write target. Windows pre-normalises `..` with
+  `path.resolve` before the walk because its `..` order is lexical before a
+  reparse point. B1/B2/B3 CLI rows pin these without changing the frozen table
+  diff.
 - **The alias-leaf widening.** `isInside(real, alias/leaf)` now rejects a
   `--pdf`/`--email` target that was previously allowed and writes into `real/`.
   It is the same write, spelled through the link, and the ordinary spelling is
@@ -650,16 +646,18 @@ The Red worker records the exact run output in `gate.md`.
   prefix. Do not turn that into a rejection: a previous output must stay
   runnable (B-065). The executor filter remains as defence in depth and the
   direct filter test pins the keeper.
-- **The drive-relative spelling.** `C:foo` keeps `path.resolve`; the walk cannot
-  express the per-drive cwd. The `shortcut:` comment records it; a per-drive cwd
-  fixture is out of scope, so this branch is a documented residual, not a fixed
-  answer. No test changes.
-- **Relative spellings.** `absoluteSpelling` uses the cwd string, not
+- **The drive-relative spelling.** `C:foo` is resolved by `path.resolve` on
+  Windows against the per-drive cwd, which is the OS answer. There is no
+  dedicated fixture, so this branch is an untested gap, not a behaviour residual.
+  No test changes.
+- **Relative spellings.** `canonicalPath` uses the cwd string on POSIX, not
   `path.join`/`path.resolve`, so a relative `alias/../x` keeps its `..`; the new
   relative CLI row is the proof.
-- **Performance.** One `realpathSync` attempt per spelled segment until the first
-  existing prefix, in the planner, plus one `stat(output)`. The early return
-  keeps the first run cheap; the attachment path is unchanged.
+- **Performance.** The spelled `stat(output)` is the fast path; the rename-target
+  walk runs only when it fails, and then one `realpathSync` attempt per
+  component. The whole-path `direct` fast path was removed to keep the compat
+  bundle under the B-088 2 % stop, so an existing path now resolves per
+  component in the planner. The attachment path is unchanged.
 - **The compat shim.** It shares `outputOverwritesInput`/`samePath`; its
   report-output collision and sidecar identity answer become OS-true. No shim
   option, format, artifact or normal-spelling byte changes; the B-065 shim
@@ -667,15 +665,15 @@ The Red worker records the exact run output in `gate.md`.
   extension still fails on the second run) stays documented. One `compat` row
   (AC9) covers the collision; no host row.
 - **The partial `path-identity` mock.** `test/cli-output-scan.test.ts` mocks
-  `../src/path-identity.js` with `samePath` for the case-folded sibling row.
-  `src/output.ts` already imports `samePath` and this change adds no import, so
-  the mock stays complete. Do not introduce a `writeTarget`/`targetPath` import
-  there without updating the mock to spread the actual module.
+  `../src/path-identity.js` for the case-folded sibling row; it now spreads the
+  actual module and overrides only `samePath`, because `src/output.ts` imports
+  `canonicalPath` for the lazy rename-target stat. Any other partial mock must
+  do the same.
 - **The writer's temporary directory.** `writeAtomic` computes
-  `dirname(output)` from the spelling and puts the temp beside the target. Temp
-  and target share the same directory string, so the OS resolves both through
-  the same links; there is no cross-device split, and the writer is unchanged.
-  The earlier `EXDEV` note in this design was wrong and is withdrawn.
+  `path.dirname(output)` from the spelling and `path.join`s the temp beside it;
+  for a `..` after a link the temp can be normalized to the link's parent while
+  the rename target resolves through the link. A cross-device target fails
+  `EXDEV`, removes the temp and writes nothing. Pre-existing, writer unchanged.
 - **Stale docs.** Besides the path-identity and CI sentences, update
   `docs/ARCHITECTURE.md`'s CLI bullet (`:505-509`, "ordinary output spelling")
   and the B-065 resolved row in `docs/BACKLOG.md:150-152`, which still lists the
@@ -732,8 +730,9 @@ docs ≈ 8 lines.
    the existing messages decide it; see "Decision" above.
 2. **The early gate — decided: `outputOverwritesInput` stats and compares the
    spelling.** A predicate-only fix leaves `--out`/`--ci-out` and the shim open;
-   the lexical `outputPath` stays for the exact-spelling branch and as the stat
-   fallback when a missing intermediate makes the spelled stat fail.
+   the lexical `outputPath` stays for the exact-spelling branch, and the lazy
+   rename-target stat (canonical parent + kept leaf) runs when a missing
+   intermediate makes the spelled stat fail.
 3. **`isInside` leaf — decided: parent canonical, leaf kept.** The rename target
    is the leaf; the filelink row and `--pdf <link>` stay unchanged. Confirm the
    alias-leaf widening (it now rejects a write under a symlinked input parent)
@@ -774,25 +773,35 @@ docs ≈ 8 lines.
     byte-identical list, proved by the failing Linux gate and the WSL probe;
     `isContained`, `pathKey`, `foldCase` and `realPathOf` remain byte-identical.
     User confirmation is requested at handover.
-13. **The missing-segment walk — corrected after the CR/STR review.** The
+13. **The missing-segment walk — corrected after the CR/STR/SEC review.** The
     first-prefix walk left a link after a missing segment unresolved, and the
-    raw spelled stat skipped a missing intermediate. POSIX now walks each
-    existing component in order; `outputOverwritesInput` also stats the lexical
-    path when the spelled stat fails. Windows keeps the prefix walk because its
-    `..` order is lexical before a reparse point. B1/B2 CLI rows pin both; the
-    frozen table diff stays four cells plus the out-link row. User confirmation
-    is requested at handover.
+    raw spelled/lexical stats skipped the rename target when a missing segment
+    sat before or after a link. POSIX now walks each existing component in
+    order; `outputOverwritesInput` stats the lazy rename target (canonical
+    parent + kept leaf) when the spelled stat fails. Windows pre-normalises `..`
+    with `path.resolve` before the component walk because its `..` order is
+    lexical before a reparse point. B1/B2/B3 CLI rows pin these; the frozen
+    table diff stays four cells plus the out-link row. User confirmation is
+    requested at handover.
+14. **The compat bundle stop — B-088.** The precise rename-target stat first
+    pushed the compat bundle to +2.35 %, over the 2 % stop. The gate now
+    computes the target from the exported `canonicalPath` (no extra exported
+    helper) and the whole-path `direct` fast path was removed, so compat is
+    +1.754 % and `cli.js` +0.094 %. Trade-off: an existing path resolves per
+    component in the planner; the table and the B1/B2/B3/full rows stay green.
+    User confirmation is requested at handover.
 
 ## Residuals
 
-- **Drive-relative Windows spellings.** `C:foo` keeps today's lexical answer; the
-  spelled walk cannot express the per-drive cwd. Trigger: drive-relative output
-  support, or a test host that can fixture a per-drive cwd. Record in B-089's
-  resolution note; the `shortcut:` comment is the code record.
-- **`writeAtomic` temporary directory.** The temp is created under the lexical
-  `dirname(output)` and shares that directory string with the target, so the OS
-  resolves both through the same links. There is no cross-device split; the
-  writer is unchanged.
+- **Drive-relative Windows spellings.** `C:foo` is resolved by `path.resolve` on
+  Windows against the per-drive cwd, which is the OS answer. No dedicated
+  fixture exists; trigger: a per-drive cwd test host or a drive-relative output
+  requirement. Record the untested branch in B-089's note.
+- **`writeAtomic` temporary directory.** `path.dirname(output)` is lexical and
+  `path.join` normalizes the temp beside the link (for example
+  `<root>/.report.tmp`), while the rename target resolves through the link (for
+  example `<root>/real/report.html`). A cross-device target fails `EXDEV`,
+  removes the temp and writes nothing. Pre-existing, writer unchanged.
 - **Windows UNC local-admin share.** A `\\localhost\C$\...` spelling and the
   `C:\...` spelling can name the same file, but `realpath` keeps the UNC prefix,
   so `samePath` does not unify them. Pre-existing, explicit self-spelling, not a
@@ -819,7 +828,7 @@ docs ≈ 8 lines.
   `src/input/load.ts`, `src/input/files.ts`, `src/cli/args.ts`, `src/index.ts`
   or any writer/render file appears in the diff → stop. `existingRealPath` may
   change only its `realpathSync.native` call. `canonicalPath` may walk
-  components on POSIX and keep the Windows prefix walk;
+  components and pre-normalise `..` on Windows;
   `outputOverwritesInput` may stat the lexical path as a fallback.
   `src/output.ts` is in scope for the stat/compare arguments only; its writer
   and operator order stay.
