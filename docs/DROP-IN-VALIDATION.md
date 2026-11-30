@@ -177,6 +177,20 @@ keep the same layout block, and the B-065 / B-089 guards change no report byte.
   errors or external requests. 10 screenshots. Chromium only; print/PDF/email
   not re-run for this row.
 
+**`0.7.1` browser-gate exception (macOS).** CI run `46502772638` on `c70b9f9`
+(2026-11-30) left `e2e-macos` without a runner on all three attempts: attempt 1
+`20:09:01`-`20:24:03` UTC, attempt 2 `20:24:41`-`20:39:43`, attempt 3
+`20:40:25`-`20:55:27`; each completed `cancelled` with 0 steps and an empty
+`runner_name` after about 15 minutes, while every other job in the run passed
+(`hygiene`, `check` 22/24/26, `check-windows`, `workflows`, `e2e`, `package`).
+Compensating evidence: the Linux three-engine e2e is green locally and in CI
+(the run's `e2e` job installed chromium, firefox and webkit and passed
+`npm run test:e2e`); macOS e2e is green for `0.7.0` (CI run `46023337791` on
+`bff6f5e`, `e2e-macos` success; release run `46026999042` on `v0.7.0`,
+`gate-macos` success); and all five pinned hosts are byte-identical to the
+`0.7.0` run except the manifest `tool.version` (see above). Written user
+approval, 2026-11-30.
+
 **`0.7.0` release run (2026-11-27, `bff6f5e`).** All five required rows ran on
 the packed final tarball `tolkira-0.7.0.tgz` (706,979 B, 94 entries, SHA-256
 `80490594338F4DABF6FAB3E532FB3E1BF2AA508FC8F8B93E09C0E6917012A290`); every row
