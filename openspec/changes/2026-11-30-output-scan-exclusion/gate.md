@@ -254,7 +254,8 @@ Deviation from the planned Red grouping: row 8 (linked parent) is red on HEAD,
 not a passing guard. The planner's `samePath` resolves the junction, so the
 second run is rejected before the executor; AC5 requires the prefix check at the
 planner and the row stays as written. Row 9's POSIX half and row 10's POSIX half
-must be proven on a POSIX host; neither assertion was loosened.
+are proven on the Linux CI host (see the CI and Green sections); neither
+assertion was loosened.
 
 Regression net on the unmodified tree, exact suites named in `design.md`
 (`cli-plan`, `cli-plan-options`, `cli-plan-paths`, `cli-execute`, `cli-edge`,
@@ -273,3 +274,145 @@ Regression net on the unmodified tree, exact suites named in `design.md`
 
 The 14 skips are the pre-existing platform/host skips; no existing assertion
 was deleted, skipped or loosened.
+
+### CI proof for the POSIX rows
+
+CI run `46421915174` on `7770a24` (before the fixer commit) was fully green:
+`check` on Node 22/24/26, `check-windows`, `hygiene`, `package`, `e2e` and
+`e2e-macos`. The Linux `check` log shows
+`test/cli-output-scan.test.ts (15 tests | 2 skipped)`. On Linux the only skips
+are the `win32`/`darwin` case row and the Windows-only AC10 row, so the POSIX
+B-089 previous-output row and the POSIX AC10 keep row ran and passed. The
+Windows `check-windows` log shows the same file with two skips: the POSIX-only
+keep row and the cross-drive relative row; the case, junction and Windows AC10
+rows ran.
+
+## Green gate, 2026-11-30
+
+Host: Windows 11 Pro, Node 26.13.1, npm 10.8.2, HEAD `fe15fd4` (fixer).
+
+| Gate | Result |
+| --- | --- |
+| `npm run hygiene` | `checked 997 tracked files and 640 commits`, `ok` |
+| `npm run check` | green: i18n 24 tests, assets, typecheck, lint, knip, format, build; unit 113 files / 2,316 passed / 23 skipped (2,339); coverage statements 95.28 %, branches 88.69 %, functions 97.30 %, lines 96.61 % |
+| `npm run test:e2e` | 518 passed, 10 skipped, 176 tests on each of chromium, firefox and webkit, 1.7 min |
+| `npm run package:check` | 99 tarball entries |
+| `openspec validate ... --strict` | valid, five deltas (two MODIFIED, three ADDED) |
+| `git diff 2b43cc1..HEAD -- test/cli-execute.test.ts test/cli-plan-paths.test.ts test/cli-edge.test.ts test/fixtures` | empty |
+
+### Behaviour proof (AC1-AC3, AC5, AC10)
+
+`test/cli-output-scan.test.ts` is the committed contract: 17 tests, on Windows
+16 passed and 1 skipped (the POSIX-only keep row). It covers the two-run
+`.ndjson` report, the two-run `.jsonl` CI Markdown, the `.json` planner row, the
+four real-input guard formats, relative/absolute/`.`/literal `..`/case/linked
+spellings, the POSIX and Windows B-089 rows, the default resolver scan and the
+writer-prefix table (true for the generated report/CI bytes and the exact
+prefixes; false for 0 bytes, uppercase doctype, BOM, a short prefix, the four
+input fixtures and a missing path).
+
+The same rows were replayed against the built `dist/cli.js` in a fresh temporary
+root per scenario:
+
+```text
+report.ndjson: run1 exit=0 reportSHA=C67FEDFE...A204 jsonSHA=d7a4329b...1c58
+report.ndjson: run2 exit=0 reportSHA=C67FEDFE...A204 jsonSHA=d7a4329b...1c58
+report.ndjson: reportEqual=True jsonEqual=True stderr2empty=True
+summary.jsonl: run1 exit=0 ciSHA=53A0CC31...0EB51 jsonSHA=d7a4329b...1c58
+summary.jsonl: run2 exit=0 ciSHA=53A0CC31...0EB51 jsonSHA=d7a4329b...1c58
+summary.jsonl: ciEqual=True jsonEqual=True stderr2empty=True
+report.json: run1 exit=0 run2 exit=0 reportEqual=True stderr2empty=True
+legacy JSON: exit=2 unchanged=True stderr=tolkira: --out must not overwrite an input file
+NDJSON: exit=2 unchanged=True stderr=tolkira: --out must not overwrite an input file
+JUnit XML: exit=2 unchanged=True stderr=tolkira: --out must not overwrite an input file
+Playwright JSON: exit=2 unchanged=True stderr=tolkira: --out must not overwrite an input file
+```
+
+The first run's report and `--json` bytes are also asserted equal to
+`generateReport` on the same explicit inputs in the resolver's sorted order
+(`test/cli-output-scan.test.ts:154-160`).
+
+### Byte and package proof (AC4, AC6)
+
+- The 28-suite regression net stays green; no existing test, fixture, snapshot
+  or golden changed.
+- `dist/index.js`: 379,092 -> 379,108 B (+16 B, +0.004 %).
+- `dist/cli.js`: 427,914 -> 429,683 B (+1,769 B, +0.413 %), outside the ±500 B
+  soft range; diagnosed as the new prefix helper, the executor filter and their
+  imports in the CLI bundle (B-088 per-bundle rule). Both are far below the 2 %
+  PCA stop; no hot path, streaming or memory change.
+- `dist/index.d.ts` is byte-identical: SHA-256
+  `24F07109C7BEB01F1E9B7A70672D7602A783DC4B5177DC783063036AAF902F66`.
+- `dist/input/files.d.ts` gains `hasWrittenOutputPrefix`;
+  `dist/path-identity.d.ts` gains `pathKey`; no new tarball entry (99).
+- `--help` and `--capabilities` stdout are byte-identical to the CLI built at
+  `2b43cc1` (SHA-256 `85185F21...8FDA` and `664BC86E...3FAC`).
+
+## DROP-IN classification (accepted)
+
+No DROP-IN host row applies: this is CLI path policy, not an input adapter, the
+report shell, print/PDF/email or the compatibility shim. The substitute suites
+are every `cli-*` suite, `input-resolve-scan`, `inputs`, `path-identity`,
+`playwright*`, `attachment*`, `compat*`, `capabilities` and the new
+`test/cli-output-scan.test.ts`; the full three-engine e2e ran as well. The
+written exception follows `docs/DROP-IN-VALIDATION.md` ("record in the change
+why the host rows were not run"). The next tag re-runs the full host matrix.
+
+## Post-implementation review, 2026-11-30
+
+Five reviewers ran blind and read-only in one parallel batch over the spec and
+`git diff 2b43cc1..HEAD`.
+
+| Reviewer | Verdict | Main outcome |
+| --- | --- | --- |
+| SCR — Spec-Compliance | PASS | AC1-AC10 are met and exercised; the Red file is byte-identical at `7770a24`; no stop condition fired; Linux CI proves the POSIX rows. |
+| CR — Code Review | PASS | Correctness, FileHandle lifecycle, UTF-8 boundary, false fallback, object identity, ordering, performance and public surface are sound; no code blocker. |
+| DAR — Docs & Agent-Readability | FAIL | The docs still claimed six recognized output families, omitted "ordinary spelling" in `ARCHITECTURE`, and kept stale "stats without reading content" claims; one local path in this gate. |
+| STR — Structure/Test-Health | PASS | Helper homes, module layout and 17-test matrix are proportionate; the fourth symlink probe is honestly recorded; the exact-object test pin is a future test-hygiene item. |
+| SEC — Security | PASS | The prefix is disjoint from every loadable input; explicit inputs are never excluded; B-058 roots/caps/lstat/realpath are untouched; TOCTOU is a data-loss guard, not a trust boundary. |
+
+Fixer `fe15fd4` (separate worker) folded the DAR blockers and the cheap
+non-blockers: the spec and docs now name `--out`/`--ci-out` as the recognized
+families and keep the four-family executor filter as defensive; the POSIX
+alias/`..` residual for PDF/history/manifest is documented; the stale
+"no content read" claims in `ARCHITECTURE`, `AGENT-INTERFACE` and `GLOSSARY`
+are corrected; the local path and the delta count in this gate are fixed; the
+case row is gated to `win32`/`darwin` and uppercases only the basename; the
+writer-prefix table now pins 0/uppercase/BOM/short/missing cases; `.` and
+empty-pre-created-output rows are added; B-087 names the fourth probe; two
+source comments are clarified. No production behaviour, `samePath`, B-089 or
+the executor's six-family filter changed. The full gate above was re-run after
+the fixer.
+
+Recorded, not changed:
+
+- **Directory with only the previous output.** The second run now exits 1 with
+  `No supported report files found.` and leaves the output untouched, instead
+  of the old exit 2 collision. The output is correctly not an input; documented
+  in `docs/LIMITATIONS.md`, not pinned, because it is an incidental empty-input
+  outcome rather than a promised rejection.
+- **macOS `foldCase` branch.** No macOS unit job exists; `e2e-macos` is browser
+  only. The design records this; the Windows case row and the shared `samePath`
+  fold are the executed proof.
+- **Explicit-input alias/`..`.** The executor's explicit branch is a defensive
+  second guard; the planner rejects ordinary explicit inputs and B-089's
+  remaining overwrite is unchanged.
+- **Reference-identity pin.** `test/cli-execute.test.ts` uses `toBe(resolved)`
+  and `toBe(resolved.files)`; the original-object return exists for that test.
+  A future test-hygiene pass can move it to deep equality (B-057 area), not
+  this change.
+
+## Residuals and handover
+
+- **B-089 remains open.** A real input at the POSIX alias/`..` spelling is
+  loaded (not dropped) and then replaced; AC10 pins both platforms. The
+  explicit-input overwrite is not fixed here.
+- **Current-run-only.** A previous output not named by this run is still
+  scanned; `.ndjson`/`.jsonl` then fails in the loader and an HTML `.json` is
+  skipped. Four output families at the alias/`..` spelling are not recognized.
+- **B-058 stays open.** Attachment roots, caps, the `lstat` leaf refusal, the
+  `realpath` containment and the skip-reason order are untouched.
+- **B-065 stays open until archive.** B-057 is untouched. No version bump,
+  changelog entry, tag, stage or publish.
+- **Tasks remaining:** 5.4 (user approval of archive). All other tasks are
+  complete; the change is handed over, not archived.

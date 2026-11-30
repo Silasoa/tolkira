@@ -89,7 +89,7 @@ fixture.
   then replaced on POSIX, and loaded but not replaced on Windows;
   `test/cli-plan-paths.test.ts:295-313` and `test/cli-edge.test.ts:528-535`
   unmodified and green; the AC9 writer pin is green.
-- [ ] 4.2 Byte and package proofs (AC4/AC6): the regression net from 2.3 green;
+- [x] 4.2 Byte and package proofs (AC4/AC6): the regression net from 2.3 green;
   no snapshot, golden or fixture changed; `--help` and `--capabilities` bytes
   unchanged; `npm run check` green at the existing coverage thresholds;
   `npm run package:check` green; record the bundle deltas (expected near-flat
@@ -97,7 +97,7 @@ fixture.
   trigger, 2 % stop) and the tarball entry count in `gate.md`; `dist/index.d.ts`
   byte-identical; `dist/path-identity.d.ts` gains `pathKey` and
   `dist/input/files.d.ts` gains `hasWrittenOutputPrefix`, with no new entry.
-- [ ] 4.3 Security and gate classification (AC7): prove the attachment boundary
+- [x] 4.3 Security and gate classification (AC7): prove the attachment boundary
   is unchanged (`src/input/playwright.ts` not in the diff; roots, `lstat`,
   `realpath`, caps and skip-reason order untouched); no new root, allowlist,
   CLI option or default; B-058 stays open. No DROP-IN host row: record the
@@ -114,20 +114,23 @@ fixture.
   current-run-only boundary, the `.ndjson`/`.jsonl` residual, the empty
   pre-created output, the library API and the compat shim. `docs/CI.md` and
   `docs/PLAYWRIGHT-JSON.md` stay unchanged because their claims remain true.
-- [ ] 4.5 Browser gate: not a report-level change (no render, markup, CSS or
-  client byte), so `npm run hygiene` + `npm run check` is the required gate. Run
-  `test/e2e/incident.spec.ts` only if the coordinator asks for a smoke.
+- [x] 4.5 Browser gate: the coordinator asked for the full three-engine run
+  even though this is not a report-level change (no render, markup, CSS or
+  client byte). `npm run test:e2e` passed on chromium, firefox and webkit
+  (518 passed, 10 skipped, 176 tests per engine); `npm run hygiene` and
+  `npm run check` are also green.
 
 ## 5. Review and handover
 
-- [ ] 5.1 Run the reviewer set (SCR, CR, DAR, STR, plus SEC because the change
+- [x] 5.1 Run the reviewer set (SCR, CR, DAR, STR, plus SEC because the change
   touches path handling and file output), fix findings through a separate
-  fixer, re-run the gate.
+  fixer, re-run the gate. Verdicts and the fixer pass are recorded in
+  `gate.md`.
 - [x] 5.2 Record B-089's fired trigger, the AC10 "loaded, not dropped" decision
   and the remaining explicit-input alias/`..` overwrite in `docs/BACKLOG.md`;
   note the fourth symlink probe on B-087 (the hoist stays deferred to a
   test-only hygiene pass); mark B-065 done at archive, not before.
-- [ ] 5.3 Run `npm run hygiene` before every commit; one logical change per
+- [x] 5.3 Run `npm run hygiene` before every commit; one logical change per
   commit with a conventional prefix and the change reference.
 - [ ] 5.4 Handover: the user approves archive; workers never close, archive or
   publish. No version bump, changelog entry, tag or stage in this change.
