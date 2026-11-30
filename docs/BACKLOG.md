@@ -147,7 +147,9 @@ asks or a locale needs them:
   manifest` example's `tool.version` against the running version, so a version
   bump fails until both examples move. The docs now use the canonical 2-space
   JSON shape; the row's "compact live output" premise was stale. The browser
-  gate was skipped because no runtime bytes changed.
+  gate was skipped because no runtime bytes changed. The 0.7.1 bump exercised
+  the pin: both `docs/AGENT-INTERFACE.md` examples moved to `0.7.1` and the test
+  passed unchanged.
 - **B-089 Output identity through POSIX alias/..** — resolved on 2026-11-30 in
   `2026-11-30-output-dotdot-identity`: both identity predicates resolve each
   existing component through the OS, and `outputOverwritesInput` stats and

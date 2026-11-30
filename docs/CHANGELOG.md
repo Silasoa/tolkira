@@ -3,6 +3,37 @@
 All notable changes to Tolkira are recorded here. The format follows
 Keep a Changelog and the project uses semantic versioning.
 
+## [0.7.1] - 2026-11-30
+
+### Fixed
+
+- The German layout block is emitted only when the report locale's primary
+  subtag is `de`, not for every non-English locale. The English and German
+  reports are unchanged and the 1,168-byte block is unchanged; a future third
+  locale no longer inherits CSS whose rules cannot match its document language
+  (B-066).
+- A rerun whose explicit `--out` or `--ci-out` path sits inside a scanned input
+  directory no longer reads the previous output as an input. The current run's
+  output paths are excluded after the single input scan when they carry the
+  tool's report or CI prefix; a real input at an ordinary output path still
+  exits 2 with the existing message, and the first run's report, CI and JSON
+  bytes are unchanged (B-065).
+- On POSIX, `--out <root>/alias/../run.json` no longer overwrites a scanned
+  input reached through a symlink. Every output identity check now resolves the
+  path the OS will write, so a real input behind the alias/`..` target exits 2
+  with the existing message and stays byte-identical. Windows keeps its lexical
+  parent result, and a previous output recognized by the prefix rule still
+  proceeds (B-089).
+
+### Changed
+
+- The status vocabulary, the split report view, the capped sidecar reader and
+  the path-identity helpers are single shared modules. No report, summary, CI,
+  email, history or public-declaration byte changes (B-057).
+- The agent-interface capabilities and manifest examples are pinned to the
+  running package version by a test, so a version bump updates both examples
+  before the gate passes (B-080).
+
 ## [0.7.0] - 2026-11-27
 
 ### Added
