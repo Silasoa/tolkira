@@ -523,7 +523,7 @@ direct filter row):
     with a real `run.ndjson`; the `results/missing/` directory does not exist;
     `--out results/missing/../run.ndjson` exits 2 with
     `--out must not overwrite an input file`, the input is byte-identical and
-    `results/missing` stays absent. This pins the lexical stat fallback.
+    `results/missing` stays absent. This pins the rename-target stat.
 17. **Missing segment before a link** (POSIX, `skipIf(win32 ||
     !DIRECTORY_LINKS)`): `root/outside/run.ndjson` is the explicit input,
     `link -> outside`, `missing/` absent; `--out` and `--pdf`
@@ -787,7 +787,7 @@ docs ≈ 8 lines.
     pushed the compat bundle to +2.35 %, over the 2 % stop. The gate now
     computes the target from the exported `canonicalPath` (no extra exported
     helper) and the whole-path `direct` fast path was removed, so compat is
-    +1.754 % and `cli.js` +0.094 %. Trade-off: an existing path resolves per
+    +1.511 % and `cli.js` +0.084 %. Trade-off: an existing path resolves per
     component in the planner; the table and the B1/B2/B3/full rows stay green.
     User confirmation is requested at handover.
 

@@ -1,7 +1,7 @@
-# Tasks — output identity through a `..` after a link
+# Tasks â€” output identity through a `..` after a link
 
-Estimate: 6-8 h total (TDD-Red ≈ 2.5 h, implementer ≈ 1.5 h, proofs/docs ≈ 2 h,
-fixer ≈ 1 h), two workers, no new dependency, no fixture.
+Estimate: 6-8 h total (TDD-Red â‰ˆ 2.5 h, implementer â‰ˆ 1.5 h, proofs/docs â‰ˆ 2 h,
+fixer â‰ˆ 1 h), two workers, no new dependency, no fixture.
 
 ## 1. Contract and pre-implementation review
 
@@ -25,7 +25,7 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
 
 ## 2. TDD-Red
 
-- [ ] 2.1 `test/path-identity.test.ts`: change only the four cases named in
+- [x] 2.1 `test/path-identity.test.ts`: change only the four cases named in
   `design.md` ("Edge-case table change") and add the one out-link row: the two
   alias/`..` `samePath` rows and the alias/`..` `isInside` row become
   `process.platform === 'win32'` conditional; the alias-leaf `isInside` row
@@ -33,8 +33,8 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
   `isInside(real, real/outlink/leaf)` row is false. Add `outside/` and
   `outlink -> outside` to the fixture. No other table line, helper or skip
   changes. Record the red state on Windows and note which cells are POSIX-only
-  for Linux CI. ≤ 0.5 h.
-- [ ] 2.2 `test/cli-output-scan.test.ts`, B-089 describe: replace the POSIX
+  for Linux CI. â‰¤ 0.5 h.
+- [x] 2.2 `test/cli-output-scan.test.ts`, B-089 describe: replace the POSIX
   keeper row with the rejection row (exit 2, `--out must not overwrite an input
   file`, input byte-identical, no report at either target); add the stale
   lexical previous-output variant (both files unchanged), the explicit input
@@ -50,24 +50,24 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
   two-run byte row. After the CR/STR/SEC review, add the
   missing-intermediate `--out` row (both platforms), the
   missing-segment-before-link `--out` and `--pdf` rows (POSIX), and the
-  missing→link→`..` scanned/explicit/`--ci-out` rows (POSIX); the frozen table
+  missingâ†’linkâ†’`..` scanned/explicit/`--ci-out` rows (POSIX); the frozen table
   diff stays four cells plus the out-link row. Reuse `tempDir`, `cli`,
   `DIRECTORY_LINKS` and
   `generateReport`; no new helper beyond a small layout
-  builder. ≤ 1.5 h.
-- [ ] 2.3 `test/cli-output-scan.test.ts`: add the direct `withoutWrittenOutputs`
+  builder. â‰¤ 1.5 h.
+- [x] 2.3 `test/cli-output-scan.test.ts`: add the direct `withoutWrittenOutputs`
   row with a **dynamic** import (like the writer-prefix row) and a `typeof`
   guard: a previous-output HTML is dropped, a real JSON input at an excluded
   path is kept, and a list with no previous output returns the same object. This
   is the keeper-branch pin after the CLI row becomes a rejection; the dynamic
-  import keeps the file collectable at Red. ≤ 0.25 h.
-- [ ] 2.4 `test/compat.test.ts`: add the AC9 row (`jsonFile` in `real/`, output
+  import keeps the file collectable at Red. â‰¤ 0.25 h.
+- [x] 2.4 `test/compat.test.ts`: add the AC9 row (`jsonFile` in `real/`, output
   `alias/../report.json`; reject with `compat: output must not overwrite an
   input file`; input byte-identical). The row is POSIX-only with a visible skip
   and a local directory-link probe (`symlink` import); this is another probe
   copy, so B-087's note grows. The Windows split is covered by the CLI/table
-  rows. ≤ 0.25 h.
-- [ ] 2.5 Record the red state and the regression net on the unmodified tree:
+  rows. â‰¤ 0.25 h.
+- [x] 2.5 Record the red state and the regression net on the unmodified tree:
   the POSIX rejection rows fail (exit 0 with the input replaced for `--out`/
   `--ci-out`; exit 0 with a new output inside `real/` for `--email`,
   `--history`, `--manifest`; `--pdf` exits 1 without the engine
@@ -76,11 +76,11 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
   `TypeError`, and the previous-output, Windows, plain-`..` and existing B-065
   rows are green. The POSIX rows skip on Windows: record the POSIX red via Linux
   CI/WSL, or state it is unobserved and confirmed Green on Linux CI. Run the
-  suites named in `design.md`; paste the output in `gate.md`. ≤ 0.5 h.
+  suites named in `design.md`; paste the output in `gate.md`. â‰¤ 0.5 h.
 
 ## 3. Implementation (one slice, green and committed)
 
-- [ ] 3.1 `src/path-identity.ts`: add the private `targetPath` helper and
+- [x] 3.1 `src/path-identity.ts`: add the private `targetPath` helper and
   export `canonicalPath`; remove `absoluteSpelling`; change `canonicalPath` to
   walk each existing component and pre-normalise `..` on Windows with
   `path.resolve` (its `..` order is lexical before a reparse point); change
@@ -99,34 +99,34 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
   the actual module. `src/cli/execute.ts`: add the `export` and the "Test seam"
   comment to the existing `withoutWrittenOutputs`; the body is unchanged. Check:
   the 2.1-2.4 tests plus
-  the full unit suite; no other source file changes. ≤ 1.5 h.
-- [ ] 3.2 Make Red green without deleting, skipping or loosening an assertion;
+  the full unit suite; no other source file changes. â‰¤ 1.5 h.
+- [x] 3.2 Make Red green without deleting, skipping or loosening an assertion;
   confirm the ordinary `test/cli-plan-paths.test.ts:295-313` and the B-065 byte
   rows are unmodified and green; confirm the previous output at alias/`..` still
   exits 0 with equal bytes; full unit suite green; commit.
 
 ## 4. Proofs and docs
 
-- [ ] 4.1 Behaviour proof (AC1-AC9): the new CLI rows green; the POSIX rejection
+- [x] 4.1 Behaviour proof (AC1-AC9): the new CLI rows green; the POSIX rejection
   rows leave the input byte-identical and write nothing; the stale lexical row
   leaves both files unchanged; the missing-intermediate,
-  missing-segment-before-link and missing→link→`..` rows reject the real input
+  missing-segment-before-link and missingâ†’linkâ†’`..` rows reject the real input
   on POSIX; the Windows row loads the real input and is
   byte-identical across two runs; the plain-`..` two-run report and stdout equal
   the first run and `generateReport` on the sorted explicit inputs; the ordinary
   real-input guard is unchanged; the alias-leaf and out-link rows pin both
   sides; the direct filter row proves the keeper and the original-object return;
   the compat row proves the shim rejection.
-- [ ] 4.2 Table and package proof (AC10, AC12): `git diff -U0` on
+- [x] 4.2 Table and package proof (AC10, AC12): `git diff -U0` on
   `test/path-identity.test.ts` shows exactly the four changed cases plus the new
   out-link row; every other table row is byte-identical and the fixture gains
   `outside/` and `outlink` only; the table is green on Windows and Linux (Linux
   CI for the POSIX cells); `dist/index.d.ts` byte-identical and the `exports`
   map unchanged; the tarball entry count does not change; record the bundle
   deltas for `dist/index.js`, `dist/cli.js` and
-  `dist/compat/cucumber-html-reporter.js` (B-088 per-bundle diagnostic, ±500 B
+  `dist/compat/cucumber-html-reporter.js` (B-088 per-bundle diagnostic, Â±500 B
   trigger, 2 % stop) in `gate.md`.
-- [ ] 4.3 Security and gate classification (AC11, AC14): prove `isContained`,
+- [x] 4.3 Security and gate classification (AC11, AC14): prove `isContained`,
   the attachment roots, `lstat`, `realpath`, caps and skip order are untouched;
   B-058 stays open; no root, allowlist, option or default is added. No DROP-IN
   host row: record the written exception ("shared identity predicate + output
@@ -134,7 +134,7 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
   change; one compat unit row") and have the coordinator accept it; if
   disputed, rows 1 and 2 run before merge. No browser gate: no render, markup,
   CSS or client byte changes.
-- [ ] 4.4 Docs (AC13): `docs/ARCHITECTURE.md` path-identity bullets and the
+- [x] 4.4 Docs (AC13): `docs/ARCHITECTURE.md` path-identity bullets and the
   stale CLI bullet ("ordinary output spelling"); `docs/CI.md` containment
   sentence; `docs/AGENT-INTERFACE.md` one sentence next to the B-065 note (a
   previous output at the spelling is excluded for `--out`/`--ci-out`, while the
@@ -155,10 +155,10 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
 
 ## 5. Review and handover
 
-- [ ] 5.1 Run SCR, CR, DAR, STR and SEC (path handling) blind; fix findings
+- [x] 5.1 Run SCR, CR, DAR, STR and SEC (path handling) blind; fix findings
   through a separate fixer; re-run the gate. Record the verdicts in `gate.md`.
   No CMP: no user-facing report feature.
-- [ ] 5.2 Run `npm run hygiene` before every commit; one logical change per
+- [x] 5.2 Run `npm run hygiene` before every commit; one logical change per
   commit with a conventional prefix and the B-089/change reference.
 - [ ] 5.3 Handover: the user approves merge and archive; workers never close,
   archive or publish. No version bump, changelog entry, tag, stage or publish in
@@ -167,25 +167,25 @@ fixer ≈ 1 h), two workers, no new dependency, no fixture.
 ## Stop conditions
 
 - An ordinary-spelling answer, message, exit code, count or output byte changes
-  → stop.
+  â†’ stop.
 - The first run of a genuinely new target or a two-run ordinary spelling differs
-  in bytes → stop.
-- The table needs a change outside the four cases and one new out-link row →
+  in bytes â†’ stop.
+- The table needs a change outside the four cases and one new out-link row â†’
   stop and re-open the design.
 - `isContained`, `realPathOf`, `pathKey`, `foldCase`, the attachment roots, the
-  caps, the `lstat` refusal or the skip-reason order move at all → stop.
+  caps, the `lstat` refusal or the skip-reason order move at all â†’ stop.
   `existingRealPath` may change only its `realpathSync.native` call.
 - `src/input/playwright.ts`, `src/attachment.ts`, `src/input/load.ts`,
   `src/input/files.ts`, `src/cli/args.ts`, `src/index.ts`, a writer or a render
-  file appears in the diff → stop. `src/output.ts` is in scope for the
+  file appears in the diff â†’ stop. `src/output.ts` is in scope for the
   stat/compare arguments only; `writeAtomic` and the operator order stay.
 - A real input at an ordinary output path is accepted, or a previous output at
-  the alias/`..` spelling is rejected → stop.
-- The executor keeper drops a real input → stop.
+  the alias/`..` spelling is rejected â†’ stop.
+- The executor keeper drops a real input â†’ stop.
 - A new CLI option, default, environment variable, dependency, package export,
-  message or exit code appears → stop.
-- `dist/index.d.ts` or the `exports` map changes → stop.
-- A bundle delta outside the ±500 B diagnostic trigger → diagnose and record;
-  above 2 % → stop.
+  message or exit code appears â†’ stop.
+- `dist/index.d.ts` or the `exports` map changes â†’ stop.
+- A bundle delta outside the Â±500 B diagnostic trigger â†’ diagnose and record;
+  above 2 % â†’ stop.
 - The spec delta and the design disagree on the POSIX/Windows split or the
-  alias-leaf/out-link direction → stop.
+  alias-leaf/out-link direction â†’ stop.

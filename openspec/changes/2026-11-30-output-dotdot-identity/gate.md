@@ -549,8 +549,10 @@ and `--ci-out` — all exited 0 (`expected +0 to be 2`); 3 failed, 39 skipped
 `<root>/missing/../link/../run.ndjson` with `link -> outside/sub`,
 `outside/run.ndjson` as the real input and `missing` absent.
 
-**Fix.** `targetPath` is exported and reduced to
-`path.join(canonicalPath(path.dirname(file)), path.basename(file))`: the rename
+**Fix.** `targetPath` is first exported and reduced to
+`path.join(canonicalPath(path.dirname(file)), path.basename(file))` (superseded
+by the final size step: `targetPath` stays private and `output.ts` inlines the
+formula): the rename
 target is the canonical parent plus the kept leaf, which is what `mkdir` +
 `rename` produce. `outputOverwritesInput` stats the spelling first, then
 `targetPath(output)` when that fails, and returns early only when neither is a
@@ -640,4 +642,74 @@ diagnostic trigger. Verification: Windows targeted 97 passed / 28 skipped (125),
 POSIX targeted 117 passed / 8 skipped (125), and a final POSIX full run 2336
 passed / 1 failed / 29 skipped (2366) with only the two copy artifacts. The
 table and B1/B2/B3 rows are green.
+
+**Exact B3 ordering pinned (2026-11-30).** A POSIX-only row now covers the
+reported `alias/../missing/../run.ndjson` order (link before the missing
+segment) over scanned `real/run.ndjson`; it exits 2 with the existing message,
+leaves the input byte-identical and creates no `<real>/missing`. The lazy
+rename-target stat handles it. Final targeted counts: Windows 97 passed / 29
+skipped (126); POSIX 118 passed / 8 skipped (126) on a clean rerun after one
+transient targeted failure. The `output.ts` comment also points at the shared
+canonical-parent + kept-leaf formula.
+
+## Final gate and handover (2026-11-30)
+
+Commits: `5c22dce` (Red), `82c7b61` (implementation), `a3439d0` (docs),
+`252f069` (Linux-gate and first review fix), `7153a3c` (contract fold),
+`722ad1a` (rename-target/B3 fix), `30c32aa` (contract fold), plus the final
+gate/tasks commit that contains this section.
+
+Windows 11 Pro, Node 26.13.1:
+
+- `npm run hygiene`: 1003 tracked files, 653 commits, ok.
+- `npm run check`: 113 files, **2323 passed / 44 skipped (2367)**.
+- `npm run test:e2e`: **518 passed / 10 skipped** (Chromium, Firefox, WebKit).
+- `npm run package:check`: **99 entries**.
+- `dist/index.d.ts`: 1,616 B, SHA-256
+  `24F07109C7BEB01F1E9B7A70672D7602A783DC4B5177DC783063036AAF902F66`.
+- Bundles: `dist/index.js` 379,108 (0 B), `dist/cli.js` 430,131
+  (+361 B / +0.084 %), `dist/compat/cucumber-html-reporter.js` 17,069
+  (+254 B / +1.511 %). B-088: compat under the 2 % stop with 82 B headroom;
+  cli under the ±500 B diagnostic; index unchanged.
+
+POSIX and CI:
+
+- WSL Ubuntu, Node 22.22.0: targeted **118 passed / 8 skipped (126)**; full
+  **2336 passed / 1 failed / 29 skipped (2366)**, the one failure the
+  `compat-cjs` copy artifact (no `dist`);
+  `tooling-config` also reports the missing `.git` copy artifact.
+- Linux CI `46488578950` on `30c32aa`: **fully green** — hygiene, check
+  (22/24/26), check-windows, package, Linux e2e (5m47s) and macOS e2e (8m16s).
+- Red/failing history: `46469497012` (`5c22dce`, pre-fix) 22 failed / 2321
+  passed / 16 skipped; `46471767658` (`a3439d0`) 17 failed / 2326 passed / 16
+  skipped; `46482249807` (`7153a3c`) green except the runner-cancelled macOS
+  e2e; all fixed by `252f069`/`722ad1a`. The exact-order row and this section
+  are test/comment/docs-only on top of `30c32aa`.
+
+Table diff: exactly the four changed cells plus the out-link row; every other
+row/helper is byte-identical and the fixture gains only `outside/` and
+`outlink` (`git diff -U0 48c8560..30c32aa -- test/path-identity.test.ts`).
+
+Two-run bytes: the previous-output alias/`..` row, the Windows junction row, the
+plain `..` row and the previous `--ci-out` row assert equal report/stdout or CI
+bytes across two runs; the exact-order and B1/B2/B3 rows assert a byte-identical
+input and the existing message.
+
+Review verdicts: first round FAIL (SCR `.native`; CR B1/B2; DAR `.native` and
+EXDEV; STR B1; SEC `.native`), second round FAIL (SCR B1′; CR B3; SEC B3; DAR
+CI.md; STR PASS), fixed by `252f069` and `722ad1a`; final round **SCR PASS, CR
+PASS, DAR PASS, STR PASS, SEC PASS** with only non-blocking residuals.
+
+Residuals: Windows UNC local-share alias (pre-existing, explicit self-spelling);
+hard links (rename replaces the entry, input untouched); TOCTOU (out of scope);
+bind mounts (pre-existing); drive-relative `C:foo` (resolved by `path.resolve`,
+no dedicated fixture); case-sensitive macOS/Windows volumes outside the
+documented case-insensitive model; planner cost of one `realpath` per component
+(the `direct` fast path was removed for the B-088 compat stop).
+
+Task state: 1.1–5.2 ticked; 5.3 (user merge/archive approval) open. B-089 and
+B-057 stay open. No archive, version bump, changelog entry, tag, stage or
+publish. Contract deviations 12 (`.native`), 13 (component walk + lazy
+rename-target stat) and 14 (compat size trade-off) need the user's explicit
+approval at handover.
 
