@@ -57,7 +57,7 @@ fixture.
 
 ## 3. Implementation (one slice, green and committed)
 
-- [ ] 3.1 `src/input/files.ts`: add the 16-byte `hasWrittenOutputPrefix` helper
+- [x] 3.1 `src/input/files.ts`: add the 16-byte `hasWrittenOutputPrefix` helper
   and the two-prefix list; `collectReportFiles` stays byte-identical.
   `src/output.ts`: add the internal `allowWrittenOutput` option (not a CLI
   option) and the prefix skip; the default stays `false`. `src/path-identity.ts`:
@@ -72,7 +72,7 @@ fixture.
   is the explicit output path; revisit if output paths become untrusted."
   Check: the 2.1/2.2 test plus the full unit suite; no other source file
   changes.
-- [ ] 3.2 Make Red green without deleting, skipping or loosening an assertion;
+- [x] 3.2 Make Red green without deleting, skipping or loosening an assertion;
   confirm `test/cli-execute.test.ts` is unmodified and green (the exact
   `resolveInputFiles` call, the exact `ResolvedInputs` object and the exact
   `files` array); confirm the NDJSON real-input guard still exits 2 with the
@@ -81,7 +81,7 @@ fixture.
 
 ## 4. Proofs and docs
 
-- [ ] 4.1 Behaviour proof (AC1-AC3, AC5, AC10): the new test green; the first
+- [x] 4.1 Behaviour proof (AC1-AC3, AC5, AC10): the new test green; the first
   run's report and summary equal `generateReport`; the second `.ndjson`/`.jsonl`
   run's report, summary and CI bytes equal the first; the `.json` planner row
   green; the four-format guard table green; the case row asserts the report and
@@ -104,7 +104,7 @@ fixture.
   written exception from `docs/DROP-IN-VALIDATION.md` ("record in the change why
   the host rows were not run") and have the coordinator accept the
   classification in `gate.md`. If disputed, rows 1 and 2 run before merge.
-- [ ] 4.4 Docs (AC8): one sentence in `docs/ARCHITECTURE.md` (`src/cli` and
+- [x] 4.4 Docs (AC8): one sentence in `docs/ARCHITECTURE.md` (`src/cli` and
   `src/input`; fix the pre-existing missing `.xml` in the scan list on line
   500), one sentence in `docs/AGENT-INTERFACE.md` in the CLI section after the
   exit-code table (`docs/AGENT-INTERFACE.md:44-62`) covering both `--out` and
@@ -123,7 +123,7 @@ fixture.
 - [ ] 5.1 Run the reviewer set (SCR, CR, DAR, STR, plus SEC because the change
   touches path handling and file output), fix findings through a separate
   fixer, re-run the gate.
-- [ ] 5.2 Record B-089's fired trigger, the AC10 "loaded, not dropped" decision
+- [x] 5.2 Record B-089's fired trigger, the AC10 "loaded, not dropped" decision
   and the remaining explicit-input alias/`..` overwrite in `docs/BACKLOG.md`;
   note the fourth symlink probe on B-087 (the hoist stays deferred to a
   test-only hygiene pass); mark B-065 done at archive, not before.

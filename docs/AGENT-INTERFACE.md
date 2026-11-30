@@ -53,6 +53,12 @@ stderr. Exit codes are about output generation, not test status:
 Read `status` from the JSON summary or the manifest for the test outcome. A
 failed test suite is exit code 0 by design.
 
+With a directory input, the scan ignores a previous output at the current run's
+explicit `--out` or `--ci-out` path when the file starts with `<!doctype html>`
+(report) or `## ` (CI Markdown). A real JSON, JSONL, NDJSON or XML input at an
+ordinary output spelling still exits 2 with the existing collision message.
+There is no new option.
+
 A failed `--out` write exits 1 and reports
 `Cannot write report to <target> (<code>)`; a failed `--ci-out` write reports
 `Cannot write CI output to <target> (<code>)`. The target is one-lined, the Node

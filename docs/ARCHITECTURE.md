@@ -497,8 +497,11 @@ and is covered by real producer fixtures.
   `[--capabilities] [--locale <tag>] [--title <title>]`
   `[--meta key=value] [--logo <file>] [--accent <hex>] [--max-size <mb>]`.
 - Auto-detects Messages and legacy JSON by content, not by file extension.
-- Directories are scanned for `.json`, `.jsonl` and `.ndjson`, then sniffed by
-  content; duplicate paths are resolved and read once.
+- Directories are scanned for `.json`, `.jsonl`, `.ndjson` and `.xml`, then
+  sniffed by content; duplicate paths are resolved and read once.
+- A directory input excludes a previous output at the current run's explicit
+  output paths, recognized by the tool's report/CI prefix, while a real
+  supported input at that path still blocks.
 - Exit codes: 0 success, 1 parse/render error, 2 usage error.
 - Failing tests do not fail report generation; malformed input does.
 - Writes atomically through a temporary file in the output directory.
