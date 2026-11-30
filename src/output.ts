@@ -25,6 +25,8 @@ export async function outputOverwritesInput(
   // stat the rename target (canonical parent + kept leaf), which is what `mkdir`
   // + `rename` produce. A genuinely new target still returns false before the
   // input scan.
+  // Same canonical-parent + kept-leaf formula as targetPath (kept inline for the
+  // compat bundle).
   const outputInfo =
     (await stat(output).catch(() => undefined)) ??
     (await stat(

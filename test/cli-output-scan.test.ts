@@ -662,6 +662,22 @@ describe('B-089 alias plus .. spelling', () => {
   );
 
   it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects --out through alias dot-dot then a missing segment',
+    async () => {
+      const { real, alias, run: input } = await aliasLayout();
+      const before = await readFile(input);
+      const output = `${alias}${path.sep}..${path.sep}missing${path.sep}..${path.sep}run.ndjson`;
+
+      const run = await cli([real, '--out', output]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain('--out must not overwrite an input file');
+      await expect(readFile(input)).resolves.toEqual(before);
+      expect(await exists(path.join(real, 'missing'))).toBe(false);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
     'rejects --out through a missing segment and a link before dot-dot',
     async () => {
       const { root, scan, input, spelling } = await combinedLayout();
