@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-11-30
+goal: A run that writes --out or --ci-out inside a scanned input directory no
+  longer reads that file back as an input on the next run; the current run's
+  explicit outputs are excluded from the scan, a real input at the output path
+  is still rejected, the first run stays byte-identical, and no default scan,
+  attachment root or B-058 trust-model behaviour changes.
