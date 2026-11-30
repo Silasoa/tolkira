@@ -157,6 +157,34 @@ async function aliasLayout(): Promise<AliasLayout> {
   return { root, real, alias, run };
 }
 
+interface CombinedLayout {
+  root: string;
+  scan: string;
+  input: string;
+  spelling: string;
+}
+
+// `missing` is created by the write, then the kernel applies `..`, the link and
+// the second `..`, so the output lands on the input beside the link target.
+async function combinedLayout(): Promise<CombinedLayout> {
+  const root = await tempDir();
+  const outside = path.join(root, 'outside');
+  await mkdir(path.join(outside, 'sub'), { recursive: true });
+  const input = path.join(outside, 'run.ndjson');
+  await copyFile(second, input);
+  await symlink(
+    path.join(outside, 'sub'),
+    path.join(root, 'link'),
+    DIRECTORY_LINK_TYPE,
+  );
+  return {
+    root,
+    scan: outside,
+    input,
+    spelling: `${root}${path.sep}missing${path.sep}..${path.sep}link${path.sep}..${path.sep}run.ndjson`,
+  };
+}
+
 interface MissingLinkLayout {
   root: string;
   input: string;
@@ -618,6 +646,75 @@ describe('B-089 alias plus .. spelling', () => {
   });
 
   it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects --out through a combined missing and alias dot-dot spelling',
+    async () => {
+      const { root, real, run: input } = await aliasLayout();
+      const before = await readFile(input);
+      const output = `${root}${path.sep}missing${path.sep}..${path.sep}alias${path.sep}..${path.sep}run.ndjson`;
+
+      const run = await cli([real, '--out', output]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain('--out must not overwrite an input file');
+      await expect(readFile(input)).resolves.toEqual(before);
+      expect(await exists(path.join(root, 'missing'))).toBe(false);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects --out through a missing segment and a link before dot-dot',
+    async () => {
+      const { root, scan, input, spelling } = await combinedLayout();
+      const before = await readFile(input);
+
+      const run = await cli([scan, '--out', spelling]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain('--out must not overwrite an input file');
+      await expect(readFile(input)).resolves.toEqual(before);
+      expect(await exists(path.join(root, 'missing'))).toBe(false);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects an explicit input through a missing segment and a link before dot-dot',
+    async () => {
+      const { input, spelling } = await combinedLayout();
+      const before = await readFile(input);
+
+      const run = await cli([input, '--out', spelling]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain('--out must not overwrite an input file');
+      await expect(readFile(input)).resolves.toEqual(before);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects --ci-out through a missing segment and a link before dot-dot',
+    async () => {
+      const { root, scan, input, spelling } = await combinedLayout();
+      const before = await readFile(input);
+
+      const run = await cli([
+        scan,
+        '--out',
+        path.join(root, 'report.html'),
+        '--ci',
+        'markdown',
+        '--ci-out',
+        spelling,
+      ]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain(
+        '--ci-out must not overwrite an input file or the logo',
+      );
+      await expect(readFile(input)).resolves.toEqual(before);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
     'rejects --out through a missing segment before a link onto the explicit input',
     async () => {
       const { input, spelling } = await missingLinkLayout();
@@ -928,7 +1025,10 @@ describe('case-folded output sibling', () => {
     vi.doMock('../src/input/files.js', () => ({
       collectReportFiles: async () => [previousOutput, realInput],
     }));
-    vi.doMock('../src/path-identity.js', () => ({
+    vi.doMock('../src/path-identity.js', async () => ({
+      ...(await vi.importActual<typeof import('../src/path-identity.js')>(
+        '../src/path-identity.js',
+      )),
       samePath: () => true,
     }));
     try {

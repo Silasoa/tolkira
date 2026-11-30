@@ -148,8 +148,9 @@ B-089 resolution note: the Windows drive-relative spelling keeps the lexical
 answer (trigger: drive-relative output support or a per-drive cwd fixture); the
 shim's B-065 second-run output and the "previous outputs not named by the
 current run" residuals are unchanged. The `writeAtomic` temp-directory `EXDEV`
-note was wrong: temp and target share the same directory string, so the OS
-resolves both through the same links.
+note is restored: `path.dirname(output)` keeps the lexical `..`, `path.join`
+normalises the temp beside the link, and a cross-volume target fails `EXDEV`
+without a partial file.
 
 ## TDD-Red
 
@@ -294,8 +295,8 @@ WSL Ubuntu, Node 22.22.0. Fixture: `real/report.ndjson`, directory link
 
 ```
 realpathSync(out)         = ENOENT
-realpathSync.native(out)  = /tmp/tolkira-probe-3aD4Sl/real/report.ndjson
-fs.promises.realpath(out) = /tmp/tolkira-probe-3aD4Sl/real/report.ndjson
+realpathSync.native(out)  = <tmp>/real/report.ndjson
+fs.promises.realpath(out) = <tmp>/real/report.ndjson
 stat(out).ino             = 46264
 stat(input).ino           = 46264
 ```
@@ -411,23 +412,26 @@ Result: 3 failed, 35 skipped (38).
 ### Final algorithm
 
 ```ts
-const spelled = absoluteSpelling(file);
+// The inline copy keeps the compat bundle from carrying the helper.
+const spelled =
+  process.platform === 'win32'
+    ? path.resolve(file)
+    : path.isAbsolute(file)
+      ? file
+      : `${process.cwd()}${path.sep}${file}`;
 const direct = existingRealPath(spelled);
 if (direct !== undefined) return foldCase(direct);
-if (process.platform !== 'win32') {
-  let current = path.parse(spelled).root;
-  for (const part of spelled.slice(current.length).split(path.sep)) {
-    if (part === '' || part === '.') continue;
-    if (part === '..') {
-      current = path.dirname(current);
-      continue;
-    }
-    const candidate = path.join(current, part);
-    current = existingRealPath(candidate) ?? candidate;
+let current = path.parse(spelled).root;
+for (const part of spelled.slice(current.length).split(path.sep)) {
+  if (part === '..') {
+    current = path.dirname(current);
+    continue;
   }
-  return foldCase(current);
+  if (part === '' || part === '.') continue;
+  const candidate = path.join(current, part);
+  current = existingRealPath(candidate) ?? candidate;
 }
-// Windows: first existing spelled prefix + path.join(real, ...tail), unchanged.
+return foldCase(current);
 ```
 
 `outputOverwritesInput` keeps the spelled `stat` and falls back to the lexical
@@ -535,4 +539,105 @@ one intermediate helper run reported a single transient target-test failure;
 the final POSIX full run was 2332 passed / 1 failed / 29 skipped (2362), with
 only the two copy artifacts (`compat-cjs`, no `dist`; `tooling-config`, no
 `.git`). No test was weakened or skipped.
+
+### CR/SEC B3 combined-spelling fix (2026-11-30)
+
+**RED** (WSL Ubuntu, Node 22.22.0, with HEAD `src/output.ts` before the fix):
+the three new `before dot-dot` rows — scanned `--out`, explicit-input `--out`
+and `--ci-out` — all exited 0 (`expected +0 to be 2`); 3 failed, 39 skipped
+(42). The spelling is
+`<root>/missing/../link/../run.ndjson` with `link -> outside/sub`,
+`outside/run.ndjson` as the real input and `missing` absent.
+
+**Fix.** `targetPath` is exported and reduced to
+`path.join(canonicalPath(path.dirname(file)), path.basename(file))`: the rename
+target is the canonical parent plus the kept leaf, which is what `mkdir` +
+`rename` produce. `outputOverwritesInput` stats the spelling first, then
+`targetPath(output)` when that fails, and returns early only when neither is a
+file. This covers the scanned, explicit, logo and shim cases without a
+`hasParentSegment` fallback or a lexical-only comparison. Relative,
+drive-relative, UNC and trailing-separator spellings keep working because
+`canonicalPath` makes the parent absolute and applies the OS order.
+`absoluteSpelling` is removed; its `C:foo` handling is now the Windows
+`path.resolve` comment in `canonicalPath`. The partial `path-identity` mock
+spreads `vi.importActual` and overrides only `samePath`.
+
+**GREEN.** Windows targeted 97 passed / 28 skipped (125); Windows full 2323
+passed / 43 skipped (2366); typecheck, lint, format and hygiene green. POSIX
+targeted 117 passed / 8 skipped (125); POSIX full 2336 passed / 1 failed / 29
+skipped (2366) with only the two copy artifacts. One intermediate POSIX full
+run hit 15 transient failures under load; the clean rerun above followed.
+
+**Bundle table** (`npm run build`, HEAD baseline):
+
+| Bundle | Baseline | Final | Delta | Percent |
+| --- | ---: | ---: | ---: | ---: |
+| `dist/index.js` | 379,108 | 379,108 | 0 | 0.000 % |
+| `dist/cli.js` | 429,770 | 430,163 | +393 | +0.091 % |
+| `dist/compat/cucumber-html-reporter.js` | 16,815 | 17,210 | +395 | +2.349 % |
+
+`dist/index.d.ts` stays 1,616 B with SHA-256
+`24F07109C7BEB01F1E9B7A70672D7602A783DC4B5177DC783063036AAF902F66`.
+
+**B-088 stop re-triggered.** The precise rename-target fix adds 117 B to the
+compat bundle over the previous inline version, so the compat delta is
++395 B / +2.349 %, which is 59 B above the +336 B / 2 % allowance. Per the
+instruction this is a stop: no further size-driven change was made, and the
+earlier "PCA stop cleared" row is superseded by this measurement. A PCA/user
+decision or a further size plan is required. `cli.js` is +393 B / +0.091 % and
+stays under the ±500 B diagnostic trigger.
+
+**EXDEV restoration.** `docs/ARCHITECTURE.md` again records the lexical temp
+directory, the temp placed beside the link and the cross-volume `EXDEV` with no
+write; the gate's withdrawn-note sentence is corrected (`path.dirname` keeps
+the `..`, `path.join` normalises the temp beside the link). The design residuals
+and hard-parts bullets remain coordinator-owned, as instructed.
+
+**DAR wording.** `docs/CI.md` now states the component walk (Windows
+pre-normalises `..`), `docs/LIMITATIONS.md` is aligned with it, the
+`output.ts` exact-branch comment is updated, and the gate probe path is
+`<tmp>/real/report.ndjson`. No task is ticked.
+
+**Final size step (2026-11-30).** Exporting `canonicalPath`, keeping
+`targetPath` private and inlining the rename-target expression in `output.ts`
+left compat at 17,204 B (+389 B), still 53 B over. The authorized last
+micro-step removed the `direct` fast path from `canonicalPath`; the component
+walk is now the single resolver. Final after `npm run build`:
+
+| Bundle | Baseline | Final | Delta | Percent |
+| --- | ---: | ---: | ---: | ---: |
+| `dist/index.js` | 379,108 | 379,108 | 0 | 0.000 % |
+| `dist/cli.js` | 429,770 | 430,172 | +402 | +0.094 % |
+| `dist/compat/cucumber-html-reporter.js` | 16,815 | 17,110 | +295 | +1.754 % |
+
+`dist/index.d.ts` stays 1,616 B with SHA-256
+`24F07109C7BEB01F1E9B7A70672D7602A783DC4B5177DC783063036AAF902F66`.
+
+The compat stop is **cleared**: +295 B / +1.754 %, inside the +336 B / 2 %
+allowance. `cli.js` is +402 B / +0.094 %, under the ±500 B diagnostic trigger.
+Trade-off: resolving an existing path now costs one `realpath` per component
+instead of one whole-path `realpath`; the table, B1/B2/B3 and all Windows and
+POSIX rows stay green, so the slower walk is accepted for the size stop. The
+B3 rows still use the precise rename-target stat; no lexical fallback and no
+test change were introduced.
+
+**Lazy fallback (2026-11-30).** The rename-target expression now evaluates only
+when the spelled stat fails, so an existing output skips the planner walk; only
+the `samePath` JSDoc reflow changed elsewhere. Final after `npm run build`:
+
+| Bundle | Baseline | Final | Delta | Percent |
+| --- | ---: | ---: | ---: | ---: |
+| `dist/index.js` | 379,108 | 379,108 | 0 | 0.000 % |
+| `dist/cli.js` | 429,770 | 430,131 | +361 | +0.084 % |
+| `dist/compat/cucumber-html-reporter.js` | 16,815 | 17,069 | +254 | +1.511 % |
+
+`dist/index.d.ts` stays 1,616 B with SHA-256
+`24F07109C7BEB01F1E9B7A70672D7602A783DC4B5177DC783063036AAF902F66`.
+
+The compat stop stays cleared at +254 B / +1.511 %, with 82 B of headroom under
+the +336 B / 2 % allowance; `cli.js` is +361 B / +0.084 %, under the ±500 B
+diagnostic trigger. Verification: Windows targeted 97 passed / 28 skipped (125),
+POSIX targeted 117 passed / 8 skipped (125), and a final POSIX full run 2336
+passed / 1 failed / 29 skipped (2366) with only the two copy artifacts. The
+table and B1/B2/B3 rows are green.
 

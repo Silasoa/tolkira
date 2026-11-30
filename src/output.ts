@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { collectReportFiles } from './input/files.js';
-import { samePath } from './path-identity.js';
+import { canonicalPath, samePath } from './path-identity.js';
 
 export interface OutputOverwriteOptions {
   /**
@@ -19,16 +19,17 @@ export async function outputOverwritesInput(
   logo?: string,
   options: OutputOverwriteOptions = {},
 ): Promise<boolean> {
-  // Lexical, exact-spelling branch only.
+  // Exact-spelling branch and missing-intermediate stat fallback.
   const outputPath = path.resolve(output);
-  // `stat` and `samePath` take the spelling: the OS resolves a `..` after a link
-  // to the write target. A missing intermediate makes the spelled stat fail, but
-  // `mkdir` creates it and the lexical path is still the `..` target; stat it so
-  // a real input behind it is not skipped. A genuinely new target still returns
-  // false before the input scan.
+  // The spelled stat is the fast path; a missing intermediate makes it fail, so
+  // stat the rename target (canonical parent + kept leaf), which is what `mkdir`
+  // + `rename` produce. A genuinely new target still returns false before the
+  // input scan.
   const outputInfo =
     (await stat(output).catch(() => undefined)) ??
-    (await stat(outputPath).catch(() => undefined));
+    (await stat(
+      path.join(canonicalPath(path.dirname(output)), path.basename(output)),
+    ).catch(() => undefined));
   if (!outputInfo?.isFile()) return false;
 
   if (logo) {

@@ -414,10 +414,12 @@ early input warning is written on any run that resolves large inputs, including
 
 `--ci-out` must not overwrite an input file, the logo, the `--out` file, the
 `--pdf` file, the `--email` file or the `--manifest` file. The check resolves
-the first existing spelled prefix through symlinks and junctions, so a
-symlinked or junctioned directory cannot hide a target that does not exist yet
-and a `..` after a link is applied in kernel order; the missing tail stays
-lexical, and paths are the same file regardless of case on Windows and macOS.
+each existing component in order (Windows pre-normalises `..` before the walk),
+so a symlinked or junctioned directory cannot hide a target that does not exist
+yet, a `..` after a link is applied in kernel order, and a link after a missing
+segment is still resolved; the missing tail is lexical only until an existing
+component is reached, and paths are the same file regardless of case on Windows
+and macOS.
 It runs before report generation, so a rejected combination writes neither HTML
 nor the CI file. The CI file is written atomically as a standalone file: the
 contents are replaced, not appended.

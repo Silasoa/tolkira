@@ -123,11 +123,11 @@ and is covered by real producer fixtures.
 ### `src/path-identity`
 
 - One leaf for the file-identity vocabulary: `samePath` (two spellings name the
-  same file: POSIX resolves each existing component in order and Windows the
-  first existing prefix, because its `..` order is lexical before a reparse
-  point, so a `..` after a link and a link after a missing segment follow the
-  OS; the missing tail is lexical only until an existing component is reached
-  and case folds on Windows and macOS), the
+  same file: POSIX resolves each existing component in order and Windows
+  pre-normalises `..` lexically before the walk, because its `..` order is
+  lexical before a reparse point, so a `..` after a link and a link after a
+  missing segment follow the OS; the missing tail is lexical only until an
+  existing component is reached and case folds on Windows and macOS), the
   ancestor-walk `isInside` (a target that may not exist yet sits under the given
   parent; the parent resolves through the OS, the leaf is kept because a write
   replaces the leaf entry), the lexical `isContained` (an already-realpath'ed
@@ -517,7 +517,9 @@ and is covered by real producer fixtures.
   equals a file input.
 - Exit codes: 0 success, 1 parse/render error, 2 usage error.
 - Failing tests do not fail report generation; malformed input does.
-- Writes atomically through a temporary file in the output directory.
+- Writes atomically through a temporary file in the lexical output directory;
+  a `..` after a link can place the temp beside the link, so a cross-device
+  rename fails `EXDEV` and writes nothing.
 - `--ci` may run without `--out`; `--ci-out` is a standalone atomic Markdown
   file and is rejected for GitHub and Azure annotations.
 - `--history` requires `--out`. It is validated like an output path (inputs,
