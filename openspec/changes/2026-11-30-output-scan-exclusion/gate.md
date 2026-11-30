@@ -188,3 +188,88 @@ exercise the executor half.
 
 No production code has been written; the change awaits user approval of the
 spec.
+
+## Red state (TDD-Red), 2026-11-30
+
+New file `test/cli-output-scan.test.ts` only; no existing test, suite, fixture
+or snapshot was edited, skipped or loosened. Host: Windows 11 Pro, Node
+26.13.1, HEAD `2b43cc1`.
+
+`npx vitest run test/cli-output-scan.test.ts`:
+
+```text
+ RUN  v5.1.1 C:/(Vibe)Code/tolkira
+
+ ❯ test/cli-output-scan.test.ts (15 tests | 8 failed | 1 skipped) 183ms
+   ❯ previous outputs beside real inputs (3)
+     × excludes a previous report from the next directory run 37ms
+     × excludes a previous CI Markdown file from the next directory run 22ms
+     × excludes a previous .json report from the planner guard 13ms
+   ❯ output spelling matrix (4)
+     × excludes the previous report through a relative spelling 11ms
+     × excludes the previous report through a literal .. spelling 14ms
+     × excludes the previous report through a case variant 12ms
+     × excludes the previous report through a linked parent 12ms
+   ❯ default scan and writer prefixes (2)
+     × pins the written-output prefixes to the report and CI writers 8ms
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 6 passed | 1 skipped (15)
+```
+
+Failure headlines (all second runs exit 2 at the planner; the message is the
+existing collision text):
+
+```text
+FAIL  ... > excludes a previous report from the next directory run
+  AssertionError: tolkira: --out must not overwrite an input file
+FAIL  ... > excludes a previous CI Markdown file from the next directory run
+  AssertionError: tolkira: --ci-out must not overwrite an input file or the logo
+FAIL  ... > excludes a previous .json report from the planner guard
+  AssertionError: tolkira: --out must not overwrite an input file
+FAIL  ... > excludes the previous report through a relative spelling
+  AssertionError: tolkira: --out must not overwrite an input file
+FAIL  ... > excludes the previous report through a literal .. spelling
+  AssertionError: tolkira: --out must not overwrite an input file
+FAIL  ... > excludes the previous report through a case variant
+  AssertionError: tolkira: --out must not overwrite an input file
+FAIL  ... > excludes the previous report through a linked parent
+  AssertionError: tolkira: --out must not overwrite an input file
+FAIL  ... > pins the written-output prefixes to the report and CI writers
+  AssertionError: expected 'undefined' to be 'function' // Object.is equality
+```
+
+The writer pin fails because `src/input/files.ts` does not export
+`hasWrittenOutputPrefix` yet; it is imported dynamically so the missing export
+fails that row alone, not module collection for the file.
+
+Rows that pass as guards on this host: the three new real-input table rows
+(legacy JSON, JUnit XML, Playwright JSON; exit 2, input bytes unchanged), the
+default resolver scan, and the Windows AC10 keep row. The B-089 previous-output
+row passes on Windows with the platform-specific written path
+(`<root>/report.ndjson`); its POSIX success path cannot run on this host. The
+POSIX AC10 keep row is visibly skipped by `it.skipIf`.
+
+Deviation from the planned Red grouping: row 8 (linked parent) is red on HEAD,
+not a passing guard. The planner's `samePath` resolves the junction, so the
+second run is rejected before the executor; AC5 requires the prefix check at the
+planner and the row stays as written. Row 9's POSIX half and row 10's POSIX half
+must be proven on a POSIX host; neither assertion was loosened.
+
+Regression net on the unmodified tree, exact suites named in `design.md`
+(`cli-plan`, `cli-plan-options`, `cli-plan-paths`, `cli-execute`, `cli-edge`,
+`cli-ci`, `cli-artifacts`, `cli-history`, `cli-history-window`, `cli-baseline`,
+`cli-email`, `cli-pdf`, `cli-static`, `cli-locale`, `cli-size-warning`,
+`cli-equivalence`, `input-resolve-scan`, `inputs`, `path-identity`,
+`playwright`, `playwright-retry-evidence`, `playwright-source-line`,
+`attachment`, `attachment-diagnostics`, `compat`, `compat-sidecar`,
+`compat-attachments`, `capabilities`):
+
+```text
+ Test Files  28 passed (28)
+      Tests  744 passed | 14 skipped (758)
+   Duration  5.32s (tests 81%, import 15%, transform 3%, worker 1%)
+```
+
+The 14 skips are the pre-existing platform/host skips; no existing assertion
+was deleted, skipped or loosened.

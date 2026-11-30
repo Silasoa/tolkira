@@ -30,21 +30,21 @@ fixture.
 
 ## 2. TDD-Red
 
-- [ ] 2.1 Write the first half of `test/cli-output-scan.test.ts`: the
+- [x] 2.1 Write the first half of `test/cli-output-scan.test.ts`: the
   `.ndjson` previous-report and `.jsonl` previous-CI end-to-end rows, the
   `.json` planner-only row, and the first-run byte capture (report and `--json`
   equal `generateReport` on the same explicit inputs in the resolver's sorted
   order; the second run equals the first). Use `runCli` from `src/cli.ts` and
   copy the capture wrapper at `test/cli-edge.test.ts:47-59`; use a fresh
   `mkdtemp` root. No existing test file is touched. This is ≤ 1.5 h.
-- [ ] 2.2 Write the second half: the four-format real-input guard table (legacy
+- [x] 2.2 Write the second half: the four-format real-input guard table (legacy
   JSON, NDJSON, JUnit XML, Playwright JSON), the relative/absolute/`..`/case/
   symlink spelling rows, the POSIX B-089 previous-output row, the AC10
   alias/`..` real-input keep row and its Windows lexical counterpart, the
   default-scan row and the writer-prefix pin. The NDJSON real-input guard is
   the existing `test/cli-plan-paths.test.ts:295-313`; do not duplicate it, but
   add the other three formats. This is ≤ 1 h.
-- [ ] 2.3 Record the red state and confirm the regression net on the unmodified
+- [x] 2.3 Record the red state and confirm the regression net on the unmodified
   tree: the `.ndjson`/`.jsonl` rows fail at the second run with the current
   `--out must not overwrite an input file` / `--ci-out must not overwrite an
   input file or the logo` message (exit 2), the bypassed-planner probe fails in
