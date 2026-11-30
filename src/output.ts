@@ -22,9 +22,13 @@ export async function outputOverwritesInput(
   // Lexical, exact-spelling branch only.
   const outputPath = path.resolve(output);
   // `stat` and `samePath` take the spelling: the OS resolves a `..` after a link
-  // to the write target. A genuinely new target still returns false before the
-  // input scan.
-  const outputInfo = await stat(output).catch(() => undefined);
+  // to the write target. A missing intermediate makes the spelled stat fail, but
+  // `mkdir` creates it and the lexical path is still the `..` target; stat it so
+  // a real input behind it is not skipped. A genuinely new target still returns
+  // false before the input scan.
+  const outputInfo =
+    (await stat(output).catch(() => undefined)) ??
+    (await stat(outputPath).catch(() => undefined));
   if (!outputInfo?.isFile()) return false;
 
   if (logo) {

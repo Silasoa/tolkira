@@ -146,9 +146,10 @@ returned PASS with no remaining blocker.
 Remaining residual recorded in `design.md` §Residuals and to be carried into the
 B-089 resolution note: the Windows drive-relative spelling keeps the lexical
 answer (trigger: drive-relative output support or a per-drive cwd fixture); the
-`writeAtomic` temp directory for a `..` after a link can sit beside the link and
-fail `EXDEV` with no partial file; the shim's B-065 second-run output and the
-"previous outputs not named by the current run" residuals are unchanged.
+shim's B-065 second-run output and the "previous outputs not named by the
+current run" residuals are unchanged. The `writeAtomic` temp-directory `EXDEV`
+note was wrong: temp and target share the same directory string, so the OS
+resolves both through the same links.
 
 ## TDD-Red
 
@@ -247,4 +248,291 @@ npx vitest run test/cli-plan-paths.test.ts test/cli-execute.test.ts test/compat-
 ```
 
 Result: 3 files passed, 118 tests passed. The regression net stays green at Red.
+
+## Gate failure and fix (2026-11-30)
+
+### Failing Linux CI
+
+Run [46471767658](https://github.com/Silasoa/tolkira/actions/runs/46471767658)
+(push, commits `48c8560..a3439d0`, HEAD `a3439d0`). The three Linux matrix jobs
+failed in `npm run check`; `check-windows` passed, so the Windows cells were
+already right:
+
+| Job | ID | Result |
+| --- | --- | --- |
+| `check (22)` | 142035220683 | 17 failed, 2326 passed, 16 skipped (2359) |
+| `check (24)` | 142035220770 | 17 failed, 2326 passed, 16 skipped (2359) |
+| `check (26)` | 142035220570 | 17 failed, 2326 passed, 16 skipped (2359) |
+
+All 17 failing rows were POSIX alias/`..` rows. The rejection rows exited 0;
+the `--pdf` rows exited 1 because CI has no Chromium. A real input could still
+be overwritten.
+
+- `test/path-identity.test.ts`: `samePath > path identity: alias plus dot-dot
+  is the root spelling on Windows` (expected true to be false), `samePath >
+  path identity: alias plus dot-dot is the real spelling on POSIX` (expected
+  false to be true), `isInside > path identity: alias plus dot-dot is inside
+  the real directory on POSIX` (expected false to be true).
+- `test/cli-output-scan.test.ts > B-089 alias plus .. spelling`: rejects a real
+  scanned input at the POSIX alias/`..` output path; rejects a stale lexical
+  previous output at the POSIX alias/`..` spelling; rejects an explicit real
+  input at the POSIX alias/`..` output path; rejects a relative alias/`..`
+  output spelling on POSIX; rejects `--out` over the logo at the POSIX
+  alias/`..` spelling; rejects peer outputs at the POSIX alias/`..` spelling.
+- `test/cli-output-scan.test.ts > POSIX writable flags at alias/..`: rejects
+  `--ci-out` over the scanned input, `--ci-out` over the explicit input,
+  `--pdf` with a new target inside the scanned directory, `--pdf` over the
+  explicit input, `--email`, `--history` and `--manifest` with a new target
+  inside the scanned directory, each at the alias/`..` spelling.
+- `test/compat.test.ts > cucumber-html-reporter compat`: rejects an output at
+  the POSIX alias/`..` spelling over a legacy input.
+
+### Root cause probe
+
+WSL Ubuntu, Node 22.22.0. Fixture: `real/report.ndjson`, directory link
+`alias -> real/sub`, output `alias/../report.ndjson`:
+
+```
+realpathSync(out)         = ENOENT
+realpathSync.native(out)  = /tmp/tolkira-probe-3aD4Sl/real/report.ndjson
+fs.promises.realpath(out) = /tmp/tolkira-probe-3aD4Sl/real/report.ndjson
+stat(out).ino             = 46264
+stat(input).ino           = 46264
+```
+
+Node's JS `fs.realpathSync` collapses `..` lexically on POSIX before following
+the link, so `existingRealPath` answered `undefined` for a spelling the kernel
+maps onto the input. `.native` asks the OS and agrees with `stat` and
+`fs.promises.realpath` (which is already why `realPathOf` was not affected).
+Inode numbers vary per run; the equality is the observation.
+
+### Fix
+
+```diff
+-    return realpathSync(file);
++    // `.native` asks the OS; the JS `realpathSync` collapses `..` lexically on
++    // POSIX before following the link, which is the B-089 split.
++    return realpathSync.native(file);
+```
+
+One word: `.native`. `existingRealPath` was the only source change. Its
+signature, `try`/`catch` and `undefined` answer are unchanged; `foldCase`,
+`pathKey`, `isContained`, `realPathOf` and every test are untouched, and the
+candidate changes no test file. Every overwrite call site
+(`samePath`/`isInside` via `src/output.ts`, `src/cli/paths.ts`,
+`src/cli/plan.ts` and the compat shim) is covered by the 17 rows above.
+
+### Verification
+
+Windows (this host, Node 26.13.1):
+
+- targeted (`path-identity`, `cli-output-scan`, `compat`): 3 files passed,
+  96 passed, 22 skipped (118).
+- full: 113 files passed, 2322 passed, 37 skipped (2359).
+- `npm run typecheck`: pass. `npm run lint`: 0 warnings, 0 errors.
+  `npm run format:check`: 256 files formatted. `npm run hygiene`: 1003 tracked
+  files, 649 commits, ok.
+
+POSIX (WSL Ubuntu, Node 22.22.0; tree copied without `node_modules`, `dist`,
+`test-results`, `.git`, `coverage`; `npm ci`):
+
+- targeted: 3 files passed, 110 passed, 8 skipped (118). All 17 CI rows green.
+- full: 111 files passed, 2 files failed; 2329 passed, 1 failed, 29 skipped
+  (2359). Both failures are copy artifacts, not code:
+  - `test/compat-cjs.test.ts` — `dist/ is missing; run npm run build before
+    npm test` (the copy excludes `dist`).
+  - `test/tooling-config.test.ts > lint suppressions > keeps every suppression
+    inline with a reason and pins the map` — `git ls-files failed: fatal: not
+    a git repository` (the copy excludes `.git`).
+
+### Contract deviation
+
+At HEAD `a3439d0` the design listed `existingRealPath` among the functions
+that stay byte-identical (`design.md:148-149` and `:737-738`), so this
+one-call body change is a deviation from the committed contract. The working
+tree now records it as design decision 12 (with a "user confirmation requested
+at handover" note), updates the byte-identical lists and narrows the tasks stop
+condition to allow only the `.native` call. That fold is coordinator work, not
+part of this fixer's diff; the deviation still needs the coordinator's and the
+user's explicit approval. No task in `tasks.md` is ticked.
+
+### Bundle
+
+`.native` is a property of the existing `node:fs` import; esbuild runs with
+`platform: 'node'`, so `node:fs` stays external and the access is runtime-only.
+No bundle-size, packaging or e2e effect. Build, package and e2e were not run
+here by instruction; the coordinator re-runs the full gate.
+
+### Residual risk
+
+- Windows: `.native` returns the long path where the JS version returned the
+  8.3 short spelling. Both sides of every identity comparison resolve through
+  the same function, so the answer is unchanged; a probe resolved a plain path
+  and a 334-character path without a `\\?\` prefix. A missing leaf spelled in
+  8.3 form still keeps its spelling (the walk is unchanged).
+- macOS was not run locally. Darwin uses `realpath(3)` like Linux, but the
+  POSIX rows were observed only on Linux; the macOS browser job remains the
+  only Darwin evidence.
+
+## Review fix round (2026-11-30)
+
+Fixer round for the CR and STR blockers on the `.native` gate fix. This round
+changes `src/path-identity.ts`, `src/output.ts`,
+`test/cli-output-scan.test.ts`, `docs/ARCHITECTURE.md` and
+`docs/LIMITATIONS.md`; `design.md` and `tasks.md` stay with the coordinator.
+
+### Findings
+
+- **CR B1 / STR B1 — the output stat stops at the spelling.**
+  `outputOverwritesInput` returned false when an intermediate segment was
+  missing, although `writeAtomic` creates it and the `..` then writes onto an
+  input.
+- **CR B2 / STR B1 — the prefix walk stops at the first spelled prefix.**
+  `canonicalPath` could not resolve a link that appears after a missing
+  segment, so an explicit input, logo or peer at that spelling compared
+  unequal.
+
+The SEC alias/`..` block was already closed by the `.native` change; it is not
+reopened here. The new rows are CLI-only because the approved
+`test/path-identity.test.ts` table diff is frozen.
+
+### RED rows (WSL Ubuntu, Node 22.22.0, before the source fix)
+
+Command: targeted `test/cli-output-scan.test.ts -t "missing segment"`.
+
+| Row | RED result |
+| --- | --- |
+| `--out` missing segment then `..` onto a scanned input | exit 0 (`expected +0 to be 2`) |
+| `--out` missing segment then `link` onto the explicit input | exit 0 (`expected +0 to be 2`) |
+| `--pdf` missing segment then `link` onto the explicit input | exit 1, no Playwright Chromium (`expected 1 to be 2`) |
+
+Result: 3 failed, 35 skipped (38).
+
+### Final algorithm
+
+```ts
+const spelled = absoluteSpelling(file);
+const direct = existingRealPath(spelled);
+if (direct !== undefined) return foldCase(direct);
+if (process.platform !== 'win32') {
+  let current = path.parse(spelled).root;
+  for (const part of spelled.slice(current.length).split(path.sep)) {
+    if (part === '' || part === '.') continue;
+    if (part === '..') {
+      current = path.dirname(current);
+      continue;
+    }
+    const candidate = path.join(current, part);
+    current = existingRealPath(candidate) ?? candidate;
+  }
+  return foldCase(current);
+}
+// Windows: first existing spelled prefix + path.join(real, ...tail), unchanged.
+```
+
+`outputOverwritesInput` keeps the spelled `stat` and falls back to the lexical
+`path.resolve(output)` when the spelled stat fails because an intermediate is
+missing: `(await stat(output).catch(...)) ?? (await stat(outputPath).catch(...))`.
+The comparisons still use the spelling and `samePath`, so the segment walk
+resolves the link; no new import and no lexical-only predicate.
+
+### B1/B2 probe (same tree, `node --experimental-strip-types`)
+
+```
+B1 samePath true isInside true
+B2 samePath true isInside true
+```
+
+B1: `results/run.ndjson` vs `results/missing/../run.ndjson` and
+`isInside(results, spelling)`. B2: `root/outside/run.ndjson` vs
+`root/missing/../link/run.ndjson` with `link -> root/outside`, plus
+`isInside(root/outside, spelling)`.
+
+### Counts
+
+Windows 11 Pro, Node 26.13.1:
+
+- targeted (`path-identity`, `cli-output-scan`, `compat`): 3 files passed,
+  97 passed, 24 skipped (121).
+- full: 113 files passed, 2323 passed, 39 skipped (2362).
+- `npm run typecheck`: pass. `npm run lint`: 0 warnings, 0 errors.
+  `npm run format:check`: 256 files formatted. `npm run hygiene`: 1003 tracked
+  files, 649 commits, ok.
+
+POSIX (WSL Ubuntu, Node 22.22.0; copy without `node_modules`, `dist`,
+`test-results`, `.git`, `coverage`; `npm ci`):
+
+- targeted: 3 files passed, 113 passed, 8 skipped (121).
+- full: 111 files passed, 2 files failed; 2332 passed, 1 failed, 29 skipped
+  (2362). Both failures are the known copy artifacts:
+  `test/compat-cjs.test.ts` (no `dist`) and
+  `test/tooling-config.test.ts` (no `.git`).
+
+The Windows junction row's `<!doctype html>` content assertion is restored; the
+file header names B-065 and B-089. No writer, plan/paths/compat/input file or
+package surface changed.
+
+### Bundle/PCA measurement (2026-11-30)
+
+The compact `canonicalPath` was kept: Windows pre-normalises the spelling with
+`path.resolve` (its `..` order is lexical before a reparse point) and then uses
+the same component walk; POSIX still walks the spelling. `direct` stays as the
+fast path and `absoluteSpelling` stays for `targetPath`. Windows targeted
+97 passed / 24 skipped (121), Windows full 2323 passed / 39 skipped (2362),
+POSIX targeted 113 passed / 8 skipped (121), and the final POSIX full run
+2332 passed / 1 failed / 29 skipped (2362) with only the two copy artifacts
+(`compat-cjs`, no `dist`; `tooling-config`, no `.git`). One intermediate POSIX
+full run hit two `afterEach` cleanup timeouts (`cli-size-warning`, `inputs`);
+both files passed 48/48 in isolation and the final full run was clean.
+Typecheck, lint, format and hygiene stayed green.
+
+`npm run build`, byte sizes (no gzip):
+
+| Bundle | HEAD baseline | Current fix | Compact | Delta vs HEAD | Percent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `dist/index.js` | 379,108 | 379,108 | 379,108 | 0 | 0.000 % |
+| `dist/cli.js` | 429,770 | 430,731 | 430,360 | +590 | +0.137 % |
+| `dist/compat/cucumber-html-reporter.js` | 16,815 | 17,609 | 17,238 | +423 | +2.516 % |
+
+The compact body saves 371 B in both `cli.js` and the compat bundle. The compat
+delta is still **+423 B / +2.52 %**, above the B-088 2 % stop (the 2 % allowance
+on the 16,815 B baseline is +336 B). It is under the ±500 B diagnostic trigger,
+and `cli.js` at +590 B is above that trigger but only +0.137 %. Per B-088 this
+is not a pass: the compat bundle exceeds the hard stop and needs a PCA/user
+decision or a further size plan before release. The compact version is kept
+because it is genuinely smaller and every row stays green; no behaviour was
+changed for size.
+
+`dist/index.d.ts` stays 1,616 B with SHA-256
+`24F07109C7BEB01F1E9B7A70672D7602A783DC4B5177DC783063036AAF902F66` before and
+after the compact build. No task is ticked.
+
+**Final inline-spelling measurement (supersedes the compact column above).**
+`canonicalPath` now inlines the POSIX spelling form and keeps the Windows
+`path.resolve`, so the compat bundle no longer carries `absoluteSpelling`; the
+helper stays for `targetPath`. The `direct` fast path stays because the stop
+cleared without removing it.
+
+| Bundle | HEAD baseline | Compact | Final inline | Delta final vs HEAD | Percent vs HEAD | Delta vs compact |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `dist/index.js` | 379,108 | 379,108 | 379,108 | 0 | 0.000 % | 0 |
+| `dist/cli.js` | 429,770 | 430,360 | 430,407 | +637 | +0.148 % | +47 B |
+| `dist/compat/cucumber-html-reporter.js` | 16,815 | 17,238 | 17,093 | +278 | +1.653 % | −145 B |
+
+The PCA stop is **cleared**: the compat delta is +278 B / +1.653 %, inside the
++336 B / 2 % allowance. `cli.js` at +637 B remains above the ±500 B diagnostic
+trigger but is only +0.148 %; recorded, not chased. The final inline version is
+kept because it passes every row and clears the stop; inlining alone increased
+`cli.js` by 47 B while removing 145 B from the compat bundle.
+
+`dist/index.d.ts` remains 1,616 B with SHA-256
+`24F07109C7BEB01F1E9B7A70672D7602A783DC4B5177DC783063036AAF902F66`.
+
+Verification for the final version: Windows targeted 97 passed / 24 skipped
+(121), Windows full 2323 passed / 39 skipped (2362), typecheck/lint/format/
+hygiene green. POSIX targeted passed 113 / 8 skipped (121) on two runs after
+one intermediate helper run reported a single transient target-test failure;
+the final POSIX full run was 2332 passed / 1 failed / 29 skipped (2362), with
+only the two copy artifacts (`compat-cjs`, no `dist`; `tooling-config`, no
+`.git`). No test was weakened or skipped.
 

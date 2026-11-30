@@ -1,4 +1,5 @@
-// Contract for 2026-11-30-output-scan-exclusion (B-065).
+// Contract for 2026-11-30-output-scan-exclusion (B-065) and the
+// 2026-11-30-output-dotdot-identity follow-up (B-089).
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import {
   copyFile,
@@ -154,6 +155,28 @@ async function aliasLayout(): Promise<AliasLayout> {
   const alias = path.join(root, 'alias');
   await symlink(path.join(real, 'sub'), alias, DIRECTORY_LINK_TYPE);
   return { root, real, alias, run };
+}
+
+interface MissingLinkLayout {
+  root: string;
+  input: string;
+  spelling: string;
+}
+
+// The write creates `missing/` first, then the kernel applies `..` and the
+// existing `link`, so the output lands on the explicit input.
+async function missingLinkLayout(): Promise<MissingLinkLayout> {
+  const root = await tempDir();
+  const outside = path.join(root, 'outside');
+  await mkdir(outside);
+  const input = path.join(outside, 'run.ndjson');
+  await copyFile(second, input);
+  await symlink(outside, path.join(root, 'link'), DIRECTORY_LINK_TYPE);
+  return {
+    root,
+    input,
+    spelling: `${root}${path.sep}missing${path.sep}..${path.sep}link${path.sep}run.ndjson`,
+  };
 }
 
 interface FlagRow {
@@ -580,6 +603,50 @@ describe('B-089 alias plus .. spelling', () => {
     },
   );
 
+  it('rejects --out through a missing segment before a dot-dot onto a scanned input', async () => {
+    const { results, run } = await scannedInputs();
+    const before = await readFile(run);
+    const missing = path.join(results, 'missing');
+    const output = `${missing}${path.sep}..${path.sep}run.ndjson`;
+
+    const result = await cli([results, '--out', output]);
+
+    expect(result.code, result.stderr).toBe(2);
+    expect(result.stderr).toContain('--out must not overwrite an input file');
+    await expect(readFile(run)).resolves.toEqual(before);
+    expect(await exists(missing)).toBe(false);
+  });
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects --out through a missing segment before a link onto the explicit input',
+    async () => {
+      const { input, spelling } = await missingLinkLayout();
+      const before = await readFile(input);
+
+      const run = await cli([input, '--out', spelling]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain('--out must not overwrite an input file');
+      await expect(readFile(input)).resolves.toEqual(before);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects --pdf through a missing segment before a link onto the explicit input',
+    async () => {
+      const { input, spelling } = await missingLinkLayout();
+      const before = await readFile(input);
+
+      const run = await cli([input, '--pdf', spelling]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain(
+        '--pdf must not overwrite an input file or directory',
+      );
+      await expect(readFile(input)).resolves.toEqual(before);
+    },
+  );
+
   it.skipIf(process.platform !== 'win32' || !DIRECTORY_LINKS)(
     'treats alias/.. as the lexical parent on Windows',
     async () => {
@@ -594,6 +661,7 @@ describe('B-089 alias plus .. spelling', () => {
       expect(first.code, first.stderr).toBe(0);
       expect(first.stderr).toBe('');
       const firstReport = await readFile(written, 'utf8');
+      expect(await readFile(written, 'utf8')).toContain('<!doctype html>');
 
       const again = await cli([real, '--out', output, '--json']);
       expect(again.code, again.stderr).toBe(0);

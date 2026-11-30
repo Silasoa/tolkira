@@ -18,7 +18,9 @@ export function pathKey(file: string): string {
 
 function existingRealPath(file: string): string | undefined {
   try {
-    return realpathSync(file);
+    // `.native` asks the OS; the JS `realpathSync` collapses `..` lexically on
+    // POSIX before following the link, which is the B-089 split.
+    return realpathSync.native(file);
   } catch {
     return undefined;
   }
@@ -35,29 +37,44 @@ function absoluteSpelling(file: string): string {
   return `${process.cwd()}${path.sep}${file}`;
 }
 
-// Canonicalizes a path even when the file itself is missing: walk the spelling
-// upward, let the OS resolve the first existing prefix (so a `..` after a link
-// follows the kernel order), keep the unresolved tail and fold case.
+// Canonicalizes a path even when the file itself is missing. Windows normalises
+// `..` lexically before the walk (its order before a reparse point); POSIX
+// keeps the spelling because the kernel applies `..` after a link. Each
+// existing component then resolves in order, so a link after a missing segment
+// is still resolved; the missing tail is lexical only until an existing
+// component is reached. Case folds on Windows and macOS.
 function canonicalPath(file: string): string {
-  const spelled = absoluteSpelling(file);
-  let current = spelled;
-  const tail: string[] = [];
-  for (;;) {
-    const real = existingRealPath(current);
-    if (real !== undefined) return foldCase(path.join(real, ...tail));
-    const parent = path.dirname(current);
-    if (parent === current) return foldCase(path.resolve(spelled));
-    tail.unshift(path.basename(current));
-    current = parent;
+  // The inline copy keeps the compat bundle from carrying the helper.
+  const spelled =
+    process.platform === 'win32'
+      ? path.resolve(file)
+      : path.isAbsolute(file)
+        ? file
+        : `${process.cwd()}${path.sep}${file}`;
+  const direct = existingRealPath(spelled);
+  if (direct !== undefined) return foldCase(direct);
+  let current = path.parse(spelled).root;
+  for (const part of spelled.slice(current.length).split(path.sep)) {
+    if (part === '..') {
+      current = path.dirname(current);
+      continue;
+    }
+    if (part === '' || part === '.') continue;
+    const candidate = path.join(current, part);
+    current = existingRealPath(candidate) ?? candidate;
   }
+  return foldCase(current);
 }
 
 /**
- * True when both paths name the same file. Each spelling is walked as given,
- * so the OS resolves the first existing prefix through symlinks and junctions
- * (including a `..` after a link); the missing tail is lexical and case is
- * folded on Windows and macOS. The leaf is resolved as well: a link to a file
- * names its target.
+ * True when both paths name the same file. POSIX resolves each existing
+ * component in order, while Windows normalises `..` lexically before the walk
+ * (its order before a reparse point), so a `..` after a link and a link after a
+ * missing segment follow the OS (the missing tail is lexical only until an
+ * existing component is reached); case folds on Windows and macOS. The leaf is
+ * resolved as well:
+ * an existing link to a file names its target, while a dangling leaf link
+ * keeps its spelling.
  */
 export function samePath(a: string, b: string): boolean {
   return canonicalPath(a) === canonicalPath(b);
