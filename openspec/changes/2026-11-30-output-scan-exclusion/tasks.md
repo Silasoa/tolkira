@@ -59,11 +59,15 @@ fixture.
 
 - [x] 3.1 `src/input/files.ts`: add the 16-byte `hasWrittenOutputPrefix` helper
   and the two-prefix list; `collectReportFiles` stays byte-identical.
-  `src/output.ts`: add the internal `allowWrittenOutput` option (not a CLI
-  option) and the prefix skip; the default stays `false`. `src/path-identity.ts`:
+  `src/output.ts`: add the internal `isWrittenOutput` predicate option (not a
+  CLI option) and the prefix skip; when the option is absent the answer is
+  unchanged, so the compat shim does not bundle the helper. An approved match
+  breaks the directory scan, because only one collected file can name the
+  output path on a case-folding host. `src/path-identity.ts`:
   add `pathKey` (the existing `foldCase` on an already-resolved path); the four
-  existing functions stay byte-identical. `src/cli/plan.ts`: opt in at the
-  `--out` and `--ci-out` calls only. `src/cli/execute.ts`: add
+  existing functions stay byte-identical. `src/cli/plan.ts`: supply
+  `hasWrittenOutputPrefix` at the `--out` and `--ci-out` calls only.
+  `src/cli/execute.ts`: add
   `explicitOutputs` and `withoutWrittenOutputs`, call the one-argument
   `resolveInputFiles` and filter the resolved list before `scanInputBytes`;
   return the original object when nothing is removed. Add the `shortcut:`

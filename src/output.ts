@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { collectReportFiles, hasWrittenOutputPrefix } from './input/files.js';
+import { collectReportFiles } from './input/files.js';
 import { samePath } from './path-identity.js';
 
 export interface OutputOverwriteOptions {
-  /** A file at the output path with a written-output prefix is a previous output. */
-  allowWrittenOutput?: boolean;
+  /**
+   * Recognizes a previous output at the output path; supplied by the CLI so the
+   * compat shim does not bundle the prefix helper.
+   */
+  isWrittenOutput?: (file: string) => Promise<boolean>;
 }
 
 /** True when writing `output` would replace an input file or the logo. */
@@ -33,10 +36,12 @@ export async function outputOverwritesInput(
       for (const file of await collectReportFiles(input)) {
         if (!samePath(file, outputPath)) continue;
         if (
-          options.allowWrittenOutput === true &&
-          (await hasWrittenOutputPrefix(file))
+          options.isWrittenOutput !== undefined &&
+          (await options.isWrittenOutput(file))
         ) {
-          continue;
+          // One file can name the output path: samePath folds case on
+          // Windows/macOS, so stop scanning this directory.
+          break;
         }
         return true;
       }

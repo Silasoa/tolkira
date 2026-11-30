@@ -1,4 +1,5 @@
 import type { CiFormat } from '../ci.js';
+import { hasWrittenOutputPrefix } from '../input/files.js';
 import { outputOverwritesInput } from '../output.js';
 import { samePath } from '../path-identity.js';
 import { resolveLocale } from '../render/i18n.js';
@@ -329,7 +330,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (
     report &&
     (await outputOverwritesInput(inputs, report, logo, {
-      allowWrittenOutput: true,
+      isWrittenOutput: hasWrittenOutputPrefix,
     }))
   ) {
     return fail('--out must not overwrite an input file');
@@ -338,7 +339,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
     if (same(ciOut, report)) return fail('--ci-out must not overwrite --out');
     if (
       await outputOverwritesInput(inputs, ciOut, logo, {
-        allowWrittenOutput: true,
+        isWrittenOutput: hasWrittenOutputPrefix,
       })
     ) {
       return fail('--ci-out must not overwrite an input file or the logo');

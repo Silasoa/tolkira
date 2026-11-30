@@ -138,8 +138,11 @@ is unchanged.
 
 ```ts
 export interface OutputOverwriteOptions {
-  /** A file at the output path with a written-output prefix is a previous output. */
-  allowWrittenOutput?: boolean;
+  /**
+   * Recognizes a previous output at the output path; supplied by the CLI so the
+   * compat shim does not bundle the prefix helper.
+   */
+  isWrittenOutput?: (file: string) => Promise<boolean>;
 }
 
 export async function outputOverwritesInput(
@@ -153,10 +156,12 @@ export async function outputOverwritesInput(
     for (const file of await collectReportFiles(input)) {
       if (!samePath(file, outputPath)) continue;
       if (
-        options.allowWrittenOutput === true &&
-        (await hasWrittenOutputPrefix(file))
+        options.isWrittenOutput !== undefined &&
+        (await options.isWrittenOutput(file))
       ) {
-        continue;
+        // One file can name the output path: samePath folds case on
+        // Windows/macOS, so stop scanning this directory.
+        break;
       }
       return true;
     }
@@ -165,12 +170,23 @@ export async function outputOverwritesInput(
 }
 ```
 
-The default is `allowWrittenOutput: false`, so the compatibility shim
+When `isWrittenOutput` is absent, the compatibility shim
 (`src/compat/cucumber-html-reporter.ts:158`) and any other caller keep their
-current answer and message. The `samePath` branch is the existing check; the
-new option only skips a match that is a previous output. A real input at the
-output path still returns true. The `stat(outputPath)` and the explicit-input
-check are unchanged.
+current answer and message. The CLI supplies `hasWrittenOutputPrefix`; the
+`samePath` branch is the existing check, and the new option only skips a match
+that is a previous output. An approved match stops the directory scan: only one
+scanned file can name the output path, because `samePath` folds case on
+Windows/macOS. The outer inputs loop still checks other directories and explicit
+inputs. A real input at the output path still returns true. The `stat(outputPath)`
+and the explicit-input check are unchanged.
+
+**PCA fold.** The option is a predicate supplied by the CLI rather than a
+boolean plus a helper import inside `src/output.ts`: a boolean had pulled the
+prefix helper into `dist/compat/cucumber-html-reporter.js` (+758 B, +4.57 %,
+over the 2 % stop). With the predicate the compat bundle returns near 16.6 KB
+and the helper stays in the CLI bundle. An approved match `break`s out of the
+directory scan instead of continuing, because only one collected file can name
+the output path on a case-folding host.
 
 ### 3. `src/path-identity.ts`: a case-folded key
 
@@ -195,13 +211,15 @@ four existing declarations; `pathKey` is a new helper outside that four-name
 list and does not affect the pin. The case row is its behavioural pin.
 `dist/path-identity.d.ts` gains one declaration; no new tarball entry.
 
-### 4. `src/cli/plan.ts`: two call sites opt in
+### 4. `src/cli/plan.ts`: two call sites supply the predicate
 
 ```ts
+import { hasWrittenOutputPrefix } from '../input/files.js';
+
 if (
   report &&
   (await outputOverwritesInput(inputs, report, logo, {
-    allowWrittenOutput: true,
+    isWrittenOutput: hasWrittenOutputPrefix,
   }))
 ) {
   return fail('--out must not overwrite an input file');
@@ -209,7 +227,7 @@ if (
 // ...
 if (
   await outputOverwritesInput(inputs, ciOut, logo, {
-    allowWrittenOutput: true,
+    isWrittenOutput: hasWrittenOutputPrefix,
   })
 ) {
   return fail('--ci-out must not overwrite an input file or the logo');
@@ -217,7 +235,8 @@ if (
 ```
 
 The `--email` call at `src/cli/plan.ts:344` and every other path check are
-untouched. The messages, order and exit codes do not move.
+untouched. The CLI owns the helper import, so the compat shim bundle does not
+carry it. The messages, order and exit codes do not move.
 
 ### 5. `src/cli/execute.ts`: filter the resolved list
 
@@ -341,9 +360,9 @@ explicit-input check keeps `samePath` and is not changed.
   a CLI-local step after resolution; when `explicitOutputs(plan)` is empty or
   removes nothing, the original `ResolvedInputs` object flows on unchanged.
 - **Planner scan.** The `outputOverwritesInput` directory branch is unchanged
-  when `allowWrittenOutput` is absent; the shim and every non-CLI caller keep
-  today's answer. The two CLI calls opt in; a real input at the output path
-  still returns true.
+  when `isWrittenOutput` is absent; the shim and every non-CLI caller keep
+  today's answer. The two CLI calls supply the predicate; a real input at the
+  output path still returns true.
 - **Attachment roots.** `src/input/playwright.ts` is not in the diff. The roots
   are still `[inputDir, process.cwd()]`, each `realpath`-or-`resolve`d
   (`src/input/playwright.ts:1643-1653`); the leaf is still `lstat`-checked, the
@@ -431,9 +450,9 @@ excluded path.
   resolved-list filter is internal; do not assert it from the CLI test.
 - **AC6 — No new CLI option or default and no default scan change.** No
   `src/cli/args.ts` edit; `--help` and `--capabilities` bytes unchanged; the
-  internal `OutputOverwriteOptions.allowWrittenOutput` is a design detail, not
-  a CLI option; a new row proves `resolveInputFiles(dir)` without the filter
-  still scans a supported file at an output path.
+  internal `OutputOverwriteOptions.isWrittenOutput` predicate is a design
+  detail, not a CLI option; a new row proves `resolveInputFiles(dir)` without
+  the filter still scans a supported file at an output path.
 - **AC7 — No attachment root or B-058 change.** `src/input/playwright.ts`,
   `src/attachment.ts` and `docs/PLAYWRIGHT-JSON.md` are not in the diff; the
   `playwright`, `playwright-retry-evidence`, `playwright-source-line` and
@@ -612,8 +631,8 @@ three doc edits, B-065/B-089/B-087 notes), review-fixer ≈ 1-1.5 h. About
    imports from it.
 4. **Case key — decided: `pathKey` in `src/path-identity.ts`.** It reuses the
    same `foldCase` as `samePath` without changing `samePath`.
-5. **Compat shim — decided: out of scope, unchanged.** It does not opt in to
-   `allowWrittenOutput`; its sidecar already has `isPreviousSidecar`.
+5. **Compat shim — decided: out of scope, unchanged.** It does not supply
+   `isWrittenOutput`; its sidecar already has `isPreviousSidecar`.
 6. **B-089 — decided: trigger recorded, not fixed.** The executor filter keeps
    a real input (AC10); the planner's alias/`..` overwrite stays open; the spec
    splits the ordinary rejection from the alias/`..` keep rule.

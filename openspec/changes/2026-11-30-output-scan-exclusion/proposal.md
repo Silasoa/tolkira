@@ -58,19 +58,20 @@ fixes the rerun without a new option.
 - `src/input/files.ts`: add `hasWrittenOutputPrefix`, a 16-byte prefix check for
   the tool's own report HTML (`<!doctype html>`) and CI Markdown (`## `). The
   existing `collectReportFiles` scan is untouched.
-- `src/output.ts`: `outputOverwritesInput` gains an opt-in
-  `allowWrittenOutput` option. When set, a scanned file at the output path that
-  carries a written-output prefix is a previous output, not an input. A file
-  that is a supported input still blocks. The option is off by default, so the
-  compatibility shim keeps its current behaviour.
+- `src/output.ts`: `outputOverwritesInput` gains an opt-in `isWrittenOutput`
+  predicate option. When the CLI supplies it, a scanned file at the output path
+  that carries a written-output prefix is a previous output, not an input. A
+  file that is a supported input still blocks. The option is absent by default,
+  so the compatibility shim keeps its current behaviour and does not bundle the
+  prefix helper.
 - `src/path-identity.ts`: add `pathKey`, the case-folded key of an
   already-resolved path (lowercase on Windows and macOS, unchanged elsewhere),
   so the executor's exclusion set uses the same case rule as `samePath`.
   `samePath`, `isInside`, `isContained` and `realPathOf` are untouched.
-- `src/cli/plan.ts`: the `--out` and `--ci-out` calls pass
-  `allowWrittenOutput: true`. The `--email` call and every other path check are
-  unchanged; `--pdf`, `--email`, `--history`, `--manifest` and `--baseline`
-  inside an input directory stay rejected on the first run.
+- `src/cli/plan.ts`: the `--out` and `--ci-out` calls supply
+  `isWrittenOutput: hasWrittenOutputPrefix`. The `--email` call and every other
+  path check are unchanged; `--pdf`, `--email`, `--history`, `--manifest` and
+  `--baseline` inside an input directory stay rejected on the first run.
 - `src/cli/execute.ts`: after the existing one-argument `resolveInputFiles`
   call, filter the resolved list by the plan's explicit output paths. A scanned
   file at an excluded path is dropped only when `hasWrittenOutputPrefix` says it
@@ -91,7 +92,7 @@ Out of scope, deliberately:
   second run exists;
 - the compatibility shim's `output`/`<output>.json` policy: the shim is a
   separate entry point, its previous sidecar is already recognized by
-  `isPreviousSidecar`, and it does not opt in to `allowWrittenOutput`;
+  `isPreviousSidecar`, and it does not supply `isWrittenOutput`;
 - a previous output that the current run does not name as an output: a
   `--json`-only run after a report run still scans `report.ndjson`, because the
   file is not an explicit output of that run; content recognition of arbitrary

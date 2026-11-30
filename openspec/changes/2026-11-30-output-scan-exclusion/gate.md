@@ -87,7 +87,7 @@ TOCTOU/`shortcut:` comment; the ESM API and shim residuals.
     "a real input at an excluded path is loaded", which contradicts itself for
     an ordinary spelling;
   - the content-aware "keep a real input" branch had no acceptance test;
-  - "no new option" contradicted the internal `allowWrittenOutput` option;
+  - "no new option" contradicted the internal `isWrittenOutput` option;
   - the Windows B-089 expected result was undefined (the second run's output is
     the lexical parent, so the old `real/report.ndjson` is a different file and
     would fail in the loader);
@@ -101,7 +101,7 @@ TOCTOU/`shortcut:` comment; the ESM API and shim residuals.
   lexical counterpart. The Windows B-089 row uses both runs with
   `alias/../report.ndjson` and asserts the platform-specific written path.
   AC5/test row 7 use `.ndjson` and the report/`--json` bytes, not the private
-  resolved list. "No new CLI option" is used consistently; `allowWrittenOutput`
+  resolved list. "No new CLI option" is used consistently; `isWrittenOutput`
   is explicitly internal. The scenarios are qualified for ordinary vs
   alias/`..`. The tasks are split into ≤2 h chunks and the source estimate is
   +90/−5.
@@ -368,7 +368,7 @@ Five reviewers ran blind and read-only in one parallel batch over the spec and
 | SCR — Spec-Compliance | PASS | AC1-AC10 are met and exercised; the Red file is byte-identical at `7770a24`; no stop condition fired; Linux CI proves the POSIX rows. |
 | CR — Code Review | PASS | Correctness, FileHandle lifecycle, UTF-8 boundary, false fallback, object identity, ordering, performance and public surface are sound; no code blocker. |
 | DAR — Docs & Agent-Readability | FAIL | The docs still claimed six recognized output families, omitted "ordinary spelling" in `ARCHITECTURE`, and kept stale "stats without reading content" claims; one local path in this gate. |
-| STR — Structure/Test-Health | PASS | Helper homes, module layout and 17-test matrix are proportionate; the fourth symlink probe is honestly recorded; the exact-object test pin is a future test-hygiene item. |
+| STR — Structure/Test-Health | PASS | Helper homes, module layout and the 15-test matrix reviewed here (17 after the fixer) are proportionate; the fourth symlink probe is honestly recorded; the exact-object test pin is a future test-hygiene item. |
 | SEC — Security | PASS | The prefix is disjoint from every loadable input; explicit inputs are never excluded; B-058 roots/caps/lstat/realpath are untouched; TOCTOU is a data-loss guard, not a trust boundary. |
 
 Fixer `fe15fd4` (separate worker) folded the DAR blockers and the cheap
@@ -402,6 +402,47 @@ Recorded, not changed:
   A future test-hygiene pass can move it to deep equality (B-057 area), not
   this change.
 
+## PCA (accumulated), 2026-11-30
+
+The PCA counter reached 3 since the last PCA (b3 sidecar reader, PCA PASS):
+b4 path identity, B-066 locale gate, B-065 output scan.
+
+**Verdict: FAIL on B-065** on the two findings below; b4 and B-066 PASS.
+
+- **B1 — directory scan after an approved output.** `src/output.ts` used
+  `continue` after `hasWrittenOutputPrefix` approved a previous output, so the
+  loop canonicalised every remaining file in that directory. Measured with
+  1,001 files and the previous output first: the second run made 10,002
+  `realpathSync` calls and took 1,622–1,645 ms, against 895–999 ms on the first
+  run. The approved match now `break`s out of the directory scan, because only
+  one collected file can name the output path (`samePath` folds case on
+  Windows/macOS). The measured variant made 2 sync calls and took 910–937 ms.
+  External behaviour is unchanged: the second run still succeeds with identical
+  bytes, a real input at an ordinary output path still exits 2, and AC10 still
+  loads the real input at the POSIX alias/`..` spelling.
+- **B2 — prefix helper in the compat bundle.**
+  `dist/compat/cucumber-html-reporter.js` imported `outputOverwritesInput`,
+  and `src/output.ts` imported `hasWrittenOutputPrefix`; the compat bundle grew
+  from 16,600 to 17,358 B (+758 B, +4.57 %, above the 2 % stop). The boolean
+  option is replaced by an `isWrittenOutput` predicate supplied by
+  `src/cli/plan.ts`, so `src/output.ts` no longer imports the helper. The helper
+  was already in the CLI bundle, so `dist/cli.js` stays near its current size.
+
+Bundle measurements:
+
+| Build | `dist/index.js` | `dist/cli.js` | `dist/compat/cucumber-html-reporter.js` |
+| --- | --- | --- | --- |
+| b3 (last PCA) | 379,001 B | 427,825 B | 16,544 B |
+| pre-B-065 | 379,092 B | 427,914 B | 16,600 B |
+| HEAD `a58ce41` | 379,108 B | 429,683 B | 17,358 B |
+| fixer (after B1/B2) | 379,108 B | 429,710 B | 16,755 B |
+
+`dist/index.d.ts` stays byte-identical; the tarball keeps 99 entries; the unit
+suite is 2,316 passed; e2e is 518 passed; the stress bytes are identical.
+
+Fixer `<fixer-commit>` folds both findings; PCA/CR re-checks follow (closure
+re-check pending). No final PASS is claimed here.
+
 ## Residuals and handover
 
 - **B-089 remains open.** A real input at the POSIX alias/`..` spelling is
@@ -409,7 +450,8 @@ Recorded, not changed:
   explicit-input overwrite is not fixed here.
 - **Current-run-only.** A previous output not named by this run is still
   scanned; `.ndjson`/`.jsonl` then fails in the loader and an HTML `.json` is
-  skipped. Four output families at the alias/`..` spelling are not recognized.
+  skipped. Three output families (PDF, history, manifest) at the alias/`..`
+  spelling are not recognized.
 - **B-058 stays open.** Attachment roots, caps, the `lstat` leaf refusal, the
   `realpath` containment and the skip-reason order are untouched.
 - **B-065 stays open until archive.** B-057 is untouched. No version bump,
