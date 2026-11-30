@@ -89,12 +89,93 @@ Tolkira view carries, record that functional gap.
 
 | Host | Last release run | Result | Notes |
 | --- | --- | --- | --- |
-| Seed-Test | 2026-11-24 | Pass (`0.6.0`) | Pin `ce2cad8` (AI branch), host-validated tarball (631,852 B). `tsc -b` and `report.service.spec.ts` 35/35. Story: 1 feature / 3 scenarios (2 passed, 1 failed), 12 step rows, 1 attachment / 5,234 B, report 88,679 B; group: 2 features / 4 scenarios (3 passed, 1 failed), 16 step rows, 2 attachments / 10,468 B, report 106,291 B; shim group sidecar 21,579 B / 2 stories, deep-equal to the old reporter's sidecar; the old reporter adds one trailing newline (21,580 vs 21,579 B). Static 69,290 B, baseline 1 new failure / 1 fixed, history 3 runs. No overflow, no console errors, no external requests. The +170 B default delta is the measured scroll-offset script; other report bytes move with ids and durations. Limits: per-story JSON synthetic (no live backend/MongoDB), native `cucumber-html-reporter` HTML compared by content counts only. |
-| Cucumber-js host | 2026-11-24 | Pass (`0.6.0`) | Official `@cucumber/cucumber@13.3.0` on Node 26.13.1 / npm 10.8.2: 2 scenarios (1 passed, 1 failed), 5 steps (4 passed, 1 failed), 2 inline PNGs / 140 B. `out.json` 3,302 B, `out.ndjson` 9,974 B; reports 72,452 / 72,578 B; the two summaries are byte-identical (2,191 B, same SHA-256). Static 53,322 B with one `<main>`, no `<script>` and all details open; baseline 1 new failure / 1 fixed; history 3 runs / Trends. No overflow, console errors or external requests. Native Cucumber HTML not generated. |
-| Playwright movies-app | 2026-11-24 | Pass (`0.6.0`) | Pin `5d2cdf0`, host Playwright 1.62.1; full `npx playwright test --reporter=list,json`: 123 tests (121 passed, 2 skipped, 0 failed/flaky/retries), 113 explicit steps, 5 host attachments / 161 B of which one has an empty body, so Tolkira renders 4 / 161 B. Tolkira: 3 features / 123 scenarios, 236 step rows, report 281,439 B; 123/123 scenario source lines match `spec.file:spec.line`. Static 262,907 B; baseline 2 fixed plus a supplemental 1 not-in-run list; history 3 runs. 1440/390/320 at 200 % and print clean; no overflow, console errors or external requests. Native HTML report not generated. |
-| Spring PetClinic | 2026-11-24 | Pass (`0.6.0`) | Pin `500158f`; full `mvn -B test` with Docker off (18 XMLs, 937,554 B): 79 tests / 77 passed / 2 skipped / 0 failed, `PostgresIntegrationTests` emits the zero-test Surefire document. Tolkira on the host-validated tarball: 20 features / 79 scenarios / 77 passed / 2 skipped, 79 step rows, 28 attachments / 67,901 B, report 280,900 B; all 79 scenario names match, `PostgresIntegrationTests` appears in neither JSON nor HTML. Static 262,735 B; baseline 76 fixed; history 3 runs. No overflow, console errors or external requests. The system has only JRE 25 and no Maven, so the run used JDK 21.0.9 (JetBrains JBR) and Maven 3.9.9 provisioned into the evidence directory. |
-| Cucumber-JVM examples | 2026-11-24 | Pass (`0.6.0`) | Pin `f71480f`, `calculator-java-junit-jupiter` with a temp-only `cucumber.properties` adding `json:target/cucumber.json` (14,760 B): 3 features / 8 scenarios / 8 passed; 30 scenario steps + 6 background steps + 18 hooks = 54 results; Tolkira renders 36 step rows + 18 hooks and 18 text attachments / 498 B, report 94,666 B. Static 76,113 B with one `<main>`, no `<script>` and 37/37 details open; baseline 3 fixed plus one ambiguous legacy-JSON group; history 3 runs. No overflow, console errors or external requests. JDK 21.0.9 and Maven 3.9.9 were provisioned into the evidence directory; the 8/54 record reproduces, the earlier 9/52 one does not. |
+| Seed-Test | 2026-11-30 | Pass (`0.7.1`) | Pin `ce2cad8` (AI branch), host suite reused from `0.7.0`: story 1 feature / 3 scenarios, group 2 / 4, shim sidecar JSON-deep-equal to the old reporter's (one trailing newline); see the 0.7.1 block. |
+| Cucumber-js host | 2026-11-30 | Pass (`0.7.1`) | `@cucumber/cucumber@13.3.0`: 1 feature / 2 scenarios (1 passed, 1 failed) / 5 steps / 2 attachments; 30 browser combinations. |
+| Playwright movies-app | 2026-11-30 | Pass (`0.7.1`) | Pin `5d2cdf0`, host Playwright 1.62.1: 123 tests (121 passed, 2 skipped), 123 scenarios / 236 step rows; 4 rendered attachments. |
+| Spring PetClinic | 2026-11-30 | Pass (`0.7.1`) | Pin `500158f`, 18 Surefire XMLs / 79 tests (77 passed, 2 skipped): 20 features / 79 scenarios; the zero-test Postgres document is present but renders no feature. |
+| Cucumber-JVM examples | 2026-11-30 | Pass (`0.7.1`) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
 | `cucumber-html-reporter@7.2.0` reference | 2026-11-20 | Content PASS | Same fixture; screenshots at 1440/390; no visual parity; old install 144 packages / 7 vulnerabilities. The 0.5 shell was not compared to CHR. |
+
+**`0.7.1` release run (2026-11-30, `3c7f654`).** All five required rows were
+re-rendered and checked on the packed release tarball `tolkira-0.7.1.tgz` (719,801 B, 99 entries, SHA-256
+`8C72F42EF7921C14552D05CA649484175C404C99BF750F18E9C90E9A054194F4`); every row
+was a clean install and `--version` printed `0.7.1`. The tarball was packed from
+`5846fc9`; the later `3c7f654` commit re-pins version-bearing test hashes and
+does not touch `src/` or the packaged docs. Windows 11 Pro 10.0.26300, Node 26.13.1,
+npm 10.8.2, JDK 21.0.9 (Temurin) and Maven 3.9.9 for the two Java hosts (the
+system has only JRE 25 and no Maven), Docker daemon not running, Playwright
+1.65.1 / Chromium 159.0.8154.6 for the report checks (the Playwright host used
+its own 1.62.1 / Chromium 151.0.7922.34). Screenshots at 1440x900, 390x844 and
+320 px at 200 % text were captured in the temporary evidence roots and are not
+committed. The five host suites and their producer artifacts were reused from
+the `0.7.0` release run: the hosts are pinned and unchanged, so only the Tolkira
+re-render and the browser/content checks ran again. Every default, static,
+German and baseline report is byte-identical to the `0.7.0` run, and every
+summary and the generated baseline CI Markdown are unchanged; the manifest
+moves only with `tool.version`, and the history reports move only with their run
+ids and timestamps. That is
+the expected result for the four internal seams and the three fixes: `en`/`de`
+keep the same layout block, and the B-065 / B-089 guards change no report byte.
+
+- **Seed-Test** `ce2cad8` (AI branch): host suite `tsc -b` and
+  `report.service.spec.ts` 35/35 reused. Story: 1 feature / 3 scenarios
+  (2 passed, 1 failed) / 12 step rows / 1 attachment 5,234 B, report 97,492 B;
+  group: 2 features / 4 scenarios (3 passed, 1 failed) / 16 step rows /
+  2 attachments 10,468 B, report 115,210 B via sidecar and 116,191 B via
+  directory; shim story 98,075 B, group 116,660 B, group sidecar 21,579 B
+  against the old reporter's 21,580 B. Static 76,459 B; baseline 99,074 B
+  (1 new failure, 1 fixed); history 97,519 / 101,290 / 101,672 B, three
+  newest-first runs. 11 browser checks: exactly one `<main>`, overflow −15 px
+  (scrollbar gutter), 0 console/page errors, 0 http(s) requests, search
+  3→1→3, inline PNGs loaded. Limits: per-story JSON synthetic (no live
+  backend/MongoDB), native old HTML compared by content counts only.
+- **Cucumber-js host** `@cucumber/cucumber@13.3.0`: `out.json` 3,302 B and
+  `out.ndjson` 9,974 B, 1 feature / 2 scenarios (1 passed, 1 failed) / 5 steps
+  / 2 attachments 140 B. Legacy JSON reports: 79,318 default, 58,418 static,
+  81,202 German, 80,711 baseline, 83,031 history; Messages: 79,636 / 58,736 /
+  81,545 / 81,029 / 83,349. Both summaries are 2,191 B and byte-identical; the
+  baseline summary is 2,464 B with 0 new / 0 fixed / 1 still failing / 1 other,
+  the history sidecar 1,655 B / 2 runs. 30 browser combinations (2 inputs ×
+  5 forms × 3 viewports): one `<main>`, max overflow −15 px, zero
+  console/page/http errors; row link 83.23×28 px at 1440/390 and 164.47×56 px
+  at 320/200 %.
+- **Playwright movies-app** `5d2cdf0`, host Playwright 1.62.1 / Chromium 151:
+  full suite 123 tests (121 passed, 2 skipped, 0 failed/flaky/retries), 113
+  explicit steps, 5 host attachments / 161 B of which one has an empty body, so
+  Tolkira renders 4 / 161 B. Tolkira: 3 features / 123 scenarios / 121 passed /
+  2 skipped / 236 step rows, 123/123 scenario source lines match
+  `spec.file:spec.line`, 0 retries. Reports: 289,651 default, 269,496 static
+  (recorded `--title "Playwright movies app"`), 291,417 baseline, history
+  289,651 / 293,365 / 293,729 B. Baseline 0 new / 2 fixed / 0 still failing /
+  1 not in run / 2 ambiguous groups; Trends 3 rows; tag panel 6 rows.
+  1440/390/320 at 200 % and print clean, one `<main>`, no overflow, 0
+  console/page errors and 0 external requests; static has 0 scripts and 131/131
+  details open. 17 screenshots. Native Playwright HTML not compared; print
+  checked by media emulation.
+- **Spring PetClinic** `500158f`: full `mvn -B test` with Docker disabled
+  (`DOCKER_HOST=tcp://127.0.0.1:1`) reused: BUILD SUCCESS, 18 XMLs / 938,743 B,
+  79 tests / 77 passed / 2 skipped / 0 failed; the zero-test
+  `PostgresIntegrationTests` document is present. Tolkira: 20 features / 79
+  scenarios (77 passed, 2 skipped) / 79 step rows, 28 attachments / 69,184 B,
+  all 79 scenario names match, `PostgresIntegrationTests` appears in neither
+  JSON nor HTML. Reports: 284,753 default, 264,944 static, 290,459 baseline,
+  288,917 history; the JSON is 44,080 B in every form. Baseline 77 fixed / 0
+  new / 0 still failing; history 3 runs plus Trends. 8 browser cases: one
+  `<main>`, max overflow −15 px, zero console/page errors and external
+  requests, static 0 scripts. The XML and attachment byte deltas against the
+  0.6.0 baseline (+1,189 / +1,283) are run-specific absolute paths and
+  timestamps.
+- **Cucumber-JVM examples** `f71480f`, `calculator-java-junit-jupiter` with a
+  temp-only `cucumber.properties` adding `json:target/cucumber.json` (14,774 B)
+  reused: 8/8 scenarios passed; 30 scenario + 6 background + 18 hooks = 54
+  results. Tolkira: 36 step rows + 18 hooks + 18 text attachments / 498 B;
+  summary 3 features / 8/8 scenarios / 54/54 steps. Reports: 101,872 default,
+  81,674 static, 103,410 baseline, 105,985 three-run history. Static: one
+  `<main>`, no `<script>`, 37/37 details open; baseline 0 new / 2 fixed /
+  0 still failing plus one ambiguous legacy-JSON group; Trends 3 rows;
+  history sidecar 2,495 B. 1440x900 and 390x844: no overflow, console/page
+  errors or external requests. 10 screenshots. Chromium only; print/PDF/email
+  not re-run for this row.
 
 **`0.7.0` release run (2026-11-27, `bff6f5e`).** All five required rows ran on
 the packed final tarball `tolkira-0.7.0.tgz` (706,979 B, 94 entries, SHA-256
