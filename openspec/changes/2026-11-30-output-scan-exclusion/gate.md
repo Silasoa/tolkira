@@ -289,27 +289,29 @@ rows ran.
 
 ## Green gate, 2026-11-30
 
-Host: Windows 11 Pro, Node 26.13.1, npm 10.8.2, HEAD `fe15fd4` (fixer).
+Host: Windows 11 Pro, Node 26.13.1, npm 10.8.2, HEAD `65d99f4` (final code).
 
 | Gate | Result |
 | --- | --- |
-| `npm run hygiene` | `checked 997 tracked files and 640 commits`, `ok` |
-| `npm run check` | green: i18n 24 tests, assets, typecheck, lint, knip, format, build; unit 113 files / 2,316 passed / 23 skipped (2,339); coverage statements 95.28 %, branches 88.69 %, functions 97.30 %, lines 96.61 % |
-| `npm run test:e2e` | 518 passed, 10 skipped, 176 tests on each of chromium, firefox and webkit, 1.7 min |
+| `npm run hygiene` | `checked 997 tracked files and 643 commits`, `ok` |
+| `npm run check` | green: i18n 24 tests, assets, typecheck, lint, knip, format, build; unit 113 files / 2,317 passed / 23 skipped (2,340); coverage statements 95.28 %, branches 88.7 %, functions 97.3 %, lines 96.61 % |
+| `npm run test:e2e` | 518 passed, 10 skipped, 176 tests on each of chromium, firefox and webkit, 2.0 min |
 | `npm run package:check` | 99 tarball entries |
 | `openspec validate ... --strict` | valid, five deltas (two MODIFIED, three ADDED) |
 | `git diff 2b43cc1..HEAD -- test/cli-execute.test.ts test/cli-plan-paths.test.ts test/cli-edge.test.ts test/fixtures` | empty |
 
 ### Behaviour proof (AC1-AC3, AC5, AC10)
 
-`test/cli-output-scan.test.ts` is the committed contract: 17 tests, on Windows
-16 passed and 1 skipped (the POSIX-only keep row). It covers the two-run
+`test/cli-output-scan.test.ts` is the committed contract: 18 tests, on Windows
+17 passed and 1 skipped (the POSIX-only keep row). It covers the two-run
 `.ndjson` report, the two-run `.jsonl` CI Markdown, the `.json` planner row, the
 four real-input guard formats, relative/absolute/`.`/literal `..`/case/linked
-spellings, the POSIX and Windows B-089 rows, the default resolver scan and the
+spellings, the POSIX and Windows B-089 rows, the default resolver scan, the
 writer-prefix table (true for the generated report/CI bytes and the exact
 prefixes; false for 0 bytes, uppercase doctype, BOM, a short prefix, the four
-input fixtures and a missing path).
+input fixtures and a missing path) and the case-folded sibling regression row
+(an approved previous output at a case variant followed by a real input still
+returns `true`).
 
 The same rows were replayed against the built `dist/cli.js` in a fresh temporary
 root per scenario:
@@ -337,13 +339,16 @@ The first run's report and `--json` bytes are also asserted equal to
 - The 28-suite regression net stays green; no existing test, fixture, snapshot
   or golden changed.
 - `dist/index.js`: 379,092 -> 379,108 B (+16 B, +0.004 %).
-- `dist/cli.js`: 427,914 -> 429,683 B (+1,769 B, +0.413 %), outside the ±500 B
-  soft range; diagnosed as the new prefix helper, the executor filter and their
-  imports in the CLI bundle (B-088 per-bundle rule). `dist/index.js` (+16 B) and
-  `dist/cli.js` are below the 2 % PCA stop; no hot path, streaming or memory
-  change. This first Green build record does not include the compat bundle: the
-  later PCA pass found it at 17,358 B (+4.57 %, above the 2 % stop) before the
-  predicate fix; see the PCA section for that pre-fix over-stop and its fix.
+- `dist/cli.js`: 427,914 -> 429,770 B (+1,856 B, +0.434 %), outside the ±500 B
+  soft range; diagnosed as the new prefix helper, the executor filter, the
+  predicate wiring and the exact-path guard (B-088 per-bundle rule). It is far
+  below the 2 % PCA stop.
+- `dist/compat/cucumber-html-reporter.js`: 16,600 -> 16,815 B (+215 B, +1.29 %
+  against pre-B-065; +271 B / +1.64 % since b3), under both the ±500 B soft
+  range and the 2 % stop. The first B-065 build had pulled the prefix helper
+  into this bundle (17,358 B, +4.57 %); the predicate fix removed it. See the
+  PCA section for the pre-fix over-stop and its closure.
+- No hot path, streaming or memory change.
 - `dist/index.d.ts` is byte-identical: SHA-256
   `24F07109C7BEB01F1E9B7A70672D7602A783DC4B5177DC783063036AAF902F66`.
 - `dist/input/files.d.ts` gains `hasWrittenOutputPrefix`;
@@ -370,8 +375,8 @@ Five reviewers ran blind and read-only in one parallel batch over the spec and
 | --- | --- | --- |
 | SCR — Spec-Compliance | PASS | AC1-AC10 are met and exercised; the Red file is byte-identical at `7770a24`; no stop condition fired; Linux CI proves the POSIX rows. |
 | CR — Code Review | PASS | Correctness, FileHandle lifecycle, UTF-8 boundary, false fallback, object identity, ordering, performance and public surface are sound; no code blocker. |
-| DAR — Docs & Agent-Readability | FAIL | The docs still claimed six recognized output families, omitted "ordinary spelling" in `ARCHITECTURE`, and kept stale "stats without reading content" claims; one local path in this gate. |
-| STR — Structure/Test-Health | PASS | Helper homes, module layout and the 15-test matrix reviewed here (17 after the fixer) are proportionate; the fourth symlink probe is honestly recorded; the exact-object test pin is a future test-hygiene item. |
+| DAR — Docs & Agent-Readability | FAIL (closed) | The docs still claimed six recognized output families, omitted "ordinary spelling" in `ARCHITECTURE`, and kept stale "stats without reading content" claims; one local path in this gate. All closed by `fe15fd4` and `65d99f4`; final DAR PASS. |
+| STR — Structure/Test-Health | PASS | Helper homes, module layout and the 15-test matrix reviewed here (17 after the DAR fixer, 18 after the CR fixer) are proportionate; the fourth symlink probe is honestly recorded; the exact-object test pin is a future test-hygiene item. |
 | SEC — Security | PASS | The prefix is disjoint from every loadable input; explicit inputs are never excluded; B-058 roots/caps/lstat/realpath are untouched; TOCTOU is a data-loss guard, not a trust boundary. |
 
 Fixer `fe15fd4` (separate worker) folded the DAR blockers and the cheap
@@ -405,12 +410,28 @@ Recorded, not changed:
   A future test-hygiene pass can move it to deep equality (B-057 area), not
   this change.
 
+### DAR closure
+
+The DAR re-review on `a58ce41` found one remaining gate wording error (it said
+four output families were unrecognized at the alias/`..` spelling; `--email`
+shares the `<!doctype html>` prefix, so only PDF, history and manifest are
+unrecognized) and two record labels. Fixer `65d99f4` corrected the residual to
+three families, the STR test count, the `LIMITATIONS` planner-only wording and
+the alias claims in the design/proposal. The final DAR re-review on `65d99f4`
+returned **PASS**: the prior four DAR blockers and the three follow-up fixes are
+closed. The final test matrix is 18 rows.
+
 ## PCA (accumulated), 2026-11-30
 
 The PCA counter reached 3 since the last PCA (b3 sidecar reader, PCA PASS):
 b4 path identity, B-066 locale gate, B-065 output scan.
 
 **Verdict: FAIL on B-065** on the two findings below; b4 and B-066 PASS.
+
+**Final verdict: PASS** after the B1/B2 fixer (`0a4999b`) and the CR
+conditional-break fixer (`65d99f4`); the counter is reset to 0. The exact
+spelling keeps the scan gain, the case-folded sibling is safe, and the compat
+bundle is back under the 2 % stop.
 
 - **B1 — directory scan after an approved output.** `src/output.ts` used
   `continue` after `hasWrittenOutputPrefix` approved a previous output, so the
@@ -425,11 +446,15 @@ b4 path identity, B-066 locale gate, B-065 output scan.
   approved match is the exact output spelling
   (`path.resolve(file) === outputPath`) and otherwise continues scanning, so a
   case-folded sibling still returns true and the planner rejects. For the common
-  exact/relative-normalised spelling the measurement above is unchanged: the
-  measured variant made 2 sync calls and took 910–937 ms. External behaviour is
-  unchanged: the second run still succeeds with identical bytes, a real input
-  at an ordinary output path still exits 2, and AC10 still loads the real input
-  at the POSIX alias/`..` spelling.
+  exact/relative-normalised spelling the measurement is preserved: the PCA
+  closure re-check measured 913–997 ms second run with 2 sync calls, matching
+  the first run; the case-variant spelling keeps the pre-existing bounded O(N)
+  scan (1,657 ms, 2,002 sync calls) and is the correctness price, not a new hot
+  path. External behaviour is unchanged for the ordinary and AC10 rows: the
+  second run succeeds with identical bytes, a real input at an ordinary output
+  path exits 2, a case-folded real input is kept and included by the executor,
+  and AC10 still loads the real input at the POSIX alias/`..` spelling. The
+  remaining B-089 overwrite is unchanged and documented.
 - **B2 — prefix helper in the compat bundle.**
   `dist/compat/cucumber-html-reporter.js` imported `outputOverwritesInput`,
   and `src/output.ts` imported `hasWrittenOutputPrefix`; the compat bundle grew
@@ -437,6 +462,10 @@ b4 path identity, B-066 locale gate, B-065 output scan.
   option is replaced by an `isWrittenOutput` predicate supplied by
   `src/cli/plan.ts`, so `src/output.ts` no longer imports the helper. The helper
   was already in the CLI bundle, so `dist/cli.js` stays near its current size.
+  Final: 16,815 B (+215 B / +1.29 % against pre-B-065; +271 B / +1.64 % since
+  b3), under the 2 % stop; the helper body and prefix strings are absent from
+  the compat bundle. It still carries an unused `open` import (~6 B, no call,
+  no I/O); harmless cleanup note.
 
 Bundle measurements:
 
@@ -444,20 +473,19 @@ Bundle measurements:
 | --- | --- | --- | --- |
 | b3 (last PCA) | 379,001 B | 427,825 B | 16,544 B |
 | pre-B-065 | 379,092 B | 427,914 B | 16,600 B |
-| HEAD `a58ce41` | 379,108 B | 429,683 B | 17,358 B |
-| fixer (after B1/B2) | 379,108 B | 429,710 B | 16,755 B |
-| CR fixer (conditional break) | 379,108 B | 429,770 B | 16,815 B |
+| pre-fixer `a58ce41` | 379,108 B | 429,683 B | 17,358 B |
+| B1/B2 fixer `0a4999b` | 379,108 B | 429,710 B | 16,755 B |
+| CR fixer / HEAD `65d99f4` | 379,108 B | 429,770 B | 16,815 B |
 
 `dist/index.d.ts` stays byte-identical; the tarball keeps 99 entries; the unit
-suite is 2,316 passed; e2e is 518 passed; the stress bytes are identical.
+suite is 2,317 passed / 23 skipped; e2e is 518 passed / 10 skipped; the stress
+bytes are identical. B1/B2 fixer `0a4999b`; CR conditional-break fixer
+`65d99f4`. **Final PCA verdict: PASS; counter reset to 0.**
 
-Fixer `<fixer-commit>` folds both findings; PCA/CR re-checks follow (closure
-re-check pending). No final PASS is claimed here.
+## CR closure, 2026-11-30
 
-## CR closure (pending coordinator)
-
-The CR closure re-check returned FAIL on one data-loss edge introduced by the
-PCA B1 fix. The unconditional `break` after an approved previous output is
+**Final verdict: PASS.** The CR closure re-check returned FAIL on one data-loss
+edge introduced by the PCA B1 fix; the conditional break below closes it. The unconditional `break` after an approved previous output is
 order-dependent on a case-sensitive macOS APFS volume (or a per-directory
 case-sensitive Windows directory): a real input at the ordinary output spelling
 and a previous HTML output at a case variant both match `samePath`; if the case
@@ -488,8 +516,11 @@ above: index flat, CLI +60 B, compat +60 B versus the B1/B2 fixer, and the
 compat bundle is back below the 2 % stop at 16,815 B versus the 16,600 B
 pre-B-065 baseline.
 
-Coordinator: add the final CR/PCA/DAR verdicts and this fixer's commit hash
-here. No final PASS is claimed in this section.
+Coordinator record: the final CR re-review on `65d99f4` returned **PASS** and
+closed the prior CR FAIL. The exact-spelling break is a scan difference, not a
+data-loss path: a case-folded real sibling is kept and included by the executor,
+while the only remaining data-loss path is the documented B-089 alias/`..`
+overwrite. No new blocker.
 
 ## Residuals and handover
 
@@ -502,6 +533,14 @@ here. No final PASS is claimed in this section.
   spelling are not recognized.
 - **B-058 stays open.** Attachment roots, caps, the `lstat` leaf refusal, the
   `realpath` containment and the skip-reason order are untouched.
+- **Case-variant/alias spellings.** The planner still pays the pre-existing
+  O(N) synchronous directory scan when the approved output spelling is not the
+  exact scanned path; exact and relative-normalised spellings keep the PCA
+  gain. This is correctness-driven and not a new hot path.
+- **Compat residue.** The compat bundle no longer carries the prefix helper
+  body or strings; it keeps an unused `open` import (~6 B, no call, no I/O).
+- **PCA counter.** The accumulated b4 + B-066 + B-065 review plus both fix
+  rounds is complete; the counter is reset to 0.
 - **B-065 stays open until archive.** B-057 is untouched. No version bump,
   changelog entry, tag, stage or publish.
 - **Tasks remaining:** 5.4 (user approval of archive). All other tasks are

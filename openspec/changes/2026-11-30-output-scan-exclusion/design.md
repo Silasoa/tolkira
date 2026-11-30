@@ -86,8 +86,9 @@ for a path inside a directory and stays as it is.
 The executor, by contrast, filters the resolved list by all six file outputs of
 the plan. The filter is content-aware, so a real input at an excluded path is
 never dropped, and an unreachable family at an ordinary spelling never reaches
-it. At the POSIX alias/`..` spelling the executor does see a previous PDF,
-history or manifest output; it includes the path in the defensive filter but
+it. At the POSIX alias/`..` spelling the executor can see a previous PDF,
+history or manifest output when the extension is scanned; it includes the path
+in the defensive filter but
 the `%PDF-` or JSON bytes are not recognized, so the file is kept and may fail
 in the loader (B-089 residual). A previous email is HTML and matches the report
 prefix.

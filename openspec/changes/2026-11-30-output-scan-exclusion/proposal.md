@@ -91,7 +91,8 @@ Out of scope, deliberately:
   on the first run by `conflictsWithInputs`/`pathConflicts`, so they do not
   reach the scan and no second run exists. The POSIX alias/`..` spelling can
   bypass the planner; the executor includes all six outputs in its defensive
-  filter, but only the report/email HTML prefix is recognized, so a previous
+  filter, but only the report/email HTML and CI Markdown prefixes are
+  recognized, so a previous
   PDF, history or manifest at that spelling is not excluded (B-089 residual);
 - the compatibility shim's `output`/`<output>.json` policy: the shim is a
   separate entry point, its previous sidecar is already recognized by
