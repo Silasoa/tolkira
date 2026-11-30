@@ -199,8 +199,9 @@ not a claim of deletion.
 A baseline needs a surface that shows it: `--out`, `--pdf`, `--json` or
 `--ci markdown`. `--email` alone, `--ci github` alone and `--ci azure` alone are
 usage errors. The baseline path must not collide with an input, the logo,
-`--out`, `--pdf`, `--email`, `--history`, `--ci-out`, `--manifest` or a path
-inside an input directory; a collision exits 2 before any read. A missing, unreadable,
+`--out`, `--pdf`, `--email`, `--history`, `--ci-out`, `--manifest` or a
+resolved target inside an input directory (including a `..` after a symlink or
+junction); a collision exits 2 before any read. A missing, unreadable,
 non-regular, invalid or wrong-schema baseline exits 1 and writes nothing. The
 cap is 10 MiB (10,485,760 bytes); a summary larger than that cannot be a
 baseline.
@@ -413,12 +414,13 @@ early input warning is written on any run that resolves large inputs, including
 
 `--ci-out` must not overwrite an input file, the logo, the `--out` file, the
 `--pdf` file, the `--email` file or the `--manifest` file. The check resolves
-each path through its nearest existing
-ancestor, so a symlinked or junctioned directory cannot hide a target that does
-not exist yet, and it treats paths as the same file regardless of case on Windows
-and macOS. It runs before report generation, so a rejected combination writes
-neither HTML nor the CI file. The CI file is written atomically as a standalone
-file: the contents are replaced, not appended.
+the first existing spelled prefix through symlinks and junctions, so a
+symlinked or junctioned directory cannot hide a target that does not exist yet
+and a `..` after a link is applied in kernel order; the missing tail stays
+lexical, and paths are the same file regardless of case on Windows and macOS.
+It runs before report generation, so a rejected combination writes neither HTML
+nor the CI file. The CI file is written atomically as a standalone file: the
+contents are replaced, not appended.
 
 ## Exit codes
 

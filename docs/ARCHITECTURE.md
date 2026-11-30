@@ -123,15 +123,19 @@ and is covered by real producer fixtures.
 ### `src/path-identity`
 
 - One leaf for the file-identity vocabulary: `samePath` (two spellings name the
-  same file: `.`/`..` resolve lexically first, the nearest existing ancestor
-  resolves through symlinks and junctions, only the unresolved tail is kept and
-  case folds on Windows and macOS), the ancestor-walk `isInside` (a target that
-  may not exist yet sits under the given parent), the lexical `isContained` (an
-  already-realpath'ed target against a real root), the async `realPathOf` (the
-  OS real path, or the resolved spelling when the OS cannot resolve it) and
-  `pathKey` (the case-folded key of an already-resolved path, used by the
-  executor's output-exclusion set).
-- `isInside` and `isContained` stay two functions on purpose: the first resolves
+  same file: the first existing spelled prefix resolves through symlinks and
+  junctions, so a `..` after a link follows the kernel order; only the
+  unresolved tail is kept and case folds on Windows and macOS), the
+  ancestor-walk `isInside` (a target that may not exist yet sits under the given
+  parent; the parent resolves through the OS, the leaf is kept because a write
+  replaces the leaf entry), the lexical `isContained` (an already-realpath'ed
+  target against a real root), the async `realPathOf` (the OS real path, or the
+  resolved spelling when the OS cannot resolve it) and `pathKey` (the
+  case-folded key of an already-resolved path, used by the executor's
+  output-exclusion set).
+- `samePath` resolves the leaf (two spellings of one stat target are the same
+  file); `isInside` keeps it (a `rename` replaces the link, not its target).
+  `isInside` and `isContained` stay two functions on purpose: the first resolves
   the target's ancestors, the second is lexical and adds no I/O to the
   attachment hot path. Merging them would change a caller.
 - The output writer, the CLI planner, the compat shim and the input/Playwright
@@ -504,12 +508,16 @@ and is covered by real producer fixtures.
   sniffed by content; duplicate paths are resolved and read once.
 - A directory input excludes a previous output at the current run's explicit
   `--out` or `--ci-out` path, recognized by the tool's report/CI prefix, while a
-  real supported input at an ordinary output spelling still blocks. The
-  executor also filters `--pdf`, `--email`, `--history` and `--manifest`
-  defensively; those four are rejected before the scan at ordinary spellings.
+  real supported input at the OS-resolved output target still blocks, including
+  a `..` after a symlink or junction. The executor also filters `--pdf`,
+  `--email`, `--history` and `--manifest` defensively; those four are rejected
+  before the scan when their resolved target is inside an input directory or
+  equals a file input.
 - Exit codes: 0 success, 1 parse/render error, 2 usage error.
 - Failing tests do not fail report generation; malformed input does.
-- Writes atomically through a temporary file in the output directory.
+- Writes atomically through a temporary file in the lexical output directory;
+  a `..` after a link can place the temp beside the link, so a cross-device
+  rename fails `EXDEV` and writes nothing.
 - `--ci` may run without `--out`; `--ci-out` is a standalone atomic Markdown
   file and is rejected for GitHub and Azure annotations.
 - `--history` requires `--out`. It is validated like an output path (inputs,
@@ -760,9 +768,9 @@ Test names, metadata, file names and attachments are untrusted input.
   MediaBox, 12 mm
   inset, German text and embedded screenshots.
 - `test/path-identity.test.ts` pins the file-identity leaf directly: symlink,
-  junction, case, dot-dot and missing-tail rows on Windows and Linux, plus a
-  structural pin that each of the four declarations exists only in
-  `src/path-identity.ts`.
+  junction, case, dot-dot, alias-leaf, out-link and missing-tail rows on Windows
+  and Linux, plus a structural pin that each of the four declarations exists
+  only in `src/path-identity.ts`.
 - Fixtures: cucumber-js legacy JSON, Behave 1.3.3 real runs (statuses, doc
   strings, tables and inline images), cucumber-jvm and cucumber-ruby real runs,
   and a hand-built Messages stream with passing/failing scenarios and

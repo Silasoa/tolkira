@@ -55,8 +55,9 @@ failed test suite is exit code 0 by design.
 
 With a directory input, the scan ignores a previous output at the current run's
 explicit `--out` or `--ci-out` path when the file starts with `<!doctype html>`
-(report) or `## ` (CI Markdown). A real JSON, JSONL, NDJSON or XML input at an
-ordinary output spelling still exits 2 with the existing collision message.
+(report) or `## ` (CI Markdown). Matching uses the path the OS resolves for the
+write, including a `..` after a symlink or junction. A real JSON, JSONL, NDJSON
+or XML input at that target still exits 2 with the existing collision message.
 There is no new option.
 
 A failed `--out` write exits 1 and reports
@@ -220,9 +221,11 @@ tolkira test-results/ --out report.html --json --manifest run.json
   scenario rows. It is deterministic for the same run and options.
 - The path must be non-empty and is validated like every other output: it must
   not name an input, the logo, `--out`, `--pdf`, `--email`, `--history`,
-  `--ci-out` or `--baseline`, and must not sit inside an input directory even
-  when it does not exist. A collision or empty path exits 2 before any write.
-  The file uses the same atomic `0600` writer as the other outputs.
+  `--ci-out` or `--baseline`, and its resolved target must not sit inside an
+  input directory even when it does not exist (a `..` after a symlink or
+  junction is applied in kernel order). A collision or empty path exits 2
+  before any write. The file uses the same atomic `0600` writer as the other
+  outputs.
 - Write order is report → PDF → email → history → `--ci-out` → manifest →
   stdout. The manifest is the last file written. On a write failure the CLI
   exits 1 with `Cannot write manifest to <path>`, keeps earlier outputs, skips
@@ -310,10 +313,10 @@ tolkira test-results/ --ci markdown --baseline previous.json
   a usage error (exit 2). GitHub and Azure annotation bytes do not change; the
   email stays current-run only.
 - A baseline path that names an input, the logo, `--out`, `--pdf`, `--email`,
-  `--history`, `--ci-out`, `--manifest` or a path inside an input directory is a
-  usage error (exit 2) before any read. A missing, unreadable, non-regular,
-  oversized, invalid or wrong-schema baseline exits 1, names the file and
-  writes nothing. The cap is 10 MiB (10,485,760 bytes).
+  `--history`, `--ci-out`, `--manifest` or a resolved target inside an input
+  directory is a usage error (exit 2) before any read. A missing, unreadable,
+  non-regular, oversized, invalid or wrong-schema baseline exits 1, names the
+  file and writes nothing. The cap is 10 MiB (10,485,760 bytes).
 - Match by feature name + scenario name. A unique key matches. A repeated group
   is paired in two passes: the outline example coordinate when every row on both
   sides carries `example`, then display URI for the genuinely unmatched remainder
@@ -376,12 +379,12 @@ tolkira test-results/ --email email.html --locale de
   artifact and is written first. With neither, it says that no full report is
   attached, so the mail never points at a file that does not exist.
 - The email path is validated like an output: no collision with an input, the
-  logo, `--out`, `--ci-out`, `--history`, `--pdf` or `--manifest`, and no path
-  inside an input directory (including through a junction or symlink); an empty
-  path exits 2 and writes nothing. The write order is report, PDF, email,
-  history, `--ci-out`, manifest, stdout. A write failure exits 1, names the
-  email path, keeps the report and skips the history, `--ci-out`, manifest and
-  stdout.
+  logo, `--out`, `--ci-out`, `--history`, `--pdf` or `--manifest`, and no
+  resolved target inside an input directory (including a `..` after a junction
+  or symlink); an empty path exits 2 and writes nothing. The write order is
+  report, PDF, email, history, `--ci-out`, manifest, stdout. A write failure
+  exits 1, names the email path, keeps the report and skips the history,
+  `--ci-out`, manifest and stdout.
 - `Email written to <path>` is printed only when stdout is free. With `--json`
   or `--ci` on stdout, the machine bytes are unchanged and no email line is
   added; with `--ci-out` and no `--json`, the line is printed.
@@ -436,8 +439,8 @@ redirection before parsing the JSON.
   email lines. JSON/CI stdout stays byte-identical; `--json --ci-out` also
   suppresses the PDF line.
 - The PDF path is validated like an output: no collision with an input, the logo,
-  `--out`, `--ci-out`, `--history`, `--email` or `--manifest`, and no path inside
-  an input directory; a collision exits 2.
+  `--out`, `--ci-out`, `--history`, `--email` or `--manifest`, and no resolved
+  target inside an input directory; a collision exits 2.
 - The email with `--out` names the report; without `--out` it names the PDF
   because the PDF is written first.
 - The engine is optional and dynamically imported; the default install and
@@ -799,9 +802,9 @@ Contract:
   history write leaves it in place, leaves no partial sidecar and skips the
   manifest.
 - `--history` follows the output-path rules: it must not name an input, the
-  logo, `--out`, `--pdf`, `--ci-out`, `--email`, `--manifest` or a path inside an
-  input directory, even when the history file does not exist yet. `--baseline`
-  is part of that list.
+  logo, `--out`, `--pdf`, `--ci-out`, `--email`, `--manifest` or a resolved
+  target inside an input directory, even when the history file does not exist
+  yet. `--baseline` is part of that list.
 - The CLI is the only automatic writer: it resolves inputs once and drives the
   internal `generateReportFromResolved` (report) and
   `summarizeRunFromResolved` (summary plus the skipped-attachment count) entry
@@ -1230,10 +1233,11 @@ and uses the same display URI for an unnamed feature's heading; the summary
 - Inputs are capped at 100 MB in total; attachments at 50 MB each and 100 MB
   total.
 - Before parsing, the CLI resolves the input files once, filters previous
-  outputs at the current run's `--out`/`--ci-out` paths after a 16-byte prefix
-  check, stats the rest without reading content and writes one early input
-  warning on stderr when their total is at least 50 MiB (52,428,800 bytes),
-  including on `--json` and `--ci`-only runs:
+  outputs at the current run's `--out`/`--ci-out` paths (compared by the
+  OS-resolved spelling, including a `..` after a symlink or junction) after a
+  16-byte prefix check, stats the rest without reading content and writes one
+  early input warning on stderr when their total is at least 50 MiB
+  (52,428,800 bytes), including on `--json` and `--ci`-only runs:
 
   `tolkira: warning: input files total 50.0 MB, at or above the 50 MB early-warning threshold; parsing and rendering may take a while.`
 
