@@ -160,7 +160,7 @@ fixer â‰ˆ 1 h), two workers, no new dependency, no fixture.
   No CMP: no user-facing report feature.
 - [x] 5.2 Run `npm run hygiene` before every commit; one logical change per
   commit with a conventional prefix and the B-089/change reference.
-- [ ] 5.3 Handover: the user approves merge and archive; workers never close,
+- [x] 5.3 Handover: the user approves merge and archive; workers never close,
   archive or publish. No version bump, changelog entry, tag, stage or publish in
   this change.
 
