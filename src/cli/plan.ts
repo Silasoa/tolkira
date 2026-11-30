@@ -326,12 +326,21 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
         '--out, --pdf, --email, --history or --ci-out',
     );
   }
-  if (report && (await outputOverwritesInput(inputs, report, logo))) {
+  if (
+    report &&
+    (await outputOverwritesInput(inputs, report, logo, {
+      allowWrittenOutput: true,
+    }))
+  ) {
     return fail('--out must not overwrite an input file');
   }
   if (ciOut !== undefined) {
     if (same(ciOut, report)) return fail('--ci-out must not overwrite --out');
-    if (await outputOverwritesInput(inputs, ciOut, logo)) {
+    if (
+      await outputOverwritesInput(inputs, ciOut, logo, {
+        allowWrittenOutput: true,
+      })
+    ) {
       return fail('--ci-out must not overwrite an input file or the logo');
     }
   }

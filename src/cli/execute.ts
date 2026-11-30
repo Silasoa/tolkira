@@ -8,8 +8,14 @@ import { readBaseline, type BaselineSummary } from '../baseline.js';
 import { formatCiOutput } from '../ci.js';
 import { renderEmail, type EmailOptions } from '../email.js';
 import { readHistory, writeHistory, type HistoryRun } from '../history.js';
-import { resolveInputFiles, scanInputBytes } from '../input/load.js';
+import {
+  resolveInputFiles,
+  scanInputBytes,
+  type ResolvedInputs,
+} from '../input/load.js';
+import { hasWrittenOutputPrefix } from '../input/files.js';
 import { writeAtomic } from '../output.js';
+import { pathKey, realPathOf } from '../path-identity.js';
 import { renderPdf } from '../pdf.js';
 import {
   generateReportFromResolved,
@@ -172,9 +178,50 @@ function printMachine(
   }
 }
 
+function explicitOutputs(plan: CliPlan): string[] {
+  return [
+    plan.report,
+    plan.pdf,
+    plan.email,
+    plan.history,
+    plan.ciOut,
+    plan.manifest,
+  ].filter((file): file is string => file !== undefined);
+}
+
+async function withoutWrittenOutputs(
+  resolved: ResolvedInputs,
+  outputs: readonly string[],
+): Promise<ResolvedInputs> {
+  if (outputs.length === 0) return resolved;
+  const excluded = new Set(
+    await Promise.all(
+      outputs.map(async (file) => pathKey(await realPathOf(file))),
+    ),
+  );
+  const files: ResolvedInputs['files'] = [];
+  for (const input of resolved.files) {
+    if (input.explicit) {
+      files.push(input);
+      continue;
+    }
+    if (!excluded.has(pathKey(input.file))) {
+      files.push(input);
+      continue;
+    }
+    // Only a previous output is dropped; a real input at the path is kept.
+    if (await hasWrittenOutputPrefix(input.file)) continue;
+    files.push(input);
+  }
+  return files.length === resolved.files.length ? resolved : { files };
+}
+
 export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
   try {
-    const resolvedInputs = await resolveInputFiles(plan.inputs);
+    const resolvedInputs = await withoutWrittenOutputs(
+      await resolveInputFiles(plan.inputs),
+      explicitOutputs(plan),
+    );
     let scannedBytes: number | undefined;
     try {
       scannedBytes = (await scanInputBytes(resolvedInputs.files)).bytes;

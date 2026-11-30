@@ -8,6 +8,14 @@ function foldCase(value: string): string {
     : value;
 }
 
+/**
+ * The case-folded key of an already-resolved path: lowercase on Windows and
+ * macOS, unchanged elsewhere. Use with `realPathOf` for identity sets.
+ */
+export function pathKey(file: string): string {
+  return foldCase(file);
+}
+
 function existingRealPath(file: string): string | undefined {
   try {
     return realpathSync(file);

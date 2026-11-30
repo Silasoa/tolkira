@@ -1,14 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { collectReportFiles } from './input/files.js';
+import { collectReportFiles, hasWrittenOutputPrefix } from './input/files.js';
 import { samePath } from './path-identity.js';
+
+export interface OutputOverwriteOptions {
+  /** A file at the output path with a written-output prefix is a previous output. */
+  allowWrittenOutput?: boolean;
+}
 
 /** True when writing `output` would replace an input file or the logo. */
 export async function outputOverwritesInput(
   inputs: string[],
   output: string,
   logo?: string,
+  options: OutputOverwriteOptions = {},
 ): Promise<boolean> {
   const outputPath = path.resolve(output);
   const outputInfo = await stat(outputPath).catch(() => undefined);
@@ -25,7 +31,14 @@ export async function outputOverwritesInput(
     if (inputInfo.isFile() && samePath(input, outputPath)) return true;
     if (inputInfo.isDirectory()) {
       for (const file of await collectReportFiles(input)) {
-        if (samePath(file, outputPath)) return true;
+        if (!samePath(file, outputPath)) continue;
+        if (
+          options.allowWrittenOutput === true &&
+          (await hasWrittenOutputPrefix(file))
+        ) {
+          continue;
+        }
+        return true;
       }
     }
   }
