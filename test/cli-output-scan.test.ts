@@ -5,6 +5,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  realpath,
   rm,
   stat,
   symlink,
@@ -880,10 +881,13 @@ describe('case-folded output sibling', () => {
 describe('executor written-output filter', () => {
   it('drops a previous output but keeps a real input at an excluded path', async () => {
     const root = await tempDir();
-    const previous = path.join(root, 'previous.html');
-    const input = path.join(root, 'run.ndjson');
-    await writeFile(previous, '<!doctype html>previous report', 'utf8');
-    await copyFile(screenshot, input);
+    const previousSpelling = path.join(root, 'previous.html');
+    const inputSpelling = path.join(root, 'run.ndjson');
+    await writeFile(previousSpelling, '<!doctype html>previous report', 'utf8');
+    await copyFile(screenshot, inputSpelling);
+    // resolveInputFiles stores realPathOf(file); this fixture matches that form.
+    const previous = await realpath(previousSpelling);
+    const input = await realpath(inputSpelling);
     const before = await readFile(input);
 
     // Dynamic on purpose: the export is the green target of this change, and a

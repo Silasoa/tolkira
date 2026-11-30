@@ -19,22 +19,26 @@ export async function outputOverwritesInput(
   logo?: string,
   options: OutputOverwriteOptions = {},
 ): Promise<boolean> {
+  // Lexical, exact-spelling branch only.
   const outputPath = path.resolve(output);
-  const outputInfo = await stat(outputPath).catch(() => undefined);
+  // `stat` and `samePath` take the spelling: the OS resolves a `..` after a link
+  // to the write target. A genuinely new target still returns false before the
+  // input scan.
+  const outputInfo = await stat(output).catch(() => undefined);
   if (!outputInfo?.isFile()) return false;
 
   if (logo) {
     const logoInfo = await stat(logo).catch(() => undefined);
-    if (logoInfo?.isFile() && samePath(logo, outputPath)) return true;
+    if (logoInfo?.isFile() && samePath(logo, output)) return true;
   }
 
   for (const input of inputs) {
     const inputInfo = await stat(input).catch(() => undefined);
     if (!inputInfo) continue;
-    if (inputInfo.isFile() && samePath(input, outputPath)) return true;
+    if (inputInfo.isFile() && samePath(input, output)) return true;
     if (inputInfo.isDirectory()) {
       for (const file of await collectReportFiles(input)) {
-        if (!samePath(file, outputPath)) continue;
+        if (!samePath(file, output)) continue;
         if (
           options.isWrittenOutput !== undefined &&
           (await options.isWrittenOutput(file))

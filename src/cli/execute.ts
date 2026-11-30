@@ -190,7 +190,8 @@ function explicitOutputs(plan: CliPlan): string[] {
   ].filter((file): file is string => file !== undefined);
 }
 
-async function withoutWrittenOutputs(
+// Test seam: the executor filter is called directly by one unit test.
+export async function withoutWrittenOutputs(
   resolved: ResolvedInputs,
   outputs: readonly string[],
 ): Promise<ResolvedInputs> {
