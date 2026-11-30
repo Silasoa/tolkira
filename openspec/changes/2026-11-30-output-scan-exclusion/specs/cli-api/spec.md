@@ -9,7 +9,8 @@ output surface, and SHALL produce the requested outputs. It SHALL also accept
 `--help`, `--version` and `--capabilities` without an input or output. With
 `--static`, the CLI SHALL require `--out` or `--pdf`; `--json` alone SHALL NOT
 be a report surface. A directory input SHALL include every supported report file
-except a previous output at an explicit output path of the current run.
+except a previous output at an explicit `--out` or `--ci-out` path of the
+current run.
 
 #### Scenario: Single input
 
@@ -25,7 +26,8 @@ except a previous output at an explicit output path of the current run.
 
 - **WHEN** the user runs the CLI with a directory
 - **THEN** the CLI includes every supported report file in that directory
-  except a previous output at an explicit output path of the current run
+  except a previous output at an explicit `--out` or `--ci-out` path of the
+  current run
 - **AND** a previous output at an explicit `--out` or `--ci-out` path is not
   read as an input
 
@@ -91,12 +93,12 @@ overwrite an explicit input, the logo or the `--out` file.
 
 ### Requirement: Exclude explicit output paths from the directory scan
 
-The CLI SHALL exclude a previous output at the current run's explicit `--out`,
-`--pdf`, `--email`, `--history`, `--ci-out` and `--manifest` paths from the
-input list. An explicitly named input SHALL never be excluded. Matching SHALL cover relative,
-absolute, duplicate `.`/`..` that resolve to the same file, case variants on a
-case-insensitive host (Windows and macOS), and symlinked spellings. No new CLI
-option, default, dependency or package export SHALL be added.
+The CLI SHALL exclude a previous output at the current run's explicit `--out`
+or `--ci-out` path from the input list. An explicitly named input SHALL never
+be excluded. Matching SHALL cover relative, absolute, duplicate `.`/`..` that
+resolve to the same file, case variants on a case-insensitive host (Windows and
+macOS), and symlinked spellings. No new CLI option, default, dependency or
+package export SHALL be added.
 
 #### Scenario: Previous report beside real inputs
 
@@ -120,7 +122,8 @@ option, default, dependency or package export SHALL be added.
   duplicate `.` or `..` segment that resolves to the same file, with a case
   variant on a case-insensitive host, or through a symlinked or junctioned
   parent
-- **THEN** every spelling is excluded from the input list
+- **THEN** every spelling of an `--out` or `--ci-out` path is excluded from the
+  input list
 - **AND** the next run exits 0
 
 #### Scenario: No new surface
@@ -129,6 +132,15 @@ option, default, dependency or package export SHALL be added.
 - **THEN** `--help` and `--capabilities` bytes are unchanged
 - **AND** no new CLI option, default, environment variable or dependency exists
 - **AND** the default scan without explicit output paths is unchanged
+
+#### Scenario: Defensive executor filter
+
+- **WHEN** the plan also has `--pdf`, `--email`, `--history` or `--manifest`
+- **THEN** the executor also filters those paths defensively
+- **AND** only `<!doctype html>` or `## ` mark a previous output
+- **AND** those four paths are rejected before the scan at ordinary spellings
+- **AND** a previous PDF, history or manifest output at the POSIX alias/`..`
+  spelling is not recognized (B-089 residual)
 
 ### Requirement: Recognize a previous output at an output path
 

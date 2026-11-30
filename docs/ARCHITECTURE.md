@@ -95,11 +95,12 @@ and is covered by real producer fixtures.
 ### `src/input/load`
 
 - Resolves explicit files and directory scans once into one ordered,
-  deduplicated file list (`resolveInputFiles`). The CLI hands that same list to
-  the advisory stat-only size scan (`scanInputBytes`) and the loader, so a
-  directory scan or `realpath` cannot see two different trees. The list is
-  ordered by the shared UTF-16 code-unit comparator in `src/text`, not by the
-  host locale. That order is the report model's feature order (the Details
+  deduplicated file list (`resolveInputFiles`). The CLI filters previous outputs
+  at its explicit `--out`/`--ci-out` paths after resolution and hands the
+  filtered list to the advisory stat-only size scan (`scanInputBytes`) and the
+  loader, so a directory scan or `realpath` cannot see two different trees. The
+  list is ordered by the shared UTF-16 code-unit comparator in `src/text`, not
+  by the host locale. That order is the report model's feature order (the Details
   matrix order) and the stable tie-break inside the Report's status-first
   feature grouping; the top-level Report list itself sorts by status first.
 - The real-path resolver is `realPathOf` in `src/path-identity`; this module
@@ -126,8 +127,10 @@ and is covered by real producer fixtures.
   resolves through symlinks and junctions, only the unresolved tail is kept and
   case folds on Windows and macOS), the ancestor-walk `isInside` (a target that
   may not exist yet sits under the given parent), the lexical `isContained` (an
-  already-realpath'ed target against a real root) and the async `realPathOf`
-  (the OS real path, or the resolved spelling when the OS cannot resolve it).
+  already-realpath'ed target against a real root), the async `realPathOf` (the
+  OS real path, or the resolved spelling when the OS cannot resolve it) and
+  `pathKey` (the case-folded key of an already-resolved path, used by the
+  executor's output-exclusion set).
 - `isInside` and `isContained` stay two functions on purpose: the first resolves
   the target's ancestors, the second is lexical and adds no I/O to the
   attachment hot path. Merging them would change a caller.
@@ -500,8 +503,10 @@ and is covered by real producer fixtures.
 - Directories are scanned for `.json`, `.jsonl`, `.ndjson` and `.xml`, then
   sniffed by content; duplicate paths are resolved and read once.
 - A directory input excludes a previous output at the current run's explicit
-  output paths, recognized by the tool's report/CI prefix, while a real
-  supported input at that path still blocks.
+  `--out` or `--ci-out` path, recognized by the tool's report/CI prefix, while a
+  real supported input at an ordinary output spelling still blocks. The
+  executor also filters `--pdf`, `--email`, `--history` and `--manifest`
+  defensively; those four are rejected before the scan at ordinary spellings.
 - Exit codes: 0 success, 1 parse/render error, 2 usage error.
 - Failing tests do not fail report generation; malformed input does.
 - Writes atomically through a temporary file in the output directory.
@@ -554,11 +559,12 @@ and is covered by real producer fixtures.
   validates exact then primary-subtag matches (`de-AT` -> `de`) before
   generation. Unknown or empty tags exit 2 with `en, de`. The requested canonical
   tag reaches `<html lang>`; the JSON summary and CI text stay English.
-- Warns before parsing, after option and path validation, when the resolved
-  inputs total at least 50 MiB. The list is resolved once and the stat-only scan
-  reads no content; the same list goes to the loader. The warning is advisory,
-  names no path and changes no output or exit code; a later parse or cap error
-  still reports its own message.
+- Warns before parsing, after option and path validation, when the filtered
+  resolved inputs total at least 50 MiB. The resolved list is filtered first and
+  the only pre-parse read is the 16-byte output-prefix check on an output
+  candidate; the stat-only scan reads no content, and the filtered list goes to
+  the scan and the loader. The warning is advisory, names no path and changes no
+  output or exit code; a later parse or cap error still reports its own message.
 - Warns when the report HTML (also on a PDF-only run) exceeds 10 MB.
 - `node:util parseArgs`; no CLI framework dependency.
 
@@ -687,10 +693,12 @@ Test names, metadata, file names and attachments are untrusted input.
   size before they are read.
 - Legacy JSON is parsed once; inputs above 100 MB fail with a useful message
   rather than exhausting memory.
-- The early input warning is one `stat` per resolved file and reads no content;
-  it does not alter the loader's accounting. The loader keeps its per-file stat
-  guard before reading, its content dedupe and the 100 MB total cap on unique
-  loaded content after dedupe and skip.
+- The early input warning is one `stat` per filtered resolved file and reads no
+  content; the resolved list is filtered first, the only pre-parse read is the
+  16-byte output-prefix check on an output candidate, and the filtered list goes
+  to the scan and the loader. It does not alter the loader's accounting. The
+  loader keeps its per-file stat guard before reading, its content dedupe and the
+  100 MB total cap on unique loaded content after dedupe and skip.
 - Stress baseline: 1,000 scenarios / 3,000 steps render in about 0.15–0.2 s to
   1.4 MB; 5,000 / 15,000 in about 0.4–0.5 s to 7.0 MB. Timings vary with host
   load.

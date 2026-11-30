@@ -178,6 +178,7 @@ function printMachine(
   }
 }
 
+// The six file families are the plan's file outputs; plan.writes carries kinds, not paths (keep in sync).
 function explicitOutputs(plan: CliPlan): string[] {
   return [
     plan.report,

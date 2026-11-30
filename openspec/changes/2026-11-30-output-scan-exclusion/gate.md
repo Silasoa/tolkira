@@ -70,7 +70,7 @@ TOCTOU/`shortcut:` comment; the ESM API and shim residuals.
 | PIR 1 / `resolveInputFiles` signature | The executor filters the resolved list after the existing one-argument call; `withoutWrittenOutputs` returns the original `ResolvedInputs` when it removes nothing, so `test/cli-execute.test.ts:262-265` stays untouched. The prefix helper moved to `src/input/files.ts` to avoid the partial `../src/output.js` mock. |
 | PIR 2 / DXR 2 / `.json` hides the loader | End-to-end rows use `--out results/report.ndjson` and `--ci-out results/summary.jsonl`; a `.json` row remains as the planner-only pin. The Red state now fails in `parseMessages` without the executor filter. |
 | PIR 3 / DXR 1 / DXR 3 / alias/`..` | The test row uses the true B-089 layout (scanned `real/`, `alias -> real/sub`, first run `real/report.ndjson`, second run `alias/../report.ndjson`), POSIX-only for the success assertion, with a Windows lexical counterpart. The executor filter is content-aware: a real input at an excluded path is loaded, not dropped. The spec carves out B-089's overwrite; the design records it. |
-| PIR 4 / DXR 4 / case | `pathKey` in `src/path-identity.ts` folds an already-resolved path with the same `foldCase` as `samePath`; the spec says "case variants on a case-insensitive host (Windows and macOS)"; the test gates the row and asserts the resolved list. |
+| PIR 4 / DXR 4 / case | `pathKey` in `src/path-identity.ts` folds an already-resolved path with the same `foldCase` as `samePath`; the spec says "case variants on a case-insensitive host (Windows and macOS)"; the test gates the row and asserts the report and `--json` bytes. |
 | Writer pin | AC9 and test row 11: the generated report HTML and CI Markdown return true from `hasWrittenOutputPrefix`; the legacy JSON, NDJSON, JUnit XML and Playwright JSON fixtures return false. |
 | Four-format guard | Test row 4: legacy JSON, NDJSON, JUnit XML and Playwright JSON at the output path still exit 2. |
 | Residuals | `docs/LIMITATIONS.md` names the `--json`-only/different-output residual, the empty pre-created output, the library API and shim, and the 16-byte output read. |
@@ -157,8 +157,8 @@ exercise the executor half.
 
 ## Validation and hygiene
 
-- `openspec validate 2026-11-30-output-scan-exclusion --strict`: valid, four
-  deltas (two MODIFIED, two ADDED) in `cli-api`.
+- `openspec validate 2026-11-30-output-scan-exclusion --strict`: valid, five
+  deltas (two MODIFIED, three ADDED) in `cli-api`.
 - `npm run hygiene`: `checked 996 tracked files and 634 commits`, `ok` (the
   seven new contract files are staged and included).
 
@@ -186,8 +186,8 @@ exercise the executor half.
 - **No package export.** `pathKey` and `hasWrittenOutputPrefix` are internal
   module exports; `src/index.ts` and the `exports` map are untouched.
 
-No production code has been written; the change awaits user approval of the
-spec.
+Implementation is committed at `88dfbea`; the Green gate and review record
+follow.
 
 ## Red state (TDD-Red), 2026-11-30
 
@@ -198,7 +198,7 @@ or snapshot was edited, skipped or loosened. Host: Windows 11 Pro, Node
 `npx vitest run test/cli-output-scan.test.ts`:
 
 ```text
- RUN  v5.1.1 C:/(Vibe)Code/tolkira
+ RUN  v5.1.1 <repo root>
 
  ❯ test/cli-output-scan.test.ts (15 tests | 8 failed | 1 skipped) 183ms
    ❯ previous outputs beside real inputs (3)

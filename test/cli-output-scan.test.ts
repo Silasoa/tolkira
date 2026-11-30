@@ -1,4 +1,4 @@
-// Red contract for 2026-11-30-output-scan-exclusion (B-065).
+// Contract for 2026-11-30-output-scan-exclusion (B-065).
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import {
   copyFile,
@@ -8,6 +8,7 @@ import {
   rm,
   stat,
   symlink,
+  writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -110,7 +111,6 @@ async function scannedInputs(): Promise<ScannedInputs> {
 }
 
 interface PreviousReportRun {
-  results: string;
   output: string;
   report: string;
   stdout: string;
@@ -123,7 +123,6 @@ async function runWithPreviousReport(): Promise<PreviousReportRun> {
   expect(first.code, first.stderr).toBe(0);
   expect(first.stderr).toBe('');
   return {
-    results,
     output,
     report: await readFile(output, 'utf8'),
     stdout: first.stdout,
@@ -254,11 +253,30 @@ describe('output spelling matrix', () => {
     expect(again.stdout).toBe(first.stdout);
   });
 
-  it.skipIf(process.platform === 'linux')(
+  it('excludes the previous report through a literal . spelling', async () => {
+    const { results } = await scannedInputs();
+    const output = path.join(results, 'report.ndjson');
+    const duplicate = `${results}${path.sep}.${path.sep}report.ndjson`;
+
+    const first = await cli([results, '--out', output, '--json']);
+    expect(first.code, first.stderr).toBe(0);
+    const firstReport = await readFile(output, 'utf8');
+
+    const again = await cli([results, '--out', duplicate, '--json']);
+    expect(again.code, again.stderr).toBe(0);
+    expect(again.stderr).toBe('');
+    await expect(readFile(output, 'utf8')).resolves.toBe(firstReport);
+    expect(again.stdout).toBe(first.stdout);
+  });
+
+  it.skipIf(process.platform !== 'win32' && process.platform !== 'darwin')(
     'excludes the previous report through a case variant',
     async () => {
       const { output, report, stdout } = await runWithPreviousReport();
-      const variant = output.toUpperCase();
+      const variant = path.join(
+        path.dirname(output),
+        path.basename(output).toUpperCase(),
+      );
 
       const again = await cli([
         path.dirname(output),
@@ -318,6 +336,20 @@ describe('real-input guard', () => {
       await expect(readFile(output)).resolves.toEqual(before);
     },
   );
+
+  it('rejects an empty pre-created output at a supported extension', async () => {
+    const root = await tempDir();
+    const results = path.join(root, 'results');
+    await mkdir(results);
+    const output = path.join(results, 'report.ndjson');
+    await writeFile(output, '');
+
+    const run = await cli([results, '--out', output]);
+
+    expect(run.code, run.stderr).toBe(2);
+    expect(run.stderr).toContain('--out must not overwrite an input file');
+    await expect(readFile(output, 'utf8')).resolves.toBe('');
+  });
 });
 
 describe('B-089 alias plus .. spelling', () => {
@@ -467,5 +499,24 @@ describe('default scan and writer prefixes', () => {
     for (const fixture of [legacy, screenshot, junit, playwright]) {
       await expect(hasWrittenOutputPrefix(fixture)).resolves.toBe(false);
     }
+
+    const table = [
+      ['<!doctype html>', true],
+      ['<!doctype html>x', true],
+      ['## ', true],
+      ['## x', true],
+      ['', false],
+      ['<!DOCTYPE html>', false],
+      ['\uFEFF<!doctype html>', false],
+      ['<!doctype htm', false],
+    ] as const;
+    for (const [index, [content, expected]] of table.entries()) {
+      const file = path.join(root, `prefix-${index}.txt`);
+      await writeFile(file, content);
+      await expect(hasWrittenOutputPrefix(file)).resolves.toBe(expected);
+    }
+    await expect(
+      hasWrittenOutputPrefix(path.join(root, 'missing.txt')),
+    ).resolves.toBe(false);
   });
 });

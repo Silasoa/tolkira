@@ -18,11 +18,14 @@ report with two or more history runs gains the Trends shell CSS. Bookmarked
 them, and it does not repair CSS or `data:` images blocked by a host CSP.
 
 **Early input warning** — the advisory CLI stderr line written before parsing
-when the resolved input files total at least 50 MiB (52,428,800 bytes). It
-counts each resolved path once; identical content under two paths counts twice.
-It reads no content, names no path and changes no output or exit code. The
-post-render `--max-size` warning measures the finished report and the loader's
-content-deduped input instead, so the two totals can differ.
+when the resolved input files total at least 50 MiB (52,428,800 bytes). The CLI
+filters previous outputs at the current run's `--out`/`--ci-out` paths; the only
+input-content read before parsing is the 16-byte output-prefix check, and the
+stat scan reads no content. The filtered list goes to the loader. It counts each
+resolved path once; identical content under two paths counts twice. It names no
+path and changes no output or exit code. The post-render `--max-size` warning
+measures the finished report and the loader's content-deduped input instead, so
+the two totals can differ.
 
 **Locale catalog** — the flat, sorted ICU message file for one report language
 under `src/i18n/locales/`; English carries descriptions and is the fallback.

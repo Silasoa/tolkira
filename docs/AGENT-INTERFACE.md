@@ -1229,16 +1229,17 @@ and uses the same display URI for an unnamed feature's heading; the summary
   still shows the full report because no script restores them.
 - Inputs are capped at 100 MB in total; attachments at 50 MB each and 100 MB
   total.
-- Before parsing, the CLI resolves the input files once, stats them without
-  reading content and writes one early input warning on stderr when their total
-  is at least 50 MiB (52,428,800 bytes), including on `--json` and `--ci`-only
-  runs:
+- Before parsing, the CLI resolves the input files once, filters previous
+  outputs at the current run's `--out`/`--ci-out` paths after a 16-byte prefix
+  check, stats the rest without reading content and writes one early input
+  warning on stderr when their total is at least 50 MiB (52,428,800 bytes),
+  including on `--json` and `--ci`-only runs:
 
   `tolkira: warning: input files total 50.0 MB, at or above the 50 MB early-warning threshold; parsing and rendering may take a while.`
 
   The total is MiB arithmetic shown at one decimal and labelled MB. The warning
   is advisory, names no path and changes no exit code or output byte. The same
-  resolved list goes to the scan and the loader. The early total counts each
+  filtered list goes to the stat scan and the loader. The early total counts each
   resolved path once; identical content under two paths counts twice. The
   report-size warning's `input` value counts content-deduped loader bytes, so
   the two numbers can differ. Both warnings can appear in one run.

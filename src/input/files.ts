@@ -42,7 +42,7 @@ export async function collectReportFiles(
  * explicit output path with this prefix is a previous output, not an input.
  */
 export async function hasWrittenOutputPrefix(file: string): Promise<boolean> {
-  // shortcut: the planner reads 16 bytes of the named output to recognize a
+  // shortcut: the check reads 16 bytes of the named output to recognize a
   // previous output; a file swapped after the check can still be replaced,
   // which is the explicit output path; revisit if output paths become untrusted.
   let handle: FileHandle;
