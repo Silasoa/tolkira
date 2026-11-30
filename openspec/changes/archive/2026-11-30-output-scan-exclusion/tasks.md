@@ -137,7 +137,7 @@ fixture.
   test-only hygiene pass); mark B-065 done at archive, not before.
 - [x] 5.3 Run `npm run hygiene` before every commit; one logical change per
   commit with a conventional prefix and the change reference.
-- [ ] 5.4 Handover: the user approves archive; workers never close, archive or
+- [x] 5.4 Handover: the user approves archive; workers never close, archive or
   publish. No version bump, changelog entry, tag or stage in this change.
 
 ## Stop conditions
