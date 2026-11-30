@@ -176,15 +176,23 @@ async function makeFixture(): Promise<Fixture> {
   const alias = path.join(root, 'alias');
   const filelink = path.join(root, 'filelink');
   const dangling = path.join(root, 'dangling');
+  const outside = path.join(root, 'outside');
+  const outlink = path.join(real, 'outlink');
 
   await mkdir(realSub, { recursive: true });
   await mkdir(nested);
+  await mkdir(outside);
   await writeFile(x, 'real\n', 'utf8');
   await writeFile(rootX, 'root\n', 'utf8');
   await writeFile(path.join(realSub, 'leaf.txt'), 'leaf\n', 'utf8');
   await symlink(
     realSub,
     alias,
+    process.platform === 'win32' ? 'junction' : 'dir',
+  );
+  await symlink(
+    outside,
+    outlink,
     process.platform === 'win32' ? 'junction' : 'dir',
   );
 
@@ -294,14 +302,20 @@ describe('samePath', () => {
         [samePath(path.join(f.real, 'X.TXT'), f.x), folds] as const,
     },
     {
-      name: 'alias plus dot-dot is the root spelling',
+      name: 'alias plus dot-dot is the root spelling on Windows',
       check: async (f) =>
-        [samePath(`${f.alias}${sep}..${sep}x.txt`, f.rootX), true] as const,
+        [
+          samePath(`${f.alias}${sep}..${sep}x.txt`, f.rootX),
+          process.platform === 'win32',
+        ] as const,
     },
     {
-      name: 'alias plus dot-dot is not the real spelling',
+      name: 'alias plus dot-dot is the real spelling on POSIX',
       check: async (f) =>
-        [samePath(`${f.alias}${sep}..${sep}x.txt`, f.x), false] as const,
+        [
+          samePath(`${f.alias}${sep}..${sep}x.txt`, f.x),
+          process.platform !== 'win32',
+        ] as const,
     },
   ]);
 });
@@ -351,9 +365,17 @@ describe('isInside', () => {
         [isInside(f.realSub, path.join(f.alias, 'leaf.txt')), true] as const,
     },
     {
-      name: 'alias leaf is not inside the real parent',
+      name: 'alias leaf is inside the real parent',
       check: async (f) =>
-        [isInside(f.real, path.join(f.alias, 'leaf.txt')), false] as const,
+        [isInside(f.real, path.join(f.alias, 'leaf.txt')), true] as const,
+    },
+    {
+      name: 'out-link leaf is outside the real directory',
+      check: async (f) =>
+        [
+          isInside(f.real, path.join(f.real, 'outlink', 'leaf.txt')),
+          false,
+        ] as const,
     },
     {
       name: 'missing tail under the alias is inside the alias target',
@@ -384,9 +406,12 @@ describe('isInside', () => {
         [isInside(f.root, `${f.alias}${sep}..${sep}x.txt`), true] as const,
     },
     {
-      name: 'alias plus dot-dot is not inside the real directory',
+      name: 'alias plus dot-dot is inside the real directory on POSIX',
       check: async (f) =>
-        [isInside(f.real, `${f.alias}${sep}..${sep}x.txt`), false] as const,
+        [
+          isInside(f.real, `${f.alias}${sep}..${sep}x.txt`),
+          process.platform !== 'win32',
+        ] as const,
     },
     {
       name: 'dot-dot escape is outside',

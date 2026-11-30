@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runCli } from '../src/cli.js';
 import { generateReport, type ReportSummary } from '../src/index.js';
-import { resolveInputFiles } from '../src/input/load.js';
+import { resolveInputFiles, type ResolvedInputs } from '../src/input/load.js';
 
 const screenshot = fileURLToPath(
   new URL('./fixtures/messages/screenshot.ndjson', import.meta.url),
@@ -33,6 +33,10 @@ const junit = fileURLToPath(
 const playwright = fileURLToPath(
   new URL('./fixtures/playwright/real-run.json', import.meta.url),
 );
+
+// A 1x1 transparent PNG: the smallest logo that passes the data-URI check.
+const LOGO =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
 const DIRECTORY_LINK_TYPE = process.platform === 'win32' ? 'junction' : 'dir';
 
@@ -132,6 +136,110 @@ async function runWithPreviousReport(): Promise<PreviousReportRun> {
 function parseSummary(stdout: string): ReportSummary {
   return JSON.parse(stdout) as ReportSummary;
 }
+
+interface AliasLayout {
+  root: string;
+  real: string;
+  alias: string;
+  run: string;
+}
+
+async function aliasLayout(): Promise<AliasLayout> {
+  const root = await tempDir();
+  const real = path.join(root, 'real');
+  await mkdir(path.join(real, 'sub'), { recursive: true });
+  const run = path.join(real, 'run.ndjson');
+  await copyFile(screenshot, run);
+  const alias = path.join(root, 'alias');
+  await symlink(path.join(real, 'sub'), alias, DIRECTORY_LINK_TYPE);
+  return { root, real, alias, run };
+}
+
+interface FlagRow {
+  name: string;
+  explicit?: boolean;
+  argv: (layout: AliasLayout) => string[];
+  message: string;
+}
+
+const FLAG_ROWS: readonly FlagRow[] = [
+  {
+    name: '--ci-out over the scanned input',
+    argv: ({ root, alias }) => [
+      '--out',
+      path.join(root, 'outside.html'),
+      '--ci',
+      'markdown',
+      '--ci-out',
+      `${alias}${path.sep}..${path.sep}run.ndjson`,
+    ],
+    message: '--ci-out must not overwrite an input file or the logo',
+  },
+  {
+    name: '--pdf with a new target inside the scanned directory',
+    argv: ({ alias }) => [
+      '--pdf',
+      `${alias}${path.sep}..${path.sep}summary.pdf`,
+    ],
+    message: '--pdf must not overwrite an input file or directory',
+  },
+  {
+    name: '--email with a new target inside the scanned directory',
+    argv: ({ root, alias }) => [
+      '--out',
+      path.join(root, 'outside.html'),
+      '--email',
+      `${alias}${path.sep}..${path.sep}mail.html`,
+    ],
+    message: '--email must not overwrite an input file or directory',
+  },
+  {
+    name: '--history with a new target inside the scanned directory',
+    argv: ({ root, alias }) => [
+      '--out',
+      path.join(root, 'outside.html'),
+      '--history',
+      `${alias}${path.sep}..${path.sep}history.json`,
+    ],
+    message:
+      '--history must not overwrite an input file, the logo, ' +
+      '--out, --pdf, --ci-out, --email or --baseline',
+  },
+  {
+    name: '--manifest with a new target inside the scanned directory',
+    argv: ({ root, alias }) => [
+      '--out',
+      path.join(root, 'outside.html'),
+      '--manifest',
+      `${alias}${path.sep}..${path.sep}manifest.json`,
+    ],
+    message:
+      '--manifest must not overwrite an input file, the logo, ' +
+      '--out, --pdf, --email, --history, --ci-out or --baseline',
+  },
+  {
+    name: '--ci-out over the explicit input',
+    explicit: true,
+    argv: ({ root, alias }) => [
+      '--out',
+      path.join(root, 'outside.html'),
+      '--ci',
+      'markdown',
+      '--ci-out',
+      `${alias}${path.sep}..${path.sep}run.ndjson`,
+    ],
+    message: '--ci-out must not overwrite an input file or the logo',
+  },
+  {
+    name: '--pdf over the explicit input',
+    explicit: true,
+    argv: ({ alias }) => [
+      '--pdf',
+      `${alias}${path.sep}..${path.sep}run.ndjson`,
+    ],
+    message: '--pdf must not overwrite an input file or directory',
+  },
+];
 
 describe('previous outputs beside real inputs', () => {
   it('excludes a previous report from the next directory run', async () => {
@@ -312,6 +420,29 @@ describe('output spelling matrix', () => {
     await expect(readFile(output, 'utf8')).resolves.toBe(firstReport);
     expect(again.stdout).toBe(first.stdout);
   });
+
+  it('keeps plain dot-dot output bytes identical across two runs', async () => {
+    const { results, run, second: secondFile } = await scannedInputs();
+    await mkdir(path.join(results, 'nested'));
+    const output = path.join(results, 'report.ndjson');
+    const spelling = `${results}${path.sep}nested${path.sep}..${path.sep}report.ndjson`;
+
+    const first = await cli([results, '--out', spelling, '--json']);
+    expect(first.code, first.stderr).toBe(0);
+    expect(first.stderr).toBe('');
+    const firstReport = await readFile(output, 'utf8');
+
+    const again = await cli([results, '--out', spelling, '--json']);
+    expect(again.code, again.stderr).toBe(0);
+    expect(again.stderr).toBe('');
+    await expect(readFile(output, 'utf8')).resolves.toBe(firstReport);
+    expect(again.stdout).toBe(first.stdout);
+
+    const generated = await generateReport([run, secondFile].sort(), {
+      metadata: {},
+    });
+    expect(firstReport).toBe(generated.html);
+  });
 });
 
 describe('real-input guard', () => {
@@ -365,14 +496,6 @@ describe('B-089 alias plus .. spelling', () => {
     const alias = path.join(root, 'alias');
     await symlink(path.join(real, 'sub'), alias, DIRECTORY_LINK_TYPE);
     const output = `${alias}${path.sep}..${path.sep}report.ndjson`;
-
-    const first = await cli([real, '--out', output]);
-    expect(first.code, first.stderr).toBe(0);
-
-    const again = await cli([real, '--out', output]);
-    expect(again.code, again.stderr).toBe(0);
-    expect(again.stderr).toBe('');
-
     const written =
       process.platform === 'win32'
         ? path.join(root, 'report.ndjson')
@@ -381,6 +504,18 @@ describe('B-089 alias plus .. spelling', () => {
       process.platform === 'win32'
         ? path.join(real, 'report.ndjson')
         : path.join(root, 'report.ndjson');
+
+    const first = await cli([real, '--out', output, '--json']);
+    expect(first.code, first.stderr).toBe(0);
+    expect(first.stderr).toBe('');
+    const firstReport = await readFile(written, 'utf8');
+
+    const again = await cli([real, '--out', output, '--json']);
+    expect(again.code, again.stderr).toBe(0);
+    expect(again.stderr).toBe('');
+    await expect(readFile(written, 'utf8')).resolves.toBe(firstReport);
+    expect(again.stdout).toBe(first.stdout);
+
     expect(await exists(written)).toBe(true);
     expect(await exists(untouched)).toBe(false);
     await expect(readFile(written, 'utf8')).resolves.toContain(
@@ -389,67 +524,258 @@ describe('B-089 alias plus .. spelling', () => {
   });
 
   it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
-    'keeps a real input at the POSIX alias/.. output path',
+    'rejects a real scanned input at the POSIX alias/.. output path',
     async () => {
-      const root = await tempDir();
-      const real = path.join(root, 'real');
-      await mkdir(path.join(real, 'sub'), { recursive: true });
+      const { root, real, alias } = await aliasLayout();
       const input = path.join(real, 'report.ndjson');
       await copyFile(second, input);
-      await copyFile(screenshot, path.join(real, 'run.ndjson'));
-      const alias = path.join(root, 'alias');
-      await symlink(path.join(real, 'sub'), alias, DIRECTORY_LINK_TYPE);
+      const before = await readFile(input);
       const output = `${alias}${path.sep}..${path.sep}report.ndjson`;
 
-      const run = await cli([real, '--out', output, '--json']);
+      const run = await cli([real, '--out', output]);
 
-      expect(run.code, run.stderr).toBe(0);
-      const features = [
-        ...new Set(
-          parseSummary(run.stdout).scenarios.map(
-            (scenario) => scenario.feature,
-          ),
-        ),
-      ].sort();
-      expect(features).toEqual(['Screenshot attachment', 'Second feature']);
-      const replaced = await readFile(input, 'utf8');
-      expect(replaced.startsWith('<!doctype html>')).toBe(true);
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain('--out must not overwrite an input file');
+      await expect(readFile(input)).resolves.toEqual(before);
+      expect(await exists(path.join(root, 'report.ndjson'))).toBe(false);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects a stale lexical previous output at the POSIX alias/.. spelling',
+    async () => {
+      const { root, real, alias } = await aliasLayout();
+      const input = path.join(real, 'report.ndjson');
+      await copyFile(second, input);
+      const stale = path.join(root, 'report.ndjson');
+      await writeFile(stale, '<!doctype html>previous report', 'utf8');
+      const beforeInput = await readFile(input);
+      const beforeStale = await readFile(stale);
+      const output = `${alias}${path.sep}..${path.sep}report.ndjson`;
+
+      const run = await cli([real, '--out', output]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain('--out must not overwrite an input file');
+      await expect(readFile(input)).resolves.toEqual(beforeInput);
+      await expect(readFile(stale)).resolves.toEqual(beforeStale);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects an explicit real input at the POSIX alias/.. output path',
+    async () => {
+      const { real, alias } = await aliasLayout();
+      const input = path.join(real, 'report.ndjson');
+      await copyFile(second, input);
+      const before = await readFile(input);
+      const output = `${alias}${path.sep}..${path.sep}report.ndjson`;
+
+      const run = await cli([input, '--out', output]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain('--out must not overwrite an input file');
+      await expect(readFile(input)).resolves.toEqual(before);
     },
   );
 
   it.skipIf(process.platform !== 'win32' || !DIRECTORY_LINKS)(
     'treats alias/.. as the lexical parent on Windows',
     async () => {
-      const root = await tempDir();
-      const real = path.join(root, 'real');
-      await mkdir(path.join(real, 'sub'), { recursive: true });
+      const { root, real, alias } = await aliasLayout();
       const input = path.join(real, 'report.ndjson');
       await copyFile(second, input);
-      await copyFile(screenshot, path.join(real, 'run.ndjson'));
-      const alias = path.join(root, 'alias');
-      await symlink(path.join(real, 'sub'), alias, DIRECTORY_LINK_TYPE);
+      const before = await readFile(input);
       const output = `${alias}${path.sep}..${path.sep}report.ndjson`;
-      const before = await readFile(input, 'utf8');
+      const written = path.join(root, 'report.ndjson');
 
-      const run = await cli([real, '--out', output, '--json']);
+      const first = await cli([real, '--out', output, '--json']);
+      expect(first.code, first.stderr).toBe(0);
+      expect(first.stderr).toBe('');
+      const firstReport = await readFile(written, 'utf8');
 
-      expect(run.code, run.stderr).toBe(0);
+      const again = await cli([real, '--out', output, '--json']);
+      expect(again.code, again.stderr).toBe(0);
+      expect(again.stderr).toBe('');
+      await expect(readFile(written, 'utf8')).resolves.toBe(firstReport);
+      expect(again.stdout).toBe(first.stdout);
+
       const features = [
         ...new Set(
-          parseSummary(run.stdout).scenarios.map(
+          parseSummary(first.stdout).scenarios.map(
             (scenario) => scenario.feature,
           ),
         ),
       ].sort();
       expect(features).toEqual(['Screenshot attachment', 'Second feature']);
-      await expect(readFile(input, 'utf8')).resolves.toBe(before);
-      const written = path.join(root, 'report.ndjson');
-      await expect(readFile(written, 'utf8')).resolves.toContain(
-        '<!doctype html>',
+      await expect(readFile(input)).resolves.toEqual(before);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects a relative alias/.. output spelling on POSIX',
+    async (context) => {
+      const { real, alias } = await aliasLayout();
+      const input = path.join(real, 'report.ndjson');
+      await copyFile(second, input);
+      const before = await readFile(input);
+      const relativeAlias = path.relative(process.cwd(), alias);
+      if (path.isAbsolute(relativeAlias)) {
+        context.skip('the temporary alias is on another drive');
+        return;
+      }
+      const output = `${relativeAlias}${path.sep}..${path.sep}report.ndjson`;
+
+      const run = await cli([real, '--out', output]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain('--out must not overwrite an input file');
+      await expect(readFile(input)).resolves.toEqual(before);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects --out over the logo at the POSIX alias/.. spelling',
+    async () => {
+      const { real, alias } = await aliasLayout();
+      const logo = path.join(real, 'logo.png');
+      await writeFile(logo, Buffer.from(LOGO, 'base64'));
+      const before = await readFile(logo);
+      const output = path.join(real, 'logo.png');
+      const logoSpelling = `${alias}${path.sep}..${path.sep}logo.png`;
+
+      const run = await cli([real, '--out', output, '--logo', logoSpelling]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain('--out must not overwrite an input file');
+      await expect(readFile(logo)).resolves.toEqual(before);
+    },
+  );
+
+  it.skipIf(!DIRECTORY_LINKS)(
+    'rejects --pdf at an alias leaf inside the scanned directory',
+    async () => {
+      const { real, alias, run: input } = await aliasLayout();
+      const before = await readFile(input);
+      const pdf = path.join(alias, 'leaf.pdf');
+
+      const run = await cli([real, '--pdf', pdf]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain(
+        '--pdf must not overwrite an input file or directory',
       );
+      await expect(readFile(input)).resolves.toEqual(before);
+    },
+  );
+
+  it.skipIf(!DIRECTORY_LINKS)(
+    'allows an email target through a link that leaves the input directory',
+    async () => {
+      const { root, real, run: input } = await aliasLayout();
+      const outside = path.join(root, 'outside');
+      await mkdir(outside);
+      const outlink = path.join(real, 'outlink');
+      await symlink(outside, outlink, DIRECTORY_LINK_TYPE);
+      const before = await readFile(input);
+
+      const run = await cli([real, '--email', path.join(outlink, 'mail.html')]);
+
+      expect(run.code, run.stderr).toBe(0);
+      await expect(
+        readFile(path.join(outside, 'mail.html'), 'utf8'),
+      ).resolves.toContain('<!doctype html>');
+      await expect(readFile(input)).resolves.toEqual(before);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects peer outputs at the POSIX alias/.. spelling',
+    async () => {
+      const { real, alias } = await aliasLayout();
+      const report = path.join(real, 'report.html');
+      const ciOut = `${alias}${path.sep}..${path.sep}report.html`;
+
+      const run = await cli([
+        real,
+        '--out',
+        report,
+        '--ci',
+        'markdown',
+        '--ci-out',
+        ciOut,
+      ]);
+
+      expect(run.code, run.stderr).toBe(2);
+      expect(run.stderr).toContain('--ci-out must not overwrite --out');
+      expect(await exists(report)).toBe(false);
+      expect(await exists(ciOut)).toBe(false);
+    },
+  );
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'keeps previous CI bytes and summary at the POSIX alias/.. spelling',
+    async () => {
+      const { root, real, alias, run: input } = await aliasLayout();
+      const output = path.join(root, 'outside.html');
+      const ciOut = `${alias}${path.sep}..${path.sep}summary.jsonl`;
+      const argv = [
+        real,
+        '--out',
+        output,
+        '--ci',
+        'markdown',
+        '--ci-out',
+        ciOut,
+        '--json',
+      ];
+      const before = await readFile(input);
+
+      const first = await cli(argv);
+      expect(first.code, first.stderr).toBe(0);
+      expect(first.stderr).toBe('');
+      const firstCi = await readFile(path.join(real, 'summary.jsonl'), 'utf8');
+      expect(firstCi.startsWith('## ')).toBe(true);
+
+      const again = await cli(argv);
+      expect(again.code, again.stderr).toBe(0);
+      expect(again.stderr).toBe('');
+      await expect(
+        readFile(path.join(real, 'summary.jsonl'), 'utf8'),
+      ).resolves.toBe(firstCi);
+      await expect(readFile(input)).resolves.toEqual(before);
+      expect(again.stdout).toBe(first.stdout);
+
+      const firstSummary = parseSummary(first.stdout);
+      const secondSummary = parseSummary(again.stdout);
+      expect(secondSummary.counts).toEqual(firstSummary.counts);
+      const features = [
+        ...new Set(secondSummary.scenarios.map((scenario) => scenario.feature)),
+      ].sort();
+      expect(features).toEqual(['Screenshot attachment']);
     },
   );
 });
+
+describe.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+  'POSIX writable flags at alias/..',
+  () => {
+    it.each(FLAG_ROWS)(
+      'rejects $name at the alias/.. spelling',
+      async (row) => {
+        const layout = await aliasLayout();
+        const before = await readFile(layout.run);
+        const inputs = row.explicit === true ? [layout.run] : [layout.real];
+
+        const run = await cli([...inputs, ...row.argv(layout)]);
+
+        expect(run.code, run.stderr).toBe(2);
+        expect(run.stderr).toContain(row.message);
+        await expect(readFile(layout.run)).resolves.toEqual(before);
+      },
+    );
+  },
+);
 
 describe('default scan and writer prefixes', () => {
   it('keeps the default resolver scan unchanged', async () => {
@@ -548,5 +874,49 @@ describe('case-folded output sibling', () => {
       vi.doUnmock('../src/path-identity.js');
       vi.resetModules();
     }
+  });
+});
+
+describe('executor written-output filter', () => {
+  it('drops a previous output but keeps a real input at an excluded path', async () => {
+    const root = await tempDir();
+    const previous = path.join(root, 'previous.html');
+    const input = path.join(root, 'run.ndjson');
+    await writeFile(previous, '<!doctype html>previous report', 'utf8');
+    await copyFile(screenshot, input);
+    const before = await readFile(input);
+
+    // Dynamic on purpose: the export is the green target of this change, and a
+    // missing export must fail this row alone, not the whole file.
+    const module = (await import('../src/cli/execute.js')) as unknown as {
+      withoutWrittenOutputs?: (
+        resolved: ResolvedInputs,
+        outputs: readonly string[],
+      ) => Promise<ResolvedInputs>;
+    };
+    const withoutWrittenOutputs = module.withoutWrittenOutputs;
+    expect(typeof withoutWrittenOutputs).toBe('function');
+    if (typeof withoutWrittenOutputs !== 'function') {
+      throw new TypeError(
+        'src/cli/execute.ts must export withoutWrittenOutputs',
+      );
+    }
+
+    const resolved: ResolvedInputs = {
+      files: [
+        { file: previous, explicit: false },
+        { file: input, explicit: false },
+      ],
+    };
+    const filtered = await withoutWrittenOutputs(resolved, [previous, input]);
+    expect(filtered.files.map((entry) => entry.file)).toEqual([input]);
+    await expect(readFile(input)).resolves.toEqual(before);
+
+    const onlyInputs: ResolvedInputs = {
+      files: [{ file: input, explicit: false }],
+    };
+    await expect(withoutWrittenOutputs(onlyInputs, [previous])).resolves.toBe(
+      onlyInputs,
+    );
   });
 });

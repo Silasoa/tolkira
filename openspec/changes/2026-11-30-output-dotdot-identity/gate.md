@@ -150,4 +150,101 @@ answer (trigger: drive-relative output support or a per-drive cwd fixture); the
 fail `EXDEV` with no partial file; the shim's B-065 second-run output and the
 "previous outputs not named by the current run" residuals are unchanged.
 
+## TDD-Red
+
+Host: Windows 11 Pro (`win32`), Node 26.13.1, branch `main`, HEAD `48c8560`.
+Command:
+
+```
+npx vitest run test/path-identity.test.ts test/cli-output-scan.test.ts test/compat.test.ts --reporter=verbose
+```
+
+Result: 5 failed, 91 passed, 22 skipped (118 tests); 2 test files failed, 1
+passed.
+
+| File | Passed | Failed | Skipped | Total |
+| --- | --- | --- | --- | --- |
+| `test/path-identity.test.ts` | 58 | 2 | 7 | 67 |
+| `test/cli-output-scan.test.ts` | 18 | 3 | 14 | 35 |
+| `test/compat.test.ts` | 15 | 0 | 1 | 16 |
+
+### Failing (Windows-visible Red)
+
+- `test/path-identity.test.ts > isInside > path identity: alias leaf is inside
+  the real parent` — `expected false to be true`.
+- `test/path-identity.test.ts > isInside > path identity: out-link leaf is
+  outside the real directory` — `expected true to be false`.
+- `test/cli-output-scan.test.ts > B-089 alias plus .. spelling > rejects --pdf
+  at an alias leaf inside the scanned directory` — `expected +0 to be 2`; this
+  host has the optional Chromium engine, so the old predicate wrote the PDF
+  (exit 0) instead of rejecting.
+- `test/cli-output-scan.test.ts > B-089 alias plus .. spelling > allows an email
+  target through a link that leaves the input directory` — actual exit 2 with
+  `--email must not overwrite an input file or directory`, expected 0.
+- `test/cli-output-scan.test.ts > executor written-output filter > drops a
+  previous output but keeps a real input at an excluded path` — `expected
+  'undefined' to be 'function'`; the dynamic import collected, then the `typeof`
+  guard threw the TypeError for the missing `withoutWrittenOutputs` export.
+
+### Green at Red (observed here)
+
+- `test/path-identity.test.ts > samePath > path identity: alias plus dot-dot is
+  the root spelling on Windows` — Windows cell true.
+- `test/path-identity.test.ts > samePath > path identity: alias plus dot-dot is
+  the real spelling on POSIX` — Windows cell false.
+- `test/path-identity.test.ts > isInside > path identity: alias plus dot-dot is
+  inside the real directory on POSIX` — Windows cell false.
+- `test/cli-output-scan.test.ts > B-089 alias plus .. spelling > excludes a
+  previous output at the alias/.. spelling` — two `--json` runs, equal report
+  and stdout bytes, input untouched.
+- `test/cli-output-scan.test.ts > B-089 alias plus .. spelling > treats alias/..
+  as the lexical parent on Windows` — two runs, real input untouched, equal
+  report and stdout bytes.
+- `test/cli-output-scan.test.ts > output spelling matrix > keeps plain dot-dot
+  output bytes identical across two runs` — exit 0 twice, report equals
+  `generateReport` on the sorted inputs.
+- The existing B-065 exclusion, real-input, default-scan and writer-prefix rows
+  stayed green.
+
+### Skipped on this host
+
+`test/path-identity.test.ts` (file symlinks refused here):
+`path identity: symlinked file equals its target`, `path identity: dangling link
+does not equal a missing file`, `path identity: symlinked file is inside the
+root`, `path identity: symlinked file is not inside the real directory`, `path
+identity: dangling link is inside the root`, `path identity: file symlink`,
+`path identity: dangling link`.
+
+`test/cli-output-scan.test.ts` (POSIX-only rows):
+`rejects a real scanned input at the POSIX alias/.. output path`, `rejects a
+stale lexical previous output at the POSIX alias/.. spelling`, `rejects an
+explicit real input at the POSIX alias/.. output path`, `rejects a relative
+alias/.. output spelling on POSIX`, `rejects --out over the logo at the POSIX
+alias/.. spelling`, `rejects peer outputs at the POSIX alias/.. spelling`,
+`keeps previous CI bytes and summary at the POSIX alias/.. spelling`, and the
+seven `POSIX writable flags at alias/..` rows (`--ci-out` scanned, `--pdf`
+scanned, `--email`, `--history`, `--manifest`, `--ci-out` explicit, `--pdf`
+explicit).
+
+`test/compat.test.ts`:
+`rejects an output at the POSIX alias/.. spelling over a legacy input`.
+
+### POSIX red is unobserved locally
+
+All POSIX-only rows — test items 2, 3, 4, 6, 7, 10, 11, 14, 15 and the three
+POSIX table cells (`samePath` root spelling, `samePath` real spelling,
+`isInside` inside the real directory) — are **UNOBSERVED LOCALLY** on this
+Windows host and are to be confirmed on Linux CI. The Windows-visible red set
+above is the only locally observed red; the POSIX red follows from the kernel
+`..`-after-link order in the design and is confirmed only by the Linux gate.
+The alias-leaf and out-link rows are observed red here because their link
+resolution is not split by platform.
+
+### Regression net at Red
+
+```
+npx vitest run test/cli-plan-paths.test.ts test/cli-execute.test.ts test/compat-sidecar.test.ts --reporter=dot
+```
+
+Result: 3 files passed, 118 tests passed. The regression net stays green at Red.
 

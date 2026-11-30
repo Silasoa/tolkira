@@ -1,3 +1,4 @@
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import {
   copyFile,
   mkdir,
@@ -5,6 +6,7 @@ import {
   open,
   readFile,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -16,6 +18,26 @@ import { generate } from '../src/compat/cucumber-html-reporter.js';
 const legacy = fileURLToPath(
   new URL('./fixtures/legacy/happy.json', import.meta.url),
 );
+
+const DIRECTORY_LINK_TYPE = process.platform === 'win32' ? 'junction' : 'dir';
+
+// Probe the host capability once; the Windows split is pinned by the CLI and
+// path-identity rows, so this row skips visibly there and when links fail.
+function directoryLinksSupported(): boolean {
+  const root = mkdtempSync(path.join(tmpdir(), 'tolkira-compat-probe-'));
+  try {
+    const target = path.join(root, 'target');
+    mkdirSync(target);
+    symlinkSync(target, path.join(root, 'link'), DIRECTORY_LINK_TYPE);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const DIRECTORY_LINKS = directoryLinksSupported();
 
 const tempDirs: string[] = [];
 
@@ -358,4 +380,24 @@ describe('cucumber-html-reporter compat', () => {
       expect.arrayContaining([expect.stringContaining('metadata.Nested')]),
     );
   });
+
+  it.skipIf(process.platform === 'win32' || !DIRECTORY_LINKS)(
+    'rejects an output at the POSIX alias/.. spelling over a legacy input',
+    async () => {
+      const dir = await tempDir();
+      const real = path.join(dir, 'real');
+      await mkdir(path.join(real, 'sub'), { recursive: true });
+      const input = path.join(real, 'report.json');
+      await copyFile(legacy, input);
+      const before = await readFile(input, 'utf8');
+      const alias = path.join(dir, 'alias');
+      await symlink(path.join(real, 'sub'), alias, DIRECTORY_LINK_TYPE);
+      const output = `${alias}${path.sep}..${path.sep}report.json`;
+
+      await expect(generate({ jsonFile: input, output })).rejects.toThrow(
+        'compat: output must not overwrite an input file',
+      );
+      await expect(readFile(input, 'utf8')).resolves.toBe(before);
+    },
+  );
 });
