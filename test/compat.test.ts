@@ -71,6 +71,7 @@ describe('cucumber-html-reporter compat', () => {
   });
 
   it('counts an element whose only result is a failed before hook', async () => {
+    // The fixture's before hook deliberately has no embeddings: 7.2.1 drops such a hook.
     const dir = await tempDir();
     const output = path.join(dir, 'hook-only.html');
     const result = await generate({ jsonFile: hookOnly, output });

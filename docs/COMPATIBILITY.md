@@ -171,14 +171,18 @@ the sidecar afterwards.
   and API additionally accept Playwright JSON natively.
 - The usual Tolkira limits apply: 100 MB total input, 50 MB per attachment,
   100 MB total attachments.
-- **Scenario counts.** cucumber-html-reporter 7.2.1 omits an element that has no
-  status-bearing step from its summary total while its feature list still shows
-  the row; the shapes are a hook-only failure, a step with no result and only
-  hidden steps. Tolkira counts each element that produced a test case, so the
-  same legacy JSON can show a higher total: the 3-element
-  `test/fixtures/legacy/hook-only-failure.json` has 2 passes and 1 failure only
-  in its before hook, and Tolkira reports 3. The status of the counted element
-  is the hook result; this is a counting difference, not a status difference.
+- **Scenario counts.** cucumber-html-reporter 7.2.1 drops a before/after hook
+  without an `embeddings` array (`parseScenarioHooks` returns `{}`), skips a
+  step without a `result` and skips a hidden step with no text or image; an
+  element whose only steps or hooks match those filters is omitted from its
+  summary total while its feature list still shows the row. Tolkira counts each
+  element with at least one step or hook (an element with no steps and no hooks
+  is not counted), so the same legacy JSON can show a higher total: the
+  3-element `test/fixtures/legacy/hook-only-failure.json` has 2 passes and 1
+  failure only in its before hook, and Tolkira reports 3. That hook deliberately
+  has no `embeddings` array, which is what 7.2.1 drops; adding `"embeddings": []`
+  makes 7.2.1 report 3 as well. The status of the counted element is the hook
+  result; this is a counting difference, not a status difference.
 - The shim is experimental. The option set is frozen; new features are added to
   the core CLI/API, not to the shim.
 - The shim has no equivalent of the core flags (`--static`,
