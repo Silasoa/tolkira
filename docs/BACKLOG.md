@@ -515,8 +515,9 @@ asks or a locale needs them:
 - **B-003 Seed-Test 2.0 group sidecar** — resolved for Tolkira on 2026-11-13.
   The 0.3.0 smoke proved that Seed-Test owns the ~10-line sidecar pre-merge and
   needs no Tolkira change. [#6](https://github.com/Silasoa/tolkira/issues/6) is
-  closed; evidence is in
-  [`docs/research/seed-test-2-integration.md`](research/seed-test-2-integration.md).
+  closed; the public contract and host result are in
+  [`docs/COMPATIBILITY.md`](COMPATIBILITY.md#seed-test) and
+  [`docs/DROP-IN-VALIDATION.md`](DROP-IN-VALIDATION.md).
 - **B-011 Generated-assets build seam** — decision retained; #14 closed. Keep
   the current convention until a second consumer or a stale-output incident.
 - **B-013 JUnit suite-level output** — decided: suite-level output stays
@@ -531,7 +532,10 @@ asks or a locale needs them:
   `CONTRIBUTING.md` and `llms.txt`, archived three unreferenced research notes,
   added the issue/backlog/commit workflow and `npm run hygiene` with CI, and
   replaced the `.opencode` copies with `.agents` skills in `e93b677`.
-  Comparison images are kept by decision.
+  Comparison images are kept by decision. Follow-up 2026-12-07: internal
+  market, venue, name and person-related research and the Seed-Test integration
+  plan moved out of the public tree to a local `research-internal/` directory;
+  no public history was rewritten.
 - **Backlog tracker #19** — closed; `docs/BACKLOG.md` is the single open-work
   ledger, GitHub issues are the work items.
 
