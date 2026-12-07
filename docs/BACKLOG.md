@@ -147,8 +147,8 @@ asks or a locale needs them:
   before/after hook without an `embeddings` array, skips a step without a
   `result` and skips a hidden step with no text or image, so an element whose
   only steps or hooks match those filters is omitted from its summary while its
-  feature list keeps the row. Tolkira counts each element with at least one step
-  or hook (an element with no steps and no hooks is not counted). Pinned by
+  feature list keeps the row. Tolkira counts each scenario element with at least
+  one step or hook (an element without steps or hooks is not counted). Pinned by
   `test/fixtures/legacy/hook-only-failure.json` (3 elements: 2 passed, 1 failed
   in its before hook with `steps: []` and deliberately no `embeddings`) and the
   `test/compat.test.ts` row asserting total 3, passed 2, failed 1. No count

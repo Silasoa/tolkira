@@ -176,8 +176,8 @@ the sidecar afterwards.
   step without a `result` and skips a hidden step with no text or image; an
   element whose only steps or hooks match those filters is omitted from its
   summary total while its feature list still shows the row. Tolkira counts each
-  element with at least one step or hook (an element with no steps and no hooks
-  is not counted), so the same legacy JSON can show a higher total: the
+  scenario element with at least one step or hook (an element without steps or
+  hooks is not counted), so the same legacy JSON can show a higher total: the
   3-element `test/fixtures/legacy/hook-only-failure.json` has 2 passes and 1
   failure only in its before hook, and Tolkira reports 3. That hook deliberately
   has no `embeddings` array, which is what 7.2.1 drops; adding `"embeddings": []`
