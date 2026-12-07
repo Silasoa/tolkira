@@ -19,6 +19,10 @@ const legacy = fileURLToPath(
   new URL('./fixtures/legacy/happy.json', import.meta.url),
 );
 
+const hookOnly = fileURLToPath(
+  new URL('./fixtures/legacy/hook-only-failure.json', import.meta.url),
+);
+
 const DIRECTORY_LINK_TYPE = process.platform === 'win32' ? 'junction' : 'dir';
 
 // Probe the host capability once; the Windows split is pinned by the CLI and
@@ -64,6 +68,21 @@ describe('cucumber-html-reporter compat', () => {
     expect(html).toContain('Before');
     expect(result.summary.schemaVersion).toBe(2);
     expect(result.summary.counts.steps.total).toBe(30);
+  });
+
+  it('counts an element whose only result is a failed before hook', async () => {
+    const dir = await tempDir();
+    const output = path.join(dir, 'hook-only.html');
+    const result = await generate({ jsonFile: hookOnly, output });
+
+    expect(result.summary.counts.scenarios).toMatchObject({
+      total: 3,
+      passed: 2,
+      failed: 1,
+    });
+    await expect(readFile(output, 'utf8')).resolves.toContain(
+      'fails in the before hook',
+    );
   });
 
   it('maps the old options and warns about ignored ones', async () => {

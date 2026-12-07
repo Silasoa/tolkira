@@ -80,6 +80,7 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | B-090 | Test | P3 | The path-identity table pins `isContained`'s answers but not its zero-I/O cost: a `realpathSync`-with-fallback implementation would pass every row because production callers already pass real paths; the 2026-11-29 seam rests the guarantee on the verbatim body (SCR finding) | The next test-hygiene pass, or the next change that touches `src/path-identity.ts` or the attachment hot path; then pin the absence of a filesystem call in `isContained` with a scoped `node:fs` spy/mock that does not mock the module under test, and keep the table rows. | - |
 | B-091 | Performance | P3 | The B-089 OS-resolved identity walk removed the `direct` fast path to keep the compat bundle under the 2 % stop, so existing planner paths pay one `realpathSync.native` per existing component instead of one fast call | When the compat budget allows or a profile shows planner cost; then restore the fast path with the 2 % stop measured per bundle, or cache resolved components per plan. | - |
 | B-092 | CLI | P3 | On a case-sensitive Windows/macOS volume, the B-089 folded target stat can miss an uppercase real-path component because the documented model treats those platforms as case-insensitive | When a case-sensitive Windows/macOS volume is reported or a producer emits mixed-case real paths; then use an unfolded walk for the stat and add a volume-specific fixture. | - |
+| B-094 | Report | P3 | Optional passed/failed/skipped summary chart as inline SVG (no CDN, keeps the single file; about 436 B per report on the measured fixture) | A consumer needs a visual the pass bar cannot express; then target 0.8. Charts stay a non-goal until this trigger fires, and the old cucumber-html-reporter themes/charts are still not reproduced. | [#33](https://github.com/Silasoa/tolkira/issues/33) |
 
 #13 is closed after #13a–#13c shipped; the #13 links above are provenance, not
 open issue work. The remaining rows are trigger-based backlog items.
@@ -141,6 +142,16 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **B-093 Seed-Test scenario-count parity** — resolved on 2026-12-07: Tolkira's
+  count is correct for the reported run. cucumber-html-reporter 7.2.1 omits an
+  element with no status-bearing step from its summary while its feature list
+  keeps the row; the shapes are a hook-only failure, a missing step result and
+  hidden-only steps. Tolkira counts every element that produced a test case.
+  Pinned by `test/fixtures/legacy/hook-only-failure.json` (3 elements: 2 passed,
+  1 failed in its before hook with `steps: []`) and the `test/compat.test.ts`
+  row asserting total 3, passed 2, failed 1. No count logic changed.
+  [#32](https://github.com/Silasoa/tolkira/issues/32) awaits the lead's
+  verification close.
 - **B-080 Agent interface docs drift** — resolved on 2026-11-30 in `1eec9a4`:
   `test/agent-interface-docs.test.ts` compares the documented `## Capabilities`
   example byte-for-byte with `capabilitiesJson()` and checks the `## Run
@@ -549,7 +560,8 @@ asks or a locale needs them:
 - **G16 lazy rendering.** Deliberate no-JS trade-off. Revisit only after a
   measured large-run problem; the static report is much smaller.
 - **Themes/charts.** Deliberate non-goal. Branding is title, metadata, logo,
-  accent and dark mode.
+  accent and dark mode. An optional inline-SVG summary chart is B-094, only on
+  its trigger; until then charts stay a non-goal.
 - **Comparison images.** Keep the referenced `docs/comparison` images (about
   3.3 MB, 54% of tracked bytes). Revisit if the repo exceeds 10 MB, the images
   exceed 5 MB, or a lighter format preserves the comparison.

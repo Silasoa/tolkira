@@ -1,0 +1,58 @@
+[
+  {
+    "uri": "features/hook-only-failure.feature",
+    "name": "Hook-only failure",
+    "elements": [
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "passes first",
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "a passing step",
+            "result": {
+              "status": "passed",
+              "duration": 1000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "passes second",
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "another passing step",
+            "result": {
+              "status": "passed",
+              "duration": 2000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "fails in the before hook",
+        "steps": [],
+        "before": [
+          {
+            "keyword": "Before ",
+            "hidden": true,
+            "match": {
+              "location": "features/support/hooks.js:12"
+            },
+            "result": {
+              "status": "failed",
+              "duration": 1234567,
+              "error_message": "Error: database not reachable\n    at World.<anonymous> (features/support/hooks.js:12:11)"
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
