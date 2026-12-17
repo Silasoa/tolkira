@@ -51,7 +51,7 @@ implementation detail, not a parity requirement.
 Read:
 
 - `docs/PRODUCT.md`, `docs/COMPATIBILITY.md`, `docs/AGENT-INTERFACE.md`,
-  `docs/research/report-tools.md`, `docs/research/reporter-compatibility.md`;
+  plus two earlier reporter-research notes kept locally outside the public tree;
 - `src/report/model.ts`, `src/summary.ts`, `src/render/html.ts`,
   `src/render/report.css`, `src/cli.ts`, `src/input/*`.
 
@@ -455,7 +455,6 @@ Accessed 2026-11-09.
 - [`@cucumber/compatibility-kit@31.0.0`](https://www.npmjs.com/package/@cucumber/compatibility-kit/v/31.0.0)
 - Tolkira: `docs/PRODUCT.md`, `docs/COMPATIBILITY.md`,
   `docs/AGENT-INTERFACE.md`, `docs/CUCUMBER-COMPATIBILITY.md`,
-  `docs/research/report-tools.md`, `docs/research/reporter-compatibility.md`,
   `src/report/model.ts`, `src/summary.ts`, `src/render/html.ts`,
   `src/render/report.css`, `src/cli.ts`, `src/input/*`.
 

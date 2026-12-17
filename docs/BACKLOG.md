@@ -548,7 +548,11 @@ asks or a locale needs them:
   Comparison images are kept by decision. Follow-up 2026-12-07: internal
   market, venue, name and person-related research and the Seed-Test integration
   plan moved out of the public tree to a local `research-internal/` directory;
-  no public history was rewritten.
+  no public history was rewritten. Follow-up 2026-12-17: the remaining eight
+  borderline notes (`reporter-users`, `reporter-compatibility`, `report-tools`,
+  `reporting-feature-requests`, `playwright-oss-comparison`, `0.5-scope`,
+  `0.6-anchor`, `open-questions`) moved to the same local directory; live
+  references fixed, archived OpenSpec changes left unchanged.
 - **Backlog tracker #19** — closed; `docs/BACKLOG.md` is the single open-work
   ledger, GitHub issues are the work items.
 
