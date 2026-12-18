@@ -96,6 +96,35 @@ Tolkira view carries, record that functional gap.
 | Cucumber-JVM examples | 2026-11-30 | Pass (`0.7.1`) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
 | `cucumber-html-reporter@7.2.0` reference | 2026-11-20 | Content PASS | Same fixture; screenshots at 1440/390; no visual parity; old install 144 packages / 7 vulnerabilities. The 0.5 shell was not compared to CHR. |
 
+**`B-058` attachment-roots host re-check (2026-12-18, packed 0.7.1 working
+tree).** Required rows 1 and 3 were checked on the packed package built from the
+`2026-12-17-attachment-roots` implementation (`tolkira-0.7.1.tgz`, 729,453 B,
+99 entries, SHA-256
+`BC00919968536E780C3053A4B4B719FD32E51248EA884315461E48C7E72D6D4E`, version
+literal `0.7.1`; `src/cli/logo.ts` untouched). Clean install
+`npm install <tarball>` in a temporary tool directory (17 packages, no repo
+link). Environment: Windows 11 Pro 10.0.26300, Node 26.15.1, npm 10.8.2.
+
+| Row | Host pin | Result |
+| --- | --- | --- |
+| 1 — Seed-Test compat shim and legacy JSON | `adessoSE/Seed-Test` branch `AI-integration-prototype` at `ce2cad890bfda23f49cb9b2c47182f49df846f20` | **Pass.** Pinned host clone and artifacts reused from the 0.7.1 run; default story report 97,492 B and group-directory report 116,191 B are byte-identical (SHA-256 and JSON stdout) to the previous installed 0.7.1 package on the same inputs. Compat shim legacy story report, warnings and group sidecar bytes match with and without a valid `attachmentRoots`; invalid roots reject with an `attachmentRoots` error before input read. |
+| 3 — Playwright movies-app | `debs-obrien/playwright-movies-app` at `5d2cdf08e12a454132b6c86b3f72718d257ca460` | **Pass.** Pinned host artifact (`playwright.json`, 234,816 B) reused from the 0.7.1 run; default report 289,651 B and `--static --title "Playwright movies app"` report 269,496 B are byte-identical (SHA-256; default JSON stdout identical) to the previous installed 0.7.1 package on the same input. |
+
+Local explicit-root probe (same packed install): a synthetic Playwright JSON
+referenced one allowed-root file, one input-folder file, one outside file and
+one inline body. `--attachment-root <allowed> --out report.html --json` exited
+0, embedded only the allowed file and inline body (summary schema 2,
+`attachments` total 2 / 51 B), skipped the other two path attachments with the
+existing count-only stderr warning, rendered `2 path attachments were skipped.`
+with the `outside` reason, kept the configured root path out of HTML, stdout
+and stderr, and kept `--capabilities` at 1,318 B without `--attachment-root`.
+
+The host suites and browser checks were not re-run for this change: the host
+clones and pinned artifacts are unchanged, no report shell/CSS/markup/client
+asset changed, and default host report bytes are identical to the previous
+installed package. The next release still reruns the full required matrix and
+browser checks.
+
 **`0.7.1` release run (2026-11-30, `3c7f654`).** All five required rows were
 re-rendered and checked on the packed release tarball `tolkira-0.7.1.tgz` (719,801 B, 99 entries, SHA-256
 `8C72F42EF7921C14552D05CA649484175C404C99BF750F18E9C90E9A054194F4`); every row

@@ -1,6 +1,7 @@
 import { realpathSync } from 'node:fs';
-import { realpath } from 'node:fs/promises';
+import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { oneLine } from './text.js';
 
 function foldCase(value: string): string {
   return process.platform === 'win32' || process.platform === 'darwin'
@@ -115,4 +116,47 @@ export async function realPathOf(file: string): Promise<string> {
   } catch {
     return path.resolve(file);
   }
+}
+
+function invalidAttachmentRoot(option: string, value: unknown): Error {
+  const text = typeof value === 'string' ? value : String(value);
+  return new Error(
+    `Invalid ${option} "${oneLine(text)}". Use an existing directory.`,
+  );
+}
+
+/**
+ * Validates explicit attachment roots and returns their real directory paths,
+ * deduplicated in first-seen order. `undefined` keeps the default roots; `[]`
+ * is an explicit deny-all list.
+ */
+export async function normalizeAttachmentRoots(
+  value: unknown,
+  option = 'attachmentRoots',
+): Promise<string[] | undefined> {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) {
+    throw new TypeError(`${option} must be an array of directory paths.`);
+  }
+  const roots: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (typeof entry !== 'string' || entry.trim() === '') {
+      throw invalidAttachmentRoot(option, entry);
+    }
+    const resolved = await realpath(
+      path.isAbsolute(entry) ? entry : path.resolve(entry),
+    ).catch(() => undefined);
+    const info = resolved
+      ? await stat(resolved).catch(() => undefined)
+      : undefined;
+    if (!resolved || !info?.isDirectory()) {
+      throw invalidAttachmentRoot(option, entry);
+    }
+    const key = pathKey(resolved);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    roots.push(resolved);
+  }
+  return roots;
 }

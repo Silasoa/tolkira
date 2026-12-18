@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { isFeatureLike } from '../input/detect.js';
 import { generateReport } from '../index.js';
 import { outputOverwritesInput, writeAtomic } from '../output.js';
-import { samePath } from '../path-identity.js';
+import { normalizeAttachmentRoots, samePath } from '../path-identity.js';
 import { ATTACHMENT_HINT, attachmentWarning } from '../warnings.js';
 import {
   flattenMetadata,
@@ -145,6 +145,9 @@ async function writeMergedJson(
 async function run(
   options: CucumberHtmlReporterOptions,
 ): Promise<CompatResult> {
+  const attachmentRoots = await normalizeAttachmentRoots(
+    options.attachmentRoots,
+  );
   const warnings: string[] = [];
   const output = requireOutput(options);
   warnIgnoredOptions(options, warnings);
@@ -167,7 +170,11 @@ async function run(
 
   const { html, summary, skippedAttachments } = await generateReport(
     plan?.inputs ?? inputs,
-    { title, metadata },
+    {
+      title,
+      metadata,
+      ...(attachmentRoots === undefined ? {} : { attachmentRoots }),
+    },
   );
   await writeAtomic(output, html);
   if (plan) await writeMergedJson(plan, sidecar);

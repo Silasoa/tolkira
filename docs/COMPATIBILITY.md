@@ -90,6 +90,7 @@ legacy string. If the callback itself throws, handle that error yourself.
 | `reportSuiteAsScenarios`, `scenarioTimestamp`, `columnLayout`, `failedSummaryReport` | Warned, ignored. |
 | `storeScreenshots`, `screenshotsDirectory`, `noInlineScreenshots` | Warned, ignored; attachments stay inline. |
 | `launchReport` | Warned, ignored; Tolkira never opens a browser. |
+| `attachmentRoots` | Security bound for Playwright path attachments loaded through `jsonFile`: an array of existing directories that replaces the default roots; `[]` denies all path attachments. Validated fail-closed at the start of generation; invalid values reject with an error naming `attachmentRoots` instead of warning or falling back. |
 | Unknown keys | Warned once, ignored. |
 
 `jsonFile` wins when both `jsonFile` and `jsonDir` are set. If both are missing,
@@ -168,7 +169,11 @@ the sidecar afterwards.
   loader; its documented contract remains legacy JSON. It does not turn
   Messages into legacy JSON or vice versa. Legacy JSON arrives with expanded
   outline examples, so the shim renders them as flat scenarios. The core CLI
-  and API additionally accept Playwright JSON natively.
+  and API additionally accept Playwright JSON natively; if a Playwright JSON
+  file is passed through `jsonFile`, `attachmentRoots` bounds its path reads
+  exactly like the core API, and omitting it keeps the default input-folder and
+  working-directory roots. When `attachmentRoots` is absent, warnings and
+  report/sidecar bytes are unchanged.
 - The usual Tolkira limits apply: 100 MB total input, 50 MB per attachment,
   100 MB total attachments.
 - **Scenario counts.** cucumber-html-reporter 7.2.1 drops a before/after hook
@@ -184,7 +189,12 @@ the sidecar afterwards.
   makes 7.2.1 report 3 as well. The status of the counted element is the hook
   result; this is a counting difference, not a status difference.
 - The shim is experimental. The option set is frozen; new features are added to
-  the core CLI/API, not to the shim.
+  the core CLI/API, not to the shim. The one reasoned security exception is
+  `attachmentRoots`: a fail-closed security bound for Playwright path
+  attachments loaded through `jsonFile`, not general shim feature growth.
+  Invalid values fail generation before any input content is read; they are
+  never warned-and-ignored or reset to the default roots. Legacy JSON has no
+  path attachments, so a valid list changes no legacy output byte.
 - The shim has no equivalent of the core flags (`--static`,
   `--history`/`--history-limit` and `--baseline` from 0.6.0; `--capabilities`
   from 0.7.0) or the core outputs (`--json`, `--ci`, `--email` and `--pdf` from
@@ -236,4 +246,7 @@ The dashboard, scenario-level history and the old folder report are not
 reproduced; history is available only as the opt-in aggregate `--history`
 sidecar described in [`AGENT-INTERFACE.md`](AGENT-INTERFACE.md#run-history). The
 core CLI/API also accepts `--locale en|de` for the report shell and email; the
-legacy `cucumber-html-reporter` shim option set stays frozen.
+legacy `cucumber-html-reporter` shim option set stays frozen, with the single
+reasoned security exception `attachmentRoots` (a fail-closed bound for
+Playwright path attachments loaded through `jsonFile`, not general shim feature
+growth).

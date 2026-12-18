@@ -1,5 +1,6 @@
 import { resolveInputFiles } from './input/load.js';
 import type { BaselineRenderOptions } from './options.js';
+import { normalizeAttachmentRoots } from './path-identity.js';
 import {
   generateReportFromResolved,
   renderReportFromResolved,
@@ -46,7 +47,14 @@ export async function generateReport(
   inputs: string | string[],
   options: GenerateReportOptions = {},
 ): Promise<GeneratedReport> {
-  return generateReportFromResolved(await resolveInputFiles(inputs), options);
+  const attachmentRoots = await normalizeAttachmentRoots(
+    options.attachmentRoots,
+  );
+  const resolved = await resolveInputFiles(inputs);
+  return generateReportFromResolved(resolved, {
+    ...options,
+    ...(attachmentRoots === undefined ? {} : { attachmentRoots }),
+  });
 }
 
 /** Renders the HTML with the given history; records nothing. */
@@ -54,7 +62,14 @@ export async function renderReport(
   inputs: string | string[],
   options: BaselineRenderOptions = {},
 ): Promise<string> {
-  return renderReportFromResolved(await resolveInputFiles(inputs), options);
+  const attachmentRoots = await normalizeAttachmentRoots(
+    options.attachmentRoots,
+  );
+  const resolved = await resolveInputFiles(inputs);
+  return renderReportFromResolved(resolved, {
+    ...options,
+    ...(attachmentRoots === undefined ? {} : { attachmentRoots }),
+  });
 }
 
 /** Builds the stable JSON summary, optionally with a baseline comparison. */
@@ -62,8 +77,12 @@ export async function summarizeReport(
   inputs: string | string[],
   options: BaselineRenderOptions = {},
 ): Promise<ReportSummary> {
+  const attachmentRoots = await normalizeAttachmentRoots(
+    options.attachmentRoots,
+  );
   return summarizeReportFromResolved(
     await resolveInputFiles(inputs),
     options.baseline,
+    attachmentRoots,
   );
 }

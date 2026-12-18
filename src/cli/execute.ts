@@ -245,10 +245,14 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
     }
 
     if (plan.mode === 'summary') {
-      const { summary, skippedAttachments } = await summarizeRunFromResolved(
-        resolvedInputs,
-        baseline,
-      );
+      const { summary, skippedAttachments } =
+        plan.attachmentRoots === undefined
+          ? await summarizeRunFromResolved(resolvedInputs, baseline)
+          : await summarizeRunFromResolved(
+              resolvedInputs,
+              baseline,
+              plan.attachmentRoots,
+            );
       if (plan.email !== undefined) {
         await writeEmailSummary(plan.email, summary, {
           ...(plan.title === undefined ? {} : { title: plan.title }),
@@ -298,6 +302,9 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
       ...(plan.locale === undefined ? {} : { locale: plan.locale }),
       ...(history === undefined ? {} : { history }),
       ...(baseline === undefined ? {} : { baseline }),
+      ...(plan.attachmentRoots === undefined
+        ? {}
+        : { attachmentRoots: plan.attachmentRoots }),
     });
     const { html, summary, skippedAttachments } = generated;
 

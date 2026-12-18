@@ -123,6 +123,8 @@ export interface PlaywrightJsonOptions {
   idPrefix?: string;
   /** One earlier image per report; the loader only allows a single input file. */
   allowRetryImages?: boolean;
+  /** Explicit real roots; absent computes the default input-folder and cwd roots. */
+  allowedRoots?: string[];
 }
 
 export interface PlaywrightParseResult {
@@ -183,6 +185,7 @@ interface PlanContext {
   idPrefix: string;
   inputDir: string;
   roots: string[];
+  explicitRoots: boolean;
   nextId: (kind: string) => string;
   totalAttachmentBytes: number;
   allowRetryImages: boolean;
@@ -1049,7 +1052,7 @@ async function attachmentsForResult(
   const skipped = { count: 0 };
   const noteSkip = (name: string, reason: AttachmentSkipReason): void => {
     skipped.count += 1;
-    if (skippedEntries.length < MAX_SKIP_ENTRIES) {
+    if (context.explicitRoots || skippedEntries.length < MAX_SKIP_ENTRIES) {
       skippedEntries.push({ name: displayAttachmentName(name), reason });
     }
   };
@@ -1643,12 +1646,17 @@ export async function parsePlaywrightJson(
   const inputDir = await realpath(sourcePath)
     .then((resolved) => path.dirname(resolved))
     .catch(() => path.dirname(sourcePath));
-  const roots: string[] = [];
-  for (const root of [inputDir, process.cwd()]) {
-    try {
-      roots.push(await realpath(root));
-    } catch {
-      roots.push(path.resolve(root));
+  let roots: string[];
+  if (options.allowedRoots !== undefined) {
+    roots = options.allowedRoots;
+  } else {
+    roots = [];
+    for (const root of [inputDir, process.cwd()]) {
+      try {
+        roots.push(await realpath(root));
+      } catch {
+        roots.push(path.resolve(root));
+      }
     }
   }
 
@@ -1657,6 +1665,7 @@ export async function parsePlaywrightJson(
     idPrefix,
     inputDir,
     roots,
+    explicitRoots: options.allowedRoots !== undefined,
     nextId,
     totalAttachmentBytes: 0,
     allowRetryImages: options.allowRetryImages ?? true,

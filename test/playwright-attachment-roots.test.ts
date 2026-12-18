@@ -730,7 +730,7 @@ describe('Playwright attachment containment under configured roots', () => {
       { name: 'local', reason: 'outside' },
     ]);
     expect(attachmentTexts(envelopes)).toEqual([
-      'path attachment for the Playwright adapter fixture',
+      'path attachment for the Playwright adapter fixture\n',
     ]);
   });
 });
@@ -978,6 +978,39 @@ describe('Playwright attachment roots skip bookkeeping and caps', () => {
     await expect(
       generateReport(input, { attachmentRoots: [allowed] }),
     ).rejects.toThrow(/50 MB/);
+  });
+
+  it('caps the HTML skip notice at three entries while counting every skip under explicit roots', async () => {
+    const base = await tempDir();
+    const inputDir = path.join(base, 'input');
+    const allowed = path.join(base, 'allowed');
+    await mkdir(inputDir);
+    await mkdir(allowed);
+    const source = path.join(inputDir, 'report.json');
+    const report = attachmentReport([
+      { name: 'one', contentType: 'text/plain', path: 'http://example.com/1' },
+      { name: 'two', contentType: 'text/plain', path: 'http://example.com/2' },
+      {
+        name: 'three',
+        contentType: 'text/plain',
+        path: 'http://example.com/3',
+      },
+      { name: 'four', contentType: 'text/plain', path: 'http://example.com/4' },
+      { name: 'five', contentType: 'text/plain', path: 'http://example.com/5' },
+    ]);
+
+    const { envelopes, skippedAttachments } = await parseWithRoots(
+      report,
+      source,
+      [allowed],
+    );
+    const html = await renderHtml(envelopes, { title: 'Rooted cap' });
+
+    expect(skippedAttachments).toBe(5);
+    expect(skippedEntries(envelopes)).toHaveLength(5);
+    expect(html).toContain('5 path attachments were skipped.');
+    expect(html.match(/<li><code>/g)).toHaveLength(3);
+    expect(html).toContain('2 more were skipped.');
   });
 });
 

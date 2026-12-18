@@ -40,8 +40,9 @@ export interface GenerateReportOptions extends BaselineRenderOptions {
 async function loadRun(
   resolved: ResolvedInputs,
   baseline?: BaselineSummary,
+  attachmentRoots?: string[],
 ): Promise<LoadedRun> {
-  const groups = await loadResolvedInputs(resolved);
+  const groups = await loadResolvedInputs(resolved, attachmentRoots);
   const provenance = groups.length > 1 ? provenanceFor(groups) : undefined;
   return buildLoadedRun(
     groups.flatMap((group) => group.envelopes),
@@ -75,7 +76,11 @@ export async function generateReportFromResolved(
   options: GenerateReportOptions = {},
 ): Promise<GeneratedReport> {
   const historyLimit = historyWindow(options.historyLimit);
-  const run = await loadRun(resolved, options.baseline);
+  const run = await loadRun(
+    resolved,
+    options.baseline,
+    options.attachmentRoots,
+  );
   const history =
     options.history === undefined
       ? undefined
@@ -100,7 +105,7 @@ export async function renderReportFromResolved(
   options: BaselineRenderOptions = {},
 ): Promise<string> {
   return render(
-    await loadRun(resolved, options.baseline),
+    await loadRun(resolved, options.baseline, options.attachmentRoots),
     options,
     options.history,
   );
@@ -115,8 +120,9 @@ interface SummarizedRun {
 export async function summarizeRunFromResolved(
   resolved: ResolvedInputs,
   baseline?: BaselineSummary,
+  attachmentRoots?: string[],
 ): Promise<SummarizedRun> {
-  const run = await loadRun(resolved, baseline);
+  const run = await loadRun(resolved, baseline, attachmentRoots);
   return { summary: run.summary, skippedAttachments: run.skippedAttachments };
 }
 
@@ -124,6 +130,8 @@ export async function summarizeRunFromResolved(
 export async function summarizeReportFromResolved(
   resolved: ResolvedInputs,
   baseline?: BaselineSummary,
+  attachmentRoots?: string[],
 ): Promise<ReportSummary> {
-  return (await summarizeRunFromResolved(resolved, baseline)).summary;
+  return (await summarizeRunFromResolved(resolved, baseline, attachmentRoots))
+    .summary;
 }

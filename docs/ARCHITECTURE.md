@@ -132,9 +132,12 @@ and is covered by real producer fixtures.
   parent; the parent resolves through the OS, the leaf is kept because a write
   replaces the leaf entry), the lexical `isContained` (an already-realpath'ed
   target against a real root), the async `realPathOf` (the OS real path, or the
-  resolved spelling when the OS cannot resolve it) and `pathKey` (the
-  case-folded key of an already-resolved path, used by the executor's
-  output-exclusion set).
+  resolved spelling when the OS cannot resolve it), `pathKey` (the case-folded
+  key of an already-resolved path, used by the executor's output-exclusion set)
+  and `normalizeAttachmentRoots` (explicit attachment-root validation: array of
+  non-empty strings, realpath-resolved existing directories, relative from cwd,
+  first-seen deduplication, one-lined invalid values, `undefined` vs `[]`
+  distinction).
 - `samePath` resolves the leaf (two spellings of one stat target are the same
   file); `isInside` keeps it (a `rename` replaces the link, not its target).
   `isInside` and `isContained` stay two functions on purpose: the first resolves
@@ -470,9 +473,16 @@ and is covered by real producer fixtures.
 - `generateReportFromResolved`, `renderReportFromResolved`,
   `summarizeRunFromResolved` and `summarizeReportFromResolved` are the internal
   entry points for a resolved list; the CLI drives `generateReportFromResolved`
-  and `summarizeRunFromResolved`.
+  and `summarizeRunFromResolved`. The normalized `attachmentRoots` list is
+  threaded through `loadRun`/`loadResolvedInputs` to `parsePlaywrightJson`'s
+  `allowedRoots` (absent computes the defaults, `[]` denies every path
+  attachment), with `summarizeRunFromResolved(resolved, baseline?,
+  attachmentRoots?)` as the explicit summary seam.
 - The public `generateReport`, `renderReport` and `summarizeReport` stay
-  path-based and resolve first; the resolved list is not a package type.
+  path-based and resolve first; the resolved list is not a package type. The
+  public path APIs validate and normalize `attachmentRoots` before
+  `resolveInputFiles`, so invalid values reject before any input content is
+  read; the resolved seam receives already normalized roots.
 
 ### `src/capabilities`
 
@@ -503,7 +513,7 @@ and is covered by real producer fixtures.
   `[--pdf-timeout <ms>] [--email <file>] [--json]`
   `[--ci github|azure|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>]`
-  `[--capabilities] [--locale <tag>] [--title <title>]`
+  `[--attachment-root <dir>] [--capabilities] [--locale <tag>] [--title <title>]`
   `[--meta key=value] [--logo <file>] [--accent <hex>] [--max-size <mb>]`.
 - Auto-detects Messages and legacy JSON by content, not by file extension.
 - Directories are scanned for `.json`, `.jsonl`, `.ndjson` and `.xml`, then
@@ -562,6 +572,17 @@ and is covered by real producer fixtures.
   It is written last, after `--ci-out`, through the shared atomic `0600` writer.
   A write failure exits 1, names the manifest path, keeps earlier outputs, skips
   later stdout and leaves no partial file.
+- `--attachment-root <dir>` is repeatable, satisfied by any output surface, and
+  bounds Playwright path-attachment reads to the validated real directories
+  (replacing the default input-folder and cwd roots). Actions `--help`,
+  `--version` and `--capabilities` return before validation; in the run branch
+  empty values exit 2 with `--attachment-root requires a directory path` and
+  other invalid values exit 2 with `Invalid --attachment-root "<one-lined
+  value>". Use an existing directory.` right after option parsing, before
+  conflict checks or `readLogo` and before any input content is read or output
+  written. The normalized roots sit on `CliPlan.attachmentRoots` only when the
+  flag was supplied; `executePlan` passes them to the resolved entry points only
+  when present, so default calls and output bytes stay unchanged.
 - `--capabilities` prints the schema-1 capabilities document and exits 0. It is
   handled after `--help`/`--version` and before every input or output check; an
   input or any other option exits 2 with the usage text and writes nothing.
@@ -651,8 +672,11 @@ resolves inputs once and drives the internal resolved entry points
 re-resolving through the path-based public functions.
 
 `BaselineRenderOptions extends RenderReportOptions` with
-`baseline?: BaselineSummary`; `generateReport`, `renderReport` and
-`summarizeReport` accept it, build one comparison and never read a file. The
+`baseline?: BaselineSummary` and `attachmentRoots?: string[]`; `generateReport`,
+`renderReport` and `summarizeReport` accept both, build one comparison and never
+read a baseline file. `attachmentRoots` is validated before input resolution
+(`undefined` keeps defaults, `[]` denies all path attachments) and `CucumberHtmlStream`
+keeps `RenderReportOptions`, so a fresh stream literal rejects the field. The
 internal `renderRun` and the `renderHtml` wrapper take `RenderCallOptions`
 (extends `RenderReportOptions`, run facts typed `never`); `CucumberHtmlStream`
 keeps `RenderReportOptions`. All ignore a `baseline` key, so the stream's
@@ -676,7 +700,12 @@ Test names, metadata, file names and attachments are untrusted input.
   `src/attachment.ts` and enforced by the sanitizer and Playwright adapter; the
   loader keeps its separate total-input cap.
 - No network requests, telemetry or remote fonts.
-- No path traversal when writing output or external attachments.
+- No path traversal when writing output or external attachments. Playwright
+  path attachments are read only when their OS-resolved regular non-symlink
+  target stays inside an allowed root (`--attachment-root`/`attachmentRoots`
+  replaces the default input-folder and cwd roots; `[]` denies); non-local
+  paths are rejected before filesystem access and the existing caps still
+  abort.
 - The history sidecar is validated before use (schema version, field types,
   finite non-negative numbers, ISO 8601-shaped time with a zone, count totals),
   opened as a regular file, capped at 1 MiB on the descriptor and rewritten

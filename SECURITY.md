@@ -49,14 +49,30 @@ change the destination ACL before generation if the inherited one is too broad.
 
 ### Playwright attachment paths
 
-The report input controls a path attachment, while the allowed roots come from
-the process, never from report data: the input file's folder and
-`process.cwd()`. Any regular file under either root, not only the referenced
-screenshots, can therefore be embedded in the report by an input that names it.
-Keep the input folder and the working directory, and everything under them,
-trusted, or run the generation in a container that limits what those roots
-contain. An opt-in attachment root or allowlist is tracked as B-058 and is not
-part of the current behaviour.
+The report input controls a path attachment. By default the allowed roots come
+from the process, never from report data: the input file's folder and
+`process.cwd()`. Any regular file under either default root can therefore be
+embedded in the report by an input that names it, so keep the input folder and
+the working directory, and everything under them, trusted.
+
+For untrusted report inputs, bound the reads with `--attachment-root <dir>`
+(repeatable) or `attachmentRoots: [...]` on the file APIs and compat shim.
+Supplied roots replace the default roots; an empty API/compat array denies every
+path attachment. Each root must be an existing directory and resolves through
+`realpath`; relative values resolve from the process working directory.
+A path attachment is read only when its OS-resolved regular, non-symlink target
+is contained inside a configured root by path segments (so a sibling prefix does
+not match). Out-of-root, missing, unreadable, non-regular and non-local
+attachments are skipped, not read and not embedded, never fail generation, and
+are counted with the existing reasons and notices; the 50 MB per-attachment and
+100 MB total attachment caps still abort. Leaf symlinks stay skipped as
+non-regular, parent symlinks are followed and their real target checked, and a
+configured root that is itself a symlink resolves to its target. Configured root
+paths never appear in the report, summary, manifest, history, email, CI output
+or capabilities. The option bounds attachment reads only; inputs, logo,
+baseline, history and output paths keep their existing validation. A file swap
+after classification remains the documented residual, not closed by this
+option.
 
 ### Producer payload is evidence
 

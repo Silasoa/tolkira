@@ -30,6 +30,8 @@ export interface RenderCallOptions extends RenderReportOptions {
 export interface BaselineRenderOptions extends RenderReportOptions {
   /** Validated earlier summary; the API accepts the projection, never a path. */
   baseline?: BaselineSummary;
+  /** Explicit Playwright attachment roots; replaces the default roots. */
+  attachmentRoots?: string[];
 }
 
 export function renderOptions(options: RenderReportOptions) {

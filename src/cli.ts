@@ -25,6 +25,7 @@ Options:
       --history-limit <n> Runs kept in that history (default ${HISTORY_LIMIT}, range 1 to ${HISTORY_LIMIT_MAX}); needs --history
       --baseline <file> Compare with an earlier schema-2 summary; needs --out, --pdf, --json or --ci markdown
       --manifest <file> Write a JSON manifest of the run
+      --attachment-root <dir> Restrict Playwright attachment reads to this directory (repeatable)
       --title <text>   Report title, email subject/heading and Markdown CI heading
       --locale <tag>   Report, PDF and email language: en or de (default en); needs --out, --pdf or --email
       --meta key=value Add metadata (repeatable)

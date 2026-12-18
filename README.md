@@ -85,6 +85,9 @@ tolkira --capabilities
 
 # Write a small run manifest beside the report
 tolkira test-results/ --out report.html --manifest run.json
+
+# Restrict Playwright path-attachment reads to an existing directory (repeatable)
+tolkira playwright-results.json --out report.html --attachment-root test-results/assets
 ```
 
 `--meta` values that are absolute `http` or `https` URLs render as links in the
@@ -418,7 +421,7 @@ unredacted-message warning.
 | **Legacy Cucumber JSON** | cucumber-js 2.3.1–13.3.0, Behave 1.3.3, cucumber-jvm 7.22.1 and cucumber-ruby 12.0.1 are covered by producer fixtures. Behave's real run includes statuses, durations, a multiline doc string, a data table, an inline PNG, a multiline error message and an `error` status; see the [dated limitations table](https://github.com/Silasoa/tolkira/blob/main/docs/LIMITATIONS.md). Other producers often work; the adapter follows the Cucumber legacy dialect. |
 | **Cucumber Messages (NDJSON)** | cucumber-js 11.2, cucumber-jvm 7.22.1 and cucumber-ruby 12.0.1 fixtures. This is the modern, implementation-independent format. |
 | **JUnit XML** | Basic mode: suites, test cases, statuses, durations, failures, skipped cases and system output. JUnit has no Gherkin steps or screenshots; each test case is shown as one synthetic step. |
-| **Playwright JSON** | Native adapter for the Playwright JSON reporter: projects, file/describe rules, retries (the final attempt is visible, earlier attempts in a collapsed evidence block), nested steps, expected/unexpected outcomes, tags, annotations, inline and in-tree path attachments, `stdout`/`stderr` and run-level errors. No trace viewer or HTML-report replay. |
+| **Playwright JSON** | Native adapter for the Playwright JSON reporter: projects, file/describe rules, retries (the final attempt is visible, earlier attempts in a collapsed evidence block), nested steps, expected/unexpected outcomes, tags, annotations, inline and in-tree path attachments, `stdout`/`stderr` and run-level errors. No trace viewer or HTML-report replay. `--attachment-root <dir>` (repeatable) bounds path-attachment reads to explicit directories instead of the default input folder and working directory. |
 
 Multiple files and mixed formats can be merged into one run. See
 [`docs/CUCUMBER-COMPATIBILITY.md`](https://github.com/Silasoa/tolkira/blob/main/docs/CUCUMBER-COMPATIBILITY.md) for the
@@ -634,10 +637,17 @@ for the mapping.
 - No network requests, no telemetry, no remote fonts and no CDN.
 - A restrictive Content Security Policy is embedded in every report.
 - Test names, metadata and attachments are treated as untrusted input.
-- Playwright path attachment skips are listed with a reason in the HTML
-  (outside the allowed roots, missing, unreadable, not a regular file or
-  non-local). Only sanitized attachment names are shown; the JSON summary, CI
-  text, email and history carry no names or paths.
+- Playwright path-attachment reads default to the input file's folder and the
+  working directory. `--attachment-root <dir>` (repeatable) or API/compat
+  `attachmentRoots` replaces those roots with existing directories (an empty
+  array denies every path attachment); invalid or empty roots exit 2 / reject
+  before input content is read. Out-of-root, missing, unreadable, not-regular
+  (including symlinks) or non-local paths are skipped and counted with a reason
+  in the HTML (`outside the allowed roots`, missing, unreadable, not a regular
+  file or non-local). Only sanitized attachment names are shown; configured root
+  paths and attachment paths never enter the JSON summary, CI text, email or
+  history. The 50 MB per-attachment and 100 MB total attachment caps still abort
+  generation inside an allowed root.
 - Default limits: 100 MB total input, 50 MB per attachment and 100 MB total
   attachments. An early input warning appears before parsing when the resolved
   input files total at least 50 MiB (52,428,800 bytes); it is advisory, names no
@@ -680,7 +690,7 @@ for the mapping.
   future option.
 
 See [`docs/LIMITATIONS.md`](https://github.com/Silasoa/tolkira/blob/main/docs/LIMITATIONS.md)
-for the dated limitations table (last verified 2026-12-07).
+for the dated limitations table (last verified 2026-12-18).
 
 ## Documentation
 
@@ -697,7 +707,7 @@ for the dated limitations table (last verified 2026-12-07).
 - [`docs/PDF.md`](https://github.com/Silasoa/tolkira/blob/main/docs/PDF.md) — opt-in PDF export, engine install, CLI/API,
   write order and limits.
 - [`docs/LIMITATIONS.md`](https://github.com/Silasoa/tolkira/blob/main/docs/LIMITATIONS.md) — dated limitations table
-  (last verified 2026-12-07).
+  (last verified 2026-12-18).
 - [`docs/CUCUMBER-COMPATIBILITY.md`](https://github.com/Silasoa/tolkira/blob/main/docs/CUCUMBER-COMPATIBILITY.md) — tested
   Cucumber producers and versions.
 - [`docs/JUNIT-XML.md`](https://github.com/Silasoa/tolkira/blob/main/docs/JUNIT-XML.md) — JUnit basic-mode mapping and

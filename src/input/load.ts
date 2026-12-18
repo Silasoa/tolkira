@@ -130,6 +130,7 @@ export async function loadInputs(inputs: InputSource): Promise<LoadedInput[]> {
 /** Loads a list the caller already resolved, without resolving it again. */
 export async function loadResolvedInputs(
   resolved: ResolvedInputs,
+  attachmentRoots?: string[],
 ): Promise<LoadedInput[]> {
   const ordered = resolved.files;
 
@@ -223,6 +224,9 @@ export async function loadResolvedInputs(
             idPrefix: `playwright-${index}`,
             // One earlier image only fits a single-input report's byte budget.
             allowRetryImages: ordered.length === 1,
+            ...(attachmentRoots === undefined
+              ? {}
+              : { allowedRoots: attachmentRoots }),
           },
         ));
         break;

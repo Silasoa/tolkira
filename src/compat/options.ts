@@ -29,6 +29,7 @@ export interface CucumberHtmlReporterOptions {
   scenarioTimestamp?: boolean;
   columnLayout?: boolean;
   failedSummaryReport?: boolean;
+  attachmentRoots?: string[] | undefined;
   [key: string]: unknown;
 }
 
@@ -40,6 +41,7 @@ const HANDLED_OPTIONS = new Set([
   'brandTitle',
   'metadata',
   'ignoreBadJsonFile',
+  'attachmentRoots',
 ]);
 
 const IGNORED_OPTIONS: Record<string, string> = {

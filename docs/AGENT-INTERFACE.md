@@ -38,6 +38,12 @@ tolkira --capabilities
 tolkira test-results/ --out report.html --manifest run.json
 ```
 
+Bound Playwright path-attachment reads to explicit directories (repeatable):
+
+```shell
+tolkira playwright-results.json --out report.html --attachment-root test-results/assets
+```
+
 At least one of `--out`, `--pdf`, `--email`, `--json`, `--ci` or `--manifest`
 is required; `--manifest` alone is a valid summary-only run.
 
@@ -48,7 +54,7 @@ stderr. Exit codes are about output generation, not test status:
 | ---- | ------- |
 | 0    | Requested output generated (report, summary, manifest or another file); tests may still have failed |
 | 1    | Input could not be parsed or rendered, or a requested output could not be written |
-| 2    | Invalid usage, including an invalid flag value or logo file |
+| 2    | Invalid usage, including an invalid flag value, logo file or attachment root |
 
 Read `status` from the JSON summary or the manifest for the test outcome. A
 failed test suite is exit code 0 by design.
@@ -167,8 +173,9 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
   `historyLimit`) are overridable option defaults, not caps.
 - The document is deterministic: no timestamp, cwd, environment value or
   unbounded array. It stays under 4,096 bytes.
-- `--static` and the other modifiers are not enumerated in schema 1; `--help`
-  and this document own them. A future additive schema can add them.
+- `--static`, `--attachment-root` and the other modifiers are not enumerated in
+  schema 1; `--help` and this document own them. A future additive schema can
+  add them.
 
 ## Run manifest
 
@@ -565,13 +572,14 @@ optional Chromium engine as the CLI; a missing engine throws an install error.
 The CLI and API produce equivalent PDFs for the same HTML and engine.
 
 `skippedAttachments` is the number of Playwright path attachments skipped
-on the final attempt because they resolve outside every allowed root, are
-missing, unreadable, not a regular file or non-local (a URL, UNC or device
-path). It is a plain number, additive to the returned object; the run-level
-HTML count notice, up to three sanitized attachment name/reason entries per
-affected scenario and the CLI stderr warning use it, while the summary document
-keeps schema version 2 and no warning field. An earlier-attempt probe never
-changes this number.
+on the final attempt because they resolve outside every allowed root (the input
+file's folder and the working directory by default, or only the configured
+attachment roots when supplied), are missing, unreadable, not a regular file or
+non-local (a URL, UNC or device path). It is a plain number, additive to the
+returned object; the run-level HTML count notice, up to three sanitized
+attachment name/reason entries per affected scenario and the CLI stderr warning
+use it, while the summary document keeps schema version 2 and no warning field.
+An earlier-attempt probe never changes this number.
 
 Earlier attempts are report-only. The HTML adds a collapsed `Earlier attempts`
 block for a retried scenario with up to three executed earlier starts (status,
@@ -626,6 +634,31 @@ carries `schemaVersion`, the overall status and the scenario
 identity/status/execution fields. The report and summary embed baseline
 feature/scenario names and URIs, never the baseline path.
 
+`BaselineRenderOptions` also carries the optional `attachmentRoots?: string[]`
+field for Playwright path attachments. It is accepted by `generateReport`,
+`renderReport` and `summarizeReport` before `resolveInputFiles`, so an invalid
+value rejects naming `attachmentRoots` (with emitted values one-lined) before
+any input content is read; no file is written. Each entry must be a non-empty
+string naming an existing directory; entries resolve through `realpath`
+(relative values from the process working directory), deduplicate in
+first-seen order and replace the default roots (the input file's folder and
+`process.cwd()`). `[]` is valid and denies every path attachment while inline
+Playwright bodies still embed; `undefined` keeps the defaults. An out-of-root,
+missing, unreadable, not-regular or non-local attachment is skipped without
+reading, counted in `skippedAttachments` with the existing reason/notice
+vocabulary, and never fails generation; over-cap in-root attachments still fail
+with the existing 50 MB/100 MB errors. The CLI equivalent is repeatable
+`--attachment-root <dir>`: empty values exit 2 with
+`--attachment-root requires a directory path`, other invalid values exit 2 with
+`Invalid --attachment-root "<value>". Use an existing directory.` right after
+option parsing and before conflict/logo checks or any input read. The option is
+not on `RenderReportOptions`, so a fresh `CucumberHtmlStream` literal rejects it
+(and it reads no files). Configured roots never appear in the report, summary,
+manifest, history, email, CI output or capabilities; summary schema 2, manifest
+schema 1, history schema 1/2 and capabilities schema 1 stay unchanged, and the
+option bounds attachment reads only (not inputs, logo, baseline, history or
+output paths).
+
 The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 
 | Option | CLI | API |
@@ -636,6 +669,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | accent | `--accent #rrggbb` | `accent` hex string; invalid values are ignored |
 | history | `--history <file>` reads and appends a sidecar; needs `--out`. `--history-limit <n>` sets the window (default 30, range 1 to 365) and needs `--history` | `history` array and `historyLimit`; `generateReport` appends the current run and bounds the list, `renderReport` and the stream render it as given |
 | baseline | `--baseline <file>` reads a read-only schema-2 summary and compares; needs `--out`, `--pdf`, `--json` or `--ci markdown` | `baseline: BaselineSummary` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; not on `renderHtml` or the stream |
+| attachment roots | `--attachment-root <dir>` (repeatable) bounds Playwright path-attachment reads to existing directories; replaces the default input-folder and cwd roots; invalid/empty values exit 2 before conflict checks; bounds attachment reads only | `attachmentRoots: string[]` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; `[]` denies all path attachments; validated before input resolution; not on `RenderReportOptions` or `CucumberHtmlStream` |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
 | email | `--email <file>` writes an HTML summary | `renderEmail(summary, options)` |

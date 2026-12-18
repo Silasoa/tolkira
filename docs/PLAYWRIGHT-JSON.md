@@ -147,13 +147,26 @@ Playwright attachments have `name`, `contentType` and either a base64 `body` or 
 - A non-empty `body` wins and is embedded with its declared content type.
 - An empty `body` falls back to `path`.
 - A relative `path` is resolved against the input file's directory first, then
-  the process working directory. An absolute `path` must itself stay inside one
-  of those roots.
+  the process working directory. An absolute `path` is used as given. By default
+  the allowed roots are those two directories (the input folder and cwd).
+- `--attachment-root <dir>` (repeatable) on the CLI and
+  `attachmentRoots: string[]` on the file APIs and compat shim replace those
+  default roots. Each root must name an existing directory; it is resolved
+  through `realpath`, relative roots resolve from cwd, and duplicate roots are
+  deduplicated in first-seen order. `attachmentRoots: []` is valid and denies
+  every path attachment while inline bodies still embed. Invalid or empty roots
+  fail before any input content is read and write nothing; CLI invalid values
+  exit 2 and name `--attachment-root`.
 - Only the final path component is `lstat`-checked. Parent symlinks are followed
-  by `realpath`, and the resolved target must still be a regular file inside the
-  roots. Symlinks, missing files, non-regular files, URL schemes (`http:`,
-  `https:`, `file:`) and UNC/device paths (`\\`, `//`) are skipped without
-  reading.
+  by `realpath`, and the resolved target must be a regular non-symlink file
+  inside an allowed root by path segments (a sibling sharing a path prefix is not
+  contained). A configured root that is itself a symlink resolves to its target
+  directory. Relative candidates are lexically normalised with `path.resolve`
+  before `lstat`/`realpath`; absolute candidates keep their spelling and follow
+  OS `realpath` order, including `..` after a symlink component. Symlinks,
+  missing files, non-regular files, URL schemes (`http:`, `https:`, `file:`) and
+  UNC/device paths (`\\`, `//`) are skipped without reading; non-local paths are
+  rejected before any filesystem access even when they spell inside a root.
 - The file is opened, then sized and read through that descriptor, so a size
   check cannot be invalidated by a path change. A file above 50 MB fails
   generation; the running total is capped at 100 MB. No partial report is
@@ -168,24 +181,27 @@ Playwright attachments have `name`, `contentType` and either a base64 `body` or 
 
 The process working directory root supports the common CI layout where
 `reports/results.json` and `test-results/` are siblings. It is taken from the
-process, never from report data. The report input controls the attachment path,
-though, so any regular file under either root can be embedded: keep the input and
-its attachment tree trusted, or run generation in a container that limits what
-those roots contain. An opt-in attachment root or allowlist is tracked as B-058
-and is not part of the current behaviour. A layout where the JSON and the
-referenced files live in unrelated trees is unsupported; those path attachments
-are skipped, while inline attachments still work. The one-file decision and its
-revisit trigger are in [ADR 0006](adr/0006-inline-attachments.md).
+process, never from report data. By default, a report input controls the
+attachment path, so any regular file under either default root can be embedded:
+keep the input and its attachment tree trusted, or pass `--attachment-root` /
+`attachmentRoots` to bound reads (or run generation in a container that limits
+the roots). A layout where the JSON and the referenced files live in unrelated
+trees needs an explicit root when they should be embedded; otherwise those path
+attachments are skipped, while inline attachments still work. The one-file
+decision and its revisit trigger are in
+[ADR 0006](adr/0006-inline-attachments.md).
 
 ### Skipped attachment count, names and reasons
 
 A final-attempt path attachment is skipped once when it is non-local (URL
 scheme, UNC or device path), missing, unreadable, not a regular file (including
-a symlink), or resolves outside every allowed root (the input file's folder and
-the working directory). The run-level count is exposed as `skippedAttachments`
-by `generateReport` and written as one stderr warning whenever the CLI generates
-a report. The count includes missing, unreadable, non-regular and non-local
-paths.
+a symlink), or resolves outside every allowed root (by default the input file's
+folder and the working directory; or only the configured
+`--attachment-root`/`attachmentRoots` list when supplied). An explicit empty
+API/compat root list (`[]`) makes every path attachment outside. The run-level
+count is exposed as `skippedAttachments` by `generateReport` and written as one
+stderr warning whenever the CLI generates a report. The count includes missing,
+unreadable, non-regular and non-local paths.
 
 The report shell shows the localized count notice and points to the affected
 scenarios on the Report tab. An affected scenario's detail shows the same count

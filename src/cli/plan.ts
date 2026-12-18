@@ -1,7 +1,7 @@
 import type { CiFormat } from '../ci.js';
 import { hasWrittenOutputPrefix } from '../input/files.js';
 import { outputOverwritesInput } from '../output.js';
-import { samePath } from '../path-identity.js';
+import { normalizeAttachmentRoots, samePath } from '../path-identity.js';
 import { resolveLocale } from '../render/i18n.js';
 import { oneLine } from '../text.js';
 import {
@@ -40,6 +40,8 @@ interface CliOptions {
   maxSize?: string;
   accent?: string;
   logo?: string;
+  /** Raw --attachment-root values; validated by planCli. */
+  attachmentRoots?: string[];
 }
 
 export type CliOptionsResult =
@@ -70,6 +72,8 @@ export interface CliPlan {
   ciOut?: string;
   manifest?: string;
   baseline?: string;
+  /** Validated real attachment root directories; absent keeps defaults. */
+  attachmentRoots?: string[];
   json: boolean;
   ci?: CiFormat;
   title?: string;
@@ -264,6 +268,9 @@ export function planOptions(argv: string[]): CliOptionsResult {
   }
   if (parsed.values.accent !== undefined) options.accent = parsed.values.accent;
   if (parsed.values.logo !== undefined) options.logo = parsed.values.logo;
+  if (parsed.values['attachment-root'] !== undefined) {
+    options.attachmentRoots = parsed.values['attachment-root'];
+  }
   return { ok: true, options };
 }
 
@@ -279,6 +286,20 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   }
 
   const options = planned.options;
+  let attachmentRoots: string[] | undefined;
+  if (options.attachmentRoots !== undefined) {
+    if (options.attachmentRoots.includes('')) {
+      return fail('--attachment-root requires a directory path');
+    }
+    try {
+      attachmentRoots = await normalizeAttachmentRoots(
+        options.attachmentRoots,
+        '--attachment-root',
+      );
+    } catch (error) {
+      return fromError(error);
+    }
+  }
   const inputs = options.inputs;
   const report = options.report;
   const pdf = options.pdf;
@@ -425,6 +446,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (ciOut !== undefined) plan.ciOut = ciOut;
   if (manifest !== undefined) plan.manifest = manifest;
   if (baseline !== undefined) plan.baseline = baseline;
+  if (attachmentRoots !== undefined) plan.attachmentRoots = attachmentRoots;
   if (options.ci !== undefined) plan.ci = options.ci;
   if (options.title !== undefined) plan.title = options.title;
   if (options.locale !== undefined) plan.locale = options.locale;
