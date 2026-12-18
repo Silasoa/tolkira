@@ -220,7 +220,7 @@ describe('compat attachmentRoots', () => {
         generate({
           jsonFile: missingInput,
           output,
-          attachmentRoots: value as string[] | undefined,
+          attachmentRoots: value as string[],
         }),
       );
       expect(error.message, JSON.stringify(value)).toMatch(/attachmentRoots/);
@@ -310,6 +310,24 @@ describe('compat attachmentRoots', () => {
     expect(error).toBeInstanceOf(Error);
     expect(error?.message).toMatch(/attachmentRoots/);
     await expect(exists(output)).resolves.toBe(false);
+  });
+
+  it('treats a runtime undefined attachmentRoots as absent', async () => {
+    const dir = await tempDir();
+    const plainOutput = path.join(dir, 'plain.html');
+    const undefinedOutput = path.join(dir, 'undefined.html');
+
+    const plain = await generate({ jsonFile: legacy, output: plainOutput });
+    const undefinedRoots = await generate({
+      jsonFile: legacy,
+      output: undefinedOutput,
+      attachmentRoots: undefined as unknown as string[],
+    });
+
+    expect(undefinedRoots.warnings).toEqual(plain.warnings);
+    await expect(readFile(undefinedOutput, 'utf8')).resolves.toBe(
+      await readFile(plainOutput, 'utf8'),
+    );
   });
 
   it('keeps existing ignored-option warnings unchanged without attachmentRoots', async () => {

@@ -784,12 +784,7 @@ export function buildReportModel(
     const skippedAttachments = safePositiveInteger(
       skippedAttachmentsOf(latest),
     );
-    // The notice lists at most three entries; an explicit-root run still keeps
-    // the full diagnostics on the adapter seam for callers that inspect them.
-    const skippedAttachmentEntries = skippedAttachmentEntriesOf(latest).slice(
-      0,
-      3,
-    );
+    const skippedAttachmentEntries = skippedAttachmentEntriesOf(latest);
     const earlier = earlierAttemptsFor(pickle.id, latest);
     const scenarioStartedAt = timestampIso(latest.timestamp);
     const row: ReportScenario = {

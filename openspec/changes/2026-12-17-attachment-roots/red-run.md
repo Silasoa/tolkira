@@ -195,3 +195,33 @@ Runtime — fail because the flag is rejected/warnings/surfaces differ:
 - Non-local rejection before filesystem access is pinned by the non-local
   matrix with an in-root valid sibling and the `non-local` reason; no fs spy is
   added.
+
+## Lead decisions after review (2026-12-17)
+
+- **SCR High#1 + Medium#2 (lead decision A).** `src/report/model.ts` is
+  reverted to its pre-`9ccc62c` state (`5669c5a`), and the
+  `context.explicitRoots ||` condition is removed from
+  `src/input/playwright.ts` so the adapter keeps the existing 3-entry
+  `skippedEntries` cap under all roots. Explicit-root tests now expect the
+  3-entry cap with the total skip count still 5 (and 4 in the mixed-reason
+  case); the implementer-added HTML-cap pin was dropped because it existed only
+  for the model slice. `git diff 5669c5a.. -- src/report/` is empty, so AC12
+  needs no browser gate.
+- **SCR Medium#3 (lead decision B).** The lead confirms the fixture ends with
+  LF and existing `test/playwright.test.ts:896` pins the newline. The Red
+  expectation missing the trailing newline was a test error; it is corrected
+  with exact equality preserved and nothing loosened.
+- **SCR Low#6 (lead decision C).** `src/compat/options.ts` declares
+  `attachmentRoots?: string[]` without an explicit `| undefined`. The
+  lead-approved test cast in `test/compat-attachment-roots.test.ts` changes to
+  `value as string[]`, with a separate runtime `undefined`-as-absent check.
+- **SCR Low#7 (lead decision D).** The lead approves keeping the additive
+  optional `option` label parameter on
+  `normalizeAttachmentRoots(value, option = 'attachmentRoots')`; one-argument
+  calls are unchanged. No code change.
+- **SEC Low#1 (decision under B-092).** Root deduplication now uses the exact
+  resolved path (the promise `realpath` keeps on-disk casing on normal Windows
+  volumes), with a dedup test. Changing `isContained` to case-sensitive segment
+  comparison conflicts with the pinned B-057 win32 case-insensitive model row
+  (`case variant real parent only matches on win32`), so that part is recorded
+  in `docs/BACKLOG.md` under B-092 instead of breaking existing behaviour.

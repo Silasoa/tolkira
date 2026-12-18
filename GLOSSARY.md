@@ -101,9 +101,11 @@ keep their extension; unknown types normalise to `application/octet-stream` and
 `attachment.bin`.
 
 **Allowed root** — one of the places Tolkira may read a Playwright path
-attachment from: the input file's folder and the process working directory.
-Both are resolved to real paths; a target outside every allowed root is not
-read.
+attachment from. By default the input file's folder and the process working
+directory, both resolved to real paths; explicit `--attachment-root` /
+`attachmentRoots` replace those defaults, and an empty API/compat
+`attachmentRoots: []` denies all path attachments. A target outside every
+allowed root is not read.
 
 **Skipped attachment** — a Playwright final-attempt path attachment that is not
 embedded because it is non-local (URL, UNC or device path), missing, unreadable,

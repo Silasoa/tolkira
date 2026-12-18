@@ -133,6 +133,25 @@ describe('shared attachment-root validation and normalisation', () => {
     expect(await normalizeAttachmentRoots([link, real])).toEqual([real]);
   });
 
+  it('deduplicates roots by exact resolved path', async () => {
+    const root = await tempDir();
+    const upper = path.join(root, 'Assets');
+    const lower = path.join(root, 'assets');
+    await mkdir(upper);
+    let lowerReal: string;
+    try {
+      lowerReal = await realpath(lower);
+    } catch {
+      await mkdir(lower);
+      lowerReal = await realpath(lower);
+    }
+    const upperReal = await realpath(upper);
+    const expected =
+      upperReal === lowerReal ? [upperReal] : [upperReal, lowerReal];
+
+    expect(await normalizeAttachmentRoots([upper, lower])).toEqual(expected);
+  });
+
   it.each([
     ['string', 'not-an-array'],
     ['number', 42],
@@ -178,6 +197,24 @@ describe('shared attachment-root validation and normalisation', () => {
     expect(message).toContain(oneLine(bad));
     expect(message).not.toContain('\n');
     expect(message).not.toContain('\u001b');
+  });
+
+  it('falls back to a type label for unprintable invalid root values', async () => {
+    const nullPrototype = Object.create(null) as object;
+    const throwing = {
+      toString() {
+        throw new Error('boom');
+      },
+      valueOf() {
+        throw new Error('boom');
+      },
+    };
+
+    for (const value of [nullPrototype, throwing]) {
+      const error = await rejection([value]);
+      expect(error.message).toMatch(/attachmentRoots/);
+      expect(error.message).toContain('object');
+    }
   });
 });
 

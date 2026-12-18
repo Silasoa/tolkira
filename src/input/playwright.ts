@@ -185,7 +185,6 @@ interface PlanContext {
   idPrefix: string;
   inputDir: string;
   roots: string[];
-  explicitRoots: boolean;
   nextId: (kind: string) => string;
   totalAttachmentBytes: number;
   allowRetryImages: boolean;
@@ -1052,7 +1051,7 @@ async function attachmentsForResult(
   const skipped = { count: 0 };
   const noteSkip = (name: string, reason: AttachmentSkipReason): void => {
     skipped.count += 1;
-    if (context.explicitRoots || skippedEntries.length < MAX_SKIP_ENTRIES) {
+    if (skippedEntries.length < MAX_SKIP_ENTRIES) {
       skippedEntries.push({ name: displayAttachmentName(name), reason });
     }
   };
@@ -1665,7 +1664,6 @@ export async function parsePlaywrightJson(
     idPrefix,
     inputDir,
     roots,
-    explicitRoots: options.allowedRoots !== undefined,
     nextId,
     totalAttachmentBytes: 0,
     allowRetryImages: options.allowRetryImages ?? true,

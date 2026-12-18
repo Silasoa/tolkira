@@ -29,7 +29,7 @@ export interface CucumberHtmlReporterOptions {
   scenarioTimestamp?: boolean;
   columnLayout?: boolean;
   failedSummaryReport?: boolean;
-  attachmentRoots?: string[] | undefined;
+  attachmentRoots?: string[];
   [key: string]: unknown;
 }
 

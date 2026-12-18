@@ -119,7 +119,16 @@ export async function realPathOf(file: string): Promise<string> {
 }
 
 function invalidAttachmentRoot(option: string, value: unknown): Error {
-  const text = typeof value === 'string' ? value : String(value);
+  let text: string;
+  if (typeof value === 'string') {
+    text = value;
+  } else {
+    try {
+      text = String(value);
+    } catch {
+      text = typeof value;
+    }
+  }
   return new Error(
     `Invalid ${option} "${oneLine(text)}". Use an existing directory.`,
   );
@@ -153,9 +162,8 @@ export async function normalizeAttachmentRoots(
     if (!resolved || !info?.isDirectory()) {
       throw invalidAttachmentRoot(option, entry);
     }
-    const key = pathKey(resolved);
-    if (seen.has(key)) continue;
-    seen.add(key);
+    if (seen.has(resolved)) continue;
+    seen.add(resolved);
     roots.push(resolved);
   }
   return roots;

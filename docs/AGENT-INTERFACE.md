@@ -669,7 +669,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | accent | `--accent #rrggbb` | `accent` hex string; invalid values are ignored |
 | history | `--history <file>` reads and appends a sidecar; needs `--out`. `--history-limit <n>` sets the window (default 30, range 1 to 365) and needs `--history` | `history` array and `historyLimit`; `generateReport` appends the current run and bounds the list, `renderReport` and the stream render it as given |
 | baseline | `--baseline <file>` reads a read-only schema-2 summary and compares; needs `--out`, `--pdf`, `--json` or `--ci markdown` | `baseline: BaselineSummary` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; not on `renderHtml` or the stream |
-| attachment roots | `--attachment-root <dir>` (repeatable) bounds Playwright path-attachment reads to existing directories; replaces the default input-folder and cwd roots; invalid/empty values exit 2 before conflict checks; bounds attachment reads only | `attachmentRoots: string[]` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; `[]` denies all path attachments; validated before input resolution; not on `RenderReportOptions` or `CucumberHtmlStream` |
+| attachment roots | `--attachment-root <dir>` (repeatable) bounds Playwright path-attachment reads to existing directories; replaces the default input-folder and cwd roots; invalid root entries or an empty `--attachment-root` value exit 2 before conflict checks; bounds attachment reads only | `attachmentRoots: string[]` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; `[]` denies all path attachments; validated before input resolution; not on `RenderReportOptions` or `CucumberHtmlStream` |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
 | email | `--email <file>` writes an HTML summary | `renderEmail(summary, options)` |
@@ -1347,8 +1347,11 @@ and uses the same display URI for an unnamed feature's heading; the summary
   separate project-local engine and browser install. The default Chromium launch
   is not OS-sandboxed; see [`PDF.md`](PDF.md).
 - Playwright path attachments are embedded only when the resolved regular file
-  is inside the input file's directory or the process working directory.
-  Symlinked, missing, non-regular, unreadable, non-local and outside-tree paths
+  is inside an allowed root: by default the input file's directory and the
+  process working directory; `--attachment-root`/`attachmentRoots` replace
+  those defaults, and `attachmentRoots: []` denies all path attachments while
+  inline base64 attachments still embed. Symlinked, missing, non-regular,
+  unreadable, non-local and outside-tree paths
   are skipped and counted; inline base64 attachments are always preferred. The
   HTML names up to three sanitized attachment names and reasons per scenario and
   shows a run-level count notice; the CLI warning carries the count without

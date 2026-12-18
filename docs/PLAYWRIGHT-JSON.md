@@ -154,9 +154,10 @@ Playwright attachments have `name`, `contentType` and either a base64 `body` or 
   default roots. Each root must name an existing directory; it is resolved
   through `realpath`, relative roots resolve from cwd, and duplicate roots are
   deduplicated in first-seen order. `attachmentRoots: []` is valid and denies
-  every path attachment while inline bodies still embed. Invalid or empty roots
-  fail before any input content is read and write nothing; CLI invalid values
-  exit 2 and name `--attachment-root`.
+  every path attachment while inline bodies still embed. Invalid root entries,
+  a non-array value, or an empty `--attachment-root` CLI value fail before any
+  input content is read and write nothing; CLI invalid values exit 2 and name
+  `--attachment-root`.
 - Only the final path component is `lstat`-checked. Parent symlinks are followed
   by `realpath`, and the resolved target must be a regular non-symlink file
   inside an allowed root by path segments (a sibling sharing a path prefix is not
@@ -226,7 +227,8 @@ These never count:
 - a trace zip or an earlier-attempt attachment, except the one retry-evidence
   image described below;
 - a relative path that misses the input folder but resolves inside the working
-  directory.
+  directory when the working directory is an allowed root; with explicit roots
+  that exclude cwd it is skipped as outside and counted.
 
 Multiple inputs are summed; a duplicate input removed by the content hash is
 counted once. The JSON summary, CI text and exit codes are unchanged.

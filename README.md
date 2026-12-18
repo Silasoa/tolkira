@@ -640,8 +640,9 @@ for the mapping.
 - Playwright path-attachment reads default to the input file's folder and the
   working directory. `--attachment-root <dir>` (repeatable) or API/compat
   `attachmentRoots` replaces those roots with existing directories (an empty
-  array denies every path attachment); invalid or empty roots exit 2 / reject
-  before input content is read. Out-of-root, missing, unreadable, not-regular
+  API/compat array denies every path attachment); invalid root entries or an
+  empty `--attachment-root` value exit 2 / reject before input content is read.
+  Out-of-root, missing, unreadable, not-regular
   (including symlinks) or non-local paths are skipped and counted with a reason
   in the HTML (`outside the allowed roots`, missing, unreadable, not a regular
   file or non-local). Only sanitized attachment names are shown; configured root
