@@ -67,6 +67,24 @@ All images are in [`docs/comparison/`](comparison/).
 - Tolkira stress run (`npm run stress -- <count>`):
   - 1,000 scenarios / 3,000 steps: about 0.22 s, 1.4 MB HTML.
   - 5,000 scenarios / 15,000 steps: about 0.42 s, 6.9 MB HTML.
+- Large-report benchmark (`npm run bench:report`; 2026-12-18 Windows/PowerShell
+  reference host, Node v26.15.1, 1 warmup + 5 runs, Chromium 159.0.8154.6):
+  the buffered chunk renderer keeps report bytes byte-identical to the
+  single-string renderer and replaces its peak RSS copy stack with one retained
+  chunk buffer (not true streaming). Medians on commit `1aac2c9`:
+  - 5,000 Messages: 571.9 ms generation, 213.0 MiB peak RSS (baseline 307.1
+    MiB), 10,825,253 B report, 1,546.5 ms browser load.
+  - 5,000 legacy: 552.7 ms, 217.6 MiB (baseline 308.2 MiB), 10,800,062 B,
+    1,538.6 ms.
+  - 10,000 Messages: 943.1 ms, 312.3 MiB (baseline 452.6 MiB), 21,566,892 B,
+    4,461.9 ms.
+  - 10,000 legacy: 921.8 ms, 310.1 MiB (baseline 494.5 MiB), 21,515,709 B,
+    4,468.9 ms.
+  All approved targets pass with identical report SHA-256 values and zero
+  external requests. Browser load is a no-regression ceiling because the HTML
+  bytes stay identical; complete load remains slower than the official
+  formatter's historical measurement, while FCP stays early and JS heap stays
+  small. See [`research/performance-2026-12.md`](research/performance-2026-12.md).
 - The 10 MB warning is expected for very large groups; external attachments
   remain a follow-up.
 

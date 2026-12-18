@@ -129,6 +129,28 @@ identical to the previous installed package. The review-fix commit `bc20370`
 hash is the `9ccc62c` working-tree package. The next release still reruns the
 full required matrix and browser checks.
 
+**`B-056` large-report performance exception (2026-12-19, built from
+`1aac2c9`).** This change touches the internal renderer/output seam
+(`src/run-chunks.ts`, `src/render/*`, `src/output.ts`, `src/run.ts`,
+`src/cli/execute.ts`) but is constrained to byte-identical report output for
+every existing host input and leaves the input adapters, print/PDF/email and
+compatibility shim unchanged. The relevant real-host rows were therefore not
+re-run; the next release reruns all five required rows. Substitute evidence:
+identical report SHA-256 on the 5,000/10,000 benchmark fixtures against the
+pre-change build (`0f7e1b63…88fe72`, `ed8ac585…b3355e`, `d74eccb2…ca731f`,
+`8d4044dc…0457890`), all `test/render-characterization.test.ts` hashes
+(including summary minus-example and two-run Trends) and both goldens
+unchanged, CLI/API/stream byte-equivalence tests (45 red tests green),
+`npm run check` (typecheck, lint, knip, format, build, coverage; 122 files /
+2,459 passed / 47 skipped), `npm run hygiene`, `npm run package:check` (100
+entries), and the full three-engine `npm run test:e2e` browser gate (518
+passed / 10 skipped across 320/390/768/1024/1440 px plus 320 px at 200 %
+text zoom). `dist/index.d.ts`, capabilities/help/version and package runtime
+dependencies are unchanged; bundle deltas stay inside the 2 % stop
+(`dist/index.js` +0.567 %, `dist/cli.js` +0.985 %,
+`dist/compat/cucumber-html-reporter.js` +0.144 %). Evidence and benchmark
+tables: `docs/research/performance-2026-12.md`.
+
 **`0.7.1` release run (2026-11-30, `3c7f654`).** All five required rows were
 re-rendered and checked on the packed release tarball `tolkira-0.7.1.tgz` (719,801 B, 99 entries, SHA-256
 `8C72F42EF7921C14552D05CA649484175C404C99BF750F18E9C90E9A054194F4`); every row
