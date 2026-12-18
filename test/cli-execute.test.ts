@@ -20,9 +20,26 @@ import {
   formatMegabytes,
 } from '../src/warnings.js';
 
+interface GeneratedChunks {
+  chunks: string[];
+  bytes: number;
+  summary: ReportSummary;
+  skippedAttachments: number;
+  inputFiles: number;
+  inputBytes: number;
+  history?: HistoryRun[];
+}
+
 const mocks = vi.hoisted(() => ({
   writeAtomic:
     vi.fn<(file: string, content: string | Uint8Array) => Promise<void>>(),
+  writeAtomicChunks:
+    vi.fn<
+      (
+        file: string,
+        chunks: Iterable<string> | AsyncIterable<string>,
+      ) => Promise<void>
+    >(),
   renderPdf:
     vi.fn<
       (html: string, options?: { timeoutMs?: number }) => Promise<Uint8Array>
@@ -36,6 +53,13 @@ const mocks = vi.hoisted(() => ({
         resolved: ResolvedInputs,
         options: Record<string, unknown>,
       ) => Promise<GeneratedReport>
+    >(),
+  generateReportChunksFromResolved:
+    vi.fn<
+      (
+        resolved: ResolvedInputs,
+        options: Record<string, unknown>,
+      ) => Promise<GeneratedChunks>
     >(),
   summarizeRunFromResolved:
     vi.fn<
@@ -53,7 +77,10 @@ const mocks = vi.hoisted(() => ({
   renderEmail: vi.fn<(summary: ReportSummary, options?: unknown) => string>(),
 }));
 
-vi.mock('../src/output.js', () => ({ writeAtomic: mocks.writeAtomic }));
+vi.mock('../src/output.js', () => ({
+  writeAtomic: mocks.writeAtomic,
+  writeAtomicChunks: mocks.writeAtomicChunks,
+}));
 vi.mock('../src/pdf.js', () => ({
   renderPdf: mocks.renderPdf,
   DEFAULT_TIMEOUT_MS: 300_000,
@@ -64,6 +91,7 @@ vi.mock('../src/input/load.js', () => ({
 }));
 vi.mock('../src/run.js', () => ({
   generateReportFromResolved: mocks.generateReportFromResolved,
+  generateReportChunksFromResolved: mocks.generateReportChunksFromResolved,
   summarizeRunFromResolved: mocks.summarizeRunFromResolved,
 }));
 vi.mock('../src/history.js', () => ({
@@ -157,6 +185,15 @@ const generated: GeneratedReport = {
   inputBytes: 1234,
 };
 
+const generatedChunks: GeneratedChunks = {
+  chunks: ['<html>', 'generated', '</html>'],
+  bytes: Buffer.byteLength(generated.html, 'utf8'),
+  summary: mainSummary,
+  skippedAttachments: 0,
+  inputFiles: generated.inputFiles,
+  inputBytes: generated.inputBytes,
+};
+
 function plan(overrides: Partial<CliPlan> = {}): CliPlan {
   return {
     mode: 'generate',
@@ -216,6 +253,13 @@ beforeEach(() => {
     events.push('generate');
     return { ...generated };
   });
+  mocks.generateReportChunksFromResolved.mockImplementation(async () => {
+    events.push('generate-chunks');
+    return { ...generatedChunks, chunks: [...generatedChunks.chunks] };
+  });
+  mocks.writeAtomicChunks.mockImplementation(async (file) => {
+    events.push(`write-chunks:${file}`);
+  });
   mocks.summarizeRunFromResolved.mockImplementation(async () => {
     events.push('summarize');
     return { summary: mainSummary, skippedAttachments: 0 };
@@ -259,6 +303,8 @@ describe('executePlan summary branch', () => {
       stderr: '',
     });
     expect(mocks.generateReportFromResolved).not.toHaveBeenCalled();
+    expect(mocks.generateReportChunksFromResolved).not.toHaveBeenCalled();
+    expect(mocks.writeAtomicChunks).not.toHaveBeenCalled();
     expect(mocks.resolveInputFiles).toHaveBeenCalledTimes(1);
     expect(mocks.resolveInputFiles).toHaveBeenCalledWith(['input.ndjson']);
     expect(mocks.summarizeRunFromResolved.mock.calls[0]?.[0]).toBe(resolved);
@@ -427,16 +473,25 @@ describe('executePlan generate branch', () => {
     });
   });
 
-  it('passes only metadata when no optional value exists', async () => {
+  it('passes only metadata when no optional value exists and writes chunks', async () => {
     const io = makeIO(events);
     const value = plan({ report: 'report.html' });
 
     const code = await executePlan(value, io.port);
 
     expect(code, io.read().stderr).toBe(0);
-    expect(mocks.generateReportFromResolved).toHaveBeenCalledWith(resolved, {
-      metadata: {},
-    });
+    expect(mocks.generateReportChunksFromResolved).toHaveBeenCalledWith(
+      resolved,
+      {
+        metadata: {},
+      },
+    );
+    expect(mocks.generateReportFromResolved).not.toHaveBeenCalled();
+    expect(mocks.writeAtomicChunks.mock.calls[0]?.[0]).toBe('report.html');
+    expect(mocks.writeAtomicChunks.mock.calls[0]?.[1]).toEqual(
+      generatedChunks.chunks,
+    );
+    expect(mocks.writeAtomic).not.toHaveBeenCalled();
     expect(mocks.renderPdf).not.toHaveBeenCalled();
   });
 
@@ -505,6 +560,322 @@ describe('executePlan generate branch', () => {
 
     expect(code, io.read().stderr).toBe(0);
     expect(io.read().stdout).toBe(formatCiOutput(mainSummary, 'github'));
+  });
+});
+
+describe('executePlan chunked report path', () => {
+  const rows: Array<{
+    name: string;
+    overrides: Partial<CliPlan>;
+    chunked: boolean;
+  }> = [
+    {
+      name: 'report only',
+      overrides: { report: 'report.html' },
+      chunked: true,
+    },
+    {
+      name: 'report + email',
+      overrides: { report: 'report.html', email: 'email.html' },
+      chunked: true,
+    },
+    {
+      name: 'report + history',
+      overrides: { report: 'report.html', history: 'history.json' },
+      chunked: true,
+    },
+    {
+      name: 'report + ci markdown file',
+      overrides: {
+        report: 'report.html',
+        ci: 'markdown',
+        ciOut: 'ci.md',
+      },
+      chunked: true,
+    },
+    {
+      name: 'report + manifest',
+      overrides: { report: 'report.html', manifest: 'manifest.json' },
+      chunked: true,
+    },
+    {
+      name: 'report + json',
+      overrides: {
+        report: 'report.html',
+        json: true,
+        stdout: { machine: 'json', confirmations: [] },
+      },
+      chunked: true,
+    },
+    {
+      name: 'report + ci stdout',
+      overrides: {
+        report: 'report.html',
+        ci: 'github',
+        stdout: { machine: 'ci', confirmations: [] },
+      },
+      chunked: true,
+    },
+    {
+      name: 'report + max-size',
+      overrides: { report: 'report.html', maxSizeMb: 0.0001 },
+      chunked: true,
+    },
+    {
+      name: 'report + baseline',
+      overrides: { report: 'report.html', baseline: 'baseline.json' },
+      chunked: true,
+    },
+    {
+      name: 'report + static, locale, title, metadata and accent',
+      overrides: {
+        report: 'report.html',
+        static: true,
+        locale: 'de',
+        title: 'Plan',
+        metadata: { a: '1' },
+        accent: '#123456',
+      },
+      chunked: true,
+    },
+    {
+      name: 'report + attachment roots',
+      overrides: {
+        report: 'report.html',
+        attachmentRoots: [path.resolve('.')],
+      },
+      chunked: true,
+    },
+    {
+      name: 'report + pdf',
+      overrides: { report: 'report.html', pdf: 'run.pdf' },
+      chunked: false,
+    },
+    {
+      name: 'pdf only',
+      overrides: { pdf: 'run.pdf' },
+      chunked: false,
+    },
+  ];
+
+  it.each(rows)(
+    'uses the chunk writer exactly for report present and PDF absent: $name',
+    async ({ overrides, chunked }) => {
+      const io = makeIO(events);
+      const value = plan(overrides);
+
+      const code = await executePlan(value, io.port);
+
+      expect(code, io.read().stderr).toBe(0);
+      if (chunked) {
+        expect(mocks.generateReportChunksFromResolved).toHaveBeenCalledTimes(1);
+        expect(mocks.generateReportFromResolved).not.toHaveBeenCalled();
+        expect(mocks.writeAtomicChunks).toHaveBeenCalledTimes(1);
+        expect(mocks.writeAtomicChunks.mock.calls[0]?.[0]).toBe('report.html');
+        expect(mocks.writeAtomicChunks.mock.calls[0]?.[1]).toEqual(
+          generatedChunks.chunks,
+        );
+        expect(
+          mocks.writeAtomic.mock.calls.map(([file]) => file),
+        ).not.toContain('report.html');
+        expect(mocks.renderPdf).not.toHaveBeenCalled();
+      } else {
+        expect(mocks.generateReportFromResolved).toHaveBeenCalledTimes(1);
+        expect(mocks.generateReportChunksFromResolved).not.toHaveBeenCalled();
+        expect(mocks.writeAtomicChunks).not.toHaveBeenCalled();
+        if (overrides.report !== undefined) {
+          expect(mocks.writeAtomic.mock.calls.map(([file]) => file)).toContain(
+            'report.html',
+          );
+        }
+        if (overrides.pdf !== undefined) {
+          expect(mocks.renderPdf.mock.calls[0]?.[0]).toBe(generated.html);
+        }
+      }
+    },
+  );
+
+  it('passes the full generate option object on the chunk path', async () => {
+    const io = makeIO(events);
+    const value = plan({
+      report: 'report.html',
+      email: 'email.html',
+      history: 'history.json',
+      baseline: 'baseline.json',
+      title: 'Plan',
+      locale: 'de-AT',
+      metadata: { a: '1' },
+      accent: '#123456',
+      logoDataUri: 'data:image/png;base64,AAAA',
+      static: true,
+      historyLimit: 7,
+      writes: ['report', 'email', 'history'],
+      stdout: { machine: null, confirmations: ['report', 'email'] },
+    });
+    mocks.readHistory.mockResolvedValue(historyRuns);
+
+    const code = await executePlan(value, io.port);
+
+    expect(code, io.read().stderr).toBe(0);
+    expect(mocks.generateReportChunksFromResolved).toHaveBeenCalledWith(
+      resolved,
+      {
+        title: 'Plan',
+        metadata: { a: '1' },
+        logo: 'data:image/png;base64,AAAA',
+        accent: '#123456',
+        historyLimit: 7,
+        static: true,
+        locale: 'de-AT',
+        history: historyRuns,
+        baseline,
+      },
+    );
+    expect(mocks.generateReportFromResolved).not.toHaveBeenCalled();
+  });
+
+  it('writes the report chunks first and keeps later side-output order', async () => {
+    const io = makeIO(events);
+    const chunks = ['<html>', 'chunked', '</html>'];
+    mocks.readHistory.mockResolvedValue(historyRuns);
+    mocks.generateReportChunksFromResolved.mockImplementationOnce(async () => {
+      events.push('generate-chunks');
+      return {
+        ...generatedChunks,
+        chunks,
+        bytes: Buffer.byteLength(chunks.join(''), 'utf8'),
+        history: historyRuns,
+      };
+    });
+    const value = plan({
+      report: 'report.html',
+      email: 'email.html',
+      history: 'history.json',
+      ci: 'markdown',
+      ciOut: 'ci.md',
+      manifest: 'manifest.json',
+      writes: ['report', 'email', 'history', 'ci-markdown', 'manifest'],
+      stdout: {
+        machine: null,
+        confirmations: ['report', 'email', 'manifest'],
+      },
+    });
+
+    const code = await executePlan(value, io.port);
+
+    expect(code, io.read().stderr).toBe(0);
+    expect(mocks.writeAtomicChunks.mock.calls[0]?.[0]).toBe('report.html');
+    expect(mocks.writeAtomicChunks.mock.calls[0]?.[1]).toEqual(chunks);
+    expect(events).toEqual([
+      'generate-chunks',
+      'write-chunks:report.html',
+      'write:email.html',
+      'history:history.json',
+      'write:ci.md',
+      'write:manifest.json',
+      'stdout:Report written to report.html\n',
+      'stdout:Email written to email.html\n',
+      'stdout:Manifest written to manifest.json\n',
+    ]);
+  });
+
+  it('uses the recorded chunk bytes for the size warning without joining html', async () => {
+    const io = makeIO(events);
+    const largeBytes = 2 * 1024 * 1024;
+    const chunks = ['<html>', 'small', '</html>'];
+    mocks.generateReportChunksFromResolved.mockResolvedValueOnce({
+      ...generatedChunks,
+      chunks,
+      bytes: largeBytes,
+    });
+    const value = plan({ report: 'report.html', maxSizeMb: 1 });
+
+    const code = await executePlan(value, io.port);
+
+    expect(code, io.read().stderr).toBe(0);
+    expect(io.read().stderr).toContain(
+      `report HTML is ${formatMegabytes(largeBytes)} MB`,
+    );
+    expect(io.read().stderr).toContain(`input ${formatMegabytes(1234)} MB`);
+    expect(io.read().stderr).toContain(
+      `attachments ${formatMegabytes(mainSummary.attachments.bytes)} MB decoded`,
+    );
+    expect(io.read().stderr).toContain('above the 1 MB threshold');
+    expect(mocks.generateReportChunksFromResolved).toHaveBeenCalledTimes(1);
+    expect(mocks.generateReportFromResolved).not.toHaveBeenCalled();
+  });
+
+  it('keeps chunk write failures wrapped once and skips all later outputs', async () => {
+    const io = makeIO(events);
+    const cause = denied();
+    const wrapped = new Error('Cannot write report to report.html (EACCES)', {
+      cause,
+    });
+    mocks.writeAtomicChunks.mockRejectedValueOnce(wrapped);
+    const value = plan({
+      report: 'report.html',
+      email: 'email.html',
+      history: 'history.json',
+      ci: 'markdown',
+      ciOut: 'ci.md',
+      manifest: 'manifest.json',
+      writes: ['report', 'email', 'history', 'ci-markdown', 'manifest'],
+      stdout: { machine: null, confirmations: ['report', 'email', 'manifest'] },
+    });
+
+    const code = await executePlan(value, io.port);
+
+    expect(code).toBe(1);
+    expect(io.read()).toEqual({
+      stdout: '',
+      stderr: 'tolkira: Cannot write report to report.html (EACCES)\n',
+    });
+    expect(mocks.writeAtomicChunks).toHaveBeenCalledTimes(1);
+    expect(mocks.writeAtomic).not.toHaveBeenCalled();
+    expect(mocks.renderPdf).not.toHaveBeenCalled();
+    expect(mocks.writeHistory).not.toHaveBeenCalled();
+    expect(mocks.renderEmail).not.toHaveBeenCalled();
+  });
+
+  it('keeps a chunk generation render error untouched and skips writes', async () => {
+    const io = makeIO(events);
+    mocks.generateReportChunksFromResolved.mockRejectedValueOnce(
+      new Error('render boom'),
+    );
+    const value = plan({
+      report: 'report.html',
+      email: 'email.html',
+      writes: ['report', 'email'],
+      stdout: { machine: null, confirmations: ['report', 'email'] },
+    });
+
+    const code = await executePlan(value, io.port);
+
+    expect(code).toBe(1);
+    expect(io.read()).toEqual({
+      stdout: '',
+      stderr: 'tolkira: render boom\n',
+    });
+    expect(mocks.writeAtomicChunks).not.toHaveBeenCalled();
+    expect(mocks.writeAtomic).not.toHaveBeenCalled();
+    expect(mocks.renderPdf).not.toHaveBeenCalled();
+    expect(mocks.renderEmail).not.toHaveBeenCalled();
+  });
+
+  it('leaves the summary mode free of chunk generation and chunk writes', async () => {
+    const io = makeIO(events);
+    const value = plan({
+      mode: 'summary',
+      json: true,
+      writes: [],
+      stdout: { machine: 'json', confirmations: [] },
+    });
+
+    const code = await executePlan(value, io.port);
+
+    expect(code, io.read().stderr).toBe(0);
+    expect(mocks.generateReportChunksFromResolved).not.toHaveBeenCalled();
+    expect(mocks.writeAtomicChunks).not.toHaveBeenCalled();
   });
 });
 
