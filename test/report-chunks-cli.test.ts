@@ -157,6 +157,8 @@ describe('CLI chunk report bytes', () => {
       const file = messagesFixture(row.fixture);
       const output = path.join(dir, 'report.html');
       const args = [file, '--out', output, '--title', 'Chunk parity'];
+      if (row.static) args.push('--static');
+      if (row.locale !== undefined) args.push('--locale', row.locale);
       const options: GenerateReportOptions = {
         title: 'Chunk parity',
         ...(row.static ? { static: true } : {}),

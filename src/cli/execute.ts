@@ -14,10 +14,11 @@ import {
   type ResolvedInputs,
 } from '../input/load.js';
 import { hasWrittenOutputPrefix } from '../input/files.js';
-import { writeAtomic } from '../output.js';
+import { writeAtomic, writeAtomicChunks } from '../output.js';
 import { pathKey, realPathOf } from '../path-identity.js';
 import { renderPdf } from '../pdf.js';
 import {
+  generateReportChunksFromResolved,
   generateReportFromResolved,
   summarizeRunFromResolved,
 } from '../run.js';
@@ -290,7 +291,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
       return plan.exitCodes.success;
     }
 
-    const generated = await generateReportFromResolved(resolvedInputs, {
+    const generateOptions = {
       ...(plan.title === undefined ? {} : { title: plan.title }),
       metadata: plan.metadata,
       ...(plan.logoDataUri === undefined ? {} : { logo: plan.logoDataUri }),
@@ -305,14 +306,41 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
       ...(plan.attachmentRoots === undefined
         ? {}
         : { attachmentRoots: plan.attachmentRoots }),
-    });
-    const { html, summary, skippedAttachments } = generated;
-
-    if (plan.report !== undefined) {
-      await writeReport(plan.report, html);
-    }
-    if (plan.pdf !== undefined) {
-      await writePdf(plan.pdf, html, plan.pdfTimeout);
+    };
+    const chunkedReport = plan.report !== undefined && plan.pdf === undefined;
+    let summary: ReportSummary;
+    let skippedAttachments = 0;
+    let generatedHistory: HistoryRun[] | undefined;
+    let inputBytes = 0;
+    let html: string | undefined;
+    let reportBytes: number | undefined;
+    if (chunkedReport && plan.report !== undefined) {
+      const chunked = await generateReportChunksFromResolved(
+        resolvedInputs,
+        generateOptions,
+      );
+      summary = chunked.summary;
+      skippedAttachments = chunked.skippedAttachments;
+      generatedHistory = chunked.history;
+      inputBytes = chunked.inputBytes;
+      reportBytes = chunked.bytes;
+      await writeAtomicChunks(plan.report, chunked.chunks);
+    } else {
+      const generated = await generateReportFromResolved(
+        resolvedInputs,
+        generateOptions,
+      );
+      summary = generated.summary;
+      skippedAttachments = generated.skippedAttachments;
+      generatedHistory = generated.history;
+      inputBytes = generated.inputBytes;
+      html = generated.html;
+      if (plan.report !== undefined) {
+        await writeReport(plan.report, html);
+      }
+      if (plan.pdf !== undefined) {
+        await writePdf(plan.pdf, html, plan.pdfTimeout);
+      }
     }
     if (plan.email !== undefined) {
       await writeEmailSummary(plan.email, summary, {
@@ -323,18 +351,19 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
         now: new Date(),
       });
     }
-    if (plan.history !== undefined && generated.history) {
-      await writeHistory(plan.history, generated.history, plan.historyLimit);
+    if (plan.history !== undefined && generatedHistory) {
+      await writeHistory(plan.history, generatedHistory, plan.historyLimit);
     }
     if (plan.report !== undefined || plan.pdf !== undefined) {
-      const bytes = Buffer.byteLength(html, 'utf8');
-      const maxBytes = plan.maxSizeMb * 1024 * 1024;
+      const bytes = reportBytes ?? Buffer.byteLength(html ?? '', 'utf8');
+      const maxSizeMb = plan.maxSizeMb;
+      const maxBytes = maxSizeMb * 1024 * 1024;
       if (bytes > maxBytes) {
         io.stderr(
           `tolkira: warning: report HTML is ${formatMegabytes(bytes)} MB ` +
-            `(input ${formatMegabytes(generated.inputBytes)} MB, ` +
+            `(input ${formatMegabytes(inputBytes)} MB, ` +
             `attachments ${formatMegabytes(summary.attachments.bytes)} MB decoded), ` +
-            `above the ${plan.maxSizeMb} MB threshold; large screenshots or videos ` +
+            `above the ${maxSizeMb} MB threshold; large screenshots or videos ` +
             `inflate the HTML and the PDF.\n`,
         );
       }
@@ -362,7 +391,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
       if (plan.email !== undefined) {
         artifacts.push({ kind: 'email', path: plan.email });
       }
-      if (plan.history !== undefined && generated.history) {
+      if (plan.history !== undefined && generatedHistory) {
         artifacts.push({ kind: 'history', path: plan.history });
       }
       if (ciText !== undefined && plan.ciOut !== undefined) {

@@ -28,6 +28,41 @@ npx vitest run test/render-characterization.test.ts test/render-golden.test.ts t
 
 Result: **77 passed (6 files)**.
 
+## Lead decisions after implementation (2026-12-19)
+
+Five Red-test defects were corrected minimally with lead approval; no
+assertion was loosened, and the byte-identical golden/newline and the writer
+error contract are preserved.
+
+1. `test/render-chunks.test.ts`: the producer-order marker and final-chunk
+   suffix expected `</body></html>`, but the pre-change document (golden and
+   pinned hashes) ends `</body>\n</html>`. Changed the expected tail to
+   `</body>\n</html>`; byte identity is still asserted in full by the option
+   matrix and golden files.
+2. `test/output-chunks.test.ts` (sync and async write tests): the assertions
+   compared decoded UTF-8 file contents against JS strings containing lone
+   surrogates. UTF-8 encodes lone surrogates as U+FFFD, so equality is
+   impossible; the tests now compare the written bytes with
+   `Buffer.from(chunks.join(''), 'utf8')` via `Buffer.equals`, keeping the
+   exact-byte intent stronger than decoded-string equality.
+3. `test/output-chunks.test.ts` ("exposes the temporary name pattern and
+   keeps no temp file after cleanup"): the fake `open` handle never creates
+   the temp file, so the real `rename` rejected with `ENOENT` while the test
+   awaited success. The test now mocks the rename rejection explicitly and
+   asserts the wrapped `EPERM` error, preserving the rename-error contract.
+4. `test/report-chunks-cli.test.ts`: the static and localized CLI rows built
+   argv without the matching `--static` / `--locale` flags while expecting
+   those option-variant hashes. The rows now pass the flags that belong to
+   the tested option variant.
+5. `test/chunk-fixtures.ts`: removed the unnecessary `export` from
+   `ChunkFixtureAttachment` so the knip dead-code gate stays green; the
+   helper's shape and fixtures are unchanged.
+6. `test/render-chunks.test.ts`: the one-feature producer row built the
+   legacy JSON fixture through `loadedRunFor`, whose `parseFile` helper always
+   uses the Messages NDJSON parser. It now builds the same one-feature run
+   through `legacyEnvelopes('minimal.json', 'minimal')` and keeps the
+   `features === 1` assertion; production parsers are untouched.
+
 ## Failing tests and why they fail now
 
 ### `test/render-chunks.test.ts`

@@ -196,7 +196,9 @@ describe('writeAtomicChunks', () => {
 
     await writeAtomicChunks(output, chunks);
 
-    expect(await readFile(output, 'utf8')).toBe(chunks.join(''));
+    expect(
+      (await readFile(output)).equals(Buffer.from(chunks.join(''), 'utf8')),
+    ).toBe(true);
     expect((await stat(output)).size).toBe(
       Buffer.byteLength(chunks.join(''), 'utf8'),
     );
@@ -241,7 +243,9 @@ describe('writeAtomicChunks', () => {
 
     await writeAtomicChunks(output, asyncChunks(chunks));
 
-    expect(await readFile(output, 'utf8')).toBe(chunks.join(''));
+    expect(
+      (await readFile(output)).equals(Buffer.from(chunks.join(''), 'utf8')),
+    ).toBe(true);
     expect((await stat(output)).size).toBe(
       Buffer.byteLength(chunks.join(''), 'utf8'),
     );
@@ -528,9 +532,12 @@ describe('writeAtomicChunks', () => {
     const events: string[] = [];
     const { handle } = fakeHandle(events);
     vi.mocked(fs.open).mockResolvedValueOnce(asHandle(handle));
+    vi.mocked(fs.rename).mockRejectedValueOnce(fsError('EPERM'));
     mockCleanup(events);
 
-    await writeAtomicChunks(output, ['one']);
+    await expect(writeAtomicChunks(output, ['one'])).rejects.toThrow(
+      /^Cannot write report to .* \(EPERM\)$/,
+    );
 
     const target = openCall().target ?? '';
     expect(path.dirname(target)).toBe(dir);

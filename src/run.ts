@@ -16,7 +16,7 @@ import {
   type BaselineRenderOptions,
   type RenderReportOptions,
 } from './options.js';
-import { renderRun } from './render/html.js';
+import { renderRun, renderRunChunks } from './render/html.js';
 import type { ReportSummary } from './summary.js';
 
 export interface GeneratedReport {
@@ -28,6 +28,16 @@ export interface GeneratedReport {
   /** Total size on disk of those input files. */
   inputBytes: number;
   /** The history the report was rendered with, current run appended. */
+  history?: HistoryRun[];
+}
+
+export interface GeneratedReportChunks {
+  chunks: string[];
+  bytes: number;
+  summary: ReportSummary;
+  skippedAttachments: number;
+  inputFiles: number;
+  inputBytes: number;
   history?: HistoryRun[];
 }
 
@@ -70,11 +80,11 @@ function render(
   });
 }
 
-/** Internal: generates a report from a list the caller already resolved. */
-export async function generateReportFromResolved(
+/** Internal: generates buffered report chunks from a resolved list. */
+export async function generateReportChunksFromResolved(
   resolved: ResolvedInputs,
   options: GenerateReportOptions = {},
-): Promise<GeneratedReport> {
+): Promise<GeneratedReportChunks> {
   const historyLimit = historyWindow(options.historyLimit);
   const run = await loadRun(
     resolved,
@@ -89,14 +99,30 @@ export async function generateReportFromResolved(
           buildHistoryRun(run.summary, renderOptions(options).title),
           historyLimit,
         );
+  const rendered = await renderRunChunks(run, {
+    ...options,
+    ...(history === undefined ? {} : { history }),
+  });
   return {
-    html: await render(run, options, history),
+    chunks: rendered.chunks,
+    bytes: rendered.bytes,
     summary: run.summary,
     skippedAttachments: run.skippedAttachments,
     inputFiles: run.inputFiles ?? 0,
     inputBytes: run.inputBytes ?? 0,
     ...(history === undefined ? {} : { history }),
   };
+}
+
+/** Internal: generates a report from a list the caller already resolved. */
+export async function generateReportFromResolved(
+  resolved: ResolvedInputs,
+  options: GenerateReportOptions = {},
+): Promise<GeneratedReport> {
+  const result = await generateReportChunksFromResolved(resolved, options);
+  const { chunks, bytes, ...rest } = result;
+  void bytes;
+  return { html: chunks.join(''), ...rest };
 }
 
 /** Internal: renders the HTML for a list the caller already resolved. */

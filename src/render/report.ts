@@ -86,33 +86,64 @@ function toolbar(model: ReportModel, t: Translator): string {
     )}${preset}</div><div class="expand"><button type="button" data-expand="all">${t.t('report.expandAll')}</button><button type="button" data-expand="none">${t.t('report.collapseAll')}</button></div></div>`;
 }
 
+export function renderReportChunks(
+  model: ReportModel,
+  options: RenderOptions,
+  t: Translator,
+  staticMode = false,
+): string[] {
+  const total = model.counts.scenarios.total;
+  if (options.comparison) {
+    applyBaselineChanges(model, options.comparison.changes);
+  }
+  const ordered = orderFeatures(model.features);
+  const incident = selectIncident(ordered);
+  const incidentId = incident?.scenario.id;
+  const open = staticMode
+    ? `<div class="tabPanel" id="${DOM_IDS.reportView}"><div class="shell">`
+    : `<div class="tabPanel" id="${DOM_IDS.reportView}" role="tabpanel" aria-labelledby="view-report" tabindex="0"><div class="shell">`;
+  const chunks: string[] = [
+    `${open}${reportHeader(model, options, t)}`,
+    ...(staticMode ? [] : [toolbar(model, t)]),
+    `<p class="live sr" id="${DOM_IDS.live}" role="status" aria-live="polite" data-total="${total}"></p><p class="searchNote" id="${DOM_IDS.searchNote}" hidden></p>`,
+  ];
+  if (incident) chunks.push(renderIncident(incident, t, staticMode));
+  if (options.comparison) {
+    chunks.push(renderBaselinePanel(options.comparison, t));
+  }
+  const triage = renderTriage(ordered, t, staticMode, incidentId);
+  if (triage) chunks.push(triage);
+  const sources = renderSourceStrip(model, t);
+  if (sources) chunks.push(sources);
+  chunks.push('<div id="feature-list">');
+  if (ordered.length === 0) {
+    chunks.push(`<div class="empty">${t.t('report.noScenarios')}</div>`);
+  } else {
+    for (const [index, feature] of ordered.entries()) {
+      // Flatten each feature chunk now so UTF-8 byte accounting later does not
+      // hold both V8 cons-string pieces and flat copies at peak.
+      chunks.push(
+        Buffer.from(
+          renderFeature(feature, index, t, staticMode, incidentId),
+          'utf16le',
+        ).toString('utf16le'),
+      );
+    }
+  }
+  chunks.push('</div>');
+  const runHooks = renderRunHooks(model, t, staticMode);
+  if (runHooks) chunks.push(runHooks);
+  chunks.push(
+    `${staticMode ? '' : `<div class="empty" id="${DOM_IDS.emptyResults}" hidden>${t.t('report.noMatches')}</div>`}<p class="foot">${t.t('report.footer')}</p></div></div>`,
+  );
+  return chunks;
+}
+
 export function renderReportView(
   model: ReportModel,
   options: RenderOptions,
   t: Translator,
   staticMode = false,
 ): string {
-  const total = model.counts.scenarios.total;
-  if (options.comparison) {
-    applyBaselineChanges(model, options.comparison.changes);
-  }
-  const baselinePanel = options.comparison
-    ? renderBaselinePanel(options.comparison, t)
-    : '';
-  const ordered = orderFeatures(model.features);
-  const incident = selectIncident(ordered);
-  const incidentId = incident?.scenario.id;
-  const incidentPanel = incident ? renderIncident(incident, t, staticMode) : '';
-  const features = ordered
-    .map((feature, index) =>
-      renderFeature(feature, index, t, staticMode, incidentId),
-    )
-    .join('');
-  const triage = renderTriage(ordered, t, staticMode, incidentId);
-  const sources = renderSourceStrip(model, t);
-  const runHooks = renderRunHooks(model, t, staticMode);
-  const shell = `${reportHeader(model, options, t)}${staticMode ? '' : toolbar(model, t)}<p class="live sr" id="${DOM_IDS.live}" role="status" aria-live="polite" data-total="${total}"></p><p class="searchNote" id="${DOM_IDS.searchNote}" hidden></p>${incidentPanel}${baselinePanel}${triage}${sources}<div id="feature-list">${features || `<div class="empty">${t.t('report.noScenarios')}</div>`}</div>${runHooks}${staticMode ? '' : `<div class="empty" id="${DOM_IDS.emptyResults}" hidden>${t.t('report.noMatches')}</div>`}<p class="foot">${t.t('report.footer')}</p>`;
-  return staticMode
-    ? `<div class="tabPanel" id="${DOM_IDS.reportView}"><div class="shell">${shell}</div></div>`
-    : `<div class="tabPanel" id="${DOM_IDS.reportView}" role="tabpanel" aria-labelledby="view-report" tabindex="0"><div class="shell">${shell}</div></div>`;
+  return renderReportChunks(model, options, t, staticMode).join('');
 }

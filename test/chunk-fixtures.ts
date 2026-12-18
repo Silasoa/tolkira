@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-export interface ChunkFixtureAttachment {
+interface ChunkFixtureAttachment {
   body: string;
   fileName?: string;
   mediaType?: string;

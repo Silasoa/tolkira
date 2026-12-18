@@ -2,7 +2,7 @@ import { Transform, type TransformCallback } from 'node:stream';
 import type { Envelope } from '@cucumber/messages';
 import { buildLoadedRun } from './loaded-run.js';
 import type { RenderReportOptions } from './options.js';
-import { renderRun } from './render/html.js';
+import { renderRunChunks } from './render/html.js';
 
 /**
  * A `CucumberHtmlStream`-shaped adapter for Cucumber Messages. It collects
@@ -27,11 +27,17 @@ export class CucumberHtmlStream extends Transform {
 
   override _flush(callback: TransformCallback): void {
     Promise.resolve()
-      .then(() => renderRun(buildLoadedRun(this.envelopes), this.options))
+      .then(() => renderRunChunks(buildLoadedRun(this.envelopes), this.options))
       .then(
-        (html) => callback(null, html),
-        (error: unknown) =>
-          callback(error instanceof Error ? error : new Error(String(error))),
+        ({ chunks }) => {
+          for (const chunk of chunks) this.push(chunk);
+          callback();
+          return undefined;
+        },
+        (error: unknown) => {
+          callback(error instanceof Error ? error : new Error(String(error)));
+          return undefined;
+        },
       );
   }
 }

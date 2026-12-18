@@ -3,8 +3,9 @@
 // Usage: node scripts/bench-compare.mjs [--sizes=123,2000,5000] [--runs=5]
 //        [--warmup=1] [--workdir=<dir>] [--out=<results.json>] [--skip-browser]
 //        [--only=tolkira-messages,tolkira-legacy,ochf,chr,mchr]
+//        [--baseline=<baseline.json>]
 // Inputs are generated deterministically by this file; no network during runs.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   mkdir,
@@ -26,22 +27,108 @@ const VERSIONS = {
   'cucumber-html-reporter': '7.2.0',
   'multiple-cucumber-html-reporter': '4.7.0',
 };
+const TOOL_KEYS = ['tolkira-messages', 'tolkira-legacy', 'ochf', 'chr', 'mchr'];
+const COMPETITOR_PACKAGES = {
+  ochf: '@cucumber/html-formatter',
+  chr: 'cucumber-html-reporter',
+  mchr: 'multiple-cucumber-html-reporter',
+};
+const HOST_FIELDS = [
+  'cpu',
+  'cores',
+  'totalMemoryBytes',
+  'os',
+  'platform',
+  'node',
+  'npm',
+  'playwright',
+  'playwrightCore',
+  'chromium',
+];
+const REFERENCE_HOST = {
+  cpu: 'AMD Ryzen 5 5600 6-Core Processor',
+  cores: 12,
+  totalMemoryBytes: 17099071488,
+  os: 'Windows 11 Pro 10.0.26300',
+  platform: 'win32 x64',
+  node: 'v26.15.1',
+  npm: '10.8.2',
+  playwright: '1.65.1',
+  playwrightCore: '1.65.1',
+  chromium: '159.0.8154.6',
+};
+const REFERENCE_TARGETS = {
+  '5000:tolkira-messages': {
+    peakRssMiB: 230,
+    wallMs: 1171,
+    loadMs: 1742,
+    fixtureSha256:
+      'f619e84abd65f207da8b5b032236554b6ca65e4653dc6e9b5e144e1d5c9a0798',
+    reportSha256:
+      '0f7e1b63df54d7576a96783f5c99efc63205896ce3a61ceb17f53cb48788fe72',
+  },
+  '5000:tolkira-legacy': {
+    peakRssMiB: 340,
+    wallMs: 1668,
+    loadMs: 1784,
+    fixtureSha256:
+      '056a8f816dc9be0663ef02b1c20a7386d61f1c2e5df857ed6975dbefbca7802e',
+    reportSha256:
+      'ed8ac58580b52c4d7b2ccde1f7a8c140c604a4e34a8c248ed3ff438578b3355e',
+  },
+  '10000:tolkira-messages': {
+    peakRssMiB: 336,
+    wallMs: 1463,
+    loadMs: 5180,
+    fixtureSha256:
+      'fd98e1774026e68323e05bdaa41efd98544c7e87e0c451b6abe2f174e64b5a4a',
+    reportSha256:
+      'd74eccb2e0f5cc57ed3e86ca3082a74cdf7060f2f14b44a2910ca91b01ca731f',
+  },
+  '10000:tolkira-legacy': {
+    peakRssMiB: 543,
+    wallMs: 1164,
+    loadMs: 5093,
+    fixtureSha256:
+      '026c4a73dfacded77f5b3df569c44a9a3f6a7879afd4eeb5472f82f4feb3dcf2',
+    reportSha256:
+      '8d4044dc841e2399607569ab9db7112fdc09bae57061f90cb902fa5830457890',
+  },
+};
+const EVALUATED = [
+  { size: 5000, tool: 'tolkira-messages', format: 'messages' },
+  { size: 5000, tool: 'tolkira-legacy', format: 'legacy' },
+  { size: 10000, tool: 'tolkira-messages', format: 'messages' },
+  { size: 10000, tool: 'tolkira-legacy', format: 'legacy' },
+];
 const DEFAULT_WORKDIR = path.join(os.tmpdir(), 'opencode', 'tolkira-bench');
 const TINY_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const sizes = [123, 2000, 5000];
 
+function usageError(message) {
+  const error = new Error(`bench-compare: ${message}`);
+  error.exitCode = 2;
+  return error;
+}
+
 function parseArgv(argv) {
   const out = {};
   for (const arg of argv) {
     const match = /^--([^=]+)(?:=(.*))?$/.exec(arg);
-    if (!match) throw new Error(`Unknown argument: ${arg}`);
+    if (!match) throw usageError(`Unknown argument: ${arg}`);
     out[match[1]] = match[2] ?? true;
   }
   return out;
 }
 
-const cli = parseArgv(process.argv.slice(2));
+let cli;
+try {
+  cli = parseArgv(process.argv.slice(2));
+} catch (error) {
+  console.error(error.message);
+  process.exit(2);
+}
 if (cli.sizes)
   sizes.splice(0, sizes.length, ...String(cli.sizes).split(',').map(Number));
 const RUNS = Number(cli.runs ?? 5);
@@ -51,6 +138,12 @@ const OUT = path.join(WORKDIR, 'out');
 const FIXTURES = path.join(WORKDIR, 'fixtures');
 const RUNNERS = path.join(WORKDIR, 'runners');
 const RESULTS = cli.out ? path.resolve(cli.out) : null;
+const BASELINE_PATH =
+  cli.baseline === undefined
+    ? null
+    : cli.baseline === true
+      ? null
+      : path.resolve(String(cli.baseline));
 
 function scenarioStatus(index) {
   const mod = index % 20;
@@ -424,6 +517,12 @@ async function ensureFixtures(total) {
     messagesBytes: Buffer.byteLength(messages.text),
     legacyBytes: Buffer.byteLength(legacy.text),
     attachments: messages.attachments,
+    counts: {
+      features: featureCount(total),
+      scenarios: total,
+      steps: total * 3,
+      attachments: messages.attachments,
+    },
     sha256: {
       messages: createHash('sha256').update(messages.text).digest('hex'),
       legacy: createHash('sha256').update(legacy.text).digest('hex'),
@@ -431,12 +530,11 @@ async function ensureFixtures(total) {
   };
 }
 
-async function ensureCompetitors() {
-  const specs = Object.entries(VERSIONS).map(
-    ([name, version]) => `${name}@${version}`,
-  );
+async function ensureCompetitors(competitorKeys) {
+  const packages = competitorKeys.map((key) => COMPETITOR_PACKAGES[key]);
   const missing = [];
-  for (const [name, version] of Object.entries(VERSIONS)) {
+  for (const name of packages) {
+    const version = VERSIONS[name];
     try {
       const installed = JSON.parse(
         await readFile(
@@ -450,6 +548,7 @@ async function ensureCompetitors() {
     }
   }
   if (missing.length === 0) return;
+  const specs = missing.map((name) => `${name}@${VERSIONS[name]}`);
   console.error(
     `Installing competitors into ${WORKDIR} (network, before any measurement)`,
   );
@@ -553,12 +652,13 @@ function measureProcess(file, args, cwd) {
   });
 }
 
-async function writeRunners() {
-  await mkdir(RUNNERS, { recursive: true });
+async function writeRunners(competitorKeys) {
   const pkg = (name) =>
     pathToFileURL(path.join(WORKDIR, 'node_modules', name)).href;
-  const files = {
-    'formatter.mjs': `
+  const all = {
+    ochf: {
+      name: 'formatter.mjs',
+      body: `
 import { createReadStream, createWriteStream } from 'node:fs';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
@@ -574,7 +674,10 @@ for await (const line of createInterface({ input: createReadStream(input), crlfD
 stream.end();
 await once(outputStream, 'finish');
 `,
-    'reporter.cjs': `
+    },
+    chr: {
+      name: 'reporter.cjs',
+      body: `
 const reporter = require(${JSON.stringify(fileURLToPath(pkg('cucumber-html-reporter')))});
 const [input, output] = process.argv.slice(2);
 reporter.generate({ jsonFile: input, output, theme: 'bootstrap', reportSuiteAsScenarios: false, launchReport: false,
@@ -582,14 +685,24 @@ reporter.generate({ jsonFile: input, output, theme: 'bootstrap', reportSuiteAsSc
   if (error) { console.error(error); process.exit(1); }
 });
 `,
-    'multiple.mjs': `
+    },
+    mchr: {
+      name: 'multiple.mjs',
+      body: `
 import { generate } from '${pkg('multiple-cucumber-html-reporter')}/dist/generate-report.js';
 const [jsonDir, reportPath] = process.argv.slice(2);
 await generate({ jsonDir, reportPath, reportName: 'Benchmark', openReportInBrowser: false, logging: 'silent' });
 `,
+    },
   };
-  for (const [name, body] of Object.entries(files))
+  const files = competitorKeys
+    .map((key) => all[key])
+    .filter((entry) => entry !== undefined);
+  if (files.length === 0) return;
+  await mkdir(RUNNERS, { recursive: true });
+  for (const { name, body } of files) {
     await writeFile(path.join(RUNNERS, name), body);
+  }
 }
 
 function toolDefinitions() {
@@ -597,7 +710,7 @@ function toolDefinitions() {
   return [
     {
       key: 'tolkira-messages',
-      label: 'Tolkira 0.6.0 (Messages)',
+      label: 'Tolkira (Messages)',
       format: 'messages',
       entry: 'report.html',
       command: (input, out) => ({
@@ -612,7 +725,7 @@ function toolDefinitions() {
     },
     {
       key: 'tolkira-legacy',
-      label: 'Tolkira 0.6.0 (legacy JSON)',
+      label: 'Tolkira (legacy JSON)',
       format: 'legacy',
       entry: 'report.html',
       command: (input, out) => ({
@@ -777,10 +890,6 @@ async function measurePage(browser, url, runs, warmups) {
         load: nav ? nav.loadEventEnd : null,
         heap: performance.memory ? performance.memory.usedJSHeapSize : null,
         requests: 1 + resources.length,
-        transferBytes: resources.reduce(
-          (sum, item) => sum + (item.transferSize || 0),
-          0,
-        ),
         nodes: document.getElementsByTagName('*').length,
       };
     });
@@ -798,7 +907,6 @@ function summarizePage({ samples, externalRequests }) {
     load: range(samples.map((item) => item.load)),
     heap: range(samples.map((item) => item.heap)),
     requests: median(samples.map((item) => item.requests)),
-    transferBytes: median(samples.map((item) => item.transferBytes)),
     nodes: median(samples.map((item) => item.nodes)),
     samples,
   };
@@ -816,22 +924,520 @@ async function largestFeaturePage(entry) {
   return best?.file;
 }
 
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isSha256(value) {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+}
+
+function sameIdentity(a, b) {
+  return HOST_FIELDS.every((field) => a?.[field] === b?.[field]);
+}
+
+function resolveSelectedTools() {
+  const keys =
+    cli.only === undefined
+      ? [...TOOL_KEYS]
+      : String(cli.only)
+          .split(',')
+          .map((key) => key.trim())
+          .filter(Boolean);
+  if (keys.length === 0)
+    throw usageError('--only requires at least one tool key');
+  for (const key of keys) {
+    if (!TOOL_KEYS.includes(key)) {
+      throw usageError(`Unknown tool key in --only: ${key}`);
+    }
+  }
+  const selected = new Set(keys);
+  return toolDefinitions().filter((tool) => selected.has(tool.key));
+}
+
+function guardHost() {
+  if (process.platform !== 'win32') {
+    throw usageError(
+      `unsupported host: benchmark requires Windows/PowerShell (win32), got ${process.platform}`,
+    );
+  }
+  const probe = spawnSync(
+    'powershell.exe',
+    ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', 'exit 0'],
+    { encoding: 'utf8', windowsHide: true, timeout: 15000 },
+  );
+  if (probe.error || probe.status !== 0) {
+    throw usageError(
+      'unsupported host: PowerShell (powershell.exe) is required for peak-RSS measurement',
+    );
+  }
+}
+
+function finiteBrowserSample(sample) {
+  return (
+    isRecord(sample) &&
+    ['fcp', 'domContentLoaded', 'load', 'heap', 'nodes', 'requests'].every(
+      (field) => isFiniteNumber(sample[field]),
+    )
+  );
+}
+
+function browserMetricsValid(entry) {
+  return (
+    isRecord(entry) &&
+    !entry.error &&
+    Array.isArray(entry.samples) &&
+    entry.samples.length === 5 &&
+    entry.samples.every(finiteBrowserSample) &&
+    isRecord(entry.load) &&
+    isFiniteNumber(entry.load.median) &&
+    isRecord(entry.fcp) &&
+    isFiniteNumber(entry.fcp.median) &&
+    isRecord(entry.domContentLoaded) &&
+    isFiniteNumber(entry.domContentLoaded.median) &&
+    isRecord(entry.heap) &&
+    isFiniteNumber(entry.heap.median) &&
+    isFiniteNumber(entry.nodes) &&
+    isFiniteNumber(entry.requests)
+  );
+}
+
+function validateBaseline(baseline) {
+  if (!isRecord(baseline)) throw usageError('baseline must be a JSON object');
+  const protocol = baseline.protocol;
+  if (!isRecord(protocol)) throw usageError('baseline missing protocol');
+  if (protocol.runs !== 5) throw usageError('baseline protocol.runs must be 5');
+  const warmups = protocol.warmups ?? protocol.warmup;
+  if (warmups !== 1) throw usageError('baseline protocol.warmups must be 1');
+  if (
+    !Array.isArray(protocol.viewport) ||
+    protocol.viewport.length !== 2 ||
+    protocol.viewport[0] !== 1440 ||
+    protocol.viewport[1] !== 900
+  ) {
+    throw usageError('baseline protocol.viewport must be [1440, 900]');
+  }
+  if (
+    typeof protocol.server !== 'string' ||
+    !protocol.server.includes('127.0.0.1') ||
+    !/no-store/i.test(protocol.server)
+  ) {
+    throw usageError(
+      'baseline protocol.server must use 127.0.0.1 with no-store',
+    );
+  }
+  const software = baseline.software;
+  if (!isRecord(software))
+    throw usageError('baseline missing software metadata');
+  for (const field of HOST_FIELDS) {
+    const value = software[field];
+    const valid =
+      field === 'cores' || field === 'totalMemoryBytes'
+        ? isFiniteNumber(value) && value > 0
+        : typeof value === 'string' && value.length > 0;
+    if (!valid) {
+      throw usageError(`baseline missing or invalid software.${field}`);
+    }
+  }
+  if (typeof software.tolkira !== 'string' || software.tolkira.length === 0) {
+    throw usageError(
+      'baseline missing built Tolkira version (software.tolkira)',
+    );
+  }
+  if (typeof software.commit !== 'string' || software.commit.length === 0) {
+    throw usageError('baseline missing built Tolkira commit (software.commit)');
+  }
+  if (!Array.isArray(baseline.fixtures)) {
+    throw usageError('baseline missing fixtures');
+  }
+  for (const size of [5000, 10000]) {
+    const fixture = baseline.fixtures.find(
+      (item) => isRecord(item) && item.total === size,
+    );
+    if (!fixture) throw usageError(`baseline missing ${size}-scenario fixture`);
+    if (!isRecord(fixture.counts)) {
+      throw usageError(`baseline fixture ${size} missing counts`);
+    }
+    for (const field of ['features', 'scenarios', 'steps', 'attachments']) {
+      if (!isFiniteNumber(fixture.counts[field]) || fixture.counts[field] < 0) {
+        throw usageError(`baseline fixture ${size} missing counts.${field}`);
+      }
+    }
+    if (!isRecord(fixture.sha256)) {
+      throw usageError(`baseline fixture ${size} missing fixture hashes`);
+    }
+    for (const format of ['messages', 'legacy']) {
+      if (!isSha256(fixture.sha256[format])) {
+        throw usageError(`baseline fixture ${size} missing ${format} SHA-256`);
+      }
+    }
+  }
+  for (const { size, tool, format } of EVALUATED) {
+    const generation = baseline.generation?.[size]?.[tool];
+    if (!isRecord(generation) || generation.error) {
+      throw usageError(
+        `baseline missing generation result for ${size} ${tool}`,
+      );
+    }
+    if (!Array.isArray(generation.runs) || generation.runs.length !== 5) {
+      throw usageError(
+        `baseline generation ${size} ${tool} must contain 5 runs`,
+      );
+    }
+    for (const run of generation.runs) {
+      if (
+        !isRecord(run) ||
+        !isFiniteNumber(run.wallMs) ||
+        !isFiniteNumber(run.peakRss)
+      ) {
+        throw usageError(
+          `baseline generation ${size} ${tool} missing run metrics`,
+        );
+      }
+    }
+    if (!isSha256(generation.reportSha256)) {
+      throw usageError(
+        `baseline generation ${size} ${tool} missing report SHA-256`,
+      );
+    }
+    for (const run of generation.runs) {
+      if (run.sha256 !== undefined && run.sha256 !== generation.reportSha256) {
+        throw usageError(
+          `baseline generation ${size} ${tool} report hashes differ`,
+        );
+      }
+    }
+    const fixture = baseline.fixtures.find((item) => item.total === size);
+    if (!isRecord(fixture?.sha256) || !isSha256(fixture.sha256[format])) {
+      throw usageError(`baseline fixture ${size} missing ${format} SHA-256`);
+    }
+    const browser = baseline.browser?.[size]?.[tool];
+    if (!isRecord(browser) || browser.error) {
+      throw usageError(`baseline missing browser result for ${size} ${tool}`);
+    }
+    if (
+      !isFiniteNumber(browser.externalRequests) ||
+      browser.externalRequests !== 0
+    ) {
+      throw usageError(
+        `baseline browser ${size} ${tool} externalRequests must be 0`,
+      );
+    }
+    if (!browserMetricsValid(browser)) {
+      throw usageError(
+        `baseline browser ${size} ${tool} missing metrics or 5 samples`,
+      );
+    }
+  }
+  if (sameIdentity(software, REFERENCE_HOST)) {
+    for (const { size, tool, format } of EVALUATED) {
+      const expected = REFERENCE_TARGETS[`${size}:${tool}`];
+      const fixture = baseline.fixtures.find((item) => item.total === size);
+      const generation = baseline.generation[size][tool];
+      if (fixture.sha256[format] !== expected.fixtureSha256) {
+        throw usageError(
+          `baseline ${size} ${tool} fixture SHA-256 does not match the recorded reference-host fingerprint`,
+        );
+      }
+      if (generation.reportSha256 !== expected.reportSha256) {
+        throw usageError(
+          `baseline ${size} ${tool} report SHA-256 does not match the recorded reference-host fingerprint`,
+        );
+      }
+    }
+  }
+}
+
+async function loadAndValidateBaseline() {
+  if (cli.baseline === undefined) return null;
+  if (cli.baseline === true || BASELINE_PATH === null) {
+    throw usageError('--baseline requires a JSON path');
+  }
+  if (cli['skip-browser']) {
+    throw usageError('--skip-browser is not allowed with --baseline');
+  }
+  if (RUNS !== 5 || WARMUPS !== 1) {
+    throw usageError('target evaluation requires --runs=5 --warmup=1');
+  }
+  if (!sizes.includes(5000) || !sizes.includes(10000)) {
+    throw usageError(
+      'target evaluation requires --sizes to include 5000 and 10000',
+    );
+  }
+  let raw;
+  try {
+    raw = await readFile(BASELINE_PATH, 'utf8');
+  } catch (error) {
+    throw usageError(
+      `Cannot read baseline ${BASELINE_PATH}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  let baseline;
+  try {
+    baseline = JSON.parse(raw);
+  } catch (error) {
+    throw usageError(
+      `Invalid baseline JSON: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  validateBaseline(baseline);
+  return baseline;
+}
+
+function deriveTargets({ format, baselineGeneration, baselineBrowser }) {
+  const wallSamples = baselineGeneration.runs.map((run) => run.wallMs);
+  const rssSamples = baselineGeneration.runs.map((run) => run.peakRss);
+  const loadSamples = baselineBrowser.samples.map((sample) => sample.load);
+  const wallMedian = median(wallSamples);
+  const rssMedian = median(rssSamples);
+  const loadMedian = median(loadSamples);
+  const wallMs = Math.max(
+    Math.ceil(1.1 * wallMedian),
+    Math.ceil(Math.max(...wallSamples)),
+  );
+  const loadMs = Math.max(
+    Math.ceil(1.1 * loadMedian),
+    Math.ceil(Math.max(...loadSamples)),
+  );
+  const rawRss =
+    format === 'messages'
+      ? Math.ceil(0.75 * rssMedian)
+      : Math.max(
+          Math.ceil(1.1 * rssMedian),
+          Math.ceil(Math.max(...rssSamples)),
+        );
+  const peakRssMiB = Math.ceil(rawRss / 2 ** 20);
+  return {
+    peakRssBytes: peakRssMiB * 2 ** 20,
+    wallMs,
+    loadMs,
+    baselineWallMedian: wallMedian,
+    baselineRssMedian: rssMedian,
+    baselineLoadMedian: loadMedian,
+  };
+}
+
+function evaluateTargets(report, baseline) {
+  if (!sameIdentity(report.software, baseline.software)) {
+    const mismatched = HOST_FIELDS.filter(
+      (field) => report.software?.[field] !== baseline.software?.[field],
+    );
+    return {
+      pass: false,
+      checks: [],
+      failures: [
+        `Host identity mismatch (${mismatched.join(', ')}); a same-host pre-change baseline is required.`,
+      ],
+    };
+  }
+  const reference = sameIdentity(report.software, REFERENCE_HOST);
+  const checks = [];
+  const failures = [];
+  const addCheck = (
+    size,
+    tool,
+    metric,
+    baselineValue,
+    target,
+    observed,
+    pass,
+    detail,
+  ) => {
+    const row = {
+      size,
+      tool,
+      metric,
+      baseline: baselineValue,
+      target,
+      observed,
+      pass: Boolean(pass),
+    };
+    checks.push(row);
+    if (!row.pass) {
+      failures.push(
+        detail ??
+          `${size} ${tool} ${metric}: observed ${JSON.stringify(observed)} missed target ${JSON.stringify(target)}`,
+      );
+    }
+  };
+
+  for (const { size, tool, format } of EVALUATED) {
+    const key = `${size}:${tool}`;
+    const baseFixture = baseline.fixtures.find((item) => item.total === size);
+    const curFixture = report.fixtures.find((item) => item.total === size);
+    const baseGeneration = baseline.generation[size][tool];
+    const curGeneration = report.generation?.[size]?.[tool];
+    const baseBrowser = baseline.browser[size][tool];
+    const curBrowser = report.browser?.[size]?.[tool];
+
+    const baseFixtureSha = baseFixture.sha256[format];
+    const curFixtureSha = curFixture?.sha256?.[format] ?? null;
+    addCheck(
+      size,
+      tool,
+      'fixtureSha256',
+      baseFixtureSha,
+      baseFixtureSha,
+      curFixtureSha,
+      curFixtureSha === baseFixtureSha,
+      `${size} ${tool} fixture SHA-256 does not match the host-qualified baseline manifest`,
+    );
+
+    const baselineWallMedian = median(
+      baseGeneration.runs.map((run) => run.wallMs),
+    );
+    const baselineRssMedian = median(
+      baseGeneration.runs.map((run) => run.peakRss),
+    );
+    const baselineLoadMedian = median(
+      baseBrowser.samples.map((sample) => sample.load),
+    );
+    let wallTarget;
+    let loadTarget;
+    let rssTargetBytes;
+    if (reference) {
+      const targets = REFERENCE_TARGETS[key];
+      wallTarget = targets.wallMs;
+      loadTarget = targets.loadMs;
+      rssTargetBytes = targets.peakRssMiB * 2 ** 20;
+    } else {
+      const derived = deriveTargets({
+        format,
+        baselineGeneration: baseGeneration,
+        baselineBrowser: baseBrowser,
+      });
+      wallTarget = derived.wallMs;
+      loadTarget = derived.loadMs;
+      rssTargetBytes = derived.peakRssBytes;
+    }
+
+    const curRuns = Array.isArray(curGeneration?.runs)
+      ? curGeneration.runs
+      : [];
+    const generationValid =
+      curRuns.length === 5 &&
+      !curGeneration?.error &&
+      curRuns.every(
+        (run) => isFiniteNumber(run.wallMs) && isFiniteNumber(run.peakRss),
+      );
+    const curWallMedian = generationValid
+      ? median(curRuns.map((run) => run.wallMs))
+      : null;
+    const curRssMedian = generationValid
+      ? median(curRuns.map((run) => run.peakRss))
+      : null;
+    addCheck(
+      size,
+      tool,
+      'wallMs',
+      baselineWallMedian,
+      wallTarget,
+      curWallMedian,
+      isFiniteNumber(curWallMedian) && curWallMedian <= wallTarget,
+      `${size} ${tool} generation wall median missed target ${wallTarget} ms`,
+    );
+    addCheck(
+      size,
+      tool,
+      'peakRssBytes',
+      baselineRssMedian,
+      rssTargetBytes,
+      curRssMedian,
+      isFiniteNumber(curRssMedian) && curRssMedian <= rssTargetBytes,
+      `${size} ${tool} peak RSS median missed target ${rssTargetBytes} bytes`,
+    );
+
+    const baseReportSha = baseGeneration.reportSha256;
+    const curReportSha = curGeneration?.reportSha256 ?? null;
+    const runHashes = curRuns.map((run) => run.sha256);
+    const deterministic =
+      curRuns.length === 5 &&
+      isSha256(curReportSha) &&
+      runHashes.every((hash) => hash === curReportSha);
+    addCheck(
+      size,
+      tool,
+      'reportSha256',
+      baseReportSha,
+      baseReportSha,
+      curReportSha,
+      deterministic && curReportSha === baseReportSha,
+      deterministic
+        ? `${size} ${tool} report SHA-256 does not match the baseline report`
+        : `${size} ${tool} report SHA-256 is missing or differs across runs`,
+    );
+
+    const browserValid = browserMetricsValid(curBrowser);
+    addCheck(
+      size,
+      tool,
+      'browserMetrics',
+      baseBrowser.samples.length,
+      5,
+      Array.isArray(curBrowser?.samples) ? curBrowser.samples.length : 0,
+      browserValid,
+      `${size} ${tool} browser metrics or five samples are missing`,
+    );
+    const curExternal = isRecord(curBrowser)
+      ? curBrowser.externalRequests
+      : null;
+    addCheck(
+      size,
+      tool,
+      'externalRequests',
+      baseBrowser.externalRequests,
+      0,
+      curExternal,
+      curExternal === 0,
+      `${size} ${tool} externalRequests must be 0`,
+    );
+    const curLoadMedian = browserValid
+      ? median(curBrowser.samples.map((sample) => sample.load))
+      : null;
+    addCheck(
+      size,
+      tool,
+      'loadMs',
+      baselineLoadMedian,
+      loadTarget,
+      curLoadMedian,
+      isFiniteNumber(curLoadMedian) && curLoadMedian <= loadTarget,
+      `${size} ${tool} browser load median missed target ${loadTarget} ms`,
+    );
+  }
+  return {
+    pass: checks.every((check) => check.pass),
+    checks,
+    failures,
+  };
+}
+
 async function main() {
+  const selectedTools = resolveSelectedTools();
+  const baseline = await loadAndValidateBaseline();
+  guardHost();
+
   await mkdir(WORKDIR, { recursive: true });
   await mkdir(OUT, { recursive: true });
-  await ensureCompetitors();
-  await writeRunners();
+  const competitorKeys = selectedTools
+    .map((tool) => tool.key)
+    .filter((key) => COMPETITOR_PACKAGES[key] !== undefined);
+  await ensureCompetitors(competitorKeys);
+  await writeRunners(competitorKeys);
   const fixtures = [];
   for (const size of sizes) fixtures.push(await ensureFixtures(size));
-  const tools = toolDefinitions().filter(
-    (tool) => !cli.only || String(cli.only).split(',').includes(tool.key),
-  );
+  const tools = selectedTools;
 
   const generation = {};
   for (const input of fixtures) {
     generation[input.total] = {};
     const states = tools.map((tool) => {
       const outDir = path.join(OUT, `${tool.key}-${input.total}`);
+      const trackSha = tool.key.startsWith('tolkira-');
       return {
         tool,
         outDir,
@@ -846,11 +1452,18 @@ async function main() {
             throw new Error(
               `${tool.key} exited ${measured.exitCode}: ${(measured.stderr || measured.stdout).slice(0, 500)}`,
             );
+          const entryFile = path.join(outDir, tool.entry);
+          const sha256 = trackSha
+            ? createHash('sha256')
+                .update(await readFile(entryFile))
+                .digest('hex')
+            : undefined;
           return {
             wallMs: measured.wallMs,
             peakRss: measured.peakRss,
             exitCode: measured.exitCode,
             bytes: await outputBytes(outDir, tool.entry),
+            ...(sha256 === undefined ? {} : { sha256 }),
           };
         },
       };
@@ -889,6 +1502,7 @@ async function main() {
       }
       const runs = state.runs;
       const last = runs.at(-1);
+      const trackSha = tool.key.startsWith('tolkira-');
       generation[input.total][tool.key] = {
         label: tool.label,
         format: tool.format,
@@ -899,6 +1513,7 @@ async function main() {
         outputBytes: range(runs.map((item) => item.bytes.total)),
         entryBytes: range(runs.map((item) => item.bytes.entryBytes)),
         files: last.bytes.files,
+        ...(trackSha ? { reportSha256: runs[0].sha256 } : {}),
       };
       console.error(
         `${input.total} ${tool.key}: ${median(runs.map((item) => item.wallMs))} ms, ${last.bytes.total} B`,
@@ -906,12 +1521,11 @@ async function main() {
     }
   }
 
-  let browser = null;
-  let server = null;
-  const lcp = {};
+  const browserResults = {};
+  let chromiumVersion = null;
   if (!cli['skip-browser']) {
-    server = await serve(OUT);
-    browser = await chromium.launch({
+    const server = await serve(OUT);
+    const browser = await chromium.launch({
       headless: true,
       args: [
         '--enable-precise-memory-info',
@@ -920,45 +1534,47 @@ async function main() {
         '--no-default-browser-check',
       ],
     });
-    const chromiumVersion = browser.version();
-    const base = `http://127.0.0.1:${server.address().port}`;
-    for (const [size, toolResults] of Object.entries(generation)) {
-      lcp[size] = {};
-      for (const [key, result] of Object.entries(toolResults)) {
-        if (result.error) continue;
-        const urlFor = (file) =>
-          `${base}/${path.relative(OUT, file).split(path.sep).join('/')}`;
-        try {
-          lcp[size][key] = summarizePage(
-            await measurePage(browser, urlFor(result.entry), RUNS, WARMUPS),
-          );
-          // The MCHR entry is an overview; its scenario content lives on feature pages.
-          if (key === 'mchr') {
-            try {
-              const deep = await largestFeaturePage(result.entry);
-              if (deep)
-                lcp[size][key].deep = {
-                  file: path.basename(deep),
-                  ...summarizePage(
-                    await measurePage(browser, urlFor(deep), RUNS, WARMUPS),
-                  ),
-                };
-            } catch (error) {
-              lcp[size][key].deep = { error: String(error) };
+    try {
+      chromiumVersion = browser.version();
+      const base = `http://127.0.0.1:${server.address().port}`;
+      for (const [size, toolResults] of Object.entries(generation)) {
+        browserResults[size] = {};
+        for (const [key, result] of Object.entries(toolResults)) {
+          if (result.error) continue;
+          const urlFor = (file) =>
+            `${base}/${path.relative(OUT, file).split(path.sep).join('/')}`;
+          try {
+            browserResults[size][key] = summarizePage(
+              await measurePage(browser, urlFor(result.entry), RUNS, WARMUPS),
+            );
+            // The MCHR entry is an overview; its scenario content lives on feature pages.
+            if (key === 'mchr') {
+              try {
+                const deep = await largestFeaturePage(result.entry);
+                if (deep)
+                  browserResults[size][key].deep = {
+                    file: path.basename(deep),
+                    ...summarizePage(
+                      await measurePage(browser, urlFor(deep), RUNS, WARMUPS),
+                    ),
+                  };
+              } catch (error) {
+                browserResults[size][key].deep = { error: String(error) };
+              }
             }
+            console.error(
+              `${size} ${key}: FCP ${browserResults[size][key].fcp.median} ms, load ${browserResults[size][key].load.median} ms`,
+            );
+          } catch (error) {
+            browserResults[size][key] = { error: String(error) };
+            console.error(`${size} ${key}: browser FAILED ${String(error)}`);
           }
-          console.error(
-            `${size} ${key}: FCP ${lcp[size][key].fcp.median} ms, load ${lcp[size][key].load.median} ms`,
-          );
-        } catch (error) {
-          lcp[size][key] = { error: String(error) };
-          console.error(`${size} ${key}: browser FAILED ${String(error)}`);
         }
       }
+    } finally {
+      await browser.close();
+      server.close();
     }
-    await browser.close();
-    server.close();
-    lcp.chromium = chromiumVersion;
   }
 
   const npmVersion = await new Promise((resolve) => {
@@ -975,33 +1591,48 @@ async function main() {
     child.on('close', () => resolve(text.trim()));
     child.on('error', () => resolve(null));
   });
+  const tolkiraVersion = JSON.parse(
+    await readFile(path.join(ROOT, 'package.json'), 'utf8'),
+  ).version;
+  const readInstalledVersion = async (packageName) =>
+    JSON.parse(
+      await readFile(
+        path.join(ROOT, 'node_modules', packageName, 'package.json'),
+        'utf8',
+      ),
+    ).version;
+  const playwrightVersion = await readInstalledVersion('playwright');
+  const playwrightCoreVersion = await readInstalledVersion('playwright-core');
+  const commitResult = spawnSync('git', ['rev-parse', 'HEAD'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  const commit = commitResult.status === 0 ? commitResult.stdout.trim() : null;
+  const toolVersions = { tolkira: tolkiraVersion };
+  for (const key of competitorKeys) {
+    const packageName = COMPETITOR_PACKAGES[key];
+    const installed = JSON.parse(
+      await readFile(
+        path.join(WORKDIR, 'node_modules', packageName, 'package.json'),
+        'utf8',
+      ),
+    );
+    toolVersions[packageName] = installed.version;
+  }
   const software = {
     node: process.version,
     npm: npmVersion,
     os: `${os.version()} ${os.release()}`,
     platform: `${os.platform()} ${os.arch()}`,
-    cpu: os.cpus()[0]?.model,
+    cpu: os.cpus()[0]?.model?.trim(),
     cores: os.cpus().length,
     totalMemoryBytes: os.totalmem(),
-    chromium: lcp.chromium ?? null,
-    tools: {
-      tolkira: JSON.parse(
-        await readFile(path.join(ROOT, 'package.json'), 'utf8'),
-      ).version,
-      ...Object.fromEntries(
-        await Promise.all(
-          Object.keys(VERSIONS).map(async (name) => [
-            name,
-            JSON.parse(
-              await readFile(
-                path.join(WORKDIR, 'node_modules', name, 'package.json'),
-                'utf8',
-              ),
-            ).version,
-          ]),
-        ),
-      ),
-    },
+    playwright: playwrightVersion,
+    playwrightCore: playwrightCoreVersion,
+    chromium: chromiumVersion,
+    tolkira: tolkiraVersion,
+    commit,
+    tools: toolVersions,
   };
   const report = {
     generatedAt: new Date().toISOString(),
@@ -1013,16 +1644,39 @@ async function main() {
       server:
         '127.0.0.1 static, Cache-Control: no-store, fresh browser context per load',
     },
+    selectedTools: tools.map((tool) => tool.key),
     software,
     fixtures,
     generation,
-    browser: lcp,
+    browser: browserResults,
   };
-  if (RESULTS) await writeFile(RESULTS, `${JSON.stringify(report, null, 2)}\n`);
+  if (baseline) {
+    const evaluation = evaluateTargets(report, baseline);
+    report.evaluation = evaluation;
+    for (const check of evaluation.checks) {
+      console.error(
+        `${check.pass ? 'PASS' : 'FAIL'} ${check.size} ${check.tool} ${check.metric} baseline=${JSON.stringify(check.baseline)} target=${JSON.stringify(check.target)} observed=${JSON.stringify(check.observed)}`,
+      );
+    }
+    for (const failure of evaluation.failures) {
+      console.error(failure);
+    }
+    console.error(`Target evaluation: ${evaluation.pass ? 'PASS' : 'FAIL'}`);
+    if (!evaluation.pass) process.exitCode = 1;
+  }
+  if (RESULTS) {
+    await mkdir(path.dirname(RESULTS), { recursive: true });
+    await writeFile(RESULTS, `${JSON.stringify(report, null, 2)}\n`);
+  }
   console.log(JSON.stringify(report, null, 2));
 }
 
 main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
+  if (error && error.exitCode === 2) {
+    console.error(error.message);
+    process.exitCode = 2;
+  } else {
+    console.error(error);
+    process.exitCode = 1;
+  }
 });

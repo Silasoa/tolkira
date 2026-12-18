@@ -38,7 +38,7 @@ import { renderTrendsView } from '../src/render/trends.js';
 import { projectSummary } from './baseline-helpers.js';
 import { writeChunkMessages } from './chunk-fixtures.js';
 import { fixturePath, messagesFixture } from './fixtures.js';
-import { parseFile } from './render-helpers.js';
+import { legacyEnvelopes, parseFile } from './render-helpers.js';
 import { writeAttachmentReport } from './attachments.js';
 
 vi.mock('../src/render/html.js', { spy: true });
@@ -381,7 +381,7 @@ describe('buffered chunk renderer', () => {
       'class="trendsTable"',
       'id="tolkira-lightbox"',
       'id="tolkira-messages"',
-      '</body></html>',
+      '</body>\n</html>',
     ]) {
       expect(has(marker), marker).toBe(true);
     }
@@ -389,11 +389,11 @@ describe('buffered chunk renderer', () => {
     expect(
       result.chunks.some((chunk) => chunk.startsWith('<!doctype html>')),
     ).toBe(true);
-    expect(result.chunks.at(-1)?.endsWith('</body></html>')).toBe(true);
+    expect(result.chunks.at(-1)?.endsWith('</body>\n</html>')).toBe(true);
     assertNoSplitSurrogates(result.chunks);
 
-    const oneFeatureRun = await loadedRunFor(
-      fixturePath('legacy', 'minimal.json'),
+    const oneFeatureRun = buildLoadedRun(
+      await legacyEnvelopes('minimal.json', 'minimal'),
     );
     expect(oneFeatureRun.summary.counts.features).toBe(1);
     const oneFeatureResult = await renderRunChunks(oneFeatureRun, {
