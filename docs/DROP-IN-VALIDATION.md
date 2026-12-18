@@ -122,7 +122,11 @@ and stderr, and kept `--capabilities` at 1,318 B without `--attachment-root`.
 The host suites and browser checks were not re-run for this change: the host
 clones and pinned artifacts are unchanged, no report-module, report
 shell/CSS/markup or client asset changed, and default host report bytes are
-identical to the previous installed package. The next release still reruns the
+identical to the previous installed package. The review-fix commit `bc20370`
+(after this re-check) reverted the report-model change and restored the
+3-entry skip-diagnostics cap; no report-module or default-path byte changed
+(`git diff 5669c5a..bc20370 -- src/report/` empty), so the recorded tarball
+hash is the `9ccc62c` working-tree package. The next release still reruns the
 full required matrix and browser checks.
 
 **`0.7.1` release run (2026-11-30, `3c7f654`).** All five required rows were
