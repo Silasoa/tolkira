@@ -1,0 +1,6 @@
+schema: spec-driven
+created: 2026-12-17
+goal: Let a caller that processes untrusted report input bound Playwright path
+  attachment reads to explicit directories, without changing the documented
+  default roots for existing valid runs, the machine schemas, the capabilities
+  document, or the single-file report.
