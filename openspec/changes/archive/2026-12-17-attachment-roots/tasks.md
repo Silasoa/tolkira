@@ -1,4 +1,4 @@
-﻿# Tasks
+# Tasks
 
 Each task is a small vertical slice of at most about 2 hours. Implementation
 starts after the user approves this change and runs as a TDD-Red worker then
@@ -142,7 +142,7 @@ the implementer; no production code is written during spec authoring.
   (`['--help']` stdout and bare-usage `[]` stderr). `npm run test:e2e` is not
   required unless a report file changes; if one changes, run the full browser
   gate.
-- [ ] 5.3 After user approval of the implemented change, the coordinator
+- [x] 5.3 After user approval of the implemented change, the coordinator
   syncs specs and archives the change; no version bump, tag, stage or publish
   without a separate per-version user approval.
 
