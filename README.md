@@ -724,8 +724,8 @@ for the dated limitations table (last verified 2026-12-18).
 
 ## Development
 
-Development requires Node.js 22.12 or newer (knip); the package runtime stays
-Node.js 22 or newer.
+Development requires Node.js 22.18 or newer (knip and tsdown); the package
+runtime stays Node.js 22 or newer.
 
 ```shell
 npm install

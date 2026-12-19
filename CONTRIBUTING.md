@@ -19,8 +19,10 @@ discussion. Docs-only fixes can go straight to a PR.
 
 ## Local checks
 
-Requires Node.js 22.12 or newer for development (the dead-code check needs it);
-the published package keeps the `>=22` runtime floor.
+Requires Node.js 22.18 or newer for development (the dead-code check and
+tsdown need it; tsdown's exact engines range is
+`^22.18.0 || ^24.11.0 || >=26.0.0`, which excludes odd/non-LTS lines and early
+24.x); the published package keeps the `>=22` runtime floor.
 
 ```shell
 npm ci
@@ -33,6 +35,10 @@ npm run test:e2e
 npm run bench:ansi
 ```
 
+`npm run build` cleans `dist`, runs the esbuild-based asset generators,
+bundles the four JavaScript entry points with tsdown 0.23.10 and emits all
+declarations in one `tsc -p tsconfig.build.json` pass; `esbuild` stays a
+development dependency for the generated assets and test harnesses.
 `npm run check` runs `i18n:check`, assets, both typecheck programs, the
 type-aware lint at zero warnings, the dead-code check, the Oxfmt check, the
 build and the coverage suite; an empty test glob and coverage below the floor
