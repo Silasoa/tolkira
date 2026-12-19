@@ -25,11 +25,11 @@ postbuild -> node scripts/copy-compat-cjs.mjs (copies .cjs + .d.cts)
 Measured on the 2026-12-19 reference host (Windows 11 Pro 10.0.26300, Node
 v26.15.1, npm 10.8.2):
 
-- Pre-change baseline: `npm run build` wall time five-run median ~2.03 s
-  (assets included).
-- Temporary-hybrid probe (PIR reference measurement): hybrid full build
-  ~1.75 s (0.86×); tsdown + one tsc declaration pass ~0.65 s excluding assets.
-  The implementation gate record is the authoritative five-run timing.
+- Earlier PIR probe (superseded by the gate record): pre-change `npm run build`
+  five-run median ~2.03 s; hybrid full build ~1.75 s (0.86×); tsdown + one tsc
+  declaration pass ~0.65 s excluding assets. The authoritative re-measure in
+  the gate record is pre median 2.162 s, post median 1.823 s (0.843×, five
+  runs, one warmup, cold `dist`).
 - Tarball: 100 entries. 19 are root/documentation files (8 root files including
   `package.json`, plus 11 `docs/*.md`); 81 are `dist` files.
 - `dist` set: 74 declarations (73 `.d.ts` + `compat/cucumber-html-reporter.d.cts`),
@@ -338,10 +338,11 @@ Unchanged and asserted by tests:
   no-regression guard, not a minification requirement. Record post-change
   sizes and deltas in the gate record.
 - **Build time**: pre-change baseline five-run median and temporary-hybrid
-  probe on the reference host: ~2.03 s pre-change full `npm run build` (assets
-  included) vs ~1.75 s hybrid full build (0.86×); tsdown + one tsc declaration
-  pass alone ~0.65 s in the probe excluding assets. The implementation gate
-  record is the authoritative post-change five-run timing. Proposed budget:
+  probe on the reference host (earlier PIR probe; superseded by the gate
+  record): ~2.03 s pre-change full `npm run build` (assets included) vs
+  ~1.75 s hybrid full build (0.86×); tsdown + one tsc declaration pass alone
+  ~0.65 s excluding assets. The implementation gate record is authoritative:
+  pre median 2.162 s, post median 1.823 s (0.843×). Proposed budget:
   post-change five-run median ≤ 1.2×
   the pre-change five-run median on the same host (and no unexplained CI
   timeout regression). This is a user decision (D4); tests pin the bundle-size
@@ -481,11 +482,13 @@ wiring (`package.json`, `package-lock.json`, `tsconfig.build.json`, new
 lines, the old `tsconfig.build.json` include and the three files; `esbuild` is
 still in `package.json`/`node_modules`, no runtime migration or data rewrite is
 needed, and the old `npm run build` works immediately. The Red parity tests
-committed before the migration (`99c2e6e`) and the docs commit `7934825`
-remain in the tree after reverting `509b69b`; the Red tests then fail against
-the old build and both need their own revert or retire (revert the docs or
-correct them) if a fully green old tree is needed, while the old build itself
-still succeeds. If the user chooses the
+committed before the migration (`99c2e6e`), the docs commit `7934825` and the
+fixer commits `741cd34`/`f71020b` (which modified `tsdown.config.mjs`, added
+`scripts/update-build-parity.mjs` and the `parity:update` script) remain in the
+tree after reverting `509b69b`; a modify/delete conflict on `tsdown.config.mjs`
+must be resolved and the Red tests then fail against the old build, so all
+need their own revert or retire if a fully green old tree is needed, while the
+old build itself still succeeds. If the user chooses the
 alternative (D3), keep the three files in the tree until after release as a
 shadow fallback, with no script referencing them; the preferred path is
 remove-and-revert from git to avoid dead code and knip/lint noise.

@@ -244,12 +244,16 @@ Decisions D1-D5 in `proposal.md` must be confirmed before implementation.
   tests. Re-review pending.
 - Fixer gates (2026-12-19): `npm run check` green (124 files / 2,504 passed /
   47 skipped; coverage 95.34 / 88.76 / 96.94 / 96.62; targeted parity/tooling/
-  pdf/compat suite 4 files / 75 passed); `npm run hygiene` ok (1,030 files /
-  686 commits); `npm run package:check` green (publint --strict, attw all good,
+  pdf/compat suite 4 files / 75 passed); `npm run hygiene` ok (1,031 files /
+  688 commits); `npm run package:check` green (publint --strict, attw all good,
   100 entries). Browser e2e not rerun: no `src/`, report or emitted output
   changed after the recorded green e2e run (528 tests: 518 passed / 10
   skipped).
 - Pending: task 5.1 re-review after the fixer (coordinator) and task 5.3
   coordinator sync/archive. Revert path is a single `git revert 509b69b`; the
-  docs commit `7934825` and Red tests `99c2e6e` remain in the tree and need
-  their own revert/retire if a fully green old tree is required.
+  docs commit `7934825`, the fixer commits `741cd34`/`f71020b` (which touch
+  `tsdown.config.mjs`, `package.json` (`parity:update`), tests and add
+  `scripts/update-build-parity.mjs`) and the Red tests `99c2e6e` remain in
+  the tree and need their own revert/retire; resolving the modify/delete
+  conflict on `tsdown.config.mjs` is required if a fully green old tree is
+  wanted.

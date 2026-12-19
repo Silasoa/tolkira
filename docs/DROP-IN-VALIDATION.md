@@ -162,7 +162,7 @@ evidence: 74 declarations byte-identical (manifest `29f165e7...`, public hashes
 `24f07109...`, `cfc76693...`, `eaf9f492...`), packed tarball 100 entries
 (81 `dist`), built CLI report for `test/fixtures/legacy/happy.json` with title
 `Characterization` SHA-256 `d941cd76...`, all eleven characterization hashes
-and both goldens unchanged, `npm run check` (124 files / 2,503 passed /
+and both goldens unchanged, `npm run check` (124 files / 2,504 passed /
 47 skipped), `npm run hygiene`, `npm run package:check` (publint --strict and
 attw pass), `npm run test:e2e` (518 passed / 10 skipped on Chromium, Firefox
 and WebKit), and the packed-tarball smoke (installed bin `--help`, report

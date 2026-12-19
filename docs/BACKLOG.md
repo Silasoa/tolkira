@@ -149,7 +149,8 @@ asks or a locale needs them:
   (81 `dist`, no chunks/maps added); built CLI report and all report/output
   hashes unchanged (`d941cd76...`); packed smoke report
   `1a7d1e48...`; bundles -3.33% / -3.25% / -2.35% / -46.14%; build five-run
-  median 1.671 s vs 2.03 s pre-change (0.823x); `npm run check`, hygiene,
+  median 1.823 s vs 2.162 s pre-change (0.843x; earlier probe 1.671 s vs
+  ~2.03 s); `npm run check`, hygiene,
   package:check and e2e (518 passed / 10 skipped) green; old `esbuild.mjs`,
   `tsconfig.compat-cjs.json` and `scripts/copy-compat-cjs.mjs` removed in the
   single revertible migration commit while `esbuild` stays for assets/tests.

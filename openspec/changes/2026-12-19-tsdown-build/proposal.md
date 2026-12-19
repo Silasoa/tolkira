@@ -151,9 +151,10 @@ None.
 4. **D4 — build-time and bundle-size budgets.** Proposed: each JavaScript
    bundle must not exceed its pre-change size by more than 2 % (the B-088 stop
    rule), and full `npm run build` wall time on the reference host must stay
-   within 1.2× its pre-change five-run median. Recorded probe: full build
+   within 1.2× its pre-change five-run median. Earlier probe: full build
    ~1.75 s post-change vs ~2.03 s pre-change (0.86×); tsdown + tsc ~0.65 s
-   excluding assets. Tests pin the bundle-size ceilings; wall-time medians are
+   excluding assets (gate record re-measure: 1.823 s vs 2.162 s = 0.843×).
+   Tests pin the bundle-size ceilings; wall-time medians are
    recorded in the gate record. Confirm these budgets or set different values.
 5. **D5 — host validation.** Proposed: record a build-only
    `docs/DROP-IN-VALIDATION.md` exception and rerun all five required rows at
