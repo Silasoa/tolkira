@@ -89,11 +89,11 @@ never overrides a failed or passed final result.
   the report (HTML/PDF) shows a localized `flaky` badge and the run metadata a
   separate count such as `1 tagged @flaky`, while the default JSON summary, CI
   text and email keep the passed status and only the tag. With `--details` the
-  JSON summary also adds the shared flaky-proxy fields (`flaky` run count,
-  scenario `flaky: true` and `retries`) without changing the status. This is a
-  tagged `@flaky` count, not a computed flake rate or detection; a failed or
-  unexecuted tagged scenario also counts, and inherited tags badge every
-  affected row;
+  JSON summary adds the shared flaky-proxy fields (`flaky` run count and
+  scenario `flaky: true`) plus the scenario `retries` detail count, without
+  changing the status. This is a tagged `@flaky` count, not a computed flake
+  rate or detection; a failed or unexecuted tagged scenario also counts, and
+  inherited tags badge every affected row;
 - `test.status: "expected"` (or `expectedStatus: "failed"`) with a failed,
   timed-out or interrupted final result -> an expected failure: all step results
   are passed, the error text sits in the scenario description, and the scenario

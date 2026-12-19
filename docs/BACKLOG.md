@@ -455,10 +455,10 @@ asks or a locale needs them:
   has one file and every scenario agrees on one line; mixed or absent lines keep
   the file, multiple files keep `N spec files`, and no trailing colon is rendered.
   The line is not in the default summary, `--json`, CI or email, and no locale or
-  dependency changed. 0.9.0 S1 (partial): `--details` adds positive
+  dependency changed. In 0.9.0, `--details` (partial) adds positive safe
   `line`/`column` to JSON summary scenarios and manifest failure rows; the
-  default summary and email stay location-free, and CI annotation locations are
-  S3.
+  default summary and email stay location-free, and CI annotation locations
+  are planned for a later 0.9.0 change.
 - **B-038 Synthetic adapter source lines** — fixed on 2026-11-22 in the
   `playwright-source-line` change: Playwright run-error pseudo-pickles use an
   unknown line 0, and a missing or zero `spec.line`, a JUnit scenario and a
@@ -636,20 +636,26 @@ asks or a locale needs them:
   because the stable summary has none. Add an additive optional `revision?` to
   schema version 1 when the summary gains a commit or source revision; readers
   ignore unknown fields, so no schema bump is needed. Trigger: `--json` exposes
-  a revision that a trend should carry. 0.9.0 schedule: S1 adds the sanitized
-  `environment.ci.revision` under `--details`, and S6 adds the optional history
-  `revision` plus reader/writer validation.
+  a revision that a trend should carry. In 0.9.0, `--details` adds the
+  sanitized `environment.ci.revision`; the optional history `revision` plus
+  reader/writer validation follow in a later 0.9.0 change.
 - **Recording history from `--json`/`--ci` without HTML.** `--history` requires
   `--out`, so a summary-only or CI-only run records nothing. Trigger: an agent
   or CI consumer wants trend data without a report file; then decide whether the
   sidecar is read-only, written, or both, and specify the flow.
 - **Attachment warning in `--json` and `--ci` without HTML.** The HTML report
   and the HTML-writing CLI warn about skipped path attachments; summary v2 has
-  no warning field by default. 0.9.0 S1 (partial): `--details` adds the
+  no warning field by default. In 0.9.0, `--details` (partial) adds the
   count-only `warnings.skippedAttachments` to the summary JSON; default summary
-  bytes and CI text stay unchanged, and CI warning lines are S3. Trigger: an
-  agent or CI consumer needs the signal in the default summary or annotations
-  without `--details`.
+  bytes and CI text stay unchanged, and CI warning lines are planned for a
+  later 0.9.0 change. Trigger: an agent or CI consumer needs the signal in the
+  default summary or annotations without `--details`.
+- **Environment/CI metadata field caps.** Under `--details`, environment and CI
+  metadata strings are bounded by the 100 MB input cap and are not copied per
+  scenario, so no per-field output cap is applied today. Trigger: a consumer
+  needs a tighter output-size bound or a metadata field becomes replicated per
+  row; then add shared 200-code-point surrogate-safe caps with spec, docs and
+  boundary tests.
 - **Flaky status and broader retry history.** The report shows a display-only
   `flaky` badge and a tag-only run-metadata count; the history sidecar records an
   optional per-run `flaky` count that Trends renders as `Flaky` and `Flaky share`

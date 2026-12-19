@@ -6,6 +6,7 @@ import { Readable } from 'node:stream';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Envelope } from '@cucumber/messages';
 import { buildReportModel } from '../src/report/model.js';
+import { renderHtml } from '../src/render/html.js';
 import type {
   GenerateReportOptions,
   RenderReportOptions,
@@ -1546,6 +1547,151 @@ describe('environment, CI metadata and timestamps', () => {
     const model = buildReportModel(await loadEnvelopes(file));
     expect(model.environment?.ci?.url).toBe('javascript:alert(1)');
     expect(JSON.stringify(model.environment)).not.toContain('Second CI');
+  });
+
+  it('omits prefixed, relative and encoded metadata paths from summary and HTML', async () => {
+    const dir = await tempDir();
+    const file = await writeEnvelopes(
+      dir,
+      'prefixed-paths.ndjson',
+      messagesEnvelopes({
+        uri: 'features/prefixed-paths.feature',
+        meta: {
+          protocolVersion: '%2Fhome%2Falice',
+          implementation: {
+            name: 'tool:/home/alice/secret',
+            version: '11.2.0',
+          },
+          runtime: { name: 'node.js', version: '22.0.0' },
+          os: { name: '[C:\\Users\\bob\\x]', version: '' },
+          cpu: { name: 'x64:C:\\Users\\alice\\secret', version: '' },
+          ci: {
+            name: 'linux:/home/alice/x',
+            url: 'https://ci.example.com/runs/1',
+            buildNumber: '42',
+            git: {
+              remote: 'https://github.com/acme/tolkira.git',
+              revision: 'C:%5CUsers%5Calice',
+              branch: 'Users/bob/tools',
+              tag: '%2Fhome%2Falice',
+            },
+          },
+        },
+        scenarios: [
+          {
+            id: 'paths',
+            name: 'paths scenario',
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      }),
+    );
+    const summary = await summarizeDetails(file);
+
+    expect(summary.environment).toEqual({
+      producer: '11.2.0',
+      runtime: 'node.js 22.0.0',
+      ci: { url: 'https://ci.example.com/runs/1' },
+    });
+    const summaryText = JSON.stringify(summary);
+    for (const secret of [
+      'alice',
+      'bob',
+      'Users',
+      '/home',
+      'C:%5C',
+      '%2F',
+      'tool:',
+    ]) {
+      expect(summaryText).not.toContain(secret);
+    }
+
+    const envelopes = await loadEnvelopes(file);
+    const model = buildReportModel(envelopes);
+    expect(model.environment).toMatchObject({
+      producer: '11.2.0',
+      runtime: 'node.js 22.0.0',
+    });
+    expect(model.environment).not.toHaveProperty('os');
+    expect(model.environment).not.toHaveProperty('cpu');
+    expect(model.environment).not.toHaveProperty('protocol');
+    expect(model.environment?.ci).toEqual({
+      url: 'https://ci.example.com/runs/1',
+      remote: 'https://github.com/acme/tolkira.git',
+    });
+    const modelText = JSON.stringify(model.environment);
+    for (const secret of [
+      'alice',
+      'bob',
+      'Users',
+      '/home',
+      'C:%5C',
+      '%2F',
+      'tool:',
+    ]) {
+      expect(modelText).not.toContain(secret);
+    }
+
+    const html = await renderHtml(envelopes, { title: 'Metadata paths' });
+    for (const secret of [
+      'alice',
+      'bob',
+      'Users/bob',
+      '/home/alice',
+      'C:%5C',
+      '%2Fhome',
+      'tool:',
+    ]) {
+      expect(html).not.toContain(secret);
+    }
+  });
+
+  it('freezes buildNumber-only and control-only raw CI blocks before projection', async () => {
+    const dir = await tempDir();
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ['build-number', { buildNumber: '42' }],
+      ['control-only', { name: '\u001b[31m\u001b[0m\u0000\u202e' }],
+    ];
+    for (const [index, [label, ci]] of cases.entries()) {
+      const envelopes = messagesEnvelopes({
+        uri: 'features/ci-freeze.feature',
+        meta: { ...defaultMeta(), ci },
+        scenarios: [
+          {
+            id: 'ci-freeze',
+            name: 'ci freeze',
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      });
+      envelopes.splice(1, 0, {
+        meta: {
+          ...defaultMeta(),
+          ci: { name: 'Second CI', url: 'https://second.example.com/run/2' },
+        },
+      } as Envelope);
+      const file = await writeEnvelopes(
+        dir,
+        `ci-freeze-${index}.ndjson`,
+        envelopes,
+      );
+      const summary = await summarizeDetails(file);
+      expect(summary.environment, label).not.toHaveProperty('ci');
+      const summaryText = JSON.stringify(summary);
+      expect(summaryText, label).not.toContain('Second CI');
+      expect(summaryText, label).not.toContain('second.example.com');
+
+      const loaded = await loadEnvelopes(file);
+      const model = buildReportModel(loaded);
+      expect(model.environment, label).not.toHaveProperty('ci');
+      const modelText = JSON.stringify(model.environment);
+      expect(modelText, label).not.toContain('Second CI');
+      expect(modelText, label).not.toContain('second.example.com');
+
+      const html = await renderHtml(loaded, { title: 'CI freeze' });
+      expect(html, label).not.toContain('Second CI');
+      expect(html, label).not.toContain('second.example.com');
+    }
   });
 
   it('omits timestamps for legacy, JUnit, Playwright without timing and zero input', async () => {

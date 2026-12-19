@@ -229,10 +229,13 @@ Top-level: existing keys, with these inserted after `attachments` and before
   rejects URL values with controls; `revision`, `branch`, `tag`; it omits
   `remote`, `buildNumber` and unsafe URLs. Strings are trimmed and stripped of
   ANSI/control/bidi characters and CR/LF/tab/line separators as in the report
-  model; path-like metadata is de-homed through the display-URI rule or
-  omitted. The first raw non-empty CI block is frozen before filtering; its
-  projected safe subset may be empty/absent and later blocks do not replace it.
-  Missing fields are omitted; empty environment is omitted.
+  model; path-like metadata (absolute or prefixed paths, drive/UNC roots,
+  relative or embedded home/user segments and percent-encoded separators) is
+  de-homed through the display-URI rule or omitted. The first raw non-empty CI
+  block (any non-empty raw field counts, including `buildNumber` or a value
+  that sanitizes away) is frozen before safety filtering; its projected safe
+  subset may be empty/absent and later blocks do not replace it. Missing fields
+  are omitted; empty environment is omitted.
 - `startedAt`/`finishedAt`: ISO strings from valid non-zero input timestamps
   (the existing zero-is-unknown rule); omitted when absent or zero. No
   generation-time clock is read.

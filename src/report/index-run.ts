@@ -55,7 +55,7 @@ export function timestampIso(timestamp: unknown): string | undefined {
 }
 
 const ABSOLUTE_PATH_IN_TEXT =
-  /(?:^|[\s"'=(,;])(?:[A-Za-z]:[\\/]|file:\/\/|\\\\|\/)(?=\S)/i;
+  /%2f|%5c|file:\/\/|(?:^|[^\w])(?:[a-z]:[\\/]|home[\\/]|users[\\/]|documents and settings[\\/])|(?:^|[^\w/])\/(?!\/|script\b)|(?:^|[^\w:])\/\//i;
 
 export function sanitizeLabelText(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
@@ -82,6 +82,20 @@ export function productLabel(
     .filter(Boolean)
     .join(' ');
   return label || undefined;
+}
+
+export function hasRawCiFields(ci: Ci | undefined): boolean {
+  if (!ci || typeof ci !== 'object') return false;
+  const git = ci.git;
+  return [
+    ci.name,
+    ci.url,
+    ci.buildNumber,
+    git?.remote,
+    git?.revision,
+    git?.branch,
+    git?.tag,
+  ].some((value) => typeof value === 'string' && !!value);
 }
 
 export interface SanitizedCiFields {

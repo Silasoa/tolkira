@@ -31,6 +31,7 @@ import { displayUri } from '../display-path.js';
 import { stripAnsi, stripBidiControls } from '../text.js';
 import {
   earlierExecutedStarts,
+  hasRawCiFields,
   indexRun,
   outlineExampleFor,
   positiveInteger,
@@ -456,13 +457,9 @@ export function buildReportModel(
       const cpuLabel = productLabel(cpu);
       const protocol = sanitizeMetadataText(protocolVersion);
       source = implementationLabel ?? 'Cucumber';
-      // First raw non-empty CI block freezes before safety filtering.
-      if (!ciFrozen) {
-        const fields = sanitizeCiFields(envelope.meta.ci);
-        if (fields) {
-          firstCi = fields;
-          ciFrozen = true;
-        }
+      if (!ciFrozen && hasRawCiFields(envelope.meta.ci)) {
+        ciFrozen = true;
+        firstCi = sanitizeCiFields(envelope.meta.ci);
       }
       const ci = reportCiFrom(firstCi);
       const next: ReportEnvironment = {

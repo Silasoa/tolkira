@@ -22,6 +22,7 @@ import {
   backgroundLabelsOf,
   earlierExecutedStarts,
   exampleCoordinateFor,
+  hasRawCiFields,
   indexRun,
   MAX_DETAIL_BACKGROUNDS,
   positiveInteger,
@@ -232,7 +233,6 @@ function featureFor(index: RunIndex, pickle: Pickle): Feature | undefined {
 
 function safeCiUrl(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
-  // Raw URL controls are rejected instead of repaired.
   if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(value)) {
     return undefined;
   }
@@ -276,13 +276,9 @@ function runMetadata(envelopes: readonly Envelope[]): {
   for (const envelope of envelopes) {
     if (envelope.meta) {
       const meta = envelope.meta;
-      // First raw non-empty CI block freezes before safety filtering.
-      if (!ciFrozen) {
-        const fields = sanitizeCiFields(meta.ci);
-        if (fields) {
-          ciFrozen = true;
-          firstCi = projectCi(fields, meta.ci?.url);
-        }
+      if (!ciFrozen && hasRawCiFields(meta.ci)) {
+        ciFrozen = true;
+        firstCi = projectCi(sanitizeCiFields(meta.ci), meta.ci?.url);
       }
       const producer = productLabel(meta.implementation);
       const runtime = productLabel(meta.runtime);

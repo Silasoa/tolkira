@@ -53,7 +53,7 @@ The CLI SHALL accept `--details` to add optional fields to the schema-2 JSON sum
 
 ### Requirement: Expose source locations, rules and backgrounds under details
 
-With `--details`, summary scenarios SHALL optionally include positive integer `line`, `column` only with line, non-empty `rule`, and real `backgrounds` labels in feature-then-rule order; missing/zero/fractional/non-numeric/unsafe locations and synthetic legacy backgrounds SHALL be omitted. Rule and background labels SHALL be single-line sanitized of ANSI/OSC/bidi/control characters, capped at 200 code points without splitting surrogates, empty labels omitted, and at most 20 backgrounds emitted per scenario; labels use the background name or description when unnamed. `uri` SHALL stay the display URI; extraction SHALL follow the input-formats delta and JUnit SHALL NOT invent locations.
+With `--details`, summary scenarios SHALL optionally include positive safe integer `line`, `column` only with line, non-empty `rule`, and real `backgrounds` labels in feature-then-rule order; missing/zero/fractional/non-numeric/unsafe locations and synthetic legacy backgrounds SHALL be omitted. `uri` SHALL stay the display URI; extraction SHALL follow the input-formats delta and JUnit SHALL NOT invent locations.
 
 #### Scenario: Adapters with locations
 
@@ -75,23 +75,30 @@ With `--details`, summary scenarios SHALL optionally include positive integer `l
 #### Scenario: Rules and backgrounds
 
 - **WHEN** a Messages scenario is nested under a Rule and real backgrounds
-- **THEN** `rule` carries the rule name
-- **AND** `backgrounds` lists real feature/rule background labels in order
+- **THEN** `rule` carries the sanitized non-empty rule name (omitted when empty
+  after sanitization)
+- **AND** `backgrounds` lists real feature-then-rule labels in order, using the
+  background name or description when unnamed
+- **AND** labels are single-line sanitized of ANSI/OSC/bidi/control characters
+  and line breaks, capped at 200 code points without splitting surrogates,
+  and empty labels are omitted
 - **AND** legacy synthetic backgrounds and empty structures are omitted
-- **AND** labels are sanitized, capped at 200 code points and limited to 20
-  backgrounds per scenario
+- **AND** at most 20 background labels are emitted per scenario
 
 #### Scenario: Untrusted source text
 
-- **WHEN** a source URI or environment string contains absolute home paths,
-  HTML, control characters or bidi marks
-- **THEN** the source fields use the display-URI rule and JSON escaping
-- **AND** no raw local absolute path, HTML document or live script is emitted
+- **WHEN** a source URI or environment string contains absolute, prefixed,
+  relative or encoded home paths, HTML, control characters or bidi marks
+- **THEN** the source fields use the display-URI or single-line rule and JSON
+  escaping
+- **AND** path-like metadata values are omitted
+- **AND** no raw local absolute or home path, HTML document or live script is
+  emitted
 - **AND** legacy screenshots, attachments and embedding semantics are unchanged
 
 ### Requirement: Expose retries, warnings and run metadata under details
 
-With `--details`, the summary SHALL carry `warnings.skippedAttachments` (count only, 0 allowed), optional sanitized `environment` including safe CI subset (no remote/buildNumber), optional input-derived `startedAt`/`finishedAt`, run-level `flaky`, optional per-scenario `retries` and `flaky: true` (omitted when absent/false), with no earlier-attempt detail and no invented metadata.
+With `--details`, the summary SHALL carry `warnings.skippedAttachments` (count only, 0 allowed), optional sanitized `environment` including safe CI subset (no remote/buildNumber), optional input-derived `startedAt`/`finishedAt`, run-level `flaky`, optional per-scenario `retries` and `flaky: true` (omitted when absent/false), with no earlier-attempt detail and no invented metadata. The first raw non-empty `meta.ci` block SHALL be frozen before filtering.
 
 #### Scenario: Summary-only skipped warning
 
@@ -128,6 +135,15 @@ With `--details`, the summary SHALL carry `warnings.skippedAttachments` (count o
 - **AND** it omits the unsafe URL, remote and build number
 - **AND** `startedAt`/`finishedAt` are ISO strings derived only from input
   timestamps
+
+#### Scenario: First raw non-empty CI block is frozen
+
+- **WHEN** the first `meta.ci` block has only an omitted or sanitized-away raw
+  field, such as `buildNumber` or a control-only name, and a later block is
+  valid
+- **THEN** the first block wins before filtering
+- **AND** an empty safe subset emits no `ci` object
+- **AND** the later block is ignored in the summary and report model
 
 ### Requirement: Add an opt-in CI failure gate
 

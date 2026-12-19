@@ -160,7 +160,6 @@ function isControl(code: number): boolean {
   );
 }
 
-// ANSI/bidi/controls/line separators become single spaces on one line.
 export function sanitizeSingleLineText(value: string): string {
   return stripBidiControls(stripAnsi(value))
     .replaceAll(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ')

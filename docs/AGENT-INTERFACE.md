@@ -605,8 +605,8 @@ most one marked image under a 10 MB budget). Without `--details`,
 `ReportSummary` (schema 2), `--json`, CI text, the email summary, the history
 sidecar (schema 1 or 2) and `ReportScenario` attachment counts/bytes stay
 final-attempt-only; with `--details` the summary may add the aggregate
-`retries` count and flaky-proxy fields only, never earlier status, message,
-duration or attachment evidence. Legacy JSON has no earlier data.
+`retries` detail count and the flaky-proxy fields only, never earlier status,
+message, duration or attachment evidence. Legacy JSON has no earlier data.
 
 `SummaryOptions` extends `BaselineRenderOptions` with `details?: boolean`
 (default `false`). `summarizeReport` takes `SummaryOptions`, and
@@ -1231,10 +1231,12 @@ Field contract:
   `--details` the summary may add the sanitized `environment.ci` subset
   described in Extended details (no `remote`, `buildNumber` or unsafe URL).
   When `ci.name` is missing, the http(s) `ci.url` is the link text. In a mixed
-  input the first raw non-empty CI block wins and is frozen before safety
-  filtering, and meta synthesized by the legacy adapter cannot erase it. Legacy
-  JSON and JUnit never invent CI metadata; use the `metadata` option for a
-  legacy path.
+  input the first raw non-empty CI block wins: any non-empty raw field counts,
+  including `buildNumber` or a value that later sanitizes away. The block is
+  frozen before safety filtering, an empty safe subset emits no `ci` object,
+  later blocks do not replace it, and meta synthesized by the legacy adapter
+  cannot erase it. Legacy JSON and JUnit never invent CI metadata; use the
+  `metadata` option for a legacy path.
 - Custom metadata values follow the same safe-URL rule: an absolute `http` or
   `https` value renders as a link in the Report header and Details, with the
   normalized URL as `href` and the value trimmed and stripped of the report's
@@ -1323,16 +1325,18 @@ are omitted when absent; `warnings` and `flaky` are always present under
   `producer` is the implementation name/version, for example
   `Playwright <config.version>` from the Playwright adapter. Strings are
   trimmed and stripped of ANSI/OSC/control/bidi characters; CR/LF, tabs and
-  U+2028/U+2029 collapse to spaces. Path-like metadata is de-homed through the
-  display-URI rule, and a value still carrying an absolute path is omitted. `ci`
-  keeps only present safe fields in the order `name`, `url`, `revision`,
-  `branch`, `tag`; `url` requires an absolute `http:` or `https:` URL without
-  username or password, returns its normalized `href`, and is omitted when the
-  raw value contains controls or invalid line breaks. `remote` and
-  `buildNumber` are never exposed. The first raw non-empty CI block is frozen
-  before safety filtering: if its safe subset is empty, no `ci` object is
-  emitted and later blocks do not replace it. Legacy JSON and JUnit never
-  invent CI metadata.
+  U+2028/U+2029 collapse to spaces. Path-like metadata, including absolute or
+  prefixed paths, drive/UNC roots, relative or embedded home/user segments and
+  percent-encoded separators (`%2F`/`%5C`), is de-homed through the display-URI
+  rule and omitted when any path-like segment remains. `ci` keeps only present
+  safe fields in the order `name`, `url`, `revision`, `branch`, `tag`; `url`
+  requires an absolute `http:` or `https:` URL without username or password,
+  returns its normalized `href`, and is omitted when the raw value contains
+  controls or invalid line breaks. `remote` and `buildNumber` are never
+  exposed. The first raw non-empty CI block (any non-empty raw field counts,
+  including `buildNumber`) is frozen before safety filtering: its projected
+  safe subset may be empty, in which case no `ci` object is emitted and later
+  blocks do not replace it. Legacy JSON and JUnit never invent CI metadata.
 - `startedAt` and `finishedAt` are ISO strings from valid non-zero input
   timestamps only; absent or zero timestamps are omitted, never shown as 1970
   and never read from the generation clock. Repeating the same run produces
@@ -1340,11 +1344,14 @@ are omitted when absent; `warnings` and `flaky` are always present under
 - `flaky` is the run-level count of executed, non-skipped scenarios tagged
   `@flaky` or passed with `attempt > 0`, matching the history proxy; it is not a
   flake rate.
-- `line` and `column` are positive integers from the producer's pickle/scenario
-  location (column only when a line exists); missing, zero, fractional or
-  non-numeric values are omitted and no line is invented. Legacy JSON exposes
-  `line` only; JUnit exposes neither. `uri` stays the existing display URI; no
-  raw absolute path or user name is added.
+- `line` and `column` are positive safe integers from the producer's
+  pickle/scenario location (column only when a line exists); missing, zero,
+  fractional or non-numeric values are omitted and no line is invented. Legacy
+  JSON exposes `line` only; JUnit exposes neither. `uri` stays the existing
+  display URI; relative URIs also pass single-line sanitization
+  (ANSI/OSC/bidi/controls and line characters removed or collapsed) while
+  ordinary relative URIs stay byte-identical, and no raw absolute path or user
+  name is added.
 - `rule` is the non-empty Rule name when the scenario is under a Rule, after
   single-line sanitisation (ANSI/OSC/bidi/controls and line breaks removed or
   collapsed) and capped at 200 code points without splitting a surrogate pair.
@@ -1359,9 +1366,9 @@ are omitted when absent; `warnings` and `flaky` are always present under
 - `flaky: true` marks a scenario matching the run-level proxy and is omitted
   otherwise; `false` never appears. `scenario.flaky` and run `flaky` follow the
   same rule as `buildHistoryRun`.
-- With `--details`, manifest failure rows may add optional positive `line` and
-  `column` after `uri`; manifest schema stays 1 and default manifest bytes are
-  unchanged. Email stays location-free and older schema-2 baseline readers
+- With `--details`, manifest failure rows may add optional positive safe `line`
+  and `column` after `uri`; manifest schema stays 1 and default manifest bytes
+  are unchanged. Email stays location-free and older schema-2 baseline readers
   ignore all additive fields without changing comparison identity or output.
 
 ## Migrating to schema version 2
@@ -1406,9 +1413,11 @@ text. The home comparison decodes once: a double-encoded segment such as
 `%2568ome` is not treated as home, and an encoded authority, an adjacent
 `home/home` pair, a parent segment that cancels the home root or a
 Windows-canonicalised home name can keep a name-like segment, so those forms
-are outside the no-user-name guarantee (B-067). Relative URIs are unchanged and
-keep the existing `/features/` marker and last-three fallback; a relative path
-that starts with a home segment is outside this rule.
+are outside the no-user-name guarantee (B-067). Relative URIs are
+single-line-sanitized (ANSI/OSC/bidi/control and line characters removed or
+collapsed) and keep the existing `/features/` marker and last-three fallback;
+ordinary relative URIs stay byte-identical. A relative path that starts with a
+home segment is outside the home-removal rule.
 
 The legacy adapter normalises a URI before the summary sees it. For an absolute
 path or file URL it applies the same analysis and `/features/` marker, but an

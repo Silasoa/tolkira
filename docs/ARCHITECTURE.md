@@ -597,10 +597,10 @@ and is covered by real producer fixtures.
   equals a file input.
 - `--details` is a boolean modifier validated before reads: it requires
   `--json`, `--ci` or `--manifest` (else exit 2 naming the supported surfaces;
-  the error additionally names `--index` ahead of the S5 artifact index). The
-  plan carries `details: true` only when set; summary and generate entry points
-  receive it, while report, PDF, email and the stream do not render differently.
-  Default paths and exit codes stay unchanged.
+  the error additionally names `--index`, whose artifact-index output is not
+  implemented yet). The plan carries `details: true` only when set; summary and
+  generate entry points receive it, while report, PDF, email and the stream do
+  not render differently. Default paths and exit codes stay unchanged.
 - Exit codes: 0 success, 1 parse/render error, 2 usage error.
 - Failing tests do not fail report generation; malformed input does.
 - Writes atomically through a temporary file in the lexical output directory;

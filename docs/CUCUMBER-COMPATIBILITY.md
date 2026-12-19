@@ -125,9 +125,11 @@ Details. Missing fields are omitted; only http(s) values become links, and a
 missing name falls back to the URL as link text. A safe http(s), scp-like or
 `ssh://` GitHub remote plus a revision links the 7-character commit to the full
 https revision and keeps the full value in the link title; other remotes and
-schemes show the revision as plain text. In a mixed run the first non-empty CI block
-wins, and meta synthesized by the legacy adapter cannot erase it. CI metadata is
-Messages-only; legacy Cucumber JSON has no CI envelope, so pass CI values
+schemes show the revision as plain text. In a mixed run the first raw non-empty
+CI block (any non-empty raw field, including `buildNumber`) is frozen before
+filtering and wins; later blocks and meta synthesized by the legacy adapter
+cannot erase it. CI metadata is Messages-only; legacy Cucumber JSON has no CI
+envelope, so pass CI values
 through the `metadata` option instead. Without `--details` the JSON summary
 never includes CI fields and stays schema version 2; with `--details` it may add
 the sanitized `environment.ci` subset (`name`, safe http(s) `url`, `revision`,
