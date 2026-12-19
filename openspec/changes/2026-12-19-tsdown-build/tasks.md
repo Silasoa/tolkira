@@ -142,7 +142,7 @@ Decisions D1-D5 in `proposal.md` must be confirmed before implementation.
 
 ## 5. Reviews, gate and archive
 
-- [ ] 5.1 Run independent blind reviewers in parallel with spec/design + diff
+- [x] 5.1 Run independent blind reviewers in parallel with spec/design + diff
   only: SCR, CR, DAR, STR and SEC (new dev dependency/build scripts/runtime
   surface). Record PCA applicability (not mandated; build-only, counter reset
   by B-056); do not run CMP/UXR/ILA/PSA (not applicable) or MKT (release-only).
@@ -249,8 +249,10 @@ Decisions D1-D5 in `proposal.md` must be confirmed before implementation.
   100 entries). Browser e2e not rerun: no `src/`, report or emitted output
   changed after the recorded green e2e run (528 tests: 518 passed / 10
   skipped).
-- Pending: task 5.1 re-review after the fixer (coordinator) and task 5.3
-  coordinator sync/archive. Revert path is a single `git revert 509b69b`; the
+- Re-review round 2 (2026-12-19): SCR PASS, CR PASS, DAR PASS (confirmed after
+  `4c29d36`), STR PASS, SEC PASS. Round-2 doc sync `4c29d36`; CI run 50432679088
+  on `4c29d36` green (all jobs). Task 5.1 complete; task 5.3 open for the
+  user's merge/archive approval. Revert path is a single `git revert 509b69b`; the
   docs commit `7934825`, the fixer commits `741cd34`/`f71020b` (which touch
   `tsdown.config.mjs`, `package.json` (`parity:update`), tests and add
   `scripts/update-build-parity.mjs`) and the Red tests `99c2e6e` remain in
