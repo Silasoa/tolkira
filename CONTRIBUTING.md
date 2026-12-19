@@ -103,6 +103,23 @@ Use short, imperative English messages, for example:
   GitHub user.
 - Keep the diff scoped; leave unrelated edits out of the commit.
 
+## Changelog and release notes
+
+`docs/CHANGELOG.md` is the detailed technical record and follows Keep a
+Changelog and semantic versioning. Tolkira is pre-1.0: breaking changes should
+be avoided or made opt-in where possible. Pre-1.0 minor releases may carry
+breaking changes per SemVer, but never silently. Every breaking change to the
+public API, CLI flags or defaults, exit codes, output or report byte contracts,
+JSON summary or manifest schemas, the compatibility shim or minimum runtime
+support MUST be listed in its own `### Breaking` subsection at the top of that
+version's changelog entry, with a short migration note.
+
+The GitHub Release description is a short user-facing summary of what users
+get and what matters when upgrading, for example an intro, three or four
+highlights and a link to the changelog. Keep internal details such as file
+names, declaration counts, test counts, benchmark host details and hashes in
+the changelog only.
+
 ## Releases
 
 A release stages the tarball that passed the gate. The workflow is the release
