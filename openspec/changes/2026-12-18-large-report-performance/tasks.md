@@ -184,7 +184,7 @@ decision U1).
   module was added; record pre/post sizes of `dist/index.js`, `dist/cli.js` and
   `dist/compat/cucumber-html-reporter.js` within the B-088 2 % stop; verify the
   DROP-IN-VALIDATION exception is documented.
-- [ ] 4.2 Spawn the blind reviewer batch in parallel: SCR, CR, DAR, SEC (file
+- [x] 4.2 Spawn the blind reviewer batch in parallel: SCR, CR, DAR, SEC (file
   output/error boundary), **STR** (module/folder logic, layout and test-suite
   sufficiency) and the mandatory **PCA** (B-056 is code change #3 since the
   last PCA and a hot output path). Give them the approved spec/design and `git
@@ -217,14 +217,18 @@ decision U1).
 - Blind review round 1 verdicts: SCR FAIL, CR FAIL, DAR FAIL, STR FAIL, SEC
   PASS, PCA FAIL. The fixer pass applied the consolidated findings.
 - Blind review round 2 verdicts: SCR PASS, CR PASS, STR PASS, SEC PASS, PCA
-  PASS; DAR pending this doc fix. The follow-up fixer pass applied the
-  remaining round-2 Lows (benchmark contract doc references, key
-  canonicalisation, lazy Playwright/spawn timeout, extracted builders) and left
-  4.2/4.3 open for the coordinator/user.
+  PASS, DAR PASS (confirmed after the follow-up doc fix). The follow-up fixer
+  pass applied the remaining round-2 Lows (benchmark contract doc references,
+  key canonicalisation, lazy Playwright/spawn timeout, extracted builders);
+  DAR, CR, STR and PCA confirmed PASS on `b25ae0b`.
 - Follow-up fixer gate (2026-12-19): `npm run check` (123 unit files / 2,482
   passed / 47 skipped), `npm run hygiene`, `npm run package:check` (100
   entries) and `test/bench-compare.test.ts` (20 tests) are green; bundle deltas
   stay within the 2 % stop (`dist/index.js` +0.568 %, `dist/cli.js` +1.082 %,
   `dist/compat/cucumber-html-reporter.js` +0.144 %). No `src/` file changed in
-  the follow-up, so browser e2e was not rerun (last run: 518 passed / 10
+  the follow-up; local browser e2e last ran on `c40431e` (518 passed / 10
   skipped).
+- Final CI run 50420188333 on `b25ae0b`: all jobs green (hygiene, workflows,
+  check 22/24/26, check-windows, package, e2e, e2e-macos).
+- 4.2 reviews complete; 4.3 open for the user's merge/archive approval. PCA
+  ran and passed, so the PCA counter resets; B-056 was code change #3.
