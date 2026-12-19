@@ -12,15 +12,13 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildRunManifest, serializeRunManifest } from '../src/artifacts.js';
 import { runCli } from '../src/cli.js';
-import { summarizeReport } from '../src/index.js';
+import { summarizeReport, type ReportSummary } from '../src/index.js';
 import { writeAttachmentReport } from './attachments.js';
 import {
-  asDetailed,
   messagesEnvelopes,
   withDetails,
   writeEnvelopes,
   writeJsonFile,
-  type DetailedSummary,
 } from './details-fixtures.js';
 import { fixturePath } from './fixtures.js';
 
@@ -385,7 +383,7 @@ describe('--details manifest failure locations', () => {
     ]);
     expect(detailed.code, detailed.stderr).toBe(0);
     expect(detailed.stderr).toBe('');
-    const summary = JSON.parse(detailed.stdout) as DetailedSummary;
+    const summary = JSON.parse(detailed.stdout) as ReportSummary;
     const scenario = summary.scenarios[0];
     if (!scenario) throw new Error('missing failed scenario');
     expect(scenario).toMatchObject({
@@ -484,8 +482,8 @@ describe('--details manifest failure locations', () => {
     expect(examplesRun.code, examplesRun.stderr).toBe(0);
     const examplesSummary = await summarizeReport(examplesInput, withDetails());
     const examples = await readManifest(examplesManifest);
-    const expectedExamples = asDetailed(examplesSummary)
-      .scenarios.filter((row) => row.executed && row.status === 'failed')
+    const expectedExamples = examplesSummary.scenarios
+      .filter((row) => row.executed && row.status === 'failed')
       .slice(0, 10)
       .map((row) => ({
         feature: row.feature,
@@ -556,6 +554,50 @@ describe('--details manifest failure locations', () => {
       'uri',
     ]);
   });
+
+  it('omits unsafe integer locations from detail summary and manifest failures', async () => {
+    const dir = await tempDir();
+    const input = await writeEnvelopes(
+      dir,
+      'unsafe-location.ndjson',
+      messagesEnvelopes({
+        uri: 'features/unsafe-location.feature',
+        scenarios: [
+          {
+            id: 'unsafe-location',
+            name: 'unsafe location failure',
+            pickleLocation: { line: 1e300, column: 1e300 },
+            attempts: [{ status: 'FAILED', message: 'boom' }],
+          },
+        ],
+      }),
+    );
+    const manifest = path.join(dir, 'unsafe-location.json');
+    const result = await cli([
+      input,
+      '--json',
+      '--details',
+      '--manifest',
+      manifest,
+    ]);
+    expect(result.code, result.stderr).toBe(0);
+    const summary = JSON.parse(result.stdout) as ReportSummary;
+    expect(summary.scenarios[0]).not.toHaveProperty('line');
+    expect(summary.scenarios[0]).not.toHaveProperty('column');
+    const doc = await readManifest(manifest);
+    expect(doc.failures).toEqual([
+      {
+        feature: 'Details feature',
+        name: 'unsafe location failure',
+        uri: 'features/unsafe-location.feature',
+      },
+    ]);
+    expect(Object.keys(doc.failures[0] ?? {})).toEqual([
+      'feature',
+      'name',
+      'uri',
+    ]);
+  });
 });
 
 describe('--details warnings, baselines and skipped attachments', () => {
@@ -583,7 +625,7 @@ describe('--details warnings, baselines and skipped attachments', () => {
     ]);
     expect(summaryRun.code, summaryRun.stderr).toBe(0);
     expect(summaryRun.stderr).toBe('');
-    const parsed = JSON.parse(summaryRun.stdout) as DetailedSummary;
+    const parsed = JSON.parse(summaryRun.stdout) as ReportSummary;
     expect(parsed.warnings).toEqual({ skippedAttachments: 1 });
     expect(parsed.attachments).toEqual({ total: 0, bytes: 0 });
     const manifestText = await readFile(manifest, 'utf8');
@@ -650,7 +692,7 @@ describe('--details warnings, baselines and skipped attachments', () => {
       detailsFile,
     ]);
     expect(detailedRun.code, detailedRun.stderr).toBe(0);
-    const detailed = JSON.parse(detailedRun.stdout) as DetailedSummary;
+    const detailed = JSON.parse(detailedRun.stdout) as ReportSummary;
     expect(detailed.schemaVersion).toBe(2);
     expect(detailed.baseline).toEqual(compared.baseline);
     expect(detailed.warnings).toBeDefined();

@@ -123,8 +123,11 @@ The shim consumes legacy Cucumber JSON, which has no Messages `meta.ci`
 envelope. CI job and git details therefore do not appear automatically; pass
 them as `metadata` entries (for example `CI run`, `Build`, `Commit` and
 `Branch`). The core Messages path reads `meta.ci` and renders it in the HTML
-report (and the print/PDF derived from it); the JSON summary, CI text and email
-do not carry it. Shim metadata uses the same link rule as `--meta`: an absolute
+report (and the print/PDF derived from it); the default JSON summary, CI text
+and email do not carry it. With `--details` the JSON summary adds the sanitized
+`environment.ci` subset (`name`, safe http(s) `url`, `revision`, `branch`,
+`tag`; no `remote` or `buildNumber`), and the shim still never populates it from
+shim metadata. Shim metadata uses the same link rule as `--meta`: an absolute
 http(s) value becomes a link with a normalized `href` and the value trimmed and
 stripped of the report's bidi-control set (U+202A–202E, U+2066–2069) as its
 label; use a full URL for `CI run` or `Commit`, not a raw SHA. Other values stay

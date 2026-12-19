@@ -35,6 +35,7 @@ describe('documented agent interface', () => {
 
   it('documents the extended details key order', () => {
     const details = JSON.parse(jsonExampleAfter('## Extended details')) as {
+      environment?: Record<string, unknown>;
       scenarios: Array<Record<string, unknown>>;
     } & Record<string, unknown>;
 
@@ -50,6 +51,21 @@ describe('documented agent interface', () => {
       'finishedAt',
       'flaky',
       'scenarios',
+    ]);
+    expect(Object.keys(details.environment ?? {})).toEqual([
+      'producer',
+      'runtime',
+      'os',
+      'cpu',
+      'protocol',
+      'ci',
+    ]);
+    expect(Object.keys(details.environment?.ci ?? {})).toEqual([
+      'name',
+      'url',
+      'revision',
+      'branch',
+      'tag',
     ]);
     expect(Object.keys(details.scenarios[0] ?? {})).toEqual([
       'name',
@@ -69,5 +85,16 @@ describe('documented agent interface', () => {
       'attachments',
       'steps',
     ]);
+    const example = details.scenarios[0] ?? {};
+    if (example.flaky === true) {
+      const tags = example.tags as string[];
+      const status = example.status as string;
+      const attempt = example.attempt as number;
+      expect(example.executed).toBe(true);
+      expect(status).not.toBe('skipped');
+      expect(
+        tags.includes('@flaky') || (attempt > 0 && status === 'passed'),
+      ).toBe(true);
+    }
   });
 });

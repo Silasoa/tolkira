@@ -15,6 +15,8 @@ export { phase, version } from './version.js';
 export type {
   ReportSummary,
   StatusCounts,
+  SummaryCi,
+  SummaryEnvironment,
   SummaryScenario,
   SummaryStatus,
   SummaryStep,

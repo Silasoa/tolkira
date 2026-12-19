@@ -246,15 +246,12 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
     }
 
     if (plan.mode === 'summary') {
-      const { summary, skippedAttachments } =
-        plan.attachmentRoots === undefined && plan.details !== true
-          ? await summarizeRunFromResolved(resolvedInputs, baseline)
-          : await summarizeRunFromResolved(
-              resolvedInputs,
-              baseline,
-              plan.attachmentRoots,
-              plan.details === true,
-            );
+      const { summary, skippedAttachments } = await summarizeRunFromResolved(
+        resolvedInputs,
+        baseline,
+        plan.attachmentRoots,
+        plan.details === true,
+      );
       if (plan.email !== undefined) {
         await writeEmailSummary(plan.email, summary, {
           ...(plan.title === undefined ? {} : { title: plan.title }),

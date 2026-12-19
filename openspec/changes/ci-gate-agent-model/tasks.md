@@ -7,7 +7,7 @@ by the TDD-Red worker. The implementer makes those tests green without deleting,
 skipping or loosening them and adds missing tests.
 Each slice ends with docs/snippet updates, its review set, its gate and one or
 more conventional commits referencing this change. Workers never tag, stage,
-publish, close issues or archive. Checkbox items are unchecked in this draft.
+publish, close issues or archive. Checkbox items are ticked as slices complete.
 
 ## 0. Approval, pre-implementation reviews and baseline evidence
 
@@ -54,7 +54,7 @@ publish, close issues or archive. Checkbox items are unchecked in this draft.
 
 ## 1. S1 — Opt-in extended run model (`--details`)
 
-- [ ] 1.1 TDD-Red: add acceptance/edge tests for `--details` summary key order
+- [x] 1.1 TDD-Red: add acceptance/edge tests for `--details` summary key order
   and default byte-identity, Messages/legacy/Playwright/JUnit source line/column
   rules (no invented line, display URI only), rules/real backgrounds vs legacy
   synthetic, retries/flaky proxy, skipped-attachment warning, environment/CI
@@ -62,16 +62,38 @@ publish, close issues or archive. Checkbox items are unchecked in this draft.
   `SummaryOptions.details` parity, invalid/no-eligible-surface exit 2, manifest
   optional failure locations, deterministic bytes and baseline-reader
   compatibility. Record Red failures.
-- [ ] 1.2 Implement the shared details projection, API types/options and CLI
-  `--details` validation (requires `--json`, `--ci`, `--manifest` or `--index`),
+  Done: Red record in `red-run-s1.md`; fixer regression tests cover empty
+  backgrounds/rules, hostile metadata/URLs/timestamps/source URIs, label caps,
+  unsafe locations, multi-envelope timestamps, Playwright retry absence and
+  typed `SummaryOptions`/`ReportSummary` checks (details below).
+- [x] 1.2 Implement the shared details projection, API types/options and CLI
+  `--details` validation (approved contract requires `--json`, `--ci`,
+  `--manifest` or `--index`; S1 accepts the first three and S5 adds the
+  `--index` flag, while the validator error string keeps naming all four),
   plus manifest failure locations; keep all default paths byte-identical. Add
   fixtures for Messages/Playwright/legacy/JUnit and hostile metadata/URI cases;
   update type/declaration pins intentionally after approval.
-- [ ] 1.3 Update `docs/AGENT-INTERFACE.md` schema/examples/API, CLI help/usage
+  Done: shared pure helpers in `src/report/index-run.ts` (safe timestamps/
+  integers, sanitized/de-homed metadata, CI projection, labels/backgrounds,
+  rule lookups, earlier attempts, flaky count) drive both summary and model;
+  `SummaryEnvironment`/`SummaryCi` exported; manifest failure locations;
+  default summary/manifest/CI/email/history bytes unchanged and report hash
+  `d941cd76…` unchanged. Declaration/public/manifest pins updated; 0.8.0 bundle
+  ceilings kept (cli 423054/431515, index 370611/378023; current builds fit).
+  Fixer regression coverage recorded in `red-run-s1.md`.
+- [x] 1.3 Update `docs/AGENT-INTERFACE.md` schema/examples/API, CLI help/usage
   and capability notes, `docs/ARCHITECTURE.md`/`LIMITATIONS.md` where affected;
   pin docs/key order in tests. Run focused tests, `npm run hygiene`, and include
   docs/agent-interface pins. Review set: SCR, CR, DAR, STR, SEC (+ advisory PCA
   on large-summary cost); commit S1.
+  Done: `docs/AGENT-INTERFACE.md` details/API/environment/examples, `docs/CI.md`
+  warning scope, `docs/ARCHITECTURE.md` option types, `docs/LIMITATIONS.md`,
+  Playwright/Cucumber/Compatibility/Glossary metadata claims, `docs/BACKLOG.md`
+  partial triggers and docs key-order/flaky-example pins updated; help and docs
+  no longer advertise unimplemented `--index` (S1 validator error wording kept
+  for the Red contract; S5 owns adding the flag and positive test). Gate:
+  `npm run check` green (126 files, 2584 passed, 47 skipped; lint/type/dead/
+  format/build/coverage clean).
 
 ## 2. S2 — `--fail-on` CI gate
 
@@ -136,11 +158,14 @@ publish, close issues or archive. Checkbox items are unchecked in this draft.
   links, Windows/POSIX separators, cross-volume/absolute-relative rejection
   exit 2 before writes, collision/empty/input-dir checks, atomic write failure
   message/partial behavior, confirmations/stdout suppression, manifest `index`
-  kind, index alone and index with JSON/CI/baseline/details, deterministic
+  kind, index alone and index with JSON/CI/baseline/details, a positive
+  `--details --index` run (S1 shipped the validator wording only), deterministic
   bytes.
 - [ ] 5.2 Implement `--index` validation/planning, link builder/content,
-  executor write order/error/confirmation, manifest/capabilities alignment;
-  update docs/help/AGENT-INTERFACE and fixtures. Run focused tests and hygiene.
+  executor write order/error/confirmation, manifest/capabilities alignment; add
+  `--index` to `src/cli/args.ts`, the details surface validation and planner
+  collision/sole-output/baseline rules; update docs/help/AGENT-INTERFACE and
+  fixtures. Run focused tests and hygiene.
   Review set: SCR, CR, DAR, STR, SEC; commit S5.
 
 ## 6. S6 — CI polish and history revision alignment — before S5
@@ -390,7 +415,9 @@ publish, close issues or archive. Checkbox items are unchecked in this draft.
   intentional default changes and opt-in flags); verify/update
   `THIRD-PARTY-NOTICES.md` only if bundled dependencies changed; update
   `docs/BACKLOG.md` resolutions, partials and deferred-with-trigger entries
-  (including B-073 override update and Scorecard public-publishing/no-weekly-
+  (including the S1 partial updates for B-035 summary/manifest locations,
+  `--details` count-only summary warning and the S6 history revision trigger,
+  B-073 override update and Scorecard public-publishing/no-weekly-
   cron record, B-078 S7 override, B-070 explicit deferral, CodeQL default-setup
   disabled admin-switch evidence, Scorecard public results/badge docs and
   `publish_results: true`/job `id-token: write`, alert #2/#4/#5 dismissed

@@ -1,63 +1,19 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Envelope } from '@cucumber/messages';
-import type {
-  BaselineRenderOptions,
-  ReportSummary,
-  SummaryScenario,
-} from '../src/index.js';
+import type { SummaryOptions } from '../src/index.js';
 
-interface DetailedCi {
-  name?: string;
-  url?: string;
-  revision?: string;
-  branch?: string;
-  tag?: string;
-}
-
-interface DetailedEnvironment {
-  producer?: string;
-  runtime?: string;
-  os?: string;
-  cpu?: string;
-  protocol?: string;
-  ci?: DetailedCi;
-}
-
-interface DetailedScenario extends SummaryScenario {
-  line?: number;
-  column?: number;
-  rule?: string;
-  backgrounds?: string[];
-  retries?: number;
-  flaky?: true;
-}
-
-export interface DetailedSummary extends Omit<ReportSummary, 'scenarios'> {
-  warnings?: { skippedAttachments: number };
-  environment?: DetailedEnvironment;
-  startedAt?: string;
-  finishedAt?: string;
-  flaky?: number;
-  scenarios: DetailedScenario[];
-}
-
-/** Boundary cast for the not-yet-declared option in Red tests. */
 export function withDetailsFlag(
   details: boolean,
-  options: Record<string, unknown> = {},
-): BaselineRenderOptions {
-  return { ...options, details } as unknown as BaselineRenderOptions;
+  options: Omit<SummaryOptions, 'details'> = {},
+): SummaryOptions {
+  return { ...options, details };
 }
 
 export function withDetails(
-  options: Record<string, unknown> = {},
-): BaselineRenderOptions {
+  options: Omit<SummaryOptions, 'details'> = {},
+): SummaryOptions {
   return withDetailsFlag(true, options);
-}
-
-export function asDetailed(summary: ReportSummary): DetailedSummary {
-  return summary;
 }
 
 export function defaultMeta(): Record<string, unknown> {
@@ -80,27 +36,32 @@ interface AttemptSpec {
 interface ScenarioSpec {
   id: string;
   name: string;
-  pickleLocation?: { line: number; column?: number } | null;
+  pickleLocation?: { line: unknown; column?: unknown } | null;
   astLocation?: { line: number; column?: number };
   tags?: string[];
   attempts?: AttemptSpec[];
 }
 
+interface BackgroundSpec {
+  name?: string;
+  description?: string;
+}
+
 interface RuleSpec {
   name: string;
-  backgrounds?: string[];
+  backgrounds?: Array<string | BackgroundSpec>;
   scenarioIds: string[];
 }
 
 export interface RunSpec {
   uri?: string;
   featureName?: string;
-  featureBackgrounds?: string[];
+  featureBackgrounds?: Array<string | BackgroundSpec>;
   rules?: RuleSpec[];
   scenarios: ScenarioSpec[];
   meta?: Record<string, unknown>;
-  startedAt?: { seconds: number; nanos: number } | null;
-  finishedAt?: { seconds: number; nanos: number } | null;
+  startedAt?: unknown;
+  finishedAt?: unknown;
 }
 
 interface RawEnvelope {
@@ -134,6 +95,7 @@ function tagId(spec: ScenarioSpec, index: number): string {
 function scenarioNode(spec: ScenarioSpec): Record<string, unknown> {
   const positiveLine =
     spec.pickleLocation &&
+    typeof spec.pickleLocation.line === 'number' &&
     Number.isInteger(spec.pickleLocation.line) &&
     spec.pickleLocation.line > 0
       ? spec.pickleLocation.line
@@ -163,14 +125,20 @@ function scenarioNode(spec: ScenarioSpec): Record<string, unknown> {
   };
 }
 
-function backgroundNode(id: string, name: string): Record<string, unknown> {
+function backgroundNode(
+  id: string,
+  input: string | BackgroundSpec,
+): Record<string, unknown> {
+  const name = typeof input === 'string' ? input : (input.name ?? '');
+  const description =
+    typeof input === 'string' ? '' : (input.description ?? '');
   return {
     background: {
       id,
       location: { line: 2, column: 3 },
       keyword: 'Background',
       name,
-      description: '',
+      description,
       steps: [],
     },
   };

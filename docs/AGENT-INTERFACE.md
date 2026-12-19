@@ -31,8 +31,8 @@ Generate only the summary, without writing HTML:
 tolkira test-results/ --json
 ```
 
-Opt into the extended detail model (requires `--json`, `--ci`, `--manifest` or
-`--index`; see [Extended details](#extended-details---details)):
+Opt into the extended detail model (requires `--json`, `--ci` or `--manifest`;
+see [Extended details](#extended-details---details)):
 
 ```shell
 tolkira test-results/ --json --details
@@ -53,9 +53,9 @@ tolkira playwright-results.json --out report.html --attachment-root test-results
 
 At least one of `--out`, `--pdf`, `--email`, `--json`, `--ci` or `--manifest`
 is required; `--manifest` alone is a valid summary-only run. `--details`
-requires a machine/CI surface (`--json`, `--ci`, `--manifest` or `--index`);
-with only `--out`, `--pdf`, `--email`, `--out --history` or no surface it exits
-2 before reading input content or writing files.
+requires a machine/CI surface (`--json`, `--ci` or `--manifest`); with only
+`--out`, `--pdf`, `--email`, `--out --history` or no surface it exits 2 before
+reading input content or writing files.
 
 `--json` writes exactly one JSON document to stdout. Warnings and errors go to
 stderr. Exit codes are about output generation, not test status:
@@ -706,7 +706,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline | `renderPdf(html, { timeoutMs })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
-| details | `--details` adds optional detail fields to the schema-2 summary; needs `--json`, `--ci`, `--manifest` or `--index`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
+| details | `--details` adds optional detail fields to the schema-2 summary; needs `--json`, `--ci` or `--manifest`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
 | size warning | `--max-size <mb>` (default 10) warns after rendering with the report HTML, report-file and decoded attachment sizes in MB; an advisory early input warning appears before parsing when the resolved inputs total at least 50 MiB | not applicable; the API returns HTML |
 | CI output | `--ci github\|azure\|markdown`, `--ci-out <file>` | not applicable; format the summary yourself |
 
@@ -1231,9 +1231,10 @@ Field contract:
   `--details` the summary may add the sanitized `environment.ci` subset
   described in Extended details (no `remote`, `buildNumber` or unsafe URL).
   When `ci.name` is missing, the http(s) `ci.url` is the link text. In a mixed
-  input the first non-empty CI block wins, and meta synthesized by the legacy
-  adapter cannot erase it. Legacy JSON and JUnit never invent CI metadata; use
-  the `metadata` option for a legacy path.
+  input the first raw non-empty CI block wins and is frozen before safety
+  filtering, and meta synthesized by the legacy adapter cannot erase it. Legacy
+  JSON and JUnit never invent CI metadata; use the `metadata` option for a
+  legacy path.
 - Custom metadata values follow the same safe-URL rule: an absolute `http` or
   `https` value renders as a link in the Report header and Details, with the
   normalized URL as `href` and the value trimmed and stripped of the report's
@@ -1247,14 +1248,15 @@ Field contract:
 ## Extended details (`--details`)
 
 `--details` is opt-in and only enriches the schema-2 summary. It requires a
-machine/CI surface (`--json`, `--ci`, `--manifest` or `--index`); using it with
-only `--out`, `--pdf`, `--email`, `--out --history` or no surface exits 2 before
+machine/CI surface (`--json`, `--ci` or `--manifest`); using it with only
+`--out`, `--pdf`, `--email`, `--out --history` or no surface exits 2 before
 reading input content or writing files. Without the flag, every existing
 summary key, key order, schema version and byte stays unchanged; the schema
 stays 2 (there is no schema 3). `SummaryOptions` adds `details?: boolean`
 (default `false`) for `summarizeReport`, and `GenerateReportOptions` accepts it
 for `generateReport`; `renderReport` and `CucumberHtmlStream` do not accept
-`details`, and HTML bytes are unchanged when it is used.
+`details`, and HTML bytes are unchanged when it is used. The package also
+exports the `SummaryEnvironment` and `SummaryCi` types used by `ReportSummary`.
 
 Top-level keys insert `warnings`, `environment`, `startedAt`, `finishedAt` and
 `flaky` after `attachments` and before `baseline`/`scenarios`. Optional keys
@@ -1303,7 +1305,7 @@ are omitted when absent; `warnings` and `flaky` are always present under
       "backgrounds": ["Checkout background"],
       "retries": 1,
       "flaky": true,
-      "tags": ["@smoke"],
+      "tags": ["@smoke", "@flaky"],
       "attachments": 0,
       "steps": []
     }
@@ -1316,13 +1318,21 @@ are omitted when absent; `warnings` and `flaky` are always present under
   `GeneratedReport.skippedAttachments`; it never contains names, paths, roots
   or reasons. Summary-only runs add no stderr warning.
 - `environment` comes from the report model's producer/runtime/OS/CPU/protocol
-  and the first non-empty `meta.ci` block, in the key order `producer`,
+  and the first raw non-empty `meta.ci` block, in the key order `producer`,
   `runtime`, `os`, `cpu`, `protocol`, `ci`; the empty environment is omitted.
-  Strings are trimmed and stripped of ANSI/control/bidi characters. `ci` keeps
-  only present safe fields in the order `name`, `url`, `revision`, `branch`,
-  `tag`; `url` requires an absolute `http:` or `https:` URL, and `remote` and
-  `buildNumber` are never exposed. Unsafe URLs and omitted fields disappear.
-  Legacy JSON and JUnit never invent CI metadata.
+  `producer` is the implementation name/version, for example
+  `Playwright <config.version>` from the Playwright adapter. Strings are
+  trimmed and stripped of ANSI/OSC/control/bidi characters; CR/LF, tabs and
+  U+2028/U+2029 collapse to spaces. Path-like metadata is de-homed through the
+  display-URI rule, and a value still carrying an absolute path is omitted. `ci`
+  keeps only present safe fields in the order `name`, `url`, `revision`,
+  `branch`, `tag`; `url` requires an absolute `http:` or `https:` URL without
+  username or password, returns its normalized `href`, and is omitted when the
+  raw value contains controls or invalid line breaks. `remote` and
+  `buildNumber` are never exposed. The first raw non-empty CI block is frozen
+  before safety filtering: if its safe subset is empty, no `ci` object is
+  emitted and later blocks do not replace it. Legacy JSON and JUnit never
+  invent CI metadata.
 - `startedAt` and `finishedAt` are ISO strings from valid non-zero input
   timestamps only; absent or zero timestamps are omitted, never shown as 1970
   and never read from the generation clock. Repeating the same run produces
@@ -1335,9 +1345,14 @@ are omitted when absent; `warnings` and `flaky` are always present under
   non-numeric values are omitted and no line is invented. Legacy JSON exposes
   `line` only; JUnit exposes neither. `uri` stays the existing display URI; no
   raw absolute path or user name is added.
-- `rule` is the non-empty Rule name when the scenario is under a Rule.
-  `backgrounds` lists real feature-then-rule background labels, omitting
-  synthetic legacy backgrounds and empty structures.
+- `rule` is the non-empty Rule name when the scenario is under a Rule, after
+  single-line sanitisation (ANSI/OSC/bidi/controls and line breaks removed or
+  collapsed) and capped at 200 code points without splitting a surrogate pair.
+  Labels that sanitise to empty are omitted. `backgrounds` lists real
+  feature-then-rule background labels (their name, or the description when
+  unnamed) in the same sanitised, 200-code-point form, omitting synthetic legacy
+  backgrounds and empty structures; at most 20 labels are emitted per scenario
+  and the array is omitted when empty.
 - `retries` is the positive count of earlier executed starts for the selected
   pickle (same as the report model's earlier-attempt count); it is omitted at
   0. No earlier status, message, duration or attachment is exposed.
@@ -1466,8 +1481,10 @@ and uses the same display URI for an unnamed feature's heading; the summary
   fields: the summary keeps the final status and never exposes earlier
   messages, statuses or attachments. JUnit XML is a
   basic input mode; see
-  [`LIMITATIONS.md`](LIMITATIONS.md). Playwright producer metadata and
-  annotation descriptions are HTML-only and do not change schema version 2.
+  [`LIMITATIONS.md`](LIMITATIONS.md). Playwright annotation descriptions are
+  HTML-only; Playwright producer metadata (`Playwright <config.version>`) is
+  rendered in HTML and, with `--details`, exposed as `environment.producer` in
+  the JSON summary, whose schema still stays version 2.
 - The baseline is explicit and file-only: there is no automatic writer,
   scenario-level history, run store or first/last-seen trend. A baseline summary
   larger than 10 MiB (10,485,760 bytes) cannot be a baseline. Use one baseline

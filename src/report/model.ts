@@ -5,7 +5,6 @@ import {
 import type {
   Attachment,
   Background,
-  Ci,
   Envelope,
   FeatureChild,
   Rule,
@@ -27,15 +26,24 @@ import {
   skippedAttachmentsOf,
   type SkippedAttachment,
 } from '../attempt-diagnostics.js';
-import { isSyntheticBackground } from '../input/background.js';
 import { stepResultMessage } from '../result-message.js';
-import { displayUri } from '../summary.js';
+import { displayUri } from '../display-path.js';
 import { stripAnsi, stripBidiControls } from '../text.js';
 import {
+  earlierExecutedStarts,
   indexRun,
+  outlineExampleFor,
+  positiveInteger,
+  productLabel,
+  realBackgrounds,
   renderedCaseAttachments,
+  sanitizeCiFields,
+  sanitizeMetadataText,
+  scenarioNodeFor,
+  timestampIso,
   type RunIndex,
   type RunStepDefinition,
+  type SanitizedCiFields,
 } from './index-run.js';
 import {
   type ReportStatus,
@@ -248,9 +256,7 @@ function finiteDuration(value: number): number {
 }
 
 export function positiveLine(value: number | undefined): number | undefined {
-  return typeof value === 'number' && Number.isInteger(value) && value > 0
-    ? value
-    : undefined;
+  return positiveInteger(value);
 }
 
 // Only a trusted, serialisable count may reach the report; malformed Messages
@@ -261,52 +267,21 @@ function safePositiveInteger(value: unknown): number {
     : 0;
 }
 
-function timestampIso(
-  timestamp: { seconds: number; nanos: number } | undefined,
-): string | undefined {
-  if (!timestamp) return undefined;
-  // A zero-seconds timestamp is the adapter's unknown fallback, not 1970.
-  if (timestamp.seconds === 0) return undefined;
-  const milliseconds = timestamp.seconds * 1000 + timestamp.nanos / 1_000_000;
-  if (!Number.isFinite(milliseconds)) return undefined;
-  const date = new Date(milliseconds);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-}
-
 function normalizeText(value: string | undefined): string {
   return (value ?? '').replaceAll('\r\n', '\n');
 }
 
-function productLabel(
-  product: { name?: string; version?: string } | undefined,
-): string | undefined {
-  if (!product) return undefined;
-  const label = [product.name, product.version].filter(Boolean).join(' ');
-  return label || undefined;
-}
-
-function nonEmpty(value: string | undefined): string | undefined {
-  const trimmed = stripBidiControls(value ?? '').trim();
-  return trimmed ? trimmed : undefined;
-}
-
-function ciFromMeta(ci: Ci | undefined): ReportCi | undefined {
-  if (!ci) return undefined;
-  const git = ci.git;
-  const name = nonEmpty(ci.name);
-  const url = nonEmpty(ci.url);
-  const remote = nonEmpty(git?.remote);
-  const revision = nonEmpty(git?.revision);
-  const branch = nonEmpty(git?.branch);
-  const tag = nonEmpty(git?.tag);
-  const result: ReportCi = {
-    ...(name ? { name } : {}),
-    ...(url ? { url } : {}),
-    ...(remote ? { remote } : {}),
-    ...(revision ? { revision } : {}),
-    ...(branch ? { branch } : {}),
-    ...(tag ? { tag } : {}),
-  };
+function reportCiFrom(
+  fields: SanitizedCiFields | undefined,
+): ReportCi | undefined {
+  if (!fields) return undefined;
+  const result: ReportCi = {};
+  if (fields.name) result.name = fields.name;
+  if (fields.url) result.url = fields.url;
+  if (fields.remote) result.remote = fields.remote;
+  if (fields.revision) result.revision = fields.revision;
+  if (fields.branch) result.branch = fields.branch;
+  if (fields.tag) result.tag = fields.tag;
   return Object.keys(result).length > 0 ? result : undefined;
 }
 
@@ -429,8 +404,7 @@ function count(
   counts[status] += 1;
 }
 
-function backgroundRow(background: Background): ReportBackground | undefined {
-  if (isSyntheticBackground(background)) return undefined;
+function backgroundRow(background: Background): ReportBackground {
   return {
     id: background.id,
     keyword: background.keyword || 'Background',
@@ -442,13 +416,9 @@ function backgroundRow(background: Background): ReportBackground | undefined {
 function backgroundsOf(
   children: readonly (FeatureChild | RuleChild)[] | undefined,
 ): ReportBackground[] {
-  const rows: ReportBackground[] = [];
-  for (const child of children ?? []) {
-    if (!child.background) continue;
-    const row = backgroundRow(child.background);
-    if (row) rows.push(row);
-  }
-  return rows;
+  return realBackgrounds(children).map((background) =>
+    backgroundRow(background),
+  );
 }
 
 function ruleMetadata(rule: Rule): ReportRule {
@@ -473,6 +443,8 @@ export function buildReportModel(
   let finishedAt: string | undefined;
   let source = 'Cucumber';
   let environment: ReportEnvironment | undefined;
+  let firstCi: SanitizedCiFields | undefined;
+  let ciFrozen = false;
 
   for (const envelope of envelopes) {
     if (envelope.meta) {
@@ -482,16 +454,23 @@ export function buildReportModel(
       const runtimeLabel = productLabel(runtime);
       const osLabel = productLabel(os);
       const cpuLabel = productLabel(cpu);
+      const protocol = sanitizeMetadataText(protocolVersion);
       source = implementationLabel ?? 'Cucumber';
-      // The first non-empty CI block wins; later or legacy-synthesized meta
-      // must not erase it.
-      const ci = environment?.ci ?? ciFromMeta(envelope.meta.ci);
+      // First raw non-empty CI block freezes before safety filtering.
+      if (!ciFrozen) {
+        const fields = sanitizeCiFields(envelope.meta.ci);
+        if (fields) {
+          firstCi = fields;
+          ciFrozen = true;
+        }
+      }
+      const ci = reportCiFrom(firstCi);
       const next: ReportEnvironment = {
         ...(implementationLabel ? { producer: implementationLabel } : {}),
         ...(runtimeLabel ? { runtime: runtimeLabel } : {}),
         ...(osLabel ? { os: osLabel } : {}),
         ...(cpuLabel ? { cpu: cpuLabel } : {}),
-        ...(protocolVersion ? { protocol: protocolVersion } : {}),
+        ...(protocol ? { protocol } : {}),
         ...(ci ? { ci } : {}),
       };
       if (Object.keys(next).length > 0) environment = next;
@@ -526,14 +505,12 @@ export function buildReportModel(
     pickleId: string,
     latest: TestCaseStarted,
   ): { rows: ReportEarlierAttempt[]; total: number } => {
-    let total = 0;
+    const starts = earlierExecutedStarts(index, pickleId, latest.id);
+    const total = starts.length;
     const rows: ReportEarlierAttempt[] = [];
-    for (const start of index.allAttempts.get(pickleId) ?? []) {
-      if (start.id === latest.id) continue;
+    for (const start of starts) {
+      if (rows.length >= MAX_EARLIER_ATTEMPTS) break;
       const results = index.results.get(start.id) ?? [];
-      if (results.length === 0) continue;
-      total += 1;
-      if (rows.length >= MAX_EARLIER_ATTEMPTS) continue;
       const stepResults = results.map((entry) => entry.testStepResult);
       const status = statusOf(getWorstTestStepResult(stepResults).status);
       const rawMessage = results
@@ -732,20 +709,10 @@ export function buildReportModel(
     const astIds = pickle.astNodeIds ?? [];
     // The deepest AST id is the examples row. Verify the URI as well so a
     // merged input cannot attach the same row id to the wrong outline.
-    const candidate = astIds.length
-      ? index.outlineRows.get(astIds.at(-1) ?? '')
-      : undefined;
-    const outlineExample =
-      candidate &&
-      astIds.includes(candidate.scenario.id) &&
-      (!candidate.uri || !pickle.uri || candidate.uri === pickle.uri)
-        ? candidate
-        : undefined;
+    const outlineExample = outlineExampleFor(index, pickle);
     const scenarioId = outlineExample?.scenario.id ?? astIds[0] ?? '';
-    const tree = outlineExample ?? index.scenarioTree.get(scenarioId);
-    const astEntry = outlineExample
-      ? index.scenarioTree.get(outlineExample.scenario.id)
-      : index.scenarioTree.get(scenarioId);
+    const astEntry = scenarioNodeFor(index, pickle);
+    const tree = outlineExample ?? astEntry;
     const rule = ruleOf(astEntry?.rule);
     const feature =
       index.featureByScenarioId.get(scenarioId) ??

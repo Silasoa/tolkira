@@ -1,3 +1,5 @@
+import { sanitizeSingleLineText } from './text.js';
+
 interface PathAnalysis {
   absolute: boolean;
   /** The URI with backslashes normalised and the file scheme removed. */
@@ -84,4 +86,13 @@ export function analyzePath(uri: string): PathAnalysis {
     }
   }
   return { absolute, path, parts };
+}
+
+export function displayUri(uri: string): string {
+  const { absolute, path, parts } = analyzePath(uri);
+  if (!absolute) return sanitizeSingleLineText(path);
+  const marker = parts.lastIndexOf('features');
+  const shown =
+    marker >= 0 ? parts.slice(marker).join('/') : parts.slice(-3).join('/');
+  return sanitizeSingleLineText(shown);
 }

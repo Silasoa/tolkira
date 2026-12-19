@@ -64,9 +64,12 @@ spans several spec files still gives each test its own source. The feature
 source label appends the line only when the feature has one file and every
 scenario agrees on one positive line; otherwise it keeps the file, the file
 count or nothing, and never a trailing colon. A missing or zero `spec.line` and
-a run-level error pseudo-pickle have no line, and the line is not part of the
-JSON summary, CI text or email. When a spec omits `file`, its scenario URI and
-rule name use the enclosing suite's file; an explicit spec `file` still wins.
+a run-level error pseudo-pickle have no line. Without `--details`, the line is
+not part of the JSON summary, manifest, CI text or email; with `--details` the
+JSON summary scenario and manifest failure rows add positive `line`/`column`
+when the test has them, while email stays location-free. When a spec omits
+`file`, its scenario URI and rule name use the enclosing suite's file; an
+explicit spec `file` still wins.
 Without a project the feature name follows that inherited file; with a project
 the project stays the feature grouping.
 
@@ -84,10 +87,13 @@ never overrides a failed or passed final result.
   passed;
 - `test.status: "flaky"` with a passed final result -> passed, plus `@flaky`;
   the report (HTML/PDF) shows a localized `flaky` badge and the run metadata a
-  separate count such as `1 tagged @flaky`, while the JSON summary, CI text and
-  email keep the passed status and only the tag. This is a tagged `@flaky`
-  count, not a computed flake rate or detection; a failed or unexecuted tagged
-  scenario also counts, and inherited tags badge every affected row;
+  separate count such as `1 tagged @flaky`, while the default JSON summary, CI
+  text and email keep the passed status and only the tag. With `--details` the
+  JSON summary also adds the shared flaky-proxy fields (`flaky` run count,
+  scenario `flaky: true` and `retries`) without changing the status. This is a
+  tagged `@flaky` count, not a computed flake rate or detection; a failed or
+  unexecuted tagged scenario also counts, and inherited tags badge every
+  affected row;
 - `test.status: "expected"` (or `expectedStatus: "failed"`) with a failed,
   timed-out or interrupted final result -> an expected failure: all step results
   are passed, the error text sits in the scenario description, and the scenario
@@ -106,8 +112,11 @@ never overrides a failed or passed final result.
 
 A zero `testRunStarted`, `testRunFinished` or per-scenario `startedAt` timestamp
 is unknown; the report omits that date instead of showing 1970-01-01, and a real
-non-zero timestamp keeps the existing localized date. The JSON summary, CI text
-and email carry no run date and are unchanged.
+non-zero timestamp keeps the existing localized date. The default JSON summary,
+CI text and email carry no run date and are unchanged; with `--details` the
+JSON summary adds input-derived `startedAt` (earliest start) and `finishedAt`
+(latest finish), omitting absent, zero or malformed timestamps while CI text
+and email stay unchanged.
 
 A failed result with steps but no step error keeps the ordinary steps and appends
 one synthetic failed `Error` step. A test with no steps gets one synthetic step
@@ -231,7 +240,9 @@ These never count:
   that exclude cwd it is skipped as outside and counted.
 
 Multiple inputs are summed; a duplicate input removed by the content hash is
-counted once. The JSON summary, CI text and exit codes are unchanged.
+counted once. Without `--details` the JSON summary, CI text and exit codes are
+unchanged; `--details` adds the count-only `warnings.skippedAttachments` field
+to the JSON summary (no names, paths or configured roots).
 
 ### Earlier attempts
 
@@ -278,8 +289,10 @@ and renders zero scenarios.
 - The usual Tolkira limits apply: 100 MB total input, 50 MB per attachment and
   100 MB total attachments, plus the 10 MB retry-evidence budget described
   above.
-- Playwright producer metadata (`Playwright <config.version>`) and annotation
-  descriptions are HTML-only; the JSON summary stays schema version 2.
+- Playwright annotation descriptions are HTML-only. Playwright producer
+  metadata (`Playwright <config.version>`) renders in HTML and, with
+  `--details`, is exposed as `environment.producer` in the JSON summary; the
+  schema stays version 2.
 - Playwright's JSON schema is not a formal versioned contract. Missing optional
   fields are tolerated, but malformed `suites`, `specs`, `results` and
   attachment types fail with a file-specific error.

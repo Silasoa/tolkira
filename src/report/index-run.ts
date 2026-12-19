@@ -1,5 +1,7 @@
 import type {
   Attachment,
+  Background,
+  Ci,
   Envelope,
   Examples,
   Feature,
@@ -16,6 +18,101 @@ import type {
   TestRunHookStarted,
   TestStepFinished,
 } from '@cucumber/messages';
+import { displayUri } from '../display-path.js';
+import { isSyntheticBackground } from '../input/background.js';
+import { sanitizeSingleLineText, truncateCodePoints } from '../text.js';
+
+const MAX_DETAIL_LABEL = 200;
+export const MAX_DETAIL_BACKGROUNDS = 20;
+
+export function positiveInteger(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+    ? value
+    : undefined;
+}
+
+export function timestampIso(timestamp: unknown): string | undefined {
+  if (!timestamp || typeof timestamp !== 'object') return undefined;
+  const { seconds, nanos } = timestamp as {
+    seconds?: unknown;
+    nanos?: unknown;
+  };
+  if (
+    typeof seconds !== 'number' ||
+    !Number.isSafeInteger(seconds) ||
+    seconds <= 0 ||
+    typeof nanos !== 'number' ||
+    !Number.isInteger(nanos) ||
+    nanos < 0 ||
+    nanos > 999_999_999
+  ) {
+    return undefined;
+  }
+  const milliseconds = seconds * 1000 + nanos / 1_000_000;
+  if (!(milliseconds > 0)) return undefined;
+  const date = new Date(milliseconds);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
+const ABSOLUTE_PATH_IN_TEXT =
+  /(?:^|[\s"'=(,;])(?:[A-Za-z]:[\\/]|file:\/\/|\\\\|\/)(?=\S)/i;
+
+export function sanitizeLabelText(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const clean = sanitizeSingleLineText(value);
+  return clean
+    ? truncateCodePoints(clean, MAX_DETAIL_LABEL) || undefined
+    : undefined;
+}
+
+export function sanitizeMetadataText(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const display = displayUri(value);
+  return display && !ABSOLUTE_PATH_IN_TEXT.test(display) ? display : undefined;
+}
+
+export function productLabel(
+  product: { name?: unknown; version?: unknown } | undefined,
+): string | undefined {
+  if (!product || typeof product !== 'object') return undefined;
+  const label = [
+    sanitizeMetadataText(product.name),
+    sanitizeMetadataText(product.version),
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return label || undefined;
+}
+
+export interface SanitizedCiFields {
+  name?: string;
+  url?: string;
+  remote?: string;
+  revision?: string;
+  branch?: string;
+  tag?: string;
+}
+
+export function sanitizeCiFields(
+  ci: Ci | undefined,
+): SanitizedCiFields | undefined {
+  if (!ci || typeof ci !== 'object') return undefined;
+  const git = ci.git;
+  const fields: Array<[keyof SanitizedCiFields, string | undefined]> = [
+    ['name', ci.name],
+    ['url', ci.url],
+    ['remote', git?.remote],
+    ['revision', git?.revision],
+    ['branch', git?.branch],
+    ['tag', git?.tag],
+  ];
+  const result: SanitizedCiFields = {};
+  for (const [key, raw] of fields) {
+    const value = sanitizeMetadataText(raw);
+    if (value) result[key] = value;
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
+}
 
 interface RunFeatureDocument {
   feature: Feature;
@@ -44,6 +141,79 @@ export interface RunStepDefinition {
   pattern: string;
   uri: string;
   line?: number;
+}
+
+export function outlineExampleFor(
+  index: RunIndex,
+  pickle: Pickle,
+): RunOutlineExample | undefined {
+  const astIds = pickle.astNodeIds ?? [];
+  const candidate = astIds.length
+    ? index.outlineRows.get(astIds.at(-1) ?? '')
+    : undefined;
+  return candidate &&
+    astIds.includes(candidate.scenario.id) &&
+    (!candidate.uri || !pickle.uri || candidate.uri === pickle.uri)
+    ? candidate
+    : undefined;
+}
+
+export function scenarioNodeFor(
+  index: RunIndex,
+  pickle: Pickle,
+): RunScenarioNode | undefined {
+  const outline = outlineExampleFor(index, pickle);
+  return index.scenarioTree.get(
+    outline?.scenario.id ?? (pickle.astNodeIds ?? [])[0] ?? '',
+  );
+}
+
+export function exampleCoordinateFor(
+  index: RunIndex,
+  pickle: Pickle,
+): string | undefined {
+  const row = outlineExampleFor(index, pickle);
+  return row ? `#${row.examplesIndex + 1}.${row.exampleIndex + 1}` : undefined;
+}
+
+export function realBackgrounds(
+  children: readonly (FeatureChild | RuleChild)[] | undefined,
+): Background[] {
+  const rows: Background[] = [];
+  for (const child of children ?? []) {
+    if (child.background && !isSyntheticBackground(child.background)) {
+      rows.push(child.background);
+    }
+  }
+  return rows;
+}
+
+export function backgroundLabelsOf(
+  children: readonly (FeatureChild | RuleChild)[] | undefined,
+): string[] {
+  const labels: string[] = [];
+  for (const background of realBackgrounds(children)) {
+    const label =
+      sanitizeLabelText(background.name) ??
+      sanitizeLabelText(background.description);
+    if (!label) continue;
+    labels.push(label);
+    if (labels.length >= MAX_DETAIL_BACKGROUNDS) break;
+  }
+  return labels;
+}
+
+export function earlierExecutedStarts(
+  index: RunIndex,
+  pickleId: string,
+  latestId: string,
+): TestCaseStarted[] {
+  const starts: TestCaseStarted[] = [];
+  for (const start of index.allAttempts.get(pickleId) ?? []) {
+    if (start.id === latestId) continue;
+    if ((index.results.get(start.id) ?? []).length > 0) starts.push(start);
+  }
+  return starts;
 }
 
 /**

@@ -53,7 +53,7 @@ The CLI SHALL accept `--details` to add optional fields to the schema-2 JSON sum
 
 ### Requirement: Expose source locations, rules and backgrounds under details
 
-With `--details`, summary scenarios SHALL optionally include positive integer `line`, `column` only with line, non-empty `rule`, and real `backgrounds` labels in feature-then-rule order; missing/zero/fractional locations and synthetic legacy backgrounds SHALL be omitted. `uri` SHALL stay the display URI; extraction SHALL follow the input-formats delta and JUnit SHALL NOT invent locations.
+With `--details`, summary scenarios SHALL optionally include positive integer `line`, `column` only with line, non-empty `rule`, and real `backgrounds` labels in feature-then-rule order; missing/zero/fractional/non-numeric/unsafe locations and synthetic legacy backgrounds SHALL be omitted. Rule and background labels SHALL be single-line sanitized of ANSI/OSC/bidi/control characters, capped at 200 code points without splitting surrogates, empty labels omitted, and at most 20 backgrounds emitted per scenario; labels use the background name or description when unnamed. `uri` SHALL stay the display URI; extraction SHALL follow the input-formats delta and JUnit SHALL NOT invent locations.
 
 #### Scenario: Adapters with locations
 
@@ -78,6 +78,8 @@ With `--details`, summary scenarios SHALL optionally include positive integer `l
 - **THEN** `rule` carries the rule name
 - **AND** `backgrounds` lists real feature/rule background labels in order
 - **AND** legacy synthetic backgrounds and empty structures are omitted
+- **AND** labels are sanitized, capped at 200 code points and limited to 20
+  backgrounds per scenario
 
 #### Scenario: Untrusted source text
 

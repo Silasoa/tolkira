@@ -224,11 +224,15 @@ Top-level: existing keys, with these inserted after `attachments` and before
   allowed), copied from the run's final-attempt skip count. It never contains
   skip names, reasons, configured roots or paths.
 - `environment`: from the report model's producer/runtime/OS/CPU/protocol and
-  first non-empty `meta.ci`. `ci` exposes `name`, `url` only when it is an
-  absolute `http:`/`https:` URL, `revision`, `branch`, `tag`; it omits
+  first raw non-empty `meta.ci`. `ci` exposes `name`, `url` only when it is an
+  absolute `http:`/`https:` URL without credentials (normalized `href`), and
+  rejects URL values with controls; `revision`, `branch`, `tag`; it omits
   `remote`, `buildNumber` and unsafe URLs. Strings are trimmed and stripped of
-  ANSI/control/bidi characters as in the report model. Missing fields are
-  omitted; empty environment is omitted.
+  ANSI/control/bidi characters and CR/LF/tab/line separators as in the report
+  model; path-like metadata is de-homed through the display-URI rule or
+  omitted. The first raw non-empty CI block is frozen before filtering; its
+  projected safe subset may be empty/absent and later blocks do not replace it.
+  Missing fields are omitted; empty environment is omitted.
 - `startedAt`/`finishedAt`: ISO strings from valid non-zero input timestamps
   (the existing zero-is-unknown rule); omitted when absent or zero. No
   generation-time clock is read.
@@ -240,16 +244,27 @@ Top-level: existing keys, with these inserted after `attachments` and before
     location; column only when a positive line exists. Never invented (missing,
     zero, fractional or non-numeric is omitted). `uri` remains the existing
     display URI (de-homed/shortened); no raw absolute path is added.
-  - `rule`: non-empty rule name when the scenario is under a Rule.
+  - `rule`: non-empty rule name when the scenario is under a Rule, single-line
+    sanitized (ANSI/OSC/bidi/controls and line breaks removed/collapsed),
+    surrogate-safe capped at 200 code points; empty after sanitisation is
+    omitted.
   - `backgrounds`: non-empty array of display labels of real feature/rule
-    backgrounds in feature-then-rule order; legacy synthetic backgrounds are
-    not shown; omitted when none.
+    backgrounds in feature-then-rule order (background name, or description
+    when unnamed; same sanitized 200-code-point cap); legacy synthetic
+    backgrounds and empty structures are not shown; omitted when none; at most
+    20 labels per scenario.
   - `retries`: positive count of earlier starts for the selected pickle that
     reported at least one result (same count as the report model's
     `earlierAttemptTotal`); omitted when 0. No earlier status/message/attachment
     is exposed.
   - `flaky`: `true` when the scenario matches the run-level proxy; omitted
     otherwise (no `false` key).
+  - All rule/background labels are single-line sanitized (ANSI/OSC/bidi/controls
+    and line breaks removed or collapsed), surrogate-safe capped at 200 code
+    points, and empty labels are omitted. Background labels use the name, or
+    the description when unnamed; synthetic legacy backgrounds and empty
+    structures are omitted. `backgrounds` carries at most 20 labels per
+    scenario in feature-then-rule order.
 - Manifest alignment: with `--details`, each manifest `failures` row may add
   optional positive `line` and `column` (after `uri`) from the same source; the
   manifest schema stays 1 and otherwise unchanged. Without `--details` the
@@ -257,6 +272,13 @@ Top-level: existing keys, with these inserted after `attachments` and before
   unambiguous source line` requirement retains report label rules and allows
   these opt-in summary/CI/manifest location fields while email stays
   location-free.
+
+**S1 gate note (`--index` deferral).** The approved `--details` contract
+  names `--index` among eligible surfaces, and the S1 validator keeps that
+  exact error string (pinned by the Red tests), but `--index` is not a CLI
+  argument until S5. S1 help and docs do not advertise a working `--index`;
+  S5 MUST add `--index` to `src/cli/args.ts` and the planner/validation/
+  collision/baseline rules and add a positive `--details --index` CLI test.
 
 **Compatibility and determinism.** All new fields are additive optional schema-2
 fields; existing readers ignore unknown fields, and `readBaseline` continues to

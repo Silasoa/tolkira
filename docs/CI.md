@@ -408,9 +408,11 @@ appended, written and rendered in Trends. An invalid value or a missing
 history data.
 
 Report warnings, such as skipped path attachments, go to stderr when HTML or a
-PDF is written. They never enter stdout, the JSON summary or the CI text. The
-early input warning is written on any run that resolves large inputs, including
-`--json` and `--ci`-only runs, and stays on stderr.
+PDF is written. They never enter stdout or the CI text; the default JSON summary
+has no warning field, while `--details` adds only the count-only
+`warnings.skippedAttachments` to the JSON summary. The early input warning is
+written on any run that resolves large inputs, including `--json` and `--ci`-
+only runs, and stays on stderr.
 
 `--ci-out` must not overwrite an input file, the logo, the `--out` file, the
 `--pdf` file, the `--email` file or the `--manifest` file. The check resolves

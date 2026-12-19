@@ -91,13 +91,40 @@ Other gates:
 | Summary equivalence across Messages/legacy/Playwright/JUnit | `adds only detail fields over the default summary for every adapter` (12 fixtures; stripping detail keys restores default JSON exactly) |
 | CI suppression/metadata HTML-only without details; detail opt-in summary metadata | Default summary hashes/keys; `exposes the safe environment…`; `keeps only present safe CI fields…` |
 
+## Fixer regression addendum
+
+Review fixes kept the 48 Red tests intact and added regression coverage in
+`test/summary-details.test.ts`, `test/cli-details.test.ts` and
+`test/agent-interface-docs.test.ts` for:
+
+- empty/unnamed backgrounds and blank/control-only rule names;
+- hostile metadata controls, home/absolute path de-homing, normalized CI URLs,
+  credentials and raw-newline URL rejection;
+- first raw non-empty unsafe CI block freezing (summary and model parity);
+- hostile timestamps (`seconds: "0"/null`, negative/fractional/unsafe values,
+  invalid nanos, zero), model mirror and multi-envelope earliest/latest times;
+- sanitized/capped (200 code points, surrogate-safe) rule/background labels
+  and the 20-backgrounds-per-scenario cap;
+- non-numeric and unsafe-integer locations in summary and manifest failures;
+- Playwright retry summaries omitting earlier failure text and attachments;
+- hostile source URIs with JSON escaping and no raw controls;
+- documented environment/CI key order and a valid flaky-proxy example;
+- typed `SummaryOptions`/`GenerateReportOptions`/`ReportSummary` assertions
+  with `@ts-expect-error` guards for render/stream and exported
+  `SummaryEnvironment`/`SummaryCi` types.
+
+`--index` remains deferred to S5: the Red validator error string still names
+all four surfaces (`--json`, `--ci`, `--manifest`, `--index`), while help and
+docs advertise only the surfaces implemented in S1.
+
 ## Deferred to later slices (not tested as S1 success behaviour)
 
 - GitHub/generic source-aware CI locations and Markdown detail lines are S3.
   S1 only pins that `--details` with `--ci` is accepted as a valid machine/CI
   surface and does not break the CLI.
-- `--index` is accepted in the S1 validation message by contract, but index
-  writing/link behaviour is S5.
+- `--index` is accepted in the S1 validation message by contract, but is not a
+  CLI argument until S5; S5 must add it to `args.ts`/planning and add a positive
+  `--details --index` test. Index writing/link behaviour is S5.
 - History `revision` is S6; S1 pins only that `--details` + `--history` needs a
   machine/CI surface and works with `--json`.
 - `--fail-on` gate/exit 3 is S2.

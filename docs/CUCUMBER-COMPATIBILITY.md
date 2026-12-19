@@ -89,8 +89,10 @@ Legacy JSON has no reliable rule or background structure. Its normalisation
 synthesizes a Background node for step resolution, marks it synthetic and the
 report model skips it. Legacy feature and scenario tags remain best effort.
 JUnit has neither rules nor backgrounds. The JSON summary stays version 2 and
-continues to expose only the flat scenario list and inherited `scenarios[].tags`;
-rule and background structure is HTML-only.
+exposes the flat scenario list and inherited `scenarios[].tags`; without
+`--details`, rule and background structure is HTML-only. With `--details` each
+scenario may add the non-empty `rule` name and real `backgrounds` labels (still
+flat fields on the scenario row; no separate rule or background arrays).
 
 ## Hooks
 
@@ -126,8 +128,10 @@ https revision and keeps the full value in the link title; other remotes and
 schemes show the revision as plain text. In a mixed run the first non-empty CI block
 wins, and meta synthesized by the legacy adapter cannot erase it. CI metadata is
 Messages-only; legacy Cucumber JSON has no CI envelope, so pass CI values
-through the `metadata` option instead. The JSON summary never includes CI
-fields and stays schema version 2.
+through the `metadata` option instead. Without `--details` the JSON summary
+never includes CI fields and stays schema version 2; with `--details` it may add
+the sanitized `environment.ci` subset (`name`, safe http(s) `url`, `revision`,
+`branch`, `tag`; no `remote` or `buildNumber`).
 
 Attachment names use the Cucumber `fileName` or the legacy JSON `name` when
 present. Unnamed attachments

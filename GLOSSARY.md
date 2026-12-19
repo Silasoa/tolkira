@@ -133,7 +133,9 @@ probability; legacy JSON has no attempts and is tag-only.
 
 **CI metadata** — the optional Messages `meta.ci` block: CI name and URL plus
 git remote, revision, branch and tag. It renders in the HTML header and Details
-and never in the JSON summary.
+and never in the default JSON summary; with `--details` the summary adds the
+sanitized `environment.ci` subset (name, safe http(s) URL, revision, branch and
+tag; no remote or build number).
 
 **ANSI log** — a `text/x.cucumber.log+plain` attachment. Tolkira renders its SGR
 colours, including 256-colour and truecolour, strips other control sequences and

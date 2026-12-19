@@ -160,6 +160,22 @@ function isControl(code: number): boolean {
   );
 }
 
+// ANSI/bidi/controls/line separators become single spaces on one line.
+export function sanitizeSingleLineText(value: string): string {
+  return stripBidiControls(stripAnsi(value))
+    .replaceAll(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ')
+    .trim();
+}
+
+export function truncateCodePoints(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  let end = 0;
+  for (let count = 0; count < limit && end < text.length; count += 1) {
+    end += (text.codePointAt(end) ?? 0) > 0xffff ? 2 : 1;
+  }
+  return text.slice(0, end);
+}
+
 /**
  * Removes ANSI escape sequences, including 8-bit C1 escapes, and other terminal
  * controls. Newlines and tabs are kept so copied and summarised text stays

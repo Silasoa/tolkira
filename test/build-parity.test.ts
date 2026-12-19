@@ -18,10 +18,10 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  'a23da2b96ec37a3a67c95782b61709566a20099a483f9b7e4e204add9350f0dc';
+  '8b953f7e49c3ef2e0003c1f28e48d8c742f22fc89dc8bc79f8344d439deb5725';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
-    '17cfae0810ab4e64903f1e053b02d9996d17595f5bc8659ff1215d0f222a3450',
+    '988401b257165d425031d6507562c7166cb0615906569b1ce834f2908db4d800',
   'dist/compat/cucumber-html-reporter.d.ts':
     'cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723',
   'dist/compat/cucumber-html-reporter.d.cts':

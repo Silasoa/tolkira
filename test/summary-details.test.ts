@@ -1,13 +1,18 @@
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Envelope } from '@cucumber/messages';
+import { buildReportModel } from '../src/report/model.js';
 import type {
-  BaselineRenderOptions,
+  GenerateReportOptions,
   RenderReportOptions,
+  ReportSummary,
+  SummaryCi,
+  SummaryEnvironment,
+  SummaryOptions,
 } from '../src/index.js';
 import {
   CucumberHtmlStream,
@@ -20,21 +25,20 @@ import {
 import { readBaseline } from '../src/baseline.js';
 import { loadEnvelopes } from '../src/input/load.js';
 import {
-  asDetailed,
   defaultMeta,
   messagesEnvelopes,
   withDetails,
   withDetailsFlag,
   writeEnvelopes,
   writeJsonFile,
-  type DetailedSummary,
   type RunSpec,
 } from './details-fixtures.js';
 import { writeAttachmentReport } from './attachments.js';
 import { fixturePath } from './fixtures.js';
 
-const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const tempDirs: string[] = [];
+
+const HOSTILE_CONTROLS = /[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u;
 
 afterEach(async () => {
   vi.useRealTimers();
@@ -51,9 +55,9 @@ async function tempDir(prefix = 'tolkira-details-'): Promise<string> {
 
 async function summarizeDetails(
   input: string | string[],
-  options: Record<string, unknown> = {},
-): Promise<DetailedSummary> {
-  return asDetailed(await summarizeReport(input, withDetails(options)));
+  options: Omit<SummaryOptions, 'details'> = {},
+): Promise<ReportSummary> {
+  return summarizeReport(input, withDetails(options));
 }
 
 function sha256(text: string): string {
@@ -247,43 +251,41 @@ describe('default summary bytes stay pinned', () => {
 });
 
 describe('API options and declarations', () => {
-  it('declares and exports SummaryOptions with an optional details flag', async () => {
-    const srcDir = path.join(repoRoot, 'src');
-    const entries = await readdir(srcDir);
-    const sources = await Promise.all(
-      entries
-        .filter((entry) => entry.endsWith('.ts'))
-        .map((entry) => readFile(path.join(srcDir, entry), 'utf8')),
-    );
-    const combined = sources.join('\n');
-    const declaration =
-      /export interface SummaryOptions\b[^{]*\{([\s\S]*?)\n\}/.exec(
-        combined,
-      )?.[1] ??
-      /export type SummaryOptions\b[^=]*=[\s\S]*?;/.exec(combined)?.[0] ??
-      '';
-    const indexSource = await readFile(path.join(srcDir, 'index.ts'), 'utf8');
-    const runSource = await readFile(path.join(srcDir, 'run.ts'), 'utf8');
-    const generateOptions =
-      /export interface GenerateReportOptions\b([^{]*)\{([\s\S]*?)\n\}/.exec(
-        runSource,
-      ) ??
-      /export type GenerateReportOptions\b[^=]*=([\s\S]*?);/.exec(runSource) ??
-      [];
-    const typeExportBlocks = [
-      ...indexSource.matchAll(/export type \{([^}]*)\}/g),
-    ]
-      .map((match) => match[1] ?? '')
-      .join('\n');
-
-    expect(declaration).toMatch(/details\?: boolean/);
-    expect(
-      /export (?:type|interface) SummaryOptions\b/.test(indexSource) ||
-        /\bSummaryOptions\b/.test(typeExportBlocks),
-    ).toBe(true);
-    expect(`${generateOptions[1] ?? ''}\n${generateOptions[2] ?? ''}`).toMatch(
-      /details\?: boolean|extends SummaryOptions|SummaryOptions/,
-    );
+  it('accepts typed details options and exports summary environment types', async () => {
+    const typeOnly = async (): Promise<{
+      summary: ReportSummary;
+      generated: GenerateReportOptions;
+      options: SummaryOptions;
+      empty: SummaryOptions;
+      fromGenerate: ReportSummary;
+      environment: SummaryEnvironment | undefined;
+      ci: SummaryCi | undefined;
+      scenarioLine: number | undefined;
+    }> => {
+      const options: SummaryOptions = { details: true };
+      const empty: SummaryOptions = {};
+      const generated: GenerateReportOptions = { details: true };
+      const summary: ReportSummary = await summarizeReport('unused', {
+        details: true,
+      });
+      const fromGenerate: ReportSummary = (
+        await generateReport('unused', { details: true })
+      ).summary;
+      const environment: SummaryEnvironment | undefined = summary.environment;
+      const ci: SummaryCi | undefined = environment?.ci;
+      const scenarioLine: number | undefined = summary.scenarios[0]?.line;
+      return {
+        summary,
+        generated,
+        options,
+        empty,
+        fromGenerate,
+        environment,
+        ci,
+        scenarioLine,
+      };
+    };
+    expect(typeOnly).toBeTypeOf('function');
   });
 
   it('keeps details off renderReport and CucumberHtmlStream types', () => {
@@ -292,6 +294,9 @@ describe('API options and declarations', () => {
       const invalidRender = () => renderReport('unused', { details: true });
       // @ts-expect-error details is not a CucumberHtmlStream option.
       const invalidStream = () => new CucumberHtmlStream({ details: true });
+      // @ts-expect-error details is not part of RenderReportOptions.
+      const invalidOptions: RenderReportOptions = { details: true };
+      expect(invalidOptions).toBeTypeOf('object');
       expect(invalidRender).toBeTypeOf('function');
       expect(invalidStream).toBeTypeOf('function');
     };
@@ -310,7 +315,7 @@ describe('API options and declarations', () => {
     expect(expectedSummary.warnings).toEqual({ skippedAttachments: 0 });
     expect(expectedSummary.scenarios[0]?.line).toBe(5);
     expect(expectedSummary.scenarios[0]?.column).toBe(1);
-    expect(asDetailed(withOptions.summary)).toEqual(expectedSummary);
+    expect(withOptions.summary).toEqual(expectedSummary);
     expect(JSON.stringify(withOptions.summary)).toBe(
       JSON.stringify(expectedSummary),
     );
@@ -323,21 +328,21 @@ describe('API options and declarations', () => {
     const ignored = {
       title: 'Details parity',
       details: true,
-    } as unknown as BaselineRenderOptions;
+    };
     expect(await renderReport(file, ignored)).toBe(plain.html);
 
     const envelopes = await loadEnvelopes(file);
     const streamHtml = async (
-      options: Record<string, unknown>,
+      options: RenderReportOptions,
     ): Promise<string> => {
       let html = '';
       const stream = Readable.from(envelopes).pipe(
-        new CucumberHtmlStream(options as RenderReportOptions),
+        new CucumberHtmlStream(options),
       );
       for await (const chunk of stream) html += chunk as string;
       return html;
     };
-    expect(await streamHtml({ title: 'Details parity', details: true })).toBe(
+    expect(await streamHtml(ignored)).toBe(
       await streamHtml({ title: 'Details parity' }),
     );
   });
@@ -594,8 +599,20 @@ describe('extended summary model', () => {
     });
     for (const scenario of backgrounds.scenarios) {
       expect(scenario).not.toHaveProperty('rule');
+      expect(scenario).not.toHaveProperty('backgrounds');
       expect(scenario).not.toHaveProperty('retries');
       expect(scenario).not.toHaveProperty('flaky');
+    }
+
+    for (const relative of [
+      'messages/rules-backgrounds.ndjson',
+      'messages/backgrounds.ndjson',
+    ]) {
+      const empty = await summarizeDetails(fixturePath(relative));
+      for (const scenario of empty.scenarios) {
+        expect(scenario, relative).not.toHaveProperty('backgrounds');
+      }
+      expect(JSON.stringify(empty), relative).not.toContain('"backgrounds"');
     }
   });
 
@@ -649,6 +666,24 @@ describe('extended summary model', () => {
             astLocation: { line: 99, column: 9 },
             attempts: [{ status: 'PASSED' }],
           },
+          {
+            id: 'nonnumeric-line',
+            name: 'nonnumeric line and column',
+            pickleLocation: { line: '7', column: '3' },
+            attempts: [{ status: 'PASSED' }],
+          },
+          {
+            id: 'nonnumeric-column',
+            name: 'nonnumeric column',
+            pickleLocation: { line: 7, column: '3' },
+            attempts: [{ status: 'PASSED' }],
+          },
+          {
+            id: 'unsafe-line',
+            name: 'unsafe integer line and column',
+            pickleLocation: { line: 1e300, column: 1e300 },
+            attempts: [{ status: 'PASSED' }],
+          },
         ],
       }),
     );
@@ -671,6 +706,15 @@ describe('extended summary model', () => {
       expect(rows[name]).toMatchObject({ line: 7 });
       expect(rows[name]).not.toHaveProperty('column');
     }
+    for (const name of [
+      'nonnumeric line and column',
+      'unsafe integer line and column',
+    ]) {
+      expect(rows[name]).not.toHaveProperty('line');
+      expect(rows[name]).not.toHaveProperty('column');
+    }
+    expect(rows['nonnumeric column']).toMatchObject({ line: 7 });
+    expect(rows['nonnumeric column']).not.toHaveProperty('column');
     expect(rows['conflicting ast location']).toMatchObject({
       line: 8,
       column: 4,
@@ -686,8 +730,154 @@ describe('extended summary model', () => {
     expect(serialized).not.toContain('"line": 1');
     expect(serialized).not.toContain('"line": 1.5');
     expect(serialized).not.toContain('"line": 99');
+    expect(serialized).not.toContain('"line": "7"');
+    expect(serialized).not.toContain('"column": "3"');
     expect(serialized).not.toContain('"line": null');
     expect(serialized).not.toContain('"column": null');
+  });
+
+  it('sanitizes rule and background labels and omits blank rules', async () => {
+    const dir = await tempDir();
+    const file = await writeEnvelopes(
+      dir,
+      'labels.ndjson',
+      messagesEnvelopes({
+        uri: 'features/labels.feature',
+        featureBackgrounds: [
+          '\u001b[31mSetup\u001b[0m\u202e\t\r\n\u0000',
+          '   ',
+          {
+            name: '',
+            description: ' \u001b[32mDescribed background\u001b[0m\u202e ',
+          },
+        ],
+        rules: [
+          {
+            name: '\u001b[31mRule\u001b[0m\u202e\t\r\n\u0000X',
+            backgrounds: ['Rule bg'],
+            scenarioIds: ['hostile-rule'],
+          },
+          { name: '   ', scenarioIds: ['blank-rule'] },
+          {
+            name: '\u001b[31m\u001b[0m\u202e\u0000',
+            scenarioIds: ['control-rule'],
+          },
+        ],
+        scenarios: [
+          {
+            id: 'hostile-rule',
+            name: 'hostile rule scenario',
+            pickleLocation: { line: 5, column: 2 },
+            attempts: [{ status: 'PASSED' }],
+          },
+          {
+            id: 'blank-rule',
+            name: 'blank rule scenario',
+            attempts: [{ status: 'PASSED' }],
+          },
+          {
+            id: 'control-rule',
+            name: 'control rule scenario',
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      }),
+    );
+    const summary = await summarizeDetails(file);
+    const rows = Object.fromEntries(
+      summary.scenarios.map((scenario) => [scenario.name, scenario]),
+    );
+    const hostileRule = rows['hostile rule scenario'];
+    if (!hostileRule) throw new Error('missing hostile rule scenario');
+    expect(hostileRule.rule).toBe('Rule X');
+    expect(hostileRule.backgrounds).toEqual([
+      'Setup',
+      'Described background',
+      'Rule bg',
+    ]);
+    expect(rows['blank rule scenario']).not.toHaveProperty('rule');
+    expect(rows['control rule scenario']).not.toHaveProperty('rule');
+    const serialized = JSON.stringify(summary);
+    expect(serialized).not.toMatch(HOSTILE_CONTROLS);
+  });
+
+  it('caps rule labels, background labels and backgrounds per scenario', async () => {
+    const dir = await tempDir();
+    const longRule = `${'r'.repeat(199)}😀tail`;
+    const longBackground = `${'b'.repeat(199)}😀tail`;
+    const file = await writeEnvelopes(
+      dir,
+      'label-caps.ndjson',
+      messagesEnvelopes({
+        uri: 'features/caps.feature',
+        featureBackgrounds: [
+          longBackground,
+          ...Array.from(
+            { length: 20 },
+            (_, index) => `Feature bg ${index + 1}`,
+          ),
+        ],
+        rules: [
+          {
+            name: longRule,
+            backgrounds: ['Rule bg'],
+            scenarioIds: ['caps'],
+          },
+        ],
+        scenarios: [
+          {
+            id: 'caps',
+            name: 'cap scenario',
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      }),
+    );
+    const summary = await summarizeDetails(file);
+    const row = summary.scenarios[0];
+    if (!row) throw new Error('missing cap scenario');
+    expect(Array.from(row.rule ?? '')).toHaveLength(200);
+    expect(row.rule?.endsWith('😀')).toBe(true);
+    expect(row.rule).not.toContain('tail');
+    expect(row.backgrounds).toHaveLength(20);
+    expect(row.backgrounds?.[0]).toBe(`${'b'.repeat(199)}😀`);
+    expect(Array.from(row.backgrounds?.[0] ?? '')).toHaveLength(200);
+    expect(row.backgrounds?.[19]).toBe('Feature bg 19');
+    expect(row.backgrounds).not.toContain('Rule bg');
+  });
+
+  it('escapes hostile detail source URIs without raw controls', async () => {
+    const dir = await tempDir();
+    const uri =
+      '/home/alice/proj/features/<img src=x onerror=1>\u202e\u0000"q".feature';
+    const file = await writeEnvelopes(
+      dir,
+      'hostile-uri.ndjson',
+      messagesEnvelopes({
+        uri,
+        scenarios: [
+          {
+            id: 'hostile-uri',
+            name: 'hostile uri scenario',
+            pickleLocation: { line: 2, column: 2 },
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      }),
+    );
+    const summary = await summarizeDetails(file);
+    const scenario = summary.scenarios[0];
+    if (!scenario) throw new Error('missing hostile URI scenario');
+    expect(scenario.uri).toBe('features/<img src=x onerror=1>"q".feature');
+    const serialized = JSON.stringify(summary);
+    expect(serialized).toContain('\\"q\\"');
+    expect(serialized).not.toContain('alice');
+    expect(serialized).not.toContain('/home/');
+    expect(serialized).not.toMatch(HOSTILE_CONTROLS);
+    const parsed = JSON.parse(serialized) as ReportSummary;
+    expect(parsed.scenarios[0]?.uri).toBe(
+      'features/<img src=x onerror=1>"q".feature',
+    );
   });
 
   it('projects Playwright source lines, columns and retry aggregates', async () => {
@@ -708,6 +898,10 @@ describe('extended summary model', () => {
       status: 'passed',
     });
     expect(retried.flaky).toBe(1);
+    const retriedText = JSON.stringify(retried);
+    expect(retriedText).not.toContain('payment gateway timed out');
+    expect(retriedText).not.toContain('failure.png');
+    expect(retriedText).not.toContain('"FAILED"');
 
     const skipped = await summarizeDetails(
       fixturePath('playwright/skipped-no-steps.json'),
@@ -1140,12 +1334,19 @@ describe('environment, CI metadata and timestamps', () => {
   it.each([
     ['https://ci.example.com/runs/1', 'https://ci.example.com/runs/1'],
     ['http://ci.example.com/runs/2', 'http://ci.example.com/runs/2'],
+    ['HTTPS://CI.Example.COM/runs/7', 'https://ci.example.com/runs/7'],
     ['javascript:alert(1)', undefined],
     ['file:///etc/passwd', undefined],
     ['data:text/html,<script>alert(1)</script>', undefined],
     ['ftp://ci.example.com/runs/3', undefined],
     ['//ci.example.com/runs/4', undefined],
     ['relative/path', undefined],
+    ['https://user:secret@ci.example.com/runs/8', undefined],
+    ['https://user@ci.example.com/runs/9', undefined],
+    ['https://ci.example.com/runs/10\n', undefined],
+    ['https://ci.example.com/runs/\t11', undefined],
+    ['https://ci.example.com/runs/12\u2028', undefined],
+    ['\u001b[31mhttps://ci.example.com/runs/13', undefined],
     ['', undefined],
   ] as Array<[string, string | undefined]>)(
     'handles CI URL %j as safe=%j',
@@ -1160,6 +1361,7 @@ describe('environment, CI metadata and timestamps', () => {
 
       expect(summary.environment?.ci?.name).toBe('CI');
       expect(summary.environment?.ci?.url).toBe(expected);
+      expect(JSON.stringify(summary)).not.toContain('secret');
       if (expected === undefined) {
         expect(summary.environment?.ci).not.toHaveProperty('url');
       }
@@ -1169,23 +1371,23 @@ describe('environment, CI metadata and timestamps', () => {
   it('strips ANSI, controls and bidi marks from environment strings', async () => {
     const dir = await tempDir();
     const hostileMeta = {
-      protocolVersion: ' \u001b[0m27.0.2\u202e ',
+      protocolVersion: ' \u001b[0m27.0.2\u202e\u0000\t\r\n\u2028\u2029 ',
       implementation: {
-        name: '\u001b[31mcucumber-js\u001b[0m\u202e',
+        name: '\u001b[31mcucumber-js\u001b[0m\u202e\u007f\t\r\n',
         version: '11.2.0',
       },
-      runtime: { name: 'node.js\u2066', version: '22.0.0' },
-      os: { name: 'linux\u001b[32m 6.8\u001b[0m', version: '' },
-      cpu: { name: 'x64\u0000', version: '' },
+      runtime: { name: 'node.js\u2066\t', version: '22.0.0' },
+      os: { name: 'linux\u001b[32m 6.8\u001b[0m\u0085\u2028', version: '' },
+      cpu: { name: 'x64\u0000\u007f\t', version: '' },
       ci: {
         name: '\u001b[31mGitHub Actions\u001b[0m\u202e ',
         url: '  https://ci.example.com/runs/42\u202e ',
         buildNumber: '42',
         git: {
           remote: 'https://user:secret@github.com/acme/tolkira.git',
-          revision: ' abcdef1234567890abcdef1234567890abcdef12\u202e ',
-          branch: '\u001b[32mmain\u001b[0m',
-          tag: 'v1.2.3\u0000',
+          revision: ' abcdef1234567890abcdef1234567890abcdef12\u202e\t\r\n ',
+          branch: '\u001b[32mmain\u001b[0m\u202e\t\r\n',
+          tag: 'v1.2.3\u0000\u2028',
         },
       },
     };
@@ -1227,9 +1429,123 @@ describe('environment, CI metadata and timestamps', () => {
     expect(serialized).not.toContain('secret');
     expect(serialized).not.toContain('user:secret');
     expect(serialized).not.toMatch(/[\u202A-\u202E\u2066-\u2069]/);
-    const parsed = JSON.parse(serialized) as DetailedSummary;
+    const parsed = JSON.parse(serialized) as ReportSummary;
     expect(parsed.environment?.ci?.name).toBe('GitHub Actions');
     expect(parsed.environment?.ci?.url).toBe('https://ci.example.com/runs/42');
+    const environmentTexts = [
+      parsed.environment?.producer,
+      parsed.environment?.runtime,
+      parsed.environment?.os,
+      parsed.environment?.cpu,
+      parsed.environment?.protocol,
+      parsed.environment?.ci?.name,
+      parsed.environment?.ci?.url,
+      parsed.environment?.ci?.revision,
+      parsed.environment?.ci?.branch,
+      parsed.environment?.ci?.tag,
+    ].filter((value): value is string => typeof value === 'string');
+    expect(environmentTexts.join('|')).not.toMatch(HOSTILE_CONTROLS);
+    expect(serialized).not.toMatch(HOSTILE_CONTROLS);
+  });
+
+  it('de-homes and rejects path-like metadata strings', async () => {
+    const dir = await tempDir();
+    const file = await writeEnvelopes(
+      dir,
+      'home-meta.ndjson',
+      messagesEnvelopes({
+        uri: 'features/home.feature',
+        meta: {
+          protocolVersion: '27.0.2',
+          implementation: {
+            name: '/home/alice/tools/cucumber-js',
+            version: '11.2.0',
+          },
+          runtime: { name: 'node.js', version: '22.0.0' },
+          os: { name: 'linux', version: '6.8' },
+          cpu: { name: 'tool at /home/alice/secret', version: '' },
+          ci: {
+            name: '/Users/carol/ci-runner',
+            url: 'https://ci.example.com/runs/1',
+            buildNumber: '1',
+            git: {
+              remote: 'https://github.com/acme/tolkira.git',
+              revision: 'abcdef1234567890abcdef1234567890abcdef12',
+              branch: '/home/dave/repo/main',
+              tag: 'v1.2.3',
+            },
+          },
+        },
+        scenarios: [
+          {
+            id: 'home',
+            name: 'home scenario',
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      }),
+    );
+    const summary = await summarizeDetails(file);
+
+    expect(summary.environment?.producer).toBe('tools/cucumber-js 11.2.0');
+    expect(summary.environment?.ci?.name).toBe('ci-runner');
+    expect(summary.environment?.ci?.branch).toBe('repo/main');
+    expect(summary.environment).not.toHaveProperty('cpu');
+    const serialized = JSON.stringify(summary);
+    for (const secret of [
+      'alice',
+      'carol',
+      'dave',
+      '/home/',
+      '/Users/',
+      '/repo/',
+    ]) {
+      expect(serialized).not.toContain(secret);
+    }
+
+    const model = buildReportModel(await loadEnvelopes(file));
+    expect(model.environment?.producer).toBe('tools/cucumber-js 11.2.0');
+    expect(model.environment?.ci?.name).toBe('ci-runner');
+    expect(model.environment?.ci?.branch).toBe('repo/main');
+    expect(model.environment).not.toHaveProperty('cpu');
+  });
+
+  it('keeps the first raw CI block even when its safe subset is empty', async () => {
+    const dir = await tempDir();
+    const envelopes = messagesEnvelopes({
+      uri: 'features/ci-first-unsafe.feature',
+      meta: {
+        ...defaultMeta(),
+        ci: {
+          url: 'javascript:alert(1)',
+          git: { remote: 'https://user:secret@github.com/acme/repo.git' },
+        },
+      },
+      scenarios: [
+        {
+          id: 'ci-first',
+          name: 'ci first unsafe',
+          attempts: [{ status: 'PASSED' }],
+        },
+      ],
+    });
+    envelopes.splice(1, 0, {
+      meta: {
+        ...defaultMeta(),
+        ci: { name: 'Second CI', url: 'https://second.example.com/run/2' },
+      },
+    } as Envelope);
+    const file = await writeEnvelopes(dir, 'ci-first-unsafe.ndjson', envelopes);
+    const summary = await summarizeDetails(file);
+
+    expect(summary.environment).not.toHaveProperty('ci');
+    const serialized = JSON.stringify(summary);
+    expect(serialized).not.toContain('Second CI');
+    expect(serialized).not.toContain('second.example.com');
+
+    const model = buildReportModel(await loadEnvelopes(file));
+    expect(model.environment?.ci?.url).toBe('javascript:alert(1)');
+    expect(JSON.stringify(model.environment)).not.toContain('Second CI');
   });
 
   it('omits timestamps for legacy, JUnit, Playwright without timing and zero input', async () => {
@@ -1268,6 +1584,102 @@ describe('environment, CI metadata and timestamps', () => {
     expect(summary).not.toHaveProperty('finishedAt');
     expect(JSON.stringify(summary)).not.toContain('1970');
     expect(JSON.stringify(summary)).not.toContain('"ci"');
+  });
+
+  it('rejects hostile timestamps in the summary and report model', async () => {
+    const dir = await tempDir();
+    const cases: unknown[] = [
+      { seconds: '0', nanos: 0 },
+      { seconds: null, nanos: 0 },
+      { seconds: 0, nanos: 1 },
+      { seconds: -1, nanos: 0 },
+      { seconds: 1.5, nanos: 0 },
+      { seconds: 1e300, nanos: 0 },
+      { seconds: 1, nanos: -1 },
+      { seconds: 1, nanos: 1_000_000_000 },
+      { seconds: 1, nanos: 0.5 },
+      { seconds: 1, nanos: null },
+      { seconds: 1, nanos: '0' },
+    ];
+    for (const [index, timestamp] of cases.entries()) {
+      const envelopes = messagesEnvelopes({
+        scenarios: [
+          {
+            id: 'hostile-timestamp',
+            name: 'hostile timestamp',
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      });
+      const raw = envelopes as unknown as Array<
+        Record<string, Record<string, unknown>>
+      >;
+      const start = raw[1]?.testRunStarted;
+      const finish = raw.at(-1)?.testRunFinished;
+      if (!start || !finish) throw new Error('missing timestamp envelopes');
+      start.timestamp = timestamp;
+      finish.timestamp = timestamp;
+      const file = await writeEnvelopes(
+        dir,
+        `hostile-timestamp-${index}.ndjson`,
+        envelopes,
+      );
+      const label = JSON.stringify(timestamp);
+      const summary = await summarizeDetails(file);
+      expect(summary, label).not.toHaveProperty('startedAt');
+      expect(summary, label).not.toHaveProperty('finishedAt');
+      expect(JSON.stringify(summary), label).not.toContain('1970');
+
+      const model = buildReportModel(await loadEnvelopes(file));
+      expect(model, label).not.toHaveProperty('startedAt');
+      expect(model, label).not.toHaveProperty('finishedAt');
+    }
+  });
+
+  it('uses the earliest start and latest finish across envelopes', async () => {
+    const dir = await tempDir();
+    const startEarly = { seconds: 1_800_000_050, nanos: 0 };
+    const startLate = { seconds: 1_800_000_100, nanos: 0 };
+    const finishEarly = { seconds: 1_800_000_200, nanos: 0 };
+    const finishLate = { seconds: 1_800_000_250, nanos: 999_999_999 };
+    const envelopes = messagesEnvelopes({
+      startedAt: startLate,
+      finishedAt: finishEarly,
+      scenarios: [
+        {
+          id: 'timestamps',
+          name: 'timestamp scenario',
+          attempts: [{ status: 'PASSED' }],
+        },
+      ],
+    });
+    const raw = envelopes as unknown as Array<Record<string, unknown>>;
+    raw.splice(1, 0, {
+      testRunStarted: { id: 'run-early', timestamp: startEarly },
+    });
+    raw.push({
+      testRunFinished: {
+        testRunStartedId: 'run-1',
+        success: true,
+        timestamp: finishLate,
+      },
+    });
+    const file = await writeEnvelopes(
+      dir,
+      'multi-timestamps.ndjson',
+      envelopes,
+    );
+    const expectedStart = new Date(startEarly.seconds * 1000).toISOString();
+    const expectedFinish = new Date(
+      finishLate.seconds * 1000 + finishLate.nanos / 1_000_000,
+    ).toISOString();
+    const summary = await summarizeDetails(file);
+
+    expect(summary.startedAt).toBe(expectedStart);
+    expect(summary.finishedAt).toBe(expectedFinish);
+    const model = buildReportModel(await loadEnvelopes(file));
+    expect(model.startedAt).toBe(expectedStart);
+    expect(model.finishedAt).toBe(expectedFinish);
   });
 
   it('derives timestamps only from input and never from the generation clock', async () => {
@@ -1323,7 +1735,7 @@ describe('skipped attachments, compatibility and email', () => {
 
     const generated = await generateReport(input, withDetails());
     expect(generated.skippedAttachments).toBe(1);
-    expect(asDetailed(generated.summary).warnings).toEqual({
+    expect(generated.summary.warnings).toEqual({
       skippedAttachments: 1,
     });
     expect(JSON.stringify(generated.summary)).not.toContain('secret.png');

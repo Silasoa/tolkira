@@ -596,10 +596,11 @@ and is covered by real producer fixtures.
   before the scan when their resolved target is inside an input directory or
   equals a file input.
 - `--details` is a boolean modifier validated before reads: it requires
-  `--json`, `--ci`, `--manifest` or `--index` (else exit 2 naming those
-  surfaces). The plan carries `details: true` only when set; summary and
-  generate entry points receive it, while report, PDF, email and the stream do
-  not render differently. Default paths and exit codes stay unchanged.
+  `--json`, `--ci` or `--manifest` (else exit 2 naming the supported surfaces;
+  the error additionally names `--index` ahead of the S5 artifact index). The
+  plan carries `details: true` only when set; summary and generate entry points
+  receive it, while report, PDF, email and the stream do not render differently.
+  Default paths and exit codes stay unchanged.
 - Exit codes: 0 success, 1 parse/render error, 2 usage error.
 - Failing tests do not fail report generation; malformed input does.
 - Writes atomically through a temporary file in the lexical output directory;
@@ -751,14 +752,20 @@ joins `html`.
 `BaselineRenderOptions extends RenderReportOptions` with
 `baseline?: BaselineSummary` and `attachmentRoots?: string[]`; `generateReport`,
 `renderReport` and `summarizeReport` accept both, build one comparison and never
-read a baseline file. `attachmentRoots` is validated before input resolution
+read a baseline file. `SummaryOptions extends BaselineRenderOptions` with
+`details?: boolean` (default false) and is the `summarizeReport` option type;
+`GenerateReportOptions extends BaselineRenderOptions` with `historyLimit?` and
+`details?: boolean` for `generateReport`. `renderReport` has no `details`
+option, and `CucumberHtmlStream` keeps `RenderReportOptions`, so `details` never
+changes HTML bytes. `attachmentRoots` is validated before input resolution
 (`undefined` keeps defaults, `[]` denies all path attachments) and `CucumberHtmlStream`
 keeps `RenderReportOptions`, so a fresh stream literal rejects the field. The
 internal `renderRun` and the `renderHtml` wrapper take `RenderCallOptions`
 (extends `RenderReportOptions`, run facts typed `never`); `CucumberHtmlStream`
 keeps `RenderReportOptions`. All ignore a `baseline` key, so the stream's
-same-input-same-HTML contract is unchanged. The package exports both
-`BaselineSummary` and `BaselineRenderOptions`.
+same-input-same-HTML contract is unchanged. The package exports
+`BaselineSummary`, `BaselineRenderOptions`, `SummaryOptions`,
+`GenerateReportOptions`, `SummaryEnvironment` and `SummaryCi`.
 
 ## Security
 
