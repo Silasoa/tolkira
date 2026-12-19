@@ -31,9 +31,33 @@
     "message": "New failure",
     "description": "Row badge for a scenario that fails now and did not fail in the baseline"
   },
+  "baseline.filterAll": {
+    "message": "All",
+    "description": "Baseline change filter option that shows all scenarios"
+  },
+  "baseline.filterChanged": {
+    "message": "Changed",
+    "description": "Baseline change filter option that shows scenarios with any baseline change"
+  },
+  "baseline.filterFixed": {
+    "message": "Fixed",
+    "description": "Baseline change filter option that shows scenarios fixed since the baseline"
+  },
+  "baseline.filterLabel": {
+    "message": "Baseline change",
+    "description": "Visible and accessible label for the report baseline change filter"
+  },
+  "baseline.filterNewFailures": {
+    "message": "New failures",
+    "description": "Baseline change filter option that shows new failure scenarios"
+  },
   "baseline.fixed": {
     "message": "Fixed",
     "description": "Panel count label for scenarios that failed in the baseline and pass now"
+  },
+  "baseline.fixedList": {
+    "message": "Fixed",
+    "description": "Panel heading for the list of scenarios fixed since the baseline"
   },
   "baseline.heading": {
     "message": "Compared with baseline",
@@ -50,6 +74,10 @@
   "baseline.newFailures": {
     "message": "{count, plural, one {New failure} other {New failures}}",
     "description": "Panel count label for scenarios that fail now and did not fail in the baseline"
+  },
+  "baseline.newFailuresList": {
+    "message": "New failures",
+    "description": "Panel heading for the list of new failure scenarios"
   },
   "baseline.notInThisRun": {
     "message": "Not in this run",

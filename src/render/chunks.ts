@@ -3,7 +3,7 @@ import type { LoadedRun } from '../loaded-run.js';
 import { runRenderOptions, type RenderCallOptions } from '../options.js';
 import { buildReportModel } from '../report/model.js';
 import { isLogoDataUri, isValidAccent } from '../validation.js';
-import { CLIENT_SCRIPT } from './client-bundle.js';
+import { BASELINE_SCRIPT, CLIENT_SCRIPT } from './client-bundle.js';
 import { DOM_IDS } from './dom-contract.js';
 import {
   renderAnalysisChunks,
@@ -105,6 +105,8 @@ export function renderRunChunks(
   // German labels are longer; scoped rules keep the shell inside 320px.
   const localeCss = localeShellCss(t);
   const clientScript = staticMode ? '' : inlineScript(CLIENT_SCRIPT);
+  const baselineScript =
+    staticMode || !viewOptions.comparison ? '' : inlineScript(BASELINE_SCRIPT);
   const printScript = staticMode ? '' : inlineScript(PRINT_SCRIPT);
   const skipped = run.skippedAttachments;
   const notice =
@@ -124,7 +126,9 @@ export function renderRunChunks(
     ? ''
     : `<dialog class="lightbox" id="${DOM_IDS.lightbox}" aria-label="${t.t('lightbox.label')}"><button class="lightboxClose" type="button" data-lightbox-close>${t.t('lightbox.close')}</button><img alt=""></dialog>`;
   const hashes = inlineScriptHashes(
-    [messages, clientScript, printScript].filter((script) => script !== ''),
+    [messages, clientScript, baselineScript, printScript].filter(
+      (script) => script !== '',
+    ),
   );
   const chunks: string[] = [
     `<!doctype html>\n<html lang="${escapeHtml(t.lang)}" dir="${t.dir}">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escapeHtml(viewOptions.title)}</title>\n${csp(hashes)}\n<style>${REPORT_CSS}${accent}${localeCss}${trends ? TRENDS_SHELL_CSS : ''}${viewOptions.comparison ? BASELINE_CSS : ''}${tagTableCss}</style>\n</head>\n<body>`,
@@ -142,6 +146,7 @@ export function renderRunChunks(
   if (lightbox) chunks.push(lightbox);
   if (messages) chunks.push(messages);
   if (clientScript) chunks.push(clientScript);
+  if (baselineScript) chunks.push(baselineScript);
   if (printScript) chunks.push(printScript);
   if (clientScript) {
     chunks.push(`\n<!--\n${THIRD_PARTY_NOTICE}\n-->\n`);

@@ -563,6 +563,7 @@ describe('lint suppressions', () => {
         'test/e2e/size-diagnostics.spec.ts unicorn/prefer-number-coercion',
         'test/output-chunks.test.ts only-throw-error',
         'test/output-chunks.test.ts only-throw-error',
+        'test/render-baseline-lists.test.ts no-control-regex',
         'test/render-baseline.test.ts no-control-regex',
         'test/tooling-config.test.ts typescript/no-unnecessary-type-parameters',
       ].sort(),

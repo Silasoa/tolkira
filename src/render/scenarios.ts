@@ -366,11 +366,14 @@ function renderScenario(
   })
     .map(([name, value]) => `${name}="${escapeHtml(value)}"`)
     .join(' ');
+  const changeAttribute = scenario.change
+    ? ` data-change="${escapeHtml(scenario.change)}"`
+    : '';
   const id = scenarioId(featureIndex, scenarioIndex);
   if (scenario.id === incidentId) {
-    return `<div class="scenario" id="${id}" ${SCENARIO_ATTRIBUTE} ${attributes}><div class="scenarioButton scenarioRowLink">${scenarioSummary(scenario, heading, visibleName, image, rowTags, t, t.t('report.incidentShownAbove'))}</div></div>`;
+    return `<div class="scenario" id="${id}" ${SCENARIO_ATTRIBUTE} ${attributes}${changeAttribute}><div class="scenarioButton scenarioRowLink">${scenarioSummary(scenario, heading, visibleName, image, rowTags, t, t.t('report.incidentShownAbove'))}</div></div>`;
   }
-  return `<details class="scenario" id="${id}" ${SCENARIO_ATTRIBUTE} ${attributes} ${open ? 'open' : ''}><summary class="scenarioButton">${scenarioSummary(scenario, heading, visibleName, image, rowTags, t)}</summary>${renderScenarioDetail(scenario, t, staticMode, grouped)}</details>`;
+  return `<details class="scenario" id="${id}" ${SCENARIO_ATTRIBUTE} ${attributes}${changeAttribute} ${open ? 'open' : ''}><summary class="scenarioButton">${scenarioSummary(scenario, heading, visibleName, image, rowTags, t)}</summary>${renderScenarioDetail(scenario, t, staticMode, grouped)}</details>`;
 }
 
 function renderExamples(

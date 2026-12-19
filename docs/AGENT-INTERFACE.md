@@ -437,7 +437,7 @@ tolkira test-results/ --out report.html --baseline previous.json
 # Comparison block and per-scenario change in the JSON summary
 tolkira test-results/ --json --baseline previous.json
 
-# One Markdown baseline line after the counts table
+# Markdown baseline line plus New failures and Fixed lists
 tolkira test-results/ --ci markdown --baseline previous.json
 ```
 
@@ -469,11 +469,49 @@ tolkira test-results/ --ci markdown --baseline previous.json
   gains an extra current row is ambiguous, not a new failure or added row. Use
   one baseline per suite and variant, and compare the merged run for shards. A
   wrong baseline produces spurious counts, not a crash.
+- The summary `baseline` block carries `newFailures` and `fixed` arrays between
+  `counts` and `notInThisRun`, each capped at 50 current-row entries while the
+  counts stay complete. Both use the same sort order as `notInThisRun` (feature,
+  name, numeric example with rows without `example` last, then display URI).
+  Each entry is `feature`, `name`, `uri` (display), `status` (current status:
+  failing statuses for new failures, `passed` for fixed), `executed: true` and
+  optional `example`; no scenario id, baseline path or extra claim is added.
+  Unmatched current failing rows are new failures, and fixed requires a matched
+  executed baseline failure whose current row passed. Old baselines without
+  arrays stay valid, and the reader ignores nested arrays in newer summaries.
+- Markdown CI appends `### New failures` and `### Fixed` sections after the
+  `Baseline:` line and a blank line only when the matching array is non-empty.
+  Each section shows at most 20 entries in summary array order as inert code
+  spans for feature, name and optional example with the current status; each
+  identity is capped at 200 code points before escaping. When `counts` exceed
+  the shown rows, a note states the omitted count and points to `--json`. The
+  existing `Baseline:` line stays exact; GitHub, Azure, generic and no-baseline
+  Markdown bytes are unchanged.
+- The HTML panel renders non-empty New failures and Fixed lists in addition to
+  the existing counts and Not in this run list, at most 10 entries each in
+  summary order. Rows reuse the escaped feature · name, optional example and
+  current status rendering with no links; complete counts stay in the counts
+  list, and beyond 10 a no-JS note states how many more are in the JSON summary
+  and names `--json`. The lists work in static mode, print/PDF and without
+  JavaScript, stay visible with filters active, wrap at 320 px and 200 % text,
+  and use localized headings.
+- With a baseline, the Report toolbar adds a localized Baseline change filter
+  with options All (default), New failures, Fixed and Changed. Changed matches
+  any scenario with a `change` value (`new-failure`, `fixed`, `still-failing`,
+  `added`). The filter combines with search, status and tag filters by AND,
+  hides features, rules, outlines and examples groups with no visible rows,
+  updates the existing live count and empty-state copy, and keeps the comparison
+  panel's whole-run counts and lists. It is omitted in static reports; the URL
+  state uses `?change=new-failure`, `?change=fixed` or `?change=changed`,
+  removes invalid/unknown values and preserves other parameters. The control
+  works by keyboard with visible focus and at 320 px/200 %. Its baseline CSS and
+  separate baseline script are embedded only when a baseline is supplied, so
+  no-baseline HTML bytes and the shared default client bundle stay identical.
 - The report and summary embed baseline feature/scenario names and URIs, escaped
   like current-run text, but never the baseline path. The file has no baseline
   title or timestamp; the two artifacts are linked by the command.
   `renderHtml`/`renderRun` and `CucumberHtmlStream` keep their current-run
-  options.
+  options. Email baseline depth remains deferred: email stays current-run only.
 - Keep the baseline path separate from the current `--json` redirect:
   `--json > baseline.json` truncates the file before Tolkira starts when the
   same path is also passed to `--baseline`. The CLI cannot detect that shell
@@ -1128,7 +1166,7 @@ abridged; the schema version stays 2:
       "added": 4,
       "ambiguous": 0
     },
-    "notInThisRun": [
+    "newFailures": [
       {
         "feature": "Checkout",
         "name": "pays by card",
@@ -1136,6 +1174,31 @@ abridged; the schema version stays 2:
         "status": "failed",
         "executed": true,
         "example": "#1.2"
+      },
+      {
+        "feature": "Checkout",
+        "name": "refunds",
+        "uri": "features/checkout.feature",
+        "status": "failed",
+        "executed": true
+      }
+    ],
+    "fixed": [
+      {
+        "feature": "Checkout",
+        "name": "pays by cash",
+        "uri": "features/checkout.feature",
+        "status": "passed",
+        "executed": true
+      }
+    ],
+    "notInThisRun": [
+      {
+        "feature": "Checkout",
+        "name": "uses a coupon",
+        "uri": "features/checkout.feature",
+        "status": "passed",
+        "executed": true
       }
     ]
   },
@@ -1236,13 +1299,22 @@ Field contract:
   `other` or not in this run; `added` counts current rows and `ambiguous` counts
   base-key groups. An unmatched current failing row also counts as a new
   failure, so `newFailures` can exceed the matched baseline rows.
+- The `baseline` block key order is `status`, `counts`, `newFailures`, `fixed`,
+  `notInThisRun`. `baseline.newFailures` and `baseline.fixed` are each capped at
+  50 current-row entries while their counts stay complete; both use the same
+  sort order as `notInThisRun`. `newFailures[].status` is the current failing
+  status (`failed`, `undefined` or `ambiguous`), `fixed[].status` is `passed`,
+  and both entries carry `executed: true` plus optional `example`. Schema
+  version stays 2; old baseline summaries without these arrays remain valid and
+  the reader ignores nested arrays in new baseline documents.
 - `baseline.notInThisRun` is capped at 50 entries while `counts.notInThisRun`
   stays complete. It is sorted by feature, then name, then the example
   coordinate (numeric; rows without `example` last), then URI; every text
   comparison uses the same fixed UTF-16 code-unit order, not the host locale.
-  Each entry has `feature`, `name`, `uri`, `status`, `executed` and optional
-  `example`. Baseline URIs pass the same display-URI rule as current rows and
-  are never links or file paths.
+  Each `newFailures`, `fixed` and `notInThisRun` entry has `feature`, `name`,
+  `uri` (display), `status`, `executed` and optional `example`. Baseline URIs
+  pass the same display-URI rule as current rows and are never links or file
+  paths.
 - `durationMs` is a number of milliseconds and sums the final attempt per
   scenario plus test-run hooks. It is not wall-clock time.
   `steps[].durationMs` is rounded to three decimals.
@@ -1590,7 +1662,9 @@ and uses the same display URI for an unnamed feature's heading; the summary
   produces spurious counts, not a crash. Keep the baseline in a separate path
   from the current `--json` redirect and cache it as a CI artifact. The report
   becomes a two-run artifact (baseline + current). The render entries and
-  `CucumberHtmlStream` do not accept a baseline in 0.6.0.
+  `CucumberHtmlStream` keep their current-run options. The report panel's
+  named lists, change filter and conditional CSS/script are opt-in with the
+  baseline; email baseline depth stays deferred.
 - `--capabilities` is input-free and read-only. The manifest is opt-in, has no
   timestamp or input path, and its artifact paths are relative to the manifest
   file; an absolute path is recorded as given only when no relative path exists,

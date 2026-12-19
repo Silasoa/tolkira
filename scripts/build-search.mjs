@@ -7,32 +7,45 @@ import { fileURLToPath } from 'node:url';
 // the build environment.
 const TARGET = ['chrome100', 'firefox100', 'safari15'];
 const MAX_BYTES = 16_000;
+const MAX_BASELINE_BYTES = 6_000;
 
-const client = await build({
-  entryPoints: [
-    fileURLToPath(new URL('../src/render/report-client.ts', import.meta.url)),
-  ],
-  bundle: true,
-  platform: 'browser',
-  target: TARGET,
-  format: 'iife',
-  minify: true,
-  legalComments: 'none',
-  write: false,
-});
+async function bundle(entry) {
+  const result = await build({
+    entryPoints: [fileURLToPath(new URL(entry, import.meta.url))],
+    bundle: true,
+    platform: 'browser',
+    target: TARGET,
+    format: 'iife',
+    minify: true,
+    legalComments: 'none',
+    write: false,
+  });
+  return result.outputFiles[0].text;
+}
 
-const code = client.outputFiles[0].text;
+const code = await bundle('../src/render/report-client.ts');
 if (code.length > MAX_BYTES) {
   throw new Error(
     `client bundle is ${code.length} bytes, above the ${MAX_BYTES}-byte budget`,
   );
 }
+const baselineCode = await bundle('./baseline-client.mjs');
+if (baselineCode.length > MAX_BASELINE_BYTES) {
+  throw new Error(
+    `baseline script is ${baselineCode.length} bytes, above the ` +
+      `${MAX_BASELINE_BYTES}-byte budget`,
+  );
+}
 
 const output =
-  '// Generated from src/render/report-client.ts by scripts/build-search.mjs. Do not edit.\n' +
-  `export const CLIENT_SCRIPT: string = ${JSON.stringify(code)};\n`;
+  '// Generated from src/render/report-client.ts and scripts/baseline-client.mjs by scripts/build-search.mjs. Do not edit.\n' +
+  `export const CLIENT_SCRIPT: string = ${JSON.stringify(code)};\n` +
+  `export const BASELINE_SCRIPT: string = ${JSON.stringify(baselineCode)};\n`;
 await writeFile(
   new URL('../src/render/client-bundle.ts', import.meta.url),
   output,
 );
-console.log(`client-bundle.ts ${code.length} bytes (budget ${MAX_BYTES})`);
+console.log(
+  `client-bundle.ts ${code.length} bytes (budget ${MAX_BYTES}), ` +
+    `baseline ${baselineCode.length} bytes (budget ${MAX_BASELINE_BYTES})`,
+);

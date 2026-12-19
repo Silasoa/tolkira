@@ -33,9 +33,12 @@ path data and stays opt-in.
 
 An optional baseline (`--baseline <file>`) is a read-only earlier schema-2
 summary: the CLI validates and reads it, `src/baseline.ts` builds one comparison
-(the summary block plus a change map keyed by the report model's pickle id), and
-the summary, renderer and Markdown CI formatter read that result. It stays
-opt-in; without the flag the one-file report, CI and email bytes are unchanged.
+(the summary block with capped named lists plus a change map keyed by the report
+model's pickle id), and the summary, renderer and Markdown CI formatter read
+that result. The Report toolbar adds a baseline-only change filter whose CSS and
+separate client script are conditional assets; `?change=` keeps URL state. It
+stays opt-in; without the flag the one-file report, CI and email bytes are
+unchanged.
 
 An optional HTML email summary (`--email <file>`) is a second output derived from
 the same `ReportSummary`: no logo, scripts, images, network or SMTP, one 600 px
@@ -233,8 +236,10 @@ and is covered by real producer fixtures.
   parameter so its first incident link points at the panel; `matrix.ts` owns the
   feature-by-status matrix; `tags.ts` owns the tag overview rows, sort/cap and
   panel; `attachments.ts` owns image/text/video/log/file rendering; `ci.ts` owns
-  the CI header and detail rows; `baseline.ts` owns the comparison panel and the
-  row badges, and joins the precomputed change map by pickle id; `format.ts` owns
+  the CI header and detail rows; `baseline.ts` owns the comparison panel
+  (counts, New failures, Fixed and Not in this run lists) and the row badges,
+  escaping untrusted text through `panelText`, and joins the precomputed change
+  map by pickle id; `format.ts` owns
   status, duration, date, bar, count, health, pass-rate, tag and shared
   `scenarioLabel` helpers;
   `types.ts` owns the view-facing `RenderOptions` (`renderRun` fills
@@ -265,10 +270,11 @@ and is covered by real producer fixtures.
   minifies it into `src/render/styles.ts` for the inline report. The 0.7
   Incident review tokens (paper/ink, 6 px radius, one-pixel rules, compact
   type) and the incident panel live here; no new stylesheet. The baseline
-  panel and badges live in `src/render/baseline.css`, minified into a second
-  `BASELINE_CSS` constant and appended only when a comparison is supplied, so
-  adding it does not change `report.css` or a report without a baseline; the
-  0.6.1 shell rules are separate.
+  panel, named lists, badges and change-filter control live in
+  `src/render/baseline.css`, minified into a second `BASELINE_CSS` constant and
+  appended only when a comparison is supplied, so adding it does not change
+  `report.css` or a report without a baseline; the 0.6.1 shell rules are
+  separate.
 - `src/render/search.ts` carries the tag-expression, URL-state and open-state
   helpers; `src/render/report-client.ts` is the browser script. Its incident
   change resolves the nearest `data-copy-scope` only for the failure text; the
@@ -278,14 +284,19 @@ and is covered by real producer fixtures.
   `src/render/chunks.ts` and embedded as a second CSP-hashed inline script.
   `src/render/dom-contract.ts` owns the scenario data attributes, the shared IDs
   and the pure visibility decisions used by both the templates and the client.
-  `scripts/build-search.mjs` bundles
-  `report-client.ts` and its helpers into one `CLIENT_SCRIPT` artifact in
-  `src/render/client-bundle.ts`; the shell assembly hashes the exact final
-  inline script chunks in document order (`inlineScriptHashes`, skipping
-  non-JS types, deduping in first-seen order, static `script-src 'none'`). A
-  scripted report appends the bundled component's MIT notice as one comment
-  after the last script; a static report embeds no client script and carries
-  none. `npm run assets` regenerates the generated modules.
+  The report template adds `data-change` to classified scenario rows only when a
+  baseline comparison is supplied and renders the localized baseline change
+  `<select>` in the toolbar; the shared default client ignores both.
+  `scripts/build-search.mjs` bundles `report-client.ts` and its helpers into
+  one `CLIENT_SCRIPT` artifact in `src/render/client-bundle.ts`, and bundles
+  the conditional `scripts/baseline-client.mjs` filter into a separate
+  `BASELINE_SCRIPT` export there with its own size ceiling. `chunks.ts` embeds
+  `BASELINE_SCRIPT` only for a non-static report with a comparison and hashes
+  the exact final inline script chunks in document order (`inlineScriptHashes`,
+  skipping non-JS types, deduping in first-seen order, static
+  `script-src 'none'`). A scripted report appends the bundled component's MIT
+  notice as one comment after the last script; a static report embeds no client
+  script and carries none. `npm run assets` regenerates the generated modules.
 - Adds a small shell: visible title, optional logo and accent colour, system
   dark mode.
 - No CDN, no external fonts, no network requests.
@@ -313,8 +324,9 @@ and is covered by real producer fixtures.
   ambiguous and makes no claim. Both passes use a key-to-index map, so the
   matcher is linear in the rows; a 20,000 by 20,000 repeated outline compares in
   well under a second (the test bounds it at 500 ms to tolerate slow CI hosts). It
-  returns one comparison: the seven-count summary block and a change map keyed by
-  pickle id.
+  returns one comparison: the seven-count summary block, the newFailures/fixed/
+  notInThisRun lists (each capped at 50 and sorted by feature, name, example
+  coordinate then display URI) and a change map keyed by pickle id.
 - `src/summary.ts` type-imports the comparison type only; the comparison is
   built once in `src/run.ts`. `src/baseline.ts` imports `displayUri` from the
   summary module, so the runtime dependency points one way and there is no
@@ -381,8 +393,10 @@ and is covered by real producer fixtures.
   summary line. Azure stays location-less.
 - Caps annotations and lists while keeping the exact counts. Markdown adds one
   `Baseline:` line after the counts table only when the summary carries a
-  baseline block, and under `--details` count-only `Warnings:`/`Retries:` lines
-  after it; ordinary Markdown, GitHub, Azure and generic bytes are unchanged.
+  baseline block, then non-empty `### New failures`/`### Fixed` sections capped
+  at 20 inert code-span entries each with an omitted-count `--json` note, and
+  under `--details` count-only `Warnings:`/`Retries:` lines after it; ordinary
+  Markdown, GitHub, Azure and generic bytes are unchanged.
 
 ### `src/email`
 
@@ -907,11 +921,14 @@ Test names, metadata, file names and attachments are untrusted input.
   `--history` flow and the Trends view; `test/e2e/trends.spec.ts` covers the
   two-run browser flow at 320, 390, 1440 and 200 % text zoom.
   `test/baseline-reader.test.ts`, `test/baseline-matcher.test.ts`,
-  `test/baseline-summary.test.ts`, `test/ci-baseline.test.ts`,
-  `test/cli-baseline.test.ts`, `test/render-baseline.test.ts` and
-  `test/e2e/baseline.spec.ts` pin the untrusted reader, two-pass identity,
-  classification and reconciliation, JSON block, CI line, panel/badges and the
-  two-run browser flow. `test/email.test.ts`,
+  `test/baseline-summary.test.ts`, `test/baseline-lists.test.ts`,
+  `test/ci-baseline.test.ts`, `test/ci-baseline-lists.test.ts`,
+  `test/cli-baseline.test.ts`, `test/render-baseline.test.ts`,
+  `test/render-baseline-lists.test.ts`, `test/render-baseline-filter.test.ts`
+  and `test/e2e/baseline.spec.ts`/`test/e2e/baseline-filter.spec.ts` pin the
+  untrusted reader, two-pass identity, classification and reconciliation, JSON
+  block and named lists, Markdown CI line and inert lists, panel/badges,
+  conditional assets, change filter and the two-run browser flows. `test/email.test.ts`,
   `test/cli-email.test.ts`, `test/email-catalog.test.ts` and
   `test/e2e/email.spec.ts` pin the email template, metrics, escaping, locale,
   size, CLI composition and 600/320 px rendering. `test/pdf.test.ts` mocks

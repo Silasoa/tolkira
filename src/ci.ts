@@ -1,3 +1,4 @@
+import type { BaselineBlock } from './baseline.js';
 import { REPORT_STATUSES } from './report/status.js';
 import type {
   ReportSummary,
@@ -11,6 +12,7 @@ import {
   isEscapeIntroducer,
   scanEscape,
   stripAnsi,
+  stripBidiControls,
   truncateCodePoints,
   type EscapeBounds,
 } from './text.js';
@@ -49,6 +51,7 @@ const AZURE_WARNING_LIMIT = 20;
 const MARKDOWN_MESSAGE_LIMIT = 500;
 const MARKDOWN_FAILED_LIMIT = 50;
 const MARKDOWN_SKIPPED_LIMIT = 20;
+const MARKDOWN_BASELINE_LIMIT = 20;
 const RUN_FAILED_MESSAGE =
   'Run failed: The report summary is failed ' +
   'but no scenario-level error was emitted.';
@@ -535,6 +538,51 @@ function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
+function baselineListSection(
+  rows: BaselineBlock['newFailures'],
+  total: number,
+  heading: string,
+  noun: string,
+  lines: string[],
+): void {
+  if (rows.length === 0) return;
+  lines.push(`### ${heading}`, '');
+  const shown = rows.slice(0, MARKDOWN_BASELINE_LIMIT);
+  const identity = (value: string): string =>
+    codeSpan(stripBidiControls(truncate(value, CI_IDENTITY_LIMIT)));
+  for (const row of shown) {
+    const example = row.example ? ` ${identity(row.example)}` : '';
+    lines.push(
+      `- ${identity(row.feature)} · ${identity(row.name)}${example} — ${row.status}`,
+    );
+  }
+  const omitted = Math.max(0, total - shown.length);
+  if (omitted > 0) {
+    lines.push(
+      '',
+      `${plural(omitted, `more ${noun}`)} ${omitted === 1 ? 'is' : 'are'} not listed. Use --json for the summary.`,
+    );
+  }
+  lines.push('');
+}
+
+function markdownBaselineLists(baseline: BaselineBlock, lines: string[]): void {
+  baselineListSection(
+    baseline.newFailures,
+    baseline.counts.newFailures,
+    'New failures',
+    'new failure',
+    lines,
+  );
+  baselineListSection(
+    baseline.fixed,
+    baseline.counts.fixed,
+    'Fixed',
+    'fixed scenario',
+    lines,
+  );
+}
+
 function markdownFailedSection(summary: ReportSummary, lines: string[]): void {
   const failed = summary.scenarios.filter(
     (scenario) => scenario.executed && scenario.status === 'failed',
@@ -626,6 +674,7 @@ export function formatMarkdownSummary(
       parts.push(plural(baseline.counts.ambiguous, 'ambiguous group'));
     }
     lines.push(`Baseline: ${parts.join(' · ')}`, '');
+    markdownBaselineLists(baseline, lines);
   }
 
   if (options.details === true) {

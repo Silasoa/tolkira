@@ -274,6 +274,26 @@ in the baseline, including a scenario new to the suite; not in this run means
 absent from this summary (deleted, never started, filtered or another shard),
 not a claim of deletion.
 
+After the `Baseline:` line and a blank line, Markdown appends `### New failures`
+and `### Fixed` sections only when the corresponding summary array is
+non-empty, in that order. Each section lists at most 20 entries in the summary
+array order as inert code spans for the feature, scenario name and optional
+example with the current status (`failed`, `undefined`, `ambiguous` for new
+failures; `passed` for fixed). Identities are capped at 200 Unicode code points
+before escaping, controls and line breaks cannot start a new Markdown block,
+and no raw HTML, link or image is created. When the complete counts exceed the
+shown entries, a note states the omitted count and points to `--json`; the
+`Baseline:` line stays byte-identical. The HTML report's comparison panel shows
+the same lists capped at 10 entries with localized headings and a no-JS
+`--json` note, and a baseline-only toolbar filter switches the scenario rows
+between All, New failures, Fixed and Changed (`?change=new-failure`, `fixed` or
+`changed`; invalid values are removed). The filter combines with search, status
+and tag filters by AND, hides empty groups, updates the live count, is omitted
+in static reports, and relies on baseline-conditional CSS and script assets so
+no-baseline report bytes and the shared client bundle stay identical. Email
+stays current-run only; baseline depth in email is deferred. Without
+`--baseline` there are no baseline lists and Markdown bytes are unchanged.
+
 A baseline needs a surface that shows it: `--out`, `--pdf`, `--json` or
 `--ci markdown`. `--email` alone, `--ci github` alone, `--ci azure` alone and
 `--ci generic` alone are usage errors. The baseline path must not collide with an input, the logo,

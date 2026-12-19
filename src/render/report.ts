@@ -21,7 +21,7 @@ import {
   statusBar,
   statusLabel,
 } from './format.js';
-import type { Translator } from './i18n.js';
+import type { MessageKey, Translator } from './i18n.js';
 import { renderRunHooks } from './steps.js';
 import { renderIncident, selectIncident } from './incident.js';
 import { renderFeature } from './scenarios.js';
@@ -64,11 +64,32 @@ function reportHeader(
   return `<header class="runHead"><div><p class="path">${escapeHtml(model.source)} / ${escapeHtml(options.title)}</p><h1>${escapeHtml(options.title)}</h1><p class="meta">${date ? `<span>${date}</span>` : ''}<span>${t.t('report.featureCount', { count: model.counts.features })}</span><span>${t.t('report.scenarioWithResults', { count: total })}</span>${flakyMeta}${unexecuted > 0 ? `<span>${t.t('report.unexecuted', { count: unexecuted })}</span>` : ''}<span title="${t.t('report.testTimeTitle')}"><b>${t.t('report.testTime')}</b> ${durationLabel(model.durationMs, t)}</span><span>${escapeHtml(model.source)}</span>${ci}${meta}</p></div><div class="health">${healthMarkup(model, t)}${statusBar(model)}${countPills(model, t)}</div></header>`;
 }
 
-function toolbar(model: ReportModel, t: Translator): string {
+function baselineChangeFilter(t: Translator): string {
+  const label = escapeHtml(t.t('baseline.filterLabel'));
+  const options: Array<[string, MessageKey]> = [
+    ['all', 'baseline.filterAll'],
+    ['new-failure', 'baseline.filterNewFailures'],
+    ['fixed', 'baseline.filterFixed'],
+    ['changed', 'baseline.filterChanged'],
+  ];
+  return `<label class="changeFilter"><span>${label}</span><select data-change-filter aria-label="${label}">${options
+    .map(
+      ([value, key]) =>
+        `<option value="${value}">${escapeHtml(t.t(key))}</option>`,
+    )
+    .join('')}</select></label>`;
+}
+
+function toolbar(
+  model: ReportModel,
+  t: Translator,
+  hasBaseline: boolean,
+): string {
   const tags = scenarioTags(model);
   const tagFilter = tags.length
     ? `<label class="tagFilter"><span>${t.t('report.tag')}</span><select data-tag-filter><option value="">${t.t('report.allTags')}</option>${tags.map((tag) => `<option value="${escapeHtml(tag)}">${escapeHtml(tag)}</option>`).join('')}</select></label>`
     : '';
+  const changeFilter = hasBaseline ? baselineChangeFilter(t) : '';
   const statuses = displayStatuses(model);
   const preset =
     model.counts.scenarios.failed > 0 &&
@@ -76,7 +97,7 @@ function toolbar(model: ReportModel, t: Translator): string {
       model.scenarios.some((scenario) => !scenario.executed))
       ? `<button class="filter presetFilter" type="button" ${FILTER_PRESET_ATTRIBUTE}="failed" aria-pressed="false">${t.t('report.failedOnly')}</button>`
       : '';
-  return `<div class="toolbar"><label class="search"><span aria-hidden="true">⌕</span><input data-search type="search" placeholder="${t.t('report.searchPlaceholder')}" aria-label="${t.t('report.searchLabel')}"></label>${tagFilter}<div class="filters">${statuses
+  return `<div class="toolbar"><label class="search"><span aria-hidden="true">⌕</span><input data-search type="search" placeholder="${t.t('report.searchPlaceholder')}" aria-label="${t.t('report.searchLabel')}"></label>${tagFilter}${changeFilter}<div class="filters">${statuses
     .map(
       (status) =>
         `<button class="filter" type="button" ${FILTER_STATUS_ATTRIBUTE}="${status}" aria-pressed="true">${statusLabel(status, t)} <b>${t.number(model.counts.scenarios[status])}</b></button>`,
@@ -104,7 +125,7 @@ export function renderReportChunks(
     : `<div class="tabPanel" id="${DOM_IDS.reportView}" role="tabpanel" aria-labelledby="view-report" tabindex="0"><div class="shell">`;
   const chunks: string[] = [
     `${open}${reportHeader(model, options, t)}`,
-    ...(staticMode ? [] : [toolbar(model, t)]),
+    ...(staticMode ? [] : [toolbar(model, t, Boolean(options.comparison))]),
     `<p class="live sr" id="${DOM_IDS.live}" role="status" aria-live="polite" data-total="${total}"></p><p class="searchNote" id="${DOM_IDS.searchNote}" hidden></p>`,
   ];
   if (incident) chunks.push(renderIncident(incident, t, staticMode));

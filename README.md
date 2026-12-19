@@ -68,7 +68,7 @@ tolkira test-results/ --out report.html --history .history/history.json
 tolkira test-results/ --out report.html --history .history/history.json \
   --history-limit 365
 
-# Compare with an earlier --json summary: panel, badges and JSON change
+# Compare with an earlier --json summary: panel lists, badges, JSON change and filter
 tolkira test-results/ --out report.html --baseline previous-summary.json
 
 # German report UI; test data stays verbatim
@@ -236,7 +236,12 @@ new history; upload it beside the report if you want another job to continue it.
 For a baseline, cache the previous `--json` summary and pass it with
 `--baseline`; write the current summary to a new path (a shell redirect to the
 same path truncates it before Tolkira starts). The report becomes a two-run
-artifact and carries baseline names and URIs, so share it with that in mind. See
+artifact and carries baseline names and URIs, so share it with that in mind. With
+a baseline, the panel lists New failures and Fixed rows (10 shown, more in
+`--json`), the toolbar adds a localized Baseline change filter (`All`, `New
+failures`, `Fixed`, `Changed`) with `?change=` URL state, the JSON adds capped
+`newFailures`/`fixed` arrays and Markdown CI adds inert named sections. Without
+the flag the report, CLI bundle, CI and email bytes are unchanged. See
 [Baseline comparison](docs/CI.md#baseline-comparison).
 
 `--json` writes exactly one JSON document to stdout; warnings go to stderr.
@@ -399,20 +404,25 @@ and the unredacted-message warning.
   optional flaky count only, never scenario names or paths; a report embeds the
   runs it was generated with, so share it with that in mind.
 - **Baseline comparison.** `--baseline previous-summary.json` compares the
-  current run with an earlier `--json` summary: a server-rendered panel shows new
-  failures, fixed, still failing, not in this run and ambiguous groups, rows get
-  localized new-failure/fixed badges, the JSON gains a `baseline` block and
-  per-scenario `change`, and Markdown CI gets one deterministic line such as
-  `Baseline: 2 new failures · 1 fixed · 3 still failing · 1 not in this run`.
-  New failure means it fails now and did not fail in the baseline, including a
-  scenario new to the suite; there is no separate regressed class. Not in this
-  run means absent from this summary (deleted, never started, filtered or
-  another shard), not a claim of deletion. The baseline is read-only, capped at
-  10 MiB, never
-  linked and never rewritten; the report embeds its feature/scenario names and
-  URIs but never its path. Use one baseline per suite and variant. Without the
-  flag the report, CI and email bytes are unchanged; `renderHtml` and
-  `CucumberHtmlStream` keep their current-run options.
+  current run with an earlier `--json` summary: a server-rendered panel shows
+  counts plus escaped New failures, Fixed and Not in this run lists (10 entries
+  each, more in `--json`), rows get localized new-failure/fixed badges, the
+  toolbar adds a localized Baseline change filter (`All`, `New failures`,
+  `Fixed`, `Changed`; AND with search/status/tag; `?change=fixed` style URL
+  state; absent in `--static`), the JSON gains a `baseline` block with capped
+  `newFailures`/`fixed` arrays and per-scenario `change`, and Markdown CI adds
+  one deterministic line such as `Baseline: 2 new failures · 1 fixed · 3 still
+  failing · 1 not in this run` plus inert `### New failures`/`### Fixed`
+  sections (20 shown each, omitted count points to `--json`). New failure means
+  it fails now and did not fail in the baseline, including a scenario new to the
+  suite; there is no separate regressed class. Not in this run means absent from
+  this summary (deleted, never started, filtered or another shard), not a claim
+  of deletion. The baseline is read-only, capped at 10 MiB, never linked and
+  never rewritten; the report embeds its feature/scenario names and URIs but
+  never its path. Use one baseline per suite and variant. Without the flag the
+  report, shared client bundle, CI and email bytes are unchanged; `renderHtml`
+  and `CucumberHtmlStream` keep their current-run options, and email baseline
+  depth remains deferred.
 - **A stable summary for agents.** `--json` and `summarizeReport()` return a
   versioned schema with counts, durations, scenarios, steps and failure
   messages. Messages outline rows carry an `example` coordinate.

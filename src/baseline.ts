@@ -11,7 +11,7 @@ import { compareText, excerpt, oneLine } from './text.js';
 /** A baseline summary is one JSON document; the input cap does not apply. */
 export const BASELINE_MAX_BYTES = 10_485_760;
 const MAX_DEPTH = 64;
-const NOT_IN_THIS_RUN_LIMIT = 50;
+const LIST_LIMIT = 50;
 
 const FAILING = new Set<SummaryStatus>(['failed', 'undefined', 'ambiguous']);
 const PROTO_KEYS = ['__proto__', 'constructor', 'prototype'] as const;
@@ -52,6 +52,8 @@ export interface BaselineCounts {
 export interface BaselineBlock {
   status: SummaryStatus;
   counts: BaselineCounts;
+  newFailures: BaselineScenario[];
+  fixed: BaselineScenario[];
   notInThisRun: BaselineScenario[];
 }
 
@@ -361,11 +363,28 @@ function pairRepeated(
   return [...first.pairs, ...second.pairs];
 }
 
+function listEntry(current: SummaryScenarioIdentity): BaselineScenario {
+  return {
+    feature: current.feature,
+    name: current.name,
+    uri: displayUri(current.uri),
+    status: current.status,
+    executed: true,
+    ...(current.example === undefined ? {} : { example: current.example }),
+  };
+}
+
+interface BaselineLists {
+  newFailures: BaselineScenario[];
+  fixed: BaselineScenario[];
+}
+
 function classifyPair(
   base: BaselineScenario,
   current: SummaryScenarioIdentity,
   counts: BaselineCounts,
   changes: Map<string, BaselineChange>,
+  lists: BaselineLists,
 ): void {
   if (!current.executed) {
     counts.other += 1;
@@ -380,12 +399,14 @@ function classifyPair(
     } else {
       counts.newFailures += 1;
       changes.set(current.id, 'new-failure');
+      lists.newFailures.push(listEntry(current));
     }
     return;
   }
   if (current.status === 'passed' && baseFails) {
     counts.fixed += 1;
     changes.set(current.id, 'fixed');
+    lists.fixed.push(listEntry(current));
     return;
   }
   counts.other += 1;
@@ -395,11 +416,13 @@ function classifyUnmatched(
   current: SummaryScenarioIdentity,
   counts: BaselineCounts,
   changes: Map<string, BaselineChange>,
+  lists: BaselineLists,
 ): void {
   if (!current.executed) return;
   if (FAILING.has(current.status)) {
     counts.newFailures += 1;
     changes.set(current.id, 'new-failure');
+    lists.newFailures.push(listEntry(current));
   } else {
     counts.added += 1;
     changes.set(current.id, 'added');
@@ -425,6 +448,7 @@ export function compareBaseline(
   };
   const changes = new Map<string, BaselineChange>();
   const notInThisRun: BaselineScenario[] = [];
+  const lists: BaselineLists = { newFailures: [], fixed: [] };
   const baseScenarios = baseline.scenarios.map(normalizeBaselineRow);
   const baseGroups = groupBy(baseScenarios, (row) =>
     groupKey(row.feature, row.name),
@@ -438,7 +462,9 @@ export function compareBaseline(
     const baseRows = baseGroups.get(key) ?? [];
     const currentRows = currentGroups.get(key) ?? [];
     if (baseRows.length === 0) {
-      for (const row of currentRows) classifyUnmatched(row, counts, changes);
+      for (const row of currentRows) {
+        classifyUnmatched(row, counts, changes, lists);
+      }
       continue;
     }
     if (currentRows.length === 0) {
@@ -449,7 +475,9 @@ export function compareBaseline(
     if (baseRows.length === 1 && currentRows.length === 1) {
       const base = baseRows[0];
       const currentRow = currentRows[0];
-      if (base && currentRow) classifyPair(base, currentRow, counts, changes);
+      if (base && currentRow) {
+        classifyPair(base, currentRow, counts, changes, lists);
+      }
       continue;
     }
     const pairs = pairRepeated(baseRows, currentRows);
@@ -458,16 +486,20 @@ export function compareBaseline(
       continue;
     }
     for (const pair of pairs) {
-      classifyPair(pair.base, pair.current, counts, changes);
+      classifyPair(pair.base, pair.current, counts, changes, lists);
     }
   }
 
   notInThisRun.sort(compareBaselineRows);
+  lists.newFailures.sort(compareBaselineRows);
+  lists.fixed.sort(compareBaselineRows);
   return {
     block: {
       status: baseline.status,
       counts,
-      notInThisRun: notInThisRun.slice(0, NOT_IN_THIS_RUN_LIMIT),
+      newFailures: lists.newFailures.slice(0, LIST_LIMIT),
+      fixed: lists.fixed.slice(0, LIST_LIMIT),
+      notInThisRun: notInThisRun.slice(0, LIST_LIMIT),
     },
     changes,
   };

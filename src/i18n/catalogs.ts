@@ -8,11 +8,18 @@ export type MessageKey =
   | "baseline.ambiguous"
   | "baseline.badgeFixed"
   | "baseline.badgeNewFailure"
+  | "baseline.filterAll"
+  | "baseline.filterChanged"
+  | "baseline.filterFixed"
+  | "baseline.filterLabel"
+  | "baseline.filterNewFailures"
   | "baseline.fixed"
+  | "baseline.fixedList"
   | "baseline.heading"
   | "baseline.more"
   | "baseline.moreCapped"
   | "baseline.newFailures"
+  | "baseline.newFailuresList"
   | "baseline.notInThisRun"
   | "baseline.status"
   | "baseline.stillFailing"
@@ -226,11 +233,18 @@ export const en: Record<MessageKey, string> = {
   "baseline.ambiguous": "{count, plural, one {Ambiguous group} other {Ambiguous groups}}",
   "baseline.badgeFixed": "Fixed",
   "baseline.badgeNewFailure": "New failure",
+  "baseline.filterAll": "All",
+  "baseline.filterChanged": "Changed",
+  "baseline.filterFixed": "Fixed",
+  "baseline.filterLabel": "Baseline change",
+  "baseline.filterNewFailures": "New failures",
   "baseline.fixed": "Fixed",
+  "baseline.fixedList": "Fixed",
   "baseline.heading": "Compared with baseline",
   "baseline.more": "{count, plural, one {# more scenario is in the JSON summary; use --json.} other {# more scenarios are in the JSON summary; use --json.}}",
   "baseline.moreCapped": "{count, plural, one {# more scenario is in the JSON summary of {total} (up to {cap});} other {# more scenarios are in the JSON summary of {total} (up to {cap});}} {missing, plural, one {# is only counted. Use --json.} other {# are only counted. Use --json.}}",
   "baseline.newFailures": "{count, plural, one {New failure} other {New failures}}",
+  "baseline.newFailuresList": "New failures",
   "baseline.notInThisRun": "Not in this run",
   "baseline.status": "Baseline status: {status}",
   "baseline.stillFailing": "Still failing",
@@ -445,11 +459,18 @@ export const de: Record<MessageKey, string> = {
   "baseline.ambiguous": "{count, plural, one {Mehrdeutige Gruppe} other {Mehrdeutige Gruppen}}",
   "baseline.badgeFixed": "Behoben",
   "baseline.badgeNewFailure": "Neuer Fehler",
+  "baseline.filterAll": "Alle",
+  "baseline.filterChanged": "Geändert",
+  "baseline.filterFixed": "Behoben",
+  "baseline.filterLabel": "Baseline-Änderung",
+  "baseline.filterNewFailures": "Neue Fehler",
   "baseline.fixed": "Behoben",
+  "baseline.fixedList": "Behoben",
   "baseline.heading": "Vergleich mit Baseline",
   "baseline.more": "{count, plural, one {# weiteres Szenario steht in der JSON-Zusammenfassung; siehe --json.} other {# weitere Szenarien stehen in der JSON-Zusammenfassung; siehe --json.}}",
   "baseline.moreCapped": "{count, plural, one {# weiteres Szenario steht in der JSON-Zusammenfassung von {total} (bis zu {cap});} other {# weitere Szenarien stehen in der JSON-Zusammenfassung von {total} (bis zu {cap});}} {missing, plural, one {# wird nur gezählt. Siehe --json.} other {# werden nur gezählt. Siehe --json.}}",
   "baseline.newFailures": "{count, plural, one {Neuer Fehler} other {Neue Fehler}}",
+  "baseline.newFailuresList": "Neue Fehler",
   "baseline.notInThisRun": "Nicht in diesem Lauf",
   "baseline.status": "Baseline-Status: {status}",
   "baseline.stillFailing": "Weiterhin fehlgeschlagen",

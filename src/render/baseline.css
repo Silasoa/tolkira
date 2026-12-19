@@ -70,3 +70,38 @@
 .changeBadgeFixed {
   color: var(--pass);
 }
+.changeFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.changeFilter > span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.changeFilter select {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 2.125rem;
+  padding: 0 1.5rem 0 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+}
+.changeFilter select:hover {
+  color: var(--ink);
+}
+@media (max-width: 560px) {
+  .changeFilter {
+    width: 100%;
+  }
+  .changeFilter select {
+    flex: 1 1 auto;
+  }
+}
