@@ -793,11 +793,15 @@ asks or a locale needs them:
   public-hygiene pass.
 - **Playwright 1.65.1 pin (2026-12-19).** The dependency refresh (`6c8b8ab`)
   kept `playwright`, `@playwright/test` and `playwright-core` at 1.65.1
-  instead of 1.66.1: 1.66.1 ships WebKit rev 2413, where opening the 262 KB
-  attachment `<pre>` in `test/e2e/parity-metadata.spec.ts` takes ~27 s of
-  layout and hits the 30 s test timeout. Adopting it cleanly needs a raised
-  timeout or a report CSS/byte change. Trigger: the next Playwright bump or a
-  WebKit layout fix; retest then.
+  instead of 1.66.1. On 1.66.1's WebKit rev 2413, the two attachment
+  `<summary>` expansions in `test/e2e/parity-metadata.spec.ts` each force
+  ~26-27 s of layout on the 262 KB `<pre>` (~27.8 s and ~26.1-27.0 s), so the
+  test needs ~54 s and hits Playwright's 30 s per-test timeout (isolated run
+  passed in ~1.0 min with `--timeout=120000`; the same test passes in 4.5 s
+  on 1.65.1). Only that WebKit test failed (Chromium and Firefox passed;
+  full 1.66.1 suite 517 passed / 10 skipped / 1 failed). Adopting 1.66.1
+  needs a raised timeout or a report CSS/byte change. Trigger: the next
+  Playwright bump or a WebKit layout fix; retest then.
 
 ## Review follow-ups (2026-11-18)
 
