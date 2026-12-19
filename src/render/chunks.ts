@@ -1,20 +1,23 @@
 import { createHash } from 'node:crypto';
-import type { LoadedRun } from './loaded-run.js';
-import { runRenderOptions, type RenderCallOptions } from './options.js';
-import { buildReportModel } from './report/model.js';
-import { isLogoDataUri, isValidAccent } from './validation.js';
-import { CLIENT_SCRIPT } from './render/client-bundle.js';
-import { DOM_IDS } from './render/dom-contract.js';
-import { renderAnalysisChunks, REPORT_BYTES_MARKER } from './render/details.js';
-import { escapeHtml } from './render/escape.js';
-import { exactSizeLabel } from './render/format.js';
-import { createTranslator, localeShellCss } from './render/i18n.js';
-import { PRINT_SCRIPT } from './render/print-script.js';
-import { renderReportChunks } from './render/report.js';
-import { BASELINE_CSS, REPORT_CSS } from './render/styles.js';
-import { TAG_TABLE_CSS } from './render/tags.js';
-import { THIRD_PARTY_NOTICE } from './render/third-party-notice.js';
-import { renderTrendsChunks, TRENDS_SHELL_CSS } from './render/trends.js';
+import type { LoadedRun } from '../loaded-run.js';
+import { runRenderOptions, type RenderCallOptions } from '../options.js';
+import { buildReportModel } from '../report/model.js';
+import { isLogoDataUri, isValidAccent } from '../validation.js';
+import { CLIENT_SCRIPT } from './client-bundle.js';
+import { DOM_IDS } from './dom-contract.js';
+import {
+  renderAnalysisChunks,
+  REPORT_BYTES_MARKER,
+  reportSizeResult,
+} from './details.js';
+import { escapeHtml } from './escape.js';
+import { createTranslator, localeShellCss } from './i18n.js';
+import { PRINT_SCRIPT } from './print-script.js';
+import { renderReportChunks } from './report.js';
+import { BASELINE_CSS, REPORT_CSS } from './styles.js';
+import { TAG_TABLE_CSS } from './tags.js';
+import { THIRD_PARTY_NOTICE } from './third-party-notice.js';
+import { renderTrendsChunks, TRENDS_SHELL_CSS } from './trends.js';
 
 export interface RunChunksResult {
   chunks: string[];
@@ -66,29 +69,17 @@ function applyReportSizeToChunks(
 ): number {
   const markerBytes = Buffer.byteLength(REPORT_BYTES_MARKER, 'utf8');
   let totalBytes = 0;
-  for (const chunk of chunks) {
+  let markerIndex = -1;
+  for (const [index, chunk] of chunks.entries()) {
     totalBytes += Buffer.byteLength(chunk, 'utf8');
-  }
-  const baseBytes = totalBytes - markerBytes;
-  const replacement = (bytes: number): string =>
-    `<dd>${escapeHtml(exactSizeLabel(bytes, t))}</dd>`;
-  let displayed = 0;
-  for (let index = 0; index < 5; index += 1) {
-    const next = baseBytes + Buffer.byteLength(replacement(displayed), 'utf8');
-    if (next === displayed) break;
-    displayed = next;
-  }
-  let replaced = false;
-  let bytes = 0;
-  for (const [index, original] of chunks.entries()) {
-    let chunk = original;
-    if (!replaced && chunk.includes(REPORT_BYTES_MARKER)) {
-      chunk = chunk.replace(REPORT_BYTES_MARKER, () => replacement(displayed));
-      chunks[index] = chunk;
-      replaced = true;
+    if (markerIndex === -1 && chunk.includes(REPORT_BYTES_MARKER)) {
+      markerIndex = index;
     }
-    bytes += Buffer.byteLength(chunk, 'utf8');
   }
+  if (markerIndex === -1) return totalBytes;
+  const { markup, bytes } = reportSizeResult(totalBytes - markerBytes, t);
+  const chunk = chunks[markerIndex] ?? '';
+  chunks[markerIndex] = chunk.replace(REPORT_BYTES_MARKER, () => markup);
   return bytes;
 }
 
@@ -96,7 +87,7 @@ function applyReportSizeToChunks(
  * Buffered chunk renderer: builds complete HTML fragments in document order
  * into one array; not true constant-memory streaming.
  */
-export function renderRunChunksImpl(
+export function renderRunChunks(
   run: LoadedRun,
   options: RenderCallOptions = {},
 ): RunChunksResult {

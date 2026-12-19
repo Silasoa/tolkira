@@ -21,11 +21,12 @@ import {
   type ReportAttachment,
 } from '../src/report/model.js';
 import { renderAttachment } from '../src/render/attachments.js';
-import { applyReportSize, REPORT_BYTES_MARKER } from '../src/render/details.js';
+import { REPORT_BYTES_MARKER } from '../src/render/details.js';
 import { escapeHtml } from '../src/render/escape.js';
 import { exactSizeLabel, sizeLabel } from '../src/render/format.js';
 import { renderHtml } from '../src/render/html.js';
 import { createTranslator } from '../src/render/i18n.js';
+import { applyReportSize } from './render-helpers.js';
 
 const messages = (name: string): string =>
   fileURLToPath(new URL(`./fixtures/messages/${name}`, import.meta.url));
@@ -438,6 +439,21 @@ describe('exact report HTML size', () => {
     expect(rowValue(analysisView(html), [t.t('details.reportHtml')])).toBe(
       bytesLabel(Buffer.byteLength(html, 'utf8')),
     );
+  });
+
+  it('pins the exact fixed-point markup and byte length', () => {
+    const result = applyReportSize(`${'x'.repeat(9)}${REPORT_BYTES_MARKER}`, t);
+    expect(result).toBe(`${'x'.repeat(9)}<dd>26 bytes</dd>`);
+    expect(Buffer.byteLength(result, 'utf8')).toBe(26);
+
+    const aboveMib = applyReportSize(
+      `${'x'.repeat(MIB - 10)}${REPORT_BYTES_MARKER}`,
+      t,
+    );
+    expect(aboveMib).toBe(
+      `${'x'.repeat(MIB - 10)}<dd>1048598 bytes (1.0\u00a0MB)</dd>`,
+    );
+    expect(Buffer.byteLength(aboveMib, 'utf8')).toBe(1048598);
   });
 
   it('keeps the leading count exact across the 1 MiB boundary', () => {

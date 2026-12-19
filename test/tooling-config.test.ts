@@ -426,6 +426,8 @@ describe('lint suppressions', () => {
         'test/e2e/helpers.ts unicorn/prefer-code-point',
         'test/e2e/size-diagnostics.spec.ts unicorn/prefer-number-coercion',
         'test/e2e/size-diagnostics.spec.ts unicorn/prefer-number-coercion',
+        'test/output-chunks.test.ts only-throw-error',
+        'test/output-chunks.test.ts only-throw-error',
         'test/render-baseline.test.ts no-control-regex',
         'test/tooling-config.test.ts typescript/no-unnecessary-type-parameters',
       ].sort(),
@@ -585,6 +587,13 @@ describe('dead code and package surface', () => {
     expect(scripts['lint:dead']).toBe('knip');
     expect(scripts['prepublishOnly']).toBe(
       'npm run check && npm run package:check',
+    );
+  });
+
+  it('exposes the documented bench:report wrapper', () => {
+    const scripts = readJson<PackageJson>('package.json').scripts ?? {};
+    expect(scripts['bench:report']).toBe(
+      'node scripts/bench-compare.mjs --sizes=5000,10000 --runs=5 --warmup=1 --only=tolkira-messages,tolkira-legacy',
     );
   });
 

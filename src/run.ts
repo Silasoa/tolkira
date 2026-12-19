@@ -99,7 +99,7 @@ export async function generateReportChunksFromResolved(
           buildHistoryRun(run.summary, renderOptions(options).title),
           historyLimit,
         );
-  const rendered = await renderRunChunks(run, {
+  const rendered = renderRunChunks(run, {
     ...options,
     ...(history === undefined ? {} : { history }),
   });

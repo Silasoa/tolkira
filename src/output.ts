@@ -107,6 +107,23 @@ export async function writeAtomic(
   }
 }
 
+/** Writes every UTF-8 byte of one chunk, rejecting a zero-progress write. */
+async function writeChunk(handle: FileHandle, chunk: string): Promise<void> {
+  const buffer = Buffer.from(chunk, 'utf8');
+  let offset = 0;
+  while (offset < buffer.length) {
+    const { bytesWritten } = await handle.write(
+      buffer,
+      offset,
+      buffer.length - offset,
+    );
+    if (!Number.isFinite(bytesWritten) || bytesWritten <= 0) {
+      throw new Error('write made no progress');
+    }
+    offset += bytesWritten;
+  }
+}
+
 /**
  * Buffered chunk writer: same atomic temp-file contract as `writeAtomic`, with
  * serialized awaited writes and iteration errors rethrown untouched.
@@ -133,12 +150,13 @@ export async function writeAtomicChunks(
   }
 
   let closeAttempted = false;
+  let failed = false;
   let primary: unknown;
   let wrapPrimary = false;
   try {
     for await (const chunk of chunks) {
       try {
-        await handle.write(chunk, null, 'utf8');
+        await writeChunk(handle, chunk);
       } catch (error) {
         wrapPrimary = true;
         throw error;
@@ -158,13 +176,14 @@ export async function writeAtomicChunks(
       throw error;
     }
   } catch (error) {
+    failed = true;
     primary = error;
   } finally {
     if (!closeAttempted) {
       await handle.close().catch(() => undefined);
     }
   }
-  if (primary === undefined) return;
+  if (!failed) return;
   await rm(temp, { force: true }).catch(() => undefined);
   if (wrapPrimary) throw reportWriteError(output, primary);
   await Promise.reject(primary);

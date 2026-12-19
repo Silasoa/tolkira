@@ -7,6 +7,79 @@ interface ChunkFixtureAttachment {
   mediaType?: string;
 }
 
+export interface ChunkOptionCase {
+  name: string;
+  fixture: string;
+  sha256: string;
+  static?: boolean;
+  locale?: string;
+  baseline?: boolean;
+  history?: boolean;
+}
+
+/** Shared renderer/CLI option matrix and pinned pre-change report hashes. */
+export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
+  {
+    name: 'default',
+    fixture: 'screenshot.ndjson',
+    sha256: 'b43f6e882a23bea54e3d962ddddde6b78efff6034aefefa3687e12dc58f573e8',
+  },
+  {
+    name: 'static',
+    fixture: 'screenshot.ndjson',
+    static: true,
+    sha256: '425c0b88e102c7404dac047baf7ba6cc7a98e9f8d75edc07915d06124b2c550e',
+  },
+  {
+    name: 'German locale',
+    fixture: 'screenshot.ndjson',
+    locale: 'de',
+    sha256: '8f3b2afb8386bce103bebef16a66dbe42402ddf299bdd6d75076a2743314ffb4',
+  },
+  {
+    name: 'baseline',
+    fixture: 'screenshot.ndjson',
+    baseline: true,
+    sha256: '274ad4365b2baac88d6cea0254c2c5f2174988aa34e7386129efce86b24f1775',
+  },
+  {
+    name: 'history and Trends',
+    fixture: 'screenshot.ndjson',
+    history: true,
+    sha256: '252687ec02ddbb38c7e4a768adc59b3053448f69a114f7edf23c1685a2c0ca13',
+  },
+  {
+    name: 'attachments',
+    fixture: 'attachments-presentation.ndjson',
+    sha256: '2d7436d71f839e87be117b276c044ccf2e87744c296671c3fb363c318fd00f50',
+  },
+  {
+    name: 'empty run',
+    fixture: 'empty.ndjson',
+    sha256: 'b276f7e8eb2f3bf4eac2a7fedf6b177288cb3a3a2c086f5841a8e5f01409e91a',
+  },
+  {
+    name: 'static + locale',
+    fixture: 'screenshot.ndjson',
+    static: true,
+    locale: 'de',
+    sha256: 'f7873cdb3e1b6f70db26f54f956f7c8453f3c7baca09a0f5a368af84804d79f9',
+  },
+  {
+    name: 'baseline + history',
+    fixture: 'screenshot.ndjson',
+    baseline: true,
+    history: true,
+    sha256: '99b4bf526cde59b9ad23ac924722d7332574ca7080ec3df31e220ae9bfbf77b0',
+  },
+  {
+    name: 'static + attachments',
+    fixture: 'attachments-presentation.ndjson',
+    static: true,
+    sha256: 'b53174d4e2b1b7b71db870f824a94d12414a12e081e8b2a9b610540b2ce813d7',
+  },
+];
+
 export interface ChunkFixtureOptions {
   featureName?: string;
   scenarioName: string;

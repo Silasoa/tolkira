@@ -27,10 +27,11 @@ import type { RenderOptions } from './types.js';
 /** Empty element replaced with the exact report size after the document is built. */
 export const REPORT_BYTES_MARKER = '<dd data-report-bytes></dd>';
 
-/** Solves the fixed point once and replaces the marker with the exact size. */
-export function applyReportSize(html: string, t: Translator): string {
-  const markerBytes = Buffer.byteLength(REPORT_BYTES_MARKER, 'utf8');
-  const baseBytes = Buffer.byteLength(html, 'utf8') - markerBytes;
+/** Solves the report-size fixed point once for a raw document byte base. */
+export function reportSizeResult(
+  baseBytes: number,
+  t: Translator,
+): { markup: string; bytes: number } {
   const replacement = (bytes: number): string =>
     `<dd>${escapeHtml(exactSizeLabel(bytes, t))}</dd>`;
   let displayed = 0;
@@ -41,7 +42,8 @@ export function applyReportSize(html: string, t: Translator): string {
     if (next === displayed) break;
     displayed = next;
   }
-  return html.replace(REPORT_BYTES_MARKER, () => replacement(displayed));
+  const markup = replacement(displayed);
+  return { markup, bytes: baseBytes + Buffer.byteLength(markup, 'utf8') };
 }
 
 function detailsHeader(model: ReportModel, t: Translator): string {

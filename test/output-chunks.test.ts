@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as fs from 'node:fs/promises';
-import * as outputModule from '../src/output.js';
+import { writeAtomicChunks } from '../src/output.js';
 import { oneLine } from '../src/text.js';
 
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -19,25 +19,6 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   };
 });
 
-type WriteAtomicChunksFn = (
-  output: string,
-  chunks: Iterable<string> | AsyncIterable<string>,
-) => Promise<void>;
-
-function writeAtomicChunks(
-  output: string,
-  chunks: Iterable<string> | AsyncIterable<string>,
-): Promise<void> {
-  const value = (outputModule as unknown as Record<string, unknown>)
-    .writeAtomicChunks;
-  if (typeof value !== 'function') {
-    throw new TypeError(
-      'expected writeAtomicChunks to be exported as a function',
-    );
-  }
-  return (value as WriteAtomicChunksFn)(output, chunks);
-}
-
 function fsError(code: string, message = 'denied'): NodeJS.ErrnoException {
   return Object.assign(new Error(message), { code });
 }
@@ -51,24 +32,28 @@ interface FakeHandleOptions {
   failWriteAt?: number;
   writeError?: Error;
   closeError?: Error;
+  writePlan?: number[];
 }
 
-type FakeWrite = (...args: unknown[]) => Promise<{
-  bytesWritten: number;
-  buffer: unknown;
-}>;
+type FakeWrite = (
+  buffer: Buffer,
+  offset: number,
+  length: number,
+) => Promise<{ bytesWritten: number; buffer: Buffer }>;
 
 function fakeHandle(events: string[], options: FakeHandleOptions = {}) {
   let writes = 0;
   let active = 0;
   let maxActive = 0;
+  const writePlan = [...(options.writePlan ?? [])];
   const handle = {
-    write: vi.fn<FakeWrite>(async (...args: unknown[]) => {
+    write: vi.fn<FakeWrite>(async (buffer, offset, length) => {
       writes += 1;
       const current = writes;
       active += 1;
       maxActive = Math.max(maxActive, active);
-      events.push(`write:${current}:${String(args[0])}`);
+      const slice = buffer.subarray(offset, offset + length);
+      events.push(`write:${current}:${slice.toString('utf8')}`);
       try {
         await new Promise((resolve) => {
           setTimeout(resolve, options.delayMs ?? 0);
@@ -79,9 +64,10 @@ function fakeHandle(events: string[], options: FakeHandleOptions = {}) {
         ) {
           throw options.writeError;
         }
+        const planned = writePlan.shift();
         return {
-          bytesWritten: Buffer.byteLength(String(args[0]), 'utf8'),
-          buffer: args[0],
+          bytesWritten: planned ?? length,
+          buffer,
         };
       } finally {
         active -= 1;
@@ -288,10 +274,16 @@ describe('writeAtomicChunks', () => {
       'close',
       'rename',
     ]);
-    expect(handle.write.mock.calls).toEqual([
-      ['a', null, 'utf8'],
-      ['b', null, 'utf8'],
-      ['c', null, 'utf8'],
+    expect(
+      handle.write.mock.calls.map(([buffer, offset, length]) => [
+        buffer.toString('utf8'),
+        offset,
+        length,
+      ]),
+    ).toEqual([
+      ['a', 0, 1],
+      ['b', 0, 1],
+      ['c', 0, 1],
     ]);
     const target = openCall().target ?? '';
     expect(vi.mocked(fs.rename)).toHaveBeenCalledWith(target, output);
@@ -526,14 +518,122 @@ describe('writeAtomicChunks', () => {
     expect(events).toContain('cleanup');
   });
 
-  it('exposes the temporary name pattern and keeps no temp file after cleanup', async () => {
+  it('loops over short writes until every byte of a chunk is written', async () => {
+    const dir = await tempDir();
+    const output = path.join(dir, 'short-write.html');
+    const events: string[] = [];
+    const { handle } = fakeHandle(events, { writePlan: [2, 2] });
+    vi.mocked(fs.open).mockResolvedValueOnce(asHandle(handle));
+    vi.mocked(fs.rename).mockImplementationOnce(async () => {
+      events.push('rename');
+    });
+
+    await writeAtomicChunks(output, ['abcdef']);
+
+    expect(events).toEqual([
+      'write:1:abcdef',
+      'write:2:cdef',
+      'write:3:ef',
+      'close',
+      'rename',
+    ]);
+    expect(
+      handle.write.mock.calls.map(([buffer, offset, length]) => [
+        buffer.toString('utf8'),
+        offset,
+        length,
+      ]),
+    ).toEqual([
+      ['abcdef', 0, 6],
+      ['abcdef', 2, 4],
+      ['abcdef', 4, 2],
+    ]);
+  });
+
+  it('wraps a zero-progress short write and cleans up without renaming', async () => {
+    const dir = await tempDir();
+    const output = path.join(dir, 'zero-progress.html');
+    await writeFile(output, 'previous report', 'utf8');
+    const events: string[] = [];
+    const { handle } = fakeHandle(events, { writePlan: [2, 0] });
+    vi.mocked(fs.open).mockResolvedValueOnce(asHandle(handle));
+    mockCleanup(events);
+
+    const error = await writeAtomicChunks(output, ['abcdef']).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe(`Cannot write report to ${output}`);
+    expect(handle.write).toHaveBeenCalledTimes(2);
+    expect(events).toEqual([
+      'write:1:abcdef',
+      'write:2:cdef',
+      'close',
+      'cleanup',
+    ]);
+    expect(vi.mocked(fs.rename)).not.toHaveBeenCalled();
+    expect(cleanupCalls()).toHaveLength(1);
+    expect(await readFile(output, 'utf8')).toBe('previous report');
+  });
+
+  it('rethrows thrown or rejected undefined untouched and still cleans up', async () => {
+    const dir = await tempDir();
+    const cases: Array<
+      [string, () => Iterable<string> | AsyncIterable<string>]
+    > = [
+      [
+        'sync',
+        () =>
+          (function* () {
+            yield 'first';
+            const thrown: unknown = undefined;
+            // oxlint-disable-next-line only-throw-error -- the writer must rethrow undefined untouched
+            throw thrown;
+          })(),
+      ],
+      [
+        'async',
+        () =>
+          (async function* () {
+            yield 'first';
+            await Promise.resolve();
+            const thrown: unknown = undefined;
+            // oxlint-disable-next-line only-throw-error -- the writer must rethrow undefined untouched
+            throw thrown;
+          })(),
+      ],
+    ];
+    for (const [name, makeChunks] of cases) {
+      const output = path.join(dir, `${name}-undefined.html`);
+      await writeFile(output, 'previous report', 'utf8');
+      const events: string[] = [];
+      const { handle } = fakeHandle(events);
+      vi.mocked(fs.open).mockResolvedValueOnce(asHandle(handle));
+      mockCleanup(events);
+      let resolved = false;
+      let caught: unknown = Symbol('unset');
+      try {
+        await writeAtomicChunks(output, makeChunks());
+        resolved = true;
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(resolved, name).toBe(false);
+      expect(caught, name).toBeUndefined();
+      expect(handle.write, name).toHaveBeenCalledTimes(1);
+      expect(events, name).toEqual(['write:1:first', 'close', 'cleanup']);
+      expect(vi.mocked(fs.rename), name).not.toHaveBeenCalled();
+      expect(await readFile(output, 'utf8'), name).toBe('previous report');
+    }
+    expect(cleanupCalls()).toHaveLength(2);
+  });
+
+  it('removes the real temp file after a failed rename', async () => {
     const dir = await tempDir();
     const output = path.join(dir, 'pattern.html');
-    const events: string[] = [];
-    const { handle } = fakeHandle(events);
-    vi.mocked(fs.open).mockResolvedValueOnce(asHandle(handle));
     vi.mocked(fs.rename).mockRejectedValueOnce(fsError('EPERM'));
-    mockCleanup(events);
 
     await expect(writeAtomicChunks(output, ['one'])).rejects.toThrow(
       /^Cannot write report to .* \(EPERM\)$/,
@@ -544,6 +644,7 @@ describe('writeAtomicChunks', () => {
     expect(path.basename(target)).toMatch(
       /^\.pattern\.html\.[0-9a-f-]{36}\.tmp$/,
     );
+    expect(cleanupCalls()).toEqual([{ name: 'rm', target }]);
     expect(await readdir(dir)).toEqual([]);
   });
 });

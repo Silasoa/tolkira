@@ -19,11 +19,9 @@ import {
   resolveInputFiles,
 } from '../src/input/load.js';
 import { buildLoadedRun, type LoadedRun } from '../src/loaded-run.js';
-import * as runModule from '../src/run.js';
-import { generateReportFromResolved } from '../src/run.js';
+import { generateReportChunksFromResolved } from '../src/run.js';
 import { CLIENT_SCRIPT } from '../src/render/client-bundle.js';
 import {
-  applyReportSize,
   renderAnalysisView,
   REPORT_BYTES_MARKER,
 } from '../src/render/details.js';
@@ -32,13 +30,21 @@ import { PRINT_SCRIPT } from '../src/render/print-script.js';
 import { createTranslator } from '../src/render/i18n.js';
 import { escapeHtml } from '../src/render/escape.js';
 import { exactSizeLabel } from '../src/render/format.js';
-import * as htmlModule from '../src/render/html.js';
-import { renderHtml, renderRun } from '../src/render/html.js';
+import {
+  inlineScriptHashes,
+  renderHtml,
+  renderRun,
+  renderRunChunks,
+} from '../src/render/html.js';
 import { renderTrendsView } from '../src/render/trends.js';
 import { projectSummary } from './baseline-helpers.js';
-import { writeChunkMessages } from './chunk-fixtures.js';
+import { CHUNK_OPTION_MATRIX, writeChunkMessages } from './chunk-fixtures.js';
 import { fixturePath, messagesFixture } from './fixtures.js';
-import { legacyEnvelopes, parseFile } from './render-helpers.js';
+import {
+  applyReportSize,
+  legacyEnvelopes,
+  parseFile,
+} from './render-helpers.js';
 import { writeAttachmentReport } from './attachments.js';
 
 vi.mock('../src/render/html.js', { spy: true });
@@ -57,56 +63,6 @@ interface ChunkReportResult extends ChunkRenderResult {
   inputFiles: number;
   inputBytes: number;
   history?: HistoryRun[];
-}
-
-type RenderRunChunksFn = (
-  run: LoadedRun,
-  options?: Parameters<typeof renderRun>[1],
-) => Promise<ChunkRenderResult> | ChunkRenderResult;
-
-type GenerateChunksFn = (
-  resolved: Awaited<ReturnType<typeof resolveInputFiles>>,
-  options?: Parameters<typeof generateReportFromResolved>[1],
-) => Promise<ChunkReportResult>;
-
-type InlineScriptHashesFn = (scripts: Iterable<string>) => string[];
-
-function exportedFunction(namespace: object, name: string): unknown {
-  const value = (namespace as unknown as Record<string, unknown>)[name];
-  if (typeof value !== 'function') {
-    throw new TypeError(`expected ${name} to be exported as a function`);
-  }
-  return value;
-}
-
-function renderRunChunks(
-  run: LoadedRun,
-  options?: Parameters<typeof renderRun>[1],
-): Promise<ChunkRenderResult> {
-  const fn = exportedFunction(
-    htmlModule,
-    'renderRunChunks',
-  ) as RenderRunChunksFn;
-  return Promise.resolve(fn(run, options));
-}
-
-function generateReportChunksFromResolved(
-  resolved: Awaited<ReturnType<typeof resolveInputFiles>>,
-  options?: Parameters<typeof generateReportFromResolved>[1],
-): Promise<ChunkReportResult> {
-  const fn = exportedFunction(
-    runModule,
-    'generateReportChunksFromResolved',
-  ) as GenerateChunksFn;
-  return Promise.resolve(fn(resolved, options));
-}
-
-function inlineScriptHashes(scripts: Iterable<string>): string[] {
-  const fn = exportedFunction(
-    htmlModule,
-    'inlineScriptHashes',
-  ) as InlineScriptHashesFn;
-  return fn(scripts);
 }
 
 const FROZEN = new Date('2026-12-18T12:00:00.000Z');
@@ -197,68 +153,6 @@ function assertNoSplitSurrogates(chunks: readonly string[]): void {
   }
 }
 
-const optionMatrix = [
-  {
-    name: 'default',
-    fixture: 'messages/screenshot.ndjson',
-    sha256: 'b43f6e882a23bea54e3d962ddddde6b78efff6034aefefa3687e12dc58f573e8',
-  },
-  {
-    name: 'static',
-    fixture: 'messages/screenshot.ndjson',
-    static: true,
-    sha256: '425c0b88e102c7404dac047baf7ba6cc7a98e9f8d75edc07915d06124b2c550e',
-  },
-  {
-    name: 'German locale',
-    fixture: 'messages/screenshot.ndjson',
-    locale: 'de',
-    sha256: '8f3b2afb8386bce103bebef16a66dbe42402ddf299bdd6d75076a2743314ffb4',
-  },
-  {
-    name: 'baseline',
-    fixture: 'messages/screenshot.ndjson',
-    baseline: true,
-    sha256: '274ad4365b2baac88d6cea0254c2c5f2174988aa34e7386129efce86b24f1775',
-  },
-  {
-    name: 'history and Trends',
-    fixture: 'messages/screenshot.ndjson',
-    history: true,
-    sha256: '252687ec02ddbb38c7e4a768adc59b3053448f69a114f7edf23c1685a2c0ca13',
-  },
-  {
-    name: 'attachments',
-    fixture: 'messages/attachments-presentation.ndjson',
-    sha256: '2d7436d71f839e87be117b276c044ccf2e87744c296671c3fb363c318fd00f50',
-  },
-  {
-    name: 'empty run',
-    fixture: 'messages/empty.ndjson',
-    sha256: 'b276f7e8eb2f3bf4eac2a7fedf6b177288cb3a3a2c086f5841a8e5f01409e91a',
-  },
-  {
-    name: 'static + locale',
-    fixture: 'messages/screenshot.ndjson',
-    static: true,
-    locale: 'de',
-    sha256: 'f7873cdb3e1b6f70db26f54f956f7c8453f3c7baca09a0f5a368af84804d79f9',
-  },
-  {
-    name: 'baseline + history',
-    fixture: 'messages/screenshot.ndjson',
-    baseline: true,
-    history: true,
-    sha256: '99b4bf526cde59b9ad23ac924722d7332574ca7080ec3df31e220ae9bfbf77b0',
-  },
-  {
-    name: 'static + attachments',
-    fixture: 'messages/attachments-presentation.ndjson',
-    static: true,
-    sha256: 'b53174d4e2b1b7b71db870f824a94d12414a12e081e8b2a9b610540b2ce813d7',
-  },
-] as const;
-
 describe('buffered chunk renderer', () => {
   it('keeps all option variants byte-identical to the pinned pre-change bytes', async () => {
     const history = await readHistory(fixturePath('history', 'two-runs.json'));
@@ -266,14 +160,14 @@ describe('buffered chunk renderer', () => {
       await summarizeReport(messagesFixture('screenshot.ndjson')),
     );
 
-    for (const row of optionMatrix) {
-      const file = messagesFixture(row.fixture.replace('messages/', ''));
-      const needsBaseline = 'baseline' in row && row.baseline;
-      const needsHistory = 'history' in row && row.history;
+    for (const row of CHUNK_OPTION_MATRIX) {
+      const file = messagesFixture(row.fixture);
+      const needsBaseline = row.baseline === true;
+      const needsHistory = row.history === true;
       const renderOptions = {
         title: 'Chunk parity',
-        ...('static' in row && row.static ? { static: true } : {}),
-        ...('locale' in row ? { locale: row.locale } : {}),
+        ...(row.static === true ? { static: true } : {}),
+        ...(row.locale !== undefined ? { locale: row.locale } : {}),
         ...(needsHistory ? { history } : {}),
         ...(needsBaseline ? { baseline } : {}),
       };
@@ -283,15 +177,15 @@ describe('buffered chunk renderer', () => {
 
       const callOptions = {
         title: 'Chunk parity',
-        ...('static' in row && row.static ? { static: true } : {}),
-        ...('locale' in row ? { locale: row.locale } : {}),
+        ...(row.static === true ? { static: true } : {}),
+        ...(row.locale !== undefined ? { locale: row.locale } : {}),
         ...(needsHistory ? { history } : {}),
       };
       const run = await loadedRunFor(
         file,
         needsBaseline ? baseline : undefined,
       );
-      const result = await renderRunChunks(run, callOptions);
+      const result = renderRunChunks(run, callOptions);
 
       expect(result.chunks.length, row.name).toBeGreaterThan(1);
       expect(
@@ -352,7 +246,7 @@ describe('buffered chunk renderer', () => {
     const history = await readHistory(fixturePath('history', 'two-runs.json'));
     const baseline = projectSummary(await summarizeReport(file));
     const run = await loadedRunFor(file, baseline);
-    const result = await renderRunChunks(run, {
+    const result = renderRunChunks(run, {
       title: 'Chunk producers',
       history,
     });
@@ -396,7 +290,7 @@ describe('buffered chunk renderer', () => {
       await legacyEnvelopes('minimal.json', 'minimal'),
     );
     expect(oneFeatureRun.summary.counts.features).toBe(1);
-    const oneFeatureResult = await renderRunChunks(oneFeatureRun, {
+    const oneFeatureResult = renderRunChunks(oneFeatureRun, {
       title: 'One feature',
     });
     const featureChunks = oneFeatureResult.chunks.filter((chunk) =>
@@ -409,7 +303,7 @@ describe('buffered chunk renderer', () => {
     const hooksRun = await loadedRunFor(
       messagesFixture('global-hooks-attachments.ndjson'),
     );
-    const hooksResult = await renderRunChunks(hooksRun, {
+    const hooksResult = renderRunChunks(hooksRun, {
       title: 'Run hooks',
     });
     expect(
@@ -434,7 +328,7 @@ describe('buffered chunk renderer', () => {
         inputBytes: groups.reduce((sum, group) => sum + group.bytes, 0),
       },
     );
-    const multiResult = await renderRunChunks(multiRun, {
+    const multiResult = renderRunChunks(multiRun, {
       title: 'Chunk sources',
     });
     expect(
@@ -467,7 +361,7 @@ describe('buffered chunk renderer', () => {
     const run = await loadedRunFor(file);
     vi.clearAllMocks();
 
-    const result = await renderRunChunks(run, {
+    const result = renderRunChunks(run, {
       title: 'Chunk seam',
       history,
     });
@@ -476,7 +370,6 @@ describe('buffered chunk renderer', () => {
     expect(renderReportView).not.toHaveBeenCalled();
     expect(renderAnalysisView).not.toHaveBeenCalled();
     expect(renderTrendsView).not.toHaveBeenCalled();
-    expect(applyReportSize).not.toHaveBeenCalled();
   });
 
   it('streams the chunk sequence without calling the string view or document builders', async () => {
@@ -501,7 +394,6 @@ describe('buffered chunk renderer', () => {
     expect(renderReportView).not.toHaveBeenCalled();
     expect(renderAnalysisView).not.toHaveBeenCalled();
     expect(renderTrendsView).not.toHaveBeenCalled();
-    expect(applyReportSize).not.toHaveBeenCalled();
   });
 
   it('keeps report-size fixed point, marker and UTF-8 boundaries across chunks', async () => {
@@ -656,7 +548,7 @@ describe('buffered chunk renderer', () => {
     const history = await readHistory(fixturePath('history', 'two-runs.json'));
     const run = await loadedRunFor(file);
     const options = { title: 'Chunk string seam', history };
-    const chunks = await renderRunChunks(run, options);
+    const chunks = renderRunChunks(run, options);
     const stringHtml = await renderRun(run, options);
 
     expect(chunks.chunks.join('')).toBe(stringHtml);
