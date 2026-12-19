@@ -126,7 +126,8 @@ export function resolveSelectedToolKeys(cli) {
       throw usageError(`Unknown tool key in --only: ${key}`);
     }
   }
-  return keys;
+  const selected = new Set(keys);
+  return TOOL_KEYS.filter((key) => selected.has(key));
 }
 
 export function competitorKeysFor(selectedKeys) {
@@ -1010,6 +1011,59 @@ export function deriveTargets({ format, baselineGeneration, baselineBrowser }) {
     baselineWallMedian: wallMedian,
     baselineRssMedian: rssMedian,
     baselineLoadMedian: loadMedian,
+  };
+}
+
+export function exitCodeForEvaluation(evaluation) {
+  return evaluation?.pass === true ? 0 : 1;
+}
+
+export function softwareMetadata({
+  node,
+  npm,
+  os: osName,
+  platform,
+  cpu,
+  cores,
+  totalMemoryBytes,
+  playwright,
+  playwrightCore,
+  chromium,
+  tolkira,
+  commit,
+  tools,
+}) {
+  return {
+    node,
+    npm,
+    os: osName,
+    platform,
+    cpu,
+    cores,
+    totalMemoryBytes,
+    playwright,
+    playwrightCore,
+    chromium,
+    tolkira,
+    commit,
+    tools,
+  };
+}
+
+export function generationEntry({ tool, entry, runs, trackSha }) {
+  const first = runs[0];
+  const last = runs.at(-1);
+  return {
+    label: tool.label,
+    format: tool.format,
+    entry,
+    runs,
+    wallMs: range(runs.map((item) => item.wallMs)),
+    peakRss: range(runs.map((item) => item.peakRss)),
+    outputBytes: range(runs.map((item) => item.bytes.total)),
+    entryBytes: range(runs.map((item) => item.bytes.entryBytes)),
+    files: last.bytes.files,
+    ...(trackSha ? { reportSha256: first.sha256 } : {}),
   };
 }
 

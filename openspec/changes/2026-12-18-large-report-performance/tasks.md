@@ -215,10 +215,16 @@ decision U1).
   all approved targets were met byte-identically without weakening; the lead
   authorised the rework before adoption.
 - Blind review round 1 verdicts: SCR FAIL, CR FAIL, DAR FAIL, STR FAIL, SEC
-  PASS, PCA FAIL. The fixer pass applied the consolidated findings; round 2
-  re-review is pending and this verdict line is updated after re-review.
-- Fixer pass gate (2026-12-19): `npm run check` (123 unit files / 2,478 passed
-  / 47 skipped), `npm run hygiene`, `npm run package:check` (100 entries),
-  targeted suites and the three-engine browser gate are green; bundle deltas
+  PASS, PCA FAIL. The fixer pass applied the consolidated findings.
+- Blind review round 2 verdicts: SCR PASS, CR PASS, STR PASS, SEC PASS, PCA
+  PASS; DAR pending this doc fix. The follow-up fixer pass applied the
+  remaining round-2 Lows (benchmark contract doc references, key
+  canonicalisation, lazy Playwright/spawn timeout, extracted builders) and left
+  4.2/4.3 open for the coordinator/user.
+- Follow-up fixer gate (2026-12-19): `npm run check` (123 unit files / 2,482
+  passed / 47 skipped), `npm run hygiene`, `npm run package:check` (100
+  entries) and `test/bench-compare.test.ts` (20 tests) are green; bundle deltas
   stay within the 2 % stop (`dist/index.js` +0.568 %, `dist/cli.js` +1.082 %,
-  `dist/compat/cucumber-html-reporter.js` +0.144 %).
+  `dist/compat/cucumber-html-reporter.js` +0.144 %). No `src/` file changed in
+  the follow-up, so browser e2e was not rerun (last run: 518 passed / 10
+  skipped).

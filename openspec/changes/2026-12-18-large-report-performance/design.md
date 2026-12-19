@@ -53,7 +53,8 @@ below stay the derivation record.
 Before implementation, capture the pre-change baseline on current HEAD with the
 built `dist/cli.js` and the protocol in §3, at 5,000 and 10,000 scenarios in
 both Messages and legacy JSON form. Fixtures are the deterministic generator in
-`scripts/bench-compare.mjs`; the Messages fixture `meta` includes the executing
+`scripts/bench-compare-contract.mjs` (imported by `scripts/bench-compare.mjs`);
+the Messages fixture `meta` includes the executing
 host's architecture, platform, OS release and Node version, so Messages fixture
 SHA-256 values and the report SHA-256 values derived from them are
 host-qualified. Fixture and report hashes are recorded per host in the
@@ -134,7 +135,7 @@ is peak memory and, if report bytes may change, browser load time.
 
 | Question | Decision |
 | --- | --- |
-| Measurement | Reuse `scripts/bench-compare.mjs`'s deterministic fixtures and Windows/PowerShell protocol for Tolkira Messages and legacy at 5,000 and 10,000; resolve Tolkira-only selection before setup (no competitor install, runner writes or version reads); keep fixture `meta` host-dependent and record host-qualified fixture/report SHA-256 hashes per host (legacy fixture hashes are host-independent); add a thin `npm run bench:report` wrapper; record host identity (including Node version), lockfile-resolved Playwright/Chromium pins, built version/commit, selected tools, fixture counts/hashes, per-run report SHA-256, generation wall time, peak RSS, output bytes and browser load plus context metrics; `--out` parent directory created recursively. |
+| Measurement | Reuse `scripts/bench-compare-contract.mjs`'s deterministic fixtures (called by `scripts/bench-compare.mjs`) and Windows/PowerShell protocol for Tolkira Messages and legacy at 5,000 and 10,000; resolve Tolkira-only selection before setup (no competitor install, runner writes or version reads); keep fixture `meta` host-dependent and record host-qualified fixture/report SHA-256 hashes per host (legacy fixture hashes are host-independent); add a thin `npm run bench:report` wrapper; record host identity (including Node version), lockfile-resolved Playwright/Chromium pins, built version/commit, selected tools, fixture counts/hashes, per-run report SHA-256, generation wall time, peak RSS, output bytes and browser load plus context metrics; `--out` parent directory created recursively. |
 | Targets (approved; user decision U1) | Both 5,000 and 10,000 Messages, same-host/same-size baseline: peak RSS median ≤ the §6 binding whole-MiB ceiling derived from `ceil(0.75 × baseline median bytes)` rounded up to whole MiB (evaluator compares ceiling × 2^20 bytes; 230 MiB at 5,000 / 336 MiB at 10,000); generation and browser-load medians ≤ `max(110 % of baseline median, baseline max sample)`; report file SHA-256 identical to the same-host baseline. Legacy at both sizes: all three medians ≤ the same sample-aware no-regression ceiling with binding whole-MiB RSS ceilings 340 MiB at 5,000 / 543 MiB at 10,000 and report SHA-256 identical. Exact values derived from the 2026-12-18 protocol baseline are in §6; approved and binding. |
 | Chosen approach | Profile 5,000 and 10,000 first (model/input retention vs document-string copies). Prototype an in-memory buffered chunk array (not true streaming) against the single-string renderer on the same fixture and host. Adopt only if it is byte-identical, meets every approved target at both sizes and meets the concrete complexity criterion in §4.1; otherwise keep the single-string renderer and return the evidence to the user. |
 | Writer shape when adopted | One ordered array of complete HTML chunk strings is the single source of bytes. Existing string views become `.join('')` wrappers over chunk producers; the CLI report-only path never joins them, computes CSP hashes from the exact final inline script chunks and the report-size label from summed chunk UTF-8 byte lengths, then writes the buffered chunks serially through the atomic same-directory temp file. This is buffered chunk assembly, not constant-memory streaming: memory budget is the approved peak-RSS target and the retained HTML chunk bytes equal the final report bytes. |
@@ -212,7 +213,8 @@ is peak memory and, if report bytes may change, browser load time.
 
 ### 3.2 Generation metric
 
-- Fixture: deterministic generator in `scripts/bench-compare.mjs`, 5,000 and
+- Fixture: deterministic generator in `scripts/bench-compare-contract.mjs`
+  (imported by `scripts/bench-compare.mjs`), 5,000 and
   10,000 scenarios in both Messages and legacy form; record scenario/feature/
   step/attachment counts and host-qualified SHA-256 fingerprints (legacy fixture
   hashes host-independent) in the host-qualified baseline manifest.
@@ -305,8 +307,9 @@ is peak memory and, if report bytes may change, browser load time.
   its own same-host baseline and receives the relative ceilings in §6.
 - Embedded target table: the reference-host target table in §6 (derived from
   the 2026-12-18 protocol baseline; approved user decision U1) is embedded as
-  constants in `scripts/bench-compare.mjs` (target values per size/metric plus
-  expected baseline fixture/report SHA-256 fingerprints). Non-reference
+  constants in `scripts/bench-compare-contract.mjs` (imported by
+  `scripts/bench-compare.mjs`; target values per size/metric plus expected
+  baseline fixture/report SHA-256 fingerprints). Non-reference
   same-host evaluation derives targets from the supplied baseline JSON using
   the same §6 formulas. Evaluation applies to `tolkira-messages` and
   `tolkira-legacy` at both 5,000 and 10,000; competitor rows in the baseline
@@ -704,9 +707,13 @@ Hard parts and risks:
   flatten peak) before adoption; no partial writer shipped and all approved
   targets were met byte-identically without weakening measurement.
 - Blind review round 1 verdicts: SCR FAIL, CR FAIL, DAR FAIL, STR FAIL,
-  SEC PASS, PCA FAIL. The fixer pass applied all findings in this change;
-  round 2 re-review is pending and this record is updated by the coordinator
-  after re-review.
+  SEC PASS, PCA FAIL. The fixer pass applied all findings in this change.
+- Blind review round 2 verdicts: SCR PASS, CR PASS, STR PASS, SEC PASS,
+  PCA PASS; DAR pending this documentation path fix (benchmark generator and
+  reference-target references now point to `scripts/bench-compare-contract.mjs`).
+  The round-2 Low follow-ups were applied in the follow-up fixer commit: key
+  canonicalisation, lazy Playwright import with an explicit spawn-test timeout,
+  and extracted contract builders with fast assertions; archive remains open.
 
 ## 9. Acceptance criteria (summary)
 

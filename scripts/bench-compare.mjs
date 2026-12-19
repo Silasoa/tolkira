@@ -4,7 +4,7 @@
 //        [--warmup=1] [--workdir=<dir>] [--out=<results.json>] [--skip-browser]
 //        [--only=tolkira-messages,tolkira-legacy,ochf,chr,mchr]
 //        [--baseline=<baseline.json>]
-// Inputs are generated deterministically by this file; no network during runs.
+// Inputs are generated deterministically by bench-compare-contract.mjs; no network during runs.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
@@ -13,12 +13,13 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
 import {
   competitorKeysFor,
   ensureCompetitors,
   ensureFixtures,
   evaluateTargets,
+  exitCodeForEvaluation,
+  generationEntry,
   guardHost,
   median,
   parseArgv,
@@ -26,6 +27,7 @@ import {
   readCompetitorVersions,
   resolveRunConfig,
   resolveSelectedToolKeys,
+  softwareMetadata,
   usageError,
   validateBaseline,
   validateBaselineInvocation,
@@ -443,18 +445,12 @@ async function main() {
       const runs = state.runs;
       const last = runs.at(-1);
       const trackSha = tool.key.startsWith('tolkira-');
-      generation[input.total][tool.key] = {
-        label: tool.label,
-        format: tool.format,
+      generation[input.total][tool.key] = generationEntry({
+        tool,
         entry: path.join(state.outDir, tool.entry),
         runs,
-        wallMs: range(runs.map((item) => item.wallMs)),
-        peakRss: range(runs.map((item) => item.peakRss)),
-        outputBytes: range(runs.map((item) => item.bytes.total)),
-        entryBytes: range(runs.map((item) => item.bytes.entryBytes)),
-        files: last.bytes.files,
-        ...(trackSha ? { reportSha256: runs[0].sha256 } : {}),
-      };
+        trackSha,
+      });
       console.error(
         `${input.total} ${tool.key}: ${median(runs.map((item) => item.wallMs))} ms, ${last.bytes.total} B`,
       );
@@ -464,6 +460,7 @@ async function main() {
   const browserResults = {};
   let chromiumVersion = null;
   if (!cli['skip-browser']) {
+    const { chromium } = await import('playwright');
     const server = await serve(config.out);
     const browser = await chromium.launch({
       headless: true,
@@ -564,7 +561,7 @@ async function main() {
       workdir: config.workdir,
     })),
   };
-  const software = {
+  const software = softwareMetadata({
     node: process.version,
     npm: npmVersion,
     os: `${os.version()} ${os.release()}`,
@@ -578,7 +575,7 @@ async function main() {
     tolkira: tolkiraVersion,
     commit,
     tools: toolVersions,
-  };
+  });
   const report = {
     generatedAt: new Date().toISOString(),
     host: os.hostname(),
@@ -607,7 +604,7 @@ async function main() {
       console.error(failure);
     }
     console.error(`Target evaluation: ${evaluation.pass ? 'PASS' : 'FAIL'}`);
-    if (!evaluation.pass) process.exitCode = 1;
+    process.exitCode = exitCodeForEvaluation(evaluation);
   }
   if (config.results) {
     await writeResultsJson(config.results, report);

@@ -15,6 +15,7 @@ import type {
   ReportDocument,
 } from '../scripts/bench-compare-contract.mjs';
 import {
+  COMPETITOR_PACKAGES,
   REFERENCE_HOST,
   REFERENCE_TARGETS,
   buildFixtureData,
@@ -23,6 +24,8 @@ import {
   deriveTargets,
   ensureCompetitors,
   evaluateTargets,
+  exitCodeForEvaluation,
+  generationEntry,
   guardHost,
   median,
   parseArgv,
@@ -31,6 +34,7 @@ import {
   resolveRunConfig,
   resolveSelectedToolKeys,
   sameIdentity,
+  softwareMetadata,
   validateBaseline,
   validateBaselineInvocation,
   writeResultsJson,
@@ -42,6 +46,7 @@ const benchScript = path.join(repoRoot, 'scripts', 'bench-compare.mjs');
 const MIB = 2 ** 20;
 const SIZES = [5000, 10000] as const satisfies readonly FixtureSize[];
 const TIMEOUT_MS = 20_000;
+const SPAWN_TEST_TIMEOUT_MS = 30_000;
 const TOOLS = [
   'tolkira-messages',
   'tolkira-legacy',
@@ -298,6 +303,55 @@ describe('bench-compare arguments and selection', () => {
     const arg = usageFailure(() => parseArgv(['not-a-flag']));
     expect(arg.message).toBe('bench-compare: Unknown argument: not-a-flag');
     expect(unknown.exitCode).toBe(2);
+  });
+
+  it('canonicalises duplicate and reordered --only keys and tool metadata order', () => {
+    const canonical = resolveSelectedToolKeys({
+      only: 'tolkira-messages,tolkira-legacy,ochf,chr,mchr',
+    });
+    const duplicated = resolveSelectedToolKeys({
+      only: 'mchr, ochf, mchr, tolkira-messages, chr, tolkira-legacy, ochf',
+    });
+    expect(duplicated).toEqual(canonical);
+    expect(duplicated).toEqual([
+      'tolkira-messages',
+      'tolkira-legacy',
+      'ochf',
+      'chr',
+      'mchr',
+    ]);
+    expect(competitorKeysFor(duplicated)).toEqual(['ochf', 'chr', 'mchr']);
+    expect(competitorKeysFor(duplicated)).toEqual(competitorKeysFor(canonical));
+
+    const metadataFor = (keys: readonly string[]) => {
+      const tools: Record<string, string> = { tolkira: '0.7.1' };
+      for (const key of competitorKeysFor(keys)) {
+        const packageName = COMPETITOR_PACKAGES[key];
+        if (packageName !== undefined) tools[packageName] = '1.0.0';
+      }
+      return softwareMetadata({
+        node: REFERENCE_HOST.node,
+        npm: REFERENCE_HOST.npm,
+        os: REFERENCE_HOST.os,
+        platform: REFERENCE_HOST.platform,
+        cpu: REFERENCE_HOST.cpu,
+        cores: REFERENCE_HOST.cores,
+        totalMemoryBytes: REFERENCE_HOST.totalMemoryBytes,
+        playwright: REFERENCE_HOST.playwright,
+        playwrightCore: REFERENCE_HOST.playwrightCore,
+        chromium: REFERENCE_HOST.chromium,
+        tolkira: '0.7.1',
+        commit: 'eee6e6d703e25853cb90056d8395abe80b192bd3',
+        tools,
+      });
+    };
+    expect(metadataFor(duplicated)).toEqual(metadataFor(canonical));
+    expect(Object.keys(metadataFor(duplicated).tools)).toEqual([
+      'tolkira',
+      '@cucumber/html-formatter',
+      'cucumber-html-reporter',
+      'multiple-cucumber-html-reporter',
+    ]);
   });
 
   it('supports mixed selections and keeps Tolkira-only competitor-free', async () => {
@@ -719,54 +773,171 @@ describe('bench-compare baseline validation', () => {
     }
   });
 
-  it('exits 2 before setup for unknown tools, incomplete baseline selection and --skip-browser', () => {
-    const unknownDir = uniqueDir('unknown-tool');
-    const unknown = runScript(['--only=bogus', `--workdir=${unknownDir}`]);
-    expect(unknown.error).toBeUndefined();
-    expect(unknown.status).toBe(2);
-    expect(unknown.stderr).toMatch(/Unknown tool key in --only: bogus/);
-    expect(existsSync(unknownDir)).toBe(false);
+  it(
+    'exits 2 before setup for unknown tools, incomplete baseline selection and --skip-browser',
+    () => {
+      const unknownDir = uniqueDir('unknown-tool');
+      const unknown = runScript(['--only=bogus', `--workdir=${unknownDir}`]);
+      expect(unknown.error).toBeUndefined();
+      expect(unknown.status).toBe(2);
+      expect(unknown.stderr).toMatch(/Unknown tool key in --only: bogus/);
+      expect(existsSync(unknownDir)).toBe(false);
 
-    for (const only of ['tolkira-messages', 'tolkira-legacy']) {
-      const dir = uniqueDir('baseline-selection');
-      const result = runScript([
-        '--sizes=5000,10000',
-        `--only=${only}`,
+      for (const only of ['tolkira-messages', 'tolkira-legacy']) {
+        const dir = uniqueDir('baseline-selection');
+        const result = runScript([
+          '--sizes=5000,10000',
+          `--only=${only}`,
+          '--baseline=missing.json',
+          `--workdir=${dir}`,
+        ]);
+        expect(result.error).toBeUndefined();
+        expect(result.status, only).toBe(2);
+        expect(result.stderr, only).toMatch(
+          /--only to include both tolkira-messages and tolkira-legacy/,
+        );
+        expect(existsSync(dir), only).toBe(false);
+      }
+
+      const skipDir = uniqueDir('skip-browser');
+      const skipped = runScript([
         '--baseline=missing.json',
-        `--workdir=${dir}`,
+        '--skip-browser',
+        `--workdir=${skipDir}`,
       ]);
-      expect(result.error).toBeUndefined();
-      expect(result.status, only).toBe(2);
-      expect(result.stderr, only).toMatch(
-        /--only to include both tolkira-messages and tolkira-legacy/,
+      expect(skipped.error).toBeUndefined();
+      expect(skipped.status).toBe(2);
+      expect(skipped.stderr).toMatch(
+        /--skip-browser is not allowed with --baseline/,
       );
-      expect(existsSync(dir), only).toBe(false);
-    }
+      expect(existsSync(skipDir)).toBe(false);
 
-    const skipDir = uniqueDir('skip-browser');
-    const skipped = runScript([
-      '--baseline=missing.json',
-      '--skip-browser',
-      `--workdir=${skipDir}`,
+      const missingDir = uniqueDir('missing-baseline');
+      const missing = runScript([
+        '--sizes=5000,10000',
+        '--only=tolkira-messages,tolkira-legacy',
+        `--baseline=${path.join(tempRoot, 'absent-baseline.json')}`,
+        `--workdir=${missingDir}`,
+      ]);
+      expect(missing.error).toBeUndefined();
+      expect(missing.status).toBe(2);
+      expect(missing.stderr).toMatch(/Cannot read baseline/);
+      expect(existsSync(missingDir)).toBe(false);
+    },
+    SPAWN_TEST_TIMEOUT_MS,
+  );
+});
+
+describe('bench-compare contract builders', () => {
+  it('maps evaluation pass/fail to exit codes 0/1', () => {
+    expect(exitCodeForEvaluation({ pass: true })).toBe(0);
+    expect(exitCodeForEvaluation({ pass: false })).toBe(1);
+    expect(exitCodeForEvaluation({})).toBe(1);
+  });
+
+  it('builds software metadata with built version, commit, pins and tool order', () => {
+    const software = softwareMetadata({
+      node: REFERENCE_HOST.node,
+      npm: REFERENCE_HOST.npm,
+      os: REFERENCE_HOST.os,
+      platform: REFERENCE_HOST.platform,
+      cpu: REFERENCE_HOST.cpu,
+      cores: REFERENCE_HOST.cores,
+      totalMemoryBytes: REFERENCE_HOST.totalMemoryBytes,
+      playwright: REFERENCE_HOST.playwright,
+      playwrightCore: REFERENCE_HOST.playwrightCore,
+      chromium: REFERENCE_HOST.chromium,
+      tolkira: '0.7.1',
+      commit: 'c40431ebb10bc71d251c18ee61beaa388fe101f0',
+      tools: {
+        tolkira: '0.7.1',
+        '@cucumber/html-formatter': '24.4.0',
+      },
+    });
+    expect(software).toEqual({
+      node: 'v26.15.1',
+      npm: '10.8.2',
+      os: 'Windows 11 Pro 10.0.26300',
+      platform: 'win32 x64',
+      cpu: 'AMD Ryzen 5 5600 6-Core Processor',
+      cores: 12,
+      totalMemoryBytes: 17099071488,
+      playwright: '1.65.1',
+      playwrightCore: '1.65.1',
+      chromium: '159.0.8154.6',
+      tolkira: '0.7.1',
+      commit: 'c40431ebb10bc71d251c18ee61beaa388fe101f0',
+      tools: {
+        tolkira: '0.7.1',
+        '@cucumber/html-formatter': '24.4.0',
+      },
+    });
+    expect(Object.keys(software)).toEqual([
+      'node',
+      'npm',
+      'os',
+      'platform',
+      'cpu',
+      'cores',
+      'totalMemoryBytes',
+      'playwright',
+      'playwrightCore',
+      'chromium',
+      'tolkira',
+      'commit',
+      'tools',
     ]);
-    expect(skipped.error).toBeUndefined();
-    expect(skipped.status).toBe(2);
-    expect(skipped.stderr).toMatch(
-      /--skip-browser is not allowed with --baseline/,
+    expect(sameIdentity(software, REFERENCE_HOST)).toBe(true);
+  });
+
+  it('builds generation entries with ranges and per-run report SHA-256', () => {
+    const hash =
+      '0f7e1b63df54d7576a96783f5c99efc63205896ce3a61ceb17f53cb48788fe72';
+    const runs = [10, 20, 30, 40, 50].map((value, index) => ({
+      wallMs: value,
+      peakRss: 1000 + value,
+      exitCode: 0,
+      bytes: {
+        total: 10_000 + value,
+        entryBytes: 9_000 + value,
+        files: index === 4 ? 2 : 99,
+      },
+      sha256: hash,
+    }));
+    const result = generationEntry({
+      tool: { label: 'Tolkira (Messages)', format: 'messages' },
+      entry: '/tmp/out/report.html',
+      runs,
+      trackSha: true,
+    });
+    expect(result.label).toBe('Tolkira (Messages)');
+    expect(result.format).toBe('messages');
+    expect(result.entry).toBe('/tmp/out/report.html');
+    expect(result.runs).toBe(runs);
+    expect(result.runs.map((run) => run.sha256)).toEqual([
+      hash,
+      hash,
+      hash,
+      hash,
+      hash,
+    ]);
+    expect(result.reportSha256).toBe(hash);
+    expect(result.wallMs).toEqual(range([10, 20, 30, 40, 50]));
+    expect(result.peakRss).toEqual(range([1010, 1020, 1030, 1040, 1050]));
+    expect(result.outputBytes).toEqual(
+      range([10010, 10020, 10030, 10040, 10050]),
     );
-    expect(existsSync(skipDir)).toBe(false);
+    expect(result.entryBytes).toEqual(range([9010, 9020, 9030, 9040, 9050]));
+    expect(result.files).toBe(2);
 
-    const missingDir = uniqueDir('missing-baseline');
-    const missing = runScript([
-      '--sizes=5000,10000',
-      '--only=tolkira-messages,tolkira-legacy',
-      `--baseline=${path.join(tempRoot, 'absent-baseline.json')}`,
-      `--workdir=${missingDir}`,
-    ]);
-    expect(missing.error).toBeUndefined();
-    expect(missing.status).toBe(2);
-    expect(missing.stderr).toMatch(/Cannot read baseline/);
-    expect(existsSync(missingDir)).toBe(false);
+    const competitor = generationEntry({
+      tool: { label: 'Official', format: 'messages' },
+      entry: '/tmp/out/ochf.html',
+      runs: runs.map(({ sha256: _sha256, ...run }) => run),
+      trackSha: false,
+    });
+    expect('reportSha256' in competitor).toBe(false);
+    expect(competitor.runs.every((run) => run.sha256 === undefined)).toBe(true);
   });
 });
 

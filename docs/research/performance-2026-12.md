@@ -1,9 +1,11 @@
 # B-056 large-report performance — 2026-12-18 benchmark and buffered chunks
 
 Date: 2026-12-19. Status: implementation and reference-host evidence; round-1
-blind review findings applied in `c40431e`; round-2 re-review pending. Harness:
-[`scripts/bench-compare.mjs`](../../scripts/bench-compare.mjs) with the
-Tolkira-only `npm run bench:report` wrapper and fast contract tests in
+findings applied in `c40431e`; round-2 verdicts SCR/CR/STR/SEC/PCA PASS, DAR
+doc path fix applied; archive pending. Harness:
+[`scripts/bench-compare.mjs`](../../scripts/bench-compare.mjs) (contract helpers
+in `scripts/bench-compare-contract.mjs`) with the Tolkira-only
+`npm run bench:report` wrapper and fast contract tests in
 `test/bench-compare.test.ts`. No version bump, tag, stage or publish.
 
 The 2026-11-24 note ([`performance-2026-11.md`](performance-2026-11.md))
@@ -99,8 +101,9 @@ samples and `externalRequests === 0`, and exits 0/1/2 for pass/fail/usage.
 
 ## Fixtures
 
-Deterministic generator in `scripts/bench-compare.mjs`; fixtures stay in the
-temp workdir and are never committed.
+Deterministic generator in `scripts/bench-compare-contract.mjs` (imported by
+`scripts/bench-compare.mjs`); fixtures stay in the temp workdir and are never
+committed.
 
 | Scenarios | Input | Features | Scenarios | Steps | Attachments | Fixture bytes | Fixture SHA-256 |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -241,12 +244,14 @@ progress writes and shared the size fixed point without changing report bytes.
 ## Gate and remaining trade-off
 
 `npm run check` (typecheck, lint, knip, format, build, coverage floor and 123
-unit files / 2,478 passed / 47 skipped), `npm run hygiene`,
-`npm run package:check` (100 tarball entries) and `npm run test:e2e`
-(Chromium, Firefox, WebKit across the gate viewports plus 320 px at 200 % text
-zoom: 518 passed, 10 skipped) are green. The 45 Red tests are green with the
-77 regression pins; the blind round-1 findings were applied in `c40431e` and
-round-2 re-review is pending.
+unit files / 2,482 passed / 47 skipped), `npm run hygiene`,
+`npm run package:check` (100 tarball entries) and the last browser gate run
+`npm run test:e2e` (Chromium, Firefox, WebKit across the gate viewports plus
+320 px at 200 % text zoom: 518 passed, 10 skipped) are green; the round-2
+follow-up touched scripts/docs/tests only, so browser e2e was not rerun. The 45
+Red tests are green with the 77 regression pins; the blind round-1 findings
+were applied in `c40431e`, and round-2 verdicts are SCR/CR/STR/SEC/PCA PASS
+with the DAR doc path fix applied.
 
 The browser-load target is a no-regression ceiling because report HTML bytes
 stay identical; server-rendered DOM parse/layout cost is unchanged (still

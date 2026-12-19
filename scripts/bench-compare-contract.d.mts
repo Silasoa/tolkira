@@ -1,4 +1,5 @@
 export const TOOL_KEYS: string[];
+export const COMPETITOR_PACKAGES: Record<string, string>;
 
 export interface HostIdentity {
   cpu: string;
@@ -111,6 +112,7 @@ export interface GenerationRun {
   wallMs: number;
   peakRss: number;
   exitCode?: number;
+  bytes?: { total: number; entryBytes: number; files: number };
   sha256?: string;
 }
 
@@ -173,6 +175,22 @@ export interface Evaluation {
   pass: boolean;
   checks: TargetCheck[];
   failures: string[];
+}
+
+export interface SoftwareRecord {
+  node: string;
+  npm: string | null;
+  os: string;
+  platform: string;
+  cpu: string | undefined;
+  cores: number;
+  totalMemoryBytes: number;
+  playwright: string;
+  playwrightCore: string;
+  chromium: string | null;
+  tolkira: string;
+  commit: string | null;
+  tools: Record<string, string>;
 }
 
 export function parseArgv(
@@ -242,3 +260,11 @@ export function evaluateTargets(
   report: ReportDocument,
   baseline: BaselineDocument,
 ): Evaluation;
+export function exitCodeForEvaluation(evaluation: { pass?: boolean }): 0 | 1;
+export function softwareMetadata(fields: SoftwareRecord): SoftwareRecord;
+export function generationEntry(args: {
+  tool: { label: string; format: string };
+  entry: string;
+  runs: GenerationRun[];
+  trackSha: boolean;
+}): GenerationEntry;

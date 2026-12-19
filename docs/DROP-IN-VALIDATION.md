@@ -143,7 +143,7 @@ fixtures against the pre-change build (`0f7e1b63…88fe72`, `ed8ac585…b3355e`,
 and two-run Trends) and both goldens unchanged, CLI/API/stream
 byte-equivalence tests (45 red tests green with 77 regression pins green,
 including the review-fix writer hardening tests), `npm run check` (typecheck,
-lint, knip, format, build, coverage; 123 files / 2,478 passed / 47 skipped),
+lint, knip, format, build, coverage; 123 files / 2,482 passed / 47 skipped),
 `npm run hygiene`, `npm run package:check` (100 entries), and the full
 three-engine `npm run test:e2e` browser gate (518 passed / 10 skipped across
 320/390/768/1024/1440 px plus 320 px at 200 % text zoom). `dist/index.d.ts`,
