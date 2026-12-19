@@ -327,6 +327,15 @@ and is covered by real producer fixtures.
   and per-scenario step results with failure messages. With a comparison it adds
   the `baseline` block and a per-scenario `change`; Messages outline rows carry
   an unconditional `example` coordinate.
+- Opt-in `--details` enriches the same schema-2 summary only when requested:
+  `summarizeIndex`/`summarizeReport` adds count-only skipped attachments, sanitized
+  environment and safe CI subset, input-derived timestamps, the shared
+  `countFlakyScenarios` proxy (also used by `buildHistoryRun`), and per-scenario
+  line/column, rule, real backgrounds, earlier-executed retry count and
+  `flaky: true`. Locations come only from positive integer pickle locations
+  (legacy line-only, no JUnit invention); legacy synthetic backgrounds are
+  skipped; no earlier attempt evidence leaks. Default calls perform no extra
+  projection and keep key order and bytes unchanged.
 - `displayUri` shares `analyzePath` from `src/display-path.ts` with the legacy
   adapter. For an absolute path or file URL it removes the `file:` scheme and
   authority (including userinfo), an optional drive and a `/mnt/<drive>` mount,
@@ -450,10 +459,11 @@ and is covered by real producer fixtures.
   window can exceed the cap and is pruned through the public API, while the
   single-entry guard is not reachable through it.
 - `buildHistoryRun` hashes the aggregates and the resolved title (capped at 200
-  characters), excluding the recorded time; `appendHistory` keeps one copy of an
-  identical last run and the old timestamp; `readHistory` rejects non-regular
-  files, validates every documented field including cross-field count totals and
-  the optional `flaky` bound, ignores unknown fields and never writes.
+  characters), excluding the recorded time; it uses the shared
+  `countFlakyScenarios` proxy from `src/summary.ts`. `appendHistory` keeps one
+  copy of an identical last run and the old timestamp; `readHistory` rejects
+  non-regular files, validates every documented field including cross-field count
+  totals and the optional `flaky` bound, ignores unknown fields and never writes.
 - Stores only id, recorded time, title, status, feature/scenario/step counts,
   duration, attachment totals and the optional flaky count. Old entries without
   `flaky` stay absent on read and append and render as `—`; new entries carry
@@ -489,9 +499,11 @@ and is covered by real producer fixtures.
   `summarizeRunFromResolved` for summaries. The normalized `attachmentRoots`
   list is threaded through `loadRun`/`loadResolvedInputs` to
   `parsePlaywrightJson`'s `allowedRoots` (absent computes the defaults, `[]`
-  denies every path attachment), with
-  `summarizeRunFromResolved(resolved, baseline?, attachmentRoots?)` as the
-  explicit summary seam.
+  denies every path attachment), and the opt-in `details` flag reaches
+  `buildLoadedRun` facts so the summary is enriched at the one load seam without
+  reaching the renderer; `summarizeRunFromResolved(resolved, baseline?,
+  attachmentRoots?, details?)` stays the explicit summary seam. `renderReport`
+  and the stream never pass `details`.
 - The public `generateReport`, `renderReport` and `summarizeReport` stay
   path-based and resolve first; the resolved list is not a package type. The
   public path APIs validate and normalize `attachmentRoots` before
@@ -555,7 +567,9 @@ and is covered by real producer fixtures.
 
 - Owns the schema-1 run manifest: the summary status, counts and attachments,
   the skipped-attachment count, the artifacts written before it and the first 10
-  failed rows with their display URI and optional example coordinate.
+  failed rows with their display URI and optional example coordinate; under
+  `--details` rows may add the summary's optional positive `line`/`column`
+  after `uri` while default manifest bytes stay unchanged.
 - Relative paths are computed against the manifest file's directory and joined
   with `/`; an absolute artifact path is recorded as given only when no relative
   path exists, such as across Windows drives, and a relative one that cannot be
@@ -566,7 +580,7 @@ and is covered by real producer fixtures.
 ### `src/cli`
 
 - `tolkira <input...> [--out <file>] [--static] [--pdf <file>]`
-  `[--pdf-timeout <ms>] [--email <file>] [--json]`
+  `[--pdf-timeout <ms>] [--email <file>] [--json] [--details]`
   `[--ci github|azure|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>]`
   `[--attachment-root <dir>] [--capabilities] [--locale <tag>] [--title <title>]`
@@ -581,6 +595,11 @@ and is covered by real producer fixtures.
   `--email`, `--history` and `--manifest` defensively; those four are rejected
   before the scan when their resolved target is inside an input directory or
   equals a file input.
+- `--details` is a boolean modifier validated before reads: it requires
+  `--json`, `--ci`, `--manifest` or `--index` (else exit 2 naming those
+  surfaces). The plan carries `details: true` only when set; summary and
+  generate entry points receive it, while report, PDF, email and the stream do
+  not render differently. Default paths and exit codes stay unchanged.
 - Exit codes: 0 success, 1 parse/render error, 2 usage error.
 - Failing tests do not fail report generation; malformed input does.
 - Writes atomically through a temporary file in the lexical output directory;

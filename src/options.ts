@@ -34,6 +34,12 @@ export interface BaselineRenderOptions extends RenderReportOptions {
   attachmentRoots?: string[];
 }
 
+/** Summary options: additive detail fields are opt-in. */
+export interface SummaryOptions extends BaselineRenderOptions {
+  /** Add optional detail fields to the JSON summary; default false. */
+  details?: boolean;
+}
+
 export function renderOptions(options: RenderReportOptions) {
   return {
     title: options.title ?? 'Tolkira report',

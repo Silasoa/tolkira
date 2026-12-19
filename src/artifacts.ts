@@ -22,6 +22,8 @@ interface ManifestFailure {
   name: string;
   example?: string;
   uri: string;
+  line?: number;
+  column?: number;
 }
 
 export interface RunManifest {
@@ -43,6 +45,8 @@ function failureRow(scenario: SummaryScenarioRow): ManifestFailure {
     name: scenario.name,
     ...(scenario.example === undefined ? {} : { example: scenario.example }),
     uri: scenario.uri,
+    ...(scenario.line === undefined ? {} : { line: scenario.line }),
+    ...(scenario.column === undefined ? {} : { column: scenario.column }),
   };
 }
 

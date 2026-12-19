@@ -188,29 +188,29 @@
   "declarationCount": 74,
   "declarationManifest": {
     "algorithm": "POSIX-normalized dist-relative paths, sorted \"<path> <sha256>\" lines joined by newline, no trailing newline, UTF-8 SHA-256",
-    "sha256": "031c164a2f4c04debbf11c922dacbf78586b7b73b764b106fbe22b04968b3471"
+    "sha256": "a23da2b96ec37a3a67c95782b61709566a20099a483f9b7e4e204add9350f0dc"
   },
   "declarationHashes": {
-    "dist/artifacts.d.ts": "3445d20e0ba7182d3cd2b6ed49f2b2cb010527c4420aa7903e9b18d650e5aab6",
+    "dist/artifacts.d.ts": "6e7ba3cd3876e9581762fcdb7f6b051c8b5ae6a6e9c610320879b6279205d1b6",
     "dist/attachment.d.ts": "dcfc7918faa1727e3bbf529f4fe4bc031e85810342bf03b611d01aa70228e010",
     "dist/attempt-diagnostics.d.ts": "a78c7e0cd184dc1d143f8668a55d0f6e943a091719b1dfb8851d8711d8bd3a75",
     "dist/baseline.d.ts": "d8114b1b2ddf6cf4ab1f9e777114c46a942d6dcadff305fea719ae9eae1468f6",
     "dist/capabilities.d.ts": "e6831350421f12238dafc73cc06c349f53d387cdeda5ca914af70ecaa31f81a4",
     "dist/ci.d.ts": "0817fbcef32f06a4c7442a68b94509b57153fcfe2bbafc709fd7915590db509f",
     "dist/cli.d.ts": "39d03902f3d8d90a6f062ffc7baf8814699b465be3aae4ffe282ee60291b2667",
-    "dist/cli/args.d.ts": "223e716ad050ae4db98f768c9d8c62f2d76ab2e4856a91d5895e05d04c53ba5f",
+    "dist/cli/args.d.ts": "0336845ecb9465f63488e3f1b1599b76899a03ac3f4ded3379a16274ccef4f2f",
     "dist/cli/execute.d.ts": "6b5e1189fdcff9c220a010444c4f212800e1715a9e5f0fe821533d4675517de0",
     "dist/cli/logo.d.ts": "82b78db6f5ef453ddf271529bbdd82b9c7a780c9c1a3936170c72db2bf7c9ed4",
     "dist/cli/paths.d.ts": "48cc5382414d0a2d9e880758ced9ddf4ebc2a042ea2153d564e10d94ae103933",
-    "dist/cli/plan.d.ts": "7eb7bdc663c762ce01e3f7eac6c0d91cfc74e3f2b0e1c6418ac9802cbf53ff48",
+    "dist/cli/plan.d.ts": "f81d9f68e2129d235f1368aaf46b829096fc77bf41ac437cc2a92c70f7168312",
     "dist/compat/cucumber-html-reporter.d.cts": "eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd",
     "dist/compat/cucumber-html-reporter.d.ts": "cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723",
     "dist/compat/options.d.ts": "44dc226314353a3cbb75ab18e32f34d44052f95e7ab4cf35483afacc323b6384",
     "dist/display-path.d.ts": "5dd67959811a7d940bdf2d1ba62740ea9d13d8f444f077112c2573270b9537b3",
     "dist/email.d.ts": "bee7fadf4a8330f31a4395e94059225f74a6a14d869b18eb0b0a54a25a2934f8",
-    "dist/history.d.ts": "043fb067f8ec36a48e1a45aef20f2512313df2f6ba4d7a6289081a2ec42389e3",
+    "dist/history.d.ts": "c6d36b8ab2b76d46c223c4bbb5d2f46660b135e71ea45ec345bc66ab980144b0",
     "dist/i18n/catalogs.d.ts": "b9eb5c9e90bc3e17a71b77ef33e8e453e1aae393f77ed7dfbf687003844d4d1c",
-    "dist/index.d.ts": "24f07109c7beb01f1e9b7a70672d7602a783dc4b5177dc783063036aaf902f66",
+    "dist/index.d.ts": "17cfae0810ab4e64903f1e053b02d9996d17595f5bc8659ff1215d0f222a3450",
     "dist/input/background.d.ts": "5dfc5f3e8bcbbc827e3ce6444ee3c8308374be5ce0b9f578cee18dd7339c951f",
     "dist/input/detect.d.ts": "05a7272238503fddc360a4a49900a442e47928174d5a7bdf6c1c949501f6465b",
     "dist/input/files.d.ts": "aa745bac5d031964f3bd3ffc1bb42110abe67c13455decd1c4f03f5724cefba4",
@@ -220,8 +220,8 @@
     "dist/input/messages.d.ts": "8aee62a34da014c8452bce426669b4a56b47ca79f7bb93b6331a07b35aff413e",
     "dist/input/playwright.d.ts": "667120545f59acf7b0054fe659ec5a48a12fef13f463431858e99dba46ab92e3",
     "dist/input/sanitize.d.ts": "f9dc2fea3eb1e08aa93040de01ee5d431ad48f1f1cbea7f900db8ebd95b1b2e5",
-    "dist/loaded-run.d.ts": "a7b5496e1fde4650f4001f25f60adca0116b73c838803c2ed900892622973f33",
-    "dist/options.d.ts": "5dbc190a773269d0c102cdcfd8ef6da93dd7ef8bfb038fc50b8cd510ece7bb8f",
+    "dist/loaded-run.d.ts": "447c149de21d834edbc97b87267952344c50744bee33f23ea5fe19beb5ad0b8e",
+    "dist/options.d.ts": "dd97652656af37999141ca5d3174af0b1816b2c442195436020471134f1baab8",
     "dist/output.d.ts": "32b89f562eae9dba395f801248042339dad70448c6f07ecfea1502011a2cc8bd",
     "dist/path-identity.d.ts": "7aaca305fc6f5744955ebe62368a917f4ba383592ee1c5270a0902127e527019",
     "dist/pdf.d.ts": "5cc8ef74c5ab3433838b064ef46a9ea6e2d93b601e9531567f0fd4e86dea4571",
@@ -257,24 +257,24 @@
     "dist/report/model.d.ts": "797c5fbb384586111f7e787611981d905b9d147be048d7d71feb53ef292bcee2",
     "dist/report/status.d.ts": "ad6aadc844ddf83661fad1f7c2949eb1405cac76ba9de0a9fa5517b452a5abc5",
     "dist/result-message.d.ts": "159965b6b15b1c0f4d4aadfbb24b8cb3cd8ccda678921470bf6391793cea0c26",
-    "dist/run.d.ts": "e8c4a4805efe0bdf96576eeff158c78101a04562be777f6d52f0f28f84396be6",
+    "dist/run.d.ts": "dbc56d27249c4d7326708b0bbaab6c81a5704bc088804d2709b79c912d50e0dd",
     "dist/sidecar.d.ts": "18ed6db606a38e05a44894979fecb4becd943428ad633a996f2e5b3c56b9c094",
     "dist/stream.d.ts": "a33c4bf90cb58d6d2b0c4c8a984fdfe2858639865b166c2846c15e679fc7ac95",
-    "dist/summary.d.ts": "01ff13de74c0af106b6a26f105803449e08e6f7c2f300f779e5019ad904cbbe2",
+    "dist/summary.d.ts": "f8989a216cde7f1fc642b34127815697445b4e54b3e5cd6f1a259f331e0dc170",
     "dist/text.d.ts": "5a608f028cc5e456e6807c9401dbcb738f17a18537afc0d7b06eb8c07da7657a",
     "dist/validation.d.ts": "85ed13b521bb37769e5ab56490953d2c2885a614bf97bf2d0c6119bbadd97dd5",
     "dist/version.d.ts": "8970a53cacd1d85ebf1d0a673f8aef0874a0b4953d85954b1b01338b5ff7d1b3",
     "dist/warnings.d.ts": "fad237f008f399f963d8107b4123baf2af9fe0b574723267319a6a617171cb90"
   },
   "publicDeclarationHashes": {
-    "dist/index.d.ts": "24f07109c7beb01f1e9b7a70672d7602a783dc4b5177dc783063036aaf902f66",
+    "dist/index.d.ts": "17cfae0810ab4e64903f1e053b02d9996d17595f5bc8659ff1215d0f222a3450",
     "dist/compat/cucumber-html-reporter.d.ts": "cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723",
     "dist/compat/cucumber-html-reporter.d.cts": "eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd"
   },
   "bundles": {
     "dist/cli.js": {
-      "preChangeBytes": 423054,
-      "ceilingBytes": 431515
+      "preChangeBytes": 429471,
+      "ceilingBytes": 438060
     },
     "dist/compat/cucumber-html-reporter.cjs": {
       "preChangeBytes": 300,
@@ -285,8 +285,8 @@
       "ceilingBytes": 18715
     },
     "dist/index.js": {
-      "preChangeBytes": 370611,
-      "ceilingBytes": 378023
+      "preChangeBytes": 376486,
+      "ceilingBytes": 384015
     }
   },
   "sourceMaps": [

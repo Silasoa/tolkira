@@ -7,7 +7,7 @@ import type {
   SummaryScenario,
 } from '../src/index.js';
 
-export interface DetailedCi {
+interface DetailedCi {
   name?: string;
   url?: string;
   revision?: string;
@@ -15,7 +15,7 @@ export interface DetailedCi {
   tag?: string;
 }
 
-export interface DetailedEnvironment {
+interface DetailedEnvironment {
   producer?: string;
   runtime?: string;
   os?: string;
@@ -24,7 +24,7 @@ export interface DetailedEnvironment {
   ci?: DetailedCi;
 }
 
-export interface DetailedScenario extends SummaryScenario {
+interface DetailedScenario extends SummaryScenario {
   line?: number;
   column?: number;
   rule?: string;
@@ -70,14 +70,14 @@ export function defaultMeta(): Record<string, unknown> {
   };
 }
 
-export interface AttemptSpec {
+interface AttemptSpec {
   status?: 'PASSED' | 'FAILED' | 'SKIPPED';
   message?: string;
   attempt?: number;
   noResult?: boolean;
 }
 
-export interface ScenarioSpec {
+interface ScenarioSpec {
   id: string;
   name: string;
   pickleLocation?: { line: number; column?: number } | null;
@@ -86,7 +86,7 @@ export interface ScenarioSpec {
   attempts?: AttemptSpec[];
 }
 
-export interface RuleSpec {
+interface RuleSpec {
   name: string;
   backgrounds?: string[];
   scenarioIds: string[];

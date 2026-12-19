@@ -2,7 +2,12 @@ import { createHash } from 'node:crypto';
 import { writeAtomic } from './output.js';
 import { isReportStatus } from './report/status.js';
 import { readCappedText } from './sidecar.js';
-import type { ReportSummary, StatusCounts, SummaryStatus } from './summary.js';
+import {
+  countFlakyScenarios,
+  type ReportSummary,
+  type StatusCounts,
+  type SummaryStatus,
+} from './summary.js';
 import { excerpt, oneLine } from './text.js';
 
 /** The default write version; schema 2 only marks a wider window. */
@@ -218,17 +223,6 @@ function writeRun(value: unknown, reject: Reject, index: number): HistoryRun {
   return run;
 }
 
-/** Tagged, executed non-skipped scenarios plus passed-after-retry ones. */
-function flakyCount(summary: ReportSummary): number {
-  return summary.scenarios.filter(
-    (scenario) =>
-      scenario.executed &&
-      scenario.status !== 'skipped' &&
-      (scenario.tags.includes('@flaky') ||
-        (scenario.attempt > 0 && scenario.status === 'passed')),
-  ).length;
-}
-
 /**
  * Builds one aggregate history entry. The id hashes everything except the
  * recorded time, so regenerating an identical run dedupes instead of growing.
@@ -248,7 +242,7 @@ export function buildHistoryRun(
     },
     durationMs: summary.durationMs,
     attachments: summary.attachments,
-    flaky: flakyCount(summary),
+    flaky: countFlakyScenarios(summary.scenarios),
   };
   return {
     id: createHash('sha256')

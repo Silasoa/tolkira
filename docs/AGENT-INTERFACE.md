@@ -31,6 +31,13 @@ Generate only the summary, without writing HTML:
 tolkira test-results/ --json
 ```
 
+Opt into the extended detail model (requires `--json`, `--ci`, `--manifest` or
+`--index`; see [Extended details](#extended-details---details)):
+
+```shell
+tolkira test-results/ --json --details
+```
+
 Discover the installed machine surface and write a run manifest:
 
 ```shell
@@ -45,7 +52,10 @@ tolkira playwright-results.json --out report.html --attachment-root test-results
 ```
 
 At least one of `--out`, `--pdf`, `--email`, `--json`, `--ci` or `--manifest`
-is required; `--manifest` alone is a valid summary-only run.
+is required; `--manifest` alone is a valid summary-only run. `--details`
+requires a machine/CI surface (`--json`, `--ci`, `--manifest` or `--index`);
+with only `--out`, `--pdf`, `--email`, `--out --history` or no surface it exits
+2 before reading input content or writing files.
 
 `--json` writes exactly one JSON document to stdout. Warnings and errors go to
 stderr. Exit codes are about output generation, not test status:
@@ -173,9 +183,9 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
   `historyLimit`) are overridable option defaults, not caps.
 - The document is deterministic: no timestamp, cwd, environment value or
   unbounded array. It stays under 4,096 bytes.
-- `--static`, `--attachment-root` and the other modifiers are not enumerated in
-  schema 1; `--help` and this document own them. A future additive schema can
-  add them.
+- `--static`, `--attachment-root`, `--details` and the other modifiers are not
+  enumerated in schema 1; `--help` and this document own them. A future additive
+  schema can add them.
 
 ## Run manifest
 
@@ -243,10 +253,12 @@ tolkira test-results/ --out report.html --json --manifest run.json
   print the skipped-attachment warning but still reports the true count; it is
   `0` when nothing was skipped.
 - `failures` holds the first 10 failed scenario rows in summary order, with the
-  display `uri` and the outline `example` coordinate when the row has one.
-  `counts.scenarios.failed` carries the complete number. A failed run hook with
-  no failed scenario leaves `failures` empty while `status` stays `failed`; the
-  status and counts are authoritative.
+  display `uri` and the outline `example` coordinate when the row has one. With
+  `--details`, rows may also carry the same optional positive `line` and
+  `column` after `uri`; without `--details` the manifest bytes, keys and schema
+  stay unchanged. `counts.scenarios.failed` carries the complete number. A
+  failed run hook with no failed scenario leaves `failures` empty while `status`
+  stays `failed`; the status and counts are authoritative.
 - `artifacts` lists only files written before the manifest, once each, in write
   order: `report`, `pdf`, `email`, `history`, `ci-markdown`. The JSON summary on
   stdout and the manifest itself are not artifacts. Each `path` is relative to
@@ -510,6 +522,7 @@ import {
   summarizeReport,
   type BaselineRenderOptions,
   type BaselineSummary,
+  type SummaryOptions,
 } from 'tolkira';
 
 const inputs = ['test-results/'];
@@ -518,6 +531,8 @@ const previous: BaselineSummary = JSON.parse(
 );
 const summary = await summarizeReport(inputs);
 const compared = await summarizeReport(inputs, { baseline: previous });
+const details: SummaryOptions = { title: 'Nightly', details: true };
+const detailed = await summarizeReport(inputs, details);
 const previousRuns = await readHistory('.history/history.json', 365);
 const {
   html,
@@ -578,16 +593,31 @@ attachment roots when supplied), are missing, unreadable, not a regular file or
 non-local (a URL, UNC or device path). It is a plain number, additive to the
 returned object; the run-level HTML count notice, up to three sanitized
 attachment name/reason entries per affected scenario and the CLI stderr warning
-use it, while the summary document keeps schema version 2 and no warning field.
-An earlier-attempt probe never changes this number.
+use it. Without `--details` the summary document keeps schema version 2 and no
+warning field; with `--details` it adds the count-only
+`warnings.skippedAttachments` (no names or paths). An earlier-attempt probe
+never changes this number.
 
 Earlier attempts are report-only. The HTML adds a collapsed `Earlier attempts`
 block for a retried scenario with up to three executed earlier starts (status,
 duration, first failure message and, for a single-input Playwright report, at
-most one marked image under a 10 MB budget). `ReportSummary` (schema 2),
-`--json`, CI text, the email summary, the history sidecar (schema 1 or 2) and
-`ReportScenario` attachment counts/bytes stay final-attempt-only; legacy JSON
-has no earlier data.
+most one marked image under a 10 MB budget). Without `--details`,
+`ReportSummary` (schema 2), `--json`, CI text, the email summary, the history
+sidecar (schema 1 or 2) and `ReportScenario` attachment counts/bytes stay
+final-attempt-only; with `--details` the summary may add the aggregate
+`retries` count and flaky-proxy fields only, never earlier status, message,
+duration or attachment evidence. Legacy JSON has no earlier data.
+
+`SummaryOptions` extends `BaselineRenderOptions` with `details?: boolean`
+(default `false`). `summarizeReport` takes `SummaryOptions`, and
+`GenerateReportOptions` gains `details?: boolean` so
+`generateReport(inputs, { details: true })` returns the rich report HTML with
+an enriched summary while the HTML bytes stay unchanged. Neither
+`renderReport` nor `CucumberHtmlStream` accepts `details`; an unknown `details`
+key passed through a typed object is ignored and their HTML is unchanged.
+The relationship is additive: `details: false` and an omitted flag produce the
+same schema-2 bytes as before; `renderReport` keeps `BaselineRenderOptions`
+(no `details`) and the stream keeps `RenderReportOptions`.
 
 `inputFiles` and `inputBytes` are additive numbers on `GeneratedReport`: the
 unique report files that formed loader groups (including validation-only files
@@ -676,6 +706,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline | `renderPdf(html, { timeoutMs })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
+| details | `--details` adds optional detail fields to the schema-2 summary; needs `--json`, `--ci`, `--manifest` or `--index`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
 | size warning | `--max-size <mb>` (default 10) warns after rendering with the report HTML, report-file and decoded attachment sizes in MB; an advisory early input warning appears before parsing when the resolved inputs total at least 50 MiB | not applicable; the API returns HTML |
 | CI output | `--ci github\|azure\|markdown`, `--ci-out <file>` | not applicable; format the summary yourself |
 
@@ -1145,17 +1176,21 @@ Field contract:
   filter and search. Feature and rule tags render once at their section;
   scenario tags render on the scenario row or, for an outline, on the outline
   heading, and examples tags on the examples heading. Example rows repeat
-  neither scenario nor examples tags. The summary does not expose rules,
-  backgrounds or the own/inherited distinction. A scenario whose pickle tag set
-  (own or inherited) includes `@flaky` (lowercase, exact match) gets a
-  report-only (HTML/PDF) badge, and when at least one exists the run metadata
-  gets a separate count such as `1 tagged @flaky`, distinct from the status
-  counts. Feature, rule and outline-level `@flaky` tags badge every affected row,
-  including every outline example, so the count can exceed the number of visible
-  tag labels; a failed or unexecuted tagged scenario also counts. The count is
-  not a computed flake rate or detection, and neither badge nor count appears in
-  the summary, CI or email or changes a status. The history sidecar's optional
-  `flaky` count is a separate per-run field; see Run history.
+  neither scenario nor examples tags. Without `--details` the summary does not
+  expose rules, backgrounds or the own/inherited distinction; with `--details`
+  each scenario may add `rule` and `backgrounds` as described below. A scenario
+  whose pickle tag set (own or inherited) includes `@flaky` (lowercase, exact
+  match) gets a report-only (HTML/PDF) badge, and when at least one exists the
+  run metadata gets a separate count such as `1 tagged @flaky`, distinct from
+  the status counts. Feature, rule and outline-level `@flaky` tags badge every
+  affected row, including every outline example, so the count can exceed the
+  number of visible tag labels; a failed or unexecuted tagged scenario also
+  counts. The count is not a computed flake rate or detection, and without
+  `--details` neither badge nor count appears in the summary, CI or email or
+  changes a status. With `--details` the summary adds the documented run-level
+  `flaky` and per-scenario `flaky: true` proxy using the same tag-or-passed-
+  after-retry rule as history. The history sidecar's optional `flaky` count is
+  a separate per-run field; see Run history.
 - `attempt` is the latest started Cucumber attempt for that scenario, even when
   that attempt reported no result. An earlier retried attempt is ignored. Two
   starts with the same attempt number and timestamp resolve to the later
@@ -1191,12 +1226,14 @@ Field contract:
   `attachment.<ext>` fallback in HTML; unknown media types normalise to
   `application/octet-stream` and `attachment.bin`.
 - CI metadata from Messages `meta.ci` renders in the HTML report (and the
-  print/PDF derived from it). It appears in the report header and Details, but
-  no CI field appears in the summary and `schemaVersion` stays 2. When
-  `ci.name` is missing, the http(s) `ci.url` is the link text. In a mixed input
-  the first non-empty CI block wins, and meta synthesized by the legacy adapter
-  cannot erase it. Legacy JSON and JUnit never invent CI metadata; use the
-  `metadata` option for a legacy path.
+  print/PDF derived from it). It appears in the report header and Details; no
+  CI field appears in the default summary and `schemaVersion` stays 2. With
+  `--details` the summary may add the sanitized `environment.ci` subset
+  described in Extended details (no `remote`, `buildNumber` or unsafe URL).
+  When `ci.name` is missing, the http(s) `ci.url` is the link text. In a mixed
+  input the first non-empty CI block wins, and meta synthesized by the legacy
+  adapter cannot erase it. Legacy JSON and JUnit never invent CI metadata; use
+  the `metadata` option for a legacy path.
 - Custom metadata values follow the same safe-URL rule: an absolute `http` or
   `https` value renders as a link in the Report header and Details, with the
   normalized URL as `href` and the value trimmed and stripped of the report's
@@ -1206,6 +1243,111 @@ Field contract:
   under `CI run` or `Commit`), not a raw SHA. The summary keeps no metadata
   field; this link appears only in the HTML report (and the print/PDF derived
   from it), while the JSON summary, CI text and email stay unchanged.
+
+## Extended details (`--details`)
+
+`--details` is opt-in and only enriches the schema-2 summary. It requires a
+machine/CI surface (`--json`, `--ci`, `--manifest` or `--index`); using it with
+only `--out`, `--pdf`, `--email`, `--out --history` or no surface exits 2 before
+reading input content or writing files. Without the flag, every existing
+summary key, key order, schema version and byte stays unchanged; the schema
+stays 2 (there is no schema 3). `SummaryOptions` adds `details?: boolean`
+(default `false`) for `summarizeReport`, and `GenerateReportOptions` accepts it
+for `generateReport`; `renderReport` and `CucumberHtmlStream` do not accept
+`details`, and HTML bytes are unchanged when it is used.
+
+Top-level keys insert `warnings`, `environment`, `startedAt`, `finishedAt` and
+`flaky` after `attachments` and before `baseline`/`scenarios`. Optional keys
+are omitted when absent; `warnings` and `flaky` are always present under
+`--details` (0 is allowed). Scenario optional fields are inserted after
+`example` and before `tags` in this fixed order: `line`, `column`, `rule`,
+`backgrounds`, `retries`, `flaky`.
+
+```json
+{
+  "schemaVersion": 2,
+  "status": "failed",
+  "durationMs": 12.4,
+  "counts": { "...": "unchanged" },
+  "attachments": { "total": 1, "bytes": 68 },
+  "warnings": { "skippedAttachments": 1 },
+  "environment": {
+    "producer": "cucumber-js 11.2.0",
+    "runtime": "node.js 22.0.0",
+    "os": "linux 6.8",
+    "cpu": "x64",
+    "protocol": "27.0.2",
+    "ci": {
+      "name": "GitHub Actions",
+      "url": "https://github.com/acme/tolkira/actions/runs/42",
+      "revision": "abcdef1234567890abcdef1234567890abcdef12",
+      "branch": "main",
+      "tag": "v1.2.3"
+    }
+  },
+  "startedAt": "2026-11-20T09:30:00.000Z",
+  "finishedAt": "2026-11-20T09:30:12.400Z",
+  "flaky": 1,
+  "scenarios": [
+    {
+      "name": "pays by card",
+      "uri": "features/checkout.feature",
+      "feature": "Checkout",
+      "status": "failed",
+      "executed": true,
+      "durationMs": 4,
+      "attempt": 0,
+      "line": 6,
+      "column": 3,
+      "rule": "Card rules",
+      "backgrounds": ["Checkout background"],
+      "retries": 1,
+      "flaky": true,
+      "tags": ["@smoke"],
+      "attachments": 0,
+      "steps": []
+    }
+  ]
+}
+```
+
+- `warnings.skippedAttachments` is the run's full final-attempt skipped path
+  attachment count and equals the manifest count and
+  `GeneratedReport.skippedAttachments`; it never contains names, paths, roots
+  or reasons. Summary-only runs add no stderr warning.
+- `environment` comes from the report model's producer/runtime/OS/CPU/protocol
+  and the first non-empty `meta.ci` block, in the key order `producer`,
+  `runtime`, `os`, `cpu`, `protocol`, `ci`; the empty environment is omitted.
+  Strings are trimmed and stripped of ANSI/control/bidi characters. `ci` keeps
+  only present safe fields in the order `name`, `url`, `revision`, `branch`,
+  `tag`; `url` requires an absolute `http:` or `https:` URL, and `remote` and
+  `buildNumber` are never exposed. Unsafe URLs and omitted fields disappear.
+  Legacy JSON and JUnit never invent CI metadata.
+- `startedAt` and `finishedAt` are ISO strings from valid non-zero input
+  timestamps only; absent or zero timestamps are omitted, never shown as 1970
+  and never read from the generation clock. Repeating the same run produces
+  byte-identical JSON.
+- `flaky` is the run-level count of executed, non-skipped scenarios tagged
+  `@flaky` or passed with `attempt > 0`, matching the history proxy; it is not a
+  flake rate.
+- `line` and `column` are positive integers from the producer's pickle/scenario
+  location (column only when a line exists); missing, zero, fractional or
+  non-numeric values are omitted and no line is invented. Legacy JSON exposes
+  `line` only; JUnit exposes neither. `uri` stays the existing display URI; no
+  raw absolute path or user name is added.
+- `rule` is the non-empty Rule name when the scenario is under a Rule.
+  `backgrounds` lists real feature-then-rule background labels, omitting
+  synthetic legacy backgrounds and empty structures.
+- `retries` is the positive count of earlier executed starts for the selected
+  pickle (same as the report model's earlier-attempt count); it is omitted at
+  0. No earlier status, message, duration or attachment is exposed.
+- `flaky: true` marks a scenario matching the run-level proxy and is omitted
+  otherwise; `false` never appears. `scenario.flaky` and run `flaky` follow the
+  same rule as `buildHistoryRun`.
+- With `--details`, manifest failure rows may add optional positive `line` and
+  `column` after `uri`; manifest schema stays 1 and default manifest bytes are
+  unchanged. Email stays location-free and older schema-2 baseline readers
+  ignore all additive fields without changing comparison identity or output.
 
 ## Migrating to schema version 2
 
@@ -1320,7 +1462,9 @@ and uses the same display URI for an unnamed feature's heading; the summary
   and a trace viewer are not supported. Playwright JSON has a native adapter;
   the final attempt is the rendered one; the `@flaky` badge and run-meta tagged
   count are report-only (HTML/PDF), while the history `flaky` count is a separate
-  per-run field: the summary, CI and email keep the final status. JUnit XML is a
+  per-run field and `--details` may add the aggregate `flaky`/`retries` summary
+  fields: the summary keeps the final status and never exposes earlier
+  messages, statuses or attachments. JUnit XML is a
   basic input mode; see
   [`LIMITATIONS.md`](LIMITATIONS.md). Playwright producer metadata and
   annotation descriptions are HTML-only and do not change schema version 2.
@@ -1355,7 +1499,8 @@ and uses the same display URI for an unnamed feature's heading; the summary
   are skipped and counted; inline base64 attachments are always preferred. The
   HTML names up to three sanitized attachment names and reasons per scenario and
   shows a run-level count notice; the CLI warning carries the count without
-  names. The JSON summary, CI text, email and history carry no skip names. Only
+  names. The JSON summary, CI text, email and history carry no skip names;
+  `--details` adds only the count-only `warnings.skippedAttachments`. Only
   final-attempt paths are counted; earlier attempts, trace zips and
   HTML-report replays are not counted. One marked earlier image from a
   single-input Playwright report may be read for the earlier-attempt block.
@@ -1366,9 +1511,12 @@ and uses the same display URI for an unnamed feature's heading; the summary
   `hook_error` step-result statuses map to failed; `cleanup_error`, which Behave
   records on the scenario/feature during context cleanup, is accepted
   defensively as a failed step result.
-- Rules and backgrounds are an HTML presentation feature. The version-2 summary
-  keeps the flat scenario list; `scenarios[].tags` remains the inherited tag
-  set. Legacy JSON and JUnit never invent rule or background structure.
+- Without `--details`, rules and backgrounds are an HTML presentation feature:
+  the version-2 summary keeps the flat scenario list and no rule/background
+  keys; `scenarios[].tags` remains the inherited tag set. With `--details` a
+  scenario may add the non-empty `rule` name and real feature-then-rule
+  `backgrounds` labels. Legacy JSON and JUnit never invent rule or background
+  structure, and legacy synthetic backgrounds are omitted.
 - Legacy Cucumber JSON and JUnit have no suggestion or step-definition
   envelopes. An undefined or ambiguous legacy step still shows the status lead
   in HTML, but never invented snippets or definitions; JUnit renders no

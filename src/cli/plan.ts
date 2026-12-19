@@ -30,6 +30,7 @@ interface CliOptions {
   manifest?: string;
   baseline?: string;
   json: boolean;
+  details: boolean;
   ci?: CiFormat;
   title?: string;
   locale?: string;
@@ -75,6 +76,7 @@ export interface CliPlan {
   /** Validated real attachment root directories; absent keeps defaults. */
   attachmentRoots?: string[];
   json: boolean;
+  details?: boolean;
   ci?: CiFormat;
   title?: string;
   locale?: string;
@@ -209,6 +211,14 @@ export function planOptions(argv: string[]): CliOptionsResult {
     return fail(`--json and --ci ${ci} both write to stdout; ` + alternative);
   }
   if (
+    parsed.values.details &&
+    !json &&
+    ci === undefined &&
+    manifest === undefined
+  ) {
+    return fail('--details requires --json, --ci, --manifest or --index');
+  }
+  if (
     baseline !== undefined &&
     !report &&
     !json &&
@@ -248,6 +258,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
   const options: CliOptions = {
     inputs,
     json: json ?? false,
+    details: parsed.values.details ?? false,
     static: parsed.values.static ?? false,
   };
   if (report !== undefined) options.report = report;
@@ -439,6 +450,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
     stdout: { machine, confirmations },
     exitCodes: { success: 0, failure: 1 },
   };
+  if (options.details) plan.details = true;
   if (report !== undefined) plan.report = report;
   if (pdf !== undefined) plan.pdf = pdf;
   if (email !== undefined) plan.email = email;

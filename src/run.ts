@@ -45,12 +45,15 @@ export interface GeneratedReportChunks {
 export interface GenerateReportOptions extends BaselineRenderOptions {
   /** Runs kept in the history; defaults to 30, range 1 to 365. */
   historyLimit?: number;
+  /** Add optional detail fields to the returned summary; default false. */
+  details?: boolean;
 }
 
 async function loadRun(
   resolved: ResolvedInputs,
   baseline?: BaselineSummary,
   attachmentRoots?: string[],
+  details = false,
 ): Promise<LoadedRun> {
   const groups = await loadResolvedInputs(resolved, attachmentRoots);
   const provenance = groups.length > 1 ? provenanceFor(groups) : undefined;
@@ -59,6 +62,7 @@ async function loadRun(
     {
       ...(baseline === undefined ? {} : { baseline }),
       ...(provenance === undefined ? {} : { provenance }),
+      ...(details ? { details: true } : {}),
       skippedAttachments: groups.reduce(
         (sum, group) => sum + group.skippedAttachments,
         0,
@@ -90,6 +94,7 @@ export async function generateReportChunksFromResolved(
     resolved,
     options.baseline,
     options.attachmentRoots,
+    options.details === true,
   );
   const history =
     options.history === undefined
@@ -152,8 +157,9 @@ export async function summarizeRunFromResolved(
   resolved: ResolvedInputs,
   baseline?: BaselineSummary,
   attachmentRoots?: string[],
+  details = false,
 ): Promise<SummarizedRun> {
-  const run = await loadRun(resolved, baseline, attachmentRoots);
+  const run = await loadRun(resolved, baseline, attachmentRoots, details);
   return { summary: run.summary, skippedAttachments: run.skippedAttachments };
 }
 
@@ -162,7 +168,9 @@ export async function summarizeReportFromResolved(
   resolved: ResolvedInputs,
   baseline?: BaselineSummary,
   attachmentRoots?: string[],
+  details = false,
 ): Promise<ReportSummary> {
-  return (await summarizeRunFromResolved(resolved, baseline, attachmentRoots))
-    .summary;
+  return (
+    await summarizeRunFromResolved(resolved, baseline, attachmentRoots, details)
+  ).summary;
 }

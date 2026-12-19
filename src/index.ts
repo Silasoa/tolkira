@@ -1,5 +1,5 @@
 import { resolveInputFiles } from './input/load.js';
-import type { BaselineRenderOptions } from './options.js';
+import type { BaselineRenderOptions, SummaryOptions } from './options.js';
 import { normalizeAttachmentRoots } from './path-identity.js';
 import {
   generateReportFromResolved,
@@ -35,7 +35,11 @@ export {
   readHistory,
   writeHistory,
 } from './history.js';
-export type { BaselineRenderOptions, RenderReportOptions } from './options.js';
+export type {
+  BaselineRenderOptions,
+  RenderReportOptions,
+  SummaryOptions,
+} from './options.js';
 export type { EmailOptions } from './email.js';
 export { renderEmail } from './email.js';
 export type { PdfOptions } from './pdf.js';
@@ -75,7 +79,7 @@ export async function renderReport(
 /** Builds the stable JSON summary, optionally with a baseline comparison. */
 export async function summarizeReport(
   inputs: string | string[],
-  options: BaselineRenderOptions = {},
+  options: SummaryOptions = {},
 ): Promise<ReportSummary> {
   const attachmentRoots = await normalizeAttachmentRoots(
     options.attachmentRoots,
@@ -84,5 +88,6 @@ export async function summarizeReport(
     await resolveInputFiles(inputs),
     options.baseline,
     attachmentRoots,
+    options.details === true,
   );
 }

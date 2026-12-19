@@ -22,6 +22,7 @@ export function parseCliArgs(argv: string[]) {
       accent: { type: 'string' },
       'max-size': { type: 'string' },
       json: { type: 'boolean' },
+      details: { type: 'boolean' },
       ci: { type: 'string' },
       'ci-out': { type: 'string' },
       history: { type: 'string' },

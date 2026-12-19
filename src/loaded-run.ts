@@ -22,6 +22,8 @@ export interface LoadedRunFacts {
   provenance?: Map<string, string>;
   /** Path attachments skipped outside every allowed root. */
   skippedAttachments?: number;
+  /** Add optional detail fields to the summary. */
+  details?: boolean;
   /** Unique processed input files; absent omits the Details row. */
   inputFiles?: number;
   /** Total input bytes; absent omits the Details row. */
@@ -82,10 +84,18 @@ export function buildLoadedRun(
     facts.baseline === undefined
       ? undefined
       : compareBaseline(facts.baseline, scenarioIdentities(index));
+  const summary =
+    facts.details === true
+      ? summarizeIndex(index, comparison, {
+          details: true,
+          skippedAttachments: facts.skippedAttachments ?? 0,
+          envelopes: safeEnvelopes,
+        })
+      : summarizeIndex(index, comparison);
   return new LoadedRunValue({
     envelopes: safeEnvelopes,
     index,
-    summary: summarizeIndex(index, comparison),
+    summary,
     ...(comparison === undefined ? {} : { comparison }),
     ...(facts.provenance === undefined ? {} : { provenance: facts.provenance }),
     skippedAttachments: facts.skippedAttachments ?? 0,

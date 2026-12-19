@@ -1,10 +1,13 @@
 import { getWorstTestStepResult } from '@cucumber/messages';
 import type {
   Attachment,
+  Ci,
   Duration,
   Envelope,
   Feature,
+  FeatureChild,
   Pickle,
+  RuleChild,
   TestStepResult,
 } from '@cucumber/messages';
 import type {
@@ -14,8 +17,9 @@ import type {
 } from './baseline.js';
 import { attachmentBytes } from './attachment.js';
 import { analyzePath } from './display-path.js';
+import { isSyntheticBackground } from './input/background.js';
 import { sanitizeEnvelopes } from './input/sanitize.js';
-import { compareText, stripAnsi } from './text.js';
+import { compareText, stripAnsi, stripBidiControls } from './text.js';
 import { stepResultMessage } from './result-message.js';
 import {
   indexRun,
@@ -69,9 +73,38 @@ export interface SummaryScenario {
   attempt: number;
   /** Messages outline coordinate, `#<examples>.<example>`, 1-based. */
   example?: string;
+  /** Positive source line; details only. */
+  line?: number;
+  /** Positive source column; details only and only with a line. */
+  column?: number;
+  /** Non-empty Rule name; details only. */
+  rule?: string;
+  /** Real feature/rule background labels in order; details only. */
+  backgrounds?: string[];
+  /** Earlier executed starts; details only, omitted when zero. */
+  retries?: number;
+  /** Flaky-proxy flag; details only, present only when true. */
+  flaky?: true;
   tags: string[];
   attachments: number;
   steps: SummaryStep[];
+}
+
+interface SummaryCi {
+  name?: string;
+  url?: string;
+  revision?: string;
+  branch?: string;
+  tag?: string;
+}
+
+interface SummaryEnvironment {
+  producer?: string;
+  runtime?: string;
+  os?: string;
+  cpu?: string;
+  protocol?: string;
+  ci?: SummaryCi;
 }
 
 /** The identity fields the baseline matcher needs from a current row. */
@@ -98,6 +131,16 @@ export interface ReportSummary {
     total: number;
     bytes: number;
   };
+  /** Count-only skip warning; details only. */
+  warnings?: { skippedAttachments: number };
+  /** Sanitized producer/CI metadata; details only. */
+  environment?: SummaryEnvironment;
+  /** Input-derived run start; details only. */
+  startedAt?: string;
+  /** Input-derived run end; details only. */
+  finishedAt?: string;
+  /** Run-level flaky-proxy count; details only. */
+  flaky?: number;
   /** Present only when a baseline was supplied. */
   baseline?: BaselineBlock;
   scenarios: SummaryScenario[];
@@ -202,6 +245,216 @@ function exampleCoordinate(
   return row ? `#${row.examplesIndex + 1}.${row.exampleIndex + 1}` : undefined;
 }
 
+function positiveInteger(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0
+    ? value
+    : undefined;
+}
+
+function sanitizedText(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const clean = stripBidiControls(stripAnsi(value)).trim();
+  return clean || undefined;
+}
+
+function productLabel(product: {
+  name?: string;
+  version?: string;
+}): string | undefined {
+  const label = [sanitizedText(product.name), sanitizedText(product.version)]
+    .filter(Boolean)
+    .join(' ');
+  return label || undefined;
+}
+
+function safeCiUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'http:' || protocol === 'https:' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function safeCi(ci: Ci | undefined): SummaryCi | undefined {
+  if (!ci) return undefined;
+  const name = sanitizedText(ci.name);
+  const url = safeCiUrl(sanitizedText(ci.url));
+  const revision = sanitizedText(ci.git?.revision);
+  const branch = sanitizedText(ci.git?.branch);
+  const tag = sanitizedText(ci.git?.tag);
+  const result: SummaryCi = {
+    ...(name ? { name } : {}),
+    ...(url ? { url } : {}),
+    ...(revision ? { revision } : {}),
+    ...(branch ? { branch } : {}),
+    ...(tag ? { tag } : {}),
+  };
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
+function timestampIso(
+  timestamp: { seconds: number; nanos: number } | undefined,
+): string | undefined {
+  if (!timestamp || timestamp.seconds === 0) return undefined;
+  const milliseconds = timestamp.seconds * 1000 + timestamp.nanos / 1_000_000;
+  if (!Number.isFinite(milliseconds)) return undefined;
+  const date = new Date(milliseconds);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
+function runMetadata(envelopes: readonly Envelope[]): {
+  environment?: SummaryEnvironment;
+  startedAt?: string;
+  finishedAt?: string;
+} {
+  let environment: SummaryEnvironment | undefined;
+  let firstCi: SummaryCi | undefined;
+  let startedAt: string | undefined;
+  let finishedAt: string | undefined;
+  for (const envelope of envelopes) {
+    if (envelope.meta) {
+      const meta = envelope.meta;
+      firstCi ??= safeCi(meta.ci);
+      const producer = productLabel(meta.implementation ?? {});
+      const runtime = productLabel(meta.runtime ?? {});
+      const os = productLabel(meta.os ?? {});
+      const cpu = productLabel(meta.cpu ?? {});
+      const protocol = sanitizedText(meta.protocolVersion);
+      const next: SummaryEnvironment = {
+        ...(producer ? { producer } : {}),
+        ...(runtime ? { runtime } : {}),
+        ...(os ? { os } : {}),
+        ...(cpu ? { cpu } : {}),
+        ...(protocol ? { protocol } : {}),
+        ...(firstCi ? { ci: firstCi } : {}),
+      };
+      if (Object.keys(next).length > 0) environment = next;
+    }
+    const started = timestampIso(envelope.testRunStarted?.timestamp);
+    if (started && (!startedAt || started < startedAt)) startedAt = started;
+    const finished = timestampIso(envelope.testRunFinished?.timestamp);
+    if (finished && (!finishedAt || finished > finishedAt)) {
+      finishedAt = finished;
+    }
+  }
+  return {
+    ...(environment ? { environment } : {}),
+    ...(startedAt ? { startedAt } : {}),
+    ...(finishedAt ? { finishedAt } : {}),
+  };
+}
+
+function scenarioNode(index: RunIndex, pickle: Pickle) {
+  const astIds = pickle.astNodeIds ?? [];
+  const candidate = astIds.length
+    ? index.outlineRows.get(astIds.at(-1) ?? '')
+    : undefined;
+  const outline =
+    candidate &&
+    astIds.includes(candidate.scenario.id) &&
+    (!candidate.uri || !pickle.uri || candidate.uri === pickle.uri)
+      ? candidate
+      : undefined;
+  return index.scenarioTree.get(outline?.scenario.id ?? astIds[0] ?? '');
+}
+
+function backgroundLabel(background: {
+  name?: string;
+  keyword?: string;
+}): string | undefined {
+  return (
+    (background.name ?? '').trim() ||
+    (background.keyword ?? '').trim() ||
+    undefined
+  );
+}
+
+function appendBackgrounds(
+  labels: string[],
+  children: readonly (FeatureChild | RuleChild)[] | undefined,
+): void {
+  for (const child of children ?? []) {
+    if (!child.background || isSyntheticBackground(child.background)) continue;
+    const label = backgroundLabel(child.background);
+    if (label) labels.push(label);
+  }
+}
+
+function earlierRetries(
+  index: RunIndex,
+  pickleId: string,
+  latestId: string,
+): number {
+  let total = 0;
+  for (const start of index.allAttempts.get(pickleId) ?? []) {
+    if (start.id === latestId) continue;
+    if ((index.results.get(start.id) ?? []).length > 0) total += 1;
+  }
+  return total;
+}
+
+interface ScenarioDetailFields {
+  line?: number;
+  column?: number;
+  rule?: string;
+  backgrounds?: string[];
+  retries?: number;
+}
+
+function scenarioDetailFields(
+  index: RunIndex,
+  pickle: Pickle,
+  feature: Feature | undefined,
+  latestId: string,
+): ScenarioDetailFields {
+  const fields: ScenarioDetailFields = {};
+  const line = positiveInteger(pickle.location?.line);
+  if (line !== undefined) {
+    fields.line = line;
+    const column = positiveInteger(pickle.location?.column);
+    if (column !== undefined) fields.column = column;
+  }
+  const node = scenarioNode(index, pickle);
+  const rule = node?.rule?.name?.trim();
+  if (rule) fields.rule = rule;
+  const backgrounds: string[] = [];
+  appendBackgrounds(backgrounds, feature?.children);
+  appendBackgrounds(backgrounds, node?.rule?.children);
+  if (backgrounds.length > 0) fields.backgrounds = backgrounds;
+  const retries = earlierRetries(index, pickle.id, latestId);
+  if (retries > 0) fields.retries = retries;
+  return fields;
+}
+
+interface FlakyFields {
+  executed: boolean;
+  status: SummaryStatus;
+  tags: readonly string[];
+  attempt: number;
+}
+
+function isFlakyScenario(scenario: FlakyFields): boolean {
+  return (
+    scenario.executed &&
+    scenario.status !== 'skipped' &&
+    (scenario.tags.includes('@flaky') ||
+      (scenario.attempt > 0 && scenario.status === 'passed'))
+  );
+}
+
+/** The shared flaky proxy used by details summaries and history runs. */
+export function countFlakyScenarios(scenarios: readonly FlakyFields[]): number {
+  return scenarios.filter((scenario) => isFlakyScenario(scenario)).length;
+}
+
+export interface SummarizeIndexOptions {
+  details?: boolean;
+  skippedAttachments?: number;
+  envelopes?: readonly Envelope[];
+}
+
 /**
  * Builds a stable, renderer-independent summary from Cucumber Messages.
  * This is the machine-readable contract for agents and CI tools.
@@ -217,7 +470,11 @@ export function summarizeEnvelopes(
 export function summarizeIndex(
   index: RunIndex,
   comparison?: BaselineComparison,
+  options: SummarizeIndexOptions = {},
 ): ReportSummary {
+  const details = options.details === true;
+  const metadata =
+    details && options.envelopes ? runMetadata(options.envelopes) : {};
   const scenarioCounts = emptyCounts();
   const stepCounts = emptyCounts();
   const scenarios: SummaryScenario[] = [];
@@ -326,6 +583,10 @@ export function summarizeIndex(
     }
     totalDuration += scenarioDuration;
 
+    const attempt = started.attempt ?? 0;
+    const tags = (pickle.tags ?? []).map((tag) => tag.name);
+    const flaky =
+      details && isFlakyScenario({ executed, status, tags, attempt });
     scenarios.push({
       name: pickle.name ?? '',
       uri: displayUri(pickle.uri ?? ''),
@@ -334,9 +595,13 @@ export function summarizeIndex(
       executed,
       ...(change ? { change } : {}),
       durationMs: finiteDuration(scenarioDuration),
-      attempt: started?.attempt ?? 0,
+      attempt,
       ...(example ? { example } : {}),
-      tags: (pickle.tags ?? []).map((tag) => tag.name),
+      ...(details
+        ? scenarioDetailFields(index, pickle, feature, started.id)
+        : {}),
+      ...(flaky ? { flaky: true as const } : {}),
+      tags,
       attachments: scenarioAttachments.length,
       steps,
     });
@@ -380,7 +645,10 @@ export function summarizeIndex(
   }
   const renderedAttachments = [...countedAttachments];
 
-  return {
+  const base: Pick<
+    ReportSummary,
+    'schemaVersion' | 'status' | 'durationMs' | 'counts' | 'attachments'
+  > = {
     schemaVersion: SUMMARY_SCHEMA_VERSION,
     status: overall,
     durationMs: finiteDuration(totalDuration),
@@ -396,6 +664,21 @@ export function summarizeIndex(
         0,
       ),
     },
+  };
+  if (!details) {
+    return {
+      ...base,
+      ...(comparison ? { baseline: comparison.block } : {}),
+      scenarios,
+    };
+  }
+  return {
+    ...base,
+    warnings: { skippedAttachments: options.skippedAttachments ?? 0 },
+    ...(metadata.environment ? { environment: metadata.environment } : {}),
+    ...(metadata.startedAt ? { startedAt: metadata.startedAt } : {}),
+    ...(metadata.finishedAt ? { finishedAt: metadata.finishedAt } : {}),
+    flaky: countFlakyScenarios(scenarios),
     ...(comparison ? { baseline: comparison.block } : {}),
     scenarios,
   };

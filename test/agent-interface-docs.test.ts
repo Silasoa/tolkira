@@ -32,4 +32,42 @@ describe('documented agent interface', () => {
 
     expect(manifest.tool).toEqual({ name: 'tolkira', version });
   });
+
+  it('documents the extended details key order', () => {
+    const details = JSON.parse(jsonExampleAfter('## Extended details')) as {
+      scenarios: Array<Record<string, unknown>>;
+    } & Record<string, unknown>;
+
+    expect(Object.keys(details)).toEqual([
+      'schemaVersion',
+      'status',
+      'durationMs',
+      'counts',
+      'attachments',
+      'warnings',
+      'environment',
+      'startedAt',
+      'finishedAt',
+      'flaky',
+      'scenarios',
+    ]);
+    expect(Object.keys(details.scenarios[0] ?? {})).toEqual([
+      'name',
+      'uri',
+      'feature',
+      'status',
+      'executed',
+      'durationMs',
+      'attempt',
+      'line',
+      'column',
+      'rule',
+      'backgrounds',
+      'retries',
+      'flaky',
+      'tags',
+      'attachments',
+      'steps',
+    ]);
+  });
 });

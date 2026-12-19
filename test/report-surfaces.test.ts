@@ -66,7 +66,7 @@ describe('unchanged public surface and dependencies', () => {
     }
 
     expect(sha256(readFileSync(distIndex))).toBe(
-      '24f07109c7beb01f1e9b7a70672d7602a783dc4b5177dc783063036aaf902f66',
+      '17cfae0810ab4e64903f1e053b02d9996d17595f5bc8659ff1215d0f222a3450',
     );
   });
 });
