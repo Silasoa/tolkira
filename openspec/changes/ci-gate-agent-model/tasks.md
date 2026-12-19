@@ -1,36 +1,38 @@
 # Tasks — Tolkira 0.9.0 Focus Bundle
 
-Each task is a small vertical slice (about 2 hours or less). No production code
-starts before D1–D10 are resolved, PIR + DXR are green, and the slice has
-failing tests written by the TDD-Red worker. The implementer makes those tests
-green without deleting, skipping or loosening them and adds missing tests.
+Each task is a small vertical slice (about 2 hours or less). D1–D10 and D10b
+were decided by the user on 2026-12-19 (no decisions remain open); no production
+code starts before PIR + DXR are green and the slice has failing tests written
+by the TDD-Red worker. The implementer makes those tests green without deleting,
+skipping or loosening them and adds missing tests.
 Each slice ends with docs/snippet updates, its review set, its gate and one or
 more conventional commits referencing this change. Workers never tag, stage,
 publish, close issues or archive. Checkbox items are unchecked in this draft.
 
 ## 0. Approval, pre-implementation reviews and baseline evidence
 
-- [ ] 0.1 Resolve D1–D10 with the user; record every choice (especially schema
-  v2 additive vs v3 Breaking, gate exit 3 and scenario-or-overall-status match,
-  CI provider/sanitisation/alignment separated, filter/assets, index manifest
-  link vs D5 alternative to omit it, history revision/API parity, hardening
-  fallbacks + SVG scanner, CodeQL advanced-configuration choice/languages/query
-  suite/weekly B-073 override + admin switch to disable default setup, Scorecard
-  no-weekly vs override, dependency-review defer, product-win subset, B-076/B-070
-  and release-prep boundaries) in `proposal.md`/`design.md`. No code before this.
+- [ ] 0.1 Record the user's 2026-12-19 decisions D1–D10 and D10b in
+  `proposal.md`/`design.md` (all choices fixed, no remaining open decisions):
+  schema-2 additive details, six-status exit-3 CLI-only gate, CI
+  source/sanitisation/alignment, baseline lists/filter with conditional assets,
+  index links requested manifest, additive manifest/capabilities/history,
+  hardening + S21, CodeQL advanced configuration + public-publishing Scorecard
+  with no weekly cron, product-win subset, B-076 only/B-070 deferred/local
+  release prep, and approved IR-reviewed meta-issue filing. No code before this.
 - [ ] 0.2 Run PIR + DXR blind over `proposal.md`, all `specs/` deltas,
   `design.md` and these tasks; fold blockers into the spec before code. Confirm
-  the slice order/ownership and that schema v2 remains additive (or add the
-  Breaking/migration contract if the user chose schema 3).
+  the slice order/ownership and that schema v2 remains additive (D1 chosen).
 - [ ] 0.3 Capture pre-0.9.0 baseline fixtures/evidence on the reference host:
   default report characterization/golden hashes, default JSON summary bytes for
   representative fixtures, CI GitHub/Azure/Markdown bytes, manifest/capabilities/
   help hashes, email/history bytes, existing declaration/build-parity pins and
   workflow test inventory. Store no local paths or generated artifacts.
-- [ ] 0.4 Confirm with the user whether to file one GitHub meta-issue with the
-  slice checklist before code starts (IR review per `docs/agents/review.md`,
-  public-safe body, no sensitive internals); if approved, run IR, post, and
-  reference it in commits. Otherwise record that the umbrella remains local.
+- [ ] 0.4 File one GitHub meta-issue with the slice checklist before code
+  starts (user approved 2026-12-19, D10b). Run independent IR review per
+  `docs/agents/review.md` (real/durable work, one coherent change,
+  agent-actionable body, public-safe with no sensitive internals) **before
+  posting**; fix blockers, post only the IR-approved issue, and reference it
+  in slice commits. Do not post without the recorded approval.
 
 **Core CI-Gate + Agent-Modell (S1–S6)**
 
@@ -112,7 +114,8 @@ publish, close issues or archive. Checkbox items are unchecked in this draft.
 
 - [ ] 5.1 TDD-Red: add CLI/unit/path tests for `--index` output content (CI
   body for baseline/details/no-baseline, artifacts section, write-order list,
-  planned manifest link or D5 alternative omitting it, no-artifact sentence),
+  planned manifest link to the requested manifest (D5 chosen), no-artifact
+  sentence),
   RFC 3986 encoding of spaces/Unicode/`#`/`%`/parentheses, relative nested/`..`
   links, Windows/POSIX separators, cross-volume/absolute-relative rejection
   exit 2 before writes, collision/empty/input-dir checks, atomic write failure
@@ -200,7 +203,9 @@ publish, close issues or archive. Checkbox items are unchecked in this draft.
   version comments, persist-credentials false, timeout/concurrency, init/analyze
   languages `javascript-typescript`+`actions`, strongest supported query suite
   `security-and-quality` else `security-extended`, build-mode none as
-  applicable).
+  applicable; workflow scan accepts approved scopes only: `NPM_TOKEN` only in
+  release publish and `id-token: write` only in release publish and Scorecard
+  jobs).
 - [ ] 10.2 Add `.github/workflows/codeql.yml` with upstream-verified SHAs/
   version comments and chosen literals; run actionlint + zizmor and workflow
   tests; document GitHub default-setup admin switch (must disable default setup
@@ -211,20 +216,26 @@ publish, close issues or archive. Checkbox items are unchecked in this draft.
   disabled until the user confirms it). Review set: SCR, CR, DAR, STR, SEC;
   commit S10.
 
-## 11. S11 — OpenSSF Scorecard workflow
+## 11. S11 — OpenSSF Scorecard workflow (publishes public results)
 
 - [ ] 11.1 TDD-Red: add workflow contract tests for Scorecard triggers (`push`
-  main + `workflow_dispatch`, assert no weekly `schedule` unless D8 override),
-  permissions (`contents: read`, `security-events: write`, no `id-token:
-  write`), pins/comments, checkout credentials, `publish_results: false`,
-  results/upload-sarif wiring, timeout and no secrets; keep workflow scan
-  tests green.
+  main + `workflow_dispatch`, no weekly `schedule`; B-073 preference kept),
+  permissions (top `contents: read` only; job `contents: read`,
+  `security-events: write`, `id-token: write`; only Scorecard job has
+  `id-token: write`), no top/job env/defaults, Ubuntu runner, approved action
+  allowlist, pins/comments, checkout credentials, `publish_results: true`,
+  results/upload-sarif wiring, timeout, no secrets/`pull_request_target`, and
+  upstream publishing restrictions; keep workflow scan tests green.
 - [ ] 11.2 Add `.github/workflows/scorecard.yml` with verified upstream
-  SHAs/comments; run actionlint + zizmor and workflow tests; record expected
-  Branch-Protection finding (unprotected main; no settings/ruleset change) and
-  update docs/backlog. If D8 chooses weekly schedule/publish override, record
-  the B-073 override and S20 update. Review set: SCR, CR, DAR, STR, SEC; commit
-  S11.
+  SHAs/comments and `publish_results: true` + job-scoped `id-token: write`;
+  verify public Scorecard API/badge publication and experimental
+  `workflow_dispatch` behavior, recording any limitation without adding a
+  weekly cron; run actionlint + zizmor and workflow tests (fix or document any
+  publishing-permission/lint findings without unreasoned suppression); document
+  public results/badge and expected Branch-Protection finding (unprotected main;
+  no settings/ruleset change); update SECURITY/ARCHITECTURE/CONTRIBUTING docs and
+  S20 backlog (B-073 notes Scorecard public publishing, no new weekly cron).
+  Review set: SCR, CR, DAR, STR, SEC; commit S11.
 
 **Product wins, docs cleanup and release**
 
@@ -346,12 +357,15 @@ publish, close issues or archive. Checkbox items are unchecked in this draft.
 - [ ] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)
   with migration notes (no breaking schema; featureless baselines with
   `feature: ""`, changed edge display URIs and different Playwright grouping
-  mode need re-baselining; S7 B-078 override and CodeQL weekly-schedule B-073
-  override; list intentional default changes and opt-in flags); verify/update
+  mode need re-baselining; S7 B-078 override, CodeQL weekly-schedule B-073
+  override and Scorecard public publishing/no-new-weekly-cron decision; list
+  intentional default changes and opt-in flags); verify/update
   `THIRD-PARTY-NOTICES.md` only if bundled dependencies changed; update
   `docs/BACKLOG.md` resolutions, partials and deferred-with-trigger entries
-  (including B-073 override update, B-078 S7 override, B-070 explicit deferral,
-  CodeQL default-setup disabled admin-switch evidence, alert #2/#4/#5 dismissed
+  (including B-073 override update and Scorecard public-publishing/no-weekly-
+  cron record, B-078 S7 override, B-070 explicit deferral, CodeQL default-setup
+  disabled admin-switch evidence, Scorecard public results/badge docs and
+  `publish_results: true`/job `id-token: write`, alert #2/#4/#5 dismissed
   test-only note, and resolved alerts #1/#3); update `docs/LIMITATIONS.md`/
   `AGENT-INTERFACE`/snippet/README/PRODUCT/EMAIL/PDF/CI/I18N/PLAYWRIGHT docs.
 - [ ] 21.3 Run the full five-row `docs/DROP-IN-VALIDATION.md` matrix on the

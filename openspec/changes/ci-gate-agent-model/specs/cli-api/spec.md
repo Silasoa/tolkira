@@ -378,7 +378,7 @@ With `--baseline`, the summary `baseline` block SHALL add `newFailures` and `fix
 
 ### Requirement: Add a Markdown artifact index output
 
-The CLI SHALL accept `--index <file>` as a validated atomic `0600` output, written after ci-out and before manifest, with confirmation only when stdout is free and `Cannot write index to <target>` on failure. It SHALL contain the Markdown CI body plus `## Artifacts` with relative RFC 3986 links (including requested manifest when chosen); cross-volume links exit 2 before writes; manifest lists `index`.
+The CLI SHALL accept `--index <file>` as a validated atomic `0600` output, written after ci-out and before manifest, with confirmation only when stdout is free and `Cannot write index to <target>` on failure. It SHALL contain the Markdown CI body plus `## Artifacts` with relative RFC 3986 links (including a requested manifest); cross-volume links exit 2 before writes; manifest lists `index`.
 
 #### Scenario: Complete index
 

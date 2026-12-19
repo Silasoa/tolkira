@@ -42,30 +42,46 @@ The repository SHALL use a committed `.github/workflows/codeql.yml` CodeQL advan
 - **AND** actionlint and zizmor pass without an unreasoned suppression
 - **AND** the weekly schedule override of B-073 is recorded and updated in S20
 
-### Requirement: Run OpenSSF Scorecard without external publication
+### Requirement: Publish OpenSSF Scorecard results publicly
 
-The repository SHALL provide an OpenSSF Scorecard workflow on pushes to main and `workflow_dispatch` only by default (no weekly cron unless the recorded D8 override updates B-073), with top `contents: read`, job `security-events: write`, no `id-token`/secrets, `publish_results: false`, verified SHA pins, timeout/concurrency and SARIF upload to code scanning. The expected main Branch-Protection finding is documented, not fixed by changing branch protection.
+The repository SHALL run OpenSSF Scorecard on push to main and
+`workflow_dispatch` only (no weekly cron; B-073 kept) with top `contents: read`,
+one job holding `contents: read`, `security-events: write` and
+`id-token: write`, `publish_results: true`, SHA pins and SARIF upload. Results
+publish publicly to the OpenSSF Scorecard API/badge with no secrets; only that
+job has `id-token: write`, upstream publishing restrictions hold, and the
+Branch-Protection finding is documented.
 
-#### Scenario: Scorecard triggers and least privilege
+#### Scenario: Scorecard triggers, permissions and workflow restrictions
 
-- **WHEN** the Scorecard workflow is inspected under the default decision
+- **WHEN** the Scorecard workflow is inspected
 - **THEN** it runs on `push` to `main` and `workflow_dispatch`, with no
   `schedule` trigger
-- **AND** top-level permissions are only `contents: read`
-- **AND** the job has only `contents: read` and `security-events: write`
-- **AND** it has no `id-token: write`, no secrets, no `pull_request_target` and
-  sets `publish_results: false`
-- **WHEN** the user selects the D8 weekly-scorecard alternative
-- **THEN** the schedule + B-073 override and S20 backlog update are recorded
+- **AND** top-level permissions are only `contents: read`, with no top-level
+  env/defaults or write permissions
+- **AND** the single Ubuntu-hosted analysis job has `contents: read`,
+  `security-events: write` and `id-token: write`, and no other job has
+  `id-token: write`
+- **AND** it has no secrets, `pull_request_target`, job env/defaults,
+  containers or services, uses only approved actions (checkout,
+  scorecard-action, upload-sarif), and keeps timeout/concurrency
+- **AND** `workflow_dispatch` is upstream-experimental for Scorecard;
+  publishing there is verified and any limitation documented without adding a
+  weekly cron
 
-#### Scenario: SARIF upload and expected branch-protection finding
+#### Scenario: Public results, SARIF upload and branch-protection finding
 
-- **WHEN** the Scorecard action runs
-- **THEN** it writes `results.sarif` with `results_format: sarif`
-- **AND** the upload-sarif action uploads that file to code scanning
-- **AND** the workflow docs/gate record state that Branch-Protection may flag
-  the currently unprotected `main` branch while the release-tags ruleset stays
-  unchanged
+- **WHEN** the Scorecard action runs with `publish_results: true`
+- **THEN** results publish publicly to the OpenSSF Scorecard API, enabling the
+  public badge/viewer, and docs/comments state that results are public
+- **AND** it writes `results.sarif` with `results_format: sarif` and the
+  upload-sarif action uploads it to code scanning
+- **AND** publish-failure handling is verified/documented and Scorecard
+  findings alone do not fail CI
+- **AND** docs/gate record state that Branch-Protection may flag the currently
+  unprotected `main` branch while the release-tags ruleset stays unchanged
+- **AND** actionlint/zizmor accept `publish_results` and the job-scoped
+  `id-token: write` without an unreasoned suppression
 
 #### Scenario: Workflow pin and lint coverage
 
@@ -77,7 +93,7 @@ The repository SHALL provide an OpenSSF Scorecard workflow on pushes to main and
 
 ### Requirement: Cover every workflow in workflow contract tests
 
-Workflow tests SHALL scan every YAML workflow under `.github/workflows/` for 40-hex action pins with version comments, `persist-credentials: false` on checkouts, least-privilege top-level permissions and secret/token occurrences only in the approved release publish mapping. New security workflows SHALL have focused trigger/job/permission tests; existing release gate/package/digest/SBOM/publish isolation tests SHALL stay unchanged and green.
+Workflow tests SHALL scan every YAML workflow under `.github/workflows/` for 40-hex action pins with version comments, `persist-credentials: false` on checkouts, least-privilege top-level permissions and approved token/secret scopes only (`NPM_TOKEN` only in release publish; `id-token: write` only in release publish and Scorecard jobs). New security workflows SHALL test triggers/jobs/permissions; existing release gate/package/digest/SBOM/publish isolation tests SHALL stay green.
 
 #### Scenario: New workflow drift fails tests
 
@@ -86,6 +102,16 @@ Workflow tests SHALL scan every YAML workflow under `.github/workflows/` for 40-
   wrong scope
 - **THEN** the workflow config tests fail
 - **AND** the failure names the workflow/file/line context
+
+#### Scenario: Approved token and secret scopes
+
+- **WHEN** workflow contract tests scan every workflow for secrets and token
+  permissions
+- **THEN** only the release publish job references `NPM_TOKEN`/secrets and
+  receives `id-token: write`
+- **AND** the Scorecard analysis job receives `id-token: write` solely for
+  public result publishing and has no secrets
+- **AND** every other workflow/job has no `id-token: write` or secret reference
 
 #### Scenario: Release workflow contract preserved
 

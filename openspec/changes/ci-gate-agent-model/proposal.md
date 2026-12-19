@@ -4,9 +4,10 @@
 
 Tolkira 0.8.0 is released. **No remote tracking issue exists for this change
 yet**; this OpenSpec change is the local tracking contract until an issue is
-filed. Before code starts, confirm with the user whether to file one GitHub
-meta-issue with the slice checklist (IR-reviewed, per `docs/agents/review.md`);
-workers do not post it without approval.
+filed. The user approved (2026-12-19, D10b) filing one GitHub meta-issue with
+the slice checklist before code starts, after an independent IR review per
+`docs/agents/review.md`; only the IR-reviewed public-safe body is posted and
+referenced in slice commits.
 
 The user chose the **Focus Bundle for release 0.9.0**: the CI-Gate + Agent-Modell
 direction plus the acute hardening, verification, public-hygiene and selected
@@ -25,7 +26,10 @@ weekly schedule; this explicitly overrides B-073's no-new-weekly-job preference
 for CodeQL and requires disabling the currently enabled GitHub default setup
 when the workflow lands (recorded in D8 and S20). CodeQL alerts #1 (logo SVG
 ReDoS) and #3 (inline-script CSP end-tag parser) are folded into S7 and S21;
-alerts #2/#4/#5 were dismissed as test-only and need no code change.
+alerts #2/#4/#5 were dismissed as test-only and need no code change. The user
+finalized D1–D10 and D10b on 2026-12-19 (see Decisions below): Scorecard
+publishes results publicly, the index links the requested manifest, and filing
+the IR-reviewed meta-issue before code is approved.
 
 The 0.8.0 machine and CI surface is deliberately stable: default reports,
 summary, CI, email, history and manifest bytes are pinned, JSON summary is
@@ -145,13 +149,16 @@ and gates so each can be implemented, committed and reviewed independently.
   lands; existing alerts #1/#3 persist until S7/S21. The weekly schedule is an
   explicit override of B-073's no-new-weekly-job preference and S20 updates
   B-073.
-- **S11 — OpenSSF Scorecard workflow.** Add a least-privilege Scorecard workflow
-  on main push and manual dispatch only by default (no new repository weekly
-  cron, honouring the B-073 preference unless D8 chooses an explicit weekly
-  override), uploading SARIF without publishing scores or granting
-  `id-token: write`; the expected branch-protection finding reflects the
-  currently unprotected main branch and is not a code defect or a settings
-  change in this bundle.
+- **S11 — OpenSSF Scorecard workflow (publishes results publicly).** Add a
+  least-privilege Scorecard workflow on main push and `workflow_dispatch` only
+  (no new repository weekly cron; B-073 preference kept), with
+  `publish_results: true` and `id-token: write` scoped to the Scorecard analysis
+  job for the public OpenSSF Scorecard API/badge, plus SARIF upload. Document
+  that results and badge are public and the upstream publishing workflow
+  restrictions (including experimental `workflow_dispatch` handling); verify
+  actionlint/zizmor and workflow-contract tests. The expected branch-protection
+  finding reflects the currently unprotected main branch and is not a code
+  defect or a settings change in this bundle.
 - **S21 — CSP inline-script end-tag hardening (CodeQL alert #3).** Fix
   `inlineScriptHashes` to parse HTML-compliant `</script` end tags (whitespace,
   attributes and appended `/`, case-insensitive) and not match `</scriptx>` or
@@ -218,32 +225,32 @@ and gates so each can be implemented, committed and reviewed independently.
 - Prepare the 0.9.0 release locally: version bump, changelog with Added /
   Changed / Fixed / Security and migration notes (featureless baselines with
   `feature: ""`, hardened edge display URIs and Playwright grouping-mode
-  baselines need regeneration; revised history CLI semantics; B-078 override
-  and B-073 weekly CodeQL schedule override; CodeQL default-setup admin switch),
+  baselines need regeneration; revised history CLI semantics; B-078 override,
+  B-073 weekly CodeQL schedule override and Scorecard public-publishing
+  decision with no new weekly cron; CodeQL default-setup admin switch),
   refreshed agent/capability/manifest examples, build-parity/declaration
   re-pins, NOTICE verification, backlog resolution and deferred entries
-  (including B-073 update and disabled default-setup evidence), full host matrix
-  on the packed tarball, pre-release audit and final gate. **No tag, stage or
-  publish without the user's explicit 0.9.0 approval.**
+  (including B-073 update, Scorecard public results/badge and disabled
+  default-setup evidence), full host matrix on the packed tarball, pre-release
+  audit and final gate. **No tag, stage or publish without the user's explicit
+  0.9.0 approval.**
 
 ## Breaking-change policy
 
-Recommended direction has **no breaking change**: summary stays schema 2 with
-opt-in additive fields, history stays schema 1/2 with an additive optional
+The chosen direction has **no breaking change**: summary stays schema 2 with
+opt-in additive fields (D1), history stays schema 1/2 with an additive optional
 field, manifest/capabilities stay schema 1 with additive entries, new features
-are opt-in and the default exit 0 contract is preserved. If the user chooses
-schema 3 for the extended summary (D1 alternative), it **MUST be labelled
-Breaking** with a migration section, `summarySchemaVersion: 3`, baseline reader
-acceptance of 2 and 3, and updated docs/tests before implementation. Any other
-breaking API/schema proposal must be flagged in its slice's design and release
-notes. Intentional non-breaking behaviour changes in 0.9.0 are limited to the
-bug/security fixes (B-078 + SVG ReDoS, B-069, B-067, B-076 on retried rows,
-CSP script end-tag parser S21), CI label/safety corrections (GitHub control
-sanitisation and label alignment are separable changes), baseline-present
-outputs, public docs/metadata and the version bump. Migration notes:
-featureless Messages baselines with `feature: ""`, baselines relying on changed
-edge-case display URIs, and baselines created under a different Playwright
-grouping mode need regeneration with 0.9.0.
+are opt-in and the default exit 0 contract is preserved. Any future breaking
+API/schema proposal must be flagged as Breaking in its slice's design and
+release notes with a migration section and updated docs/tests before
+implementation. Intentional non-breaking behaviour changes in 0.9.0 are
+limited to the bug/security fixes (B-078 + SVG ReDoS, B-069, B-067, B-076 on
+retried rows, CSP script end-tag parser S21), CI label/safety corrections
+(GitHub control sanitisation and label alignment are separable changes),
+baseline-present outputs, public docs/metadata and the version bump. Migration
+notes: featureless Messages baselines with `feature: ""`, baselines relying on
+changed edge-case display URIs, and baselines created under a different
+Playwright grouping mode need regeneration with 0.9.0.
 
 ## Deferred with reason
 
@@ -302,9 +309,10 @@ grouping mode need regeneration with 0.9.0.
   unchanged.
 - `release`: CodeQL advanced-configuration workflow contract (JS/TS + Actions,
   strongest query suite, weekly schedule with recorded B-073 override,
-  default-setup admin switch), Scorecard workflow contract (no weekly cron by
-  default), workflow-pin/lint coverage across all workflows, least-privilege
-  permissions.
+  default-setup admin switch), Scorecard public-publishing workflow contract
+  (`publish_results: true`, job-scoped `id-token: write`, public results/badge,
+  no new weekly cron), workflow-pin/lint coverage across all workflows,
+  least-privilege permissions.
 
 ### New Capabilities
 
@@ -332,66 +340,67 @@ None.
   code; triggered SEC, UXR, ILA, CMP, PCA, PSA and MKT as applicable; PIR + DXR
   before implementation; CMP for report features; MKT before release.
 
-## Decisions required before approval
+## Decisions (D1–D10 and D10b) — decided by the user on 2026-12-19
 
-All decisions and alternatives are detailed in `design.md`. No production code
-starts before D1–D10 are resolved, PIR + DXR review passes and each slice's
-tests are written Red first.
+All D1–D10 and D10b decisions were made by the user on 2026-12-19; no decision
+remains open before implementation. Detailed alternatives and effects are in
+`design.md`. Production code still starts only after the recorded decisions are
+reflected in the approved spec, PIR + DXR review passes, and each slice's tests
+are written Red first.
 
-1. **D1 — Summary model:** additive optional fields under schema 2 behind
-   `--details` (recommended), versus schema 3 (Breaking, migration required) or
-   a separate `--model` file.
-2. **D2 — Gate:** six non-passing status values, match any executed scenario
-   **or** the overall run status (so hook-only failed is `failed`, not
-   `unknown`; empty/no-failed-hook is `unknown`), dedicated exit code 3,
-   CLI-only API (recommended); alternatives exit 1 or status-subset only.
-3. **D3 — CI annotations/polish:** source properties only under `--details`,
-   GitHub + `--ci generic`, Azure unchanged, `--ci-out` Markdown-only. Security
-   sanitisation (GitHub control/C0/CRLF escaping) is a separate unconditional
-   safety fix; CI label alignment (`Test time`, `scenarios with results` in
-   Markdown/GitHub/Azure/generic) is a separate intentional copy-byte change;
-   both recommended for 0.9 but each can be accepted/deferred independently.
-   Docs state `file=` is best-effort report-relative display URI.
-4. **D4 — Baseline + filter:** named lists in summary/HTML/Markdown CI plus the
-   baseline change filter with conditional assets and `?change=` state
-   (recommended); email baseline depth deferred; confirm filter semantics
-   `changed` = any `change` claim.
-5. **D5 — Index:** `--index <file>` with CI body + relative RFC 3986 links,
-   written before manifest, manifest lists it, index links requested manifest,
-   cross-volume usage error before writes (recommended); alternative omits the
-   manifest link from the index to avoid a dead link if manifest writing fails
-   (manifest still lists index).
-6. **D6 — Alignment:** history gets additive optional `revision?` (schema 1/2
-   unchanged, shared `buildHistoryRun`/`generateReport` sanitization, omit when
-   empty after trim/strip, reader rejects `""`), capabilities stays schema 1
-   with additive outputs/gate code, manifest stays schema 1; history without
-   HTML deferred (recommended). `--details` with `--history` requires a machine
-   surface; `--out --history --details` alone exits 2.
-7. **D7 — Hardening:** bounded-handle logo reader with linear/backtracking-free
-   SVG prefix check (S7 overrides B-078's dedicated-change note); featureless
-   Messages fallback changes summary `feature`/`counts.features` (re-baseline
-   old `feature: ""` baselines); display-URI hardening only changes edge-case
-   display text, not logs/attachments/compat raw URIs (re-baseline changed edge
+1. **D1 — Summary model (chosen):** additive optional fields under schema 2
+   behind `--details`; schema 3 and a separate `--model` file are not chosen.
+2. **D2 — Gate (chosen):** six non-passing statuses, match any executed
+   scenario **or** the overall run status (hook-only failed is `failed`, not
+   `unknown`; empty/no-failed-hook is `unknown`), dedicated exit code 3 after
+   all writes, CLI-only.
+3. **D3 — CI annotations/polish (chosen):** source properties only under
+   `--details`, GitHub + `--ci generic`, Azure unchanged, `--ci-out`
+   Markdown-only; unconditional security sanitisation (GitHub control/C0/CRLF
+   escaping) and CI label alignment (`Test time`, `scenarios with results` in
+   Markdown/GitHub/Azure/generic) both included. Docs state `file=` is a
+   best-effort report-relative/de-homed display URI.
+4. **D4 — Baseline + filter (chosen):** named lists in summary/HTML/Markdown CI
+   plus the baseline change filter with conditional assets and `?change=`
+   state; email baseline depth deferred; `changed` = any `change` claim.
+5. **D5 — Index (chosen):** `--index <file>` with CI body + relative RFC 3986
+   links, written before manifest (which lists it), and the index **links the
+   requested manifest** written after it; cross-volume usage error before
+   writes. The alternative to omit the manifest link is not chosen.
+6. **D6 — Alignment (chosen):** history gets additive optional `revision?`
+   (schema 1/2 unchanged, shared builder sanitization, omit when empty after
+   trim/strip, reader rejects `""`), capabilities stays schema 1 with additive
+   outputs/gate code, manifest stays schema 1; history without HTML deferred.
+   `--details` with `--history` requires a machine surface; `--out --history
+   --details` alone exits 2.
+7. **D7 — Hardening (chosen):** bounded-handle logo reader with linear/
+   backtracking-free SVG prefix check (S7 overrides B-078's dedicated-change
+   note); featureless Messages fallback changes summary `feature`/
+   `counts.features` (re-baseline old `feature: ""` baselines); display-URI
+   hardening changes edge-case display text only (re-baseline changed edge
    URIs); S21 fixes CSP script end-tag parsing. Alerts #2/#4/#5 dismissed as
    test-only.
-8. **D8 — Workflows:** CodeQL **advanced configuration** via committed
-   `.github/workflows/codeql.yml` (user choice: strongest custom setup;
-   `javascript-typescript` + `actions`, `security-and-quality` if supported
-   else `security-extended`, push/PR/weekly schedule/dispatch, least privilege,
-   verified SHA pins; disable currently enabled GitHub default setup via admin
-   switch when it lands; weekly schedule explicitly overrides B-073 and S20
-   updates B-073; alerts #1/#3 persist until S7/S21). Scorecard uses push to
-   main + `workflow_dispatch` by default (no new weekly repo cron, honouring
-   B-073; weekly schedule only via explicit D8 override with B-073 update),
-   `publish_results: false`, no `id-token`, SARIF upload. Dependency-review-
-   action deferred for lack of an approved licence/severity policy (alternative:
-   include PR-only `fail-on-severity: high`).
-9. **D9 — Product wins:** Playwright file grouping + slowest scenarios; email
-   cap + opt-in error snippets; PDF A4/Letter + header/page numbers
-   (recommended); all remaining product candidates deferred with triggers.
-10. **D10 — Docs/quick fixes/release:** include B-076 only; **B-070 is
-    explicitly deferred** (native-select redesign; trigger shell/filter rework
-    or user report); docs cleanup as approved; S21 CSP parser fix before S20
-    0.9.0 release-prep slice; release prep local only with tag/stage/publish
-    requiring separate explicit approval (recommended). Confirm whether to file
-    one GitHub meta-issue with the slice checklist before code starts.
+8. **D8 — Workflows (chosen):** CodeQL **advanced configuration** via committed
+   `.github/workflows/codeql.yml` (`javascript-typescript` + `actions`,
+   `security-and-quality` if supported else `security-extended`, push/PR/weekly
+   schedule/dispatch, least privilege, verified SHA pins; disable currently
+   enabled GitHub default setup via admin switch when it lands; weekly schedule
+   explicitly overrides B-073 and S20 updates B-073; alerts #1/#3 persist until
+   S7/S21). **Scorecard publishes results publicly**: `publish_results: true`
+   and job-scoped `id-token: write` for the OpenSSF Scorecard API/badge, on
+   push to main + `workflow_dispatch` only (no new weekly repo cron, honouring
+   B-073; upstream `workflow_dispatch` experimental behavior verified and
+   documented), least privilege, SARIF upload; results/badge documentation and
+   workflow restrictions/tests/actionlint/zizmor updates. Dependency-review-
+   action deferred for lack of an approved licence/severity policy.
+9. **D9 — Product wins (chosen):** Playwright file grouping + slowest
+   scenarios; email cap + opt-in error snippets; PDF A4/Letter + header/page
+   numbers; all remaining product candidates deferred with triggers.
+10. **D10 — Docs/quick fixes/release (chosen):** include B-076 only; **B-070 is
+    explicitly deferred**; docs cleanup as approved; S21 CSP parser fix before
+    S20 0.9.0 release-prep slice; release prep local only with tag/stage/publish
+    requiring separate explicit approval.
+11. **D10b — Meta-issue (chosen):** file one GitHub meta-issue with the slice
+    checklist before code starts (task 0.4), after independent IR review per
+    `docs/agents/review.md`; body public-safe, no sensitive internals, issue
+    referenced in commits. This change does not post the issue itself.

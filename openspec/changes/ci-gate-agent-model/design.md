@@ -61,7 +61,7 @@ workflows) do not collide.
 | S8 | B-069 featureless Messages grouping | none | only featureless Messages HTML/summary change; ordinary inputs byte-identical | SCR CR DAR STR SEC UXR CMP | rows 1–5 report smoke (or row 2 + approved exception) |
 | S9 | B-067 display-URI hardening | none | ordinary URIs byte-identical; edge URIs change display text; logs/attachments/raw sidecar untouched | SCR CR DAR STR SEC PCA | rows 1–5 (URI/name-leak inspection) or approved exception |
 | S10 | CodeQL advanced-configuration workflow (JS/TS + Actions) | none | product/package/tarball bytes unchanged; workflow files only; default setup must be disabled by admin when landing | SCR CR DAR STR SEC | none |
-| S11 | Scorecard workflow (no weekly cron by default) | S10 (shared workflow test helper; can follow) | product/package bytes unchanged; workflow files only | SCR CR DAR STR SEC | none |
+| S11 | Scorecard workflow (publishes public results; no weekly cron) | S10 (shared workflow test helper; can follow) | product/package bytes unchanged; workflow files only | SCR CR DAR STR SEC | none |
 | S12 | Public docs / positioning cleanup | cores can inform wording; independent | docs/package description only; no runtime/report bytes | DAR MKT PSA; CR if package metadata edit (docs-only exemption otherwise) | none |
 | S13 | Playwright file-level grouping option | S8 (sequence after model grouping) | default project grouping byte-identical; opt-in file grouping changes grouping only with flag; baseline needs same grouping mode | SCR CR DAR STR UXR CMP SEC | row 3 Playwright before/after (input adapter/report); full matrix at S20 |
 | S14 | Slowest scenarios opt-in panel | S4, S8 (report shell order) | default report bytes unchanged; flag adds server-rendered panel | SCR CR DAR STR SEC UXR ILA CMP PCA (checkpoint) | rows 1–5 report shell or approved exception |
@@ -73,7 +73,7 @@ workflows) do not collide.
 | S21 | CSP inline-script end-tag parser (CodeQL alert #3) | none (execute before S20 release) | existing CSP hashes/report bytes unchanged; edge script markup hashing fixed | SCR CR DAR STR SEC | none |
 | S20 | 0.9.0 release preparation | all above including S21 | version bump changes version strings intentionally; full gate/host matrix | final review, DAR, MKT, PSA (snippet/release notes), PCA evidence | full five-row matrix on packed tarball; DROP-IN record |
 
-Recommended order: **S1 → S2 → S3 → S4 → S6 → S5**, then **S7 → S8 → S9**,
+Execution order: **S1 → S2 → S3 → S4 → S6 → S5**, then **S7 → S8 → S9**,
 **S10 → S11**, **S21** (small, can run beside S10/S11 after S1 if needed),
 **S12** when wording is stable, **S13 → S14 → S19**, **S15 → S16**, **S17 →
 S18**, and **S20** last (after S21). S7, S8, S9, S10, S11, S21, S15, S17 can
@@ -492,10 +492,10 @@ Content is deterministic UTF-8 Markdown:
 - Determinism: no timestamps, sizes, mtimes, environment values or host
   separators; identical inputs/options yield identical bytes across Windows and
   POSIX.
-- D5 alternative: omit the planned manifest link from the index (list only
-  artifacts written before it, avoiding a dead link if manifest writing later
-  fails); the manifest still lists `index`. If the user chooses this alternative
-  at D5, the index artifact list/example and tests drop the manifest entry.
+- D5 decision (user, 2026-12-19): keep the planned manifest link in the index
+  (mutual discoverability with the manifest listing `index`). If manifest
+  writing later fails, the index retains its planned link and the run exits 1
+  with the documented partial-output behavior; tests and docs pin that case.
 
 ### 4.6 S6 — CI polish and history revision alignment
 
@@ -627,10 +627,12 @@ the compat sidecar raw URIs are untouched.
 Workflow policy from `openspec/specs/release`: every external action is a
 40-hex commit with a matching `# vX.Y.Z` comment; Dependabot keeps pins
 current; CI runs actionlint/zizmor with no unreasoned suppressions; checkouts
-use `persist-credentials: false`; top-level permissions stay `contents: read`;
-`id-token: write` remains scoped to the release publish job; no `NPM_TOKEN`
-outside it. New workflow tests extend the scan to every
-`.github/workflows/*.yml`, not only `ci.yml`/`release.yml`.
+use `persist-credentials: false`; top-level permissions stay `contents: read`
+(no workflow-level write permissions). `id-token: write` is scoped only to the
+release publish job and the Scorecard analysis job (D8 public publishing); no
+`NPM_TOKEN` outside the release publish job and no secrets in Scorecard. New
+workflow tests extend the scan to every `.github/workflows/*.yml`, not only
+`ci.yml`/`release.yml`.
 
 ### 6.1 S10 — CodeQL advanced configuration (JS/TS + Actions)
 
@@ -681,46 +683,65 @@ Add `.github/workflows/codeql.yml` (name `CodeQL`):
 - CodeQL alert disposition: #1 fixed in S7, #3 fixed in S21; alerts #2/#4/#5
   were dismissed as test-only findings and need no code change.
 
-### 6.2 S11 — OpenSSF Scorecard workflow (no weekly cron by default)
+### 6.2 S11 - OpenSSF Scorecard workflow (publishes results; no weekly cron)
 
+User decision D8 (2026-12-19): publish Scorecard results publicly
+(`publish_results: true`) with `id-token: write` for the OpenSSF Scorecard
+API/badge, while keeping the no-new-weekly-repository-cron preference (B-073),
+push-to-main + `workflow_dispatch` triggers and deferred dependency-review.
 Add `.github/workflows/scorecard.yml`:
 
-- triggers by default: `push` to `main` and `workflow_dispatch` only (no new
-  repository weekly cron, honouring B-073's no-new-weekly-job preference). If
-  the user selects D8's weekly-scorecard alternative, add the `schedule` as an
-  explicit override, record it and update B-073 in S20;
-- top-level `permissions: contents: read`; one job with
-  `contents: read, security-events: write`; **no** `id-token: write` because
-  `publish_results: false` (scores stay in the repository's code-scanning view,
-  no external OpenSSF API publication); no secrets, timeout, concurrency;
+- triggers: `push` to `main` and `workflow_dispatch` only; no `schedule` (no
+  new repository weekly cron, honouring B-073; the CodeQL weekly schedule
+  remains the only B-073 override). Upstream docs mark `workflow_dispatch`
+  experimental for Scorecard; verify result publishing and SARIF upload on
+  that trigger during implementation and document any limitation rather than
+  adding a weekly cron without recording a new B-073 override;
+- publish requirements verified upstream (scorecard-action v2): top-level
+  `permissions: contents: read` with no workflow-level write permissions,
+  top-level env/defaults; the single Scorecard analysis job runs on an Ubuntu
+  hosted runner, uses only the approved actions (`actions/checkout`,
+  `ossf/scorecard-action`, `github/codeql-action/upload-sarif`), has no job
+  env/defaults/containers/services, and holds `contents: read`,
+  `security-events: write` and `id-token: write`; only that job may have
+  `id-token: write`, and no secrets/`pull_request_target`/`NPM_TOKEN` are used;
+  timeout and concurrency stay set;
 - steps: pinned checkout with `persist-credentials: false`; pinned
   `ossf/scorecard-action` with `results_file: results.sarif`,
-  `results_format: sarif`, `publish_results: false`; pinned
-  `github/codeql-action/upload-sarif` with that file; exact SHAs/comments
-  verified at implementation (no guessed pins);
+  `results_format: sarif`, `publish_results: true`; verify upstream
+  `fail_on_publish_error` behavior, document it and keep Scorecard findings
+  from failing CI by themselves; pinned `github/codeql-action/upload-sarif`
+  with that file; exact SHAs/comments verified at implementation (no guessed
+  pins);
+- public visibility/docs: `publish_results: true` sends results to the public
+  OpenSSF Scorecard API (replacing the Scorecard team's weekly scan for this
+  repo) and enables the Scorecard badge/viewer. Document that results are
+  public, add the README badge/comments as appropriate with S12/S20 docs,
+  update `SECURITY.md`/`ARCHITECTURE.md`/`CONTRIBUTING.md` and S20 backlog
+  (B-073 records CodeQL weekly override and Scorecard public publishing with
+  no new weekly cron);
 - expected finding: Branch-Protection will be reported because `main` is
   currently unprotected (the release-tags ruleset exists); this is a repository
   setting, not a code defect, and this change does not alter branch
   protection/rulesets. Record the expected finding in the slice gate record and
-  docs; do not fail CI on Scorecard findings by itself (results appear in code
-  scanning);
-- tests: workflow test contract as CodeQL plus no `schedule` by default,
-  `publish_results: false`, no `id-token: write`, upload-sarif wiring, no
-  secrets; actionlint/zizmor pass. Alternative (D8 user choice):
-  `publish_results: true` with `id-token: write` scoped to this job and OpenSSF
-  publication (more public visibility, larger trust surface), and/or a weekly
-  schedule override recorded in B-073/S20.
+  docs; do not fail CI on Scorecard findings by itself;
+- tests: workflow test contract as CodeQL plus no `schedule` trigger,
+  `publish_results: true`, `id-token: write` only on the Scorecard job,
+  upload-sarif wiring, no secrets, and the upstream publishing workflow
+  restrictions (top-level read-only/no env/defaults, Ubuntu runner, approved
+  actions, no job env/defaults/containers/services); actionlint/zizmor must
+  pass on the publishing workflow without unreasoned suppressions; verify
+  their handling of `publish_results`/OIDC permissions during implementation.
 
 ### 6.3 Dependency-review-action
 
-Recommended deferred: no approved licence policy, severity threshold or diff
-policy exists; a generic default can produce arbitrary failures or noise and
-needs a new workflow/permission decision. Revisit trigger: user specifies
-allowed/denied licences and `fail-on-severity`; then add a PR-only workflow
-using a pinned SHA, `contents: read` (no PR write unless a summary comment is
-explicitly wanted), `pull_request` only, fork-safe permissions, and workflow
-contract tests. If the user prefers inclusion now, the minimal slice would use
-`fail-on-severity: high` and no licence policy, documented as provisional.
+Deferred by D8 (user, 2026-12-19): no approved licence policy, severity
+threshold or diff policy exists; a generic default can produce arbitrary
+failures or noise and needs a new workflow/permission decision. Revisit
+trigger: user specifies allowed/denied licences and `fail-on-severity`; then
+add a PR-only workflow using a pinned SHA, `contents: read` (no PR write unless
+a summary comment is explicitly wanted), `pull_request` only, fork-safe
+permissions, and workflow contract tests.
 
 ### 6.4 S21 — HTML-compliant inline-script hashing (CodeQL alert #3)
 
@@ -854,10 +875,9 @@ Opt-in report panel:
   plural for `failed.length - shown`; no new catalog key. HTML structure/labels
   unchanged; default 5 output byte-identical to 0.8.0. Standard summary remains
   under 100 KB even at 50 long (200-char) names; assert budget. CLI docs/help/
-  EMAIL/AGENT-INTERFACE; capabilities defaults/limits remain unchanged unless
-  the user chooses to expose it there (recommend documenting in help/API only;
-  no capabilities byte change in this slice). Host email rows; UXR wrap/long
-  list checks.
+  EMAIL/AGENT-INTERFACE; capabilities defaults/limits remain unchanged
+  (document in help/API only; no capabilities byte change in this slice). Host
+  email rows; UXR wrap/long list checks.
 
 ### 8.4 S16 — Email opt-in short failure snippets (B-025 subset)
 
@@ -945,8 +965,10 @@ S20 (after every slice including S21 is green and reviewed):
   labels, baseline-present outputs) and all new opt-in flags; include baseline
   re-baseline notes for featureless `feature: ""`, changed edge display URIs and
   Playwright grouping mode; record S7's override of B-078's dedicated-change
-  note and CodeQL weekly-schedule override of B-073; user must approve the final
-  0.9.0 release before tag/stage/publish per AGENTS;
+  note, CodeQL weekly-schedule override of B-073 and Scorecard public
+  publishing (`publish_results: true`, job-scoped `id-token: write`, no new
+  weekly cron); user must approve the final 0.9.0 release before
+  tag/stage/publish per AGENTS;
 - verify `THIRD-PARTY-NOTICES.md` matches bundled components (expected
   unchanged unless dependency updates from outside this bundle); update only if
   the bundled version/license changed; `package:check` confirms packed entries;
@@ -957,13 +979,15 @@ S20 (after every slice including S21 is green and reviewed):
   explicitly and record);
 - update `docs/BACKLOG.md`: resolve B-050, B-067, B-069, B-077, B-078 (record
   S7 Focus-Bundle override of the dedicated-change note), B-073 (CodeQL
-  advanced workflow README, weekly-schedule override recorded, Scorecard part;
-  dependency-review still deferred), B-030, B-021/B-022, B-026, B-076, B-070
-  (explicitly deferred) and the 0.8.0 MKT review; mark B-025 partial; record
-  deferred entries/reasons (B-023, B-024, B-025 remainder, B-027, B-028, B-029,
-  B-020, dependency-review, Playwright remaining triggers, JUnit file
-  extraction, etc.) with triggers per project rules; record CodeQL default-
-  setup disabled admin-switch evidence and that alerts #2/#4/#5 were dismissed
+  advanced workflow README, weekly-schedule override recorded, Scorecard
+  publishes public results with `publish_results: true`/`id-token: write` on
+  its job and keeps no new weekly cron; dependency-review still deferred),
+  B-030, B-021/B-022, B-026, B-076, B-070 (explicitly deferred) and the
+  0.8.0 MKT review; mark B-025 partial; record deferred entries/reasons (B-023,
+  B-024, B-025 remainder, B-027, B-028, B-029, B-020, dependency-review,
+  Playwright remaining triggers, JUnit file extraction, etc.) with triggers per
+  project rules; record CodeQL default-setup disabled admin-switch evidence,
+  Scorecard public-results/badge docs, and that alerts #2/#4/#5 were dismissed
   as test-only while #1/#3 are fixed by S7/S21;
 - run `docs/DROP-IN-VALIDATION.md` full five-row matrix on the packed 0.9.0
   tarball with pinned hosts, record results/exception rules; run pre-release
@@ -973,195 +997,185 @@ S20 (after every slice including S21 is green and reviewed):
   `npm run package:check`, `npm run test:e2e` all green; final review including
   MKT; **no tag, stage or publish without explicit user approval for 0.9.0**.
 
-## 10. Decisions D1–D10
+## 10. Decisions D1–D10 and D10b — decided by user on 2026-12-19
+
+All decisions below were made by the user on 2026-12-19; no decision remains
+open before implementation. PIR + DXR and Red tests still gate code.
 
 ### D1 — Summary schema evolution
-- **Options:** (a) additive optional fields under schema 2 behind `--details`
-  (recommended); (b) bump to schema 3 (Breaking: old readers/baseline reject,
-  migration note, docs/tests, `summarySchemaVersion: 3`);
-  (c) separate `--model <file>` document keeping summary untouched.
-- **Recommendation:** (a). Keeps default bytes, old readers and 0.8 baselines
-  compatible, avoids a breaking version bump, and matches the project's
-  additive schema-2 precedent (`example`, `change`, diagnostics). No schema 3.
+- **Decision (user, 2026-12-19):** (a) additive optional fields under schema 2
+  behind `--details`.
+- **Why:** keeps default bytes, old readers and 0.8 baselines compatible,
+  avoids a breaking version bump, and matches the project's additive schema-2
+  precedent (`example`, `change`, diagnostics). No schema 3; the schema-3 and
+  separate `--model` file options were not chosen.
 - **Effects:** new optional types/declarations re-pinned; baseline reader
   ignores fields; docs list fields/key order; strict consumers must tolerate
-  optional additions; if (b), all of that plus migration/breaking section; if
-  (c), a new output/manifest kind/index link and duplicate summary surface.
+  optional additions.
 
 ### D2 — `--fail-on` gate semantics
-- **Options:** (a) six non-passing statuses, trigger when any executed scenario
-  status is listed **or** overall `summary.status` is listed (so hook-only
-  failed run is `failed`, not `unknown`; empty/no-failed-hook run is `unknown`;
-  unexecuted rows never match individually), dedicated exit 3 after all writes,
-  CLI-only (recommended); (b) exit 1 for gate trigger (conflates generation
-  failure); (c) match overall `summary.status` only (misses mixed skipped/pending
-  with a worse status); (d) add public helper API.
-- **Recommendation:** (a). Matches actual overall/scenario status semantics,
-  unique exit 3 distinguishes gate from parse/write failure, CLI-only avoids
-  surface creep.
+- **Decision (user, 2026-12-19):** (a) six non-passing statuses, trigger when
+  any executed scenario status is listed **or** overall `summary.status` is
+  listed (so hook-only failed run is `failed`, not `unknown`; empty/no-failed-
+  hook run is `unknown`; unexecuted rows never match individually), dedicated
+  exit 3 after all writes, CLI-only.
+- **Why:** matches actual overall/scenario status semantics, unique exit 3
+  distinguishes gate from parse/write failure, CLI-only avoids surface creep.
 - **Effects:** docs/help/capabilities/tests updated; manifest optional `gate`;
   CI workflows that treat non-zero as failure work as intended; default exit 0
   preserved; API consumers evaluate summary themselves; S2 updates the agent
   snippet exit-code copy and runs PSA.
 
 ### D3 — CI annotation opt-in, providers, sanitisation, labels
-- **Options:** separable choices: (a) source properties only under `--details`;
-  GitHub + generic; Azure unchanged; `--ci-out` Markdown-only (recommended);
-  (b) unconditional security sanitisation of GitHub annotation text/C0/CRLF
-  escaping (recommended as a security fix, independent from labels); (c) CI
-  label alignment (`Test time`, `scenarios with results` in Markdown/GitHub/
-  Azure/generic) now as an intentional copy-byte change (recommended) vs later
-  or under `--details`; (d) add Azure `sourcepath` too.
-- **Recommendation:** (a)+(b)+(c) for 0.9, with (b) and (c) evaluated
-  separately because they have different justifications and byte effects:
-  sanitisation is a security fix, label alignment is a copy correction.
-  Docs/CI.md must state `file=` is a best-effort report-relative/de-homed display
-  URI, not a guaranteed workspace path.
+- **Decision (user, 2026-12-19):** all three CI items: (a) source properties
+  only under `--details`; GitHub + generic; Azure unchanged; `--ci-out`
+  Markdown-only; (b) unconditional security sanitisation of GitHub annotation
+  text/C0/CRLF escaping; (c) CI label alignment (`Test time`, `scenarios with
+  results` in Markdown/GitHub/Azure/generic) as an intentional copy-byte change.
+- **Why:** sanitisation is a security fix and label alignment is a copy
+  correction; they are separable changes with different justifications and
+  byte effects. Docs/CI.md must state `file=` is a best-effort report-relative/
+  de-homed display URI, not a guaranteed workspace path.
 - **Effects:** `--ci generic` new format; GitHub escaping/sanitisation tests;
   Markdown details lines only with `--details` and singular/plural `Retries:`;
   CI label pins/docs updated including generic `tolkira: summary:`; Azure
   remains location-less.
 
 ### D4 — Baseline depth and report filter
-- **Options:** (a) named lists in summary/HTML/Markdown CI plus conditional
-  report change filter with URL state (recommended); (b) lists only, filter
-  later; (c) include email baseline depth in 0.9; (d) change default client
-  bundle and accept default HTML bytes changing.
-- **Recommendation:** (a) with conditional baseline CSS/script so no-baseline
-  report bytes stay identical; email baseline depth deferred; filter `changed`
-  matches any `change` claim. If conditional integration cannot preserve
-  default bundle/bytes, stop and ask user before accepting a default byte change.
+- **Decision (user, 2026-12-19):** (a) named lists in summary/HTML/Markdown CI
+  plus conditional report change filter with URL state; conditional baseline
+  CSS/script so no-baseline report bytes stay identical; email baseline depth
+  deferred; filter `changed` matches any `change` claim.
+- **Guardrail:** if conditional integration cannot preserve default
+  bundle/bytes, stop and ask user before accepting a default byte change.
 - **Effects:** baseline-present outputs intentionally re-pinned; new en/de
   catalog keys; filter e2e/URL tests; summary arrays foundation for email later.
 
 ### D5 — `--index` contract
-- **Options:** (a) CI Markdown body + `## Artifacts` relative RFC 3986 links,
-  written before manifest (which lists `index`), index links a requested
-  manifest written after it, cross-volume rejection before writes (recommended);
-  (b) same but **omit the planned manifest link from the index** so the index
-  only lists files already written and cannot contain a dead manifest link on a
-  later manifest write failure (manifest still lists `index`); (c) write manifest
-  first (then index links manifest but manifest cannot list index under existing
-  "written before manifest" rule); (d) require another output; (e) allow
-  absolute fallback links.
-- **Recommendation:** (a) gives mutual discoverability; (b) is the cleaner
-  failure-semantics alternative and avoids the only dead-link trade-off. Ask
-  user to choose; if (b), the index example/spec drops the manifest entry. Both
-  reject unsafe cross-volume links at plan time.
+- **Decision (user, 2026-12-19):** (a) CI Markdown body + `## Artifacts`
+  relative RFC 3986 links, written before manifest (which lists `index`); the
+  index links a requested manifest written after it; cross-volume links reject
+  at plan time before writes.
+- **Why:** gives mutual discoverability between index and manifest; a later
+  manifest write failure leaves the planned link and exits 1 with the documented
+  partial-output behavior. No absolute fallback links and no omission of the
+  manifest link.
 - **Effects:** new write order/confirmation/error/manifest kind/capabilities
-  output; docs/tests; no default bytes change.
+  output; docs/tests cover the planned manifest link and later-failure state;
+  no default bytes change.
 
 ### D6 — Manifest, capabilities and history alignment
-- **Options:** (a) manifest schema 1 adds optional failure line/column, gate,
-  index kind; capabilities schema 1 adds `ci-generic`, `index`,
-  `exitCodes.gate: 3`; history schema 1/2 adds optional `revision?` when detail
-  summary has one, derived by the shared entry builder (omit empty after
-  trim/strip; reader rejects `""`; `buildHistoryRun` and `generateReport({
+- **Decision (user, 2026-12-19):** (a) manifest schema 1 adds optional failure
+  line/column, gate, index kind; capabilities schema 1 adds `ci-generic`,
+  `index`, `exitCodes.gate: 3`; history schema 1/2 adds optional `revision?`
+  when detail summary has one, derived by the shared entry builder (omit empty
+  after trim/strip; reader rejects `""`; `buildHistoryRun` and `generateReport({
   details: true, history })` parity); `--details`+`--history` requires a
-  machine/CI surface; no history-without-HTML (recommended); (b) bump
-  capabilities schema to 2; (c) add history without HTML; (d) omit history
-  revision.
-- **Recommendation:** (a). All additions are additive within existing schemas,
-  capabilities remains the discoverable surface, and B-050/history triggers are
-  satisfied without a schema bump. History without HTML is not needed for the
-  approved bundle.
+  machine/CI surface; history without HTML remains deferred.
+- **Why:** all additions are additive within existing schemas, capabilities
+  remains the discoverable surface, and B-050/history triggers are satisfied
+  without a schema bump.
 - **Effects:** docs examples/capability tests updated intentionally; history
   default bytes/ids unchanged; `--out --history --details` alone exits 2 and is
   documented; deferred history-without-HTML remains a backlog trigger.
 
 ### D7 — Hardening behaviour
-- **Options:** (a) B-078 handle-only bounded logo read + linear/backtracking-free
-  SVG prefix scanner (CodeQL alert #1; S7 overrides the backlog dedicated-change
-  note), B-069 synthetic feature rows in HTML and summary with feature fallback
-  populated (old `feature: ""` baselines re-baselined), B-067 bounded decode
-  layers + adjacent/trailing-dot home rules, display only (old edge-display
-  baselines re-baselined), S21 HTML-compliant CSP script end-tag scanner
-  (CodeQL alert #3; alerts #2/#4/#5 dismissed test-only); (b) B-069 only HTML
-  (summary stays feature `""`/features 0); (c) scrub attachment/log bodies too
-  (B-068); (d) reject all symlink logos.
-- **Recommendation:** (a). Fixes the actual safety/correctness holes and both
-  open code alerts, keeps HTML and summary consistent for baseline identity, and
-  respects B-068 scope boundary. B-078 override is recorded because the user
-  approved the Focus Bundle containing it.
+- **Decision (user, 2026-12-19):** (a) B-078 handle-only bounded logo read +
+  linear/backtracking-free SVG prefix scanner (CodeQL alert #1; S7 overrides the
+  backlog dedicated-change note), B-069 synthetic feature rows in HTML and
+  summary with feature fallback populated (old `feature: ""` baselines
+  re-baselined), B-067 bounded decode layers + adjacent/trailing-dot home rules,
+  display only (old edge-display baselines re-baselined), S21 HTML-compliant CSP
+  script end-tag scanner (CodeQL alert #3; alerts #2/#4/#5 dismissed
+  test-only).
+- **Why:** fixes the actual safety/correctness holes and both open code alerts,
+  keeps HTML and summary consistent for baseline identity, and respects the
+  B-068 scope boundary. B-078 override is recorded because the user approved
+  the Focus Bundle containing it.
 - **Effects:** targeted tests/fixtures and docs; B-078 errors exit 2 and SVG
   ReDoS fixture/regression test; B-069/B-067 migration notes; S21 CSP tests;
   B-067 conformance/perf tests and host rows.
 
 ### D8 — Security tooling
-- **Options:** (a, user choice for CodeQL) GitHub CodeQL **advanced
-  configuration** via committed `.github/workflows/codeql.yml` (strongest
-  custom setup: `javascript-typescript` + `actions`, `security-and-quality` if
-  supported else `security-extended`, push/PR/weekly schedule/dispatch, least
-  privilege with actions read as needed, SHA pins verified upstream, admin
-  switch to disable currently enabled GitHub default setup when it lands;
-  weekly schedule explicitly overrides B-073's no-new-weekly-job preference and
-  S20 updates B-073; alerts #1/#3 persist until S7/S21). Scorecard default:
-  push to main + `workflow_dispatch` only (no new weekly repo cron, honours
-  B-073), `publish_results: false`, no id-token, least privilege, SARIF upload;
-  dependency-review-action deferred pending an approved licence/severity policy.
-  Alternatives: Scorecard weekly schedule override (must be recorded and update
-  B-073 in S20); published Scorecard with `id-token: write`; include
-  dependency-review-action now with `fail-on-severity: high` and no licence
-  policy; CodeQL default setup kept (not chosen by user).
-- **Recommendation:** the user's CodeQL advanced-configuration choice (a) plus
-  Scorecard without weekly cron and dependency-review deferred. This is
-  strongest scanning for CodeQL, keeps tokens minimal elsewhere, avoids
-  arbitrary dependency policy, and records the explicit B-073 override.
+- **Decision (user, 2026-12-19):**
+  - **CodeQL:** GitHub **advanced configuration** via committed
+    `.github/workflows/codeql.yml` (strongest custom setup:
+    `javascript-typescript` + `actions`, `security-and-quality` if supported
+    else `security-extended`, push/PR/weekly schedule/dispatch, least privilege
+    with actions read as needed, SHA pins verified upstream, admin switch to
+    disable currently enabled GitHub default setup when it lands; weekly
+    schedule explicitly overrides B-073's no-new-weekly-job preference and S20
+    updates B-073; alerts #1/#3 persist until S7/S21).
+  - **Scorecard:** publish results publicly (`publish_results: true`) with
+    `id-token: write` scoped to the Scorecard analysis job for the OpenSSF
+    Scorecard API/badge; push to main + `workflow_dispatch` only (no new weekly
+    repo cron, honours B-073; docs/comments state results are public and note
+    upstream workflow restrictions/experimental `workflow_dispatch`), least
+    privilege, SARIF upload.
+  - **Dependency-review-action:** deferred pending an approved
+    licence/severity policy.
+- **Why:** strongest scanning for CodeQL, public Scorecard visibility/badge as
+  the user chose, tokens scoped to their jobs (release publish keeps
+  `NPM_TOKEN` exclusively), no new weekly repository cron beyond the recorded
+  CodeQL override, and no arbitrary dependency policy.
 - **Effects:** two new workflows and workflow tests scanning all workflows;
   GitHub default setup must be disabled via admin switch with evidence;
-  `id-token: write` still only release publish; Scorecard expected branch-
-  protection finding remains a repo-setting observation; B-073 updated in S20.
+  `id-token: write` only in the release publish job and Scorecard analysis job;
+  Scorecard publishes public results/badge and its expected branch-protection
+  finding remains a repo-setting observation; actionlint/zizmor and tests
+  cover publishing restrictions; B-073 updated in S20.
 
 ### D9 — Product win subset
-- **Options:** (a) Playwright file grouping (same grouping mode baseline
-  identity) + slowest scenarios (`slowest` only on file report options, not
-  summarize/stream; note count = shown rows); email cap + opt-in error snippets;
-  PDF A4/Letter + header/page numbers (recommended); (b) add project/step
-  filters/copy prompt now (client/report budget risk); (c) add `.eml`/email
-  logo/tagged PDF now (MIME/mail-client/screen-reader verification gaps); (d)
-  include everything.
-- **Recommendation:** (a). Each chosen item is opt-in (or bug-fix scoped),
-  testable without new dependencies, and keeps default bytes/budgets; the
-  remainder is deferred with explicit triggers. Email error snippets are
-  opt-in and documented unredacted.
+- **Decision (user, 2026-12-19):** (a) Playwright file grouping (same grouping
+  mode baseline identity) + slowest scenarios (`slowest` only on file report
+  options, not summarize/stream; note count = shown rows); email cap + opt-in
+  error snippets; PDF A4/Letter + header/page numbers.
+- **Why:** each chosen item is opt-in (or bug-fix scoped), testable without new
+  dependencies, and keeps default bytes/budgets; the remainder is deferred with
+  explicit triggers. Email error snippets are opt-in and documented unredacted.
 - **Effects:** flags/options/API/catalog keys/docs/tests; email/PDF host rows;
   PDF header title escaping/security tests; no new runtime dependency.
 
 ### D10 — Docs cleanup, quick fix and release scope
-- **Options:** (a) include B-076 final-attempt label only, **explicitly defer
-  B-070**; docs/positioning cleanup as approved; S21 before S20 local release
-  prep with tag/stage/publish needing separate explicit user approval
-  (recommended); (b) include B-070 now (native-select redesign across engines);
-  (c) skip S20 version bump until later (release bundle would not be
-  release-ready).
-- **Recommendation:** (a). B-076 is small and scoped to retried scenarios;
-  B-070 stays deferred with its trigger (broad native-select control redesign).
-  Docs cleanup removes public hygiene risk without inventing data. Release
-  preparation keeps the gate/audit ready while preserving the user's per-version
-  release authority. Also confirm filing one IR-reviewed GitHub meta-issue with
-  the slice checklist before code starts (task 0.4).
+- **Decision (user, 2026-12-19):** (a) include B-076 final-attempt label only,
+  **explicitly defer B-070**; docs/positioning cleanup as approved; S21 before
+  S20 local release prep with tag/stage/publish needing separate explicit user
+  approval.
+- **Why:** B-076 is small and scoped to retried scenarios; B-070 stays deferred
+  with its trigger (broad native-select control redesign). Docs cleanup removes
+  public hygiene risk without inventing data. Release preparation keeps the
+  gate/audit ready while preserving the user's per-version release authority.
 - **Effects:** B-076 new catalog key/conditional HTML change; B-070 remains in
   backlog; README/PRODUCT/package description/docs updated; S20 changelog/
   version/host matrix/audit/backlog changes only in the release slice.
+
+### D10b — Meta-issue filing
+- **Decision (user, 2026-12-19):** approved filing one GitHub meta-issue with
+  the slice checklist before code starts (task 0.4). Run an independent IR
+  review per `docs/agents/review.md` before posting: real/durable work, one
+  coherent change, public-safe agent-actionable body with no sensitive internals.
+  Post only after IR passes, reference the issue in slice commits, and never
+  post an unreviewed or internal-only body. This OpenSpec edit does not itself
+  post an issue.
 
 ## 11. Hard parts, risks and mitigations
 
 | Risk / hard part | Mitigation |
 | --- | --- |
 | Shared files (`summary.ts`, `cli/plan.ts`, `ci.ts`, `catalogs`, `render/*`) collide across slices | Slice order and file ownership in slice map; each slice one commit/review, rebase before next; tests pin defaults per slice |
-| Additive summary fields break strict consumers or baseline matching | Optional fields only under `--details`; no schema bump; old readers/baseline ignore unknown; fixed key order; docs/type exports; if schema 3 chosen, migration + Breaking label |
+| Additive summary fields break strict consumers or baseline matching | Optional fields only under `--details`; no schema bump; old readers/baseline ignore unknown; fixed key order; docs/type exports; D1 keeps schema 2 additive |
 | Default byte-identity across many slices | Explicit per-slice pins: no-baseline/no-flag tests, characterization/golden hashes, conditional baseline CSS/script, guards that flag any unintended default diff; re-pin only listed intentional changes |
 | Client bundle/report budget with baseline filter and slowest panel | Baseline filter script/CSS conditional assets, no default client changes, under 16 KB existing client budget and measured conditional asset cap; slowest reuses existing CSS/server HTML; tests + PCA check |
 | CI command injection/escaping across GitHub/generic/Markdown/Azure | Sanitise controls/bidi before truncation; escape workflow properties/messages; fixed prefixes for generic; inert code spans/fences in Markdown; hostile fixtures and injection tests in all modes |
 | `--fail-on` exit 3 precedence/stdout purity | Plan validation before reads; evaluate gate after successful writes using scenario-or-overall-status match; hook-only failed matches `failed` not `unknown`; 1 overrides 3; pure machine stdout tests; manifest gate block; docs/CI examples pinned |
 | Source extraction mismatch across adapters | Shared location/rule/background rules in input specs; reuse index/model helpers; no invented line 1; JUnit no line; fixtures per adapter; legacy screenshots/attachments preserved |
-| Index path encoding/cross-volume/partial writes | Relative only via path.relative + RFC 3986 encoding; pre-write planning error; POSIX/Windows tests; no cwd in bytes; atomic writer/error naming; manifest link trade-off documented/tested; D5 alternative omits manifest link to avoid dead links |
+| Index path encoding/cross-volume/partial writes | Relative only via path.relative + RFC 3986 encoding; pre-write planning error; POSIX/Windows tests; no cwd in bytes; atomic writer/error naming; planned manifest link documented/tested with later-failure partial-output behavior (D5) |
 | B-067 bounded decoding correctness/perf or breaking ordinary URIs | Idempotence/ordinary-URI golden tests; explicit 4-pass linear decoder cap; malformed `%` corpus time/linear test; attachment/log/compat raw invariants; host inspection; re-baseline note for changed edge display URIs |
 | B-078 platform differences (FIFO/device/symlink) and SVG ReDoS | Non-blocking open + fstat handle checks + bounded read loop; linear/backtracking-free SVG prefix scanner with adversarial `<!--`/`-->` fixtures and bounded-time/iteration regression; POSIX tests skips on Windows; growth/symlink swap fixtures; no partial outputs; S7 override of B-078 dedicated-change note recorded |
 | B-069 subtle model/summary divergence | One shared synthetic feature key/fallback helper for model and summary; fixture asserts HTML feature/scenario + summary counts/feature; normal goldens unchanged; migration note and re-baseline old `feature: ""` baselines |
 | S21 CSP script hash parsing | Linear HTML-compliant start/end-tag scanner; regression tests for `</script >`, `</script foo>`, `</script/>`, `</SCRIPT>`, `</scriptx>`, quoted `>` attributes, later scripts; ordinary report CSP bytes unchanged |
 | PDF S17/S18 conflict with existing requirements | `pdf-export`/`cli-api` MODIFIED requirements preserve default A4/header-free/no-page-numbers and small API options; opt-in Letter/header/page numbers/title validated in tests/host rows |
-| Workflow security/action pin mistakes, default-setup coexistence, token scope creep | Verify exact upstream SHAs/version comments at implementation; tests scan all workflows for pins/checkouts/permissions/secrets; actionlint/zizmor; CodeQL advanced configuration documents admin switch to disable default setup + existing #1/#3 alerts; B-073 weekly override recorded/updated; Scorecard publish_results false/no id-token/no weekly cron default; expected branch-protection finding recorded |
+| Workflow security/action pin mistakes, default-setup coexistence, token scope creep | Verify exact upstream SHAs/version comments at implementation; tests scan all workflows for pins/checkouts/permissions/secrets; actionlint/zizmor; CodeQL advanced configuration documents admin switch to disable default setup + existing #1/#3 alerts; B-073 weekly override recorded/updated; Scorecard publish_results true with job-scoped id-token write/public badge/upstream workflow restrictions and no new weekly cron; expected branch-protection finding recorded |
 | History/manifest/capability contract drift | Shared history entry builder parity (`buildHistoryRun`/`generateReport`), empty-after-sanitize omission and reader-reject `""`; capabilities additive schema 1; manifest additive optional fields only under flags; docs examples pinned |
 | Product wins privacy/accessibility/PDF/email rendering | Opt-in flags, localized catalogs/key parity, escaped snippets/templates, 100 KB email budget, 320/200% e2e, PDF/email host rows, SEC/UXR/ILA reviews; `.eml`/logo/tagged PDF deferred |
 | Release coupling and user authority | S20 only after all slices; version/changelog/NOTICE/parity/host matrix/audit; explicit per-version approval before tag/stage/publish; workers never publish/close |
@@ -1178,9 +1192,9 @@ S20 (after every slice including S21 is green and reviewed):
   artifacts change; host rows per slice table or written approved exception.
   Baseline/URI/Playwright migration changes include re-baseline notes in slice
   docs and S20 changelog.
-- **Pre-implementation:** PIR + DXR over proposal/specs/design/tasks; resolve
-  D1–D10; fold blockers before code. Each slice may run a focused PIR/DXR check
-  if its scope changes.
+- **Pre-implementation:** PIR + DXR over proposal/specs/design/tasks; D1–D10
+  and D10b were decided by the user on 2026-12-19 and recorded; fold blockers
+  before code. Each slice may run a focused PIR/DXR check if its scope changes.
 - **Post-implementation reviews:** standard SCR, CR, DAR, STR per code slice;
   SEC for input/output/path/HTML/CI/PDF/email/workflow changes; UXR for report
   shell/email/PDF UI/layout; ILA for new en/de catalog text; CMP for
