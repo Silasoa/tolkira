@@ -1,0 +1,365 @@
+# Tasks — Tolkira 0.9.0 Focus Bundle
+
+Each task is a small vertical slice (about 2 hours or less). No production code
+starts before D1–D10 are resolved, PIR + DXR are green, and the slice has
+failing tests written by the TDD-Red worker. The implementer makes those tests
+green without deleting, skipping or loosening them and adds missing tests.
+Each slice ends with docs/snippet updates, its review set, its gate and one or
+more conventional commits referencing this change. Workers never tag, stage,
+publish, close issues or archive. Checkbox items are unchecked in this draft.
+
+## 0. Approval, pre-implementation reviews and baseline evidence
+
+- [ ] 0.1 Resolve D1–D10 with the user; record every choice (especially schema
+  v2 additive vs v3 Breaking, gate exit 3 and scenario-or-overall-status match,
+  CI provider/sanitisation/alignment separated, filter/assets, index manifest
+  link vs D5 alternative to omit it, history revision/API parity, hardening
+  fallbacks + SVG scanner, CodeQL advanced-configuration choice/languages/query
+  suite/weekly B-073 override + admin switch to disable default setup, Scorecard
+  no-weekly vs override, dependency-review defer, product-win subset, B-076/B-070
+  and release-prep boundaries) in `proposal.md`/`design.md`. No code before this.
+- [ ] 0.2 Run PIR + DXR blind over `proposal.md`, all `specs/` deltas,
+  `design.md` and these tasks; fold blockers into the spec before code. Confirm
+  the slice order/ownership and that schema v2 remains additive (or add the
+  Breaking/migration contract if the user chose schema 3).
+- [ ] 0.3 Capture pre-0.9.0 baseline fixtures/evidence on the reference host:
+  default report characterization/golden hashes, default JSON summary bytes for
+  representative fixtures, CI GitHub/Azure/Markdown bytes, manifest/capabilities/
+  help hashes, email/history bytes, existing declaration/build-parity pins and
+  workflow test inventory. Store no local paths or generated artifacts.
+- [ ] 0.4 Confirm with the user whether to file one GitHub meta-issue with the
+  slice checklist before code starts (IR review per `docs/agents/review.md`,
+  public-safe body, no sensitive internals); if approved, run IR, post, and
+  reference it in commits. Otherwise record that the umbrella remains local.
+
+**Core CI-Gate + Agent-Modell (S1–S6)**
+
+## 1. S1 — Opt-in extended run model (`--details`)
+
+- [ ] 1.1 TDD-Red: add acceptance/edge tests for `--details` summary key order
+  and default byte-identity, Messages/legacy/Playwright/JUnit source line/column
+  rules (no invented line, display URI only), rules/real backgrounds vs legacy
+  synthetic, retries/flaky proxy, skipped-attachment warning, environment/CI
+  revision (safe URL, remote/buildNumber omitted), timestamps, API
+  `SummaryOptions.details` parity, invalid/no-eligible-surface exit 2, manifest
+  optional failure locations, deterministic bytes and baseline-reader
+  compatibility. Record Red failures.
+- [ ] 1.2 Implement the shared details projection, API types/options and CLI
+  `--details` validation (requires `--json`, `--ci`, `--manifest` or `--index`),
+  plus manifest failure locations; keep all default paths byte-identical. Add
+  fixtures for Messages/Playwright/legacy/JUnit and hostile metadata/URI cases;
+  update type/declaration pins intentionally after approval.
+- [ ] 1.3 Update `docs/AGENT-INTERFACE.md` schema/examples/API, CLI help/usage
+  and capability notes, `docs/ARCHITECTURE.md`/`LIMITATIONS.md` where affected;
+  pin docs/key order in tests. Run focused tests, `npm run hygiene`, and include
+  docs/agent-interface pins. Review set: SCR, CR, DAR, STR, SEC (+ advisory PCA
+  on large-summary cost); commit S1.
+
+## 2. S2 — `--fail-on` CI gate
+
+- [ ] 2.1 TDD-Red: add CLI/unit tests for status grammar (valid six-status
+  subsets/canonical order; reject empty, duplicate, whitespace, uppercase,
+  unknown, `passed`), trigger decision table (each status, mixed statuses,
+  unexecuted rows, hook-only failure matching `failed` and not `unknown`,
+  zero-executed/no-hook `unknown`, multiple matched statuses canonical order),
+  exit 3 after all outputs, exit 0 default, precedence 2/1/3/0, stdout purity
+  for `--json`/`--ci`, stderr gate line, optional manifest `gate` block and
+  default manifest byte-identity. Pin CI docs examples.
+- [ ] 2.2 Implement parse/plan/execute gate evaluation and manifest alignment;
+  update `--help`, capabilities/docs exit code example, `docs/CI.md`/
+  `AGENT-INTERFACE.md` pinned examples and the `docs/AGENT-SNIPPET.md` exit-code/
+  gate text so the snippet never carries an incomplete exit-code list; run
+  focused tests and hygiene. Review set: SCR, CR, DAR, STR, SEC, PSA; commit S2.
+
+## 3. S3 — Source-aware CI annotations, `--ci generic`, detail Markdown lines
+
+- [ ] 3.1 TDD-Red: add unit tests for GitHub location properties (file/line/col
+  order, absent line/URI fallback, no-details byte identity, display-URI
+  best-effort file caveat), property/message escaping, ANSI/OSC/bidi/C0-C1
+  sanitisation except CR/LF escaped as `%0D`/`%0A` (U+2028/U+2029/U+0085 as
+  `%0A`), `::`/newline injection, caps and surrogate-safe truncation; generic
+  format lines/caps/omitted/summary/empty/run-failed/single-scenario, stdout
+  ownership and `--ci-out` rejection; hostile fixtures for both; Markdown
+  `Warnings:`/`Retries:` lines with singular/plural only under details.
+- [ ] 3.2 Implement shared sanitisation/escaping, GitHub source properties,
+  `--ci generic` parser/plan/format, capabilities/docs/help and Markdown detail
+  lines; update `docs/CI.md` (including the report-relative/de-homed display URI
+  `file=` best-effort caveat), `AGENT-INTERFACE.md` and pinned examples; update
+  ordinary CI bytes only for the intentional GitHub control sanitisation. Run
+  focused tests and hygiene. Review set: SCR, CR, DAR, STR, SEC; commit S3.
+
+## 4. S4 — Baseline named lists + report change filter (B-050)
+
+- [ ] 4.1 TDD-Red: add matcher/unit tests for `baseline.newFailures`/`fixed`
+  arrays (membership, current statuses, keys, 50 cap, sort order incl.
+  `#1.2`/`#1.10`/missing example/URI ties, old/new baseline compatibility, no
+  baseline bytes); Markdown CI named lists/caps/inert escaping/injection and
+  no-baseline bytes; HTML panel list/cap/escaped/static/print/German/no-baseline
+  bytes; filter enum/URL state/AND interaction/empty groups/live count/static
+  omission/conditional asset payload and no-baseline client/CSS byte identity;
+  pin conditional baseline CSS/script byte ceilings as asset-size evidence.
+- [ ] 4.2 Implement summary arrays, Markdown lists, panel lists/catalog keys
+  and localized headings; implement the conditional baseline filter CSS/script
+  and toolbar control without changing the shared default client bundle or
+  no-baseline report bytes. Add fixtures/e2e at 320 px/200% and static/print.
+- [ ] 4.3 Update `docs/AGENT-INTERFACE.md`, `CI.md`, `ARCHITECTURE.md`,
+  `LIMITATIONS.md`, `I18N.md` (new baseline/filter keys), README examples and
+  help/version pins as needed. Run focused tests, browser e2e and host rows 1–5
+  (or record written user-approved exception). Review set: SCR, CR, DAR, STR,
+  SEC, UXR, ILA, CMP, PCA (checkpoint asset-size evidence); commit S4.
+
+## 5. S5 — Markdown artifact index (B-077) — after S3/S4/S6
+
+- [ ] 5.1 TDD-Red: add CLI/unit/path tests for `--index` output content (CI
+  body for baseline/details/no-baseline, artifacts section, write-order list,
+  planned manifest link or D5 alternative omitting it, no-artifact sentence),
+  RFC 3986 encoding of spaces/Unicode/`#`/`%`/parentheses, relative nested/`..`
+  links, Windows/POSIX separators, cross-volume/absolute-relative rejection
+  exit 2 before writes, collision/empty/input-dir checks, atomic write failure
+  message/partial behavior, confirmations/stdout suppression, manifest `index`
+  kind, index alone and index with JSON/CI/baseline/details, deterministic
+  bytes.
+- [ ] 5.2 Implement `--index` validation/planning, link builder/content,
+  executor write order/error/confirmation, manifest/capabilities alignment;
+  update docs/help/AGENT-INTERFACE and fixtures. Run focused tests and hygiene.
+  Review set: SCR, CR, DAR, STR, SEC; commit S5.
+
+## 6. S6 — CI polish and history revision alignment — before S5
+
+- [ ] 6.1 TDD-Red: update CI label pins/tests for `Test time` and `scenarios
+  with results` in Markdown/GitHub/Azure/generic, keeping counts/caps/truncation
+  and default report/summary/email unchanged; add history reader/writer tests
+  for optional `revision` (cap/preserve/old entries/unknown fields, reader
+  rejects non-string/empty `""`/over-cap, hash/id changes only when revision
+  present, shared `buildHistoryRun` and `generateReport({details:true,
+  history})` parity, empty-after-trim/strip omitted, `--out --history --details`
+  exit 2, default history bytes unchanged).
+- [ ] 6.2 Implement CI label wording (including generic summary) and history
+  revision shared builder/validation; update `docs/CI.md`, `AGENT-INTERFACE.md`
+  history schema/examples and help note that `--details`+`--history` requires a
+  machine/CI surface. Run focused tests and hygiene. Review set: SCR, CR, DAR,
+  STR, SEC; commit S6.
+
+**Acute hardening fixes (S7–S9)**
+
+## 7. S7 — B-078 bounded logo reader
+
+- [ ] 7.1 TDD-Red: add tests/fixtures for exact 2 MB logo acceptance, 2 MB+1
+  rejection, growth/read-cap behavior, directory/missing/unreadable, POSIX
+  FIFO/device (skip cleanly on unsupported platforms), symlink swap, unsupported
+  extension/mismatched magic, valid PNG/JPEG/GIF/WebP/SVG unchanged data URI,
+  CLI exit 2 before input parsing/no partial output, and SVG ReDoS adversarial
+  prefixes (`<!--`/`-->`/`<?xml`/unterminated text) with bounded-time/iteration
+  regression evidence.
+- [ ] 7.2 Implement single-handle non-blocking open/fstat/regular-file check,
+  bounded `MAX_LOGO_BYTES + 1` read loop, linear/backtracking-free SVG prefix
+  scanner (CodeQL alert #1) and close; preserve existing error messages where
+  pinned and document the non-regular error; record the Focus Bundle S7 override
+  of B-078's dedicated-change note in slice/backlog evidence. Update
+  `SECURITY.md`/`LIMITATIONS.md`/ARCHITECTURE where needed; record host smoke or
+  written exception. Run focused tests/hygiene. Review set: SCR, CR, DAR, STR,
+  SEC, PCA (ReDoS/perf evidence); commit S7.
+
+## 8. S8 — B-069 featureless Messages grouping
+
+- [ ] 8.1 TDD-Red: add a featureless Messages fixture (passed/failed scenarios,
+  tags, same/different URIs, missing URI) asserting one synthetic feature row
+  in HTML and JSON, failed scenario visible, counts.features/scenario.feature
+  agree, exception-first order, matrix/tag overview/triage/incident/anchors
+  consistent, no duplicate rows, multiple featureless sources deterministic;
+  pin normal fixture bytes unchanged and document feature fallback migration.
+- [ ] 8.2 Implement shared featureless key/fallback for model and summary,
+  update docs/AGENT-INTERFACE/LIMITATIONS/report tests and e2e; document that old
+  featureless baselines with `feature: ""` need re-baselining with 0.9.0; run
+  browser check and required host rows 1–5 (or written exception). Review set:
+  SCR, CR, DAR, STR, SEC, UXR, CMP; commit S8.
+
+## 9. S9 — B-067 display-URI hardening
+
+- [ ] 9.1 TDD-Red: add fixtures/unit/CLI tests for double-encoded home names/
+  separators, adjacent `home/home` pairs, Windows trailing dot/space home
+  segments, encoded authority, `..` cancellation, malformed `%` segments
+  (linear/time ceiling), idempotence, ordinary URI byte-identity, relative
+  paths, empty display result, no user-name leak across HTML/summary/copy/CI,
+  attachment/log bodies and compat raw URI unchanged.
+- [ ] 9.2 Implement bounded iterative percent decoder/segment mapping and
+  canonical home rules with linear cost; update `docs/AGENT-INTERFACE.md`
+  display-URI contract and `LIMITATIONS.md` (remaining edge classes + baseline
+  re-baseline note for changed edge display URIs), perf test. Run focused tests,
+  benchmark/perf check, browser/host rows 1–5 (or written exception). Review
+  set: SCR, CR, DAR, STR, SEC, PCA; commit S9.
+
+**Verification and security tooling (S10–S11, S21)**
+
+## 10. S10 — CodeQL advanced configuration (JS/TS + Actions)
+
+- [ ] 10.1 TDD-Red: extend workflow config tests to scan every workflow and
+  add CodeQL advanced-configuration contract tests (triggers push/PR/weekly/
+  dispatch, exact permissions top contents read + job contents/security-events/
+  actions read, no secrets/pull_request_target/id-token, pinned actions with
+  version comments, persist-credentials false, timeout/concurrency, init/analyze
+  languages `javascript-typescript`+`actions`, strongest supported query suite
+  `security-and-quality` else `security-extended`, build-mode none as
+  applicable).
+- [ ] 10.2 Add `.github/workflows/codeql.yml` with upstream-verified SHAs/
+  version comments and chosen literals; run actionlint + zizmor and workflow
+  tests; document GitHub default-setup admin switch (must disable default setup
+  when workflow lands; existing alerts #1/#3 persist until S7/S21), weekly
+  schedule override of B-073, code-scanning workflow in `SECURITY.md`/
+  `ARCHITECTURE.md`/`CONTRIBUTING.md`; record evidence of the admin switch
+  (documentation and verification where possible; do not claim default setup is
+  disabled until the user confirms it). Review set: SCR, CR, DAR, STR, SEC;
+  commit S10.
+
+## 11. S11 — OpenSSF Scorecard workflow
+
+- [ ] 11.1 TDD-Red: add workflow contract tests for Scorecard triggers (`push`
+  main + `workflow_dispatch`, assert no weekly `schedule` unless D8 override),
+  permissions (`contents: read`, `security-events: write`, no `id-token:
+  write`), pins/comments, checkout credentials, `publish_results: false`,
+  results/upload-sarif wiring, timeout and no secrets; keep workflow scan
+  tests green.
+- [ ] 11.2 Add `.github/workflows/scorecard.yml` with verified upstream
+  SHAs/comments; run actionlint + zizmor and workflow tests; record expected
+  Branch-Protection finding (unprotected main; no settings/ruleset change) and
+  update docs/backlog. If D8 chooses weekly schedule/publish override, record
+  the B-073 override and S20 update. Review set: SCR, CR, DAR, STR, SEC; commit
+  S11.
+
+**Product wins, docs cleanup and release**
+
+## 12. S12 — Public docs and positioning cleanup
+
+- [ ] 12.1 Update README competitor facts/check date/stale 0.6.0 qualifiers,
+  rename the version-pinned screenshot and update public references, add B-058
+  untrusted/CI rationale to README/AGENT-SNIPPET, refresh the agent snippet with
+  the complete 0.9 flag/surface summary (exit codes including gate 3, details,
+  index, generic, email/PDF options as applicable), update package.json
+  description for cucumber-html-reporter migration, and update metadata pins.
+- [ ] 12.2 Remove public market-evidence download figures and preliminary
+  name/trademark notes from `docs/PRODUCT.md` (move internal material only to
+  local gitignored `research-internal/`, never tracked), scan public docs for
+  residual private figures/notes, verify no invented numbers/local paths.
+  Hygiene + MKT/DAR/PSA review (CR if package metadata/test pins touched);
+  commit S12.
+
+## 13. S13 — Playwright file-level grouping option
+
+- [ ] 13.1 TDD-Red: add adapter/summary/HTML/baseline tests for `--playwright-
+  group-by project|file` / `playwrightGrouping` (multi-file project split,
+  multi-project same file, inherited file, no project, rules, run errors,
+  invalid values exit 2, default project mode byte-identity, stream/compat
+  exclusion, grouping-mode baseline identity), plus browser fixture coverage.
+- [ ] 13.2 Implement option threading/grouping/naming; update help,
+  `PLAYWRIGHT-JSON.md`, `AGENT-INTERFACE.md`, `ARCHITECTURE.md` and migration
+  note that baselines need the same grouping mode/re-baseline; run focused
+  tests, browser e2e, host row 3 with option evidence (or written exception).
+  Review set: SCR, CR, DAR, STR, UXR, CMP, SEC; commit S13.
+
+## 14. S14 — Slowest scenarios opt-in panel
+
+- [ ] 14.1 TDD-Red: add unit/render tests for `--slowest <n>` validation
+  (range 1–50, strict integer, requires out/pdf), API option error and type
+  narrowing (`slowest` absent from summarizeReport/stream types), ordering/ties/
+  cap/executed-only/labels/links/escaping/localized en/de with note `{count}` =
+  shown rows/static/print/no-flag byte identity; pin conditional CSS/asset-size
+  evidence; e2e at 320 px/200%, no-JS, print.
+- [ ] 14.2 Implement server-rendered panel, CSS reuse/conditional styling,
+  catalog keys and help/docs (`AGENT-INTERFACE`, `I18N`, `ARCHITECTURE`,
+  `LIMITATIONS`); run focused tests, browser e2e, report-shell host rows 1–5 or
+  written exception. Review set: SCR, CR, DAR, STR, SEC, UXR, ILA, CMP, PCA
+  (checkpoint asset-size evidence); commit S14.
+
+## 15. S15 — Email configurable failure cap (B-026)
+
+- [ ] 15.1 TDD-Red: add CLI/API/email tests for `--email-limit <n>`/`maxFailed`
+  default 5, boundaries 1/50, invalid/missing-email usage, extra failures plural
+  and omissions, long-name 50-row <100 KB budget, default email byte identity,
+  locale behavior.
+- [ ] 15.2 Implement option validation/render cap, update help/EMAIL/
+  AGENT-INTERFACE and tests; run focused tests, browser/email host rows 1–5 or
+  written exception. Review set: SCR, CR, DAR, STR, UXR; commit S15.
+
+## 16. S16 — Email opt-in error snippets (B-025 subset)
+
+- [ ] 16.1 TDD-Red: add CLI/API/email tests for `--email-errors`/`includeErrors`
+  off-by-default byte identity, snippet selection/sanitisation/newline collapse/
+  200-code-point cap/HTML escaping/hostile ANSI+bidi+surrogates, missing message
+  omission, German label, privacy/docs text, size budget.
+- [ ] 16.2 Implement shared failure-message helper if needed, catalog key
+  `email.errorLabel`, snippet rendering and option validation; update EMAIL/
+  I18N/AGENT-INTERFACE/SECURITY privacy notes. Run focused tests, email host
+  rows 1–5 or written exception. Review set: SCR, CR, DAR, STR, SEC, UXR, ILA;
+  commit S16.
+
+## 17. S17 — PDF paper format (B-030)
+
+- [ ] 17.1 TDD-Red: add CLI/API tests for `--pdf-format a4|letter`/`format`
+  validation, default A4 option/bytes unchanged, Letter option passed to engine,
+  require `--pdf`, composability with PDF-only/report/email/JSON/manifest;
+  update existing PDF API/default print-state pins to the MODIFIED requirements.
+- [ ] 17.2 Implement format option/mapping and docs/help/PDF/AGENT-INTERFACE;
+  unit mock pins options, PDF integration smoke verifies page dimensions;
+  record PDF/print host rows 1–5 or written exception. Review set: SCR, CR, DAR,
+  STR, UXR; commit S17.
+
+## 18. S18 — PDF header and page numbers (B-021/B-022)
+
+- [ ] 18.1 TDD-Red: add CLI/API/PDF-engine mock tests for `--pdf-header`/
+  `--pdf-page-numbers`, default unchanged (MODIFIED A4/header-free/API-state
+  requirements), require `--pdf`, `displayHeaderFooter` templates (title
+  escaped/capped/sanitized, pageNumber/totalPages, no URL/date), hostile title
+  injection, API title default, CLI validation and docs pins; PDF e2e smoke with
+  both flags.
+- [ ] 18.2 Implement header/footer templates and title threading; update
+  PDF/AGENT-INTERFACE/help docs and limits; record PDF/print host rows 1–5 or
+  written exception. Review set: SCR, CR, DAR, STR, SEC, UXR; commit S18.
+
+## 19. S19 — B-076 final attempt label
+
+- [ ] 19.1 TDD-Red: add unit/e2e tests for retried scenario detail/incident
+  showing localized `Final attempt` with positional Earlier attempts, single-
+  attempt unchanged bytes, summary `attempt` raw unchanged, German label;
+  update retry-evidence e2e.
+- [ ] 19.2 Implement conditional label, catalog key and docs/I18N/PLAYWRIGHT/
+  AGENT-INTERFACE; run focused/browser tests and report-shell host rows or
+  written exception. Review set: SCR, CR, DAR, STR, UXR, ILA; commit S19.
+
+## 20. S21 — CSP inline-script end-tag parser (CodeQL alert #3) — before S20
+
+- [ ] 20.1 TDD-Red: add unit/render tests for `inlineScriptHashes` start/end tag
+  scanning: `</script >`, `</script foo>`, `</script/>`, `</SCRIPT>`, `</scriptx>`
+  near-miss, quoted `>` attributes, script content containing `<script>`/later
+  real end tag, non-JS type skip, dedupe/order, linear/bounded scanning and
+  unchanged CSP hashes/meta/static `script-src 'none'` for existing reports;
+  note alerts #2/#4/#5 dismissed test-only (no code change).
+- [ ] 20.2 Implement the HTML-compliant linear scanner replacing the regex;
+  update any helper docs/tests; run focused render/static/report tests and
+  hygiene. Review set: SCR, CR, DAR, STR, SEC; commit S21.
+
+## 21. S20 — Release preparation — only after all slices including S21 are reviewed and green
+
+- [ ] 21.1 Bump version to `0.9.0` in package metadata/lockfile; update
+  README/release links, AGENT-INTERFACE capabilities/manifest examples, doc
+  pins and build-parity/declaration/bundle baselines deliberately; record
+  pre/post sizes and any B-088 exception approval.
+- [ ] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)
+  with migration notes (no breaking schema; featureless baselines with
+  `feature: ""`, changed edge display URIs and different Playwright grouping
+  mode need re-baselining; S7 B-078 override and CodeQL weekly-schedule B-073
+  override; list intentional default changes and opt-in flags); verify/update
+  `THIRD-PARTY-NOTICES.md` only if bundled dependencies changed; update
+  `docs/BACKLOG.md` resolutions, partials and deferred-with-trigger entries
+  (including B-073 override update, B-078 S7 override, B-070 explicit deferral,
+  CodeQL default-setup disabled admin-switch evidence, alert #2/#4/#5 dismissed
+  test-only note, and resolved alerts #1/#3); update `docs/LIMITATIONS.md`/
+  `AGENT-INTERFACE`/snippet/README/PRODUCT/EMAIL/PDF/CI/I18N/PLAYWRIGHT docs.
+- [ ] 21.3 Run the full five-row `docs/DROP-IN-VALIDATION.md` matrix on the
+  packed 0.9.0 tarball with recorded host pins/results; run pre-release audit
+  (identities, secret-scan categories, `gh api` alerts, `gh secret list`,
+  `npm view maintainers`, screenshot/release-note hygiene); run
+  `npm run hygiene`, `npm run check`, `npm run package:check`,
+  `npm run test:e2e`; final review including MKT/security sign-off and PSA for
+  the final agent snippet/release notes; record gate evidence. Prepare release
+  locally but **do not tag, stage or publish** until the user explicitly
+  approves 0.9.0; then coordinator archives/updates specs after user approval.

@@ -1,0 +1,367 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Show named new failures and fixed scenarios in the baseline panel
+
+When a baseline is supplied, the Report comparison panel SHALL render localized `New failures` and `Fixed` lists in addition to existing counts and `notInThisRun`, showing at most 10 entries each from the summary arrays (escaped text, no links) with remaining-count/`--json` note, complete counts unchanged, no-JS/static/print support, 320 px/200% wrapping, and conditional CSS; no-baseline HTML SHALL stay byte-identical.
+
+#### Scenario: Named lists are shown
+
+- **WHEN** a baseline comparison has new failures and fixed rows
+- **THEN** the panel lists the new failures under the localized "New failures"
+  heading and fixed rows under "Fixed"
+- **AND** each row shows feature, name, optional example and current status
+- **AND** entries are escaped text and not links
+- **AND** the existing counts and "Not in this run" list remain unchanged
+
+#### Scenario: Caps and ordering
+
+- **WHEN** there are 15 new failures and 12 fixed rows
+- **THEN** each panel list shows 10 entries in the summary array order
+- **AND** it states how many more are in the JSON summary and names `--json`
+- **AND** the counts list still shows 15 and 12
+- **AND** no dead "more" control is rendered
+
+#### Scenario: Static, print, no-JS and narrow viewport
+
+- **WHEN** the report is static, printed, opened without JavaScript or rendered
+  at 320 px with 200 % text zoom
+- **THEN** both lists and their remaining-count notes are visible
+- **AND** the page does not overflow horizontally
+- **AND** no client script is required to read the lists
+
+#### Scenario: Localized and hostile text
+
+- **WHEN** the locale is German and a baseline feature/name/URI contains HTML,
+  script text, controls or bidi marks
+- **THEN** the headings use the German catalog
+- **AND** dynamic text is control-stripped and escaped as inert text
+- **AND** no path, link or script is created
+
+#### Scenario: Baseline absent
+
+- **WHEN** a report is rendered without a baseline
+- **THEN** no new-failure/fixed list markup or baseline CSS appears
+- **AND** the HTML is byte-identical to 0.8.0
+
+### Requirement: Offer a baseline change filter
+
+When a baseline is supplied, the Report toolbar SHALL offer a localized change filter (All default, New failures, Fixed, Changed) where Changed matches any scenario with a `change` value. It SHALL combine with existing filters by AND, hide empty groups, update the live count, persist via `?change=` (invalid removed), be omitted in static mode and work by keyboard at 320 px/200%. Its assets SHALL be baseline-conditional so no-baseline bytes/client bundle stay identical.
+
+#### Scenario: Filter options and AND semantics
+
+- **WHEN** a user selects New failures on a baseline report
+- **THEN** only scenarios whose change is `new-failure` and that pass the active
+  search/status/tag filters remain visible
+- **AND** features, rules and outlines with no remaining rows are hidden
+- **AND** the live count reports the matching scenario count
+- **AND** the comparison panel keeps its whole-run counts and lists
+
+#### Scenario: Changed option
+
+- **WHEN** Changed is selected
+- **THEN** scenarios with `new-failure`, `fixed`, `still-failing` or `added`
+  remain visible
+- **AND** scenarios with no `change` value are hidden
+
+#### Scenario: URL state and reload
+
+- **WHEN** the filter is set to `fixed` and the page is reloaded with
+  `?change=fixed`
+- **THEN** the Fixed filter is restored
+- **AND** combining with `query`, `tag` and `hide` parameters works
+- **AND** an unknown `change` value is ignored/removed without breaking other
+  parameters
+
+#### Scenario: No baseline and static mode
+
+- **WHEN** a report has no baseline
+- **THEN** no change-filter control, CSS hook or baseline script is present
+- **AND** the HTML and client bundle bytes equal 0.8.0
+- **WHEN** a baseline report is rendered with `--static`
+- **THEN** the change-filter control is absent and all rows remain visible
+- **AND** the static report needs no script for its content
+
+#### Scenario: Keyboard and narrow viewport
+
+- **WHEN** the change filter is used by keyboard or viewed at 320 px and 200 %
+  text zoom
+- **THEN** every option is reachable/activatable with visible focus
+- **AND** the toolbar wraps without horizontal page overflow
+
+### Requirement: Show slowest scenarios when requested
+
+When `--slowest <n>` (or API `slowest: n`) is supplied and a scenario executed, the Report view SHALL render a server-rendered localized section listing at most `n` executed scenarios by `durationMs` descending (ties by summary URI/name) with rank, feature, scenario label, status, duration, source and anchor links. It SHALL exclude unexecuted rows, escape text, need no new script and work in static/print/320 px; `{count}` is rows shown. Without the option bytes SHALL stay unchanged.
+
+#### Scenario: Top slowest ordering
+
+- **WHEN** five executed scenarios have durations 10, 50, 50, 30 and 0 ms and
+  `--slowest 3` is used
+- **THEN** the section lists the 50 ms rows (in summary order for the tie),
+  then the 30 ms row
+- **AND** the 10 ms and unexecuted rows are absent
+- **AND** each entry links to its existing scenario anchor and shows feature,
+  scenario label, status, duration and source
+
+#### Scenario: German and hostile text
+
+- **WHEN** the locale is German and a feature/scenario contains HTML/controls
+- **THEN** the heading, note and accessibility labels are German
+- **AND** dynamic text is escaped inertly and rendered verbatim as text
+
+#### Scenario: Static, print, no-JS and narrow viewport
+
+- **WHEN** the report is static, printed or opened without JavaScript at 320 px
+  with 200 % text zoom
+- **THEN** the section is visible with its entries and links
+- **AND** the page does not overflow horizontally
+
+#### Scenario: No option and no executed scenarios
+
+- **WHEN** `--slowest` is absent
+- **THEN** no slowest section or CSS is emitted and report bytes equal 0.8.0
+- **WHEN** `--slowest 5` is used on a run with no executed scenarios
+- **THEN** the section is omitted rather than rendering an empty list
+- **WHEN** `--slowest 5` is used on a run with two executed scenarios
+- **THEN** the localized note reports `{count}` = 2 (shown rows), not 5
+
+### Requirement: Render featureless Messages scenarios as a visible feature
+
+The Report view SHALL render featureless Messages scenarios under the synthetic feature from `input-formats`: feature row with display-URI/`Feature` name, status, counts and bar over executed scenarios, with scenario rows (including failures) visible. Exception-first order, tags, matrix, tag overview, triage, incident panel and anchors SHALL include it consistently without duplicating real features; ordinary fixtures SHALL keep byte-identical HTML.
+
+#### Scenario: Failed featureless scenario visible
+
+- **WHEN** a featureless Messages input contains a failed and a passed scenario
+- **THEN** the Report view shows one feature row and both scenarios
+- **AND** the failed scenario is open/visible without a missing feature
+- **AND** the feature counts, matrix, tag overview and triage include the
+  executed scenarios
+
+#### Scenario: Featureless incident and anchors
+
+- **WHEN** the first incident belongs to a featureless scenario
+- **THEN** the incident panel, triage link and scenario row anchor all resolve
+- **AND** the incident metadata and row source display the de-homed URI fallback
+- **AND** no absolute local path or user name is shown
+
+#### Scenario: Empty URI fallback
+
+- **WHEN** a featureless scenario has an empty URI
+- **THEN** it renders under the stable `Feature` fallback name
+- **AND** summary and HTML agree on the fallback
+
+### Requirement: Label the final attempt for retried scenarios
+
+For a scenario with rendered earlier attempts, the scenario detail metadata and
+the incident panel metadata SHALL show the localized "Final attempt" label
+instead of the raw `Attempt: <index>` label; earlier attempts SHALL keep their
+existing order/labels. A scenario without earlier attempts SHALL keep the
+existing `Attempt: <index>` output unchanged. The summary `attempt` field stays
+the raw producer attempt index.
+
+#### Scenario: Retried scenario label
+
+- **WHEN** a scenario has two earlier attempts and a final attempt
+- **THEN** the detail and incident metadata show the localized Final attempt
+  label (English `Final attempt`, German `Letzter Versuch`)
+- **AND** the Earlier attempts disclosure still lists its positional attempts
+- **AND** the summary `attempt` value is unchanged
+
+#### Scenario: Single attempt unchanged
+
+- **WHEN** a scenario has no earlier attempts
+- **THEN** its metadata keeps the existing `Attempt: <n>` label and bytes
+- **AND** default characterization outputs without retries stay byte-identical
+
+### Requirement: Parse inline script end tags like HTML for CSP hashes
+
+`inlineScriptHashes` SHALL scan inline `<script>` with HTML-compliant case-insensitive start/end tag recognition: attributes end at an unquoted `>` respecting quotes; content ends at the first `</script` followed by whitespace, `/` or `>` then `>`, not `</scriptx>` or a later script. Non-JS types stay skipped; exact content hashes keep document order/dedupe; scanning is linear. Existing CSP hashes and static `script-src 'none'` stay unchanged.
+
+#### Scenario: HTML-compliant end tags
+
+- **WHEN** `inlineScriptHashes` scans a script markup ending with `</script >`,
+  `</script foo>`, `</script/>` or `</SCRIPT>`
+- **THEN** it hashes the exact inner content ending at that tag
+- **AND** it does not over-capture into a later script
+
+#### Scenario: Near-miss end tags and later real end tag
+
+- **WHEN** content contains `</scriptx>` or contains `<script>` text before the
+  real end tag
+- **THEN** the near-miss does not end the script
+- **AND** scanning ends at the first HTML-compliant end tag
+- **AND** quoted `>` inside a start-tag attribute does not end the start tag
+
+#### Scenario: Existing CSP unchanged
+
+- **WHEN** existing report/golden/static reports are rendered
+- **THEN** CSP hashes, meta bytes and script-src directives equal 0.8.0
+- **AND** non-JS script types remain skipped and duplicate hashes deduped
+
+## MODIFIED Requirements
+
+### Requirement: Keep the offline and count contracts
+
+CI metadata and attachment polish SHALL NOT change scenario/attachment counts, summary schema version or the no-network baseline; HTML step counts exclude hooks. Without `--details` CI metadata stays HTML-only with no summary CI field; with `--details` the summary MAY add the additive sanitized `environment.ci` subset defined in `cli-api` (no remote/buildNumber), while schema stays 2 and old readers ignore it.
+
+#### Scenario: Counts unchanged
+
+- **WHEN** a report with CI metadata and polished attachments is rendered
+- **THEN** scenario/attachment counts match the summary baseline
+- **AND** HTML step counts keep excluding hooks
+- **AND** the summary schema version is 2
+
+#### Scenario: CI metadata is HTML-only
+
+- **WHEN** a Messages report with `meta.ci` is summarised with `--json` and
+  without `--details`
+- **THEN** no CI field appears in the summary
+- **AND** `schemaVersion` stays 2
+
+#### Scenario: Detail opt-in CI metadata
+
+- **WHEN** the same report is summarised with `--json --details`
+- **THEN** the additive `environment.ci` subset may appear
+- **AND** unsafe URLs, remote credentials and buildNumber are omitted
+- **AND** the summary schema stays 2
+
+#### Scenario: Offline
+
+- **WHEN** the report is opened offline
+- **THEN** CI metadata, JSON, URI lists and ANSI logs render without an
+  external request
+
+### Requirement: Count flaky scenarios per history run
+
+A new history run SHALL store optional `flaky` counting executed non-skipped scenarios tagged `@flaky` or passed with `attempt > 0` (a retried failure counts only when tagged). History schema stays 1 by default and 2 above limit 30 or existing 2. Without `--details` summary schema stays 2 with no flaky field; with `--details` additive run-level `flaky` and per-scenario `flaky: true` MAY appear using the same proxy, schema staying 2 and default bytes unchanged.
+
+#### Scenario: Tagged flaky scenario
+
+- **WHEN** an executed, non-skipped scenario has the `@flaky` tag
+- **THEN** the new history run counts it once, including when its final status
+  failed
+
+#### Scenario: Retried and passed
+
+- **WHEN** an executed scenario has `attempt > 0` and its final status is passed
+- **THEN** the new history run counts it once
+- **AND** a scenario that is both tagged and retried is still counted once
+
+#### Scenario: Retried and failed
+
+- **WHEN** a scenario retried but its final status is not passed
+- **THEN** the retry branch does not count it
+- **AND** the `@flaky` tag can still count it when present
+
+#### Scenario: Unexecuted or skipped
+
+- **WHEN** a tagged scenario is unexecuted or its final status is skipped
+- **THEN** the flaky count does not include it
+
+#### Scenario: Default summary has no flaky field
+
+- **WHEN** a run is summarized without `--details`
+- **THEN** `schemaVersion` is 2 and no summary-level or scenario-level `flaky`
+  field is emitted
+- **AND** existing default summary bytes are unchanged
+
+#### Scenario: Detail opt-in flaky aggregate
+
+- **WHEN** the same run is summarized with `--details`
+- **THEN** the run-level `flaky` count and per-scenario `flaky: true` match the
+  history proxy
+- **AND** history schema remains 1/2 with unchanged default entries
+
+### Requirement: Resolve encoded and dot path forms before the home rule
+
+Display-URI analysis SHALL use a bounded linear manual percent decoder (max four passes, invalid `%` literal) that resolves encoded separators, dots, `..` and authorities before the home rule, canonicalizes trailing Windows home dots/spaces, drops adjacent home pairs plus the following segment, preserves raw encoding, stays idempotent and linear, keeps ordinary/log/attachment/compat URIs unchanged, and documents re-baselining changed edge URIs.
+
+#### Scenario: Percent-encoded separators
+
+- **WHEN** a scenario URI is `file:///home/<user>%2Fproj%2Flogin.feature` or
+  `file:///C:%5CUsers%5C<user>%5Cproj/login.feature`
+- **THEN** the display URI is `proj/login.feature`
+- **AND** no surface contains the user name
+
+#### Scenario: Leading encoded separator
+
+- **WHEN** a scenario URI is
+  `file:%2Fhome%2F<user>%2Fproj%2Flogin.feature` or
+  `file:%5Chome%5C<user>%5Cproj%5Clogin.feature`
+- **THEN** the display URI is `proj/login.feature`
+- **AND** no surface contains the user name
+
+#### Scenario: Percent-encoded home segment
+
+- **WHEN** a scenario URI is `file:///%68ome/<user>/proj/login.feature`,
+  `file:///%55sers/<user>/proj/login.feature` or
+  `file:///C:/Documents%20and%20Settings/<user>/proj/login.feature`
+- **THEN** the display URI is `proj/login.feature`
+- **AND** no surface contains the user name
+
+#### Scenario: Dot segments before the home pair
+
+- **WHEN** a scenario URI is `file:///home/./<user>/proj/login.feature`,
+  `file:///home/%2e/<user>/proj/login.feature` or
+  `file:///home/<user>/%2e%2e/<user>/proj/login.feature`
+- **THEN** the display URI is `proj/login.feature`
+- **AND** no surface contains the user name
+
+#### Scenario: Authority userinfo
+
+- **WHEN** a scenario URI is
+  `file://<user>@localhost/home/<user>/proj/login.feature`
+- **THEN** the authority userinfo is ignored
+- **AND** the display URI is `proj/login.feature`
+- **AND** no surface contains the user name
+
+#### Scenario: Double-encoded, adjacent home and Windows trailing forms
+
+- **WHEN** a URI contains double-encoded separators/home names, adjacent
+  `home/home/<user>` segments, Windows trailing dot/space home segments such as
+  `Users.`/`Users ` or `..` cancelling a home root
+- **THEN** no user-name-like segment survives in the display URI
+- **AND** analysis remains bounded and the display result is idempotent
+- **AND** ordinary URIs remain byte-identical
+
+#### Scenario: Linear cost and unchanged evidence
+
+- **WHEN** a URI of many malformed `%` segments is analyzed
+- **THEN** analysis stays within the linear-time budget and deterministic
+- **AND** attachment/log bodies and compatibility raw URIs remain unchanged
+
+#### Scenario: Baseline migration
+
+- **WHEN** an existing baseline used an edge display URI that changed under the
+  hardened rule
+- **THEN** the user is documented to re-baseline with 0.9.0 before relying on
+  repeated-row matching
+
+### Requirement: Use the display URI for the model feature name
+
+The report model and summary SHALL use `displayUri` for source URIs and feature-name fallback; a featureless Messages input SHALL use the display URI or stable `Feature` when empty for its synthetic feature and summary `feature`, with `counts.features` including it per `input-formats`. Non-featureless inputs keep existing feature names; old baselines with `feature: ""` for featureless scenarios no longer match and need regeneration.
+
+#### Scenario: Model feature-name fallback
+
+- **WHEN** the input is featureless (no AST feature) and its pickle URI is a
+  file URL with a local user name
+- **THEN** the report model feature row/name uses the display URI
+- **AND** the summary `uri` uses the display URI and `feature` uses the same
+  display-URI fallback (not `""`)
+- **AND** `counts.features` includes the synthetic feature
+- **AND** neither contains the local user name
+
+#### Scenario: Empty URI fallback and normal inputs
+
+- **WHEN** a featureless scenario has an empty URI
+- **THEN** both HTML and summary use the stable `Feature` label
+- **WHEN** an input has a real Gherkin feature document
+- **THEN** its feature names and bytes are unchanged from 0.8.0
+
+#### Scenario: Old featureless baseline re-baseline
+
+- **WHEN** a 0.8-style baseline contains `feature: ""` for a featureless
+  Messages scenario
+- **THEN** 0.9 treats it as a different feature identity
+- **AND** docs/changelog instruct regenerating the baseline

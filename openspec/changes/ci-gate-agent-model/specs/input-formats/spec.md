@@ -1,0 +1,268 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Preserve source locations, rules and backgrounds for the extended model
+
+With `--details`, the normalized model SHALL expose positive scenario source line (plus column where producers give it), real Rule name and real feature/rule background labels in feature-then-rule order; missing/zero/fractional locations and legacy synthetic backgrounds SHALL be omitted. JUnit SHALL NOT invent locations. Source URI SHALL be the display URI; legacy screenshots/attachments SHALL keep existing conversion/rendering/counts; no filesystem reads.
+
+#### Scenario: Messages structure and location
+
+- **WHEN** a Messages scenario inside a Rule with a real Background has a pickle
+  location with positive line and column and is summarized with `--details`
+- **THEN** the scenario has the positive `line` and `column`, the Rule `name`
+  as `rule` and the real background label in `backgrounds`
+- **AND** a synthetic or absent background is not listed
+- **AND** the `uri` is the display URI with no raw home/drive path
+
+#### Scenario: Playwright and legacy locations
+
+- **WHEN** a Playwright spec has a positive line and column or a legacy JSON
+  scenario has a positive `line`
+- **THEN** Playwright exposes both positive integers; legacy exposes `line`
+  only
+- **AND** a Playwright run-level error pseudo-scenario, a missing/zero line, a
+  fractional line or a JUnit testcase exposes no invented line/column
+- **AND** inherited Playwright suite files and legacy status/duration behavior
+  are unchanged
+
+#### Scenario: Legacy screenshots and attachments unchanged
+
+- **WHEN** a legacy JSON fixture with a screenshot embedding, text embedding and
+  hook output is rendered and summarized with `--details`
+- **THEN** every screenshot/attachment renders and counts exactly as without
+  `--details`
+- **AND** embedding media type/data handling and hook output behavior are
+  unchanged
+- **AND** the attachment bytes are not treated as source text or scrubbed
+
+#### Scenario: No adapter behavior change without the model option
+
+- **WHEN** the same adapters run without `--details`
+- **THEN** existing parse errors, default report, summary, CI, email and
+  attachment outputs remain byte-identical
+- **AND** no file is read beyond the existing input loads
+
+### Requirement: Build features for Messages without a feature document
+
+Messages pickles without a Gherkin feature document SHALL get a deterministic synthetic feature grouped by source, named by `displayUri(uri)` or `Feature` when empty, appended after known features; HTML and summary `counts.features`/`feature` SHALL agree and render failed scenarios with tags, matrix, triage, incident and anchors consistent. Real features take precedence; ordinary inputs stay byte-identical; old `feature: ""` baselines need re-baselining.
+
+#### Scenario: Featureless failed scenario is visible
+
+- **WHEN** a Messages fixture without any `gherkinDocument` contains a passed
+  and a failed scenario with the same URI
+- **THEN** the HTML report shows one feature row containing both scenarios and
+  the failed scenario is visible without opening a missing feature
+- **AND** JSON `counts.features` is 1 and the scenarios carry the same display
+  URI fallback in `feature`
+- **AND** tags, matrix counts, triage/incident links and row ordering agree
+
+#### Scenario: Distinct and empty featureless sources
+
+- **WHEN** two featureless scenarios have different URIs, or one has an empty
+  URI
+- **THEN** different URIs form separate synthetic features in first-appearance
+  order
+- **AND** the empty URI uses the stable `Feature` name without inventing a
+  user name or path
+- **AND** a real Gherkin feature for a URI is not duplicated by a synthetic one
+
+#### Scenario: Normal fixtures unchanged
+
+- **WHEN** existing Messages, legacy, JUnit and Playwright fixtures are rendered
+  and summarized without featureless inputs
+- **THEN** their HTML, summary, baseline and email/history bytes are unchanged
+- **AND** no synthetic feature row appears
+
+### Requirement: Harden display-URI de-homing edges
+
+Display-URI analysis SHALL use a manual linear-time percent decoder capped at four passes to resolve encoded separators, dots, `..` and authorities, and handle double-encoded forms, adjacent home segments, Windows trailing dot/space home names and `..` cancellation without exposing user names. Display stays idempotent, ordinary URIs byte-identical and `%` input bounded; attachment/log bodies and compat raw URIs stay unchanged; changed edge-URI baselines need re-baselining.
+
+#### Scenario: Double-encoded names and separators
+
+- **WHEN** a URI contains double-encoded separators or home names (for example
+  `%252F`, `%2568ome` / `%2555sers` forms)
+- **THEN** the display URI drops the home segment and following user segment and
+  exposes no local user name
+- **AND** surviving encoding is preserved and the result is idempotent
+- **AND** the report, summary, CI display URI and copied failure display URI
+  agree
+
+#### Scenario: Adjacent home segments and Windows canonicalization
+
+- **WHEN** an absolute URI contains `home/home/<user>/proj`, trailing dot/space
+  home segments such as `Users.`/`Users /<user>/proj`, or equivalent Windows
+  file-URL forms
+- **THEN** the home pair and user segment are removed and no user name remains
+- **AND** a `..` segment that would cancel a home root cannot restore a removed
+  user segment
+
+#### Scenario: Encoded authority and ordinary URIs
+
+- **WHEN** a `file:` URL has an encoded authority/credentials form or an
+  ordinary relative/absolute path is analyzed
+- **THEN** the encoded authority is classified after bounded decoding without
+  exposing credentials or user names
+- **AND** ordinary relative paths, `features/` marker paths and last-three
+  fallback paths keep their existing display bytes
+
+#### Scenario: Pathological `%` cost and safety boundary
+
+- **WHEN** a URI of many malformed `%` segments is analyzed
+- **THEN** analysis completes within the linear-time budget and produces the
+  same result as the bounded decoder
+- **AND** attachment/log bodies and compatibility raw URIs remain unchanged
+- **AND** no new dependency or filesystem read is introduced
+
+### Requirement: Accept Playwright file-level grouping
+
+The CLI SHALL accept `--playwright-group-by project|file` (default `project`, exact lowercase; invalid exits 2) and file APIs SHALL accept `playwrightGrouping?: 'project' | 'file'` (not stream/compat). `file` mode SHALL create one feature per project+file named `project ? file` (or file) with describe rules, inherited file and unchanged scenario URI/line/tags/order; summary, HTML and baseline agree. Default mode stays byte-identical; baselines need the same grouping mode.
+
+#### Scenario: Multi-file project splits in file mode
+
+- **WHEN** one Playwright project has tests in two files and
+  `--playwright-group-by file` is used
+- **THEN** the report has two features named with project and file
+- **AND** rule names contain the describe path without duplicating or losing
+  identity
+- **AND** summary feature names and baseline matching use the same feature names
+- **AND** the same run without the flag keeps the single project feature and
+  byte-identical 0.8.0 output
+
+#### Scenario: Projects, inheritance and errors
+
+- **WHEN** the same file runs in two projects, a spec omits `file`, or a report
+  has run-level errors
+- **THEN** file mode keeps one feature per project+file
+- **AND** an omitted spec file uses the enclosing suite file
+- **AND** run-level errors keep the Playwright errors feature
+- **AND** no project still uses the file feature name
+
+#### Scenario: Invalid values and API boundary
+
+- **WHEN** `--playwright-group-by` is missing a value, empty or an unknown/case
+  variant value
+- **THEN** the CLI exits 2 before reading inputs or writing output
+- **WHEN** an API caller passes an invalid `playwrightGrouping`
+- **THEN** it rejects with a clear error naming the option
+
+## MODIFIED Requirements
+
+### Requirement: Keep skipped attachments out of the summary
+
+Skipped path-attachment names, reasons, roots, paths and entries SHALL remain out of the summary, CI text and email; attachment counts/bytes cover rendered final attachments only. Without `--details` the summary SHALL keep schema 2 with no skip field; with `--details` it MAY add only count-only `warnings.skippedAttachments` (0 allowed, no names/paths) matching the manifest count. The HTML report MAY name skips; the CLI warning stays count-only; the manifest agrees.
+
+#### Scenario: Summary unchanged
+
+- **WHEN** a Playwright attachment is skipped and the run uses summary/CI
+  without `--details`
+- **THEN** the summary attachment count and bytes only describe rendered
+  attachments
+- **AND** no warning field, name or path appears in the JSON summary
+- **AND** skip names appear only in the HTML report and the CLI warning carries
+  the count
+
+#### Scenario: Detail summary count only
+
+- **WHEN** the same run uses `--json --details`
+- **THEN** `summary.warnings.skippedAttachments` equals the run-level skipped
+  count and manifest value
+- **AND** no attachment name, reason, configured root or path appears in the
+  summary
+- **AND** summary attachment counts/bytes still exclude skipped attachments
+
+#### Scenario: No details flag
+
+- **WHEN** `--details` is absent
+- **THEN** no `warnings` field appears and schemaVersion stays 2
+- **AND** existing default JSON/CI/email bytes are unchanged
+
+### Requirement: Keep retry evidence out of machine outputs
+
+Earlier-attempt statuses, messages, images, attachment details and evidence SHALL remain out of the JSON summary, CI text, email and history; the summary scenario SHALL remain the final attempt with schema 2 and history schema 1/2. Without `--details` no retry/flaky field is added; with `--details` only aggregate optional positive `retries`, `flaky: true` and run-level `flaky` are permitted, with no earlier status/message/duration/attachment/step text.
+
+#### Scenario: Summary unchanged
+
+- **WHEN** a retried Playwright or Messages scenario is summarized without
+  `--details`
+- **THEN** its summary scenario is the final attempt
+- **AND** no earlier-attempt or retry field appears in the JSON
+- **AND** existing CI/email/history bytes are unchanged
+
+#### Scenario: Detail aggregate only
+
+- **WHEN** a retried scenario is summarized with `--details`
+- **THEN** it may carry `retries` and `flaky: true` plus the run-level `flaky`
+  count
+- **AND** no earlier status, message, duration, attachment or earlier start
+  appears
+- **AND** final-attempt counts, attachment totals and history behavior stay
+  final-attempt-only
+
+### Requirement: Map Playwright hierarchy and projects
+
+The adapter SHALL preserve Playwright project, file and describe context: by default a project becomes the feature grouping (file without project), file+describe becomes the rule, a spec becomes a scenario, inherited suite files apply, explicit spec file wins and run errors stay the errors feature. Opt-in `file` grouping splits per project+file per the added requirement and keeps scenario URI/line/tags/order; default mode stays byte-identical; baselines need the same grouping mode.
+
+#### Scenario: Projects are distinct
+
+- **WHEN** one spec ran in projects `chromium` and `firefox`
+- **THEN** the report contains a scenario for each project
+- **AND** under default grouping the project names are visible in the feature
+  grouping
+- **AND** under file grouping each project+file is its own feature
+
+#### Scenario: One project with several files
+
+- **WHEN** two files run in the same project
+- **THEN** default grouping shares the project feature and keeps file paths in
+  rules
+- **AND** file grouping creates one feature per project+file
+
+#### Scenario: Nested describes are preserved
+
+- **WHEN** a spec is nested under several `test.describe` suites
+- **THEN** the describe titles appear in the rule path
+- **AND** trailing `@tag` tokens are removed from the scenario and rule names
+
+#### Scenario: Scenario order is deterministic
+
+- **WHEN** tests with and without path attachments share a suite
+- **THEN** model and generated ids follow the source order
+- **AND** attachment I/O cannot reorder scenarios
+- **AND** rendering the same input twice yields identical HTML
+
+#### Scenario: Tags and annotations survive
+
+- **WHEN** a spec has Playwright tags or test annotations
+- **THEN** the tags are normalised to `@tag` and available to search and filters
+- **AND** annotation type and description are visible in the scenario description
+
+#### Scenario: Spec without a file inherits the suite file
+
+- **WHEN** a suite carries `file: "a.spec.ts"`, no project is present and one of
+  its specs omits `file`
+- **THEN** the scenario URI is `a.spec.ts`
+- **AND** the rule name contains `a.spec.ts`
+- **AND** the feature name is `a.spec.ts`
+- **AND** `playwright.spec.ts` does not appear
+
+#### Scenario: Project stays the feature grouping
+
+- **WHEN** a spec without `file` runs in project `chromium` under a suite with
+  `file: "a.spec.ts"`
+- **THEN** the default feature name remains `chromium`
+- **AND** the scenario URI and rule name use `a.spec.ts`
+
+#### Scenario: File mode project grouping
+
+- **WHEN** the same spec runs with file grouping
+- **THEN** the feature is `chromium › a.spec.ts`
+- **AND** the scenario URI/line and file inheritance stay unchanged
+
+#### Scenario: Grouping mode and baseline identity
+
+- **WHEN** a report is generated in one grouping mode and compared with a
+  baseline generated in the other mode
+- **THEN** feature identities do not match
+- **AND** documentation/changelog instruct regenerating the baseline with the
+  same `--playwright-group-by`/`playwrightGrouping` mode
