@@ -17,9 +17,9 @@ missing PDF engine or a bad baseline/history file); 2 means invalid usage; 3
 means all outputs were written but the optional `--fail-on <statuses>` gate
 matched an executed scenario or the run status (for example `--fail-on failed`
 exits 3 on a failed run, with every non-manifest output and stdout unchanged
-and only the manifest adding the optional `gate` block). On exit 3, stdout is
-still the complete JSON/CI document; only the unlocalized gate line goes to
-stderr. Read `status` and `counts`, and check
+and only the manifest adding the optional `gate` block). On exit 3, any JSON/CI
+output on stdout stays complete; only the unlocalized gate line goes to stderr.
+Read `status` and `counts`, and check
 `scenarios[].executed` before treating a status as an outcome; an unexecuted
 scenario's `unknown` status is never a failure signal. Run `tolkira --capabilities` alone for the installed inputs, outputs, limits and
 exit codes as JSON. `--manifest` writes a small schema-1 run manifest: status,

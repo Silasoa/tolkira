@@ -110,7 +110,7 @@ describe('S2 gate documentation and machine surfaces', () => {
     expect(text).toMatch(/non-manifest output[^.]{0,160}unchanged/i);
     expect(text).toMatch(/only the manifest adding the optional `gate` block/i);
     expect(text).toContain(
-      'On exit 3, stdout is still the complete JSON/CI document; only the unlocalized gate line goes to stderr.',
+      'On exit 3, any JSON/CI output on stdout stays complete; only the unlocalized gate line goes to stderr.',
     );
     expect(text).not.toContain('every output unchanged');
   });

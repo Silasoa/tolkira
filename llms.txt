@@ -55,8 +55,8 @@ License: MIT
   `counts` from the summary or the manifest.
 - Use `--fail-on <statuses>` (one or more of `failed`, `undefined`, `ambiguous`,
   `pending`, `skipped`, `unknown`) to make a matching executed scenario or the
-  run status exit 3 after all outputs are written; stdout is still the complete
-  JSON or CI document, the manifest alone adds an optional `gate` block, and the
+  run status exit 3 after all outputs are written; any JSON/CI output on stdout
+  stays complete, the manifest alone adds an optional `gate` block, and the
   unlocalized gate line goes to stderr. Without `--fail-on`, exit 0 only means
   generation succeeded.
 - Check `scenarios[].executed` before treating a scenario status as an outcome.

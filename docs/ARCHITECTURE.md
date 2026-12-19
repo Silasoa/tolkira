@@ -703,11 +703,11 @@ src/cli.ts                  entry: USAGE, DEFAULT_IO, CliIO re-export, runCli, m
   `--fail-on` gate. It resolves the inputs once, reads history and baseline
   before the first write, writes the fixed sequence (summary: email, CI file,
   manifest; generate: report, PDF, email, history, CI file, manifest), builds
-  the manifest ledger from the writes that actually happened, evaluates the
-  optional `--fail-on` gate after all outputs and stdout succeed, adds the
-  optional manifest `gate` block (`failOn`, `triggered`) when the flag is set,
-  writes the single unlocalized stderr line and returns 3 on a match (otherwise
-  `plan.exitCodes.success`/0). `plan.writes`
+  the manifest ledger from the writes that actually happened, computes the
+  optional `--fail-on` gate decision from the summary before writing the
+  manifest `gate` block (`failOn`, `triggered`) when the flag is set, then after
+  all outputs and stdout succeed writes the single unlocalized stderr line and
+  returns 3 on a match (otherwise `plan.exitCodes.success`/0). `plan.writes`
   declares that order and must mirror it; the permanent tests pin the
   declared order and the executed order independently. Usage formatting stays
   in `cli.ts`.

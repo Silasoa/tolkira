@@ -552,7 +552,7 @@ The CLI SHALL accept `--slowest <n>`, strict positive decimal 1-50, requiring `-
 
 ### Requirement: Use stable exit codes
 
-The CLI SHALL return 0 on successful generation without a triggered gate, 1 on parse/read/render/engine/write failure, 2 on usage errors, and 3 when all outputs succeed but `--fail-on` triggers. Failing tests SHALL NOT fail generation without `--fail-on`. Precedence SHALL be 2, then 1, then 3, then 0; exit 3 SHALL preserve all output/stdout bytes.
+The CLI SHALL return 0 on successful generation without a triggered gate, 1 on parse/read/render/engine/write failure, 2 on usage errors, and 3 when all outputs succeed but `--fail-on` triggers. Failing tests SHALL NOT fail generation without `--fail-on`. Precedence SHALL be 2, then 1, then 3, then 0; exit 3 SHALL preserve all non-manifest output and stdout bytes; the manifest alone adds the optional `gate` block.
 
 #### Scenario: Failing tests still generate a report
 

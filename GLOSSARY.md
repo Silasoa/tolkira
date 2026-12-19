@@ -419,12 +419,12 @@ output, with tests.
 **Gate** — the required checks before merge: typecheck, lint, tests, build,
 browser test.
 
-**Failure gate (`--fail-on`)** — the opt-in CLI 0.9.0 gate that evaluates the
-summary after every requested output and stdout are written: when a listed
-status matches an executed scenario or the overall run status, the CLI exits 3
-and writes one unlocalized stderr line; the manifest alone gains an optional
-`gate` block (`failOn`, `triggered`). Without the flag, failing tests still exit
-0. It is CLI-only, not an output surface and not the merge gate.
+**Failure gate (`--fail-on`)** — the opt-in CLI 0.9.0 gate that `executePlan`
+computes from the summary; when a listed status matches an executed scenario or
+the overall run status, after every output and stdout are written the CLI exits
+3 with one unlocalized stderr line; the manifest alone gains an optional `gate`
+block (`failOn`, `triggered`). Without the flag, failing tests still exit 0. It
+is CLI-only, not an output surface and not the merge gate.
 
 **Blind review** — reviewers receive the spec and diff, not the implementer's
 self-report.

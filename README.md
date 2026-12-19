@@ -509,7 +509,7 @@ through an async wrapper.
 
 **What changes for your CI:** the report still comes from the same legacy JSON
 input and is written to the `--out` path, now as one self-contained HTML file.
-Exit codes describe output generation, not test status: without `--fail-on`, 0
+Without `--fail-on`, exit codes describe output generation, not test status: 0
 means the requested output was generated (report, summary or manifest), even
 when tests failed; 1 means the input could not be parsed or rendered, or the
 output could not be written; 2 means invalid usage; 3 (0.9 or newer) means all
