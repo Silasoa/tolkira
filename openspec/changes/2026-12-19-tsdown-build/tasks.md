@@ -1,0 +1,162 @@
+# Tasks
+
+Each task is a small vertical slice of at most about 2 hours. Implementation
+starts only after the user approves this change and runs as a TDD-Red worker
+then the implementer; no production code is written during spec authoring.
+Decisions D1-D5 in `proposal.md` must be confirmed before implementation.
+
+## 1. Approval, reviews and baseline evidence
+
+- [ ] 1.1 Resolve D1-D5 with the user: exact tsdown version/development Node
+  floor, parity scope/declaration approach, revert handling, build-time and
+  bundle-size budgets, and host-validation approach. Record the answers in
+  `proposal.md`/`design.md` if they change the proposed defaults.
+- [ ] 1.2 Run PIR + DXR blind over `proposal.md`,
+  `specs/test-infrastructure/spec.md`, `design.md` and these tasks; fold
+  blockers into the spec before any production code. Confirm the hybrid
+  declaration decision (or the approved relaxation), the retained esbuild
+  devDependency, unchanged package metadata/schemas/report bytes and the
+  no-version-bump/no-release boundary.
+- [ ] 1.3 Capture the pre-change baseline on the 2026-12-19 reference host
+  (Windows 11 Pro 10.0.26300, Node v26.15.1, npm 10.8.2; or the agreed host):
+  record the sorted 81 `dist` relative paths, 74 declaration hashes and
+  manifest hash (POSIX-normalized relative paths, sorted `<path> <sha256>`
+  lines joined by newline, no trailing newline, UTF-8 SHA-256), 19 root/docs +
+  100 tarball entries (baseline label: 0.8 working tree at `8379a83`, version
+  literal still `0.7.1`; released 0.7.1 recorded 99 entries), the four JS
+  bundle sizes, and the median of five `npm run build` wall times. Store the
+  fixture as `test/fixtures/build/parity.json` with no local paths or
+  hostnames. No production code change.
+
+## 2. Red (TDD-Red worker)
+
+- [ ] 2.1 Add `test/build-parity.test.ts` reading
+  `test/fixtures/build/parity.json`: exact 81-file `dist` set, declaration
+  manifest hash `29f165e7...` (algorithm above), public hashes (`index.d.ts`
+  `24f07109...`, compat `.d.ts` `cfc76693...`, compat `.d.cts`
+  `eaf9f492...`), built-artifact report bytes (invoke the built CLI or packed
+  bin on `test/fixtures/legacy/happy.json` with
+  `--title Characterization` and assert the report SHA-256 is
+  `d941cd76accfc56927ecc68d4c548d2c4fdebcc9b5f80b72070246a7868b3701`),
+  CLI-only `#!/usr/bin/env node` first line exactly once, three `.js.map`
+  validity/sources/`sourcesContent` and no `.cjs.map`/`.d.ts.map`, import
+  audit (runtime deps + `playwright-core` only, compat `../index.js` and
+  `./cucumber-html-reporter.js` literals, no chunks, no build-tool/src
+  imports, no bundled runtime deps), bundle-size ceilings and no legal-marker
+  comments. Tests pin the bundle-size ceilings, not wall-time medians (those
+  live in the gate record). Built checks skip cleanly only when `dist/` is
+  absent; the gate builds before tests. Confirm the test fails for the current
+  esbuild tree on config/build assertions and later catches intentional drift.
+- [ ] 2.2 Add the build-parity fixture expectations to
+  `test/tooling-config.test.ts`: exact `tsdown` `0.23.10` dev pin and retained
+  `esbuild` pin; `build` script string; no `postbuild`/`prepack`; unchanged
+  `package:check`/`prepublishOnly`; import/inspect `tsdown.config.mjs` for the
+  four entries, ESM/CJS formats, Node/node22 target, dist/src, `fixedExtension:
+  false`, `minify: false`, `clean: false`, CLI-only banner, `dts: false`,
+  `exports: false`, sourcemaps per job, runtime/peer externals and compat
+  relative externals; `tsconfig.build.json` include `.ts`/`.cts` and
+  declaration-only flags; old build files absent. Keep existing config/script
+  pins green.
+- [ ] 2.3 Update the affected existing test sources without weakening
+  assertions: `test/package-pdf.test.ts` reads `tsdown.config.mjs` to assert
+  `playwright-core` and compat `../index.js` external (keep declaration and
+  missing-engine smoke pins); `test/compat-cjs.test.ts` updates its
+  "esbuild bundles" title/comment and extends the existing pack test to
+  assert the exact 100 tar entries / 81 `dist` files and no unexpected path,
+  normalizing both npm 10 array and npm 12 object-keyed `npm pack --json`
+  shapes (for example via `Object.values`/`packEntries`) so the exact assertion
+  cannot silently skip; keep the pack-disabled stage-publish fallback.
+  Run these alongside the new tests and record the Red failures.
+- [ ] 2.4 Confirm the existing report characterization hashes, goldens,
+  attachment/baseline/history/CI/email/manifest/capabilities tests and the
+  browser suite stay untouched; no Red test may weaken or delete an existing
+  assertion. Record the Red run (failed tests and intended missing behavior).
+
+## 3. Implementation (Implementer)
+
+- [ ] 3.1 Add `tsdown` exactly `0.23.10` to devDependencies and update
+  `package-lock.json` (lockfile-resolved; no runtime/peer/dependency change).
+  Tasks 3.1–3.3 form one single migration commit and must not be committed
+  separately.
+  Keep `esbuild` `^0.28.2` for assets/tests. Run `npm ci` clean; confirm
+  `test/package-pdf.test.ts`, `test/report-surfaces.test.ts` and the dev-pin
+  tests remain consistent.
+- [ ] 3.2 Add `tsdown.config.mjs` with the four JS jobs from `design.md` §2.3:
+  explicit runtime externals plus `playwright-core`, exact relative external
+  specifiers for compat ESM/CJS, fixed extension false, Node target/platform,
+  unminified, clean false, no dts/exports/package lint, CLI banner only,
+  sourcemaps for the three ESM jobs only, and a narrowed handling of the known
+  `.cts` `COMMONJS_VARIABLE_IN_ESM` warning. Verify emitted file names, imports
+  and absence of chunks; make the config-based tests green.
+- [ ] 3.3 Replace the build wiring: `package.json` `build` becomes
+  `npm run clean && npm run assets && tsdown && tsc -p tsconfig.build.json`;
+  remove `postbuild`; keep `package:check`, `prepublishOnly`, `check` and
+  other scripts unchanged; do not add `prepack`. Update
+  `tsconfig.build.json` include to `src/**/*.ts` and `src/**/*.cts`; delete
+  `esbuild.mjs`, `tsconfig.compat-cjs.json` and `scripts/copy-compat-cjs.mjs`.
+  Verify one declaration pass emits all 74 declarations byte-identically and
+  the build succeeds with no unexplained warnings.
+- [ ] 3.4 Make parity tests green and pin the final evidence: 81 dist files,
+  100 tarball entries, 74 declaration hashes/manifest, three public hashes,
+  built CLI report hash (`d941cd76...`), shebang/source-maps/import audit,
+  bundle-size ceilings and recorded pre/post five-run build-time medians
+  within the approved budget (tests pin the ceilings; medians go in the gate
+  record). Confirm `test/package-pdf.test.ts`
+  and `test/compat-cjs.test.ts` pass against the built tree; update `knip.json`
+  only if the new config/script requires an explicit entry (never ignore a real
+  runtime dependency or add an undocumented ignore).
+- [ ] 3.5 Verify behavior and security boundaries on the built artifacts:
+  `node dist/cli.js --help`, `--version`, minimal fixture report/summary to a
+  temp path, missing optional `playwright-core` PDF exit 1 smoke, compat
+  ESM/CJS fixture paths, dynamic import literal, no build-tool/runtime
+  dependency leakage, and report output equals the pinned pre-change hashes
+  and goldens. Build and smoke a packed working-tree tarball
+  (`TOLKIRA_PACK_DIR` temp directory) without committing it: match the CI
+  package smoke (installed bin `--help` contains `Usage: tolkira`; minimal
+  fixture report `test/fixtures/legacy/minimal.json` with title
+  `Package smoke test`) and record the packed-smoke report SHA-256.
+
+## 4. Documentation and evidence
+
+- [ ] 4.1 Update docs: `docs/ARCHITECTURE.md` build/tooling section,
+  `playwright-core` external line (~line 400) and exact dev-pin list
+  (~lines 944-946, adding tsdown 0.23.10); ADR 0002 amendment; ADR 0007
+  `playwright-core` external line (~line 27); `README.md` development Node
+  line (~lines 727-728, Node 22.12 -> 22.18); `CONTRIBUTING.md` development
+  Node floor (approved D1 value, proposed 22.18+; note tsdown's exact engines
+  range `^22.18.0 || ^24.11.0 || >=26.0.0` excludes odd/non-LTS lines and
+  early 24.x) and build note; `docs/DROP-IN-VALIDATION.md` exception or host
+  row record (approved D5); `docs/BACKLOG.md` B-072 status/evidence and
+  deferred PCA/host notes. Keep `docs/research/*` historical and do not add a
+  changelog release line or version bump.
+- [ ] 4.2 Record in the change gate record: reference host, Node/npm/tsdown
+  versions including lockfile-resolved tsdown subtree versions (nested
+  `rolldown@1.5.1`, `rolldown-plugin-dts@0.31.3`, not the root `rolldown@1.2.19`),
+  the exact `tsdown` `0.23.10` pin, pre/post five-run build wall-time medians
+  with the post median ≤1.2× pre-change, bundle sizes/deltas, declaration
+  manifest/public hashes, tarball entry count and set proof, built CLI and
+  packed-smoke report SHA-256, CLI/package smoke and gate results. Commit no
+  generated dist, tarball, local path, hostname or temporary file; run
+  `npm run hygiene`.
+
+## 5. Reviews, gate and archive
+
+- [ ] 5.1 Run independent blind reviewers in parallel with spec/design + diff
+  only: SCR, CR, DAR, STR and SEC (new dev dependency/build scripts/runtime
+  surface). Record PCA applicability (not mandated; build-only, counter reset
+  by B-056); do not run CMP/UXR/ILA/PSA (not applicable) or MKT (release-only).
+  Fold findings through a separate fixer, re-run the gate and re-review
+  affected reviewers; no finding is dropped silently.
+- [ ] 5.2 Run `npm run hygiene`, `npm run check`, `npm run package:check` and
+  the full `npm run test:e2e` browser gate (Chromium, Firefox, WebKit;
+  320/390/768/1024/1440 px and 320 px at 200 % text zoom) green. Verify all
+  report characterization hashes (eleven SHA-256 literals), goldens and
+  existing suites unchanged, and the built CLI report hash; run the packed
+  CLI smoke as CI does (installed bin `--help`; minimal-fixture report via the
+  installed package's `dist/cli.js`) and record its report SHA-256; package metadata fields
+  unchanged; no version bump, tag, stage or publish.
+- [ ] 5.3 After user approval of the implemented change, the coordinator
+  syncs specs and archives the change. Workers never archive, close issues,
+  tag, stage or publish. Revert remains the single migration commit revert
+  selected in D3 (all wiring, config deletion and old-file deletion; Red tests
+  committed earlier remain in the tree while the old build succeeds).

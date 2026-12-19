@@ -1,0 +1,3 @@
+schema: spec-driven
+created: 2026-12-19
+goal: Replace the package build bundler with pinned tsdown 0.23.10 while keeping all public declarations, package exports, bin, shebang, tarball file set and report bytes unchanged, with the old build chain revertible by one commit.
