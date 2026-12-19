@@ -33,7 +33,7 @@ tolkira test-results/ --out report.html --pdf report.pdf \
 | `--ci azure` | Print Azure DevOps logging commands to stdout. |
 | `--ci markdown` | Print a deterministic Markdown summary to stdout or `--ci-out`. |
 | `--ci-out <file>` | Write the Markdown summary to a standalone file instead of stdout. Requires `--ci markdown`. |
-| `--fail-on <statuses>` | Write all requested outputs unchanged, then exit 3 when a listed status matches an executed scenario or the overall run status. |
+| `--fail-on <statuses>` | Write all non-manifest outputs and stdout unchanged (the manifest alone gains optional `gate`), then exit 3 when a listed status matches an executed scenario or the overall run status. |
 | `--title <text>` | Report title; also the Markdown heading, escaped so it stays one inert heading. |
 | `--logo <file>` | Embed a logo in the HTML report. Requires `--out`. |
 
@@ -388,8 +388,9 @@ file:
 
 `--ci-out` exists only for `--ci markdown`; GitHub and Azure annotations always
 own stdout, so `--ci azure --ci-out` is a usage error. Without `--fail-on`, a
-failed test run still exits 0 in every row; with a triggered gate every output
-is unchanged and the CLI exits 3. Without `--out`, the two `--ci-out` rows print
+failed test run still exits 0 in every row; with a triggered gate every
+non-manifest output and stdout is unchanged, the manifest alone adds `gate`, and
+the CLI exits 3. Without `--out`, the two `--ci-out` rows print
 `Manifest written to ...` in addition to their usual line (or as the only line)
 when `--manifest` is set.
 `--manifest` adds no row: it writes its file last and prints its confirmation
@@ -452,9 +453,10 @@ npx tolkira test-results/ --out report.html --manifest run.json \
   `failed`, so `--fail-on failed` triggers and `--fail-on unknown` does not; a
   run with zero executed scenarios and no failed hook has overall status
   `unknown`, so `--fail-on unknown` triggers and `--fail-on failed` does not.
-- All requested files, the manifest, CI output and machine stdout are written
-  byte-identically to the same run without `--fail-on`. When everything succeeds
-  and the gate triggers, the CLI writes one unlocalized stderr line
+- All requested non-manifest files, CI output and machine stdout are written
+  byte-identically to the same run without `--fail-on`; the manifest alone adds
+  the optional `gate` block. When everything succeeds and the gate triggers,
+  the CLI writes one unlocalized stderr line
   `tolkira: fail-on gate triggered (<matched statuses>)` with matched statuses
   in canonical order (`failed, undefined, ambiguous, pending, skipped, unknown`),
   reports every matched status once, and exits 3. When the gate does not
@@ -480,10 +482,11 @@ Without a triggered `--fail-on` gate, CI output does not change the exit codes:
 | 3 | All requested outputs were written, but `--fail-on` matched an executed scenario or the overall run status |
 
 Without `--fail-on`, failing tests still exit 0 so the report and annotations
-can be published. With `--fail-on`, every output is still written unchanged and
-only the final exit code is 3; a usage error or an input/write failure takes
-precedence. Use the annotations, the Markdown counts, the JSON summary or the
-exit code for the test outcome. A status mail step must derive its subject from
+can be published. With `--fail-on`, every non-manifest output and stdout is
+still written unchanged, the manifest only adds `gate`, and only the final exit
+code is 3; a usage error or an input/write failure takes precedence. Use the
+annotations, the Markdown counts, the JSON summary or the exit code for the
+test outcome. A status mail step must derive its subject from
 the summary status, not from the job status, for the same reason. A `--ci-out`
 write failure exits 1 after the HTML report has been written.
 

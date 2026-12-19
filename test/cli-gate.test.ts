@@ -511,6 +511,22 @@ describe('--fail-on grammar and validation', () => {
     expect(await readFile(history, 'utf8')).toBe('{');
   });
 
+  it('sanitizes and caps an invalid --fail-on value in the error message', async () => {
+    const value = `\u001b[31m\u202e${'x'.repeat(199)}😀tail\u2066\u0007`;
+    const result = await cli([legacyFailed, '--json', '--fail-on', value]);
+
+    expect(result.code).toBe(2);
+    expect(result.stdout).toBe('');
+    const error = firstLine(result.stderr);
+    expect(error).toContain('--fail-on');
+    expect(error).toContain(`"${'x'.repeat(199)}😀"`);
+    expect(error).not.toContain('tail');
+    for (const control of ['\u001b', '\u202e', '\u2066', '\u0007']) {
+      expect(error).not.toContain(control);
+    }
+    expect(result.stderr).not.toMatch(/Unknown option/i);
+  });
+
   it('does not treat --fail-on as an output surface', async () => {
     const result = await cli([legacyFailed, '--fail-on', 'failed']);
 
@@ -912,7 +928,7 @@ describe('--fail-on exit codes, outputs and precedence', () => {
     ]);
   });
 
-  it('writes HTML, JSON, CI, email, history and manifest unchanged before exiting 3', async () => {
+  it('writes HTML, JSON, CI, email and history unchanged and manifest plus gate before exiting 3', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-19T12:00:00.000Z'));
     const plainDir = await tempDir('tolkira-gate-plain-');
@@ -1160,6 +1176,46 @@ describe('--fail-on exit codes, outputs and precedence', () => {
       triggered: true,
     });
     expect(document.failures[0]).toMatchObject({ line: 11 });
+  });
+
+  it('combines --baseline with --fail-on without changing the report or baseline', async () => {
+    const dir = await tempDir();
+    const baseline = path.join(dir, 'baseline.json');
+    await writeFile(
+      baseline,
+      JSON.stringify(await summarizeReport(legacyHappy), null, 2),
+      'utf8',
+    );
+    const baselineBytes = await readFile(baseline);
+    const report = path.join(dir, 'report.html');
+
+    const plain = await cli([
+      legacyFailed,
+      '--baseline',
+      baseline,
+      '--out',
+      report,
+    ]);
+    expect(plain.code, plain.stderr).toBe(0);
+    expect(plain.stderr).toBe('');
+    const plainReport = await readFile(report);
+
+    const gated = await cli([
+      legacyFailed,
+      '--baseline',
+      baseline,
+      '--out',
+      report,
+      '--fail-on',
+      'failed',
+    ]);
+
+    expect(gated.code).toBe(3);
+    expect(gated.stdout).toBe(plain.stdout);
+    expect(gated.stderr).toBe('tolkira: fail-on gate triggered (failed)\n');
+    expect(await readFile(report)).toEqual(plainReport);
+    expect(plainReport.toString('utf8')).toContain('Compared with baseline');
+    expect(await readFile(baseline)).toEqual(baselineBytes);
   });
 
   it('lets usage, input and write failures override the gate', async () => {

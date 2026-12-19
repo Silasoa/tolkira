@@ -11,6 +11,8 @@ const agentSnippet = readFileSync(
   new URL('../docs/AGENT-SNIPPET.md', import.meta.url),
   'utf8',
 );
+const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const llms = readFileSync(new URL('../llms.txt', import.meta.url), 'utf8');
 
 async function cli(argv: string[]) {
   let stdout = '';
@@ -26,16 +28,8 @@ async function cli(argv: string[]) {
   return { code, stdout, stderr };
 }
 
-function capabilitiesExample(): Record<string, unknown> {
-  const heading = '## Capabilities';
-  const start = agentInterface.indexOf(heading);
-  if (start < 0)
-    throw new Error('Missing ## Capabilities in AGENT-INTERFACE.md');
-  const block = /```json\n([\s\S]*?)```/.exec(agentInterface.slice(start));
-  if (block === null) {
-    throw new Error('Missing capabilities JSON example in AGENT-INTERFACE.md');
-  }
-  return JSON.parse(block[1] ?? '') as Record<string, unknown>;
+function normalized(text: string): string {
+  return text.replaceAll(/\s+/g, ' ');
 }
 
 describe('S2 gate documentation and machine surfaces', () => {
@@ -43,15 +37,15 @@ describe('S2 gate documentation and machine surfaces', () => {
     const help = await cli(['--help']);
     expect(help.code, help.stderr).toBe(0);
     expect(help.stderr).toBe('');
-    expect(help.stdout).toContain('--fail-on');
     const line =
       help.stdout
         .split('\n')
         .find((candidate) => candidate.includes('--fail-on')) ?? '';
-    expect(line).toMatch(/\b3\b|exit/i);
+    expect(line).toContain('--fail-on');
+    expect(line).toMatch(/\b3\b/);
   });
 
-  it('adds exitCodes.gate 3 to --capabilities and its documented example', async () => {
+  it('adds exitCodes.gate 3 to --capabilities and documents it in AGENT-INTERFACE.md', async () => {
     const run = await cli(['--capabilities']);
     expect(run.code, run.stderr).toBe(0);
     expect(run.stderr).toBe('');
@@ -70,11 +64,6 @@ describe('S2 gate documentation and machine surfaces', () => {
       'usage',
       'gate',
     ]);
-
-    const example = capabilitiesExample() as {
-      exitCodes: Record<string, number>;
-    };
-    expect(example.exitCodes.gate).toBe(3);
     expect(agentInterface).toContain('"gate": 3');
   });
 
@@ -84,21 +73,56 @@ describe('S2 gate documentation and machine surfaces', () => {
     expect(agentInterface).toMatch(/\bgate\b/);
     expect(agentInterface).toContain('failOn');
     expect(agentInterface).toContain('triggered');
+    expect(agentInterface).toContain('Without `--fail-on`');
+    expect(agentInterface).toMatch(
+      /non-manifest outputs?[^.]{0,200}byte-identically/i,
+    );
+    expect(agentInterface).toMatch(
+      /manifest alone adds the optional `gate` object/,
+    );
   });
 
-  it('pins the --fail-on example and exit 3 in docs/CI.md', () => {
+  it('pins the --fail-on example, exit 3 and default exit-0 caveat in docs/CI.md', () => {
     expect(ciDocs).toContain('--fail-on failed,undefined,ambiguous');
     expect(ciDocs).toMatch(/^\|\s*3\s*\|/m);
-    expect(ciDocs).toMatch(
-      /fail(?:ed|ing) tests?[^.]{0,160}exit(?:s| code)?\s+0/i,
+    const text = normalized(ciDocs);
+    expect(text).toMatch(/Without `--fail-on`, failing tests still exit 0/i);
+    expect(text).not.toMatch(
+      /(?<!Without `--fail-on`, )failing tests still exit 0/i,
     );
+    expect(text).toMatch(/manifest alone adds the optional `gate` block/i);
+    expect(text).toContain('non-manifest output');
   });
 
-  it('keeps the agent snippet exit-code list complete with gate exit 3', () => {
+  it('keeps the agent snippet at the 0.9 floor with a complete exit-code list and gate notes', () => {
+    expect(agentSnippet.match(/0\.9 or newer/g)).toHaveLength(2);
+    expect(agentSnippet).not.toContain('0.7 or newer');
     expect(agentSnippet).toContain('--fail-on');
-    expect(agentSnippet).toMatch(/\b3\b/);
-    expect(agentSnippet).toMatch(
+    const text = normalized(agentSnippet);
+    expect(text).toMatch(/\bExit code 0 means\b/);
+    expect(text).toMatch(/\b1 means\b/);
+    expect(text).toMatch(/\b2 means\b/);
+    expect(text).toMatch(/\b3 means\b/);
+    expect(text).toMatch(
       /(?:\b3\b[^.]{0,240}(?:gate|--fail-on)|(?:gate|--fail-on)[^.]{0,240}\b3\b)/i,
     );
+    expect(text).toMatch(/default without `--fail-on`/i);
+    expect(text).toMatch(/non-manifest output[^.]{0,160}unchanged/i);
+    expect(text).toMatch(/only the manifest adding the optional `gate` block/i);
+    expect(text).toContain(
+      'On exit 3, stdout is still the complete JSON/CI document; only the unlocalized gate line goes to stderr.',
+    );
+    expect(text).not.toContain('every output unchanged');
+  });
+
+  it('uses the 0.9 snippet floor and qualifies default exit 0 in README and llms.txt', () => {
+    expect(readme).toContain('A longer copy-paste block for 0.9 or newer');
+    expect(readme).not.toContain('copy-paste block for 0.7 or newer');
+    expect(readme).toMatch(/Without `--fail-on`/);
+    const text = normalized(llms);
+    expect(text).toMatch(/Without `--fail-on`, exit code 0 means/);
+    expect(text).toMatch(/--fail-on <statuses>/);
+    expect(text).toMatch(/manifest alone adds an optional `gate` block/i);
+    expect(text).toMatch(/gate line goes to stderr/i);
   });
 });

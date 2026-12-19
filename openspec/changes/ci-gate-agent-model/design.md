@@ -52,7 +52,7 @@ workflows) do not collide.
 | Slice | Area | Depends on | Default byte / exit expectation | Required reviewers | Host / drop-in rows |
 | --- | --- | --- | --- | --- | --- |
 | S1 | Opt-in extended run model (`--details`) | none | default summary/manifest/report/CI/email/history unchanged; `--details` adds fields | SCR CR DAR STR SEC PCA(advisory) | none (no adapter/parser/report shell behaviour change) |
-| S2 | `--fail-on` CI gate | S1 (shared plan/execute/summary tests) | no gate: exit 0 and bytes unchanged; gate: writes unchanged, exit 3 | SCR CR DAR STR SEC PSA (agent snippet exit-code update) | none |
+| S2 | `--fail-on` CI gate | S1 (shared plan/execute/summary tests) | no gate: exit 0 and bytes unchanged; gate: non-manifest writes and stdout unchanged, manifest adds optional `gate`, exit 3 | SCR CR DAR STR SEC PSA (agent snippet exit-code update) | none |
 | S3 | GitHub source annotations, `--ci generic`, detail Markdown lines | S1 | ordinary no-details CI bytes unchanged; GitHub control sanitisation fixes hostile text; generic new | SCR CR DAR STR SEC | none |
 | S4 | Baseline named lists + report change filter (B-050) | S1 (sequence after S3 to reduce shared CI edits) | no baseline: HTML/JSON/CI bytes unchanged; baseline: new lists/filter; baseline reader unchanged | SCR CR DAR STR SEC UXR ILA CMP PCA (checkpoint) | all five required rows 1–5 (report shell/baseline) or approved written exception |
 | S5 | Markdown artifact index (`--index`) | S3, S4, S6 | no `--index`: all existing bytes unchanged; `--index` adds file/manifest kind/confirm | SCR CR DAR STR SEC | none |

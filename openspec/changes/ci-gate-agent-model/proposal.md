@@ -64,10 +64,11 @@ and gates so each can be implemented, committed and reviewed independently.
   zero-executed/no-failed-hook run (overall `unknown`) for `unknown`; a
   hook-only failed run is `failed`, not `unknown`, and unexecuted rows never
   match by their individual `unknown` status. It exits with dedicated code 3
-  **after** every requested output and machine stdout have been written
-  unchanged. Usage errors stay 2; parse/read/render/write failures stay 1 and
-  take precedence. Without `--fail-on`, failed tests still exit 0. When used,
-  the manifest records the gate decision. The agent snippet exit-code text is
+  **after** every requested output and machine stdout have been written; all
+  non-manifest outputs and machine stdout are unchanged and the manifest alone
+  gains the optional `gate` decision. Usage errors stay 2;
+  parse/read/render/write failures stay 1 and take precedence. Without
+  `--fail-on`, failed tests still exit 0. The agent snippet exit-code text is
   updated in this slice (PSA review) so it never remains incomplete.
 - **S3 — Source-aware CI annotations and generic fallback.** Under `--details`,
   GitHub Actions error/notice annotations add `file=`, `line=` and optional

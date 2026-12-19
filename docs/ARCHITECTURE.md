@@ -581,6 +581,7 @@ and is covered by real producer fixtures.
 
 - `tolkira <input...> [--out <file>] [--static] [--pdf <file>]`
   `[--pdf-timeout <ms>] [--email <file>] [--json] [--details]`
+  `[--fail-on <statuses>]`
   `[--ci github|azure|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>]`
   `[--attachment-root <dir>] [--capabilities] [--locale <tag>] [--title <title>]`
@@ -601,7 +602,9 @@ and is covered by real producer fixtures.
   implemented yet). The plan carries `details: true` only when set; summary and
   generate entry points receive it, while report, PDF, email and the stream do
   not render differently. Default paths and exit codes stay unchanged.
-- Exit codes: 0 success, 1 parse/render error, 2 usage error.
+- Exit codes: 0 success (including failing tests without `--fail-on`), 1
+  parse/render/input/write error, 2 usage error, 3 all outputs written but the
+  `--fail-on` gate matched; precedence 2 > 1 > 3 > 0.
 - Failing tests do not fail report generation; malformed input does.
 - Writes atomically through a temporary file in the lexical output directory;
   a `..` after a link can place the temp beside the link, so a cross-device
@@ -696,17 +699,21 @@ src/cli.ts                  entry: USAGE, DEFAULT_IO, CliIO re-export, runCli, m
   needs those checks; moving them behind execution would reorder observable
   errors. It also resolves `--help`, `--version` and `--capabilities`; `cli.ts`
   prints those bytes without a `CliPlan`.
-- `executePlan` owns all reads, writes, warnings and stdout. It resolves the
-  inputs once, reads history and baseline before the first write, writes the
-  fixed sequence (summary: email, CI file, manifest; generate: report, PDF,
-  email, history, CI file, manifest), builds the manifest ledger from the
-  writes that actually happened and returns `plan.exitCodes`. `plan.writes`
+- `executePlan` owns all reads, writes, warnings, stdout and the post-write
+  `--fail-on` gate. It resolves the inputs once, reads history and baseline
+  before the first write, writes the fixed sequence (summary: email, CI file,
+  manifest; generate: report, PDF, email, history, CI file, manifest), builds
+  the manifest ledger from the writes that actually happened, evaluates the
+  optional `--fail-on` gate after all outputs and stdout succeed, adds the
+  optional manifest `gate` block (`failOn`, `triggered`) when the flag is set,
+  writes the single unlocalized stderr line and returns 3 on a match (otherwise
+  `plan.exitCodes.success`/0). `plan.writes`
   declares that order and must mirror it; the permanent tests pin the
   declared order and the executed order independently. Usage formatting stays
   in `cli.ts`.
 - Usage and validation failures (exit 2) are planned in `plan.ts`; input,
   history/baseline read, render and write failures (exit 1) are caught in
-  `execute.ts`.
+  `execute.ts` and override the gate.
 - Adding an output means: add the plan slot and usage checks, add the write
   call in `execute.ts` in the fixed sequence, add it to `plan.writes` in
   writing order, add its confirmation policy to `plan.stdout.confirmations`,

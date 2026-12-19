@@ -1,7 +1,11 @@
 import { parseArgs } from 'node:util';
 import type { CiFormat } from '../ci.js';
 import { HISTORY_LIMIT_MAX } from '../history.js';
-import { oneLine } from '../text.js';
+import {
+  oneLine,
+  sanitizeSingleLineText,
+  truncateCodePoints,
+} from '../text.js';
 import { ACCENT_PATTERN } from '../validation.js';
 import { DEFAULT_MAX_SIZE_MB } from '../warnings.js';
 
@@ -108,8 +112,9 @@ export function parseFailOn(
   const selected = new Set<string>();
   for (const token of value.split(',')) {
     if (!FAIL_ON_STATUS_SET.has(token) || selected.has(token)) {
+      const shown = truncateCodePoints(sanitizeSingleLineText(value), 200);
       throw new Error(
-        `Invalid --fail-on "${oneLine(value)}". Use a comma-separated list of ` +
+        `Invalid --fail-on "${shown}". Use a comma-separated list of ` +
           'failed, undefined, ambiguous, pending, skipped or unknown.',
       );
     }

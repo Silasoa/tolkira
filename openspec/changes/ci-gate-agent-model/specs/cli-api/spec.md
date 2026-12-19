@@ -147,7 +147,7 @@ With `--details`, the summary SHALL carry `warnings.skippedAttachments` (count o
 
 ### Requirement: Add an opt-in CI failure gate
 
-The CLI SHALL accept `--fail-on <statuses>`, a comma-separated lowercase subset of `failed`, `undefined`, `ambiguous`, `pending`, `skipped`, `unknown` (invalid: exit 2 before reads/writes). It SHALL trigger when any executed scenario status OR overall summary status is listed; unexecuted rows never match alone. Outputs SHALL stay unchanged; successful triggered runs exit 3, else 0, with precedence 2 > 1 > 3 > 0. CLI-only.
+The CLI SHALL accept `--fail-on <statuses>`, a comma-separated lowercase subset of `failed`, `undefined`, `ambiguous`, `pending`, `skipped`, `unknown` (invalid: exit 2 before reads/writes). It SHALL trigger when any executed scenario or overall summary status is listed; unexecuted rows never match alone. Non-manifest outputs and stdout SHALL stay byte-identical; the manifest alone gains the optional `gate` block. Successful triggered runs exit 3, else 0, with precedence 2 > 1 > 3 > 0. CLI-only.
 
 #### Scenario: Default exit 0 preserved
 
@@ -187,14 +187,14 @@ The CLI SHALL accept `--fail-on <statuses>`, a comma-separated lowercase subset 
 #### Scenario: Exit 3 writes everything first
 
 - **WHEN** a triggered `--fail-on` run writes HTML, JSON, CI, manifest or index
-- **THEN** every requested output is written and machine stdout is emitted
-  byte-identically to the same run without `--fail-on`
+- **THEN** every requested non-manifest output is written and machine stdout is
+  emitted byte-identically to the same run without `--fail-on`
 - **AND** the CLI exits 3
 - **AND** one stderr line reads
   `tolkira: fail-on gate triggered (<matched statuses in canonical order>)`
-- **AND** the manifest carries optional `gate: { failOn, triggered: true }` in
-  canonical status order (`failed, undefined, ambiguous, pending, skipped,
-  unknown`)
+- **AND** the manifest, when requested, differs only by the optional
+  `gate: { failOn, triggered: true }` in canonical status order
+  (`failed, undefined, ambiguous, pending, skipped, unknown`)
 
 #### Scenario: Precedence
 

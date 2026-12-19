@@ -97,7 +97,7 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
 
 ## 2. S2 — `--fail-on` CI gate
 
-- [ ] 2.1 TDD-Red: add CLI/unit tests for status grammar (valid six-status
+- [x] 2.1 TDD-Red: add CLI/unit tests for status grammar (valid six-status
   subsets/canonical order; reject empty, duplicate, whitespace, uppercase,
   unknown, `passed`), trigger decision table (each status, mixed statuses,
   unexecuted rows, hook-only failure matching `failed` and not `unknown`,
@@ -105,11 +105,27 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
   exit 3 after all outputs, exit 0 default, precedence 2/1/3/0, stdout purity
   for `--json`/`--ci`, stderr gate line, optional manifest `gate` block and
   default manifest byte-identity. Pin CI docs examples.
-- [ ] 2.2 Implement parse/plan/execute gate evaluation and manifest alignment;
+  Done: Red record in `red-run-s2.md` (2 files, 47 tests: 45 failed, 2 passing
+  default guards on 2026-12-19); fixer added regression pins for the 0.9 snippet
+  floor, complete exit-code list and exit-3 stdout/stderr note, default exit-0
+  caveat, sanitized/capped invalid `--fail-on` values, manifest-gate naming and
+  combined `--baseline` + `--fail-on`.
+- [x] 2.2 Implement parse/plan/execute gate evaluation and manifest alignment;
   update `--help`, capabilities/docs exit code example, `docs/CI.md`/
   `AGENT-INTERFACE.md` pinned examples and the `docs/AGENT-SNIPPET.md` exit-code/
   gate text so the snippet never carries an incomplete exit-code list; run
   focused tests and hygiene. Review set: SCR, CR, DAR, STR, SEC, PSA; commit S2.
+  Done: `--fail-on` parse/plan/execute gate evaluation and optional manifest
+  `gate` alignment; `--help`, capabilities/docs exit-code example and
+  `AGENT-INTERFACE.md`/`CI.md`/`AGENT-SNIPPET.md` pinned examples; fixer
+  corrected DAR/PSA findings (0.9 snippet floor, non-manifest-only byte
+  identity, README/llms/EMAIL/ARCHITECTURE/GLOSSARY/LIMITATIONS/COMPATIBILITY
+  gate claims, spec/design/proposal consistency); SEC/SCR/CR/STR PASS, DAR/PSA
+  fixed. Gate: `npm run check` green (128 files, 2637 passed, 47 skipped;
+  lint/type/dead/format/build/coverage clean), `npm run package:check`,
+  `npm run hygiene` and strict OpenSpec validation green; report hash
+  `d941cd76…` unchanged; bundles cli 433292 B (ceiling 448437, headroom 15145),
+  index 377999 B (ceiling 392847, headroom 14848).
 
 ## 3. S3 — Source-aware CI annotations, `--ci generic`, detail Markdown lines
 

@@ -207,8 +207,9 @@ catalog rules.
 ## CI mail-step example
 
 Generate the body and the report in one step, then send them with a mail action.
-The subject comes from `summary.json`, not from `job.status`: Tolkira exits 0
-when tests fail, so a red run can still be a successful mail step. This GitHub
+The subject comes from `summary.json`, not from `job.status`: without
+`--fail-on`, Tolkira exits 0 when tests fail, so a red run can still be a
+successful mail step. This GitHub
 Actions sketch uses `dawidd6/action-send-mail`; the guard skips the send when the
 body is missing or when a fork pull request has no mail secrets.
 

@@ -58,7 +58,8 @@ requires a machine/CI surface (`--json`, `--ci` or `--manifest`); with only
 reading input content or writing files.
 
 `--json` writes exactly one JSON document to stdout. Warnings and errors go to
-stderr. Exit codes are about output generation, not test status:
+stderr. Without `--fail-on`, exit codes are about output generation, not test
+status:
 
 | Code | Meaning |
 | ---- | ------- |
@@ -73,7 +74,8 @@ Without `--fail-on`, a failed test suite is exit code 0 by design.
 ### Failure gate (`--fail-on`)
 
 `--fail-on <statuses>` makes a CI step fail on selected test outcomes without
-changing any requested output:
+changing non-manifest outputs or machine stdout; only the manifest gains the
+optional `gate` object:
 
 ```shell
 tolkira test-results/ --out report.html --fail-on failed,undefined,ambiguous
@@ -89,10 +91,10 @@ tolkira test-results/ --out report.html --fail-on failed,undefined,ambiguous
   `failed` (so `--fail-on failed` triggers and `--fail-on unknown` does not); a
   run with zero executed scenarios and no failed hook has overall status
   `unknown` (so `--fail-on unknown` triggers and `--fail-on failed` does not).
-- Every requested output, manifest, CI file and machine stdout is written
-  byte-identically to the same run without `--fail-on`; the manifest alone adds
-  the optional `gate` object. When all outputs and stdout succeed and the gate
-  triggers, the CLI writes one unlocalized stderr line
+- Every non-manifest output (HTML, PDF, email, history, CI file) and machine
+  stdout is written byte-identically to the same run without `--fail-on`; the
+  manifest alone adds the optional `gate` object. When all outputs and stdout
+  succeed and the gate triggers, the CLI writes one unlocalized stderr line
   `tolkira: fail-on gate triggered (<matched statuses>)` with matched statuses
   in canonical order (`failed, undefined, ambiguous, pending, skipped, unknown`)
   and exits 3. An untriggered run adds no line and exits 0.
@@ -751,7 +753,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
 | details | `--details` adds optional detail fields to the schema-2 summary; needs `--json`, `--ci` or `--manifest`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
-| fail-on | `--fail-on <statuses>` writes all requested outputs unchanged and exits 3 on a match, else 0; invalid values exit 2 before reads/writes; not an output surface | not applicable; the CLI evaluates the summary |
+| fail-on | `--fail-on <statuses>` writes all non-manifest outputs and machine stdout unchanged, adds only the optional manifest `gate`, and exits 3 on a match, else 0; invalid values exit 2 before reads/writes; not an output surface | not applicable; the CLI evaluates the summary |
 | size warning | `--max-size <mb>` (default 10) warns after rendering with the report HTML, report-file and decoded attachment sizes in MB; an advisory early input warning appears before parsing when the resolved inputs total at least 50 MiB | not applicable; the API returns HTML |
 | CI output | `--ci github\|azure\|markdown`, `--ci-out <file>` | not applicable; format the summary yourself |
 

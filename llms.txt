@@ -50,9 +50,15 @@ License: MIT
 
 - Generate the summary with `tolkira <inputs> --json` and parse stdout; do not
   scrape the HTML for pass/fail data.
-- Exit code 0 means the requested output was generated (report, summary or
-  manifest), not that the tests passed. Read `status` and `counts` from the
-  summary or the manifest.
+- Without `--fail-on`, exit code 0 means the requested output was generated
+  (report, summary or manifest), not that the tests passed. Read `status` and
+  `counts` from the summary or the manifest.
+- Use `--fail-on <statuses>` (one or more of `failed`, `undefined`, `ambiguous`,
+  `pending`, `skipped`, `unknown`) to make a matching executed scenario or the
+  run status exit 3 after all outputs are written; stdout is still the complete
+  JSON or CI document, the manifest alone adds an optional `gate` block, and the
+  unlocalized gate line goes to stderr. Without `--fail-on`, exit 0 only means
+  generation succeeded.
 - Check `scenarios[].executed` before treating a scenario status as an outcome.
 - Use `tolkira --capabilities` for the installed inputs, outputs, limits and exit
   codes, and `--manifest run.json` for the run's status, counts, written files
@@ -76,8 +82,9 @@ License: MIT
 - Use `tolkira <inputs> --out report.html --email email.html` for a small HTML
   mail body. With `--out` it names the report basename; standalone it says no
   full report is attached. It stays local and never sends mail; attach
-  `report.html` separately. Tolkira exits 0 on failing tests, so take a mail
-  subject from `summary.json` (`status`), not from the job status.
+  `report.html` separately. Without `--fail-on`, Tolkira exits 0 on failing
+  tests, so take a mail subject from `summary.json` (`status`), not from the job
+  status.
 - Add `--pdf report.pdf` for the complete A4 portrait print archive only when the
   optional Playwright Chromium engine is installed in the project where Tolkira
   runs (`npm i -D playwright-core@^1.65.0`, then

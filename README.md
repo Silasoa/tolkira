@@ -215,9 +215,11 @@ GitHub Actions step:
 ```
 
 `email.html` is an optional, small HTML mail body; a later CI mail step can use
-it as `html_body` and attach `report.html`. Tolkira never sends mail and exits 0
-even when tests fail, so derive the subject from `summary.json` (`jq -r .status`),
-not from the job status. See [Email summary](docs/EMAIL.md).
+it as `html_body` and attach `report.html`. Tolkira never sends mail and, without
+`--fail-on`, exits 0 even when tests fail (the opt-in `--fail-on <statuses>` gate
+exits 3 after all outputs are written), so derive the subject from
+`summary.json` (`jq -r .status`), not from the job status. See
+[Email summary](docs/EMAIL.md).
 
 Add `--pdf report.pdf` to the same command for a print archive. It needs the
 optional engine in the project (`npm i -D playwright-core@^1.65.0 &&
@@ -237,8 +239,10 @@ artifact and carries baseline names and URIs, so share it with that in mind. See
 [Baseline comparison](docs/CI.md#baseline-comparison).
 
 `--json` writes exactly one JSON document to stdout; warnings go to stderr.
-Exit code 0 means the requested output was generated (report, summary or
-manifest), not that the tests passed. Read
+Without `--fail-on`, exit code 0 means the requested output was generated
+(report, summary or manifest), not that the tests passed. `--fail-on <statuses>`
+(0.9 or newer) writes all non-manifest outputs and stdout unchanged, adds only
+the optional manifest `gate` block and exits 3 on a matched status. Read
 `status` and `counts` from the summary. Abridged real output (counts and steps
 trimmed):
 
@@ -273,11 +277,12 @@ Paste the canonical block from
 into an agent's instructions. In short: run
 `npx tolkira <inputs> --out reports/report.html --json --manifest .tolkira/run.json`,
 parse stdout as the JSON summary, and check `scenarios[].executed` before
-treating a status as an outcome. Exit code 0 means generation succeeded, not
-that the tests passed.
+treating a status as an outcome. Without `--fail-on`, exit code 0 means
+generation succeeded, not that the tests passed; with `--fail-on <statuses>`
+(0.9 or newer) a matched status exits 3 after all outputs are written.
 
 See [`docs/AGENT-INTERFACE.md`](https://github.com/Silasoa/tolkira/blob/main/docs/AGENT-INTERFACE.md)
-for the full schema and exit codes. A longer copy-paste block for 0.7 or newer,
+for the full schema and exit codes. A longer copy-paste block for 0.9 or newer,
 for an `AGENTS.md`, a skill or a tool description, is in
 [`docs/AGENT-SNIPPET.md`](https://github.com/Silasoa/tolkira/blob/main/docs/AGENT-SNIPPET.md).
 
@@ -309,8 +314,10 @@ npx tolkira test-results/ --out report.html --ci markdown --ci-out tolkira-summa
 
 `--ci github` and `--ci azure` write to stdout only; `--ci-out` requires
 `--ci markdown`, is written atomically and must not overwrite an input, the logo,
-`--out`, `--email` or `--manifest`. Exit codes do not change: a failed test run
-still exits 0. See
+`--out`, `--email` or `--manifest`. Without `--fail-on`, exit codes do not
+change: a failed test run still exits 0. With `--fail-on <statuses>` (0.9 or
+newer), every non-manifest output and stdout is still written unchanged, the
+manifest adds only `gate`, and a matched status exits 3. See
 [`docs/CI.md`](https://github.com/Silasoa/tolkira/blob/main/docs/CI.md) for the
 GitHub, Azure DevOps, Jenkins, sharded and GitLab recipes, output caps and the
 unredacted-message warning.
@@ -502,10 +509,12 @@ through an async wrapper.
 
 **What changes for your CI:** the report still comes from the same legacy JSON
 input and is written to the `--out` path, now as one self-contained HTML file.
-Exit codes describe output generation, not test status: 0 means the requested
-output was generated (report, summary or manifest), even when tests failed; 1
-means the input could not be parsed or rendered, or the output could not be
-written; 2 means invalid usage.
+Exit codes describe output generation, not test status: without `--fail-on`, 0
+means the requested output was generated (report, summary or manifest), even
+when tests failed; 1 means the input could not be parsed or rendered, or the
+output could not be written; 2 means invalid usage; 3 (0.9 or newer) means all
+outputs were written but the opt-in `--fail-on <statuses>` gate matched an
+executed scenario or the run status.
 Add `--json` to write one JSON summary document to stdout, with warnings on
 stderr; read `status` and `counts` from it. The old themes, charts and CDN
 assets do not carry over.
@@ -594,8 +603,9 @@ never the old rendered HTML. `reportSuiteAsScenarios`, `scenarioTimestamp`,
 `columnLayout` and `failedSummaryReport` are warned and ignored; the `jsonDir`
 group mode and its merged sidecar are supported. The shim has no equivalent of
 the core flags (`--static`, `--history`/`--history-limit` and `--baseline` from
-0.6.0; `--capabilities` from 0.7.0) or the core outputs (`--json`, `--ci`,
-`--email` and `--pdf` from 0.6.0; `--manifest` from 0.7.0).
+0.6.0; `--capabilities` from 0.7.0; `--details` and the CLI-only `--fail-on` from
+0.9.0) or the core outputs (`--json`, `--ci`, `--email` and `--pdf` from 0.6.0;
+`--manifest` from 0.7.0).
 See [`docs/COMPATIBILITY.md`](https://github.com/Silasoa/tolkira/blob/main/docs/COMPATIBILITY.md)
 for the full mapping and caveats.
 

@@ -262,10 +262,10 @@ relative to the manifest file except the absolute cross-drive fallback.
 and filesystem facts into a `CliPlan` (mode, paths, options, write order, stdout
 ownership, exit policy) or a structured usage failure, and never writes or
 prints; the `--help`/`--version`/`--capabilities` action arm has no plan.
-`executePlan(plan, io)` owns all reads, writes, warnings and stdout, returns 0
-or 1 and writes the fixed sequence that `plan.writes` mirrors; usage formatting
-and the action bytes stay in `src/cli.ts`. See
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+`executePlan(plan, io)` owns all reads, writes, warnings, stdout and the
+post-write `--fail-on` gate, returns 0, 1 or 3 and writes the fixed sequence that
+`plan.writes` mirrors; usage formatting and the action bytes stay in
+`src/cli.ts`. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 **Capabilities document** — the input-free `tolkira --capabilities` JSON
 document (schema 1) with the version, Node range, accepted inputs, file outputs
@@ -418,6 +418,13 @@ output, with tests.
 
 **Gate** — the required checks before merge: typecheck, lint, tests, build,
 browser test.
+
+**Failure gate (`--fail-on`)** — the opt-in CLI 0.9.0 gate that evaluates the
+summary after every requested output and stdout are written: when a listed
+status matches an executed scenario or the overall run status, the CLI exits 3
+and writes one unlocalized stderr line; the manifest alone gains an optional
+`gate` block (`failOn`, `triggered`). Without the flag, failing tests still exit
+0. It is CLI-only, not an output surface and not the merge gate.
 
 **Blind review** — reviewers receive the spec and diff, not the implementer's
 self-report.
