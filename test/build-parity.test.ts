@@ -202,9 +202,14 @@ describe('build parity fixture', () => {
     expect(fixture.declarationManifest.algorithm).toMatch(/POSIX/);
     expect(fixture.publicDeclarationHashes).toEqual(EXPECTED_PUBLIC_HASHES);
     expect(Object.keys(fixture.bundles).sort()).toEqual(EXPECTED_JS_BUNDLES);
+    // 2026-12-19 user-approved 0.9.0 B-088 exception: cli/index may grow up to
+    // +6% over the 0.8.0 baseline; S20 re-baselines final sizes. Compat bundles
+    // and any future entries keep the +2% rule.
+    const sixPercentApproved = new Set(['dist/cli.js', 'dist/index.js']);
     for (const [file, budget] of Object.entries(fixture.bundles)) {
+      const factor = sixPercentApproved.has(file) ? 1.06 : 1.02;
       expect(budget.ceilingBytes, file).toBe(
-        Math.floor(budget.preChangeBytes * 1.02),
+        Math.floor(budget.preChangeBytes * factor),
       );
     }
     expect(fixture.sourceMaps).toEqual(EXPECTED_SOURCE_MAPS);

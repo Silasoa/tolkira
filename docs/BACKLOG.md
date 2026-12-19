@@ -816,6 +816,12 @@ asks or a locale needs them:
   full 1.66.1 suite 517 passed / 10 skipped / 1 failed). Adopting 1.66.1
   needs a raised timeout or a report CSS/byte change. Trigger: the next
   Playwright bump or a WebKit layout fix; retest then.
+- **0.9.0 bundle budget exception (B-088, 2026-12-19).** The user approved
+  +6% over the 0.8.0 baseline for `dist/cli.js` and `dist/index.js` only
+  (ceilings 448437 B and 392847 B; pre-change 423054 B and 370611 B), with
+  `preChangeBytes` kept at the 0.8.0 values. Compat bundles stay at the
+  existing +2% ceilings (300/306 B and 18349/18715 B). Trigger: S20 final
+  re-baseline or the next release; S20 re-pins final 0.9.0 sizes.
 
 ## Review follow-ups (2026-11-18)
 
