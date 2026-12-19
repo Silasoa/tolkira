@@ -1646,6 +1646,90 @@ describe('environment, CI metadata and timestamps', () => {
     }
   });
 
+  it('preserves ordinary metadata containing spaced or date slashes', async () => {
+    const dir = await tempDir();
+    const file = await writeEnvelopes(
+      dir,
+      'ordinary-slashes.ndjson',
+      messagesEnvelopes({
+        uri: 'features/ordinary-slashes.feature',
+        meta: {
+          protocolVersion: '27.0.2',
+          implementation: {
+            name: 'A / B / C',
+            version: '11.2.0',
+          },
+          runtime: { name: 'node.js', version: '22.0.0' },
+          os: { name: 'Linux / Windows', version: '' },
+          cpu: { name: 'x64', version: '' },
+          ci: {
+            name: 'GitHub Actions / Linux',
+            url: 'https://ci.example.com/runs/1',
+            buildNumber: '42',
+            git: {
+              remote: 'https://github.com/acme/tolkira.git',
+              revision: 'abcdef1234567890abcdef1234567890abcdef12',
+              branch: '2026/12/19',
+              tag: 'A / B / C',
+            },
+          },
+        },
+        scenarios: [
+          {
+            id: 'ordinary',
+            name: 'ordinary slash scenario',
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      }),
+    );
+    const summary = await summarizeDetails(file);
+
+    expect(summary.environment).toEqual({
+      producer: 'A / B / C 11.2.0',
+      runtime: 'node.js 22.0.0',
+      os: 'Linux / Windows',
+      cpu: 'x64',
+      protocol: '27.0.2',
+      ci: {
+        name: 'GitHub Actions / Linux',
+        url: 'https://ci.example.com/runs/1',
+        revision: 'abcdef1234567890abcdef1234567890abcdef12',
+        branch: '2026/12/19',
+        tag: 'A / B / C',
+      },
+    });
+
+    const envelopes = await loadEnvelopes(file);
+    const model = buildReportModel(envelopes);
+    expect(model.environment).toEqual({
+      producer: 'A / B / C 11.2.0',
+      runtime: 'node.js 22.0.0',
+      os: 'Linux / Windows',
+      cpu: 'x64',
+      protocol: '27.0.2',
+      ci: {
+        name: 'GitHub Actions / Linux',
+        url: 'https://ci.example.com/runs/1',
+        remote: 'https://github.com/acme/tolkira.git',
+        revision: 'abcdef1234567890abcdef1234567890abcdef12',
+        branch: '2026/12/19',
+        tag: 'A / B / C',
+      },
+    });
+
+    const html = await renderHtml(envelopes, { title: 'Ordinary slashes' });
+    for (const expected of [
+      'A / B / C 11.2.0',
+      'Linux / Windows',
+      'GitHub Actions / Linux',
+      '2026/12/19',
+      'A / B / C',
+    ]) {
+      expect(html).toContain(expected);
+    }
+  });
+
   it('freezes buildNumber-only and control-only raw CI blocks before projection', async () => {
     const dir = await tempDir();
     const cases: Array<[string, Record<string, unknown>]> = [

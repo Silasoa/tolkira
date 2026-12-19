@@ -55,7 +55,7 @@ export function timestampIso(timestamp: unknown): string | undefined {
 }
 
 const ABSOLUTE_PATH_IN_TEXT =
-  /%2f|%5c|file:\/\/|(?:^|[^\w])(?:[a-z]:[\\/]|home[\\/]|users[\\/]|documents and settings[\\/])|(?:^|[^\w/])\/(?!\/|script\b)|(?:^|[^\w:])\/\//i;
+  /%2f|%5c|file:\/\/|(?:^|[^\w])(?:[a-z]:[\\/]|home[\\/]|users[\\/]|documents and settings[\\/])|(?:^|[^\w/])\/(?!\/|script\b)(?=\S)|(?:^|[^\w:])\/\//i;
 
 export function sanitizeLabelText(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
