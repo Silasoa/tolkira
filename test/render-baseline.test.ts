@@ -157,8 +157,7 @@ describe('baseline report panel', () => {
     const slice = panelSlice(html);
 
     expect(slice).toContain('<li><b>0</b> Not in this run</li>');
-    expect(slice).not.toContain('<h3>');
-    expect(slice).not.toContain('class="baselineList"');
+    expect(slice).not.toContain('<h3>Not in this run</h3>');
     expect(slice).not.toContain('Ambiguous group');
   });
 
@@ -394,22 +393,25 @@ describe('baseline report panel', () => {
   });
 
   function panelFor(locale: string, counts: Partial<BaselineCounts>): string {
+    const block = {
+      status: 'failed' as const,
+      counts: {
+        newFailures: 0,
+        fixed: 0,
+        stillFailing: 0,
+        other: 0,
+        notInThisRun: 0,
+        added: 0,
+        ambiguous: 0,
+        ...counts,
+      },
+      newFailures: [],
+      fixed: [],
+      notInThisRun: [],
+    };
     return renderBaselinePanel(
       {
-        block: {
-          status: 'failed',
-          counts: {
-            newFailures: 0,
-            fixed: 0,
-            stillFailing: 0,
-            other: 0,
-            notInThisRun: 0,
-            added: 0,
-            ambiguous: 0,
-            ...counts,
-          },
-          notInThisRun: [],
-        },
+        block,
         changes: new Map(),
       },
       createTranslator(locale),

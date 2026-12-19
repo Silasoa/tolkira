@@ -393,20 +393,23 @@ describe('report pipeline seam', () => {
       baseline,
       ...(await inputFacts(file)),
     });
-    const smuggled: BaselineComparison = {
-      block: {
-        status: 'passed',
-        counts: {
-          newFailures: 0,
-          fixed: 0,
-          stillFailing: 0,
-          other: 0,
-          notInThisRun: 0,
-          added: 0,
-          ambiguous: 0,
-        },
-        notInThisRun: [],
+    const smuggledBlock = {
+      status: 'passed' as const,
+      counts: {
+        newFailures: 0,
+        fixed: 0,
+        stillFailing: 0,
+        other: 0,
+        notInThisRun: 0,
+        added: 0,
+        ambiguous: 0,
       },
+      newFailures: [],
+      fixed: [],
+      notInThisRun: [],
+    };
+    const smuggled: BaselineComparison = {
+      block: smuggledBlock,
       changes: new Map(),
     };
 

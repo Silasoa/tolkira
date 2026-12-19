@@ -63,7 +63,13 @@ describe('baseline JSON block', () => {
     ]);
     const block = baselineBlock(withBaseline);
     expect(block.status).toBe('failed');
-    expect(Object.keys(block)).toEqual(['status', 'counts', 'notInThisRun']);
+    expect(Object.keys(block)).toEqual([
+      'status',
+      'counts',
+      'newFailures',
+      'fixed',
+      'notInThisRun',
+    ]);
     expect(Object.keys(block.counts)).toEqual([
       'newFailures',
       'fixed',

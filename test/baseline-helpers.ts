@@ -148,24 +148,26 @@ export function summaryWithBaseline(
   summary: ReportSummary,
   counts: Partial<BaselineCounts>,
   notInThisRun: BaselineScenario[] = [],
+  newFailures: BaselineScenario[] = [],
+  fixed: BaselineScenario[] = [],
 ): SummaryWithBaseline {
-  return {
-    ...summary,
-    baseline: {
-      status: 'failed',
-      counts: {
-        newFailures: 0,
-        fixed: 0,
-        stillFailing: 0,
-        other: 0,
-        notInThisRun: 0,
-        added: 0,
-        ambiguous: 0,
-        ...counts,
-      },
-      notInThisRun,
+  const baseline = {
+    status: 'failed' as const,
+    counts: {
+      newFailures: 0,
+      fixed: 0,
+      stillFailing: 0,
+      other: 0,
+      notInThisRun: 0,
+      added: 0,
+      ambiguous: 0,
+      ...counts,
     },
+    newFailures,
+    fixed,
+    notInThisRun,
   };
+  return { ...summary, baseline };
 }
 
 export function baselineBlock(summary: ReportSummary): BaselineBlock {
