@@ -133,11 +133,10 @@ async function writePdf(
 
 function ciTextFor(summary: ReportSummary, plan: CliPlan): string | undefined {
   return plan.ci !== undefined
-    ? formatCiOutput(
-        summary,
-        plan.ci,
-        plan.title === undefined ? {} : { title: plan.title },
-      )
+    ? formatCiOutput(summary, plan.ci, {
+        ...(plan.title === undefined ? {} : { title: plan.title }),
+        ...(plan.details ? { details: true } : {}),
+      })
     : undefined;
 }
 

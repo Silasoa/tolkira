@@ -53,9 +53,9 @@ const legacy = fileURLToPath(
 );
 const FROZEN = new Date('2026-11-26T12:00:00.000Z');
 const PDF_BYTES = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e]);
-const CAPABILITIES_BYTES = 1333;
+const CAPABILITIES_BYTES = 1403;
 const CAPABILITIES_SHA =
-  '178a9029170fc6e2057b0add67b12282deebc72fa12a87e1bff7c279141f0971';
+  '0e6faf1b27377eb6a9be2705ad8405f6809b1a4add51abb0d5d7064cb1da9137';
 const HELP_LINE =
   '      --attachment-root <dir> Restrict Playwright attachment reads to this directory (repeatable)\n';
 

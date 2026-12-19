@@ -206,7 +206,10 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (ciOut !== undefined && ci === undefined) {
     return fail('--ci-out requires --ci');
   }
-  if ((ci === 'github' || ci === 'azure') && ciOut !== undefined) {
+  if (
+    (ci === 'github' || ci === 'azure' || ci === 'generic') &&
+    ciOut !== undefined
+  ) {
     return fail(
       `--ci ${ci} writes annotations to stdout; ` +
         '--ci-out is only for --ci markdown',
@@ -214,8 +217,8 @@ export function planOptions(argv: string[]): CliOptionsResult {
   }
   if (json && ci !== undefined && ciOut === undefined) {
     const alternative =
-      ci === 'github'
-        ? 'drop --json or --ci github'
+      ci === 'github' || ci === 'generic'
+        ? `drop --json or --ci ${ci}`
         : ci === 'azure'
           ? 'drop --json or --ci azure, or use --ci markdown with --ci-out'
           : 'add --ci-out for the Markdown summary or drop one';

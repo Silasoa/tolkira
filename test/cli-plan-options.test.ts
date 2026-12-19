@@ -58,7 +58,7 @@ function parseError(argv: string[]): string {
 }
 
 describe('planOptions shape and defaults', () => {
-  it('returns the validated checks 1–23 values and raw meta/max-size/accent/logo', async () => {
+  it('returns the validated checks 1â€“23 values and raw meta/max-size/accent/logo', async () => {
     const dir = await tempDir();
     const report = path.join(dir, 'report.html');
     const pdf = path.join(dir, 'run.pdf');
@@ -310,7 +310,7 @@ describe('planOptions purity', () => {
   });
 });
 
-describe('planOptions single-defect messages (checks 1–23)', () => {
+describe('planOptions single-defect messages (checks 1â€“23)', () => {
   const emptyPaths: Array<[string, string[]]> = [
     ['--out', [fixture, '--out=']],
     ['--pdf', [fixture, '--pdf=']],
@@ -357,7 +357,7 @@ describe('planOptions single-defect messages (checks 1–23)', () => {
     [
       'unknown --ci',
       [fixture, '--out', 'report.html', '--ci', 'nope'],
-      'Invalid --ci "nope". Use github, azure or markdown.',
+      'Invalid --ci "nope". Use github, azure, generic or markdown.',
     ],
     [
       'empty --ci-out',
@@ -380,6 +380,11 @@ describe('planOptions single-defect messages (checks 1–23)', () => {
       '--ci azure writes annotations to stdout; --ci-out is only for --ci markdown',
     ],
     [
+      '--ci generic with --ci-out',
+      [fixture, '--out', 'report.html', '--ci', 'generic', '--ci-out', 's.md'],
+      '--ci generic writes annotations to stdout; --ci-out is only for --ci markdown',
+    ],
+    [
       '--json with stdout --ci github',
       [fixture, '--json', '--ci', 'github'],
       '--json and --ci github both write to stdout; drop --json or --ci github',
@@ -389,6 +394,12 @@ describe('planOptions single-defect messages (checks 1–23)', () => {
       [fixture, '--json', '--ci', 'azure'],
       '--json and --ci azure both write to stdout; ' +
         'drop --json or --ci azure, or use --ci markdown with --ci-out',
+    ],
+    [
+      '--json with stdout --ci generic',
+      [fixture, '--json', '--ci', 'generic'],
+      '--json and --ci generic both write to stdout; ' +
+        'drop --json or --ci generic',
     ],
     [
       '--json with stdout --ci markdown',
@@ -508,17 +519,20 @@ describe('planOptions boundary values', () => {
     },
   );
 
-  it.each(['github', 'azure', 'markdown'])('accepts --ci %s', async (value) => {
-    const values = await options([
-      fixture,
-      '--out',
-      'report.html',
-      '--ci',
-      value,
-      ...(value === 'markdown' ? ['--ci-out', 'summary.md'] : []),
-    ]);
-    expect(values.ci).toBe(value);
-  });
+  it.each(['github', 'azure', 'generic', 'markdown'])(
+    'accepts --ci %s',
+    async (value) => {
+      const values = await options([
+        fixture,
+        '--out',
+        'report.html',
+        '--ci',
+        value,
+        ...(value === 'markdown' ? ['--ci-out', 'summary.md'] : []),
+      ]);
+      expect(values.ci).toBe(value);
+    },
+  );
 
   it.each(['GitHub', 'Azure', 'Markdown', ''])(
     'rejects --ci %j with the exact message',
@@ -533,13 +547,13 @@ describe('planOptions boundary values', () => {
       expect(result).toEqual({
         ok: false,
         kind: 'message',
-        message: `Invalid --ci "${value}". Use github, azure or markdown.`,
+        message: `Invalid --ci "${value}". Use github, azure, generic or markdown.`,
       });
     },
   );
 });
 
-describe('planOptions precedence within checks 1–23', () => {
+describe('planOptions precedence within checks 1â€“23', () => {
   it.each([
     [
       'empty --out before empty --pdf',
@@ -569,7 +583,7 @@ describe('planOptions precedence within checks 1–23', () => {
     [
       'invalid --ci before empty --ci-out',
       [fixture, '--out', 'report.html', '--ci', 'nope', '--ci-out='],
-      'Invalid --ci "nope". Use github, azure or markdown.',
+      'Invalid --ci "nope". Use github, azure, generic or markdown.',
     ],
     [
       '--json/--ci conflict before --baseline surface',

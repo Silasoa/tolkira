@@ -4,8 +4,8 @@ Tolkira produces six things from the same input:
 
 - a self-contained HTML report for humans;
 - a stable JSON summary for programs and AI agents;
-- deterministic CI text: GitHub Actions or Azure DevOps annotations, or a
-  Markdown summary;
+- deterministic CI text: GitHub Actions, Azure DevOps or generic annotations,
+  or a Markdown summary;
 - an opt-in HTML email summary for a status mail or chat message;
 - an opt-in PDF print archive when the optional Playwright Chromium engine is
   installed;
@@ -165,6 +165,10 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
       "flag": "--ci azure"
     },
     {
+      "kind": "ci-generic",
+      "flag": "--ci generic"
+    },
+    {
       "kind": "ci-markdown",
       "flag": "--ci markdown",
       "fileFlag": "--ci-out"
@@ -214,7 +218,8 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
   Node range, both pinned to `package.json` by tests. `inputs` lists the four
   accepted input kinds in detection order, each proven by a `detectInput`
   fixture. `outputs` lists report, PDF, email, JSON summary, history, manifest
-  and the CI formats; `ci-markdown` names `--ci-out` as its file form.
+  and the CI formats, including `ci-generic`; `ci-markdown` names `--ci-out` as
+  its file form.
   `defaults` (`reportWarnMb`, `pdfTimeoutMs`,
   `historyLimit`) are overridable option defaults, not caps. `exitCodes`
   includes `gate: 3` for a run whose `--fail-on` gate triggered after all
@@ -338,6 +343,9 @@ tolkira test-results/ --ci github
 # Azure DevOps logging commands on stdout; no HTML required
 tolkira test-results/ --ci azure
 
+# Generic plain-text annotation lines on stdout; no HTML required
+tolkira test-results/ --ci generic
+
 # Markdown on stdout, or in a standalone file
 tolkira test-results/ --ci markdown
 tolkira test-results/ --out report.html --ci markdown --ci-out summary.md
@@ -345,15 +353,43 @@ tolkira test-results/ --out report.html --ci markdown --ci-out summary.md
 
 - `--ci github` writes `::error` and `::notice` workflow commands. It needs no
   `--out` and rejects `--ci-out`: GitHub only reads workflow commands from
-  stdout.
+  stdout. Without `--details`, annotations carry no `file=`, `line=` or `col=`
+  property and ordinary bytes stay unchanged. With `--details`, a scenario
+  with a non-empty display URI and a positive line adds
+  `file=<display URI>,line=<line>[,col=<column>],title=<title>` in that fixed
+  order. `file=` is the report-relative, de-homed display URI; GitHub workspace
+  mapping from it is best-effort and shortened or outside paths may not resolve.
+  All GitHub annotations strip ANSI/OSC/bidi and C0/C1 controls except CR/LF
+  and line separators before truncation; properties escape `%`, CR, LF, `:`
+  and `,`, messages escape `%` and CR/LF, and U+2028/U+2029/U+0085 become
+  `%0A`, so untrusted text cannot start a second workflow command.
 - `--ci azure` writes `##vso[task.logissue ...]` commands and a final
   `##[section]Tolkira:` count line for Azure Pipelines. It needs no `--out`,
   rejects `--ci-out`, emits no `##vso[task.complete]` and keeps exit 0 without
-  a triggered `--fail-on`.
+  a triggered `--fail-on`. It stays location-less under `--details`.
   `type=error` commands may still mark the Azure step failed, so publish
   artifacts in a later `condition: succeededOrFailed()` step.
+- `--ci generic` writes deterministic plain-text annotations to stdout:
+  `tolkira: error: <location><identity>: <message>` for failed, undefined and
+  ambiguous scenarios, `tolkira: warning: <location><identity> was <status>`
+  for skipped, pending and unknown scenarios, and a final
+  `tolkira: summary: <counts>` line using GitHub's final-notice wording
+  (including empty and run-failed runs). `<location>` is
+  `<display URI>:<line>[:<column>]: ` only under `--details` with a valid
+  location; `<identity>` is `Feature: name` or `name`. Dynamic text strips
+  ANSI/OSC/bidi/controls, collapses tabs and line breaks to spaces, and caps
+  identity at 200 and message at 4,000 code points with literal `[truncated]`.
+  At most 50 errors and 20 warnings are emitted, with
+  `tolkira: warning: <N> more annotations omitted`. Generic always owns stdout,
+  rejects `--ci-out` and rejects `--json` on stdout, and makes no network or
+  source-file access.
 - `--ci markdown` writes deterministic Markdown with complete counts, a failed
-  list and skipped names. `--title` sets the heading.
+  list and skipped names. `--title` sets the heading. Under `--details`, it
+  adds count-only `Warnings: <n> skipped attachment(s)` (when
+  `skippedAttachments > 0`) and `Retries: <r> retried scenario(s) · <f>
+  flagged flaky` (when retries or flaky are positive) after the baseline line
+  and before the failed/empty sections; both lines are absent without
+  `--details`.
 - Without `--ci-out`, CI text is the only stdout and the human confirmation is
   suppressed. With `--ci-out`, the file receives the CI text and stdout keeps
   its normal confirmation; with `--json`, stdout stays JSON only.
@@ -377,13 +413,13 @@ message at 4,000 code points and escapes `%`, `]`, CR, LF and Unicode line
 separators into one inert command line. Markdown caps the failed list at 50
 scenarios, each message at 500 raw characters and the skipped name list at 20,
 while the counts and the overall `Status` row stay complete. The GitHub
-annotation title (feature + scenario identity) and the Markdown heading
-(`--title` included), feature name, scenario name, URI and skipped identity cap
-at 200 Unicode code points before escaping or code-span wrapping. The
-`[truncated]` marker stays literal when appended, and a surrogate pair is never
-split. The counts, the full report, the failure-message
-limits, the 50/20 list limits and the Azure 4,000-code-point message cap are
-unchanged.
+annotation title (feature + scenario identity) and optional `file=` property,
+the Markdown heading (`--title` included), feature name, scenario name, URI and
+skipped identity, and the generic identity cap at 200 Unicode code points
+before escaping or code-span wrapping. The `[truncated]` marker stays literal
+when appended, and a surrogate pair is never split. The counts, the full
+report, the failure-message limits, the 50/20 list limits and the Azure
+4,000-code-point message cap are unchanged.
 
 ## Baseline comparison
 
@@ -755,7 +791,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | details | `--details` adds optional detail fields to the schema-2 summary; needs `--json`, `--ci` or `--manifest`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
 | fail-on | `--fail-on <statuses>` writes all non-manifest outputs and machine stdout unchanged, adds only the optional manifest `gate`, and exits 3 on a match, else 0; invalid values exit 2 before reads/writes; not an output surface | not applicable; the CLI evaluates the summary |
 | size warning | `--max-size <mb>` (default 10) warns after rendering with the report HTML, report-file and decoded attachment sizes in MB; an advisory early input warning appears before parsing when the resolved inputs total at least 50 MiB | not applicable; the API returns HTML |
-| CI output | `--ci github\|azure\|markdown`, `--ci-out <file>` | not applicable; format the summary yourself |
+| CI output | `--ci github\|azure\|generic\|markdown`, `--ci-out <file>` | not applicable; format the summary yourself |
 
 The CLI validates logo bytes and rejects unsupported types or a size over
 2 MB. The API only accepts a `data:image/...;base64,...` logo; anything else is

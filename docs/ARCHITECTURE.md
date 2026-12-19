@@ -369,11 +369,20 @@ and is covered by real producer fixtures.
 ### `src/ci`
 
 - Formats the summary as GitHub Actions workflow commands, Azure DevOps logging
-  commands or deterministic Markdown for GitLab and step summaries.
-- Pure and offline: no network, no report-model access and no schema change.
+  commands, deterministic generic `tolkira:` lines or Markdown for GitLab and
+  step summaries. Pure and offline: no network, report-model access, source-file
+  read or schema change.
+- All GitHub annotations strip ANSI/OSC/bidi and C0/C1 controls except CR/LF
+  and line separators before truncation, escape properties/messages separately
+  and cap identity/file at 200 and messages at 4,000 code points without
+  splitting surrogates; under `--details` GitHub adds source `file`/`line`/`col`
+  properties from the display URI. Generic lines use the same location rules,
+  collapse whitespace to one inert line and cap at 50 errors/20 warnings plus a
+  summary line. Azure stays location-less.
 - Caps annotations and lists while keeping the exact counts. Markdown adds one
   `Baseline:` line after the counts table only when the summary carries a
-  baseline block; GitHub and Azure bytes are unchanged.
+  baseline block, and under `--details` count-only `Warnings:`/`Retries:` lines
+  after it; ordinary Markdown, GitHub and Azure bytes are unchanged.
 
 ### `src/email`
 
@@ -582,7 +591,7 @@ and is covered by real producer fixtures.
 - `tolkira <input...> [--out <file>] [--static] [--pdf <file>]`
   `[--pdf-timeout <ms>] [--email <file>] [--json] [--details]`
   `[--fail-on <statuses>]`
-  `[--ci github|azure|markdown] [--ci-out <file>] [--history <file>]`
+  `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>]`
   `[--attachment-root <dir>] [--capabilities] [--locale <tag>] [--title <title>]`
   `[--meta key=value] [--logo <file>] [--accent <hex>] [--max-size <mb>]`.
@@ -610,7 +619,9 @@ and is covered by real producer fixtures.
   a `..` after a link can place the temp beside the link, so a cross-device
   rename fails `EXDEV` and writes nothing.
 - `--ci` may run without `--out`; `--ci-out` is a standalone atomic Markdown
-  file and is rejected for GitHub and Azure annotations.
+  file and is rejected for GitHub, Azure and generic annotations. GitHub and
+  generic annotations accept `--details` source locations; Markdown adds
+  detail lines under the same flag.
 - `--history` requires `--out`. It is validated like an output path (inputs,
   logo, `--out`, `--pdf`, `--ci-out`, `--email`, `--baseline`, `--manifest` and
   input directories, even when missing), read once before generation and written

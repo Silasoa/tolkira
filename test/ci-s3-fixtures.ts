@@ -27,7 +27,7 @@ export function formatCiAs(
   format: CiFormat | 'generic',
   options: CiFormatOptions = {},
 ): string {
-  return formatCiOutput(summary, format as CiFormat, options);
+  return formatCiOutput(summary, format, options);
 }
 
 function emptyStatusCounts(): StatusCounts {

@@ -158,7 +158,7 @@ describe('generic CI format lines', () => {
         'tolkira: warning: F: Skipped was skipped',
         'tolkira: warning: F: Pending was pending',
         'tolkira: warning: F: Unknown was unknown',
-        'tolkira: summary: 6 scenarios: 1 failed, 1 skipped, 1 pending, 1 undefined, 1 ambiguous, 1 unknown, 0 unexecuted',
+        'tolkira: summary: 6 scenarios: 1 failed, 1 skipped, 1 pending, 1 undefined, 1 ambiguous, 1 unknown, 1 unexecuted',
       ].join('\n') + '\n',
     );
     expect(formatCiAs(summary, 'generic')).not.toContain('Not run');
@@ -727,7 +727,17 @@ describe('--ci generic CLI contract', () => {
     expect(gated.stderr).toBe('tolkira: fail-on gate triggered (failed)\n');
     expect(gated.stdout).not.toContain('fail-on gate');
     expect(await readFile(report)).toEqual(plainReport);
-    expect(await readFile(manifest)).toEqual(plainManifest);
+    // S2 manifest contract: --fail-on adds only the optional top-level gate block.
+    const plainDocument = JSON.parse(plainManifest.toString('utf8')) as Record<
+      string,
+      unknown
+    >;
+    const gatedDocument = JSON.parse(
+      await readFile(manifest, 'utf8'),
+    ) as Record<string, unknown>;
+    const { gate, ...gatedRest } = gatedDocument;
+    expect(gate).toEqual({ failOn: ['failed'], triggered: true });
+    expect(gatedRest).toEqual(plainDocument);
   });
 
   it('is deterministic and makes no network call', async () => {

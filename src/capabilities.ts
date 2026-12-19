@@ -34,6 +34,7 @@ const INPUT_KINDS = [
 const CI_FLAGS: Record<CiFormat, string> = {
   github: '--ci github',
   azure: '--ci azure',
+  generic: '--ci generic',
   markdown: '--ci markdown',
 };
 
@@ -50,6 +51,7 @@ const OUTPUTS: readonly CapabilitiesOutput[] = [
   { kind: 'json-summary', flag: '--json' },
   { kind: 'ci-github', flag: CI_FLAGS.github },
   { kind: 'ci-azure', flag: CI_FLAGS.azure },
+  { kind: 'ci-generic', flag: CI_FLAGS.generic },
   { kind: 'ci-markdown', flag: CI_FLAGS.markdown, fileFlag: '--ci-out' },
   { kind: 'history', flag: '--history' },
   { kind: 'manifest', flag: '--manifest' },

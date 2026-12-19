@@ -554,6 +554,7 @@ describe('lint suppressions', () => {
         'src/text.ts no-control-regex',
         'src/text.ts no-control-regex',
         'test/ansi-stripping.test.ts no-control-regex',
+        'test/ci-source-annotations.test.ts no-control-regex',
         'test/e2e/attachments.spec.ts unicorn/prefer-number-coercion',
         'test/e2e/attachments.spec.ts unicorn/prefer-number-coercion',
         'test/e2e/clipboard.spec.ts no-control-regex',

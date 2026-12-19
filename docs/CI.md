@@ -12,6 +12,9 @@ tolkira test-results/ --ci github
 # Azure DevOps logging commands on stdout
 tolkira test-results/ --ci azure
 
+# Generic plain-text annotation lines on stdout
+tolkira test-results/ --ci generic
+
 # Markdown on stdout
 tolkira test-results/ --ci markdown
 
@@ -31,6 +34,7 @@ tolkira test-results/ --out report.html --pdf report.pdf \
 | --- | --- |
 | `--ci github` | Print GitHub Actions workflow commands to stdout. |
 | `--ci azure` | Print Azure DevOps logging commands to stdout. |
+| `--ci generic` | Print deterministic generic `tolkira:` annotation lines to stdout. |
 | `--ci markdown` | Print a deterministic Markdown summary to stdout or `--ci-out`. |
 | `--ci-out <file>` | Write the Markdown summary to a standalone file instead of stdout. Requires `--ci markdown`. |
 | `--fail-on <statuses>` | Write all non-manifest outputs and stdout unchanged (the manifest alone gains optional `gate`), then exit 3 when a listed status matches an executed scenario or the overall run status. |
@@ -39,8 +43,8 @@ tolkira test-results/ --out report.html --pdf report.pdf \
 
 `--ci` does not require `--out`. Without `--ci-out`, the CI text is the only
 thing on stdout, so a redirect or a step summary receives clean output.
-`--json` and `--ci markdown` share stdout only with `--ci-out`; GitHub and Azure
-annotations always own stdout and reject `--ci-out`.
+`--json` and `--ci markdown` share stdout only with `--ci-out`; GitHub, Azure
+and generic annotations always own stdout and reject `--ci-out`.
 
 ## GitHub Actions
 
@@ -81,14 +85,30 @@ Enterprise Server applies its own limits to notice annotations; individual
 annotations can be dropped there, but the final count notice still carries the
 exact numbers.
 
-The summary URI is report-relative, not a CI workspace path, so annotations
-carry no `file=` property. The feature, scenario name and first failure message
-provide the identity. Scenarios that share a feature and name are therefore
-indistinguishable in annotations; the final count notice still includes them.
-The feature + scenario identity in an annotation title is capped at 200 Unicode
-code points and followed by `[truncated]` when cut, before GitHub escaping. The
-exact counts and the failure-message limit are unchanged; a surrogate pair is
-never split.
+Without `--details`, annotations carry no `file=`, `line=` or `col=` property:
+the feature, scenario name and first failure message provide the identity, and
+scenarios that share a feature and name are indistinguishable in annotations.
+With `--details`, a scenario that has a non-empty display URI and a positive
+line adds source properties in fixed order
+`file=<display URI>,line=<line>[,col=<column>],title=<title>` for both errors
+and notices (`col` only when the producer supplied a positive column). The
+`file=` value is the report-relative, de-homed display URI, never an absolute or
+cwd path. GitHub's workspace file mapping from that display URI is best-effort:
+a shortened or outside path may not resolve to a file in the workspace. Scenarios
+without a valid positive line or with an empty URI keep the location-less bytes.
+JUnit inputs never invent a line.
+
+The feature + scenario identity and the `file=` property in annotations are
+capped at 200 Unicode code points and followed by a literal `[truncated]` marker
+outside the escaped data when cut; the first failure message is capped at 4,000
+code points, before GitHub escaping, and a surrogate pair is never split. The
+exact counts stay complete. All GitHub annotations strip ANSI/OSC sequences,
+bidi marks and C0/C1 controls except CR/LF and the Unicode line separators
+U+2028, U+2029 and U+0085 before truncation. Property values escape `%` as
+`%25`, CR as `%0D`, LF and those line separators as `%0A`, `:` as `%3A` and `,`
+as `%2C`; message text escapes `%` as `%25`, CR as `%0D` and LF or line
+separators as `%0A`. A `::` or newline in untrusted text therefore cannot start
+a second workflow command; ordinary text bytes stay unchanged.
 
 ## Azure DevOps
 
@@ -123,8 +143,9 @@ after escaping; Azure's per-line limit is provider-specific, so the 4,000 limit
 counts code points, not bytes.
 
 Tolkira emits no `##vso[task.complete]` command and no `sourcepath`: the summary
-URI is report-relative and would mislead Azure's file mapping. It emits no
-task-result command itself, but Azure may still mark the step failed because
+URI is report-relative and would mislead Azure's file mapping. Azure annotations
+stay location-less under `--details`. It emits no task-result command itself,
+but Azure may still mark the step failed because
 `type=error` logging commands can fail a step. Without `--fail-on`, the CLI
 exit code stays 0 even when tests fail. Publish the report and other artifacts
 in a later step with
@@ -136,6 +157,45 @@ Azure DevOps Server versions can parse logging commands differently; stdout is
 the contract. The format is documented and unit-tested, not live-tested against
 an Azure pipeline. `--ci-out` is Markdown-only, so `--ci azure --ci-out` is a
 usage error, and `--json --ci azure` is rejected because both write to stdout.
+
+## Generic annotations
+
+`--ci generic` prints one deterministic plain-text line per executed non-passing
+scenario and a final summary line. It is provider-neutral for CI systems without
+a dedicated workflow-command syntax:
+
+```text
+tolkira: error: features/checkout.feature:6:3: Checkout: pays by card: Expected 200, got 500
+tolkira: warning: Checkout: webhook skip was skipped
+tolkira: summary: 2 scenarios: 1 failed, 1 skipped, 0 unexecuted
+```
+
+- `tolkira: error:` lines cover failed, undefined and ambiguous scenarios as
+  `tolkira: error: <location><identity>: <message>`, where `<identity>` is
+  `Feature: name` or `name` and `<message>` is the first failure message (or
+  `Scenario failed`). A failed run status without a scenario error adds one
+  `tolkira: error: Run failed: ...` line.
+- `tolkira: warning:` lines cover skipped, pending and unknown scenarios as
+  `tolkira: warning: <location><identity> was <status>`. Unexecuted rows are
+  counted in the summary, never annotated individually.
+- `<location>` is `<display URI>:<line>[:<column>]: ` only under `--details`
+  when the scenario has a non-empty display URI and a positive line (`col` only
+  when positive). Without `--details` or a valid location it is omitted. No
+  provider API, network request or source-file read is used.
+- Dynamic text strips ANSI/OSC sequences, bidi marks and controls; tabs, CR/LF
+  and U+2028/U+2029/U+0085 are replaced by spaces and whitespace is collapsed, so
+  every annotation is one inert `tolkira: ` line and `::error` cannot begin one.
+  Identity text is capped at 200 Unicode code points and failure messages at
+  4,000 code points, with literal `[truncated]` appended when cut and surrogate
+  pairs never split.
+- Caps are at most 50 errors and 20 warnings; when any are omitted, one line
+  reads `tolkira: warning: <N> more annotations omitted`. The final
+  `tolkira: summary:` line uses the same counts wording as GitHub's final notice
+  (including empty and run-failed runs) and keeps the exact totals.
+- `--ci generic` always owns stdout, rejects `--ci-out` (which is only for
+  `--ci markdown`), and rejects `--json` without `--ci-out` like GitHub and
+  Azure. The same input and options produce identical bytes and no network or
+  source-file access.
 
 ## GitLab
 
@@ -182,6 +242,18 @@ wrapping, and a surrogate pair is never split. The failed list is capped at
 50 scenarios, each failure message at 500 raw characters before formatting, and
 the skipped name list at 20 names. The counts stay complete and every omitted
 count is stated.
+
+Under `--details`, Markdown adds two deterministic count-only detail lines after
+the baseline line and before the failed/skipped sections or the empty-run and
+zero-executed returns:
+
+- `Warnings: 1 skipped attachment` (plural `skipped attachments`) when the
+  summary's `warnings.skippedAttachments` is greater than zero.
+- `Retries: 1 retried scenario · 1 flagged flaky` when any scenario has
+  `retries > 0` or the run-level `flaky` count is above zero; two or more
+  retried scenarios use `retried scenarios`, while `flagged flaky` is invariant.
+
+Both lines contain no dynamic names or paths and are absent without `--details`.
 
 ## Baseline comparison
 
@@ -379,15 +451,16 @@ file:
 
 | `--ci` | `--json` | `--ci-out` | `--email` | stdout |
 | --- | --- | --- | --- | --- |
-| yes (github or markdown) | no | no | any | CI text only |
+| yes (github, generic or markdown) | no | no | any | CI text only |
 | yes (azure) | no | no | any | Azure logging commands only |
 | markdown | no | yes | no | `Report written to ...`, or nothing without `--out` |
 | markdown | no | yes | yes | `Report written to ...` and `Email written to ...`, or the email line alone without `--out` |
 | markdown | yes | yes | any | JSON summary only |
 | yes | yes | no | any | usage error |
 
-`--ci-out` exists only for `--ci markdown`; GitHub and Azure annotations always
-own stdout, so `--ci azure --ci-out` is a usage error. Without `--fail-on`, a
+`--ci-out` exists only for `--ci markdown`; GitHub, Azure and generic
+annotations always own stdout, so `--ci azure --ci-out` and `--ci generic
+--ci-out` are usage errors. Without `--fail-on`, a
 failed test run still exits 0 in every row; with a triggered gate every
 non-manifest output and stdout is unchanged, the manifest alone adds `gate`, and
 the CLI exits 3. Without `--out`, the two `--ci-out` rows print
@@ -415,9 +488,10 @@ appended, written and rendered in Trends. An invalid value or a missing
 history data.
 
 Report warnings, such as skipped path attachments, go to stderr when HTML or a
-PDF is written. They never enter stdout or the CI text; the default JSON summary
-has no warning field, while `--details` adds only the count-only
-`warnings.skippedAttachments` to the JSON summary. The early input warning is
+PDF is written. The stderr warning never enters stdout or the CI text; the
+default JSON summary has no warning field, while `--details` adds only the
+count-only `warnings.skippedAttachments` to the JSON summary and the count-only
+`Warnings:` line to Markdown CI. The early input warning is
 written on any run that resolves large inputs, including `--json` and `--ci`-
 only runs, and stays on stderr.
 

@@ -151,6 +151,7 @@ describe('CLI --capabilities', () => {
       ['kind', 'flag'],
       ['kind', 'flag'],
       ['kind', 'flag'],
+      ['kind', 'flag'],
       ['kind', 'flag', 'fileFlag'],
       ['kind', 'flag'],
       ['kind', 'flag'],
@@ -219,7 +220,7 @@ describe('CLI --capabilities', () => {
       ).toBe(expected.detected);
     }
 
-    const ciFormats: CiFormat[] = ['github', 'azure', 'markdown'];
+    const ciFormats: CiFormat[] = ['github', 'azure', 'generic', 'markdown'];
     expect(document.outputs).toEqual([
       { kind: 'report', flag: '--out' },
       { kind: 'pdf', flag: '--pdf' },
@@ -227,6 +228,7 @@ describe('CLI --capabilities', () => {
       { kind: 'json-summary', flag: '--json' },
       { kind: 'ci-github', flag: '--ci github' },
       { kind: 'ci-azure', flag: '--ci azure' },
+      { kind: 'ci-generic', flag: '--ci generic' },
       {
         kind: 'ci-markdown',
         flag: '--ci markdown',

@@ -125,10 +125,17 @@ export function parseFailOn(
 
 export function parseCiFormat(value: string | undefined): CiFormat | undefined {
   if (value === undefined) return undefined;
-  if (value === 'github' || value === 'azure' || value === 'markdown') {
+  if (
+    value === 'github' ||
+    value === 'azure' ||
+    value === 'generic' ||
+    value === 'markdown'
+  ) {
     return value;
   }
-  throw new Error(`Invalid --ci "${value}". Use github, azure or markdown.`);
+  throw new Error(
+    `Invalid --ci "${value}". Use github, azure, generic or markdown.`,
+  );
 }
 
 export function parseAccent(value: string | undefined): string | undefined {

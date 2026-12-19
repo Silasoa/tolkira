@@ -21,7 +21,7 @@ Options:
       --json           Print a stable JSON summary to stdout
       --details        Add detail fields to the JSON summary; needs --json, --ci or --manifest
       --fail-on <list> Exit 3 when a listed status matches; see below
-      --ci <format>    Print a CI summary: github, azure or markdown
+      --ci <format>    Print a CI summary: github, azure, generic or markdown
       --ci-out <file>  Write the markdown CI summary to a file
       --history <file> Read and append an aggregate run history; needs --out
       --history-limit <n> Runs kept in that history (default ${HISTORY_LIMIT}, range 1 to ${HISTORY_LIMIT_MAX}); needs --history
@@ -41,7 +41,7 @@ Options:
 At least one of --out, --pdf, --json, --ci, --email or --manifest is required. --ci-out requires
 --ci markdown. --history requires --out. Without --ci-out, --ci writes only the
 CI summary to stdout. --json and --ci markdown share stdout only with --ci-out;
---ci github and --ci azure always own stdout. Without --fail-on, failing tests
+--ci github, azure and generic always own stdout. Without --fail-on, failing tests
 still exit 0. --fail-on takes a comma-separated list of failed, undefined,
 ambiguous, pending, skipped or unknown and exits 3 after writing all outputs
 when any executed scenario or the run status matches; exit precedence is 2, 1,

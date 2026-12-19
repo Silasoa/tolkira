@@ -5,13 +5,20 @@ import type {
   SummaryScenario,
   SummaryStatus,
 } from './summary.js';
-import { stripAnsi } from './text.js';
+import {
+  isEscapeIntroducer,
+  scanEscape,
+  stripAnsi,
+  truncateCodePoints,
+} from './text.js';
 
-export type CiFormat = 'github' | 'azure' | 'markdown';
+export type CiFormat = 'github' | 'azure' | 'generic' | 'markdown';
 
 export interface CiFormatOptions {
   /** Markdown heading; defaults to "Tolkira report". */
   title?: string;
+  /** Opt-in detail lines and source-aware annotations. */
+  details?: boolean;
 }
 
 const ERROR_STATUSES = new Set<SummaryStatus>([
@@ -43,11 +50,73 @@ const RUN_FAILED_MESSAGE =
   'but no scenario-level error was emitted.';
 const RUN_FAILED_ANNOTATION = `::error title=Tolkira::${RUN_FAILED_MESSAGE}`;
 
+function isBidiControl(code: number): boolean {
+  return (
+    (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069)
+  );
+}
+
+function isCiControl(code: number, keepLineBreaks: boolean): boolean {
+  if (code === 0x7f) return true;
+  if (code >= 0x80 && code <= 0x9f) {
+    return !(keepLineBreaks && code === 0x85);
+  }
+  if (code < 0x20) {
+    if (keepLineBreaks) return code !== 0x0a && code !== 0x0d;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Strips escape sequences, bidi marks and controls before truncation/escaping.
+ * GitHub keeps CR/LF and the Unicode line separators; generic turns tabs and
+ * every line break into spaces and then collapses whitespace.
+ */
+function scanCiText(value: string, keepLineBreaks: boolean): string {
+  let output = '';
+  let chunkStart = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.codePointAt(index) ?? 0;
+    const escape = isEscapeIntroducer(code);
+    const remove =
+      escape || isBidiControl(code) || isCiControl(code, keepLineBreaks);
+    const whitespace =
+      !keepLineBreaks &&
+      (code === 0x09 ||
+        code === 0x0a ||
+        code === 0x0d ||
+        code === 0x85 ||
+        code === 0x2028 ||
+        code === 0x2029);
+    if (!remove && !whitespace) continue;
+    if (index > chunkStart) output += value.slice(chunkStart, index);
+    if (escape) {
+      index = scanEscape(value, index).end - 1;
+    } else if (whitespace) {
+      output += ' ';
+    }
+    chunkStart = index + 1;
+  }
+  return output + value.slice(chunkStart);
+}
+
+function sanitizeGitHubText(value: string): string {
+  return scanCiText(value, true);
+}
+
+function sanitizeGenericText(value: string): string {
+  return scanCiText(value, false).replaceAll(/\s+/g, ' ').trim();
+}
+
 function escapeGitHubProperty(value: string): string {
   return value
     .replaceAll('%', '%25')
     .replaceAll('\r', '%0D')
     .replaceAll('\n', '%0A')
+    .replaceAll('\u2028', '%0A')
+    .replaceAll('\u2029', '%0A')
+    .replaceAll('\u0085', '%0A')
     .replaceAll(':', '%3A')
     .replaceAll(',', '%2C');
 }
@@ -56,24 +125,63 @@ function escapeGitHubMessage(value: string): string {
   return value
     .replaceAll('%', '%25')
     .replaceAll('\r', '%0D')
-    .replaceAll('\n', '%0A');
+    .replaceAll('\n', '%0A')
+    .replaceAll('\u2028', '%0A')
+    .replaceAll('\u2029', '%0A')
+    .replaceAll('\u0085', '%0A');
 }
 
-function truncateCodePoints(text: string, limit: number): string {
-  if (text.length <= limit) return text;
-  let end = 0;
-  let codePoints = 0;
-  // Truncate by code point so a surrogate pair is never split.
-  while (end < text.length && codePoints < limit) {
-    end += (text.codePointAt(end) ?? 0) > 0xffff ? 2 : 1;
-    codePoints += 1;
-  }
-  return text.slice(0, end);
+function truncateCodePointsLocal(text: string, limit: number): string {
+  return text.length <= limit ? text : truncateCodePoints(text, limit);
 }
 
 function truncate(text: string, limit: number): string {
-  const raw = truncateCodePoints(text, limit);
+  const raw = truncateCodePointsLocal(text, limit);
   return raw === text ? text : `${raw}[truncated]`;
+}
+
+function githubPropertyValue(raw: string, limit: number): string {
+  const sanitized = sanitizeGitHubText(raw);
+  const cut = truncateCodePointsLocal(sanitized, limit);
+  const marker = cut === sanitized ? '' : '[truncated]';
+  return `${escapeGitHubProperty(cut)}${marker}`;
+}
+
+function githubMessageValue(raw: string, limit: number): string {
+  const sanitized = sanitizeGitHubText(raw);
+  const cut = truncateCodePointsLocal(sanitized, limit);
+  const marker = cut === sanitized ? '' : '[truncated]';
+  return `${escapeGitHubMessage(cut)}${marker}`;
+}
+
+function genericValue(raw: string, limit: number): string {
+  const sanitized = sanitizeGenericText(raw);
+  const cut = truncateCodePointsLocal(sanitized, limit);
+  return cut === sanitized ? sanitized : `${cut}[truncated]`;
+}
+
+function positiveSourceInteger(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+    ? value
+    : undefined;
+}
+
+interface ScenarioSource {
+  uri: string;
+  line: number;
+  column?: number;
+}
+
+function scenarioSource(scenario: SummaryScenario): ScenarioSource | undefined {
+  if (scenario.uri === '') return undefined;
+  const line = positiveSourceInteger(scenario.line);
+  if (line === undefined) return undefined;
+  const column = positiveSourceInteger(scenario.column);
+  return {
+    uri: scenario.uri,
+    line,
+    ...(column === undefined ? {} : { column }),
+  };
 }
 
 function scenarioIdentity(scenario: SummaryScenario): string {
@@ -109,25 +217,44 @@ function nonZeroBuckets(counts: StatusCounts): string[] {
   return buckets;
 }
 
-function finalGitHubNotice(summary: ReportSummary, runFailed: boolean): string {
+function finalNoticeBody(summary: ReportSummary, runFailed: boolean): string {
   const unexecuted = unexecutedCount(summary);
   const suffix = runFailed ? '; run failed' : '';
   if (summary.counts.scenarios.total === 0) {
-    return (
-      '::notice title=Tolkira::0 executed scenarios: ' +
-      `${unexecuted} unexecuted${suffix}`
-    );
+    return `0 executed scenarios: ${unexecuted} unexecuted${suffix}`;
   }
   const parts = nonZeroBuckets(summary.counts.scenarios);
   parts.push(`${unexecuted} unexecuted`);
   return (
-    `::notice title=Tolkira::${summary.counts.scenarios.total} scenarios: ` +
+    `${summary.counts.scenarios.total} scenarios: ` +
     `${parts.join(', ')}${suffix}`
   );
 }
 
+function finalGitHubNotice(summary: ReportSummary, runFailed: boolean): string {
+  if (isEmptyRun(summary)) return '::notice title=Tolkira::No scenarios';
+  return `::notice title=Tolkira::${finalNoticeBody(summary, runFailed)}`;
+}
+
+function githubLocationProperties(
+  scenario: SummaryScenario,
+  details: boolean,
+): string | undefined {
+  if (!details) return undefined;
+  const source = scenarioSource(scenario);
+  if (!source) return undefined;
+  const file = githubPropertyValue(source.uri, CI_IDENTITY_LIMIT);
+  if (file === '') return undefined;
+  const column = source.column === undefined ? '' : `,col=${source.column}`;
+  return `file=${file},line=${source.line}${column},`;
+}
+
 /** Formats the summary as GitHub Actions workflow commands. */
-export function formatGitHubAnnotations(summary: ReportSummary): string {
+export function formatGitHubAnnotations(
+  summary: ReportSummary,
+  options: CiFormatOptions = {},
+): string {
+  const details = options.details === true;
   const emptyRunFailed = summary.status === 'failed';
   if (isEmptyRun(summary)) {
     const lines = emptyRunFailed
@@ -148,28 +275,30 @@ export function formatGitHubAnnotations(summary: ReportSummary): string {
         continue;
       }
       errorCount += 1;
-      const title = escapeGitHubProperty(
-        truncate(scenarioIdentity(scenario), CI_IDENTITY_LIMIT),
+      const location = githubLocationProperties(scenario, details) ?? '';
+      const title = githubPropertyValue(
+        scenarioIdentity(scenario),
+        CI_IDENTITY_LIMIT,
       );
-      const message = escapeGitHubMessage(
-        truncate(failureMessage(scenario), GITHUB_MESSAGE_LIMIT),
+      const message = githubMessageValue(
+        failureMessage(scenario),
+        GITHUB_MESSAGE_LIMIT,
       );
-      lines.push(`::error title=${title}::${message}`);
+      lines.push(`::error ${location}title=${title}::${message}`);
     } else if (NOTICE_STATUSES.has(scenario.status)) {
       if (noticeCount >= GITHUB_NOTICE_LIMIT) {
         omitted += 1;
         continue;
       }
       noticeCount += 1;
-      const message = escapeGitHubMessage(
-        truncate(
-          `${scenarioIdentity(scenario)} was ${scenario.status}`,
-          GITHUB_MESSAGE_LIMIT,
-        ),
+      const location = githubLocationProperties(scenario, details) ?? '';
+      const message = githubMessageValue(
+        `${scenarioIdentity(scenario)} was ${scenario.status}`,
+        GITHUB_MESSAGE_LIMIT,
       );
       const title =
         scenario.status.charAt(0).toUpperCase() + scenario.status.slice(1);
-      lines.push(`::notice title=${title}::${message}`);
+      lines.push(`::notice ${location}title=${title}::${message}`);
     }
   }
 
@@ -270,6 +399,82 @@ export function formatAzureAnnotations(summary: ReportSummary): string {
     );
   }
   lines.push(finalAzureSection(summary, runFailed));
+  return `${lines.join('\n')}\n`;
+}
+
+function genericLocationPrefix(
+  scenario: SummaryScenario,
+  details: boolean,
+): string {
+  if (!details) return '';
+  const source = scenarioSource(scenario);
+  if (!source) return '';
+  const uri = genericValue(source.uri, CI_IDENTITY_LIMIT);
+  if (uri === '') return '';
+  const column = source.column === undefined ? '' : `:${source.column}`;
+  return `${uri}:${source.line}${column}: `;
+}
+
+/** Formats the summary as deterministic plain-text generic CI lines. */
+function formatGenericAnnotations(
+  summary: ReportSummary,
+  options: CiFormatOptions,
+): string {
+  const details = options.details === true;
+  if (isEmptyRun(summary)) {
+    const lines =
+      summary.status === 'failed'
+        ? [
+            `tolkira: error: ${RUN_FAILED_MESSAGE}`,
+            'tolkira: summary: No scenarios',
+          ]
+        : ['tolkira: summary: No scenarios'];
+    return `${lines.join('\n')}\n`;
+  }
+
+  const lines: string[] = [];
+  let errorCount = 0;
+  let warningCount = 0;
+  let omitted = 0;
+  for (const scenario of summary.scenarios) {
+    if (!scenario.executed) continue;
+    const location = genericLocationPrefix(scenario, details);
+    const identity = genericValue(
+      scenarioIdentity(scenario),
+      CI_IDENTITY_LIMIT,
+    );
+    if (ERROR_STATUSES.has(scenario.status)) {
+      if (errorCount >= GITHUB_ERROR_LIMIT) {
+        omitted += 1;
+        continue;
+      }
+      errorCount += 1;
+      const message = genericValue(
+        failureMessage(scenario),
+        GITHUB_MESSAGE_LIMIT,
+      );
+      lines.push(`tolkira: error: ${location}${identity}: ${message}`);
+    } else if (NOTICE_STATUSES.has(scenario.status)) {
+      if (warningCount >= GITHUB_NOTICE_LIMIT) {
+        omitted += 1;
+        continue;
+      }
+      warningCount += 1;
+      lines.push(
+        `tolkira: warning: ${location}${identity} was ${scenario.status}`,
+      );
+    }
+  }
+
+  const runFailed = summary.status === 'failed' && errorCount === 0;
+  if (runFailed) {
+    lines.push(`tolkira: error: ${RUN_FAILED_MESSAGE}`);
+  }
+  if (omitted > 0) {
+    lines.push(`tolkira: warning: ${omitted} more annotations omitted`);
+  }
+  const body = finalNoticeBody(summary, runFailed);
+  lines.push(`tolkira: summary: ${body}`);
   return `${lines.join('\n')}\n`;
 }
 
@@ -433,6 +638,30 @@ export function formatMarkdownSummary(
     lines.push(`Baseline: ${parts.join(' · ')}`, '');
   }
 
+  if (options.details === true) {
+    const detailLines: string[] = [];
+    const skippedAttachments = summary.warnings?.skippedAttachments ?? 0;
+    if (skippedAttachments > 0) {
+      detailLines.push(
+        `Warnings: ${skippedAttachments} skipped ${
+          skippedAttachments === 1 ? 'attachment' : 'attachments'
+        }`,
+      );
+    }
+    const retried = summary.scenarios.filter(
+      (scenario) => (scenario.retries ?? 0) > 0,
+    ).length;
+    const flaky = summary.flaky ?? 0;
+    if (retried > 0 || flaky > 0) {
+      detailLines.push(
+        `Retries: ${retried} retried ${
+          retried === 1 ? 'scenario' : 'scenarios'
+        } · ${flaky} flagged flaky`,
+      );
+    }
+    if (detailLines.length > 0) lines.push(...detailLines, '');
+  }
+
   if (isEmptyRun(summary)) {
     lines.push('No scenarios in this report.');
     return `${lines.join('\n')}\n`;
@@ -454,7 +683,8 @@ export function formatCiOutput(
   format: CiFormat,
   options: CiFormatOptions = {},
 ): string {
-  if (format === 'github') return formatGitHubAnnotations(summary);
+  if (format === 'github') return formatGitHubAnnotations(summary, options);
   if (format === 'azure') return formatAzureAnnotations(summary);
+  if (format === 'generic') return formatGenericAnnotations(summary, options);
   return formatMarkdownSummary(summary, options);
 }

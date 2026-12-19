@@ -550,10 +550,15 @@ describe('CLI CI output', () => {
     }
   });
 
-  it('lists azure in --help', async () => {
+  it('lists azure and generic in --help', async () => {
     const run = await cli(['--help']);
 
     expect(run.code).toBe(0);
-    expect(run.stdout).toMatch(/--ci <format>[^\n]*github, azure or markdown/);
+    expect(run.stdout).toMatch(
+      /--ci <format>[^\n]*github, azure, generic or markdown/,
+    );
+    expect(run.stdout).toMatch(
+      /--ci github, azure and generic always own stdout/,
+    );
   });
 });

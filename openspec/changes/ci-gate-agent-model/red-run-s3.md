@@ -114,6 +114,30 @@ Other gates:
 | Capabilities adds `ci-generic` in order while staying schema 1/under 4,096 bytes and matching AGENT-INTERFACE example; help/docs/AGENT-INTERFACE updated (`file=` caveat, generic, detail lines) | `test/ci-s3-docs.test.ts` (6 tests) |
 | Interactions: `--details --ci` with/without gate, stdout purity, summary bytes, `--fail-on` composition | Generic gate/stdout test; S1/S2 existing regression suites (269 passed) |
 
+## Implementer corrections to Red assertions (2026-12-19)
+
+Two Red assertions contradicted the already-approved contract; both were
+corrected narrowly (no test deleted, skipped or loosened) and recorded here:
+
+- `test/ci-generic.test.ts` — `maps every status and ignores unexecuted rows`
+  expected `0 unexecuted` for a summary containing one row with
+  `executed: false`. The approved S3 contract says the generic
+  `tolkira: summary:` line uses the same counts wording as GitHub's final
+  notice, which counts every unexecuted row (`unexecutedCount` in `src/ci.ts`,
+  pinned by `test/ci.test.ts`); the scenario row exists and is unexecuted, so
+  the expected value is `1 unexecuted`. The annotation-ignoring assertion
+  (`not.toContain('Not run')`) is unchanged.
+- `test/ci-generic.test.ts` — `owns stdout with --out and --fail-on and keeps
+  machine output pure` compared the gated `--manifest` bytes to the ungated
+  manifest and required them to be equal. The approved S2 contract and
+  `test/cli-gate.test.ts` require `--fail-on` to add the optional top-level
+  `gate: { failOn, triggered }` block to the manifest; the test now checks
+  that the gated manifest equals the plain manifest plus exactly that `gate`
+  block, preserving the output-purity intent.
+- `test/ci-s3-fixtures.ts` — removed the `format as CiFormat` cast after
+  `CiFormat` itself gained `'generic'`; the cast became a lint error
+  (`no-unnecessary-type-assertion`) and was behavior-neutral.
+
 ## Notes / deferred
 
 - `--ci generic` combined with `--fail-on` stdout purity is covered S3; the

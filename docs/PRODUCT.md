@@ -104,9 +104,10 @@ it. The gap is the combination.
 
 ### CI output (in main)
 
-- `--ci github` annotations, `--ci azure` Azure DevOps logging commands and
-  `--ci markdown` summary text for stdout, `$GITHUB_STEP_SUMMARY`, a PR step or
-  `--ci-out`. [`CI.md`](CI.md) also documents Jenkins HTML Publisher and
+- `--ci github` annotations, `--ci azure` Azure DevOps logging commands,
+  `--ci generic` plain-text annotation lines and `--ci markdown` summary text
+  for stdout, `$GITHUB_STEP_SUMMARY`, a PR step or `--ci-out`.
+  [`CI.md`](CI.md) also documents Jenkins HTML Publisher and
   sharded-report recipes (not live-tested).
 
 ### Size warnings (in main)
