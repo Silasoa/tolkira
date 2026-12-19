@@ -15,7 +15,7 @@ tarball entries; released `0.7.1` recorded 99 entries) the package build is:
 
 ```text
 npm run clean
-  -> npm run assets       (build-i18n, build-styles, build-search; all esbuild)
+  -> npm run assets       (build-i18n pure Node; build-styles/build-search esbuild)
   -> node esbuild.mjs     (3 ESM bundles: index, cli, compat/cucumber-html-reporter)
   -> tsc -p tsconfig.build.json        (all dist/**/*.d.ts)
   -> tsc -p tsconfig.compat-cjs.json   (compat .cjs + .d.cts into .tmp)
@@ -84,10 +84,11 @@ files to commit.
   generators and test harnesses. Its version and package-lock entry are
   unchanged. Migrating those callers is out of scope.
 - **Node requirement**: tsdown 0.23.10 requires the build host to run Node
-  `^22.18.0 || ^24.11.0 || >=26.0.0`, which excludes odd/non-LTS lines and
-  early 24.x. The published `engines.node` stays `>= 22`; `CONTRIBUTING.md`
-  and `README.md` change the development requirement from Node 22.12+ (for
-  knip) to 22.18+ (for knip and tsdown). CI Node 22/24/26 and the release
+  `^22.18.0 || ^24.11.0 || >=26.0.0`, which excludes early 24.x and Node 23/25
+  while admitting 26+ including odd lines above 26. The published
+  `engines.node` stays `>= 22`; `CONTRIBUTING.md` and `README.md` change the
+  development requirement from Node 22.12+ (for knip) to 22.18+: knip needs
+  22.12+, tsdown raises the floor to 22.18+. CI Node 22/24/26 and the release
   gates use current patch releases and satisfy this; no workflow edit.
 - `test/tooling-config.test.ts` adds `['tsdown', '0.23.10']` to the exact dev
   dependency pins and asserts `esbuild` remains present. `knip` must continue
@@ -357,6 +358,16 @@ Unchanged and asserted by tests:
   three public declaration hashes and the four bundle-size ceilings/current
   sizes. It has no local paths or host-specific data. (Test fixture only; never
   generated into the package.)
+- **Fixture refresh/retire rule**: `npm run parity:update`
+  (`scripts/update-build-parity.mjs`) regenerates `parity.json` from the
+  current `dist/` build, including the built CLI report hash and the derived
+  tarball entries. Run it only for an intentional baseline change (the next
+  release/version bump or an approved build-contract change, with lead
+  approval), update the pinned expectations in `test/build-parity.test.ts`
+  (baseline commit label, version literal and any changed hashes) and record
+  the new baseline and reason in the change gate record in the same commit.
+  Retire the fixture and test together if the build-parity contract is
+  replaced.
 - **New `test/build-parity.test.ts`**: built-artifact checks after
   `npm run build` (skip the built assertions with a clear message when `dist/`
   is absent, like `test/report-surfaces.test.ts`; the `check` gate builds
@@ -469,10 +480,12 @@ wiring (`package.json`, `package-lock.json`, `tsconfig.build.json`, new
 `git revert` of that migration commit restores the old build/postbuild script
 lines, the old `tsconfig.build.json` include and the three files; `esbuild` is
 still in `package.json`/`node_modules`, no runtime migration or data rewrite is
-needed, and the old `npm run build` works immediately. Red parity tests
-committed before the migration remain in the tree after that revert and fail
-against the old build while the old build still succeeds; revert the test
-commits as well if a fully green old tree is needed. If the user chooses the
+needed, and the old `npm run build` works immediately. The Red parity tests
+committed before the migration (`99c2e6e`) and the docs commit `7934825`
+remain in the tree after reverting `509b69b`; the Red tests then fail against
+the old build and both need their own revert or retire (revert the docs or
+correct them) if a fully green old tree is needed, while the old build itself
+still succeeds. If the user chooses the
 alternative (D3), keep the three files in the tree until after release as a
 shadow fallback, with no script referencing them; the preferred path is
 remove-and-revert from git to avoid dead code and knip/lint noise.
@@ -482,8 +495,8 @@ remove-and-revert from git to avoid dead code and knip/lint noise.
 - ADR 0002 (`docs/adr/0002-single-package-esm-node22.md`): add an amendment
   while keeping the single-package/ESM/Node 22 decision: tsdown (Rolldown/Oxc)
   is the package JS bundler; declaration emit stays on TypeScript; esbuild
-  remains for generated assets and test harnesses; runtime dependencies stay
-  external and explicit.
+  remains for the style/search asset generators, `scripts/bench-ansi.mjs` and
+  test harnesses; runtime dependencies stay external and explicit.
 - `docs/ARCHITECTURE.md`: update the build/tooling paragraph (currently says
   esbuild bundles the CLI/library) to describe tsdown JS bundles + one tsc
   declaration pass and retained esbuild asset pipeline; update the
@@ -495,7 +508,8 @@ remove-and-revert from git to avoid dead code and knip/lint noise.
   Node 22.12 to the 22.18+ development floor (package runtime stays Node 22+).
 - `CONTRIBUTING.md`: development Node requirement 22.18+ (or the approved D1
   floor; note tsdown's exact engines range `^22.18.0 || ^24.11.0 || >=26.0.0`
-  excludes odd/non-LTS lines and early 24.x) and build command note;
+  excludes early 24.x and Node 23/25 while admitting 26+ including odd lines
+  above 26) and build command note;
   `docs/BACKLOG.md`: resolve B-072 with the measured evidence and archive
   reference; `docs/DROP-IN-VALIDATION.md`: exception record if D5 is approved.
   `docs/CHANGELOG.md` release-prep line waits for the 0.8 release preparation

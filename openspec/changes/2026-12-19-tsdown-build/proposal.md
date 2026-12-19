@@ -104,8 +104,9 @@ None.
 - Docs: `docs/ARCHITECTURE.md` build/tooling and development-pin sections,
   ADR 0002 amendment, ADR 0007 (`playwright-core` external in tsdown),
   `CONTRIBUTING.md` development Node floor (22.18+, matching tsdown's
-  `^22.18.0 || ^24.11.0 || >=26.0.0`, which excludes odd/non-LTS lines and
-  early 24.x), `README.md` development Node line and `docs/BACKLOG.md` after
+  `^22.18.0 || ^24.11.0 || >=26.0.0`, which excludes early 24.x and Node 23/25
+  while admitting 26+ including odd lines above 26), `README.md` development
+  Node line and `docs/BACKLOG.md` after
   implementation; possible `docs/DROP-IN-VALIDATION.md` exception record.
 - No `src/` file, public export, runtime/peer dependency, schedule, workflow,
   version literal (stays `0.7.1`) or release artifact changes. Reviews: PIR +
@@ -116,8 +117,9 @@ None.
 
 1. **D1 — tsdown version and development Node floor.** Pin `tsdown` exactly to
    `0.23.10` (MIT; lockfile-resolved; requires a build host on Node
-   `^22.18.0 || ^24.11.0 || >=26.0.0`, which excludes odd/non-LTS lines and
-   early 24.x) versus using a range. Published `engines.node >= 22` stays
+   `^22.18.0 || ^24.11.0 || >=26.0.0`, which excludes early 24.x and Node 23/25
+   while admitting 26+ including odd lines above 26) versus using a range.
+   Published `engines.node >= 22` stays
    unchanged; `CONTRIBUTING.md` and `README.md` move the development floor from
    Node 22.12 to Node 22.18. Proposed: exact `0.23.10`.
 2. **D2 — parity scope and declaration generation.** B-072 asks for

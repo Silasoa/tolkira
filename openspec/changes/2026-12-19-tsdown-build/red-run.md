@@ -93,3 +93,16 @@ migration (they catch drift after the build changes):
   `test/tooling-config.test.ts`; CLI-only banner and shebang; CJS map absent.
 - State/behaviour boundaries: CJS dynamic import literal with no static
   `require`, no default export, ESM shim relative import only `../index.js`.
+
+## Fixer round (2026-12-19)
+
+No Red assertion was deleted, skipped or loosened. Round-1 review fixes
+tightened `test/build-parity.test.ts` (each map `sourcesContent` now equals the
+real source file), replaced source-text regex checks in
+`test/tooling-config.test.ts` and `test/package-pdf.test.ts` with structured
+tsdown config inspection (shared externals, compat plugin literals,
+`COMMONJS_VARIABLE_IN_ESM` only on the compat CJS job), derived runtime
+externals from `package.json` dependencies + optional peer, pinned the new
+`parity:update` script, and updated the Node-floor doc assertion to allow the
+corrected "knip needs 22.12+" attribution (review finding (e)). The fixture
+JSON shape is unchanged.

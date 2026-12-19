@@ -19,10 +19,11 @@ discussion. Docs-only fixes can go straight to a PR.
 
 ## Local checks
 
-Requires Node.js 22.18 or newer for development (the dead-code check and
-tsdown need it; tsdown's exact engines range is
-`^22.18.0 || ^24.11.0 || >=26.0.0`, which excludes odd/non-LTS lines and early
-24.x); the published package keeps the `>=22` runtime floor.
+Requires Node.js 22.18 or newer for development: knip needs 22.12+ and tsdown
+raises the floor to 22.18+ (its exact engines range is
+`^22.18.0 || ^24.11.0 || >=26.0.0`, which excludes early 24.x and Node 23/25
+while admitting 26+ including odd lines above 26); the published package keeps
+the `>=22` runtime floor.
 
 ```shell
 npm ci
@@ -35,10 +36,20 @@ npm run test:e2e
 npm run bench:ansi
 ```
 
-`npm run build` cleans `dist`, runs the esbuild-based asset generators,
-bundles the four JavaScript entry points with tsdown 0.23.10 and emits all
-declarations in one `tsc -p tsconfig.build.json` pass; `esbuild` stays a
-development dependency for the generated assets and test harnesses.
+`npm run build` cleans `dist`, runs the asset generators (`scripts/build-i18n.mjs`
+is pure Node; `scripts/build-styles.mjs` and `scripts/build-search.mjs` use
+esbuild), bundles the four JavaScript entry points with tsdown 0.23.10 and
+emits all declarations in one `tsc -p tsconfig.build.json` pass; `esbuild` stays
+a development dependency for the style/search asset generators,
+`scripts/bench-ansi.mjs` and test harnesses.
+`test/fixtures/build/parity.json` is the committed build baseline checked by
+`test/build-parity.test.ts`; `npm run parity:update` regenerates it from the
+current `dist/` build. Run it only for an intentional re-baseline (the next
+release/version bump or an approved build-contract change, with lead approval),
+update the parity test's pinned expectations (baseline commit label, version
+literal and any changed hashes) and record the new baseline and reason in the
+change gate record in the same commit; retire the fixture and test together if
+the parity contract is replaced.
 `npm run check` runs `i18n:check`, assets, both typecheck programs, the
 type-aware lint at zero warnings, the dead-code check, the Oxfmt check, the
 build and the coverage suite; an empty test glob and coverage below the floor

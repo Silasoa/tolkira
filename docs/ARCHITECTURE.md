@@ -399,9 +399,8 @@ and is covered by real producer fixtures.
   `createRequire(cwd/package.json)` fallback for globally installed or npx-cached
   Tolkira, launched headless, and marked external in the shared tsdown config.
   It is an optional peer: the default install and runtime dependency surface
-  stay unchanged (the
-  package gains the PDF docs), and a missing package or Chromium browser becomes
-  one install error.
+  stay unchanged (the package gains the PDF docs), and a missing package or
+  Chromium browser becomes one install error.
 - The page receives the HTML with `page.setContent` (no temporary report or
   `file://` page). Before loading, HTTP(S) routes are aborted; every
   `img.loading` is set to `eager` so below-the-fold lazy thumbnails decode. Then
@@ -900,14 +899,15 @@ Test names, metadata, file names and attachments are untrusted input.
 - TypeScript 7, ESM, with eleven strict checks and two programs: the
   server/test program with Node types and `tsconfig.client.json` for the browser
   graph with `types: []` and DOM only. `npm run typecheck` runs both.
-- Build: `npm run build` cleans `dist`, runs the esbuild-based asset
-  generators, bundles the four JavaScript entry points with tsdown 0.23.10
-  (`dist/index.js`, `dist/cli.js`, the ESM compatibility shim and the CJS
-  compatibility wrapper) and emits all 74 declarations in one
-  `tsc -p tsconfig.build.json` pass. `esbuild` remains a development
-  dependency for the generated assets and test harnesses; runtime
-  dependencies and the optional `playwright-core` peer stay external and
-  explicit.
+- Build: `npm run build` cleans `dist`, runs the asset generators
+  (`scripts/build-i18n.mjs` is pure Node; `scripts/build-styles.mjs` and
+  `scripts/build-search.mjs` use esbuild), bundles the four JavaScript entry
+  points with tsdown 0.23.10 (`dist/index.js`, `dist/cli.js`, the ESM
+  compatibility shim and the CJS compatibility wrapper) and emits all 74
+  declarations in one `tsc -p tsconfig.build.json` pass. `esbuild` remains a
+  development dependency for the style/search asset generators,
+  `scripts/bench-ansi.mjs` and test harnesses; runtime dependencies and the
+  optional `playwright-core` peer stay external and explicit.
 - oxlint with the maximal config: correctness as error, suspicious, performance
   and pedantic as warning, type-aware rules through the pinned
   `oxlint-tsgolint`, and `--max-warnings=0`. Global exceptions are named in

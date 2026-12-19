@@ -21,8 +21,9 @@ the CI matrix covers 22, 24 and 26.
 - CLI and API in the same package.
 - `tsdown` 0.23.10 for the four JavaScript bundles, one
   `tsc -p tsconfig.build.json` declaration pass, and `esbuild` retained for the
-  generated assets and test harnesses (amended 2026-12-19); runtime
-  dependencies stay external and explicit.
+  style/search asset generators (`scripts/build-styles.mjs`,
+  `scripts/build-search.mjs`), `scripts/bench-ansi.mjs` and test harnesses
+  (amended 2026-12-19); runtime dependencies stay external and explicit.
 - Staged publishing with provenance (amended 2026-11-26): provenance comes from
   GitHub OIDC; the stage authenticates with a granular `NPM_TOKEN` and the
   maintainer approves with 2FA. npm trusted publishing is a future option.
@@ -53,9 +54,11 @@ The package JavaScript build is tsdown 0.23.10 (Rolldown/Oxc), pinned exactly
 and development-only, emitting the four published bundles (`dist/index.js`,
 `dist/cli.js`, the ESM compatibility shim and the CJS compatibility wrapper).
 Declarations stay on one `tsc -p tsconfig.build.json` pass so all 74 emitted
-declarations and the tarball file set stay byte-identical. `esbuild` remains a
-development dependency for the generated assets (`scripts/build-*.mjs`) and
-test harnesses. Runtime dependencies and the optional `playwright-core` peer
+declarations stay byte-identical and the tarball file set stays identical.
+`esbuild` remains a development dependency for the style/search asset
+generators (`scripts/build-styles.mjs`, `scripts/build-search.mjs`;
+`scripts/build-i18n.mjs` is pure Node), `scripts/bench-ansi.mjs` and test
+harnesses. Runtime dependencies and the optional `playwright-core` peer
 stay external and explicit; the package stays one ESM package with
 `engines.node >= 22`, while `tsdown` 0.23.10 raises the development Node floor
 to 22.18+ (`^22.18.0 || ^24.11.0 || >=26.0.0`).

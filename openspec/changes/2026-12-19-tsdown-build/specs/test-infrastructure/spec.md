@@ -30,8 +30,8 @@ metadata SHALL stay unchanged, and the development Node floor SHALL be 22.18+.
   dependency is added or changed
 - **AND** published `engines.node` stays `>= 22` while the development Node
   floor is 22.18+ (tsdown's exact range `^22.18.0 || ^24.11.0 || >=26.0.0`,
-  excluding odd/non-LTS lines and early 24.x), documented in CONTRIBUTING and
-  README
+  excluding early 24.x and Node 23/25 while admitting 26+ including odd lines
+  above 26), documented in CONTRIBUTING and README
 
 ### Requirement: Keep runtime imports external and compatibility boundaries
 
