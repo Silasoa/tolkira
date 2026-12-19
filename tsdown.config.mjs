@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs';
+
+const pkg = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+);
+const optionalPeers = Object.entries(pkg.peerDependenciesMeta ?? {})
+  .filter(([, meta]) => meta.optional === true)
+  .map(([name]) => name);
 const runtimeExternals = [
-  '@cucumber/messages',
-  'fast-xml-parser',
-  'markdown-it',
-  'playwright-core',
+  ...Object.keys(pkg.dependencies ?? {}),
+  ...optionalPeers,
 ];
 
 const shared = {

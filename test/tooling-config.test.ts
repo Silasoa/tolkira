@@ -22,6 +22,7 @@ interface PackageJson {
   devDependencies?: Record<string, string>;
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
+  peerDependenciesMeta?: Record<string, { optional?: boolean }>;
   engines?: Record<string, string>;
 }
 
@@ -56,8 +57,10 @@ interface TsdownJob {
   unused?: unknown;
   sourcemap?: unknown;
   banner?: unknown;
-  deps?: unknown;
+  deps?: { neverBundle?: unknown };
   external?: unknown;
+  plugins?: unknown;
+  suppressWarnings?: unknown;
 }
 
 interface ClientTsConfig {
@@ -197,30 +200,62 @@ function findJob(configs: TsdownJob[], sourcePath: string): TsdownJob {
   return matches[0] as TsdownJob;
 }
 
-function collectStrings(value: unknown): string[] {
-  const strings: string[] = [];
-  const visit = (current: unknown): void => {
-    if (typeof current === 'string') {
-      strings.push(current);
-    } else if (Array.isArray(current)) {
-      for (const item of current) visit(item);
-    } else if (current !== null && typeof current === 'object') {
-      for (const [key, nested] of Object.entries(current)) {
-        strings.push(key);
-        visit(nested);
-      }
-    }
-  };
-  visit(value);
-  return strings;
+function externalStrings(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => externalStrings(item));
+  }
+  if (value !== null && typeof value === 'object') {
+    return Object.values(value).flatMap((item) => externalStrings(item));
+  }
+  return [];
 }
 
 function externalSpecs(job: TsdownJob): Set<string> {
-  const specs = new Set<string>();
-  for (const value of [job.external, job.deps]) {
-    for (const spec of collectStrings(value)) specs.add(spec);
+  return new Set([
+    ...externalStrings(job.deps?.neverBundle),
+    ...externalStrings(job.external),
+  ]);
+}
+
+function pluginExternalizes(job: TsdownJob, specifier: string): boolean {
+  const plugins = Array.isArray(job.plugins)
+    ? job.plugins
+    : job.plugins === undefined
+      ? []
+      : [job.plugins];
+  for (const plugin of plugins) {
+    if (plugin === null || typeof plugin !== 'object') continue;
+    const resolveId = (plugin as { resolveId?: unknown }).resolveId;
+    if (typeof resolveId !== 'function') continue;
+    const result = (resolveId as (source: string) => unknown)(specifier);
+    if (
+      result !== null &&
+      typeof result === 'object' &&
+      (result as { external?: unknown }).external === true
+    ) {
+      return true;
+    }
   }
-  return specs;
+  return false;
+}
+
+function warningPatterns(value: unknown): string[] {
+  if (value === undefined) return [];
+  const items = Array.isArray(value) ? value : [value];
+  return items.map((item) =>
+    item instanceof RegExp ? item.source : String(item),
+  );
+}
+
+function packageRuntimeExternals(): string[] {
+  const pkg = readJson<PackageJson>('package.json');
+  const optionalPeers = Object.entries(pkg.peerDependenciesMeta ?? {})
+    .filter(([, meta]) => meta.optional === true)
+    .map(([name]) => name);
+  return [
+    ...new Set([...Object.keys(pkg.dependencies ?? {}), ...optionalPeers]),
+  ].sort();
 }
 
 let probeRoot = '';
@@ -686,12 +721,14 @@ describe('dev dependency pins', () => {
 
     const contributing = readText('CONTRIBUTING.md');
     const readme = readText('README.md');
-    expect(contributing).toMatch(/22\.18/);
-    expect(contributing).not.toContain('22.12');
+    expect(contributing).toMatch(/Requires Node\.js 22\.18 or newer/);
+    expect(contributing).toMatch(/knip needs 22\.12\+/);
     expect(contributing).toMatch(/24\.11/);
     expect(contributing).toMatch(/26\.0\.0/);
-    expect(readme).toMatch(/22\.18/);
-    expect(readme).not.toContain('22.12');
+    expect(contributing).not.toMatch(/Requires Node\.js 22\.12/);
+    expect(readme).toMatch(/requires Node\.js 22\.18 or newer/);
+    expect(readme).toMatch(/knip needs 22\.12\+/);
+    expect(readme).not.toMatch(/requires Node\.js 22\.12/i);
   });
 });
 
@@ -807,6 +844,16 @@ describe('tsdown build wiring', () => {
     }
   });
 
+  it('exposes the checked parity fixture refresh script', () => {
+    const scripts = readJson<PackageJson>('package.json').scripts ?? {};
+    expect(scripts['parity:update']).toBe(
+      'node scripts/update-build-parity.mjs',
+    );
+    expect(
+      existsSync(path.join(repoRoot, 'scripts/update-build-parity.mjs')),
+    ).toBe(true);
+  });
+
   it('removes the old esbuild build files', () => {
     for (const file of [
       'esbuild.mjs',
@@ -906,37 +953,51 @@ describe('tsdown build wiring', () => {
 
   it('keeps runtime dependencies and peer external and compat literals explicit', async () => {
     const configs = await loadTsdownConfig();
-    const source = readText('tsdown.config.mjs');
-    const runtimeDependencies = [
-      '@cucumber/messages',
-      'fast-xml-parser',
-      'markdown-it',
-      'playwright-core',
-    ];
-
-    for (const sourcePath of [
+    const runtimeDependencies = packageRuntimeExternals();
+    const jobsBySource = [
       'src/index.ts',
       'src/cli.ts',
       'src/compat/cucumber-html-reporter.ts',
       'src/compat/cucumber-html-reporter.cts',
-    ]) {
+    ];
+
+    for (const sourcePath of jobsBySource) {
       const job = findJob(configs, sourcePath);
       const specs = externalSpecs(job);
-      for (const dependency of runtimeDependencies) {
-        expect(
-          specs.has(dependency),
-          `${sourcePath} external ${dependency}`,
-        ).toBe(true);
-      }
+      expect([...specs].sort(), `${sourcePath} externals`).toEqual(
+        runtimeDependencies,
+      );
       expect(
         specs.has('@cucumber/tag-expressions'),
         `${sourcePath} keeps tag-expressions bundled`,
       ).toBe(false);
     }
 
-    expect(source).toMatch(/["']\.\.\/index\.js["']/);
-    expect(source).toMatch(/["']\.\/cucumber-html-reporter\.js["']/);
-    expect(source).toContain('COMMONJS_VARIABLE_IN_ESM');
+    const esmCompat = findJob(configs, 'src/compat/cucumber-html-reporter.ts');
+    const cjsCompat = findJob(configs, 'src/compat/cucumber-html-reporter.cts');
+    for (const job of configs) {
+      const label = entryPaths(job.entry).join(', ');
+      expect(
+        pluginExternalizes(job, '../index.js'),
+        `${label} ../index.js literal external`,
+      ).toBe(job === esmCompat);
+      expect(
+        pluginExternalizes(job, './cucumber-html-reporter.js'),
+        `${label} ./cucumber-html-reporter.js literal external`,
+      ).toBe(job === cjsCompat);
+    }
+
+    const cjsSuppression = warningPatterns(cjsCompat.suppressWarnings);
+    expect(cjsSuppression).toHaveLength(1);
+    expect(cjsSuppression[0]).toContain('COMMONJS_VARIABLE_IN_ESM');
+    for (const sourcePath of jobsBySource.filter(
+      (pathValue) => pathValue !== 'src/compat/cucumber-html-reporter.cts',
+    )) {
+      expect(
+        findJob(configs, sourcePath).suppressWarnings,
+        sourcePath,
+      ).toBeUndefined();
+    }
   });
 });
 

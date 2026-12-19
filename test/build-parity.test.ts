@@ -40,12 +40,6 @@ const EXPECTED_SOURCE_MAPS = [
   'dist/compat/cucumber-html-reporter.js.map',
   'dist/index.js.map',
 ];
-const ALLOWED_RUNTIME = [
-  '@cucumber/messages',
-  'fast-xml-parser',
-  'markdown-it',
-  'playwright-core',
-];
 const FORBIDDEN_PACKAGES = [
   '@cucumber/tag-expressions',
   'esbuild',
@@ -95,6 +89,15 @@ const fixture = JSON.parse(
     'utf8',
   ),
 ) as ParityFixture;
+const packageJson = JSON.parse(read('package.json')) as PackageJson;
+const ALLOWED_RUNTIME = [
+  ...new Set([
+    ...Object.keys(packageJson.dependencies ?? {}),
+    ...Object.entries(packageJson.peerDependenciesMeta ?? {})
+      .filter(([, meta]) => meta.optional === true)
+      .map(([name]) => name),
+  ]),
+].sort();
 
 function read(relativePath: string): string {
   return readFileSync(path.join(repoRoot, relativePath), 'utf8');
@@ -349,10 +352,9 @@ describe('built dist parity', () => {
         expect(typeof content, `${mapFile} content ${sourcePath}`).toBe(
           'string',
         );
-        expect(
-          (content as string).length,
-          `${mapFile} content ${sourcePath}`,
-        ).toBeGreaterThan(0);
+        expect(content, `${mapFile} content ${sourcePath}`).toBe(
+          readFileSync(resolved ?? '', 'utf8'),
+        );
       }
 
       expect(typeof parsed.mappings, mapFile).toBe('string');
