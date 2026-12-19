@@ -127,5 +127,64 @@ describe('S3 CI edge coverage', () => {
     expect(detailed).toContain(
       'Retries: 1 retried scenario · 1 flagged flaky\n',
     );
+    expect(detailed.indexOf('Warnings: 2 skipped attachments')).toBeLessThan(
+      detailed.indexOf('Retries: 1 retried scenario'),
+    );
+  });
+
+  it('strips ALM, LRM and RLM bidi controls from GitHub and generic annotations', () => {
+    const summary = makeSummary([
+      scenario({
+        feature: '',
+        name: 'a\u061c\u200e\u200fb',
+        status: 'failed',
+        steps: [step({ status: 'failed', message: 'm\u061c\u200e\u200fn' })],
+      }),
+    ]);
+
+    expect(formatCiAs(summary, 'github')).toContain('::error title=ab::mn');
+    expect(formatCiAs(summary, 'generic')).toContain(
+      'tolkira: error: ab: mn\n',
+    );
+  });
+
+  it('keeps malformed CSI sequences ending on an astral character valid UTF-16', () => {
+    const loneSurrogate =
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    const summary = makeSummary([
+      scenario({
+        feature: '',
+        name: 'x\u001b[\u{1F600}y',
+        status: 'failed',
+        steps: [step({ status: 'failed', message: 'm\u009b\u{1F600}n' })],
+      }),
+    ]);
+
+    const output = formatCiAs(summary, 'github');
+    expect(output).toContain('::error title=xy::mn');
+    expect(output).not.toMatch(loneSurrogate);
+  });
+
+  it('sanitises 100k unterminated C1 introducers in GitHub and generic output quickly', () => {
+    const summary = makeSummary([
+      scenario({
+        feature: '',
+        name: `${'\u009d'.repeat(100_000)}visible`,
+        status: 'failed',
+        steps: [
+          step({
+            status: 'failed',
+            message: `boom${'\u0090'.repeat(100_000)}`,
+          }),
+        ],
+      }),
+    ]);
+
+    const started = performance.now();
+    const github = formatCiAs(summary, 'github');
+    const generic = formatCiAs(summary, 'generic');
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(github).toContain('::error title=visible::boom');
+    expect(generic).toContain('tolkira: error: visible: boom\n');
   });
 });

@@ -1,8 +1,18 @@
-const BIDI_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
+const BIDI_CONTROLS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 // ESC, C0 controls other than tab/newline, DEL and C1 controls.
 // oxlint-disable-next-line no-control-regex -- the C0/C1 control ranges are stripped from report text
 const ANSI_CONTROLS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 const STRING_INTRODUCERS = new Set([0x90, 0x98, 0x9d, 0x9e, 0x9f]);
+
+export function isBidiControl(code: number): boolean {
+  return (
+    code === 0x061c ||
+    code === 0x200e ||
+    code === 0x200f ||
+    (code >= 0x202a && code <= 0x202e) ||
+    (code >= 0x2066 && code <= 0x2069)
+  );
+}
 
 export function stripBidiControls(value: string): string {
   return value.replaceAll(BIDI_CONTROLS, '');
@@ -17,7 +27,7 @@ export function compareText(a: string, b: string): number {
 export function oneLine(value: string): string {
   return value.replaceAll(
     // oxlint-disable-next-line no-control-regex -- the C0/C1 control and bidi mark ranges become spaces
-    /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,
+    /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,
     ' ',
   );
 }
@@ -57,7 +67,34 @@ function csiEnd(text: string, start: number): number {
   ) {
     index += 1;
   }
-  return index < text.length ? index + 1 : index;
+  if (index >= text.length) return index;
+  return (text.codePointAt(index) ?? 0) > 0xffff ? index + 2 : index + 1;
+}
+
+export interface EscapeBounds {
+  /** Index of the rightmost ST terminator (U+009C or ESC \), or -1. */
+  st: number;
+  /** Index of the rightmost BEL (U+0007), or -1. */
+  bel: number;
+}
+
+/** One reverse scan gives every escape lookup a constant-time miss path. */
+export function escapeBounds(text: string): EscapeBounds {
+  let st = -1;
+  let bel = -1;
+  for (let index = text.length - 1; index >= 0; index -= 1) {
+    const unit = text.codePointAt(index) ?? 0;
+    if (unit === 0x07) {
+      if (bel < 0) bel = index;
+    } else if (
+      st < 0 &&
+      (unit === 0x9c || (unit === 0x1b && text.codePointAt(index + 1) === 0x5c))
+    ) {
+      st = index;
+    }
+    if (st >= 0 && bel >= 0) break;
+  }
+  return { st, bel };
 }
 
 // Returns the index just past an OSC/DCS/APC/PM/SOS payload, or undefined when
@@ -66,7 +103,14 @@ function stringEnd(
   text: string,
   start: number,
   allowBel: boolean,
+  bounds?: EscapeBounds,
 ): number | undefined {
+  if (
+    bounds !== undefined &&
+    (allowBel ? Math.max(bounds.st, bounds.bel) : bounds.st) < start
+  ) {
+    return undefined;
+  }
   let end = start;
   while (end < text.length) {
     if (allowBel && text[end] === '\u0007') return end + 1;
@@ -90,8 +134,13 @@ export function isEscapeIntroducer(code: number): boolean {
 
 // Scans one escape sequence starting at ESC or a C1 introducer. Handles CSI,
 // OSC, DCS, APC, PM and SOS, all terminated by ST, plus two-byte designators
-// with intermediates.
-export function scanEscape(text: string, start: number): EscapeScan {
+// with intermediates. Pass one shared escapeBounds result across a scan loop
+// so repeated unterminated 8-bit introducers stay linear.
+export function scanEscape(
+  text: string,
+  start: number,
+  bounds?: EscapeBounds,
+): EscapeScan {
   const first = text.codePointAt(start) ?? 0;
 
   if (first === 0x9b) {
@@ -106,7 +155,13 @@ export function scanEscape(text: string, start: number): EscapeScan {
     // A stray 8-bit control without a terminator loses only the byte; the
     // following text is not swallowed.
     return {
-      end: stringEnd(text, start + 1, first === 0x9d) ?? start + 1,
+      end:
+        stringEnd(
+          text,
+          start + 1,
+          first === 0x9d,
+          bounds ?? escapeBounds(text),
+        ) ?? start + 1,
     };
   }
 
@@ -130,7 +185,8 @@ export function scanEscape(text: string, start: number): EscapeScan {
     introducer === 'X'
   ) {
     return {
-      end: stringEnd(text, index + 1, introducer === ']') ?? text.length,
+      end:
+        stringEnd(text, index + 1, introducer === ']', bounds) ?? text.length,
     };
   }
 
@@ -189,12 +245,16 @@ export function stripAnsi(text: string): string {
 
   let output = '';
   let chunkStart = 0;
+  let bounds: EscapeBounds | undefined;
   for (let index = 0; index < text.length; index += 1) {
     const code = text.codePointAt(index) ?? 0;
     const escape = isEscapeIntroducer(code);
     if (escape || isControl(code)) {
       if (index > chunkStart) output += text.slice(chunkStart, index);
-      if (escape) index = scanEscape(text, index).end - 1;
+      if (escape) {
+        bounds ??= escapeBounds(text);
+        index = scanEscape(text, index, bounds).end - 1;
+      }
       chunkStart = index + 1;
     }
   }

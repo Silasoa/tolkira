@@ -1,3 +1,4 @@
+import { positiveInteger } from './report/index-run.js';
 import { REPORT_STATUSES } from './report/status.js';
 import type {
   ReportSummary,
@@ -6,10 +7,13 @@ import type {
   SummaryStatus,
 } from './summary.js';
 import {
+  escapeBounds,
+  isBidiControl,
   isEscapeIntroducer,
   scanEscape,
   stripAnsi,
   truncateCodePoints,
+  type EscapeBounds,
 } from './text.js';
 
 export type CiFormat = 'github' | 'azure' | 'generic' | 'markdown';
@@ -50,12 +54,6 @@ const RUN_FAILED_MESSAGE =
   'but no scenario-level error was emitted.';
 const RUN_FAILED_ANNOTATION = `::error title=Tolkira::${RUN_FAILED_MESSAGE}`;
 
-function isBidiControl(code: number): boolean {
-  return (
-    (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069)
-  );
-}
-
 function isCiControl(code: number, keepLineBreaks: boolean): boolean {
   if (code === 0x7f) return true;
   if (code >= 0x80 && code <= 0x9f) {
@@ -76,6 +74,7 @@ function isCiControl(code: number, keepLineBreaks: boolean): boolean {
 function scanCiText(value: string, keepLineBreaks: boolean): string {
   let output = '';
   let chunkStart = 0;
+  let bounds: EscapeBounds | undefined;
   for (let index = 0; index < value.length; index += 1) {
     const code = value.codePointAt(index) ?? 0;
     const escape = isEscapeIntroducer(code);
@@ -92,7 +91,8 @@ function scanCiText(value: string, keepLineBreaks: boolean): string {
     if (!remove && !whitespace) continue;
     if (index > chunkStart) output += value.slice(chunkStart, index);
     if (escape) {
-      index = scanEscape(value, index).end - 1;
+      bounds ??= escapeBounds(value);
+      index = scanEscape(value, index, bounds).end - 1;
     } else if (whitespace) {
       output += ' ';
     }
@@ -109,19 +109,7 @@ function sanitizeGenericText(value: string): string {
   return scanCiText(value, false).replaceAll(/\s+/g, ' ').trim();
 }
 
-function escapeGitHubProperty(value: string): string {
-  return value
-    .replaceAll('%', '%25')
-    .replaceAll('\r', '%0D')
-    .replaceAll('\n', '%0A')
-    .replaceAll('\u2028', '%0A')
-    .replaceAll('\u2029', '%0A')
-    .replaceAll('\u0085', '%0A')
-    .replaceAll(':', '%3A')
-    .replaceAll(',', '%2C');
-}
-
-function escapeGitHubMessage(value: string): string {
+function escapeGitHubLines(value: string): string {
   return value
     .replaceAll('%', '%25')
     .replaceAll('\r', '%0D')
@@ -131,39 +119,36 @@ function escapeGitHubMessage(value: string): string {
     .replaceAll('\u0085', '%0A');
 }
 
-function truncateCodePointsLocal(text: string, limit: number): string {
-  return text.length <= limit ? text : truncateCodePoints(text, limit);
+function escapeGitHubProperty(value: string): string {
+  return escapeGitHubLines(value).replaceAll(':', '%3A').replaceAll(',', '%2C');
 }
 
 function truncate(text: string, limit: number): string {
-  const raw = truncateCodePointsLocal(text, limit);
+  const raw = truncateCodePoints(text, limit);
   return raw === text ? text : `${raw}[truncated]`;
 }
 
-function githubPropertyValue(raw: string, limit: number): string {
+function githubValue(
+  raw: string,
+  limit: number,
+  escape: (value: string) => string,
+): string {
   const sanitized = sanitizeGitHubText(raw);
-  const cut = truncateCodePointsLocal(sanitized, limit);
+  const cut = truncateCodePoints(sanitized, limit);
   const marker = cut === sanitized ? '' : '[truncated]';
-  return `${escapeGitHubProperty(cut)}${marker}`;
+  return `${escape(cut)}${marker}`;
+}
+
+function githubPropertyValue(raw: string, limit: number): string {
+  return githubValue(raw, limit, escapeGitHubProperty);
 }
 
 function githubMessageValue(raw: string, limit: number): string {
-  const sanitized = sanitizeGitHubText(raw);
-  const cut = truncateCodePointsLocal(sanitized, limit);
-  const marker = cut === sanitized ? '' : '[truncated]';
-  return `${escapeGitHubMessage(cut)}${marker}`;
+  return githubValue(raw, limit, escapeGitHubLines);
 }
 
 function genericValue(raw: string, limit: number): string {
-  const sanitized = sanitizeGenericText(raw);
-  const cut = truncateCodePointsLocal(sanitized, limit);
-  return cut === sanitized ? sanitized : `${cut}[truncated]`;
-}
-
-function positiveSourceInteger(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
-    ? value
-    : undefined;
+  return truncate(sanitizeGenericText(raw), limit);
 }
 
 interface ScenarioSource {
@@ -174,9 +159,9 @@ interface ScenarioSource {
 
 function scenarioSource(scenario: SummaryScenario): ScenarioSource | undefined {
   if (scenario.uri === '') return undefined;
-  const line = positiveSourceInteger(scenario.line);
+  const line = positiveInteger(scenario.line);
   if (line === undefined) return undefined;
-  const column = positiveSourceInteger(scenario.column);
+  const column = positiveInteger(scenario.column);
   return {
     uri: scenario.uri,
     line,
@@ -438,28 +423,33 @@ function formatGenericAnnotations(
   let omitted = 0;
   for (const scenario of summary.scenarios) {
     if (!scenario.executed) continue;
-    const location = genericLocationPrefix(scenario, details);
-    const identity = genericValue(
-      scenarioIdentity(scenario),
-      CI_IDENTITY_LIMIT,
-    );
-    if (ERROR_STATUSES.has(scenario.status)) {
+    const error = ERROR_STATUSES.has(scenario.status);
+    if (!error && !NOTICE_STATUSES.has(scenario.status)) continue;
+    if (error) {
       if (errorCount >= GITHUB_ERROR_LIMIT) {
         omitted += 1;
         continue;
       }
       errorCount += 1;
-      const message = genericValue(
-        failureMessage(scenario),
-        GITHUB_MESSAGE_LIMIT,
-      );
-      lines.push(`tolkira: error: ${location}${identity}: ${message}`);
-    } else if (NOTICE_STATUSES.has(scenario.status)) {
+    } else {
       if (warningCount >= GITHUB_NOTICE_LIMIT) {
         omitted += 1;
         continue;
       }
       warningCount += 1;
+    }
+    const location = genericLocationPrefix(scenario, details);
+    const identity = genericValue(
+      scenarioIdentity(scenario),
+      CI_IDENTITY_LIMIT,
+    );
+    if (error) {
+      const message = genericValue(
+        failureMessage(scenario),
+        GITHUB_MESSAGE_LIMIT,
+      );
+      lines.push(`tolkira: error: ${location}${identity}: ${message}`);
+    } else {
       lines.push(
         `tolkira: warning: ${location}${identity} was ${scenario.status}`,
       );

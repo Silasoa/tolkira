@@ -25,8 +25,9 @@ License: MIT
 - [Agent snippet](https://github.com/Silasoa/tolkira/blob/main/docs/AGENT-SNIPPET.md):
   copy-paste block for an `AGENTS.md`, a skill or a tool description.
 - [CI output](https://github.com/Silasoa/tolkira/blob/main/docs/CI.md):
-  GitHub and Azure annotations, Jenkins HTML Publisher, sharded reports,
-  GitLab and step summaries, caps and exit codes.
+  GitHub, Azure and generic annotations, `--details` source locations and
+  Markdown detail lines, Jenkins HTML Publisher, sharded reports, GitLab and
+  step summaries, caps and exit codes.
 - [Email summary](https://github.com/Silasoa/tolkira/blob/main/docs/EMAIL.md):
   opt-in HTML mail body with `--email`, 600 px inline template, report note and
   CI mail-step example; no sending, no SMTP and no network.
@@ -64,8 +65,12 @@ License: MIT
   codes, and `--manifest run.json` for the run's status, counts, written files
   and first 10 failures; the manifest can be the only output.
 - Use `tolkira <inputs> --ci github` for GitHub annotations on stdout,
-  `--ci azure` for Azure DevOps logging commands, or `--ci markdown` for a step
-  summary or GitLab file. Messages are not redacted.
+  `--ci azure` for Azure DevOps logging commands, `--ci generic` (0.9 or newer)
+  for plain-text annotation lines, or `--ci markdown` for a step summary or
+  GitLab file. With `--details` (0.9 or newer), GitHub and generic annotations
+  add source locations and Markdown adds count-only `Warnings:`/`Retries:`
+  lines; without it ordinary CI bytes stay unchanged. Messages are not
+  redacted.
 - Attach `report.html` as the human-facing artifact; keep the JSON summary for
   automation.
 - Use `--static` when the report must open without JavaScript (no search,

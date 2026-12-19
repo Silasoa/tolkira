@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildRunManifest, serializeRunManifest } from '../src/artifacts.js';
 import { runCli } from '../src/cli.js';
 import { summarizeReport, type ReportSummary } from '../src/index.js';
+import { writeHookOnlyFailed } from './ci-s3-fixtures.js';
 import { fixturePath } from './fixtures.js';
 
 type GateStatus =
@@ -236,111 +237,6 @@ async function writeStatusRun(
 ): Promise<string> {
   const file = path.join(dir, name);
   await writeFile(file, statusRunNdjson(statuses), 'utf8');
-  return file;
-}
-
-// A failed test-run hook with one started-but-unexecuted scenario row: overall
-// status is failed, no scenario failed, the row stays unexecuted/unknown.
-const hookOnlyFailedNdjson = [
-  JSON.stringify({
-    gherkinDocument: {
-      feature: {
-        tags: [],
-        location: { line: 1, column: 1 },
-        language: 'en',
-        keyword: 'Feature',
-        name: 'Hook-only failure',
-        description: '',
-        children: [
-          {
-            scenario: {
-              id: 'hook-only-scenario',
-              tags: [],
-              location: { line: 4, column: 3 },
-              keyword: 'Scenario',
-              name: 'Never executed',
-              description: '',
-              steps: [],
-              examples: [],
-            },
-          },
-        ],
-      },
-      comments: [],
-      uri: 'features/hook-only-failure.feature',
-    },
-  }),
-  JSON.stringify({
-    pickle: {
-      id: 'hook-only-pickle',
-      uri: 'features/hook-only-failure.feature',
-      location: { line: 4, column: 3 },
-      astNodeIds: ['hook-only-scenario'],
-      tags: [],
-      name: 'Never executed',
-      language: 'en',
-      steps: [],
-    },
-  }),
-  JSON.stringify({
-    testRunStarted: {
-      id: 'hook-only-run',
-      timestamp: { seconds: 0, nanos: 0 },
-    },
-  }),
-  JSON.stringify({
-    testCase: {
-      id: 'hook-only-test-case',
-      pickleId: 'hook-only-pickle',
-      testSteps: [],
-    },
-  }),
-  JSON.stringify({
-    testCaseStarted: {
-      id: 'hook-only-started',
-      testCaseId: 'hook-only-test-case',
-      timestamp: { seconds: 0, nanos: 1_000_000 },
-      attempt: 0,
-    },
-  }),
-  JSON.stringify({
-    testCaseFinished: {
-      testCaseStartedId: 'hook-only-started',
-      timestamp: { seconds: 0, nanos: 2_000_000 },
-      willBeRetried: false,
-    },
-  }),
-  JSON.stringify({
-    testRunHookStarted: {
-      testRunStartedId: 'hook-only-run',
-      id: 'hook-only-hook-start',
-      hookId: 'hook-only-hook-definition',
-      timestamp: { seconds: 0, nanos: 3_000_000 },
-    },
-  }),
-  JSON.stringify({
-    testRunHookFinished: {
-      testRunHookStartedId: 'hook-only-hook-start',
-      timestamp: { seconds: 0, nanos: 4_000_000 },
-      result: {
-        status: 'FAILED',
-        message: 'after-all failed',
-        duration: { seconds: 0, nanos: 1_000_000 },
-      },
-    },
-  }),
-  JSON.stringify({
-    testRunFinished: {
-      testRunStartedId: 'hook-only-run',
-      timestamp: { seconds: 0, nanos: 5_000_000 },
-      success: false,
-    },
-  }),
-].join('\n');
-
-async function writeHookOnlyFailed(dir: string): Promise<string> {
-  const file = path.join(dir, 'hook-only-failed.ndjson');
-  await writeFile(file, `${hookOnlyFailedNdjson}\n`, 'utf8');
   return file;
 }
 

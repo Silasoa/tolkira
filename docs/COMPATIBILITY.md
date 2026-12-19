@@ -129,8 +129,8 @@ and email do not carry it. With `--details` the JSON summary adds the sanitized
 `tag`; no `remote` or `buildNumber`), and the shim still never populates it from
 shim metadata. Shim metadata uses the same link rule as `--meta`: an absolute
 http(s) value becomes a link with a normalized `href` and the value trimmed and
-stripped of the report's bidi-control set (U+202A–202E, U+2066–2069) as its
-label; use a full URL for `CI run` or `Commit`, not a raw SHA. Other values stay
+stripped of the report's bidi-control set (U+061C, U+200E, U+200F,
+U+202A–202E, U+2066–2069) as its label; use a full URL for `CI run` or `Commit`, not a raw SHA. Other values stay
 text.
 
 ## What is not reproduced

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { renderAnsiLog } from '../src/render/ansi.js';
-import { stripAnsi } from '../src/text.js';
+import {
+  isBidiControl,
+  oneLine,
+  sanitizeSingleLineText,
+  stripAnsi,
+  stripBidiControls,
+} from '../src/text.js';
 
 function spanCount(html: string): number {
   return (html.match(/<span /g) ?? []).length;
@@ -173,5 +179,39 @@ describe('stripAnsi', () => {
     expect(stripAnsi('kept\u001b]52;c;payload')).toBe('kept');
     expect(stripAnsi('kept\u001bPpayload')).toBe('kept');
     expect(stripAnsi('kept\u001b_payload')).toBe('kept');
+  });
+
+  it('does not split a surrogate pair when a malformed CSI ends on an astral character', () => {
+    const loneSurrogate =
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    for (const introducer of ['\u001b[', '\u009b']) {
+      const output = stripAnsi(`${introducer}\u{1F600}tail`);
+      expect(output).toBe('tail');
+      expect(output).not.toMatch(loneSurrogate);
+    }
+  });
+
+  it('drops 100k repeated unterminated 8-bit string introducers in linear time', () => {
+    const input = `${'\u009d'.repeat(100_000)}visible`;
+    const started = performance.now();
+    expect(stripAnsi(input)).toBe('visible');
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+});
+
+describe('bidi controls', () => {
+  const controls = '\u061c\u200e\u200f\u202a\u202e\u2066\u2069';
+
+  it('includes ALM, LRM, RLM and the embedding and isolate controls', () => {
+    for (const control of controls) {
+      expect(isBidiControl(control.codePointAt(0) ?? 0)).toBe(true);
+    }
+    expect(isBidiControl(0x61)).toBe(false);
+  });
+
+  it('strips the complete set from report labels and single-line text', () => {
+    expect(stripBidiControls(`a${controls}b`)).toBe('ab');
+    expect(sanitizeSingleLineText(`a${controls}b`)).toBe('ab');
+    expect(oneLine(`a${controls}b`)).toBe(`a${' '.repeat(7)}b`);
   });
 });

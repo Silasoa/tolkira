@@ -8,26 +8,47 @@ import type {
   SummaryScenario,
   SummaryStep,
 } from '../src/index.js';
-
-/**
- * Boundary cast for the S3 formatter tests while the new details option and
- * generic format are not yet declared. The object is valid against today's
- * CiFormatOptions; extra fields are read once the implementation adds them.
- */
-type CiOptionsWithDetails = CiFormatOptions & { details?: boolean };
+import { messagesEnvelopes, writeEnvelopes } from './details-fixtures.js';
 
 export function detailsCiOptions(
   options: CiFormatOptions = {},
-): CiOptionsWithDetails {
+): CiFormatOptions {
   return { ...options, details: true };
 }
 
 export function formatCiAs(
   summary: ReportSummary,
-  format: CiFormat | 'generic',
+  format: CiFormat,
   options: CiFormatOptions = {},
 ): string {
   return formatCiOutput(summary, format, options);
+}
+
+export function writeHostileFailed(
+  dir: string,
+  name = 'hostile.ndjson',
+): Promise<string> {
+  return writeEnvelopes(
+    dir,
+    name,
+    messagesEnvelopes({
+      uri: 'features/hostile.feature',
+      featureName: 'Checkout',
+      scenarios: [
+        {
+          id: 'hostile',
+          name: 'Evil\u001b[31m\n::error title=x::',
+          pickleLocation: { line: 6, column: 2 },
+          attempts: [
+            {
+              status: 'FAILED',
+              message: 'boom\u001b]0;t\u0007\u202e\t\r\n\u2028next',
+            },
+          ],
+        },
+      ],
+    }),
+  );
 }
 
 function emptyStatusCounts(): StatusCounts {

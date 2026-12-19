@@ -458,7 +458,7 @@ describe('planCli actions and purity', () => {
   });
 });
 
-describe('planCli messages added by checks 32â€“34', () => {
+describe('planCli messages added by checks 32–34', () => {
   it.each([
     [
       'invalid metadata',
@@ -524,7 +524,7 @@ describe('planCli messages added by checks 32â€“34', () => {
   });
 });
 
-describe('planCli same- and cross-family precedence (checks 24â€“34)', () => {
+describe('planCli same- and cross-family precedence (checks 24–34)', () => {
   it('puts every early scalar error before a later --out collision', async () => {
     expect(
       await failure([

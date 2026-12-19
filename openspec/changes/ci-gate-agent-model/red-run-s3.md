@@ -93,7 +93,9 @@ Other gates:
 - `keeps Azure location-less and byte-identical under --details` — pins that
   Azure ignores detail locations and stays location-less.
 - `omits both detail lines when both counts are zero even with --details` —
-  pins zero-value omission plus default Markdown byte-identity.
+  pins zero-value omission plus default Markdown byte-identity; the default
+  bytes are checked for CLI/API parity by comparing CLI output with
+  `formatMarkdownSummary` over `summarizeReport`.
 
 ## Requirement → test mapping (S3 criteria)
 
@@ -111,13 +113,14 @@ Other gates:
 | Generic caps 50 errors/20 warnings, omission line `tolkira: warning: <N> more annotations omitted`, exact boundary 50/20, complete summary counts, unexecuted rows not counted | `caps 50 errors and 20 warnings…`, `does not add an omission line at exactly 50 errors and 20 warnings and counts boundaries` |
 | Generic CLI parsing/validation, invalid/case-mismatch error lists generic, stdout ownership, `--ci-out` rejection, `--json` conflict without `--ci-out` suggestion, gate exit 3 purity, deterministic/offline | `lists generic as a valid --ci value and rejects case variants`, `rejects --ci generic with --ci-out before reading inputs or writing anything`, `owns stdout with --out and --fail-on and keeps machine output pure`, `is deterministic and makes no network call`, `prints location-aware lines…` |
 | Markdown `Warnings:` (singular/plural, only when skippedAttachments > 0, count-only/no dynamic names) and `Retries:` (singular at 1, invariant `flagged flaky`, r counts scenarios with retries > 0) after baseline and before failed/empty returns, only under `--details` | `test/ci-markdown-details.test.ts`: `adds Warnings and Retries in order…`, `uses singular and plural wording…`, `adds Warnings for skipped attachments…`, `places Warnings after the baseline line…`, `places Warnings before the empty-run and zero-executed returns`, `omits both detail lines when both counts are zero…`, `keeps the detail lines fixed and inert with hostile scenario names` |
-| Capabilities adds `ci-generic` in order while staying schema 1/under 4,096 bytes and matching AGENT-INTERFACE example; help/docs/AGENT-INTERFACE updated (`file=` caveat, generic, detail lines) | `test/ci-s3-docs.test.ts` (6 tests) |
+| Capabilities adds `ci-generic` in order while staying schema 1/under 4,096 bytes and matching AGENT-INTERFACE example; help/docs/AGENT-INTERFACE updated (`file=` caveat, generic, detail lines) | `test/ci-s3-docs.test.ts` (6 tests); `test/agent-interface-docs.test.ts`: `keeps the capabilities example byte-identical to the live document` |
 | Interactions: `--details --ci` with/without gate, stdout purity, summary bytes, `--fail-on` composition | Generic gate/stdout test; S1/S2 existing regression suites (269 passed) |
 
 ## Implementer corrections to Red assertions (2026-12-19)
 
-Two Red assertions contradicted the already-approved contract; both were
-corrected narrowly (no test deleted, skipped or loosened) and recorded here:
+Corrections: two Red assertions that contradicted the already-approved contract,
+plus one type-only cast cleanup. The assertions were corrected narrowly (no
+test deleted, skipped or loosened) and recorded here:
 
 - `test/ci-generic.test.ts` — `maps every status and ignores unexecuted rows`
   expected `0 unexecuted` for a summary containing one row with
@@ -137,6 +140,18 @@ corrected narrowly (no test deleted, skipped or loosened) and recorded here:
 - `test/ci-s3-fixtures.ts` — removed the `format as CiFormat` cast after
   `CiFormat` itself gained `'generic'`; the cast became a lint error
   (`no-unnecessary-type-assertion`) and was behavior-neutral.
+
+## Fixer addendum (2026-12-19)
+
+Review findings were fixed without weakening Red tests or default-byte
+contracts: the shared `src/text.ts` scanner now uses one reverse escape-bound
+pass and a surrogate-safe CSI end (repeated unterminated C1 introducers are
+linear), bidi controls include U+061C/U+200E/U+200F via one shared predicate,
+the generic loop skips non-error/non-warning rows before location/identity work,
+GitHub/generic sanitizers and numeric/fixture helpers are deduplicated,
+S3 docs/help/snippet pins were corrected for `--ci generic` and `--details` CI
+effects plus re-pinned `--help` bytes, and regression tests cover the new edge
+cases.
 
 ## Notes / deferred
 

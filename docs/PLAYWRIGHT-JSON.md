@@ -66,8 +66,9 @@ scenario agrees on one positive line; otherwise it keeps the file, the file
 count or nothing, and never a trailing colon. A missing or zero `spec.line` and
 a run-level error pseudo-pickle have no line. Without `--details`, the line is
 not part of the JSON summary, manifest, CI text or email; with `--details` the
-JSON summary scenario and manifest failure rows add positive `line`/`column`
-when the test has them, while email stays location-free. When a spec omits
+JSON summary scenario, manifest failure rows and source-aware GitHub/generic CI
+annotations add positive `line`/`column` when the test has them, while email
+stays location-free and Azure/Markdown CI carry no source line. When a spec omits
 `file`, its scenario URI and rule name use the enclosing suite's file; an
 explicit spec `file` still wins.
 Without a project the feature name follows that inherited file; with a project
@@ -115,8 +116,9 @@ is unknown; the report omits that date instead of showing 1970-01-01, and a real
 non-zero timestamp keeps the existing localized date. The default JSON summary,
 CI text and email carry no run date and are unchanged; with `--details` the
 JSON summary adds input-derived `startedAt` (earliest start) and `finishedAt`
-(latest finish), omitting absent, zero or malformed timestamps while CI text
-and email stay unchanged.
+(latest finish), omitting absent, zero or malformed timestamps, while CI gains
+only its normal source locations (GitHub/generic) and Markdown detail lines:
+CI text still carries no run date and email stays unchanged.
 
 A failed result with steps but no step error keeps the ordinary steps and appends
 one synthetic failed `Error` step. A test with no steps gets one synthetic step

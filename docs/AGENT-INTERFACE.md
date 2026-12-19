@@ -334,7 +334,9 @@ tolkira test-results/ --out report.html --json --manifest run.json
 
 ## CI output
 
-Format the same summary for CI instead of, or alongside, HTML and JSON:
+Format the same summary for CI instead of, or alongside, HTML and JSON.
+`--ci generic`, source-aware `--details` annotations and Markdown `--details`
+detail lines require Tolkira 0.9 or newer.
 
 ```shell
 # GitHub Actions workflow commands on stdout; no HTML required
@@ -378,7 +380,8 @@ tolkira test-results/ --out report.html --ci markdown --ci-out summary.md
   `<display URI>:<line>[:<column>]: ` only under `--details` with a valid
   location; `<identity>` is `Feature: name` or `name`. Dynamic text strips
   ANSI/OSC/bidi/controls, collapses tabs and line breaks to spaces, and caps
-  identity at 200 and message at 4,000 code points with literal `[truncated]`.
+  identity and display URI at 200 each and message at 4,000 code points with
+  literal `[truncated]`.
   At most 50 errors and 20 warnings are emitted, with
   `tolkira: warning: <N> more annotations omitted`. Generic always owns stdout,
   rejects `--ci-out` and rejects `--json` on stdout, and makes no network or
@@ -415,8 +418,8 @@ scenarios, each message at 500 raw characters and the skipped name list at 20,
 while the counts and the overall `Status` row stay complete. The GitHub
 annotation title (feature + scenario identity) and optional `file=` property,
 the Markdown heading (`--title` included), feature name, scenario name, URI and
-skipped identity, and the generic identity cap at 200 Unicode code points
-before escaping or code-span wrapping. The `[truncated]` marker stays literal
+skipped identity, and the generic identity and display URI cap at 200 Unicode
+code points before escaping or code-span wrapping. The `[truncated]` marker stays literal
 when appended, and a surrogate pair is never split. The counts, the full
 report, the failure-message limits, the 50/20 list limits and the Azure
 4,000-code-point message cap are unchanged.
@@ -441,9 +444,9 @@ tolkira test-results/ --ci markdown --baseline previous.json
 - The baseline is a read-only earlier `--json` document. It is never rewritten,
   and the report and summary never embed its path.
 - It needs a surface that shows it: `--out`, `--pdf`, `--json` or
-  `--ci markdown`. `--email` alone, `--ci github` alone or `--ci azure` alone is
-  a usage error (exit 2). GitHub and Azure annotation bytes do not change; the
-  email stays current-run only.
+  `--ci markdown`. `--email` alone, `--ci github` alone, `--ci azure` alone or
+  `--ci generic` alone is a usage error (exit 2). GitHub, Azure and generic
+  annotation bytes do not change; the email stays current-run only.
 - A baseline path that names an input, the logo, `--out`, `--pdf`, `--email`,
   `--history`, `--ci-out`, `--manifest` or a resolved target inside an input
   directory is a usage error (exit 2) before any read. A missing, unreadable,
@@ -788,7 +791,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline | `renderPdf(html, { timeoutMs })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
-| details | `--details` adds optional detail fields to the schema-2 summary; needs `--json`, `--ci` or `--manifest`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
+| details | `--details` adds optional detail fields to the schema-2 summary, source locations to GitHub/generic annotations and `Warnings:`/`Retries:` lines to Markdown CI; needs `--json`, `--ci` or `--manifest`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
 | fail-on | `--fail-on <statuses>` writes all non-manifest outputs and machine stdout unchanged, adds only the optional manifest `gate`, and exits 3 on a match, else 0; invalid values exit 2 before reads/writes; not an output surface | not applicable; the CLI evaluates the summary |
 | size warning | `--max-size <mb>` (default 10) warns after rendering with the report HTML, report-file and decoded attachment sizes in MB; an advisory early input warning appears before parsing when the resolved inputs total at least 50 MiB | not applicable; the API returns HTML |
 | CI output | `--ci github\|azure\|generic\|markdown`, `--ci-out <file>` | not applicable; format the summary yourself |
@@ -1323,7 +1326,8 @@ Field contract:
 - Custom metadata values follow the same safe-URL rule: an absolute `http` or
   `https` value renders as a link in the Report header and Details, with the
   normalized URL as `href` and the value trimmed and stripped of the report's
-  bidi-control set (U+202A–202E, U+2066–2069) as the label. Other schemes,
+  bidi-control set (U+061C, U+200E, U+200F, U+202A–202E, U+2066–2069) as the
+  label. Other schemes,
   scheme-less hosts, malformed URLs, plain text and values with an internal tab,
   line feed or carriage return stay escaped text. Pass the full URL (for example
   under `CI run` or `Commit`), not a raw SHA. The summary keeps no metadata
@@ -1332,12 +1336,14 @@ Field contract:
 
 ## Extended details (`--details`)
 
-`--details` is opt-in and only enriches the schema-2 summary. It requires a
-machine/CI surface (`--json`, `--ci` or `--manifest`); using it with only
-`--out`, `--pdf`, `--email`, `--out --history` or no surface exits 2 before
-reading input content or writing files. Without the flag, every existing
-summary key, key order, schema version and byte stays unchanged; the schema
-stays 2 (there is no schema 3). `SummaryOptions` adds `details?: boolean`
+`--details` is opt-in and enriches the schema-2 summary, adds source locations
+to GitHub and generic CI annotations, and adds `Warnings:`/`Retries:` lines to
+Markdown CI. It requires a machine/CI surface (`--json`, `--ci` or `--manifest`);
+using it with only `--out`, `--pdf`, `--email`, `--out --history` or no surface
+exits 2 before reading input content or writing files. Without the flag, every
+existing summary key, key order, schema version and byte, ordinary CI
+annotation bytes and Markdown CI text stay unchanged; the schema stays 2 (there
+is no schema 3). `SummaryOptions` adds `details?: boolean`
 (default `false`) for `summarizeReport`, and `GenerateReportOptions` accepts it
 for `generateReport`; `renderReport` and `CucumberHtmlStream` do not accept
 `details`, and HTML bytes are unchanged when it is used. The package also

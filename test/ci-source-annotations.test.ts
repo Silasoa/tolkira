@@ -11,6 +11,7 @@ import {
   makeSummary,
   scenario,
   step,
+  writeHostileFailed,
 } from './ci-s3-fixtures.js';
 
 const dirs: string[] = [];
@@ -249,27 +250,7 @@ describe('GitHub source-aware annotations under --details', () => {
 
   it('sanitises hostile CLI input in both location-aware and location-less GitHub modes', async () => {
     const dir = await tempDir();
-    const input = await writeEnvelopes(
-      dir,
-      'hostile.ndjson',
-      messagesEnvelopes({
-        uri: 'features/hostile.feature',
-        featureName: 'Checkout',
-        scenarios: [
-          {
-            id: 'hostile',
-            name: 'Evil\u001b[31m\n::error title=x::',
-            pickleLocation: { line: 6, column: 2 },
-            attempts: [
-              {
-                status: 'FAILED',
-                message: 'boom\u001b]0;t\u0007\u202e\t\r\n\u2028next',
-              },
-            ],
-          },
-        ],
-      }),
-    );
+    const input = await writeHostileFailed(dir);
 
     const plain = await cli([input, '--ci', 'github']);
     expect(plain.code, plain.stderr).toBe(0);

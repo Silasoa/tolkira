@@ -3,7 +3,8 @@
 Tolkira can format the same stable summary it uses for `--json` as CI text.
 The formatter is offline and deterministic: it reads the in-memory summary,
 makes no HTTP, Git or telemetry request, and emits the same bytes for the same
-input and options.
+input and options. `--ci generic`, source-aware `--details` annotations and
+Markdown `--details` detail lines require Tolkira 0.9 or newer.
 
 ```shell
 # GitHub Actions annotations on stdout
@@ -34,7 +35,7 @@ tolkira test-results/ --out report.html --pdf report.pdf \
 | --- | --- |
 | `--ci github` | Print GitHub Actions workflow commands to stdout. |
 | `--ci azure` | Print Azure DevOps logging commands to stdout. |
-| `--ci generic` | Print deterministic generic `tolkira:` annotation lines to stdout. |
+| `--ci generic` | Print deterministic generic `tolkira:` annotation lines to stdout (0.9 or newer). |
 | `--ci markdown` | Print a deterministic Markdown summary to stdout or `--ci-out`. |
 | `--ci-out <file>` | Write the Markdown summary to a standalone file instead of stdout. Requires `--ci markdown`. |
 | `--fail-on <statuses>` | Write all non-manifest outputs and stdout unchanged (the manifest alone gains optional `gate`), then exit 3 when a listed status matches an executed scenario or the overall run status. |
@@ -98,11 +99,11 @@ a shortened or outside path may not resolve to a file in the workspace. Scenario
 without a valid positive line or with an empty URI keep the location-less bytes.
 JUnit inputs never invent a line.
 
-The feature + scenario identity and the `file=` property in annotations are
-capped at 200 Unicode code points and followed by a literal `[truncated]` marker
-outside the escaped data when cut; the first failure message is capped at 4,000
-code points, before GitHub escaping, and a surrogate pair is never split. The
-exact counts stay complete. All GitHub annotations strip ANSI/OSC sequences,
+The feature + scenario identity in an annotation title and the `file=` property
+are each capped at 200 Unicode code points and followed by a literal `[truncated]`
+marker outside the escaped data when cut; the first failure message is capped at
+4,000 code points, before GitHub escaping, and a surrogate pair is never split.
+The exact counts stay complete. All GitHub annotations strip ANSI/OSC sequences,
 bidi marks and C0/C1 controls except CR/LF and the Unicode line separators
 U+2028, U+2029 and U+0085 before truncation. Property values escape `%` as
 `%25`, CR as `%0D`, LF and those line separators as `%0A`, `:` as `%3A` and `,`
@@ -185,9 +186,9 @@ tolkira: summary: 2 scenarios: 1 failed, 1 skipped, 0 unexecuted
 - Dynamic text strips ANSI/OSC sequences, bidi marks and controls; tabs, CR/LF
   and U+2028/U+2029/U+0085 are replaced by spaces and whitespace is collapsed, so
   every annotation is one inert `tolkira: ` line and `::error` cannot begin one.
-  Identity text is capped at 200 Unicode code points and failure messages at
-  4,000 code points, with literal `[truncated]` appended when cut and surrogate
-  pairs never split.
+  Identity text and the display URI are each capped at 200 Unicode code points,
+  and failure messages at 4,000 code points, with literal `[truncated]` appended
+  when cut and surrogate pairs never split.
 - Caps are at most 50 errors and 20 warnings; when any are omitted, one line
   reads `tolkira: warning: <N> more annotations omitted`. The final
   `tolkira: summary:` line uses the same counts wording as GitHub's final notice
@@ -267,15 +268,15 @@ Baseline: 2 new failures · 1 fixed · 3 still failing · 1 not in this run
 All four counts appear, including zeros, and the line appears before the
 empty-run and zero-executed messages. A positive ambiguous-group count is
 appended as ` · 1 ambiguous group`; `added` and `other` stay JSON-only. The line
-is English and contains no dynamic names. GitHub and Azure annotation bytes do
-not change with a baseline. New failure means the row fails now and did not fail
+is English and contains no dynamic names. GitHub, Azure and generic annotation
+bytes do not change with a baseline. New failure means the row fails now and did not fail
 in the baseline, including a scenario new to the suite; not in this run means
 absent from this summary (deleted, never started, filtered or another shard),
 not a claim of deletion.
 
 A baseline needs a surface that shows it: `--out`, `--pdf`, `--json` or
-`--ci markdown`. `--email` alone, `--ci github` alone and `--ci azure` alone are
-usage errors. The baseline path must not collide with an input, the logo,
+`--ci markdown`. `--email` alone, `--ci github` alone, `--ci azure` alone and
+`--ci generic` alone are usage errors. The baseline path must not collide with an input, the logo,
 `--out`, `--pdf`, `--email`, `--history`, `--ci-out`, `--manifest` or a
 resolved target inside an input directory (including a `..` after a symlink or
 junction); a collision exits 2 before any read. A missing, unreadable,

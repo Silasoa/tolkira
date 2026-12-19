@@ -19,7 +19,7 @@ Options:
       --pdf-timeout <ms> PDF render deadline in milliseconds (default 300000); needs --pdf
       --email <file>   Write an HTML email summary
       --json           Print a stable JSON summary to stdout
-      --details        Add detail fields to the JSON summary; needs --json, --ci or --manifest
+      --details        Add JSON summary details, GitHub/generic source locations and Markdown detail lines; needs --json, --ci or --manifest
       --fail-on <list> Exit 3 when a listed status matches; see below
       --ci <format>    Print a CI summary: github, azure, generic or markdown
       --ci-out <file>  Write the markdown CI summary to a file

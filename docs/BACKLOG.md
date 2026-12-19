@@ -646,10 +646,11 @@ asks or a locale needs them:
 - **Attachment warning in `--json` and `--ci` without HTML.** The HTML report
   and the HTML-writing CLI warn about skipped path attachments; summary v2 has
   no warning field by default. In 0.9.0, `--details` (partial) adds the
-  count-only `warnings.skippedAttachments` to the summary JSON; default summary
-  bytes and CI text stay unchanged, and CI warning lines are planned for a
-  later 0.9.0 change. Trigger: an agent or CI consumer needs the signal in the
-  default summary or annotations without `--details`.
+  count-only `warnings.skippedAttachments` to the summary JSON and the
+  count-only `Warnings:` line to Markdown CI; default summary bytes and default
+  CI text stay unchanged. Generic CI still has no skipped-attachment warning
+  line (planned for a later 0.9.0 change). Trigger: an agent or CI consumer
+  needs the signal in the default summary or annotations without `--details`.
 - **Environment/CI metadata field caps.** Under `--details`, environment and CI
   metadata strings are bounded by the 100 MB input cap and are not copied per
   scenario, so no per-field output cap is applied today. Trigger: a consumer

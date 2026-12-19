@@ -8,6 +8,20 @@ const agentInterface = readFileSync(
   new URL('../docs/AGENT-INTERFACE.md', import.meta.url),
   'utf8',
 );
+const limitations = readFileSync(
+  new URL('../docs/LIMITATIONS.md', import.meta.url),
+  'utf8',
+);
+const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const llms = readFileSync(new URL('../llms.txt', import.meta.url), 'utf8');
+const docsReadme = readFileSync(
+  new URL('../docs/README.md', import.meta.url),
+  'utf8',
+);
+const agentSnippet = readFileSync(
+  new URL('../docs/AGENT-SNIPPET.md', import.meta.url),
+  'utf8',
+);
 
 async function cli(argv: string[]) {
   let stdout = '';
@@ -102,6 +116,12 @@ describe('S3 CI documentation and machine surfaces', () => {
     expect(githubText).toMatch(/report-relative/i);
     expect(githubText).toMatch(/de-?homed/i);
     expect(githubText).toMatch(/display URI/i);
+    expect(githubText).toMatch(
+      /feature \+ scenario identity in an annotation title/i,
+    );
+    expect(githubText).toMatch(
+      /`file=` property[^.]{0,120}200|200[^.]{0,120}`file=` property/i,
+    );
     expect(normalized(ciDocs)).not.toContain(
       'annotations carry no `file=` property',
     );
@@ -110,46 +130,111 @@ describe('S3 CI documentation and machine surfaces', () => {
     const azureEnd = ciDocs.indexOf('## GitLab');
     const azureText = normalized(ciDocs.slice(azureStart, azureEnd));
     expect(azureText).toMatch(/no `?sourcepath`?/);
+    expect(azureText).toMatch(/location-less under `--details`/i);
   });
 
-  it('documents --ci generic lines, caps and escape/sanitisation in CI.md', () => {
-    const text = normalized(ciDocs);
+  it('documents --ci generic lines, caps and escape/sanitisation inside its section of CI.md', () => {
+    const start = ciDocs.indexOf('## Generic annotations');
+    const end = ciDocs.indexOf('## GitLab');
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const generic = normalized(ciDocs.slice(start, end));
 
-    expect(ciDocs).toContain('--ci generic');
-    expect(ciDocs).toContain('tolkira: error:');
-    expect(ciDocs).toContain('tolkira: warning:');
-    expect(ciDocs).toContain('tolkira: summary:');
-    expect(ciDocs).toContain('more annotations omitted');
-    expect(text).toMatch(/50 errors/i);
-    expect(text).toMatch(/20 warnings/i);
-    expect(text).toMatch(/(?:--ci )?generic[^.]{0,200}(?:stdout|own)/i);
-    expect(text).toMatch(
-      /--ci-out[^.]{0,120}(?:only|markdown)|(?:only|markdown)[^.]{0,120}--ci-out/i,
+    expect(generic).toContain('--ci generic');
+    expect(generic).toContain('tolkira: error:');
+    expect(generic).toContain('tolkira: warning:');
+    expect(generic).toContain('tolkira: summary:');
+    expect(generic).toContain('more annotations omitted');
+    expect(generic).toMatch(/50 errors/i);
+    expect(generic).toMatch(/20 warnings/i);
+    expect(generic).toMatch(/always owns stdout/i);
+    expect(generic).toMatch(/rejects `--ci-out`/i);
+    expect(generic).toMatch(
+      /(?:identity text|identity|display URI)[^.]{0,160}200|200[^.]{0,160}(?:identity|display URI)/i,
     );
+    expect(generic).toMatch(/4,000 code points/i);
+    expect(generic).toMatch(/`--details`/);
+    expect(generic).not.toMatch(/enriches the schema-2 summary only/i);
   });
 
   it('documents Markdown Warnings and Retries detail lines under --details in CI.md', () => {
-    expect(ciDocs).toContain('Warnings:');
-    expect(ciDocs).toContain('Retries:');
-    const text = normalized(ciDocs);
-    expect(text).toMatch(/Warnings:[^.]{0,100}skipped attachment/i);
-    expect(text).toMatch(/Retries:[^.]{0,140}retried scenario/i);
-    expect(text).toMatch(/flagged flaky/i);
-    expect(text).toMatch(
-      /(?:only|under|with) `--details`|`--details`[^.]{0,80}(?:only|lines|Warnings|Retries)/i,
-    );
+    const start = ciDocs.indexOf('Under `--details`, Markdown adds');
+    const end = ciDocs.indexOf('## Baseline comparison');
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const markdownDetails = normalized(ciDocs.slice(start, end));
+
+    expect(markdownDetails).toContain('Warnings:');
+    expect(markdownDetails).toContain('Retries:');
+    expect(markdownDetails).toMatch(/Warnings:[^.]{0,100}skipped attachment/i);
+    expect(markdownDetails).toMatch(/Retries:[^.]{0,140}retried scenario/i);
+    expect(markdownDetails).toMatch(/flagged flaky/i);
+    expect(markdownDetails).toMatch(/absent without `--details`/i);
+    expect(markdownDetails).not.toMatch(/CI text stay unchanged/i);
   });
 
-  it('documents source-aware GitHub and generic CI in AGENT-INTERFACE.md', () => {
-    expect(agentInterface).toContain('--ci generic');
-    expect(agentInterface).toContain('tolkira: error:');
-    expect(agentInterface).toContain('tolkira: warning:');
-    expect(agentInterface).toContain('tolkira: summary:');
-    expect(agentInterface).toContain('file=');
-    expect(agentInterface).toContain('line=');
-    expect(agentInterface).toContain('col=');
-    expect(agentInterface).toContain('Warnings:');
-    expect(agentInterface).toContain('Retries:');
-    expect(agentInterface).toContain('--details');
+  it('documents source-aware GitHub and generic CI inside the CI section of AGENT-INTERFACE.md', () => {
+    const start = agentInterface.indexOf('## CI output');
+    const end = agentInterface.indexOf('## Baseline comparison');
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const ci = agentInterface.slice(start, end);
+    const text = normalized(ci);
+
+    expect(text).toContain('--ci generic');
+    expect(text).toContain('tolkira: error:');
+    expect(text).toContain('tolkira: warning:');
+    expect(text).toContain('tolkira: summary:');
+    expect(text).toContain('file=');
+    expect(text).toContain('line=');
+    expect(text).toContain('col=');
+    expect(text).toContain('Warnings:');
+    expect(text).toContain('Retries:');
+    expect(text).toMatch(/(?:identity|display URI)[^.]{0,160}200/i);
+    expect(text).toMatch(/4,000 code points/i);
+    expect(text).toContain('--details');
+  });
+
+  it('keeps stale summary-only --details and generic wording out of CI and limitations docs', () => {
+    for (const [name, doc] of [
+      ['CI.md', ciDocs],
+      ['AGENT-INTERFACE.md', agentInterface],
+      ['LIMITATIONS.md', limitations],
+    ] as const) {
+      expect(doc, name).toContain('--ci generic');
+      expect(doc, name).toContain('--details');
+      expect(doc, name).not.toMatch(/enriches the schema-2 JSON summary only/i);
+      expect(doc, name).not.toMatch(/enriches the schema-2 summary only/i);
+    }
+    expect(normalized(ciDocs)).toMatch(
+      /--ci generic` alone[^.]{0,60}usage error/i,
+    );
+    expect(normalized(agentInterface)).toMatch(
+      /--ci generic` alone[^.]{0,60}usage error/i,
+    );
+    expect(normalized(limitations)).toMatch(/generic-only|--ci generic/i);
+  });
+
+  it('documents --ci generic and --details CI effects in README, llms, docs map and snippet', () => {
+    for (const [name, doc] of [
+      ['README.md', readme],
+      ['llms.txt', llms],
+      ['docs/README.md', docsReadme],
+      ['docs/AGENT-SNIPPET.md', agentSnippet],
+    ] as const) {
+      expect(doc, name).toContain('--ci generic');
+      expect(doc, name).toContain('--details');
+      expect(doc, name).toMatch(/0\.9/);
+      expect(doc, name).toMatch(
+        /source (?:locations|annotations)|detail lines/i,
+      );
+    }
+    for (const [name, doc] of [
+      ['README.md', readme],
+      ['llms.txt', llms],
+      ['docs/README.md', docsReadme],
+    ] as const) {
+      expect(normalized(doc), name).not.toMatch(/GitHub and Azure annotations/);
+    }
   });
 });

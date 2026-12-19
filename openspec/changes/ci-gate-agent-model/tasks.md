@@ -129,7 +129,7 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
 
 ## 3. S3 — Source-aware CI annotations, `--ci generic`, detail Markdown lines
 
-- [ ] 3.1 TDD-Red: add unit tests for GitHub location properties (file/line/col
+- [x] 3.1 TDD-Red: add unit tests for GitHub location properties (file/line/col
   order, absent line/URI fallback, no-details byte identity, display-URI
   best-effort file caveat), property/message escaping, ANSI/OSC/bidi/C0-C1
   sanitisation except CR/LF escaped as `%0D`/`%0A` (U+2028/U+2029/U+0085 as
@@ -137,12 +137,31 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
   format lines/caps/omitted/summary/empty/run-failed/single-scenario, stdout
   ownership and `--ci-out` rejection; hostile fixtures for both; Markdown
   `Warnings:`/`Retries:` lines with singular/plural only under details.
-- [ ] 3.2 Implement shared sanitisation/escaping, GitHub source properties,
+  Done: Red record in `red-run-s3.md` (4 files, 45 tests: 42 failed, 3 passing
+  guards on 2026-12-19); fixer added regression coverage for linear
+  unterminated C1 string-introducer scanning (100k U+009D), malformed CSI
+  astral-character surrogate safety, U+061C/U+200E/U+200F bidi controls,
+  Warnings-before-Retries order, capability rejections for `--details`/`--ci
+  generic`, section-scoped/stale-wording docs guards and shared hostile/hook-only
+  fixtures.
+- [x] 3.2 Implement shared sanitisation/escaping, GitHub source properties,
   `--ci generic` parser/plan/format, capabilities/docs/help and Markdown detail
   lines; update `docs/CI.md` (including the report-relative/de-homed display URI
   `file=` best-effort caveat), `AGENT-INTERFACE.md` and pinned examples; update
   ordinary CI bytes only for the intentional GitHub control sanitisation. Run
   focused tests and hygiene. Review set: SCR, CR, DAR, STR, SEC; commit S3.
+  Done: shared `src/text.ts` escape bounds/CSI/bidi helpers, GitHub source
+  properties, `--ci generic`, Markdown `Warnings:`/`Retries:` lines, help,
+  capabilities and docs/snippet/backlog updates; fixer resolved SEC/STR/CR/DAR
+  findings (linear scanner, generic row skip before location/identity, bidi/CSI
+  hardening, helper/fixture dedupe, stale doc/pin fixes and 5 restored en
+  dashes). Gate: `npm run check` green (133 files, 2698 passed, 47 skipped;
+  lint/type/dead/format/build/coverage clean), `npm run package:check`,
+  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green;
+  report hash `d941cd76…` unchanged; bundles cli 439909 B (ceiling 448437,
+  headroom 8528), index 378780 B (ceiling 392847, headroom 14067); intentional
+  pins: `--help`/bare usage 2593 B + sha256, `dist/text.d.ts` and declaration
+  manifest sha256.
 
 ## 4. S4 — Baseline named lists + report change filter (B-050)
 

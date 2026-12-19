@@ -1,8 +1,9 @@
 # Agent snippet
 
 Copy the block below into an `AGENTS.md`, a skill or a tool description. It
-requires Tolkira 0.9 or newer for `--capabilities`, `--manifest`, `--fail-on`
-and exit code 3; run `tolkira --capabilities` alone for the installed surface.
+requires Tolkira 0.9 or newer for `--capabilities`, `--manifest`, `--fail-on`,
+`--ci generic`, `--details` CI source locations/detail lines and exit code 3;
+run `tolkira --capabilities` alone for the installed surface.
 
 ```text
 Use Tolkira (npm: `tolkira`, version 0.9 or newer, installed in the project) for
@@ -29,7 +30,9 @@ empty; artifact paths are relative to the manifest except the absolute
 cross-drive fallback); `--fail-on` adds the optional `gate` block with `failOn`
 and `triggered`. Use `--static` together
 with `--out` or `--pdf` for a script-free report. For CI output use
-`--ci github` or `--ci azure` instead of `--json`, or `--ci markdown --ci-out
-summary.md`. Tolkira is offline: one self-contained file, no CDN, no server, no
+`--ci github`, `--ci azure` or `--ci generic` instead of `--json`, or
+`--ci markdown --ci-out summary.md`; with `--details`, GitHub and generic
+annotations add source locations and Markdown adds `Warnings:`/`Retries:`
+lines. Tolkira is offline: one self-contained file, no CDN, no server, no
 telemetry.
 ```

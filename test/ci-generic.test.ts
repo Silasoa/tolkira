@@ -12,6 +12,7 @@ import {
   scenario,
   step,
   writeHookOnlyFailed,
+  writeHostileFailed,
 } from './ci-s3-fixtures.js';
 
 const dirs: string[] = [];
@@ -582,27 +583,7 @@ describe('--ci generic CLI contract', () => {
 
   it('sanitises hostile input through the CLI into one inert line per annotation', async () => {
     const dir = await tempDir();
-    const input = await writeEnvelopes(
-      dir,
-      'hostile.ndjson',
-      messagesEnvelopes({
-        uri: 'features/hostile.feature',
-        featureName: 'Checkout',
-        scenarios: [
-          {
-            id: 'hostile',
-            name: 'Evil\u001b[31m\n::error title=x::',
-            pickleLocation: { line: 6, column: 2 },
-            attempts: [
-              {
-                status: 'FAILED',
-                message: 'boom\u001b]0;t\u0007\u202e\t\r\n\u2028next',
-              },
-            ],
-          },
-        ],
-      }),
-    );
+    const input = await writeHostileFailed(dir);
 
     const run = await cli([input, '--ci', 'generic', '--details']);
     expect(run.code, run.stderr).toBe(0);

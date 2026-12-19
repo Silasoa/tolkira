@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  '0d2fd759eb6bec18c63b025c31d60faa45fb0dc035dda5d03e45e9f76a893fa2';
+  'cb2c37962d6e0cf3e18ad80f5947dc4394ead9781f8b517d4c4ae99902b45533';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '988401b257165d425031d6507562c7166cb0615906569b1ce834f2908db4d800',

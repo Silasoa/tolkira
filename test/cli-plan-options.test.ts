@@ -58,7 +58,7 @@ function parseError(argv: string[]): string {
 }
 
 describe('planOptions shape and defaults', () => {
-  it('returns the validated checks 1â€“23 values and raw meta/max-size/accent/logo', async () => {
+  it('returns the validated checks 1–23 values and raw meta/max-size/accent/logo', async () => {
     const dir = await tempDir();
     const report = path.join(dir, 'report.html');
     const pdf = path.join(dir, 'run.pdf');
@@ -310,7 +310,7 @@ describe('planOptions purity', () => {
   });
 });
 
-describe('planOptions single-defect messages (checks 1â€“23)', () => {
+describe('planOptions single-defect messages (checks 1–23)', () => {
   const emptyPaths: Array<[string, string[]]> = [
     ['--out', [fixture, '--out=']],
     ['--pdf', [fixture, '--pdf=']],
@@ -553,7 +553,7 @@ describe('planOptions boundary values', () => {
   );
 });
 
-describe('planOptions precedence within checks 1â€“23', () => {
+describe('planOptions precedence within checks 1–23', () => {
   it.each([
     [
       'empty --out before empty --pdf',

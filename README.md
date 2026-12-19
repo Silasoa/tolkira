@@ -306,21 +306,30 @@ Azure Pipelines reads Azure logging commands from stdout:
 npx tolkira test-results/ --ci azure
 ```
 
+Generic CI systems can consume plain-text annotation lines (0.9 or newer):
+
+```shell
+npx tolkira test-results/ --ci generic
+```
+
 GitLab and other CI systems can keep the Markdown as a file:
 
 ```shell
 npx tolkira test-results/ --out report.html --ci markdown --ci-out tolkira-summary.md
 ```
 
-`--ci github` and `--ci azure` write to stdout only; `--ci-out` requires
-`--ci markdown`, is written atomically and must not overwrite an input, the logo,
-`--out`, `--email` or `--manifest`. Without `--fail-on`, exit codes do not
-change: a failed test run still exits 0. With `--fail-on <statuses>` (0.9 or
-newer), every non-manifest output and stdout is still written unchanged, the
-manifest adds only `gate`, and a matched status exits 3. See
+`--ci github`, `--ci azure` and `--ci generic` write to stdout only; `--ci-out`
+requires `--ci markdown`, is written atomically and must not overwrite an input,
+the logo, `--out`, `--email` or `--manifest`. With `--details` (0.9 or newer),
+GitHub and generic annotations add source locations from the summary and
+Markdown adds count-only `Warnings:`/`Retries:` lines; without `--details`
+ordinary CI bytes stay unchanged. Without `--fail-on`, exit codes do not change:
+a failed test run still exits 0. With `--fail-on <statuses>` (0.9 or newer),
+every non-manifest output and stdout is still written unchanged, the manifest
+adds only `gate`, and a matched status exits 3. See
 [`docs/CI.md`](https://github.com/Silasoa/tolkira/blob/main/docs/CI.md) for the
-GitHub, Azure DevOps, Jenkins, sharded and GitLab recipes, output caps and the
-unredacted-message warning.
+GitHub, Azure DevOps, generic, Jenkins, sharded and GitLab recipes, output caps
+and the unredacted-message warning.
 
 ## What you get
 
@@ -711,8 +720,9 @@ for the dated limitations table (last verified 2026-12-18).
   contract and exit codes.
 - [`docs/AGENT-SNIPPET.md`](https://github.com/Silasoa/tolkira/blob/main/docs/AGENT-SNIPPET.md) — copy-paste block for
   an `AGENTS.md`, a skill or a tool description.
-- [`docs/CI.md`](https://github.com/Silasoa/tolkira/blob/main/docs/CI.md) — GitHub and Azure annotations, Jenkins
-  HTML Publisher, sharded reports, GitLab and step-summary output.
+- [`docs/CI.md`](https://github.com/Silasoa/tolkira/blob/main/docs/CI.md) — GitHub, Azure and generic annotations,
+  `--details` source locations and Markdown detail lines, Jenkins HTML Publisher,
+  sharded reports, GitLab and step-summary output.
 - [`docs/EMAIL.md`](https://github.com/Silasoa/tolkira/blob/main/docs/EMAIL.md) — opt-in HTML email summary, CLI/API and
   CI mail-step example.
 - [`docs/PDF.md`](https://github.com/Silasoa/tolkira/blob/main/docs/PDF.md) — opt-in PDF export, engine install, CLI/API,

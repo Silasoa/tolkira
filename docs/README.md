@@ -21,8 +21,9 @@ Start here for product, architecture, compatibility and agent-facing docs.
 - [Glossary](../GLOSSARY.md) — shared terms for the model, report and agents.
 - [Contributing](../CONTRIBUTING.md) — local gate, commit hygiene and the
   release checklist.
-- [CI output](CI.md) — GitHub and Azure annotations, Jenkins HTML Publisher,
-  sharded reports, GitLab and step-summary output.
+- [CI output](CI.md) — GitHub, Azure and `--ci generic` (0.9 or newer)
+  annotations, `--details` source locations and Markdown detail lines, Jenkins
+  HTML Publisher, sharded reports, GitLab and step-summary output.
 - [Limitations](LIMITATIONS.md) — dated known gaps.
 - [Research](research/) — background notes; the [archive](research/archive/) is historical.
 - [Specs](../openspec/) — change contracts and spec history.
