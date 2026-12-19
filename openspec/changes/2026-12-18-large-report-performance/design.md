@@ -23,7 +23,32 @@ only. It is not the current-tree baseline, is not used to derive any target
 here, and must not be mixed with the 2026-12-18 capture. The 2026-11 note did
 not measure 10,000 scenarios.
 
-### 2026-12-18 pre-change baseline (current HEAD, Windows/PowerShell host)
+### 2026-12-18 pre-change baseline captures (current HEAD, Windows/PowerShell host)
+
+Two captures of the same 0.7.1 product tree are recorded:
+
+- **Protocol baseline (2026-12-18 22:17:19Z, commit `d7e3f11`, original
+  protocol harness):** `bench.json` with confirmation run `confirm.json`; its
+  target derivation is the approved §6 table below.
+- **Re-capture baseline (2026-12-18 23:29Z, product tree `eee6e6d`, fixed
+  B-056 harness committed in `1aac2c9`):** the fixed harness adds Tolkira-only
+  selection before setup, host-qualified fixture/report hashes and baseline
+  validation; this re-capture JSON was passed as `--baseline` for the
+  post-change evaluation and is summarized in
+  `docs/research/performance-2026-12.md`. The post run was evaluated against
+  this re-capture baseline JSON and the same approved §6 reference ceilings;
+  it is below every target.
+
+Both captures have the same fixture/report SHA-256 values (same product tree)
+but the observed host medians moved: 5,000 Messages generation 850.5 -> 605.0 ms,
+peak RSS 305.8 -> 307.1 MiB, browser load 1,582.9 -> 1,606.4 ms; 5,000 legacy
+generation 1,156.0 -> 594.0 ms, RSS 309.0 -> 308.2 MiB, load 1,621.2 ->
+1,608.9 ms; 10,000 Messages generation 1,008.5 -> 1,038.1 ms, RSS 447.5 ->
+452.6 MiB, load 4,709.0 -> 4,659.2 ms; 10,000 legacy generation 1,033.9 ->
+1,077.6 ms, RSS 493.4 -> 494.5 MiB, load 4,587.8 -> 4,630.9 ms. The §6 targets
+remain the approved, binding absolute ceilings derived from the protocol
+baseline; they did not change for the re-capture. The protocol-baseline tables
+below stay the derivation record.
 
 Before implementation, capture the pre-change baseline on current HEAD with the
 built `dist/cli.js` and the protocol in §3, at 5,000 and 10,000 scenarios in
@@ -110,7 +135,7 @@ is peak memory and, if report bytes may change, browser load time.
 | Question | Decision |
 | --- | --- |
 | Measurement | Reuse `scripts/bench-compare.mjs`'s deterministic fixtures and Windows/PowerShell protocol for Tolkira Messages and legacy at 5,000 and 10,000; resolve Tolkira-only selection before setup (no competitor install, runner writes or version reads); keep fixture `meta` host-dependent and record host-qualified fixture/report SHA-256 hashes per host (legacy fixture hashes are host-independent); add a thin `npm run bench:report` wrapper; record host identity (including Node version), lockfile-resolved Playwright/Chromium pins, built version/commit, selected tools, fixture counts/hashes, per-run report SHA-256, generation wall time, peak RSS, output bytes and browser load plus context metrics; `--out` parent directory created recursively. |
-| Targets (proposed; user decision U1) | Both 5,000 and 10,000 Messages, same-host/same-size baseline: peak RSS median ≤ the §6 binding whole-MiB ceiling derived from `ceil(0.75 × baseline median bytes)` rounded up to whole MiB (evaluator compares ceiling × 2^20 bytes; 230 MiB at 5,000 / 336 MiB at 10,000); generation and browser-load medians ≤ `max(110 % of baseline median, baseline max sample)`; report file SHA-256 identical to the same-host baseline. Legacy at both sizes: all three medians ≤ the same sample-aware no-regression ceiling with binding whole-MiB RSS ceilings 340 MiB at 5,000 / 543 MiB at 10,000 and report SHA-256 identical. Exact values derived from the 2026-12-18 baseline are in §6. |
+| Targets (approved; user decision U1) | Both 5,000 and 10,000 Messages, same-host/same-size baseline: peak RSS median ≤ the §6 binding whole-MiB ceiling derived from `ceil(0.75 × baseline median bytes)` rounded up to whole MiB (evaluator compares ceiling × 2^20 bytes; 230 MiB at 5,000 / 336 MiB at 10,000); generation and browser-load medians ≤ `max(110 % of baseline median, baseline max sample)`; report file SHA-256 identical to the same-host baseline. Legacy at both sizes: all three medians ≤ the same sample-aware no-regression ceiling with binding whole-MiB RSS ceilings 340 MiB at 5,000 / 543 MiB at 10,000 and report SHA-256 identical. Exact values derived from the 2026-12-18 protocol baseline are in §6; approved and binding. |
 | Chosen approach | Profile 5,000 and 10,000 first (model/input retention vs document-string copies). Prototype an in-memory buffered chunk array (not true streaming) against the single-string renderer on the same fixture and host. Adopt only if it is byte-identical, meets every approved target at both sizes and meets the concrete complexity criterion in §4.1; otherwise keep the single-string renderer and return the evidence to the user. |
 | Writer shape when adopted | One ordered array of complete HTML chunk strings is the single source of bytes. Existing string views become `.join('')` wrappers over chunk producers; the CLI report-only path never joins them, computes CSP hashes from the exact final inline script chunks and the report-size label from summed chunk UTF-8 byte lengths, then writes the buffered chunks serially through the atomic same-directory temp file. This is buffered chunk assembly, not constant-memory streaming: memory budget is the approved peak-RSS target and the retained HTML chunk bytes equal the final report bytes. |
 | Byte identity (user decision U2) | Existing report HTML stays byte-identical for every existing input and option: all hashes in `test/render-characterization.test.ts` (including the summary minus-example and two-run Trends hashes), both golden files, CSP hashes, size marker, CLI/API/stream output, static/DE/baseline/history/trends/attachments/empty runs, and the benchmark report SHA-256 values. No markup/CSS/catalog/client change in this draft. A byte change is a separate report-rendering decision. |
@@ -279,7 +304,7 @@ is peak memory and, if report bytes may change, browser load time.
   reference-host target table. Any other Windows/PowerShell host must supply
   its own same-host baseline and receives the relative ceilings in §6.
 - Embedded target table: the reference-host target table in §6 (derived from
-  the 2026-12-18 baseline; proposed pending user decision U1) is embedded as
+  the 2026-12-18 protocol baseline; approved user decision U1) is embedded as
   constants in `scripts/bench-compare.mjs` (target values per size/metric plus
   expected baseline fixture/report SHA-256 fingerprints). Non-reference
   same-host evaluation derives targets from the supplied baseline JSON using
@@ -523,7 +548,7 @@ changed characterization hash/golden with inspected diffs, set an actual load
 improvement target, and run UXR/CMP plus the full browser gate. It is not
 assumed here.
 
-## 6. Targets (proposed defaults; user decision U1)
+## 6. Targets (approved, binding; user decision U1)
 
 All comparisons are medians over five measured runs on the same host identity
 under the §3 protocol, with baseline and post-change runs using the same
@@ -531,7 +556,8 @@ Windows/PowerShell host identity tuple (including Node version). Fixture and
 report SHA-256 values are host-qualified to the baseline host (legacy fixture
 hashes are host-independent); another host records its own fixture/report
 hashes in its same-host baseline manifest. Derivation rule (exact; applied to
-the captured 2026-12-18 baseline JSON):
+the captured 2026-12-18 protocol baseline JSON, `d7e3f11` at 22:17Z; binding
+ceilings unchanged for the fixed-harness re-capture `eee6e6d` at 23:29Z):
 
 - Baseline median/min/max per metric use the existing `median` over the five
   samples. Report SHA-256 is lowercase hex over the final report file bytes.
@@ -571,8 +597,8 @@ Derived from the 2026-12-18 protocol baseline above with the §6 formulas
 `ceil(0.75 × median bytes)` rounded up to whole MiB; legacy RSS raw derivation
 `max(ceil(1.10 × median bytes), ceil(max sample bytes))` rounded up to whole
 MiB; generation/load targets `max(ceil(1.10 × median), ceil(max sample))`).
-The whole-MiB RSS values below are the binding evaluation ceilings (evaluator
-converts `ceilingMiB × 2^20` bytes):
+The whole-MiB RSS values below are the approved, binding evaluation ceilings
+(evaluator converts `ceilingMiB × 2^20` bytes):
 
 | Metric | 5,000 baseline | 5,000 target | 10,000 baseline | 10,000 target |
 | --- | ---: | ---: | ---: | ---: |
@@ -662,6 +688,25 @@ Hard parts and risks:
   reviewers. No finding is dropped silently: fix, file a GitHub issue, or
   record a decision with a trigger in `docs/BACKLOG.md`. The coordinator
   reports findings; workers never archive, close, tag or publish.
+
+### Gate and review record (2026-12-19)
+
+- U1 approved and binding; all §6 targets unchanged. Baseline provenance:
+  protocol baseline `d7e3f11` at 22:17Z for target derivation, fixed-harness
+  re-capture `eee6e6d` at 23:29Z as the `--baseline` JSON for post-change
+  evaluation; post run is below every approved ceiling, observed differences
+  recorded in §1 and `docs/research/performance-2026-12.md`.
+- Six Red-test corrections were applied with lead approval (see `red-run.md`);
+  the new harness fast tests (`test/bench-compare.test.ts`) were added as a
+  lead-approved Red-test addition.
+- Stop rule confirmed: the first 10,000 Messages prototype run measured
+  345.4 MiB peak RSS (> 336 MiB), was profiled and fixed (V8 cons-string
+  flatten peak) before adoption; no partial writer shipped and all approved
+  targets were met byte-identically without weakening measurement.
+- Blind review round 1 verdicts: SCR FAIL, CR FAIL, DAR FAIL, STR FAIL,
+  SEC PASS, PCA FAIL. The fixer pass applied all findings in this change;
+  round 2 re-review is pending and this record is updated by the coordinator
+  after re-review.
 
 ## 9. Acceptance criteria (summary)
 

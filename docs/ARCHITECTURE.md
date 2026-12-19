@@ -210,9 +210,11 @@ and is covered by real producer fixtures.
   `trends.ts` are peers, as are `incident.ts`, `triage.ts`, `matrix.ts`,
   `tags.ts` and `ci.ts`; below them `scenarios.ts`, `steps.ts` and the
   `attachments.ts`/`baseline.ts` pair sit on three further layers, in that
-  order): `html.ts` is the thin shell entry (`renderRun`, `renderHtml`,
-  `renderRunChunks` and `inlineScriptHashes` wrappers over
-  `src/run-chunks.ts`); `report.ts` owns the report header, toolbar, metadata
+  order): `html.ts` is the thin shell entry (`renderRun`, `renderHtml` and
+  the re-exported `renderRunChunks`/`inlineScriptHashes` from `chunks.ts`);
+  `chunks.ts` owns the buffered shell and chunk assembly (document-order
+  shell head/topbar/copy-live notice, report/analysis/trends producer calls
+  and tail); `report.ts` owns the report header, toolbar, metadata
   line and the `renderReportChunks` producer list with `renderReportView` as
   its `.join('')` wrapper; `details.ts` owns the Details header,
   run/environment panels, analysis layout and the `renderAnalysisChunks`
@@ -273,7 +275,7 @@ and is covered by real producer fixtures.
   log copy keeps its attachment `details`. Expand/collapse scopes to scenario
   rows.
   `src/render/print-script.ts` is the static print lifecycle, imported only by
-  `src/run-chunks.ts` and embedded as a second CSP-hashed inline script.
+  `src/render/chunks.ts` and embedded as a second CSP-hashed inline script.
   `src/render/dom-contract.ts` owns the scenario data attributes, the shared IDs
   and the pure visibility decisions used by both the templates and the client.
   `scripts/build-search.mjs` bundles
@@ -496,42 +498,47 @@ and is covered by real producer fixtures.
   `resolveInputFiles`, so invalid values reject before any input content is
   read; the resolved seam receives already normalized roots.
 
-### `src/run-chunks` and `src/output`
+### `src/render/chunks` and `src/output`
 
-- `src/run-chunks.ts` is the one new internal module under `src/` and owns the
-  buffered chunk assembly (not a public export; its declaration
-  `dist/run-chunks.d.ts` is in the tarball). `renderRunChunks` builds one
-  complete-string chunk array in document order from named producers: shell
-  head/topbar/copy-live notice (`src/run-chunks.ts`), report header/toolbar/
-  live-search/incident/baseline/triage/source strip, one complete chunk per
-  feature, run hooks and footer (`report.ts`), analysis wrapper/header/matrix/
-  status+run panel carrying the single report-size marker/environment/tags/run
-  attachments/agent summary (`details.ts`), trends wrapper/header/table/notes/
-  sparkline (`trends.ts`), then tail `</main>`, lightbox, i18n JSON script,
-  exact inline client/print script chunks, third-party notice and
-  `</body>\n</html>`. It is an in-memory array, explicitly not true streaming;
-  retained chunk bytes equal the final report size. Feature chunks are
-  flattened at creation (lone-surrogate-preserving UTF-16 code-unit round-trip)
-  so the later UTF-8 byte sum does not hold both V8 cons-string pieces and flat
-  copies at peak. The shared CSP helper hashes exact final inline script chunks
-  in order; report-size fixed point sums UTF-8 chunk bytes and replaces the
-  sole marker once in the analysis chunk, matching `applyReportSize` at digit,
-  MiB and marker-in-user-content boundaries. Existing string views remain
+- `src/render/chunks.ts` is the one new internal render-layer module under
+  `src/` and owns the buffered chunk assembly (not a public export; its
+  declaration `dist/render/chunks.d.ts` is in the tarball). `renderRunChunks`
+  builds one complete-string chunk array in document order from named
+  producers: shell head/topbar/copy-live notice (`chunks.ts`), report header/
+  toolbar/live-search/incident/baseline/triage/source strip, one complete
+  chunk per feature, run hooks and footer (`report.ts`), analysis wrapper/
+  header/matrix/status+run panel carrying the single report-size marker/
+  environment/tags/run attachments/agent summary (`details.ts`), trends
+  wrapper/header/table/notes/sparkline (`trends.ts`), then tail `</main>`,
+  lightbox, i18n JSON script, exact inline client/print script chunks,
+  third-party notice and `</body>\n</html>`. It is an in-memory array,
+  explicitly not true streaming; retained chunk bytes equal the final report
+  size. Feature chunks are flattened at creation (lone-surrogate-preserving
+  UTF-16 code-unit round-trip) so the later UTF-8 byte sum does not hold both
+  V8 cons-string pieces and flat copies at peak. The shared CSP helper hashes
+  exact final inline script chunks in order; the shared fixed-point helper
+  `reportSizeResult` in `details.ts` solves the size once, chunk assembly
+  sums UTF-8 chunk bytes in one pass and replaces the sole marker once,
+  matching the pre-change single-string `applyReportSize` oracle at digit, MiB
+  and marker-in-user-content boundaries. Existing string views remain
   `.join('')` wrappers; the chunk path never calls them or builds full view/
-  body/html strings.
+  body/html strings. `CucumberHtmlStream` pushes the same chunks in order
+  without joining; string APIs and `--pdf` join the same chunks once.
 - `src/output.ts` keeps `writeAtomic` for string/byte outputs and adds
   `writeAtomicChunks(output, chunks)` for the CLI report-only path (predicate:
   `plan.report !== undefined && plan.pdf === undefined`, regardless of side
   outputs). It creates the output parent recursively, opens a same-directory
-  `.<basename>.<uuid>.tmp` with `wx` and mode `0600`, awaits each
-  `FileHandle.write(chunk, null, 'utf8')` serially, closes in `finally` before
-  cleanup, removes the temp only after it was opened (suppressing close/cleanup
-  errors to preserve the primary error), and renames on success. Iteration/
-  producer (render) errors are rethrown untouched; only mkdir/open/write/close/
+  `.<basename>.<uuid>.tmp` with `wx` and mode `0600`, converts each chunk to a
+  UTF-8 `Buffer`, awaits writes serially and loops short writes until every
+  byte is written (rejecting zero progress and wrapping it as a report write
+  error), closes in `finally` before cleanup, removes the temp only after it
+  was opened (suppressing close/cleanup errors to preserve the primary error),
+  uses an explicit failure flag so thrown/rejected `undefined` still cleans up
+  and rejects untouched, and renames on success. Only mkdir/open/write/close/
   rename filesystem errors are wrapped as `Cannot write report to <one-lined
   path>` plus optional code with `{ cause }`. On failure the previous report
-  stays intact, no temp remains and later outputs are skipped; `--pdf`,
-  `CucumberHtmlStream` and string APIs receive joined identical HTML bytes.
+  stays intact, no temp remains and later outputs are skipped; `--pdf` and
+  string APIs receive joined identical HTML bytes.
 
 ### `src/capabilities`
 
@@ -783,20 +790,23 @@ Test names, metadata, file names and attachments are untrusted input.
   complete HTML chunks through `writeAtomicChunks` without joining full view,
   body or html strings. This is buffered chunk assembly, not constant-memory
   streaming: the retained chunk buffer equals the final report bytes and is
-  covered by the peak-RSS budget. String APIs, `--pdf` and
-  `CucumberHtmlStream` join the same chunks once.
+  covered by the peak-RSS budget. String APIs and `--pdf` join the same chunks
+  once; `CucumberHtmlStream` pushes the same chunks in order without joining.
 - On the 2026-12-18 Windows/PowerShell reference host (Node v26.15.1,
-  Playwright 1.65.1, Chromium 159.0.8154.6) the 5,000/10,000-scenario benchmark
-  on commit `1aac2c9` is byte-identical to the pre-change single-string renderer
-  and meets the approved targets: 5,000 Messages peak RSS 213.0 MiB (baseline
-  307.1 MiB), generation 571.9 ms, load 1,546.5 ms; 5,000 legacy 217.6 MiB,
-  552.7 ms, 1,538.6 ms; 10,000 Messages 312.3 MiB (baseline 452.6 MiB),
-  943.1 ms, 4,461.9 ms; 10,000 legacy 310.1 MiB, 921.8 ms, 4,468.9 ms; all
-  report SHA-256 values match and external requests are 0. Browser load is a
-  no-regression ceiling because HTML bytes stay identical; see
-  [`docs/research/performance-2026-12.md`](research/performance-2026-12.md) for
-  samples, profile phases, the stop-rule check and bundle deltas (+0.567 %,
-  +0.985 % and +0.144 %, all within the 2 % stop).
+  Playwright 1.65.1, Chromium 159.0.8154.6) the benchmark on commit `1aac2c9`
+  against the approved §6 targets (protocol baseline `d7e3f11`; fixed-harness
+  re-capture `eee6e6d` as the `--baseline` JSON) is byte-identical to the
+  pre-change single-string renderer and meets every target: 5,000 Messages
+  peak RSS 213.0 MiB (re-capture baseline 307.1 MiB; protocol baseline
+  305.8 MiB), generation 571.9 ms, load 1,546.5 ms; 5,000 legacy 217.6 MiB,
+  552.7 ms, 1,538.6 ms; 10,000 Messages 312.3 MiB (re-capture baseline
+  452.6 MiB; protocol 447.5 MiB), 943.1 ms, 4,461.9 ms; 10,000 legacy
+  310.1 MiB, 921.8 ms, 4,468.9 ms; all report SHA-256 values match and external
+  requests are 0. Browser load is a no-regression ceiling because HTML bytes stay
+  identical; see [`docs/research/performance-2026-12.md`](research/performance-2026-12.md)
+  for the re-capture differences, samples, profile phases, the stop-rule check
+  and review-fix bundle deltas on `c40431e` (+0.568 %, +1.082 % and +0.144 %,
+  all within the 2 % stop).
 - Attachment sizes are counted without decoding: base64 by encoded length and
   padding, identity by UTF-8 length, and Playwright path attachments by `stat`
   size before they are read.

@@ -28,9 +28,14 @@ npx vitest run test/render-characterization.test.ts test/render-golden.test.ts t
 
 Result: **77 passed (6 files)**.
 
+Post-correction verdict (2026-12-19, after the implementer and fixer pass):
+**45 red tests green, 77 regression pins green** (the review pass also added
+three writer hardening tests for short writes, zero progress and an undefined
+failure).
+
 ## Lead decisions after implementation (2026-12-19)
 
-Five Red-test defects were corrected minimally with lead approval; no
+Six Red-test defects were corrected minimally with lead approval; no
 assertion was loosened, and the byte-identical golden/newline and the writer
 error contract are preserved.
 
@@ -62,6 +67,23 @@ error contract are preserved.
    uses the Messages NDJSON parser. It now builds the same one-feature run
    through `legacyEnvelopes('minimal.json', 'minimal')` and keeps the
    `features === 1` assertion; production parsers are untouched.
+
+## Task 1.2 harness fast tests (lead-approved Red-test addition)
+
+The blind reviews found that the benchmark harness contract had no fast tests.
+With lead approval, `test/bench-compare.test.ts` was added as a Red-test
+addition before extracting `scripts/bench-compare-contract.mjs` and keeping
+`scripts/bench-compare.mjs` `main()` behind an `import.meta.url` guard. The
+new tests cover argument/selection, Tolkira-only selection with no competitor
+install/runner writes/version reads, deterministic fixture counts/hashes,
+Windows/PowerShell host guard, host identity matching, baseline validation
+(finite non-negative numbers and exact fixture counts; `--baseline` requires
+both Tolkira tools selected, exit 2 before setup), whole-MiB target arithmetic
+(230/336/340/543 MiB x 2^20) and evaluation, `--skip-browser` rejection with
+`--baseline`, unknown `--only`, recursive `--out`, and `bench:report` is
+asserted in `test/tooling-config.test.ts`. The file is red against the
+pre-split harness (no importable contract helpers) and green after extraction
+(16 tests).
 
 ## Failing tests and why they fail now
 

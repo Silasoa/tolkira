@@ -34,8 +34,8 @@ the standard review set.
 - Define sample-aware performance targets from that same-host baseline for both
   sizes: lower peak memory for Messages reports, no-regression ceilings for
   generation time and browser load, byte-identical report files, and
-  no-regression ceilings for legacy JSON. Exact target values are proposed in
-  `design.md` §6 and require user approval before implementation.
+  no-regression ceilings for legacy JSON. Exact target values are approved in
+  `design.md` §6 (user decision U1).
 - Profile 5,000 and 10,000 scenarios first, then prototype a lower-memory
   internal output approach against the current single-string renderer on the
   same fixtures and host. Adopt it only if measured evidence meets every
@@ -141,7 +141,7 @@ None.
    uses the same sample-aware no-regression ceiling for all three metrics (with
    the binding whole-MiB RSS ceilings 340 MiB at 5,000 and 543 MiB at 10,000)
    and byte-identical report SHA-256. The exact target values in `design.md`
-   §6 remain proposed pending this decision.
+   §6 are approved by the user (U1) and binding.
 2. **Report-byte change (U2, binary).** Confirm that existing report HTML bytes
    must stay byte-identical (the default in this draft), or approve a
    report-byte change to pursue a lower browser load time. A byte change adds a

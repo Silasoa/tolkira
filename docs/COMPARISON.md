@@ -71,7 +71,10 @@ All images are in [`docs/comparison/`](comparison/).
   reference host, Node v26.15.1, 1 warmup + 5 runs, Chromium 159.0.8154.6):
   the buffered chunk renderer keeps report bytes byte-identical to the
   single-string renderer and replaces its peak RSS copy stack with one retained
-  chunk buffer (not true streaming). Medians on commit `1aac2c9`:
+  chunk buffer (not true streaming). Medians on commit `1aac2c9` (baselines:
+  approved-target protocol baseline `d7e3f11`; `--baseline` evaluation
+  re-capture `eee6e6d`, so recorded baseline medians are 307.1/308.2/452.6/494.5
+  MiB):
   - 5,000 Messages: 571.9 ms generation, 213.0 MiB peak RSS (baseline 307.1
     MiB), 10,825,253 B report, 1,546.5 ms browser load.
   - 5,000 legacy: 552.7 ms, 217.6 MiB (baseline 308.2 MiB), 10,800,062 B,

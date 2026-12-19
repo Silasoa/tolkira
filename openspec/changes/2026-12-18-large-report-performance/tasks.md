@@ -5,12 +5,12 @@ starts only after the user approves this change and runs as a TDD-Red worker
 then the implementer; no production code is written during spec authoring.
 Benchmarks use the Windows/PowerShell reference-host protocol in `design.md`
 §3. The 2026-12-18 baseline and derived target tables are captured in
-`design.md` §1 and §6; the target numbers remain proposed pending user decision
-U1.
+`design.md` §1 and §6; the target numbers are approved and binding (user
+decision U1).
 
 ## 1. Approval and benchmark harness (tests first)
 
-- [ ] 1.1 Resolve the three user decisions in `proposal.md` (U1 target table
+- [x] 1.1 Resolve the three user decisions in `proposal.md` (U1 target table
   derived from the captured 2026-12-18 baseline in `design.md` §1 and §6, U2
   binary report-byte policy, U3 stop rule with the concrete complexity
   criterion) and run PIR +
@@ -18,7 +18,7 @@ U1.
   tasks; fold blockers into the spec before any production code. Verify the
   target derivation arithmetic against a baseline fixture and record the
   approved target table in `design.md` and the handover.
-- [ ] 1.2 (TDD-Red worker) Write failing fast tests for the benchmark contract
+- [x] 1.2 (TDD-Red worker) Write failing fast tests for the benchmark contract
   (no browser launch, no competitor install): fixture `meta` stays
   host-dependent; legacy fixture hashes are host-independent (recorded 5,000
   `056a...` and 10,000 `026c...`), while Messages fixture hashes and report
@@ -42,7 +42,7 @@ U1.
   `externalRequests === 0`,
   `--skip-browser` rejection and pass/fail/exit codes 0/1/2; `npm run
   bench:report` exists with documented args.
-- [ ] 1.3 (Implementer) Implement the minimal harness changes in
+- [x] 1.3 (Implementer) Implement the minimal harness changes in
   `scripts/bench-compare.mjs` and `package.json` (`bench:report`) to make 1.2
   green: keep `generateMessages` `meta` host-dependent and record
   host-qualified fixture/report SHA-256 in the baseline manifest, resolve
@@ -55,7 +55,7 @@ U1.
   baseline manifest schema). Keep
   the existing 123/2,000/5,000 fixture generator and protocol intact and keep
   generated results out of the repo; no runtime dependency.
-- [ ] 1.4 Confirm and record the 2026-12-18 pre-change baseline on current HEAD
+- [x] 1.4 Confirm and record the 2026-12-18 pre-change baseline on current HEAD
   with the fixed harness: build `dist/cli.js`, run the deterministic 5,000 and
   10,000 Messages and legacy fixtures with one warmup and five runs on the
   recorded Windows/PowerShell host; assert fixture counts and host-qualified
@@ -69,7 +69,7 @@ U1.
   the summarized pre-change baseline in `docs/research/performance-2026-12.md`
   (final pre/post tables after implementation). Keep baseline JSON and reports
   local; no generated JSON/local paths/hostnames committed.
-- [ ] 1.5 Profile the 5,000- and 10,000-scenario render at phase level
+- [x] 1.5 Profile the 5,000- and 10,000-scenario render at phase level
   (load/parse, index/summary, model build, view rendering, CSP/size
   post-processing, write) and inspect CPU/heap profiles for retained
   envelopes/index/model versus document string copies. Prototype the buffered
@@ -85,7 +85,7 @@ U1.
 
 ## 2. Renderer/writer slice (Red -> Green)
 
-- [ ] 2.1 (TDD-Red worker) Write failing tests for the adopted buffered chunk
+- [x] 2.1 (TDD-Red worker) Write failing tests for the adopted buffered chunk
   writer and byte identity: chunk sequence/string API/stream/CLI equality on
   existing fixtures; default, static, German locale, baseline, history/Trends,
   attachments, empty run and pairwise option rows `static+locale`,
@@ -108,7 +108,7 @@ U1.
   using recorded bytes, PDF/string/API equality. Run the new tests Red and
   confirm existing characterization/golden/browser-facing suites stay green;
   record the Red run in `red-run.md`.
-- [ ] 2.2 (Implementer) Implement the ordered buffered chunk producers in the
+- [x] 2.2 (Implementer) Implement the ordered buffered chunk producers in the
   existing renderer seam (`src/render/html.ts`, `report.ts`, `details.ts`,
   `trends.ts` and existing view helpers; at most one new internal module if
   needed and record any new declaration/tarball entry): shell head/topbar/
@@ -125,7 +125,7 @@ U1.
   marker once in the analysis chunk. Keep all text escaped and chunks complete
   fragments. Make the Red tests green without weakening them; keep all hashes
   in `test/render-characterization.test.ts` and both goldens unchanged.
-- [ ] 2.3 (Implementer) Implement `writeAtomicChunks` in `src/output.ts`
+- [x] 2.3 (Implementer) Implement `writeAtomicChunks` in `src/output.ts`
   (accept `Iterable<string> | AsyncIterable<string>`, serialized awaited
   writes, mkdir, temp `wx` `0600`, close in `finally` before unlink, remove
   temp only after open, preserve primary error, render/iteration errors
@@ -137,7 +137,7 @@ U1.
   `writeAtomicChunks`, chunk result bytes, PDF joined path, summary mode,
   error/order cases) and keep public APIs, `CucumberHtmlStream` and `--pdf`
   byte-identical with no public signature/declaration change.
-- [ ] 2.4 (Implementer) Verify byte identity and surfaces against the
+- [x] 2.4 (Implementer) Verify byte identity and surfaces against the
   pre-change build: all hashes in `test/render-characterization.test.ts`
   (including summary minus-example and two-run Trends hashes) and both goldens
   unchanged; default/static/locale/baseline/history/attachments/empty and
@@ -154,7 +154,7 @@ U1.
 
 ## 3. Documentation and evidence
 
-- [ ] 3.1 Update `docs/research/performance-2026-12.md` with the final pre/post
+- [x] 3.1 Update `docs/research/performance-2026-12.md` with the final pre/post
   tables, profile/prototype decision, host identity tuple, tool/browser pins,
   fixture counts/hashes, report SHA-256 values, benchmark and `--baseline`
   commands and sample ranges; update `docs/ARCHITECTURE.md` renderer module
@@ -166,7 +166,7 @@ U1.
   `docs/DROP-IN-VALIDATION.md` and the change handover. Run `npm run hygiene`
   and doc/link checks; no generated results, local paths or hostnames
   committed.
-- [ ] 3.2 Update `docs/BACKLOG.md` B-056 with the outcome (targets, adopted or
+- [x] 3.2 Update `docs/BACKLOG.md` B-056 with the outcome (targets, adopted or
   kept single-string, host and evidence, bundle deltas, remaining
   trade-off/trigger if any) and record any deferred/PCA finding with a trigger;
   update `llms.txt` or README only if a user-visible performance claim changes.
@@ -175,7 +175,7 @@ U1.
 
 ## 4. Reviews and gate
 
-- [ ] 4.1 Run `npm run hygiene` and `npm run check` (typecheck, lint, dead-code,
+- [x] 4.1 Run `npm run hygiene` and `npm run check` (typecheck, lint, dead-code,
   format, build, unit tests/coverage floor and all existing CLI/PDF/render
   suites) green; run the full `npm run test:e2e` browser gate (three engines at
   320/390/768/1024/1440 px plus 320 px at 200 % text zoom). Verify no tracked
@@ -198,3 +198,27 @@ U1.
 - [ ] 4.3 Hand off to the coordinator for user approval, spec sync and archive;
   workers never archive, close issues, tag, stage or publish. No version bump
   or release action without a separate per-version user approval.
+
+## Gate and review record (2026-12-19)
+
+- U1 approved and binding; targets in `design.md` §6 unchanged. Baseline
+  provenance: target derivation uses the `d7e3f11` protocol baseline (22:17Z);
+  the implementation benchmark was evaluated with the fixed-harness re-capture
+  baseline on `eee6e6d` (23:29Z), and is below every approved target; observed
+  differences are recorded in `design.md` §1 and
+  `docs/research/performance-2026-12.md`.
+- Lead decisions: six Red-test corrections applied with approval; new harness
+  fast tests in `test/bench-compare.test.ts` accepted as a lead-approved
+  Red-test addition; stop-rule confirmation: the first prototype 10,000
+  Messages run measured 345.4 MiB RSS (> 336 MiB), was profiled and fixed
+  before adoption (V8 cons-string flatten peak), no partial writer shipped and
+  all approved targets were met byte-identically without weakening; the lead
+  authorised the rework before adoption.
+- Blind review round 1 verdicts: SCR FAIL, CR FAIL, DAR FAIL, STR FAIL, SEC
+  PASS, PCA FAIL. The fixer pass applied the consolidated findings; round 2
+  re-review is pending and this verdict line is updated after re-review.
+- Fixer pass gate (2026-12-19): `npm run check` (123 unit files / 2,478 passed
+  / 47 skipped), `npm run hygiene`, `npm run package:check` (100 entries),
+  targeted suites and the three-engine browser gate are green; bundle deltas
+  stay within the 2 % stop (`dist/index.js` +0.568 %, `dist/cli.js` +1.082 %,
+  `dist/compat/cucumber-html-reporter.js` +0.144 %).

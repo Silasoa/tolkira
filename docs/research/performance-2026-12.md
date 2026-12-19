@@ -1,9 +1,10 @@
 # B-056 large-report performance — 2026-12-18 benchmark and buffered chunks
 
-Date: 2026-12-19. Status: implementation and reference-host evidence; blind
-reviews pending. Harness: [`scripts/bench-compare.mjs`](../../scripts/bench-compare.mjs)
-with the Tolkira-only `npm run bench:report` wrapper. No version bump, tag,
-stage or publish.
+Date: 2026-12-19. Status: implementation and reference-host evidence; round-1
+blind review findings applied in `c40431e`; round-2 re-review pending. Harness:
+[`scripts/bench-compare.mjs`](../../scripts/bench-compare.mjs) with the
+Tolkira-only `npm run bench:report` wrapper and fast contract tests in
+`test/bench-compare.test.ts`. No version bump, tag, stage or publish.
 
 The 2026-11-24 note ([`performance-2026-11.md`](performance-2026-11.md))
 measured Tolkira 0.6.0 on a prior host state and is historical context only;
@@ -27,8 +28,10 @@ identity tuple and protocol:
 | `software.playwrightCore` | 1.65.1 |
 | `software.chromium` | 159.0.8154.6 |
 | `software.tolkira` | 0.7.1 |
-| Pre-change build commit | `eee6e6d703e25853cb90056d8395abe80b192bd3` (0.7.1 product tree) |
-| Post-change build commit | `1aac2c9fde5ca7834c25e32bb48cfcb771ea048f` |
+| Protocol baseline build commit | `d7e3f1164ef9121c7f036b42b39ad5c0c1e846ea` (0.7.1 product tree, 22:17:19Z) |
+| Pre-change re-capture commit | `eee6e6d703e25853cb90056d8395abe80b192bd3` (same 0.7.1 product tree, 23:29Z) |
+| Post-change benchmark commit | `1aac2c9fde5ca7834c25e32bb48cfcb771ea048f` |
+| Review-fix commit | `c40431ebb10bc71d251c18ee61beaa388fe101f0` (byte-identical output) |
 | Selected tools | `tolkira-messages`, `tolkira-legacy` |
 
 One warmup + five measured runs (`--runs=5 --warmup=1`), local `127.0.0.1`
@@ -41,13 +44,31 @@ the final report file bytes. The Messages fixture `meta` embeds the host
 Node/OS fields, so Messages fixture and report hashes are host-qualified;
 legacy fixture hashes are host-independent.
 
-The pre-change baseline was re-captured on this host with the fixed harness
-(`.tmp/opencode/tolkira-bench/results` equivalent local workdir; JSON not
-committed) and matches the design fixture/report fingerprints. Baseline
-timing medians differ slightly from the 2026-12-18 table in `design.md` §1
-due to host noise, but the identity tuple, fixture counts/hashes and report
-SHA-256 values are identical; target evaluation uses the approved §6 embedded
-reference table.
+Two pre-change captures of the same 0.7.1 product tree were recorded on this
+same host identity and protocol:
+
+- **Protocol baseline (commit `d7e3f11`, 2026-12-18 22:17:19Z, original
+  protocol harness):** `bench.json` with confirmation run `confirm.json`; the
+  approved `design.md` §6 targets were derived from this capture and remain
+  the binding absolute ceilings.
+- **Re-capture baseline (commit `eee6e6d`, 2026-12-18 23:29Z, fixed B-056
+  harness committed in `1aac2c9`):** adds Tolkira-only selection before setup,
+  host-qualified fixture/report hashes and baseline validation; this JSON was
+  passed as `--baseline` for the post-change run and is the pre-change table
+  below. Local workdir results live at
+  `<temp>/opencode/tolkira-bench/results` (not committed).
+
+The two captures observed different host medians while recording identical
+fixture/report SHA-256 values: 5,000 Messages generation 850.5 -> 605.0 ms,
+peak RSS 305.8 -> 307.1 MiB, browser load 1,582.9 -> 1,606.4 ms; 5,000 legacy
+generation 1,156.0 -> 594.0 ms, RSS 309.0 -> 308.2 MiB, load 1,621.2 ->
+1,608.9 ms; 10,000 Messages generation 1,008.5 -> 1,038.1 ms, RSS 447.5 ->
+452.6 MiB, load 4,709.0 -> 4,659.2 ms; 10,000 legacy generation 1,033.9 ->
+1,077.6 ms, RSS 493.4 -> 494.5 MiB, load 4,587.8 -> 4,630.9 ms. The targets
+stay the approved absolute ceilings derived from the protocol baseline; the post
+run was evaluated with the re-capture baseline JSON against those ceilings and
+is below every target. The current review-fix tree `c40431e` keeps report bytes
+identical and is within the 2 % bundle stop.
 
 Commands:
 
@@ -88,10 +109,12 @@ temp workdir and are never committed.
 | 10,000 | Tolkira Messages | 1,000 | 10,000 | 30,000 | 400 | 31,954,428 | `fd98e1774026e68323e05bdaa41efd98544c7e87e0c451b6abe2f174e64b5a4a` |
 | 10,000 | Tolkira legacy | 1,000 | 10,000 | 30,000 | 400 | 14,800,019 | `026c4a73dfacded77f5b3df569c44a9a3f6a7879afd4eeb5472f82f4feb3dcf2` |
 
-## Pre-change baseline (single-string renderer)
+## Pre-change re-capture baseline (single-string renderer)
 
-Median (min–max) over five measured runs; report SHA-256 over final report file
-bytes; external requests 0 in every run.
+Median (min–max where shown) over five measured runs; DCL, DOM nodes and JS
+heap report medians, report SHA-256 is over final report file bytes, external
+requests 0 in every run, and all five samples per metric are retained in the
+local results JSON.
 
 | Scenarios | Input | Generation ms | Peak RSS MiB | Report bytes | Report SHA-256 | Load ms | FCP ms | DCL ms | DOM nodes | JS heap MB |
 | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
@@ -129,19 +152,22 @@ view, `body`, full `html` and `applyReportSize` replacement copies at peak.
 
 The first chunk-writer benchmark kept 10,000 Messages peak RSS at 345.4 MiB
 (362,131,456 B), missing the 336 MiB binding ceiling by ~9.4 MiB. Per the U3
-stop rule that run did not ship. Profiling then showed the extra peak came
-from V8 flattening the report's 1,000 cons-string feature chunks during the
-UTF-8 `Buffer.byteLength` sum (307.5 -> 342.0 MiB probe peak). Flattening each
-feature chunk at creation with a lone-surrogate-preserving UTF-16 code-unit
-round-trip removed the duplicate cons/flat peak; the post-change run below
-passes every binding target byte-identically. No target, measurement or test
+stop rule that run did not ship and the lead authorised the rework before
+adoption. Profiling then showed the extra peak came from V8 flattening the
+report's 1,000 cons-string feature chunks during the UTF-8 `Buffer.byteLength`
+sum (307.5 -> 342.0 MiB probe peak). Flattening each feature chunk at creation
+with a lone-surrogate-preserving UTF-16 code-unit round-trip removed the
+duplicate cons/flat peak; the post-change run below passes every binding target
+byte-identically. No partial writer shipped, and no target, measurement or test
 was weakened. If the chunk writer had still missed after that profile fix, the
 single-string renderer would have stayed.
 
 ## Post-change benchmark (buffered chunk renderer)
 
-Same host, protocol and options. All five report runs at each size/input
-hash identically; report bytes and SHA-256 equal the baseline.
+Same host, protocol and options. All five report runs at each size/input hash
+identically; report bytes and SHA-256 equal the baseline. Median (min–max where
+shown) over five measured runs; DCL, DOM nodes and JS heap report medians, and
+all five samples per metric are retained in the local results JSON.
 
 | Scenarios | Input | Generation ms | Peak RSS MiB | Report bytes | Report SHA-256 | Load ms | FCP ms | DCL ms | DOM nodes | JS heap MB |
 | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
@@ -193,30 +219,34 @@ Fixture SHA-256 values, browser metrics (five samples), and
 - Summary JSON, CI, email, history, manifest, `--capabilities` (1,318 B),
   `--help` (2,142 B), `--version` and `dist/index.d.ts` remain byte-identical;
   runtime/peer dependencies and the public export list are unchanged.
-- One new internal module: `src/run-chunks.ts` (buffered chunk assembly); its
-  declaration `dist/run-chunks.d.ts` (582 B) is in the packed file set (100
-  entries). No new CLI flag, public export, schema, catalog key, CSS, markup or
-  report feature.
-- Bundle sizes against the pre-change build (B-088: diagnose range leaves,
-  hard stop above 2 %):
+- One new internal module: `src/render/chunks.ts` (buffered chunk assembly
+  inside the render layer); its declaration `dist/render/chunks.d.ts` (580 B)
+  is in the packed file set (100 entries). No new CLI flag, public export,
+  schema, catalog key, CSS, markup or report feature.
+- Bundle sizes on the review-fix tree `c40431e` against the pre-change build
+  (B-088: diagnose range leaves, hard stop above 2 %):
 
 | Bundle | Pre-change | Post-change | Delta | Result |
 | --- | ---: | ---: | ---: | --- |
-| `dist/index.js` | 381,193 B | 383,355 B | +2,162 B (+0.567 %) | PASS |
-| `dist/cli.js` | 432,586 B | 436,848 B | +4,262 B (+0.985 %) | PASS |
+| `dist/index.js` | 381,193 B | 383,360 B | +2,167 B (+0.568 %) | PASS |
+| `dist/cli.js` | 432,586 B | 437,266 B | +4,680 B (+1.082 %) | PASS |
 | `dist/compat/cucumber-html-reporter.js` | 18,763 B | 18,790 B | +27 B (+0.144 %) | PASS |
 
 The added code is the renderer chunk producers/runner (library and CLI) and
 the chunk writer (CLI); the compat bundle imports the ESM index externally
-and grew only from the shared format/render constants, not writer code.
+and grew only from the shared format/render constants, not writer code. The
+review-fix pass moved chunk assembly into `src/render`, hardened short/zero
+progress writes and shared the size fixed point without changing report bytes.
 
 ## Gate and remaining trade-off
 
-`npm run check` (typecheck, lint, knip, format, build, coverage floor and 122
-unit files / 2,459 passed / 47 skipped), `npm run hygiene`,
+`npm run check` (typecheck, lint, knip, format, build, coverage floor and 123
+unit files / 2,478 passed / 47 skipped), `npm run hygiene`,
 `npm run package:check` (100 tarball entries) and `npm run test:e2e`
 (Chromium, Firefox, WebKit across the gate viewports plus 320 px at 200 % text
-zoom: 518 passed, 10 skipped) are green.
+zoom: 518 passed, 10 skipped) are green. The 45 Red tests are green with the
+77 regression pins; the blind round-1 findings were applied in `c40431e` and
+round-2 re-review is pending.
 
 The browser-load target is a no-regression ceiling because report HTML bytes
 stay identical; server-rendered DOM parse/layout cost is unchanged (still
