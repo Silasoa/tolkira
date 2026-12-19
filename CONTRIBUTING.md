@@ -38,7 +38,7 @@ npm run bench:ansi
 
 `npm run build` cleans `dist`, runs the asset generators (`scripts/build-i18n.mjs`
 is pure Node; `scripts/build-styles.mjs` and `scripts/build-search.mjs` use
-esbuild), bundles the four JavaScript entry points with tsdown 0.23.10 and
+esbuild), bundles the four JavaScript entry points with tsdown 0.23.11 and
 emits all declarations in one `tsc -p tsconfig.build.json` pass; `esbuild` stays
 a development dependency for the style/search asset generators,
 `scripts/bench-ansi.mjs` and test harnesses.

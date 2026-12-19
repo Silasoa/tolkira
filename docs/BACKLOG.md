@@ -791,6 +791,13 @@ asks or a locale needs them:
   cucumber-html-reporter migration. Trigger: the user's 0.8.0 handover
   decision (pre-tag fix), the next README/positioning edit, or the next
   public-hygiene pass.
+- **Playwright 1.65.1 pin (2026-12-19).** The dependency refresh (`6c8b8ab`)
+  kept `playwright`, `@playwright/test` and `playwright-core` at 1.65.1
+  instead of 1.66.1: 1.66.1 ships WebKit rev 2413, where opening the 262 KB
+  attachment `<pre>` in `test/e2e/parity-metadata.spec.ts` takes ~27 s of
+  layout and hits the 30 s test timeout. Adopting it cleanly needs a raised
+  timeout or a report CSS/byte change. Trigger: the next Playwright bump or a
+  WebKit layout fix; retest then.
 
 ## Review follow-ups (2026-11-18)
 

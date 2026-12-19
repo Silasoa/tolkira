@@ -19,7 +19,7 @@ the CI matrix covers 22, 24 and 26.
   and exposes async `generate(options, callback?)` with no default export. The
   package root, core API and CLI stay ESM-only.
 - CLI and API in the same package.
-- `tsdown` 0.23.10 for the four JavaScript bundles, one
+- `tsdown` 0.23.11 for the four JavaScript bundles, one
   `tsc -p tsconfig.build.json` declaration pass, and `esbuild` retained for the
   style/search asset generators (`scripts/build-styles.mjs`,
   `scripts/build-search.mjs`), `scripts/bench-ansi.mjs` and test harnesses
@@ -50,7 +50,7 @@ ADR is unchanged.
 
 ## Amendment — 2026-12-19
 
-The package JavaScript build is tsdown 0.23.10 (Rolldown/Oxc), pinned exactly
+The package JavaScript build is tsdown 0.23.11 (Rolldown/Oxc), pinned exactly
 and development-only, emitting the four published bundles (`dist/index.js`,
 `dist/cli.js`, the ESM compatibility shim and the CJS compatibility wrapper).
 Declarations stay on one `tsc -p tsconfig.build.json` pass so all 74 emitted
@@ -60,5 +60,5 @@ generators (`scripts/build-styles.mjs`, `scripts/build-search.mjs`;
 `scripts/build-i18n.mjs` is pure Node), `scripts/bench-ansi.mjs` and test
 harnesses. Runtime dependencies and the optional `playwright-core` peer
 stay external and explicit; the package stays one ESM package with
-`engines.node >= 22`, while `tsdown` 0.23.10 raises the development Node floor
+`engines.node >= 22`, while `tsdown` 0.23.11 raises the development Node floor
 to 22.18+ (`^22.18.0 || ^24.11.0 || >=26.0.0`).
