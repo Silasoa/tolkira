@@ -141,7 +141,9 @@ asks or a locale needs them:
 
 - **B-072 tsdown package build** — implemented on 2026-12-19 in
   `2026-12-19-tsdown-build` (spec `3da87d4`, Red `99c2e6e`, migration
-  `509b69b`; review and archive pending). tsdown 0.23.10 (exact dev pin;
+  `509b69b`, docs `7934825`, fixer `741cd34`+`f71020b`, doc sync `4c29d36`,
+  gate close `25775b3`; archived 2026-12-19, `test-infrastructure` spec synced).
+  tsdown 0.23.10 (exact dev pin;
   lockfile nested `rolldown@1.5.1` and `rolldown-plugin-dts@0.31.3`, root
   `rolldown@1.2.19` unchanged) emits the four JS bundles; one
   `tsc -p tsconfig.build.json` pass emits all 74 declarations byte-identically
@@ -154,6 +156,10 @@ asks or a locale needs them:
   package:check and e2e (518 passed / 10 skipped) green; old `esbuild.mjs`,
   `tsconfig.compat-cjs.json` and `scripts/copy-compat-cjs.mjs` removed in the
   single revertible migration commit while `esbuild` stays for assets/tests.
+  Fixer follow-up adds `scripts/update-build-parity.mjs` (`npm run parity:update`,
+  lead approval required, retire fixture/tests with a replaced contract) and
+  derives tsdown runtime externals from `package.json`. Two blind review rounds
+  (SCR, CR, DAR, STR, SEC) all PASS; CI run 50432679088 on `4c29d36` green.
   D5 build-only DROP-IN exception recorded; PCA not mandated (build-only,
   counter reset by B-056); full host matrix reruns at the next release.
 

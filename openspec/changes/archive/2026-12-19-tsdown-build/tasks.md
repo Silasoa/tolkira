@@ -156,7 +156,7 @@ Decisions D1-D5 in `proposal.md` must be confirmed before implementation.
   CLI smoke as CI does (installed bin `--help`; minimal-fixture report via the
   installed package's `dist/cli.js`) and record its report SHA-256; package metadata fields
   unchanged; no version bump, tag, stage or publish.
-- [ ] 5.3 After user approval of the implemented change, the coordinator
+- [x] 5.3 After user approval of the implemented change, the coordinator
   syncs specs and archives the change. Workers never archive, close issues,
   tag, stage or publish. Revert remains the single migration commit revert
   selected in D3 (all wiring, config deletion and old-file deletion; `git
