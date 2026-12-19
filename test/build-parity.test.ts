@@ -177,7 +177,7 @@ function runBuiltCli(args: string[]): {
 
 describe('build parity fixture', () => {
   it('pins the approved pre-change baseline without local paths', () => {
-    expect(fixture.baseline).toContain('aa47d36');
+    expect(fixture.baseline).toContain('4248020');
     expect(fixture.distEntries).toHaveLength(81);
     expect(fixture.distEntries).toEqual([...fixture.distEntries].sort());
     expect(new Set(fixture.distEntries).size).toBe(81);

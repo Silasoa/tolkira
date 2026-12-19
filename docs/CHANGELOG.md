@@ -22,8 +22,10 @@ Keep a Changelog and the project uses semantic versioning.
   abort and retry evidence uses the same roots. `CucumberHtmlStream` reads no
   files and takes no such option. Without the option the defaults and every
   valid report, summary, CI, email, history, manifest and capabilities byte are
-  unchanged; schemas and public declarations are unchanged, and `--help`
-  documents the flag (B-058).
+  unchanged; schemas are unchanged, there is no new export, the pinned public
+  entry declarations stay byte-identical, and `dist/options.d.ts` and
+  `dist/compat/options.d.ts` gain only the optional field; `--help` documents
+  the flag (B-058).
 
 ### Changed
 
@@ -40,7 +42,8 @@ Keep a Changelog and the project uses semantic versioning.
   (B-056).
 - The package JavaScript bundles are built with tsdown 0.23.10 and one `tsc`
   declaration pass. The 81-file `dist` layout (4 JavaScript bundles, 3 source
-  maps, 74 byte-identical declarations), the 100-entry tarball, the CLI shebang
+  maps, 74 declarations byte-identical to the pre-migration build), the
+  100-entry tarball, the CLI shebang
   and all report and machine output bytes are unchanged; the old esbuild
   package-build files are removed while esbuild stays for style, search,
   benchmark and test-harness assets, and the bundles are slightly smaller. The
