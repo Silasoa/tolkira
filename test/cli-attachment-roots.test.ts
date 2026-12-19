@@ -55,7 +55,7 @@ const FROZEN = new Date('2026-11-26T12:00:00.000Z');
 const PDF_BYTES = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e]);
 const CAPABILITIES_BYTES = 1318;
 const CAPABILITIES_SHA =
-  'c62c4bc9c16707a4daa84fd34454248367d0d8548f375529b9d373f2b4fcc28a';
+  'de683a8337a9ec0301bc2cafdfa945e1060126ff22114d4985c46d17f7cffac1';
 const HELP_LINE =
   '      --attachment-root <dir> Restrict Playwright attachment reads to this directory (repeatable)\n';
 

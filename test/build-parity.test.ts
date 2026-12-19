@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  '29f165e72fad1fba1cb75dba29f76f2027c553d1a3be4ca1bd08575254808c0e';
+  '031c164a2f4c04debbf11c922dacbf78586b7b73b764b106fbe22b04968b3471';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '24f07109c7beb01f1e9b7a70672d7602a783dc4b5177dc783063036aaf902f66',
@@ -177,7 +177,7 @@ function runBuiltCli(args: string[]): {
 
 describe('build parity fixture', () => {
   it('pins the approved pre-change baseline without local paths', () => {
-    expect(fixture.baseline).toContain('8379a83');
+    expect(fixture.baseline).toContain('aa47d36');
     expect(fixture.distEntries).toHaveLength(81);
     expect(fixture.distEntries).toEqual([...fixture.distEntries].sort());
     expect(new Set(fixture.distEntries).size).toBe(81);
@@ -546,7 +546,7 @@ describe('published metadata invariants', () => {
     const pkg = JSON.parse(read('package.json')) as PackageJson;
 
     expect(pkg.name).toBe('tolkira');
-    expect(pkg.version).toBe('0.7.1');
+    expect(pkg.version).toBe('0.8.0');
     expect(pkg.type).toBe('module');
     expect(pkg.bin).toEqual({ tolkira: './dist/cli.js' });
     expect(pkg.types).toBe('./dist/index.d.ts');

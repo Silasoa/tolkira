@@ -1,5 +1,5 @@
 {
-  "baseline": "pre-change 0.8 working tree at 8379a83; version literal 0.7.1",
+  "baseline": "0.8.0 release tree at aa47d36 with version literal 0.8.0",
   "tarballEntries": [
     "DESIGN.md",
     "GLOSSARY.md",
@@ -188,7 +188,7 @@
   "declarationCount": 74,
   "declarationManifest": {
     "algorithm": "POSIX-normalized dist-relative paths, sorted \"<path> <sha256>\" lines joined by newline, no trailing newline, UTF-8 SHA-256",
-    "sha256": "29f165e72fad1fba1cb75dba29f76f2027c553d1a3be4ca1bd08575254808c0e"
+    "sha256": "031c164a2f4c04debbf11c922dacbf78586b7b73b764b106fbe22b04968b3471"
   },
   "declarationHashes": {
     "dist/artifacts.d.ts": "3445d20e0ba7182d3cd2b6ed49f2b2cb010527c4420aa7903e9b18d650e5aab6",
@@ -263,7 +263,7 @@
     "dist/summary.d.ts": "01ff13de74c0af106b6a26f105803449e08e6f7c2f300f779e5019ad904cbbe2",
     "dist/text.d.ts": "5a608f028cc5e456e6807c9401dbcb738f17a18537afc0d7b06eb8c07da7657a",
     "dist/validation.d.ts": "85ed13b521bb37769e5ab56490953d2c2885a614bf97bf2d0c6119bbadd97dd5",
-    "dist/version.d.ts": "b57892934dd9c02b6f37f6218999d37e04369bfabe3efb6adc8704a196de4459",
+    "dist/version.d.ts": "8970a53cacd1d85ebf1d0a673f8aef0874a0b4953d85954b1b01338b5ff7d1b3",
     "dist/warnings.d.ts": "fad237f008f399f963d8107b4123baf2af9fe0b574723267319a6a617171cb90"
   },
   "publicDeclarationHashes": {
@@ -272,21 +272,21 @@
     "dist/compat/cucumber-html-reporter.d.cts": "eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd"
   },
   "bundles": {
-    "dist/index.js": {
-      "preChangeBytes": 383360,
-      "ceilingBytes": 391027
-    },
     "dist/cli.js": {
-      "preChangeBytes": 437266,
-      "ceilingBytes": 446011
-    },
-    "dist/compat/cucumber-html-reporter.js": {
-      "preChangeBytes": 18790,
-      "ceilingBytes": 19165
+      "preChangeBytes": 423054,
+      "ceilingBytes": 431515
     },
     "dist/compat/cucumber-html-reporter.cjs": {
-      "preChangeBytes": 557,
-      "ceilingBytes": 568
+      "preChangeBytes": 300,
+      "ceilingBytes": 306
+    },
+    "dist/compat/cucumber-html-reporter.js": {
+      "preChangeBytes": 18349,
+      "ceilingBytes": 18715
+    },
+    "dist/index.js": {
+      "preChangeBytes": 370611,
+      "ceilingBytes": 378023
     }
   },
   "sourceMaps": [
