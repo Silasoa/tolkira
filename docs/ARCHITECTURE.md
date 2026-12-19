@@ -382,7 +382,7 @@ and is covered by real producer fixtures.
 - Caps annotations and lists while keeping the exact counts. Markdown adds one
   `Baseline:` line after the counts table only when the summary carries a
   baseline block, and under `--details` count-only `Warnings:`/`Retries:` lines
-  after it; ordinary Markdown, GitHub and Azure bytes are unchanged.
+  after it; ordinary Markdown, GitHub, Azure and generic bytes are unchanged.
 
 ### `src/email`
 

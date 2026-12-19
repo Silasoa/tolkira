@@ -85,17 +85,21 @@ function isControl(code) {
   );
 }
 
-function makeReferences({ scanEscape, isEscapeIntroducer }) {
+function makeReferences({ scanEscape, isEscapeIntroducer, escapeBounds }) {
   // Same loop as the production scan, without the no-escape early return.
   function stripAnsiScanOnly(text) {
     let output = '';
     let chunkStart = 0;
+    let bounds;
     for (let index = 0; index < text.length; index += 1) {
       const code = text.codePointAt(index) ?? 0;
       const escape = isEscapeIntroducer(code);
       if (escape || isControl(code)) {
         if (index > chunkStart) output += text.slice(chunkStart, index);
-        if (escape) index = scanEscape(text, index).end - 1;
+        if (escape) {
+          bounds ??= escapeBounds(text);
+          index = scanEscape(text, index, bounds).end - 1;
+        }
         chunkStart = index + 1;
       }
     }
@@ -105,10 +109,12 @@ function makeReferences({ scanEscape, isEscapeIntroducer }) {
   // Same scan, but appends visible characters one by one instead of slicing.
   function stripAnsiCharAppend(text) {
     let output = '';
+    let bounds;
     for (let index = 0; index < text.length; index += 1) {
       const code = text.codePointAt(index) ?? 0;
       if (isEscapeIntroducer(code)) {
-        index = scanEscape(text, index).end - 1;
+        bounds ??= escapeBounds(text);
+        index = scanEscape(text, index, bounds).end - 1;
       } else if (!isControl(code)) {
         output += text[index];
       }
@@ -234,9 +240,13 @@ async function main() {
     return;
   }
 
-  const { stripAnsi, scanEscape, isEscapeIntroducer } =
+  const { stripAnsi, scanEscape, isEscapeIntroducer, escapeBounds } =
     await loadProductionText();
-  const references = makeReferences({ scanEscape, isEscapeIntroducer });
+  const references = makeReferences({
+    scanEscape,
+    isEscapeIntroducer,
+    escapeBounds,
+  });
 
   const { quick, budgetMs, ratioFloor } = options;
   const iterations = quick ? 5 : 9;

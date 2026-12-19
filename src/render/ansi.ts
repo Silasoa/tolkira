@@ -1,5 +1,5 @@
 import { MAX_TEXT_ATTACHMENT_BYTES } from '../attachment.js';
-import { isEscapeIntroducer, scanEscape } from '../text.js';
+import { escapeBounds, isEscapeIntroducer, scanEscape } from '../text.js';
 import { escapeHtml } from './escape.js';
 
 interface AnsiStyle {
@@ -203,11 +203,12 @@ function ansiToHtml(text: string, colorize: boolean): string {
     spanOpen = true;
   };
 
+  const bounds = escapeBounds(text);
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index] ?? '';
     const code = text.codePointAt(index) ?? 0;
     if (isEscapeIntroducer(code)) {
-      const scan = scanEscape(text, index);
+      const scan = scanEscape(text, index, bounds);
       if (scan.sgr !== undefined) {
         flush();
         if (colorize) applySgr(style, scan.sgr);

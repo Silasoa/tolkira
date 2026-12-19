@@ -136,6 +136,24 @@ describe('renderAnsiLog', () => {
     expect(spanCount(overLimit)).toBe(0);
     expect(overLimit).toBe('x'.repeat(262140));
   });
+
+  it('renders repeated terminated 8-bit C1 sequences in linear time', () => {
+    const text = `${'\u009d0;t\u0007'.repeat(20_000)}visible`;
+    const started = performance.now();
+    const html = renderAnsiLog(text);
+
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(html).toBe('visible');
+  });
+
+  it('drops repeated unterminated 8-bit C1 introducers in rendered logs', () => {
+    const text = `${'\u009d'.repeat(100_000)}visible`;
+    const started = performance.now();
+    const html = renderAnsiLog(text);
+
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(html).toBe('visible');
+  });
 });
 
 describe('stripAnsi', () => {

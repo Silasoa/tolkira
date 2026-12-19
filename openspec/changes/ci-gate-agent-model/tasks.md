@@ -158,10 +158,12 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
   dashes). Gate: `npm run check` green (133 files, 2698 passed, 47 skipped;
   lint/type/dead/format/build/coverage clean), `npm run package:check`,
   `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green;
-  report hash `d941cd76…` unchanged; bundles cli 439909 B (ceiling 448437,
-  headroom 8528), index 378780 B (ceiling 392847, headroom 14067); intentional
-  pins: `--help`/bare usage 2593 B + sha256, `dist/text.d.ts` and declaration
-  manifest sha256.
+  report hash `d941cd76…` unchanged; bundles cli 439931 B (ceiling 448437,
+  headroom 8506), index 378802 B (ceiling 392847, headroom 14045); intentional
+  pins: `--help`/bare usage 2593 B + sha256, `dist/text.d.ts`,
+  `dist/validation.d.ts`, `dist/report/index-run.d.ts` and declaration manifest
+  sha256 (re-review moved `positiveInteger` to `src/validation.ts` and bounded
+  the ANSI renderer scan).
 
 ## 4. S4 — Baseline named lists + report change filter (B-050)
 

@@ -1,6 +1,12 @@
 export const ACCENT_PATTERN =
   /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
+export function positiveInteger(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+    ? value
+    : undefined;
+}
+
 export function isValidAccent(value: string | undefined): value is string {
   return value !== undefined && ACCENT_PATTERN.test(value);
 }

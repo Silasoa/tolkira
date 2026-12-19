@@ -134,12 +134,12 @@ export function isEscapeIntroducer(code: number): boolean {
 
 // Scans one escape sequence starting at ESC or a C1 introducer. Handles CSI,
 // OSC, DCS, APC, PM and SOS, all terminated by ST, plus two-byte designators
-// with intermediates. Pass one shared escapeBounds result across a scan loop
-// so repeated unterminated 8-bit introducers stay linear.
+// with intermediates. Callers pass one shared escapeBounds result per text so
+// repeated terminated or unterminated 8-bit introducers stay linear.
 export function scanEscape(
   text: string,
   start: number,
-  bounds?: EscapeBounds,
+  bounds: EscapeBounds,
 ): EscapeScan {
   const first = text.codePointAt(start) ?? 0;
 
@@ -155,13 +155,7 @@ export function scanEscape(
     // A stray 8-bit control without a terminator loses only the byte; the
     // following text is not swallowed.
     return {
-      end:
-        stringEnd(
-          text,
-          start + 1,
-          first === 0x9d,
-          bounds ?? escapeBounds(text),
-        ) ?? start + 1,
+      end: stringEnd(text, start + 1, first === 0x9d, bounds) ?? start + 1,
     };
   }
 

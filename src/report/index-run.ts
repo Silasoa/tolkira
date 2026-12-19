@@ -25,12 +25,6 @@ import { sanitizeSingleLineText, truncateCodePoints } from '../text.js';
 const MAX_DETAIL_LABEL = 200;
 export const MAX_DETAIL_BACKGROUNDS = 20;
 
-export function positiveInteger(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
-    ? value
-    : undefined;
-}
-
 export function timestampIso(timestamp: unknown): string | undefined {
   if (!timestamp || typeof timestamp !== 'object') return undefined;
   const { seconds, nanos } = timestamp as {

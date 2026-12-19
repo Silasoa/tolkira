@@ -144,14 +144,16 @@ test deleted, skipped or loosened) and recorded here:
 ## Fixer addendum (2026-12-19)
 
 Review findings were fixed without weakening Red tests or default-byte
-contracts: the shared `src/text.ts` scanner now uses one reverse escape-bound
-pass and a surrogate-safe CSI end (repeated unterminated C1 introducers are
-linear), bidi controls include U+061C/U+200E/U+200F via one shared predicate,
-the generic loop skips non-error/non-warning rows before location/identity work,
-GitHub/generic sanitizers and numeric/fixture helpers are deduplicated,
-S3 docs/help/snippet pins were corrected for `--ci generic` and `--details` CI
-effects plus re-pinned `--help` bytes, and regression tests cover the new edge
-cases.
+contracts: the shared `src/text.ts` scanner now requires one reverse
+escape-bound pass per text (shared by `stripAnsi`, CI scanning and
+`renderAnsiLog`/`ansiToHtml`; repeated terminated or unterminated C1
+introducers are linear) and a surrogate-safe CSI end; bidi controls include
+U+061C/U+200E/U+200F via one shared predicate; the generic loop skips
+non-error/non-warning rows before location/identity work; GitHub/generic
+sanitizers and numeric/fixture helpers are deduplicated (`positiveInteger` moved
+to neutral `src/validation.ts`); S3 docs/help/snippet pins were corrected for
+`--ci generic` and `--details` CI effects plus re-pinned `--help` bytes; and
+regression tests cover the new edge cases.
 
 ## Notes / deferred
 

@@ -18,6 +18,7 @@ import { displayUri } from './display-path.js';
 import { sanitizeEnvelopes } from './input/sanitize.js';
 import { compareText, stripAnsi } from './text.js';
 import { stepResultMessage } from './result-message.js';
+import { positiveInteger } from './validation.js';
 import {
   backgroundLabelsOf,
   earlierExecutedStarts,
@@ -25,7 +26,6 @@ import {
   hasRawCiFields,
   indexRun,
   MAX_DETAIL_BACKGROUNDS,
-  positiveInteger,
   productLabel,
   renderedCaseAttachments,
   sanitizeCiFields,

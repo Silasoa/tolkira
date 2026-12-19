@@ -119,7 +119,7 @@ export function makeSummary(scenarios: SummaryScenario[]): ReportSummary {
   };
 }
 
-// Mirrors the S2 hook-only fixture: overall status failed, no scenario error,
+// Shared S2/S3 hook-only fixture: overall status failed, no scenario error,
 // one started-but-unexecuted row.
 const hookOnlyFailedNdjson = [
   JSON.stringify({

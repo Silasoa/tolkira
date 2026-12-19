@@ -1,4 +1,3 @@
-import { positiveInteger } from './report/index-run.js';
 import { REPORT_STATUSES } from './report/status.js';
 import type {
   ReportSummary,
@@ -15,6 +14,7 @@ import {
   truncateCodePoints,
   type EscapeBounds,
 } from './text.js';
+import { positiveInteger } from './validation.js';
 
 export type CiFormat = 'github' | 'azure' | 'generic' | 'markdown';
 

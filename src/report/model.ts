@@ -29,12 +29,12 @@ import {
 import { stepResultMessage } from '../result-message.js';
 import { displayUri } from '../display-path.js';
 import { stripAnsi, stripBidiControls } from '../text.js';
+import { positiveInteger } from '../validation.js';
 import {
   earlierExecutedStarts,
   hasRawCiFields,
   indexRun,
   outlineExampleFor,
-  positiveInteger,
   productLabel,
   realBackgrounds,
   renderedCaseAttachments,

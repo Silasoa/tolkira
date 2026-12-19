@@ -94,7 +94,8 @@ tolkira playwright-results.json --out report.html --attachment-root test-results
 Report header and in Details; all other values, including URLs with an internal
 tab, line feed or carriage return, stay plain text. The `href` is the normalized
 URL; the label is the value trimmed and stripped of the report's bidi-control
-set (U+202A–202E and U+2066–2069). Use the full URL, not a raw SHA, and suggested
+set (U+061C, U+200E, U+200F, U+202A–202E and U+2066–2069). Use the full URL, not
+a raw SHA, and suggested
 keys are `CI run`, `Commit`, `Browser` and `Project` (for example
 `--meta "CI run=https://github.com/acme/tolkira/actions/runs/42"` or
 `--meta "Commit=https://github.com/acme/tolkira/commit/<sha>"`). The same rule
