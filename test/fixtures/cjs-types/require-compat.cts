@@ -15,7 +15,7 @@ async function main(): Promise<void> {
     alsoOptions,
     (error) => {
       const typed: Error | null | undefined = error;
-      void typed;
+      void String(typed);
     },
   );
   const alsoResult: CompatResult = result;
@@ -23,12 +23,12 @@ async function main(): Promise<void> {
   const output: string = alsoResult.output;
   const warnings: string[] = alsoResult.warnings;
   const schema: number = alsoResult.summary.schemaVersion;
-  void output;
-  void warnings;
-  void schema;
+  void output.trim();
+  void String(warnings);
+  void String(schema);
 
   // @ts-expect-error -- the compat subpath has no default export
-  void compat.default;
+  void String(compat.default);
 }
 
 void main();

@@ -120,9 +120,14 @@ export async function generateReportFromResolved(
   options: GenerateReportOptions = {},
 ): Promise<GeneratedReport> {
   const result = await generateReportChunksFromResolved(resolved, options);
-  const { chunks, bytes, ...rest } = result;
-  void bytes;
-  return { html: chunks.join(''), ...rest };
+  return {
+    html: result.chunks.join(''),
+    summary: result.summary,
+    skippedAttachments: result.skippedAttachments,
+    inputFiles: result.inputFiles,
+    inputBytes: result.inputBytes,
+    ...(result.history === undefined ? {} : { history: result.history }),
+  };
 }
 
 /** Internal: renders the HTML for a list the caller already resolved. */

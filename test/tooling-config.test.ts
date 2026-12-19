@@ -685,14 +685,14 @@ describe('dev dependency pins', () => {
     const devDependencies =
       readJson<PackageJson>('package.json').devDependencies ?? {};
     const pins = [
-      ['oxlint', '1.94.0'],
-      ['oxlint-tsgolint', '7.0.2008'],
-      ['oxfmt', '0.80.0'],
-      ['@vitest/coverage-v8', '5.1.1'],
-      ['knip', '6.48.0'],
+      ['oxlint', '1.98.0'],
+      ['oxlint-tsgolint', '7.1.2000'],
+      ['oxfmt', '0.83.0'],
+      ['@vitest/coverage-v8', '5.1.2'],
+      ['knip', '6.57.0'],
       ['publint', '0.3.25'],
-      ['@arethetypeswrong/cli', '0.18.5'],
-      ['tsdown', '0.23.10'],
+      ['@arethetypeswrong/cli', '0.18.6'],
+      ['tsdown', '0.23.11'],
     ] as const;
     for (const [name, version] of pins) {
       expect(devDependencies[name], name).toBe(version);
@@ -703,16 +703,16 @@ describe('dev dependency pins', () => {
   it('retains esbuild for assets while keeping tsdown development-only', () => {
     const pkg = readJson<PackageJson>('package.json');
     expect(pkg.devDependencies?.['esbuild']).toBe('^0.28.2');
-    expect(pkg.devDependencies?.['tsdown']).toBe('0.23.10');
+    expect(pkg.devDependencies?.['tsdown']).toBe('0.23.11');
     expect(pkg.dependencies ?? {}).not.toHaveProperty('tsdown');
     expect(pkg.peerDependencies ?? {}).not.toHaveProperty('tsdown');
   });
 
-  it('pins tsdown 0.23.10 in the lockfile', () => {
+  it('pins tsdown 0.23.11 in the lockfile', () => {
     const lock = readJson<PackageLock>('package-lock.json');
     const root = lock.packages?.[''];
-    expect(root?.devDependencies?.['tsdown']).toBe('0.23.10');
-    expect(lock.packages?.['node_modules/tsdown']?.version).toBe('0.23.10');
+    expect(root?.devDependencies?.['tsdown']).toBe('0.23.11');
+    expect(lock.packages?.['node_modules/tsdown']?.version).toBe('0.23.11');
   });
 
   it('documents the Node 22.18+ development floor with runtime engines unchanged', () => {

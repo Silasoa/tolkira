@@ -101,12 +101,14 @@ function measureProcess(file, args, cwd) {
     child.on('error', reject);
     child.on('exit', (code) => {
       const line = stdout.split(/\r?\n/).find((item) => item.startsWith('{'));
-      if (!line)
-        return reject(
+      if (!line) {
+        reject(
           new Error(
             `Measurement wrapper failed (${code}): ${stderr || stdout}`,
           ),
         );
+        return;
+      }
       try {
         resolve(JSON.parse(line));
       } catch (error) {

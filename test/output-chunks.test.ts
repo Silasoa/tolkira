@@ -123,9 +123,8 @@ function cleanupCalls(): Array<{ name: 'rm' | 'unlink'; target: unknown }> {
 }
 
 function mockCleanup(events: string[], error?: Error): void {
-  const implementation = async (target: unknown) => {
+  const implementation = async () => {
     events.push('cleanup');
-    void target;
     if (error !== undefined) throw error;
   };
   vi.mocked(fs.rm).mockImplementationOnce(implementation);
