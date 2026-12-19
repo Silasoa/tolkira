@@ -2,8 +2,9 @@
 
 Copy the block below into an `AGENTS.md`, a skill or a tool description. It
 requires Tolkira 0.9 or newer for `--capabilities`, `--manifest`, `--fail-on`,
-`--ci generic`, `--details` CI source locations/detail lines and exit code 3;
-run `tolkira --capabilities` alone for the installed surface.
+`--ci generic`, `--details` CI source locations/detail lines, exit code 3, and
+baseline named lists, Markdown sections and the report change filter; run
+`tolkira --capabilities` alone for the installed surface.
 
 ```text
 Use Tolkira (npm: `tolkira`, version 0.9 or newer, installed in the project) for

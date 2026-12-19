@@ -145,6 +145,8 @@ export function renderRunChunks(
   chunks.push('</main>');
   if (lightbox) chunks.push(lightbox);
   if (messages) chunks.push(messages);
+  // Ordering dependency: BASELINE_SCRIPT listens after the shared client's
+  // filter handlers, so CLIENT_SCRIPT must stay before it.
   if (clientScript) chunks.push(clientScript);
   if (baselineScript) chunks.push(baselineScript);
   if (printScript) chunks.push(printScript);

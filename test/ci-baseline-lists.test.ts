@@ -297,7 +297,30 @@ describe('Markdown baseline named lists', () => {
     );
     expect(sixty).not.toContain('cap 20');
     expect(sixty).toContain('60 new failures');
-    expect(omittedNote(sixty)).toMatch(/\b40\b/);
+    expect(sixty).not.toContain('40 more new failures are not listed');
+    expect(omittedNote(sixty)).toContain(
+      '30 more new failures are in the JSON summary of 60 (up to 50); 10 are only counted. Use --json for the summary.',
+    );
+
+    const sixtyFixed = formatMarkdownSummary(
+      summaryWithBaseline(
+        summary,
+        { fixed: 60 },
+        [],
+        [],
+        Array.from({ length: 50 }, (_, index) =>
+          row(`fixed cap ${String(index).padStart(2, '0')}`, {
+            status: 'passed',
+          }),
+        ),
+      ),
+    );
+    expect(sixtyFixed).not.toContain('fixed cap 20');
+    expect(sixtyFixed).toContain('60 fixed');
+    expect(sixtyFixed).not.toContain('40 more fixed scenarios are not listed');
+    expect(omittedNote(sixtyFixed)).toContain(
+      '30 more fixed scenarios are in the JSON summary of 60 (up to 50); 10 are only counted. Use --json for the summary.',
+    );
   });
 
   it('keeps hostile feature, name and example text inert inside code spans', async () => {
@@ -359,6 +382,7 @@ describe('Markdown baseline named lists', () => {
     expect(markdown).not.toContain('SECRET_NAME');
     expect(markdown).toContain('a'.repeat(190));
     expect(markdown).toContain('b'.repeat(199));
+    expect(markdown).toContain('[truncated]');
     expect(markdown).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/u);
   });
 

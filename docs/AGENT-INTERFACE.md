@@ -427,8 +427,10 @@ report, the failure-message limits, the 50/20 list limits and the Azure
 ## Baseline comparison
 
 `--baseline <file>` reads an earlier schema-2 `--json` summary and compares it
-with the current run. The comparison appears in the HTML report, in the JSON
-summary and in Markdown CI text:
+with the current run. Baseline named lists (HTML panel and JSON), Markdown
+sections and the report change filter require Tolkira 0.9 or newer. The
+comparison appears in the HTML report, in the JSON summary and in Markdown CI
+text:
 
 ```shell
 # Report with the comparison panel and row badges
@@ -483,10 +485,12 @@ tolkira test-results/ --ci markdown --baseline previous.json
   `Baseline:` line and a blank line only when the matching array is non-empty.
   Each section shows at most 20 entries in summary array order as inert code
   spans for feature, name and optional example with the current status; each
-  identity is capped at 200 code points before escaping. When `counts` exceed
-  the shown rows, a note states the omitted count and points to `--json`. The
-  existing `Baseline:` line stays exact; GitHub, Azure, generic and no-baseline
-  Markdown bytes are unchanged.
+  identity is capped at 200 code points before escaping and followed by a
+  literal `[truncated]` marker when cut. When `counts` exceed the shown rows, a
+  note states the omitted count and points to `--json`; above the 50-entry JSON
+  summary cap it separates entries available in `--json` from rows only
+  counted. The existing `Baseline:` line stays exact; GitHub, Azure, generic and
+  no-baseline Markdown bytes are unchanged.
 - The HTML panel renders non-empty New failures and Fixed lists in addition to
   the existing counts and Not in this run list, at most 10 entries each in
   summary order. Rows reuse the escaped feature · name, optional example and
@@ -504,9 +508,10 @@ tolkira test-results/ --ci markdown --baseline previous.json
   panel's whole-run counts and lists. It is omitted in static reports; the URL
   state uses `?change=new-failure`, `?change=fixed` or `?change=changed`,
   removes invalid/unknown values and preserves other parameters. The control
-  works by keyboard with visible focus and at 320 px/200 %. Its baseline CSS and
-  separate baseline script are embedded only when a baseline is supplied, so
-  no-baseline HTML bytes and the shared default client bundle stay identical.
+  works by keyboard with visible focus and at 320 px/200 %. Its baseline CSS is
+  embedded only when a baseline is supplied, and its separate baseline script
+  only in a non-static baseline report, so no-baseline HTML bytes and the shared
+  default client bundle stay identical.
 - The report and summary embed baseline feature/scenario names and URIs, escaped
   like current-run text, but never the baseline path. The file has no baseline
   title or timestamp; the two artifacts are linked by the command.
@@ -778,8 +783,8 @@ fields are additive.
 is the only file reader. `generateReport`, `renderReport` and `summarizeReport`
 accept it and build the comparison once. The exported `BaselineRenderOptions`
 extends `RenderReportOptions` with that field. The internal render entries
-(`renderRun` and the `renderHtml` wrapper) and `CucumberHtmlStream` do not take
-a baseline in 0.6.0: they accept the public render options, an unknown
+(`renderRun` and the `renderHtml` wrapper) and `CucumberHtmlStream` keep their
+current-run options: they accept the public render options, an unknown
 `baseline` key is ignored, and the stream keeps its same-input-same-HTML
 contract. Read a baseline with your own
 file handling and validate it before passing the projection; the exported type
@@ -1057,10 +1062,10 @@ the report. It needs `--out` or `--pdf`; a `--static` run with only `--json`,
 `--ci`, `--email` or `--manifest` exits 2 and writes nothing. Without a Trends section the
 default report gains no static or Trends markup and remains the opt-in-free
 form; a default report with two or more history runs gains the Trends shell CSS.
-Every 0.6.0 default report also carries the 170 B measured scroll-offset script.
+Every default report also carries the 170 B measured scroll-offset script.
 
-The static document contains no `<script>`, no client-message JSON block and no
-print script. Its CSP is `script-src 'none'` with `connect-src 'none'` and no
+The static document contains no `<script>` (including the conditional baseline
+filter script), no client-message JSON block and no print script. Its CSP is `script-src 'none'` with `connect-src 'none'` and no
 allowed source; `default-src 'none'`, `img-src data: blob:`, `media-src data:
 blob:`, inline styles and `font-src data:` stay as in the default report. Every
 `<details>` carries `open` (features, scenarios, hook groups, earlier attempts,

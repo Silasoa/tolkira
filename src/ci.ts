@@ -52,6 +52,7 @@ const MARKDOWN_MESSAGE_LIMIT = 500;
 const MARKDOWN_FAILED_LIMIT = 50;
 const MARKDOWN_SKIPPED_LIMIT = 20;
 const MARKDOWN_BASELINE_LIMIT = 20;
+const BASELINE_JSON_LIMIT = 50;
 const RUN_FAILED_MESSAGE =
   'Run failed: The report summary is failed ' +
   'but no scenario-level error was emitted.';
@@ -558,10 +559,19 @@ function baselineListSection(
   }
   const omitted = Math.max(0, total - shown.length);
   if (omitted > 0) {
-    lines.push(
-      '',
-      `${plural(omitted, `more ${noun}`)} ${omitted === 1 ? 'is' : 'are'} not listed. Use --json for the summary.`,
-    );
+    if (total <= BASELINE_JSON_LIMIT) {
+      lines.push(
+        '',
+        `${plural(omitted, `more ${noun}`)} ${omitted === 1 ? 'is' : 'are'} not listed. Use --json for the summary.`,
+      );
+    } else {
+      const jsonRows = BASELINE_JSON_LIMIT - shown.length;
+      const missing = total - BASELINE_JSON_LIMIT;
+      lines.push(
+        '',
+        `${plural(jsonRows, `more ${noun}`)} ${jsonRows === 1 ? 'is' : 'are'} in the JSON summary of ${total} (up to ${BASELINE_JSON_LIMIT}); ${missing} ${missing === 1 ? 'is' : 'are'} only counted. Use --json for the summary.`,
+      );
+    }
   }
   lines.push('');
 }

@@ -10,22 +10,8 @@ export interface BaselineLists {
   fixed: BaselineScenario[];
 }
 
-/** Reads the S4 named lists without depending on the still-missing type fields. */
 export function listsOf(block: BaselineBlock): BaselineLists {
-  const data = JSON.parse(JSON.stringify(block)) as {
-    newFailures?: unknown;
-    fixed?: unknown;
-  };
-  if (!Array.isArray(data.newFailures)) {
-    throw new TypeError('baseline.newFailures is missing');
-  }
-  if (!Array.isArray(data.fixed)) {
-    throw new TypeError('baseline.fixed is missing');
-  }
-  return {
-    newFailures: data.newFailures as BaselineScenario[],
-    fixed: data.fixed as BaselineScenario[],
-  };
+  return { newFailures: block.newFailures, fixed: block.fixed };
 }
 
 export function comparisonWithLists(

@@ -3,8 +3,8 @@ import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 // One artifact for the whole report: the browser client and the helpers it
-// imports. Keep the target explicit so the shipped script does not drift with
-// the build environment.
+// imports. BASELINE_SCRIPT is embedded after CLIENT_SCRIPT; keep the target
+// explicit so the shipped script does not drift with the build environment.
 const TARGET = ['chrome100', 'firefox100', 'safari15'];
 const MAX_BYTES = 16_000;
 const MAX_BASELINE_BYTES = 6_000;
@@ -29,7 +29,7 @@ if (code.length > MAX_BYTES) {
     `client bundle is ${code.length} bytes, above the ${MAX_BYTES}-byte budget`,
   );
 }
-const baselineCode = await bundle('./baseline-client.mjs');
+const baselineCode = await bundle('./baseline-client.ts');
 if (baselineCode.length > MAX_BASELINE_BYTES) {
   throw new Error(
     `baseline script is ${baselineCode.length} bytes, above the ` +
@@ -38,7 +38,7 @@ if (baselineCode.length > MAX_BASELINE_BYTES) {
 }
 
 const output =
-  '// Generated from src/render/report-client.ts and scripts/baseline-client.mjs by scripts/build-search.mjs. Do not edit.\n' +
+  '// Generated from src/render/report-client.ts and scripts/baseline-client.ts by scripts/build-search.mjs. Do not edit.\n' +
   `export const CLIENT_SCRIPT: string = ${JSON.stringify(code)};\n` +
   `export const BASELINE_SCRIPT: string = ${JSON.stringify(baselineCode)};\n`;
 await writeFile(

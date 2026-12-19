@@ -193,6 +193,11 @@ describe('conditional baseline assets', () => {
     );
     expect(baselineScripts).toHaveLength(1);
     const baselineScript = baselineScripts[0] ?? '';
+    expect(comparedScripts).toEqual([
+      CLIENT_SCRIPT,
+      baselineScript,
+      PRINT_SCRIPT,
+    ]);
     expect(baselineScript.length).toBeGreaterThan(0);
     expect(baselineScript.length).toBeLessThanOrEqual(BASELINE_SCRIPT_CEILING);
     expect(BASELINE_CSS.length + baselineScript.length).toBeLessThanOrEqual(

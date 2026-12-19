@@ -167,7 +167,7 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
 
 ## 4. S4 — Baseline named lists + report change filter (B-050)
 
-- [ ] 4.1 TDD-Red: add matcher/unit tests for `baseline.newFailures`/`fixed`
+- [x] 4.1 TDD-Red: add matcher/unit tests for `baseline.newFailures`/`fixed`
   arrays (membership, current statuses, keys, 50 cap, sort order incl.
   `#1.2`/`#1.10`/missing example/URI ties, old/new baseline compatibility, no
   baseline bytes); Markdown CI named lists/caps/inert escaping/injection and
@@ -175,15 +175,28 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
   bytes; filter enum/URL state/AND interaction/empty groups/live count/static
   omission/conditional asset payload and no-baseline client/CSS byte identity;
   pin conditional baseline CSS/script byte ceilings as asset-size evidence.
-- [ ] 4.2 Implement summary arrays, Markdown lists, panel lists/catalog keys
+  Done: Red record in `red-run-s4.md` (4 new files, 38 tests: 30 failed, 8
+  passed; one intentional baseline key-order re-pin failed; Chromium e2e 9
+  failed, 1 passed); fixer pass added the Red corrections/4.2 re-pins note.
+- [x] 4.2 Implement summary arrays, Markdown lists, panel lists/catalog keys
   and localized headings; implement the conditional baseline filter CSS/script
   and toolbar control without changing the shared default client bundle or
   no-baseline report bytes. Add fixtures/e2e at 320 px/200% and static/print.
+  Done: summary arrays, Markdown lists with honest 50-entry JSON cap note, panel
+  lists/catalog keys and localized headings; conditional baseline CSS/typed
+  script and localized change filter with URL state, AND integration, hidden
+  empty groups/triage/sources/search note and opened matching features; shared
+  default client bundle/CSS and no-baseline bytes unchanged; e2e covers filter
+  semantics, URL sync, keyboard/focus, 320 px/200%, print and German at
+  320 px/200%. S4 fixer resolved review findings A–D. Docs updated; task 4.3
+  and host rows 1–5 remain pending for the separate host worker.
 - [ ] 4.3 Update `docs/AGENT-INTERFACE.md`, `CI.md`, `ARCHITECTURE.md`,
   `LIMITATIONS.md`, `I18N.md` (new baseline/filter keys), README examples and
   help/version pins as needed. Run focused tests, browser e2e and host rows 1–5
   (or record written user-approved exception). Review set: SCR, CR, DAR, STR,
   SEC, UXR, ILA, CMP, PCA (checkpoint asset-size evidence); commit S4.
+  Note: docs updated in the S4 fixer pass; host rows 1–5 and this task stay
+  pending for the separate host worker.
 
 ## 5. S5 — Markdown artifact index (B-077) — after S3/S4/S6
 

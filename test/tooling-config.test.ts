@@ -334,9 +334,10 @@ describe('strict typecheck', () => {
     expect(options['lib']).toEqual(['ES2022', 'DOM']);
   });
 
-  it('lists exactly the five browser graph files', () => {
+  it('lists exactly the six browser graph files', () => {
     const config = readJson<ClientTsConfig>('tsconfig.client.json');
     const expected = [
+      'scripts/baseline-client.ts',
       'src/render/client-i18n.ts',
       'src/render/dom-contract.ts',
       'src/render/report-client.ts',
@@ -783,6 +784,7 @@ describe('dead code and package surface', () => {
       'src/compat/cucumber-html-reporter.cts',
       'src/render/report-client.ts',
       'scripts/*.mjs',
+      'scripts/baseline-client.ts',
       'test/**/*.test.ts',
       'test/e2e/**/*.spec.ts',
     ]) {
@@ -793,6 +795,7 @@ describe('dead code and package surface', () => {
     expect(config.project).toEqual([
       'src/**/*.ts',
       'scripts/**/*.mjs',
+      'scripts/**/*.ts',
       'test/**/*.ts',
     ]);
     expect(config.ignore).toBeUndefined();

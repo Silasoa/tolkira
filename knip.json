@@ -3,9 +3,15 @@
     "src/compat/cucumber-html-reporter.cts",
     "src/render/report-client.ts",
     "scripts/*.mjs",
+    "scripts/baseline-client.ts",
     "test/**/*.test.ts",
     "test/e2e/**/*.spec.ts"
   ],
-  "project": ["src/**/*.ts", "scripts/**/*.mjs", "test/**/*.ts"],
+  "project": [
+    "src/**/*.ts",
+    "scripts/**/*.mjs",
+    "scripts/**/*.ts",
+    "test/**/*.ts"
+  ],
   "ignoreDependencies": ["@arethetypeswrong/cli", "playwright-core", "publint"]
 }

@@ -120,7 +120,7 @@ describe the viewport, not the font.
 | Top bar / tabs | `.topbar`, `.views`, `.view` | Report and Details, plus Trends when the report carries two or more history runs; active tab is a text state, not a card; one scrollable tab row on narrow screens |
 | Run header | `.runHead`, `.health` | Title, metadata, pass rate, segmented status bar |
 | Attachment notice | `.noticeShell`, `.attachmentWarning` | One shared warning above all views when path attachments were skipped; uses the pending tokens; hidden when the count is zero |
-| Toolbar | `.toolbar`, `.search`, `.filter`, `.presetFilter` | Search and status filters; search opens matching features and scenarios; status chips only for present statuses; the `Failed only` preset appears when failed plus another present status, or when an unexecuted row can be hidden. Expand/collapse scopes to scenario rows and keeps the incident panel open |
+| Toolbar | `.toolbar`, `.search`, `.filter`, `.presetFilter`, `.changeFilter` | Search and status filters; search opens matching features and scenarios; status chips only for present statuses; the `Failed only` preset appears when failed plus another present status, or when an unexecuted row can be hidden; with a baseline, a localized `.changeFilter` select (All/New failures/Fixed/Changed, AND with the other filters, `?change=` URL state, omitted in static) reuses `.tagFilter` chrome. Expand/collapse scopes to scenario rows and keeps the incident panel open |
 | Incident panel | `.incident`, `.incidentDetail` | First incident in the ordered list; full-border tinted block below the toolbar and above the baseline and triage; summary names feature, scenario, status, first failing step or diagnostic lead, tags, source, attempt, start and baseline badge; reuses the shared `renderScenarioDetail` builder from `scenarios.ts`; no index CTA and no filter effect |
 | Triage index | `.triage` | Needs-attention rows with status text, counts and up to three scenario links; five rows visible, up to fifteen more behind a disclosure; the first incident link points at `#incident`, the rest at their rows |
 | Source strip | `.sources` | Per-input cards for multi-file runs with real provenance; status, counts and a proportion bar; hidden at 560 px or narrower. The Report row's source badge hides at 900 px or narrower, so the Details matrix keeps the source label |
@@ -136,8 +136,8 @@ describe the viewport, not the font.
 
 - `html.ts` - shell, CSP, `renderRun` trusted entry and `renderHtml` wrapper.
 - `print-script.ts` - static `beforeprint`/`afterprint` lifecycle, imported only
-  by `html.ts` and emitted as a second CSP-hashed inline script outside the
-  interactive client bundle.
+  by `html.ts` and emitted as a CSP-hashed inline script outside the interactive
+  client bundle.
 - `report.ts` - report header, toolbar, metadata line and the
   `renderReportView` shell assembly.
 - `details.ts` - Details header, run/environment panels and analysis layout.
@@ -156,6 +156,8 @@ describe the viewport, not the font.
 - `tags.ts` - tag overview row builder (dedupe, executed-only counts, sort, cap)
   and the panel, with `TAG_TABLE_CSS` injected only when it renders.
 - `attachments.ts` - image, text, video, log and file rendering.
+- `baseline.ts` - baseline comparison panel, named lists and row badges; joins
+  the precomputed change map by pickle id.
 - `ci.ts` - CI header and detail rows.
 - `format.ts` - status, duration, date, bar, count, health and tag helpers.
 - `types.ts` - view-facing `RenderOptions`, `DisplayStatus` and
@@ -237,8 +239,9 @@ stay unchanged. A standard summary stays under 100 KB.
   Escape, Close, backdrop click and padding click, and reserves header space so
   Close never covers the screenshot.
 - Print is a CSS mode plus a small static inline script, emitted beside the
-  client as a second CSP-hashed inline script; the interactive client bundle
-  stays at 15,438 bytes with 562 bytes of headroom under its 16 KB budget.
+  client as a CSP-hashed inline script (after the conditional baseline filter
+  script when present); the interactive client bundle stays at 15,812 bytes
+  with 188 bytes of headroom under its 16 KB budget.
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the

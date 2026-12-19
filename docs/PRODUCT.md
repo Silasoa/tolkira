@@ -147,15 +147,20 @@ it. The gap is the combination.
 ### Baseline comparison (in main)
 
 - Opt-in `--baseline <file>` compares the current run with an earlier schema-2
-  `--json` summary: a server-rendered "Compared with baseline" panel with new
-  failures, fixed, still failing, not in this run and ambiguous groups, localized
-  new-failure/fixed row badges, a seven-count JSON block with per-scenario
-  `change`, and one Markdown CI line. The baseline is read-only, capped at 10 MiB
-  and never embedded by path. There is no automatic writer, scenario-level
-  history, run store or flaky trend; one baseline belongs to one suite and
-  variant, and sharded runs compare the merged run. The report becomes a two-run
-  artifact (baseline + current). Without the flag the report, CI and email bytes
-  are unchanged.
+  `--json` summary: a server-rendered "Compared with baseline" panel with
+  counts plus New failures, Fixed and Not in this run lists (10 each), localized
+  new-failure/fixed row badges, a localized toolbar Baseline change filter
+  (`All`, `New failures`, `Fixed`, `Changed`; `?change=` URL state; AND with
+  search/status/tag), a seven-count JSON block with capped `newFailures`/`fixed`
+  arrays and per-scenario `change`, and one Markdown CI baseline line plus
+  non-empty `### New failures`/`### Fixed` sections. Its CSS and script are
+  baseline-conditional, so without the flag the report, CI and email bytes and
+  the shared default client bundle are unchanged; email baseline depth is
+  deferred. The baseline is read-only, capped at 10 MiB and never embedded by
+  path. There is no automatic writer, scenario-level history, run store or
+  flaky trend; one baseline belongs to one suite and variant, and sharded runs
+  compare the merged run. The report becomes a two-run artifact (baseline +
+  current).
 
 ### Localisation (in main)
 
@@ -183,14 +188,15 @@ it. The gap is the combination.
   archive: every feature, scenario, hook group, earlier attempt, text attachment
   and the triage rest list is open; Report, Details and Trends are stacked
   visible sections with exactly one `<main>`. The tab bar, search/status/tag
-  filters, copy-failure and log-copy buttons, lightbox and image buttons are removed instead
-  of left inert, and images render inline. The CSP is `script-src 'none'` with
-  `connect-src 'none'`. The mode needs `--out` or `--pdf`; the default report
-  without a Trends section gains no static or Trends markup, and the
-  release-wide 170 B measured scroll-offset script is separate; a default
-  report with two or more history runs gains the Trends shell CSS. A bookmarked
-  `?query=`/`?hide=`/`?tag=` URL shows the full report because no script restores
-  it. Print/PDF include every present section and open detail. It is for hosts
+  filters, baseline change filter, copy-failure and log-copy buttons, lightbox
+  and image buttons are removed instead of left inert, and images render inline.
+  The CSP is `script-src 'none'` with `connect-src 'none'`. The mode needs
+  `--out` or `--pdf`; the default report without a Trends section gains no
+  static or Trends markup, and the release-wide 170 B measured scroll-offset
+  script is separate; a default report with two or more history runs gains the
+  Trends shell CSS. A bookmarked
+  `?query=`/`?hide=`/`?tag=`/`?change=` URL shows the full report because no
+  script restores it. Print/PDF include every present section and open detail. It is for hosts
   that block scripts and for archival copies; it does not repair CSS or `data:`
   images blocked by a host CSP and does not restore scripts. See
   [`CI.md`](CI.md#jenkins-html-publisher) for Jenkins.

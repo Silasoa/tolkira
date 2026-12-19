@@ -375,8 +375,27 @@ function listEntry(current: SummaryScenarioIdentity): BaselineScenario {
 }
 
 interface BaselineLists {
-  newFailures: BaselineScenario[];
-  fixed: BaselineScenario[];
+  newFailures: SummaryScenarioIdentity[];
+  fixed: SummaryScenarioIdentity[];
+}
+
+function compareIdentityRows(
+  a: SummaryScenarioIdentity,
+  b: SummaryScenarioIdentity,
+): number {
+  return (
+    compareText(a.feature, b.feature) ||
+    compareText(a.name, b.name) ||
+    compareExamples(a.example, b.example) ||
+    compareText(displayUri(a.uri), displayUri(b.uri))
+  );
+}
+
+function cappedList(rows: SummaryScenarioIdentity[]): BaselineScenario[] {
+  return rows
+    .sort(compareIdentityRows)
+    .slice(0, LIST_LIMIT)
+    .map((row) => listEntry(row));
 }
 
 function classifyPair(
@@ -399,14 +418,14 @@ function classifyPair(
     } else {
       counts.newFailures += 1;
       changes.set(current.id, 'new-failure');
-      lists.newFailures.push(listEntry(current));
+      lists.newFailures.push(current);
     }
     return;
   }
   if (current.status === 'passed' && baseFails) {
     counts.fixed += 1;
     changes.set(current.id, 'fixed');
-    lists.fixed.push(listEntry(current));
+    lists.fixed.push(current);
     return;
   }
   counts.other += 1;
@@ -422,7 +441,7 @@ function classifyUnmatched(
   if (FAILING.has(current.status)) {
     counts.newFailures += 1;
     changes.set(current.id, 'new-failure');
-    lists.newFailures.push(listEntry(current));
+    lists.newFailures.push(current);
   } else {
     counts.added += 1;
     changes.set(current.id, 'added');
@@ -491,14 +510,12 @@ export function compareBaseline(
   }
 
   notInThisRun.sort(compareBaselineRows);
-  lists.newFailures.sort(compareBaselineRows);
-  lists.fixed.sort(compareBaselineRows);
   return {
     block: {
       status: baseline.status,
       counts,
-      newFailures: lists.newFailures.slice(0, LIST_LIMIT),
-      fixed: lists.fixed.slice(0, LIST_LIMIT),
+      newFailures: cappedList(lists.newFailures),
+      fixed: cappedList(lists.fixed),
       notInThisRun: notInThisRun.slice(0, LIST_LIMIT),
     },
     changes,

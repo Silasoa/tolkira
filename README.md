@@ -68,7 +68,7 @@ tolkira test-results/ --out report.html --history .history/history.json
 tolkira test-results/ --out report.html --history .history/history.json \
   --history-limit 365
 
-# Compare with an earlier --json summary: panel lists, badges, JSON change and filter
+# Compare with an earlier --json summary (0.9 or newer): lists, badges and filter
 tolkira test-results/ --out report.html --baseline previous-summary.json
 
 # German report UI; test data stays verbatim
@@ -237,11 +237,13 @@ For a baseline, cache the previous `--json` summary and pass it with
 `--baseline`; write the current summary to a new path (a shell redirect to the
 same path truncates it before Tolkira starts). The report becomes a two-run
 artifact and carries baseline names and URIs, so share it with that in mind. With
-a baseline, the panel lists New failures and Fixed rows (10 shown, more in
-`--json`), the toolbar adds a localized Baseline change filter (`All`, `New
-failures`, `Fixed`, `Changed`) with `?change=` URL state, the JSON adds capped
-`newFailures`/`fixed` arrays and Markdown CI adds inert named sections. Without
-the flag the report, CLI bundle, CI and email bytes are unchanged. See
+a baseline (Tolkira 0.9 or newer adds the named lists and filter), the panel
+lists New failures and Fixed rows (10 shown; the remainder note is honest about
+the 50-entry `--json` cap), the toolbar adds a localized Baseline change filter
+(`All`, `New failures`, `Fixed`, `Changed`) with `?change=` URL state, the JSON
+adds capped `newFailures`/`fixed` arrays and Markdown CI adds inert named
+sections. Without the flag the report, shared default client bundle, CI and
+email bytes are unchanged. See
 [Baseline comparison](docs/CI.md#baseline-comparison).
 
 `--json` writes exactly one JSON document to stdout; warnings go to stderr.
@@ -406,23 +408,26 @@ and the unredacted-message warning.
 - **Baseline comparison.** `--baseline previous-summary.json` compares the
   current run with an earlier `--json` summary: a server-rendered panel shows
   counts plus escaped New failures, Fixed and Not in this run lists (10 entries
-  each, more in `--json`), rows get localized new-failure/fixed badges, the
-  toolbar adds a localized Baseline change filter (`All`, `New failures`,
-  `Fixed`, `Changed`; AND with search/status/tag; `?change=fixed` style URL
-  state; absent in `--static`), the JSON gains a `baseline` block with capped
-  `newFailures`/`fixed` arrays and per-scenario `change`, and Markdown CI adds
-  one deterministic line such as `Baseline: 2 new failures · 1 fixed · 3 still
-  failing · 1 not in this run` plus inert `### New failures`/`### Fixed`
-  sections (20 shown each, omitted count points to `--json`). New failure means
-  it fails now and did not fail in the baseline, including a scenario new to the
-  suite; there is no separate regressed class. Not in this run means absent from
-  this summary (deleted, never started, filtered or another shard), not a claim
-  of deletion. The baseline is read-only, capped at 10 MiB, never linked and
-  never rewritten; the report embeds its feature/scenario names and URIs but
-  never its path. Use one baseline per suite and variant. Without the flag the
-  report, shared client bundle, CI and email bytes are unchanged; `renderHtml`
-  and `CucumberHtmlStream` keep their current-run options, and email baseline
-  depth remains deferred.
+  each; the remainder note reports the 50-entry `--json` cap honestly), rows
+  get localized new-failure/fixed badges, the toolbar adds a localized Baseline
+  change filter (`All`, `New failures`, `Fixed`, `Changed`; AND with
+  search/status/tag; `?change=fixed` style URL state; absent in `--static`),
+  the JSON gains a `baseline` block with capped `newFailures`/`fixed` arrays
+  and per-scenario `change`, and Markdown CI adds one deterministic line such
+  as `Baseline: 2 new failures · 1 fixed · 3 still failing · 1 not in this run`
+  plus inert `### New failures`/`### Fixed` sections (20 shown each; the
+  omitted-count note names the 50-entry `--json` cap and how many rows are only
+  counted). Named lists, Markdown sections and the change filter require
+  Tolkira 0.9 or newer. New failure means it fails now and did not fail in the
+  baseline, including a scenario new to the suite; there is no separate
+  regressed class. Not in this run means absent from this summary (deleted,
+  never started, filtered or another shard), not a claim of deletion. The
+  baseline is read-only, capped at 10 MiB, never linked and never rewritten; the
+  report embeds its feature/scenario names and URIs but never its path. Use one
+  baseline per suite and variant. Without the flag the report, shared client
+  bundle, CI and email bytes are unchanged; `renderHtml` and
+  `CucumberHtmlStream` keep their current-run options, and email baseline depth
+  remains deferred.
 - **A stable summary for agents.** `--json` and `summarizeReport()` return a
   versioned schema with counts, durations, scenarios, steps and failure
   messages. Messages outline rows carry an `example` coordinate.
@@ -703,7 +708,7 @@ for the mapping.
   bytes). Use one baseline per suite and variant, and compare the merged run for
   shards. There is no baseline title or timestamp field, so the two artifacts are
   linked by the command, not by embedded run metadata. `renderHtml` and
-  `CucumberHtmlStream` do not take a baseline in 0.6.0.
+  `CucumberHtmlStream` keep their current-run options.
 - The opt-in email summary contains feature and scenario names, statuses, counts,
   durations, the title (which may carry a branch or build name) and the report
   basename. It is written only with `--email`; there is no redaction mode, no

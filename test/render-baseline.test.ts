@@ -151,14 +151,47 @@ describe('baseline report panel', () => {
     expect(slice).toContain('<li><b>1</b> Not in this run</li>');
   });
 
-  it('omits the heading and list when no baseline row is absent', async () => {
+  it('omits the Not in this run heading and list when no baseline row is absent', async () => {
     const { file, baseline } = await badgeRun();
     const html = await render(file, baseline);
     const slice = panelSlice(html);
 
     expect(slice).toContain('<li><b>0</b> Not in this run</li>');
     expect(slice).not.toContain('<h3>Not in this run</h3>');
+    // badgeRun has one new failure and one fixed row, so only those two lists
+    // exist; there is no empty Not in this run list.
+    expect(slice.match(/class="baselineList"/g)).toHaveLength(2);
     expect(slice).not.toContain('Ambiguous group');
+  });
+
+  it('omits all list headings and lists when a baseline has no changes', async () => {
+    const dir = await makeTempDir();
+    const file = await writeLegacyRun(dir, 'unchanged.json', [
+      {
+        name: 'Stable',
+        uri: 'features/stable.feature',
+        scenarios: [{ name: 'stays green', status: 'passed' }],
+      },
+    ]);
+    const baseline: BaselineSummary = {
+      schemaVersion: 2,
+      status: 'passed',
+      scenarios: [
+        {
+          feature: 'Stable',
+          name: 'stays green',
+          uri: 'features/stable.feature',
+          status: 'passed',
+          executed: true,
+        },
+      ],
+    };
+    const html = await render(file, baseline);
+    const slice = panelSlice(html);
+
+    expect(slice).toContain('<li><b>0</b> Not in this run</li>');
+    expect(slice).not.toContain('<h3>');
+    expect(slice).not.toContain('class="baselineList"');
   });
 
   it('lists at most ten not-in-this-run rows and points to --json for the rest', async () => {

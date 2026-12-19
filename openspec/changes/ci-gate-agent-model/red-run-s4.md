@@ -261,3 +261,52 @@ Asset-size evidence pinned by the Red tests:
   Firefox, WebKit and viewports) runs after implementation.
 - No production code, docs, local paths, secrets or generated artifacts were
   added; `.tmp` JSON evidence and Playwright `test-results` output are ignored.
+
+## Red corrections / 4.2 re-pins
+
+- **Tooling suppression pin:** `d4b37e6` added
+  `test/render-baseline-lists.test.ts no-control-regex` to the pinned lint
+  suppression inventory in `test/tooling-config.test.ts`.
+- **4.2 intentional re-pins:** `d4b37e6` re-pinned the two baseline rows in
+  `CHUNK_OPTION_MATRIX` (`baseline` and `baseline + history`), the
+  `test/fixtures/build/parity.json` declaration hashes/manifest and the
+  authoritative declaration manifest hash (`dist/baseline.d.ts`,
+  `dist/i18n/catalogs.d.ts`, `dist/render/client-bundle.d.ts`) for the new
+  baseline columns and generated client bundle comment. Declaration count stays
+  74, dist entries 81 and tarball entries 100.
+- **S4 fixer re-pins:** moving the conditional script to typed
+  `scripts/baseline-client.ts` (bundled by `scripts/build-search.mjs`, checked
+  by the client/server typecheck and knip) and integrating the change filter
+  changed only the conditional `BASELINE_SCRIPT`/`BASELINE_CSS`; default
+  report/client pins stay unchanged. Re-pinned only the two baseline chunk
+  hashes: `baseline` `f55ebc805459829c48a2ef520dccdc4312d3bc16582cc40aca6b6b6ea3a88337`
+  and `baseline + history`
+  `cac6194b321e83f7de7dc59aacc38279b823b9abad94044b6261c1bae03e42e5`.
+- **Final asset sizes (4.2):** `CLIENT_SCRIPT` 15,812 B (unchanged, SHA-256
+  `3dbc7eba926ebb4201d1953ad050be8afa6ca9f50ee3eec8377411ee3020e75b`),
+  `REPORT_CSS` 45,310 B (unchanged, SHA-256
+  `576d69fcac62a669bdacefddca8ac6dec974098d907a7d04254b8429e411cea0`),
+  `BASELINE_CSS` 1,267 B, `BASELINE_SCRIPT` 3,133 B (combined 4,400 B under
+  the 6,000/6,000/12,000 B ceilings). Browser bundles: cli 447,512 B (ceiling
+  448,437, headroom 925), index 384,926 B (ceiling 392,847, headroom 7,921);
+  ceilings unchanged.
+- **Narrow Red wording correction (finding B):** the 60-new-failures case in
+  `test/ci-baseline-lists.test.ts` pinned `omittedNote(sixty)` matching `40`,
+  the over-promising "40 more ... not listed. Use --json" wording that ignored
+  the 50-entry summary cap. It now asserts the honest capped note mirroring the
+  HTML `baseline.moreCapped` copy (`30 more new failures are in the JSON summary
+  of 60 (up to 50); 10 are only counted. Use --json for the summary.`), plus the
+  matching fixed-list case. The 25/21 uncapped assertions are unchanged; the
+  spec and design still require the omitted-count note to point to `--json`.
+- **Fixer test hardening:** `visibleScenarioNames` now uses Playwright real
+  visibility (`filter({ visible: true })`) so rows in collapsed passed-only
+  features are not counted; e2e covers opening those features under
+  Fixed/Changed, hiding/restoring triage/sources/search note, URL write/remove/
+  reload/preserve-params, all-four-option keyboard cycling with a computed focus
+  outline, German 320 px/200% live-count/empty text and preset AND change.
+  `test/render-baseline.test.ts` restores the list-absence guarantee (a
+  zero-change panel asserts no `<h3>` and no `class="baselineList"`, and
+  `badgeRun` pins exactly its two legitimate named lists), and
+  `test/baseline-s4-helpers.ts` reads the typed lists directly.
+- Host rows 1–5 and task 4.3 remain pending for the separate host worker;
+  B-050's resolution line is untouched.

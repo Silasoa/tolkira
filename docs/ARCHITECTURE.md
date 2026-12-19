@@ -37,8 +37,8 @@ summary: the CLI validates and reads it, `src/baseline.ts` builds one comparison
 model's pickle id), and the summary, renderer and Markdown CI formatter read
 that result. The Report toolbar adds a baseline-only change filter whose CSS and
 separate client script are conditional assets; `?change=` keeps URL state. It
-stays opt-in; without the flag the one-file report, CI and email bytes are
-unchanged.
+stays opt-in; without the flag the one-file report, CI, email and shared default
+client bundle bytes are unchanged.
 
 An optional HTML email summary (`--email <file>`) is a second output derived from
 the same `ReportSummary`: no logo, scripts, images, network or SMTP, one 600 px
@@ -191,9 +191,10 @@ and is covered by real producer fixtures.
   explains the tag-or-retry proxy, the run-meta tagged-count difference and the
   legacy `attempt: 0` limit.
 - Static report (`static: true`, CLI `--static`): `html.ts` resolves the flag
-  once and passes it to the three views. It omits both inline scripts, the
-  client-message block, the tab bar, the lightbox and the toolbar/copy/image
-  buttons; sets `script-src 'none'` while keeping `connect-src 'none'`; opens
+  once and passes it to the three views. It omits all inline scripts (client,
+  conditional baseline filter and print), the client-message block, the tab bar,
+  the lightbox and the toolbar/copy/image buttons; sets `script-src 'none'`
+  while keeping `connect-src 'none'`; opens
   every `<details>`; and renders Report, Details and Trends as stacked visible
   sections, each a plain container inside a panel that keeps the same `tabPanel`
   class and view IDs. Both forms render exactly one `<main>` around all three
@@ -207,7 +208,7 @@ and is covered by real producer fixtures.
   Trends renders. The no-history default HTML therefore gains no Trends CSS;
   the fixes apply to every report that has a Trends section, default or static.
   The separate measured scroll-offset script adds 170 B to every non-static
-  0.6.0 report.
+  report.
 - Renderer module map (top to bottom; a module imports only lower layers, and
   same-layer modules never import each other — `report.ts`, `details.ts` and
   `trends.ts` are peers, as are `incident.ts`, `triage.ts`, `matrix.ts`,
@@ -281,7 +282,8 @@ and is covered by real producer fixtures.
   log copy keeps its attachment `details`. Expand/collapse scopes to scenario
   rows.
   `src/render/print-script.ts` is the static print lifecycle, imported only by
-  `src/render/chunks.ts` and embedded as a second CSP-hashed inline script.
+  `src/render/chunks.ts` and embedded as a CSP-hashed inline script after the
+  client and conditional baseline script.
   `src/render/dom-contract.ts` owns the scenario data attributes, the shared IDs
   and the pure visibility decisions used by both the templates and the client.
   The report template adds `data-change` to classified scenario rows only when a
@@ -289,10 +291,12 @@ and is covered by real producer fixtures.
   `<select>` in the toolbar; the shared default client ignores both.
   `scripts/build-search.mjs` bundles `report-client.ts` and its helpers into
   one `CLIENT_SCRIPT` artifact in `src/render/client-bundle.ts`, and bundles
-  the conditional `scripts/baseline-client.mjs` filter into a separate
+  the conditional typed `scripts/baseline-client.ts` entry into a separate
   `BASELINE_SCRIPT` export there with its own size ceiling. `chunks.ts` embeds
-  `BASELINE_SCRIPT` only for a non-static report with a comparison and hashes
-  the exact final inline script chunks in document order (`inlineScriptHashes`,
+  `CLIENT_SCRIPT` before `BASELINE_SCRIPT` and embeds `BASELINE_SCRIPT` only
+  for a non-static report with a comparison; the baseline script listens in the
+  document bubble phase so the shared client filters run first. It hashes the
+  exact final inline script chunks in document order (`inlineScriptHashes`,
   skipping non-JS types, deduping in first-seen order, static
   `script-src 'none'`). A scripted report appends the bundled component's MIT
   notice as one comment after the last script; a static report embeds no client
@@ -545,7 +549,7 @@ and is covered by real producer fixtures.
   header/matrix/status+run panel carrying the single report-size marker/
   environment/tags/run attachments/agent summary (`details.ts`), trends
   wrapper/header/table/notes/sparkline (`trends.ts`), then tail `</main>`,
-  lightbox, i18n JSON script, exact inline client/print script chunks,
+  lightbox, i18n JSON script, exact inline client/baseline/print script chunks,
   third-party notice and `</body>\n</html>`. It is an in-memory array,
   explicitly not true streaming; retained chunk bytes equal the final report
   size. Feature chunks are flattened at creation (lone-surrogate-preserving

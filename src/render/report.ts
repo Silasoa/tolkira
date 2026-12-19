@@ -72,7 +72,7 @@ function baselineChangeFilter(t: Translator): string {
     ['fixed', 'baseline.filterFixed'],
     ['changed', 'baseline.filterChanged'],
   ];
-  return `<label class="changeFilter"><span>${label}</span><select data-change-filter aria-label="${label}">${options
+  return `<label class="tagFilter changeFilter"><span>${label}</span><select data-change-filter aria-label="${label}">${options
     .map(
       ([value, key]) =>
         `<option value="${value}">${escapeHtml(t.t(key))}</option>`,

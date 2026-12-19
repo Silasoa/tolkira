@@ -9,13 +9,14 @@ result inputs.
 **Static report** — the opt-in `--static` / `static: true` form of the report.
 It contains no `<script>`, client-message block, tab bar or lightbox, opens
 every `<details>`, stacks Report, Details and Trends as visible sections and
-omits the search/status/tag filters and copy controls. It keeps the
-`report-view`, `analysis-view` and `trends-view` IDs and exactly one `<main>`;
-the default report without a Trends section gains no static or Trends markup,
-and the release-wide 170 B measured scroll-offset script is separate; a default
-report with two or more history runs gains the Trends shell CSS. Bookmarked
-`?query=`/`?hide=`/`?tag=` URLs show the full report because no script restores
-them, and it does not repair CSS or `data:` images blocked by a host CSP.
+omits the search/status/tag filters, the baseline change filter and copy
+controls. It keeps the `report-view`, `analysis-view` and `trends-view` IDs and
+exactly one `<main>`; the default report without a Trends section gains no
+static or Trends markup, and the release-wide 170 B measured scroll-offset
+script is separate; a default report with two or more history runs gains the
+Trends shell CSS. Bookmarked `?query=`/`?hide=`/`?tag=`/`?change=` URLs show the
+full report because no script restores them, and it does not repair CSS or
+`data:` images blocked by a host CSP.
 
 **Early input warning** — the advisory CLI stderr line written before parsing
 when the resolved input files total at least 50 MiB (52,428,800 bytes). The CLI
@@ -67,8 +68,12 @@ and the old English fallback map is gone.
 | Rule | Rule |
 | URI | URI |
 | Baseline | Baseline |
+| Baseline change | Baseline-Änderung |
+| All | Alle |
 | New failure | Neuer Fehler |
+| New failures | Neue Fehler |
 | Fixed | Behoben |
+| Changed | Geändert |
 | Still failing | Weiterhin fehlgeschlagen |
 | Not in this run | Nicht in diesem Lauf |
 | Ambiguous group | Mehrdeutige Gruppe |
@@ -290,12 +295,14 @@ report and summary do embed its feature/scenario names and URIs. It is capped at
 artifacts are linked by the command. The CLI is the only reader; the API accepts
 the validated `BaselineSummary` projection. One baseline belongs to one suite and
 variant, and a sharded run compares the merged run. `renderHtml` and
-`CucumberHtmlStream` do not take a baseline in 0.6.0.
+`CucumberHtmlStream` keep their current-run options.
 
 **Baseline comparison** - the one result built from a baseline and the current
-run: the summary block with seven counts and the capped `notInThisRun` list, and
-a change map keyed by the report model's pickle id. It feeds the JSON block and
-per-scenario `change`, the HTML panel and badges, and the Markdown CI line.
+run: the summary block with seven counts and the capped `notInThisRun`,
+`newFailures` and `fixed` lists, and a change map keyed by the report model's
+pickle id. It feeds the JSON block and per-scenario `change`, the HTML panel
+with named lists and badges, the baseline-only change filter, and the Markdown
+CI line plus named sections.
 
 **Baseline identity** - feature name + scenario name, then the outline example
 coordinate when every row on both sides carries it, then the display URI for the
@@ -361,9 +368,11 @@ count and fixed code-unit order, and caps at 50 rows with the complete tag
 count. It ignores the toolbar filter and adds no panel when no rendered row
 carries a tag.
 
-**URL state** — the shareable `?query=`, repeated lowercase `?hide=` and `?tag=`
-parameters, including the `hide=unexecuted` pseudo-status. The report restores
-them and updates them with `replaceState` without adding history entries.
+**URL state** — the shareable `?query=`, repeated lowercase `?hide=`, `?tag=`
+and baseline-only `?change=new-failure|fixed|changed` parameters, including the
+`hide=unexecuted` pseudo-status and invalid `?change=` removal. The report
+restores them and updates them with `replaceState` without adding history
+entries.
 
 **Own tag** — a tag written on the scenario itself; for an outline row, the
 examples-block tags. A standalone scenario row shows its own tags. Outline

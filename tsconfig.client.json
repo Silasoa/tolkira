@@ -5,6 +5,7 @@
     "lib": ["ES2022", "DOM"]
   },
   "include": [
+    "scripts/baseline-client.ts",
     "src/render/client-i18n.ts",
     "src/render/dom-contract.ts",
     "src/render/report-client.ts",

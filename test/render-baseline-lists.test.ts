@@ -179,6 +179,7 @@ describe('baseline panel named lists', () => {
     const empty = panel([], [], { counts: { newFailures: 0, fixed: 0 } });
     expect(empty).not.toMatch(/<h3[^>]*>New failures<\/h3>/);
     expect(empty).not.toMatch(/<h3[^>]*>Fixed<\/h3>/);
+    expect(empty).not.toContain('class="baselineList"');
 
     const newRows = [row('neuer Fehler', { status: 'failed' })];
     const fixedRows = [

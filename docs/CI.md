@@ -3,8 +3,9 @@
 Tolkira can format the same stable summary it uses for `--json` as CI text.
 The formatter is offline and deterministic: it reads the in-memory summary,
 makes no HTTP, Git or telemetry request, and emits the same bytes for the same
-input and options. `--ci generic`, source-aware `--details` annotations and
-Markdown `--details` detail lines require Tolkira 0.9 or newer.
+input and options. `--ci generic`, source-aware `--details` annotations, Markdown
+`--details` detail lines, baseline named lists/Markdown sections and the report
+change filter require Tolkira 0.9 or newer.
 
 ```shell
 # GitHub Actions annotations on stdout
@@ -259,7 +260,9 @@ Both lines contain no dynamic names or paths and are absent without `--details`.
 ## Baseline comparison
 
 `--baseline <file>` reads an earlier `--json` summary and compares it with the
-current run. Markdown gets one deterministic line after the counts table:
+current run. Markdown gets one deterministic `Baseline:` line after the counts
+table, plus `### New failures` and `### Fixed` sections when their summary
+arrays are non-empty:
 
 ```text
 Baseline: 2 new failures · 1 fixed · 3 still failing · 1 not in this run
@@ -280,11 +283,14 @@ non-empty, in that order. Each section lists at most 20 entries in the summary
 array order as inert code spans for the feature, scenario name and optional
 example with the current status (`failed`, `undefined`, `ambiguous` for new
 failures; `passed` for fixed). Identities are capped at 200 Unicode code points
-before escaping, controls and line breaks cannot start a new Markdown block,
-and no raw HTML, link or image is created. When the complete counts exceed the
-shown entries, a note states the omitted count and points to `--json`; the
-`Baseline:` line stays byte-identical. The HTML report's comparison panel shows
-the same lists capped at 10 entries with localized headings and a no-JS
+before escaping, followed by a literal `[truncated]` marker when cut; controls
+and line breaks cannot start a new Markdown block, and no raw HTML, link or
+image is created. When the complete counts exceed the shown entries, a note
+states the omitted count and points to `--json`; when the total is above the
+50-entry JSON summary cap it separates entries available in `--json` from
+those only counted. The `Baseline:` line stays byte-identical. The HTML
+report's comparison panel shows the same lists capped at 10 entries with
+localized headings and a no-JS
 `--json` note, and a baseline-only toolbar filter switches the scenario rows
 between All, New failures, Fixed and Changed (`?change=new-failure`, `fixed` or
 `changed`; invalid values are removed). The filter combines with search, status
@@ -323,7 +329,7 @@ baseline from the merged result of the previous run and the current summary from
 the merged result of this run. The report becomes a two-run artifact (baseline
 plus current), so keep the baseline in the CI cache or artifact store. The API
 accepts the `BaselineSummary` projection; `renderHtml` and `CucumberHtmlStream`
-do not take a baseline in 0.6.0.
+keep their current-run options.
 
 ## Jenkins HTML Publisher
 

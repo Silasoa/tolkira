@@ -40,7 +40,7 @@ export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
     name: 'baseline',
     fixture: 'screenshot.ndjson',
     baseline: true,
-    sha256: '5c7c195ec720237ede4f0dd3f55448f83a8a02e6f2827b7f75f588a4ccdd905b',
+    sha256: 'f55ebc805459829c48a2ef520dccdc4312d3bc16582cc40aca6b6b6ea3a88337',
   },
   {
     name: 'history and Trends',
@@ -70,7 +70,7 @@ export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
     fixture: 'screenshot.ndjson',
     baseline: true,
     history: true,
-    sha256: 'a52f08ecdbfa1c4432c6450a98e74aef5185aa4556dcc530670f2eace9e87eca',
+    sha256: 'cac6194b321e83f7de7dc59aacc38279b823b9abad94044b6261c1bae03e42e5',
   },
   {
     name: 'static + attachments',

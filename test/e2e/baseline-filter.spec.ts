@@ -127,6 +127,9 @@ const CHANGED = [
   'new failure',
   'still failing',
 ];
+// Passed-only Beta (and extra) features start collapsed until a filter or
+// change selection opens them, so beta fixed is not initially visible.
+const ALL_INITIAL = ALL_SCENARIOS.filter((name) => name !== 'beta fixed');
 
 const LABELS = ['All', 'New failures', 'Fixed', 'Changed'] as const;
 const outlineFixture = fileURLToPath(
@@ -139,6 +142,15 @@ const retryFixture = fileURLToPath(
   new URL('../fixtures/messages/retry-evidence.ndjson', import.meta.url),
 );
 
+const MANY_FIXED = Array.from(
+  { length: 25 },
+  (_, index) => `cap scenario ${index + 1}`,
+).sort();
+const MANY_ALL = Array.from(
+  { length: 30 },
+  (_, index) => `cap scenario ${index + 1}`,
+).sort();
+
 let baselineFile = '';
 let mainReport: ReportFile | undefined;
 let staticReport: ReportFile | undefined;
@@ -146,6 +158,9 @@ let noBaselineReport: ReportFile | undefined;
 let rulesReport: ReportFile | undefined;
 let outlineReport: ReportFile | undefined;
 let retryReport: ReportFile | undefined;
+let germanReport: ReportFile | undefined;
+let multiReport: ReportFile | undefined;
+let manyReport: ReportFile | undefined;
 const cleanup: string[] = [];
 
 function report(file: ReportFile | undefined): ReportFile {
@@ -330,6 +345,76 @@ test.beforeAll(async () => {
     '',
     ['--baseline', retryBaseline],
   );
+
+  germanReport = await writeReport(
+    [current.file],
+    'Baseline Filter',
+    'tolkira-filter-german-',
+    'de',
+    ['--baseline', baselineFile],
+  );
+
+  const extra = await writeInput(
+    'extras.json',
+    legacyRun([
+      {
+        name: 'Extras',
+        uri: 'features/extras.feature',
+        scenarios: [
+          { name: 'extra passes', status: 'passed', tags: ['@fast'] },
+        ],
+      },
+    ]),
+    'tolkira-filter-extra-',
+  );
+  cleanup.push(extra.dir);
+  multiReport = await writeReport(
+    [current.file, extra.file],
+    'Baseline filter sources',
+    'tolkira-filter-multi-',
+    '',
+    ['--baseline', baselineFile],
+  );
+
+  const manyOld = await writeInput(
+    'many-old.json',
+    legacyRun([
+      {
+        name: 'Cap',
+        uri: 'features/cap.feature',
+        scenarios: Array.from({ length: 25 }, (_, index) => ({
+          name: `cap scenario ${index + 1}`,
+          status: 'failed',
+          tags: ['@cap'],
+        })),
+      },
+    ]),
+    'tolkira-filter-many-old-',
+  );
+  const manyCurrent = await writeInput(
+    'many-current.json',
+    legacyRun([
+      {
+        name: 'Cap',
+        uri: 'features/cap.feature',
+        scenarios: Array.from({ length: 30 }, (_, index) => ({
+          name: `cap scenario ${index + 1}`,
+          status: 'passed',
+          tags: ['@cap'],
+        })),
+      },
+    ]),
+    'tolkira-filter-many-current-',
+  );
+  cleanup.push(manyOld.dir, manyCurrent.dir);
+  const manyBaseline = await writeBaseline(manyOld.file, 'many-baseline.json');
+  manyReport = await writeReport(
+    [manyCurrent.file],
+    'Many filter matches',
+    'tolkira-filter-many-',
+    '',
+    ['--baseline', manyBaseline],
+  );
 });
 
 test.afterAll(async () => {
@@ -340,6 +425,9 @@ test.afterAll(async () => {
     rulesReport,
     outlineReport,
     retryReport,
+    germanReport,
+    multiReport,
+    manyReport,
   ]) {
     if (file) await removeReport(file.dir);
   }
@@ -353,12 +441,27 @@ function row(page: Page, name: string) {
 }
 
 async function visibleScenarioNames(page: Page): Promise<string[]> {
-  return page.locator('[data-scenario]').evaluateAll((rows) =>
-    rows
-      .filter((element) => !element.closest('[hidden]'))
-      .map((element) => element.getAttribute('data-scenario-name') ?? '')
-      .sort(),
-  );
+  return page
+    .locator('[data-scenario]')
+    .filter({ visible: true })
+    .evaluateAll((rows) =>
+      rows
+        .map((element) => element.getAttribute('data-scenario-name') ?? '')
+        .sort(),
+    );
+}
+
+async function urlState(page: Page) {
+  return page.evaluate(() => {
+    const url = new URL(location.href);
+    return {
+      change: url.searchParams.get('change'),
+      query: url.searchParams.get('query'),
+      tag: url.searchParams.get('tag'),
+      hide: url.searchParams.getAll('hide'),
+      hash: url.hash,
+    };
+  });
 }
 
 async function setChange(page: Page, label: string): Promise<void> {
@@ -450,7 +553,7 @@ test.describe('baseline change filter', () => {
   }) => {
     await page.goto(reportUrl(report(mainReport).output));
 
-    await expect.poll(() => visibleScenarioNames(page)).toEqual(ALL_SCENARIOS);
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(ALL_INITIAL);
 
     await setChange(page, 'New failures');
     await expect.poll(() => visibleScenarioNames(page)).toEqual(NEW_FAILURES);
@@ -472,12 +575,19 @@ test.describe('baseline change filter', () => {
     await expect(
       page.locator('details.feature').filter({ hasText: 'Gamma' }),
     ).toHaveAttribute('hidden', '');
+    const beta = page.locator('details.feature').filter({ hasText: 'Beta' });
+    await expect(beta).not.toHaveAttribute('hidden');
+    await expect(beta).toHaveAttribute('open', '');
+    await expect(row(page, 'beta fixed')).toBeVisible();
 
     await setChange(page, 'Changed');
     await expect.poll(() => visibleScenarioNames(page)).toEqual(CHANGED);
     await expect(page.locator('#tolkira-live')).toHaveText(
       '6 of 9 scenarios visible',
     );
+    await expect(beta).toHaveAttribute('open', '');
+    await expect(row(page, 'beta fixed')).toBeVisible();
+    await expect(row(page, 'added row')).toBeVisible();
     await expect(row(page, 'unchanged')).toHaveAttribute('hidden', '');
     await expect(row(page, 'skipped now')).toHaveAttribute('hidden', '');
     await expect(row(page, 'never ran')).toHaveAttribute('hidden', '');
@@ -526,6 +636,13 @@ test.describe('baseline change filter', () => {
     await expect(page.locator('#empty-results')).toHaveText(
       'No scenarios in the list match the current search or filters.',
     );
+
+    await page.locator('button[data-filter-preset]').click();
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(NEW_FAILURES);
+    await expect(page.locator('#tolkira-live')).toHaveText(
+      '2 of 9 scenarios visible',
+    );
+    await expect(page.locator('#empty-results')).toBeHidden();
   });
 
   test('restores ?change=fixed and removes invalid values while preserving other params', async ({
@@ -553,6 +670,131 @@ test.describe('baseline change filter', () => {
     expect(page.url()).toContain('query=beta');
   });
 
+  test('writes and removes ?change= from the UI, restores changed and preserves query, tag, hide and hash', async ({
+    page,
+  }) => {
+    await page.goto(reportUrl(report(mainReport).output));
+    await setChange(page, 'Fixed');
+    await expect
+      .poll(() => urlState(page))
+      .toEqual({
+        change: 'fixed',
+        query: null,
+        tag: null,
+        hide: [],
+        hash: '',
+      });
+    await page.reload();
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(FIXED);
+    await expect.poll(() => activeChangeLabel(page)).toBe('Fixed');
+    await expect.poll(() => urlState(page)).toMatchObject({ change: 'fixed' });
+    await setChange(page, 'All');
+    await expect.poll(() => urlState(page)).toMatchObject({ change: null });
+
+    await page.goto(reportUrl(report(mainReport).output, '?change=changed'));
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(CHANGED);
+    await expect.poll(() => activeChangeLabel(page)).toBe('Changed');
+    await expect
+      .poll(() => urlState(page))
+      .toMatchObject({ change: 'changed' });
+
+    await page.goto(
+      reportUrl(
+        report(mainReport).output,
+        '?query=beta&tag=@fast&hide=skipped#feature-list',
+      ),
+    );
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(['beta fixed']);
+    await setChange(page, 'Fixed');
+    await expect
+      .poll(() => urlState(page))
+      .toEqual({
+        change: 'fixed',
+        query: 'beta',
+        tag: '@fast',
+        hide: ['skipped'],
+        hash: '#feature-list',
+      });
+    await page.reload();
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(['beta fixed']);
+    await expect.poll(() => activeChangeLabel(page)).toBe('Fixed');
+    await expect
+      .poll(() => urlState(page))
+      .toEqual({
+        change: 'fixed',
+        query: 'beta',
+        tag: '@fast',
+        hide: ['skipped'],
+        hash: '#feature-list',
+      });
+    await setChange(page, 'All');
+    await expect.poll(() => activeChangeLabel(page)).toBe('All');
+    await expect
+      .poll(() => urlState(page))
+      .toEqual({
+        change: null,
+        query: 'beta',
+        tag: '@fast',
+        hide: ['skipped'],
+        hash: '#feature-list',
+      });
+  });
+
+  test('hides triage and sources while a change filter is active and restores them on All', async ({
+    page,
+  }) => {
+    await page.goto(reportUrl(report(multiReport).output));
+    const triage = page.locator('[data-triage]');
+    const sources = page.locator('[data-sources]');
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(ALL_INITIAL);
+    await expect(triage).toBeVisible();
+    await expect(sources).toBeVisible();
+    await expect(page.locator('#tolkira-search-note')).toBeHidden();
+
+    await setChange(page, 'New failures');
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(NEW_FAILURES);
+    await expect(triage).toBeHidden();
+    await expect(sources).toBeHidden();
+    await expect(page.locator('#tolkira-search-note')).toBeHidden();
+
+    await setChange(page, 'All');
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(ALL_INITIAL);
+    await expect(triage).toBeVisible();
+    await expect(sources).toBeVisible();
+    await expect(page.locator('#tolkira-search-note')).toBeHidden();
+  });
+
+  test('hides and restores the search note without stale text under a change filter', async ({
+    page,
+  }) => {
+    await page.goto(reportUrl(report(manyReport).output));
+    const search = page.locator('input[data-search]');
+    const note = page.locator('#tolkira-search-note');
+    await search.fill('cap');
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(MANY_ALL);
+    await expect(page.locator('#tolkira-live')).toHaveText(
+      '30 of 30 scenarios visible',
+    );
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('20 of 30 matches expanded');
+
+    await setChange(page, 'Fixed');
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(MANY_FIXED);
+    await expect(page.locator('#tolkira-live')).toHaveText(
+      '25 of 30 scenarios visible',
+    );
+    await expect(note).toBeHidden();
+    await expect(note).toHaveText('');
+
+    await setChange(page, 'All');
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(MANY_ALL);
+    await expect(page.locator('#tolkira-live')).toHaveText(
+      '30 of 30 scenarios visible',
+    );
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('20 of 30 matches expanded');
+  });
+
   test('treats a retried passing scenario as Fixed and keeps it in Changed', async ({
     page,
   }) => {
@@ -576,7 +818,7 @@ test.describe('baseline change filter', () => {
     await page.goto(
       reportUrl(report(noBaselineReport).output, '?change=fixed'),
     );
-    await expect.poll(() => visibleScenarioNames(page)).toEqual(ALL_SCENARIOS);
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(ALL_INITIAL);
     await expect(page.locator('.toolbar')).not.toContainText('Baseline change');
     await expect(
       page.locator('.toolbar').getByRole('option', { name: 'Changed' }),
@@ -615,13 +857,41 @@ test.describe('baseline change filter', () => {
     const toolbar = page.locator('.toolbar');
     const select = toolbar.getByLabel('Baseline change');
     if ((await select.count()) > 0) {
-      await select.first().focus();
-      await expect(select.first()).toBeFocused();
+      for (let index = 0; index < 20; index += 1) {
+        const focused = await select.evaluate(
+          (element) => element === document.activeElement,
+        );
+        if (focused) break;
+        await page.keyboard.press('Tab');
+      }
+      await expect(select).toBeFocused();
+      const focus = await select.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          focusVisible: element.matches(':focus-visible'),
+          outlineStyle: style.outlineStyle,
+          outlineWidth: style.outlineWidth,
+        };
+      });
+      expect(focus.focusVisible).toBe(true);
+      expect(focus.outlineStyle).toBe('solid');
+      expect(focus.outlineWidth).toBe('2px');
+
+      await expect.poll(() => activeChangeLabel(page)).toBe('All');
       await page.keyboard.press('ArrowDown');
-      await expect.poll(() => activeChangeLabel(page)).not.toBe('All');
+      await expect.poll(() => activeChangeLabel(page)).toBe('New failures');
+      await expect.poll(() => visibleScenarioNames(page)).toEqual(NEW_FAILURES);
+      await page.keyboard.press('ArrowDown');
+      await expect.poll(() => activeChangeLabel(page)).toBe('Fixed');
+      await expect.poll(() => visibleScenarioNames(page)).toEqual(FIXED);
+      await page.keyboard.press('ArrowDown');
+      await expect.poll(() => activeChangeLabel(page)).toBe('Changed');
+      await expect.poll(() => visibleScenarioNames(page)).toEqual(CHANGED);
+      await page.keyboard.press('Home');
+      await expect.poll(() => activeChangeLabel(page)).toBe('All');
       await expect
-        .poll(async () => (await visibleScenarioNames(page)).length)
-        .toBeLessThan(ALL_SCENARIOS.length);
+        .poll(() => visibleScenarioNames(page))
+        .toEqual(ALL_SCENARIOS);
       return;
     }
 
@@ -654,6 +924,43 @@ test.describe('baseline change filter', () => {
     await expect(
       page.locator('.baselinePanel h3').filter({ hasText: 'Fixed' }),
     ).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+
+  test('renders German live count and empty text at 320 px and 200% text without overflow', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(reportUrl(report(germanReport).output));
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '32px';
+    });
+    const select = page.locator('select[data-change-filter]');
+    await expect(select).toHaveAttribute('aria-label', 'Baseline-Änderung');
+    await select.selectOption({ label: 'Geändert' });
+    await expect.poll(() => visibleScenarioNames(page)).toEqual(CHANGED);
+    await expect(page.locator('#tolkira-live')).toHaveText(
+      '6 von 9 Szenarien sichtbar',
+    );
+    await expect(
+      page.locator('.baselinePanel h3').filter({ hasText: 'Neue Fehler' }),
+    ).toBeVisible();
+    await expect(
+      page.locator('.baselinePanel h3').filter({ hasText: 'Behoben' }),
+    ).toBeVisible();
+    await page.locator('input[data-search]').fill('kein Treffer');
+    await expect.poll(() => visibleScenarioNames(page)).toEqual([]);
+    await expect(page.locator('#tolkira-live')).toHaveText(
+      '0 von 9 Szenarien sichtbar',
+    );
+    const empty = page.locator('#empty-results');
+    await expect(empty).toBeVisible();
+    await expect(empty).toHaveText(
+      'Keine Szenarien in der Liste entsprechen der aktuellen Suche oder den Filtern.',
+    );
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
