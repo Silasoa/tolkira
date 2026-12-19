@@ -89,12 +89,134 @@ Tolkira view carries, record that functional gap.
 
 | Host | Last release run | Result | Notes |
 | --- | --- | --- | --- |
-| Seed-Test | 2026-11-30 | Pass (`0.7.1`) | Pin `ce2cad8` (AI branch), host suite reused from `0.7.0`: story 1 feature / 3 scenarios, group 2 / 4, shim sidecar JSON-deep-equal to the old reporter's (one trailing newline); see the 0.7.1 block. |
-| Cucumber-js host | 2026-11-30 | Pass (`0.7.1`) | `@cucumber/cucumber@13.3.0`: 1 feature / 2 scenarios (1 passed, 1 failed) / 5 steps / 2 attachments; 30 browser combinations. |
-| Playwright movies-app | 2026-11-30 | Pass (`0.7.1`) | Pin `5d2cdf0`, host Playwright 1.62.1: 123 tests (121 passed, 2 skipped), 123 scenarios / 236 step rows; 4 rendered attachments. |
-| Spring PetClinic | 2026-11-30 | Pass (`0.7.1`) | Pin `500158f`, 18 Surefire XMLs / 79 tests (77 passed, 2 skipped): 20 features / 79 scenarios; the zero-test Postgres document is present but renders no feature. |
-| Cucumber-JVM examples | 2026-11-30 | Pass (`0.7.1`) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
+| Seed-Test | 2026-12-19 | Pass (`0.8.0`) | Pin `ce2cad8` (AI branch), host suite reused from `0.7.1`: story 1 feature / 3 scenarios, group 2 / 4, shim sidecar JSON-deep-equal to the old reporter's (one trailing newline); see the 0.8.0 block. |
+| Cucumber-js host | 2026-12-19 | Pass (`0.8.0`) | `@cucumber/cucumber@13.3.0`: 1 feature / 2 scenarios (1 passed, 1 failed) / 5 steps / 2 attachments; 30 browser combinations. |
+| Playwright movies-app | 2026-12-19 | Pass (`0.8.0`) | Pin `5d2cdf0`, host Playwright 1.62.1: 123 tests (121 passed, 2 skipped), 123 scenarios / 236 step rows; 4 rendered attachments. |
+| Spring PetClinic | 2026-12-19 | Pass (`0.8.0`) | Pin `500158f`, 18 Surefire XMLs / 79 tests (77 passed, 2 skipped): 20 features / 79 scenarios; the zero-test Postgres document is present but renders no feature. |
+| Cucumber-JVM examples | 2026-12-19 | Pass (`0.8.0`) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
 | `cucumber-html-reporter@7.2.0` reference | 2026-11-20 | Content PASS | Same fixture; screenshots at 1440/390; no visual parity; old install 144 packages / 7 vulnerabilities. The 0.5 shell was not compared to CHR. |
+
+**`0.8.0` release run (2026-12-19, `3dd1895`).** All five required rows were
+re-rendered and checked on the packed release tarball `tolkira-0.8.0.tgz`
+(736,311 B, 100 entries, SHA-256
+`135650B3402C9A9C69471C850B47BCE0436346A645422A66CD7C0569DCA55D13`); every row
+was a clean install (`npm install <tarball>`, 17 packages, no repo link) and
+`--version` printed `0.8.0`. Windows 11 Pro 10.0.26300.10251 (CIM caption and
+version 10.0.26300), Node v26.15.1, npm 10.8.2, Playwright 1.65.1 / Chromium
+159.0.8154.6 for the report checks (the Playwright host checks used the reused
+host's Playwright 1.62.1 / Chromium 151.0.7922.34); JDK and Maven were not
+invoked because the Java host suites were reused. Screenshots at 1440x900,
+390x844 and 320 px at 200 % text were captured in the temporary evidence roots
+and are not committed. The five host suites and their producer artifacts were
+reused from the `0.7.1` run: the hosts are pinned and unchanged, so only the
+Tolkira re-render and the browser/content checks ran again. Every default,
+static, German and baseline report is byte-identical to the `0.7.1` run, and
+every summary and the generated baseline CI Markdown are unchanged; a run
+manifest differs only in `tool.version` (`0.7.1` -> `0.8.0`), and the
+history reports and sidecars move only with their run ids and timestamps
+(normalized bytes equal). That is the expected result for the three documented
+exceptions and the release prep: no host-visible report byte changed.
+
+- **Seed-Test** `ce2cad8` (AI branch): host suite `tsc -b` and
+  `report.service.spec.ts` 35/35 reused. Story: 1 feature / 3 scenarios
+  (2 passed, 1 failed) / 12 step rows / 1 attachment 5,234 B, report 97,492 B
+  (SHA-256 `B0CAE83BFD280E21EC70C0D956D74A435595744FFC184EEF6115A63616C66C92`);
+  group: 2 features / 4 scenarios (3 passed, 1 failed) / 16 step rows /
+  2 attachments 10,468 B, report 115,210 B via sidecar
+  (`638DB62E217880B48D2625688FD594F86E50D3CD69119BA7095E63A153645BC4`) and
+  116,191 B via directory
+  (`F6CB0FBE14548982F931206DA04CFD0B2BEA6F284A84B17996252DA4A0DA86C4`); shim
+  story 98,075 B, group 116,660 B, group sidecar 21,579 B
+  (`F2DCD170BD40F69F028AD33D94E372DF91B4B22F6BC75954DE66B30E39EFF05B`)
+  against the old reporter's 21,580 B. Static 76,459 B
+  (`3BDEBC19758E7F948BBD893B5D8D83ADCF2E31EE0C8A2F8A46603A708CA8ED9E`);
+  baseline 99,074 B
+  (`3750558CDC661BC8676C7E94A04EA492A85279E03AEBA8041202D77A2364FA4B`;
+  1 new failure, 1 fixed; baseline summary 3,818 B, baseline file 2,963 B);
+  history 97,519 / 101,290 / 101,672 B, three newest-first runs, sidecar
+  2,510 B. `--json` summaries 3,497 B (story/static/history) and 4,446 B
+  (group) byte-identical to `0.7.1`. 11 browser checks: exactly one `<main>`,
+  overflow −15 px (scrollbar gutter), 0 console/page errors, 0 http(s)
+  requests, search 3→1→3, inline PNGs loaded. Limits: per-story JSON synthetic
+  (no live backend/MongoDB), native old HTML compared by content counts only.
+- **Cucumber-js host** `@cucumber/cucumber@13.3.0`: `out.json` 3,302 B and
+  `out.ndjson` 9,974 B, 1 feature / 2 scenarios (1 passed, 1 failed) / 5 steps
+  / 2 attachments 140 B. Legacy JSON reports: 79,318 default
+  (`4460CD4238ED6C0EF745CD26224D74EB06E7910957D6C668E35B21DA72B9243D`), 58,418
+  static (`8CA9649F183D28F5B7C22EF5F3C17C768606E1AB2132D20BF1CCB3D042798052`),
+  81,202 German, 80,711 baseline, 83,031 history; Messages: 79,636
+  (`03176F79DF57F9B3AF3871C490DDACB907FAC6D30A6CA430C8023E97C2E69B21`), 58,736
+  (`52EC26C9B7C89B3CBB1A6C9F4B1343B24F79A2EF064CFFB31C848A7BAC92A479`), 81,545,
+  81,029, 83,349. Both summaries are 2,191 B
+  (`D0DC05EAB64977110303130CC2DB370650AD25D0C878F785B6906B93D28EA306`) and
+  byte-identical; the baseline summary is 2,464 B with 0 new / 0 fixed /
+  1 still failing / 1 other, the history sidecar 1,655 B / 2 runs. 30 browser
+  combinations (2 inputs × 5 forms × 3 viewports): one `<main>`, max overflow
+  −15 px, zero console/page/http errors; row link 83.23×28 px at 1440/390 and
+  164.47×56 px at 320/200 %; static 0 scripts/0 tab roles/0 closed details;
+  notice one scripted comment, none static. Manifest spot check against the
+  `0.7.1`-literal package on `out.json` differs only in `tool.version`.
+- **Playwright movies-app** `5d2cdf0`, host Playwright 1.62.1 / Chromium 151:
+  full suite 123 tests (121 passed, 2 skipped, 0 failed/flaky/retries), 113
+  explicit steps, 5 host attachments / 161 B of which one has an empty body, so
+  Tolkira renders 4 / 161 B. Tolkira: 3 features / 123 scenarios / 121 passed /
+  2 skipped / 236 step rows, 123/123 scenario source lines match
+  `spec.file:spec.line`, 0 retries. Reports: 289,651 default
+  (`BE45D85895CC97A3C6A45FCFE67870118C4394E832EB185FA3B2758A0094AD77`), 269,496
+  static (`C04CE8A3AEF6BFBB7D0240ED1A45F1048AD3A78690C0CAA00408B51E196CE7B4`,
+  recorded `--title "Playwright movies app"`), 291,417 baseline
+  (`7FEB66FEB920605B451782AB15A8E3191A49B0036A5D81F632E4A415EEFE5C0C`),
+  history 289,651 / 293,365 / 293,729 B (run 3
+  `26D84D27D49B52325514D3385B4CB07013281BB644D65BE195DF9E21F399DAB0`);
+  summary 73,582 B, baseline summary 74,081 B, baseline CI Markdown 581 B
+  (`05AC9D7B44BBB9B820A5436CD3E7CD2E6B7DC8D149E0E7B80140A8F6D435EE89`),
+  history sidecar 2,487 B. Baseline 0 new / 2 fixed / 0 still failing /
+  1 not in run / 2 ambiguous groups; Trends 3 rows; tag panel 6 rows.
+  1440/390/320 at 200 % and print clean, one `<main>`, no overflow, 0
+  console/page errors and 0 external requests; static has 0 scripts and 131/131
+  details open. 17 screenshots. Native Playwright HTML not compared; print
+  checked by media emulation.
+- **Spring PetClinic** `500158f`: full `mvn -B test` with Docker disabled
+  (`DOCKER_HOST=tcp://127.0.0.1:1`) reused: BUILD SUCCESS, 18 XMLs / 938,743 B,
+  79 tests / 77 passed / 2 skipped / 0 failed; the zero-test
+  `PostgresIntegrationTests` document is present. Tolkira: 20 features / 79
+  scenarios (77 passed, 2 skipped) / 79 step rows, 28 attachments / 69,184 B,
+  all 79 scenario names match, `PostgresIntegrationTests` appears in neither
+  JSON nor HTML. Reports: 284,753 default
+  (`1B1F4485FF577264C7712BCC8F5FD8AD452CA1B4C721E121064B0F19C1B62EB4`), 264,944
+  static (`E9F5B5B168F6F7B12DC57EC511D5384A2A5353FDEB43FEC18FB3792BA925C663`),
+  290,459 baseline
+  (`4978E59EE317A25A842E2F544B36D2D3809FC2D8DCB8EDF2152E433248AB0ABE`),
+  288,917 history
+  (`DE47B6A251FB50AAE54BEDD7B9E98268EE7AC20DBD21BEAE8191EA9CD53CC028`); the
+  JSON is 44,080 B
+  (`77559D167E158ACC11D26B5575C346502935D79971F1A2C53FA19D9290DDFB2B`) in
+  every form; baseline summary 46,246 B; baseline 77 fixed / 0 new /
+  0 still failing / 2 other; history 3 runs, sidecar 2,525 B, plus Trends.
+  8 browser cases: one `<main>`, max overflow −15 px, zero console/page errors
+  and external requests, static 0 scripts/0 closed details, baseline panel
+  present, rows 20/79/77/2. The XML and attachment bytes are the reused
+  `0.7.1` artifact; their former deltas against 0.6.0 were run-specific
+  absolute paths and timestamps.
+- **Cucumber-JVM examples** `f71480f`, `calculator-java-junit-jupiter` with a
+  temp-only `cucumber.properties` adding `json:target/cucumber.json` (14,774 B)
+  reused: 8/8 scenarios passed; 30 scenario + 6 background + 18 hooks = 54
+  results. Tolkira: 36 step rows + 18 hooks + 18 text attachments / 498 B;
+  summary 3 features / 8/8 scenarios / 54/54 steps, 11,166 B (SHA-256
+  `808C41C04C084A52D22ACFC7F2DBB335FBF803783359E942FA61668ECDBCE212`);
+  baseline current summary 11,456 B. Reports: 101,872 default
+  (`FC69DFC1CC135A4D35FBC4E7B22E9749683CEAA7B88DA79824C7DB1C4774BA13`), 81,674
+  static (`67BDDDF3CB9D9DF89243C0F170B205C4C282D5E2B969B18889C12C4CC0D6C540`),
+  103,410 baseline
+  (`D34C26A4BB25D1763BBAF8F982542C8B1DAF43C24D67AD2E2E411CCD503B61F2`),
+  105,985 three-run history
+  (`9E9A65F1CB7B973705DE0F7798B3C11C69CCD64B720E5A8DAE48EFA929BF5881`).
+  Static: one `<main>`, no `<script>`, 37/37 details open; baseline 0 new /
+  2 fixed / 0 still failing / 2 other plus one ambiguous legacy-JSON group;
+  Trends 3 rows; history sidecar 2,495 B. 1440x900 and 390x844: no overflow,
+  console/page errors or external requests; search "Shopping" leaves 1 of 8
+  scenarios. 10 screenshots. Chromium only; print/PDF/email not re-run for
+  this row.
 
 **`B-058` attachment-roots host re-check (2026-12-18, packed 0.7.1 working
 tree).** Required rows 1 and 3 were checked on the packed package built from the
