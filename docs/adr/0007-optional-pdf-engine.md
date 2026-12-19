@@ -24,8 +24,8 @@ is Letter-only by default and puts the local `file://` URL in its footer.
 - Use **Playwright Chromium `page.pdf()`** as the engine. `playwright-core` is an
   **optional peer dependency**, version-aligned with the dev
   `@playwright/test`, imported dynamically only by `src/pdf.ts` and marked
-  external in esbuild. `npm install tolkira` keeps its three runtime
-  dependencies and the default dependency surface.
+  external in the shared tsdown config. `npm install tolkira` keeps its three
+  runtime dependencies and the default dependency surface.
 - Render the report HTML with `page.setContent` (no temporary file and no
   `--out` re-read), make lazy images eager, abort HTTP(S) subresources, wait for
   `document.fonts.ready` and the images, then print A4 with 12 mm margins from

@@ -1,7 +1,7 @@
 # ADR 0002 — One package, ESM, Node 22+
 
 - Status: accepted
-- Date: 2026-11-02, amended 2026-11-12 and 2026-11-26
+- Date: 2026-11-02, amended 2026-11-12, 2026-11-26 and 2026-12-19
 
 ## Context
 
@@ -19,7 +19,10 @@ the CI matrix covers 22, 24 and 26.
   and exposes async `generate(options, callback?)` with no default export. The
   package root, core API and CLI stay ESM-only.
 - CLI and API in the same package.
-- `esbuild` for the bundle; runtime dependencies stay external and explicit.
+- `tsdown` 0.23.10 for the four JavaScript bundles, one
+  `tsc -p tsconfig.build.json` declaration pass, and `esbuild` retained for the
+  generated assets and test harnesses (amended 2026-12-19); runtime
+  dependencies stay external and explicit.
 - Staged publishing with provenance (amended 2026-11-26): provenance comes from
   GitHub OIDC; the stage authenticates with a granular `NPM_TOKEN` and the
   maintainer approves with 2FA. npm trusted publishing is a future option.
@@ -43,3 +46,16 @@ package with 2FA, and provenance comes from GitHub OIDC rather than the token.
 npm trusted publishing is not used for staged publishes and remains a future
 option; revisit it when npm supports that flow without a token. The rest of the
 ADR is unchanged.
+
+## Amendment — 2026-12-19
+
+The package JavaScript build is tsdown 0.23.10 (Rolldown/Oxc), pinned exactly
+and development-only, emitting the four published bundles (`dist/index.js`,
+`dist/cli.js`, the ESM compatibility shim and the CJS compatibility wrapper).
+Declarations stay on one `tsc -p tsconfig.build.json` pass so all 74 emitted
+declarations and the tarball file set stay byte-identical. `esbuild` remains a
+development dependency for the generated assets (`scripts/build-*.mjs`) and
+test harnesses. Runtime dependencies and the optional `playwright-core` peer
+stay external and explicit; the package stays one ESM package with
+`engines.node >= 22`, while `tsdown` 0.23.10 raises the development Node floor
+to 22.18+ (`^22.18.0 || ^24.11.0 || >=26.0.0`).

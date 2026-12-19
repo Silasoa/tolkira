@@ -160,3 +160,50 @@ Decisions D1-D5 in `proposal.md` must be confirmed before implementation.
   tag, stage or publish. Revert remains the single migration commit revert
   selected in D3 (all wiring, config deletion and old-file deletion; Red tests
   committed earlier remain in the tree while the old build succeeds).
+
+## Gate and review record (2026-12-19)
+
+- Approval: spec `3da87d4` (D1-D5 approved); PIR/DXR completed before code.
+  Red `99c2e6e`: 4 files, 74 tests, 12 failed / 62 passed; contract in
+  `red-run.md`. Migration `509b69b` (tasks 3.1-3.3 in one commit: wiring,
+  config, lockfile and old-file deletions); docs commit follows. No version
+  bump, tag, stage or publish.
+- Reference host: Windows 11 Pro 10.0.26300, Node v26.15.1, npm 10.8.2.
+- Dependency: `tsdown` `0.23.10` exact in `package.json` and
+  `package-lock.json`; lockfile-resolved nested `rolldown@1.5.1` and
+  `rolldown-plugin-dts@0.31.3` under `tsdown`, root `rolldown@1.2.19`
+  unchanged; `esbuild` `^0.28.2` retained; runtime dependencies, optional peer
+  and `engines.node >= 22` unchanged; clean `npm ci` (180 packages, 0
+  vulnerabilities).
+- Build wall time: pre-change five-run median ~2.03 s (baseline, design §1);
+  post-change five runs 1.854 / 1.644 / 1.785 / 1.634 / 1.671 s, median
+  **1.671 s** (0.823x pre-change; budget <= 1.2x).
+- Bundles: `dist/index.js` 370,611 B (-12,749 B / -3.33 %, ceiling 391,027);
+  `dist/cli.js` 423,054 B (-14,212 B / -3.25 %, ceiling 446,011);
+  `dist/compat/cucumber-html-reporter.js` 18,349 B (-441 B / -2.35 %, ceiling
+  19,165); `dist/compat/cucumber-html-reporter.cjs` 300 B (-257 B / -46.14 %,
+  ceiling 568). No chunks; no build warnings (narrow
+  `COMMONJS_VARIABLE_IN_ESM` suppression on the CJS job only).
+- Parity: `dist` 81 files = 74 declarations + 4 JS bundles + 3 ESM maps; all
+  74 declaration hashes and manifest `29f165e7...` byte-identical; public
+  hashes `dist/index.d.ts` `24f07109...`, compat `.d.ts` `cfc76693...`,
+  compat `.d.cts` `eaf9f492...`; built CLI report for
+  `test/fixtures/legacy/happy.json` with title `Characterization` SHA-256
+  `d941cd76...`; packed tarball 100 entries (19 root/docs + 81 `dist`, exact
+  set); packed smoke: installed bin `--help` contains `Usage: tolkira`,
+  minimal-fixture report title `Package smoke test` 72,199 B SHA-256
+  `1a7d1e486450fc6bc2799b4888e5b5576771eb85f051c13dd1933084e6f3c73b`;
+  missing-PDF-peer exit 1 guidance smoke OK.
+- Gates: `npm run check` green (i18n, assets, typecheck, lint, knip, format,
+  build, coverage: 124 files / 2,503 passed / 47 skipped; coverage 95.34 /
+  88.76 / 96.94 / 96.62; targeted Red suite 4 files / 74 passed);
+  `npm run hygiene` ok; `npm run package:check` green (publint --strict, attw
+  all good, 100 entries); `npm run test:e2e` green (528 tests: 518 passed / 10
+  skipped; Chromium, Firefox, WebKit; viewports 320/390/768/1024/1440 px plus
+  320 px at 200 % text zoom).
+- D5: build-only DROP-IN exception recorded in `docs/DROP-IN-VALIDATION.md`;
+  full five-row matrix reruns at the next release. PCA not mandated
+  (build-only; counter reset by B-056). Tests pin bundle-size ceilings only;
+  wall-time medians recorded here.
+- Pending: tasks 5.1-5.3 (blind SCR, CR, DAR, STR and SEC reviews; coordinator
+  sync/archive). Revert path is a single `git revert 509b69b`.

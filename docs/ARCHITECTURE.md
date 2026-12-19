@@ -397,8 +397,9 @@ and is covered by real producer fixtures.
   already rendered report HTML; it writes no file and starts no server.
 - `playwright-core` is imported dynamically inside the call, with a
   `createRequire(cwd/package.json)` fallback for globally installed or npx-cached
-  Tolkira, launched headless, and marked external in esbuild. It is an optional
-  peer: the default install and runtime dependency surface stay unchanged (the
+  Tolkira, launched headless, and marked external in the shared tsdown config.
+  It is an optional peer: the default install and runtime dependency surface
+  stay unchanged (the
   package gains the PDF docs), and a missing package or Chromium browser becomes
   one install error.
 - The page receives the HTML with `page.setContent` (no temporary report or
@@ -899,7 +900,14 @@ Test names, metadata, file names and attachments are untrusted input.
 - TypeScript 7, ESM, with eleven strict checks and two programs: the
   server/test program with Node types and `tsconfig.client.json` for the browser
   graph with `types: []` and DOM only. `npm run typecheck` runs both.
-- esbuild for the CLI/library bundle.
+- Build: `npm run build` cleans `dist`, runs the esbuild-based asset
+  generators, bundles the four JavaScript entry points with tsdown 0.23.10
+  (`dist/index.js`, `dist/cli.js`, the ESM compatibility shim and the CJS
+  compatibility wrapper) and emits all 74 declarations in one
+  `tsc -p tsconfig.build.json` pass. `esbuild` remains a development
+  dependency for the generated assets and test harnesses; runtime
+  dependencies and the optional `playwright-core` peer stay external and
+  explicit.
 - oxlint with the maximal config: correctness as error, suspicious, performance
   and pedantic as warning, type-aware rules through the pinned
   `oxlint-tsgolint`, and `--max-warnings=0`. Global exceptions are named in
@@ -942,8 +950,9 @@ Test names, metadata, file names and attachments are untrusted input.
   (`npm sbom --sbom-format cyclonedx --omit=dev --package-lock-only`) and does
   not cover bundled code (B-075).
 - Dev-only exact pins: oxlint 1.94.0, oxlint-tsgolint 7.0.2008, Oxfmt 0.80.0,
-  vitest 5.1.1, @vitest/coverage-v8 5.1.1, knip 6.48.0, publint 0.3.25 and
-  @arethetypeswrong/cli 0.18.5.
+  vitest 5.1.1, @vitest/coverage-v8 5.1.1, knip 6.48.0, publint 0.3.25,
+  @arethetypeswrong/cli 0.18.5 and tsdown 0.23.10 (development Node floor
+  22.18+; its exact engines range is `^22.18.0 || ^24.11.0 || >=26.0.0`).
 - Publish authentication: provenance comes from GitHub OIDC; the stage
   authenticates with a granular `NPM_TOKEN` and the maintainer approves with
   2FA. npm trusted publishing is not used for staged publishes and remains a

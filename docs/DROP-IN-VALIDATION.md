@@ -153,6 +153,23 @@ bundle deltas stay inside the 2 % stop (`dist/index.js` +0.568 %,
 Evidence, baseline provenance (protocol `d7e3f11`, fixed-harness re-capture
 `eee6e6d`) and benchmark tables: `docs/research/performance-2026-12.md`.
 
+**`B-072` tsdown build-only exception (2026-12-19, packed 0.7.1 working
+tree).** This change replaces only the JavaScript package build with tsdown
+0.23.10 and keeps declarations, tarball entries, report bytes, input adapters,
+report shell, print/PDF/email and compatibility shim source unchanged. The five
+host rows were not re-run; the next release reruns all five. Substitute
+evidence: 74 declarations byte-identical (manifest `29f165e7...`, public hashes
+`24f07109...`, `cfc76693...`, `eaf9f492...`), packed tarball 100 entries
+(81 `dist`), built CLI report for `test/fixtures/legacy/happy.json` with title
+`Characterization` SHA-256 `d941cd76...`, all eleven characterization hashes
+and both goldens unchanged, `npm run check` (124 files / 2,503 passed /
+47 skipped), `npm run hygiene`, `npm run package:check` (publint --strict and
+attw pass), `npm run test:e2e` (518 passed / 10 skipped on Chromium, Firefox
+and WebKit), and the packed-tarball smoke (installed bin `--help`, report
+SHA-256 `1a7d1e48...`). Host: Windows 11 Pro 10.0.26300, Node v26.15.1,
+npm 10.8.2. Implementation: migration commit `509b69b` in
+`2026-12-19-tsdown-build`.
+
 **`0.7.1` release run (2026-11-30, `3c7f654`).** All five required rows were
 re-rendered and checked on the packed release tarball `tolkira-0.7.1.tgz` (719,801 B, 99 entries, SHA-256
 `8C72F42EF7921C14552D05CA649484175C404C99BF750F18E9C90E9A054194F4`); every row
