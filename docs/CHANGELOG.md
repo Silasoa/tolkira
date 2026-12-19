@@ -3,6 +3,50 @@
 All notable changes to Tolkira are recorded here. The format follows
 Keep a Changelog and the project uses semantic versioning.
 
+## [0.8.0] - 2026-12-19
+
+### Added
+
+- Playwright path attachments can be bounded to explicit roots: repeatable CLI
+  `--attachment-root <dir>` and `attachmentRoots?: string[]` on
+  `generateReport`, `renderReport`, `summarizeReport` and the compatibility
+  shim. Supplied roots replace the default input-folder and working-directory
+  roots; `attachmentRoots: []` denies all path attachments while inline bodies
+  still embed (the CLI has no deny-all flag). Each root must resolve through
+  `realpath` to an existing directory; invalid values exit 2 or reject with an
+  error naming the option before any input content is read or output written.
+  A path attachment is read only when its OS-resolved regular non-symlink
+  target lies inside an allowed root; out-of-root, unreadable, missing,
+  non-regular and non-local attachments are skipped without being read and use
+  the existing count, notices and `warnings.skippedAttachments`; caps still
+  abort and retry evidence uses the same roots. `CucumberHtmlStream` reads no
+  files and takes no such option. Without the option the defaults and every
+  valid report, summary, CI, email, history, manifest and capabilities byte are
+  unchanged; schemas and public declarations are unchanged, and `--help`
+  documents the flag (B-058).
+
+### Changed
+
+- Large reports take a buffered chunk renderer, an atomic chunk writer and
+  single-pass UTF-8 size accounting. The CLI report-only path assembles an
+  ordered in-memory chunk array and writes it atomically without joining full
+  view, body and HTML strings; it is buffered assembly, not constant-memory
+  streaming. On the 2026-12-18 reference host the 5,000 and 10,000 scenario
+  benchmarks met the approved memory and generation targets with byte-identical
+  reports (10,000 Messages: 312.3 MiB peak RSS, 943.1 ms generation); browser
+  load stays a no-regression ceiling because the HTML bytes are unchanged.
+  Every report, summary, CI, email, history, manifest, golden and public
+  declaration byte is unchanged, and there is no new runtime dependency
+  (B-056).
+- The package JavaScript bundles are built with tsdown 0.23.10 and one `tsc`
+  declaration pass. The 81-file `dist` layout (4 JavaScript bundles, 3 source
+  maps, 74 byte-identical declarations), the 100-entry tarball, the CLI shebang
+  and all report and machine output bytes are unchanged; the old esbuild
+  package-build files are removed while esbuild stays for style, search,
+  benchmark and test-harness assets, and the bundles are slightly smaller. The
+  development Node floor is now 22.18+ (the published `engines.node` stays
+  `>=22`). This is an internal build change with no runtime change (B-072).
+
 ## [0.7.1] - 2026-11-30
 
 ### Fixed

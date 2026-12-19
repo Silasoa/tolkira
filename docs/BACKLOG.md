@@ -194,7 +194,8 @@ asks or a locale needs them:
   JSON shape; the row's "compact live output" premise was stale. The browser
   gate was skipped because no runtime bytes changed. The 0.7.1 bump exercised
   the pin: both `docs/AGENT-INTERFACE.md` examples moved to `0.7.1` and the test
-  passed unchanged.
+  passed unchanged. The 0.8.0 bump exercised the pin again: both examples moved
+  to `0.8.0` and the test passed unchanged.
 - **B-089 Output identity through POSIX alias/..** — resolved on 2026-11-30 in
   `2026-11-30-output-dotdot-identity`: both identity predicates resolve each
   existing component through the OS, and `outputOverwritesInput` stats and
