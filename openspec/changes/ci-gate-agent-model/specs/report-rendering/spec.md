@@ -365,3 +365,40 @@ The report model and summary SHALL use `displayUri` for source URIs and feature-
   Messages scenario
 - **THEN** 0.9 treats it as a different feature identity
 - **AND** docs/changelog instruct regenerating the baseline
+
+### Requirement: Show an unambiguous source line
+
+The report SHALL carry the Pickle location line into the scenario model and show `uri:line` when it is a positive integer. The feature source label SHALL show a line only when every scenario shares that URI and positive line; otherwise it shows the URI or file count. Without `--details`, the line SHALL NOT appear in JSON summary, CI, email or manifest; with `--details`, additive summary/CI/manifest location fields are allowed per `cli-api`/`input-formats` (email stays location-free).
+
+#### Scenario: Playwright project with multiple specs
+
+- **WHEN** a Playwright project feature contains scenarios from two spec files
+- **THEN** every scenario summary shows its own `file:line`
+- **AND** the feature source label shows the file count or URI, not one invented
+  line
+
+#### Scenario: Mixed Cucumber lines
+
+- **WHEN** scenarios share a source file but have different lines
+- **THEN** each scenario summary shows its own line
+- **AND** the feature source label shows the file only
+
+#### Scenario: No line
+
+- **WHEN** the Pickle has no positive location line
+- **THEN** the scenario and feature labels stay the URI
+- **AND** the report does not render a trailing colon
+
+#### Scenario: Details-gated location fields
+
+- **WHEN** a run with a positive source line is emitted with `--json --details`,
+  `--manifest --details`, `--ci github --details` or `--ci generic --details`
+  and again without `--details`
+- **THEN** with `--details` the JSON summary may carry positive `line`/`column`,
+  manifest failures may carry positive `line`/`column`, and GitHub/generic CI
+  may include source location data as specified in `cli-api`
+- **AND** without `--details` the summary, manifest and CI omit all location
+  fields and location properties
+- **AND** email never includes the location line or new location fields
+- **AND** a missing or non-positive location stays omitted and is never
+  invented (for example JUnit)

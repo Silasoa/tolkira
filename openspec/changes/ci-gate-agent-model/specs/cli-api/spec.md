@@ -194,7 +194,7 @@ The CLI SHALL accept `--fail-on <statuses>`, a comma-separated lowercase subset 
 
 ### Requirement: Emit source-aware GitHub annotations under details
 
-With `--details`, `--ci github` SHALL add `file=<display uri>,line=<line>[,col=<column>],title=<title>` only when display URI and positive line exist; otherwise keep location-less bytes. In all modes annotation text SHALL strip ANSI/OSC/bidi and C0/C1 except CR/LF, escape properties/messages (CR `%0D`, LF/line separators `%0A`), truncate by code point, and prevent command injection.
+With `--details`, `--ci github` SHALL add `file=<display uri>,line=<line>[,col=<column>],title=<title>` only when display URI and positive line exist; otherwise keep location-less bytes. In all modes annotation text SHALL strip ANSI/OSC/bidi and C0/C1 controls except CR/LF and line separators U+2028/U+2029/U+0085, escape properties/messages (CR `%0D`, LF/line separators `%0A`), truncate by code point, and prevent command injection.
 
 #### Scenario: Source properties present
 
@@ -378,7 +378,7 @@ With `--baseline`, the summary `baseline` block SHALL add `newFailures` and `fix
 
 ### Requirement: Add a Markdown artifact index output
 
-The CLI SHALL accept `--index <file>` as a validated atomic `0600` output, written after ci-out and before manifest, with confirmation only when stdout is free and `Cannot write index to <target>` on failure. It SHALL contain the Markdown CI body plus `## Artifacts` with relative RFC 3986 links (including a requested manifest); cross-volume links exit 2 before writes; manifest lists `index`.
+The CLI SHALL accept `--index <file>` as a validated atomic `0600` sole or additional output, written after ci-out and before manifest, with confirmation only when stdout is free and `Cannot write index to <target>` on failure. It SHALL contain the Markdown CI body plus `## Artifacts` with relative RFC 3986 links (including a requested manifest); cross-volume links exit 2 before writes; `--index` is a baseline surface and collides with inputs/baseline/outputs; manifest lists `index`.
 
 #### Scenario: Complete index
 
@@ -407,8 +407,8 @@ The CLI SHALL accept `--index <file>` as a validated atomic `0600` output, writt
 - **WHEN** any index-linked artifact cannot be expressed relative to the index
   (for example another Windows drive/UNC)
 - **THEN** the CLI exits 2 naming `--index` before any write
-- **WHEN** `--index` is empty or names an input, other output or path inside an
-  input directory
+- **WHEN** `--index` is empty or names an input, baseline, logo, other output
+  or path inside an input directory
 - **THEN** the CLI exits 2 and nothing is written
 
 #### Scenario: Index write failure and partial state
@@ -424,6 +424,16 @@ The CLI SHALL accept `--index <file>` as a validated atomic `0600` output, writt
 - **THEN** the embedded Markdown CI body matches the same run's `--ci markdown`
   output including baseline lists/details lines
 - **AND** no-baseline/no-details behavior remains the standard CI body
+
+#### Scenario: Index as sole output and baseline surface
+
+- **WHEN** `--index index.md` is the only output, or
+  `--baseline previous.json --index index.md` is used with a valid schema-2
+  baseline
+- **THEN** the CLI exits 0 and writes the index
+- **AND** the index contains the Markdown CI body, including baseline sections
+  when a baseline is supplied
+- **AND** `--static --index` without `--out` or `--pdf` still exits 2
 
 ### Requirement: Extend capabilities for the new outputs and gate exit
 
@@ -811,3 +821,163 @@ The package SHALL export `renderPdf(html, options)`, returning PDF bytes without
 - **THEN** both produce equivalent PDFs for the same engine
 - **AND** invalid option values reject/exit 2 before writes as specified in
   `pdf-export`
+
+### Requirement: Support title, metadata and output options
+
+The CLI SHALL support a report title, repeated metadata entries, a logo, an accent colour, a size warning threshold, help, version and capabilities output. The API SHALL support title, metadata, logo and accent. The CLI SHALL require at least one of `--out`, `--pdf`, `--email`, `--json`, `--ci`, `--manifest` or `--index`. With `--static`, the CLI SHALL require `--out` or `--pdf` instead of accepting `--json` alone.
+
+#### Scenario: Title and metadata
+
+- **WHEN** the user supplies a title and metadata entries
+- **THEN** the generated report contains the escaped title and metadata
+
+#### Scenario: Help
+
+- **WHEN** the user requests help
+- **THEN** the CLI prints usage and exits successfully
+
+#### Scenario: Static output surface
+
+- **WHEN** `--static` is used with only `--json`
+- **THEN** the CLI exits 2 and names `--out` or `--pdf`
+
+#### Scenario: Index as sole output
+
+- **WHEN** `--index index.md` is used with no other output surface
+- **THEN** the CLI exits 0 and writes the index
+- **AND** no report, PDF, email, JSON or CI output is written
+
+### Requirement: Read an explicit baseline summary
+
+The CLI SHALL accept `--baseline <file>` as a read-only schema-2 summary and SHALL require `--out`, `--pdf`, `--json`, `--ci markdown` or `--index`. A colliding path SHALL exit 2; a missing, unreadable, non-regular, oversized, invalid or wrong-schema baseline SHALL exit 1, writing nothing.
+
+#### Scenario: Baseline with a report
+
+- **WHEN** `--out report.html --baseline previous.json` is used with a valid
+  schema-2 baseline
+- **THEN** the report contains the comparison panel
+- **AND** the baseline file's bytes and modification time are unchanged
+
+#### Scenario: Static report with a baseline
+
+- **WHEN** `--static --baseline previous.json --out report.html` is used with a
+  valid schema-2 baseline
+- **THEN** the process exits 0
+- **AND** the report is the static form
+- **AND** the baseline comparison panel is visible without JavaScript
+- **AND** the document has one `<main>` and no `<script>`
+
+#### Scenario: Missing baseline
+
+- **WHEN** `--baseline missing.json` is used
+- **THEN** the CLI exits 1 and names the file
+- **AND** no report, JSON, CI text, email or index is written
+
+#### Scenario: Wrong schema
+
+- **WHEN** the baseline is a history sidecar (any schema version) or any version
+  other than 2
+- **THEN** the CLI exits 1 and names the supported version
+- **AND** no output is written
+
+#### Scenario: Baseline surface required
+
+- **WHEN** `--baseline previous.json` is used with only `--email`, or with only
+  `--ci github` or `--ci azure`
+- **THEN** the CLI exits 2 and names the surfaces that show the comparison
+- **AND** nothing is written
+
+#### Scenario: Baseline path collision
+
+- **WHEN** `--baseline` names an input, the logo, `--out`, `--pdf`, `--email`,
+  `--history`, `--ci-out`, `--manifest`, `--index`, or a path inside an input
+  directory, even when the baseline file does not exist
+- **THEN** the CLI exits 2 and writes nothing
+
+#### Scenario: Oversized or non-regular baseline
+
+- **WHEN** the baseline is larger than 10,485,760 bytes, a directory, a symlink
+  to a directory or another non-regular file
+- **THEN** the CLI exits 1 and names the file and the limit
+- **AND** a summary larger than 10 MiB cannot be a baseline
+- **AND** no output is written
+
+#### Scenario: BOM and `..` URI
+
+- **WHEN** the baseline starts with a UTF-8 BOM or carries a `..` segment in a
+  scenario URI
+- **THEN** the BOM is stripped before parsing
+- **AND** the `..` segment is passed through the display-URI rule, never
+  resolved against the file system
+
+#### Scenario: Help lists the option
+
+- **WHEN** `--help` is requested
+- **THEN** the usage text lists `--baseline <file>`
+
+#### Scenario: Index is a baseline surface
+
+- **WHEN** `--baseline previous.json --index index.md` is used with a valid
+  schema-2 baseline
+- **THEN** the CLI exits 0 and writes the index with baseline comparison
+  Markdown
+- **AND** no report, PDF, JSON or CI output is required
+
+### Requirement: Emit GitHub Actions annotations
+
+Tolkira SHALL emit the report summary as GitHub Actions workflow commands: failed/undefined/ambiguous errors, skipped/pending/unknown notices, unexecuted counts separately, and a final notice with every non-zero status bucket and unexecuted count. All modes strip ANSI/OSC/bidi and C0/C1 except CR/LF and line separators U+2028/U+2029/U+0085; properties escape `%`, CR, LF, `:`, `,`; messages escape `%`, CR/LF and line separators as `%0D`/`%0A`; ordinary text bytes stay unchanged.
+
+#### Scenario: Failed scenario annotation
+
+- **WHEN** the summary contains a failed scenario with a feature, name and URI
+- **THEN** the output contains an error annotation with that identity
+- **AND** the first failure message is included when present
+- **AND** the annotation is not treated as HTML
+
+#### Scenario: Skipped and empty runs
+
+- **WHEN** the summary contains skipped scenarios or no scenarios
+- **THEN** skipped scenarios produce notice annotations
+- **AND** an empty run produces a single “No scenarios” notice
+
+#### Scenario: Non-passing status coverage
+
+- **WHEN** the summary contains undefined, ambiguous, pending or unexecuted
+  scenarios
+- **THEN** undefined and ambiguous are error annotations
+- **AND** pending is a notice annotation
+- **AND** unexecuted scenarios are counted in the final notice
+- **AND** the final notice contains every non-zero status bucket
+
+#### Scenario: Escaping
+
+- **WHEN** a scenario name or failure message contains `%`, `:`, `,`, CR, LF,
+  ANSI/OSC/bidi, another C0/C1 control or U+2028/U+2029/U+0085
+- **THEN** property values escape `%`, CR, LF, `:` and `,`
+- **AND** message text escapes `%`, CR and LF and renders line separators as
+  `%0A`
+- **AND** ANSI/OSC/bidi and other C0/C1 controls except CR/LF and the line
+  separators are stripped before truncation/escaping
+- **AND** the output remains one workflow command per line
+
+#### Scenario: Annotation injection is data
+
+- **WHEN** a scenario name or message contains `\n::error title=x::`
+- **THEN** it remains part of the original annotation
+- **AND** it cannot create a second workflow command
+
+#### Scenario: Annotation cap
+
+- **WHEN** more than 50 error scenarios (failed, undefined or ambiguous) are
+  present
+- **THEN** at most 50 error annotations are emitted
+- **AND** a notice states how many more were omitted
+- **AND** the final count notice keeps the exact failure count
+
+#### Scenario: All-mode sanitisation and default bytes
+
+- **WHEN** a summary is formatted with `--ci github` without `--details`
+- **THEN** ANSI/OSC/bidi and C0/C1 controls are stripped and CR/LF or line
+  separators in message text are escaped as `%0D`/`%0A`
+- **AND** ordinary text output bytes remain identical to 0.8.0
+- **AND** no `file=`, `line=` or `col=` property is emitted

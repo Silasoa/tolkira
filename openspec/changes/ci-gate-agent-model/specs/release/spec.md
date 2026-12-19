@@ -49,8 +49,19 @@ The repository SHALL run OpenSSF Scorecard on push to main and
 one job holding `contents: read`, `security-events: write` and
 `id-token: write`, `publish_results: true`, SHA pins and SARIF upload. Results
 publish publicly to the OpenSSF Scorecard API/badge with no secrets; only that
-job has `id-token: write`, upstream publishing restrictions hold, and the
-Branch-Protection finding is documented.
+job has `id-token: write`, upstream restrictions verified before pins/tests, and
+the Branch-Protection finding is documented.
+
+#### Scenario: Upstream Scorecard publishing requirements verified
+
+- **WHEN** implementation begins, before pinning tests or action SHAs
+- **THEN** official upstream Scorecard publishing docs/action metadata are
+  checked and evidence recorded for exact top-level and job permissions
+  (including whether `actions: read` is required and job-scoped
+  `id-token: write`), trigger restrictions (including experimental
+  `workflow_dispatch`), allowed actions and runner/env restrictions
+- **AND** if verification requires a different trigger or permission set, the
+  evidence and B-073 impact are recorded before changing this contract
 
 #### Scenario: Scorecard triggers, permissions and workflow restrictions
 
@@ -121,3 +132,61 @@ Workflow tests SHALL scan every YAML workflow under `.github/workflows/` for 40-
   verification, SBOM/signature checks and `id-token: write` scope in publish
   are unchanged
 - **AND** all existing release workflow tests pass
+
+## MODIFIED Requirements
+
+### Requirement: Pin and lint the workflow dependencies
+
+Every `uses:` in a workflow SHALL reference a 40-hex commit with a version comment. Dependabot SHALL keep the pins current with a cooldown of at least seven days. CI SHALL run actionlint and zizmor; a finding SHALL fail the job unless it has a written suppression reason. Checkouts SHALL set `persist-credentials: false`, `id-token: write` SHALL be scoped only to the release publish and Scorecard analysis jobs, and the release workflow SHALL NOT restore a package-manager cache.
+
+#### Scenario: An unpinned action fails the config test
+
+- **WHEN** a workflow adds `uses: owner/action@v1`
+- **THEN** the workflow config test fails
+- **AND** the same holds for a pin without a version comment
+
+#### Scenario: A workflow finding fails CI
+
+- **WHEN** actionlint or zizmor reports a finding
+- **THEN** the workflows job fails
+- **AND** a suppression without a reason does not pass review
+
+#### Scenario: Pins stay current
+
+- **WHEN** Dependabot opens an action update
+- **THEN** it updates the commit SHA and the version comment
+- **AND** the workflow config test still passes
+
+#### Scenario: Approved workflow token scopes
+
+- **WHEN** all workflows are scanned for secrets and token permissions
+- **THEN** `id-token: write` appears only in the release publish job and the
+  Scorecard analysis job
+- **AND** only the release publish job references `NPM_TOKEN` or other secrets
+- **AND** the Scorecard analysis job has no npm token or secrets
+
+### Requirement: Keep the npm token out of the build job
+
+Only the release `publish` job SHALL map `NPM_TOKEN`; `id-token: write` SHALL be allowed only in the release `publish` job and the Scorecard analysis job. The `package` job SHALL run with `contents: read`, SHALL NOT receive the npm token or `id-token: write`, and SHALL be the only release-workflow job that checks out the repository, installs dependencies, builds, packs or smokes the package. The `publish` job SHALL reference the `release` environment.
+
+#### Scenario: The token-bearing job has no build inputs
+
+- **WHEN** the release workflow is inspected
+- **THEN** the `publish` job has no checkout, `npm ci`, build, pack, package
+  check, smoke, signature check or SBOM step
+- **AND** it downloads the `tolkira-release` artifact and verifies its digest
+- **AND** it is the only job with `NPM_TOKEN`
+- **AND** `id-token: write` appears only in this publish job and the Scorecard
+  analysis job
+
+#### Scenario: The package job cannot deploy
+
+- **WHEN** the `package` job is inspected
+- **THEN** its permissions are `contents: read` only
+- **AND** it does not reference `secrets.NPM_TOKEN` or `id-token: write`
+
+#### Scenario: The Scorecard job has no npm token or secrets
+
+- **WHEN** the Scorecard analysis job is inspected
+- **THEN** it has job-scoped `id-token: write` for public result publishing only
+- **AND** it has no `NPM_TOKEN`, secrets or persisted checkout credentials

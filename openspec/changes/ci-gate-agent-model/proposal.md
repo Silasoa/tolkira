@@ -153,9 +153,11 @@ and gates so each can be implemented, committed and reviewed independently.
   least-privilege Scorecard workflow on main push and `workflow_dispatch` only
   (no new repository weekly cron; B-073 preference kept), with
   `publish_results: true` and `id-token: write` scoped to the Scorecard analysis
-  job for the public OpenSSF Scorecard API/badge, plus SARIF upload. Document
-  that results and badge are public and the upstream publishing workflow
-  restrictions (including experimental `workflow_dispatch` handling); verify
+  job for the public OpenSSF Scorecard API/badge, plus SARIF upload. Verify
+  exact upstream publishing permissions/restrictions (including whether
+  `actions: read` is required, top-level/job limits and trigger restrictions)
+  and record that evidence before pinning tests/SHAs; document public API/badge
+  publication without claiming replacement of any upstream scan; verify
   actionlint/zizmor and workflow-contract tests. The expected branch-protection
   finding reflects the currently unprotected main branch and is not a code
   defect or a settings change in this bundle.

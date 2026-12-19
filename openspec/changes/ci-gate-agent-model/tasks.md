@@ -11,28 +11,44 @@ publish, close issues or archive. Checkbox items are unchecked in this draft.
 
 ## 0. Approval, pre-implementation reviews and baseline evidence
 
-- [ ] 0.1 Record the user's 2026-12-19 decisions D1–D10 and D10b in
+- [x] 0.1 Record the user's 2026-12-19 decisions D1–D10 and D10b in
   `proposal.md`/`design.md` (all choices fixed, no remaining open decisions):
   schema-2 additive details, six-status exit-3 CLI-only gate, CI
   source/sanitisation/alignment, baseline lists/filter with conditional assets,
-  index links requested manifest, additive manifest/capabilities/history,
-  hardening + S21, CodeQL advanced configuration + public-publishing Scorecard
-  with no weekly cron, product-win subset, B-076 only/B-070 deferred/local
-  release prep, and approved IR-reviewed meta-issue filing. No code before this.
-- [ ] 0.2 Run PIR + DXR blind over `proposal.md`, all `specs/` deltas,
+  index links requested manifest and is a sole output/baseline surface, additive
+  manifest/capabilities/history, hardening + S21, CodeQL advanced configuration
+  + public-publishing Scorecard with no weekly cron, approved token scopes
+  (`id-token: write` only release publish and Scorecard analysis job;
+  `NPM_TOKEN` only release publish), product-win subset, B-076 only/B-070
+  deferred/local release prep, and approved IR-reviewed meta-issue filing.
+  Recorded in 37e325b. No code before this.
+- [x] 0.2 Run PIR + DXR blind over `proposal.md`, all `specs/` deltas,
   `design.md` and these tasks; fold blockers into the spec before code. Confirm
-  the slice order/ownership and that schema v2 remains additive (D1 chosen).
-- [ ] 0.3 Capture pre-0.9.0 baseline fixtures/evidence on the reference host:
+  slice order/ownership, schema v2 additive (D1 chosen), and cross-spec contract
+  fixes including approved token scopes (`id-token: write` only release publish
+  and Scorecard analysis job; `NPM_TOKEN` only release publish).
+  Done: initial blockers fixed; final PIR and DXR re-checks PASS on 2026-12-19
+  after the cross-spec MODIFIED fixes (release token scopes, `--index` output/
+  baseline surfaces, source-line details exception, GitHub annotation
+  sanitisation); strict validation clean.
+- [x] 0.3 Capture pre-0.9.0 baseline fixtures/evidence on the reference host:
   default report characterization/golden hashes, default JSON summary bytes for
   representative fixtures, CI GitHub/Azure/Markdown bytes, manifest/capabilities/
-  help hashes, email/history bytes, existing declaration/build-parity pins and
-  workflow test inventory. Store no local paths or generated artifacts.
-- [ ] 0.4 File one GitHub meta-issue with the slice checklist before code
-  starts (user approved 2026-12-19, D10b). Run independent IR review per
+  help hashes, email/history bytes, existing declaration/build-parity pins,
+  workflow test inventory and current workflow token/permission pins
+  (`NPM_TOKEN` release publish only; before S11 `id-token: write` release
+  publish only). Store no local paths or generated artifacts.
+  Done: captured 2026-12-19 at 37e325b (read-only, tree clean, no generated
+  artifacts).
+- [x] 0.4 File one GitHub meta-issue with the slice checklist before code
+  starts (user approved 2026-12-19, D10b); the checklist records the chosen
+  token scopes (`id-token: write` only release publish and Scorecard analysis
+  job; `NPM_TOKEN` only release publish). Run independent IR review per
   `docs/agents/review.md` (real/durable work, one coherent change,
   agent-actionable body, public-safe with no sensitive internals) **before
   posting**; fix blockers, post only the IR-approved issue, and reference it
   in slice commits. Do not post without the recorded approval.
+  Done: filed as #38 after IR PASS (2026-12-19); slice commits reference #38.
 
 **Core CI-Gate + Agent-Modell (S1–S6)**
 
@@ -218,24 +234,36 @@ publish, close issues or archive. Checkbox items are unchecked in this draft.
 
 ## 11. S11 — OpenSSF Scorecard workflow (publishes public results)
 
-- [ ] 11.1 TDD-Red: add workflow contract tests for Scorecard triggers (`push`
-  main + `workflow_dispatch`, no weekly `schedule`; B-073 preference kept),
-  permissions (top `contents: read` only; job `contents: read`,
-  `security-events: write`, `id-token: write`; only Scorecard job has
-  `id-token: write`), no top/job env/defaults, Ubuntu runner, approved action
-  allowlist, pins/comments, checkout credentials, `publish_results: true`,
-  results/upload-sarif wiring, timeout, no secrets/`pull_request_target`, and
-  upstream publishing restrictions; keep workflow scan tests green.
-- [ ] 11.2 Add `.github/workflows/scorecard.yml` with verified upstream
-  SHAs/comments and `publish_results: true` + job-scoped `id-token: write`;
-  verify public Scorecard API/badge publication and experimental
-  `workflow_dispatch` behavior, recording any limitation without adding a
-  weekly cron; run actionlint + zizmor and workflow tests (fix or document any
-  publishing-permission/lint findings without unreasoned suppression); document
-  public results/badge and expected Branch-Protection finding (unprotected main;
-  no settings/ruleset change); update SECURITY/ARCHITECTURE/CONTRIBUTING docs and
-  S20 backlog (B-073 notes Scorecard public publishing, no new weekly cron).
-  Review set: SCR, CR, DAR, STR, SEC; commit S11.
+- [ ] 11.1 Before pinning tests or action SHAs, verify exact upstream Scorecard
+  publishing permissions/restrictions from official docs/action metadata and
+  record evidence: required top-level read-only permissions/restrictions (no
+  write permissions or env/defaults), required job permissions including
+  whether `actions: read` is required alongside `contents: read`,
+  `security-events: write` and job-scoped `id-token: write`, trigger
+  restrictions (`workflow_dispatch` experimental), approved action allowlist,
+  Ubuntu runner and no job env/defaults/containers/services. Then TDD-Red: add
+  workflow contract tests for Scorecard triggers (`push` main +
+  `workflow_dispatch`, no weekly `schedule`; B-073 preference kept unless the
+  recorded upstream evidence requires a documented change), permissions (top
+  `contents: read` only; job `contents: read`, `security-events: write`,
+  `id-token: write`, plus `actions: read` only if verified required; only
+  Scorecard job has `id-token: write`), no top/job env/defaults, Ubuntu runner,
+  approved action allowlist, pins/comments, checkout credentials,
+  `publish_results: true`, results/upload-sarif wiring, timeout, no
+  secrets/`pull_request_target`, and the recorded upstream publishing
+  restrictions; keep workflow scan tests green.
+- [ ] 11.2 Add `.github/workflows/scorecard.yml` with upstream-verified
+  SHAs/comments and `publish_results: true` + job-scoped `id-token: write`,
+  based on the recorded 11.1 evidence; verify public Scorecard API/badge
+  publication and experimental `workflow_dispatch` behavior, recording any
+  limitation without adding a weekly cron; run actionlint + zizmor and workflow
+  tests (fix or document any publishing-permission/lint findings without
+  unreasoned suppression); document public results/badge (no claim about
+  replacing an upstream scan) and expected Branch-Protection finding
+  (unprotected main; no settings/ruleset change); update
+  SECURITY/ARCHITECTURE/CONTRIBUTING docs and S20 backlog (B-073 notes
+  Scorecard public publishing, no new weekly cron). Review set: SCR, CR, DAR,
+  STR, SEC; commit S11.
 
 **Product wins, docs cleanup and release**
 

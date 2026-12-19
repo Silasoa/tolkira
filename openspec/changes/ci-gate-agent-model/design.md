@@ -121,14 +121,19 @@ Existing-contract exceptions are explicit MODIFIED requirements in the spec
 deltas: `cli-api` (`Use stable exit codes`, `Add a CI CLI mode`, `Warn on stderr
 about skipped attachments`, `Write a run manifest`, `Order and path the manifest
 artifacts`, `Document the history schema`, `Keep root configuration out of
-machine outputs and capabilities`, `Expose renderPdf`), `report-rendering`
-(`Keep the offline and count contracts`, `Count flaky scenarios per history
-run`, `Resolve encoded and dot path forms before the home rule`, `Use the
-display URI for the model feature name`), `input-formats` (`Keep skipped
-attachments out of the summary`, `Keep retry evidence out of machine outputs`,
-`Map Playwright hierarchy and projects`), and `pdf-export` (`Keep the PDF A4 and
-header-free`, `Keep the PDF API small`). Defaults stay as those modified
-requirements state; opt-in additions are the only exceptions.
+machine outputs and capabilities`, `Expose renderPdf`, `Support title, metadata
+and output options`, `Read an explicit baseline summary`, `Emit GitHub Actions
+annotations`), `email-summary` (`List the failed scenarios`), `report-rendering`
+(`Keep the offline and count contracts`,
+`Count flaky scenarios per history run`, `Resolve encoded and dot path forms
+before the home rule`, `Use the display URI for the model feature name`, `Show
+an unambiguous source line`), `input-formats` (`Keep skipped attachments out of
+the summary`, `Keep retry evidence out of machine outputs`, `Map Playwright
+hierarchy and projects`), `pdf-export` (`Generate an opt-in PDF`, `State the PDF
+content limits`, `Keep the PDF A4 and header-free`, `Keep the PDF API small`),
+and `release` (`Pin and lint the workflow dependencies`, `Keep the npm token out
+of the build job`). Defaults stay as those modified requirements state; opt-in
+additions are the only exceptions.
 
 ### 4.1 S1 — Opt-in extended run model (`--details`)
 
@@ -248,7 +253,10 @@ Top-level: existing keys, with these inserted after `attachments` and before
 - Manifest alignment: with `--details`, each manifest `failures` row may add
   optional positive `line` and `column` (after `uri`) from the same source; the
   manifest schema stays 1 and otherwise unchanged. Without `--details` the
-  manifest is byte-identical to 0.8.0.
+  manifest is byte-identical to 0.8.0. The `report-rendering` MODIFIED `Show an
+  unambiguous source line` requirement retains report label rules and allows
+  these opt-in summary/CI/manifest location fields while email stays
+  location-free.
 
 **Compatibility and determinism.** All new fields are additive optional schema-2
 fields; existing readers ignore unknown fields, and `readBaseline` continues to
@@ -364,7 +372,10 @@ can be added later if a consumer exists.
   are stripped. A `::` or newline in untrusted text cannot start a second
   workflow command. This sanitisation applies to all GitHub annotations, so
   ordinary text bytes are unchanged while control-laden hostile text is fixed
-  (security change; independent from the S6 label copy change).
+  (security change; independent from the S6 label copy change). The main
+  `Emit GitHub Actions annotations` requirement is MODIFIED to replace its old
+  message-escape-only contract with this all-mode sanitisation and
+  line-separator escaping; ordinary default bytes stay 0.8.0.
 - Generic text strips ANSI/OSC/controls/bidi, replaces CR/LF/U+2028/U+2029/
   U+0085 and tabs with single spaces (collapse whitespace), truncates identity
   at 200 and message at 4,000 code points with literal `[truncated]`; fixed
@@ -445,7 +456,9 @@ non-empty path, no collision (OS-resolved) with an input, input directory,
 logo, `--out`, `--pdf`, `--email`, `--history`, `--ci-out`, `--baseline` or
 `--manifest`; rejected before any write/read where existing planner checks
 apply. It is valid as the only output and as a `--baseline`/`--details`
-surface.
+surface. The `cli-api` MODIFIED requirements `Support title, metadata and
+output options` and `Read an explicit baseline summary` add `--index` to the
+sole-output list, baseline surfaces and collision list; scenarios pin both.
 
 Write order becomes: report -> PDF -> email -> history -> `--ci-out` -> index ->
 manifest -> stdout. `Index written to <path>` is a confirmation printed only
@@ -693,19 +706,27 @@ Add `.github/workflows/scorecard.yml`:
 
 - triggers: `push` to `main` and `workflow_dispatch` only; no `schedule` (no
   new repository weekly cron, honouring B-073; the CodeQL weekly schedule
-  remains the only B-073 override). Upstream docs mark `workflow_dispatch`
-  experimental for Scorecard; verify result publishing and SARIF upload on
-  that trigger during implementation and document any limitation rather than
-  adding a weekly cron without recording a new B-073 override;
-- publish requirements verified upstream (scorecard-action v2): top-level
-  `permissions: contents: read` with no workflow-level write permissions,
-  top-level env/defaults; the single Scorecard analysis job runs on an Ubuntu
-  hosted runner, uses only the approved actions (`actions/checkout`,
-  `ossf/scorecard-action`, `github/codeql-action/upload-sarif`), has no job
-  env/defaults/containers/services, and holds `contents: read`,
-  `security-events: write` and `id-token: write`; only that job may have
-  `id-token: write`, and no secrets/`pull_request_target`/`NPM_TOKEN` are used;
-  timeout and concurrency stay set;
+  remains the only B-073 override). Triggers remain as chosen unless upstream
+  publishing requirements force a change; verify and record that evidence
+  before altering them or adding a weekly cron/B-073 override;
+- **Before pinning tests or action SHAs**, verify exact upstream publishing
+  requirements from official Scorecard docs/action metadata and record the
+  evidence in slice notes: required top-level permissions/restrictions (no
+  workflow-level write permissions or env/defaults; exact top-level
+  `contents: read` or stricter set), exact job permissions (including whether
+  `actions: read` is required alongside `contents: read`,
+  `security-events: write` and job-scoped `id-token: write`), trigger
+  restrictions (`push` to default branch; `workflow_dispatch` experimental),
+  approved action allowlist, Ubuntu hosted runner and no job
+  env/defaults/containers/services. Do not guess pins; reconcile any
+  difference in docs/design before pinning tests/SHAs;
+- job shape after that verification (current expectation): top-level read-only
+  permissions; single Ubuntu-hosted Scorecard analysis job with the verified
+  least-privilege permission set (`contents: read`, `security-events: write`
+  and job-scoped `id-token: write`; `actions: read` only if verified required);
+  only that job may have `id-token: write`, and no
+  secrets/`pull_request_target`/`NPM_TOKEN` are used; timeout and concurrency
+  stay set;
 - steps: pinned checkout with `persist-credentials: false`; pinned
   `ossf/scorecard-action` with `results_file: results.sarif`,
   `results_format: sarif`, `publish_results: true`; verify upstream
@@ -713,13 +734,13 @@ Add `.github/workflows/scorecard.yml`:
   from failing CI by themselves; pinned `github/codeql-action/upload-sarif`
   with that file; exact SHAs/comments verified at implementation (no guessed
   pins);
-- public visibility/docs: `publish_results: true` sends results to the public
-  OpenSSF Scorecard API (replacing the Scorecard team's weekly scan for this
-  repo) and enables the Scorecard badge/viewer. Document that results are
-  public, add the README badge/comments as appropriate with S12/S20 docs,
-  update `SECURITY.md`/`ARCHITECTURE.md`/`CONTRIBUTING.md` and S20 backlog
-  (B-073 records CodeQL weekly override and Scorecard public publishing with
-  no new weekly cron);
+- public visibility/docs: `publish_results: true` documents public Scorecard
+  API/badge publication (enabling the badge/viewer); make no claim about
+  replacing any upstream scan. Document that results are public, add the README
+  badge/comments as appropriate with S12/S20 docs, update
+  `SECURITY.md`/`ARCHITECTURE.md`/`CONTRIBUTING.md` and S20 backlog (B-073
+  records CodeQL weekly override and Scorecard public publishing with no new
+  weekly cron);
 - expected finding: Branch-Protection will be reported because `main` is
   currently unprotected (the release-tags ruleset exists); this is a repository
   setting, not a code defect, and this change does not alter branch
@@ -728,10 +749,11 @@ Add `.github/workflows/scorecard.yml`:
 - tests: workflow test contract as CodeQL plus no `schedule` trigger,
   `publish_results: true`, `id-token: write` only on the Scorecard job,
   upload-sarif wiring, no secrets, and the upstream publishing workflow
-  restrictions (top-level read-only/no env/defaults, Ubuntu runner, approved
-  actions, no job env/defaults/containers/services); actionlint/zizmor must
-  pass on the publishing workflow without unreasoned suppressions; verify
-  their handling of `publish_results`/OIDC permissions during implementation.
+  restrictions as verified and recorded (top-level read-only/no env/defaults,
+  Ubuntu runner, approved actions, no job env/defaults/containers/services);
+  actionlint/zizmor must pass on the publishing workflow without unreasoned
+  suppressions; verify their handling of `publish_results`/OIDC permissions
+  during implementation.
 
 ### 6.3 Dependency-review-action
 
