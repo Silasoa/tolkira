@@ -190,13 +190,33 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
   semantics, URL sync, keyboard/focus, 320 px/200%, print and German at
   320 px/200%. S4 fixer resolved review findings A–D. Docs updated; task 4.3
   and host rows 1–5 remain pending for the separate host worker.
-- [ ] 4.3 Update `docs/AGENT-INTERFACE.md`, `CI.md`, `ARCHITECTURE.md`,
+- [x] 4.3 Update `docs/AGENT-INTERFACE.md`, `CI.md`, `ARCHITECTURE.md`,
   `LIMITATIONS.md`, `I18N.md` (new baseline/filter keys), README examples and
   help/version pins as needed. Run focused tests, browser e2e and host rows 1–5
   (or record written user-approved exception). Review set: SCR, CR, DAR, STR,
   SEC, UXR, ILA, CMP, PCA (checkpoint asset-size evidence); commit S4.
-  Note: docs updated in the S4 fixer pass; host rows 1–5 and this task stay
-  pending for the separate host worker.
+  Done: docs updated in the S4 fixer pass; Red `6401a72` (38 tests: 30 failed,
+  8 passed; Chromium e2e 9 failed, 1 passed), implementation `d4b37e6`, fixer
+  `1c0800c` resolving findings A-D after the review set. On final code
+  `npm run check` passed (138 files / 2,743 passed / 47 skipped, 95.57 %
+  statements) and `npm run test:e2e` passed (560 passed / 10 skipped on
+  Chromium, Firefox and WebKit). Asset evidence: `CLIENT_SCRIPT` 15,812 B
+  (SHA-256 `3dbc7eba...`, unchanged, <16,000 B), `REPORT_CSS` 45,310 B
+  (`576d69fc...`, unchanged), `BASELINE_CSS` 1,267 B + `BASELINE_SCRIPT`
+  3,133 B = 4,400 B (ceilings 6,000/6,000/12,000 B); bundles `dist/cli.js`
+  447,512 B (ceiling 448,437) and `dist/index.js` 384,926 B (ceiling 392,847).
+  Packed S4 build `tolkira-0.8.0.tgz` (779,213 B, 100 entries, SHA-256
+  `53207995919274AD0121B2476ED51026360AEDE661C04BCA3FD1C1894A43CFB4`,
+  version literal `0.8.0`, HEAD `1c0800c`) clean-installed in a temp tool
+  (17 packages, no repo link) ran all five required host rows on the reused
+  pinned inputs: all no-baseline outputs are byte-identical to the 0.8.0
+  artifacts; baseline-present schema-2 arrays/caps, HTML panel named lists and
+  localized filter, Markdown CI sections/caps, static script/toolbar omission,
+  CSP integrity and Chromium smoke at 1440/390/320@200% all pass. Recorded in
+  `docs/DROP-IN-VALIDATION.md`; B-050 resolved in `docs/BACKLOG.md`. Residual:
+  host suites and Maven/Docker not rerun; host print/PDF/email and German
+  baseline variants not rerun (fixture/e2e gate covers); email baseline depth
+  remains deferred per design 4.4.
 
 ## 5. S5 — Markdown artifact index (B-077) — after S3/S4/S6
 
