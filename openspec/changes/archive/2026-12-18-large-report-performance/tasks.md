@@ -195,7 +195,7 @@ decision U1).
   report SHA-256 identity and bundle impact. Fold findings through a separate
   fixer, re-run the gate and re-review affected reviewers; no finding is
   dropped silently.
-- [ ] 4.3 Hand off to the coordinator for user approval, spec sync and archive;
+- [x] 4.3 Hand off to the coordinator for user approval, spec sync and archive;
   workers never archive, close issues, tag, stage or publish. No version bump
   or release action without a separate per-version user approval.
 
