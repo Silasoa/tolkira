@@ -3,6 +3,7 @@ import {
   buildRunManifest,
   serializeRunManifest,
   type ManifestArtifact,
+  type ManifestGate,
 } from '../artifacts.js';
 import { readBaseline, type BaselineSummary } from '../baseline.js';
 import { formatCiOutput } from '../ci.js';
@@ -31,6 +32,7 @@ import {
   earlyInputWarning,
   formatMegabytes,
 } from '../warnings.js';
+import { FAIL_ON_STATUSES, type FailOnStatus } from './args.js';
 import type { CliPlan } from './plan.js';
 
 export interface CliIO {
@@ -137,6 +139,41 @@ function ciTextFor(summary: ReportSummary, plan: CliPlan): string | undefined {
         plan.title === undefined ? {} : { title: plan.title },
       )
     : undefined;
+}
+
+function matchedGateStatuses(
+  summary: ReportSummary,
+  failOn: readonly FailOnStatus[],
+): FailOnStatus[] {
+  const selected = new Set<string>(failOn);
+  const matched = new Set<string>();
+  for (const scenario of summary.scenarios) {
+    if (scenario.executed && selected.has(scenario.status)) {
+      matched.add(scenario.status);
+    }
+  }
+  if (selected.has(summary.status)) matched.add(summary.status);
+  return FAIL_ON_STATUSES.filter((status) => matched.has(status));
+}
+
+interface GateState {
+  matched: readonly FailOnStatus[];
+  manifestGate?: ManifestGate;
+}
+
+function gateState(plan: CliPlan, summary: ReportSummary): GateState {
+  if (plan.failOn === undefined) return { matched: [] };
+  const matched = matchedGateStatuses(summary, plan.failOn);
+  return {
+    matched,
+    manifestGate: { failOn: [...plan.failOn], triggered: matched.length > 0 },
+  };
+}
+
+function exitAfterGate(plan: CliPlan, gate: GateState, io: CliIO): number {
+  if (gate.matched.length === 0) return plan.exitCodes.success;
+  io.stderr(`tolkira: fail-on gate triggered (${gate.matched.join(', ')})\n`);
+  return 3;
 }
 
 function printConfirmations(plan: CliPlan, io: CliIO): void {
@@ -252,6 +289,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
         plan.attachmentRoots,
         plan.details === true,
       );
+      const gate = gateState(plan, summary);
       if (plan.email !== undefined) {
         await writeEmailSummary(plan.email, summary, {
           ...(plan.title === undefined ? {} : { title: plan.title }),
@@ -280,13 +318,14 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
               skippedAttachments,
               artifacts,
               plan.manifest,
+              gate.manifestGate,
             ),
           ),
         );
       }
       printMachine(plan, summary, ciText, io);
       if (plan.stdout.machine === null) printConfirmations(plan, io);
-      return plan.exitCodes.success;
+      return exitAfterGate(plan, gate, io);
     }
 
     const generateOptions = {
@@ -379,6 +418,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
       await writeCiOutput(plan.ciOut, ciText);
     }
 
+    const gate = gateState(plan, summary);
     if (plan.manifest !== undefined) {
       const artifacts: ManifestArtifact[] = [];
       if (plan.report !== undefined) {
@@ -404,6 +444,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
             skippedAttachments,
             artifacts,
             plan.manifest,
+            gate.manifestGate,
           ),
         ),
       );
@@ -411,7 +452,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
 
     printMachine(plan, summary, ciText, io);
     if (plan.stdout.machine === null) printConfirmations(plan, io);
-    return plan.exitCodes.success;
+    return exitAfterGate(plan, gate, io);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     io.stderr(`tolkira: ${detail}\n`);

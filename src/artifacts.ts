@@ -26,6 +26,11 @@ interface ManifestFailure {
   column?: number;
 }
 
+export interface ManifestGate {
+  failOn: string[];
+  triggered: boolean;
+}
+
 export interface RunManifest {
   schemaVersion: typeof MANIFEST_SCHEMA_VERSION;
   tool: { name: string; version: string };
@@ -33,6 +38,8 @@ export interface RunManifest {
   counts: ReportSummary['counts'];
   attachments: ReportSummary['attachments'];
   warnings: { skippedAttachments: number };
+  /** Present only when --fail-on was supplied. */
+  gate?: ManifestGate;
   artifacts: ManifestArtifact[];
   failures: ManifestFailure[];
 }
@@ -78,6 +85,7 @@ export function buildRunManifest(
   skippedAttachments: number,
   artifacts: readonly ManifestArtifact[],
   manifestFile: string,
+  gate?: ManifestGate,
 ): RunManifest {
   return {
     schemaVersion: MANIFEST_SCHEMA_VERSION,
@@ -86,6 +94,9 @@ export function buildRunManifest(
     counts: summary.counts,
     attachments: summary.attachments,
     warnings: { skippedAttachments },
+    ...(gate === undefined
+      ? {}
+      : { gate: { failOn: [...gate.failOn], triggered: gate.triggered } }),
     artifacts: artifacts.map((artifact) => ({
       kind: artifact.kind,
       path: artifactPath(manifestFile, artifact.path),

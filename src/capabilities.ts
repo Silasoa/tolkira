@@ -82,6 +82,7 @@ interface CapabilitiesDocument {
     generated: number;
     inputOrWriteFailure: number;
     usage: number;
+    gate: number;
   };
 }
 
@@ -117,6 +118,7 @@ function capabilitiesDocument(): CapabilitiesDocument {
       generated: 0,
       inputOrWriteFailure: 1,
       usage: 2,
+      gate: 3,
     },
   };
 }

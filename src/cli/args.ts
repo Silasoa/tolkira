@@ -5,6 +5,20 @@ import { oneLine } from '../text.js';
 import { ACCENT_PATTERN } from '../validation.js';
 import { DEFAULT_MAX_SIZE_MB } from '../warnings.js';
 
+/** Canonical order for --fail-on, manifest gate.failOn and the stderr line. */
+export const FAIL_ON_STATUSES = [
+  'failed',
+  'undefined',
+  'ambiguous',
+  'pending',
+  'skipped',
+  'unknown',
+] as const;
+export type FailOnStatus = (typeof FAIL_ON_STATUSES)[number];
+const FAIL_ON_STATUS_SET: ReadonlySet<string> = new Set<string>(
+  FAIL_ON_STATUSES,
+);
+
 export function parseCliArgs(argv: string[]) {
   return parseArgs({
     args: argv,
@@ -23,6 +37,7 @@ export function parseCliArgs(argv: string[]) {
       'max-size': { type: 'string' },
       json: { type: 'boolean' },
       details: { type: 'boolean' },
+      'fail-on': { type: 'string' },
       ci: { type: 'string' },
       'ci-out': { type: 'string' },
       history: { type: 'string' },
@@ -84,6 +99,23 @@ export function parseHistoryLimit(
     );
   }
   return Number(value);
+}
+
+export function parseFailOn(
+  value: string | undefined,
+): FailOnStatus[] | undefined {
+  if (value === undefined) return undefined;
+  const selected = new Set<string>();
+  for (const token of value.split(',')) {
+    if (!FAIL_ON_STATUS_SET.has(token) || selected.has(token)) {
+      throw new Error(
+        `Invalid --fail-on "${oneLine(value)}". Use a comma-separated list of ` +
+          'failed, undefined, ambiguous, pending, skipped or unknown.',
+      );
+    }
+    selected.add(token);
+  }
+  return FAIL_ON_STATUSES.filter((status) => selected.has(status));
 }
 
 export function parseCiFormat(value: string | undefined): CiFormat | undefined {

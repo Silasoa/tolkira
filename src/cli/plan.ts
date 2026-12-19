@@ -8,10 +8,12 @@ import {
   parseAccent,
   parseCiFormat,
   parseCliArgs,
+  parseFailOn,
   parseHistoryLimit,
   parseMaxSize,
   parseMetadata,
   parsePdfTimeout,
+  type FailOnStatus,
 } from './args.js';
 import { readLogo } from './logo.js';
 import {
@@ -31,6 +33,7 @@ interface CliOptions {
   baseline?: string;
   json: boolean;
   details: boolean;
+  failOn?: readonly FailOnStatus[];
   ci?: CiFormat;
   title?: string;
   locale?: string;
@@ -77,6 +80,8 @@ export interface CliPlan {
   attachmentRoots?: string[];
   json: boolean;
   details?: boolean;
+  /** Canonical-order --fail-on statuses; absent when the gate is off. */
+  failOn?: readonly FailOnStatus[];
   ci?: CiFormat;
   title?: string;
   locale?: string;
@@ -191,6 +196,12 @@ export function planOptions(argv: string[]): CliOptionsResult {
   } catch (error) {
     return fromError(error);
   }
+  let failOn: FailOnStatus[] | undefined;
+  try {
+    failOn = parseFailOn(parsed.values['fail-on']);
+  } catch (error) {
+    return fromError(error);
+  }
   if (ciOut === '') return fail('--ci-out requires a file path');
   if (ciOut !== undefined && ci === undefined) {
     return fail('--ci-out requires --ci');
@@ -268,6 +279,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (ciOut !== undefined) options.ciOut = ciOut;
   if (manifest !== undefined) options.manifest = manifest;
   if (baseline !== undefined) options.baseline = baseline;
+  if (failOn !== undefined) options.failOn = failOn;
   if (ci !== undefined) options.ci = ci;
   if (parsed.values.title !== undefined) options.title = parsed.values.title;
   if (locale !== undefined) options.locale = locale;
@@ -451,6 +463,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
     exitCodes: { success: 0, failure: 1 },
   };
   if (options.details) plan.details = true;
+  if (options.failOn !== undefined) plan.failOn = options.failOn;
   if (report !== undefined) plan.report = report;
   if (pdf !== undefined) plan.pdf = pdf;
   if (email !== undefined) plan.email = email;

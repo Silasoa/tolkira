@@ -51,6 +51,7 @@ interface CapabilitiesDocument {
     generated: number;
     inputOrWriteFailure: number;
     usage: number;
+    gate: number;
   };
 }
 
@@ -141,6 +142,7 @@ describe('CLI --capabilities', () => {
       'generated',
       'inputOrWriteFailure',
       'usage',
+      'gate',
     ]);
     expect(document.outputs.map((output) => Object.keys(output))).toEqual([
       ['kind', 'flag'],
@@ -253,7 +255,7 @@ describe('CLI --capabilities', () => {
     expect(help.stdout).toContain('--capabilities');
   });
 
-  it('proves the documented exit codes with success, usage and input failures', async () => {
+  it('proves the documented exit codes with success, usage, input and gate failures', async () => {
     const dir = await tempDir();
     const broken = path.join(dir, 'broken.ndjson');
     await writeFile(broken, '{"not":"an envelope"}\n', 'utf8');
@@ -261,10 +263,17 @@ describe('CLI --capabilities', () => {
     const success = await cli([fixture, '--json']);
     const usage = await cli([]);
     const inputFailure = await cli([broken, '--json']);
+    const gate = await cli([
+      fixturePath('legacy', 'failed.json'),
+      '--json',
+      '--fail-on',
+      'failed',
+    ]);
 
     expect(success.code, success.stderr).toBe(0);
     expect(usage.code).toBe(2);
     expect(inputFailure.code, inputFailure.stderr).toBe(1);
+    expect(gate.code, gate.stderr).toBe(3);
 
     const run = await cli(['--capabilities']);
     expect(run.code, run.stderr).toBe(0);
@@ -272,6 +281,7 @@ describe('CLI --capabilities', () => {
       generated: success.code,
       inputOrWriteFailure: inputFailure.code,
       usage: usage.code,
+      gate: gate.code,
     });
   });
 
@@ -299,6 +309,7 @@ describe('CLI --capabilities', () => {
       ['--accent', ['--accent', '#123456']],
       ['--max-size', ['--max-size', '5']],
       ['--json', ['--json']],
+      ['--fail-on', ['--fail-on', 'failed']],
       ['--ci', ['--ci', 'github']],
       ['--ci-out', ['--ci-out', ciOut]],
       ['--history', ['--history', history]],

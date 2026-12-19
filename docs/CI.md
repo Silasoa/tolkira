@@ -19,6 +19,9 @@ tolkira test-results/ --ci markdown
 tolkira test-results/ --ci markdown --ci-out tolkira-summary.md
 tolkira test-results/ --out report.html --ci markdown --ci-out tolkira-summary.md
 
+# Write all outputs, then exit 3 when failed, undefined or ambiguous matched
+tolkira test-results/ --out report.html --fail-on failed,undefined,ambiguous
+
 # Report, PDF and CI file in one run; confirmations go to stdout
 tolkira test-results/ --out report.html --pdf report.pdf \
   --ci markdown --ci-out tolkira-summary.md
@@ -30,6 +33,7 @@ tolkira test-results/ --out report.html --pdf report.pdf \
 | `--ci azure` | Print Azure DevOps logging commands to stdout. |
 | `--ci markdown` | Print a deterministic Markdown summary to stdout or `--ci-out`. |
 | `--ci-out <file>` | Write the Markdown summary to a standalone file instead of stdout. Requires `--ci markdown`. |
+| `--fail-on <statuses>` | Write all requested outputs unchanged, then exit 3 when a listed status matches an executed scenario or the overall run status. |
 | `--title <text>` | Report title; also the Markdown heading, escaped so it stays one inert heading. |
 | `--logo <file>` | Embed a logo in the HTML report. Requires `--out`. |
 
@@ -121,8 +125,9 @@ counts code points, not bytes.
 Tolkira emits no `##vso[task.complete]` command and no `sourcepath`: the summary
 URI is report-relative and would mislead Azure's file mapping. It emits no
 task-result command itself, but Azure may still mark the step failed because
-`type=error` logging commands can fail a step. The CLI exit code stays 0 even
-when tests fail. Publish the report and other artifacts in a later step with
+`type=error` logging commands can fail a step. Without `--fail-on`, the CLI
+exit code stays 0 even when tests fail. Publish the report and other artifacts
+in a later step with
 `condition: succeededOrFailed()` so a failed annotation step cannot skip them,
 and read the final section, the annotations or the JSON summary for the test
 outcome.
@@ -149,9 +154,9 @@ cucumber:
 ```
 
 A GitLab job that only runs Tolkira stays green even when tests failed, because
-the report command exits 0 by design. Do not read the job status as the test
-outcome: read the counts from the artifact, or let the test runner fail the job
-separately.
+the report command exits 0 by design unless `--fail-on` is used. Do not read
+the job status as the test outcome: read the counts from the artifact, or let
+the test runner fail the job separately.
 
 Or without HTML, keep only the summary as the artifact:
 
@@ -382,8 +387,9 @@ file:
 | yes | yes | no | any | usage error |
 
 `--ci-out` exists only for `--ci markdown`; GitHub and Azure annotations always
-own stdout, so `--ci azure --ci-out` is a usage error. A failed test run still
-exits 0 in every row. Without `--out`, the two `--ci-out` rows print
+own stdout, so `--ci azure --ci-out` is a usage error. Without `--fail-on`, a
+failed test run still exits 0 in every row; with a triggered gate every output
+is unchanged and the CLI exits 3. Without `--out`, the two `--ci-out` rows print
 `Manifest written to ...` in addition to their usual line (or as the only line)
 when `--manifest` is set.
 `--manifest` adds no row: it writes its file last and prints its confirmation
@@ -426,21 +432,60 @@ It runs before report generation, so a rejected combination writes neither HTML
 nor the CI file. The CI file is written atomically as a standalone file: the
 contents are replaced, not appended.
 
+## Failure gate (`--fail-on`)
+
+`--fail-on <statuses>` turns test outcomes into a CI exit code after all
+requested outputs have been written:
+
+```shell
+npx tolkira test-results/ --out report.html --manifest run.json \
+  --fail-on failed,undefined,ambiguous
+```
+
+- The value is one comma-separated, duplicate-free list of lowercase statuses
+  from `failed`, `undefined`, `ambiguous`, `pending`, `skipped`, `unknown`.
+  `passed`, empty values, whitespace, uppercase, unknown names, and empty or
+  duplicate tokens exit 2 before inputs are read or outputs are written.
+- The gate triggers when any executed scenario has a listed status **or** the
+  overall summary `status` is listed. Unexecuted rows never match by their
+  individual `unknown` status. A failed test-run hook has overall status
+  `failed`, so `--fail-on failed` triggers and `--fail-on unknown` does not; a
+  run with zero executed scenarios and no failed hook has overall status
+  `unknown`, so `--fail-on unknown` triggers and `--fail-on failed` does not.
+- All requested files, the manifest, CI output and machine stdout are written
+  byte-identically to the same run without `--fail-on`. When everything succeeds
+  and the gate triggers, the CLI writes one unlocalized stderr line
+  `tolkira: fail-on gate triggered (<matched statuses>)` with matched statuses
+  in canonical order (`failed, undefined, ambiguous, pending, skipped, unknown`),
+  reports every matched status once, and exits 3. When the gate does not
+  trigger, no line is written and the exit code stays 0.
+- With `--fail-on`, the manifest adds `gate: { "failOn": [...], "triggered":
+  boolean }` after `warnings` and before `artifacts`; `failOn` is in canonical
+  order and `triggered` is `true` exactly when the gate matched. Without the
+  flag the manifest bytes and schema are unchanged.
+- Precedence is 2 (usage), then 1 (input/render/PDF-engine/write failure), then
+  3 (triggered gate), then 0. A malformed input or failed write exits 1 and
+  does not report the gate as 3. The flag is CLI-only and is not an output
+  surface.
+
 ## Exit codes
 
-CI output does not change the exit codes:
+Without a triggered `--fail-on` gate, CI output does not change the exit codes:
 
 | Code | Meaning |
 | --- | --- |
 | 0 | Requested output generated (report, CI text, manifest or another file); tests may still have failed |
 | 1 | An input could not be parsed or rendered, or a file could not be written |
-| 2 | Invalid usage, including an invalid `--ci` combination |
+| 2 | Invalid usage, including an invalid `--ci` combination or `--fail-on` value |
+| 3 | All requested outputs were written, but `--fail-on` matched an executed scenario or the overall run status |
 
-A failed test run still exits 0 so the report and annotations can be published.
-Use the annotations, the Markdown counts or the JSON summary for the test
-outcome. A status mail step must derive its subject from the summary status, not
-from the job status, for the same reason. A `--ci-out` write failure exits 1 after
-the HTML report has been written.
+Without `--fail-on`, failing tests still exit 0 so the report and annotations
+can be published. With `--fail-on`, every output is still written unchanged and
+only the final exit code is 3; a usage error or an input/write failure takes
+precedence. Use the annotations, the Markdown counts, the JSON summary or the
+exit code for the test outcome. A status mail step must derive its subject from
+the summary status, not from the job status, for the same reason. A `--ci-out`
+write failure exits 1 after the HTML report has been written.
 
 ## Messages are not redacted
 

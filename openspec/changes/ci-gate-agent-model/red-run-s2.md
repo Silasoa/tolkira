@@ -98,3 +98,14 @@ Other gates:
   the S2 implementer (`test/capabilities.test.ts`, `test/cli-equivalence.test.ts`,
   `test/agent-interface-docs.test.ts`, docs pins); the Red tests enforce the
   intended new content without weakening existing assertions.
+
+## Implementer note (S2)
+
+- `test/cli-gate.test.ts` originally asserted
+  `expect(result.stderr).not.toMatch(/history/i)` in the invalid-value
+  before-read test. The standard message-error path prints the help text, which
+  itself contains `--history`/`--history-limit`, so no valid implementation
+  could satisfy that regex (and it was failing in the Red run). The assertion
+  was corrected to `not.toMatch(/Invalid history file/i)` with a comment; the
+  test still pins exit 2, the first-line `--fail-on` error, unchanged history
+  bytes and no output file. No other Red test was changed.

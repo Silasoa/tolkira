@@ -20,6 +20,7 @@ Options:
       --email <file>   Write an HTML email summary
       --json           Print a stable JSON summary to stdout
       --details        Add detail fields to the JSON summary; needs --json, --ci or --manifest
+      --fail-on <list> Exit 3 when a listed status matches; see below
       --ci <format>    Print a CI summary: github, azure or markdown
       --ci-out <file>  Write the markdown CI summary to a file
       --history <file> Read and append an aggregate run history; needs --out
@@ -40,8 +41,11 @@ Options:
 At least one of --out, --pdf, --json, --ci, --email or --manifest is required. --ci-out requires
 --ci markdown. --history requires --out. Without --ci-out, --ci writes only the
 CI summary to stdout. --json and --ci markdown share stdout only with --ci-out;
---ci github and --ci azure always own stdout. Failing tests do not change the
-exit code.`;
+--ci github and --ci azure always own stdout. Without --fail-on, failing tests
+still exit 0. --fail-on takes a comma-separated list of failed, undefined,
+ambiguous, pending, skipped or unknown and exits 3 after writing all outputs
+when any executed scenario or the run status matches; exit precedence is 2, 1,
+3, 0.`;
 
 const DEFAULT_IO: CliIO = {
   stdout: (text) => process.stdout.write(text),

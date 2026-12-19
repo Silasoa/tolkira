@@ -11,16 +11,20 @@ test results: `npx tolkira <inputs> --out reports/report.html --json --manifest
 untracked path outside the scanned input directories, never over an input or a
 tracked file. Parse stdout as the JSON
 summary; read the manifest file instead when you run `--manifest` alone. Exit
-code 0 means the requested output was generated, even when tests failed; 1 means
-generation or a write failed (including a missing PDF engine or a bad
-baseline/history file); 2 means invalid usage. Read `status` and `counts`, and
-check `scenarios[].executed` before treating a status as an outcome.
-Run `tolkira --capabilities` alone for the installed inputs, outputs, limits and
+code 0 means the requested output was generated, even when tests failed (the
+default); 1 means generation or a write failed (including a missing PDF engine
+or a bad baseline/history file); 2 means invalid usage; 3 means all outputs
+were written but the optional `--fail-on <statuses>` gate matched an executed
+scenario or the run status (for example `--fail-on failed` exits 3 on a failed
+run, with every output unchanged). Read `status` and `counts`, and check
+`scenarios[].executed` before treating a status as an outcome; an unexecuted
+scenario's `unknown` status is never a failure signal. Run `tolkira --capabilities` alone for the installed inputs, outputs, limits and
 exit codes as JSON. `--manifest` writes a small schema-1 run manifest: status,
 counts, attachments, the files written before it and the first 10 failures
 (`counts.scenarios.failed` is complete; a failed run hook can leave `failures`
 empty; artifact paths are relative to the manifest except the absolute
-cross-drive fallback). Use `--static` together
+cross-drive fallback); `--fail-on` adds the optional `gate` block with `failOn`
+and `triggered`. Use `--static` together
 with `--out` or `--pdf` for a script-free report. For CI output use
 `--ci github` or `--ci azure` instead of `--json`, or `--ci markdown --ci-out
 summary.md`. Tolkira is offline: one self-contained file, no CDN, no server, no

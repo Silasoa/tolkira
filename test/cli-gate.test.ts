@@ -505,7 +505,8 @@ describe('--fail-on grammar and validation', () => {
     expect(firstLine(result.stderr)).toContain('--fail-on');
     expect(result.stderr).not.toMatch(/Unknown option/i);
     expect(result.stderr).not.toMatch(/no such file/i);
-    expect(result.stderr).not.toMatch(/history/i);
+    // The usage text itself names --history; check for a history read error instead.
+    expect(result.stderr).not.toMatch(/Invalid history file/i);
     expect(await exists(report)).toBe(false);
     expect(await readFile(history, 'utf8')).toBe('{');
   });
