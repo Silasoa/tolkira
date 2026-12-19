@@ -1,0 +1,1441 @@
+import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type {
+  BaselineRenderOptions,
+  RenderReportOptions,
+} from '../src/index.js';
+import {
+  CucumberHtmlStream,
+  buildHistoryRun,
+  generateReport,
+  renderEmail,
+  renderReport,
+  summarizeReport,
+} from '../src/index.js';
+import { readBaseline } from '../src/baseline.js';
+import { loadEnvelopes } from '../src/input/load.js';
+import {
+  asDetailed,
+  defaultMeta,
+  messagesEnvelopes,
+  withDetails,
+  withDetailsFlag,
+  writeEnvelopes,
+  writeJsonFile,
+  type DetailedSummary,
+  type RunSpec,
+} from './details-fixtures.js';
+import { writeAttachmentReport } from './attachments.js';
+import { fixturePath } from './fixtures.js';
+
+const repoRoot = fileURLToPath(new URL('..', import.meta.url));
+const tempDirs: string[] = [];
+
+afterEach(async () => {
+  vi.useRealTimers();
+  await Promise.all(
+    tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
+  );
+});
+
+async function tempDir(prefix = 'tolkira-details-'): Promise<string> {
+  const dir = await mkdtemp(path.join(tmpdir(), prefix));
+  tempDirs.push(dir);
+  return dir;
+}
+
+async function summarizeDetails(
+  input: string | string[],
+  options: Record<string, unknown> = {},
+): Promise<DetailedSummary> {
+  return asDetailed(await summarizeReport(input, withDetails(options)));
+}
+
+function sha256(text: string): string {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+const DEFAULT_SUMMARY_PINS: ReadonlyArray<[string, string]> = [
+  [
+    'messages/rules-backgrounds.ndjson',
+    'b9b107cf3b2bcd4d1caf8b0809784b05f60aa8a0674bfb37977b5ed949a8580e',
+  ],
+  [
+    'messages/retry-evidence.ndjson',
+    '9aa0316b1afca8fb75a2f768a0921bd5dd1aad45553ff40ef2d5cbaa81bb31dd',
+  ],
+  [
+    'messages/ci-full.ndjson',
+    'ca886bdd2a5e75d4e77b20af26f2ddffecfb2793053f237e8d6d59d0d7196940',
+  ],
+  [
+    'playwright/retry-evidence.json',
+    '7cde83d1b4fdc08a7970844217324c29e04eb61d95eea2ceb746ed8df311f3c8',
+  ],
+  [
+    'playwright/skipped-no-steps.json',
+    '6116a9b9636471ba1eaa9e25b2fdc17e17ba9421d27360cb8b4229ced60600bb',
+  ],
+  [
+    'legacy/screenshot.json',
+    'd745695771655deeb37f5cce1a0f812d630c1dbc0b64ab816b957c7a0ef59afc',
+  ],
+  [
+    'junit/basic.xml',
+    'af5437db6fc1652affdc07526cfe58e4d8f2073384d7f09b1646c4ced2e4f269',
+  ],
+];
+
+const DEFAULT_TOP_KEYS = [
+  'schemaVersion',
+  'status',
+  'durationMs',
+  'counts',
+  'attachments',
+  'scenarios',
+];
+
+const DEFAULT_SCENARIO_KEYS = [
+  'name',
+  'uri',
+  'feature',
+  'status',
+  'executed',
+  'durationMs',
+  'attempt',
+  'tags',
+  'attachments',
+  'steps',
+];
+
+const FULL_URI = 'file:///home/alice/proj/features/checkout.feature';
+
+const FULL_META: Record<string, unknown> = {
+  protocolVersion: '27.0.2',
+  implementation: { name: 'cucumber-js', version: '11.2.0' },
+  runtime: { name: 'node.js', version: '22.0.0' },
+  os: { name: 'linux', version: '6.8' },
+  cpu: { name: 'x64' },
+  ci: {
+    name: 'GitHub Actions',
+    url: 'https://github.com/acme/tolkira/actions/runs/42',
+    buildNumber: '42',
+    git: {
+      remote: 'https://github.com/acme/tolkira.git',
+      revision: 'abcdef1234567890abcdef1234567890abcdef12',
+      branch: 'main',
+      tag: 'v1.2.3',
+    },
+  },
+};
+
+const FULL_RUN: RunSpec = {
+  uri: FULL_URI,
+  featureName: 'Checkout',
+  featureBackgrounds: ['Orders ready'],
+  rules: [
+    {
+      name: 'Card rules',
+      backgrounds: ['Card network up'],
+      scenarioIds: ['fails'],
+    },
+  ],
+  scenarios: [
+    {
+      id: 'pays',
+      name: 'pays by card',
+      pickleLocation: { line: 8, column: 3 },
+      attempts: [{ status: 'PASSED' }],
+    },
+    {
+      id: 'fails',
+      name: 'fails luhn',
+      pickleLocation: { line: 15, column: 4 },
+      tags: ['@flaky'],
+      attempts: [
+        {
+          attempt: 0,
+          status: 'FAILED',
+          message: 'Error: earlier secret',
+        },
+        {
+          attempt: 1,
+          status: 'FAILED',
+          message: 'Error: final failure',
+        },
+      ],
+    },
+  ],
+  meta: FULL_META,
+  startedAt: { seconds: 1_800_000_000, nanos: 0 },
+  finishedAt: { seconds: 1_800_000_012, nanos: 400_000_000 },
+};
+
+async function fullRunFile(): Promise<string> {
+  const dir = await tempDir();
+  return writeEnvelopes(
+    dir,
+    'full-details.ndjson',
+    messagesEnvelopes(FULL_RUN),
+  );
+}
+
+function messageRunWithCi(ci: Record<string, unknown>): RunSpec {
+  return {
+    uri: 'features/ci.feature',
+    featureName: 'CI',
+    meta: { ...defaultMeta(), ci },
+    scenarios: [
+      {
+        id: 'ci-scenario',
+        name: 'CI scenario',
+        pickleLocation: { line: 3, column: 3 },
+        attempts: [{ status: 'PASSED' }],
+      },
+    ],
+  };
+}
+
+describe('default summary bytes stay pinned', () => {
+  it.each(DEFAULT_SUMMARY_PINS)(
+    'keeps the default summary bytes for %s',
+    async (relative, expectedHash) => {
+      const summary = await summarizeReport(fixturePath(relative));
+      const serialized = `${JSON.stringify(summary, null, 2)}\n`;
+
+      expect(summary.schemaVersion).toBe(2);
+      expect(sha256(serialized)).toBe(expectedHash);
+      expect(Object.keys(summary)).toEqual(DEFAULT_TOP_KEYS);
+      expect(Object.keys(summary.scenarios[0] ?? {})).not.toContain('line');
+    },
+  );
+
+  it.each(DEFAULT_SUMMARY_PINS)(
+    'keeps %s byte-identical with details: false',
+    async (relative) => {
+      const defaultBytes = `${JSON.stringify(
+        await summarizeReport(fixturePath(relative)),
+        null,
+        2,
+      )}\n`;
+      const falseBytes = `${JSON.stringify(
+        await summarizeReport(fixturePath(relative), withDetailsFlag(false)),
+        null,
+        2,
+      )}\n`;
+
+      expect(Object.keys(JSON.parse(falseBytes))).toEqual(DEFAULT_TOP_KEYS);
+      expect(falseBytes).toBe(defaultBytes);
+    },
+  );
+
+  it('keeps the default scenario key order for rules fixtures', async () => {
+    const summary = await summarizeReport(
+      fixturePath('messages/rules-backgrounds.ndjson'),
+    );
+
+    expect(Object.keys(summary)).toEqual(DEFAULT_TOP_KEYS);
+    for (const scenario of summary.scenarios) {
+      expect(Object.keys(scenario)).toEqual(DEFAULT_SCENARIO_KEYS);
+    }
+  });
+});
+
+describe('API options and declarations', () => {
+  it('declares and exports SummaryOptions with an optional details flag', async () => {
+    const srcDir = path.join(repoRoot, 'src');
+    const entries = await readdir(srcDir);
+    const sources = await Promise.all(
+      entries
+        .filter((entry) => entry.endsWith('.ts'))
+        .map((entry) => readFile(path.join(srcDir, entry), 'utf8')),
+    );
+    const combined = sources.join('\n');
+    const declaration =
+      /export interface SummaryOptions\b[^{]*\{([\s\S]*?)\n\}/.exec(
+        combined,
+      )?.[1] ??
+      /export type SummaryOptions\b[^=]*=[\s\S]*?;/.exec(combined)?.[0] ??
+      '';
+    const indexSource = await readFile(path.join(srcDir, 'index.ts'), 'utf8');
+    const runSource = await readFile(path.join(srcDir, 'run.ts'), 'utf8');
+    const generateOptions =
+      /export interface GenerateReportOptions\b([^{]*)\{([\s\S]*?)\n\}/.exec(
+        runSource,
+      ) ??
+      /export type GenerateReportOptions\b[^=]*=([\s\S]*?);/.exec(runSource) ??
+      [];
+    const typeExportBlocks = [
+      ...indexSource.matchAll(/export type \{([^}]*)\}/g),
+    ]
+      .map((match) => match[1] ?? '')
+      .join('\n');
+
+    expect(declaration).toMatch(/details\?: boolean/);
+    expect(
+      /export (?:type|interface) SummaryOptions\b/.test(indexSource) ||
+        /\bSummaryOptions\b/.test(typeExportBlocks),
+    ).toBe(true);
+    expect(`${generateOptions[1] ?? ''}\n${generateOptions[2] ?? ''}`).toMatch(
+      /details\?: boolean|extends SummaryOptions|SummaryOptions/,
+    );
+  });
+
+  it('keeps details off renderReport and CucumberHtmlStream types', () => {
+    const typeOnly = (): void => {
+      // @ts-expect-error details is not a renderReport option.
+      const invalidRender = () => renderReport('unused', { details: true });
+      // @ts-expect-error details is not a CucumberHtmlStream option.
+      const invalidStream = () => new CucumberHtmlStream({ details: true });
+      expect(invalidRender).toBeTypeOf('function');
+      expect(invalidStream).toBeTypeOf('function');
+    };
+    expect(typeOnly).toBeTypeOf('function');
+  });
+
+  it('accepts details in summarizeReport and generateReport without changing HTML', async () => {
+    const file = fixturePath('playwright/retry-evidence.json');
+    const plain = await generateReport(file, { title: 'Details parity' });
+    const withOptions = await generateReport(
+      file,
+      withDetails({ title: 'Details parity' }),
+    );
+    const expectedSummary = await summarizeDetails(file);
+
+    expect(expectedSummary.warnings).toEqual({ skippedAttachments: 0 });
+    expect(expectedSummary.scenarios[0]?.line).toBe(5);
+    expect(expectedSummary.scenarios[0]?.column).toBe(1);
+    expect(asDetailed(withOptions.summary)).toEqual(expectedSummary);
+    expect(JSON.stringify(withOptions.summary)).toBe(
+      JSON.stringify(expectedSummary),
+    );
+    expect(withOptions.summary.schemaVersion).toBe(2);
+    expect(withOptions.html).toBe(plain.html);
+    expect(withOptions.html).toBe(
+      await renderReport(file, { title: 'Details parity' }),
+    );
+
+    const ignored = {
+      title: 'Details parity',
+      details: true,
+    } as unknown as BaselineRenderOptions;
+    expect(await renderReport(file, ignored)).toBe(plain.html);
+
+    const envelopes = await loadEnvelopes(file);
+    const streamHtml = async (
+      options: Record<string, unknown>,
+    ): Promise<string> => {
+      let html = '';
+      const stream = Readable.from(envelopes).pipe(
+        new CucumberHtmlStream(options as RenderReportOptions),
+      );
+      for await (const chunk of stream) html += chunk as string;
+      return html;
+    };
+    expect(await streamHtml({ title: 'Details parity', details: true })).toBe(
+      await streamHtml({ title: 'Details parity' }),
+    );
+  });
+});
+
+describe('extended summary model', () => {
+  it('projects the full extended run model in fixed key order', async () => {
+    const file = await fullRunFile();
+    const summary = await summarizeDetails(file);
+
+    expect(Object.keys(summary)).toEqual([
+      'schemaVersion',
+      'status',
+      'durationMs',
+      'counts',
+      'attachments',
+      'warnings',
+      'environment',
+      'startedAt',
+      'finishedAt',
+      'flaky',
+      'scenarios',
+    ]);
+    expect(summary.schemaVersion).toBe(2);
+    expect(summary.warnings).toEqual({ skippedAttachments: 0 });
+    expect(Object.keys(summary.environment ?? {})).toEqual([
+      'producer',
+      'runtime',
+      'os',
+      'cpu',
+      'protocol',
+      'ci',
+    ]);
+    expect(summary.environment).toEqual({
+      producer: 'cucumber-js 11.2.0',
+      runtime: 'node.js 22.0.0',
+      os: 'linux 6.8',
+      cpu: 'x64',
+      protocol: '27.0.2',
+      ci: {
+        name: 'GitHub Actions',
+        url: 'https://github.com/acme/tolkira/actions/runs/42',
+        revision: 'abcdef1234567890abcdef1234567890abcdef12',
+        branch: 'main',
+        tag: 'v1.2.3',
+      },
+    });
+    expect(Object.keys(summary.environment?.ci ?? {})).toEqual([
+      'name',
+      'url',
+      'revision',
+      'branch',
+      'tag',
+    ]);
+    expect(summary.startedAt).toBe('2027-01-15T08:00:00.000Z');
+    expect(summary.finishedAt).toBe('2027-01-15T08:00:12.400Z');
+    expect(summary.flaky).toBe(1);
+
+    const failed = summary.scenarios.find(
+      (scenario) => scenario.name === 'fails luhn',
+    );
+    if (!failed) throw new Error('missing failed scenario');
+    expect(Object.keys(failed)).toEqual([
+      'name',
+      'uri',
+      'feature',
+      'status',
+      'executed',
+      'durationMs',
+      'attempt',
+      'line',
+      'column',
+      'rule',
+      'backgrounds',
+      'retries',
+      'flaky',
+      'tags',
+      'attachments',
+      'steps',
+    ]);
+    expect(failed).toMatchObject({
+      uri: 'features/checkout.feature',
+      feature: 'Checkout',
+      status: 'failed',
+      executed: true,
+      attempt: 1,
+      line: 15,
+      column: 4,
+      rule: 'Card rules',
+      backgrounds: ['Orders ready', 'Card network up'],
+      retries: 1,
+      flaky: true,
+      tags: ['@flaky'],
+    });
+
+    const passed = summary.scenarios.find(
+      (scenario) => scenario.name === 'pays by card',
+    );
+    if (!passed) throw new Error('missing passed scenario');
+    expect(Object.keys(passed)).toEqual([
+      'name',
+      'uri',
+      'feature',
+      'status',
+      'executed',
+      'durationMs',
+      'attempt',
+      'line',
+      'column',
+      'backgrounds',
+      'tags',
+      'attachments',
+      'steps',
+    ]);
+    expect(passed).toMatchObject({
+      uri: 'features/checkout.feature',
+      status: 'passed',
+      line: 8,
+      column: 3,
+      backgrounds: ['Orders ready'],
+    });
+    expect(passed).not.toHaveProperty('rule');
+    expect(passed).not.toHaveProperty('retries');
+    expect(passed).not.toHaveProperty('flaky');
+
+    const serialized = JSON.stringify(summary);
+    expect(serialized).not.toContain('alice');
+    expect(serialized).not.toContain('/home/');
+    expect(serialized).not.toContain('buildNumber');
+    expect(serialized).not.toContain('"remote"');
+    expect(serialized).not.toContain('earlier secret');
+
+    expect(await summarizeDetails(file)).toEqual(summary);
+    expect(JSON.stringify(await summarizeDetails(file))).toBe(serialized);
+  });
+
+  it('places baseline after flaky and keeps change before durationMs', async () => {
+    const file = await fullRunFile();
+    const dir = await tempDir();
+    const baselineSummary = await summarizeReport(file);
+    const baselineFile = await writeJsonFile(
+      dir,
+      'baseline.json',
+      baselineSummary,
+    );
+    const baseline = await readBaseline(baselineFile);
+    const summary = await summarizeDetails(file, { baseline });
+
+    expect(Object.keys(summary)).toEqual([
+      'schemaVersion',
+      'status',
+      'durationMs',
+      'counts',
+      'attachments',
+      'warnings',
+      'environment',
+      'startedAt',
+      'finishedAt',
+      'flaky',
+      'baseline',
+      'scenarios',
+    ]);
+    const failed = summary.scenarios.find(
+      (scenario) => scenario.name === 'fails luhn',
+    );
+    if (!failed) throw new Error('missing failed scenario');
+    expect(Object.keys(failed)).toEqual([
+      'name',
+      'uri',
+      'feature',
+      'status',
+      'executed',
+      'change',
+      'durationMs',
+      'attempt',
+      'line',
+      'column',
+      'rule',
+      'backgrounds',
+      'retries',
+      'flaky',
+      'tags',
+      'attachments',
+      'steps',
+    ]);
+    expect(failed.change).toBe('still-failing');
+  });
+
+  it('keeps example before detail location fields', async () => {
+    const summary = await summarizeDetails(
+      fixturePath('messages/examples-tables.ndjson'),
+    );
+    const withExample = summary.scenarios.find(
+      (scenario) => scenario.example !== undefined,
+    );
+    if (!withExample) throw new Error('missing example row');
+
+    expect(Object.keys(withExample)).toEqual([
+      'name',
+      'uri',
+      'feature',
+      'status',
+      'executed',
+      'durationMs',
+      'attempt',
+      'example',
+      'line',
+      'column',
+      'tags',
+      'attachments',
+      'steps',
+    ]);
+    expect(withExample.line).toBeGreaterThan(0);
+    expect(withExample.column).toBeGreaterThan(0);
+    expect(JSON.stringify(summary)).not.toContain('"line": null');
+  });
+
+  it('projects rule names and pickle locations for Messages fixtures', async () => {
+    const rules = await summarizeDetails(fixturePath('messages/rules.ndjson'));
+    const rows = Object.fromEntries(
+      rules.scenarios.map((scenario) => [scenario.name, scenario]),
+    );
+
+    expect(rows['Not enough money']).toMatchObject({
+      uri: 'samples/rules/rules.feature',
+      line: 9,
+      column: 5,
+      rule: 'A sale cannot happen if the customer does not have enough money',
+    });
+    expect(rows['Enough money']).toMatchObject({
+      line: 16,
+      column: 5,
+      rule: 'A sale cannot happen if the customer does not have enough money',
+    });
+    expect(rows['No chocolates left']).toMatchObject({
+      line: 25,
+      column: 5,
+      rule: 'a sale cannot happen if there is no stock',
+    });
+    expect(rows['Not enough money']).not.toHaveProperty('backgrounds');
+    expect(rows['Not enough money']).not.toHaveProperty('retries');
+    expect(rows['Not enough money']).not.toHaveProperty('flaky');
+
+    const backgrounds = await summarizeDetails(
+      fixturePath('messages/rules-backgrounds.ndjson'),
+    );
+    const nested = Object.fromEntries(
+      backgrounds.scenarios.map((scenario) => [scenario.name, scenario]),
+    );
+    expect(nested['one scenario']).toMatchObject({ line: 17, column: 5 });
+    expect(nested['another scenario']).toMatchObject({
+      line: 21,
+      column: 5,
+    });
+    for (const scenario of backgrounds.scenarios) {
+      expect(scenario).not.toHaveProperty('rule');
+      expect(scenario).not.toHaveProperty('retries');
+      expect(scenario).not.toHaveProperty('flaky');
+    }
+  });
+
+  it('omits missing, zero, fractional and conflicting source locations', async () => {
+    const dir = await tempDir();
+    const file = await writeEnvelopes(
+      dir,
+      'locations.ndjson',
+      messagesEnvelopes({
+        uri: 'features/locations.feature',
+        scenarios: [
+          {
+            id: 'valid-line-only',
+            name: 'valid line fractional column',
+            pickleLocation: { line: 7, column: 1.5 },
+            attempts: [{ status: 'PASSED' }],
+          },
+          {
+            id: 'zero-line',
+            name: 'zero line with column',
+            pickleLocation: { line: 0, column: 3 },
+            attempts: [{ status: 'PASSED' }],
+          },
+          {
+            id: 'fractional-line',
+            name: 'fractional line',
+            pickleLocation: { line: 1.5, column: 2 },
+            attempts: [{ status: 'PASSED' }],
+          },
+          {
+            id: 'missing-location',
+            name: 'missing location',
+            attempts: [{ status: 'PASSED' }],
+          },
+          {
+            id: 'zero-column',
+            name: 'zero column',
+            pickleLocation: { line: 7, column: 0 },
+            attempts: [{ status: 'PASSED' }],
+          },
+          {
+            id: 'negative-column',
+            name: 'negative column',
+            pickleLocation: { line: 7, column: -2 },
+            attempts: [{ status: 'PASSED' }],
+          },
+          {
+            id: 'conflicting-ast',
+            name: 'conflicting ast location',
+            pickleLocation: { line: 8, column: 4 },
+            astLocation: { line: 99, column: 9 },
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      }),
+    );
+    const summary = await summarizeDetails(file);
+    const rows = Object.fromEntries(
+      summary.scenarios.map((scenario) => [scenario.name, scenario]),
+    );
+
+    expect(rows['valid line fractional column']).toMatchObject({ line: 7 });
+    expect(rows['valid line fractional column']).not.toHaveProperty('column');
+    for (const name of [
+      'zero line with column',
+      'fractional line',
+      'missing location',
+    ]) {
+      expect(rows[name]).not.toHaveProperty('line');
+      expect(rows[name]).not.toHaveProperty('column');
+    }
+    for (const name of ['zero column', 'negative column']) {
+      expect(rows[name]).toMatchObject({ line: 7 });
+      expect(rows[name]).not.toHaveProperty('column');
+    }
+    expect(rows['conflicting ast location']).toMatchObject({
+      line: 8,
+      column: 4,
+    });
+    expect(rows['missing location']).toMatchObject({
+      uri: 'features/locations.feature',
+      status: 'passed',
+    });
+    expect(rows['missing location']).not.toHaveProperty('rule');
+    expect(rows['missing location']).not.toHaveProperty('backgrounds');
+    const serialized = JSON.stringify(summary);
+    expect(serialized).not.toContain('"line": 0');
+    expect(serialized).not.toContain('"line": 1');
+    expect(serialized).not.toContain('"line": 1.5');
+    expect(serialized).not.toContain('"line": 99');
+    expect(serialized).not.toContain('"line": null');
+    expect(serialized).not.toContain('"column": null');
+  });
+
+  it('projects Playwright source lines, columns and retry aggregates', async () => {
+    const retried = await summarizeDetails(
+      fixturePath('playwright/retry-evidence.json'),
+    );
+    const scenario = retried.scenarios[0];
+    if (!scenario) throw new Error('missing Playwright scenario');
+
+    expect(scenario).toMatchObject({
+      name: 'pays an invoice after a gateway timeout',
+      line: 5,
+      column: 1,
+      rule: 'retry-evidence.spec.ts',
+      retries: 1,
+      flaky: true,
+      attempt: 1,
+      status: 'passed',
+    });
+    expect(retried.flaky).toBe(1);
+
+    const skipped = await summarizeDetails(
+      fixturePath('playwright/skipped-no-steps.json'),
+    );
+    const rows = Object.fromEntries(
+      skipped.scenarios.map((row) => [row.name, row]),
+    );
+    expect(rows['passes']).toMatchObject({
+      line: 3,
+      column: 3,
+      rule: 'skip.spec.ts',
+    });
+    expect(rows['fails']).toMatchObject({
+      line: 7,
+      column: 3,
+      rule: 'skip.spec.ts',
+    });
+    expect(rows['skips without results']).toMatchObject({
+      line: 12,
+      column: 3,
+      status: 'skipped',
+    });
+    for (const row of skipped.scenarios) {
+      expect(row).not.toHaveProperty('retries');
+      expect(row).not.toHaveProperty('flaky');
+    }
+
+    const runError = await summarizeDetails(
+      fixturePath('playwright/errors.json'),
+    );
+    const errorRow = runError.scenarios[0];
+    if (!errorRow) throw new Error('missing Playwright run-error scenario');
+    expect(errorRow.name).toBe('Run error 1');
+    expect(errorRow).not.toHaveProperty('line');
+    expect(errorRow).not.toHaveProperty('column');
+  });
+
+  it('projects legacy lines only and invents no JUnit locations', async () => {
+    const legacy = await summarizeDetails(fixturePath('legacy/happy.json'));
+    const lineRow = legacy.scenarios.find(
+      (scenario) =>
+        scenario.name ===
+        'Fred wants to see passing scenarios in the HTML report',
+    );
+    if (!lineRow) throw new Error('missing legacy scenario');
+    expect(lineRow.line).toBe(11);
+    expect(lineRow).not.toHaveProperty('column');
+    expect(lineRow).not.toHaveProperty('rule');
+    expect(lineRow).not.toHaveProperty('backgrounds');
+
+    const dir = await tempDir();
+    const invalidLegacy = await writeJsonFile(dir, 'legacy-lines.json', [
+      {
+        uri: 'features/edge.feature',
+        name: 'Edge',
+        elements: [
+          {
+            keyword: 'Scenario',
+            type: 'scenario',
+            name: 'line 7',
+            line: 7,
+            steps: [
+              {
+                keyword: 'Given ',
+                name: 'a step',
+                result: { status: 'passed', duration: 1 },
+              },
+            ],
+          },
+          {
+            keyword: 'Scenario',
+            type: 'scenario',
+            name: 'line 0',
+            line: 0,
+            steps: [
+              {
+                keyword: 'Given ',
+                name: 'a step',
+                result: { status: 'passed', duration: 1 },
+              },
+            ],
+          },
+          {
+            keyword: 'Scenario',
+            type: 'scenario',
+            name: 'line 1.5',
+            line: 1.5,
+            steps: [
+              {
+                keyword: 'Given ',
+                name: 'a step',
+                result: { status: 'passed', duration: 1 },
+              },
+            ],
+          },
+          {
+            keyword: 'Scenario',
+            type: 'scenario',
+            name: 'no line',
+            steps: [
+              {
+                keyword: 'Given ',
+                name: 'a step',
+                result: { status: 'passed', duration: 1 },
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    const edge = await summarizeDetails(invalidLegacy);
+    const edgeRows = Object.fromEntries(
+      edge.scenarios.map((scenario) => [scenario.name, scenario]),
+    );
+    expect(edgeRows['line 7']).toMatchObject({ line: 7 });
+    for (const name of ['line 0', 'line 1.5', 'no line']) {
+      expect(edgeRows[name]).not.toHaveProperty('line');
+      expect(edgeRows[name]).not.toHaveProperty('column');
+    }
+    for (const scenario of edge.scenarios) {
+      expect(scenario).not.toHaveProperty('column');
+    }
+
+    const junit = await summarizeDetails(fixturePath('junit/basic.xml'));
+    for (const scenario of junit.scenarios) {
+      expect(scenario).not.toHaveProperty('line');
+      expect(scenario).not.toHaveProperty('column');
+      expect(scenario).not.toHaveProperty('rule');
+      expect(scenario).not.toHaveProperty('backgrounds');
+      expect(scenario).not.toHaveProperty('retries');
+      expect(scenario).not.toHaveProperty('flaky');
+    }
+    expect(JSON.stringify(junit)).not.toContain('1970');
+  });
+
+  it('skips legacy synthetic backgrounds and keeps attachments unchanged', async () => {
+    const file = fixturePath('legacy/cucumber-jvm-hook-output.json');
+    const base = await summarizeReport(file);
+    const summary = await summarizeDetails(file);
+
+    expect(base.attachments.total).toBeGreaterThan(0);
+    expect(summary.warnings).toEqual({ skippedAttachments: 0 });
+    expect(
+      summary.scenarios.some((scenario) => scenario.line !== undefined),
+    ).toBe(true);
+    expect(summary.attachments).toEqual(base.attachments);
+    expect(summary.scenarios.map((scenario) => scenario.attachments)).toEqual(
+      base.scenarios.map((scenario) => scenario.attachments),
+    );
+    for (const scenario of summary.scenarios) {
+      expect(scenario).not.toHaveProperty('backgrounds');
+      expect(scenario).not.toHaveProperty('rule');
+    }
+  });
+
+  it('keeps legacy screenshot and hook attachments unchanged with details', async () => {
+    const file = fixturePath('legacy/screenshot.json');
+    const base = await summarizeReport(file);
+    const summary = await summarizeDetails(file);
+
+    expect(summary.warnings).toEqual({ skippedAttachments: 0 });
+    expect(
+      summary.scenarios.some((scenario) => scenario.line !== undefined),
+    ).toBe(true);
+    expect(summary.attachments).toEqual(base.attachments);
+    expect(summary.scenarios.map((scenario) => scenario.attachments)).toEqual(
+      base.scenarios.map((scenario) => scenario.attachments),
+    );
+    expect(summary.counts).toEqual(base.counts);
+  });
+
+  it('counts earlier executed starts and exposes no earlier attempt evidence', async () => {
+    const file = fixturePath('messages/retry-evidence.ndjson');
+    const summary = await summarizeDetails(file);
+    const row = summary.scenarios[0];
+    if (!row) throw new Error('missing retry scenario');
+
+    expect(row).toMatchObject({
+      name: 'Retries an upload',
+      status: 'passed',
+      executed: true,
+      attempt: 0,
+      retries: 2,
+    });
+    expect(row).not.toHaveProperty('flaky');
+    expect(summary.flaky).toBe(0);
+    expect(summary.warnings).toEqual({ skippedAttachments: 0 });
+    const serialized = JSON.stringify(summary);
+    expect(serialized).not.toContain('earlier.png');
+    expect(serialized).not.toContain('Error: <b>');
+    expect(serialized).not.toContain('FAILED');
+  });
+
+  it('implements the flaky decision table and matches history', async () => {
+    const dir = await tempDir();
+    const file = await writeEnvelopes(
+      dir,
+      'flaky-table.ndjson',
+      messagesEnvelopes({
+        uri: 'features/flaky.feature',
+        scenarios: [
+          {
+            id: 'tag-pass',
+            name: 'tagged passed',
+            tags: ['@flaky'],
+            attempts: [{ status: 'PASSED' }],
+          },
+          {
+            id: 'tag-fail',
+            name: 'tagged failed',
+            tags: ['@flaky'],
+            attempts: [{ status: 'FAILED' }],
+          },
+          {
+            id: 'retry-pass',
+            name: 'retried passed',
+            attempts: [
+              { attempt: 0, status: 'FAILED' },
+              { attempt: 1, status: 'PASSED' },
+            ],
+          },
+          {
+            id: 'skip-tag',
+            name: 'skipped tagged',
+            tags: ['@flaky'],
+            attempts: [{ status: 'SKIPPED' }],
+          },
+          {
+            id: 'retry-fail',
+            name: 'retried failed untagged',
+            attempts: [
+              { attempt: 0, status: 'FAILED' },
+              { attempt: 1, status: 'FAILED' },
+            ],
+          },
+          {
+            id: 'unexecuted-tag',
+            name: 'unexecuted tagged',
+            tags: ['@flaky'],
+            attempts: [{ attempt: 0, noResult: true }],
+          },
+          {
+            id: 'plain-pass',
+            name: 'plain passed',
+            attempts: [{ status: 'PASSED' }],
+          },
+          {
+            id: 'skip-retry',
+            name: 'skipped retried',
+            attempts: [
+              { attempt: 0, status: 'PASSED' },
+              { attempt: 1, status: 'SKIPPED' },
+            ],
+          },
+        ],
+      }),
+    );
+    const summary = await summarizeDetails(file);
+    const rows = Object.fromEntries(
+      summary.scenarios.map((scenario) => [scenario.name, scenario]),
+    );
+
+    expect(summary.flaky).toBe(3);
+    expect(rows['tagged passed']).toMatchObject({ flaky: true });
+    expect(rows['tagged failed']).toMatchObject({ flaky: true });
+    expect(rows['retried passed']).toMatchObject({
+      flaky: true,
+      retries: 1,
+      attempt: 1,
+    });
+    for (const name of [
+      'skipped tagged',
+      'retried failed untagged',
+      'unexecuted tagged',
+      'plain passed',
+      'skipped retried',
+    ]) {
+      expect(rows[name]).not.toHaveProperty('flaky');
+    }
+    expect(rows['retried failed untagged']).toMatchObject({
+      retries: 1,
+      status: 'failed',
+    });
+    expect(rows['skipped retried']).toMatchObject({
+      retries: 1,
+      status: 'skipped',
+    });
+    expect(rows['tagged passed']).not.toHaveProperty('retries');
+    expect(rows['tagged failed']).not.toHaveProperty('retries');
+    expect(JSON.stringify(summary)).not.toContain('"flaky": false');
+
+    const history = buildHistoryRun(
+      summary,
+      'Flaky table',
+      new Date('2026-12-01T00:00:00.000Z'),
+    );
+    expect(history.flaky).toBe(summary.flaky);
+  });
+
+  it('omits environment when empty and keeps warnings and flaky present', async () => {
+    const dir = await tempDir();
+    const file = await writeEnvelopes(
+      dir,
+      'empty-env.ndjson',
+      messagesEnvelopes({
+        uri: 'features/plain.feature',
+        featureName: 'Plain',
+        meta: {
+          protocolVersion: '',
+          implementation: {},
+          runtime: {},
+          os: {},
+          cpu: {},
+        },
+        scenarios: [
+          {
+            id: 'plain',
+            name: 'plain scenario',
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      }),
+    );
+    const summary = await summarizeDetails(file);
+
+    expect(Object.keys(summary)).toEqual([
+      'schemaVersion',
+      'status',
+      'durationMs',
+      'counts',
+      'attachments',
+      'warnings',
+      'flaky',
+      'scenarios',
+    ]);
+    expect(summary.warnings).toEqual({ skippedAttachments: 0 });
+    expect(summary.flaky).toBe(0);
+    expect(summary).not.toHaveProperty('environment');
+    expect(summary).not.toHaveProperty('startedAt');
+    expect(summary).not.toHaveProperty('finishedAt');
+    expect(Object.keys(summary.scenarios[0] ?? {})).toEqual(
+      DEFAULT_SCENARIO_KEYS,
+    );
+  });
+});
+
+describe('environment, CI metadata and timestamps', () => {
+  it('exposes the safe environment and CI subset without remote or buildNumber', async () => {
+    const summary = await summarizeDetails(
+      fixturePath('messages/ci-full.ndjson'),
+    );
+
+    expect(summary.environment).toEqual({
+      producer: 'cucumber-js 11.2.0',
+      runtime: 'node.js 22.0.0',
+      os: 'linux 6.8',
+      cpu: 'x64',
+      protocol: '27.0.2',
+      ci: {
+        name: 'GitHub Actions',
+        url: 'https://github.com/acme/tolkira/actions/runs/42',
+        revision: 'abcdef1234567890abcdef1234567890abcdef12',
+        branch: 'main',
+        tag: 'v1.2.3',
+      },
+    });
+    const serialized = JSON.stringify(summary);
+    expect(serialized).not.toContain('buildNumber');
+    expect(serialized).not.toContain('"remote"');
+  });
+
+  it('keeps only present safe CI fields and picks the first non-empty block', async () => {
+    const partial = await summarizeDetails(
+      fixturePath('messages/ci-partial.ndjson'),
+    );
+    expect(partial.environment?.ci).toEqual({ name: 'Local CI' });
+    expect(Object.keys(partial.environment?.ci ?? {})).toEqual(['name']);
+
+    const urlOnly = await summarizeDetails(
+      fixturePath('messages/ci-url-only.ndjson'),
+    );
+    expect(urlOnly.environment?.ci).toEqual({
+      url: 'https://ci.example.com/runs/7',
+      revision: 'abcdef1234567890abcdef1234567890abcdef12',
+    });
+    expect(Object.keys(urlOnly.environment?.ci ?? {})).toEqual([
+      'url',
+      'revision',
+    ]);
+
+    const mixed = await summarizeDetails(
+      fixturePath('messages/ci-mixed.ndjson'),
+    );
+    expect(mixed.environment?.ci).toMatchObject({
+      name: 'First CI',
+      url: 'https://first.example.com/job/1',
+      revision: '111111122222222333333334444444455555555',
+      branch: 'first-branch',
+      tag: 'first-tag',
+    });
+    const mixedText = JSON.stringify(mixed);
+    expect(mixedText).not.toContain('Second CI');
+    expect(mixedText).not.toContain('999999988888888777777776666666655555555');
+  });
+
+  it('drops unsafe CI URLs and hostile remote/buildNumber fields', async () => {
+    const unsafe = await summarizeDetails(
+      fixturePath('messages/ci-unsafe.ndjson'),
+    );
+    expect(unsafe.environment?.ci).toEqual({
+      name: 'Unsafe CI',
+      revision: '1234567890abcdef1234567890abcdef12345678',
+      branch: 'feature/<script>alert(1)</script>',
+      tag: '<img src=x onerror=alert(1)>',
+    });
+    expect(Object.keys(unsafe.environment?.ci ?? {})).toEqual([
+      'name',
+      'revision',
+      'branch',
+      'tag',
+    ]);
+    const serialized = JSON.stringify(unsafe);
+    expect(serialized).not.toContain('javascript:');
+    expect(serialized).not.toContain('file:///etc/passwd');
+    expect(serialized).not.toMatch(/[\u202A-\u202E\u2066-\u2069]/);
+    expect(serialized).not.toContain('"url"');
+    expect(serialized).not.toContain('"remote"');
+  });
+
+  it.each([
+    ['https://ci.example.com/runs/1', 'https://ci.example.com/runs/1'],
+    ['http://ci.example.com/runs/2', 'http://ci.example.com/runs/2'],
+    ['javascript:alert(1)', undefined],
+    ['file:///etc/passwd', undefined],
+    ['data:text/html,<script>alert(1)</script>', undefined],
+    ['ftp://ci.example.com/runs/3', undefined],
+    ['//ci.example.com/runs/4', undefined],
+    ['relative/path', undefined],
+    ['', undefined],
+  ] as Array<[string, string | undefined]>)(
+    'handles CI URL %j as safe=%j',
+    async (url, expected) => {
+      const dir = await tempDir();
+      const file = await writeEnvelopes(
+        dir,
+        'ci-url.ndjson',
+        messagesEnvelopes(messageRunWithCi({ name: 'CI', url })),
+      );
+      const summary = await summarizeDetails(file);
+
+      expect(summary.environment?.ci?.name).toBe('CI');
+      expect(summary.environment?.ci?.url).toBe(expected);
+      if (expected === undefined) {
+        expect(summary.environment?.ci).not.toHaveProperty('url');
+      }
+    },
+  );
+
+  it('strips ANSI, controls and bidi marks from environment strings', async () => {
+    const dir = await tempDir();
+    const hostileMeta = {
+      protocolVersion: ' \u001b[0m27.0.2\u202e ',
+      implementation: {
+        name: '\u001b[31mcucumber-js\u001b[0m\u202e',
+        version: '11.2.0',
+      },
+      runtime: { name: 'node.js\u2066', version: '22.0.0' },
+      os: { name: 'linux\u001b[32m 6.8\u001b[0m', version: '' },
+      cpu: { name: 'x64\u0000', version: '' },
+      ci: {
+        name: '\u001b[31mGitHub Actions\u001b[0m\u202e ',
+        url: '  https://ci.example.com/runs/42\u202e ',
+        buildNumber: '42',
+        git: {
+          remote: 'https://user:secret@github.com/acme/tolkira.git',
+          revision: ' abcdef1234567890abcdef1234567890abcdef12\u202e ',
+          branch: '\u001b[32mmain\u001b[0m',
+          tag: 'v1.2.3\u0000',
+        },
+      },
+    };
+    const file = await writeEnvelopes(
+      dir,
+      'hostile-meta.ndjson',
+      messagesEnvelopes({
+        uri: 'features/hostile.feature',
+        meta: hostileMeta,
+        scenarios: [
+          {
+            id: 'hostile',
+            name: 'hostile scenario',
+            pickleLocation: { line: 2, column: 2 },
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      }),
+    );
+    const summary = await summarizeDetails(file);
+
+    expect(summary.environment).toEqual({
+      producer: 'cucumber-js 11.2.0',
+      runtime: 'node.js 22.0.0',
+      os: 'linux 6.8',
+      cpu: 'x64',
+      protocol: '27.0.2',
+      ci: {
+        name: 'GitHub Actions',
+        url: 'https://ci.example.com/runs/42',
+        revision: 'abcdef1234567890abcdef1234567890abcdef12',
+        branch: 'main',
+        tag: 'v1.2.3',
+      },
+    });
+    const serialized = JSON.stringify(summary);
+    expect(serialized).not.toContain('\u001b');
+    expect(serialized).not.toContain('\u0000');
+    expect(serialized).not.toContain('secret');
+    expect(serialized).not.toContain('user:secret');
+    expect(serialized).not.toMatch(/[\u202A-\u202E\u2066-\u2069]/);
+    const parsed = JSON.parse(serialized) as DetailedSummary;
+    expect(parsed.environment?.ci?.name).toBe('GitHub Actions');
+    expect(parsed.environment?.ci?.url).toBe('https://ci.example.com/runs/42');
+  });
+
+  it('omits timestamps for legacy, JUnit, Playwright without timing and zero input', async () => {
+    for (const relative of [
+      'legacy/happy.json',
+      'junit/basic.xml',
+      'playwright/no-timing.json',
+    ]) {
+      const summary = await summarizeDetails(fixturePath(relative));
+      expect(summary.warnings).toBeDefined();
+      expect(summary.environment?.ci).toBeUndefined();
+      expect(summary).not.toHaveProperty('startedAt');
+      expect(summary).not.toHaveProperty('finishedAt');
+      expect(JSON.stringify(summary)).not.toContain('1970');
+      expect(JSON.stringify(summary)).not.toContain('"ci"');
+    }
+
+    const dir = await tempDir();
+    const zero = await writeEnvelopes(
+      dir,
+      'zero-timestamps.ndjson',
+      messagesEnvelopes({
+        scenarios: [
+          {
+            id: 'zero',
+            name: 'zero timestamps',
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      }),
+    );
+    const summary = await summarizeDetails(zero);
+    expect(summary.warnings).toBeDefined();
+    expect(summary.environment?.ci).toBeUndefined();
+    expect(summary).not.toHaveProperty('startedAt');
+    expect(summary).not.toHaveProperty('finishedAt');
+    expect(JSON.stringify(summary)).not.toContain('1970');
+    expect(JSON.stringify(summary)).not.toContain('"ci"');
+  });
+
+  it('derives timestamps only from input and never from the generation clock', async () => {
+    const file = await fullRunFile();
+    const expected = await summarizeDetails(file);
+    expect(expected.startedAt).toBe('2027-01-15T08:00:00.000Z');
+    expect(expected.finishedAt).toBe('2027-01-15T08:00:12.400Z');
+
+    const playwright = await summarizeDetails(
+      fixturePath('playwright/real-run.json'),
+    );
+    expect(playwright.startedAt).toBe('2026-11-18T18:12:18.635Z');
+    expect(playwright.finishedAt).toBe('2026-11-18T18:12:23.311Z');
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2030-01-01T00:00:00.000Z'));
+      const first = await summarizeDetails(file);
+      vi.setSystemTime(new Date('2035-06-15T12:00:00.000Z'));
+      const second = await summarizeDetails(file);
+
+      expect(JSON.stringify(first)).toBe(JSON.stringify(second));
+      expect(first.startedAt).toBe(expected.startedAt);
+      expect(first.finishedAt).toBe(expected.finishedAt);
+      expect(JSON.stringify(first)).not.toContain('2030');
+      expect(JSON.stringify(first)).not.toContain('2035');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('skipped attachments, compatibility and email', () => {
+  it('reports the full skipped-attachment count only in details', async () => {
+    const dir = await tempDir();
+    const outside = await tempDir('tolkira-details-outside-');
+    const secret = path.join(outside, 'secret.png');
+    await writeFile(secret, 'outside secret must not be read', 'utf8');
+    const input = await writeAttachmentReport(dir, [
+      { name: 'secret.png', contentType: 'image/png', path: secret },
+    ]);
+
+    const base = await summarizeReport(input);
+    expect(base).not.toHaveProperty('warnings');
+    expect(JSON.stringify(base)).not.toContain('secret.png');
+
+    const summary = await summarizeDetails(input);
+    expect(summary.warnings).toEqual({ skippedAttachments: 1 });
+    expect(summary.attachments).toEqual({ total: 0, bytes: 0 });
+    const serialized = JSON.stringify(summary);
+    expect(serialized).not.toContain('secret.png');
+    expect(serialized).not.toContain(outside);
+
+    const generated = await generateReport(input, withDetails());
+    expect(generated.skippedAttachments).toBe(1);
+    expect(asDetailed(generated.summary).warnings).toEqual({
+      skippedAttachments: 1,
+    });
+    expect(JSON.stringify(generated.summary)).not.toContain('secret.png');
+  });
+
+  it('keeps detailed summaries valid as schema-2 baselines', async () => {
+    const dir = await tempDir();
+    const baselineInput = fixturePath('legacy/happy.json');
+    const current = fixturePath('legacy/failed.json');
+    const baseDefault = await summarizeReport(baselineInput);
+    const baseDetailed = await summarizeDetails(baselineInput);
+    expect(JSON.stringify(baseDetailed)).not.toBe(JSON.stringify(baseDefault));
+
+    const defaultFile = await writeJsonFile(
+      dir,
+      'default-baseline.json',
+      baseDefault,
+    );
+    const detailsFile = await writeJsonFile(
+      dir,
+      'details-baseline.json',
+      baseDetailed,
+    );
+    const parsedDefault = await readBaseline(defaultFile);
+    const parsedDetails = await readBaseline(detailsFile);
+
+    expect(parsedDetails).toEqual(parsedDefault);
+    const fromDefault = await summarizeReport(current, {
+      baseline: parsedDefault,
+    });
+    const fromDetails = await summarizeReport(current, {
+      baseline: parsedDetails,
+    });
+    expect(fromDetails).toEqual(fromDefault);
+    expect(JSON.stringify(fromDetails)).toBe(JSON.stringify(fromDefault));
+
+    const detailedCompared = await summarizeDetails(current, {
+      baseline: parsedDetails,
+    });
+    expect(detailedCompared.baseline).toEqual(fromDefault.baseline);
+  });
+
+  it('leaves email bytes location-free under details', async () => {
+    const file = fixturePath('legacy/failed.json');
+    const base = await summarizeReport(file);
+    const detailed = await summarizeDetails(file);
+    expect(detailed.warnings).toBeDefined();
+    expect(detailed.scenarios.some((scenario) => scenario.line === 11)).toBe(
+      true,
+    );
+    expect(JSON.stringify(detailed)).not.toBe(JSON.stringify(base));
+    const options = {
+      title: 'Details email',
+      now: new Date('2026-12-01T00:00:00.000Z'),
+    };
+    const plainEmail = renderEmail(base, options);
+    const detailedEmail = renderEmail(detailed, options);
+
+    expect(detailedEmail).toBe(plainEmail);
+    expect(detailedEmail).not.toContain('features/happy.feature:11');
+  });
+
+  it('adds only detail fields over the default summary for every adapter', async () => {
+    const fixtures = [
+      'messages/screenshot.ndjson',
+      'messages/rules.ndjson',
+      'messages/rules-backgrounds.ndjson',
+      'messages/retry-evidence.ndjson',
+      'messages/ci-full.ndjson',
+      'legacy/screenshot.json',
+      'legacy/cucumber-jvm-hook-output.json',
+      'legacy/minimal.json',
+      'playwright/retry-evidence.json',
+      'playwright/skipped-no-steps.json',
+      'playwright/no-timing.json',
+      'junit/basic.xml',
+    ];
+    for (const relative of fixtures) {
+      const base = await summarizeReport(fixturePath(relative));
+      const detailed = await summarizeDetails(fixturePath(relative));
+      expect(detailed.schemaVersion, relative).toBe(2);
+      expect(detailed, relative).toHaveProperty('warnings');
+      expect(detailed, relative).toHaveProperty('flaky');
+
+      const restored = JSON.parse(JSON.stringify(detailed)) as Record<
+        string,
+        unknown
+      >;
+      for (const key of [
+        'warnings',
+        'environment',
+        'startedAt',
+        'finishedAt',
+        'flaky',
+      ]) {
+        delete restored[key];
+      }
+      for (const scenario of restored.scenarios as Array<
+        Record<string, unknown>
+      >) {
+        for (const key of [
+          'line',
+          'column',
+          'rule',
+          'backgrounds',
+          'retries',
+          'flaky',
+        ]) {
+          delete scenario[key];
+        }
+      }
+      expect(JSON.stringify(restored), relative).toBe(JSON.stringify(base));
+    }
+  });
+});
