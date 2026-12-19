@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -8,7 +9,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -19,6 +20,44 @@ const TEST_TIMEOUT_MS = 40_000;
 interface PackageJson {
   scripts?: Record<string, string>;
   devDependencies?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  engines?: Record<string, string>;
+}
+
+interface PackageLock {
+  packages?: Record<
+    string,
+    { version?: string; devDependencies?: Record<string, string> }
+  >;
+}
+
+interface BuildTsConfig {
+  extends?: string;
+  compilerOptions?: Record<string, unknown>;
+  include?: string[];
+  exclude?: string[];
+}
+
+interface TsdownJob {
+  entry?: unknown;
+  format?: unknown;
+  platform?: unknown;
+  target?: unknown;
+  outDir?: unknown;
+  root?: unknown;
+  fixedExtension?: unknown;
+  minify?: unknown;
+  clean?: unknown;
+  dts?: unknown;
+  exports?: unknown;
+  publint?: unknown;
+  attw?: unknown;
+  unused?: unknown;
+  sourcemap?: unknown;
+  banner?: unknown;
+  deps?: unknown;
+  external?: unknown;
 }
 
 interface ClientTsConfig {
@@ -122,6 +161,66 @@ function toPosix(value: string): string {
 
 function writeJson(filePath: string, value: unknown): void {
   writeFileSync(filePath, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+}
+
+async function loadTsdownConfig(): Promise<TsdownJob[]> {
+  const configPath = path.join(repoRoot, 'tsdown.config.mjs');
+  expect(existsSync(configPath), 'tsdown.config.mjs must exist').toBe(true);
+  const imported = (await import(pathToFileURL(configPath).href)) as {
+    default?: unknown;
+  };
+  expect(
+    Array.isArray(imported.default),
+    'tsdown.config.mjs default export must be an array of jobs',
+  ).toBe(true);
+  return imported.default as TsdownJob[];
+}
+
+function entryPaths(entry: unknown): string[] {
+  if (typeof entry === 'string') return [entry];
+  if (Array.isArray(entry)) {
+    return entry.filter((value): value is string => typeof value === 'string');
+  }
+  if (entry !== null && typeof entry === 'object') {
+    return Object.values(entry).filter(
+      (value): value is string => typeof value === 'string',
+    );
+  }
+  return [];
+}
+
+function findJob(configs: TsdownJob[], sourcePath: string): TsdownJob {
+  const matches = configs.filter((job) =>
+    entryPaths(job.entry).includes(sourcePath),
+  );
+  expect(matches, `exactly one tsdown job for ${sourcePath}`).toHaveLength(1);
+  return matches[0] as TsdownJob;
+}
+
+function collectStrings(value: unknown): string[] {
+  const strings: string[] = [];
+  const visit = (current: unknown): void => {
+    if (typeof current === 'string') {
+      strings.push(current);
+    } else if (Array.isArray(current)) {
+      for (const item of current) visit(item);
+    } else if (current !== null && typeof current === 'object') {
+      for (const [key, nested] of Object.entries(current)) {
+        strings.push(key);
+        visit(nested);
+      }
+    }
+  };
+  visit(value);
+  return strings;
+}
+
+function externalSpecs(job: TsdownJob): Set<string> {
+  const specs = new Set<string>();
+  for (const value of [job.external, job.deps]) {
+    for (const spec of collectStrings(value)) specs.add(spec);
+  }
+  return specs;
 }
 
 let probeRoot = '';
@@ -558,11 +657,41 @@ describe('dev dependency pins', () => {
       ['knip', '6.48.0'],
       ['publint', '0.3.25'],
       ['@arethetypeswrong/cli', '0.18.5'],
+      ['tsdown', '0.23.10'],
     ] as const;
     for (const [name, version] of pins) {
       expect(devDependencies[name], name).toBe(version);
     }
     expect(devDependencies).not.toHaveProperty('prettier');
+  });
+
+  it('retains esbuild for assets while keeping tsdown development-only', () => {
+    const pkg = readJson<PackageJson>('package.json');
+    expect(pkg.devDependencies?.['esbuild']).toBe('^0.28.2');
+    expect(pkg.devDependencies?.['tsdown']).toBe('0.23.10');
+    expect(pkg.dependencies ?? {}).not.toHaveProperty('tsdown');
+    expect(pkg.peerDependencies ?? {}).not.toHaveProperty('tsdown');
+  });
+
+  it('pins tsdown 0.23.10 in the lockfile', () => {
+    const lock = readJson<PackageLock>('package-lock.json');
+    const root = lock.packages?.[''];
+    expect(root?.devDependencies?.['tsdown']).toBe('0.23.10');
+    expect(lock.packages?.['node_modules/tsdown']?.version).toBe('0.23.10');
+  });
+
+  it('documents the Node 22.18+ development floor with runtime engines unchanged', () => {
+    const pkg = readJson<PackageJson>('package.json');
+    expect(pkg.engines?.node).toBe('>=22');
+
+    const contributing = readText('CONTRIBUTING.md');
+    const readme = readText('README.md');
+    expect(contributing).toMatch(/22\.18/);
+    expect(contributing).not.toContain('22.12');
+    expect(contributing).toMatch(/24\.11/);
+    expect(contributing).toMatch(/26\.0\.0/);
+    expect(readme).toMatch(/22\.18/);
+    expect(readme).not.toContain('22.12');
   });
 });
 
@@ -633,6 +762,181 @@ describe('dead code and package surface', () => {
       'playwright-core',
       'publint',
     ]);
+  });
+});
+
+describe('tsdown build wiring', () => {
+  it('runs clean, assets, tsdown and one tsc declaration pass', () => {
+    const scripts = readJson<PackageJson>('package.json').scripts ?? {};
+    expect(scripts['build']).toBe(
+      'npm run clean && npm run assets && tsdown && tsc -p tsconfig.build.json',
+    );
+    expect(scripts).not.toHaveProperty('postbuild');
+    expect(scripts).not.toHaveProperty('prepack');
+  });
+
+  it('keeps the package, check and helper scripts unchanged', () => {
+    const scripts = readJson<PackageJson>('package.json').scripts ?? {};
+    const unchanged = {
+      'package:check': 'npm run build && node scripts/package-check.mjs',
+      prepublishOnly: 'npm run check && npm run package:check',
+      clean:
+        "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+      assets:
+        'node scripts/build-i18n.mjs && node scripts/build-styles.mjs && node scripts/build-search.mjs',
+      typecheck: 'tsc --noEmit && tsc --noEmit -p tsconfig.client.json',
+      lint: 'oxlint --type-aware --max-warnings=0 .',
+      'lint:dead': 'knip',
+      'format:check': 'oxfmt --check',
+      format: 'oxfmt',
+      test: 'npm run i18n:check && npm run assets && vitest run',
+      'test:coverage': 'vitest run --coverage',
+      'test:e2e': 'playwright test',
+      'pretest:e2e': 'npm run assets',
+      hygiene: 'node scripts/check-hygiene.mjs',
+      styles: 'node scripts/build-styles.mjs',
+      'i18n:check': 'vitest run test/i18n-catalog.test.ts',
+      prestress: 'npm run build',
+      stress: 'node scripts/stress.mjs',
+      'bench:ansi': 'node scripts/bench-ansi.mjs',
+      'bench:report':
+        'node scripts/bench-compare.mjs --sizes=5000,10000 --runs=5 --warmup=1 --only=tolkira-messages,tolkira-legacy',
+    } as const;
+    for (const [name, value] of Object.entries(unchanged)) {
+      expect(scripts[name], name).toBe(value);
+    }
+  });
+
+  it('removes the old esbuild build files', () => {
+    for (const file of [
+      'esbuild.mjs',
+      'tsconfig.compat-cjs.json',
+      'scripts/copy-compat-cjs.mjs',
+    ]) {
+      expect(existsSync(path.join(repoRoot, file)), file).toBe(false);
+    }
+  });
+
+  it('emits all declarations in one tsc pass including .cts', () => {
+    const config = readJson<BuildTsConfig>('tsconfig.build.json');
+    expect(config.extends).toBe('./tsconfig.json');
+    expect(config.compilerOptions).toEqual({
+      noEmit: false,
+      declaration: true,
+      emitDeclarationOnly: true,
+      outDir: 'dist',
+      rootDir: 'src',
+    });
+    expect(config.include).toEqual(['src/**/*.ts', 'src/**/*.cts']);
+    expect(config.exclude).toEqual(['node_modules', 'dist', 'test']);
+  });
+
+  it('configures the four JavaScript jobs with the published layout and flags', async () => {
+    const configs = await loadTsdownConfig();
+    expect(configs).toHaveLength(4);
+
+    const expectedJobs = [
+      {
+        label: 'index',
+        entry: { index: 'src/index.ts' },
+        sourcePath: 'src/index.ts',
+        format: ['esm'],
+        sourcemap: true,
+        banner: undefined,
+      },
+      {
+        label: 'cli',
+        entry: { cli: 'src/cli.ts' },
+        sourcePath: 'src/cli.ts',
+        format: ['esm'],
+        sourcemap: true,
+        banner: { js: '#!/usr/bin/env node' },
+      },
+      {
+        label: 'compat esm',
+        entry: {
+          'compat/cucumber-html-reporter':
+            'src/compat/cucumber-html-reporter.ts',
+        },
+        sourcePath: 'src/compat/cucumber-html-reporter.ts',
+        format: ['esm'],
+        sourcemap: true,
+        banner: undefined,
+      },
+      {
+        label: 'compat cjs',
+        entry: {
+          'compat/cucumber-html-reporter':
+            'src/compat/cucumber-html-reporter.cts',
+        },
+        sourcePath: 'src/compat/cucumber-html-reporter.cts',
+        format: ['cjs'],
+        sourcemap: false,
+        banner: undefined,
+      },
+    ] as const;
+
+    for (const expected of expectedJobs) {
+      const job = findJob(configs, expected.sourcePath);
+      expect(job.entry, expected.label).toEqual(expected.entry);
+      expect(job.format, expected.label).toEqual(expected.format);
+      expect(job.platform, expected.label).toBe('node');
+      expect(job.target, expected.label).toBe('node22');
+      expect(job.outDir, expected.label).toBe('dist');
+      expect(job.root, expected.label).toBe('src');
+      expect(job.fixedExtension, expected.label).toBe(false);
+      expect(job.minify, expected.label).toBe(false);
+      expect(job.clean, expected.label).toBe(false);
+      expect(job.dts, expected.label).toBe(false);
+      expect(job.exports, expected.label).toBe(false);
+      expect(job.publint, expected.label).toBe(false);
+      expect(job.attw, expected.label).toBe(false);
+      expect(job.unused, expected.label).toBe(false);
+      if (expected.sourcemap) {
+        expect(job.sourcemap, expected.label).toBe(true);
+      } else {
+        expect(
+          job.sourcemap === false || job.sourcemap === undefined,
+          expected.label,
+        ).toBe(true);
+      }
+      expect(job.banner, expected.label).toEqual(expected.banner);
+    }
+  });
+
+  it('keeps runtime dependencies and peer external and compat literals explicit', async () => {
+    const configs = await loadTsdownConfig();
+    const source = readText('tsdown.config.mjs');
+    const runtimeDependencies = [
+      '@cucumber/messages',
+      'fast-xml-parser',
+      'markdown-it',
+      'playwright-core',
+    ];
+
+    for (const sourcePath of [
+      'src/index.ts',
+      'src/cli.ts',
+      'src/compat/cucumber-html-reporter.ts',
+      'src/compat/cucumber-html-reporter.cts',
+    ]) {
+      const job = findJob(configs, sourcePath);
+      const specs = externalSpecs(job);
+      for (const dependency of runtimeDependencies) {
+        expect(
+          specs.has(dependency),
+          `${sourcePath} external ${dependency}`,
+        ).toBe(true);
+      }
+      expect(
+        specs.has('@cucumber/tag-expressions'),
+        `${sourcePath} keeps tag-expressions bundled`,
+      ).toBe(false);
+    }
+
+    expect(source).toMatch(/["']\.\.\/index\.js["']/);
+    expect(source).toMatch(/["']\.\/cucumber-html-reporter\.js["']/);
+    expect(source).toContain('COMMONJS_VARIABLE_IN_ESM');
   });
 });
 

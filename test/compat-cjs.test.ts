@@ -1,5 +1,5 @@
 import { exec as execShell, execFile } from 'node:child_process';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -32,6 +32,34 @@ const distShim = path.join(
   'compat',
   'cucumber-html-reporter.js',
 );
+const parityFixture = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL('./fixtures/build/parity.json', import.meta.url)),
+    'utf8',
+  ),
+) as { tarballEntries: string[] };
+
+interface PackedRecord {
+  filename?: string;
+  files?: Array<{ path?: string }>;
+}
+
+// npm 10 returns an array of pack records; npm 12 returns an object keyed by
+// package name. Both shapes must reach the packed-file assertions.
+function packEntries(parsed: unknown): PackedRecord[] {
+  if (parsed === null || typeof parsed !== 'object') return [];
+  const top = Array.isArray(parsed) ? parsed : Object.values(parsed);
+  const records: PackedRecord[] = [];
+  for (const value of top) {
+    const candidates = Array.isArray(value) ? value : [value];
+    for (const candidate of candidates) {
+      if (candidate !== null && typeof candidate === 'object') {
+        records.push(candidate as PackedRecord);
+      }
+    }
+  }
+  return records;
+}
 
 interface FixtureError {
   name?: string;
@@ -263,7 +291,7 @@ describe('compat subpath from ESM', () => {
 });
 
 describe('compat package build', () => {
-  it('keeps the esbuild bundles in dist', async () => {
+  it('keeps the tsdown bundles in dist', async () => {
     expect(statSync(distIndex).size).toBeGreaterThan(50_000);
     expect(statSync(distShim).size).toBeGreaterThan(3_000);
 
@@ -278,6 +306,18 @@ describe('compat package build', () => {
     expect(shimSource).not.toContain('from "./options.js"');
   });
 
+  it('normalizes npm 10 array and npm 12 object-keyed pack output', () => {
+    const record = {
+      filename: 'tolkira-0.7.1.tgz',
+      files: [{ path: 'package.json' }],
+    };
+
+    expect(packEntries([record])).toEqual([record]);
+    expect(packEntries({ tolkira: record })).toEqual([record]);
+    expect(packEntries({ tolkira: [record] })).toEqual([record]);
+    expect(packEntries({})).toEqual([]);
+  });
+
   it(
     'packs the CJS wrapper, declarations and bundles',
     async () => {
@@ -286,10 +326,8 @@ describe('compat package build', () => {
         const { stdout } = await execCommand(
           `npm pack --json --pack-destination "${packDir}"`,
         );
-        const parsed = JSON.parse(stdout) as
-          | Array<{ filename?: string }>
-          | { filename?: string };
-        const packed = Array.isArray(parsed) ? parsed[0] : parsed;
+        const parsed: unknown = JSON.parse(stdout);
+        const packed = packEntries(parsed)[0];
         if (!packed?.filename) {
           // npm stage publish runs the lifecycle with pack disabled; fall back to
           // the built files that the publish step ships.
@@ -310,8 +348,18 @@ describe('compat package build', () => {
         const files = listing
           .split(/\r?\n/)
           .map((line) => line.trim().replace(/^package\//, ''))
-          .filter(Boolean);
+          .filter(Boolean)
+          .sort();
 
+        expect(files).toHaveLength(100);
+        expect(files).toEqual([...parityFixture.tarballEntries].sort());
+        expect(files.filter((file) => file.startsWith('dist/'))).toHaveLength(
+          81,
+        );
+        expect(new Set(files).size).toBe(files.length);
+        expect(
+          files.filter((file) => !parityFixture.tarballEntries.includes(file)),
+        ).toEqual([]);
         expect(files).toEqual(
           expect.arrayContaining([
             'dist/index.js',

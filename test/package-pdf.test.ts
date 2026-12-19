@@ -69,20 +69,18 @@ describe('PDF package metadata', () => {
     expect(testRunner).toBe(engine);
   });
 
-  it('marks playwright-core external in the shared esbuild config', () => {
-    const source = read('esbuild.mjs');
-    const shared = source.slice(0, source.indexOf('await build'));
+  it('marks playwright-core external in the shared tsdown config', () => {
+    const source = read('tsdown.config.mjs');
 
-    expect(shared).toMatch(/['"]playwright-core['"]/);
-    expect(shared).toMatch(/external/);
+    expect(source).toMatch(/['"]playwright-core['"]/);
+    expect(source).toMatch(/neverBundle|external/);
   });
 
-  it('keeps the shared externals in the compat bundle', () => {
-    const source = read('esbuild.mjs');
-    const compat = source.slice(source.lastIndexOf('entryPoints'));
+  it('keeps the shared externals and compat index external in the tsdown config', () => {
+    const source = read('tsdown.config.mjs');
 
-    expect(compat).toMatch(/external:\s*\[\.\.\.shared\.external/);
-    expect(compat).toContain("'../index.js'");
+    expect(source).toMatch(/neverBundle|external/);
+    expect(source).toMatch(/['"]\.\.\/index\.js['"]/);
   });
 
   it('keeps the peer type out of the emitted declarations when built', (context) => {
