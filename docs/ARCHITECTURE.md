@@ -902,7 +902,7 @@ Test names, metadata, file names and attachments are untrusted input.
 - Build: `npm run build` cleans `dist`, runs the asset generators
   (`scripts/build-i18n.mjs` is pure Node; `scripts/build-styles.mjs` and
   `scripts/build-search.mjs` use esbuild), bundles the four JavaScript entry
-  points with tsdown 0.23.10 (`dist/index.js`, `dist/cli.js`, the ESM
+  points with tsdown 0.23.11 (`dist/index.js`, `dist/cli.js`, the ESM
   compatibility shim and the CJS compatibility wrapper) and emits all 74
   declarations in one `tsc -p tsconfig.build.json` pass. `esbuild` remains a
   development dependency for the style/search asset generators,
@@ -951,7 +951,7 @@ Test names, metadata, file names and attachments are untrusted input.
   not cover bundled code (B-075).
 - Dev-only exact pins: oxlint 1.94.0, oxlint-tsgolint 7.0.2008, Oxfmt 0.80.0,
   vitest 5.1.1, @vitest/coverage-v8 5.1.1, knip 6.48.0, publint 0.3.25,
-  @arethetypeswrong/cli 0.18.5 and tsdown 0.23.10 (development Node floor
+  @arethetypeswrong/cli 0.18.5 and tsdown 0.23.11 (development Node floor
   22.18+; its exact engines range is `^22.18.0 || ^24.11.0 || >=26.0.0`).
 - Publish authentication: provenance comes from GitHub OIDC; the stage
   authenticates with a granular `NPM_TOKEN` and the maintainer approves with
