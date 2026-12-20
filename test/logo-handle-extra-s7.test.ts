@@ -37,12 +37,34 @@ function chunkedHandle(
         size: reportedSize,
       }) as unknown as Stats,
     read: async (
-      buffer: Buffer,
-      offset = 0,
-      length = buffer.length - offset,
-      readPosition: number | null = null,
+      bufferOrOptions:
+        | Buffer
+        | {
+            buffer: Buffer;
+            offset?: number;
+            length?: number;
+            position?: number | null;
+          },
+      offsetArg = 0,
+      lengthArg?: number,
+      positionArg: number | null = null,
     ) => {
       state.readCalls += 1;
+      let buffer: Buffer;
+      let offset: number;
+      let length: number;
+      let readPosition: number | null;
+      if (Buffer.isBuffer(bufferOrOptions)) {
+        buffer = bufferOrOptions;
+        offset = offsetArg;
+        length = lengthArg ?? buffer.length - offset;
+        readPosition = positionArg;
+      } else {
+        buffer = bufferOrOptions.buffer;
+        offset = bufferOrOptions.offset ?? 0;
+        length = bufferOrOptions.length ?? buffer.length - offset;
+        readPosition = bufferOrOptions.position ?? null;
+      }
       const start = readPosition === null ? position : readPosition;
       const end = Math.min(start + length, start + chunkSize, content.length);
       const bytesRead = Math.max(0, end - start);
@@ -59,8 +81,14 @@ function chunkedHandle(
 }
 
 describe('readLogo extra handle edge cases', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+  beforeEach(async () => {
+    const actual =
+      await vi.importActual<typeof import('node:fs/promises')>(
+        'node:fs/promises',
+      );
+    vi.mocked(fs.open).mockReset().mockImplementation(actual.open);
+    vi.mocked(fs.readFile).mockReset().mockImplementation(actual.readFile);
+    vi.mocked(fs.stat).mockReset().mockImplementation(actual.stat);
   });
 
   it('accumulates short reads until EOF and returns the data URI', async () => {

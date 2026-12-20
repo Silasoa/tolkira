@@ -178,9 +178,9 @@ baseline depth remains deferred per design 4.4; no automatic baseline writer,
 scenario history store or background cache was added.
 
 **`S7` (0.9.0 pre-release) logo/report host smoke (2026-12-20).** Required
-rows 1 and 2 were re-checked on the packed S7 working-tree build
-`tolkira-0.8.0.tgz` (790,090 B, 100 entries, SHA-256
-`27DA1AEECBEB7BA0EEF72520E2AF3617D7B3188A5732832B31456CF9DF46C223`; the
+rows 1 and 2 were re-checked on the packed final S7 fixer tree (base
+`1b85718`; `tolkira-0.8.0.tgz` 791,045 B, 100 entries, SHA-256
+`A4646C3D56E5FCC2A0B9D85A24E293DAA755E3F1C7539D6801E56CE7EA16711E`; the
 version literal is `0.8.0` because the 0.9.0 bump follows in S20). It was
 clean-installed into a temporary tool directory (`npm install <tarball>`, 17
 packages, no repo link; `--version` printed `0.8.0`). Host pins and producer
@@ -204,11 +204,11 @@ and no output file: one-byte-over-2 MB (size error), directory named
 `.png` (`Logo is not a regular file.`), missing path (`ENOENT`), mismatched PNG
 magic and a hostile nested-comment SVG prefix (`Logo content does not match
 the ".svg" extension.`). POSIX-only FIFO/device/symlink-swap rows were not
-runnable on this Windows host; they are covered by the S7 Red tests that run
+runnable on this Windows host; they are covered by the S7 tests that run
 on POSIX CI. No report-shell, print, PDF or email bytes changed, so no browser
 e2e run was required beyond the S7 unit/doc gate; the logo report pin
-`fdd6b83c...` (1x1 PNG fixture) and default report hash `d941cd76...` stay
-green.
+`fdd6b83c...` (1x1 PNG fixture), default report hash `d941cd76...` and final
+gate (150 files / 2,927 passed / 58 skipped, 95.64% statements) stay green.
 
 **`0.8.0` release run (2026-12-19, `3dd1895`).** All five required rows were
 re-rendered and checked on the packed release tarball `tolkira-0.8.0.tgz`

@@ -26,6 +26,28 @@ function matchesAt(prefix: string, index: number, tag: string): boolean {
   return prefix.slice(index, index + tag.length).toLowerCase() === tag;
 }
 
+/** Scans a DOCTYPE, ignoring `>` inside quotes or an internal subset. */
+function skipDoctype(prefix: string, start: number): number {
+  let quote = '';
+  let depth = 0;
+  for (let index = start; index < prefix.length; index += 1) {
+    const char = prefix.charAt(index);
+    if (quote !== '') {
+      if (char === quote) quote = '';
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === '[') {
+      depth += 1;
+    } else if (char === ']') {
+      if (depth === 0) return -1;
+      depth -= 1;
+    } else if (char === '>' && depth === 0) {
+      return index + 1;
+    }
+  }
+  return -1;
+}
+
 /** Linear, backtracking-free version of the legacy SVG prefix pattern. */
 function isSvgPrefix(prefix: string): boolean {
   let index = skipSpace(prefix, 0);
@@ -35,9 +57,9 @@ function isSvgPrefix(prefix: string): boolean {
     index = skipSpace(prefix, end + 2);
   }
   if (matchesAt(prefix, index, '<!doctype')) {
-    const end = prefix.indexOf('>', index + 9);
+    const end = skipDoctype(prefix, index + 9);
     if (end === -1) return false;
-    index = skipSpace(prefix, end + 1);
+    index = skipSpace(prefix, end);
   }
   while (prefix.startsWith('<!--', index)) {
     const end = prefix.indexOf('-->', index + 4);
@@ -79,10 +101,19 @@ async function openLogo(file: string): Promise<FileHandle> {
       error instanceof Error &&
       (error as NodeJS.ErrnoException).code === 'ENOENT'
     ) {
+      const errno = error as NodeJS.ErrnoException;
       // Keep the pinned historical `stat` wording for missing logo files.
-      throw new Error(error.message.replace(', open ', ', stat '), {
-        cause: error,
-      });
+      throw Object.assign(
+        new Error(error.message.replace(', open ', ', stat '), {
+          cause: error,
+        }),
+        {
+          code: errno.code,
+          errno: errno.errno,
+          syscall: errno.syscall,
+          path: errno.path,
+        },
+      );
     }
     throw error;
   }

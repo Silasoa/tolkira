@@ -136,37 +136,42 @@ asks or a locale needs them:
 ## Resolved
 
 - **B-078 Bounded logo read and linear SVG prefix scanner** — resolved on
-  2026-12-20 in S7 of `ci-gate-agent-model` (Red `a3ff570`, meta-issue #38).
-  This is the user-approved Focus Bundle override (D7) of the backlog note
-  that B-078 should be a standalone dedicated OpenSpec change; S20 records the
-  override in the 0.9.0 release notes. `readLogo` now opens the logo once
-  read-only and non-blocking where supported, `fstat`s the opened handle,
-  rejects non-regular targets with the new documented `Logo is not a regular
-  file.` error, rejects a known size over 2 MB, reads at most
-  `MAX_LOGO_BYTES + 1` bytes in a loop (rejecting post-open growth), validates
-  magic bytes on the bounded buffer, closes the handle on every path and keeps
-  valid data URIs and report bytes unchanged. The SVG prefix check is a linear,
-  backtracking-free scanner over the same 1,024-byte prefix, replacing the
-  ReDoS-prone regex (CodeQL alert #1 code fix; the alert was still `open` on
-  `refs/heads/main` when queried before the S7 push and remote closure is
-  expected on the next CodeQL analysis, not claimed here). Evidence:
+  2026-12-20 in S7 of `ci-gate-agent-model` (Red `a3ff570`, implementation
+  `1b85718`, fixer pass; meta-issue #38). This is the user-approved Focus
+  Bundle override (D7) of the backlog note that B-078 should be a standalone
+  dedicated OpenSpec change; S20 records the override in the 0.9.0 release
+  notes. `readLogo` now opens the logo once read-only and non-blocking where
+  supported, `fstat`s the opened handle, rejects directories, FIFOs, devices
+  and non-regular symlink targets with the new documented `Logo is not a
+  regular file.` error (on POSIX, a socket fails closed at open with the OS
+  error), rejects a known size over 2 MB, reads at most `MAX_LOGO_BYTES + 1`
+  bytes in a loop (rejecting post-open growth), validates magic bytes on the
+  bounded buffer, closes the handle on every path and keeps valid data URIs
+  and report bytes unchanged. The SVG prefix check is a linear,
+  backtracking-free scanner over the same 1,024-byte prefix (optional XML
+  declaration, optional DOCTYPE with quote and internal-subset tracking,
+  repeated comments, then `<svg` with a word boundary), replacing the
+  ReDoS-prone regex; CodeQL alert #1 was verified fixed remotely on 2026-12-20
+  via `gh api repos/Silasoa/tolkira/code-scanning/alerts/1` (`state: fixed` on
+  `refs/heads/main`, updated 2026-12-20T02:33:19Z). Evidence:
   `test/logo-bounded-read-s7.test.ts`, `test/logo-read-handle-s7.test.ts`,
   `test/logo-svg-scanner-s7.test.ts`, `test/logo-cli-s7.test.ts` and
   `test/logo-handle-extra-s7.test.ts` cover formats, exact 2 MB/cap+1, growth,
-  short reads, directory/missing/unreadable, POSIX FIFO/device, symlink swaps,
-  CLI exit 2 before input parsing with no partial output, and adversarial SVG
+  short reads, directory/missing/unreadable, POSIX FIFO/device/socket, symlink
+  swaps, valid/malformed DOCTYPE internal subsets and quoted `>`, CLI exit 2
+  before input parsing with no partial output, and adversarial SVG
   `<!--`/`-->`/`<?xml`/DOCTYPE prefixes with bounded child-process time; POSIX
   rows skip cleanly on Windows. Docs updated in `SECURITY.md`,
-  `docs/LIMITATIONS.md`, `docs/ARCHITECTURE.md` and the S7 host-smoke record in
-  `docs/DROP-IN-VALIDATION.md`. Gate: `npm run check` (150 files / 2,916 passed
-  / 57 skipped, 95.61% statements), `npm run package:check`,
-  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green;
-  default report hash `d941cd76…` and logo report pin `fdd6b83c…` unchanged;
-  bundles `dist/cli.js` 455,049 B (ceiling 456,898, headroom 1,849),
-  `dist/index.js` 385,805 B (ceiling 400,259, headroom 14,454); declarations
-  and build parity pins unchanged. The implementer addendum in
-  `red-run-s7.md` records the extra tests and host smoke without weakening any
-  Red test.
+  `docs/LIMITATIONS.md`, `docs/ARCHITECTURE.md`, `docs/AGENT-INTERFACE.md` and
+  the S7 host-smoke record in `docs/DROP-IN-VALIDATION.md`. Gate:
+  `npm run check` (150 files / 2,927 passed / 58 skipped, 95.64% statements),
+  `npm run package:check`, `openspec validate ci-gate-agent-model --strict` and
+  `npm run hygiene` green; default report hash `d941cd76…` and logo report pin
+  `fdd6b83c…` unchanged; bundles `dist/cli.js` 455,742 B (ceiling 456,898,
+  headroom 1,156), `dist/index.js` 385,805 B (ceiling 400,259, headroom
+  14,454); declarations and build parity pins unchanged. The implementer and
+  fixer addenda in `red-run-s7.md` record the extra tests and host smoke
+  without weakening any Red test.
 - **CI summary labels** — resolved on 2026-12-20 in S6 of
   `ci-gate-agent-model` (Red `1b908a8`, implementation `269db2d`, fixer pass
   resolving DAR/SEC/STR/SCR/CR findings; meta-issue #38): `--ci markdown` uses

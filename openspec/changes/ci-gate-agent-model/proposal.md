@@ -118,7 +118,7 @@ and gates so each can be implemented, committed and reviewed independently.
   races without blocking or allocating unbounded memory. Replace the SVG magic
   sniff regex with a backtracking-free/linear prefix check (CodeQL alert #1) and
   add adversarial `<!--`/`-->` regression tests. Valid logo outputs are
-  unchanged; failures exit 2 before input content is read. This slice is the
+  unchanged; failures exit 2 before input content is parsed. This slice is the
   user-approved Focus Bundle override of B-078's note that it should be a
   separate dedicated OpenSpec change; S20 records that override.
 - **S8 — B-069 featureless Messages grouping.** A Messages input without a

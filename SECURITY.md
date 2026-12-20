@@ -80,17 +80,19 @@ The `--logo <file>` input is read through one opened handle, not a pre-read
 `stat` plus path read. The CLI validates the extension, opens the file once
 read-only and non-blocking where supported, `fstat`s the opened descriptor,
 requires a regular file (`Logo is not a regular file.` for directories, FIFOs,
-devices, sockets and symlink targets), rejects a known size over 2 MB before
-reading, then reads at most `MAX_LOGO_BYTES + 1` bytes in a loop and rejects
-the extra byte (`Logo is larger than 2 MB.`). That bounds memory and rejects
-post-open growth or a path swap, and the handle is closed on every path. A leaf
-symlink to a regular file is read through the opened handle; a symlink to a
-non-regular target is rejected. PNG, JPEG, GIF and WebP magic bytes are checked
-on the bounded buffer; SVG checks the first 1,024 bytes with a linear,
-backtracking-free prefix scanner (optional XML declaration, optional DOCTYPE,
-repeated comments, then `<svg` with a word boundary) instead of a regular
-expression. Invalid or non-regular logos exit 2 before input content is parsed
-and leave no output or temporary file.
+devices and non-regular symlink targets; on POSIX, a socket fails closed at
+open with the OS error), rejects a known size over 2 MB before reading, then
+reads at most `MAX_LOGO_BYTES + 1` bytes in a loop and rejects the extra byte
+(`Logo is larger than 2 MB.`). That bounds memory and rejects post-open growth;
+a post-open path swap cannot change the opened handle, and the handle is closed
+on every path. A leaf symlink to a regular file is read through the opened
+handle; a symlink to a non-regular target is rejected. PNG, JPEG, GIF and WebP
+magic bytes are checked on the bounded buffer; SVG checks the first 1,024 bytes
+with a linear, backtracking-free prefix scanner (optional XML declaration,
+optional DOCTYPE with quote and internal-subset tracking, repeated comments,
+then `<svg` with a word boundary) instead of a regular expression. Invalid or
+non-regular logos exit 2 before input content is parsed and leave no output or
+temporary file.
 
 ### Producer payload is evidence
 

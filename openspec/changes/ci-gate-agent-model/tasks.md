@@ -310,14 +310,20 @@ body tests (no re-pin needed), and is closed.
 
 ## 7. S7 — B-078 bounded logo reader
 
-- [ ] 7.1 TDD-Red: add tests/fixtures for exact 2 MB logo acceptance, 2 MB+1
+- [x] 7.1 TDD-Red: add tests/fixtures for exact 2 MB logo acceptance, 2 MB+1
   rejection, growth/read-cap behavior, directory/missing/unreadable, POSIX
   FIFO/device (skip cleanly on unsupported platforms), symlink swap, unsupported
   extension/mismatched magic, valid PNG/JPEG/GIF/WebP/SVG unchanged data URI,
   CLI exit 2 before input parsing/no partial output, and SVG ReDoS adversarial
   prefixes (`<!--`/`-->`/`<?xml`/unterminated text) with bounded-time/iteration
   regression evidence.
-- [ ] 7.2 Implement single-handle non-blocking open/fstat/regular-file check,
+  Done: Red record in `red-run-s7.md` (Red `a3ff570`, 5 test-side files, 82
+  tests: 14 failed, 62 passed, 6 skipped on Windows on 2026-12-20); fixer
+  regression rows for DOCTYPE internal subsets/quoted `>`/nested brackets and
+  malformed/unterminated forms (direct + CLI), ENOENT `code`, POSIX socket
+  clean failure, and fake-handle signature/reset hardening; final S7 suites 5
+  files / 96 tests (89 passed, 7 skipped on Windows).
+- [x] 7.2 Implement single-handle non-blocking open/fstat/regular-file check,
   bounded `MAX_LOGO_BYTES + 1` read loop, linear/backtracking-free SVG prefix
   scanner (CodeQL alert #1) and close; preserve existing error messages where
   pinned and document the non-regular error; record the Focus Bundle S7 override
@@ -325,6 +331,25 @@ body tests (no re-pin needed), and is closed.
   `SECURITY.md`/`LIMITATIONS.md`/ARCHITECTURE where needed; record host smoke or
   written exception. Run focused tests/hygiene. Review set: SCR, CR, DAR, STR,
   SEC, PCA (ReDoS/perf evidence); commit S7.
+  Done: `src/cli/logo.ts` single-handle `O_RDONLY | O_NONBLOCK` open, `fstat`,
+  bounded `MAX_LOGO_BYTES + 1` read loop, linear SVG scanner with DOCTYPE
+  quote/internal-subset tracking, handle close and errno-preserving ENOENT
+  rewrap in `1b85718`; fixer resolved review findings (DOCTYPE regression,
+  socket docs narrowed + POSIX socket test, errno properties,
+  AGENT-INTERFACE 0.9 floor/non-regular error, LIMITATIONS date/parsed wording,
+  CodeQL alert #1 verified fixed remotely `state: fixed` on `refs/heads/main`
+  updated 2026-12-20T02:33:19Z). Red `a3ff570`, implementation `1b85718`, final
+  S7 fixer tree on that base; review set SCR/STR/SEC/PCA PASS, DAR/CR findings
+  fixed. Gate: `npm run check` green (150 files / 2,927 passed / 58 skipped,
+  95.64% statements), `npm run package:check` (100 entries), strict OpenSpec
+  validation and `npm run hygiene` clean; report hash `d941cd76…` and logo pin
+  `fdd6b83c…` unchanged; bundles `dist/cli.js` 455,742 B (ceiling 456,898,
+  headroom 1,156), `dist/index.js` 385,805 B (ceiling 400,259, headroom
+  14,454), compat ESM 18,367 B / CJS 300 B; pins unchanged. Host smoke row 1/2
+  on packed `tolkira-0.8.0.tgz` 791,045 B, 100 entries, SHA-256
+  `A4646C3D56E5FCC2A0B9D85A24E293DAA755E3F1C7539D6801E56CE7EA16711E` recorded
+  in `docs/DROP-IN-VALIDATION.md`; B-078 override recorded in
+  `docs/BACKLOG.md`; POSIX-only rows covered by POSIX CI tests.
 
 ## 8. S8 — B-069 featureless Messages grouping
 

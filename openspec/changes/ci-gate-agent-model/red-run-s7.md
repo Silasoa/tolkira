@@ -262,13 +262,12 @@ this host.
   unchanged, invalid logos exit 2 with no output). Host suites were reused,
   not rerun; POSIX-only rows were not runnable on this Windows host and are
   covered by the POSIX CI cases.
-- **CodeQL alert #1:** queried remotely on 2026-12-20 before the S7 push via
-  `gh api repos/Silasoa/tolkira/code-scanning/alerts/1`: state `open`, ref
-  `refs/heads/main`, rule `js/redos` ("Inefficient regular expression"). The
-  regex is removed in this slice and the hostile-prefix tests plus bounded
-  child timing cover the regression; remote closure is expected on the next
-  CodeQL analysis of `main` (S10 adds the committed workflow) and is not
-  claimed as verified here.
+- **CodeQL alert #1:** verified fixed remotely on 2026-12-20 via
+  `gh api repos/Silasoa/tolkira/code-scanning/alerts/1`: state `fixed` on
+  `refs/heads/main`, updated 2026-12-20T02:33:19Z, rule `js/redos`
+  ("Inefficient regular expression"); the earlier pre-push query that day had
+  shown `open` before the S7 push. The regex is removed in this slice and the
+  hostile-prefix tests plus bounded child timing cover the regression.
 - **Gate evidence:** `npm run check` green (150 files, 2,916 passed,
   57 skipped, 95.61% statements; lint/typecheck/knip/format/build/coverage
   clean), `npm run package:check` green (100 entries, publint/attw clean),
@@ -279,3 +278,53 @@ this host.
   14,454), compat ESM 18,367 B / CJS 300 B; public declarations and build
   parity pins unchanged. No e2e required (no report HTML/shell change).
 - **No Red corrections were needed.**
+
+## Fixer addendum (2026-12-20)
+
+Resolved the S7 review findings without deleting, skipping, loosening or
+reverting any Red test; the new regression rows bring the S7 suites to 5 files,
+96 tests (89 passed, 7 skipped on Windows).
+
+- **DOCTYPE scanner (CR Major/PCA Medium):** `skipDoctype` now scans the
+  DOCTYPE linearly over the prefix while tracking single/double quotes and
+  internal-subset `[...]` depth, closes only at a top-level unquoted `>`, and
+  rejects unterminated quotes/brackets, stray `]` and malformed piles; valid
+  internal subsets, quoted `>` in PUBLIC/SYSTEM IDs and nested brackets/quotes
+  pass direct and CLI data-URI tests.
+- **Non-regular/socket docs (CR/DAR/SCR/SEC Low):** kept the minimal behavior
+  (directories/FIFOs/devices/non-regular symlink targets -> `Logo is not a
+  regular file.`; POSIX sockets fail closed at open with the OS error).
+  `SECURITY.md`, `docs/LIMITATIONS.md`, `docs/ARCHITECTURE.md`,
+  `docs/BACKLOG.md`, `docs/AGENT-INTERFACE.md`, `design.md` and `proposal.md`
+  now match; post-open swap wording says the opened handle cannot change.
+  Added a POSIX socket test (direct OS error + CLI exit 2, empty stdout, no
+  output; skipped on Windows).
+- **ENOENT properties (CR Low):** wrapped missing-logo error copies `code`,
+  `errno`, `syscall` and `path` from the original open error; the missing-logo
+  test asserts `code === 'ENOENT'`.
+- **Docs and contract (DAR):** `docs/LIMITATIONS.md` header date updated to
+  2026-12-20 and logo failures exit 2 before input content is parsed;
+  `docs/AGENT-INTERFACE.md` logo row/paragraph document the non-regular error
+  and the Tolkira 0.9 floor; tasks 7.1/7.2 ticked with evidence; S8+ untouched.
+  CodeQL alert #1 verified remotely `state: fixed` on `refs/heads/main`
+  (updated 2026-12-20T02:33:19Z) via
+  `gh api repos/Silasoa/tolkira/code-scanning/alerts/1`.
+- **Test health (STR Low):** `test/logo-handle-extra-s7.test.ts` fake handle
+  accepts positional and options-object `read` signatures and reattaches
+  actual fs mocks in `beforeEach`; the leaf-symlink probe now skips only on
+  Windows; the hostile SVG child timeout is 3,000 ms while keeping the 250 ms
+  in-child assertion.
+- **Host smoke and gates:** final S7 fixer tree (base `1b85718`) packed as
+  `tolkira-0.8.0.tgz` (791,045 B, 100 entries, SHA-256
+  `A4646C3D56E5FCC2A0B9D85A24E293DAA755E3F1C7539D6801E56CE7EA16711E`),
+  clean-installed (17 packages, no repo link) and row 1/2 host smoke rerun on
+  the same pinned inputs: no-logo reports byte-identical to the S4 pins and
+  valid PNG/SVG logo data URIs byte-identical to the implementer run; all five
+  invalid-logo cases exit 2 with empty stdout and no output; recorded in
+  `docs/DROP-IN-VALIDATION.md`. `npm run check` green (150 files / 2,927
+  passed / 58 skipped, 95.64% statements), `npm run package:check` green (100
+  entries), strict OpenSpec validation and `npm run hygiene` clean; default
+  report hash `d941cd76…` and logo report pin `fdd6b83c…` unchanged; bundles
+  `dist/cli.js` 455,742 B (ceiling 456,898, headroom 1,156), `dist/index.js`
+  385,805 B (ceiling 400,259, headroom 14,454), compat ESM 18,367 B / CJS 300 B;
+  no declaration/build-parity pin changed; no e2e required (no report change).

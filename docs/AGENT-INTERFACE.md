@@ -889,7 +889,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | ------ | --- | --- |
 | title | `--title` sets the report heading, Markdown CI heading and email heading/suggested subject | `title` |
 | metadata | `--meta key=value` (repeatable); absolute http(s) values become links in the HTML report | `metadata` object |
-| logo | `--logo <file>` reads a local image | `logo` base64 image data URI |
+| logo | `--logo <file>` reads a local image; Tolkira 0.9 or newer opens it once with a bounded read, requires a regular file (`Logo is not a regular file.`) and scans the SVG prefix linearly | `logo` base64 image data URI |
 | accent | `--accent #rrggbb` | `accent` hex string; invalid values are ignored |
 | history | `--history <file>` reads and appends a sidecar; needs `--out`; `--details` with `--history` also needs `--json`, `--ci`, `--manifest` or `--index`. `--history-limit <n>` sets the window (default 30, range 1 to 365) and needs `--history`; entries carry optional sanitized `revision` from a detail summary | `history` array and `historyLimit`; `generateReport` appends the current run and bounds the list, `renderReport` and the stream render it as given |
 | baseline | `--baseline <file>` reads a read-only schema-2 summary and compares; needs `--out`, `--pdf`, `--json`, `--ci markdown` or `--index` | `baseline: BaselineSummary` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; not on `renderHtml` or the stream |
@@ -905,9 +905,12 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | size warning | `--max-size <mb>` (default 10) warns after rendering with the report HTML, report-file and decoded attachment sizes in MB; an advisory early input warning appears before parsing when the resolved inputs total at least 50 MiB | not applicable; the API returns HTML |
 | CI output | `--ci github\|azure\|generic\|markdown`, `--ci-out <file>` | not applicable; format the summary yourself |
 
-The CLI validates logo bytes and rejects unsupported types or a size over
-2 MB. The API only accepts a `data:image/...;base64,...` logo; anything else is
-omitted.
+The CLI validates logo bytes and rejects unsupported types, a size over 2 MB,
+post-open growth and non-regular targets; Tolkira 0.9 or newer reads through one
+opened handle, rejects directories, FIFOs, devices and non-regular symlink
+targets with `Logo is not a regular file.` (on POSIX, a socket fails closed at
+open with the OS error), and scans the SVG prefix linearly. The API only
+accepts a `data:image/...;base64,...` logo; anything else is omitted.
 
 ## Messages stream
 

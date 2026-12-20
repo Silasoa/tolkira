@@ -163,6 +163,56 @@ describe('CLI logo validation and output', () => {
     );
   });
 
+  it('embeds an unchanged SVG data URI for a DOCTYPE with a quoted > and internal subset', async () => {
+    const dir = await tempDir();
+    const logo = path.join(dir, 'logo.svg');
+    const bytes = Buffer.from(
+      `<!DOCTYPE svg SYSTEM "a>b" [<!ENTITY logo 'x'>]><svg xmlns="http://www.w3.org/2000/svg"></svg>`,
+      'utf8',
+    );
+    await writeFile(logo, bytes);
+    const output = path.join(dir, 'report.html');
+
+    const run = await cli([
+      legacyFixture('happy.json'),
+      '--out',
+      output,
+      '--logo',
+      logo,
+    ]);
+
+    expect(run.code, run.stderr).toBe(0);
+    expect(run.stderr).toBe('');
+    const html = await readFile(output, 'utf8');
+    expect(html).toContain(
+      `src="data:image/svg+xml;base64,${bytes.toString('base64')}"`,
+    );
+  });
+
+  it('rejects an unterminated SVG DOCTYPE with exit 2 and no output', async () => {
+    const dir = await tempDir();
+    const logo = path.join(dir, 'logo.svg');
+    await writeFile(logo, '<!DOCTYPE svg SYSTEM "a><svg></svg>', 'utf8');
+    const output = path.join(dir, 'report.html');
+
+    const run = await cli([
+      legacyFixture('happy.json'),
+      '--out',
+      output,
+      '--logo',
+      logo,
+    ]);
+
+    expect(run.code, run.stderr).toBe(2);
+    expect(run.stderr).toContain(
+      'Logo content does not match the ".svg" extension.',
+    );
+    expect(run.stdout).toBe('');
+    await expect(readFile(output, 'utf8')).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+  });
+
   it.each(VALID_LOGOS)(
     'embeds the unchanged $mime data URI in the report for a valid .$extension logo',
     async ({ extension, bytes, mime }) => {

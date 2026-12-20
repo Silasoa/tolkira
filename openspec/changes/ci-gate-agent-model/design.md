@@ -588,8 +588,9 @@ Replace pre-read `stat` + unbounded `readFile` with one open handle:
 1. validate extension;
 2. open once with a non-blocking read flag where supported (POSIX
    `O_RDONLY | O_NONBLOCK`; Windows equivalent best effort), then `fstat` the
-   handle; reject anything not a regular file (directory, FIFO, device, socket)
-   with `Logo is not a regular file.`; reject a known size > `MAX_LOGO_BYTES`
+   handle; reject anything not a regular file (directory, FIFO, device) with
+   `Logo is not a regular file.` (on POSIX, a socket fails closed at open with
+   the OS error); reject a known size > `MAX_LOGO_BYTES`
    with the existing `Logo is larger than 2 MB.` message;
 3. read from the handle in a loop up to `MAX_LOGO_BYTES + 1` bytes; if the
    extra byte is read, reject with the size error; never read unbounded data

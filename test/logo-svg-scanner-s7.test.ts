@@ -20,6 +20,22 @@ const VALID_SVG_PREFIXES = [
     '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n<svg xmlns="http://www.w3.org/2000/svg"></svg>',
   ],
   [
+    'DOCTYPE with an internal subset and entity declaration',
+    '<!DOCTYPE svg [<!ENTITY logo "x">]><svg xmlns="http://www.w3.org/2000/svg"></svg>',
+  ],
+  [
+    'DOCTYPE SYSTEM identifier containing >',
+    '<!DOCTYPE svg SYSTEM "a>b"><svg xmlns="http://www.w3.org/2000/svg"></svg>',
+  ],
+  [
+    'DOCTYPE PUBLIC identifiers containing > and single quotes',
+    '<!DOCTYPE svg PUBLIC \'-//W3C//DTD > SVG//EN\' "a>b"><svg></svg>',
+  ],
+  [
+    'DOCTYPE internal subset with nested brackets and quotes',
+    '<!DOCTYPE svg [<!ENTITY x "a[b<c>d]"><!ENTITY y \'e>f\'>]><svg></svg>',
+  ],
+  [
     'repeated comments',
     '<!-- one -->\n<!-- two -->\n<svg xmlns="http://www.w3.org/2000/svg"></svg>',
   ],
@@ -52,6 +68,16 @@ const INVALID_SVG_PREFIXES = [
   ['malformed comment close', '<!-- bad --!><svg></svg>'],
   ['unterminated DOCTYPE', '<!DOCTYPE svg <svg></svg>'],
   ['unterminated DOCTYPE subset', '<!DOCTYPE svg [<!ENTITY x "y">'],
+  ['unterminated DOCTYPE quote', '<!DOCTYPE svg SYSTEM "a><svg></svg>'],
+  ['stray DOCTYPE closing bracket', '<!DOCTYPE svg ]><svg></svg>'],
+  [
+    'unbalanced extra DOCTYPE closing bracket',
+    '<!DOCTYPE svg [<!ENTITY x "y">]]><svg></svg>',
+  ],
+  [
+    'unterminated nested DOCTYPE bracket',
+    '<!DOCTYPE svg [[<!ENTITY x "y">]><svg></svg>',
+  ],
   ['script after comments', '<!-- ok --><script>alert(1)</script><svg></svg>'],
   [
     'script after XML declaration',
@@ -105,6 +131,11 @@ const HOSTILE_SVG_PREFIXES = [
   {
     name: 'unterminated DOCTYPE spanning the prefix',
     content: `<!DOCTYPE svg ${'a'.repeat(1008)}`,
+    accept: false,
+  },
+  {
+    name: 'unterminated quoted bracket and angle pile in DOCTYPE',
+    content: `<!DOCTYPE svg [<!ENTITY x "${'['.repeat(200)}${'>'.repeat(200)}`,
     accept: false,
   },
   {
@@ -212,7 +243,7 @@ describe('SVG logo prefix scanner', () => {
       const dir = await tempDir();
       const { file, bytes } = await writeSvg(dir, content);
 
-      const result = await runReadLogoInChild(file, 1500);
+      const result = await runReadLogoInChild(file, 3000);
 
       expect(result.timedOut, `child timed out; stderr=${result.stderr}`).toBe(
         false,

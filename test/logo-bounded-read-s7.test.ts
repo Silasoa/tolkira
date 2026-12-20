@@ -11,14 +11,17 @@ import {
   chmod,
   mkdir,
   mkdtemp,
+  readFile,
   rm,
   symlink,
   unlink,
   writeFile,
 } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { runCli } from '../src/cli.js';
 import { readLogo } from '../src/cli/logo.js';
 import { renderReport } from '../src/index.js';
 import { legacyFixture } from './fixtures.js';
@@ -183,6 +186,7 @@ describe('readLogo bounded real-file behavior', () => {
     const message = (error as Error).message;
     expect(message).toContain('ENOENT');
     expect(message).toContain(file);
+    expect((error as NodeJS.ErrnoException).code).toBe('ENOENT');
   });
 
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
@@ -244,7 +248,7 @@ describe('readLogo bounded real-file behavior', () => {
     },
   );
 
-  it.skipIf(!FILE_SYMLINKS)(
+  it.skipIf(process.platform === 'win32' && !FILE_SYMLINKS)(
     'reads a leaf symlink to a regular logo through the opened handle',
     async () => {
       const dir = await tempDir();
@@ -253,6 +257,57 @@ describe('readLogo bounded real-file behavior', () => {
       await symlink(target, link, 'file');
 
       await expect(readLogo(link)).resolves.toBe(dataUri('image/png', PNG));
+    },
+  );
+
+  it.skipIf(process.platform === 'win32')(
+    'fails closed with a clean OS error for a POSIX socket logo',
+    async () => {
+      const dir = await tempDir('tolkira-logo-sock-');
+      const socketPath = path.join(dir, 'logo.png');
+      const server = createServer();
+      await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(socketPath, () => {
+          resolve();
+        });
+      });
+      try {
+        const error = await readLogo(socketPath).then(
+          () => undefined,
+          (reason: unknown) => reason,
+        );
+        expect(error).toBeInstanceOf(Error);
+        expect((error as NodeJS.ErrnoException).code).toMatch(/^E[A-Z]+$/);
+
+        let stdout = '';
+        let stderr = '';
+        const output = path.join(dir, 'report.html');
+        const code = await runCli(
+          [legacyFixture('happy.json'), '--out', output, '--logo', socketPath],
+          {
+            stdout: (text) => {
+              stdout += text;
+            },
+            stderr: (text) => {
+              stderr += text;
+            },
+          },
+        );
+        expect(code, stderr).toBe(2);
+        expect(stdout).toBe('');
+        expect(stderr).not.toContain('Logo is not a regular file.');
+        expect(stderr).toContain(socketPath);
+        await expect(readFile(output, 'utf8')).rejects.toMatchObject({
+          code: 'ENOENT',
+        });
+      } finally {
+        await new Promise<void>((resolve) => {
+          server.close(() => {
+            resolve();
+          });
+        });
+      }
     },
   );
 

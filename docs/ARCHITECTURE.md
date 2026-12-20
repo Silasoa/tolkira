@@ -867,10 +867,12 @@ Test names, metadata, file names and attachments are untrusted input.
   `MAX_LOGO_BYTES + 1` bytes in a loop (rejecting post-open growth), checks
   magic bytes on the bounded buffer, and closes the handle on every path. SVG
   uses a linear, backtracking-free prefix scanner over the first 1,024 bytes
-  (optional XML declaration, optional DOCTYPE, repeated comments, then `<svg`
-  with a word boundary) instead of a regex (CodeQL alert #1). A post-open path
-  swap cannot change the opened handle, and a non-regular target exits 2 with
-  `Logo is not a regular file.`.
+  (optional XML declaration, optional DOCTYPE with quote and internal-subset
+  tracking, repeated comments, then `<svg` with a word boundary) instead of a
+  regex (CodeQL alert #1). A post-open path swap cannot change the opened
+  handle. Directories, FIFOs, devices and non-regular symlink targets exit 2
+  with `Logo is not a regular file.`; on POSIX, a socket fails closed at open
+  with the OS error.
 - The history sidecar is validated before use (schema version, field types,
   finite non-negative numbers, ISO 8601-shaped time with a zone, count totals),
   opened as a regular file, capped at 1 MiB on the descriptor and rewritten
