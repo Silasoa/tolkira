@@ -206,6 +206,28 @@ asks or a locale needs them:
   `LIMITATIONS.md` limit; B-067 display-URI edge classes remain for S9; host
   suites/Maven/Docker and actual PDF/email/German baseline host variants were
   not rerun, and featureless-specific browser coverage is fixture/e2e.
+  Third-round fixer `7f65b6b` resolved the remaining DAR/CR findings without
+  changing default bytes or weakening Red tests: real-feature fallback URI
+  resolves from the feature document across heading, detail, summary and
+  baseline identity even for mixed-URI pickles; whitespace-only scenario names
+  emit the rendered localized fallback in inline failure-copy metadata; both
+  S8 delta specs were corrected and guarded; the hostile fixture pins
+  >2,000-character synthetic feature-name retention; migration notes,
+  GLOSSARY, proposal and tasks wording cover blank-named real-feature
+  baselines and precedence. Final gate on `7f65b6b`: `npm run check` green (153
+  files / 2,967 passed / 58 skipped, 95.68 % statements;
+  typecheck/lint/knip/format/build), `npm run test:e2e` green (572 passed / 10
+  skipped on Chromium, Firefox and WebKit), `npm run package:check` (100
+  entries), `openspec validate ci-gate-agent-model --strict` and
+  `npm run hygiene` green; default report hash `d941cd76…` unchanged. New
+  intentional pins vs `2173cd4`: internal `dist/report/index-run.d.ts`
+  `f3c1e8f2…` and declaration manifest `98da55b3…`; public declarations/compat
+  untouched; bundles `dist/cli.js` 459,101 B (ceiling 465,359, headroom 6,258)
+  and `dist/index.js` 389,166 B (ceiling 407,672, headroom 18,506). Packed
+  `tolkira-0.8.0.tgz` at `7f65b6b` (799,418 B, 100 entries, SHA-256
+  `C8AEB322...`) re-ran all five pinned host rows: all 69 host output files are
+  byte-identical to the `1eeaa5f` outputs (`docs/DROP-IN-VALIDATION.md`
+  addendum). Tasks 8.1 and 8.2 remain ticked.
 - **B-078 Bounded logo read and linear SVG prefix scanner** — resolved on
   2026-12-20 in S7 of `ci-gate-agent-model` (Red `a3ff570`, implementation
   `1b85718`, fixer pass; meta-issue #38). This is the user-approved Focus

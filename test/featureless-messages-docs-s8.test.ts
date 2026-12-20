@@ -321,6 +321,10 @@ describe('S8 featureless fallback documentation', () => {
     expect(normalized(docs.tasks)).not.toContain('HTML/MD source-label');
     expect(normalized(docs.backlog)).toContain('Tasks 8.1 and 8.2 ticked');
     expect(normalized(docs.backlog)).toContain('Final host rows 1–5 closed');
+    expect(normalized(docs.backlog)).toContain('Third-round fixer `7f65b6b`');
+    expect(normalized(docs.tasks)).toContain('Final gate on `7f65b6b`');
+    expect(normalized(docs.dropIn)).toContain('third-round fixer addendum');
+    expect(normalized(docs.dropIn)).toContain('all 69');
     expect(normalized(docs.design)).toContain(
       'first feature document wins for a duplicate URI',
     );
@@ -379,5 +383,7 @@ describe('S8 featureless fallback documentation', () => {
       readDoc('openspec/changes/ci-gate-agent-model/red-run-s8.md'),
     );
     expect(redRun).toContain('superseded by the fixer addendum');
+    expect(redRun).toContain('Third fixer addendum');
+    expect(redRun).toContain('`7f65b6b`');
   });
 });

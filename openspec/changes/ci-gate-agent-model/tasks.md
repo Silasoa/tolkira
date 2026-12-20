@@ -386,6 +386,24 @@ body tests (no re-pin needed), and is closed.
   compat bundles and report pin unchanged. Bundles `dist/cli.js` 458,389 B
   (ceiling 465,359, headroom 6,970) and `dist/index.js` 388,454 B (ceiling
   407,672, headroom 19,218).
+  Third-round fixer `7f65b6b` resolved the remaining DAR/CR findings without
+  weakening Red tests or default bytes: real-feature fallback URI resolves from
+  the feature document across heading, detail, summary and baseline identity
+  even for mixed-URI pickles; whitespace-only scenario names emit the rendered
+  localized fallback in inline copy metadata; both S8 delta specs were
+  corrected and guarded; the hostile synthetic fixture pins >2,000-character
+  retention; migration notes and GLOSSARY/proposal/tasks wording cover
+  blank-named real-feature baselines and precedence. Final gate on `7f65b6b`:
+  `npm run check` green (153 files / 2,967 passed / 58 skipped, 95.68 %
+  statements; typecheck/lint/knip/format/build), `npm run test:e2e` green (572
+  passed / 10 skipped on Chromium, Firefox and WebKit), `npm run package:check`
+  (100 entries), `openspec validate ci-gate-agent-model --strict` and
+  `npm run hygiene` green. Default report hash `d941cd76…` unchanged; ordinary
+  named real-feature inputs byte-identical. New intentional build pins vs
+  `2173cd4`: internal `dist/report/index-run.d.ts` (`f3c1e8f2…`) and declaration
+  manifest (`98da55b3…`); public declarations/compat unchanged. Bundles
+  `dist/cli.js` 459,101 B (ceiling 465,359, headroom 6,258) and
+  `dist/index.js` 389,166 B (ceiling 407,672, headroom 18,506).
 - [x] 8.2 Implement shared featureless key/fallback for model and summary,
   update docs/AGENT-INTERFACE/LIMITATIONS/report tests and e2e; document that old
   featureless baselines with `feature: ""` and blank-named real-feature
@@ -423,6 +441,24 @@ body tests (no re-pin needed), and is closed.
   German baseline host variants not rerun (featureless-specific browser
   coverage is fixture/e2e); browser smoke was not rerun for the byte-identical
   second-round addendum; email baseline depth remains deferred per design 4.4.
+  Third-round fixer `7f65b6b` closed the remaining DAR/CR findings: the
+  feature-document URI fallback, whitespace-only copy fallback, delta specs and
+  docs guard, >2,000-character hostile fixture retention, blank-named
+  real-feature baseline migration notes and GLOSSARY/proposal/tasks alignment.
+  Final gate on `7f65b6b`: `npm run check` passed (153 files / 2,967 passed /
+  58 skipped, 95.68 % statements), `npm run test:e2e` passed (572 passed / 10
+  skipped on Chromium, Firefox and WebKit), `npm run package:check` (100
+  entries), `openspec validate ci-gate-agent-model --strict` and
+  `npm run hygiene` green; default report hash `d941cd76...` unchanged;
+  intentional pin `dist/report/index-run.d.ts` `f3c1e8f2...` and manifest
+  `98da55b3...`, public/compat unchanged; bundles `dist/cli.js` 459,101 B
+  (ceiling 465,359, headroom 6,258) and `dist/index.js` 389,166 B (ceiling
+  407,672, headroom 18,506). Packed final `tolkira-0.8.0.tgz` at `7f65b6b`
+  (799,418 B, 100 entries, SHA-256 `C8AEB322...`) clean-installed in a
+  temporary tool ran all five required host rows on the reused pinned
+  real-feature inputs: `ROW 1 OK` through `ROW 5 OK`, all 69 host output files
+  byte-identical to the `1eeaa5f` outputs; recorded in
+  `docs/DROP-IN-VALIDATION.md` addendum.
 
 ## 9. S9 — B-067 display-URI hardening
 

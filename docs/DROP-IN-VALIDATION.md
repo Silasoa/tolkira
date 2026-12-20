@@ -167,6 +167,31 @@ tooltip equal to the feature name; browser smoke was not rerun for this
 addendum because the HTML bytes are identical (the three-engine e2e gate covers
 the changed report code).
 
+**`S8` third-round fixer addendum (2026-12-20, final code `7f65b6b`).** The
+third-round fixes on `7f65b6b` changed real-feature fallback URI resolution for
+nameless real features to use the feature document URI for every row (mixed-URI
+and duplicate-scenario-id pickles agree across heading, detail meta, summary
+and baseline identity), made whitespace-only scenario names emit the rendered
+localized fallback in inline failure-copy metadata, corrected both S8 delta
+specs and the docs guard, extended the hostile fixture to pin >2,000-character
+synthetic feature-name retention, and aligned migration notes, GLOSSARY,
+proposal and tasks wording for blank-named real-feature baselines and
+precedence. A fresh packed `tolkira-0.8.0.tgz` built from `7f65b6b` (799,418 B,
+100 entries, SHA-256
+`C8AEB322EA69089BE2A0F413B14F3ACD4B7CAC0D6FBB726EC8847384C5397DCF`) was
+clean-installed into a temporary tool directory (17 packages, no repo link)
+and the same five pinned host rows were re-run with the reused host inputs. All
+five rows passed their recorded checks (`ROW 1 OK` through `ROW 5 OK`); all 69
+host output files are byte-identical to the `1eeaa5f` outputs, so the S4
+comparison above is unchanged (62 byte-identical and the 7 baseline Markdown CI
+bodies differ only by S6's `Duration` -> `Test time` label) and the no-logo
+Chromium smoke result still applies. The default report hash
+`d941cd76accfc56927ecc68d4c548d2c4fdebcc9b5f80b72070246a7868b3701` is unchanged.
+All five host inputs are named real-feature runs, not malformed blank-name or
+mixed-URI duplicates; browser smoke was not rerun for this addendum because the
+HTML bytes are identical (the three-engine e2e gate covers the changed report
+code, including the whitespace-only copy fallback).
+
 **`S4` (0.9.0 pre-release) host-row check (2026-12-20, final build `8a9a05e`).** All five
 required rows ran on the final packed S4 build `tolkira-0.8.0.tgz` (779,434 B,
 100 entries, SHA-256

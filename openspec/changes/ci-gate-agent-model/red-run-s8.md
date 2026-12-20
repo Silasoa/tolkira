@@ -324,3 +324,49 @@ or ordinary-input byte identity:
   Bundles `dist/cli.js` 458,389 B (ceiling 465,359, headroom 6,970) and
   `dist/index.js` 388,454 B (ceiling 407,672, headroom 19,218). Tasks 8.1 and
   8.2 ticked on `cd86c97`/`2173cd4`.
+
+## Third fixer addendum (S8 third review round)
+
+The third re-review on `c3220a6` left DAR and CR findings; all were resolved on
+`7f65b6b` without weakening Red tests or ordinary-input byte identity:
+
+- **Feature-document fallback:** `featureDocumentUris` and
+  `featureNameForPickle` resolve every real-feature row (model heading, detail
+  meta, summary and baseline identity) from the feature document URI, so a
+  nameless real feature with mixed-URI pickles or a duplicate scenario AST id
+  agrees even when pickles carry other URIs; a dedicated test asserts all four
+  surfaces and a baseline comparison with no drift.
+- **Whitespace-only copy fallback:** a whitespace-only scenario name emits the
+  rendered localized fallback in `data-scenario-name` (empty names keep `""`),
+  so inline failure copy uses `(unnamed)`/`(unbenannt)` rather than raw
+  whitespace without changing the client bundle bytes; unit and three-engine
+  e2e copy tests cover it.
+- **Specs, docs and guard:** both S8 delta specs now state the named real-feature
+  byte qualification, document-URI fallback, duplicate-URI first-document /
+  duplicate-scenario-id last-definition precedence, whitespace-only copy
+  fallback and blank-named real-feature baseline migration. The docs guard
+  reads both specs and forbids the false "Non-featureless inputs keep existing
+  feature names" / "feature names and bytes are unchanged from 0.8.0" claims.
+  `GLOSSARY.md` and `proposal.md` include nameless-real-feature fallback,
+  last-definition and triage-tooltip clauses; `tasks.md` says
+  "HTML feature/matrix source-label" and documents the final SHA; migration
+  notes in all listed docs now cover blank/whitespace-only real-feature
+  baselines.
+- **Retention and tests:** the hostile fixture now uses a 2,050-character
+  synthetic feature name segment and asserts >2,000-character retention; an
+  old-baseline roundtrip test covers `feature: ""`/whitespace real-feature
+  baselines as different identities.
+- **Pins and gate:** `npm run check` green (153 files / 2,967 passed / 58
+  skipped, 95.68 % statements), `npm run test:e2e` green (572 passed / 10
+  skipped on Chromium, Firefox and WebKit), `npm run package:check` (100
+  entries), `openspec validate ci-gate-agent-model --strict` and
+  `npm run hygiene` green. Default report hash `d941cd76…` unchanged. New
+  intentional pins: internal `dist/report/index-run.d.ts` `f3c1e8f2…` and
+  declaration manifest `98da55b3…`; public declarations/compat unchanged.
+  Bundles `dist/cli.js` 459,101 B (ceiling 465,359, headroom 6,258) and
+  `dist/index.js` 389,166 B (ceiling 407,672, headroom 18,506).
+- **Host parity:** a fresh packed `tolkira-0.8.0.tgz` from `7f65b6b` (799,418 B,
+  100 entries, SHA-256 `C8AEB322...`) clean-installed in a temp tool ran all
+  five pinned host rows (`ROW 1 OK`..`ROW 5 OK`); all 69 host output files are
+  byte-identical to the `1eeaa5f` outputs (`docs/DROP-IN-VALIDATION.md`
+  addendum).
