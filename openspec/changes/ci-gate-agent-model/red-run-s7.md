@@ -180,7 +180,7 @@ Other gates on the committed tests:
 | Missing/unreadable/extension/magic/size error messages preserved; non-regular error documented/pinned | `test/logo-bounded-read-s7.test.ts`: missing `ENOENT` path, POSIX unreadable `EACCES|EPERM`, unsupported extension, magic, size, non-regular exact `Logo is not a regular file.`; `test/logo-cli-s7.test.ts`: invalid-logo table checks exact message text, usage and empty stdout; existing `test/cli-plan-paths.test.ts` exact pins untouched |
 | CLI exits 2 before input parsing, writes no output or temp files for invalid logo | `test/logo-cli-s7.test.ts`: `rejects $label with exit 2 before parsing input and writes nothing` (malformed input fixture, absent report, no extra dir entries), missing-logo row, directory row (`--json --out`, empty stdout, absent report, no leftovers) |
 | SVG linear/backtracking-free scanner with same 1,024-byte prefix semantics: valid BOM/whitespace/XML declaration/DOCTYPE/repeated comments/sequence/case-insensitive `<svg`/attributes/leading newlines; invalid HTML/`<script`/near-miss/malformed comments and DOCTYPE/XML; boundary at 1,024 bytes | `test/logo-svg-scanner-s7.test.ts`: 9-row valid table, 16-row invalid table, 4 boundary rows (`1020 spaces + <svg`, `1021 spaces + <svg></svg>`, comment ending at boundary, comment boundary pushing `<svg` past prefix), plus existing `test/cli-plan-paths.test.ts` BOM/XML rows and `test/cli.test.ts` SVG XML row |
-| Adversarial `<!--`/`-->`/`<?xml`/nested XML/DOCTYPE/unterminated prefixes complete in bounded time and are not accepted bypass | `test/logo-svg-scanner-s7.test.ts`: 9-row hostile child table (repeated opener/closer pile, valid comments + trailing whitespace, nested XML declaration + comment pile, nested DOCTYPE + comment pile, repeated closers, repeated unclosed XML declarations, unterminated comment and DOCTYPE across prefix, 100 valid repeated comments); each asserts no 1,500 ms timeout, `outcome.ms < 250` and deterministic accept/reject; plus invalid nested pile row |
+| Adversarial `<!--`/`-->`/`<?xml`/nested XML/DOCTYPE/unterminated prefixes complete in bounded time and are not accepted bypass | `test/logo-svg-scanner-s7.test.ts`: 9-row hostile child table (repeated opener/closer pile, valid comments + trailing whitespace, nested XML declaration + comment pile, nested DOCTYPE + comment pile, repeated closers, repeated unclosed XML declarations, unterminated comment and DOCTYPE across prefix, 100 valid repeated comments); each asserts no 1,500 ms timeout, `outcome.ms < 250` (later raised to `< 1000`; see closure follow-up) and deterministic accept/reject; plus invalid nested pile row |
 | Valid logo report bytes unchanged; default report hash `d941cd76…` unaffected | `test/logo-bounded-read-s7.test.ts`: `keeps report HTML bytes unchanged for a valid logo` pins report with valid PNG logo SHA-256 `fdd6b83cde7bd3b8c6035e64aa367ef5b2211110e5e1532c430e07ecd3af6d79`; existing `test/render-characterization.test.ts` default legacy happy hash `d941cd76…` ran green unchanged |
 | Platform coverage: POSIX FIFO/device/symlink cases skip cleanly on Windows; Windows directory and file cases still run; valid formats stay green | Explicit `skipIf` on the POSIX rows above; 25 bounded-read tests ran on Windows with directory/CLI/file cases and 5 reported skips; 6 total skips recorded in the Red result |
 
@@ -312,8 +312,8 @@ reverting any Red test; the new regression rows bring the S7 suites to 5 files,
 - **Test health (STR Low):** `test/logo-handle-extra-s7.test.ts` fake handle
   accepts positional and options-object `read` signatures and reattaches
   actual fs mocks in `beforeEach`; the leaf-symlink probe now skips only on
-  Windows; the hostile SVG child timeout is 3,000 ms while keeping the 250 ms
-  in-child assertion.
+  Windows; the hostile SVG child timeout is 3,000 ms with a 250 ms in-child
+  assertion at `7c83f92` (raised to 1,000 ms in the closure follow-up).
 - **Host smoke and gates:** final S7 fixer tree (base `1b85718`) packed as
   `tolkira-0.8.0.tgz` (791,045 B, 100 entries, SHA-256
   `A4646C3D56E5FCC2A0B9D85A24E293DAA755E3F1C7539D6801E56CE7EA16711E`),
@@ -325,6 +325,23 @@ reverting any Red test; the new regression rows bring the S7 suites to 5 files,
   passed / 58 skipped, 95.64% statements), `npm run package:check` green (100
   entries), strict OpenSpec validation and `npm run hygiene` clean; default
   report hash `d941cd76…` and logo report pin `fdd6b83c…` unchanged; bundles
-  `dist/cli.js` 455,742 B (ceiling 456,898, headroom 1,156), `dist/index.js`
-  385,805 B (ceiling 400,259, headroom 14,454), compat ESM 18,367 B / CJS 300 B;
-  no declaration/build-parity pin changed; no e2e required (no report change).
+  `dist/cli.js` 455,742 B (as-run +8% ceiling 456,898, headroom 1,156) and
+  `dist/index.js` 385,805 B (as-run +8% ceiling 400,259, headroom 14,454) at
+  `7c83f92`, later raised to +10% ceilings 465,359/407,672 by `42e062f`;
+  compat ESM 18,367 B / CJS 300 B; no declaration/build-parity pin changed; no
+  e2e required (no report change).
+
+## S7 closure follow-up (2026-12-20)
+
+- **DTD comment/PI edge (SEC/CR note):** kept the conservative quote/bracket
+  DOCTYPE scan; `docs/BACKLOG.md` records the decision with a trigger to skip
+  comments/PIs if a real SVG logo needs it, and one invalid-prefix row pins the
+  current rejection of `<!DOCTYPE svg [<!-- don't -->]><svg>`.
+- **As-run ceilings (SCR/CR/STR note):** the `456,898`/`400,259` ceilings in
+  the S7 evidence above were the as-run +8% budget at `7c83f92`; `42e062f`
+  raised them to +10% (`465,359`/`407,672`).
+- **Hostile timing bound (STR note):** the in-child bound is raised from
+  250 ms to 1,000 ms after two fixes flaked at 530/450 ms under parallel
+  full-suite load; it stays far below the 3,000 ms outer timeout and the
+  original 1,500 ms catastrophic-backtracking Red timeout. S7 closure suite:
+  5 files / 97 tests (90 passed, 7 skipped on Windows).

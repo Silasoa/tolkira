@@ -167,11 +167,13 @@ asks or a locale needs them:
   `npm run check` (150 files / 2,927 passed / 58 skipped, 95.64% statements),
   `npm run package:check`, `openspec validate ci-gate-agent-model --strict` and
   `npm run hygiene` green; default report hash `d941cd76…` and logo report pin
-  `fdd6b83c…` unchanged; bundles `dist/cli.js` 455,742 B (ceiling 456,898,
-  headroom 1,156), `dist/index.js` 385,805 B (ceiling 400,259, headroom
-  14,454); declarations and build parity pins unchanged. The implementer and
-  fixer addenda in `red-run-s7.md` record the extra tests and host smoke
-  without weakening any Red test.
+  `fdd6b83c…` unchanged; bundles `dist/cli.js` 455,742 B (as-run +8% ceiling
+  456,898, headroom 1,156) and `dist/index.js` 385,805 B (as-run +8% ceiling
+  400,259, headroom 14,454) at `7c83f92`, later raised to +10% ceilings
+  465,359/407,672 by `42e062f`; declarations and build parity pins unchanged.
+  DTD comment/PI inside an internal subset is a recorded decision below. The
+  implementer and fixer addenda in `red-run-s7.md` record the extra tests and
+  host smoke without weakening any Red test.
 - **CI summary labels** — resolved on 2026-12-20 in S6 of
   `ci-gate-agent-model` (Red `1b908a8`, implementation `269db2d`, fixer pass
   resolving DAR/SEC/STR/SCR/CR findings; meta-issue #38): `--ci markdown` uses
@@ -936,6 +938,16 @@ asks or a locale needs them:
   with `preChangeBytes` kept at the 0.8.0 values. Compat bundles stay at the
   existing +2% ceilings (300/306 B and 18349/18715 B). Trigger: S20 final
   re-baseline or the next release; S20 re-pins final 0.9.0 sizes.
+- **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**
+  The linear DOCTYPE scanner tracks quotes and `[...]` depth but does not skip
+  XML comments or processing instructions inside an internal subset, so a rare
+  valid subset comment/PI containing an unmatched quote or `]` (for example
+  `<!DOCTYPE svg [<!-- don't -->]><svg>`) is rejected as a mismatched `.svg`
+  logo. Legacy accepted it; there is no security impact and the rejection is
+  benign. Keep the conservative quote/bracket scan (CodeQL alert #1 regression
+  guard). Trigger: a user reports an SVG logo with a DTD comment or processing
+  instruction inside an internal subset; then extend the linear DOCTYPE
+  scanning to skip comments/PIs and add a regression test.
 
 ## Review follow-ups (2026-11-18)
 

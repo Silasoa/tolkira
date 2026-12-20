@@ -78,6 +78,10 @@ const INVALID_SVG_PREFIXES = [
     'unterminated nested DOCTYPE bracket',
     '<!DOCTYPE svg [[<!ENTITY x "y">]><svg></svg>',
   ],
+  [
+    'DOCTYPE subset comment with an unmatched quote',
+    "<!DOCTYPE svg [<!-- don't -->]><svg></svg>",
+  ],
   ['script after comments', '<!-- ok --><script>alert(1)</script><svg></svg>'],
   [
     'script after XML declaration',
@@ -253,7 +257,10 @@ describe('SVG logo prefix scanner', () => {
       if (outcome === undefined) {
         throw new Error(`child produced no outcome; stderr=${result.stderr}`);
       }
-      expect(outcome.ms).toBeLessThan(250);
+      // 1,000 ms tolerates parallel full-suite load (the old 250 ms bound
+      // flaked at ~500 ms) while staying far below the 3,000 ms outer timeout
+      // and the original 1,500 ms catastrophic-backtracking Red timeout.
+      expect(outcome.ms).toBeLessThan(1000);
       if (accept) {
         expect(outcome).toMatchObject({
           ok: true,

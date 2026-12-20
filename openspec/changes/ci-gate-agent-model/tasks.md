@@ -343,10 +343,12 @@ body tests (no re-pin needed), and is closed.
   fixed. Gate: `npm run check` green (150 files / 2,927 passed / 58 skipped,
   95.64% statements), `npm run package:check` (100 entries), strict OpenSpec
   validation and `npm run hygiene` clean; report hash `d941cd76…` and logo pin
-  `fdd6b83c…` unchanged; bundles `dist/cli.js` 455,742 B (ceiling 456,898,
-  headroom 1,156), `dist/index.js` 385,805 B (ceiling 400,259, headroom
-  14,454), compat ESM 18,367 B / CJS 300 B; pins unchanged. Host smoke row 1/2
-  on packed `tolkira-0.8.0.tgz` 791,045 B, 100 entries, SHA-256
+  `fdd6b83c…` unchanged; bundles `dist/cli.js` 455,742 B (as-run +8% ceiling
+  456,898, headroom 1,156) and `dist/index.js` 385,805 B (as-run +8% ceiling
+  400,259, headroom 14,454) at `7c83f92`, later raised to +10% ceilings
+  465,359/407,672 by `42e062f`; compat ESM 18,367 B / CJS 300 B; pins
+  unchanged. Host smoke row 1/2 on packed `tolkira-0.8.0.tgz` 791,045 B, 100
+  entries, SHA-256
   `A4646C3D56E5FCC2A0B9D85A24E293DAA755E3F1C7539D6801E56CE7EA16711E` recorded
   in `docs/DROP-IN-VALIDATION.md`; B-078 override recorded in
   `docs/BACKLOG.md`; POSIX-only rows covered by POSIX CI tests.
