@@ -40,7 +40,9 @@ Options:
   -v, --version        Show the version
 
 At least one of --out, --pdf, --json, --ci, --email, --manifest or --index is required. --ci-out requires
---ci markdown. --history requires --out. Without --ci-out, --ci writes only the
+--ci markdown. --history requires --out. --details with --history requires
+--json, --ci, --manifest or --index; --out --history --details alone exits 2.
+Without --ci-out, --ci writes only the
 CI summary to stdout. --json and --ci markdown share stdout only with --ci-out;
 --ci github, azure and generic always own stdout. Without --fail-on, failing tests
 still exit 0. --fail-on takes a comma-separated list of failed, undefined,

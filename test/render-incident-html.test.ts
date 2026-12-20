@@ -415,7 +415,7 @@ describe('unchanged artifacts', () => {
         '09c4be0d7b20f5f9981521956e94d3b7cffc7a932856850090d49c3cce9b2da8',
       );
       expect(hash(ci)).toBe(
-        '640af92da29ec892697d3eb3326ac54abfd17e14e37719b19d76a4e821ea3524',
+        '0897dcedd73399f5c24056d64c7e6b0c501349582434eec12095152a8137e8ca',
       );
       expect(hash(email)).toBe(
         '181a24b5bd5e9a79360c586000eceb5ac3b030786a82439669344c73cc3f0f17',

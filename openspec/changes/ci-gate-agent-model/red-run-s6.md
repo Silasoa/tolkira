@@ -236,3 +236,17 @@ only the listed copy/contract changes, never weaken assertions:
   for S6 per design; no new fixture files or runtime dependencies were added.
 - **No source/docs edits:** only the three new test files and this Red record
   are committed; `.tmp/s6-red.json` is local gitignored evidence.
+
+## Red corrections during implementation
+
+- **2026-12-20 — Azure warning-cap count (minor test correction).** In
+  `test/ci-labels-s6.test.ts` (`uses scenarios with results in Azure final
+  sections for every run state`), the warning-line filter counted every
+  `##vso[task.logissue type=warning]` line, including the omission line
+  `##vso[task.logissue type=warning]Tolkira: 10 more annotations omitted`
+  that the same test asserts two lines later. Existing Azure behavior and
+  `test/ci.test.ts` exclude that omission line from the warning count (the
+  approved spec keeps caps and the omission-line format unchanged). The filter
+  now excludes lines containing `annotations omitted`, matching
+  `test/ci.test.ts`; the S6 label assertions, caps assertion and omission-line
+  assertion are unchanged and not weakened.

@@ -506,7 +506,7 @@ describe('CLI CI output', () => {
       ),
     ).toBe(true);
     expect(lines.at(-1)).toBe(
-      '##[section]Tolkira: 6 scenarios: 5 passed, 1 failed; 0 unexecuted',
+      '##[section]Tolkira: 6 scenarios with results: 5 passed, 1 failed; 0 unexecuted',
     );
     expect(run.stdout).toContain('##vso[task.logissue type=error]');
     expect(run.stdout).not.toContain('Report written to');

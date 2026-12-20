@@ -305,8 +305,10 @@ describe('S6 aligned CI labels', () => {
       ),
     ).toHaveLength(50);
     expect(
-      lines.filter((line) =>
-        line.startsWith('##vso[task.logissue type=warning]'),
+      lines.filter(
+        (line) =>
+          line.startsWith('##vso[task.logissue type=warning]') &&
+          !line.includes('annotations omitted'),
       ),
     ).toHaveLength(20);
     expect(lines).toContain(

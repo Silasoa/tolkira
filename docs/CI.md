@@ -72,8 +72,11 @@ step and do not redirect its stdout:
 The first step adds an error annotation for every failed, undefined and
 ambiguous scenario and a notice for executed skipped, pending and unknown
 scenarios. A final `::notice title=Tolkira::` line reports the exact scenario
-counts and the unexecuted count. An empty run produces one `No scenarios`
-notice; when the run status is failed, the run error is emitted before it.
+counts and the unexecuted count with the wording `N scenarios with results:`
+(for example `3 scenarios with results: 1 passed, 1 failed, 1 skipped, 0
+unexecuted`; a run with only unexecuted scenarios says `0 scenarios with
+results: 2 unexecuted`). An empty run produces one `No scenarios` notice; when
+the run status is failed, the run error is emitted before it.
 Unexecuted scenarios are counted, never annotated individually. When the run
 status is failed but no scenario produced an error, for example because a
 global hook failed, Tolkira emits one
@@ -135,9 +138,11 @@ message (`Feature: Scenario — message`). Executed skipped, pending and unknown
 scenarios become `##vso[task.logissue type=warning]Feature: Scenario was
 <status>`. A failed run status without a scenario-level error adds one
 `##vso[task.logissue type=error]Run failed: ...` command. The final
-`##[section]Tolkira:` line states the exact counts and the unexecuted total; an
-all-unexecuted run says `0 executed scenarios`, an empty run says
-`No scenarios`, and a run-level failure appends `; run failed`.
+`##[section]Tolkira:` line states the exact counts and the unexecuted total
+using `N scenarios with results:` (for example `2 scenarios with results: 1
+passed, 1 failed; 0 unexecuted`); an all-unexecuted run says `0 scenarios with
+results; 2 unexecuted`, an empty run says `No scenarios`, and a run-level
+failure appends `; run failed`.
 
 Unexecuted scenarios are counted, never annotated. Azure mode caps error
 commands at 50 and warnings at 20; one warning line states the total omitted.
@@ -175,7 +180,7 @@ a dedicated workflow-command syntax:
 ```text
 tolkira: error: features/checkout.feature:6:3: Checkout: pays by card: Expected 200, got 500
 tolkira: warning: Checkout: webhook skip was skipped
-tolkira: summary: 2 scenarios: 1 failed, 1 skipped, 0 unexecuted
+tolkira: summary: 2 scenarios with results: 1 failed, 1 skipped, 0 unexecuted
 ```
 
 - `tolkira: error:` lines cover failed, undefined and ambiguous scenarios as
@@ -239,7 +244,8 @@ cucumber-summary:
 ```
 
 Markdown mode writes a heading, a complete counts table including the overall
-status, the failed scenarios and the skipped scenario names. Dynamic names,
+status, the `Test time` duration row, the failed scenarios and the skipped
+scenario names. Dynamic names,
 URIs and messages are rendered as inert code spans or fenced blocks, never as
 links, images or raw HTML; line breaks in a name, URI or feature collapse to a
 space so they cannot start a new Markdown block. The heading (`--title`
@@ -519,8 +525,10 @@ without changing any CI output.
 `--history-limit <n>` is orthogonal to the stdout rows: it needs `--history`,
 accepts 1 to 365 (default 30) and changes only how many aggregate runs are read,
 appended, written and rendered in Trends. An invalid value or a missing
-`--history` exits 2 before anything is written. CI text and JSON never include
-history data.
+`--history` exits 2 before anything is written. `--details` with `--history`
+also requires `--json`, `--ci`, `--manifest` or `--index`; `--out --history
+--details` alone is a usage error and exits 2 before reads or writes. CI text
+and JSON never include history data.
 
 Report warnings, such as skipped path attachments, go to stderr when HTML or a
 PDF is written. The stderr warning never enters stdout or the CI text; the

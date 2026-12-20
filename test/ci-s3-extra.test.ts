@@ -24,7 +24,7 @@ describe('S3 CI edge coverage', () => {
 
     expect(formatGitHubAnnotations(summary)).toBe(
       '::error title=Checkout%3A pays by card::boom\n' +
-        '::notice title=Tolkira::1 scenarios: 1 failed, 0 unexecuted\n',
+        '::notice title=Tolkira::1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
     expect(formatGitHubAnnotations(summary, { details: true })).toContain(
       '::error file=features/checkout.feature,line=6,col=3,title=Checkout%3A pays by card::boom',
@@ -91,7 +91,7 @@ describe('S3 CI edge coverage', () => {
     ]);
     expect(formatCiAs(withLine, 'generic')).toBe(
       'tolkira: error: located: boom\n' +
-        'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted\n',
+        'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
 
     const controlOnlyUri = makeSummary([
@@ -107,7 +107,7 @@ describe('S3 CI edge coverage', () => {
     ]);
     expect(formatCiAs(controlOnlyUri, 'generic', detailsCiOptions())).toBe(
       'tolkira: error: hidden uri: boom\n' +
-        'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted\n',
+        'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
   });
 

@@ -8,7 +8,7 @@ import {
   type StatusCounts,
   type SummaryStatus,
 } from './summary.js';
-import { excerpt, oneLine } from './text.js';
+import { excerpt, oneLine, sanitizeSingleLineText } from './text.js';
 
 /** The default write version; schema 2 only marks a wider window. */
 export const HISTORY_SCHEMA_VERSION = 1;
@@ -19,6 +19,8 @@ export const HISTORY_LIMIT_MAX = 365;
 export const HISTORY_MAX_BYTES = 1024 * 1024;
 /** Stored titles are capped at 200 code points, the last one being an ellipsis. */
 export const HISTORY_MAX_TITLE = 200;
+/** Stored revisions are capped at 200 code points, the last one being an ellipsis. */
+const HISTORY_MAX_REVISION = 200;
 /** Ids are SHA-256 hex (64 characters); writes accept up to 128 UTF-16 code units. */
 export const HISTORY_MAX_ID = 128;
 
@@ -40,6 +42,8 @@ export interface HistoryRun {
   };
   /** Executed non-skipped tagged or passed-after-retry scenarios. */
   flaky?: number;
+  /** Sanitized CI revision from a detail summary; absent otherwise. */
+  revision?: string;
 }
 
 /** A rejected sidecar; the message already names the file and the action. */
@@ -68,11 +72,17 @@ export function historyWindow(limit: number | undefined): number {
   return window;
 }
 
-function capTitle(title: string): string {
-  const characters = Array.from(title);
-  return characters.length <= HISTORY_MAX_TITLE
-    ? title
-    : `${characters.slice(0, HISTORY_MAX_TITLE - 1).join('')}…`;
+function capText(text: string, limit: number): string {
+  const characters = Array.from(text);
+  return characters.length <= limit
+    ? text
+    : `${characters.slice(0, limit - 1).join('')}…`;
+}
+
+function historyRevision(raw: string | undefined): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const clean = sanitizeSingleLineText(raw);
+  return clean === '' ? undefined : capText(clean, HISTORY_MAX_REVISION);
 }
 
 /** How a validator reports a rejected entry: `Invalid` on read, `Cannot write` on write. */
@@ -206,6 +216,18 @@ function parseRun(value: unknown, reject: Reject, index: number): HistoryRun {
     }
     parsed.flaky = flaky;
   }
+  if (Object.hasOwn(run, 'revision')) {
+    const revision = run.revision;
+    if (typeof revision !== 'string' || revision === '') {
+      reject(`${at}.revision must be a non-empty string`);
+    }
+    if (Array.from(revision).length > HISTORY_MAX_REVISION) {
+      reject(
+        `${at}.revision is longer than ${HISTORY_MAX_REVISION} characters`,
+      );
+    }
+    parsed.revision = revision;
+  }
   return parsed;
 }
 
@@ -214,7 +236,7 @@ function writeRun(value: unknown, reject: Reject, index: number): HistoryRun {
   const record = isRecord(value) ? value : undefined;
   const capped =
     record && typeof record.title === 'string'
-      ? { ...record, title: capTitle(record.title) }
+      ? { ...record, title: capText(record.title, HISTORY_MAX_TITLE) }
       : value;
   const run = parseRun(capped, reject, index);
   if (run.id.length > HISTORY_MAX_ID) {
@@ -232,8 +254,9 @@ export function buildHistoryRun(
   title: string,
   now = new Date(),
 ): HistoryRun {
+  const revision = historyRevision(summary.environment?.ci?.revision);
   const aggregate = {
-    title: capTitle(title),
+    title: capText(title, HISTORY_MAX_TITLE),
     status: summary.status,
     counts: {
       features: summary.counts.features,
@@ -243,6 +266,7 @@ export function buildHistoryRun(
     durationMs: summary.durationMs,
     attachments: summary.attachments,
     flaky: countFlakyScenarios(summary.scenarios),
+    ...(revision === undefined ? {} : { revision }),
   };
   return {
     id: createHash('sha256')

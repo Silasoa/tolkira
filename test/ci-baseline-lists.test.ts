@@ -429,7 +429,7 @@ describe('Markdown baseline named lists', () => {
     expect(markdown).not.toContain('### New failures');
     expect(markdown).not.toContain('### Fixed');
     expect(sha256(markdown)).toBe(
-      '36e67a4b094f6407f8995b9a23f62278fba184700cc48f35bd6c815b0b0d147b',
+      '008bd39c34932402c0b0b1ddfbe71d8c44453fa1284baf544d3bcef80c18ad9f',
     );
   });
 });

@@ -211,12 +211,12 @@ function finalNoticeBody(summary: ReportSummary, runFailed: boolean): string {
   const unexecuted = unexecutedCount(summary);
   const suffix = runFailed ? '; run failed' : '';
   if (summary.counts.scenarios.total === 0) {
-    return `0 executed scenarios: ${unexecuted} unexecuted${suffix}`;
+    return `0 scenarios with results: ${unexecuted} unexecuted${suffix}`;
   }
   const parts = nonZeroBuckets(summary.counts.scenarios);
   parts.push(`${unexecuted} unexecuted`);
   return (
-    `${summary.counts.scenarios.total} scenarios: ` +
+    `${summary.counts.scenarios.total} scenarios with results: ` +
     `${parts.join(', ')}${suffix}`
   );
 }
@@ -328,13 +328,13 @@ function finalAzureSection(summary: ReportSummary, runFailed: boolean): string {
   if (isEmptyRun(summary)) return `##[section]Tolkira: No scenarios${suffix}`;
   if (summary.counts.scenarios.total === 0) {
     return (
-      '##[section]Tolkira: 0 executed scenarios; ' +
+      '##[section]Tolkira: 0 scenarios with results; ' +
       `${unexecuted} unexecuted${suffix}`
     );
   }
   const parts = nonZeroBuckets(summary.counts.scenarios);
   return (
-    `##[section]Tolkira: ${summary.counts.scenarios.total} scenarios: ` +
+    `##[section]Tolkira: ${summary.counts.scenarios.total} scenarios with results: ` +
     `${parts.join(', ')}; ${unexecuted} unexecuted${suffix}`
   );
 }
@@ -528,7 +528,7 @@ function markdownCountRows(
     ['Unexecuted', String(unexecuted)],
     ['Steps failed', String(summary.counts.steps.failed)],
     ['Steps skipped', String(summary.counts.steps.skipped)],
-    ['Duration', `${summary.durationMs} ms`],
+    ['Test time', `${summary.durationMs} ms`],
     ['Attachments', String(summary.attachments.total)],
     ['Attachment bytes', String(summary.attachments.bytes)],
   ];

@@ -889,7 +889,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | metadata | `--meta key=value` (repeatable); absolute http(s) values become links in the HTML report | `metadata` object |
 | logo | `--logo <file>` reads a local image | `logo` base64 image data URI |
 | accent | `--accent #rrggbb` | `accent` hex string; invalid values are ignored |
-| history | `--history <file>` reads and appends a sidecar; needs `--out`. `--history-limit <n>` sets the window (default 30, range 1 to 365) and needs `--history` | `history` array and `historyLimit`; `generateReport` appends the current run and bounds the list, `renderReport` and the stream render it as given |
+| history | `--history <file>` reads and appends a sidecar; needs `--out`; `--details` with `--history` also needs `--json`, `--ci`, `--manifest` or `--index`. `--history-limit <n>` sets the window (default 30, range 1 to 365) and needs `--history`; entries carry optional sanitized `revision` from a detail summary | `history` array and `historyLimit`; `generateReport` appends the current run and bounds the list, `renderReport` and the stream render it as given |
 | baseline | `--baseline <file>` reads a read-only schema-2 summary and compares; needs `--out`, `--pdf`, `--json`, `--ci markdown` or `--index` | `baseline: BaselineSummary` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; not on `renderHtml` or the stream |
 | attachment roots | `--attachment-root <dir>` (repeatable) bounds Playwright path-attachment reads to existing directories; replaces the default input-folder and cwd roots; invalid root entries or an empty `--attachment-root` value exit 2 before conflict checks; bounds attachment reads only | `attachmentRoots: string[]` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; `[]` denies all path attachments; validated before input resolution; not on `RenderReportOptions` or `CucumberHtmlStream` |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
@@ -986,7 +986,8 @@ The sidecar is UTF-8 JSON with schema version 1 or 2:
       },
       "durationMs": 12345.678,
       "attachments": { "total": 2, "bytes": 4096 },
-      "flaky": 2
+      "flaky": 2,
+      "revision": "abcdef1234567890abcdef1234567890abcdef12"
     }
   ]
 }
@@ -1051,6 +1052,28 @@ Contract:
   version 1 until a write above 30 or on an already version-2 file. Older
   readers ignore the key but drop it if they rewrite the sidecar, so write a
   shared file with 0.5 only while it is version 1.
+- `revision` is optional and additive in schema versions 1 and 2: old entries
+  without it stay valid and the history schema stays unchanged (1 or 2). The
+  shared entry builder used by `buildHistoryRun` and
+  `generateReport({ details: true, history })` derives it from
+  `summary.environment?.ci?.revision` when the summary is a detail summary:
+  it trims surrounding whitespace and strips ANSI/OSC sequences, controls and
+  bidi marks, omits the field when the sanitized result is empty (the writer
+  never writes `""`), and caps it at 200 Unicode code points without splitting
+  a surrogate pair (a trailing `…` may replace the last code point). The key
+  is part of the aggregate `id` only when present, so default history ids and
+  bytes without a revision are unchanged. `readHistory` and `writeHistory`
+  validate a present value as a 1-200 code-point string and reject a
+  non-string, empty (`""`) or over-cap `revision` with the existing
+  `Invalid history file <file>: ...` or
+  `Cannot write history file <file>: ...` error path, leaving the file
+  untouched; unknown fields stay ignored and old entries without the key stay
+  absent on read and append.
+- `--details` with `--history` requires a machine or CI surface: `--json`,
+  `--ci`, `--manifest` or `--index`. `--out report.html --history
+  history.json --details` alone is a usage error and exits 2 before reading
+  input content or writing any file. History without HTML and scenario-level
+  history remain deferred.
 - The retention rule is: read n, append the current run unless it dedupes, then
   keep the newest n. A lower limit is destructive on the next successful write:
   a 31-entry file read with `--history-limit 10` returns 10, and the next write

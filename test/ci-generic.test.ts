@@ -84,7 +84,7 @@ describe('generic CI format lines', () => {
     expect(formatCiAs(summary, 'generic', detailsCiOptions())).toBe(
       'tolkira: error: features/checkout.feature:6:3: Checkout: pays by card: Expected 200, got 500\n' +
         'tolkira: warning: Checkout: webhook skip was skipped\n' +
-        'tolkira: summary: 2 scenarios: 1 failed, 1 skipped, 0 unexecuted\n',
+        'tolkira: summary: 2 scenarios with results: 1 failed, 1 skipped, 0 unexecuted\n',
     );
   });
 
@@ -101,7 +101,7 @@ describe('generic CI format lines', () => {
     ]);
     expect(formatCiAs(withLine, 'generic', detailsCiOptions())).toBe(
       'tolkira: error: features/solo.feature:6: solo failure: boom\n' +
-        'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted\n',
+        'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
 
     const plain = makeSummary([
@@ -115,7 +115,7 @@ describe('generic CI format lines', () => {
     ]);
     expect(formatCiAs(plain, 'generic')).toBe(
       'tolkira: error: solo failure: boom\n' +
-        'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted\n',
+        'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
 
     const emptyUri = makeSummary([
@@ -131,7 +131,7 @@ describe('generic CI format lines', () => {
     ]);
     expect(formatCiAs(emptyUri, 'generic', detailsCiOptions())).toBe(
       'tolkira: error: no file: boom\n' +
-        'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted\n',
+        'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
   });
 
@@ -159,7 +159,7 @@ describe('generic CI format lines', () => {
         'tolkira: warning: F: Skipped was skipped',
         'tolkira: warning: F: Pending was pending',
         'tolkira: warning: F: Unknown was unknown',
-        'tolkira: summary: 6 scenarios: 1 failed, 1 skipped, 1 pending, 1 undefined, 1 ambiguous, 1 unknown, 1 unexecuted',
+        'tolkira: summary: 6 scenarios with results: 1 failed, 1 skipped, 1 pending, 1 undefined, 1 ambiguous, 1 unknown, 1 unexecuted',
       ].join('\n') + '\n',
     );
     expect(formatCiAs(summary, 'generic')).not.toContain('Not run');
@@ -174,14 +174,14 @@ describe('generic CI format lines', () => {
       scenario({ name: 'Never run', status: 'unknown', executed: false }),
     ]);
     expect(formatCiAs(allUnexecuted, 'generic')).toBe(
-      'tolkira: summary: 0 executed scenarios: 1 unexecuted\n',
+      'tolkira: summary: 0 scenarios with results: 1 unexecuted\n',
     );
 
     const runFailed = makeSummary([scenario({ name: 'Passes' })]);
     runFailed.status = 'failed';
     expect(formatCiAs(runFailed, 'generic')).toBe(
       'tolkira: error: Run failed: The report summary is failed but no scenario-level error was emitted.\n' +
-        'tolkira: summary: 1 scenarios: 1 passed, 0 unexecuted; run failed\n',
+        'tolkira: summary: 1 scenarios with results: 1 passed, 0 unexecuted; run failed\n',
     );
 
     const failedEmpty = makeSummary([]);
@@ -201,7 +201,7 @@ describe('generic CI format lines', () => {
     scenarioFailure.status = 'failed';
     expect(formatCiAs(scenarioFailure, 'generic')).toBe(
       'tolkira: error: CI feature: Fails: boom\n' +
-        'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted\n',
+        'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
   });
 
@@ -224,7 +224,7 @@ describe('generic CI format lines', () => {
 
     expect(output).toBe(
       'tolkira: error: Feat: a,b%: Namered end: boomred end\n' +
-        'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted\n',
+        'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
     for (const control of [
       '\u001b',
@@ -251,7 +251,7 @@ describe('generic CI format lines', () => {
     ]);
     expect(formatCiAs(nel, 'generic')).toBe(
       'tolkira: error: Nel: a b c\n' +
-        'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted\n',
+        'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
   });
 
@@ -272,7 +272,7 @@ describe('generic CI format lines', () => {
 
     expect(output).toBe(
       'tolkira: error: features/a b c.feature:6:2: Hostile URI: boom\n' +
-        'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted\n',
+        'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
     expect(output).not.toContain('\u001b');
     expect(output).not.toContain('\u202e');
@@ -294,7 +294,7 @@ describe('generic CI format lines', () => {
 
     expect(lines).toEqual([
       'tolkira: error: CI feature: evil ::error title=x::: boom ::error title=y::',
-      'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted',
+      'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted',
     ]);
     expect(lines.every((line) => line.startsWith('tolkira: '))).toBe(true);
     expect(lines.some((line) => line.startsWith('::'))).toBe(false);
@@ -311,7 +311,7 @@ describe('generic CI format lines', () => {
     ]);
     expect(formatCiAs(overIdentity, 'generic')).toBe(
       `tolkira: error: ${'f'.repeat(100)}: ${'n'.repeat(98)}[truncated]: boom\n` +
-        'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted\n',
+        'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
 
     const exactIdentity = makeSummary([
@@ -439,7 +439,7 @@ describe('generic CI format lines', () => {
     expect(output).not.toContain('Skip 24');
     expect(lines).toContain('tolkira: warning: 10 more annotations omitted');
     expect(lines.at(-1)).toBe(
-      'tolkira: summary: 80 scenarios: 55 failed, 25 skipped, 0 unexecuted',
+      'tolkira: summary: 80 scenarios with results: 55 failed, 25 skipped, 0 unexecuted',
     );
     expect(lines).toHaveLength(72);
   });
@@ -484,7 +484,7 @@ describe('generic CI format lines', () => {
     const unexecutedOutput = formatCiAs(withUnexecuted, 'generic');
     expect(unexecutedOutput).not.toContain('Unexecuted failure');
     expect(unexecutedOutput).toContain(
-      'tolkira: summary: 50 scenarios: 50 failed, 1 unexecuted\n',
+      'tolkira: summary: 50 scenarios with results: 50 failed, 1 unexecuted\n',
     );
   });
 });
@@ -521,7 +521,7 @@ describe('--ci generic CLI contract', () => {
     expect(detailed.stdout).toBe(
       'tolkira: error: features/checkout.feature:6:3: Checkout: pays by card: Expected 200, got 500\n' +
         'tolkira: warning: features/checkout.feature:10:2: Checkout: webhook skip was skipped\n' +
-        'tolkira: summary: 2 scenarios: 1 failed, 1 skipped, 0 unexecuted\n',
+        'tolkira: summary: 2 scenarios with results: 1 failed, 1 skipped, 0 unexecuted\n',
     );
     expect(detailed.stdout).not.toContain('/home/');
     expect(detailed.stdout).not.toContain('file://');
@@ -535,7 +535,7 @@ describe('--ci generic CLI contract', () => {
     expect(plain.stdout).toBe(
       'tolkira: error: Checkout: pays by card: Expected 200, got 500\n' +
         'tolkira: warning: Checkout: webhook skip was skipped\n' +
-        'tolkira: summary: 2 scenarios: 1 failed, 1 skipped, 0 unexecuted\n',
+        'tolkira: summary: 2 scenarios with results: 1 failed, 1 skipped, 0 unexecuted\n',
     );
   });
 
@@ -568,7 +568,7 @@ describe('--ci generic CLI contract', () => {
     expect(singleRun.code, singleRun.stderr).toBe(0);
     expect(singleRun.stdout).toBe(
       'tolkira: error: Solo scenario: boom\n' +
-        'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted\n',
+        'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
 
     const hookOnly = await writeHookOnlyFailed(dir);
@@ -577,7 +577,7 @@ describe('--ci generic CLI contract', () => {
     expect(hookRun.stderr).toBe('');
     expect(hookRun.stdout).toBe(
       'tolkira: error: Run failed: The report summary is failed but no scenario-level error was emitted.\n' +
-        'tolkira: summary: 0 executed scenarios: 1 unexecuted; run failed\n',
+        'tolkira: summary: 0 scenarios with results: 1 unexecuted; run failed\n',
     );
   });
 
@@ -590,7 +590,7 @@ describe('--ci generic CLI contract', () => {
     expect(run.stderr).toBe('');
     expect(run.stdout).toBe(
       'tolkira: error: features/hostile.feature:6:2: Checkout: Evil ::error title=x::: boom next\n' +
-        'tolkira: summary: 1 scenarios: 1 failed, 0 unexecuted\n',
+        'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
     for (const line of run.stdout.trimEnd().split('\n')) {
       expect(line.startsWith('tolkira: ')).toBe(true);

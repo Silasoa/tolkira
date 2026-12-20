@@ -357,7 +357,7 @@ describe('GitHub annotations', () => {
     );
     expect(unexecutedLines).toHaveLength(1);
     expect(unexecutedLines[0]).toContain('::notice title=Tolkira::');
-    expect(unexecutedLines[0]).toContain('0 executed scenarios');
+    expect(unexecutedLines[0]).toContain('0 scenarios with results');
     expect(unexecutedLines[0]).toContain('1 unexecuted');
     expect(unexecutedLines[0]).not.toContain('No scenarios');
   });
@@ -388,7 +388,7 @@ describe('GitHub annotations', () => {
     expect(notices).toHaveLength(1);
     expect(notices[0]).toContain('run failed');
     expect(notices[0]).not.toMatch(
-      /^::notice title=Tolkira::1 scenarios: 1 passed, 0 unexecuted$/,
+      /^::notice title=Tolkira::1 scenarios with results: 1 passed, 0 unexecuted$/,
     );
     expect(formatMarkdownSummary(summary)).toMatch(
       /\|[ \t]*Status[ \t]*\|[ \t]*failed[ \t]*\|/,
@@ -730,7 +730,7 @@ describe('Azure DevOps annotations', () => {
     expect(annotationLines(azureOutput(summary))).toEqual([
       '##vso[task.logissue type=error]Checkout: Pays with card — ' +
         'Expected 1 to equal 2',
-      '##[section]Tolkira: 2 scenarios: 1 passed, 1 failed; 0 unexecuted',
+      '##[section]Tolkira: 2 scenarios with results: 1 passed, 1 failed; 0 unexecuted',
     ]);
   });
 
@@ -754,7 +754,7 @@ describe('Azure DevOps annotations', () => {
       '##vso[task.logissue type=warning]CI feature: Skipped was skipped',
       '##vso[task.logissue type=warning]CI feature: Pending was pending',
       '##vso[task.logissue type=warning]CI feature: Unknown was unknown',
-      '##[section]Tolkira: 7 scenarios: 1 passed, 1 failed, 1 skipped, ' +
+      '##[section]Tolkira: 7 scenarios with results: 1 passed, 1 failed, 1 skipped, ' +
         '1 pending, 1 undefined, 1 ambiguous, 1 unknown; 2 unexecuted',
     ]);
     expect(azureOutput(summary)).not.toContain('Not run');
@@ -767,7 +767,7 @@ describe('Azure DevOps annotations', () => {
     ]);
 
     expect(annotationLines(azureOutput(summary))).toEqual([
-      '##[section]Tolkira: 0 executed scenarios; 2 unexecuted',
+      '##[section]Tolkira: 0 scenarios with results; 2 unexecuted',
     ]);
   });
 
@@ -786,7 +786,7 @@ describe('Azure DevOps annotations', () => {
 
     expect(annotationLines(azureOutput(summary))).toEqual([
       RUN_FAILED,
-      '##[section]Tolkira: 2 scenarios: 2 passed; 0 unexecuted; run failed',
+      '##[section]Tolkira: 2 scenarios with results: 2 passed; 0 unexecuted; run failed',
     ]);
   });
 
@@ -851,7 +851,7 @@ describe('Azure DevOps annotations', () => {
       '##vso[task.logissue type=warning]Tolkira: 10 more annotations omitted',
     );
     expect(lines.at(-1)).toBe(
-      '##[section]Tolkira: 80 scenarios: 55 failed, 25 skipped; 0 unexecuted',
+      '##[section]Tolkira: 80 scenarios with results: 55 failed, 25 skipped; 0 unexecuted',
     );
   });
 
@@ -1046,7 +1046,7 @@ describe('Markdown CI summary', () => {
     expectTableCount(markdown, 'Unexecuted', unexecuted);
     expectTableCount(markdown, 'Steps failed', summary.counts.steps.failed);
     expectTableCount(markdown, 'Steps skipped', summary.counts.steps.skipped);
-    expect(markdown).toMatch(/^\s*\|\s*Duration[^|]*\|/m);
+    expect(markdown).toMatch(/^\s*\|\s*Test time[^|]*\|/m);
     expectTableCount(markdown, 'Attachments', summary.attachments.total);
     expectTableCount(markdown, 'Attachment bytes', summary.attachments.bytes);
 

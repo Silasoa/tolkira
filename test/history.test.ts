@@ -308,7 +308,7 @@ describe('reading the history sidecar', () => {
     ).resolves.toEqual([]);
   });
 
-  it('ignores unknown fields inside schema version 1', async () => {
+  it('ignores unknown fields and preserves revision inside schema version 1', async () => {
     const clean = JSON.parse(
       await readFile(fixture('two-runs.json'), 'utf8'),
     ) as { runs: HistoryRun[] };
@@ -317,6 +317,7 @@ describe('reading the history sidecar', () => {
       future: { note: 'ignore me' },
       runs: clean.runs.map((run) => ({
         ...run,
+        futureField: 'abc123',
         revision: 'abc123',
         counts: {
           ...run.counts,
@@ -326,7 +327,9 @@ describe('reading the history sidecar', () => {
     };
     const file = await writeRaw('noisy.json', JSON.stringify(noisy));
 
-    await expect(readHistory(file)).resolves.toStrictEqual(clean.runs);
+    await expect(readHistory(file)).resolves.toStrictEqual(
+      clean.runs.map((run) => ({ ...run, revision: 'abc123' })),
+    );
   });
 
   it('ignores prototype-shaped keys without polluting Object.prototype', async () => {

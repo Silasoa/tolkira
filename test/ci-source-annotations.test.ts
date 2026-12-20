@@ -97,7 +97,7 @@ describe('GitHub source-aware annotations under --details', () => {
       '::notice file=features/checkout.feature,line=10,col=2,title=Skipped::Checkout: waits by webhook was skipped',
       '::error title=Checkout%3A no source::boom',
       '::error file=features/checkout.feature,line=14,title=Checkout%3A line only::boom',
-      '::notice title=Tolkira::4 scenarios: 3 failed, 1 skipped, 0 unexecuted',
+      '::notice title=Tolkira::4 scenarios with results: 3 failed, 1 skipped, 0 unexecuted',
     ]);
   });
 
@@ -210,7 +210,7 @@ describe('GitHub source-aware annotations under --details', () => {
     expect(run.stderr).toBe('');
     expect(run.stdout).toBe(
       '::error title=Happy HTML reporting%3A Fred wants to see passing scenarios in the HTML report::Expected values to be strictly equal: -8 !== 0\n' +
-        '::notice title=Tolkira::6 scenarios: 5 passed, 1 failed, 0 unexecuted\n',
+        '::notice title=Tolkira::6 scenarios with results: 5 passed, 1 failed, 0 unexecuted\n',
     );
   });
 
@@ -257,7 +257,7 @@ describe('GitHub source-aware annotations under --details', () => {
     expect(plain.stderr).toBe('');
     expect(plain.stdout).toBe(
       '::error title=Checkout%3A Evil%0A%3A%3Aerror title=x%3A%3A::boom%0A%0Anext\n' +
-        '::notice title=Tolkira::1 scenarios: 1 failed, 0 unexecuted\n',
+        '::notice title=Tolkira::1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
 
     const detailed = await cli([input, '--ci', 'github', '--details']);
@@ -265,7 +265,7 @@ describe('GitHub source-aware annotations under --details', () => {
     expect(detailed.stderr).toBe('');
     expect(detailed.stdout).toBe(
       '::error file=features/hostile.feature,line=6,col=2,title=Checkout%3A Evil%0A%3A%3Aerror title=x%3A%3A::boom%0A%0Anext\n' +
-        '::notice title=Tolkira::1 scenarios: 1 failed, 0 unexecuted\n',
+        '::notice title=Tolkira::1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
     for (const output of [plain.stdout, detailed.stdout]) {
       for (const control of ['\u001b', '\u0007', '\u202e', '\t', '\r']) {
@@ -301,7 +301,7 @@ describe('GitHub source-aware annotations under --details', () => {
       '::notice title=Tolkira::1 more annotations omitted',
     );
     expect(lines.at(-1)).toBe(
-      '::notice title=Tolkira::51 scenarios: 51 failed, 0 unexecuted',
+      '::notice title=Tolkira::51 scenarios with results: 51 failed, 0 unexecuted',
     );
   });
 });
@@ -327,7 +327,7 @@ describe('GitHub annotation escaping and sanitisation in all modes', () => {
 
     expect(lines).toEqual([
       '::error title=Feat%3A a%2Cb%25%3A linered%0D%0A%0A%0A%0Aend::boomred%0D%0A%0A%0A%0Aend%250A',
-      '::notice title=Tolkira::1 scenarios: 1 failed, 0 unexecuted',
+      '::notice title=Tolkira::1 scenarios with results: 1 failed, 0 unexecuted',
     ]);
     for (const control of [
       '\u001b',
@@ -382,7 +382,7 @@ describe('GitHub annotation escaping and sanitisation in all modes', () => {
 
     expect(lines).toEqual([
       '::error title=CI feature%3A evil%0A%3A%3Aerror title=x%3A%3A::boom%0A::error title=y::',
-      '::notice title=Tolkira::1 scenarios: 1 failed, 0 unexecuted',
+      '::notice title=Tolkira::1 scenarios with results: 1 failed, 0 unexecuted',
     ]);
     expect(lines.filter((line) => line.startsWith('::error '))).toHaveLength(1);
   });
@@ -398,7 +398,7 @@ describe('GitHub annotation escaping and sanitisation in all modes', () => {
 
     expect(formatCiAs(summary, 'github')).toBe(
       '::notice title=Skipped::Feat: skip%0D%0A%0Aend was skipped\n' +
-        '::notice title=Tolkira::1 scenarios: 1 skipped, 0 unexecuted\n',
+        '::notice title=Tolkira::1 scenarios with results: 1 skipped, 0 unexecuted\n',
     );
   });
 
