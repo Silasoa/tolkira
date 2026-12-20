@@ -58,7 +58,7 @@ Features use `playwright://<idPrefix>/<project>`; a report with neither a
 project name nor a project id uses
 `playwright://<idPrefix>/file/<normalised-file>`. Playwright always creates
 these real feature identities, so it is not affected by the featureless
-Messages synthetic-feature fallback (Tolkira 0.9.0). Each scenario keeps the spec
+Messages synthetic-feature fallback (Tolkira 0.9.0 or newer). Each scenario keeps the spec
 file as its URI, so directory merging and provenance stay per file. The spec
 (test) line, not the describe line, becomes render metadata: the scenario
 summary shows `file:line` (`movie-list.spec.ts:3`), so a project feature that

@@ -183,6 +183,7 @@
   "report.testTime": "Testzeit",
   "report.testTimeTitle": "Summe des letzten Versuchs je Szenario und der Lauf-Hooks",
   "report.unexecuted": "{count} nicht ausgeführt",
+  "report.unnamedScenario": "(unbenannt)",
   "report.views": "Berichtsansichten",
   "status.ambiguous": "Mehrdeutig",
   "status.failed": "Fehlgeschlagen",

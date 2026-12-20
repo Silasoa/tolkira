@@ -1,18 +1,32 @@
 import { readFile } from 'node:fs/promises';
 import type { Envelope } from '@cucumber/messages';
 import { describe, expect, it } from 'vitest';
+import { compareBaseline } from '../src/baseline.js';
 import { buildHistoryRun } from '../src/history.js';
 import { parseMessages } from '../src/input/messages.js';
+import { sanitizeEnvelopes } from '../src/input/sanitize.js';
 import { buildLoadedRun } from '../src/loaded-run.js';
+import { indexRun } from '../src/report/index-run.js';
 import { buildReportModel } from '../src/report/model.js';
 import { renderHtml } from '../src/render/html.js';
-import { displayUri, summarizeEnvelopes } from '../src/summary.js';
+import {
+  displayUri,
+  scenarioIdentities,
+  summarizeEnvelopes,
+} from '../src/summary.js';
 import {
   featurelessEnvelopes,
   type FeaturelessScenarioSpec,
 } from './featureless-messages-helpers.js';
 import { messagesFixture } from './fixtures.js';
-import { featureList, matrixTable } from './render-helpers.js';
+import {
+  cells,
+  featureList,
+  featureNames,
+  matrixTable,
+  tableRow,
+  tagTable,
+} from './render-helpers.js';
 
 const featurelessFixture = messagesFixture('featureless.ndjson');
 const CHECKOUT = 'features/featureless/checkout.feature';
@@ -25,39 +39,12 @@ async function fixtureEnvelopes(): Promise<Envelope[]> {
   );
 }
 
-function featureNames(html: string): string[] {
-  return [
-    ...html.matchAll(
-      /<details class="feature [^"]*"[^>]*>[\s\S]*?<h2>(.*?)<\/h2>/g,
-    ),
-  ].map((match) => match[1] ?? '');
-}
-
 function featureRowCount(html: string): number {
   return (html.match(/<details class="feature /g) ?? []).length;
 }
 
-function tableRow(table: string, marker: string): string {
-  const index = table.indexOf(marker);
-  expect(index, marker).toBeGreaterThan(-1);
-  const start = table.lastIndexOf('<tr', index);
-  return table.slice(start, table.indexOf('</tr>', index));
-}
-
-function cells(row: string): string[] {
-  return [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((match) =>
-    (match[1] ?? '').trim(),
-  );
-}
-
-function tagTable(html: string): string {
-  const start = html.indexOf('<table class="tagTable">');
-  expect(start, 'tagTable').toBeGreaterThan(-1);
-  return html.slice(start, html.indexOf('</table>', start));
-}
-
 function realFeatureEnvelopes(
-  featureName: string,
+  featureName: string | undefined,
   uri: string,
   scenarioName: string,
   id: string,
@@ -72,7 +59,7 @@ function realFeatureEnvelopes(
           location: { line: 1, column: 1 },
           language: 'en',
           keyword: 'Feature',
-          name: featureName,
+          ...(featureName === undefined ? {} : { name: featureName }),
           description: '',
           children: [
             {
@@ -257,6 +244,11 @@ describe('featureless Messages fixture', () => {
     expect(featureNames(html)).toEqual([CHECKOUT, SEARCH, 'Feature']);
     expect(featureRowCount(html)).toBe(3);
     expect(summary.counts.features).toBe(featureNames(html).length);
+    expect(html).not.toContain(`<span class="featureUri">${CHECKOUT}</span>`);
+    expect(html).not.toContain(`<span class="featureUri">${SEARCH}</span>`);
+    expect(html).toContain(`<span class="featureUri">${SEARCH}:3</span>`);
+    expect(html).not.toContain(`<span class="matrixUri">${CHECKOUT}</span>`);
+    expect(html).not.toContain(`<span class="matrixUri">${SEARCH}</span>`);
     expect(html).toContain('data:image/png;base64,');
   });
 
@@ -317,6 +309,9 @@ describe('featureless Messages fixture', () => {
       ...matrix.matchAll(/<span class="matrixName">(.*?)<\/span>/g),
     ].map((match) => match[1]);
     expect(matrixNames).toEqual([CHECKOUT, SEARCH, 'Feature']);
+    expect(matrix).not.toContain(`<span class="matrixUri">${CHECKOUT}</span>`);
+    expect(matrix).not.toContain(`<span class="matrixUri">${SEARCH}</span>`);
+    expect(matrix).toContain('class="matrixUri"');
     const checkoutRow = cells(
       tableRow(matrix, `<span class="matrixName">${CHECKOUT}</span>`),
     );
@@ -439,6 +434,126 @@ describe('featureless Messages edge cases', () => {
     expect(summary.scenarios[0]?.example).toBeUndefined();
     expect(html).toContain('<h2>features/nameless.feature</h2>');
     expect(html).toContain('data-scenario-name=""');
+    expect(html).toContain('<h3 class="scenarioName">(unnamed)</h3>');
+    expect(html).not.toContain('<h3 class="scenarioName"></h3>');
+  });
+
+  it('localizes the unnamed scenario fallback in HTML while keeping summary names raw', async () => {
+    const envelopes = featurelessEnvelopes({
+      id: 'nameless-fail',
+      uri: 'features/nameless-fail.feature',
+      name: '',
+      status: 'FAILED',
+      message: 'unnamed failure',
+      tags: ['@unnamed'],
+    });
+    const summary = summarizeEnvelopes(envelopes);
+    const english = await renderHtml(envelopes, { title: 'Unnamed EN' });
+    const german = await renderHtml(envelopes, {
+      title: 'Unnamed DE',
+      locale: 'de',
+    });
+
+    expect(summary.scenarios[0]?.name).toBe('');
+    expect(english).toContain('<h3 class="scenarioName">(unnamed)</h3>');
+    expect(english).toContain('<p class="incidentScenario">(unnamed)</p>');
+    expect(english).toContain('data-copy-scenario="(unnamed)"');
+    expect(english).toContain('data-scenario-name=""');
+    expect(english).toContain('id="scenario-1-1"');
+    expect(english).toContain('href="#incident"');
+    expect(english).toContain('<span>(unnamed)</span></a>');
+    expect(english).not.toContain('<h3 class="scenarioName"></h3>');
+    expect(english).not.toContain('<p class="incidentScenario"></p>');
+
+    expect(german).toContain('<h3 class="scenarioName">(unbenannt)</h3>');
+    expect(german).toContain('<p class="incidentScenario">(unbenannt)</p>');
+    expect(german).toContain('data-copy-scenario="(unbenannt)"');
+    expect(german).toContain('data-scenario-name=""');
+    expect(german).not.toContain('(unnamed)');
+  });
+
+  it('matches baseline identity for real features with missing or empty names', () => {
+    const missing = realFeatureEnvelopes(
+      undefined,
+      'features/nameless-real.feature',
+      'nameless real scenario',
+      'nameless-real',
+    );
+    const missingSummary = summarizeEnvelopes(missing);
+    expect(missingSummary.scenarios[0]?.feature).toBe('Feature');
+    const missingComparison = compareBaseline(
+      missingSummary,
+      scenarioIdentities(indexRun(sanitizeEnvelopes(missing))),
+    );
+    expect(missingComparison.block.counts).toEqual({
+      newFailures: 0,
+      fixed: 0,
+      stillFailing: 0,
+      other: 1,
+      notInThisRun: 0,
+      added: 0,
+      ambiguous: 0,
+    });
+    expect(missingComparison.changes.size).toBe(0);
+
+    const empty = realFeatureEnvelopes(
+      '',
+      'features/empty-real.feature',
+      'empty real scenario',
+      'empty-real',
+    );
+    const emptySummary = summarizeEnvelopes(empty);
+    expect(emptySummary.scenarios[0]?.feature).toBe('');
+    const emptyComparison = compareBaseline(
+      emptySummary,
+      scenarioIdentities(indexRun(sanitizeEnvelopes(empty))),
+    );
+    expect(emptyComparison.block.counts.newFailures).toBe(0);
+    expect(emptyComparison.block.counts.notInThisRun).toBe(0);
+    expect(emptyComparison.changes.size).toBe(0);
+  });
+
+  it('uses the first feature document for a shared URI in both HTML and summary', async () => {
+    const envelopes = [
+      ...realFeatureEnvelopes(
+        'First document',
+        'features/shared.feature',
+        'first scenario',
+        'first',
+      ),
+      ...realFeatureEnvelopes(
+        'Second document',
+        'features/shared.feature',
+        'second scenario',
+        'second',
+      ),
+      ...featurelessEnvelopes({
+        id: 'orphan',
+        uri: 'features/shared.feature',
+        name: 'orphan scenario',
+      }),
+    ];
+    const model = buildReportModel(envelopes);
+    const summary = summarizeEnvelopes(envelopes);
+    const repeat = summarizeEnvelopes(envelopes);
+    const html = await renderHtml(envelopes, { title: 'Shared URI' });
+
+    expect(model.features.map((feature) => feature.name)).toEqual([
+      'First document',
+      'Second document',
+    ]);
+    expect(
+      model.scenarios.find((scenario) => scenario.name === 'orphan scenario')
+        ?.featureName,
+    ).toBe('First document');
+    expect(summary.counts.features).toBe(2);
+    expect(
+      summary.scenarios.find((scenario) => scenario.name === 'orphan scenario')
+        ?.feature,
+    ).toBe('First document');
+    expect(featureNames(html)).toEqual(['First document', 'Second document']);
+    expect(summary.counts.features).toBe(featureNames(html).length);
+    expect(repeat).toEqual(summary);
   });
 
   it('groups matching raw sources and separates distinct raw sources with the same fallback label', () => {
@@ -774,6 +889,11 @@ describe('featureless Messages edge cases', () => {
       'Real feature',
       'features/pass.feature',
     ]);
+    expect([...html.matchAll(/class="featureUri"/g)]).toHaveLength(1);
+    expect([...html.matchAll(/class="matrixUri"/g)]).toHaveLength(1);
+    expect(html).toContain(
+      '<span class="featureUri">features/real.feature:2</span>',
+    );
   });
 
   it('does not duplicate a real feature when a featureless pickle shares its URI', async () => {

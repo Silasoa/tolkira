@@ -23,6 +23,8 @@ import {
   backgroundLabelsOf,
   earlierExecutedStarts,
   exampleCoordinateFor,
+  featureForPickle,
+  featureNameFor,
   featurelessSource,
   hasRawCiFields,
   indexRun,
@@ -225,13 +227,6 @@ function scenarioStatus(results: TestStepResult[]): SummaryStatus {
   return toStatus(getWorstTestStepResult(results).status);
 }
 
-function featureFor(index: RunIndex, pickle: Pickle): Feature | undefined {
-  return (
-    index.featureByScenarioId.get(pickle.astNodeIds[0] ?? '') ??
-    index.featuresByUri.get(pickle.uri)
-  );
-}
-
 function safeCiUrl(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(value)) {
@@ -431,11 +426,11 @@ export function summarizeIndex(
     const resultByStep = new Map(
       finished.map((entry) => [entry.testStepId, entry.testStepResult]),
     );
-    const feature = featureFor(index, pickle);
+    const feature = featureForPickle(index, pickle);
     const synthetic = feature ? undefined : featurelessSource(pickle.uri);
     if (feature) featureSet.add(feature);
     else if (synthetic) syntheticFeatureKeys.add(synthetic.key);
-    const featureName = feature?.name ?? synthetic?.name ?? 'Feature';
+    const featureName = featureNameFor(feature, pickle.uri);
     const pickleSteps = new Map(
       (pickle.steps ?? []).map((step) => [step.id, step]),
     );
@@ -642,11 +637,11 @@ export function scenarioIdentities(index: RunIndex): SummaryScenarioIdentity[] {
     const started = index.attempts.get(pickle.id);
     if (!started) continue;
     const finished = index.results.get(started.id) ?? [];
-    const feature = featureFor(index, pickle);
+    const feature = featureForPickle(index, pickle);
     const example = exampleCoordinateFor(index, pickle);
     rows.push({
       id: pickle.id,
-      feature: feature?.name ?? featurelessSource(pickle.uri).name,
+      feature: featureNameFor(feature, pickle.uri),
       name: pickle.name ?? '',
       uri: displayUri(pickle.uri ?? ''),
       status: scenarioStatus(finished.map((entry) => entry.testStepResult)),

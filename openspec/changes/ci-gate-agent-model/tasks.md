@@ -355,17 +355,39 @@ body tests (no re-pin needed), and is closed.
 
 ## 8. S8 — B-069 featureless Messages grouping
 
-- [ ] 8.1 TDD-Red: add a featureless Messages fixture (passed/failed scenarios,
+- [x] 8.1 TDD-Red: add a featureless Messages fixture (passed/failed scenarios,
   tags, same/different URIs, missing URI) asserting one synthetic feature row
   in HTML and JSON, failed scenario visible, counts.features/scenario.feature
   agree, exception-first order, matrix/tag overview/triage/incident/anchors
   consistent, no duplicate rows, multiple featureless sources deterministic;
   pin normal fixture bytes unchanged and document feature fallback migration.
+  Done: Red `b8ba71f`, implementation `93c156d`, fixer pass resolving every
+  SEC/STR/UXR/CMP/CR/DAR finding without weakening Red tests or default bytes:
+  shared `featurelessSource`/`featureForPickle`/`featureNameFor` (nameless real
+  feature baseline identity, first feature document wins for a shared URI),
+  HTML/MD source-label dedupe, localized `(unnamed)`/`(unbenannt)`
+  `report.unnamedScenario` fallback with raw summary names, accepted duplicate
+  label limit + synthetic-name-cap decision in `BACKLOG.md`, CMP/I18N/doc/floor
+  rewrites and strong per-doc pins, helper cleanup/dedupe and expanded
+  three-engine e2e (mixed ordering, counts, empty URI, static, de 320px/200%).
+  Gate: `npm run check` green (153 files / 2,960 passed / 58 skipped, 95.68 %
+  statements; typecheck/lint/knip/format/build), `npm run test:e2e` green
+  (569 passed / 10 skipped on Chromium, Firefox and WebKit), `npm run
+  package:check` (100 entries), `openspec validate ci-gate-agent-model
+  --strict` and `npm run hygiene` green. Default report hash `d941cd76…`
+  unchanged; ordinary real-feature inputs byte-identical; intentional pin
+  moves: internal `dist/report/index-run.d.ts` (e078bc00…),
+  `dist/render/format.d.ts` (2c76d2c6…), `dist/i18n/catalogs.d.ts`
+  (034026e7…) and declaration manifest `5248234d…`; public declarations,
+  compat bundles and report pin unchanged. Bundles `dist/cli.js` 458,112 B
+  (ceiling 465,359, headroom 7,247) and `dist/index.js` 388,177 B (ceiling
+  407,672, headroom 19,495).
 - [ ] 8.2 Implement shared featureless key/fallback for model and summary,
   update docs/AGENT-INTERFACE/LIMITATIONS/report tests and e2e; document that old
   featureless baselines with `feature: ""` need re-baselining with 0.9.0; run
   browser check and required host rows 1–5 (or written exception). Review set:
-  SCR, CR, DAR, STR, SEC, UXR, CMP; commit S8.
+  SCR, CR, DAR, STR, SEC, UXR, CMP; commit S8. Note: host rows 1–5 pending host
+  worker (implementation, tests, docs and S8 fixer pass are complete).
 
 ## 9. S9 — B-067 display-URI hardening
 

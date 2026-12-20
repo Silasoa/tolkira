@@ -227,3 +227,51 @@ pinned contracts; they were corrected without weakening their intent:
   default report hash `d941cd76…` unchanged; bundles `dist/cli.js` 457,599 B
   (ceiling 465,359, headroom 7,760) and `dist/index.js` 387,662 B (ceiling
   407,672, headroom 20,010), compat ESM 18,367 B / CJS 300 B unchanged.
+
+## Fixer addendum (S8 review findings)
+
+All S8 review findings (SEC, STR, UXR, CMP, CR, DAR, SCR pending host rows)
+were resolved without weakening Red tests or default bytes:
+
+- **Shared feature seam:** `featurelessSource` now uses the raw pickle URI or
+  one shared fallback key (the unreachable display-URI key rung and wording are
+  gone). `featureForPickle` picks scenario AST first and the first feature
+  document per raw URI for model, summary and baseline identity; `featureNameFor`
+  resolves the feature name once for model/summary/identity (a nameless real
+  feature maps to `Feature`, an empty string stays `""`). Regression tests cover
+  a missing-name real feature baseline roundtrip and duplicate-URI feature docs
+  with an unmatched pickle (HTML and summary agree and stay stable).
+- **Featureless UI polish:** a source label equal to the feature name is
+  suppressed in `.featureUri`/`.matrixUri`; empty scenario names render the
+  localized `report.unnamedScenario` fallback (`(unnamed)`/`(unbenannt)`) in
+  rows, incident, triage, copy metadata and search while summary `name` stays
+  raw. Duplicate visible headings from distinct raw sources that collapse to the
+  same display fallback are documented as an accepted `LIMITATIONS.md` limit
+  with a user-report trigger. The uncapped synthetic display name is recorded
+  as a `BACKLOG.md` decision with trigger (B-067 stays in S9).
+- **Docs and pins:** `CUCUMBER-COMPATIBILITY.md` gains its own
+  `## Messages without a Gherkin document` section before `## Scenario outlines`
+  with the official-formatter difference, date and verified reference updated;
+  `AGENT-INTERFACE.md`, `ARCHITECTURE.md`, `CI.md`, `I18N.md`,
+  `PLAYWRIGHT-JSON.md`, `GLOSSARY.md`, `LIMITATIONS.md`, `BACKLOG.md`,
+  `design.md` and `proposal.md` align wording, floors (`Tolkira 0.9.0 or
+  newer`), model-order vs HTML exception-first order, key chain, the new
+  catalog key and the untranslated `Feature` fallback. `featureless-messages-docs-s8.test.ts`
+  now pins each doc separately plus whole-doc stale-phrase guards.
+- **Tests/e2e:** helper options were trimmed to what tests use, `featureNames`,
+  `tableRow`, `cells`, `tagTable` moved to shared render helpers (also reused
+  by `render-tags.test.ts`), the model extracts one feature-row builder, and
+  `test/e2e/featureless.spec.ts` adds anchors/counts, mixed real+featureless
+  order, matrix/tag numeric counts, empty-URI `Feature`, a `--static` pass and
+  a German `320 px`/`200 %` long-heading overflow pass.
+- **Gate:** `npm run check` green (153 files / 2,960 passed / 58 skipped,
+  95.68 % statements), `npm run test:e2e` green (569 passed / 10 skipped on
+  Chromium, Firefox and WebKit), `npm run package:check` (100 entries),
+  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green;
+  report hash `d941cd76…` unchanged. Intentional pin moves: internal
+  `dist/report/index-run.d.ts` `e078bc00…`, `dist/render/format.d.ts`
+  `2c76d2c6…`, `dist/i18n/catalogs.d.ts` `034026e7…` and declaration manifest
+  `5248234d…`; public declarations/compat unchanged. Bundles `dist/cli.js`
+  458,112 B (ceiling 465,359, headroom 7,247) and `dist/index.js` 388,177 B
+  (ceiling 407,672, headroom 19,495). Tasks 8.1 ticked; task 8.2 left open
+  only for host rows 1–5 pending the separate host worker.

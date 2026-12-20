@@ -33,7 +33,12 @@ export function renderFeatureMatrix(model: ReportModel, t: Translator): string {
           return `<td class="num${count === 0 ? ' zero' : ''}">${t.number(count)}</td>`;
         })
         .join('');
-      return `<tr><th scope="row"><span class="matrixName">${escapeHtml(feature.name)}</span><span class="matrixUri">${escapeHtml(featureSourceLabel(feature, t))}</span></th><td class="num">${t.number(executed.length)}</td>${cells}<td class="num">${durationLabel(feature.durationMs, t)}</td></tr>`;
+      const sourceLabel = featureSourceLabel(feature, t);
+      const matrixUri =
+        sourceLabel && sourceLabel !== feature.name
+          ? `<span class="matrixUri">${escapeHtml(sourceLabel)}</span>`
+          : '';
+      return `<tr><th scope="row"><span class="matrixName">${escapeHtml(feature.name)}</span>${matrixUri}</th><td class="num">${t.number(executed.length)}</td>${cells}<td class="num">${durationLabel(feature.durationMs, t)}</td></tr>`;
     })
     .join('');
   return `<table class="featureTable"><thead>${head}</thead><tbody>${rows}</tbody></table>`;

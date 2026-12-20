@@ -40,7 +40,7 @@ function renderTriageRow(
         scenario.id === incidentId
           ? '#incident'
           : `#${scenarioId(index, scenarioIndex)}`;
-      return `<li><a class="triageScenario" href="${href}"><span class="triageStatus ${statusClass(scenario.status)}">${statusLabel(scenario.status, t)}</span><span>${escapeHtml(scenarioLabel(scenario))}</span></a></li>`;
+      return `<li><a class="triageScenario" href="${href}"><span class="triageStatus ${statusClass(scenario.status)}">${statusLabel(scenario.status, t)}</span><span>${escapeHtml(scenarioLabel(scenario, t))}</span></a></li>`;
     })
     .join('');
   const more =

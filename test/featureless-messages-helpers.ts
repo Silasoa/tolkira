@@ -7,14 +7,6 @@ interface FeaturelessAttemptSpec {
   noResult?: boolean;
 }
 
-interface FeaturelessAttachmentSpec {
-  mediaType: string;
-  body: string;
-  fileName?: string;
-  contentEncoding?: string;
-  onStep?: boolean;
-}
-
 export interface FeaturelessScenarioSpec {
   id: string;
   uri: string;
@@ -22,15 +14,10 @@ export interface FeaturelessScenarioSpec {
   tags?: string[];
   status?: string;
   message?: string;
-  attempt?: number;
   location?: { line: number; column?: number };
   astNodeIds?: string[];
-  stepText?: string;
-  noSteps?: boolean;
   noStart?: boolean;
-  noResult?: boolean;
   attempts?: FeaturelessAttemptSpec[];
-  attachment?: FeaturelessAttachmentSpec;
 }
 
 const META = {
@@ -45,7 +32,7 @@ const META = {
 
 /**
  * Builds valid Messages envelopes for one or more pickles without any
- * gherkinDocument feature. Every scenario has one pickle step unless noSteps.
+ * gherkinDocument feature. Every scenario has one pickle step.
  */
 export function featurelessEnvelopes(
   ...scenarios: FeaturelessScenarioSpec[]
@@ -56,7 +43,6 @@ export function featurelessEnvelopes(
     const caseId = `${pickleId}-case`;
     const pickleStepId = `${pickleId}-pickle-step`;
     const testStepId = `${pickleId}-test-step`;
-    const hasSteps = scenario.noSteps !== true;
     envelopes.push({
       pickle: {
         id: pickleId,
@@ -69,23 +55,21 @@ export function featurelessEnvelopes(
           name,
           astNodeId: `${pickleId}-tag-${index}`,
         })),
-        steps: hasSteps
-          ? [
-              {
-                id: pickleStepId,
-                text: scenario.stepText ?? 'a step',
-                type: 'Action',
-                astNodeIds: [`${pickleId}-missing-step-ast`],
-              },
-            ]
-          : [],
+        steps: [
+          {
+            id: pickleStepId,
+            text: 'a step',
+            type: 'Action',
+            astNodeIds: [`${pickleId}-missing-step-ast`],
+          },
+        ],
       },
     });
     envelopes.push({
       testCase: {
         id: caseId,
         pickleId,
-        testSteps: hasSteps ? [{ id: testStepId, pickleStepId }] : [],
+        testSteps: [{ id: testStepId, pickleStepId }],
       },
     });
     if (scenario.noStart) continue;
@@ -95,12 +79,6 @@ export function featurelessEnvelopes(
         ...(scenario.message === undefined
           ? {}
           : { message: scenario.message }),
-        ...(scenario.attempt === undefined
-          ? {}
-          : { attempt: scenario.attempt }),
-        ...(scenario.noResult === undefined
-          ? {}
-          : { noResult: scenario.noResult }),
       },
     ];
     attempts.forEach((attempt, index) => {
@@ -114,7 +92,7 @@ export function featurelessEnvelopes(
           timestamp: { seconds, nanos: 0 },
         },
       });
-      if (!attempt.noResult && hasSteps) {
+      if (!attempt.noResult) {
         envelopes.push({
           testStepFinished: {
             testCaseStartedId: startedId,
@@ -127,23 +105,6 @@ export function featurelessEnvelopes(
                 : { message: attempt.message }),
             },
             timestamp: { seconds, nanos: 1_000_000 },
-          },
-        });
-      }
-      if (scenario.attachment && index === attempts.length - 1) {
-        const attachment = scenario.attachment;
-        envelopes.push({
-          attachment: {
-            body: attachment.body,
-            mediaType: attachment.mediaType,
-            ...(attachment.fileName === undefined
-              ? {}
-              : { fileName: attachment.fileName }),
-            ...(attachment.contentEncoding === undefined
-              ? {}
-              : { contentEncoding: attachment.contentEncoding }),
-            testCaseStartedId: startedId,
-            ...(attachment.onStep !== false && hasSteps ? { testStepId } : {}),
           },
         });
       }

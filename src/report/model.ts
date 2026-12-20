@@ -32,6 +32,8 @@ import { stripAnsi, stripBidiControls } from '../text.js';
 import { positiveInteger } from '../validation.js';
 import {
   earlierExecutedStarts,
+  featureForPickle,
+  featureNameFor,
   featurelessSource,
   hasRawCiFields,
   indexRun,
@@ -716,9 +718,7 @@ export function buildReportModel(
     const astEntry = scenarioNodeFor(index, pickle);
     const tree = outlineExample ?? astEntry;
     const rule = ruleOf(astEntry?.rule);
-    const feature =
-      index.featureByScenarioId.get(scenarioId) ??
-      index.featuresByKey.get(pickle.uri);
+    const feature = featureForPickle(index, pickle, scenarioId);
     const synthetic = feature ? undefined : featurelessSource(pickle.uri);
     const stepAttachments = stepRows.flatMap((step) => step.attachments);
     const hookAttachments = hookRows.flatMap((hook) => hook.attachments);
@@ -766,7 +766,7 @@ export function buildReportModel(
       // displayUri before output.
       uri: pickle.uri ?? '',
       ...(pickleLine ? { line: pickleLine } : {}),
-      featureName: feature?.name ?? synthetic?.name ?? 'Feature',
+      featureName: featureNameFor(feature, pickle.uri),
       ...(rule ? { rule } : {}),
       ...(rule?.name ? { ruleName: rule.name } : {}),
       status,
@@ -817,66 +817,34 @@ export function buildReportModel(
   }
 
   const featureRows: ReportFeature[] = [];
-  const inInputOrder = new Set(featureOrder);
-  const orderedFeatures = [
-    ...featureOrder,
-    ...[...featureScenarios.keys()].filter(
-      (feature) => !inInputOrder.has(feature),
-    ),
-  ];
-  for (const feature of orderedFeatures) {
-    const scenarios = featureScenarios.get(feature) ?? [];
-    if (scenarios.length === 0) continue;
-    const status = worstExecutedStatus(scenarios);
-    const featureUri = featureUris.get(feature) || scenarios[0]?.uri || '';
+  const buildFeatureRow = (
+    scenarios: ReportScenario[],
+    fields: {
+      name: string;
+      keyword: string;
+      uri: string;
+      description: string;
+      tags: string[];
+      backgrounds: ReportBackground[];
+    },
+    sourceUri: string = fields.uri,
+  ): ReportFeature => {
     const sourceFiles = new Set<string | undefined>([
       ...scenarios.map((scenario) => provenance?.get(scenario.uri)),
-      provenance?.get(featureUri),
+      provenance?.get(sourceUri),
     ]);
     const sourceFile =
       sourceFiles.size === 1 && !sourceFiles.has(undefined)
         ? [...sourceFiles][0]
         : undefined;
-    featureRows.push({
+    return {
       id: `feature-${featureRows.length + 1}`,
-      name: feature.name?.trim()
-        ? feature.name
-        : displayUri(scenarios[0]?.uri ?? ''),
-      keyword: feature.keyword,
-      uri: scenarios[0]?.uri ?? '',
-      description: normalizeText(feature.description),
-      tags: (feature.tags ?? []).map((tag) => tag.name),
-      backgrounds: backgroundsOf(feature.children ?? []),
-      status,
-      durationMs: finiteDuration(
-        scenarios.reduce((sum, scenario) => sum + scenario.durationMs, 0),
-      ),
-      scenarios,
-      attachments: scenarios.reduce(
-        (sum, scenario) => sum + scenario.attachments.length,
-        0,
-      ),
-      ...(sourceFile ? { sourceFile } : {}),
-    });
-  }
-  for (const synthetic of syntheticFeatures.values()) {
-    const scenarios = synthetic.scenarios;
-    const sourceFiles = new Set<string | undefined>([
-      ...scenarios.map((scenario) => provenance?.get(scenario.uri)),
-      provenance?.get(scenarios[0]?.uri ?? ''),
-    ]);
-    const sourceFile =
-      sourceFiles.size === 1 && !sourceFiles.has(undefined)
-        ? [...sourceFiles][0]
-        : undefined;
-    featureRows.push({
-      id: `feature-${featureRows.length + 1}`,
-      name: synthetic.name,
-      keyword: 'Feature',
-      uri: scenarios[0]?.uri ?? '',
-      description: '',
-      tags: [],
-      backgrounds: [],
+      name: fields.name,
+      keyword: fields.keyword,
+      uri: fields.uri,
+      description: fields.description,
+      tags: fields.tags,
+      backgrounds: fields.backgrounds,
       status: worstExecutedStatus(scenarios),
       durationMs: finiteDuration(
         scenarios.reduce((sum, scenario) => sum + scenario.durationMs, 0),
@@ -887,7 +855,47 @@ export function buildReportModel(
         0,
       ),
       ...(sourceFile ? { sourceFile } : {}),
-    });
+    };
+  };
+  const inInputOrder = new Set(featureOrder);
+  const orderedFeatures = [
+    ...featureOrder,
+    ...[...featureScenarios.keys()].filter(
+      (feature) => !inInputOrder.has(feature),
+    ),
+  ];
+  for (const feature of orderedFeatures) {
+    const scenarios = featureScenarios.get(feature) ?? [];
+    if (scenarios.length === 0) continue;
+    const featureUri = featureUris.get(feature) || scenarios[0]?.uri || '';
+    featureRows.push(
+      buildFeatureRow(
+        scenarios,
+        {
+          name: feature.name?.trim()
+            ? feature.name
+            : displayUri(scenarios[0]?.uri ?? ''),
+          keyword: feature.keyword,
+          uri: scenarios[0]?.uri ?? '',
+          description: normalizeText(feature.description),
+          tags: (feature.tags ?? []).map((tag) => tag.name),
+          backgrounds: backgroundsOf(feature.children ?? []),
+        },
+        featureUri,
+      ),
+    );
+  }
+  for (const synthetic of syntheticFeatures.values()) {
+    featureRows.push(
+      buildFeatureRow(synthetic.scenarios, {
+        name: synthetic.name,
+        keyword: 'Feature',
+        uri: synthetic.scenarios[0]?.uri ?? '',
+        description: '',
+        tags: [],
+        backgrounds: [],
+      }),
+    );
   }
 
   if (featureRows.some((feature) => !feature.sourceFile)) {

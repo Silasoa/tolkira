@@ -184,6 +184,7 @@ export type MessageKey =
   | "report.testTime"
   | "report.testTimeTitle"
   | "report.unexecuted"
+  | "report.unnamedScenario"
   | "report.views"
   | "status.ambiguous"
   | "status.failed"
@@ -409,6 +410,7 @@ export const en: Record<MessageKey, string> = {
   "report.testTime": "Test time",
   "report.testTimeTitle": "Sum of the final attempt per scenario and run hooks",
   "report.unexecuted": "{count} unexecuted",
+  "report.unnamedScenario": "(unnamed)",
   "report.views": "Report views",
   "status.ambiguous": "Ambiguous",
   "status.failed": "Failed",
@@ -635,6 +637,7 @@ export const de: Record<MessageKey, string> = {
   "report.testTime": "Testzeit",
   "report.testTimeTitle": "Summe des letzten Versuchs je Szenario und der Lauf-Hooks",
   "report.unexecuted": "{count} nicht ausgeführt",
+  "report.unnamedScenario": "(unbenannt)",
   "report.views": "Berichtsansichten",
   "status.ambiguous": "Mehrdeutig",
   "status.failed": "Fehlgeschlagen",

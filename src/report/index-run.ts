@@ -32,13 +32,36 @@ export interface FeaturelessSource {
 
 /**
  * Shared synthetic-feature identity for Messages without a feature document:
- * raw URI first, then display URI, then one stable fallback key; the display
+ * raw URI, else one shared fallback key for missing or empty URIs; the display
  * name is the display URI or `Feature` when empty.
  */
 export function featurelessSource(uri: unknown): FeaturelessSource {
   const raw = typeof uri === 'string' ? uri : '';
   const display = displayUri(raw);
-  return { key: raw || display, name: display || 'Feature' };
+  return { key: raw, name: display || 'Feature' };
+}
+
+/**
+ * Shared feature lookup for real Gherkin documents: scenario AST id first,
+ * then the first feature document registered for the raw pickle URI.
+ */
+export function featureForPickle(
+  index: RunIndex,
+  pickle: Pickle,
+  scenarioId: string = pickle.astNodeIds?.[0] ?? '',
+): Feature | undefined {
+  return (
+    index.featureByScenarioId.get(scenarioId) ??
+    index.featuresByUri.get(pickle.uri ?? '')
+  );
+}
+
+/** Shared feature name for report rows, summary rows and baseline identity. */
+export function featureNameFor(
+  feature: Feature | undefined,
+  uri: unknown,
+): string {
+  return feature ? (feature.name ?? 'Feature') : featurelessSource(uri).name;
 }
 
 export function timestampIso(timestamp: unknown): string | undefined {
@@ -248,9 +271,7 @@ export function earlierExecutedStarts(
 export interface RunIndex {
   /** Unique feature documents in first-appearance order. */
   featureDocuments: RunFeatureDocument[];
-  /** First feature per `uri || name`; the report model's fallback. */
-  featuresByKey: Map<string, Feature>;
-  /** Last feature per URI; the summary's fallback. */
+  /** First feature per raw URI; shared fallback for unmatched pickles. */
   featuresByUri: Map<string, Feature>;
   /** Last feature per AST scenario id. */
   featureByScenarioId: Map<string, Feature>;
@@ -378,7 +399,6 @@ function indexFeature(index: RunIndex, feature: Feature, uri: string): void {
 export function indexRun(envelopes: Envelope[]): RunIndex {
   const index: RunIndex = {
     featureDocuments: [],
-    featuresByKey: new Map(),
     featuresByUri: new Map(),
     featureByScenarioId: new Map(),
     scenarioTree: new Map(),
@@ -406,15 +426,9 @@ export function indexRun(envelopes: Envelope[]): RunIndex {
     if (envelope.gherkinDocument?.feature) {
       const feature = envelope.gherkinDocument.feature;
       const uri = envelope.gherkinDocument.uri ?? '';
-      if (
-        !index.featuresByKey.has(envelope.gherkinDocument.uri ?? feature.name)
-      ) {
-        index.featuresByKey.set(
-          envelope.gherkinDocument.uri ?? feature.name,
-          feature,
-        );
+      if (!index.featuresByUri.has(uri)) {
+        index.featuresByUri.set(uri, feature);
       }
-      index.featuresByUri.set(uri, feature);
       if (!seenFeatures.has(feature)) {
         seenFeatures.add(feature);
         index.featureDocuments.push({ feature, uri });

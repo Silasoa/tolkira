@@ -23,6 +23,7 @@ import {
 } from '../src/render/tags.js';
 import { de, en } from '../src/i18n/catalogs.js';
 import { fixturePath, messagesFixture } from './fixtures.js';
+import { cells, tableRow, tagTable } from './render-helpers.js';
 
 const english = createTranslator('en');
 const german = createTranslator('de');
@@ -97,24 +98,8 @@ function catalogValue(catalog: Record<string, string>, key: string): string {
 const englishText = (key: string): string => catalogValue(en, key);
 const germanText = (key: string): string => catalogValue(de, key);
 
-function tagTable(html: string): string {
-  const start = html.indexOf('<table class="tagTable">');
-  expect(start, 'tagTable').toBeGreaterThan(-1);
-  return html.slice(start, html.indexOf('</table>', start));
-}
-
 function rowFor(table: string, tag: string): string {
-  const marker = `<span class="tag">${tag}</span>`;
-  const index = table.indexOf(marker);
-  expect(index, `row for ${tag}`).toBeGreaterThan(-1);
-  const start = table.lastIndexOf('<tr', index);
-  return table.slice(start, table.indexOf('</tr>', index));
-}
-
-function cells(row: string): string[] {
-  return [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((match) =>
-    (match[1] ?? '').trim(),
-  );
+  return tableRow(table, `<span class="tag">${tag}</span>`);
 }
 
 function tableTags(table: string): string[] {

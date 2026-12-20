@@ -122,12 +122,16 @@ and gates so each can be implemented, committed and reviewed independently.
   user-approved Focus Bundle override of B-078's note that it should be a
   separate dedicated OpenSpec change; S20 records that override.
 - **S8 — B-069 featureless Messages grouping.** A Messages input without a
-  Gherkin feature document builds one synthetic feature row from the scenario's
-  display URI/name fallback so failed scenarios are visible in HTML and counted
-  in JSON (`counts.features` and the scenario `feature` fallback agree). Order,
-  tags, matrix, triage, row links and baseline identity stay consistent; normal
-  inputs remain byte-identical. This is a documented bug fix; old featureless
-  baselines with `feature: ""` need re-baselining.
+  Gherkin feature document builds one synthetic feature row per source (raw
+  pickle URI or one shared fallback key) from the scenario's display URI/name
+  fallback so failed scenarios are visible in HTML and counted in JSON
+  (`counts.features` and the scenario `feature` fallback agree). Synthetic rows
+  append after real features in model order while HTML keeps its exception-first
+  order; order, tags, matrix, triage, row links and baseline identity stay
+  consistent (including nameless real features); empty scenario names get a
+  localized report fallback while summary names stay raw; normal inputs remain
+  byte-identical. This is a documented bug fix; old featureless baselines with
+  `feature: ""` need re-baselining.
 - **S9 — B-067 display-URI de-homing edges.** Harden display-URI analysis with
   bounded repeated decoding (linear, capped), encoded-separator handling,
   adjacent home segments, Windows trailing dot/space canonicalisation, encoded

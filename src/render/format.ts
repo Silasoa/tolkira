@@ -162,13 +162,22 @@ export function scenarioSourceLabel(scenario: ReportScenario): string {
   return line === undefined ? uri : `${uri}:${line}`;
 }
 
+/** Empty scenario names get localized report chrome; summary data stays raw. */
+export function scenarioDisplayName(
+  scenario: ReportScenario,
+  t: Translator,
+): string {
+  return scenario.name.trim() ? scenario.name : t.t('report.unnamedScenario');
+}
+
 /** Outline rows carry the examples name and number before the scenario name. */
-export function scenarioLabel(scenario: ReportScenario): string {
+export function scenarioLabel(scenario: ReportScenario, t: Translator): string {
+  const name = scenarioDisplayName(scenario, t);
   const outline = scenario.outline;
-  if (!outline) return scenario.name;
+  if (!outline) return name;
   const number = `#${outline.examplesIndex + 1}.${outline.exampleIndex + 1}`;
   const examples = outline.examplesName ? `${outline.examplesName} ` : '';
-  return `${examples}${number} · ${scenario.name}`.trim();
+  return `${examples}${number} · ${name}`.trim();
 }
 
 export function featureSourceLabel(

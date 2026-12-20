@@ -135,31 +135,51 @@ asks or a locale needs them:
 ## Resolved
 
 - **B-069 Featureless Messages grouping** — resolved on 2026-12-20 in S8 of
-  `ci-gate-agent-model` (Red `b8ba71f`, meta-issue #38): Messages pickles
-  without a `gherkinDocument` feature get one deterministic synthetic feature
-  per source from the shared `featurelessSource` seam (raw pickle URI, then
-  display URI, then one stable fallback key), named `displayUri(uri)` or
-  `Feature` when empty, with keyword `Feature` and empty tags, backgrounds and
-  description. Synthetic rows append after real features in the model and
-  follow the existing exception-first HTML order; real features win for a shared
-  URI or scenario id. Summary `counts.features` and `scenarios[].feature`
+  `ci-gate-agent-model` (Red `b8ba71f`, implementation `93c156d`, fixer pass;
+  meta-issue #38): Messages pickles without a `gherkinDocument` feature get one
+  deterministic synthetic feature per source from the shared `featurelessSource`
+  seam (raw pickle URI, else one shared fallback key when missing or empty),
+  named `displayUri(uri)` or `Feature` when empty, with keyword `Feature` and
+  empty tags, backgrounds and description. Synthetic rows append after real
+  features in model order and follow the existing exception-first HTML order;
+  real features win for a shared URI or scenario id (the first feature document
+  wins for a duplicate URI); one shared `featureForPickle`/`featureNameFor`
+  seam aligns the model, summary, HTML and baseline identity, including a
+  nameless real feature. Summary `counts.features` and `scenarios[].feature`
   include the synthetic features, baseline identity matches new fallback rows,
   and old 0.8 `feature: ""` baselines are a different identity documented for
-  re-baselining with 0.9.0. Ordinary inputs stay byte-identical (report hash
+  re-baselining with 0.9.0. The HTML feature/matrix source label is suppressed
+  when it equals the feature name; an empty scenario name shows the localized
+  `report.unnamedScenario` (`(unnamed)`/`(unbenannt)`) UI fallback in row,
+  incident, triage, copy metadata and search while summary `name` stays raw.
+  Distinct raw sources that collapse to the same display fallback stay separate
+  rows with the same visible heading (accepted limit in `LIMITATIONS.md` with a
+  user-report trigger); the uncapped synthetic display name is a recorded
+  decision with trigger below. Ordinary inputs stay byte-identical (report hash
   `d941cd76…`, goldens, characterization and public declarations unchanged);
-  only the internal `dist/report/index-run.d.ts` declaration hash moved.
-  Evidence: `test/fixtures/messages/featureless.ndjson`,
+  intentional build-pin moves: internal `dist/report/index-run.d.ts`,
+  `dist/render/format.d.ts`, `dist/i18n/catalogs.d.ts` and the declaration
+  manifest hash. Evidence: `test/fixtures/messages/featureless.ndjson`,
   `test/featureless-messages-s8.test.ts`,
   `test/featureless-messages-cli-s8.test.ts`,
   `test/featureless-messages-docs-s8.test.ts` and
   `test/e2e/featureless.spec.ts`; docs updated in `AGENT-INTERFACE.md`,
   `LIMITATIONS.md`, `ARCHITECTURE.md`, `CI.md`, `CUCUMBER-COMPATIBILITY.md`,
-  `PLAYWRIGHT-JSON.md`, `GLOSSARY.md` and `red-run-s8.md`. Gate: `npm run check`
-  (153 files / 2,949 passed / 58 skipped, 95.68 % statements),
-  `npm run test:e2e` (563 passed / 10 skipped on Chromium, Firefox and WebKit),
-  `npm run package:check` (100 entries), strict OpenSpec validation and
-  `npm run hygiene` green; bundles `dist/cli.js` 457,599 B (ceiling 465,359)
-  and `dist/index.js` 387,662 B (ceiling 407,672).
+  `I18N.md`, `PLAYWRIGHT-JSON.md`, `GLOSSARY.md`, `red-run-s8.md` and
+  `openspec/changes/ci-gate-agent-model/design.md`/`proposal.md`. Gate:
+  `npm run check` green (153 files / 2,960 passed / 58 skipped, 95.68 %
+  statements; typecheck/lint/knip/format/build), `npm run test:e2e` green
+  (569 passed / 10 skipped on Chromium, Firefox and WebKit), `npm run
+  package:check` (100 entries), `openspec validate ci-gate-agent-model
+  --strict` and `npm run hygiene` green; default report hash `d941cd76…`
+  unchanged. Intentional build pins: `dist/report/index-run.d.ts`
+  `e078bc00…`, `dist/render/format.d.ts` `2c76d2c6…`,
+  `dist/i18n/catalogs.d.ts` `034026e7…` and declaration manifest
+  `5248234d…`; public declarations/compat bundles untouched. Bundles
+  `dist/cli.js` 458,112 B (ceiling 465,359, headroom 7,247) and
+  `dist/index.js` 388,177 B (ceiling 407,672, headroom 19,495). Tasks 8.1
+  ticked; task 8.2 stays open only for host rows 1–5 pending the separate host
+  worker.
 - **B-078 Bounded logo read and linear SVG prefix scanner** — resolved on
   2026-12-20 in S7 of `ci-gate-agent-model` (Red `a3ff570`, implementation
   `1b85718`, fixer pass; meta-issue #38). This is the user-approved Focus
@@ -790,6 +810,13 @@ asks or a locale needs them:
   skipped-attachment warning line (planned for a later 0.9.0 change). Trigger:
   an agent or CI consumer needs the signal in the default summary or
   annotations without `--details`.
+- **Featureless synthetic display name cap.** The synthetic feature name is
+  `displayUri(uri)`, uncapped: the 100 MB input cap bounds it and
+  `test/featureless-messages-s8.test.ts` pins 2,000-character retention. B-067
+  display-URI hardening stays deferred to S9. Trigger: a hard output-size bound
+  applies or a user report shows an oversized synthetic feature heading; then
+  add a shared surrogate-safe cap with spec, docs and boundary tests without
+  changing the grouping key (raw pickle URI or the shared fallback key).
 - **Environment/CI metadata field caps.** Under `--details`, environment and CI
   metadata strings are bounded by the 100 MB input cap and are not copied per
   scenario, so no per-field output cap is applied today. Trigger: a consumer

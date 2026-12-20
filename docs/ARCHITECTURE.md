@@ -168,8 +168,10 @@ and is covered by real producer fixtures.
   durations, tags, descriptions, doc strings, data tables, errors and
   attachments. Messages pickles without a feature document get the shared
   synthetic feature from `featurelessSource` in `src/report/index-run.ts`:
-  keyed by source, named by `displayUri(uri)` or `Feature`, appended after real
-  features; real features win for a shared URI.
+  keyed by raw pickle URI or one shared fallback key when missing or empty,
+  named by `displayUri(uri)` or `Feature`, appended after real features in
+  model order (the HTML Report view applies its exception-first order); real
+  features win for a shared URI (first document).
 - Selects the latest attempt per scenario and normalises attachment payloads
   into data URIs or decoded text. Attachment bytes, names, kinds and text
   presentation come from `src/attachment`.
@@ -353,11 +355,13 @@ and is covered by real producer fixtures.
 - Reports overall status, executed scenario/step counts, durations, attachments
   and per-scenario step results with failure messages. With a comparison it adds
   the `baseline` block and a per-scenario `change`; Messages outline rows carry
-  an unconditional `example` coordinate. Featureless Messages rows count and
-  name their synthetic features through the same `featurelessSource` helper as
-  the model, so `counts.features`, `scenarios[].feature` and baseline identity
-  agree with the HTML feature rows; old 0.8 `feature: ""` baselines need
-  re-baselining with 0.9.0.
+  an unconditional `example` coordinate. Tolkira 0.9.0 or newer counts and
+  names featureless Messages rows through the same `featurelessSource`,
+  `featureForPickle` and `featureNameFor` helpers as the model, so
+  `counts.features`, `scenarios[].feature` and baseline identity agree with
+  the HTML feature rows; old 0.8 `feature: ""` baselines need re-baselining
+  with 0.9.0. The HTML report also shows a localized `(unnamed)` fallback for
+  an empty scenario name while summary `name` stays raw.
 - Opt-in `--details` enriches the same schema-2 summary only when requested:
   `summarizeIndex`/`summarizeReport` adds count-only skipped attachments, sanitized
   environment and safe CI subset, input-derived timestamps, the shared
@@ -383,7 +387,9 @@ and is covered by real producer fixtures.
   comparison decodes once, and relative paths stay unchanged. The report model
   keeps raw URIs for provenance and uses the display URI for an unnamed
   feature's heading; the renderer uses it for display URIs, the per-feature
-  source label and copied failure text.
+  source label and copied failure text, suppresses a feature or matrix source
+  label identical to the feature name, and shows the localized
+  `report.unnamedScenario` fallback for an empty scenario name.
 - One comparator in `src/text` orders every deterministic text sort by UTF-16
   code units: summary scenarios, resolved input files, baseline not-in-run rows
   and report tags. No `Intl`, `localeCompare`, host locale or ICU collation

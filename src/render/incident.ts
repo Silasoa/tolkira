@@ -7,6 +7,7 @@ import {
   dateLabel,
   durationLabel,
   hookLabel,
+  scenarioDisplayName,
   scenarioLabel,
   scenarioSourceLabel,
   statusClass,
@@ -129,7 +130,7 @@ function incidentSummary(
   const evidence = scenario.attachments.length
     ? ''
     : `<p class="incidentNoEvidence">${t.t('report.incidentNoEvidence')}</p>`;
-  return `<div class="incidentSummary"><div class="incidentHead"><h2 id="incident-heading">${t.t('report.incidentHeading')}</h2><span class="incidentBadge ${statusClass(status)}">${escapeHtml(badge)}</span></div><p class="incidentFeature">${escapeHtml(feature.name)}</p><p class="incidentScenario">${escapeHtml(scenarioLabel(scenario))}</p><p class="incidentMeta"><span class="statusText ${statusClass(status)}">${statusLabel(status, t)}</span>${t.t('report.stepCount', { count: scenario.steps.length })}<span>${durationLabel(scenario.durationMs, t)}</span>${tags}<span class="incidentSource">${escapeHtml(source)}</span><span>${t.t('report.attemptMeta', { count: scenario.attempt + 1 })}</span>${started}${change}</p>${failure}${remaining}${evidence}</div>`;
+  return `<div class="incidentSummary"><div class="incidentHead"><h2 id="incident-heading">${t.t('report.incidentHeading')}</h2><span class="incidentBadge ${statusClass(status)}">${escapeHtml(badge)}</span></div><p class="incidentFeature">${escapeHtml(feature.name)}</p><p class="incidentScenario">${escapeHtml(scenarioLabel(scenario, t))}</p><p class="incidentMeta"><span class="statusText ${statusClass(status)}">${statusLabel(status, t)}</span>${t.t('report.stepCount', { count: scenario.steps.length })}<span>${durationLabel(scenario.durationMs, t)}</span>${tags}<span class="incidentSource">${escapeHtml(source)}</span><span>${t.t('report.attemptMeta', { count: scenario.attempt + 1 })}</span>${started}${change}</p>${failure}${remaining}${evidence}</div>`;
 }
 
 export function renderIncident(
@@ -140,7 +141,7 @@ export function renderIncident(
   const { scenario } = incident;
   const facts = [
     `data-copy-feature="${escapeHtml(incident.feature.name)}"`,
-    `data-copy-scenario="${escapeHtml(scenario.name)}"`,
+    `data-copy-scenario="${escapeHtml(scenarioDisplayName(scenario, t))}"`,
     `data-copy-uri="${escapeHtml(displayUri(scenario.uri))}"`,
     scenario.outline
       ? `data-copy-example="#${scenario.outline.examplesIndex + 1}.${scenario.outline.exampleIndex + 1}"`

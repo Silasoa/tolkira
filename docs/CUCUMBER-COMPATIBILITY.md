@@ -1,6 +1,6 @@
 # Cucumber input compatibility
 
-2026-11-19. "Tested" means a real producer output is checked in under
+2026-12-20. "Tested" means a real producer output is checked in under
 `test/fixtures/legacy/` or `test/fixtures/behave/` and parsed and rendered by the fixture tests
 (`test/legacy.test.ts`, `test/legacy-version.test.ts`, `test/legacy-jvm.test.ts`,
 `test/legacy-ruby.test.ts`, `test/behave-producers.test.ts` and
@@ -10,7 +10,7 @@ a producer-specific error (the cucumber-js fixtures use `Error: boom`). The
 Behave producer fixture is a three-scenario real run described below.
 
 The dated cross-format limitations table is
-[`docs/LIMITATIONS.md`](LIMITATIONS.md) (last verified 2026-12-07).
+[`docs/LIMITATIONS.md`](LIMITATIONS.md) (last verified 2026-12-20).
 
 ## Legacy JSON
 
@@ -44,6 +44,23 @@ on real output shapes, with provenance in `test/fixtures/junit/`, cover:
 
 See [`JUNIT-XML.md`](JUNIT-XML.md) for the mapping and limits.
 
+## Messages without a Gherkin document
+
+Messages input without a Gherkin feature document still renders (Tolkira 0.9.0
+or newer): pickles with no matching feature document get one deterministic
+synthetic feature per source (raw pickle URI, else one shared fallback key when
+missing or empty), named by `displayUri(uri)` or `Feature` when the URI is
+empty. The HTML feature row, tags, matrix, triage, incident and anchors and the
+JSON summary `counts.features` and `scenarios[].feature` agree; real feature
+documents win for the same URI (first document), synthetic rows append after
+real features in model order and follow the HTML exception-first order, and
+ordinary inputs stay byte-identical. Distinct raw sources whose fallback display
+name matches stay separate rows with the same visible heading (accepted limit
+in `LIMITATIONS.md`). Old 0.8 baselines with `feature: ""` for featureless rows
+need re-baselining with 0.9.0. This is a deliberate difference from the official
+formatter, which hides featureless streams and shows "No scenarios were
+executed." instead of a feature row.
+
 ## Scenario outlines
 
 Messages input carries the Gherkin document, so Tolkira groups executed
@@ -61,14 +78,6 @@ Tolkira keeps those rows flat and does not invent an outline. A Messages
 outline without examples also falls back to a flat row; this is a deliberate
 difference from the official formatter, which renders the outline with no
 examples.
-
-Messages input without a Gherkin document still renders: pickles with no
-feature document get one deterministic synthetic feature per source, named by
-the display URI or `Feature` when the URI is empty. The HTML feature row, tags,
-matrix, triage, incident and anchors and the JSON summary `counts.features` and
-`scenarios[].feature` agree (Tolkira 0.9.0 or newer); real feature documents win
-for the same URI and ordinary inputs stay byte-identical. Old 0.8 baselines
-with `feature: ""` for featureless rows need re-baselining with 0.9.0.
 
 ## Rules, backgrounds and tags
 

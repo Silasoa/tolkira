@@ -98,6 +98,33 @@ export function featureList(html: string): string {
   );
 }
 
+export function featureNames(html: string): string[] {
+  return [
+    ...html.matchAll(
+      /<details class="feature [^"]*"[^>]*>[\s\S]*?<h2>(.*?)<\/h2>/g,
+    ),
+  ].map((match) => match[1] ?? '');
+}
+
+export function tableRow(table: string, marker: string): string {
+  const index = table.indexOf(marker);
+  expect(index, marker).toBeGreaterThan(-1);
+  const start = table.lastIndexOf('<tr', index);
+  return table.slice(start, table.indexOf('</tr>', index));
+}
+
+export function cells(row: string): string[] {
+  return [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((match) =>
+    (match[1] ?? '').trim(),
+  );
+}
+
+export function tagTable(html: string): string {
+  const start = html.indexOf('<table class="tagTable">');
+  expect(start, 'tagTable').toBeGreaterThan(-1);
+  return html.slice(start, html.indexOf('</table>', start));
+}
+
 export function matrixTable(html: string): string {
   const start = html.indexOf('<table class="featureTable">');
   return html.slice(start, html.indexOf('</table>', start));

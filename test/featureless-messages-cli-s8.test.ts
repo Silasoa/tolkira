@@ -10,6 +10,7 @@ import {
 import { featurelessNdjson } from './featureless-messages-helpers.js';
 import { cleanupTempDirs, makeTempDir, writeText } from './baseline-helpers.js';
 import { messagesFixture } from './fixtures.js';
+import { featureNames } from './render-helpers.js';
 
 const featurelessFixture = messagesFixture('featureless.ndjson');
 const CHECKOUT = 'features/featureless/checkout.feature';
@@ -32,14 +33,6 @@ async function cli(argv: string[]) {
 
 function parsedSummary(stdout: string): ReportSummary {
   return JSON.parse(stdout) as ReportSummary;
-}
-
-function featureNames(html: string): string[] {
-  return [
-    ...html.matchAll(
-      /<details class="feature [^"]*"[^>]*>[\s\S]*?<h2>(.*?)<\/h2>/g,
-    ),
-  ].map((match) => match[1] ?? '');
 }
 
 describe('featureless Messages CLI and API surfaces', () => {

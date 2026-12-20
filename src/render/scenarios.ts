@@ -27,6 +27,7 @@ import {
   featureBar,
   featureSourceLabel,
   isFlakyScenario,
+  scenarioDisplayName,
   scenarioLabel,
   scenarioSourceLabel,
   statusClass,
@@ -76,7 +77,7 @@ function ruleSearchText(rule: ReportRule): string {
   ].join(' ');
 }
 
-function scenarioText(scenario: ReportScenario): string {
+function scenarioText(scenario: ReportScenario, displayName: string): string {
   const outline = scenario.outline;
   const example = outline
     ? `#${outline.examplesIndex + 1}.${outline.exampleIndex + 1}`
@@ -84,7 +85,7 @@ function scenarioText(scenario: ReportScenario): string {
   // Grouped rows share outline metadata; index only the per-row names and the
   // inherited tags so a large outline does not repeat its descriptions per row.
   return [
-    scenario.name,
+    displayName,
     scenario.featureName,
     displayUri(scenario.uri),
     outline ? outline.keyword : scenario.keyword,
@@ -150,7 +151,7 @@ function scenarioSummary(
   const linkAria =
     linkLabel === undefined
       ? ''
-      : ` aria-label="${escapeHtml(`${scenarioLabel(scenario)} — ${linkLabel}`)}"`;
+      : ` aria-label="${escapeHtml(`${scenarioLabel(scenario, t)} — ${linkLabel}`)}"`;
   return `${statusCell}<span class="thumbCell">${image ? `<img class="thumb" src="${escapeHtml(image.dataUri ?? '')}" alt="" loading="lazy">` : ''}</span><span class="scenarioMain"><${heading} class="scenarioName">${visibleName}</${heading}><span class="scenarioSub">${changeBadge}${flakyBadge}${t.t('report.stepCount', { count: scenario.steps.length })}${hooks}${rowTags ? ` ${rowTags}` : ''}${source ? `<span class="scenarioSource">${escapeHtml(source)}</span>` : ''}</span></span><span class="rowRight">${durationLabel(scenario.durationMs, t)}${attachments}</span>${linkLabel === undefined ? '<span class="chev" aria-hidden="true"></span>' : `<a class="scenarioLink" href="#incident"${linkAria}>${escapeHtml(linkLabel)}</a>`}`;
 }
 
@@ -258,11 +259,12 @@ export function renderScenarioDetail(
   openAttachments = false,
   detailClass = 'detailInline',
 ): string {
+  const displayName = scenarioDisplayName(scenario, t);
   const passedHooks = scenario.hooks.filter((hook) => hook.status === 'passed');
   const inlineItems = [
     ...scenario.steps.map((step) => ({
       order: step.order,
-      html: renderStep(step, scenario.name, t, staticMode, openAttachments),
+      html: renderStep(step, displayName, t, staticMode, openAttachments),
     })),
     ...scenario.hooks
       .filter((hook) => hook.status !== 'passed')
@@ -270,7 +272,7 @@ export function renderScenarioDetail(
         order: hook.order,
         html: renderHook(
           hook,
-          scenario.name,
+          displayName,
           t,
           false,
           staticMode,
@@ -282,15 +284,15 @@ export function renderScenarioDetail(
     .map((item) => item.html)
     .join('');
   const passedHooksGroup = passedHooks.length
-    ? `<details class="hookGroup"${staticMode ? ' open' : ''}><summary>${t.t('report.hookCount', { count: passedHooks.length })}</summary><ul class="hooks" aria-label="${t.t('report.passedHooks')}">${passedHooks.map((hook) => renderHook(hook, scenario.name, t, false, staticMode, openAttachments)).join('')}</ul></details>`
+    ? `<details class="hookGroup"${staticMode ? ' open' : ''}><summary>${t.t('report.hookCount', { count: passedHooks.length })}</summary><ul class="hooks" aria-label="${t.t('report.passedHooks')}">${passedHooks.map((hook) => renderHook(hook, displayName, t, false, staticMode, openAttachments)).join('')}</ul></details>`
     : '';
   const description = grouped ? '' : renderDescription(scenario.description, t);
   const extraAttachments = scenario.extraAttachments.length
-    ? `<div role="group" aria-label="${t.t('report.attachments')}"><p class="detailLabel">${t.t('report.attachments')}</p>${scenario.extraAttachments.map((attachment) => renderAttachment(attachment, scenario.name, t, staticMode, openAttachments)).join('')}</div>`
+    ? `<div role="group" aria-label="${t.t('report.attachments')}"><p class="detailLabel">${t.t('report.attachments')}</p>${scenario.extraAttachments.map((attachment) => renderAttachment(attachment, displayName, t, staticMode, openAttachments)).join('')}</div>`
     : '';
   const scenarioMeta =
     grouped && scenario.outline
-      ? `<span>${t.t('report.scenarioMeta', { name: escapeHtml(scenario.name) })}</span>`
+      ? `<span>${t.t('report.scenarioMeta', { name: escapeHtml(displayName) })}</span>`
       : '';
   return scenarioBody({
     scenario,
@@ -322,6 +324,7 @@ function renderScenario(
   incidentId?: string,
 ): string {
   const outline = scenario.outline;
+  const displayName = scenarioDisplayName(scenario, t);
   const example =
     grouped && outline
       ? `#${outline.examplesIndex + 1}.${outline.exampleIndex + 1}`
@@ -338,7 +341,7 @@ function renderScenario(
     grouped && outline
       ? (() => {
           const parts = [
-            scenario.name,
+            displayName,
             t.t('report.outlineLabel', { outline: outline.name }),
           ];
           if (outline.examplesName) {
@@ -352,7 +355,7 @@ function renderScenario(
       : '';
   const visibleName = grouped
     ? `<span class="exampleNo" aria-hidden="true">${escapeHtml(example)}</span>${screenReaderLabel}`
-    : escapeHtml(scenario.name);
+    : escapeHtml(displayName);
   // Grouped rows keep their tags on the outline/examples sections; standalone
   // rows show only their own tags and never repeat inherited feature/rule tags.
   const rowTags = grouped ? '' : tagsMarkup(scenario.ownTags);
@@ -362,7 +365,7 @@ function renderScenario(
     uri: displayUri(scenario.uri),
     tags: scenario.tags,
     ...(grouped ? { example, examplesName: outline?.examplesName ?? '' } : {}),
-    search: scenarioText(scenario),
+    search: scenarioText(scenario, displayName),
   })
     .map(([name, value]) => `${name}="${escapeHtml(value)}"`)
     .join(' ');
@@ -548,7 +551,12 @@ function featureShape(
   const source = feature.sourceFile
     ? `<span class="featureSource">${t.t('report.sourceFrom', { file: escapeHtml(feature.sourceFile) })}</span>`
     : '';
-  return `<span class="featureShape"><span class="featureCounts">${counts}</span>${featureBar(scenarios)}${source}<span class="featureUri">${escapeHtml(featureSourceLabel(feature, t))}</span>${tagsMarkup(feature.tags, 'featureTags')}</span>`;
+  const sourceLabel = featureSourceLabel(feature, t);
+  const featureUri =
+    sourceLabel && sourceLabel !== feature.name
+      ? `<span class="featureUri">${escapeHtml(sourceLabel)}</span>`
+      : '';
+  return `<span class="featureShape"><span class="featureCounts">${counts}</span>${featureBar(scenarios)}${source}${featureUri}${tagsMarkup(feature.tags, 'featureTags')}</span>`;
 }
 
 function featureSummary(

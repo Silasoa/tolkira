@@ -735,6 +735,10 @@
     "message": "{count} unexecuted",
     "description": "Count of scenarios without a result"
   },
+  "report.unnamedScenario": {
+    "message": "(unnamed)",
+    "description": "Report display fallback for a scenario with an empty name; the JSON summary keeps the raw empty name"
+  },
   "report.views": {
     "message": "Report views",
     "description": "Accessible label for the tab list"
