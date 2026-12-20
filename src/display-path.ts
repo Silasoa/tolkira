@@ -19,18 +19,20 @@ interface PathAnalysis {
 // Removal gaps stay visible because b/a keep exact raw slice boundaries.
 // Legend: V/t/b/a = view/text/raw begin/raw after; bf/af = raw boundaries;
 // wd = wide (encoded) raw unit; ps = one decode pass; vw = sanitize view;
-// cl = clean literal raw URI; dc = cached decode; Qc = 256-entry short raw-URI
-// cache; hx = hex nibble; ba = percent byte; ul = UTF-8 byte length; bs =
-// UTF-8 byte list; ib = non-printable; sp = separator; tr = skip leading
-// whitespace; fa = file: prefix; da = drive+separator; ns = next separator;
-// sg = classify/push segment. Constants: U = fatal UTF-8 decoder; H = home
-// token regex; F = file: regex; DR = drive regex; B = single control regex;
-// N = control search; SEP = separator search. Locals: P/nb/na = parts/begins/
-// afters; rs/ks = display slices/kinds; pv/pr = post-prefix position/raw
-// offset; ss/sr = segment position/raw offset; dd = decoded-authority
-// remainder flag; hb = has backslash; ap/h/hs/he = authority scan; w = compact
-// cursor; e/r = removed-span end/last emitted index; bd = escape bounds cache;
-// x/y/q = joined-home and lookahead scans; z = UTF-16 width; o = output index.
+// dc = cached decode; Qc = 256-entry short raw-URI cache; hx = hex nibble;
+// ba = percent byte; ul = UTF-8 byte length; bs = UTF-8 byte list; ib =
+// non-printable; sp = separator; tr = skip leading whitespace; fa = file:
+// prefix; da = drive+separator; ns = next separator; sg = classify/push
+// segment. Constants: U = fatal UTF-8 decoder; H = home token regex; F =
+// file: regex; DR = drive regex; B = single control regex; N = control
+// search; SEP = separator search. Locals: P/nb/na = parts/begins/afters;
+// rs/ks = display slices/kinds; pv/pr = post-prefix position/raw offset;
+// ss/sr = segment position/raw offset; dd = decoded-authority remainder flag;
+// hb = has backslash; ap/h/hs/he = authority scan; w = compact cursor; e/r =
+// removed-span end/last emitted index; bd = escape bounds cache; seg/hm/sh/at
+// = last kept separator+1/joined-home flag/short-prefix guard/first kept
+// char after the span; y/q/d = lookup cursor/UTF-16 width/char; z = UTF-16
+// width; o = output index.
 interface V {
   t: string;
   b: Int32Array | null;
@@ -167,17 +169,14 @@ function ps(s: V): V | null {
     }
     const n = ul(b);
     let g = n > 0,
-      u = n === 0 ? 1 : n,
+      u = n || 1,
       v = n === 1 ? String.fromCodePoint(b) : '';
-    if (g && n > 1) {
+    if (n > 1) {
       const r = bs(s, p, b, n);
       if (!r) {
         g = false;
         u = 1;
-        for (let a = p + 3; u < n; a += 3) {
-          if ((ba(s, a) & 0xc0) !== 0x80) break;
-          u += 1;
-        }
+        while (u < n && (ba(s, p + 3 * u) & 0xc0) === 0x80) u += 1;
       } else {
         try {
           v = U.decode(new Uint8Array(r));
@@ -214,6 +213,8 @@ function vw(s: V): V {
   const P: string[] = [];
   let o = 0;
   let r = 0;
+  let hm = false;
+  let seg = 0;
   let bd: ReturnType<typeof escapeBounds> | undefined;
   for (let p = 0; p < t.length;) {
     const c = t.codePointAt(p)!;
@@ -225,6 +226,10 @@ function vw(s: V): V {
       k = p + z;
     }
     if (k === 0) {
+      if (sp(c)) {
+        hm = false;
+        seg = p + 1;
+      }
       for (let j = 0; j < z; j += 1) {
         const u = p + j;
         nb[o + j] = s.b ? s.b[u]! & 0x7fffffff : u;
@@ -237,16 +242,25 @@ function vw(s: V): V {
     if (p > r) P.push(t.slice(r, p));
     const e = Math.max(k, p + z);
     if (/[\\/]/.test(t.slice(p, e))) {
-      let x = p;
-      while (x > 0 && !sp(t.codePointAt(x - 1)!)) x -= 1;
       let y = e;
-      while (y < t.length && !sp(t.codePointAt(y)!)) y += 1;
-      let d: number,
-        q = e;
-      while (q < t.length && ib((d = t.codePointAt(q)!))) {
-        q += d > 0xffff ? 2 : 1;
+      const sh = p - seg < 64;
+      let j = sh ? t.slice(seg, p) : '';
+      let at = 0;
+      while (y < t.length && y - e < 64) {
+        const d = t.codePointAt(y)!;
+        const q = d > 0xffff ? 2 : 1;
+        if (sp(d)) break;
+        if (isEscapeIntroducer(d))
+          y = scanEscape(t, y, (bd ??= escapeBounds(t))).end;
+        else if (ib(d)) y += q;
+        else {
+          at ||= d;
+          j += t[y]!;
+          y += q;
+        }
       }
-      if (!H.test(t.slice(x, p) + t.slice(e, y)) && t[q] !== '@') {
+      if (sh) hm ||= H.test(j);
+      if (!hm && at !== 64) {
         nb[o] = bf(s, p);
         na[o] = af(s, e - 1);
         P.push('/');
@@ -262,29 +276,26 @@ function vw(s: V): V {
 
 const Qc = new Map<string, V>();
 
-// Cleans literal ANSI/controls before decoding; escape spans containing a
-// separator contribute a separator in the trimmed cleaned raw string unless
-// the joined neighbours form a home token or the next kept char is `@`.
-function cl(u: string): string {
-  return vw({ t: u, b: null, a: null }).t.trim().replaceAll('\\', '/');
-}
-
-// Decodes and sanitizes cleaned raw text, bounded at four passes. Short
+// Decodes and sanitizes cleaned raw text, bounded at four passes. The clean
+// step removes literal ANSI/controls before decoding; escape spans containing
+// a separator contribute a separator in the trimmed cleaned raw string unless
+// the joined neighbours form a home token or the next kept char is `@`. Short
 // raw-URI cache holds at most 256 decoded views; an identity view is never
 // cached.
 function dc(r: string): V {
-  if (!/%(?:[0-9a-f]{2})/i.test(r)) return { t: r, b: null, a: null };
-  const h = Qc.get(r);
-  if (h) return h;
   let v: V = { t: r, b: null, a: null };
-  for (let n = 0; n < 4; n += 1) {
-    const d = ps(v);
-    if (!d) break;
-    v = vw(d);
-  }
-  if (r.length <= 64 && v.b) {
-    if (Qc.size >= 256) Qc.clear();
-    Qc.set(r, v);
+  if (/%(?:[0-9a-f]{2})/i.test(r)) {
+    const h = Qc.get(r);
+    if (h) return h;
+    for (let n = 0; n < 4; n += 1) {
+      const d = ps(v);
+      if (!d) break;
+      v = vw(d);
+    }
+    if (r.length <= 64 && v.b) {
+      if (Qc.size >= 256) Qc.clear();
+      Qc.set(r, v);
+    }
   }
   return v;
 }
@@ -348,7 +359,7 @@ function sg(a: string[], b: number[], w: string, x: string): void {
 }
 
 export function analyzePath(uri: string): PathAnalysis {
-  const r = cl(uri);
+  const r = vw({ t: uri, b: null, a: null }).t.trim().replaceAll('\\', '/');
   const v = dc(r);
   const { t } = v;
   const len = t.length;
@@ -424,24 +435,19 @@ export function analyzePath(uri: string): PathAnalysis {
   let w = 0;
   for (let i = 0; i < rs.length; i += 1) {
     const k = ks[i]!;
-    if (k === 2 || k === 5) continue;
-    rs[w] = rs[i]!;
-    ks[w] = k;
-    w += 1;
+    if (k !== 2 && k !== 5) {
+      rs[w] = rs[i]!;
+      ks[w] = k;
+      w += 1;
+    }
   }
   rs.length = w;
   ks.length = w;
 
   w = 0;
   for (let i = 0; i < rs.length; i += 1) {
-    if (ks[i] === 1) {
-      let n = i + 1;
-      while (n < rs.length && ks[n] === 1) n += 1;
-      i = n;
-    } else {
-      rs[w] = rs[i]!;
-      w += 1;
-    }
+    if (ks[i] === 1) while (++i < rs.length && ks[i] === 1);
+    else rs[w++] = rs[i]!;
   }
   rs.length = w;
   return {
@@ -455,6 +461,7 @@ export function displayUri(uri: string): string {
   const { absolute, path, parts } = analyzePath(uri);
   if (!absolute) return sanitizeSingleLineText(path);
   const marker = parts.lastIndexOf('features');
-  const shown = marker >= 0 ? parts.slice(marker) : parts.slice(-3);
-  return sanitizeSingleLineText(shown.join('/'));
+  return sanitizeSingleLineText(
+    (marker >= 0 ? parts.slice(marker) : parts.slice(-3)).join('/'),
+  );
 }

@@ -136,8 +136,8 @@ asks or a locale needs them:
 - **B-067 Display-URI hardening** — resolved on 2026-12-20 in S9 of
   `ci-gate-agent-model` (Red `70a59a4`, implementation `7960a93` and `3c30506`,
   fixer `1cc3878`, second-round fixer `5a1358c`, third-round fixer,
-  fourth-round fixer `4a25142`; meta-issue #38): `src/display-path.ts` uses a
-  URL-specific analysis
+  fourth-round fixer `4a25142` and follow-up fixer; meta-issue #38):
+  `src/display-path.ts` uses a URL-specific analysis
   normalizer that removes literal BOMs and other `Cf` controls, ANSI/OSC/bidi
   and all `Cc`/line controls including tab, LF and CR (not spaces), trims and
   normalises backslashes before scheme/path analysis. Analysis decodes the
@@ -188,7 +188,9 @@ asks or a locale needs them:
   stays opaque. An escape/control span containing `/` or `\` contributes a
   separator instead of disappearing so home and authority boundaries cannot
   merge; a home token split by such a span still matches when its joined
-  neighbours form a home token (`ho<OSC>me`). Dot/`..` resolution protects the
+  neighbours form a home token (`ho<OSC>me`), repeated escapes in one token are
+  checked together, and the joined lookahead is bounded to 64 raw units on each
+  side. Dot/`..` resolution protects the
   home root and canonicalizes
   trailing dot/space dot segments (all-dot+space skipped); trailing Windows
   dot/space home segments canonicalize; adjacent home segments drop every
@@ -201,29 +203,29 @@ asks or a locale needs them:
   ordinary URIs and the default report hash `d941cd76…` stay byte-identical,
   and `displayUri` is linear (round-4 median timings on this host, Node
   26.15.1: repeated literal `file:` 20k/100k prefix repeats (100k/500k raw
-  chars) 0.8/4.4 ms; repeated encoded `%66ile:` 20k/100k prefix repeats
-  (120k/600k raw chars) 6.5/21.2 ms; `%07` ignored prefix 20k/100k prefix
-  repeats (60k/300k raw chars) 2.2/9.0 ms; `%20` ignored prefix 20k/100k
-  prefix repeats (60k/300k raw chars) 1.4/7.5 ms; `%07` UNC-authority prefix
-  20k/100k prefix repeats (60k/300k raw chars plus suffix) 1.9/8.9 ms;
-  malformed `%ZZ/` 1/2/4/8 MB 16.8/40.9/101.2/223.8 ms, 4 MB against the
-  1,000 ms ceiling; 250k-`%` segment 0.9 ms; 4 MB decoder-entering corpora
+  chars) 1.3/4.2 ms; repeated encoded `%66ile:` 20k/100k prefix repeats
+  (120k/600k raw chars) 6.1/19.2 ms; `%07` ignored prefix 20k/100k prefix
+  repeats (60k/300k raw chars) 2.6/11.6 ms; `%20` ignored prefix 20k/100k
+  prefix repeats (60k/300k raw chars) 1.6/8.8 ms; `%07` UNC-authority prefix
+  20k/100k prefix repeats (60k/300k raw chars plus suffix) 1.8/9.9 ms;
+  malformed `%ZZ/` 1/2/4/8 MB 16.5/29.2/93.1/214.0 ms, 4 MB against the
+  1,000 ms ceiling; 250k-`%` segment 0.8 ms; 4 MB decoder-entering corpora
   with >64-code-unit segments, bypassing the short raw-URI cache, `%C3%28/`
-  167.2 ms, `%25/` 123.7 ms, `%C3%A9/` 408.3 ms, `%41/` 105.8 ms, mixed
-  `%C3%A9%C3%28/` 316.9 ms and `%E0%80%80/` 1,116.4 ms). Isolated worst-case
+  171.7 ms, `%25/` 138.2 ms, `%C3%A9/` 413.1 ms, `%41/` 109.9 ms, mixed
+  `%C3%A9%C3%28/` 315.1 ms and `%E0%80%80/` 1,293.9 ms). Isolated worst-case
   memory harness (Node 26.15.1 fresh process with `--expose-gc`, URI built
   before GC, one `displayUri` call; heapUsed and arrayBuffers delta before GC /
-  after GC, max RSS): 4 MB single `%25` segment 159.7 ms, heap +34.1/+4.0 MiB,
-  arrayBuffers +30.5/+0.0 MiB, external +30.6 MiB, RSS +45.6 MiB, max RSS
-  99.2 MiB; 4 MB single `%C3%28` 208.4 ms, heap +74.9/+4.0 MiB, arrayBuffers
-  +30.5/+0.0 MiB, external +30.6 MiB, RSS +99.1 MiB, max RSS 152.5 MiB; 4 MB
-  single `%07` (sanitizer control removal) 198.6 ms, heap +31.3/+4.0 MiB,
-  arrayBuffers +40.7/+0.0 MiB, external +40.7 MiB, RSS +100.1 MiB, max RSS
-  153.6 MiB; 4 MB single `%E0%80%80` pre-scan failure 1,305.8 ms, heap
-  +8.5/+4.0 MiB, arrayBuffers +0.0/+0.0 MiB, external +0.0 MiB, RSS +10.0 MiB,
-  max RSS 63.4 MiB; 4 MB single `%FF` 39.2 ms and `%C3` 57.0 ms, heap
+  after GC, max RSS): 4 MB single `%25` segment 152.4 ms, heap +40.8/+4.0 MiB,
+  arrayBuffers +30.5/+0.0 MiB, external +30.6 MiB, RSS +52.5 MiB, max RSS
+  106.1 MiB; 4 MB single `%C3%28` 202.8 ms, heap +74.9/+4.0 MiB, arrayBuffers
+  +30.5/+0.0 MiB, external +30.6 MiB, RSS +98.5 MiB, max RSS 152.1 MiB; 4 MB
+  single `%07` (sanitizer control removal) 186.5 ms, heap +31.4/+4.0 MiB,
+  arrayBuffers +40.7/+0.0 MiB, external +40.7 MiB, RSS +100.4 MiB, max RSS
+  153.7 MiB; 4 MB single `%E0%80%80` pre-scan failure 1,135.9 ms, heap
+  +8.6/+4.0 MiB, arrayBuffers +0.0/+0.0 MiB, external +0.0 MiB, RSS +10.0 MiB,
+  max RSS 63.4 MiB; 4 MB single `%FF` 36.8 ms and `%C3` 54.8 ms, heap
   +7.9/+4.0 MiB, arrayBuffers +0.0/+0.0 MiB, external +0.0 MiB, RSS
-  +8.3/+8.2 MiB, max RSS 61.7/61.6 MiB. The automated perf suite also covers
+  +8.2/+8.1 MiB, max RSS 61.6/61.5 MiB. The automated perf suite also covers
   the 256-entry short raw-URI cache churn cap and 4 MB `%07`/`%E0%80%80`
   memory ceilings. Changed edge display URIs can differ from 0.8.0; old baselines
   whose repeated-row identity used one are a different identity and need
@@ -248,19 +250,21 @@ asks or a locale needs them:
   preserve a separator (except joined home tokens), frozen markers clear after
   sanitizer removal so `%5C`/`%2F`/`%40` formed across removed controls decode
   within the four-pass cap, relative analysis returns empty `parts`, and the
-  256-entry short raw-URI cache is bounded and tested. Gate on `4a25142`:
-  `npm run check` green (159 files / 3,279 passed / 58 skipped, 95.89 %
-  statements, 90.03 % branches, 97.2 % functions, 97.01 % lines; display-path
-  99.68 % statements, 97.15 % branches, 100 % functions, 99.63 % lines),
-  `npm run test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and
-  WebKit), `npm run package:check` (100 entries), strict OpenSpec validation
-  and `npm run hygiene` green. Default report hash `d941cd76…`, ordinary
-  fixtures, public declarations and internal `dist/display-path.d.ts` pin
-  unchanged (`24047463…`, manifest `7df01059…`). Bundles this round:
-  `dist/cli.js` 465,290 B (ceiling 465,359, headroom 69), `dist/index.js`
-  395,355 B (ceiling 407,672, headroom 12,317), compat ESM 18,463 B (ceiling
-  18,715, headroom 252) and CJS 300 B (ceiling 306, headroom 6). Tasks 9.1
-  stays ticked and 9.2 stays unchecked pending host rows 1–5.
+  256-entry short raw-URI cache is bounded and tested; a follow-up fixer
+  addition handles repeated escapes in one home token with a linear
+  64-raw-unit lookahead. Gate on the final follow-up fixer commit: `npm run
+  check` green (159 files / 3,281 passed / 58 skipped, 95.89 % statements,
+  90.0 % branches, 97.2 % functions, 97.01 % lines; display-path 99.69 %
+  statements, 96.42 % branches, 100 % functions, 99.64 % lines), `npm run
+  test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and WebKit),
+  `npm run package:check` (100 entries), strict OpenSpec validation and
+  `npm run hygiene` green. Default report hash `d941cd76…`, ordinary fixtures,
+  public declarations and internal `dist/display-path.d.ts` pin unchanged
+  (`24047463…`, manifest `7df01059…`). Bundles this round: `dist/cli.js`
+  465,343 B (ceiling 465,359, headroom 16), `dist/index.js` 395,408 B (ceiling
+  407,672, headroom 12,264), compat ESM 18,463 B (ceiling 18,715, headroom
+  252) and CJS 300 B (ceiling 306, headroom 6). Tasks 9.1 stays ticked and
+  9.2 stays unchecked pending host rows 1–5.
   Residual: a relative path starting with a home segment stays unchanged;
   more than four nested decode passes stay raw, so a five-pass encoded home
   name is not recognized and its following user segment can remain visible, and

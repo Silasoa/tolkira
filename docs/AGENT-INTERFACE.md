@@ -1696,7 +1696,9 @@ stay literal and opaque. An escape/control span containing `/` or `\` contribute
 a separator instead of disappearing, so removing ANSI/OSC/control payloads
 cannot merge a home segment or authority boundary; a home token split by such a
 span still matches when the joined neighbours form a home token (for example
-`ho<OSC>me`). A decoded segment is split only after its ANSI/OSC sequences are
+`ho<OSC>me`); repeated escape spans inside the same token are checked together
+with a bounded 64-raw-unit lookahead on each side of the span. A decoded
+segment is split only after its ANSI/OSC sequences are
 removed, so separators inside encoded OSC/CSI payloads cannot split mid-escape;
 raw display slices still preserve surviving encoded chunks, and a separator
 that caused splitting renders as `/`. There is no 65,536 raw code-unit decoded classification window:

@@ -397,8 +397,9 @@ and is covered by real producer fixtures.
   sequence removed from inside a `%XX` escape lets newly adjacent `%XX` units
   decode on a later pass within the four-pass cap while `%FF` and other invalid
   UTF-8 stay opaque; an escape/control span containing `/` or `\` contributes a
-  separator (unless its joined neighbours form a home token) so removing the
-  span cannot merge a home segment or authority boundary. For an
+  separator (unless its joined neighbours form a home token, checked across
+  repeated escape spans with a bounded 64-raw-unit lookahead on each side) so
+  removing the span cannot merge a home segment or authority boundary. For an
   absolute path or file URL it consumes repeated leading `file:` prefixes (also
   encoded) with one cursor, removes an optional drive and a `/mnt/<drive>`
   mount, and removes the authority whenever the decoded sanitized leading prefix

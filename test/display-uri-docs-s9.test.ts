@@ -134,6 +134,12 @@ describe('S9 display-URI hardening documentation', () => {
       'home token split by such a span still matches when the joined neighbours form a home token',
     );
     expect(text).toContain(
+      'repeated escape spans inside the same token are checked together',
+    );
+    expect(text).toContain(
+      'bounded 64-raw-unit lookahead on each side of the span',
+    );
+    expect(text).toContain(
       'in `%C3%28` only `%C3` freezes while `%28` can still decode',
     );
     expect(text).toContain(
@@ -222,6 +228,10 @@ describe('S9 display-URI hardening documentation', () => {
     );
     expect(text).toContain(
       'home token split by such a span still matches when the joined neighbours form a home token',
+    );
+    expect(text).toContain('repeated escape spans in the same token');
+    expect(text).toContain(
+      'joined-neighbour lookahead is bounded to 64 raw code units on each side of a span',
     );
     expect(text).toContain(
       'in `%C3%28` only `%C3` freezes while `%28` can still decode',

@@ -1119,6 +1119,16 @@ describe('display URI boundary-preserving escape removal', () => {
       uri: `file:///ho\x1b]0;foo\\bar\x07me/${USER}/proj/login.feature`,
       expected: 'proj/login.feature',
     },
+    {
+      name: 'two literal ANSI escapes split the home token',
+      uri: `file:///h\x1b/\x07o\x1b/\x07me/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'two percent-encoded ANSI escapes split the home token',
+      uri: `file:///h%1B%2F%07o%1B%2F%07me/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
   ])(
     'keeps the boundary for $name and stays idempotent',
     ({ uri, expected }) => {

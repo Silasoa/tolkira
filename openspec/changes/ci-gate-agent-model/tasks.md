@@ -643,38 +643,40 @@ body tests (no re-pin needed), and is closed.
   clears frozen markers so newly adjacent `%XX` units (`%5C`/`%2F`/`%40`)
   decode on a later pass within the four-pass cap while `%FF`/invalid UTF-8
   stay opaque, relative analysis returns `parts: []`, and the 256-entry short
-  raw-URI cache is documented and tested. Added 27 regressions (literal/encoded
-  boundary-preservation matrix, control/`Cf`/bidi/ANSI adjacency recovery,
-  relative parts invariant, tightened `*8+20` prefix scaling with 20k/100k
-  repeats, `%E0%80%80` pre-scan failure perf/memory rows, 4 MB `%07` memory row
-  and 20,000-URI cache churn cap) for S9 total 312/312 green; docs/pins updated.
-  Gate on `4a25142`: `npm run check` green (159 files / 3,279 passed / 58
-  skipped, 95.89 % statements, 90.03 % branches, 97.2 % functions, 97.01 %
-  lines; display-path 99.68 % statements, 97.15 % branches, 100 % functions,
-  99.63 % lines); `npm run test:e2e` green (572 passed / 10 skipped on
-  Chromium, Firefox and WebKit); `npm run package:check` (100 entries), strict
-  OpenSpec validation and `npm run hygiene` green. Default report hash
-  `d941cd76…` unchanged; ordinary fixtures, public declarations and internal
+  raw-URI cache is documented and tested; repeated escape spans in one home
+  token and a linear 64-raw-unit joined lookahead are covered. Added 29
+  regressions (literal/encoded boundary-preservation matrix including repeated
+  escapes, control/`Cf`/bidi/ANSI adjacency recovery, relative parts invariant,
+  tightened `*8+20` prefix scaling with 20k/100k repeats, `%E0%80%80` pre-scan
+  failure perf/memory rows, 4 MB `%07` memory row and 20,000-URI cache churn
+  cap) for S9 total 314/314 green; docs/pins updated. Gate on the follow-up
+  fixer: `npm run check` green (159 files / 3,281 passed / 58 skipped, 95.89 %
+  statements, 90.0 % branches, 97.2 % functions, 97.01 % lines; display-path
+  99.69 % statements, 96.42 % branches, 100 % functions, 99.64 % lines);
+  `npm run test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and
+  WebKit); `npm run package:check` (100 entries), strict OpenSpec validation
+  and `npm run hygiene` green. Default report hash `d941cd76…` unchanged;
+  ordinary fixtures, public declarations and internal
   `dist/display-path.d.ts` pin unchanged (`24047463…`, manifest `7df01059…`).
-  Bundles `dist/cli.js` 465,290 B (ceiling 465,359, headroom 69), `dist/index.js`
-  395,355 B (ceiling 407,672, headroom 12,317), compat ESM 18,463 B (ceiling
+  Bundles `dist/cli.js` 465,343 B (ceiling 465,359, headroom 16), `dist/index.js`
+  395,408 B (ceiling 407,672, headroom 12,264), compat ESM 18,463 B (ceiling
   18,715, headroom 252) and CJS 300 B (ceiling 306, headroom 6). Perf/memory
   on this host (Node 26.15.1): literal `file:` 20k/100k prefix repeats
-  (100k/500k raw chars) 0.8/4.4 ms; `%66ile:` 20k/100k repeats (120k/600k raw
-  chars) 6.5/21.2 ms; `%07` ignored prefix 20k/100k repeats (60k/300k raw
-  chars) 2.2/9.0 ms; `%20` ignored prefix 1.4/7.5 ms; `%07` UNC-authority
-  prefix 1.9/8.9 ms; malformed `%ZZ/` 1/2/4/8 MB 16.8/40.9/101.2/223.8 ms
-  (4 MB ceiling 1,000 ms); 250k-`%` 0.9 ms; 4 MB decoder-entering corpora
-  >64 code units `%C3%28/` 167.2 ms, `%25/` 123.7 ms, `%C3%A9/` 408.3 ms,
-  `%41/` 105.8 ms, mixed `%C3%A9%C3%28/` 316.9 ms, `%E0%80%80/` 1,116.4 ms;
-  isolated 4 MB single `%25` 159.7 ms heap +34.1/+4.0 MiB, arrayBuffers
-  +30.5/+0.0 MiB, external +30.6 MiB, RSS +45.6 MiB, max RSS 99.2 MiB; 4 MB
-  single `%C3%28` 208.4 ms heap +74.9/+4.0 MiB, arrayBuffers +30.5/+0.0 MiB,
-  max RSS 152.5 MiB; 4 MB single `%07` sanitizer control removal 198.6 ms heap
-  +31.3/+4.0 MiB, arrayBuffers +40.7/+0.0 MiB, max RSS 153.6 MiB; 4 MB single
-  `%E0%80%80` pre-scan failure 1,305.8 ms heap +8.5/+4.0 MiB, arrayBuffers
-  +0.0/+0.0 MiB, max RSS 63.4 MiB; 4 MB single `%FF`/`%C3` 39.2/57.0 ms heap
-  +7.9/+4.0 MiB, arrayBuffers +0.0/+0.0 MiB, max RSS 61.7/61.6 MiB.
+  (100k/500k raw chars) 1.3/4.2 ms; `%66ile:` 20k/100k repeats (120k/600k raw
+  chars) 6.1/19.2 ms; `%07` ignored prefix 20k/100k repeats (60k/300k raw
+  chars) 2.6/11.6 ms; `%20` ignored prefix 1.6/8.8 ms; `%07` UNC-authority
+  prefix 1.8/9.9 ms; malformed `%ZZ/` 1/2/4/8 MB 16.5/29.2/93.1/214.0 ms
+  (4 MB ceiling 1,000 ms); 250k-`%` 0.8 ms; 4 MB decoder-entering corpora
+  >64 code units `%C3%28/` 171.7 ms, `%25/` 138.2 ms, `%C3%A9/` 413.1 ms,
+  `%41/` 109.9 ms, mixed `%C3%A9%C3%28/` 315.1 ms, `%E0%80%80/` 1,293.9 ms;
+  isolated 4 MB single `%25` 152.4 ms heap +40.8/+4.0 MiB, arrayBuffers
+  +30.5/+0.0 MiB, external +30.6 MiB, RSS +52.5 MiB, max RSS 106.1 MiB; 4 MB
+  single `%C3%28` 202.8 ms heap +74.9/+4.0 MiB, arrayBuffers +30.5/+0.0 MiB,
+  max RSS 152.1 MiB; 4 MB single `%07` sanitizer control removal 186.5 ms heap
+  +31.4/+4.0 MiB, arrayBuffers +40.7/+0.0 MiB, max RSS 153.7 MiB; 4 MB single
+  `%E0%80%80` pre-scan failure 1,135.9 ms heap +8.6/+4.0 MiB, arrayBuffers
+  +0.0/+0.0 MiB, max RSS 63.4 MiB; 4 MB single `%FF`/`%C3` 36.8/54.8 ms heap
+  +7.9/+4.0 MiB, arrayBuffers +0.0/+0.0 MiB, max RSS 61.6/61.5 MiB.
   Remaining for the separate host worker after reviews/fixer: browser/host rows
   1–5 (URI/name-leak inspection) or a written approved exception, and final
   review sign-off; task stays unchecked until then.
