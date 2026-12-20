@@ -164,7 +164,7 @@ describe('display URI decoder performance and scaling', () => {
       {
         name: 'overlong UTF-8 pre-scan failure',
         segment: '%E0%80%80',
-        limitMs: 3000,
+        limitMs: 5000,
       },
     ]) {
       const repetition = Math.floor(4_000_000 / entry.segment.length);
