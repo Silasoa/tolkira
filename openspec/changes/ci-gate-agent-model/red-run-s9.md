@@ -1,0 +1,168 @@
+# TDD-Red record — S9 B-067 display-URI hardening
+
+Date: 2026-12-20
+Scope: task 9.1 of `ci-gate-agent-model` (meta-issue #38).
+
+No production code, docs, config, generated artifact or existing test was
+changed, weakened or skipped. Test-side changes:
+
+- `test/fixtures/messages/display-uri-s9.ndjson` — local featureless Messages
+  fixture with four scenarios: a failed scenario whose double-encoded `home`
+  URI carries a Cucumber log attachment with a separate producer path
+  (`C:\Users\<producer>\...` / `/home/<producer>/...`) that must stay verbatim; a
+  passed scenario with an adjacent `home/home` pair; a passed scenario with a
+  Windows trailing-dot `Users.` segment; and a passed scenario whose URI is only
+  a home directory (empty display URI, `Feature` fallback).
+- `test/fixtures/messages/README.md` — documents the new fixture.
+- `test/display-uri-s9.test.ts` — unit acceptance and ISTQB-style edge tests
+  for `displayUri`: double-encoded home names/separators and nested encoding up
+  to the four-pass cap, adjacent home pairs, Windows trailing dot/space home
+  segments, encoded authorities/userinfo/UNC separators, dot and `..`
+  cancellation, malformed `%` literals, idempotence, ordinary URI byte identity,
+  relative paths, empty display results, hostile ANSI/bidi/control stripping,
+  and bounded/linear malformed-segment timing.
+- `test/display-uri-cli-s9.test.ts` — model/HTML/summary/copy-metadata surfaces,
+  named real-feature name preservation, CLI `--json`/report/Markdown/GitHub/
+  Azure/generic CI leak checks, edge baseline identity/migration, and compat
+  sidecar raw URI preservation.
+- `test/display-uri-docs-s9.test.ts` — documentation pins for the hardened
+  `AGENT-INTERFACE.md` display-URI contract and the `LIMITATIONS.md` edge-class
+  and baseline re-baseline note.
+
+The fixture and tests contain no local paths or secrets. No runtime or dev
+dependency changed.
+
+## Commands and results
+
+Targeted Red run (Windows host, Node v26.15.1):
+
+```text
+npx vitest run test/display-uri-s9.test.ts \
+  test/display-uri-cli-s9.test.ts test/display-uri-docs-s9.test.ts \
+  --reporter=json --outputFile=.tmp/s9-red.json
+```
+
+Result: 3 files, 81 tests: **42 failed**, 39 passed, 0 skipped, 0 todo.
+
+| File | Failed | Passed | Total |
+| --- | ---: | ---: | ---: |
+| `test/display-uri-s9.test.ts` | 35 | 39 | 74 |
+| `test/display-uri-cli-s9.test.ts` | 5 | 0 | 5 |
+| `test/display-uri-docs-s9.test.ts` | 2 | 0 | 2 |
+
+Existing regression suites covering ordinary fixtures, golden/characterization
+pins, display-URI ordinary rows, featureless/S8 and compat sidecar behavior
+(unmodified, all passing on this host):
+
+```text
+npx vitest run test/render-characterization.test.ts test/render-golden.test.ts \
+  test/render-baseline.test.ts test/render-tags.test.ts \
+  test/render-triage.test.ts test/render-feature-matrix.test.ts \
+  test/model-summary-cross-check.test.ts test/model.test.ts \
+  test/cli-edge.test.ts test/summary.test.ts \
+  test/featureless-messages-s8.test.ts test/featureless-messages-cli-s8.test.ts \
+  test/compat-sidecar.test.ts --reporter=dot
+# 13 files, 349 passed, 1 skipped
+```
+
+The default legacy report hash
+`d941cd76accfc56927ecc68d4c548d2c4fdebcc9b5f80b72070246a7868b3701`,
+the golden files, characterization hashes and all current ordinary pins are
+unchanged. No ordinary fixture pin needs re-pinning.
+
+Other checks on the Red tree:
+
+- `npm run typecheck` — clean.
+- `npm run lint` — clean.
+- `npm run format:check` — clean.
+- `npm run hygiene` — clean after staging.
+
+## Why the failures are RED
+
+- **Hardened edge analysis (35 failures in `display-uri-s9.test.ts`):**
+  `src/display-path.ts` still decodes each segment once with
+  `decodeURIComponent` and matches home segments with a fixed regex. It therefore
+  keeps `alice` for double-encoded home names (`%2568ome`, `%2555sers`), keeps
+  combined segments or raw paths for double-encoded separators (`%252F`,
+  `%255C`, leading/UNC forms), splits adjacent `home/home` pairs incorrectly
+  (`alice` survives; home-only forms display `alice`), misses `Users.`,
+  `Users `, `Users%20`, `Users%2E`, `home.`, `home ` and
+  `Documents and Settings.`, fails to decode authority/userinfo (`%6cocalhost`,
+  `alice%40localhost`, `alice%40server`, `%40%6cocalhost`), and lets double-
+  encoded dot/`..` or `..` cancelling the home root restore a name-like
+  segment. The four-pass encoded separator boundary fails (`%2525252F` is not
+  split), and the 4 MB malformed-`%` corpus takes about 1.3 s against the
+  1,000 ms ceiling (the old exception-per-segment path).
+  Passing rows are intentional guards: ordinary URIs, relative paths, hostile
+  ANSI/bidi/control stripping, invalid `%` literals, single-encoded dot rules,
+  plain `user@localhost` authority, the five-pass bounded raw result, empty
+  home-only ordinary paths and a single long malformed segment.
+- **Report/CLI/baseline/compat surfaces (5 failures in
+  `display-uri-cli-s9.test.ts`):** featureless synthetic feature names/headings,
+  summary `uri`/`feature`, HTML copy metadata (`data-copy-uri`,
+  `data-copy-feature`, `data-uri`) and CI Markdown/GitHub/Azure/generic
+  locations currently contain `alice` for the edge fixture; a named real
+  feature's source URI also leaks `alice`; a pre-hardening baseline
+  (`alice/proj/login.feature`) still matches instead of being a different
+  identity, while a hardened baseline does not match; and the compat/legacy
+  adapter normalizes `file:///home/home/alice` to `alice` instead of the
+  `features/legacy-0.feature` fallback. The fixture's log body, raw model URI
+  and compat sidecar raw URI are asserted as unchanged evidence.
+- **Docs pins (2 failures in `display-uri-docs-s9.test.ts`):**
+  `docs/AGENT-INTERFACE.md` still says "The home comparison decodes once" and
+  places double-encoded/encoded-authority/adjacent-home/`..`/Windows forms
+  outside the no-user-name guarantee (B-067); `docs/LIMITATIONS.md` has no
+  display-URI edge-class row with the baseline re-baseline note yet.
+
+## Requirement → test mapping (S9 criteria)
+
+| S9 criterion / spec scenario | Test(s) |
+| --- | --- |
+| Double-encoded home names and separators, bounded four-pass decode, raw encoding preserved for surviving chunks | `test/display-uri-s9.test.ts`: `de-homes double-encoded home segment…`, `…Users segment…`, `…four-pass encoded home segment…`, `…double-encoded POSIX separators…`, `…Windows separators…`, `…leading separator…`, `…UNC separators…`, `…four-pass encoded separator…`, `…five-pass encoded separator stays bounded…`, `…surviving raw encoding stays unchanged…`; `bounded display URI decoding`: `caps iterative decoding at four passes…` |
+| Adjacent `home/home` pairs drop all following home segments plus the next non-home segment; empty display when only home remains | `test/display-uri-s9.test.ts`: `…adjacent home/home pair…`, `…adjacent three home segments…`, `…adjacent Users/home pair…`, `…adjacent home/Users pair…`, `…adjacent home pair only…`, `…adjacent home pair with encoded separators…`, `returns an empty display result for home-only paths…` |
+| Windows trailing dot/space home segments canonicalized before the home comparison | `test/display-uri-s9.test.ts`: `…Users with trailing dot…`, `…Users with trailing space…`, `…Users with encoded trailing space…`, `…Users with encoded trailing dot…`, `…home with trailing dot…`, `…home with trailing space…`, `…Documents and Settings with trailing dot…`, `…Windows trailing dot home only…` |
+| Encoded authority/userinfo/localhost/remote classification | `test/display-uri-s9.test.ts`: `…percent-encoded localhost authority…`, `…double-encoded localhost authority…`, `…encoded userinfo with localhost…`, `…empty userinfo with encoded localhost…`, `…encoded userinfo with remote host…`, `…plain userinfo with localhost…`, `…encoded localhost home only…` |
+| Dot and `..` segments resolved before the home rule; `..` cancelling the home root cannot restore a dropped user segment | `test/display-uri-s9.test.ts`: `…dot segment before home pair…`, `…encoded dot segment before home pair…`, `…double-encoded dot segment before home pair…`, `…parent segment after home user…`, `…double-encoded parent segment after home user…`, `…parent segments cancelling the home root…`, `…encoded separators with parent cancellation…`, `…dot segments before the home root…` |
+| Malformed `%` segments stay literal; bounded linear cost and time ceiling; no ReDoS/quadratic behavior | `test/display-uri-s9.test.ts`: `…invalid percent escape stays literal…`, `…truncated percent escape…`, `…trailing percent…`, `…invalid UTF-8 percent sequence…`, `caps iterative decoding…`, `decodes many malformed percent segments linearly within the time ceiling` (1 MB/4 MB scaling + 1,000 ms ceiling), `stays bounded on one long malformed percent segment` (500 ms ceiling) |
+| Idempotence of `displayUri` (`displayUri(displayUri(x))` stable) | Every edge, ordinary, relative, hostile, home-only and bounded-decoder row asserts `displayUri(display) === display` |
+| Ordinary URI byte-identity; golden/report/characterization pins and default report hash unchanged | `test/display-uri-s9.test.ts`: `keeps ordinary … byte-identical and idempotent` table (15 rows incl. relative, localhost, remote, UNC, drive, features marker, encoded space, WSL); existing `test/render-characterization.test.ts` (default `d941cd76…`), `test/render-golden.test.ts`, `test/model.test.ts`, `test/summary.test.ts`, `test/cli-edge.test.ts` ran green unchanged |
+| Relative paths unchanged; empty display result; hostile/control/bidi/ANSI stripping kept | `test/display-uri-s9.test.ts`: `keeps relative path %j unchanged`, `returns an empty display result for home-only paths instead of raw text`, `strips … from the display URI` |
+| No user-name leak across HTML report, summary, copy metadata, CI Markdown/annotations, featureless synthetic names/headings, named real features; attachment/log bodies, model raw URI and compat raw URI unchanged | `test/display-uri-cli-s9.test.ts`: `keeps the edge user name out of HTML, summary, model fallback and copy metadata while log bodies and raw model URIs stay unchanged`, `keeps a named real feature name while hardening its edge source URI`, `keeps CLI JSON, report, Markdown, GitHub, Azure and generic CI surfaces free of the edge user name`, `keeps the compat sidecar raw URI unchanged while hardening the report display URI` |
+| Baseline re-baseline for changed edge display URIs | `test/display-uri-cli-s9.test.ts`: `treats pre-hardening edge display baselines as a different identity and matches hardened baselines`; `test/display-uri-docs-s9.test.ts` LIMITATIONS/AGENT-INTERFACE re-baseline pins |
+| Docs contract and remaining edge classes | `test/display-uri-docs-s9.test.ts`: both tests |
+
+## Intentional existing pin updates for the implementer
+
+No existing test pin needs to be loosened or re-pinned for ordinary inputs. The
+new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
+
+- `docs/AGENT-INTERFACE.md` display-URI paragraph must be rewritten (remove
+  "The home comparison decodes once" and the B-067 exclusion list; document the
+  bounded four-pass decoder, encoded separators/dots/authority, adjacent home
+  pairs, Windows trailing dot/space, idempotence/linear cost and re-baselining).
+- `docs/LIMITATIONS.md` needs the display-URI edge-class row with the remaining
+  limits and the 0.9.0 baseline re-baseline note.
+- `docs/ARCHITECTURE.md` still says "comparison decodes once" around its
+  `displayUri` paragraph; refresh it with 9.2/DAR even though the Red docs test
+  only pins the two task-9.2 docs.
+- `test/fixtures/build/parity.json` (`dist/display-path.d.ts`) and public
+  declaration pins should stay unchanged unless the implementation
+  intentionally changes exported declarations; do not re-pin silently.
+- Do not change `ReportModel` raw URIs, attachment/log bodies or compat sidecar
+  raw URIs to make the surface tests pass; only display projections change.
+
+## Notes and deferrals
+
+- **Existing S8/S1 pins:** `test/featureless-messages-docs-s8.test.ts` was not
+  run in the regression batch above; its featureless contract pins are
+  unaffected by S9 and should stay green. `test/summary.test.ts` already pins
+  repeated home segments in linear time; keep that green with the new home
+  loop.
+- **Baseline migration:** old baselines whose repeated-row identity used a
+  changed edge display URI no longer match and need regeneration with 0.9.0;
+  the Red baseline test pins that behavior and the docs test pins the note.
+- **Deferred to 9.2 / host rows:** bounded iterative decoder and segment
+  mapping implementation, docs updates, benchmark/perf check, browser/host rows
+  1–5 (URI/name-leak inspection) or a written approved exception, B-067 backlog
+  resolution (S20 or 9.2), review set SCR/CR/DAR/STR/SEC/PCA and the S9 commit.
+  No production code, docs, config or generated artifacts were changed here.

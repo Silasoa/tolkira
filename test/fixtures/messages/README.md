@@ -73,6 +73,13 @@ inline PNG attachment on the failed step), a passed scenario for a second URI,
 and a passed scenario with an empty URI. It covers synthetic feature grouping,
 fallback names and HTML/summary agreement for featureless Messages input.
 
+`display-uri-s9.ndjson` is a local featureless composition for display-URI
+hardening. It carries a failed scenario with a double-encoded `home` segment and
+a Cucumber log attachment whose body keeps a separate producer path verbatim, a
+passed scenario with an adjacent `home/home` pair, a passed scenario with a
+Windows trailing-dot `Users.` segment, and a passed scenario whose URI is only
+a home directory and therefore displays empty (`Feature` fallback).
+
 The Compatibility Kit has no standalone tags sample. `tags.*` is a local copy
 of `rules.*` with a feature tag, a second rule tag and a scenario tag added to
 the AST and pickle envelopes, so tag inheritance can be tested end to end.
