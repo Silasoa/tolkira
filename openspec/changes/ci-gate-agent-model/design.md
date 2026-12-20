@@ -631,19 +631,23 @@ Fix in one shared grouping/fallback seam used by both model and summary:
   tags/backgrounds/descriptions, keyword `Feature`, and a deterministic id.
 - Multiple featureless scenarios from the same source share one synthetic
   feature row; real feature documents still win for their URI/scenario id (the
-  first feature document wins for a duplicate URI). Synthetic rows append after
-  known feature rows in model order and first-appearance order;
-  existing exception-first ordering inside the Report view, summary URI/name
-  sorting, tags, matrix, triage, incident and row anchors operate on the
-  generated `ReportFeature`/scenario rows unchanged.
+  first feature document wins for a duplicate URI; a duplicate scenario AST id
+  uses the last definition). Synthetic rows append after known feature rows in
+  model order and first-appearance order; existing exception-first ordering
+  inside the Report view, summary URI/name sorting, tags, matrix, triage,
+  incident and row anchors operate on the generated `ReportFeature`/scenario
+  rows unchanged.
 - Fixer pass: one shared `featureForPickle`/`featureNameFor` seam resolves real
-  and synthetic names for the model, summary and baseline identity (including a
-  nameless real feature); the HTML feature/matrix source label is suppressed
-  when it equals the feature name; an empty scenario name shows the localized
-  `report.unnamedScenario` fallback (`(unnamed)`/`(unbenannt)`) in HTML only
-  while summary `name` stays raw; duplicate visible headings from distinct raw
-  sources that collapse to the same display fallback are recorded as an
-  accepted `LIMITATIONS.md` limit with a user-report trigger.
+  and synthetic names for the model feature heading, detail meta, summary and
+  baseline identity: a real feature with a missing, empty or whitespace-only
+  name uses the same `displayUri(uri)`/`Feature` fallback as a synthetic row
+  while a named real feature keeps its name; the HTML feature/matrix source
+  label and triage tooltip are suppressed when identical to the feature name;
+  an empty scenario name shows the localized `report.unnamedScenario` fallback
+  (`(unnamed)`/`(unbenannt)`) in HTML only while summary `name` stays raw;
+  duplicate visible headings from distinct raw sources that collapse to the
+  same display fallback are recorded as an accepted `LIMITATIONS.md` limit
+  with a user-report trigger.
 - Summary: `counts.features` includes synthetic features and
   `scenarios[].feature` uses the same fallback name (instead of `""`), so HTML
   and JSON agree for the bug case. Update the documented featureless contract

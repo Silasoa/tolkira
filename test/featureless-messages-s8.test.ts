@@ -49,6 +49,7 @@ function realFeatureEnvelopes(
   scenarioName: string,
   id: string,
   status = 'PASSED',
+  astId = `${id}-ast`,
 ): Envelope[] {
   const envelopeRows: Array<Record<string, unknown>> = [
     {
@@ -64,7 +65,7 @@ function realFeatureEnvelopes(
           children: [
             {
               scenario: {
-                id: `${id}-ast`,
+                id: astId,
                 location: { line: 2, column: 3 },
                 tags: [],
                 keyword: 'Scenario',
@@ -92,7 +93,7 @@ function realFeatureEnvelopes(
         id: `${id}-pickle`,
         uri,
         location: { line: 2, column: 3 },
-        astNodeIds: [`${id}-ast`],
+        astNodeIds: [astId],
         tags: [],
         name: scenarioName,
         language: 'en',
@@ -280,6 +281,10 @@ describe('featureless Messages fixture', () => {
     expect(triage).toContain('href="#feature-1"');
     expect(triage).toContain('href="#incident"');
     expect(triage).toContain('fails to charge');
+    expect(triage).toContain('<a class="triageFeature" href="#feature-1">');
+    expect(triage).not.toContain(
+      '<a class="triageFeature" href="#feature-1" title=',
+    );
 
     const tags = tagTable(html);
     expect(cells(tableRow(tags, '<span class="tag">@smoke</span>'))).toEqual([
@@ -472,45 +477,117 @@ describe('featureless Messages edge cases', () => {
     expect(german).not.toContain('(unnamed)');
   });
 
-  it('matches baseline identity for real features with missing or empty names', () => {
-    const missing = realFeatureEnvelopes(
-      undefined,
-      'features/nameless-real.feature',
-      'nameless real scenario',
-      'nameless-real',
-    );
-    const missingSummary = summarizeEnvelopes(missing);
-    expect(missingSummary.scenarios[0]?.feature).toBe('Feature');
-    const missingComparison = compareBaseline(
-      missingSummary,
-      scenarioIdentities(indexRun(sanitizeEnvelopes(missing))),
-    );
-    expect(missingComparison.block.counts).toEqual({
-      newFailures: 0,
-      fixed: 0,
-      stillFailing: 0,
-      other: 1,
-      notInThisRun: 0,
-      added: 0,
-      ambiguous: 0,
-    });
-    expect(missingComparison.changes.size).toBe(0);
+  it('uses the shared display fallback for real features with missing, empty or whitespace-only names', async () => {
+    const cases = [
+      {
+        id: 'nameless-real',
+        name: undefined,
+        uri: 'features/nameless-real.feature',
+        expected: 'features/nameless-real.feature',
+      },
+      {
+        id: 'empty-real',
+        name: '',
+        uri: 'features/empty-real.feature',
+        expected: 'features/empty-real.feature',
+      },
+      {
+        id: 'blank-real',
+        name: '   ',
+        uri: 'file:///home/alice/proj/features/blank-real.feature',
+        expected: 'features/blank-real.feature',
+      },
+      {
+        id: 'missing-uri',
+        name: undefined,
+        uri: '',
+        expected: 'Feature',
+      },
+    ] as const;
 
-    const empty = realFeatureEnvelopes(
-      '',
-      'features/empty-real.feature',
-      'empty real scenario',
-      'empty-real',
+    for (const entry of cases) {
+      const envelopes = realFeatureEnvelopes(
+        entry.name,
+        entry.uri,
+        `${entry.id} scenario`,
+        entry.id,
+      );
+      const model = buildReportModel(envelopes);
+      const summary = summarizeEnvelopes(envelopes);
+      const html = await renderHtml(envelopes, { title: `Real ${entry.id}` });
+
+      expect(model.features.map((feature) => feature.name)).toEqual([
+        entry.expected,
+      ]);
+      expect(model.scenarios[0]?.featureName).toBe(entry.expected);
+      expect(summary.counts.features).toBe(1);
+      expect(summary.scenarios[0]?.feature).toBe(entry.expected);
+      expect(html).toContain(`<h2>${entry.expected}</h2>`);
+      expect(html).toContain(`<span>Feature: ${entry.expected}</span>`);
+      expect(html).not.toContain('alice');
+      const comparison = compareBaseline(
+        summary,
+        scenarioIdentities(indexRun(sanitizeEnvelopes(envelopes))),
+      );
+      expect(comparison.block.counts).toEqual({
+        newFailures: 0,
+        fixed: 0,
+        stillFailing: 0,
+        other: 1,
+        notInThisRun: 0,
+        added: 0,
+        ambiguous: 0,
+      });
+      expect(comparison.changes.size).toBe(0);
+    }
+  });
+
+  it('keeps the named real-feature input unchanged and pins duplicate scenario-id precedence', async () => {
+    const named = realFeatureEnvelopes(
+      'Named feature',
+      'features/named.feature',
+      'named scenario',
+      'named',
     );
-    const emptySummary = summarizeEnvelopes(empty);
-    expect(emptySummary.scenarios[0]?.feature).toBe('');
-    const emptyComparison = compareBaseline(
-      emptySummary,
-      scenarioIdentities(indexRun(sanitizeEnvelopes(empty))),
-    );
-    expect(emptyComparison.block.counts.newFailures).toBe(0);
-    expect(emptyComparison.block.counts.notInThisRun).toBe(0);
-    expect(emptyComparison.changes.size).toBe(0);
+    const namedModel = buildReportModel(named);
+    const namedSummary = summarizeEnvelopes(named);
+    expect(namedModel.features[0]?.name).toBe('Named feature');
+    expect(namedModel.scenarios[0]?.featureName).toBe('Named feature');
+    expect(namedSummary.scenarios[0]?.feature).toBe('Named feature');
+
+    const envelopes = [
+      ...realFeatureEnvelopes(
+        'First AST',
+        'features/first-ast.feature',
+        'first ast scenario',
+        'first-ast',
+        'PASSED',
+        'shared-ast',
+      ),
+      ...realFeatureEnvelopes(
+        'Second AST',
+        'features/second-ast.feature',
+        'second ast scenario',
+        'second-ast',
+        'PASSED',
+        'shared-ast',
+      ),
+    ];
+    const model = buildReportModel(envelopes);
+    const summary = summarizeEnvelopes(envelopes);
+    const html = await renderHtml(envelopes, { title: 'Duplicate AST id' });
+    expect(model.features.map((feature) => feature.name)).toEqual([
+      'Second AST',
+    ]);
+    expect(model.scenarios.map((scenario) => scenario.featureName)).toEqual([
+      'Second AST',
+      'Second AST',
+    ]);
+    expect(summary.scenarios.map((scenario) => scenario.feature)).toEqual([
+      'Second AST',
+      'Second AST',
+    ]);
+    expect(featureNames(html)).toEqual(['Second AST']);
   });
 
   it('uses the first feature document for a shared URI in both HTML and summary', async () => {
@@ -607,6 +684,38 @@ describe('featureless Messages edge cases', () => {
       'Feature',
       'Feature',
     ]);
+  });
+
+  it('keeps a triage tooltip only when the source label differs from the feature name', async () => {
+    const withLine = featurelessEnvelopes({
+      id: 'triage-line',
+      uri: 'features/triage.feature',
+      name: '',
+      status: 'FAILED',
+      message: 'boom',
+      location: { line: 7, column: 1 },
+    });
+    const withLineHtml = await renderHtml(withLine, { title: 'Triage line' });
+    expect(withLineHtml).toContain(
+      '<a class="triageFeature" href="#feature-1" title="features/triage.feature:7">',
+    );
+
+    const withoutLine = featurelessEnvelopes({
+      id: 'triage-uri',
+      uri: 'features/triage.feature',
+      name: '',
+      status: 'FAILED',
+      message: 'boom',
+    });
+    const withoutLineHtml = await renderHtml(withoutLine, {
+      title: 'Triage URI',
+    });
+    expect(withoutLineHtml).toContain(
+      '<a class="triageFeature" href="#feature-1">',
+    );
+    expect(withoutLineHtml).not.toContain(
+      '<a class="triageFeature" href="#feature-1" title=',
+    );
   });
 
   it('keeps every executed status visible under one synthetic feature', async () => {

@@ -27,7 +27,6 @@ import {
   type SkippedAttachment,
 } from '../attempt-diagnostics.js';
 import { stepResultMessage } from '../result-message.js';
-import { displayUri } from '../display-path.js';
 import { stripAnsi, stripBidiControls } from '../text.js';
 import { positiveInteger } from '../validation.js';
 import {
@@ -872,9 +871,7 @@ export function buildReportModel(
       buildFeatureRow(
         scenarios,
         {
-          name: feature.name?.trim()
-            ? feature.name
-            : displayUri(scenarios[0]?.uri ?? ''),
+          name: featureNameFor(feature, scenarios[0]?.uri ?? ''),
           keyword: feature.keyword,
           uri: scenarios[0]?.uri ?? '',
           description: normalizeText(feature.description),

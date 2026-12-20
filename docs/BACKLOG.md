@@ -140,17 +140,21 @@ asks or a locale needs them:
   feature get one
   deterministic synthetic feature per source from the shared `featurelessSource`
   seam (raw pickle URI, else one shared fallback key when missing or empty),
-  named `displayUri(uri)` or `Feature` when empty, with keyword `Feature` and
-  empty tags, backgrounds and description. Synthetic rows append after real
-  features in model order and follow the existing exception-first HTML order;
-  real features win for a shared URI or scenario id (the first feature document
-  wins for a duplicate URI); one shared `featureForPickle`/`featureNameFor`
-  seam aligns the model, summary, HTML and baseline identity, including a
-  nameless real feature. Summary `counts.features` and `scenarios[].feature`
-  include the synthetic features, baseline identity matches new fallback rows,
-  and old 0.8 `feature: ""` baselines are a different identity documented for
-  re-baselining with 0.9.0. The HTML feature/matrix source label is suppressed
-  when it equals the feature name; an empty scenario name shows the localized
+  named `displayUri(uri)` or `Feature` when the display URI is empty, with
+  keyword `Feature` and empty tags, backgrounds and description. Synthetic rows
+  append after real features in model order and follow the existing
+  exception-first HTML order; real features win for a shared URI or scenario id
+  (the first feature document wins for a duplicate URI; a duplicate scenario id
+  uses the last definition). One shared `featureForPickle`/`featureNameFor`
+  seam aligns the model feature heading, summary, HTML detail meta and baseline
+  identity: a real feature with a missing, empty or whitespace-only name uses
+  the same `displayUri(uri)`/`Feature` fallback as a synthetic row, while a
+  named real feature keeps its name. Summary `counts.features` and
+  `scenarios[].feature` include the synthetic features, baseline identity
+  matches new fallback rows, and old 0.8 `feature: ""` baselines are a
+  different identity documented for re-baselining with 0.9.0. The HTML
+  feature/matrix source label and triage tooltip are suppressed when identical
+  to the feature name; an empty scenario name shows the localized
   `report.unnamedScenario` (`(unnamed)`/`(unbenannt)`) UI fallback in row,
   incident, triage, copy metadata and search while summary `name` stays raw.
   Distinct raw sources that collapse to the same display fallback stay separate

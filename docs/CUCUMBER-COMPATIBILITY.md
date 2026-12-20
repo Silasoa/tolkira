@@ -49,12 +49,16 @@ See [`JUNIT-XML.md`](JUNIT-XML.md) for the mapping and limits.
 Messages input without a Gherkin feature document still renders (Tolkira 0.9.0
 or newer): pickles with no matching feature document get one deterministic
 synthetic feature per source (raw pickle URI, else one shared fallback key when
-missing or empty), named by `displayUri(uri)` or `Feature` when the URI is
-empty. The HTML feature row, tags, matrix, triage, incident and anchors and the
-JSON summary `counts.features` and `scenarios[].feature` agree; real feature
-documents win for the same URI (first document), synthetic rows append after
-real features in model order and follow the HTML exception-first order, and
-ordinary inputs stay byte-identical. Distinct raw sources whose fallback display
+missing or empty), named by `displayUri(uri)` or `Feature` when the display URI
+is empty. The HTML feature row, tags, matrix, triage, incident and anchors and
+the JSON summary `counts.features` and `scenarios[].feature` agree; a real
+feature with a missing, empty or whitespace-only name uses the same
+display-URI/`Feature` fallback in the HTML heading, detail meta, summary and
+baseline identity while a named real feature keeps its name; real feature
+documents win for the same URI (first document), a duplicate scenario id uses
+the last definition, synthetic rows append after real features in model order
+and follow the HTML exception-first order, and ordinary inputs stay
+byte-identical. Distinct raw sources whose fallback display
 name matches stay separate rows with the same visible heading (accepted limit
 in `LIMITATIONS.md`). Old 0.8 baselines with `feature: ""` for featureless rows
 need re-baselining with 0.9.0. This is a deliberate difference from the official

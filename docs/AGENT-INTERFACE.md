@@ -1383,21 +1383,26 @@ Field contract:
   without a Gherkin feature document (featureless Messages) form one
   deterministic synthetic feature per source (raw pickle URI, else one shared
   fallback key when the URI is missing or empty), named by `displayUri(uri)` or
-  `Feature` when that is empty; `counts.features` includes each synthetic
-  feature and `scenarios[].feature` uses the same fallback, so HTML and JSON
-  agree. A synthetic feature has keyword `Feature` with empty tags, backgrounds
-  and description, appends after real features in model order and
-  first-appearance order, and the HTML Report view then applies its existing
-  exception-first order; it never duplicates a real feature for the same URI
-  (the first feature document wins for a shared URI). This fallback is
-  populated from Tolkira 0.9.0; ordinary inputs keep their bytes. Old 0.8
-  featureless baselines with `feature: ""` are a different identity and need
-  re-baselining with 0.9.0 (no automatic migration).
+  `Feature` when the display URI is empty; `counts.features` includes each
+  synthetic feature and `scenarios[].feature` uses the same fallback, so HTML
+  and JSON agree. A real feature with a missing, empty or whitespace-only name
+  uses that same fallback in the model feature heading, summary, HTML detail
+  meta and baseline identity; a named real feature keeps its name. A synthetic
+  feature has keyword `Feature` with empty tags, backgrounds and description,
+  appends after real features in model order and first-appearance order, and
+  the HTML Report view then applies its existing exception-first order; it
+  never duplicates a real feature for the same URI (the first feature document
+  wins for a shared URI; a duplicate scenario AST id uses the last definition).
+  This fallback is populated from Tolkira 0.9.0; ordinary inputs keep their
+  bytes. Old 0.8 featureless baselines with `feature: ""` are a different
+  identity and need re-baselining with 0.9.0 (no automatic migration).
 - `scenarios[].uri` is the display URI and `scenarios[].feature` is the feature
-  name. For a featureless Messages scenario, `feature` is the same synthetic
-  feature name as the HTML feature heading and is never `""` (0.9.0 or newer).
-  `scenarios[].name` stays the raw pickle name, including `""`; the HTML report
-  shows a localized `(unnamed)` fallback for an empty name.
+  name. For a featureless Messages scenario or a real feature with a missing,
+  empty or whitespace-only name, `feature` is the shared `displayUri(uri)` or
+  `Feature` fallback, matches the HTML feature heading and detail meta, and is
+  never `""` (0.9.0 or newer). `scenarios[].name` stays the raw pickle name,
+  including `""`; the HTML report shows a localized `(unnamed)` fallback for an
+  empty name.
 - `counts.scenarios` counts executed scenarios only, so `total` can be smaller
   than `scenarios.length`. `counts.scenarios` and `counts.steps` always contain
   every status key, even when the value is `0`. `total` is the sum. The HTML

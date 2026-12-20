@@ -64,7 +64,12 @@ function renderTriageRow(
   const reason = reasonSource
     ? `${reasonSource} — ${firstLine.trim().slice(0, 120)}${firstLine.trim().length > 120 ? '…' : ''}`
     : '';
-  return `<li class="triageItem"><a class="triageFeature" href="#${featureId(index)}" title="${escapeHtml(featureSourceLabel(feature, t))}"><span class="triageStatus ${statusClass(feature.status)}">${statusLabel(feature.status, t)}</span><span>${escapeHtml(feature.name)}</span></a><p class="triageCounts">${attentionCounts(scenarios, t)}</p><ul class="triageScenarios">${links}${more}</ul>${reason ? `<p class="triageReason"><span class="triageReasonLabel">${t.t('triage.firstFailure')}</span> ${escapeHtml(reason)}</p>` : ''}</li>`;
+  const sourceLabel = featureSourceLabel(feature, t);
+  const title =
+    sourceLabel && sourceLabel !== feature.name
+      ? ` title="${escapeHtml(sourceLabel)}"`
+      : '';
+  return `<li class="triageItem"><a class="triageFeature" href="#${featureId(index)}"${title}><span class="triageStatus ${statusClass(feature.status)}">${statusLabel(feature.status, t)}</span><span>${escapeHtml(feature.name)}</span></a><p class="triageCounts">${attentionCounts(scenarios, t)}</p><ul class="triageScenarios">${links}${more}</ul>${reason ? `<p class="triageReason"><span class="triageReasonLabel">${t.t('triage.firstFailure')}</span> ${escapeHtml(reason)}</p>` : ''}</li>`;
 }
 
 export function renderTriage(

@@ -177,8 +177,9 @@ pinned contracts; they were corrected without weakening their intent:
 ## Notes and deferrals
 
 - **Fallback rule pinned from spec/design:** synthetic identity key is the raw
-  pickle URI first, otherwise the display URI, otherwise a stable fallback key;
-  display name is `displayUri(uri)` when non-empty, otherwise `Feature`.
+  pickle URI first, otherwise the display URI, otherwise a stable fallback key
+  (superseded by the fixer addendum: raw pickle URI, else one shared fallback
+  key); display name is `displayUri(uri)` when non-empty, otherwise `Feature`.
   Synthetic rows append after known features in first-appearance order; the
   existing Report ordering remains exception-first. Real feature documents win
   for their URI/scenario id; a started unexecuted featureless row still forms a
@@ -199,8 +200,9 @@ pinned contracts; they were corrected without weakening their intent:
 ## Implementer addendum (8.2)
 
 - **Implementation:** `featurelessSource` in `src/report/index-run.ts` is the
-  shared seam (key = raw URI, else display URI, else one stable fallback; name =
-  display URI or `Feature`). `src/report/model.ts` builds synthetic
+  shared seam (key = raw URI, else display URI, else one stable fallback
+  (superseded by the fixer addendum: raw URI, else one shared fallback key);
+  name = display URI or `Feature`). `src/report/model.ts` builds synthetic
   `ReportFeature` rows after real features and uses the same name for
   `featureName`; `src/summary.ts` counts synthetic keys in `counts.features`,
   populates `scenarios[].feature` and uses the same fallback in
@@ -237,12 +239,16 @@ were resolved without weakening Red tests or default bytes:
   one shared fallback key (the unreachable display-URI key rung and wording are
   gone). `featureForPickle` picks scenario AST first and the first feature
   document per raw URI for model, summary and baseline identity; `featureNameFor`
-  resolves the feature name once for model/summary/identity (a nameless real
-  feature maps to `Feature`, an empty string stays `""`). Regression tests cover
-  a missing-name real feature baseline roundtrip and duplicate-URI feature docs
-  with an unmatched pickle (HTML and summary agree and stay stable).
+  resolves the feature name once for model/summary/identity (superseded by the
+  second fixer addendum: a real feature with a missing, empty or whitespace-only
+  name maps to `displayUri(uri)` or `Feature` when the display URI is empty, so
+  the HTML heading, detail meta, summary and baseline identity agree).
+  Regression tests cover a missing-name real feature baseline roundtrip and
+  duplicate-URI feature docs with an unmatched pickle (HTML and summary agree
+  and stay stable).
 - **Featureless UI polish:** a source label equal to the feature name is
-  suppressed in `.featureUri`/`.matrixUri`; empty scenario names render the
+  suppressed in `.featureUri`/`.matrixUri` and the triage `title` tooltip (see
+  the second fixer addendum for the triage tooltip); empty scenario names render the
   localized `report.unnamedScenario` fallback (`(unnamed)`/`(unbenannt)`) in
   rows, incident, triage, copy metadata and search while summary `name` stays
   raw. Duplicate visible headings from distinct raw sources that collapse to the

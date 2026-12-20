@@ -128,8 +128,10 @@ and gates so each can be implemented, committed and reviewed independently.
   (`counts.features` and the scenario `feature` fallback agree). Synthetic rows
   append after real features in model order while HTML keeps its exception-first
   order; order, tags, matrix, triage, row links and baseline identity stay
-  consistent (including nameless real features); empty scenario names get a
-  localized report fallback while summary names stay raw; normal inputs remain
+  consistent (including nameless real features, whose missing, empty or
+  whitespace-only name uses the same `displayUri(uri)`/`Feature` fallback);
+  empty scenario names get a localized report fallback while summary names stay
+  raw; normal inputs remain
   byte-identical. This is a documented bug fix; old featureless baselines with
   `feature: ""` need re-baselining.
 - **S9 — B-067 display-URI de-homing edges.** Harden display-URI analysis with

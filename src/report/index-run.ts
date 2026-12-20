@@ -56,12 +56,19 @@ export function featureForPickle(
   );
 }
 
-/** Shared feature name for report rows, summary rows and baseline identity. */
+/**
+ * Shared feature name for report rows, summary rows and baseline identity:
+ * a real feature keeps any non-blank name; missing, empty or whitespace-only
+ * real names and featureless pickles use displayUri(uri) or `Feature`.
+ */
 export function featureNameFor(
   feature: Feature | undefined,
   uri: unknown,
 ): string {
-  return feature ? (feature.name ?? 'Feature') : featurelessSource(uri).name;
+  const name = feature?.name;
+  return typeof name === 'string' && name.trim()
+    ? name
+    : featurelessSource(uri).name;
 }
 
 export function timestampIso(timestamp: unknown): string | undefined {

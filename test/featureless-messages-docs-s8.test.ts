@@ -27,6 +27,10 @@ const docs = {
   backlog: readDoc('docs/BACKLOG.md'),
   limitations: readDoc('docs/LIMITATIONS.md'),
   i18n: readDoc('docs/I18N.md'),
+  dropIn: readDoc('docs/DROP-IN-VALIDATION.md'),
+  tasks: readDoc('openspec/changes/ci-gate-agent-model/tasks.md'),
+  design: readDoc('openspec/changes/ci-gate-agent-model/design.md'),
+  proposal: readDoc('openspec/changes/ci-gate-agent-model/proposal.md'),
 } as const;
 
 const stalePhrases = [
@@ -57,6 +61,9 @@ describe('S8 featureless fallback documentation', () => {
     expect(agent).toContain('no automatic migration');
     expect(agent).toContain('`scenarios[].name` stays the raw pickle name');
     expect(agent).toContain('localized `(unnamed)` fallback');
+    expect(agent).toContain('when the display URI is empty');
+    expect(agent).toContain('missing, empty or whitespace-only name');
+    expect(agent).toContain('last definition');
   });
 
   it('pins the ARCHITECTURE featureless helpers, floor and stated order', () => {
@@ -75,6 +82,9 @@ describe('S8 featureless fallback documentation', () => {
     );
     expect(architecture).toContain('report.unnamedScenario');
     expect(architecture).toMatch(/localized `\(unnamed\)` fallback/);
+    expect(architecture).toContain('when the display URI is empty');
+    expect(architecture).toContain('missing, empty or whitespace-only');
+    expect(architecture).toContain('last definition');
   });
 
   it('pins the CI featureless fallback note', () => {
@@ -85,6 +95,7 @@ describe('S8 featureless fallback documentation', () => {
     expect(ci).toContain('Tolkira 0.9.0 or newer');
     expect(ci).toContain('annotations, Markdown and the summary agree');
     expect(ci).toContain('never carry an empty feature name');
+    expect(ci).toContain('when the display URI is empty');
     expect(ci).not.toContain('feature stays `""`');
   });
 
@@ -102,6 +113,9 @@ describe('S8 featureless fallback documentation', () => {
     expect(text).toContain('Tolkira 0.9.0 or newer');
     expect(text).toContain('raw pickle URI, else one shared fallback key');
     expect(text).toContain('`displayUri(uri)` or `Feature`');
+    expect(text).toContain('when the display URI is empty');
+    expect(text).toContain('missing, empty or whitespace-only name');
+    expect(text).toContain('last definition');
     expect(text).toContain('model order');
     expect(text).toContain('HTML exception-first order');
     expect(text).toContain('counts.features');
@@ -137,6 +151,7 @@ describe('S8 featureless fallback documentation', () => {
     expect(entry).toContain('Tolkira 0.9.0 or newer');
     expect(entry).toContain('raw pickle URI or one shared fallback key');
     expect(entry).toContain('`displayUri(uri)` or `Feature`');
+    expect(entry).toContain('when the display URI is empty');
     expect(entry).toContain('model appends it after real features');
     expect(entry).toContain('exception-first order');
     expect(entry).toContain('counts.features');
@@ -165,8 +180,12 @@ describe('S8 featureless fallback documentation', () => {
     expect(resolved).toContain('report.unnamedScenario');
     expect(resolved).toContain('accepted limit');
     expect(resolved).toContain('featureless-messages-docs-s8.test.ts');
-    expect(resolved).toContain('8.1 ticked');
+    expect(resolved).toContain('Tasks 8.1 and 8.2 ticked');
     expect(resolved).toContain('host rows 1–5');
+    expect(resolved).toContain('when the display URI is empty');
+    expect(resolved).toContain('missing, empty or whitespace-only name');
+    expect(resolved).toContain('last definition');
+    expect(resolved).toContain('triage tooltip');
 
     const decisionStart = backlog.indexOf(
       '**Featureless synthetic display name cap.**',
@@ -192,9 +211,13 @@ describe('S8 featureless fallback documentation', () => {
     expect(row).toContain('Tolkira 0.9.0 or newer');
     expect(row).toContain('raw pickle URI, else one shared fallback key');
     expect(row).toContain('`displayUri(uri)` or `Feature`');
+    expect(row).toContain('when the display URI is empty');
     expect(row).toContain('model order');
     expect(row).toContain('exception-first HTML order');
     expect(row).toContain('first document');
+    expect(row).toContain('last definition');
+    expect(row).toContain('missing, empty or whitespace-only name');
+    expect(row).toContain('triage URI label or tooltip');
     expect(row).toContain('counts.features');
     expect(row).toContain('scenarios[].feature');
     expect(row).toContain('localized `(unnamed)`/`(unbenannt)` fallback');
@@ -222,12 +245,58 @@ describe('S8 featureless fallback documentation', () => {
     expect(text).toMatch(/JSON summary `name`[^.]*raw empty name/);
   });
 
-  it('keeps stale featureless fallback and key-chain phrases out of every edited doc', () => {
+  it('pins the S8 DROP-IN host block, residual and task/B-069 closure consistency', () => {
+    const dropIn = normalized(docs.dropIn);
+    const start = dropIn.indexOf(
+      '**`S8` (B-069 featureless Messages) host-row check',
+    );
+    const end = dropIn.indexOf(
+      '**`S4` (0.9.0 pre-release) host-row check',
+      start + 1,
+    );
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const s8 = dropIn.slice(start, end);
+    expect(s8).toContain('All five required rows');
+    for (const row of [
+      '| 1 — Seed-Test',
+      '| 2 — Cucumber legacy JSON and Messages',
+      '| 3 — Playwright movies-app',
+      '| 4 — JUnit XML',
+      '| 5 — Cucumber JSON from Cucumber-JVM',
+    ]) {
+      expect(s8).toContain(row);
+    }
+    expect(s8).toContain('62 are byte-identical');
+    expect(s8).toContain('7 baseline Markdown CI bodies');
+    expect(s8).toContain('Not re-run for this check');
+    expect(s8).toContain('host suites');
+    expect(s8).toContain('Old featureless baselines with `feature: ""`');
+
+    expect(normalized(docs.tasks)).toContain('[x] 8.1 TDD-Red');
+    expect(normalized(docs.tasks)).toContain(
+      '[x] 8.2 Implement shared featureless',
+    );
+    expect(normalized(docs.backlog)).toContain('Tasks 8.1 and 8.2 ticked');
+    expect(normalized(docs.backlog)).toContain('Final host rows 1–5 closed');
+    expect(normalized(docs.design)).toContain(
+      'first feature document wins for a duplicate URI',
+    );
+    expect(normalized(docs.proposal)).toContain(
+      'including nameless real features',
+    );
+  });
+
+  it('keeps stale featureless fallback and key-chain phrases out of every edited product and OpenSpec contract doc', () => {
     for (const [name, doc] of Object.entries(docs)) {
       const text = normalized(doc);
       for (const phrase of stalePhrases) {
         expect(text, `${name}: ${phrase}`).not.toContain(phrase);
       }
     }
+    const redRun = normalized(
+      readDoc('openspec/changes/ci-gate-agent-model/red-run-s8.md'),
+    );
+    expect(redRun).toContain('superseded by the fixer addendum');
   });
 });

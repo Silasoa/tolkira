@@ -567,7 +567,7 @@ describe('--ci generic CLI contract', () => {
     const singleRun = await cli([single, '--ci', 'generic']);
     expect(singleRun.code, singleRun.stderr).toBe(0);
     expect(singleRun.stdout).toBe(
-      'tolkira: error: Solo scenario: boom\n' +
+      'tolkira: error: features/single.feature: Solo scenario: boom\n' +
         'tolkira: summary: 1 scenarios with results: 1 failed, 0 unexecuted\n',
     );
 
