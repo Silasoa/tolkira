@@ -136,7 +136,8 @@ asks or a locale needs them:
 - **B-067 Display-URI hardening** — resolved on 2026-12-20 in S9 of
   `ci-gate-agent-model` (Red `70a59a4`, implementation `7960a93` and `3c30506`,
   fixer `1cc3878`, second-round fixer `5a1358c`, third-round fixer,
-  fourth-round fixer `4a25142` and follow-up fixer; meta-issue #38):
+  fourth-round fixer `4a25142` and follow-up fixer `681c8e4`; meta-issue
+  #38):
   `src/display-path.ts` uses a URL-specific analysis
   normalizer that removes literal BOMs and other `Cf` controls, ANSI/OSC/bidi
   and all `Cc`/line controls including tab, LF and CR (not spaces), trims and
@@ -252,8 +253,8 @@ asks or a locale needs them:
   within the four-pass cap, relative analysis returns empty `parts`, and the
   256-entry short raw-URI cache is bounded and tested; a follow-up fixer
   addition handles repeated escapes in one home token with a linear
-  64-raw-unit lookahead. Gate on the final follow-up fixer commit: `npm run
-  check` green (159 files / 3,281 passed / 58 skipped, 95.89 % statements,
+  64-raw-unit lookahead. Gate on `681c8e4`: `npm run check` green (159 files
+  / 3,281 passed / 58 skipped, 95.89 % statements,
   90.0 % branches, 97.2 % functions, 97.01 % lines; display-path 99.69 %
   statements, 96.42 % branches, 100 % functions, 99.64 % lines), `npm run
   test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and WebKit),

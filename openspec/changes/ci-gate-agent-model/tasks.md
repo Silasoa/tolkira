@@ -551,7 +551,8 @@ body tests (no re-pin needed), and is closed.
   ignored-prefix scaling, `%FF`/`%C3` no-allocation and heap/arrayBuffers/
   external/RSS/post-GC memory ceilings; removed the duplicate home regex branch
   and the redundant idempotence loop per review; S9 total 285/285 green.
-  Fourth-round fixer added boundary-preserving literal/percent-encoded
+  Fourth-round fixer `4a25142` and follow-up `681c8e4` added
+  boundary-preserving literal/percent-encoded
   ANSI/control separator regressions around `/` and `\` in home, `file:` and
   authority positions, encoded control/`Cf`/bidi/ANSI adjacency re-decode
   regressions (`%5C`/`%2F`/`%40` escapes), relative-path empty-`parts` invariant,
@@ -635,8 +636,9 @@ body tests (no re-pin needed), and is closed.
   100.4 MiB; 4 MB single `%C3%28` 180.0 ms heap +74.9/+4.0 MiB, arrayBuffers
   +15.3/+0.0 MiB, max RSS 142.0 MiB; 4 MB single `%FF`/`%C3` 53.9/67.4 ms,
   heap +7.9/+4.0 MiB, arrayBuffers +0.0/+0.0 MiB, max RSS 61.0 MiB each.
-  Fourth-round fixer `4a25142` resolved SEC High leaks and PCA/STR/DAR lows in
-  `src/display-path.ts`: analysis tracks raw start/end boundary maps and
+  Fourth-round fixer `4a25142` and follow-up `681c8e4` resolved SEC High leaks
+  and PCA/STR/DAR lows in `src/display-path.ts`: analysis tracks raw
+  start/end boundary maps and
   preserves a separator for a removed literal/decoded escape or control span
   containing `/` or `\` (while joined home tokens such as `ho<OSC>me` still
   match and an inserted separator before `@` stays userinfo), sanitizer removal
@@ -649,8 +651,8 @@ body tests (no re-pin needed), and is closed.
   escapes, control/`Cf`/bidi/ANSI adjacency recovery, relative parts invariant,
   tightened `*8+20` prefix scaling with 20k/100k repeats, `%E0%80%80` pre-scan
   failure perf/memory rows, 4 MB `%07` memory row and 20,000-URI cache churn
-  cap) for S9 total 314/314 green; docs/pins updated. Gate on the follow-up
-  fixer: `npm run check` green (159 files / 3,281 passed / 58 skipped, 95.89 %
+  cap) for S9 total 314/314 green; docs/pins updated. Gate on `681c8e4`:
+  `npm run check` green (159 files / 3,281 passed / 58 skipped, 95.89 %
   statements, 90.0 % branches, 97.2 % functions, 97.01 % lines; display-path
   99.69 % statements, 96.42 % branches, 100 % functions, 99.64 % lines);
   `npm run test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and

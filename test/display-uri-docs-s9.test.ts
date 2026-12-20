@@ -348,6 +348,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(resolved).toContain('second-round fixer `5a1358c`');
     expect(resolved).toContain('third-round fixer');
     expect(resolved).toContain('fourth-round fixer `4a25142`');
+    expect(resolved).toContain('follow-up fixer `681c8e4`');
     expect(resolved).toContain('URL-specific analysis normalizer');
     expect(resolved).toContain('65,536 raw code units');
     expect(resolved).toContain('typed-array raw-start/end offsets');
