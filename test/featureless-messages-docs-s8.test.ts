@@ -375,7 +375,10 @@ describe('S8 featureless fallback documentation', () => {
       '#### Scenario: Named real feature byte exceptions',
     );
     expect(report).toContain(
-      'report bytes may differ from 0.8.0 only by the documented whitespace-only copy fallback',
+      'a named real feature contains an empty or whitespace-only scenario name',
+    );
+    expect(report).toContain(
+      'report bytes may differ from 0.8.0 only by the documented localized fallback for empty or whitespace-only scenario names (scenario row, incident panel, triage links, search and inline copy metadata)',
     );
     expect(report).toContain(
       'changed edge display URIs may change report bytes',

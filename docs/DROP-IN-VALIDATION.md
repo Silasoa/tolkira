@@ -192,9 +192,13 @@ mixed-URI duplicates; browser smoke was not rerun for this addendum because the
 HTML bytes are identical (the three-engine e2e gate covers the changed report
 code, including the whitespace-only copy fallback).
 
-**`S8` fourth-round fixer note (2026-12-20, final code `560db59`).** The
-fourth-round fixes on `560db59` changed only docs, the `report-rendering` delta
-spec and tests/e2e (no `src/` change). The default report hash
+**`S8` fourth-round fixer note (2026-12-20, final fixer commit `560db59`;
+production code last changed in `7f65b6b`).** The fourth-round fixes on
+`560db59` changed docs, the `report-rendering` delta spec, the docs-guard test
+(`test/featureless-messages-docs-s8.test.ts`) and tests/e2e (no `src/`
+change). The evidence-only `0f8f040` commit then changed docs and added 23
+guard assertions to that docs-guard test; the docs test was re-run afterward.
+The default report hash
 `d941cd76accfc56927ecc68d4c548d2c4fdebcc9b5f80b72070246a7868b3701`, bundle bytes
 and build pins are unchanged; the packed `tolkira-0.8.0.tgz` and all five
 host-row results from `7f65b6b` remain valid and were not re-run.

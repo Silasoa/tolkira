@@ -382,8 +382,8 @@ change, no weakened Red test and no ordinary-input byte change:
 - **Spec contract:** the `report-rendering` delta spec now qualifies the
   byte-identity guarantee as ordinary named real-feature inputs, separates
   feature-name equality from byte identity, and adds the `Named real feature
-  byte exceptions` scenario (whitespace-only copy fallback and S9 display-URI
-  edge changes). It also adds the `Localize empty scenario names in the HTML
+  byte exceptions` scenario (localized empty or whitespace-only scenario-name
+  fallback and S9 display-URI edge changes). It also adds the `Localize empty scenario names in the HTML
   report` requirement and scenario covering the localized
   `(unnamed)`/`(unbenannt)` fallback in the scenario row, incident, triage,
   inline failure copy and search while summary/CLI `name` stays raw.

@@ -378,10 +378,12 @@ The report model and summary SHALL use `displayUri` for source URIs and feature-
 
 #### Scenario: Named real feature byte exceptions
 
-- **WHEN** a named real feature contains a whitespace-only scenario name
+- **WHEN** a named real feature contains an empty or whitespace-only scenario
+  name
 - **THEN** its feature name is kept
 - **AND** the report bytes may differ from 0.8.0 only by the documented
-  whitespace-only copy fallback
+  localized fallback for empty or whitespace-only scenario names (scenario
+  row, incident panel, triage links, search and inline copy metadata)
 - **WHEN** a named real feature has a display-URI edge handled by S9 hardening
 - **THEN** its feature name is kept
 - **AND** changed edge display URIs may change report bytes
