@@ -142,6 +142,11 @@ it. The gap is the combination.
   status, counts, attachments, skipped-attachment count, the artifacts written
   before it and the first 10 failures. It is written last, atomic with mode
   `0600`, and carries no timestamp or input path.
+- Opt-in `--index <file>` writes a deterministic Markdown artifact index with
+  the exact Markdown CI body, relative RFC 3986 links to the files written
+  before it and a planned link to a requested manifest; it is atomic with mode
+  `0600`, can be the only output and rejects cross-volume links before reads or
+  writes.
 - A copy-paste agent block ships as `docs/AGENT-SNIPPET.md` and in the package.
 
 ### Baseline comparison (in main)
@@ -207,10 +212,10 @@ it. The gap is the combination.
   Playwright Chromium: A4 portrait, 12 mm print CSS margins, light palette,
   fitted tables, no header/footer/URL/page numbers, Chromium-only; Letter/custom
   paper is not exposed. `--pdf-timeout <ms>` overrides the five-minute render
-  deadline. It composes with the report, email, history, JSON, CI and manifest
-  outputs and follows the report locale; a fresh page means no CLI filter state.
-  The write order is report → PDF → email → history → `--ci-out` → manifest →
-  stdout. A missing engine
+  deadline. It composes with the report, email, history, JSON, CI, index and
+  manifest outputs and follows the report locale; a fresh page means no CLI
+  filter state. The write order is report → PDF → email → history → `--ci-out` →
+  index → manifest → stdout. A missing engine
   exits 1 with the install command. The PDF-only route has no logo or Trends
   (`--logo`/`--history` require `--out`). The default install and runtime
   dependency surface are unchanged; the package gains the PDF documentation. See

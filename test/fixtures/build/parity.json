@@ -188,7 +188,7 @@
   "declarationCount": 74,
   "declarationManifest": {
     "algorithm": "POSIX-normalized dist-relative paths, sorted \"<path> <sha256>\" lines joined by newline, no trailing newline, UTF-8 SHA-256",
-    "sha256": "e0e2320ebd643ec7978fccc6f355f7fcae72b1aa6f4f11256641d2fce1aa955f"
+    "sha256": "a70df2680b64a36b53191cb8bb35ab1828b3abada69aba1d3ec50799e19df212"
   },
   "declarationHashes": {
     "dist/artifacts.d.ts": "5ba24f8d583c8b5238c453b36d3102cdb3b51a46bf9580d3060d7c9c6a29ca5f",
@@ -261,7 +261,7 @@
     "dist/sidecar.d.ts": "18ed6db606a38e05a44894979fecb4becd943428ad633a996f2e5b3c56b9c094",
     "dist/stream.d.ts": "a33c4bf90cb58d6d2b0c4c8a984fdfe2858639865b166c2846c15e679fc7ac95",
     "dist/summary.d.ts": "10b1d64d4669599ae7c15d599f8eca8e762520c5dc14bd16f107da0315b7d722",
-    "dist/text.d.ts": "b6b6376bf0544e965ecd1529640efc0867e5a02fc96faddddf7787d48a2ebeb5",
+    "dist/text.d.ts": "3c80b7f833727c067ba2429f7cead896948fa8b5c6c6a1da7768193a5141c5c1",
     "dist/validation.d.ts": "0adec2bb15ad4b2c7de7f736cb9029b24e263b1a05ab9c8bb1dad1451ff59cd4",
     "dist/version.d.ts": "8970a53cacd1d85ebf1d0a673f8aef0874a0b4953d85954b1b01338b5ff7d1b3",
     "dist/warnings.d.ts": "fad237f008f399f963d8107b4123baf2af9fe0b574723267319a6a617171cb90"

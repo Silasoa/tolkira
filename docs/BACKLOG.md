@@ -62,7 +62,6 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | B-070 | Report | P3 | The native tag `<select>` clips a long selected label at 320 px with 200 % text zoom, so the active tag is unreadable in the control | When the next shell or 320 px change touches the tag filter; then let the selected label wrap or shorten with a `title`, and add a 320 px / 200 % browser assertion. | - |
 | B-073 | Verification | P3 | Release/CI hardening leaves verification work for 0.7: no CodeQL default setup for JS/TS (taint analysis for the HTML sinks), no dependency-review-action, no OpenSSF Scorecard, no property tests for the legacy JSON, Messages and JUnit XML parsers, no mutation run, and no knip MCP/LSP or repo skills | 0.7, in this order: CodeQL default setup, dependency-review-action for licence and diff policy, Scorecard; then `fast-check` 4.11 with `@fast-check/vitest` 0.6 property tests for the three parsers as a separate change (it will find bugs); StrykerJS when its Vitest 5 runner works upstream, on nightly/changed files only, never the PR gate; knip MCP/LSP and repo skills for the release and a new input adapter. No new weekly job: Dependabot keeps its existing weekly schedule and the signature/SBOM checks stay release-only. | - |
 | B-076 | Report | P3 | A retried Messages scenario shows the raw zero-based final attempt (`Attempt: 1`) next to `Earlier attempts (2)`, so the two labels use different numbering | When the next retry or attempt-label change touches the scenario meta; then label the final row positionally or print `Final attempt` and keep the earlier rows readable, with a report test. | - |
-| B-077 | Agent | P3 | A run leaves no linked Markdown index for an artifact folder; `--ci markdown --ci-out` writes the body but no links to the report, PDF, email or manifest | When an agent or user asks for a browsable artifact index; then add `--index` with the Markdown CI body, relative RFC 3986-encoded links and a pre-write cross-volume check, as drafted in the 0.7-agent-surface review history. | - |
 | B-078 | Security | P3 | The 2 MB logo cap is a pre-`stat` check and `readFile` is unbounded, so a FIFO, device node, symlink swap or growth between `stat` and read can block or exhaust memory; today's contract keeps the pre-split behaviour | **Trigger fired on 2026-12-18 when B-058's untrusted-input work started.** Active separate follow-up: open and approve a dedicated OpenSpec change (own TDD) to open the logo file, read at most `MAX_LOGO_BYTES + 1` bytes from the handle and reject the extra byte, with FIFO/device/growth/swap fixtures. Not bundled into B-058; `src/cli/logo.ts` and its tests are untouched there. | - |
 | B-079 | Quality | P3 | `src/cli/plan.ts` is 427 lines because it was compacted to meet a soft budget, not split at a seam; `planOptions` is synchronous and could move to `src/cli/options.ts` if the planner grows or a second consumer appears. The 430-line cap is a soft budget, not a gate. | The next substantive addition to `plan.ts` or any second caller of `planOptions`; then move the options and action block to `src/cli/options.ts` and keep the plan tests green. | - |
 | B-081 | Quality | P3 | `STATUS_CLASSES` (`src/render/trends.ts:37`) is the one remaining loose seven-status map (`Record<string, string>`): a status rename or addition compiles silently and the trends row falls back to the `unknown` class at runtime; flagged independently by SCR, CR and STR of the 2026-11-28 status-vocabulary review | The next change that touches `src/render/trends.ts` or the status vocabulary; then apply the one-word `Record<ReportStatus, string>` annotation (type-only, no output-byte change) and keep the `?? 'unknown'` lookup fallback. | - |
@@ -137,6 +136,26 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **B-077 Markdown artifact index (`--index`)** — resolved on 2026-12-20 in S5
+  of `ci-gate-agent-model` (Red `1cba0a4`, implementation `e912e5b`, fixer pass
+  resolving DAR/SCR/STR/SEC/CR findings; meta-issue #38): `--index <file>`
+  writes a deterministic Markdown artifact index (exact Markdown CI body plus
+  `## Artifacts` relative RFC 3986-encoded links to files written before it and
+  a planned link to a requested manifest), is a sole/baseline/details surface,
+  validates collisions and cross-volume links before reads/writes, writes
+  atomically with mode `0600` between `--ci-out` and the manifest, and adds the
+  `index` manifest/capabilities kind; report/PDF/email/history/CI/default bytes
+  stay unchanged without the flag. STR/SEC/CR passed with findings; DAR/SCR
+  blockers were fixed (docs surfaces/orders/collisions, scoped pins and live
+  body example, history byte identity, reported symlink skip, shared helper and
+  `writeIndexOutput` extraction). Gate: `npm run check` (142 files / 2,786
+  passed / 51 skipped, 95.64% statements), `npm run package:check`,
+  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green;
+  report hash `d941cd76…` unchanged; bundles `dist/cli.js` 452,231 B (ceiling
+  456,898), `dist/index.js` 385,009 B (ceiling 400,259); no host rows required
+  for S5 per design. Residual: S6 (lead decision 2026-12-20) runs immediately
+  next and re-verifies/re-pins S5 index/CI body tests if needed; S12 refreshes
+  public README/snippet positioning; email baseline depth stays deferred.
 - **B-050 Baseline named lists and report change filter** — resolved on
   2026-12-20 in S4 of `ci-gate-agent-model` (Red `6401a72`, implementation
   `d4b37e6`, fixer `1c0800c` resolving review findings A-D, follow-up fixer
@@ -295,7 +314,7 @@ asks or a locale needs them:
   `--manifest <file>` writes a schema-1 manifest with status, counts,
   attachments, warnings, artifacts in write order and the first 10 failures, last
   before stdout, atomically as `0600`, alone satisfying the at-least-one-output
-  rule; the linked Markdown index stays B-077.
+  rule; the linked Markdown index shipped later as B-077 in S5.
 - **B-064 Agent snippet** — resolved on 2026-11-26 in `0.7-agent-surface`:
   `docs/AGENT-SNIPPET.md` ships in the package and is linked from `llms.txt`,
   `docs/README.md` and the agent interface.

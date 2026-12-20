@@ -426,7 +426,7 @@ describe('planOptions --index validation', () => {
     ).toEqual([]);
   });
 
-  it('rejects collisions using OS-resolved path spellings and symlinked directories', async () => {
+  it('rejects collisions using OS-resolved path spellings and symlinked directories', async (context) => {
     const dir = await tempDir();
     const report = path.join(dir, 'index.md');
     const alternate = `${dir}${path.sep}nested${path.sep}..${path.sep}index.md`;
@@ -451,7 +451,12 @@ describe('planOptions --index validation', () => {
       );
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
-      if (code === 'EPERM' || code === 'EACCES') return;
+      if (code === 'EPERM' || code === 'EACCES') {
+        context.skip(
+          `directory links are not permitted on this host (${code})`,
+        );
+        return;
+      }
       throw error;
     }
     const linked = await cli([

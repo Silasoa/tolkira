@@ -8,6 +8,7 @@ import type {
 } from './summary.js';
 import {
   escapeBounds,
+  escapeInlineMarkdown,
   isBidiControl,
   isEscapeIntroducer,
   scanEscape,
@@ -486,10 +487,8 @@ function inlineText(value: string): string {
   return stripAnsi(value).replaceAll(/[\r\n\u2028\u2029]+/g, ' ');
 }
 
-const MARKDOWN_SPECIALS = /[\\`*_[\]<>|!#]/g;
-
 function markdownText(value: string): string {
-  return inlineText(value).replaceAll(MARKDOWN_SPECIALS, '\\$&');
+  return escapeInlineMarkdown(inlineText(value));
 }
 
 function codeSpan(text: string): string {

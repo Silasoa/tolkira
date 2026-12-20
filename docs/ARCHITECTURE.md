@@ -629,9 +629,9 @@ and is covered by real producer fixtures.
   `--out` or `--ci-out` path, recognized by the tool's report/CI prefix, while a
   real supported input at the OS-resolved output target still blocks, including
   a `..` after a symlink or junction. The executor also filters `--pdf`,
-  `--email`, `--history` and `--manifest` defensively; those four are rejected
-  before the scan when their resolved target is inside an input directory or
-  equals a file input.
+  `--email`, `--history`, `--manifest` and `--index` defensively; those five
+  are rejected before the scan when their resolved target is inside an input
+  directory or equals a file input.
 - `--details` is a boolean modifier validated before reads: it requires
   `--json`, `--ci`, `--manifest` or `--index` (else exit 2 naming the supported
   surfaces). The plan carries `details: true` only when set; summary and
@@ -649,9 +649,9 @@ and is covered by real producer fixtures.
   generic annotations accept `--details` source locations; Markdown adds
   detail lines under the same flag.
 - `--history` requires `--out`. It is validated like an output path (inputs,
-  logo, `--out`, `--pdf`, `--ci-out`, `--email`, `--baseline`, `--manifest` and
-  input directories, even when missing), read once before generation and written
-  after the HTML. `--history-limit <n>` requires `--history` and accepts a
+  logo, `--out`, `--pdf`, `--ci-out`, `--email`, `--baseline`, `--manifest`,
+  `--index` and input directories, even when missing), read once before
+  generation and written after the HTML. `--history-limit <n>` requires `--history` and accepts a
   decimal integer from 1 to 365 (default 30); the same limit goes to read,
   generate and write. A history read or write failure exits 1 and names the
   file; a written HTML stays in place.
@@ -669,13 +669,13 @@ and is covered by real producer fixtures.
   index, manifest, stdout. An email write failure exits 1, names the email path, keeps
   the report and skips later outputs; no temporary file remains.
 - `--pdf <file>` is an output and can be the only one; the report HTML is then
-  generated in memory. It composes with `--out`, `--email`, `--json`, `--ci` and
-  `--history`. `--pdf-timeout <ms>` requires `--pdf` and accepts a positive
-  integer up to 2,147,483,647; the value is passed to `renderPdf` as
-  `timeoutMs`. The PDF is written atomically after the report and before the
-  email, history, CI file and manifest; the path is validated against inputs,
-  the logo, `--out`, `--ci-out`, `--history`, `--email`, `--manifest` and input
-  directories. A
+  generated in memory. It composes with `--out`, `--email`, `--json`,
+  `--ci`/`--ci-out`, `--history`, `--manifest` and `--index`. `--pdf-timeout <ms>`
+  requires `--pdf` and accepts a positive integer up to 2,147,483,647; the value
+  is passed to `renderPdf` as `timeoutMs`. The PDF is written atomically after
+  the report and before the email, history, CI file, index and manifest; the
+  path is validated against inputs, the logo, `--out`, `--ci-out`, `--history`,
+  `--email`, `--manifest`, `--index` and input directories. A
   render or write failure exits 1, names the PDF path, keeps the report and
   skips later outputs; no partial PDF remains and a raw engine error is capped at
   one 500-character line. A missing optional engine exits 1 with install

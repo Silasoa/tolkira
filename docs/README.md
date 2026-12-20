@@ -16,14 +16,16 @@ Start here for product, architecture, compatibility and agent-facing docs.
 - [Email summary](EMAIL.md) — opt-in HTML mail body, CLI/API, privacy and CI mail steps.
 - [PDF export](PDF.md) - opt-in Playwright Chromium PDF, install, `--pdf-timeout`, CLI/API and limits.
 - [Drop-in host validation](DROP-IN-VALIDATION.md) — real host projects for releases and major adapter/report changes.
-- [Agent interface](AGENT-INTERFACE.md) — JSON summary schema, capabilities, manifest and CLI contract.
+- [Agent interface](AGENT-INTERFACE.md) — JSON summary schema, capabilities,
+  manifest, artifact index and CLI contract.
 - [Agent snippet](AGENT-SNIPPET.md) — copy-paste block for an `AGENTS.md`, a skill or a tool description.
 - [Glossary](../GLOSSARY.md) — shared terms for the model, report and agents.
 - [Contributing](../CONTRIBUTING.md) — local gate, commit hygiene and the
   release checklist.
 - [CI output](CI.md) — GitHub, Azure and `--ci generic` (0.9 or newer)
-  annotations, `--details` source locations and Markdown detail lines, Jenkins
-  HTML Publisher, sharded reports, GitLab and step-summary output.
+  annotations, `--details` source locations and Markdown detail lines, the
+  Markdown artifact index, Jenkins HTML Publisher, sharded reports, GitLab and
+  step-summary output.
 - [Limitations](LIMITATIONS.md) — dated known gaps.
 - [Research](research/) — background notes; the [archive](research/archive/) is historical.
 - [Specs](../openspec/) — change contracts and spec history.

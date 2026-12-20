@@ -263,6 +263,14 @@ before it and the first 10 failures. It carries no timestamp or input path, is
 written last and atomically with mode `0600`, and its artifact paths are
 relative to the manifest file except the absolute cross-drive fallback.
 
+**Artifact index** — the opt-in `--index <file>` Markdown document (0.9 or
+newer) with the exact Markdown CI body, an `## Artifacts` list of files written
+before it in write order plus a planned link to a requested manifest, relative
+RFC 3986-encoded URLs, escaped basenames capped at 200 code points and a
+no-artifacts sentence when nothing precedes it. It is written atomically with
+mode `0600`, never lists itself or `--json` stdout, and rejects cross-volume
+links and path collisions at plan time before any read or write.
+
 **CLI plan / execute** — the internal CLI seam. `planCli(argv)` validates argv
 and filesystem facts into a `CliPlan` (mode, paths, options, write order, stdout
 ownership, exit policy) or a structured usage failure, and never writes or

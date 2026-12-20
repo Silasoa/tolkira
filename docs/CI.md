@@ -44,7 +44,7 @@ tolkira test-results/ --out report.html --manifest run.json --index index.md
 | `--ci generic` | Print deterministic generic `tolkira:` annotation lines to stdout (0.9 or newer). |
 | `--ci markdown` | Print a deterministic Markdown summary to stdout or `--ci-out`. |
 | `--ci-out <file>` | Write the Markdown summary to a standalone file instead of stdout. Requires `--ci markdown`. |
-| `--index <file>` | Write a Markdown artifact index with the Markdown CI body and relative RFC 3986 links to the files written before it. |
+| `--index <file>` | Write a Markdown artifact index with the Markdown CI body and relative RFC 3986 links to the run's outputs, including a requested manifest. |
 | `--fail-on <statuses>` | Write all non-manifest outputs and stdout unchanged (the manifest alone gains optional `gate`), then exit 3 when a listed status matches an executed scenario or the overall run status. |
 | `--title <text>` | Report title; also the Markdown heading, escaped so it stays one inert heading. |
 | `--logo <file>` | Embed a logo in the HTML report. Requires `--out`. |
@@ -306,12 +306,13 @@ no-baseline report bytes and the shared client bundle stay identical. Email
 stays current-run only; baseline depth in email is deferred. Without
 `--baseline` there are no baseline lists and Markdown bytes are unchanged.
 
-A baseline needs a surface that shows it: `--out`, `--pdf`, `--json` or
-`--ci markdown`. `--email` alone, `--ci github` alone, `--ci azure` alone and
-`--ci generic` alone are usage errors. The baseline path must not collide with an input, the logo,
-`--out`, `--pdf`, `--email`, `--history`, `--ci-out`, `--manifest` or a
-resolved target inside an input directory (including a `..` after a symlink or
-junction); a collision exits 2 before any read. A missing, unreadable,
+A baseline needs a surface that shows it: `--out`, `--pdf`, `--json`,
+`--ci markdown` or `--index`. `--email` alone, `--ci github` alone,
+`--ci azure` alone and `--ci generic` alone are usage errors. The baseline path
+must not collide with an input, the logo, `--out`, `--pdf`, `--email`,
+`--history`, `--ci-out`, `--manifest`, `--index` or a resolved target inside an
+input directory (including a `..` after a symlink or junction); a collision
+exits 2 before any read. A missing, unreadable,
 non-regular, invalid or wrong-schema baseline exits 1 and writes nothing. The
 cap is 10 MiB (10,485,760 bytes); a summary larger than that cannot be a
 baseline.
@@ -496,23 +497,24 @@ annotations always own stdout, so `--ci azure --ci-out` and `--ci generic
 --ci-out` are usage errors. Without `--fail-on`, a
 failed test run still exits 0 in every row; with a triggered gate every
 non-manifest output and stdout is unchanged, the manifest alone adds `gate`, and
-the CLI exits 3. Without `--out`, the two `--ci-out` rows print
-`Manifest written to ...` in addition to their usual line (or as the only line)
-when `--manifest` is set.
-`--manifest` adds no row: it writes its file last and prints its confirmation
-only when stdout is free, so the JSON and CI bytes are unchanged.
+the CLI exits 3. Without `--out`, the two `--ci-out` rows also print `Index written to ...` and
+`Manifest written to ...` in write order (or those lines alone) when `--index`
+or `--manifest` is set. Neither adds a row: they write their files last and
+print their confirmations only when stdout is free, so the JSON and CI bytes
+are unchanged.
 
 The human confirmation lines (`Report written to ...`,
-`PDF written to ...`, `Email written to ...` and `Manifest written to ...`) are
-suppressed whenever CI text or the JSON summary owns stdout, so annotations,
-Markdown and JSON are never mixed with other output. `--email`, `--pdf` and
-`--manifest` write their files whenever the command is accepted and change
-neither the CI text nor the JSON bytes. Their own confirmations appear only when
-stdout is free; `--json --ci-out` suppresses the PDF line too. The PDF is
-written after the report and before the email, history, CI file and manifest, so
-a PDF failure keeps the report and skips the later outputs; `PDF written to`
-appears between the report and email lines. `--pdf-timeout` overrides the PDF
-render deadline without changing any CI output.
+`PDF written to ...`, `Email written to ...`, `Index written to ...` and
+`Manifest written to ...`) are suppressed whenever CI text or the JSON summary
+owns stdout, so annotations, Markdown and JSON are never mixed with other
+output. `--email`, `--pdf`, `--index` and `--manifest` write their files
+whenever the command is accepted and change neither the CI text nor the JSON
+bytes. Their own confirmations appear only when stdout is free; `--json
+--ci-out` suppresses the PDF line too. The PDF is written after the report and
+before the email, history, CI file, index and manifest, so a PDF failure keeps
+the report and skips the later outputs; `PDF written to` appears between the
+report and email lines. `--pdf-timeout` overrides the PDF render deadline
+without changing any CI output.
 
 `--history-limit <n>` is orthogonal to the stdout rows: it needs `--history`,
 accepts 1 to 365 (default 30) and changes only how many aggregate runs are read,
@@ -529,7 +531,8 @@ written on any run that resolves large inputs, including `--json` and `--ci`-
 only runs, and stays on stderr.
 
 `--ci-out` must not overwrite an input file, the logo, the `--out` file, the
-`--pdf` file, the `--email` file or the `--manifest` file. The check resolves
+`--pdf` file, the `--email` file, the `--history` file, the `--baseline` file,
+the `--index` file or the `--manifest` file. The check resolves
 each existing component in order (Windows pre-normalises `..` before the walk),
 so a symlinked or junctioned directory cannot hide a target that does not exist
 yet, a `..` after a link is applied in kernel order, and a link after a missing

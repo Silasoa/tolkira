@@ -11,8 +11,8 @@ Tolkira produces seven things from the same input:
   installed;
 - an opt-in JSON manifest that lists the files written before it and the first
   failures;
-- an opt-in Markdown artifact index that lists the files written before it with
-  relative links.
+- an opt-in Markdown artifact index that links the run's file outputs,
+  including a requested manifest, with relative links.
 
 The HTML report is the artifact. The JSON summary is the interface. The CI text
 is a presentation of that same summary. Do not parse the HTML to decide whether
@@ -93,9 +93,9 @@ tolkira test-results/ --out report.html --fail-on failed,undefined,ambiguous
   `failed` (so `--fail-on failed` triggers and `--fail-on unknown` does not); a
   run with zero executed scenarios and no failed hook has overall status
   `unknown` (so `--fail-on unknown` triggers and `--fail-on failed` does not).
-- Every non-manifest output (HTML, PDF, email, history, CI file) and machine
-  stdout is written byte-identically to the same run without `--fail-on`; the
-  manifest alone adds the optional `gate` object. When all outputs and stdout
+- Every non-manifest output (HTML, PDF, email, history, CI file, index) and
+  machine stdout is written byte-identically to the same run without
+  `--fail-on`; the manifest alone adds the optional `gate` object. When all outputs and stdout
   succeed and the gate triggers, the CLI writes one unlocalized stderr line
   `tolkira: fail-on gate triggered (<matched statuses>)` with matched statuses
   in canonical order (`failed, undefined, ambiguous, pending, skipped, unknown`)
@@ -118,7 +118,8 @@ A failed `--out` write exits 1 and reports
 `Cannot write CI output to <target> (<code>)`. The target is one-lined, the Node
 error code appears when present, no `.tmp` name or UUID appears, and no partial
 file remains. A failed report write writes no later output; a failed CI write
-keeps an already written report, skips the manifest and writes no later stdout.
+keeps an already written report, skips the index and manifest and writes no
+later stdout.
 
 ## Capabilities
 
@@ -401,10 +402,13 @@ tolkira test-results/ --out report.html --ci markdown --ci-out summary.md
   `--details`.
 - Without `--ci-out`, CI text is the only stdout and the human confirmation is
   suppressed. With `--ci-out`, the file receives the CI text and stdout keeps
-  its normal confirmation; with `--json`, stdout stays JSON only.
+  its normal confirmations (`Report written to ...`, `PDF written to ...`,
+  `Email written to ...`, `Index written to ...`, `Manifest written to ...`);
+  with `--json`, stdout stays JSON only.
 - `--ci-out` requires `--ci markdown`, is written atomically as a standalone
-  file, and must not overwrite an input, the logo, `--out`, the `--email` file or
-  the `--manifest` file. To add to
+  file, and must not overwrite an input, the logo, `--out`, `--pdf`, the
+  `--email` file, `--history`, `--baseline`, the `--index` file or the
+  `--manifest` file. To add to
   `$GITHUB_STEP_SUMMARY`, append stdout with `>>`; do not point `--ci-out` at a
   shared file.
 - Exit codes are unchanged. A failed test run still exits 0 (unless
@@ -432,8 +436,9 @@ report, the failure-message limits, the 50/20 list limits and the Azure
 
 ## Artifact index (`--index <file>`)
 
-`--index <file>` writes a deterministic UTF-8 Markdown artifact index as a
-standalone output. `--index` can be the only output, satisfies the
+`--index <file>` (Tolkira 0.9 or newer) writes a deterministic UTF-8 Markdown
+artifact index as a standalone output. `--index` can be the only output,
+satisfies the
 at-least-one-output rule, is a machine/CI surface for `--details`, and is a
 baseline surface for `--baseline ... --index`; it never changes report, JSON,
 CI, email or history bytes.
@@ -583,8 +588,9 @@ tolkira test-results/ --ci markdown --baseline previous.json
 ## Email summary
 
 `--email <file>` writes one self-contained HTML mail body from the same summary.
-It is another output, not a mode, and composes with `--out`, `--json`, `--ci` and
-`--ci-out` (`--ci-out` still requires `--ci markdown`):
+It is another output, not a mode, and composes with `--out`, `--history`,
+`--json`, `--ci`/`--ci-out`, `--manifest`, `--index` and `--pdf` (`--ci-out`
+still requires `--ci markdown`):
 
 ```shell
 tolkira test-results/ --out report.html --email email.html
@@ -614,12 +620,12 @@ tolkira test-results/ --email email.html --locale de
   artifact and is written first. With neither, it says that no full report is
   attached, so the mail never points at a file that does not exist.
 - The email path is validated like an output: no collision with an input, the
-  logo, `--out`, `--ci-out`, `--history`, `--pdf` or `--manifest`, and no
-  resolved target inside an input directory (including a `..` after a junction
-  or symlink); an empty path exits 2 and writes nothing. The write order is
-  report, PDF, email, history, `--ci-out`, manifest, stdout. A write failure
-  exits 1, names the email path, keeps the report and skips the history,
-  `--ci-out`, manifest and stdout.
+  logo, `--out`, `--ci-out`, `--history`, `--pdf`, `--manifest` or `--index`,
+  and no resolved target inside an input directory (including a `..` after a
+  junction or symlink); an empty path exits 2 and writes nothing. The write
+  order is report, PDF, email, history, `--ci-out`, index, manifest, stdout. A
+  write failure exits 1, names the email path, keeps the report and skips the
+  history, `--ci-out`, index, manifest and stdout.
 - `Email written to <path>` is printed only when stdout is free. With `--json`
   or `--ci` on stdout, the machine bytes are unchanged and no email line is
   added; with `--ci-out` and no `--json`, the line is printed.
@@ -632,7 +638,8 @@ tolkira test-results/ --email email.html --locale de
 
 `--pdf <file>` prints the complete report archive through the optional
 Playwright Chromium engine. It is another output, not a mode, and composes with
-`--out`, `--email`, `--json`, `--ci`/`--ci-out` and `--history`:
+`--out`, `--email`, `--history`, `--json`, `--ci`/`--ci-out`, `--manifest` and
+`--index`:
 
 ```shell
 npm i -D playwright-core@^1.65.0
@@ -666,16 +673,16 @@ redirection before parsing the JSON.
   follows the report locale while CLI/JSON/CI stay English. `--accent` applies.
 - Without `--out`, no report HTML is written. `--logo` and `--history` still
   require `--out` and exit 2.
-- Write order: **report → PDF → email → history → `--ci-out` → manifest →
-  stdout**. A PDF render or write failure exits 1, names the PDF path, keeps the
-  report and skips the email/history/`--ci-out`/manifest/stdout; no partial PDF
-  remains. A missing engine exits 1 with the install command.
+- Write order: **report → PDF → email → history → `--ci-out` → index →
+  manifest → stdout**. A PDF render or write failure exits 1, names the PDF
+  path, keeps the report and skips the email/history/`--ci-out`/index/manifest/stdout;
+  no partial PDF remains. A missing engine exits 1 with the install command.
 - `PDF written to <path>` is printed only when stdout is free, like the report and
   email lines. JSON/CI stdout stays byte-identical; `--json --ci-out` also
   suppresses the PDF line.
-- The PDF path is validated like an output: no collision with an input, the logo,
-  `--out`, `--ci-out`, `--history`, `--email` or `--manifest`, and no resolved
-  target inside an input directory; a collision exits 2.
+- The PDF path is validated like an output: no collision with an input, the
+  logo, `--out`, `--ci-out`, `--history`, `--email`, `--manifest` or `--index`,
+  and no resolved target inside an input directory; a collision exits 2.
 - The email with `--out` names the report; without `--out` it names the PDF
   because the PDF is written first.
 - The engine is optional and dynamically imported; the default install and
@@ -883,7 +890,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | logo | `--logo <file>` reads a local image | `logo` base64 image data URI |
 | accent | `--accent #rrggbb` | `accent` hex string; invalid values are ignored |
 | history | `--history <file>` reads and appends a sidecar; needs `--out`. `--history-limit <n>` sets the window (default 30, range 1 to 365) and needs `--history` | `history` array and `historyLimit`; `generateReport` appends the current run and bounds the list, `renderReport` and the stream render it as given |
-| baseline | `--baseline <file>` reads a read-only schema-2 summary and compares; needs `--out`, `--pdf`, `--json` or `--ci markdown` | `baseline: BaselineSummary` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; not on `renderHtml` or the stream |
+| baseline | `--baseline <file>` reads a read-only schema-2 summary and compares; needs `--out`, `--pdf`, `--json`, `--ci markdown` or `--index` | `baseline: BaselineSummary` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; not on `renderHtml` or the stream |
 | attachment roots | `--attachment-root <dir>` (repeatable) bounds Playwright path-attachment reads to existing directories; replaces the default input-folder and cwd roots; invalid root entries or an empty `--attachment-root` value exit 2 before conflict checks; bounds attachment reads only | `attachmentRoots: string[]` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; `[]` denies all path attachments; validated before input resolution; not on `RenderReportOptions` or `CucumberHtmlStream` |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
@@ -891,7 +898,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline | `renderPdf(html, { timeoutMs })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
-| details | `--details` adds optional detail fields to the schema-2 summary, source locations to GitHub/generic annotations and `Warnings:`/`Retries:` lines to Markdown CI; needs `--json`, `--ci` or `--manifest`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
+| details | `--details` adds optional detail fields to the schema-2 summary, source locations to GitHub/generic annotations and `Warnings:`/`Retries:` lines to Markdown CI; needs `--json`, `--ci`, `--manifest` or `--index`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
 | fail-on | `--fail-on <statuses>` writes all non-manifest outputs and machine stdout unchanged, adds only the optional manifest `gate`, and exits 3 on a match, else 0; invalid values exit 2 before reads/writes; not an output surface | not applicable; the CLI evaluates the summary |
 | size warning | `--max-size <mb>` (default 10) warns after rendering with the report HTML, report-file and decoded attachment sizes in MB; an advisory early input warning appears before parsing when the resolved inputs total at least 50 MiB | not applicable; the API returns HTML |
 | CI output | `--ci github\|azure\|generic\|markdown`, `--ci-out <file>` | not applicable; format the summary yourself |
@@ -1082,11 +1089,11 @@ Contract:
   oversized file, a malformed entry or a write failure exits 1 and names the
   file. A bad file is never overwritten. The HTML is written first; a failed
   history write leaves it in place, leaves no partial sidecar and skips the
-  manifest.
+  later outputs including the index and manifest.
 - `--history` follows the output-path rules: it must not name an input, the
-  logo, `--out`, `--pdf`, `--ci-out`, `--email`, `--manifest` or a resolved
-  target inside an input directory, even when the history file does not exist
-  yet. `--baseline` is part of that list.
+  logo, `--out`, `--pdf`, `--ci-out`, `--email`, `--manifest`, `--index` or a
+  resolved target inside an input directory, even when the history file does
+  not exist yet. `--baseline` is part of that list.
 - The CLI is the only automatic writer: it resolves inputs once and drives the
   internal `generateReportFromResolved` (report) and
   `summarizeRunFromResolved` (summary plus the skipped-attachment count) entry
@@ -1116,7 +1123,7 @@ The package exports `HistoryRun`, `HISTORY_SCHEMA_VERSION`,
 
 `--static` (API `static: true`) renders one script-free, all-expanded form of
 the report. It needs `--out` or `--pdf`; a `--static` run with only `--json`,
-`--ci`, `--email` or `--manifest` exits 2 and writes nothing. Without a Trends section the
+`--ci`, `--email`, `--manifest` or `--index` exits 2 and writes nothing. Without a Trends section the
 default report gains no static or Trends markup and remains the opt-in-free
 form; a default report with two or more history runs gains the Trends shell CSS.
 Every default report also carries the 170 B measured scroll-offset script.

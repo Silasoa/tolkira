@@ -595,13 +595,11 @@ describe('CLI --index content and artifact links', () => {
     const plainDir = await makeTempDir('tolkira-index-plain-');
     const indexDir = await makeTempDir('tolkira-index-with-');
     const names = [
-      'input.ndjson',
-      'history.json',
       'report.html',
       'run.pdf',
       'email.html',
+      'history.json',
       'summary.md',
-      'run.json',
     ];
 
     const argvFor = (dir: string, withIndex: boolean) => [
@@ -642,7 +640,7 @@ describe('CLI --index content and artifact links', () => {
     expect(await exists(path.join(plainDir, 'index.md'))).toBe(false);
     expect(await exists(path.join(indexDir, 'index.md'))).toBe(true);
 
-    for (const name of names.slice(2, -1)) {
+    for (const name of names) {
       const plainBytes = await readFile(path.join(plainDir, name));
       const indexedBytes = await readFile(path.join(indexDir, name));
       expect(indexedBytes, name).toEqual(plainBytes);

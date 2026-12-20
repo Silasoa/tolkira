@@ -227,7 +227,11 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
 
 ## 5. S5 — Markdown artifact index (B-077) — after S3/S4/S6
 
-- [ ] 5.1 TDD-Red: add CLI/unit/path tests for `--index` output content (CI
+Ordering note (lead decision 2026-12-20): S5 landed after S3/S4 and before the
+documented S6 prerequisite. S6 runs immediately next and must re-verify the S5
+index/CI body tests and re-pin them if needed; S5 tests are S6-resilient.
+
+- [x] 5.1 TDD-Red: add CLI/unit/path tests for `--index` output content (CI
   body for baseline/details/no-baseline, artifacts section, write-order list,
   planned manifest link to the requested manifest (D5 chosen), no-artifact
   sentence),
@@ -238,14 +242,39 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
   kind, index alone and index with JSON/CI/baseline/details, a positive
   `--details --index` run (S1 shipped the validator wording only), deterministic
   bytes.
-- [ ] 5.2 Implement `--index` validation/planning, link builder/content,
+  Done: Red record in `red-run-s5.md` (3 new files, 36 tests: 32 failed, 0
+  passed, 4 platform-skipped on 2026-12-20; `1cba0a4`). The implementer
+  corrected two Red expectations contradicting D5/design 4.5 in `e912e5b`
+  (index lists a requested `--ci-out`; the manifest byte-identity loop excludes
+  the additive manifest entry).
+- [x] 5.2 Implement `--index` validation/planning, link builder/content,
   executor write order/error/confirmation, manifest/capabilities alignment; add
   `--index` to `src/cli/args.ts`, the details surface validation and planner
   collision/sole-output/baseline rules; update docs/help/AGENT-INTERFACE and
   fixtures. Run focused tests and hygiene.
   Review set: SCR, CR, DAR, STR, SEC; commit S5.
+  Done: `--index` parser/planner/executor, RFC 3986 links and escaped labels,
+  atomic `0600` write between `--ci-out` and the manifest, planned manifest
+  link, manifest `index` kind, capabilities/help/docs/fixtures; Red `1cba0a4`,
+  implementation `e912e5b` gate 142 files / 2,782 passed / 51 skipped. Fixer
+  pass resolved S5 review findings (docs surface/order/collision alignment,
+  scoped docs pins and live body example, history byte-identity pin, reported
+  symlink skip, shared inline-Markdown helper and `writeIndexOutput`
+  extraction): final `npm run check` green (142 files / 2,786 passed / 51
+  skipped, 95.64% statements), `npm run package:check`,
+  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene`;
+  report hash `d941cd76…` unchanged; bundles cli 452,231 B (ceiling 456,898,
+  headroom 4,667), index 385,009 B (ceiling 400,259, headroom 15,250), compat
+  ESM 18,367 B (ceiling 18,715); intentional pins: `--help` 2,701 B + sha256,
+  `dist/text.d.ts` and declaration manifest sha256 (public declarations
+  unchanged); no host rows required for S5 per design.
 
 ## 6. S6 — CI polish and history revision alignment — before S5
+
+Ordering note (lead decision 2026-12-20): S5 landed before this documented
+prerequisite. S6 now runs immediately next and must re-verify the S5 index and
+CI body tests, re-pinning them if the S6 label change touches them. S6 remains
+open.
 
 - [ ] 6.1 TDD-Red: update CI label pins/tests for `Test time` and `scenarios
   with results` in Markdown/GitHub/Azure/generic, keeping counts/caps/truncation

@@ -25,6 +25,7 @@ import {
 } from '../run.js';
 import type { ReportSummary } from '../summary.js';
 import {
+  escapeInlineMarkdown,
   oneLine,
   sanitizeSingleLineText,
   truncateCodePoints,
@@ -118,13 +119,12 @@ async function writeIndex(file: string, text: string): Promise<void> {
 }
 
 const INDEX_LABEL_LIMIT = 200;
-const INDEX_MARKDOWN_SPECIALS = /[\\`*_[\]<>|!#]/g;
 
 function indexLabel(value: string): string {
   const safe = sanitizeSingleLineText(value);
   const raw = truncateCodePoints(safe, INDEX_LABEL_LIMIT);
   const marker = raw === safe ? '' : '[truncated]';
-  return `${raw.replaceAll(INDEX_MARKDOWN_SPECIALS, '\\$&')}${marker}`;
+  return `${escapeInlineMarkdown(raw)}${marker}`;
 }
 
 function encodeIndexSegment(segment: string): string {
@@ -173,6 +173,54 @@ function formatIndexOutput(
     text += `- ${artifact.kind}: [${label}](${url})\n`;
   }
   return text;
+}
+
+function indexArtifactsFor(
+  plan: CliPlan,
+  ciText: string | undefined,
+  generatedHistory: readonly HistoryRun[] | undefined,
+): IndexArtifact[] {
+  const artifacts: IndexArtifact[] = [];
+  if (plan.report !== undefined) {
+    artifacts.push({ kind: 'report', path: plan.report });
+  }
+  if (plan.pdf !== undefined) {
+    artifacts.push({ kind: 'pdf', path: plan.pdf });
+  }
+  if (plan.email !== undefined) {
+    artifacts.push({ kind: 'email', path: plan.email });
+  }
+  if (plan.history !== undefined && generatedHistory !== undefined) {
+    artifacts.push({ kind: 'history', path: plan.history });
+  }
+  if (ciText !== undefined && plan.ciOut !== undefined) {
+    artifacts.push({ kind: 'ci-markdown', path: plan.ciOut });
+  }
+  if (plan.manifest !== undefined) {
+    artifacts.push({ kind: 'manifest', path: plan.manifest });
+  }
+  return artifacts;
+}
+
+async function writeIndexOutput(
+  plan: CliPlan,
+  summary: ReportSummary,
+  ciText: string | undefined,
+  generatedHistory: readonly HistoryRun[] | undefined,
+): Promise<void> {
+  if (plan.index === undefined) return;
+  const body = formatCiOutput(summary, 'markdown', {
+    ...(plan.title === undefined ? {} : { title: plan.title }),
+    ...(plan.details ? { details: true } : {}),
+  });
+  await writeIndex(
+    plan.index,
+    formatIndexOutput(
+      body,
+      plan.index,
+      indexArtifactsFor(plan, ciText, generatedHistory),
+    ),
+  );
 }
 
 async function writePdf(
@@ -381,26 +429,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
       if (ciText !== undefined && plan.ciOut !== undefined) {
         await writeCiOutput(plan.ciOut, ciText);
       }
-      if (plan.index !== undefined) {
-        const indexArtifacts: IndexArtifact[] = [];
-        if (plan.email !== undefined) {
-          indexArtifacts.push({ kind: 'email', path: plan.email });
-        }
-        if (ciText !== undefined && plan.ciOut !== undefined) {
-          indexArtifacts.push({ kind: 'ci-markdown', path: plan.ciOut });
-        }
-        if (plan.manifest !== undefined) {
-          indexArtifacts.push({ kind: 'manifest', path: plan.manifest });
-        }
-        const body = formatCiOutput(summary, 'markdown', {
-          ...(plan.title === undefined ? {} : { title: plan.title }),
-          ...(plan.details ? { details: true } : {}),
-        });
-        await writeIndex(
-          plan.index,
-          formatIndexOutput(body, plan.index, indexArtifacts),
-        );
-      }
+      await writeIndexOutput(plan, summary, ciText, undefined);
       if (plan.manifest !== undefined) {
         const artifacts: ManifestArtifact[] = [];
         if (plan.email !== undefined) {
@@ -519,35 +548,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
     if (ciText !== undefined && plan.ciOut !== undefined) {
       await writeCiOutput(plan.ciOut, ciText);
     }
-    if (plan.index !== undefined) {
-      const indexArtifacts: IndexArtifact[] = [];
-      if (plan.report !== undefined) {
-        indexArtifacts.push({ kind: 'report', path: plan.report });
-      }
-      if (plan.pdf !== undefined) {
-        indexArtifacts.push({ kind: 'pdf', path: plan.pdf });
-      }
-      if (plan.email !== undefined) {
-        indexArtifacts.push({ kind: 'email', path: plan.email });
-      }
-      if (plan.history !== undefined && generatedHistory) {
-        indexArtifacts.push({ kind: 'history', path: plan.history });
-      }
-      if (ciText !== undefined && plan.ciOut !== undefined) {
-        indexArtifacts.push({ kind: 'ci-markdown', path: plan.ciOut });
-      }
-      if (plan.manifest !== undefined) {
-        indexArtifacts.push({ kind: 'manifest', path: plan.manifest });
-      }
-      const body = formatCiOutput(summary, 'markdown', {
-        ...(plan.title === undefined ? {} : { title: plan.title }),
-        ...(plan.details ? { details: true } : {}),
-      });
-      await writeIndex(
-        plan.index,
-        formatIndexOutput(body, plan.index, indexArtifacts),
-      );
-    }
+    await writeIndexOutput(plan, summary, ciText, generatedHistory);
 
     const gate = gateState(plan, summary);
     if (plan.manifest !== undefined) {

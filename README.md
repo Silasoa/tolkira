@@ -170,8 +170,9 @@ does not print video/audio, and `--logo`/`--history` still require `--out`.
 `--pdf-timeout <ms>` overrides the five-minute render deadline. The optional
 engine is a dynamic import resolved beside Tolkira or in the project: the default
 install and runtime dependency surface, report, JSON and CI bytes are unchanged.
-The write order is report → PDF → email → history → `--ci-out` → manifest →
-stdout, so a PDF failure exits 1, keeps the report and skips later outputs.
+The write order is report → PDF → email → history → `--ci-out` → index →
+manifest → stdout, so a PDF failure exits 1, keeps the report and skips later
+outputs.
 Common HTML reporters ship no PDF export, and Allure exports CSV; Playwright/CI
 teams already print
 through headless Chromium, which is the same engine route. See
@@ -328,7 +329,8 @@ npx tolkira test-results/ --out report.html --ci markdown --ci-out tolkira-summa
 
 `--ci github`, `--ci azure` and `--ci generic` write to stdout only; `--ci-out`
 requires `--ci markdown`, is written atomically and must not overwrite an input,
-the logo, `--out`, `--email` or `--manifest`. With `--details` (0.9 or newer),
+the logo, `--out`, `--pdf`, `--email`, `--history`, `--baseline`, `--index` or
+`--manifest`. With `--details` (0.9 or newer),
 GitHub and generic annotations add source locations from the summary and
 Markdown adds count-only `Warnings:`/`Retries:` lines; without `--details`
 ordinary CI bytes stay unchanged. Without `--fail-on`, exit codes do not change:
@@ -634,7 +636,7 @@ group mode and its merged sidecar are supported. The shim has no equivalent of
 the core flags (`--static`, `--history`/`--history-limit` and `--baseline` from
 0.6.0; `--capabilities` from 0.7.0; `--details` and the CLI-only `--fail-on` from
 0.9.0) or the core outputs (`--json`, `--ci`, `--email` and `--pdf` from 0.6.0;
-`--manifest` from 0.7.0).
+`--manifest` from 0.7.0; `--index` from 0.9.0).
 See [`docs/COMPATIBILITY.md`](https://github.com/Silasoa/tolkira/blob/main/docs/COMPATIBILITY.md)
 for the full mapping and caveats.
 

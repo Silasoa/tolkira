@@ -82,6 +82,11 @@ worker owns disjoint files; the order above is the default serial fallback.
 Slice IDs are labels; S21 is intentionally executed before S20 release prep
 because alert #3 must be fixed before release.
 
+Execution-order note (lead decision 2026-12-20): S5 landed after S3/S4 and
+before its documented S6 prerequisite; S6 proceeds immediately next and must
+re-verify the S5 index/CI body tests and re-pin them when needed. The planned
+slice order and past-slice records otherwise stay unchanged.
+
 ## 3. Data flow
 
 ```text
@@ -535,6 +540,12 @@ Content is deterministic UTF-8 Markdown:
   writing later fails, the index retains its planned link and the run exits 1
   with the documented partial-output behavior; tests and docs pin that case.
 
+**Execution-order note (lead, 2026-12-20).** S5 landed before the documented
+S6 prerequisite. S5 tests are S6-resilient (index bodies compare runtime
+Markdown CI output or placeholders, while artifact bullets are pinned against
+live output), so S6 proceeds immediately next and re-verifies/re-pins any
+affected S5 index/CI body test.
+
 ### 4.6 S6 — CI polish and history revision alignment
 
 - **CI labels:** Markdown counts row `Duration` becomes `Test time`; GitHub
@@ -558,6 +569,10 @@ Content is deterministic UTF-8 Markdown:
   deferred. Help/AGENT-INTERFACE document that `--details` with `--history`
   requires `--json`, `--ci`, `--manifest` or `--index`; `--out --history
   --details` alone exits 2.
+
+**Execution-order note (lead, 2026-12-20).** S6 runs immediately after S5 rather
+than before it; its CI label re-pin must re-verify the S5 index body and tests
+and re-pin them only if affected. S6 stays open.
 
 ## 5. Acute hardening (S7–S9)
 

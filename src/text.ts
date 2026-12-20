@@ -216,6 +216,13 @@ export function sanitizeSingleLineText(value: string): string {
     .trim();
 }
 
+const INLINE_MARKDOWN_SPECIALS = /[\\`*_[\]<>|!#]/g;
+
+/** Escapes inline Markdown punctuation; callers sanitize and collapse lines first. */
+export function escapeInlineMarkdown(value: string): string {
+  return value.replaceAll(INLINE_MARKDOWN_SPECIALS, '\\$&');
+}
+
 export function truncateCodePoints(text: string, limit: number): string {
   if (text.length <= limit) return text;
   let end = 0;
