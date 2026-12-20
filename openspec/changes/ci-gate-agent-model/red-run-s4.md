@@ -294,19 +294,22 @@ Asset-size evidence pinned by the Red tests:
   SHA-256 `3dbc7eba926ebb4201d1953ad050be8afa6ca9f50ee3eec8377411ee3020e75b`,
   `REPORT_CSS` 45,310 B, its SHA-256
   `576d69fcac62a669bdacefddca8ac6dec974098d907a7d04254b8429e411cea0` and
-  the default report hash `d941cd76…` stay unchanged. Browser bundles: cli
-  447,595 B (ceiling 448,437, headroom 842), index 385,009 B (ceiling 392,847,
-  headroom 7,838); ceilings unchanged. Host-row verification in
-  `docs/DROP-IN-VALIDATION.md` and task 4.3 pack evidence still reflect the
-  pre-follow-up build and need host re-verification separately.
+  the default report hash `d941cd76…` stay unchanged. Current bundles: cli
+  447,595 B (ceiling 456,898, headroom 9,303), index 385,009 B (ceiling
+  400,259, headroom 15,250) under the 2026-12-20 user-approved +8% 0.9.0
+  exception (`8a9a05e`; compat stays +2%). Host rows were refreshed on final
+  build `8a9a05e` in `961d205` (`docs/DROP-IN-VALIDATION.md`, task 4.3,
+  B-050); baseline HTML and static baseline HTML are +83 B from the inline
+  print CSS, gates 139 files / 2,750 passed / 47 skipped and e2e 560 passed /
+  10 skipped.
 - **Asset sizes at 4.2 follow-up:** `CLIENT_SCRIPT` 15,812 B (unchanged,
   SHA-256 `3dbc7eba926ebb4201d1953ad050be8afa6ca9f50ee3eec8377411ee3020e75b`),
   `REPORT_CSS` 45,310 B (unchanged, SHA-256
   `576d69fcac62a669bdacefddca8ac6dec974098d907a7d04254b8429e411cea0`),
   `BASELINE_CSS` 1,350 B, `BASELINE_SCRIPT` 3,133 B (combined 4,483 B under
-  the 6,000/6,000/12,000 B ceilings). Browser bundles: cli 447,595 B (ceiling
-  448,437, headroom 842), index 385,009 B (ceiling 392,847, headroom 7,838);
-  ceilings unchanged.
+  the 6,000/6,000/12,000 B ceilings). Current bundles: cli 447,595 B (ceiling
+  456,898, headroom 9,303), index 385,009 B (ceiling 400,259, headroom 15,250)
+  under the 2026-12-20 +8% 0.9.0 exception (`8a9a05e`; compat stays +2%).
 - **Narrow Red wording correction (finding B):** the 60-new-failures case in
   `test/ci-baseline-lists.test.ts` pinned `omittedNote(sixty)` matching `40`,
   the over-promising "40 more ... not listed. Use --json" wording that ignored
