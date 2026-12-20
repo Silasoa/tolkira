@@ -12,68 +12,103 @@ interface PathAnalysis {
   /** Remaining display slices after drive, mount, dot and home rules. */
   parts: string[];
 }
+interface PartObj {
+  w: string;
+  l?: string;
+  t?: string;
+  b?: string;
+}
+type Part = string | PartObj;
+interface Analysis extends Omit<PathAnalysis, 'parts'> {
+  parts: Part[];
+}
 
 // Analysis view. t is the cleaned/decoded text; b/a hold raw start/end
 // offsets per UTF-16 unit into the raw base string, or null for identity.
-// In b, bit 31 marks frozen text, bit 30 marks a wide unit (decoded escape or
-// contributed separator; also used by `wd`), bit 29 marks a provisional
-// contributed separator, and low 29 bits (OF) hold the raw start offset.
+// In b, bit 31 marks frozen text, bit 30 (WF) marks a contributed separator
+// (also used by `wd`; decoded escapes are wide through their raw span length,
+// not WF), bit 29 (PF) marks a provisional contributed separator, and the low
+// 29 bits (OF) hold the raw start offset. V.r optionally holds the compact
+// literal raw base (synthetic separators excluded); base maps point into it.
 // Removal gaps stay visible because b/a keep exact raw slice boundaries.
+// Part strings are plain; an edge-trimmed PartObj keeps w with l/t/b variants
+// (leading/trailing/both kept-boundary raw slices, raw source dropped).
 //
 // Top-level helpers/constants: bf/af = raw start/end offset (bf masks flags);
-// wd = wide unit (WF or width >1); hp = provisional flag scan; hs = slash or
-// backslash scan in a span; hx = hex nibble; ba = valid unfrozen percent byte;
-// ul = UTF-8 byte length; bs = UTF-8 continuation list; ib = non-printable;
-// sp = separator; tr = skip leading whitespace; fa/da = file: prefix or
-// drive+separator test; ns = next separator; sg = classify/push segment;
-// U = fatal UTF-8 decoder; H = whole home token regex; HP = home token prefix
-// regex; FS = repeated file: token regex; F/DR = sticky file:/drive regexes;
-// B = single control regex; N = control search; SEP = separator search;
-// WF/PF/OF = wide/provisional/offset bits; Qc = 256-entry short raw-URI cache.
+// wd = wide unit (WF or raw width >1); hp = provisional flag scan; hl = slash
+// or backslash scan in a span; hx = hex nibble; ba = valid unfrozen percent
+// byte; ul = UTF-8 byte length; bs = UTF-8 continuation list; ib =
+// non-printable; sp = separator; tr = skip leading whitespace; fa/da = file:
+// prefix or drive+separator test; ns = next separator; sg = classify/push
+// segment; U = fatal UTF-8 decoder; H = whole home token regex; HP = home
+// token prefix regex; FS = repeated file: token regex; F/DR = sticky
+// file:/drive regexes; B = single control regex; N = control search; SEP =
+// separator search; WF/PF/OF = contributed-wide/provisional/offset bits; Qc =
+// 256-entry short raw-URI cache. `hs` is a local authority next-separator
+// search in `run`, not a helper.
 //
-// ps(s): one bounded decode pass. len/t/b/p/f/n/g/u/v/q = text length, text,
-// percent byte, source cursor, scan cursor, frozen state, failed UTF-8 length,
-// replacement string, output cursor/chunk end; r = UTF-8 byte list; nb/na/P =
-// new begin/end maps and pieces; put(w,st,en,fr) appends w with raw boundaries.
+// ps(s): one bounded decode pass. len/t = text length/text; f = percent scan
+// cursor; ok = whether any escape decodes; b = percent byte; n = UTF-8 byte
+// length; r = continuation byte list; g/u = decoded flag/consumed byte count;
+// v = replacement text; q = decoded span end; nb/na/P = new begin/end maps
+// and pieces; ch = changed flag; p/o = source/output cursor; fr = frozen
+// source unit in the decode loop; put(w,st,en,fr) appends w with raw
+// boundaries and frozen flag.
 //
 // vw(s): sanitize view. Pass one builds decisions D per candidate gap (removed
-// span containing / or \, or a PF provisional separator); pass two emits
-// P/nb/na. Per region between true kept separators: rp = token slices; T = kept
-// token text (removed spans and provisional separators excluded); tl = T
-// length; C = candidate token positions; ts/sch = trimmed T / repeated file:
-// token; reg = region index; sepRun = true separators before region; ok0/empty1
-// = leading scheme/empty region authority flags; lastScheme = previous region
-// was pure file:; auth = current region is authority host token; sp = region
-// ending separator index; rs = kept slice start; sl = removed span contains a
-// separator; c/z/k/c2/z2/e2 = code point/width/removed end/next code
-// point/next width/next escape end; eb = escapeBounds cache; p = scan cursor.
+// span containing / or \, counted per slash-bearing escape span to preserve
+// multiplicity, or a PF provisional separator) and outLen; pass two emits
+// P/nb/na and, for literal base views, compact raw R (synthetic separators
+// excluded; V.r set when any kept). Per region between true kept separators:
+// rp = token slices; T = kept token text (removed spans and provisional
+// separators excluded); tl = T length; C = candidate token positions with
+// duplicates preserved; ts = trimmed T; reg = region index; sepRun = preceding
+// consecutive true separator count; ok0/empty1 = leading scheme/empty region
+// authority flags; auth = current region is authority host token; sp = region
+// ending separator index; rs = kept slice start; ended = region ended by a
+// true separator; sl = count of slash-bearing escape spans in a removal run;
+// c/z/k/c2/z2/e2 = code point/width/removed end/next code point/next
+// width/next escape end; eb = escapeBounds cache; p = scan cursor.
 // Decision locals: cs = current token start; authOn = authority token active;
-// lastKeep = last accepted candidate; clsCs/clsEnd = cached token match
-// bounds; aAt/aHost = authority @ index / localhost prefix flag; q/ci/keep =
-// candidate position/index/decision; m/HP.lastIndex = home prefix match; x/e =
-// scan end / match end; c0 = lowercased ASCII check; h0 = host start; rr =
-// right separator run. Pass two: di = decision cursor; gs/ge = removed gap
-// bounds; o = output index; pc(a,b) copies kept range with maps; rs/p = pending
-// kept start/scan cursor; PF/WF flags preserved on copied maps.
+// clsCs/clsEnd = cached home/file/drive or home-prefix match bounds; aAt/aHost
+// = authority @ index / localhost prefix flag; q/cj/keep = grouped candidate
+// position/group end/decision; inEsc = gap inside kept %HH; m/HP.lastIndex =
+// home prefix match; x/e = scan end / match end; c0 = lowercased ASCII
+// check; h0 = host start; rr = right separator run. Pass two: di = decision
+// cursor; gs/ge = removed gap bounds; base = literal input flag; any = kept
+// contributed-separator flag (sets V.r); rl = compact raw output length; o =
+// output index; R = compact raw pieces; pc(a,b) copies a kept range with maps;
+// rs/p = pending kept start/scan cursor; u = map copy loop index; k = reused
+// decision; PF/WF flags preserved on copied maps.
 //
-// dc(s): decode loop. v/d = current/pass view; key/h = cache key/cached view;
-// n = pass counter. analyzePath/displayUri: base/r/v = literal view/raw slice
-// source/decoded view; tt/st/en = trimmed text/start/end; t/len = analysis
-// text/length; cur/pv/pr = post-prefix cursor/offset; fa/da/sp/c0/c1 = prefix
-// tests; u/p/e = authority bounds; s/a/at/ap/hs/he/h = authority scan; vw/sr/rs/
-// ks = slice start/display slices/kinds; hb = has backslash; p/q/x/re = segment
-// scan/end/text/raw end; i/w = compact filter cursors. Single letters s, d, e,
-// r, k, q, c, f, g, u, h, l and n are context-dependent above (for example c is
-// a code point in vw/analyzePath but a char code in hs/hx; e is an end index
-// in spans and a token-match end in decisions; r is a result/byte list or raw
-// slice; k is a removed end or kind; q is a scan/segment/candidate/token
-// position; f is a scan cursor/frozen flag/file prefix; g/u are UTF-8 state;
-// h is a host/string/cached view; l is a length/nibble/list; n is a UTF-8
-// length/pass counter; s is the input view; d is a pass/half/digit cursor).
+// dc(s): decode loop. v/d = current/pass view; key/h = cache key/cached view
+// (short unkeyed raw views keyed by t when length <= 64, 256 entries); n =
+// pass counter. run(uri): shared analysis. base/r/v = literal view/raw slice
+// source/decoded view; tt/st/en = trimmed view/start/end; t/len = analysis
+// text/length; cur/pv/pr = post-prefix cursor/post-prefix view position/raw
+// prefix offset; fa/da/sp/c0/c1 = prefix tests; abs = absolute flag; path/st/i
+// = relative raw path builder result/start/cursor; ss = segment slice start
+// view index; sr = raw slice start offset; dd = decoded authority remainder
+// flag; rs/ks = display parts/kinds; hb = has backslash; ap/s/a/at/hs/he/h =
+// authority scan (s = next-separator result, hs = host ending separator); p/q/
+// x/w/re = segment scan/end/view text/raw slice/raw end; n = pushed part
+// index; bs/be = kept first/last raw boundaries; o = PartObj trimmed variant;
+// i/w = compact filter cursors. analyzePath wraps run and maps Part objects to
+// their w strings; displayUri selects the features marker or last three parts
+// and uses l/t/b trimmed variants at output edges. Single letters d, e, r, k,
+// q, c, f, g, u, h, l and n are context-dependent above (for example c is a
+// code point in vw/hl but a char code in hx; e is an end index in spans and a
+// token-match end in decisions; r is a result/byte list/raw slice; k is a
+// removed end/kind/decision; q is a scan/segment/candidate/token position; f
+// is a scan cursor/frozen flag/file prefix; g/u are UTF-8 state or loop
+// indices; h is a host/string/cached view; l is a length/nibble/list; n is a
+// UTF-8 length/pass counter/part index; s is the input view/string; d is a
+// pass/half/digit cursor).
 interface V {
   t: string;
   b: Int32Array | null;
   a: Int32Array | null;
+  r?: string;
 }
 
 // Kinds: 0 plain, 1 home, 2 drive token, 3 mnt, 4 mount letter, 5 file prefix.
@@ -264,15 +299,13 @@ function vw(s: V): V {
   const { t } = s;
   if (!N.test(t) && !hp(s)) return s;
   const len = t.length;
-  const nb = new Int32Array(len);
-  const na = new Int32Array(len);
   const D: number[] = [];
+  let outLen = 0;
   let eb: ReturnType<typeof escapeBounds> | undefined;
   let sepRun = 0;
   let reg = 0;
   let ok0 = false;
   let empty1 = false;
-  let lastScheme = false;
   let p = 0;
   while (p < len) {
     const rp: string[] = [];
@@ -303,7 +336,7 @@ function vw(s: V): V {
           rp.push(t.slice(rs, p));
           tl += p - rs;
         }
-        let sl = hl(t, p, k);
+        let sl = hl(t, p, k) ? 1 : 0;
         p = k;
         while (p < len) {
           const c2 = t.codePointAt(p)!;
@@ -311,12 +344,12 @@ function vw(s: V): V {
           if (s.b && s.b[p]! & PF) break;
           if (isEscapeIntroducer(c2)) {
             const e2 = scanEscape(t, p, (eb ??= escapeBounds(t))).end;
-            if (!sl) sl = hl(t, p, e2);
+            if (hl(t, p, e2)) sl += 1;
             p = e2;
           } else if (ib(c2)) p += z2;
           else break;
         }
-        if (sl) C.push(tl);
+        for (let n = 0; n < sl; n += 1) C.push(tl);
         rs = p;
         continue;
       }
@@ -337,35 +370,65 @@ function vw(s: V): V {
       rp.push(t.slice(rs, p));
       tl += p - rs;
     }
+    outLen += tl + (ended ? 1 : 0);
     const T = rp.length ? rp.join('') : '';
     const ts = T.trim();
-    const sch = FS.test(ts);
-    if (reg === 0) ok0 = ts === '' || sch;
+    if (reg === 0) ok0 = ts === '' || FS.test(ts);
     if (reg === 1) empty1 = T === '';
     const auth = reg === 2 && ok0 && empty1;
     let cs = 0;
     let authOn = auth;
-    let lastKeep = -1;
     let clsCs = -1;
     let clsEnd = 0;
     let aAt = -2;
     let aHost = false;
-    for (let ci = 0; ci < C.length; ci += 1) {
+    for (let ci = 0; ci < C.length;) {
       const q = C[ci]!;
+      let cj = ci + 1;
+      while (cj < C.length && C[cj] === q) cj += 1;
       let keep = 0;
-      if (q === lastKeep) keep = 0;
-      else if (q === 0 && cs === 0 && sepRun === 0) keep = 0;
-      else if (q === tl && !ended) keep = 0;
-      else if (q > cs && q < tl) {
-        if (authOn) {
-          if (aAt === -2) {
-            aAt = T.lastIndexOf('@');
-            aHost = T.slice(aAt + 1, aAt + 10).toLowerCase() === 'localhost';
+      if (q === 0 && cs === 0) {
+        if (tl === 0) {
+          if (ended && sepRun === 0) keep = 1;
+        } else if (sepRun < 2) {
+          keep = 1;
+        }
+      } else if (q === tl && ended) {
+        let rr = 1;
+        let x = sp + 1;
+        while (rr < 2 && x < len) {
+          const c2 = t.codePointAt(x)!;
+          const z2 = c2 > 0xffff ? 2 : 1;
+          if (s.b && s.b[x]! & PF) break;
+          if (isEscapeIntroducer(c2)) {
+            x = scanEscape(t, x, (eb ??= escapeBounds(t))).end;
+            continue;
           }
-          const h0 = aAt + 1;
-          if (!((aAt >= 0 && q <= aAt) || (aHost && q >= h0 && q < h0 + 9)))
-            keep = 1;
-        } else {
+          if (ib(c2)) {
+            x += z2;
+            continue;
+          }
+          if (c2 === 47 || c2 === 92) {
+            rr += 1;
+            x += 1;
+            continue;
+          }
+          break;
+        }
+        if (rr === 1) keep = 1;
+      } else if (q === tl && !ended) {
+        keep = 0;
+      } else if (q > cs && q < tl) {
+        const inEsc =
+          (T[q - 1] === '%' &&
+            q + 1 < tl &&
+            hx(T.codePointAt(q)!) >= 0 &&
+            hx(T.codePointAt(q + 1)!) >= 0) ||
+          (q > 1 &&
+            T[q - 2] === '%' &&
+            hx(T.codePointAt(q - 1)!) >= 0 &&
+            hx(T.codePointAt(q)!) >= 0);
+        if (!inEsc) {
           if (clsCs !== cs) {
             HP.lastIndex = cs;
             const m = HP.exec(T);
@@ -388,59 +451,39 @@ function vw(s: V): V {
             clsCs = cs;
             clsEnd = e;
           }
-          if (q >= clsEnd) keep = 1;
-        }
-        if (keep) {
-          lastKeep = q;
-          cs = q;
-          clsCs = -1;
-          if (authOn) authOn = false;
-        }
-      } else if (q === tl && ended && q > cs) {
-        if (FS.test(T.slice(cs, q))) {
-          let rr = 1;
-          let x = sp + 1;
-          while (rr < 2 && x < len) {
-            const c2 = t.codePointAt(x)!;
-            const z2 = c2 > 0xffff ? 2 : 1;
-            if (s.b && s.b[x]! & PF) break;
-            if (isEscapeIntroducer(c2)) {
-              x = scanEscape(t, x, (eb ??= escapeBounds(t))).end;
-              continue;
+          if (authOn) {
+            if (q >= clsEnd) {
+              if (aAt === -2) {
+                aAt = T.lastIndexOf('@');
+                aHost =
+                  T.slice(aAt + 1, aAt + 10).toLowerCase() === 'localhost';
+              }
+              const h0 = aAt + 1;
+              if (!((aAt >= 0 && q <= aAt) || (aHost && q >= h0 && q < h0 + 9)))
+                keep = 1;
             }
-            if (ib(c2)) {
-              x += z2;
-              continue;
-            }
-            if (c2 === 47 || c2 === 92) {
-              rr += 1;
-              x += 1;
-              continue;
-            }
-            break;
-          }
-          if (rr === 1) keep = 1;
+          } else if (q >= clsEnd) keep = 1;
         }
-        if (keep) {
-          lastKeep = q;
-          cs = q;
-          clsCs = -1;
-          if (authOn) authOn = false;
-        }
-      } else if (q === 0 && cs === 0 && sepRun === 1 && lastScheme && q < tl) {
-        keep = 1;
-        lastKeep = q;
+      }
+      if (keep) {
         cs = q;
         clsCs = -1;
         if (authOn) authOn = false;
       }
-      D.push(keep);
+      for (let n = ci; n < cj; n += 1) D.push(keep);
+      if (keep) outLen += cj - ci;
+      ci = cj;
     }
-    sepRun = ended ? sepRun + 1 : 0;
-    lastScheme = sch;
+    sepRun = ended ? (tl === 0 ? sepRun + 1 : 1) : 0;
     reg += 1;
   }
+  const nb = new Int32Array(outLen);
+  const na = new Int32Array(outLen);
   const P: string[] = [];
+  const R: string[] = [];
+  const base = s.b === null;
+  let any = false;
+  let rl = 0;
   let o = 0;
   let di = 0;
   p = 0;
@@ -448,11 +491,22 @@ function vw(s: V): V {
   eb = undefined;
   const pc = (a: number, b: number): void => {
     if (b <= a) return;
-    P.push(t.slice(a, b));
-    for (let u = a; u < b; u += 1) {
-      nb[o] = s.b ? s.b[u]! & 0x7fffffff : o;
-      na[o] = s.a ? s.a[u]! : o + 1;
-      o += 1;
+    const x = t.slice(a, b);
+    P.push(x);
+    if (base) {
+      R.push(x);
+      for (let u = a; u < b; u += 1) {
+        nb[o] = rl;
+        na[o] = rl + 1;
+        rl += 1;
+        o += 1;
+      }
+    } else {
+      for (let u = a; u < b; u += 1) {
+        nb[o] = s.b![u]! & 0x7fffffff;
+        na[o] = s.a![u]!;
+        o += 1;
+      }
     }
   };
   while (p < len) {
@@ -477,7 +531,7 @@ function vw(s: V): V {
     if (k > p) {
       pc(rs, p);
       const gs = p;
-      let sl = hl(t, p, k);
+      let sl = hl(t, p, k) ? 1 : 0;
       let ge = k;
       p = k;
       while (p < len) {
@@ -486,7 +540,7 @@ function vw(s: V): V {
         if (s.b && s.b[p]! & PF) break;
         if (isEscapeIntroducer(c2)) {
           const e2 = scanEscape(t, p, (eb ??= escapeBounds(t))).end;
-          if (!sl) sl = hl(t, p, e2);
+          if (hl(t, p, e2)) sl += 1;
           ge = e2;
           p = e2;
         } else if (ib(c2)) {
@@ -494,11 +548,21 @@ function vw(s: V): V {
           p += z2;
         } else break;
       }
-      if (sl && D[di++]) {
-        P.push('/');
-        nb[o] = (s.b ? bf(s, gs) : o) | WF | PF;
-        na[o] = s.b ? af(s, ge - 1) : o + 1;
-        o += 1;
+      if (sl > 0) {
+        const dk = D[di]!;
+        di += sl;
+        if (dk) {
+          P.push('/'.repeat(sl));
+          if (base) {
+            any = true;
+            nb.fill(rl | WF | PF, o, o + sl);
+            na.fill(rl, o, o + sl);
+          } else {
+            nb.fill(bf(s, gs) | WF | PF, o, o + sl);
+            na.fill(af(s, ge - 1), o, o + sl);
+          }
+          o += sl;
+        }
       }
       rs = p;
       continue;
@@ -506,7 +570,13 @@ function vw(s: V): V {
     p += z;
   }
   pc(rs, p);
-  return { t: P.join(''), b: nb.subarray(0, o), a: na.subarray(0, o) };
+  const v: V = {
+    t: P.join(''),
+    b: nb.subarray(0, o),
+    a: na.subarray(0, o),
+  };
+  if (base && any) v.r = R.join('');
+  return v;
 }
 
 const Qc = new Map<string, V>();
@@ -566,7 +636,7 @@ function ns(t: string, from: number): number {
   return SEP.exec(t)?.index ?? -1;
 }
 
-function sg(a: string[], b: number[], w: string, x: string): void {
+function sg(a: Part[], b: number[], w: string, x: string): void {
   if (x === '') return;
   const c = x.codePointAt(0)!;
   if (c === 46) {
@@ -592,17 +662,17 @@ function sg(a: string[], b: number[], w: string, x: string): void {
   b.push(k);
 }
 
-export function analyzePath(uri: string): PathAnalysis {
+function run(uri: string): Analysis {
   const base = vw({ t: uri, b: null, a: null });
   let r: string;
   let v: V;
   if (base.b) {
-    r = base.t.replaceAll('\\', '/');
+    r = (base.r ?? base.t).replaceAll('\\', '/');
     const tt = base.t.trim();
     const st = base.t.indexOf(tt);
     const en = st + tt.length;
     v = {
-      t: r.slice(st, en),
+      t: base.t.slice(st, en).replaceAll('\\', '/'),
       b: st === 0 && en === base.t.length ? base.b : base.b.subarray(st, en),
       a: st === 0 && en === base.t.length ? base.a : base.a!.subarray(st, en),
     };
@@ -626,7 +696,7 @@ export function analyzePath(uri: string): PathAnalysis {
     cur = tr(t, cur);
   }
 
-  const rs: string[] = [];
+  const rs: Part[] = [];
   const ks: number[] = [];
   let ss = pv;
   let sr = pr;
@@ -634,7 +704,26 @@ export function analyzePath(uri: string): PathAnalysis {
   const c0 = t.codePointAt(cur)!;
   const c1 = t.codePointAt(cur + 1)!;
   const abs = sp(c0) || da(t, cur);
-  if (!abs) return { absolute: false, path: r.slice(pr).trim(), parts: [] };
+  if (!abs) {
+    let path: string;
+    if (t === r) path = r.slice(pr).trim();
+    else if (pv >= len) path = '';
+    else {
+      path = '';
+      let st = pv;
+      for (let i = pv; i <= len; i += 1) {
+        if (i === len || (v.b && v.b[i]! & PF)) {
+          if (i > st) {
+            path += r.slice(bf(v, st), af(v, i - 1));
+            st = i + 1;
+          } else if (i < len) st = i + 1;
+          if (i < len) path += '/';
+        }
+      }
+      path = path.trim();
+    }
+    return { absolute: false, path, parts: [] };
+  }
   if (sp(c0) && sp(c1)) {
     let ap = cur + 2;
     for (;;) {
@@ -664,7 +753,20 @@ export function analyzePath(uri: string): PathAnalysis {
     if (q > p) {
       const re = q < len ? bf(v, q) : r.length;
       const x = t.slice(p, q).trim();
-      sg(rs, ks, dd || t === r ? x : r.slice(sr, re).trim(), x);
+      const w = dd || t === r ? x : r.slice(sr, re).trim();
+      const n = rs.length;
+      sg(rs, ks, w, x);
+      if (rs.length > n && !dd && t !== r) {
+        const b0 = bf(v, p);
+        const be = af(v, q - 1);
+        if (b0 > sr || be < re) {
+          const o: PartObj = { w };
+          if (b0 > sr) o.l = r.slice(b0, re).trim();
+          if (be < re) o.t = r.slice(sr, be).trim();
+          if (b0 > sr && be < re) o.b = r.slice(b0, be).trim();
+          rs[n] = o;
+        }
+      }
     }
     if (q >= len) break;
     if (dd) dd = wd(v, q);
@@ -707,11 +809,33 @@ export function analyzePath(uri: string): PathAnalysis {
   };
 }
 
+export function analyzePath(uri: string): PathAnalysis {
+  const { absolute, path, parts } = run(uri);
+  return {
+    absolute,
+    path,
+    parts: parts.map((p) => (typeof p === 'string' ? p : p.w)),
+  };
+}
+
 export function displayUri(uri: string): string {
-  const { absolute, path, parts } = analyzePath(uri);
+  const { absolute, path, parts } = run(uri);
   if (!absolute) return sanitizeSingleLineText(path);
-  const marker = parts.lastIndexOf('features');
-  return sanitizeSingleLineText(
-    (marker >= 0 ? parts.slice(marker) : parts.slice(-3)).join('/'),
-  );
+  let marker = -1;
+  for (let i = 0; i < parts.length; i += 1) {
+    const p = parts[i]!;
+    if ((typeof p === 'string' ? p : p.w) === 'features') marker = i;
+  }
+  const start = marker >= 0 ? marker : Math.max(0, parts.length - 3);
+  const out: string[] = [];
+  for (let i = start; i < parts.length; i += 1) {
+    const p = parts[i]!;
+    if (typeof p === 'string') out.push(p);
+    else if (i === start && i === parts.length - 1)
+      out.push(p.b ?? p.l ?? p.t ?? p.w);
+    else if (i === start) out.push(p.l ?? p.w);
+    else if (i === parts.length - 1) out.push(p.t ?? p.w);
+    else out.push(p.w);
+  }
+  return sanitizeSingleLineText(out.join('/'));
 }

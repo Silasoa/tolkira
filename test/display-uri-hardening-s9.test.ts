@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+﻿import { afterEach, describe, expect, it } from 'vitest';
 import { compareBaseline, readBaseline } from '../src/baseline.js';
 import { analyzePath } from '../src/display-path.js';
 import { parseLegacyJson } from '../src/input/legacy.js';
@@ -1543,5 +1543,430 @@ describe('display URI complete kept-token separator boundaries', () => {
     expect(displayUri('file://alice%40localhost%2F%80/login.feature')).toBe(
       '%80/login.feature',
     );
+  });
+});
+
+// __S9_ROUND6_TESTS__
+describe('display URI percent-escape interior separator joins', () => {
+  const GAP = '\u001b/\u0007';
+  const ENC_GAP = '%1B%2F%07';
+  const OSC = '\u001b]0;x/y\u0007';
+  const splitEscape = (
+    base: string,
+    idx: number,
+    gap: string,
+    pos: number,
+  ): string => {
+    const hex = `%${base.codePointAt(idx)!.toString(16).padStart(2, '0')}`;
+    const pre = base.slice(0, idx);
+    const post = base.slice(idx + 1);
+    if (pos === 1) return `${pre}%${gap}${hex.slice(1)}${post}`;
+    if (pos === 2)
+      return `${pre}${hex.slice(0, 2)}${gap}${hex.slice(2)}${post}`;
+    return `${pre}${hex}${gap}${post}`;
+  };
+  const targets: [string, string, number][] = [
+    ['scheme', `file:///home/${USER}/proj/login.feature`, 0],
+    ['drive', `C:/Users/${USER}/proj/login.feature`, 0],
+    ['home', `file:///home/${USER}/proj/login.feature`, 8],
+    ['Users', `file:///C:/Users/${USER}/proj/login.feature`, 11],
+    [
+      'localhost authority',
+      `file://localhost/home/${USER}/proj/login.feature`,
+      7,
+    ],
+    [
+      '%40 userinfo',
+      `file://${USER}@localhost/home/${USER}/proj/login.feature`,
+      12,
+    ],
+  ];
+  const cases = targets.flatMap(([target, base, idx]) =>
+    [
+      ['literal', GAP],
+      ['encoded', ENC_GAP],
+      ['OSC', OSC],
+    ].flatMap(([kind, gap]) =>
+      [1, 2, 3].map((pos) => ({
+        name: `${target} %HH ${pos} with ${kind} span`,
+        uri: splitEscape(base, idx, gap!, pos),
+      })),
+    ),
+  );
+
+  it.each(cases)('joins $name and stays idempotent', ({ uri }) => {
+    const display = displayUri(uri);
+
+    expect(display).toBe('proj/login.feature');
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+  });
+});
+
+describe('display URI contributed-separator raw boundaries', () => {
+  const spans = ['\u001b[3/m', '\u001b/\u0007', '\u001b\\'];
+  const cases = spans.flatMap((gap) =>
+    ['2F', '5C'].flatMap((code) => [
+      {
+        name: `home removal with %${code} and ${JSON.stringify(gap)}`,
+        uri: `/home/${USER}%${code}${gap}proj/login.feature`,
+        expected: 'proj/login.feature',
+      },
+      {
+        name: `drive removal with %${code} and ${JSON.stringify(gap)}`,
+        uri: `C:/Users/${USER}/%${code}${gap}proj/login.feature`,
+        expected: 'proj/login.feature',
+      },
+      {
+        name: `mid-path segment with %${code} and ${JSON.stringify(gap)}`,
+        uri: `/a%${code}${gap}b/c`,
+        expected: 'a/b/c',
+      },
+    ]),
+  );
+
+  it.each(cases)(
+    'keeps raw boundaries clean for $name and stays idempotent',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain(USER);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.parts).toEqual(expected.split('/'));
+    },
+  );
+});
+
+describe('display URI relative fallback and idempotence invariants', () => {
+  it.each([
+    {
+      name: 'encoded NUL before slash escape',
+      uri: '%00\u001b/home',
+      expected: 'ome',
+    },
+    {
+      name: 'encoded slash before slash escape',
+      uri: '%2F\u001b/home',
+      expected: 'ome',
+    },
+    {
+      name: 'encoded NUL and slash-bearing escape before home',
+      uri: `%00\u001b/\u0007home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded separator and slash-bearing escape before home',
+      uri: `%2F\u001b/\u0007home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded separator and slash-bearing escape before Users',
+      uri: `%2F\u001b/\u0007Users/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded separator and slash-bearing escape before drive Users',
+      uri: `C:%2F\u001b/\u0007Users/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded separator and slash-bearing escape without home removal',
+      uri: '%2F\u001b/\u0007alice/proj/login.feature',
+      expected: 'alice/proj/login.feature',
+    },
+    {
+      name: 'encoded NUL before relative text',
+      uri: '%00foo',
+      expected: 'foo',
+    },
+    { name: 'encoded NUL after relative text', uri: 'foo%00', expected: 'foo' },
+  ])(
+    'keeps $name stable without exposing removed bytes',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+
+      expect(display).toBe(expected);
+      if (uri.includes('home/') || uri.includes('Users/')) {
+        expect(display).not.toContain(USER);
+      }
+      expect(displayUri(display)).toBe(display);
+    },
+  );
+
+  it('keeps relative path analysis free of removed bytes', () => {
+    for (const uri of ['%00foo', 'foo%00', `%00${USER}/proj/login.feature`]) {
+      const analysis = analyzePath(uri);
+      const expected = uri.replaceAll('%00', '');
+
+      expect(analysis.absolute, uri).toBe(false);
+      expect(analysis.path, uri).toBe(expected);
+      expect(analysis.parts, uri).toEqual([]);
+      expect(displayUri(uri), uri).toBe(expected);
+    }
+  });
+
+  it('keeps deterministic mixed adversarial display URIs idempotent', () => {
+    const pieces = [
+      'home',
+      USER,
+      'proj',
+      'login.feature',
+      'Users',
+      'C:',
+      '/',
+      '%2F',
+      '%5C',
+      '%00',
+      '%07',
+      '%20',
+      '%2E',
+      '%25',
+      '%1B%2F%07',
+      '\u001b/\u0007',
+      '\u001b[3/m',
+      '\u001b]0;x/y\u0007',
+      '\u001b\\',
+      '//',
+      'file:',
+      '%66ile:',
+      ' ',
+      '.',
+      '..',
+      '@',
+      'localhost',
+      '?',
+      '#',
+      '\u00e9',
+      '%C3%A9',
+      '%FF',
+      '%E0%80%80',
+    ];
+    let seed = 0x5eed1234;
+    for (let i = 0; i < 2000; i += 1) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      let uri = ['', '', 'file:', '//'][seed % 4]!;
+      const count = 1 + (seed % 6);
+      for (let j = 0; j < count; j += 1) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        uri += pieces[seed % pieces.length]!;
+      }
+      const display = displayUri(uri);
+      expect(
+        Array.from(display).every((ch) => {
+          const c = ch.codePointAt(0)!;
+          return c >= 0x20 && c !== 0x7f;
+        }),
+        uri,
+      ).toBe(true);
+      expect(displayUri(display), uri).toBe(display);
+    }
+  });
+});
+
+describe('display URI boundary and doubled separator multiplicity', () => {
+  const G = '\u001b/\u0007';
+  const E = '%1B%2F%07';
+  const O = '\u001b]0;x/y\u0007';
+  const C = '\u001b[3/m';
+  const suffix = `@localhost/home/${USER}/proj/login.feature`;
+  const encSuffix = `%40localhost/home/${USER}/proj/login.feature`;
+  const cases = [
+    {
+      name: 'CSI boundary span before literal authority slash',
+      uri: `${C}/alice${suffix}`,
+    },
+    {
+      name: 'encoded CSI boundary span before authority slash',
+      uri: `%1B%5B3%2Fm/alice${encSuffix}`,
+    },
+    { name: 'control and CSI boundary spans', uri: `%00${C}/alice${suffix}` },
+    {
+      name: 'encoded control and CSI boundary spans',
+      uri: `%00%1B%5B3%2Fm/alice${encSuffix}`,
+    },
+    {
+      name: 'control before leading slash escape',
+      uri: `%07${G}home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded control before leading encode slash escape',
+      uri: `%07${E}home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'single leading slash before literal span',
+      uri: `/${G}alice${suffix}`,
+    },
+    {
+      name: 'single leading slash before encoded span',
+      uri: `/${E}alice${encSuffix}`,
+    },
+    {
+      name: 'single leading slash before OSC span',
+      uri: `/${O}alice${suffix}`,
+    },
+    {
+      name: 'single leading slash before CSI span',
+      uri: `/${C}alice${suffix}`,
+    },
+    { name: 'literal span before leading slash', uri: `${G}/alice${suffix}` },
+    {
+      name: 'encoded span before leading slash',
+      uri: `${E}/alice${encSuffix}`,
+    },
+    { name: 'OSC span before leading slash', uri: `${O}/alice${suffix}` },
+    { name: 'CSI span before leading slash', uri: `${C}/alice${suffix}` },
+    {
+      name: 'two adjacent literal slash spans',
+      uri: `${G.repeat(2)}alice${suffix}`,
+    },
+    {
+      name: 'two adjacent encoded slash spans',
+      uri: `${E.repeat(2)}alice${encSuffix}`,
+    },
+    {
+      name: 'two adjacent OSC slash spans',
+      uri: `${O.repeat(2)}alice${suffix}`,
+    },
+    {
+      name: 'two adjacent CSI slash spans',
+      uri: `${C.repeat(2)}alice${suffix}`,
+    },
+    {
+      name: 'file scheme before two literal slash spans',
+      uri: `file:${G.repeat(2)}alice${suffix}`,
+    },
+    {
+      name: 'file scheme before two encoded slash spans',
+      uri: `file:${E.repeat(2)}alice${encSuffix}`,
+    },
+  ];
+
+  it.each(cases)('de-homes $name and stays idempotent', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe('proj/login.feature');
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts.join('/')).not.toContain(USER);
+  });
+});
+
+describe('display URI authority home prefix joins and file whitespace', () => {
+  const G = '\u001b/\u0007';
+  const E = '%1B%2F%07';
+  const O = '\u001b]0;x/y\u0007';
+  const C = '\u001b[3/m';
+  const authorityCases: { name: string; uri: string; expected?: string }[] = [
+    {
+      name: 'literal home split in file authority',
+      uri: `file://h${G}ome/alice/proj/login.feature`,
+    },
+    {
+      name: 'literal home split in UNC authority',
+      uri: `//h${G}ome/alice/proj/login.feature`,
+    },
+    {
+      name: 'literal Users split in UNC authority',
+      uri: `//Use${G}rs/alice/proj/login.feature`,
+    },
+    {
+      name: 'literal Documents and Settings split in UNC authority',
+      uri: `//Documents${G} and Settings/alice/proj/login.feature`,
+    },
+    {
+      name: 'encoded home split in file authority',
+      uri: `file://h${E}ome/alice/proj/login.feature`,
+    },
+    {
+      name: 'encoded Users split in UNC authority',
+      uri: `//Use${E}rs/alice/proj/login.feature`,
+    },
+    {
+      name: 'encoded Documents and Settings split in file authority',
+      uri: `file://Documents${E} and Settings/alice/proj/login.feature`,
+    },
+    {
+      name: 'OSC home split in file authority',
+      uri: `file://h${O}ome/alice/proj/login.feature`,
+    },
+    {
+      name: 'CSI Users split in UNC authority',
+      uri: `//Use${C}rs/alice/proj/login.feature`,
+    },
+    {
+      name: 'bidi home split in file authority',
+      uri: `file://h\u202eome/alice/proj/login.feature`,
+    },
+    {
+      name: 'bidi Users split in UNC authority',
+      uri: `//Use\u202ers/alice/proj/login.feature`,
+    },
+    {
+      name: 'uppercase home split in UNC authority',
+      uri: `//Ho${G}ME/alice/proj/login.feature`,
+    },
+    {
+      name: 'trailing dot Users split in UNC authority',
+      uri: `//Use${G}rs./alice/proj/login.feature`,
+    },
+    {
+      name: 'encoded %HH home split in file authority',
+      uri: `file://%6${G}8ome/alice/proj/login.feature`,
+    },
+    {
+      name: 'encoded letter and home split in file authority',
+      uri: `file://%68${G}ome/alice/proj/login.feature`,
+    },
+    {
+      name: 'encoded Users split in UNC authority',
+      uri: `//%55${G}sers/alice/proj/login.feature`,
+    },
+    {
+      name: 'encoded Documents split in UNC authority',
+      uri: `//%44${G}ocuments and Settings/alice/proj/login.feature`,
+    },
+    {
+      name: 'authority home split before path',
+      uri: `file://h${G}ome/proj/login.feature`,
+      expected: 'login.feature',
+    },
+  ];
+  const spaceCases: { name: string; uri: string; expected?: string }[] = [
+    {
+      name: 'literal space after file scheme',
+      uri: `file: ${G}/alice@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded space after file scheme',
+      uri: `file:%20${E}/alice%40localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal tab after file scheme',
+      uri: `file:\t${G}/alice@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded tab after file scheme',
+      uri: `file:%09${E}/alice%40localhost/home/${USER}/proj/login.feature`,
+    },
+  ];
+
+  it.each(
+    [...authorityCases, ...spaceCases].map((c) => ({
+      ...c,
+      expected: c.expected ?? 'proj/login.feature',
+    })),
+  )('de-homes $name and stays idempotent', ({ uri, expected }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(expected);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts.join('/')).not.toContain(USER);
   });
 });

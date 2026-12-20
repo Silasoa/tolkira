@@ -1692,7 +1692,7 @@ one unit while keeping raw-start/end boundary maps. Sanitizing between passes
 clears frozen markers so a decoded control, `Cf` or ANSI sequence removed from
 inside a `%XX` escape lets the newly adjacent `%XX` units decode on a later
 pass within the four-pass cap. Invalid `%` escapes and invalid UTF-8 stay
-literal; an invalid UTF-8 sequence freezes only the invalid leading byte(s) it
+raw/literal on that pass; an invalid UTF-8 sequence freezes only the invalid leading byte(s) it
 consumed (`%FF` stays `%FF`; in `%C3%28` only `%C3` freezes while `%28`
 can still decode, raw slices preserve `%C3%28` after literal separators and an
 encoded-separator authority remainder can render `%C3(`) and resumes decoding
@@ -1716,11 +1716,29 @@ token logic joins `file:` and `[A-Za-z]:` tokens across removed spans and joins
 an authority `localhost` host. Inside the authority token, a span that reaches
 `@` before the next kept separator is dropped without inserting a separator so
 userinfo stays a unit; this `@` exception applies only to authority userinfo
-and not to path context. There is no fixed lookahead window and no raw
-`t.slice`. A decoded segment is split only after its ANSI/OSC sequences are
-removed, so separators inside encoded OSC/CSI payloads cannot split mid-escape;
-raw display slices still preserve surviving encoded chunks, and a separator
-that caused splitting renders as `/`. There is no 65,536 raw code-unit decoded
+and not to path context. There is no fixed lookahead window or raw-slice
+lookahead for separator decisions. A decoded segment is split only after its
+ANSI/OSC sequences are removed, so separators inside encoded OSC/CSI payloads
+cannot split mid-escape; raw display slices still preserve surviving encoded
+chunks, and a separator that caused splitting renders as `/`.
+
+Separator candidates inside a kept `%HH` escape join the token instead of
+splitting it so the next bounded decode pass decodes the restored `%XX`; this
+applies in the literal base pass and every decode pass. Leading and boundary
+separator candidates are retained as provisional separators and re-evaluated
+after all decode passes: adjacent slash-bearing removed spans preserve
+separator multiplicity, a span next to a single adjacent kept separator forms
+`//` (including a leading span before an empty-token separator) without
+extending an existing `//`, `///` or `file:/span/` run, and a leading candidate
+needed for `//` authority or a root is not suppressed. A span inside an
+authority-token home prefix (including trailing Windows dot/space) joins the
+prefix before the `@`/`localhost` authority exception, and a trailing-space
+`file:` scheme token still matches the repeated-prefix rule. Raw display
+slices exclude contributed separators (zero-width boundaries): the literal base
+raw source omits synthetic layers, relative `path` and display slices take
+final kept-character boundaries excluding dropped separator gaps and removed
+edge bytes while preserving internal surviving encoded chunks, and ordinary
+relative URIs stay byte-identical. There is no 65,536 raw code-unit decoded
 classification window: the former first 65,536 raw code units truncation is
 removed, and scheme, leading-root and drive-absolute status are decided across
 the full decoded and sanitized analysis text. Percent-encoded scheme characters
@@ -1765,8 +1783,8 @@ that requires a syntactically valid `%XX` escape that actually decodes before
 allocating the output map or pieces (so `%FF` or `%C3`-only inputs allocate no
 offset map), at most four decode passes, one shared fatal UTF-8 decoder
 (BOM-preserving so sanitizer removal stays explicit) and a bounded 256-entry
-short raw-URI cache: invalid `%` escapes and invalid UTF-8 stay literal, and
-an invalid UTF-8 sequence freezes only the invalid leading byte(s) it consumed
+short raw-URI cache: invalid `%` escapes and invalid UTF-8 stay raw/literal on
+that pass, and an invalid UTF-8 sequence freezes only the invalid leading byte(s) it consumed
 (`%FF` stays `%FF`; in `%C3%28` only `%C3` freezes while `%28` can still
 decode, raw slices preserve `%C3%28` after literal separators and an
 encoded-separator authority remainder can render `%C3(`) then resumes decoding

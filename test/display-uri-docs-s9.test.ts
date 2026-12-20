@@ -82,6 +82,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('attachment and log bodies');
     expect(text).toContain('compatibility sidecar raw URIs stay unchanged');
     expect(text).toContain('single-line');
+    expect(text).toMatch(/single-line-sanitized/);
     expect(text).toContain(
       'ordinary relative and absolute URIs stay byte-identical',
     );
@@ -116,8 +117,22 @@ describe('S9 display-URI hardening documentation', () => {
       'this `@` exception applies only to authority userinfo and not to path context',
     );
     expect(text).toContain(
-      'There is no fixed lookahead window and no raw `t.slice`',
+      'There is no fixed lookahead window or raw-slice lookahead',
     );
+    expect(text).not.toContain('no raw `t.slice`');
+    expect(text).toContain('non-BMP `Cf` surrogate pairs as one unit');
+    expect(text).toContain(
+      'decoded segment is split only after its ANSI/OSC sequences are removed',
+    );
+    expect(text).toContain('encoded OSC/CSI payloads cannot split mid-escape');
+    expect(text).toContain('decoded-control/`Cf` adjacency recovery');
+    expect(text).toContain('%HH` escape join the token');
+    expect(text).toContain(
+      'adjacent slash-bearing removed spans preserve separator multiplicity',
+    );
+    expect(text).toContain('zero-width boundaries');
+    expect(text).toContain('stay raw/literal on that pass');
+    expect(text).toContain('dropped separator gaps');
     expect(text).toContain(
       'There is no 65,536 raw code-unit decoded classification window',
     );
@@ -162,7 +177,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('BOM-preserving');
     expect(text).toContain('arrayBuffers/external/RSS and post-GC evidence');
     expect(text).toContain('former 65,536 raw code-unit classification window');
-    expect(text).toContain('five-pass encoded authority home name or');
+    expect(text).toContain('five-pass encoded authority home name or userinfo');
     expect(text).toMatch(/file:\/\/<user>%2525252540localhost/);
     expect(text).toContain('short raw-URI cache');
     expect(text).not.toContain('short raw URI/segment');
@@ -268,7 +283,16 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain(
       'this `@` exception applies only to authority userinfo, not to path context',
     );
-    expect(text).toContain('there is no fixed lookahead window or raw slice');
+    expect(text).toContain(
+      'there is no fixed lookahead window or raw-slice lookahead',
+    );
+    expect(text).not.toContain('or raw slice');
+    expect(text).toContain('non-BMP `Cf` surrogate pairs as one unit');
+    expect(text).toContain('%HH` escape join the token');
+    expect(text).toContain('preserve separator multiplicity');
+    expect(text).toContain('zero-width in raw maps');
+    expect(text).toContain('stay raw/literal on that pass');
+    expect(text).toContain('dropped separator gaps');
     expect(text).not.toContain('64 raw code units on each side');
     expect(text).toContain('Each decoded segment is sanitized');
     expect(text).toContain('control-only decoded segment is skipped');
@@ -369,8 +393,14 @@ describe('S9 display-URI hardening documentation', () => {
       'inside the authority token drops a span that reaches `@` before the next kept separator without inserting a separator so userinfo stays a unit',
     );
     expect(text).toContain(
-      'authority context, never path context; no fixed lookahead window or raw slice',
+      'authority context, never path context; no fixed lookahead window or raw-slice lookahead for separator decisions',
     );
+    expect(text).toContain('non-BMP `Cf` surrogate pairs as one unit');
+    expect(text).toContain('%HH` escape join the token');
+    expect(text).toContain('preserve separator multiplicity');
+    expect(text).toContain('zero-width in raw maps');
+    expect(text).toContain('stay raw/literal on that pass');
+    expect(text).toContain('dropped separator gaps');
     expect(text).toContain('consumes repeated leading `file:` prefixes');
     expect(text).toContain('literal UNC');
     expect(text).toContain(
@@ -490,6 +520,11 @@ describe('S9 display-URI hardening documentation', () => {
     );
     expect(resolved).toContain(
       'five-pass encoded authority home name or userinfo separator',
+    );
+    expect(normalizedBacklog).not.toContain('invalid UTF-8 stays opaque');
+    expect(resolved).toContain('invalid UTF-8 stay raw/literal on that pass');
+    expect(resolved).toContain(
+      'There is no fixed lookahead window or raw-slice lookahead',
     );
     expect(resolved).toContain('dist/cli.js');
     expect(resolved).toContain('dist/index.js');

@@ -456,7 +456,7 @@ describe('bounded display URI decoding', () => {
     expect(large.display).not.toContain(USER);
     expect(displayUri(large.display)).toBe(large.display);
     expect(large.ms).toBeLessThan(1000);
-    expect(large.ms).toBeLessThanOrEqual(small.ms * 8 + 20);
+    expect(large.ms).toBeLessThanOrEqual(small.ms * 7 + 5);
   }, 15_000);
 
   it('stays bounded on one long malformed percent segment', () => {

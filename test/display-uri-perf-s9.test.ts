@@ -51,7 +51,7 @@ describe('display URI decoder performance and scaling', () => {
         expect(displayUri(result.display)).toBe(result.display);
       }
       expect(large.ms).toBeLessThan(1500);
-      expect(large.ms).toBeLessThanOrEqual(small.ms * 8 + 10);
+      expect(large.ms).toBeLessThanOrEqual(small.ms * 6 + 5);
     },
     60_000,
   );
@@ -76,7 +76,7 @@ describe('display URI decoder performance and scaling', () => {
     expect(large.display).not.toContain(USER);
     expect(displayUri(large.display)).toBe(large.display);
     expect(large.ms).toBeLessThan(1000);
-    expect(large.ms).toBeLessThanOrEqual(small.ms * 16 + 10);
+    expect(large.ms).toBeLessThanOrEqual(small.ms * 12 + 5);
   }, 20_000);
 
   it('keeps a single 4 MB decoder-entering segment within heap and time ceilings', () => {
@@ -117,6 +117,13 @@ describe('display URI decoder performance and scaling', () => {
         bufferLimitMiB: 64,
         rssLimitMiB: 128,
       },
+      {
+        name: 'repeated slash-bearing OSC spans',
+        segment: '\u001b]0;foo/bar\u0007',
+        limitMiB: 64,
+        bufferLimitMiB: 48,
+        rssLimitMiB: 128,
+      },
     ]) {
       const repetition = Math.floor(4_000_000 / entry.segment.length);
       const uri = `${BASE}${entry.segment.repeat(repetition)}login.feature`;
@@ -154,6 +161,56 @@ describe('display URI decoder performance and scaling', () => {
         entry.name,
       ).toBeLessThan(8 * MiB);
     }
+  }, 30_000);
+
+  it('keeps 4 MB separated slash-bearing escape spans within heap and time ceilings', () => {
+    const gc = gcCollector();
+    const uri = `${BASE}${'a\u001b/\u0007'.repeat(1_000_000)}login.feature`;
+    gc();
+    const before = process.memoryUsage();
+    const started = performance.now();
+    let display = displayUri(uri);
+    const ms = performance.now() - started;
+    const after = process.memoryUsage();
+
+    expect(display).not.toContain(USER);
+    expect(display.endsWith('login.feature')).toBe(true);
+    expect(displayUri(display)).toBe(display);
+    expect(ms).toBeLessThan(5000);
+    expect(after.heapUsed - before.heapUsed).toBeLessThan(192 * MiB);
+    expect(after.arrayBuffers - before.arrayBuffers).toBeLessThan(64 * MiB);
+    expect(after.external - before.external).toBeLessThan(96 * MiB);
+    expect(after.rss - before.rss).toBeLessThan(320 * MiB);
+    display = '';
+    gc();
+    const retained = process.memoryUsage();
+    expect(retained.heapUsed - before.heapUsed).toBeLessThan(16 * MiB);
+    expect(retained.arrayBuffers - before.arrayBuffers).toBeLessThan(8 * MiB);
+  }, 30_000);
+
+  it('keeps 32 long 4 MB OSC spans within heap, buffer, RSS and retention ceilings', () => {
+    const gc = gcCollector();
+    const uri = `${BASE}${('a\u001b]0;' + 'x'.repeat(128_000) + '/y\u0007').repeat(32)}login.feature`;
+    gc();
+    const before = process.memoryUsage();
+    const started = performance.now();
+    let display = displayUri(uri);
+    const ms = performance.now() - started;
+    const after = process.memoryUsage();
+
+    expect(display).not.toContain(USER);
+    expect(display.endsWith('login.feature')).toBe(true);
+    expect(displayUri(display)).toBe(display);
+    expect(ms).toBeLessThan(5000);
+    expect(after.heapUsed - before.heapUsed).toBeLessThan(64 * MiB);
+    expect(after.arrayBuffers - before.arrayBuffers).toBeLessThan(48 * MiB);
+    expect(after.external - before.external).toBeLessThan(80 * MiB);
+    expect(after.rss - before.rss).toBeLessThan(128 * MiB);
+    display = '';
+    gc();
+    const retained = process.memoryUsage();
+    expect(retained.heapUsed - before.heapUsed).toBeLessThan(16 * MiB);
+    expect(retained.arrayBuffers - before.arrayBuffers).toBeLessThan(8 * MiB);
   }, 30_000);
 
   it('does not allocate offset maps for syntactically valid but undecodable escapes', () => {
@@ -250,7 +307,7 @@ describe('display URI decoder performance and scaling', () => {
         expect(displayUri(result.display), name).toBe(result.display);
       }
       expect(long.ms, name).toBeLessThan(500);
-      expect(long.ms, name).toBeLessThanOrEqual(short.ms * 8 + 20);
+      expect(long.ms, name).toBeLessThanOrEqual(short.ms * 7 + 5);
     },
     30_000,
   );
@@ -266,7 +323,7 @@ describe('display URI decoder performance and scaling', () => {
     expect(largeEsc.display).not.toContain(USER);
     expect(displayUri(largeEsc.display)).toBe(largeEsc.display);
     expect(largeEsc.ms).toBeLessThan(1500);
-    expect(largeEsc.ms).toBeLessThanOrEqual(smallEsc.ms * 8 + 20);
+    expect(largeEsc.ms).toBeLessThanOrEqual(smallEsc.ms * 6 + 5);
 
     const osc = (payload: number): string =>
       `${BASE}${('a\u001b]0;' + 'x'.repeat(payload) + '/y\u0007').repeat(32)}login.feature`;
@@ -279,7 +336,26 @@ describe('display URI decoder performance and scaling', () => {
       expect(displayUri(result.display)).toBe(result.display);
     }
     expect(largeOsc.ms).toBeLessThan(1500);
-    expect(largeOsc.ms).toBeLessThanOrEqual(smallOsc.ms * 8 + 20);
+    expect(largeOsc.ms).toBeLessThanOrEqual(smallOsc.ms * 6 + 5);
+  }, 30_000);
+
+  it('scales linearly for the multi-pass provisional-separator adversarial shape', () => {
+    const gap = '\u001b/\u0007';
+    const shape = (n: number): string =>
+      `file:${(gap + '%07').repeat(n)}/${'%07'.repeat(n)}/x`;
+    const sizes = [2_000, 4_000, 8_000, 16_000, 32_000];
+    const results = sizes.map((n) => ({ n, ...measured(shape(n), 3) }));
+
+    for (const result of results) {
+      expect(result.display, String(result.n)).toBe('x');
+      expect(displayUri(result.display), String(result.n)).toBe('x');
+    }
+    const small = results[0]!;
+    const large = results[3]!;
+    const biggest = results[4]!;
+    expect(large.ms).toBeLessThan(500);
+    expect(large.ms).toBeLessThanOrEqual(small.ms * 12 + 2);
+    expect(biggest.ms).toBeLessThan(500);
   }, 30_000);
 
   it('bounds the 256-entry short raw-URI cache under churn', () => {

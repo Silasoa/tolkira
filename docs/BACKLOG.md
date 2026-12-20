@@ -178,7 +178,7 @@ asks or a locale needs them:
   allocating output (so `%FF`/`%C3`-only inputs allocate no offset map), at
   most four decode passes run with one shared fatal BOM-preserving UTF-8
   decoder and a bounded 256-entry short raw-URI cache (invalid `%` escapes and
-  invalid UTF-8 stay literal; an invalid UTF-8 sequence freezes only its
+  invalid UTF-8 stay raw/literal on that pass; an invalid UTF-8 sequence freezes only its
   invalid leading bytes: `%FF` stays `%FF`, and in `%C3%28` only `%C3` freezes
   while `%28` can still decode, raw slices preserve `%C3%28` after literal
   separators and an encoded-separator authority remainder can render `%C3(`;
@@ -190,7 +190,7 @@ asks or a locale needs them:
   resolve). Sanitizing between passes clears frozen markers so a decoded
   control/`Cf`/ANSI sequence removed from inside a `%XX` escape lets newly
   adjacent `%XX` units decode on a later pass within the four-pass cap while
-  invalid UTF-8 stays opaque. Separator insertion uses one linear precomputation
+  invalid UTF-8 stays raw/literal on that pass. Separator insertion uses one linear precomputation
   of complete kept-token runs from kept, decoded and sanitized characters only
   (removed spans are excluded and raw `%XX` text is re-evaluated after
   decoding); a removed span containing `/` or `\` contributes a separator only
@@ -201,7 +201,16 @@ asks or a locale needs them:
   authority token a span that reaches `@` before the next kept separator is
   dropped without inserting a separator so userinfo stays a unit, and this
   `@` exception applies only to authority userinfo, never path context. There
-  is no fixed lookahead window and no raw slice. Dot/`..` resolution protects the
+  is no fixed lookahead window or raw-slice lookahead for separator decisions.
+  Separator candidates inside a kept `%HH` escape join the token so the next
+  pass decodes the restored `%XX`; boundary slash candidates stay provisional
+  and re-evaluate across passes, adjacent slash-bearing removed spans preserve
+  separator multiplicity, a span beside one adjacent kept separator forms `//`
+  without extending existing `//`, `///` or `file:/span/` runs, and authority
+  home prefixes join before the `@`/`localhost` exception. Contributed
+  separators are zero-width in raw maps; relative `path` and display slices use
+  final kept-character boundaries excluding dropped separator gaps and removed
+  edge bytes while preserving internal surviving encoded chunks. Dot/`..` resolution protects the
   home root and canonicalizes
   trailing dot/space dot segments (all-dot+space skipped); trailing Windows
   dot/space home segments canonicalize; adjacent home segments drop every
@@ -294,8 +303,10 @@ asks or a locale needs them:
   step in `eeaa8d0` raised the `dist/cli.js` ceiling to 473,820 B (+12%);
   current `dist/cli.js` 470,322 B (headroom 3,498 B), `dist/index.js` 400,387 B
   (ceiling 407,672 B, headroom 7,285 B), compat ESM 18,463 B (ceiling 18,715
-  B) and CJS 300 B (ceiling 306 B); `npm run test:e2e` 572 passed / 10
-  skipped on Chromium, Firefox and WebKit; `npm run package:check` 100
+  B) and CJS 300 B (ceiling 306 B); `npm run test:e2e` ran 570 passed / 10
+  skipped plus 2 Firefox environment/teardown timeouts (no assertion
+  failures) that both passed on targeted rerun (an earlier full run was 572
+  passed / 10 skipped) on Chromium, Firefox and WebKit; `npm run package:check` 100
   entries good; strict OpenSpec validation and `npm run hygiene` green.
   Further CLI growth needs byte reduction or a new explicit user approval.
   Isolated 4 MB rows: `%25`
@@ -309,6 +320,37 @@ asks or a locale needs them:
   `\x1b]0;foo/bar\x07` repeats 60.4 ms heap +4.5/+4.1 MiB, arrayBuffers
   +30.5/+15.3 MiB, RSS +6.2 MiB; 4 MB escape repeats timing 71.5-76.7 ms and
   32 long 4 MB OSC spans 106.0 ms.
+  Round 6 fixer closed all six round-5 findings: kept-`%HH` escape interior
+  gaps join in the literal base and decode passes; compact synthetic-free raw
+  base with zero-width contributed separators and kept-boundary trimmed
+  relative `path`/display edge slices; boundary and leading slash candidates
+  retained and re-evaluated with per-escape multiplicity, single-separator
+  `//` formation and existing-run guards; authority home-prefix join before
+  the `@`/`localhost` exception; trailing `file:` whitespace; grouped equal
+  candidate decisions fixing the multi-pass O(n²) shape; output-sized maps
+  and compact separator emission lowering 4 MB memory. Added 128 regressions
+  for S9 total 497/497 green (369 prior tests intact); docs legend,
+  raw/literal invalid-UTF-8 qualifiers, scoped raw-slice wording, restored
+  baseline pins, `update-build-parity.mjs` ceiling comment and round-5 e2e
+  accuracy updated. HEAD `f20bbd4` widened the `%E0%80%80` no-offset-map
+  timing ceiling 3000→5000 ms after a parallel-load 3160 ms flake (assertions
+  and memory limits unchanged). Verification: `npm run check` green (159/159
+  files, 3,464 passed / 58 skipped; coverage 96.02 %/90.36 %/97.21 %/97.13 %;
+  display-path 99.33 %/97.38 %/100 %/99.8 %); `npm run test:e2e` green this
+  run (572 passed / 10 skipped on Chromium, Firefox and WebKit);
+  `npm run package:check` (100 entries, publint/attw good), strict OpenSpec
+  validation and `npm run hygiene` green; default report hash `d941cd76`
+  unchanged, ordinary fixtures/public declarations and internal
+  `dist/display-path.d.ts` pin unchanged (`24047463`, manifest `7df01059`).
+  Bundles `dist/cli.js` 472,245 B (ceiling 473,820, headroom 1,575),
+  `dist/index.js` 402,310 B (ceiling 407,672, headroom 5,362), compat ESM
+  18,463/18,715 B (headroom 252) and CJS 300/306 B (headroom 6); further CLI
+  growth needs byte reduction or explicit user approval. Isolated 4 MB rows:
+  separated spans 445.9 ms heap +33.5/+4.2 MiB, arrayBuffers +15.3/+0.0 MiB,
+  RSS +113.1 MiB; OSC repeats 93.1 ms heap +14.6/+4.5 MiB, arrayBuffers
+  +2.5/+0.0 MiB, RSS +29.4 MiB; 32 long OSC spans 89.4 ms heap +4.2/+4.4
+  MiB, arrayBuffers +0.0/+0.0 MiB, RSS +4.9 MiB; multi-pass shape
+  2k/4k/8k/16k/32k 10.4/9.5/16.3/19.1/33.4 ms.
   Residual: a relative path starting with a home segment stays unchanged;
   more than four nested decode passes stay raw, so a five-pass encoded home
   name is not recognized and its following user segment can remain visible, and

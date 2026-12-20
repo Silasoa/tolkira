@@ -647,8 +647,8 @@ body tests (no re-pin needed), and is closed.
   without inserting a separator so userinfo stays a unit, only in authority
   context and never path context), sanitizer removal
   clears frozen markers so newly adjacent `%XX` units (`%5C`/`%2F`/`%40`)
-  decode on a later pass within the four-pass cap while `%FF`/invalid UTF-8
-  stay opaque, relative analysis returns `parts: []`, and the 256-entry short
+  decode on a later pass within the four-pass cap while invalid UTF-8 stays
+  raw/literal on that pass (`%FF` stays opaque), relative analysis returns `parts: []`, and the 256-entry short
   raw-URI cache is documented and tested; repeated escape spans in one home
   token were handled by a bounded lookahead that the fifth-round fixer replaced
   with complete kept-token runs. Added 29
@@ -707,7 +707,9 @@ body tests (no re-pin needed), and is closed.
   to 473,820 B (+12%); current `dist/cli.js` 470,322 B (headroom 3,498 B),
   `dist/index.js` 400,387 B (ceiling 407,672, headroom 7,285), compat ESM
   18,463 B (ceiling 18,715) and CJS 300 B (ceiling 306); `npm run test:e2e`
-  green (572 passed / 10 skipped on Chromium, Firefox and WebKit);
+  ran 570 passed / 10 skipped plus 2 Firefox environment/teardown timeouts
+  (no assertion failures) that both passed on targeted rerun (an earlier full
+  run was 572 passed / 10 skipped) on Chromium, Firefox and WebKit;
   `npm run package:check` (100 entries, publint/attw good);
   `openspec validate ci-gate-agent-model --strict` green; `npm run hygiene`
   green. Further CLI growth needs byte reduction or a new explicit user
@@ -722,6 +724,37 @@ body tests (no re-pin needed), and is closed.
   +30.5/+0.0 MiB, RSS +6.6 MiB; 4 MB `\x1b]0;foo/bar\x07` repeats 60.4 ms
   heap +4.5/+4.1 MiB, arrayBuffers +30.5/+15.3 MiB, RSS +6.2 MiB; 4 MB
   escape repeats timing 71.5-76.7 ms and 32 long 4 MB OSC spans 106.0 ms.
+  Round 6 fixer closed all six round-5 findings in `src/display-path.ts`:
+  kept-`%HH` escape interior gaps join across the literal base and decode
+  passes; compact synthetic-free base raw source with zero-width contributed
+  separators and kept-boundary trimmed relative `path`/display edge slices;
+  boundary/leading slash candidates retained and re-evaluated with per-escape
+  multiplicity, single-separator `//` formation and existing-run guards;
+  authority home-prefix join before the `@`/`localhost` exception; trailing
+  `file:` whitespace; grouped equal candidate decisions fixing the multi-pass
+  O(n²) shape; output-sized maps and compact separator emission lowering 4 MB
+  memory. Added 128 regressions for S9 total 497/497 green (369 prior tests
+  intact); docs legend/qualifiers/raw-slice wording/restored pins,
+  `update-build-parity.mjs` ceiling comment and round-5 e2e accuracy updated.
+  HEAD `f20bbd4` widened the `%E0%80%80` no-offset-map timing ceiling
+  3000→5000 ms after a parallel-load 3160 ms flake (assertions and memory
+  limits unchanged). Verification on this host: `npm run check` green (159/159
+  files, 3,464 passed / 58 skipped; coverage 96.02 %/90.36 %/97.21 %/97.13 %;
+  display-path 99.33 %/97.38 %/100 %/99.8 %); `npm run test:e2e` green this
+  run (572 passed / 10 skipped on Chromium, Firefox and WebKit);
+  `npm run package:check` (100 entries, publint/attw good);
+  `openspec validate ci-gate-agent-model --strict`; `npm run hygiene`; default
+  report hash `d941cd76` unchanged, ordinary fixtures/public declarations and
+  internal `dist/display-path.d.ts` pin unchanged (`24047463`, manifest
+  `7df01059`). Bundles `dist/cli.js` 472,245 B (ceiling 473,820, headroom
+  1,575), `dist/index.js` 402,310 B (ceiling 407,672, headroom 5,362), compat
+  ESM 18,463/18,715 B (headroom 252) and CJS 300/306 B (headroom 6). Isolated
+  4 MB rows: separated spans 445.9 ms heap +33.5/+4.2 MiB, arrayBuffers
+  +15.3/+0.0 MiB, RSS +113.1 MiB; OSC repeats 93.1 ms heap +14.6/+4.5 MiB,
+  arrayBuffers +2.5/+0.0 MiB, RSS +29.4 MiB; 32 long OSC spans 89.4 ms heap
+  +4.2/+4.4 MiB, arrayBuffers +0.0/+0.0 MiB, RSS +4.9 MiB; multi-pass shape
+  2k/4k/8k/16k/32k 10.4/9.5/16.3/19.1/33.4 ms. Further CLI growth needs byte
+  reduction or explicit user approval; S20 re-baselines final 0.9.0 sizes.
   Task 9.2 remains unchecked pending host rows 1–5.
   Remaining for the separate host worker after reviews/fixer: browser/host rows
   1–5 (URI/name-leak inspection) or a written approved exception, and final

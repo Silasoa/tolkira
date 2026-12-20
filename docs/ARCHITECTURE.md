@@ -409,8 +409,19 @@ and is covered by real producer fixtures.
   `[A-Za-z]:` tokens across spans and authority `localhost` hosts, and inside
   the authority token drops a span that reaches `@` before the next kept
   separator without inserting a separator so userinfo stays a unit (only in
-  authority context, never path context; no fixed lookahead window or raw
-  slice). For an
+  authority context, never path context; no fixed lookahead window or
+  raw-slice lookahead for separator decisions). Span candidates inside a kept
+  `%HH` escape join the token so the next bounded pass decodes the restored
+  `%XX`; boundary slash candidates stay provisional and re-evaluate after all
+  passes, adjacent slash-bearing removed spans preserve separator multiplicity,
+  a span beside one adjacent kept separator forms `//` without extending
+  existing `//`, `///` or `file:/span/` runs, and leading candidates needed for
+  authority or a root are kept. A span inside an authority token's home prefix
+  joins before the `@`/`localhost` exception, and trailing whitespace after
+  `file:` does not block that token rule. Synthetic separators are zero-width
+  in raw maps; relative `path` and display raw slices follow final
+  kept-character boundaries excluding dropped separator gaps and removed edge
+  bytes while preserving internal surviving encoded chunks. For an
   absolute path or file URL it consumes repeated leading `file:` prefixes (also
   encoded) with one cursor, removes an optional drive and a `/mnt/<drive>`
   mount, and removes the authority whenever the decoded sanitized leading prefix
@@ -439,7 +450,7 @@ and is covered by real producer fixtures.
   allocate no offset map), one shared fatal UTF-8 decoder (BOM-preserving so
   sanitizer removal stays explicit) and a bounded 256-entry short raw-URI
   cache, runs at most four passes for analysis: invalid `%` escapes and invalid
-  UTF-8 stay literal, an invalid UTF-8 sequence freezes only its invalid leading
+  UTF-8 stay raw/literal on that pass, an invalid UTF-8 sequence freezes only its invalid leading
   bytes (in `%C3%28` only `%C3` freezes while `%28` can still decode, raw
   slices preserve `%C3%28` after literal separators and an encoded-separator
   authority remainder can render `%C3(`; permanently invalid `%FF`, overlong

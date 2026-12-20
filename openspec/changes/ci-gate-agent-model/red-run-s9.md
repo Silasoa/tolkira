@@ -168,7 +168,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   No production code, docs, config or generated artifacts were changed here.
 
 
-## Fixer addenda (rounds 1-5)
+## Fixer addenda (rounds 1-6)
 
 ### Round 1 fixer `1cc3878`
 
@@ -178,7 +178,8 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   residual, observable UTF-8 authority and decoder-entering/home-like perf
   scaling in `test/display-uri-hardening-s9.test.ts`,
   `test/display-uri-perf-s9.test.ts` and `test/display-uri-utf8-s9.test.ts`.
-- All 81 implementer S9 tests stayed intact; S9 total 151/151 green.
+- All 89 existing S9 tests stayed intact (81 Red tests plus the 8 multi-byte
+  UTF-8 tests from `3c30506`); S9 total 151/151 green.
 
 ### Round 2 fixer `5a1358c`
 
@@ -290,8 +291,10 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
 - Verification on this host: `npm run check` green (159 files / 3,336 passed
   / 58 skipped) including build-parity after the user-approved one-time S9
   step in `eeaa8d0` raised the `dist/cli.js` ceiling to 473,820 B (+12%); all
-  other checks are green: `npm run test:e2e` (572 passed / 10 skipped on
-  Chromium, Firefox and WebKit), `npm run package:check` (100 entries,
+  other checks are green: `npm run test:e2e` ran 570 passed / 10 skipped plus
+  2 Firefox environment/teardown timeouts (no assertion failures) that both
+  passed on targeted rerun (an earlier full run was 572 passed / 10 skipped)
+  on Chromium, Firefox and WebKit, `npm run package:check` (100 entries,
   publint/attw good), `openspec validate ci-gate-agent-model --strict`,
   `npm run hygiene` and default report hash `d941cd76…`. Isolated 4 MB rows: `%25` 134.5 ms
   heap +40.8/+4.1 MiB, arrayBuffers +30.5/+0.0 MiB, RSS +52.2 MiB;
@@ -311,3 +314,66 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   headroom 7,285 B); compat stays +2% (ESM 18,463/18,715 B, CJS 300/306 B).
   Further CLI growth needs byte reduction or a new explicit user approval;
   S20 re-baselines final 0.9.0 sizes.
+
+### Round 6 fixer
+
+- Consolidated all six round-5 findings in `src/display-path.ts` without
+  changing ordinary URI/report bytes, attachment/log bodies or compat raw URIs:
+  gaps inside kept `%HH` escapes now join in the literal base and every decode
+  pass so restored `%XX` decodes next pass; the literal base compacts raw source
+  without synthetic separators, contributed separators have zero-width maps,
+  and relative `path`/display slices trim removed edge bytes at kept-character
+  boundaries while preserving internal surviving encoded chunks; boundary and
+  leading slash candidates stay provisional and re-evaluate across passes,
+  adjacent slash-bearing removed spans preserve multiplicity per slash-bearing
+  escape span, a span beside one adjacent kept separator forms `//` (including
+  a leading span before an ended empty-token separator) while existing `//`,
+  `///` and `file:/span/` runs stay guarded, and leading candidates needed for
+  `//` authority/root stay; authority-token home prefixes (literal/encoded/
+  CSI/OSC/bidi, trailing dot/space) join before the `@`/`localhost` exception;
+  trailing `file:` whitespace matches the scheme rule; equal candidate
+  positions are grouped once per region (one decision and right-run scan, one
+  `D` entry per gap) fixing the multi-pass O(n²) shape, with output-sized maps
+  (`outLen`) and one compact separator chunk per removed run reducing 4 MB
+  memory.
+- Added 128 regressions (125 in `test/display-uri-hardening-s9.test.ts`, 3 in
+  `test/display-uri-perf-s9.test.ts`): all escape-interior/scheme/drive/home/
+  Users/authority/userinfo position matrices, contributed-separator raw
+  boundaries, relative fallback/idempotence incl. deterministic 2,000-case
+  fuzz, boundary/doubled/CSI/OSC/repeated multiplicity, authority home-prefix
+  and `file:` whitespace cases, tightened linearity ratios, multi-pass
+  adversarial scaling, separated-span/OSC memory rows and 32-span 4 MB OSC GC
+  test. S9 total 497/497 green (369 prior tests intact).
+- Docs legend, unqualified invalid-UTF-8 raw/literal wording, scoped raw-slice
+  wording, restored baseline pins, `update-build-parity.mjs` ceiling comment
+  and round-5 e2e accuracy updated. HEAD `f20bbd4` widened the `%E0%80%80`
+  no-offset-map timing ceiling 3000→5000 ms after a parallel-load 3160 ms
+  flake (assertions and memory limits unchanged).
+- Verification on this host: `npm run check` green (159/159 files, 3,464 passed
+  / 58 skipped; coverage 96.02 % statements, 90.36 % branches, 97.21 %
+  functions, 97.13 % lines; display-path 99.33 %/97.38 %/100 %/99.8 %);
+  `npm run test:e2e` green this run (572 passed / 10 skipped on Chromium,
+  Firefox and WebKit); `npm run package:check` (100 entries, publint/attw
+  good); `openspec validate ci-gate-agent-model --strict`; `npm run hygiene`;
+  default report hash `d941cd76` unchanged; ordinary fixtures/public
+  declarations unchanged; internal `dist/display-path.d.ts` pin unchanged
+  (`24047463`, manifest `7df01059`). Bundles: `dist/cli.js` 472,245 B (ceiling
+  473,820, headroom 1,575), `dist/index.js` 402,310 B (ceiling 407,672,
+  headroom 5,362), compat ESM 18,463/18,715 B (headroom 252) and CJS
+  300/306 B (headroom 6). Benchmarks (median warmup+3): malformed `%ZZ/`
+  1/4 MB 13.8/91.1 ms; 128/512 KB corpus rows 3.2–143.5 ms; home-like
+  32k/256k 1.43/8.73 ms; prefix 20k/100k literal `file:` 1.27/4.18 ms,
+  encoded `%66ile:` 4.05/17.22 ms, `%07` 1.85/8.38 ms, `%20` 1.39/6.81 ms,
+  `%07` UNC 1.62/8.03 ms; escape repeats 250k/1M 29.1/134.2 ms; 32 OSC spans
+  21.9/89.6 ms; multi-pass adversarial shape 2k/4k/8k/16k/32k
+  10.4/9.5/16.3/19.1/33.4 ms. Isolated 4 MB rows: separated spans 445.9 ms
+  heap +33.5/+4.2 MiB, arrayBuffers +15.3/+0.0 MiB, RSS +113.1 MiB;
+  continuous spans (1,333,333) 208.9 ms heap +28.2/+4.0 MiB, arrayBuffers
+  +10.2/+0.0 MiB, RSS +88.8 MiB; OSC repeats 93.1 ms heap +14.6/+4.5 MiB,
+  arrayBuffers +2.5/+0.0 MiB, RSS +29.4 MiB; 32 long OSC spans 89.4 ms heap
+  +4.2/+4.4 MiB, arrayBuffers +0.0/+0.0 MiB, RSS +4.9 MiB; `%07` 170.4 ms
+  heap +34.2/+5.5 MiB, arrayBuffers +30.5/+0.0 MiB, RSS +45.9 MiB;
+  `%25` 134.7 ms heap +24.0/+8.4 MiB, arrayBuffers +30.5/+0.0 MiB, RSS
+  +35.8 MiB; `%E0%80%80` 1,656.8 ms heap +8.6/+7.9 MiB, arrayBuffers 0,
+  RSS +10.5 MiB. The 32-span 4 MB OSC row uses justified 64/48/128 MiB
+  heap/buffer/RSS ceilings and observes 0 retained.
