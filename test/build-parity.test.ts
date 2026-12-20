@@ -204,11 +204,17 @@ describe('build parity fixture', () => {
     expect(Object.keys(fixture.bundles).sort()).toEqual(EXPECTED_JS_BUNDLES);
     // 2026-12-20 user-approved 0.9.0 B-088 exception (superseding the
     // 2026-12-19 +6% approval and the earlier 2026-12-20 +8% approval):
-    // cli/index may grow up to +10% over the 0.8.0 baseline; S20 re-baselines
-    // final sizes. Compat bundles and any future entries keep the +2% rule.
-    const tenPercentApproved = new Set(['dist/cli.js', 'dist/index.js']);
+    // cli/index may grow up to +10% over the 0.8.0 baseline; a later
+    // 2026-12-20 user-approved S9 step raises dist/cli.js only to +12% after
+    // the measured 470322 B overflow (ceiling 473820 B) while index stays at
+    // +10% (ceiling 407672 B); S20 re-baselines final sizes. Compat bundles
+    // and any future entries keep the +2% rule.
+    const approvedFactors: Record<string, number> = {
+      'dist/cli.js': 1.12,
+      'dist/index.js': 1.1,
+    };
     for (const [file, budget] of Object.entries(fixture.bundles)) {
-      const factor = tenPercentApproved.has(file) ? 1.1 : 1.02;
+      const factor = approvedFactors[file] ?? 1.02;
       expect(budget.ceilingBytes, file).toBe(
         Math.floor(budget.preChangeBytes * factor),
       );

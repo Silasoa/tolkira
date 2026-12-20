@@ -1065,8 +1065,13 @@ S20 (after every slice including S21 is green and reviewed):
   the earlier 2026-12-20 +8% approval) allows +10% over the 0.8.0 baseline
   for `dist/cli.js` (pre 423054 B, ceiling 465359 B) and `dist/index.js`
   (pre 370611 B, ceiling 407672 B) only, while compat bundles stay at +2%
-  (300/306 B, 18349/18715 B); S20 records final pre/post sizes and
-  re-baselines the fixture;
+  (300/306 B, 18349/18715 B); after the measured S9 round-5 overflow
+  (470322 B) the user approved a later 2026-12-20 one-time S9 step raising
+  `dist/cli.js` only to +12% over the 0.8.0 baseline (ceiling 473820 B,
+  headroom 3498 B) while `dist/index.js` stays at +10% (ceiling 407672 B)
+  and compat stays at +2%; further CLI growth needs trimming or a new
+  explicit user approval; S20 records final pre/post sizes and re-baselines
+  the fixture;
 - update `docs/BACKLOG.md`: resolve B-050, B-067, B-069, B-077, B-078 (record
   S7 Focus-Bundle override of the dedicated-change note), B-073 (CodeQL
   advanced workflow README, weekly-schedule override recorded, Scorecard
