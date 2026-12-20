@@ -331,8 +331,23 @@ describe('S8 featureless fallback documentation', () => {
     expect(normalized(docs.backlog)).toContain('Tasks 8.1 and 8.2 ticked');
     expect(normalized(docs.backlog)).toContain('Final host rows 1–5 closed');
     expect(normalized(docs.backlog)).toContain('Third-round fixer `7f65b6b`');
+    expect(normalized(docs.backlog)).toContain('Fourth-round fixer `560db59`');
+    expect(normalized(docs.backlog)).toContain(
+      'host bytes/tarball evidence from `7f65b6b` remain valid',
+    );
     expect(normalized(docs.tasks)).toContain('Final gate on `7f65b6b`');
+    expect(normalized(docs.tasks)).toContain(
+      'Fourth-round fixer `560db59` resolved the remaining Low CMP/DAR/STR/UXR findings',
+    );
+    expect(normalized(docs.tasks)).toContain(
+      'no `src/` change, no host re-run',
+    );
+    expect(normalized(docs.tasks)).toContain(
+      'Fourth-round fixer `560db59` was docs/specs/tests-only',
+    );
     expect(normalized(docs.dropIn)).toContain('third-round fixer addendum');
+    expect(normalized(docs.dropIn)).toContain('fourth-round fixer note');
+    expect(normalized(docs.dropIn)).toContain('`560db59`');
     expect(normalized(docs.dropIn)).toContain('all 69');
     expect(normalized(docs.design)).toContain(
       'first feature document wins for a duplicate URI',
@@ -432,5 +447,13 @@ describe('S8 featureless fallback documentation', () => {
     expect(redRun).toContain('superseded by the fixer addendum');
     expect(redRun).toContain('Third fixer addendum');
     expect(redRun).toContain('`7f65b6b`');
+    expect(redRun).toContain('Fourth fixer addendum');
+    expect(redRun).toContain('`560db59`');
+    expect(redRun).toContain(
+      'no `src/` change, no weakened Red test and no ordinary-input byte change',
+    );
+    expect(redRun).toContain(
+      'round 4 changed no production code, so the packed `tolkira-0.8.0.tgz` and all five host-row results from `7f65b6b` remain valid',
+    );
   });
 });

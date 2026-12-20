@@ -227,7 +227,22 @@ asks or a locale needs them:
   `tolkira-0.8.0.tgz` at `7f65b6b` (799,418 B, 100 entries, SHA-256
   `C8AEB322...`) re-ran all five pinned host rows: all 69 host output files are
   byte-identical to the `1eeaa5f` outputs (`docs/DROP-IN-VALIDATION.md`
-  addendum). Tasks 8.1 and 8.2 remain ticked.
+  addendum). Fourth-round fixer `560db59` resolved the remaining Low
+  CMP/DAR/STR/UXR findings with docs/specs/tests-only changes (no `src/`
+  change): ordinary named real-feature byte identity is qualified and name
+  equality split from bytes in the `report-rendering` delta, the
+  empty/whitespace-only scenario-name fallback contract and pins were added,
+  shared helper names/guards use
+  `featureDocumentUris`/`featureNameForPickle`, and the whitespace-only copy
+  e2e targets a non-incident row in English and German. Gate on `560db59`:
+  `npm run check` green (153 files / 2,967 passed / 58 skipped, 95.68 %
+  statements), `npm run test:e2e` green (572 passed / 10 skipped on Chromium,
+  Firefox and WebKit), `npm run package:check` (100 entries),
+  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green;
+  default report hash `d941cd76…`, build pins and bundles (`dist/cli.js`
+  459,101 B, headroom 6,258; `dist/index.js` 389,166 B, headroom 18,506;
+  compat 18,367/300 B) unchanged; host bytes/tarball evidence from `7f65b6b`
+  remain valid (no host re-run required). Tasks 8.1 and 8.2 remain ticked.
 - **B-078 Bounded logo read and linear SVG prefix scanner** — resolved on
   2026-12-20 in S7 of `ci-gate-agent-model` (Red `a3ff570`, implementation
   `1b85718`, fixer pass; meta-issue #38). This is the user-approved Focus

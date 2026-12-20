@@ -372,3 +372,39 @@ The third re-review on `c3220a6` left DAR and CR findings; all were resolved on
   five pinned host rows (`ROW 1 OK`..`ROW 5 OK`); all 69 host output files are
   byte-identical to the `1eeaa5f` outputs (`docs/DROP-IN-VALIDATION.md`
   addendum).
+
+## Fourth fixer addendum (S8 fourth review round)
+
+The fourth re-review on `aa8989f` left only Low CMP/DAR/STR/UXR findings; all
+were resolved on `560db59` with docs, spec and test changes only — no `src/`
+change, no weakened Red test and no ordinary-input byte change:
+
+- **Spec contract:** the `report-rendering` delta spec now qualifies the
+  byte-identity guarantee as ordinary named real-feature inputs, separates
+  feature-name equality from byte identity, and adds the `Named real feature
+  byte exceptions` scenario (whitespace-only copy fallback and S9 display-URI
+  edge changes). It also adds the `Localize empty scenario names in the HTML
+  report` requirement and scenario covering the localized
+  `(unnamed)`/`(unbenannt)` fallback in the scenario row, incident, triage,
+  inline failure copy and search while summary/CLI `name` stays raw.
+- **Docs and guard:** `ARCHITECTURE.md`, `BACKLOG.md`, `design.md` and
+  `tasks.md` name the shared `featureDocumentUris` and `featureNameForPickle`
+  helpers (no bare `featureNameFor`); `featureless-messages-docs-s8.test.ts`
+  pins the new spec clauses and exact helper names.
+- **E2E:** `test/e2e/featureless.spec.ts` puts a named failed scenario in the
+  incident and clicks the non-incident `details.scenario[data-status="failed"]`
+  inline copy button for a whitespace-only scenario in English and German,
+  asserting the localized copied fallback on all three engines.
+- **Gate on `560db59`:** `npm run check` green (153 files / 2,967 passed / 58
+  skipped, 95.68 % statements; typecheck/lint/knip/format/build),
+  `npm run test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and
+  WebKit), `npm run package:check` (100 entries),
+  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green.
+  Default report hash
+  `d941cd76accfc56927ecc68d4c548d2c4fdebcc9b5f80b72070246a7868b3701` unchanged;
+  bundles `dist/cli.js` 459,101 B (ceiling 465,359, headroom 6,258),
+  `dist/index.js` 389,166 B (ceiling 407,672, headroom 18,506), compat ESM
+  18,367 B / CJS 300 B and all build pins unchanged.
+- **Host evidence:** round 4 changed no production code, so the packed
+  `tolkira-0.8.0.tgz` and all five host-row results from `7f65b6b` remain valid
+  and were not re-run.
