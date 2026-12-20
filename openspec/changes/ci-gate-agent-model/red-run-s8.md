@@ -281,3 +281,45 @@ were resolved without weakening Red tests or default bytes:
   458,112 B (ceiling 465,359, headroom 7,247) and `dist/index.js` 388,177 B
   (ceiling 407,672, headroom 19,495). Tasks 8.1 ticked; task 8.2 left open
   only for host rows 1–5 pending the separate host worker.
+
+## Second fixer addendum (S8 second review round)
+
+The seven re-reviews on `cd86c97` found one gate-breaking docs pin and several
+doc/tooltip consistency items. Fixed on `2173cd4` without weakening Red tests
+or ordinary-input byte identity:
+
+- **Gate pin:** `test/featureless-messages-docs-s8.test.ts` now pins
+  `Tasks 8.1 and 8.2 ticked` instead of the stale `8.1 ticked` phrase; full
+  `npm run check` is green on final HEAD.
+- **Single fallback policy:** `featureNameFor` keeps any non-blank real
+  feature name and uses `displayUri(uri)` or `Feature` when the display URI is
+  empty for missing, empty or whitespace-only real feature names, exactly like
+  synthetic rows. The model feature heading now calls the same helper, so HTML
+  heading, detail meta, model `featureName`, summary `feature` and baseline
+  identity agree. Tests cover missing, empty, whitespace-only, empty-URI and
+  named real features plus baseline roundtrips; the existing generic-CI
+  expectation for an empty-name real feature now includes the display URI.
+- **Triage tooltip:** `renderTriageRow` computes the source label once and
+  omits `title` when it equals the feature name; tests pin omitted and retained
+  tooltips.
+- **Docs and pins:** `LIMITATIONS.md` qualifies duplicate URI (first document)
+  and duplicate scenario id (last definition); `CI.md` and
+  `CUCUMBER-COMPATIBILITY.md` say `Feature` applies when the display URI is
+  empty; `BACKLOG.md`, `AGENT-INTERFACE.md`, `ARCHITECTURE.md`, `GLOSSARY.md`,
+  `design.md` and `proposal.md` describe the shared fallback, last definition
+  and triage tooltip. `featureless-messages-docs-s8.test.ts` now guards
+  `DROP-IN-VALIDATION.md` and the change contract docs, pins the S8 host block
+  and task/B-069 closure consistency, and checks the superseded notes below.
+- **Host proof:** a fresh packed tarball from `2173cd4` re-ran all five host
+  rows (`ROW 1 OK`..`ROW 5 OK`); all 69 host output files are byte-identical to
+  the `1eeaa5f` outputs, default report hash `d941cd76…` unchanged. Recorded in
+  the `docs/DROP-IN-VALIDATION.md` addendum.
+- **Gate:** `npm run check` green (153 files / 2,963 passed / 58 skipped,
+  95.68 % statements), `npm run test:e2e` green (569 passed / 10 skipped on
+  Chromium, Firefox and WebKit), `npm run package:check` (100 entries),
+  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green.
+  Intentional pins: internal `dist/report/index-run.d.ts` `e1e12032…` and
+  declaration manifest `e63e5a2b…`; public declarations/compat unchanged.
+  Bundles `dist/cli.js` 458,389 B (ceiling 465,359, headroom 6,970) and
+  `dist/index.js` 388,454 B (ceiling 407,672, headroom 19,218). Tasks 8.1 and
+  8.2 ticked on `cd86c97`/`2173cd4`.

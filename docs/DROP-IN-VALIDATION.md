@@ -148,6 +148,24 @@ German and 320 px/200 % browser coverage is the fixture/e2e suite
 Old featureless baselines with `feature: ""` remain documented for re-baselining
 with 0.9.0; email baseline depth remains deferred per design 4.4.
 
+**`S8` second-round fixer addendum (2026-12-20, final code `2173cd4`).** The
+second-round review fixes on `2173cd4` changed `featureNameFor` to use the
+shared `displayUri(uri)`/`Feature` fallback for real features with a missing,
+empty or whitespace-only name (model feature heading, detail meta, summary and
+baseline identity), suppressed a triage tooltip identical to the feature name,
+and tightened the S8 docs pins. A fresh packed `tolkira-0.8.0.tgz` built from
+that code was clean-installed into a temporary tool directory and the same five
+pinned host rows were re-run with the reused host inputs. All five rows passed
+their recorded checks (`ROW 1 OK` through `ROW 5 OK`); all 69 host output files
+are byte-identical to the recorded `1eeaa5f` S8 outputs, so the S4 comparison
+above is unchanged (62 byte-identical and the 7 baseline Markdown CI bodies
+differ only by S6's `Duration` -> `Test time` label) and the no-logo Chromium
+smoke result still applies. The default report hash `d941cd76...` is
+unchanged. All five host inputs are named real-feature runs with no triage
+tooltip equal to the feature name; browser smoke was not rerun for this
+addendum because the HTML bytes are identical (the three-engine e2e gate covers
+the changed report code).
+
 **`S4` (0.9.0 pre-release) host-row check (2026-12-20, final build `8a9a05e`).** All five
 required rows ran on the final packed S4 build `tolkira-0.8.0.tgz` (779,434 B,
 100 entries, SHA-256

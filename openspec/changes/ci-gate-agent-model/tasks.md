@@ -361,43 +361,48 @@ body tests (no re-pin needed), and is closed.
   agree, exception-first order, matrix/tag overview/triage/incident/anchors
   consistent, no duplicate rows, multiple featureless sources deterministic;
   pin normal fixture bytes unchanged and document feature fallback migration.
-  Done: Red `b8ba71f`, implementation `93c156d`, fixer pass resolving every
+  Done: Red `b8ba71f`, implementation `93c156d`, fixer passes `1eeaa5f` and
+  second-round fixer `2173cd4` resolving every
   SEC/STR/UXR/CMP/CR/DAR finding without weakening Red tests or default bytes:
-  shared `featurelessSource`/`featureForPickle`/`featureNameFor` (nameless real
-  feature baseline identity, first feature document wins for a shared URI),
-  HTML/MD source-label dedupe, localized `(unnamed)`/`(unbenannt)`
-  `report.unnamedScenario` fallback with raw summary names, accepted duplicate
-  label limit + synthetic-name-cap decision in `BACKLOG.md`, CMP/I18N/doc/floor
-  rewrites and strong per-doc pins, helper cleanup/dedupe and expanded
+  shared `featurelessSource`/`featureForPickle`/`featureNameFor` (missing,
+  empty or whitespace-only real feature names and featureless rows use the same
+  display-URI/`Feature` fallback across model heading, detail meta, summary and
+  baseline identity; first feature document wins for a duplicate URI, last
+  definition for a duplicate scenario id), HTML/MD source-label and triage
+  tooltip dedupe, localized `(unnamed)`/`(unbenannt)` `report.unnamedScenario`
+  fallback with raw summary names, accepted duplicate label limit +
+  synthetic-name-cap decision in `BACKLOG.md`, CMP/I18N/doc/floor rewrites,
+  strong per-doc/DROP-IN/change-doc pins, helper cleanup/dedupe and expanded
   three-engine e2e (mixed ordering, counts, empty URI, static, de 320px/200%).
-  Gate: `npm run check` green (153 files / 2,960 passed / 58 skipped, 95.68 %
-  statements; typecheck/lint/knip/format/build), `npm run test:e2e` green
-  (569 passed / 10 skipped on Chromium, Firefox and WebKit), `npm run
-  package:check` (100 entries), `openspec validate ci-gate-agent-model
-  --strict` and `npm run hygiene` green. Default report hash `d941cd76…`
-  unchanged; ordinary real-feature inputs byte-identical; intentional pin
-  moves: internal `dist/report/index-run.d.ts` (e078bc00…),
+  Gate on final code `2173cd4`: `npm run check` green (153 files / 2,963 passed
+  / 58 skipped, 95.68 % statements; typecheck/lint/knip/format/build),
+  `npm run test:e2e` green (569 passed / 10 skipped on Chromium, Firefox and
+  WebKit), `npm run package:check` (100 entries), `openspec validate
+  ci-gate-agent-model --strict` and `npm run hygiene` green. Default report
+  hash `d941cd76…` unchanged; ordinary real-feature inputs byte-identical;
+  intentional pin moves: internal `dist/report/index-run.d.ts` (e1e12032…),
   `dist/render/format.d.ts` (2c76d2c6…), `dist/i18n/catalogs.d.ts`
-  (034026e7…) and declaration manifest `5248234d…`; public declarations,
-  compat bundles and report pin unchanged. Bundles `dist/cli.js` 458,112 B
-  (ceiling 465,359, headroom 7,247) and `dist/index.js` 388,177 B (ceiling
-  407,672, headroom 19,495).
+  (034026e7…) and declaration manifest `e63e5a2b…`; public declarations,
+  compat bundles and report pin unchanged. Bundles `dist/cli.js` 458,389 B
+  (ceiling 465,359, headroom 6,970) and `dist/index.js` 388,454 B (ceiling
+  407,672, headroom 19,218).
 - [x] 8.2 Implement shared featureless key/fallback for model and summary,
   update docs/AGENT-INTERFACE/LIMITATIONS/report tests and e2e; document that old
   featureless baselines with `feature: ""` need re-baselining with 0.9.0; run
   browser check and required host rows 1–5 (or written exception). Review set:
   SCR, CR, DAR, STR, SEC, UXR, CMP; commit S8.
-  Done: Red `b8ba71f`, implementation `93c156d`, fixer `1eeaa5f`; docs, tests,
-  e2e and the old `feature: ""` baseline migration note complete. Gate on final
-  code `1eeaa5f`: `npm run check` passed (153 files / 2,960 passed / 58 skipped,
-  95.68 % statements), `npm run test:e2e` passed (569 passed / 10 skipped on
-  Chromium, Firefox and WebKit), `npm run package:check` (100 entries),
-  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green.
-  Intentional pins: internal `dist/report/index-run.d.ts`,
+  Done: Red `b8ba71f`, implementation `93c156d`, fixer `1eeaa5f`, second-round
+  fixer `2173cd4`; docs, tests, e2e and the old `feature: ""` baseline
+  migration note complete. Gate on final code `2173cd4`: `npm run check` passed
+  (153 files / 2,963 passed / 58 skipped, 95.68 % statements), `npm run
+  test:e2e` passed (569 passed / 10 skipped on Chromium, Firefox and WebKit),
+  `npm run package:check` (100 entries), `openspec validate
+  ci-gate-agent-model --strict` and `npm run hygiene` green. Intentional pins:
+  internal `dist/report/index-run.d.ts` (`e1e12032...`),
   `dist/render/format.d.ts`, `dist/i18n/catalogs.d.ts` and declaration manifest
-  `5248234d...`; public declarations/compat unchanged; bundles `dist/cli.js`
-  458,112 B (ceiling 465,359, headroom 7,247) and `dist/index.js` 388,177 B
-  (ceiling 407,672, headroom 19,495). Packed final S8 build
+  `e63e5a2b...`; public declarations/compat unchanged; bundles `dist/cli.js`
+  458,389 B (ceiling 465,359, headroom 6,970) and `dist/index.js` 388,454 B
+  (ceiling 407,672, headroom 19,218). Packed final S8 build
   `tolkira-0.8.0.tgz` (797,155 B, 100 entries, SHA-256
   `4811CC7BC78DC1206699AA71183116CEB07843D0A91E8EF4F64DC13C03927C98`,
   version literal `0.8.0`, HEAD `1eeaa5f`) clean-installed in a temp tool
@@ -408,10 +413,15 @@ body tests (no re-pin needed), and is closed.
   `docs/DROP-IN-VALIDATION.md`), with no S8-induced change. Chromium smoke, CSP,
   filter/URL/live counts, print and no-overflow checks pass. Recorded in
   `docs/DROP-IN-VALIDATION.md`; B-069 host residual closed in
-  `docs/BACKLOG.md`. Residual: host suites/Maven/Docker not rerun; actual
-  PDF/email and German baseline host variants not rerun (featureless-specific
-  browser coverage is fixture/e2e); email baseline depth remains deferred per
-  design 4.4.
+  `docs/BACKLOG.md`. Second-round fixer `2173cd4` re-ran all five host rows
+  from a fresh packed `tolkira-0.8.0.tgz` on the same pinned real-feature
+  inputs: `ROW 1 OK` through `ROW 5 OK`, all 69 host output files byte-identical
+  to the `1eeaa5f` outputs (S4 comparison unchanged; default report hash
+  `d941cd76...` unchanged); recorded in the `docs/DROP-IN-VALIDATION.md`
+  addendum. Residual: host suites/Maven/Docker not rerun; actual PDF/email and
+  German baseline host variants not rerun (featureless-specific browser
+  coverage is fixture/e2e); browser smoke was not rerun for the byte-identical
+  second-round addendum; email baseline depth remains deferred per design 4.4.
 
 ## 9. S9 — B-067 display-URI hardening
 
