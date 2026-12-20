@@ -335,6 +335,10 @@ describe('S8 featureless fallback documentation', () => {
     expect(normalized(docs.backlog)).toContain(
       'host bytes/tarball evidence from `7f65b6b` remain valid',
     );
+    expect(normalized(docs.backlog)).toContain('Fifth-round fixer `6516e03`');
+    expect(normalized(docs.backlog)).toContain(
+      'production code unchanged since `7f65b6b`',
+    );
     expect(normalized(docs.tasks)).toContain('Final gate on `7f65b6b`');
     expect(normalized(docs.tasks)).toContain(
       'Fourth-round fixer `560db59` resolved the remaining Low CMP/DAR/STR/UXR findings',
@@ -345,9 +349,25 @@ describe('S8 featureless fallback documentation', () => {
     expect(normalized(docs.tasks)).toContain(
       'Fourth-round fixer `560db59` was docs/specs/tests-only',
     );
+    expect(normalized(docs.tasks)).toContain(
+      'Fifth-round fixer `6516e03` resolved the remaining Low CMP/DAR wording findings',
+    );
+    expect(normalized(docs.tasks)).toContain(
+      'Fifth-round fixer `6516e03` was docs/spec/test-only',
+    );
+    expect(normalized(docs.tasks)).toContain(
+      'production code unchanged since `7f65b6b`',
+    );
     expect(normalized(docs.dropIn)).toContain('third-round fixer addendum');
     expect(normalized(docs.dropIn)).toContain('fourth-round fixer note');
+    expect(normalized(docs.dropIn)).toContain('fifth-round fixer note');
     expect(normalized(docs.dropIn)).toContain('`560db59`');
+    expect(normalized(docs.dropIn)).toContain('`6516e03`');
+    expect(normalized(docs.dropIn)).toContain('`0f8f040`');
+    expect(normalized(docs.dropIn)).toContain('docs-guard test');
+    expect(normalized(docs.dropIn)).toContain(
+      'the docs test was re-run afterward',
+    );
     expect(normalized(docs.dropIn)).toContain('all 69');
     expect(normalized(docs.design)).toContain(
       'first feature document wins for a duplicate URI',
@@ -457,6 +477,12 @@ describe('S8 featureless fallback documentation', () => {
     );
     expect(redRun).toContain(
       'round 4 changed no production code, so the packed `tolkira-0.8.0.tgz` and all five host-row results from `7f65b6b` remain valid',
+    );
+    expect(redRun).toContain('Fifth fixer addendum');
+    expect(redRun).toContain('`6516e03`');
+    expect(redRun).toContain('production code is unchanged since `7f65b6b`');
+    expect(redRun).toContain(
+      'round 5 changed no production code (unchanged since `7f65b6b`)',
     );
   });
 });

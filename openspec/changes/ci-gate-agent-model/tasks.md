@@ -420,6 +420,18 @@ body tests (no re-pin needed), and is closed.
   `dist/index.js` 389,166 B (ceiling 407,672, headroom 18,506) unchanged. Host
   bytes/tarball evidence from `7f65b6b` remain valid (no `src/` change, no host
   re-run).
+  Fifth-round fixer `6516e03` resolved the remaining Low CMP/DAR wording
+  findings with docs/spec/test-only changes (no `src/` change; production code
+  unchanged since `7f65b6b`): the `Named real feature byte exceptions` scenario
+  now covers an empty or whitespace-only scenario name and the localized
+  fallback surfaces, the docs guard pins the wording, and the fourth-round
+  DROP-IN note records `560db59`'s docs-guard test change plus the evidence-only
+  `0f8f040` docs/guard pins with the docs test re-run afterward. Gate on
+  `6516e03`: `npm run check` green (153 files / 2,967 passed / 58 skipped,
+  95.68 % statements), `openspec validate ci-gate-agent-model --strict` and
+  `npm run hygiene` green; default report hash `d941cd76…`, build pins and
+  bundles unchanged; host bytes/tarball evidence from `7f65b6b` remain valid (no
+  `src/` change, no host re-run).
 - [x] 8.2 Implement shared featureless key/fallback for model and summary,
   update docs/AGENT-INTERFACE/LIMITATIONS/report tests and e2e; document that old
   featureless baselines with `feature: ""` and blank-named real-feature
@@ -476,6 +488,11 @@ body tests (no re-pin needed), and is closed.
   byte-identical to the `1eeaa5f` outputs; recorded in
   `docs/DROP-IN-VALIDATION.md` addendum. Fourth-round fixer `560db59` was
   docs/specs/tests-only (no production code): all remaining Low findings
+  closed, default report hash `d941cd76...` and bundles/pins unchanged, host
+  bytes/tarball evidence from `7f65b6b` remain valid, tasks 8.1 and 8.2 remain
+  ticked.
+  Fifth-round fixer `6516e03` was docs/spec/test-only (no `src/` change;
+  production code unchanged since `7f65b6b`): both Low CMP/DAR wording findings
   closed, default report hash `d941cd76...` and bundles/pins unchanged, host
   bytes/tarball evidence from `7f65b6b` remain valid, tasks 8.1 and 8.2 remain
   ticked.

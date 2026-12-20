@@ -408,3 +408,32 @@ change, no weakened Red test and no ordinary-input byte change:
 - **Host evidence:** round 4 changed no production code, so the packed
   `tolkira-0.8.0.tgz` and all five host-row results from `7f65b6b` remain valid
   and were not re-run.
+
+## Fifth fixer addendum (S8 fifth review round)
+
+The fifth re-review on `0f8f040` left only Low CMP/DAR wording findings; both
+were resolved on `6516e03` with docs, spec and test changes only — no `src/`
+change, no weakened Red test and no ordinary-input byte change; production code
+is unchanged since `7f65b6b`:
+
+- **Spec and guard:** the `report-rendering` delta spec's `Named real feature
+  byte exceptions` scenario now covers an empty or whitespace-only scenario
+  name and states that bytes may differ from 0.8.0 only by the documented
+  localized fallback (scenario row, incident panel, triage links, search and
+  inline copy metadata); the docs guard pins the new wording.
+- **Drop-in note:** the fourth-round `docs/DROP-IN-VALIDATION.md` note now
+  records that `560db59` changed docs, the `report-rendering` delta spec, the
+  docs-guard test and tests/e2e, and that evidence-only `0f8f040` changed docs
+  plus 23 guard assertions with the docs test re-run afterward; the fifth-round
+  note records this docs/spec/test-only round.
+- **Gate on `6516e03`:** `npm run check` green (153 files / 2,967 passed / 58
+  skipped, 95.68 % statements; typecheck/lint/knip/format/build),
+  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green;
+  docs-guard test re-run after the evidence update. Default report hash
+  `d941cd76accfc56927ecc68d4c548d2c4fdebcc9b5f80b72070246a7868b3701` unchanged;
+  bundles `dist/cli.js` 459,101 B (ceiling 465,359, headroom 6,258),
+  `dist/index.js` 389,166 B (ceiling 407,672, headroom 18,506), compat ESM
+  18,367 B / CJS 300 B and all build pins unchanged.
+- **Host evidence:** round 5 changed no production code (unchanged since
+  `7f65b6b`), so the packed `tolkira-0.8.0.tgz` and all five host-row results
+  from `7f65b6b` remain valid and were not re-run.

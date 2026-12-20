@@ -203,6 +203,24 @@ The default report hash
 and build pins are unchanged; the packed `tolkira-0.8.0.tgz` and all five
 host-row results from `7f65b6b` remain valid and were not re-run.
 
+**`S8` fifth-round fixer note (2026-12-20, fixer `6516e03`,
+docs/spec/test-only).** The fifth-round fixes on `6516e03` changed only docs,
+the `report-rendering` delta spec and tests (no `src/` change; production code
+unchanged since `7f65b6b`): the `Named real feature byte exceptions` scenario
+now covers an empty or whitespace-only scenario name and the documented
+localized fallback (scenario row, incident panel, triage links, search and
+inline copy metadata), the docs guard pins the new wording, and the
+fourth-round note records that `560db59` changed docs, the `report-rendering`
+delta spec, the docs-guard test and tests/e2e while `0f8f040` was evidence-only
+docs plus guard pins with the docs test re-run afterward. Gate on `6516e03`:
+`npm run check` green (153 files / 2,967 passed / 58 skipped, 95.68 %
+statements), `openspec validate ci-gate-agent-model --strict` and `npm run
+hygiene` green; the docs-guard test was re-run after the evidence update. The
+default report hash
+`d941cd76accfc56927ecc68d4c548d2c4fdebcc9b5f80b72070246a7868b3701`, bundle bytes
+and build pins are unchanged; the packed `tolkira-0.8.0.tgz` and all five
+host-row results from `7f65b6b` remain valid and were not re-run.
+
 **`S4` (0.9.0 pre-release) host-row check (2026-12-20, final build `8a9a05e`).** All five
 required rows ran on the final packed S4 build `tolkira-0.8.0.tgz` (779,434 B,
 100 entries, SHA-256
