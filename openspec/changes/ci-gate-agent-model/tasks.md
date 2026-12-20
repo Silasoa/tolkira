@@ -432,6 +432,16 @@ body tests (no re-pin needed), and is closed.
   `npm run hygiene` green; default report hash `d941cd76…`, build pins and
   bundles unchanged; host bytes/tarball evidence from `7f65b6b` remain valid (no
   `src/` change, no host re-run).
+  Sixth-round fixer `1c2fefb` corrected the fourth-round guard-assertion count
+  wording in `docs/DROP-IN-VALIDATION.md` and `red-run-s8.md` (`0f8f040` added
+  11 guard assertions across 23 added test lines, not 23 guard assertions)
+  with docs-only changes (no `src/` change; production code unchanged since
+  `7f65b6b`); gate on `1c2fefb`: `npm run check` green (153 files / 2,967
+  passed / 58 skipped, 95.68 % statements), `openspec validate
+  ci-gate-agent-model --strict` and `npm run hygiene` green; default report
+  hash `d941cd76…`, build pins and bundles unchanged; host bytes/tarball
+  evidence from `7f65b6b` remain valid (no host re-run). Tasks 8.1 and 8.2
+  remain ticked.
 - [x] 8.2 Implement shared featureless key/fallback for model and summary,
   update docs/AGENT-INTERFACE/LIMITATIONS/report tests and e2e; document that old
   featureless baselines with `feature: ""` and blank-named real-feature
@@ -496,6 +506,12 @@ body tests (no re-pin needed), and is closed.
   closed, default report hash `d941cd76...` and bundles/pins unchanged, host
   bytes/tarball evidence from `7f65b6b` remain valid, tasks 8.1 and 8.2 remain
   ticked.
+  Sixth-round fixer `1c2fefb` was docs-only (no `src/` change; production code
+  unchanged since `7f65b6b`): the fourth-round guard-assertion count wording
+  in `docs/DROP-IN-VALIDATION.md` and `red-run-s8.md` now reads 11 guard
+  assertions (23 added test lines) for `0f8f040`; default report hash
+  `d941cd76...` and bundles/pins unchanged, host bytes/tarball evidence from
+  `7f65b6b` remain valid, tasks 8.1 and 8.2 remain ticked.
 
 ## 9. S9 — B-067 display-URI hardening
 

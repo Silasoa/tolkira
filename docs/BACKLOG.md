@@ -257,6 +257,17 @@ asks or a locale needs them:
   18,506; compat 18,367/300 B) unchanged; host bytes/tarball evidence from
   `7f65b6b` remain valid (no host re-run required). Tasks 8.1 and 8.2 remain
   ticked.
+  Sixth-round fixer `1c2fefb` corrected the fourth-round guard-assertion count
+  wording in `docs/DROP-IN-VALIDATION.md` and `red-run-s8.md` (`0f8f040` added
+  11 guard assertions across 23 added test lines, not 23 guard assertions)
+  with docs-only changes (no `src/` change; production code unchanged since
+  `7f65b6b`). Gate on `1c2fefb`: `npm run check` green (153 files / 2,967
+  passed / 58 skipped, 95.68 % statements), `openspec validate
+  ci-gate-agent-model --strict` and `npm run hygiene` green; default report
+  hash `d941cd76…`, build pins and bundles (`dist/cli.js` 459,101 B, headroom
+  6,258; `dist/index.js` 389,166 B, headroom 18,506; compat 18,367/300 B)
+  unchanged; host bytes/tarball evidence from `7f65b6b` remain valid (no host
+  re-run required). Tasks 8.1 and 8.2 remain ticked.
 - **B-078 Bounded logo read and linear SVG prefix scanner** — resolved on
   2026-12-20 in S7 of `ci-gate-agent-model` (Red `a3ff570`, implementation
   `1b85718`, fixer pass; meta-issue #38). This is the user-approved Focus

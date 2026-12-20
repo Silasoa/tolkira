@@ -222,6 +222,19 @@ default report hash
 and build pins are unchanged; the packed `tolkira-0.8.0.tgz` and all five
 host-row results from `7f65b6b` remain valid and were not re-run.
 
+**`S8` sixth-round fixer note (2026-12-20, fixer `1c2fefb`, docs-only).** The
+sixth-round fix on `1c2fefb` corrected the fourth-round guard-assertion count
+wording in this file and `red-run-s8.md` (`0f8f040` added 11 guard assertions
+across 23 added test lines, not 23 guard assertions) with docs-only changes
+(no `src/` change; production code unchanged since `7f65b6b`). Gate on
+`1c2fefb`: `npm run check` green (153 files / 2,967 passed / 58 skipped,
+95.68 % statements), `openspec validate ci-gate-agent-model --strict` and
+`npm run hygiene` green; the docs-guard test was re-run after the evidence
+update. The default report hash
+`d941cd76accfc56927ecc68d4c548d2c4fdebcc9b5f80b72070246a7868b3701`, bundle bytes
+and build pins are unchanged; the packed `tolkira-0.8.0.tgz` and all five
+host-row results from `7f65b6b` remain valid and were not re-run.
+
 **`S4` (0.9.0 pre-release) host-row check (2026-12-20, final build `8a9a05e`).** All five
 required rows ran on the final packed S4 build `tolkira-0.8.0.tgz` (779,434 B,
 100 entries, SHA-256

@@ -438,3 +438,27 @@ is unchanged since `7f65b6b`:
 - **Host evidence:** round 5 changed no production code (unchanged since
   `7f65b6b`), so the packed `tolkira-0.8.0.tgz` and all five host-row results
   from `7f65b6b` remain valid and were not re-run.
+
+## Sixth fixer addendum (S8 sixth review round)
+
+The final confirmations on `d2ae4f2` left only one Low wording finding; it was
+resolved on `1c2fefb` with a docs-only change — no `src/` change, no weakened
+Red test and no ordinary-input byte change; production code is unchanged since
+`7f65b6b`:
+
+- **Wording fix:** the fourth-round DROP-IN note and the fifth fixer addendum
+  now record that evidence-only `0f8f040` added 11 guard assertions (23 added
+  test lines) to `test/featureless-messages-docs-s8.test.ts` (193 -> 204
+  `expect(...)` calls across 23 inserted lines), not 23 guard assertions.
+- **Gate on `1c2fefb`:** `npm run check` green (153 files / 2,967 passed / 58
+  skipped, 95.68 % statements; typecheck/lint/knip/format/build),
+  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green;
+  the docs-guard test (`test/featureless-messages-docs-s8.test.ts`) passed.
+  Default report hash
+  `d941cd76accfc56927ecc68d4c548d2c4fdebcc9b5f80b72070246a7868b3701` unchanged;
+  bundles `dist/cli.js` 459,101 B (ceiling 465,359, headroom 6,258),
+  `dist/index.js` 389,166 B (ceiling 407,672, headroom 18,506), compat ESM
+  18,367 B / CJS 300 B and all build pins unchanged.
+- **Host evidence:** round 6 changed no production code (unchanged since
+  `7f65b6b`), so the packed `tolkira-0.8.0.tgz` and all five host-row results
+  from `7f65b6b` remain valid and were not re-run.
