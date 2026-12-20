@@ -553,11 +553,11 @@ body tests (no re-pin needed), and is closed.
 - [ ] 21.1 Bump version to `0.9.0` in package metadata/lockfile; update
   README/release links, AGENT-INTERFACE capabilities/manifest examples, doc
   pins and build-parity/declaration/bundle baselines deliberately; record
-  pre/post sizes and the 2026-12-20 user-approved B-088 exception (+8%,
-  superseding the 2026-12-19 +6% approval, for `dist/cli.js` 423054 ->
-  456898 B ceiling and `dist/index.js` 370611 -> 400259 B ceiling; compat
-  stays +2% at 300/306 B and 18349/18715 B); S20 re-baselines final pre/post
-  sizes.
+  pre/post sizes and the 2026-12-20 user-approved B-088 exception (+10%,
+  superseding the 2026-12-19 +6% approval and the earlier 2026-12-20 +8%
+  approval, for `dist/cli.js` 423054 -> 465359 B ceiling and `dist/index.js`
+  370611 -> 407672 B ceiling; compat stays +2% at 300/306 B and
+  18349/18715 B); S20 re-baselines final pre/post sizes.
 - [ ] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)
   with migration notes (no breaking schema; featureless baselines with
   `feature: ""`, changed edge display URIs and different Playwright grouping

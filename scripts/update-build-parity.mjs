@@ -106,7 +106,7 @@ const bundles = {};
 for (const file of distEntries) {
   if (!file.endsWith('.js') && !file.endsWith('.cjs')) continue;
   const preChangeBytes = statSync(path.join(repoRoot, file)).size;
-  // The approved 0.9.0 cli/index +8% exception lives in the fixture until
+  // The approved 0.9.0 cli/index +10% exception lives in the fixture until
   // S20 re-baselines; this generator keeps the default +2% ceiling.
   bundles[file] = {
     preChangeBytes,
