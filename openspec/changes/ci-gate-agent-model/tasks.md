@@ -541,8 +541,10 @@ body tests (no re-pin needed), and is closed.
   adjacent-home dropping; `docs/AGENT-INTERFACE.md` display-URI contract,
   `docs/LIMITATIONS.md` Display URI row and re-baseline note,
   `docs/ARCHITECTURE.md` wording, `docs/BACKLOG.md` B-067 resolution/residual
-  and decode-cap decision. S9 81/81 green; `npm run check` green (156 files /
-  3,048 passed / 58 skipped, 95.47 % statements); `npm run test:e2e` green (572
+  and decode-cap decision. S9 81/81 green plus 8 implementer multi-byte UTF-8/
+  invalid-sequence tests in `test/display-uri-utf8-s9.test.ts`; `npm run check`
+  green (157 files / 3,056 passed / 58 skipped, 95.55 % statements);
+  `npm run test:e2e` green (572
   passed / 10 skipped on Chromium, Firefox and WebKit); `npm run package:check`
   (100 entries), `openspec validate ci-gate-agent-model --strict` and
   `npm run hygiene` green. Default report hash `d941cd76…` unchanged; ordinary

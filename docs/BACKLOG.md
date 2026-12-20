@@ -154,9 +154,10 @@ asks or a locale needs them:
   and need re-baselining with 0.9.0 (no automatic migration). Evidence:
   `test/fixtures/messages/display-uri-s9.ndjson`,
   `test/display-uri-s9.test.ts`, `test/display-uri-cli-s9.test.ts`,
-  `test/display-uri-docs-s9.test.ts` and `red-run-s9.md`; docs updated in
+  `test/display-uri-docs-s9.test.ts`, `test/display-uri-utf8-s9.test.ts` and
+  `red-run-s9.md`; docs updated in
   `AGENT-INTERFACE.md`, `LIMITATIONS.md`, `ARCHITECTURE.md` and `tasks.md`.
-  Gate: `npm run check` green (156 files / 3,048 passed / 58 skipped, 95.47 %
+  Gate: `npm run check` green (157 files / 3,056 passed / 58 skipped, 95.55 %
   statements), `npm run test:e2e` green (572 passed / 10 skipped on Chromium,
   Firefox and WebKit), `npm run package:check` (100 entries), strict OpenSpec
   validation and `npm run hygiene` green; declarations/build-parity pins
