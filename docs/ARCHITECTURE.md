@@ -48,9 +48,17 @@ default is unchanged.
 An opt-in run manifest (`--manifest <file>`) is the run's trail:
 `src/artifacts.ts` copies the summary status, counts and attachments, adds the
 skipped-attachment count and the artifacts written before it, and lists the first
-10 failed rows. The CLI writes it last, after report, PDF, email, history and
-`--ci-out`, through the same atomic `0600` writer; it stays opt-in and adds no
-file to a run without the flag. `--manifest` alone is a valid summary-only run.
+10 failed rows. The CLI writes it last, after report, PDF, email, history,
+`--ci-out` and `--index`, through the same atomic `0600` writer; it stays opt-in
+and adds no file to a run without the flag. `--manifest` alone is a valid
+summary-only run.
+
+An opt-in Markdown artifact index (`--index <file>`) embeds the exact Markdown
+CI body plus a `## Artifacts` section with relative RFC 3986-encoded links in
+write order and a planned manifest link; it is written atomically with mode
+`0600` after `--ci-out` and before the manifest, works as the sole output and
+as a `--baseline`/`--details` surface, and rejects cross-volume links and path
+collisions at plan time before any read or write.
 
 `--capabilities` is the discoverability door: `src/capabilities.ts` prints one
 schema-1 JSON document with the installed version, Node range, accepted inputs,
@@ -583,8 +591,8 @@ and is covered by real producer fixtures.
 
 - Owns the schema-1 capabilities document that `--capabilities` prints: name,
   version, Node range, accepted input kinds in detection order, outputs (report,
-  PDF, email, JSON summary, history, manifest and the `CiFormat` union), summary
-  schema, locales, limits, defaults and exit codes.
+  PDF, email, JSON summary, history, manifest, index and the `CiFormat` union),
+  summary schema, locales, limits, defaults and exit codes.
 - Limits and schema values come from the modules that enforce them; the version
   and Node range are pinned to `package.json` by tests, and the input and output
   lists are proven against the detector and the `CiFormat` union. The document
@@ -593,8 +601,9 @@ and is covered by real producer fixtures.
 ### `src/artifacts`
 
 - Owns the schema-1 run manifest: the summary status, counts and attachments,
-  the skipped-attachment count, the artifacts written before it and the first 10
-  failed rows with their display URI and optional example coordinate; under
+  the skipped-attachment count, the artifacts written before it (including
+  `index` when `--index` is set) and the first 10 failed rows with their display
+  URI and optional example coordinate; under
   `--details` rows may add the summary's optional positive `line`/`column`
   after `uri` while default manifest bytes stay unchanged.
 - Relative paths are computed against the manifest file's directory and joined
@@ -610,7 +619,7 @@ and is covered by real producer fixtures.
   `[--pdf-timeout <ms>] [--email <file>] [--json] [--details]`
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
-  `[--history-limit <n>] [--baseline <file>] [--manifest <file>]`
+  `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
   `[--attachment-root <dir>] [--capabilities] [--locale <tag>] [--title <title>]`
   `[--meta key=value] [--logo <file>] [--accent <hex>] [--max-size <mb>]`.
 - Auto-detects Messages and legacy JSON by content, not by file extension.
@@ -624,9 +633,8 @@ and is covered by real producer fixtures.
   before the scan when their resolved target is inside an input directory or
   equals a file input.
 - `--details` is a boolean modifier validated before reads: it requires
-  `--json`, `--ci` or `--manifest` (else exit 2 naming the supported surfaces;
-  the error additionally names `--index`, whose artifact-index output is not
-  implemented yet). The plan carries `details: true` only when set; summary and
+  `--json`, `--ci`, `--manifest` or `--index` (else exit 2 naming the supported
+  surfaces). The plan carries `details: true` only when set; summary and
   generate entry points receive it, while report, PDF, email and the stream do
   not render differently. Default paths and exit codes stay unchanged.
 - Exit codes: 0 success (including failing tests without `--fail-on`), 1
@@ -648,17 +656,17 @@ and is covered by real producer fixtures.
   generate and write. A history read or write failure exits 1 and names the
   file; a written HTML stays in place.
 - `--baseline <file>` reads one earlier schema-2 summary, needs `--out`,
-  `--pdf`, `--json` or `--ci markdown`, and is validated against every input and
+  `--pdf`, `--json`, `--ci markdown` or `--index`, and is validated against every input and
   output path before any read. A missing, unreadable, non-regular, oversized,
   invalid or wrong-schema baseline exits 1, names the file and writes nothing.
   The reader never rewrites it and the report and summary never embed its path.
 - `--email` is an output: alone, with `--out`, `--json`, `--ci` or `--ci-out`
   (`--ci-out` still requires `--ci markdown`). It is validated like an output
   path and must not collide with an input, the logo, `--out`, `--ci-out`,
-  `--history`, `--pdf` or `--manifest`, and must not be written inside an input
+  `--history`, `--pdf`, `--manifest` or `--index`, and must not be written inside an input
   directory. `--title` sets the heading/suggested subject and `--accent` the top
   border, even standalone. The order is report, PDF, email, history, `--ci-out`,
-  manifest, stdout. An email write failure exits 1, names the email path, keeps
+  index, manifest, stdout. An email write failure exits 1, names the email path, keeps
   the report and skips later outputs; no temporary file remains.
 - `--pdf <file>` is an output and can be the only one; the report HTML is then
   generated in memory. It composes with `--out`, `--email`, `--json`, `--ci` and
@@ -676,10 +684,28 @@ and is covered by real producer fixtures.
 - `--manifest <file>` writes the schema-1 run manifest and can be the only
   output, so it satisfies the at-least-one-output check alone. It is validated
   against inputs, the logo, `--out`, `--pdf`, `--email`, `--history`, `--ci-out`,
-  `--baseline` and input directories before any write; an empty path exits 2.
-  It is written last, after `--ci-out`, through the shared atomic `0600` writer.
+  `--baseline`, `--index` and input directories before any write; an empty path exits 2.
+  It is written last, after `--ci-out` and the index, through the shared atomic `0600` writer.
   A write failure exits 1, names the manifest path, keeps earlier outputs, skips
   later stdout and leaves no partial file.
+- `--index <file>` writes a deterministic Markdown artifact index as a
+  standalone output and can be the only output, a `--baseline` surface and a
+  `--details` surface. Its body is the exact `--ci markdown` text for the same
+  options plus `## Artifacts`; files requested before it are listed in write
+  order (report, PDF, email, history, `--ci-out`) and a requested manifest is
+  appended as a planned manifest link. Links are relative to the index directory
+  with `/` separators and RFC 3986 percent-encoding for bytes outside unreserved
+  characters; labels are escaped basenames capped at 200 code points. Write
+  order is report, PDF, email, history, `--ci-out`, index, manifest, stdout;
+  the index is atomic with mode `0600`. A cross-volume target (such as a
+  different drive or UNC path) exits 2 naming `--index` before any read or
+  write; collisions with inputs, the logo, `--out`, `--pdf`, `--email`,
+  `--history`, `--ci-out`, `--baseline` or `--manifest` exit 2 before any write
+  and an empty path exits 2 with `--index requires a file path`. A failed index
+  write exits 1 with `Cannot write index to <path>` and optional code, keeps
+  earlier outputs, skips manifest/stdout and leaves no temp or partial file. A
+  later manifest write failure keeps the earlier index with its planned link
+  and exits 1. `Index written to <path>` prints only when stdout is free.
 - `--attachment-root <dir>` is repeatable, satisfied by any output surface, and
   bounds Playwright path-attachment reads to the validated real directories
   (replacing the default input-folder and cwd roots). Actions `--help`,
@@ -731,7 +757,8 @@ src/cli.ts                  entry: USAGE, DEFAULT_IO, CliIO re-export, runCli, m
 - `executePlan` owns all reads, writes, warnings, stdout and the post-write
   `--fail-on` gate. It resolves the inputs once, reads history and baseline
   before the first write, writes the fixed sequence (summary: email, CI file,
-  manifest; generate: report, PDF, email, history, CI file, manifest), builds
+  index, manifest; generate: report, PDF, email, history, CI file, index,
+  manifest), builds
   the manifest ledger from the writes that actually happened, computes the
   optional `--fail-on` gate decision from the summary before writing the
   manifest `gate` block (`failOn`, `triggered`) when the flag is set, then after

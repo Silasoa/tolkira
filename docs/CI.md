@@ -5,7 +5,8 @@ The formatter is offline and deterministic: it reads the in-memory summary,
 makes no HTTP, Git or telemetry request, and emits the same bytes for the same
 input and options. `--ci generic`, source-aware `--details` annotations, Markdown
 `--details` detail lines, baseline named lists (HTML panel, JSON and Markdown
-sections) and the report change filter require Tolkira 0.9 or newer.
+sections), the report change filter and the Markdown artifact index require
+Tolkira 0.9 or newer.
 
 ```shell
 # GitHub Actions annotations on stdout
@@ -30,6 +31,10 @@ tolkira test-results/ --out report.html --fail-on failed,undefined,ambiguous
 # Report, PDF and CI file in one run; confirmations go to stdout
 tolkira test-results/ --out report.html --pdf report.pdf \
   --ci markdown --ci-out tolkira-summary.md
+
+# Markdown artifact index, alone or with other outputs
+tolkira test-results/ --index index.md
+tolkira test-results/ --out report.html --manifest run.json --index index.md
 ```
 
 | Option | Meaning |
@@ -39,6 +44,7 @@ tolkira test-results/ --out report.html --pdf report.pdf \
 | `--ci generic` | Print deterministic generic `tolkira:` annotation lines to stdout (0.9 or newer). |
 | `--ci markdown` | Print a deterministic Markdown summary to stdout or `--ci-out`. |
 | `--ci-out <file>` | Write the Markdown summary to a standalone file instead of stdout. Requires `--ci markdown`. |
+| `--index <file>` | Write a Markdown artifact index with the Markdown CI body and relative RFC 3986 links to the files written before it. |
 | `--fail-on <statuses>` | Write all non-manifest outputs and stdout unchanged (the manifest alone gains optional `gate`), then exit 3 when a listed status matches an executed scenario or the overall run status. |
 | `--title <text>` | Report title; also the Markdown heading, escaped so it stays one inert heading. |
 | `--logo <file>` | Embed a logo in the HTML report. Requires `--out`. |
@@ -533,6 +539,51 @@ and macOS.
 It runs before report generation, so a rejected combination writes neither HTML
 nor the CI file. The CI file is written atomically as a standalone file: the
 contents are replaced, not appended.
+
+## Artifact index (`--index <file>`)
+
+`--index <file>` writes a deterministic Markdown artifact index as a standalone
+file (Tolkira 0.9 or newer). It can be the only requested output, composes with
+report, PDF, email, history, `--ci-out` and `--manifest`, and is a baseline and
+details surface: `--baseline ... --index` and `--details --index` are valid.
+The body is the exact Markdown CI text for the same options, including
+`--title`, baseline lists and detail lines, followed by `## Artifacts`:
+
+```markdown
+<Markdown CI body>
+
+## Artifacts
+
+- report: [report.html](report.html)
+- manifest: [run.json](run.json)
+```
+
+- Artifacts are listed in write order for the files written before the index:
+  report, PDF, email, history, `--ci-out`. A requested manifest is appended as a
+  planned manifest link because it is written immediately after the index. The
+  index never lists itself or `--json` stdout; with no file artifacts it writes
+  `No file artifacts were written before this index.`
+- Links are relative to the index directory with `/` separators; `.` and `..`
+  are kept and all other bytes outside RFC 3986 unreserved characters are
+  percent-encoded as uppercase `%HH`. Labels are inert escaped basenames capped
+  at 200 code points with a literal `[truncated]` marker outside. Output is
+  deterministic with no cwd, absolute path, timestamp or host separator.
+- Write order is report, PDF, email, history, `--ci-out`, index, manifest,
+  stdout. The index is written atomically with mode `0600` after `--ci-out`
+  and before the manifest. If the later manifest write fails, the CLI exits 1,
+  keeps the earlier index with its planned manifest link, skips stdout and
+  leaves no partial manifest.
+- Any target whose relative link cannot be expressed (cross-volume,
+  different-drive or UNC path) exits 2 naming `--index` before any read or
+  write. `--index` collides (OS-resolved, including symlinked directories) with
+  inputs, the logo, `--out`, `--pdf`, `--email`, `--history`, `--ci-out`,
+  `--baseline` or `--manifest` and exits 2 before any write; an empty value
+  exits 2 with `--index requires a file path`.
+- `Index written to <path>` is printed only when stdout is free; `--json`/`--ci`
+  machine stdout stays byte-identical and the line is suppressed. A failed index
+  write exits 1 with `Cannot write index to <path>` and the optional Node error
+  code, keeps earlier outputs, skips the manifest and stdout, leaves no temporary
+  or partial file, and takes precedence over a triggered gate's exit 3.
 
 ## Failure gate (`--fail-on`)
 

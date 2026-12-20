@@ -19,14 +19,15 @@ Options:
       --pdf-timeout <ms> PDF render deadline in milliseconds (default 300000); needs --pdf
       --email <file>   Write an HTML email summary
       --json           Print a stable JSON summary to stdout
-      --details        Add JSON summary details, GitHub/generic source locations and Markdown detail lines; needs --json, --ci or --manifest
+      --details        Add JSON summary details, GitHub/generic source locations and Markdown detail lines; needs --json, --ci, --manifest or --index
       --fail-on <list> Exit 3 when a listed status matches; see below
       --ci <format>    Print a CI summary: github, azure, generic or markdown
       --ci-out <file>  Write the markdown CI summary to a file
       --history <file> Read and append an aggregate run history; needs --out
       --history-limit <n> Runs kept in that history (default ${HISTORY_LIMIT}, range 1 to ${HISTORY_LIMIT_MAX}); needs --history
-      --baseline <file> Compare with an earlier schema-2 summary; needs --out, --pdf, --json or --ci markdown
+      --baseline <file> Compare with an earlier schema-2 summary; needs --out, --pdf, --json, --ci markdown or --index
       --manifest <file> Write a JSON manifest of the run
+      --index <file>   Write a Markdown artifact index of the files written
       --attachment-root <dir> Restrict Playwright attachment reads to this directory (repeatable)
       --title <text>   Report title, email subject/heading and Markdown CI heading
       --locale <tag>   Report, PDF and email language: en or de (default en); needs --out, --pdf or --email
@@ -38,7 +39,7 @@ Options:
   -h, --help           Show this help
   -v, --version        Show the version
 
-At least one of --out, --pdf, --json, --ci, --email or --manifest is required. --ci-out requires
+At least one of --out, --pdf, --json, --ci, --email, --manifest or --index is required. --ci-out requires
 --ci markdown. --history requires --out. Without --ci-out, --ci writes only the
 CI summary to stdout. --json and --ci markdown share stdout only with --ci-out;
 --ci github, azure and generic always own stdout. Without --fail-on, failing tests

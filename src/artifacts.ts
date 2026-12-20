@@ -10,7 +10,8 @@ type ManifestArtifactKind =
   | 'pdf'
   | 'email'
   | 'history'
-  | 'ci-markdown';
+  | 'ci-markdown'
+  | 'index';
 
 export interface ManifestArtifact {
   kind: ManifestArtifactKind;

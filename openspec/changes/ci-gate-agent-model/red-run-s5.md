@@ -256,3 +256,26 @@ Grouped by file; all 32 failing assertions were observed in `.tmp/s5-red.json`.
   dependencies were added; no host matrix rows are required for S5 per design.
 - **No source/docs edits:** only the three new test files and this Red record
   are committed; `.tmp/s5-red.json` is gitignored local evidence.
+
+## Implementer Red-test corrections (2026-12-20, S5.2)
+
+Two Red assertions contradicted the approved D5/design 4.5 contract and were
+corrected minimally during S5.2, with the implementation unchanged:
+
+1. `test/cli-index.test.ts` `keeps machine stdout pure ...`: the `--ci markdown
+   --ci-out summary.md --index ci-out-index.md` expectation was
+   `No file artifacts were written before this index.`, but design 4.5 and the
+   other S5 Red tests (full run and encoding tests) require requested
+   `--ci-out` files written before the index to appear as
+   `- ci-markdown: [summary.md](summary.md)`. Corrected the expected index body
+   to list that already-written CI artifact; no files/order changed.
+2. `test/cli-index.test.ts` `keeps report, PDF, email, history and CI bytes
+   identical with and without index`: the byte-identity loop used
+   `names.slice(2)`, which included `run.json`, while the immediately following
+   assertions require the indexed manifest to equal the plain manifest with
+   only the additive `index` artifact entry. A manifest cannot be both
+   byte-identical and carry the additive entry. Limited the byte-identity loop
+   to `names.slice(2, -1)` so the manifest checks remain exact and intentional.
+
+No other S5 Red assertion was changed; all Red failures are preserved as the
+acceptance contract.

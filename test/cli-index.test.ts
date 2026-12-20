@@ -479,7 +479,7 @@ describe('CLI --index content and artifact links', () => {
     expect(ciOutRun.stdout).toBe(`Index written to ${ciOutIndex}\n`);
     expect(await readFile(ciOutIndex, 'utf8')).toBe(
       `${plainMarkdown.stdout}\n## Artifacts\n\n` +
-        'No file artifacts were written before this index.\n',
+        '- ci-markdown: [summary.md](summary.md)\n',
     );
   });
 
@@ -642,7 +642,7 @@ describe('CLI --index content and artifact links', () => {
     expect(await exists(path.join(plainDir, 'index.md'))).toBe(false);
     expect(await exists(path.join(indexDir, 'index.md'))).toBe(true);
 
-    for (const name of names.slice(2)) {
+    for (const name of names.slice(2, -1)) {
       const plainBytes = await readFile(path.join(plainDir, name));
       const indexedBytes = await readFile(path.join(indexDir, name));
       expect(indexedBytes, name).toEqual(plainBytes);

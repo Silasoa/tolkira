@@ -55,6 +55,7 @@ const OUTPUTS: readonly CapabilitiesOutput[] = [
   { kind: 'ci-markdown', flag: CI_FLAGS.markdown, fileFlag: '--ci-out' },
   { kind: 'history', flag: '--history' },
   { kind: 'manifest', flag: '--manifest' },
+  { kind: 'index', flag: '--index' },
 ];
 
 interface CapabilitiesDocument {

@@ -1,6 +1,6 @@
 # Tolkira for agents
 
-Tolkira produces six things from the same input:
+Tolkira produces seven things from the same input:
 
 - a self-contained HTML report for humans;
 - a stable JSON summary for programs and AI agents;
@@ -10,7 +10,9 @@ Tolkira produces six things from the same input:
 - an opt-in PDF print archive when the optional Playwright Chromium engine is
   installed;
 - an opt-in JSON manifest that lists the files written before it and the first
-  failures.
+  failures;
+- an opt-in Markdown artifact index that lists the files written before it with
+  relative links.
 
 The HTML report is the artifact. The JSON summary is the interface. The CI text
 is a presentation of that same summary. Do not parse the HTML to decide whether
@@ -31,8 +33,8 @@ Generate only the summary, without writing HTML:
 tolkira test-results/ --json
 ```
 
-Opt into the extended detail model (requires `--json`, `--ci` or `--manifest`;
-see [Extended details](#extended-details---details)):
+Opt into the extended detail model (requires `--json`, `--ci`, `--manifest` or
+`--index`; see [Extended details](#extended-details---details)):
 
 ```shell
 tolkira test-results/ --json --details
@@ -51,11 +53,11 @@ Bound Playwright path-attachment reads to explicit directories (repeatable):
 tolkira playwright-results.json --out report.html --attachment-root test-results/assets
 ```
 
-At least one of `--out`, `--pdf`, `--email`, `--json`, `--ci` or `--manifest`
-is required; `--manifest` alone is a valid summary-only run. `--details`
-requires a machine/CI surface (`--json`, `--ci` or `--manifest`); with only
-`--out`, `--pdf`, `--email`, `--out --history` or no surface it exits 2 before
-reading input content or writing files.
+At least one of `--out`, `--pdf`, `--email`, `--json`, `--ci`, `--manifest` or
+`--index` is required; `--manifest` or `--index` alone is a valid summary-only
+run. `--details` requires a machine/CI surface (`--json`, `--ci`, `--manifest`
+or `--index`); with only `--out`, `--pdf`, `--email`, `--out --history` or no
+surface it exits 2 before reading input content or writing files.
 
 `--json` writes exactly one JSON document to stdout. Warnings and errors go to
 stderr. Without `--fail-on`, exit codes are about output generation, not test
@@ -180,6 +182,10 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
     {
       "kind": "manifest",
       "flag": "--manifest"
+    },
+    {
+      "kind": "index",
+      "flag": "--index"
     }
   ],
   "summarySchemaVersion": 2,
@@ -217,9 +223,9 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
   the running package version (`tolkira --version`) and `node` is the package's
   Node range, both pinned to `package.json` by tests. `inputs` lists the four
   accepted input kinds in detection order, each proven by a `detectInput`
-  fixture. `outputs` lists report, PDF, email, JSON summary, history, manifest
-  and the CI formats, including `ci-generic`; `ci-markdown` names `--ci-out` as
-  its file form.
+  fixture. `outputs` lists report, PDF, email, JSON summary, history, manifest,
+  the artifact `index` and the CI formats, including `ci-generic`;
+  `ci-markdown` names `--ci-out` as its file form.
   `defaults` (`reportWarnMb`, `pdfTimeoutMs`,
   `historyLimit`) are overridable option defaults, not caps. `exitCodes`
   includes `gate: 3` for a run whose `--fail-on` gate triggered after all
@@ -309,7 +315,7 @@ tolkira test-results/ --out report.html --json --manifest run.json
   failed run hook with no failed scenario leaves `failures` empty while `status`
   stays `failed`; the status and counts are authoritative.
 - `artifacts` lists only files written before the manifest, once each, in write
-  order: `report`, `pdf`, `email`, `history`, `ci-markdown`. The JSON summary on
+  order: `report`, `pdf`, `email`, `history`, `ci-markdown`, `index`. The JSON summary on
   stdout and the manifest itself are not artifacts. Each `path` is relative to
   the manifest file's directory with `/` separators. An absolute artifact path
   is recorded as given only when no relative path exists, such as across Windows
@@ -320,15 +326,15 @@ tolkira test-results/ --out report.html --json --manifest run.json
   scenario rows. It is deterministic for the same run and options.
 - The path must be non-empty and is validated like every other output: it must
   not name an input, the logo, `--out`, `--pdf`, `--email`, `--history`,
-  `--ci-out` or `--baseline`, and its resolved target must not sit inside an
-  input directory even when it does not exist (a `..` after a symlink or
-  junction is applied in kernel order). A collision or empty path exits 2
+  `--ci-out`, `--baseline` or `--index`, and its resolved target must not sit
+  inside an input directory even when it does not exist (a `..` after a symlink
+  or junction is applied in kernel order). A collision or empty path exits 2
   before any write. The file uses the same atomic `0600` writer as the other
   outputs.
-- Write order is report → PDF → email → history → `--ci-out` → manifest →
-  stdout. The manifest is the last file written. On a write failure the CLI
-  exits 1 with `Cannot write manifest to <path>`, keeps earlier outputs, skips
-  all later stdout including `--json`/`--ci`, and leaves no partial file.
+- Write order is report → PDF → email → history → `--ci-out` → index →
+  manifest → stdout. The manifest is the last file written. On a write failure
+  the CLI exits 1 with `Cannot write manifest to <path>`, keeps earlier outputs,
+  skips all later stdout including `--json`/`--ci`, and leaves no partial file.
   `Manifest written to <path>` appears only when stdout is free; with `--json`
   or `--ci` on stdout, the machine bytes are unchanged.
 
@@ -424,6 +430,57 @@ when appended, and a surrogate pair is never split. The counts, the full
 report, the failure-message limits, the 50/20 list limits and the Azure
 4,000-code-point message cap are unchanged.
 
+## Artifact index (`--index <file>`)
+
+`--index <file>` writes a deterministic UTF-8 Markdown artifact index as a
+standalone output. `--index` can be the only output, satisfies the
+at-least-one-output rule, is a machine/CI surface for `--details`, and is a
+baseline surface for `--baseline ... --index`; it never changes report, JSON,
+CI, email or history bytes.
+
+```markdown
+<exact Markdown CI body for this run>
+
+## Artifacts
+
+- report: [report.html](report.html)
+- manifest: [run.json](run.json)
+```
+
+- The body is the exact `--ci markdown` text for the same options, including
+  `--title`, baseline lists and `--details` lines; without baseline or details
+  it is the standard Markdown CI body. Then `## Artifacts` follows. Links are
+  listed in write order for files requested before the index (`report`, `pdf`,
+  `email`, `history`, `ci-markdown`); a requested manifest is appended as a
+  planned manifest link because it is written immediately after the index. The
+  index never lists `--json` stdout or itself. With no file artifacts it states
+  `No file artifacts were written before this index.`
+- Links are relative to the index directory with `/` separators; `.` and `..`
+  segments are kept and every other UTF-8 byte outside RFC 3986 unreserved
+  characters (`A-Z a-z 0-9 - . _ ~`) is percent-encoded with uppercase `%HH`.
+  Labels are the inert Markdown-escaped basename capped at 200 code points with
+  `[truncated]` appended outside; no raw HTML, cwd, absolute path or timestamp
+  is emitted. The bytes are identical across repeated runs and host path
+  spellings.
+- If any listed target cannot be expressed relative to the index directory
+  (a cross-volume or different-drive/UNC path), planning exits 2 naming
+  `--index` before any read or write.
+- `--index` is validated like every other output: an empty path exits 2 with
+  `--index requires a file path`; a path that resolves (OS-resolved, including
+  symlinks/junctions) to an input, input directory, the logo, `--out`, `--pdf`,
+  `--email`, `--history`, `--ci-out`, `--baseline` or `--manifest` exits 2
+  before any read or write.
+- Write order is report → PDF → email → history → `--ci-out` → index →
+  manifest → stdout. The index is written atomically with mode `0600`. If the
+  later manifest write fails, the CLI exits 1, keeps the earlier index with its
+  planned manifest link, skips stdout and leaves no partial manifest.
+- `Index written to <path>` is printed only when stdout is free; machine stdout
+  with `--json`/`--ci` stays byte-identical and suppresses the line. An index
+  write failure exits 1 with `Cannot write index to <path>` and the optional
+  Node error code, leaves earlier outputs in place, skips the manifest/stdout
+  and leaves no temporary or partial index file; the failure overrides a
+  triggered gate's exit 3.
+
 ## Baseline comparison
 
 `--baseline <file>` reads an earlier schema-2 `--json` summary and compares it
@@ -445,13 +502,13 @@ tolkira test-results/ --ci markdown --baseline previous.json
 
 - The baseline is a read-only earlier `--json` document. It is never rewritten,
   and the report and summary never embed its path.
-- It needs a surface that shows it: `--out`, `--pdf`, `--json` or
-  `--ci markdown`. `--email` alone, `--ci github` alone, `--ci azure` alone or
+- It needs a surface that shows it: `--out`, `--pdf`, `--json`, `--ci markdown`
+  or `--index`. `--email` alone, `--ci github` alone, `--ci azure` alone,
   `--ci generic` alone is a usage error (exit 2). GitHub, Azure and generic
   annotation bytes do not change; the email stays current-run only.
 - A baseline path that names an input, the logo, `--out`, `--pdf`, `--email`,
-  `--history`, `--ci-out`, `--manifest` or a resolved target inside an input
-  directory is a usage error (exit 2) before any read. A missing, unreadable,
+  `--history`, `--ci-out`, `--manifest`, `--index` or a resolved target inside
+  an input directory is a usage error (exit 2) before any read. A missing, unreadable,
   non-regular, oversized, invalid or wrong-schema baseline exits 1, names the
   file and writes nothing. The cap is 10 MiB (10,485,760 bytes).
 - Match by feature name + scenario name. A unique key matches. A repeated group
@@ -1418,7 +1475,8 @@ Field contract:
 
 `--details` is opt-in and enriches the schema-2 summary, adds source locations
 to GitHub and generic CI annotations, and adds `Warnings:`/`Retries:` lines to
-Markdown CI. It requires a machine/CI surface (`--json`, `--ci` or `--manifest`);
+Markdown CI. It requires a machine/CI surface (`--json`, `--ci`, `--manifest`
+or `--index`);
 using it with only `--out`, `--pdf`, `--email`, `--out --history` or no surface
 exits 2 before reading input content or writing files. Without the flag, every
 existing summary key, key order, schema version and byte, ordinary CI

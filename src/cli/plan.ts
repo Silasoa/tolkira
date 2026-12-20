@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { CiFormat } from '../ci.js';
 import { hasWrittenOutputPrefix } from '../input/files.js';
 import { outputOverwritesInput } from '../output.js';
@@ -31,6 +32,7 @@ interface CliOptions {
   ciOut?: string;
   manifest?: string;
   baseline?: string;
+  index?: string;
   json: boolean;
   details: boolean;
   failOn?: readonly FailOnStatus[];
@@ -60,10 +62,11 @@ type CliOutputKind =
   | 'email'
   | 'history'
   | 'ci-markdown'
+  | 'index'
   | 'manifest';
 type CliConfirmationKind = Extract<
   CliOutputKind,
-  'report' | 'pdf' | 'email' | 'manifest'
+  'report' | 'pdf' | 'email' | 'index' | 'manifest'
 >;
 export interface CliPlan {
   /** 'summary' when no report/PDF is generated, 'generate' otherwise. */
@@ -76,6 +79,7 @@ export interface CliPlan {
   ciOut?: string;
   manifest?: string;
   baseline?: string;
+  index?: string;
   /** Validated real attachment root directories; absent keeps defaults. */
   attachmentRoots?: string[];
   json: boolean;
@@ -152,11 +156,13 @@ export function planOptions(argv: string[]): CliOptionsResult {
   const history = parsed.values.history;
   const baseline = parsed.values.baseline;
   const manifest = parsed.values.manifest;
+  const index = parsed.values.index;
 
   if (report === '') return fail('--out requires a file path');
   if (pdf === '') return fail('--pdf requires a file path');
   if (baseline === '') return fail('--baseline requires a file path');
   if (manifest === '') return fail('--manifest requires a file path');
+  if (index === '') return fail('--index requires a file path');
   if (parsed.values.static && !report && pdf === undefined) {
     return fail('--static requires --out or --pdf');
   }
@@ -228,7 +234,8 @@ export function planOptions(argv: string[]): CliOptionsResult {
     parsed.values.details &&
     !json &&
     ci === undefined &&
-    manifest === undefined
+    manifest === undefined &&
+    index === undefined
   ) {
     return fail('--details requires --json, --ci, --manifest or --index');
   }
@@ -237,9 +244,12 @@ export function planOptions(argv: string[]): CliOptionsResult {
     !report &&
     !json &&
     pdf === undefined &&
-    ci !== 'markdown'
+    ci !== 'markdown' &&
+    index === undefined
   ) {
-    return fail('--baseline requires --out, --pdf, --json or --ci markdown');
+    return fail(
+      '--baseline requires --out, --pdf, --json, --ci markdown or --index',
+    );
   }
   if (parsed.values['history-limit'] !== undefined && history === undefined) {
     return fail('--history-limit requires --history');
@@ -254,7 +264,8 @@ export function planOptions(argv: string[]): CliOptionsResult {
       ci === undefined &&
       email === undefined &&
       pdf === undefined &&
-      manifest === undefined)
+      manifest === undefined &&
+      index === undefined)
   ) {
     return { ok: false, kind: 'usage' };
   }
@@ -282,6 +293,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (ciOut !== undefined) options.ciOut = ciOut;
   if (manifest !== undefined) options.manifest = manifest;
   if (baseline !== undefined) options.baseline = baseline;
+  if (index !== undefined) options.index = index;
   if (failOn !== undefined) options.failOn = failOn;
   if (ci !== undefined) options.ci = ci;
   if (parsed.values.title !== undefined) options.title = parsed.values.title;
@@ -334,12 +346,45 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   const ciOut = options.ciOut;
   const manifest = options.manifest;
   const baseline = options.baseline;
+  const index = options.index;
   const logo = options.logo;
   const conflicts = (file: string, peer?: string) =>
     pathConflicts(file, inputs, logo, report, pdf, ciOut, email, peer);
   const same = (a?: string, b?: string) =>
     a !== undefined && b !== undefined && samePath(a, b);
 
+  if (index !== undefined) {
+    const peers = [report, pdf, email, history, ciOut, baseline, manifest];
+    if (
+      (await conflictsWithInputs(index, inputs)) ||
+      (logo !== undefined && same(index, logo)) ||
+      peers.some((peer) => same(index, peer))
+    ) {
+      return fail(
+        '--index must not overwrite an input file or directory, the logo, ' +
+          '--out, --pdf, --email, --history, --ci-out, --baseline or --manifest',
+      );
+    }
+    const indexDirectory = path.dirname(path.resolve(index));
+    for (const [flag, artifact] of [
+      ['--out', report],
+      ['--pdf', pdf],
+      ['--email', email],
+      ['--history', history],
+      ['--ci-out', ciOut],
+      ['--manifest', manifest],
+    ] as const) {
+      if (
+        artifact !== undefined &&
+        path.isAbsolute(path.relative(indexDirectory, path.resolve(artifact)))
+      ) {
+        return fail(
+          `--index cannot link ${flag} ${oneLine(artifact)} relative to ` +
+            `${oneLine(index)}; use paths on the same volume`,
+        );
+      }
+    }
+  }
   if (manifest !== undefined) {
     if ((await conflicts(manifest, history)) || same(manifest, baseline)) {
       return fail(
@@ -435,6 +480,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (email !== undefined) writes.push('email');
   if (mode === 'generate' && history !== undefined) writes.push('history');
   if (ciOut !== undefined) writes.push('ci-markdown');
+  if (index !== undefined) writes.push('index');
   if (manifest !== undefined) writes.push('manifest');
 
   const machine = options.json
@@ -451,6 +497,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
       confirmations.push('pdf');
     }
     if (email !== undefined) confirmations.push('email');
+    if (index !== undefined) confirmations.push('index');
     if (manifest !== undefined) confirmations.push('manifest');
   }
 
@@ -474,6 +521,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (ciOut !== undefined) plan.ciOut = ciOut;
   if (manifest !== undefined) plan.manifest = manifest;
   if (baseline !== undefined) plan.baseline = baseline;
+  if (index !== undefined) plan.index = index;
   if (attachmentRoots !== undefined) plan.attachmentRoots = attachmentRoots;
   if (options.ci !== undefined) plan.ci = options.ci;
   if (options.title !== undefined) plan.title = options.title;

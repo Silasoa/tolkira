@@ -410,7 +410,7 @@ describe('planOptions single-defect messages (checks 1–23)', () => {
     [
       '--baseline without a surface',
       [fixture, '--baseline', 'baseline.json', '--email', 'email.html'],
-      '--baseline requires --out, --pdf, --json or --ci markdown',
+      '--baseline requires --out, --pdf, --json, --ci markdown or --index',
     ],
     [
       '--history-limit without --history',

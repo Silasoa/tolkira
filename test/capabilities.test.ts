@@ -155,6 +155,7 @@ describe('CLI --capabilities', () => {
       ['kind', 'flag', 'fileFlag'],
       ['kind', 'flag'],
       ['kind', 'flag'],
+      ['kind', 'flag'],
     ]);
   });
 
@@ -236,6 +237,7 @@ describe('CLI --capabilities', () => {
       },
       { kind: 'history', flag: '--history' },
       { kind: 'manifest', flag: '--manifest' },
+      { kind: 'index', flag: '--index' },
     ]);
     expect(
       document.outputs
@@ -320,6 +322,7 @@ describe('CLI --capabilities', () => {
       ['--history-limit', ['--history-limit', '5']],
       ['--baseline', ['--baseline', baseline]],
       ['--manifest', ['--manifest', manifest]],
+      ['--index', ['--index', path.join(dir, 'index.md')]],
     ];
     const cases: Array<[string, string[]]> = [
       ['an input', [fixture, '--capabilities']],

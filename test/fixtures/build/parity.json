@@ -188,21 +188,21 @@
   "declarationCount": 74,
   "declarationManifest": {
     "algorithm": "POSIX-normalized dist-relative paths, sorted \"<path> <sha256>\" lines joined by newline, no trailing newline, UTF-8 SHA-256",
-    "sha256": "f05a1437b5302cca87470253a2157a8410f8e87c7aa5e7dc6427913ba7534b5e"
+    "sha256": "e0e2320ebd643ec7978fccc6f355f7fcae72b1aa6f4f11256641d2fce1aa955f"
   },
   "declarationHashes": {
-    "dist/artifacts.d.ts": "0d9368f25e72cc6e27423889d7afce782a64c324b48df4bf08eb9389a672bacb",
+    "dist/artifacts.d.ts": "5ba24f8d583c8b5238c453b36d3102cdb3b51a46bf9580d3060d7c9c6a29ca5f",
     "dist/attachment.d.ts": "dcfc7918faa1727e3bbf529f4fe4bc031e85810342bf03b611d01aa70228e010",
     "dist/attempt-diagnostics.d.ts": "a78c7e0cd184dc1d143f8668a55d0f6e943a091719b1dfb8851d8711d8bd3a75",
     "dist/baseline.d.ts": "2dd03e00164bacebc7fada8c1c5a5d8102e1ba130e8a542791dacb841c0e09a4",
     "dist/capabilities.d.ts": "e6831350421f12238dafc73cc06c349f53d387cdeda5ca914af70ecaa31f81a4",
     "dist/ci.d.ts": "6f08c01b0eeb3357c7d688353a73a3d9d7bcfdfcbcdabb0e894f7ea74df6b4f3",
     "dist/cli.d.ts": "39d03902f3d8d90a6f062ffc7baf8814699b465be3aae4ffe282ee60291b2667",
-    "dist/cli/args.d.ts": "f6155db972f03792c3bcd103fdaf91f941faa8c38c23f6e803dd3900c350be0a",
+    "dist/cli/args.d.ts": "71ad63ee2e851abd246982d13b85b9d87b93ad40b63bc7b4905de8522cc9edd9",
     "dist/cli/execute.d.ts": "6b5e1189fdcff9c220a010444c4f212800e1715a9e5f0fe821533d4675517de0",
     "dist/cli/logo.d.ts": "82b78db6f5ef453ddf271529bbdd82b9c7a780c9c1a3936170c72db2bf7c9ed4",
     "dist/cli/paths.d.ts": "48cc5382414d0a2d9e880758ced9ddf4ebc2a042ea2153d564e10d94ae103933",
-    "dist/cli/plan.d.ts": "b82dd89703243639b44b95d9cdc4cdf0a1c58e3dcfdb51935b34fbd634c80f0f",
+    "dist/cli/plan.d.ts": "970c2246278ef62960e4c479cb092199adcfa322dcc74b79ea77a6cff8f0d66c",
     "dist/compat/cucumber-html-reporter.d.cts": "eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd",
     "dist/compat/cucumber-html-reporter.d.ts": "cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723",
     "dist/compat/options.d.ts": "44dc226314353a3cbb75ab18e32f34d44052f95e7ab4cf35483afacc323b6384",
