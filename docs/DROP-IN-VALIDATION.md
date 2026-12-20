@@ -177,6 +177,39 @@ URL state, keyboard/focus, print, static, German and 320 px/200 % at 560 passed
 baseline depth remains deferred per design 4.4; no automatic baseline writer,
 scenario history store or background cache was added.
 
+**`S7` (0.9.0 pre-release) logo/report host smoke (2026-12-20).** Required
+rows 1 and 2 were re-checked on the packed S7 working-tree build
+`tolkira-0.8.0.tgz` (790,090 B, 100 entries, SHA-256
+`27DA1AEECBEB7BA0EEF72520E2AF3617D7B3188A5732832B31456CF9DF46C223`; the
+version literal is `0.8.0` because the 0.9.0 bump follows in S20). It was
+clean-installed into a temporary tool directory (`npm install <tarball>`, 17
+packages, no repo link; `--version` printed `0.8.0`). Host pins and producer
+artifacts were reused unchanged from the 0.8.0/S4 evidence roots; the host
+suites, Maven and Docker were not invoked. Environment: Windows 11 Pro
+10.0.26300, Node v26.15.1, npm 10.8.2. Inputs: row 1 Seed-Test pin `ce2cad8`
+story artifact and group-mode directory; row 2 `@cucumber/cucumber@13.3.0`
+`out.json` 3,302 B and `out.ndjson` 9,974 B. No-logo reports remain
+byte-identical to the pinned S4 artifacts: row 1 story 97,492 B
+(`B0CAE83B...`) and group-directory 116,191 B (`F6CB0FBE...`); row 2
+`out.json` 79,318 B (`4460CD42...`) and `out.ndjson` 79,636 B
+(`03176F79...`). With a valid PNG logo (`--logo`) row 1 story is 97,638 B
+(`35031743...`), row 1 group-directory 116,337 B (`8D015AE4...`) and row 2
+`out.json` 79,464 B (`4220111D...`); with a valid SVG logo (UTF-8 BOM, XML
+declaration, DOCTYPE, comment, `<svg>`) row 1 story is 97,898 B
+(`813642DB...`) and row 2 `out.ndjson` 80,042 B (`79130C84...`). Every logo
+run exited 0 with empty stderr and embedded the exact unchanged
+`data:image/...;base64,...` URI (114 B PNG / 374 B SVG data URI) in the report
+logo image. Invalid logos on the row 1 input all exited 2 with empty stdout
+and no output file: one-byte-over-2 MB (size error), directory named
+`.png` (`Logo is not a regular file.`), missing path (`ENOENT`), mismatched PNG
+magic and a hostile nested-comment SVG prefix (`Logo content does not match
+the ".svg" extension.`). POSIX-only FIFO/device/symlink-swap rows were not
+runnable on this Windows host; they are covered by the S7 Red tests that run
+on POSIX CI. No report-shell, print, PDF or email bytes changed, so no browser
+e2e run was required beyond the S7 unit/doc gate; the logo report pin
+`fdd6b83c...` (1x1 PNG fixture) and default report hash `d941cd76...` stay
+green.
+
 **`0.8.0` release run (2026-12-19, `3dd1895`).** All five required rows were
 re-rendered and checked on the packed release tarball `tolkira-0.8.0.tgz`
 (736,311 B, 100 entries, SHA-256

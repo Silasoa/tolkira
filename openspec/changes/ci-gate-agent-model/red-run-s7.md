@@ -225,3 +225,57 @@ Other gates on the committed tests:
   this Red record are committed; `.tmp/s7-red.json` is local gitignored
   evidence. No fixtures, generated artifacts, local paths or secrets were
   added.
+
+## Implementer addendum (2026-12-20)
+
+No Red test was deleted, skipped, loosened or changed. All 82 Red tests
+(76 passed, 6 platform-skipped on Windows) plus the added regression tests pass
+on Windows; POSIX-only cases are implemented by design and remain skipped on
+this host.
+
+- **Implementation:** `src/cli/logo.ts` now validates the extension first,
+  opens the path once with `O_RDONLY | O_NONBLOCK` (undefined `O_NONBLOCK` on
+  Windows collapses to `O_RDONLY`), `fstat`s the handle for a regular file
+  (`Logo is not a regular file.`), rejects a known size over 2 MB, reads at
+  most `MAX_LOGO_BYTES + 1` bytes in a loop independent of the `fstat` size
+  (rejecting growth), validates magic on the bounded buffer and closes the
+  handle in `finally`. Missing-logo `ENOENT` keeps the pinned historical
+  `stat '<path>'` wording by normalizing the failed-open error with its cause
+  preserved. The SVG regex was replaced with a linear, backtracking-free
+  prefix scanner over the same first 1,024 bytes (whitespace/BOM, optional
+  case-insensitive XML declaration, optional DOCTYPE, repeated comments with
+  `indexOf` scans, then `<svg` with a word boundary); nested
+  opener/closer piles are rejected at the first closer rather than
+  reinterpreted by backtracking.
+- **Added tests:** `test/logo-handle-extra-s7.test.ts` (2 tests) covers short
+  reads accumulating across the bounded read loop and a one-byte growth after
+  `fstat` reported exactly `MAX_LOGO_BYTES`, plus exact-2 MB acceptance despite
+  a smaller `fstat` size. S7 total: 5 files, 84 tests (78 passed, 6 skipped on
+  Windows). No fixture or binary artifact was added.
+- **Docs/evidence:** `SECURITY.md`, `docs/LIMITATIONS.md`,
+  `docs/ARCHITECTURE.md` and `docs/BACKLOG.md` (B-078 resolved with the
+  Focus Bundle S7 override of its dedicated-change note) were updated; the
+  row 1/2 logo/report host smoke is recorded in `docs/DROP-IN-VALIDATION.md`
+  (packed S7 build 790,090 B, 100 entries, SHA-256
+  `27DA1AEECBEB7BA0EEF72520E2AF3617D7B3188A5732832B31456CF9DF46C223`;
+  default row 1/2 reports byte-identical to S4, valid PNG/SVG logos embedded
+  unchanged, invalid logos exit 2 with no output). Host suites were reused,
+  not rerun; POSIX-only rows were not runnable on this Windows host and are
+  covered by the POSIX CI cases.
+- **CodeQL alert #1:** queried remotely on 2026-12-20 before the S7 push via
+  `gh api repos/Silasoa/tolkira/code-scanning/alerts/1`: state `open`, ref
+  `refs/heads/main`, rule `js/redos` ("Inefficient regular expression"). The
+  regex is removed in this slice and the hostile-prefix tests plus bounded
+  child timing cover the regression; remote closure is expected on the next
+  CodeQL analysis of `main` (S10 adds the committed workflow) and is not
+  claimed as verified here.
+- **Gate evidence:** `npm run check` green (150 files, 2,916 passed,
+  57 skipped, 95.61% statements; lint/typecheck/knip/format/build/coverage
+  clean), `npm run package:check` green (100 entries, publint/attw clean),
+  `openspec validate ci-gate-agent-model --strict` valid and `npm run hygiene`
+  clean after staging. Default report hash `d941cd76…` and logo report pin
+  `fdd6b83c…` unchanged; bundle sizes `dist/cli.js` 455,049 B (ceiling 456,898,
+  headroom 1,849), `dist/index.js` 385,805 B (ceiling 400,259, headroom
+  14,454), compat ESM 18,367 B / CJS 300 B; public declarations and build
+  parity pins unchanged. No e2e required (no report HTML/shell change).
+- **No Red corrections were needed.**

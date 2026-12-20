@@ -748,7 +748,7 @@ src/cli.ts                  entry: USAGE, DEFAULT_IO, CliIO re-export, runCli, m
   ├── src/cli/plan.ts       planCli + CliPlan
   │     ├── src/cli/args.ts     parseArgs + scalar parsers
   │     ├── src/cli/paths.ts    collision checks + manifest expressibility
-  │     └── src/cli/logo.ts     logo type/size/content -> data URI
+  │     └── src/cli/logo.ts     logo handle/bounded read/type/content -> data URI
   └── src/cli/execute.ts    executePlan + CliIO + writers + stdout
         └── src/cli/plan.ts (type import only)
 ```
@@ -861,6 +861,16 @@ Test names, metadata, file names and attachments are untrusted input.
   replaces the default input-folder and cwd roots; `[]` denies); non-local
   paths are rejected before filesystem access and the existing caps still
   abort.
+- Logo reading (`--logo`) validates the extension, opens the path once
+  read-only and non-blocking where supported, `fstat`s the opened descriptor as
+  a regular file, rejects a known size over 2 MB, reads at most
+  `MAX_LOGO_BYTES + 1` bytes in a loop (rejecting post-open growth), checks
+  magic bytes on the bounded buffer, and closes the handle on every path. SVG
+  uses a linear, backtracking-free prefix scanner over the first 1,024 bytes
+  (optional XML declaration, optional DOCTYPE, repeated comments, then `<svg`
+  with a word boundary) instead of a regex (CodeQL alert #1). A post-open path
+  swap cannot change the opened handle, and a non-regular target exits 2 with
+  `Logo is not a regular file.`.
 - The history sidecar is validated before use (schema version, field types,
   finite non-negative numbers, ISO 8601-shaped time with a zone, count totals),
   opened as a regular file, capped at 1 MiB on the descriptor and rewritten
