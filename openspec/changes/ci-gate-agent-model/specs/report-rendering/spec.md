@@ -340,7 +340,7 @@ Display-URI analysis SHALL use a bounded linear manual percent decoder (max four
 
 ### Requirement: Use the display URI for the model feature name
 
-The report model and summary SHALL use `displayUri` for source URIs and feature-name fallback; a featureless Messages input SHALL use the display URI or stable `Feature` when empty for its synthetic feature and summary `feature`, with `counts.features` including it per `input-formats`. Non-featureless inputs keep existing feature names; old baselines with `feature: ""` for featureless scenarios no longer match and need regeneration.
+The report model and summary SHALL use `displayUri` for source URIs and feature-name fallback: a featureless Messages input uses the display URI or stable `Feature` when the display URI is empty; a named real feature keeps its name and bytes equal to 0.8.0; a real feature whose name is missing, empty or whitespace-only uses its feature document's display URI or `Feature` fallback.
 
 #### Scenario: Model feature-name fallback
 
@@ -352,19 +352,32 @@ The report model and summary SHALL use `displayUri` for source URIs and feature-
 - **AND** `counts.features` includes the synthetic feature
 - **AND** neither contains the local user name
 
-#### Scenario: Empty URI fallback and normal inputs
+#### Scenario: Empty URI fallback and named real inputs
 
 - **WHEN** a featureless scenario has an empty URI
 - **THEN** both HTML and summary use the stable `Feature` label
-- **WHEN** an input has a real Gherkin feature document
-- **THEN** its feature names and bytes are unchanged from 0.8.0
+- **WHEN** an input has a named real Gherkin feature document
+- **THEN** its feature name and report bytes equal 0.8.0
 
-#### Scenario: Old featureless baseline re-baseline
+#### Scenario: Nameless real feature consistency
+
+- **WHEN** a real feature has a missing, empty or whitespace-only name,
+  including pickles that resolve to it with a different URI or a duplicate
+  scenario AST id
+- **THEN** the model heading, HTML detail meta, summary `feature` and baseline
+  identity all use the feature document's display URI, or `Feature` when that
+  display URI is empty
+- **AND** the first feature document wins for a duplicate URI and the last
+  definition wins for a duplicate scenario AST id
+
+#### Scenario: Old baseline re-baseline
 
 - **WHEN** a 0.8-style baseline contains `feature: ""` for a featureless
-  Messages scenario
+  Messages scenario, or `feature: ""` or whitespace for a real feature whose
+  name was missing, empty or whitespace-only
 - **THEN** 0.9 treats it as a different feature identity
-- **AND** docs/changelog instruct regenerating the baseline
+- **AND** docs/changelog instruct regenerating the baseline with 0.9.0
+- **AND** there is no automatic baseline migration
 
 ### Requirement: Show an unambiguous source line
 

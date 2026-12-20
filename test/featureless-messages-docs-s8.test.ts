@@ -31,6 +31,12 @@ const docs = {
   tasks: readDoc('openspec/changes/ci-gate-agent-model/tasks.md'),
   design: readDoc('openspec/changes/ci-gate-agent-model/design.md'),
   proposal: readDoc('openspec/changes/ci-gate-agent-model/proposal.md'),
+  reportSpec: readDoc(
+    'openspec/changes/ci-gate-agent-model/specs/report-rendering/spec.md',
+  ),
+  inputSpec: readDoc(
+    'openspec/changes/ci-gate-agent-model/specs/input-formats/spec.md',
+  ),
 } as const;
 
 const stalePhrases = [
@@ -39,6 +45,9 @@ const stalePhrases = [
   'raw source (URI, then display URI, then one stable fallback)',
   'appends after real features in first-appearance order',
   'Messages input without a Gherkin document still renders',
+  'Non-featureless inputs keep existing feature names',
+  'feature names and bytes are unchanged from 0.8.0',
+  'named by `displayUri(uri)` or `Feature` when empty',
 ] as const;
 
 describe('S8 featureless fallback documentation', () => {
@@ -54,9 +63,18 @@ describe('S8 featureless fallback documentation', () => {
     );
     expect(agent).toContain('exception-first order');
     expect(agent).toContain('Tolkira 0.9.0');
-    expect(agent).toContain('first feature document wins for a shared URI');
-    expect(agent).toMatch(
-      /old 0\.8 featureless baselines with `feature: ""`[^.]*re-baselining with 0\.9\.0/i,
+    expect(agent).toContain('first feature document wins for a duplicate URI');
+    expect(agent).toContain(
+      'Old 0.8 baselines with `feature: ""` for featureless rows',
+    );
+    expect(agent).toContain(
+      'or whitespace for a real feature whose name was missing, empty or whitespace-only',
+    );
+    expect(agent).toContain(
+      'need re-baselining with 0.9.0 (no automatic migration)',
+    );
+    expect(agent).toContain(
+      'resolves its fallback URI from that feature document',
     );
     expect(agent).toContain('no automatic migration');
     expect(agent).toContain('`scenarios[].name` stays the raw pickle name');
@@ -77,8 +95,11 @@ describe('S8 featureless fallback documentation', () => {
     );
     expect(architecture).toContain('exception-first order');
     expect(architecture).toContain('Tolkira 0.9.0 or newer');
-    expect(architecture).toMatch(
-      /old 0\.8 `feature: ""` baselines need re-baselining with 0\.9\.0/i,
+    expect(architecture).toContain(
+      'old 0.8 `feature: ""` featureless or blank-named real-feature baselines need re-baselining with 0.9.0',
+    );
+    expect(architecture).toContain(
+      'uses the feature document URI once for every row of a real feature',
     );
     expect(architecture).toContain('report.unnamedScenario');
     expect(architecture).toMatch(/localized `\(unnamed\)` fallback/);
@@ -124,8 +145,11 @@ describe('S8 featureless fallback documentation', () => {
     expect(text).toContain('deliberate difference from the official formatter');
     expect(text).toContain('hides featureless streams');
     expect(text).toContain('No scenarios were executed.');
-    expect(text).toMatch(
-      /old 0\.8 baselines with `feature: ""`[^.]*re-baselining with 0\.9\.0/i,
+    expect(text).toContain(
+      'display-URI/`Feature` fallback resolved from its feature document',
+    );
+    expect(text).toContain(
+      'Old 0.8 baselines with `feature: ""` for featureless rows or with `feature: ""` or whitespace for a blank-named real feature need re-baselining with 0.9.0',
     );
     expect(text).not.toContain('named by the display URI');
   });
@@ -157,8 +181,16 @@ describe('S8 featureless fallback documentation', () => {
     expect(entry).toContain('counts.features');
     expect(entry).toContain('scenarios[].feature');
     expect(entry).toContain('accepted limit');
-    expect(entry).toMatch(
-      /old 0\.8 `feature: ""` baselines need re-baselining with 0\.9\.0/,
+    expect(entry).toContain('last definition');
+    expect(entry).toContain('triage tooltip');
+    expect(entry).toContain(
+      'missing, empty or whitespace-only name uses that feature document',
+    );
+    expect(entry).toContain(
+      'Old 0.8 baselines with `feature: ""` for featureless rows',
+    );
+    expect(entry).toContain(
+      'whitespace for a missing, empty or whitespace-only real-feature name, need re-baselining with 0.9.0',
     );
     expect(entry).toMatch(/localized `\(unnamed\)` fallback/);
   });
@@ -225,10 +257,13 @@ describe('S8 featureless fallback documentation', () => {
     expect(row).toContain('accepted limit');
     expect(row).toContain('revisit only if users report ambiguity');
     expect(row).toContain('2,000-character retention');
-    expect(row).toMatch(
-      /old 0\.8 featureless baselines with `feature: ""` are a different identity/i,
+    expect(row).toContain('Old 0.8 featureless baselines with `feature: ""`');
+    expect(row).toContain(
+      'old baselines with a missing, empty or whitespace-only real-feature name',
     );
-    expect(row).toContain('re-baselining with 0.9.0');
+    expect(row).toContain(
+      'are different identities and need re-baselining with 0.9.0',
+    );
     expect(row).toContain('no automatic migration');
   });
 
@@ -242,7 +277,9 @@ describe('S8 featureless fallback documentation', () => {
     expect(text).toContain('summary `feature` field and baseline identity');
     expect(text).toContain('report.unnamedScenario');
     expect(text).toContain('`(unnamed)` / `(unbenannt)`');
-    expect(text).toMatch(/JSON summary `name`[^.]*raw empty name/);
+    expect(text).toMatch(
+      /JSON summary `name`[^.]*raw empty or whitespace-only name/,
+    );
   });
 
   it('pins the S8 DROP-IN host block, residual and task/B-069 closure consistency', () => {
@@ -272,11 +309,16 @@ describe('S8 featureless fallback documentation', () => {
     expect(s8).toContain('Not re-run for this check');
     expect(s8).toContain('host suites');
     expect(s8).toContain('Old featureless baselines with `feature: ""`');
+    expect(s8).toContain('missing, empty or whitespace-only real-feature name');
 
     expect(normalized(docs.tasks)).toContain('[x] 8.1 TDD-Red');
     expect(normalized(docs.tasks)).toContain(
       '[x] 8.2 Implement shared featureless',
     );
+    expect(normalized(docs.tasks)).toContain(
+      'HTML feature/matrix source-label and triage tooltip dedupe',
+    );
+    expect(normalized(docs.tasks)).not.toContain('HTML/MD source-label');
     expect(normalized(docs.backlog)).toContain('Tasks 8.1 and 8.2 ticked');
     expect(normalized(docs.backlog)).toContain('Final host rows 1–5 closed');
     expect(normalized(docs.design)).toContain(
@@ -285,6 +327,45 @@ describe('S8 featureless fallback documentation', () => {
     expect(normalized(docs.proposal)).toContain(
       'including nameless real features',
     );
+    expect(normalized(docs.proposal)).toContain('last definition');
+    expect(normalized(docs.proposal)).toContain('triage tooltip');
+  });
+
+  it('pins the S8 delta specs for document fallback, precedence and migration', () => {
+    const report = normalized(docs.reportSpec);
+    expect(report).toContain(
+      'a named real feature keeps its name and bytes equal to 0.8.0',
+    );
+    expect(report).toContain('missing, empty or whitespace-only name');
+    expect(report).toContain("feature document's display URI");
+    expect(report).toContain('first feature document wins for a duplicate URI');
+    expect(report).toContain(
+      'last definition wins for a duplicate scenario AST id',
+    );
+    expect(report).toContain(
+      'whitespace for a real feature whose name was missing, empty or whitespace-only',
+    );
+    expect(report).toContain('regenerating the baseline with 0.9.0');
+    expect(report).toContain('no automatic baseline migration');
+    expect(report).toContain('feature: ""` for a featureless');
+
+    const input = normalized(docs.inputSpec);
+    expect(input).toContain(
+      'named by `displayUri(uri)` or `Feature` when the display URI is empty',
+    );
+    expect(input).toContain(
+      'a real feature has a missing, empty or whitespace-only name',
+    );
+    expect(input).toContain("uses the feature document's display URI");
+    expect(input).toContain('first feature document wins for a duplicate URI');
+    expect(input).toContain(
+      'last definition wins for a duplicate scenario AST id',
+    );
+    expect(input).toContain(
+      '`feature: ""` for a featureless row or `feature: ""` or whitespace for a blank-named real feature',
+    );
+    expect(input).toContain('re-baselining with 0.9.0');
+    expect(input).not.toContain('when empty');
   });
 
   it('keeps stale featureless fallback and key-chain phrases out of every edited product and OpenSpec contract doc', () => {

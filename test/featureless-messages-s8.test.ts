@@ -1039,8 +1039,177 @@ describe('featureless Messages edge cases', () => {
     expect(html).toContain('data-scenario-name="orphan same uri"');
   });
 
+  it('resolves a nameless real feature fallback URI from its document for every row and baseline identity', async () => {
+    const envelopes = [
+      ...realFeatureEnvelopes(
+        undefined,
+        'features/first.feature',
+        'first row',
+        'first',
+        'PASSED',
+        'shared-real',
+      ),
+      ...realFeatureEnvelopes(
+        undefined,
+        'features/second.feature',
+        'second row',
+        'second',
+        'PASSED',
+        'shared-real',
+      ),
+      ...realFeatureEnvelopes(
+        undefined,
+        'features/mixed.feature',
+        'mixed row',
+        'mixed',
+        'PASSED',
+        'shared-real',
+      ),
+    ];
+    const index = indexRun(sanitizeEnvelopes(envelopes));
+    const model = buildReportModel(envelopes);
+    const summary = summarizeEnvelopes(envelopes);
+    const identities = scenarioIdentities(index);
+    const comparison = compareBaseline(summary, identities);
+    const html = await renderHtml(envelopes, { title: 'Mixed URIs' });
+
+    // The last definition for the shared AST id is the mixed.feature document;
+    // its document URI is the fallback for every row even though the first two
+    // pickles carry other URIs.
+    expect(
+      model.features.map((feature) => [feature.name, feature.uri]),
+    ).toEqual([['features/mixed.feature', 'features/mixed.feature']]);
+    expect(model.scenarios.map((scenario) => scenario.featureName)).toEqual([
+      'features/mixed.feature',
+      'features/mixed.feature',
+      'features/mixed.feature',
+    ]);
+    expect(summary.scenarios.map((scenario) => scenario.feature)).toEqual([
+      'features/mixed.feature',
+      'features/mixed.feature',
+      'features/mixed.feature',
+    ]);
+    expect(identities.map((identity) => identity.feature)).toEqual([
+      'features/mixed.feature',
+      'features/mixed.feature',
+      'features/mixed.feature',
+    ]);
+    expect(comparison.changes.size).toBe(0);
+    expect(comparison.block.counts).toEqual({
+      newFailures: 0,
+      fixed: 0,
+      stillFailing: 0,
+      other: 3,
+      notInThisRun: 0,
+      added: 0,
+      ambiguous: 0,
+    });
+    expect(featureNames(html)).toEqual(['features/mixed.feature']);
+    expect(html).toContain('<h2>features/mixed.feature</h2>');
+    expect(html).not.toContain('<h2>features/first.feature</h2>');
+    expect(html).not.toContain('<h2>features/second.feature</h2>');
+    expect(html).toContain('Feature: features/mixed.feature');
+  });
+
+  it('uses the localized fallback for whitespace-only scenario names in inline copy metadata', async () => {
+    const envelopes = featurelessEnvelopes({
+      id: 'blank-scenario',
+      uri: 'features/blank-scenario.feature',
+      name: '   ',
+      status: 'FAILED',
+      message: 'blank failure',
+    });
+    const summary = summarizeEnvelopes(envelopes);
+    const english = await renderHtml(envelopes, { title: 'Blank scenario' });
+    const german = await renderHtml(envelopes, {
+      title: 'Blank scenario DE',
+      locale: 'de',
+    });
+
+    expect(summary.scenarios[0]?.name).toBe('   ');
+    expect(english).toContain('<h3 class="scenarioName">(unnamed)</h3>');
+    expect(english).toContain('data-scenario-name="(unnamed)"');
+    expect(english).not.toContain('data-scenario-name="   "');
+    expect(english).toContain('data-copy-scenario="(unnamed)"');
+    expect(german).toContain('<h3 class="scenarioName">(unbenannt)</h3>');
+    expect(german).toContain('data-scenario-name="(unbenannt)"');
+    expect(german).toContain('data-copy-scenario="(unbenannt)"');
+  });
+
+  it('treats old blank-named real-feature baselines as a different identity', () => {
+    const envelopes = realFeatureEnvelopes(
+      '   ',
+      'features/blank-retired.feature',
+      'blank row',
+      'blank-retired',
+      'PASSED',
+    );
+    const summary = summarizeEnvelopes(envelopes);
+    const identities = scenarioIdentities(
+      indexRun(sanitizeEnvelopes(envelopes)),
+    );
+
+    expect(summary.scenarios[0]?.feature).toBe(
+      'features/blank-retired.feature',
+    );
+    for (const feature of ['', '   ']) {
+      const old = compareBaseline(
+        {
+          schemaVersion: 2,
+          status: 'passed',
+          scenarios: [
+            {
+              feature,
+              name: 'blank row',
+              uri: 'features/blank-retired.feature',
+              status: 'passed',
+              executed: true,
+            },
+          ],
+        },
+        identities,
+      );
+      expect(old.changes.get('blank-retired-pickle')).toBe('added');
+      expect(old.block.counts).toEqual({
+        newFailures: 0,
+        fixed: 0,
+        stillFailing: 0,
+        other: 0,
+        notInThisRun: 1,
+        added: 1,
+        ambiguous: 0,
+      });
+    }
+    const fresh = compareBaseline(
+      {
+        schemaVersion: 2,
+        status: 'passed',
+        scenarios: [
+          {
+            feature: 'features/blank-retired.feature',
+            name: 'blank row',
+            uri: 'features/blank-retired.feature',
+            status: 'passed',
+            executed: true,
+          },
+        ],
+      },
+      identities,
+    );
+    expect(fresh.changes.size).toBe(0);
+    expect(fresh.block.counts).toEqual({
+      newFailures: 0,
+      fixed: 0,
+      stillFailing: 0,
+      other: 1,
+      notInThisRun: 0,
+      added: 0,
+      ambiguous: 0,
+    });
+  });
+
   it('sanitizes and escapes hostile featureless fallbacks and long names', async () => {
-    const hostileUri = `features/\u001b[31m<img src=x onerror=alert(1)>\u202E${'a'.repeat(1500)}.feature`;
+    const hostileUri = `features/\u001b[31m<img src=x onerror=alert(1)>\u202E${'a'.repeat(2050)}.feature`;
     const hostileName = `<script>alert("x")</script>${'n'.repeat(2000)}`;
     const envelopes = featurelessEnvelopes({
       id: 'hostile',
@@ -1057,12 +1226,15 @@ describe('featureless Messages edge cases', () => {
     expect(expectedFeature).not.toContain('\u001b');
     expect(expectedFeature).not.toContain('\u202E');
     expect(model.features[0]?.name).toBe(expectedFeature);
+    expect(expectedFeature).toContain('a'.repeat(2050));
+    expect(expectedFeature.length).toBeGreaterThan(2000);
     expect(summary.scenarios[0]?.feature).toBe(expectedFeature);
     expect(summary.scenarios[0]?.uri).toBe(expectedFeature);
     expect(summary.scenarios[0]?.name).toBe(hostileName);
     expect(html).not.toContain('<img src=x onerror=alert(1)>');
     expect(html).not.toContain('<img src=x onerror=alert(2)>');
     expect(html).not.toContain('<script>alert("x")</script>');
+    expect(html).toContain('a'.repeat(2050));
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(html).toContain('&lt;img src=x onerror=alert(2)&gt;');
     expect(html).toContain('&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');

@@ -185,9 +185,10 @@ pinned contracts; they were corrected without weakening their intent:
   for their URI/scenario id; a started unexecuted featureless row still forms a
   visible feature, while a never-started pickle stays pruned.
 - **Migration:** old 0.8/previous featureless baselines carrying `feature: ""`
-  are a different identity under 0.9 and must be regenerated/re-baselined with
-  0.9.0; there is no automatic baseline migration. Documentation/changelog
-  updates belong to 8.2/S20.
+  and old baselines with a missing, empty or whitespace-only real-feature name
+  (`feature: ""` or whitespace) are different identities under 0.9 and must be
+  regenerated/re-baselined with 0.9.0; there is no automatic baseline
+  migration. Documentation/changelog updates belong to 8.2/S20.
 - **Downstream surfaces:** S8's spec change is HTML and summary; the shared
   summary drives email/CI/manifest/history. No separate email/CI byte pins were
   added for featureless input (ordinary inputs remain covered by existing

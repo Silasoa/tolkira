@@ -368,8 +368,8 @@ body tests (no re-pin needed), and is closed.
   empty or whitespace-only real feature names and featureless rows use the same
   display-URI/`Feature` fallback across model heading, detail meta, summary and
   baseline identity; first feature document wins for a duplicate URI, last
-  definition for a duplicate scenario id), HTML/MD source-label and triage
-  tooltip dedupe, localized `(unnamed)`/`(unbenannt)` `report.unnamedScenario`
+  definition for a duplicate scenario id), HTML feature/matrix source-label and
+  triage tooltip dedupe, localized `(unnamed)`/`(unbenannt)` `report.unnamedScenario`
   fallback with raw summary names, accepted duplicate label limit +
   synthetic-name-cap decision in `BACKLOG.md`, CMP/I18N/doc/floor rewrites,
   strong per-doc/DROP-IN/change-doc pins, helper cleanup/dedupe and expanded
@@ -388,12 +388,13 @@ body tests (no re-pin needed), and is closed.
   407,672, headroom 19,218).
 - [x] 8.2 Implement shared featureless key/fallback for model and summary,
   update docs/AGENT-INTERFACE/LIMITATIONS/report tests and e2e; document that old
-  featureless baselines with `feature: ""` need re-baselining with 0.9.0; run
+  featureless baselines with `feature: ""` and blank-named real-feature
+  baselines (`feature: ""`/whitespace) need re-baselining with 0.9.0; run
   browser check and required host rows 1–5 (or written exception). Review set:
   SCR, CR, DAR, STR, SEC, UXR, CMP; commit S8.
   Done: Red `b8ba71f`, implementation `93c156d`, fixer `1eeaa5f`, second-round
-  fixer `2173cd4`; docs, tests, e2e and the old `feature: ""` baseline
-  migration note complete. Gate on final code `2173cd4`: `npm run check` passed
+  fixer `2173cd4`; docs, tests, e2e and the old featureless/blank-named
+  real-feature baseline migration note complete. Gate on final code `2173cd4`: `npm run check` passed
   (153 files / 2,963 passed / 58 skipped, 95.68 % statements), `npm run
   test:e2e` passed (569 passed / 10 skipped on Chromium, Firefox and WebKit),
   `npm run package:check` (100 entries), `openspec validate
@@ -618,7 +619,8 @@ body tests (no re-pin needed), and is closed.
   18349/18715 B); S20 re-baselines final pre/post sizes.
 - [ ] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)
   with migration notes (no breaking schema; featureless baselines with
-  `feature: ""`, changed edge display URIs and different Playwright grouping
+  `feature: ""` and blank/whitespace-only real-feature-name baselines, changed
+  edge display URIs and different Playwright grouping
   mode need re-baselining; S7 B-078 override, CodeQL weekly-schedule B-073
   override and Scorecard public publishing/no-new-weekly-cron decision; list
   intentional default changes and opt-in flags); verify/update

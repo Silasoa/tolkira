@@ -640,23 +640,26 @@ Fix in one shared grouping/fallback seam used by both model and summary:
 - Fixer pass: one shared `featureForPickle`/`featureNameFor` seam resolves real
   and synthetic names for the model feature heading, detail meta, summary and
   baseline identity: a real feature with a missing, empty or whitespace-only
-  name uses the same `displayUri(uri)`/`Feature` fallback as a synthetic row
-  while a named real feature keeps its name; the HTML feature/matrix source
+  name uses the same `displayUri(uri)`/`Feature` fallback as a synthetic row,
+  resolved once from its feature document URI so mixed-URI pickles agree, while
+  a named real feature keeps its name; the HTML feature/matrix source
   label and triage tooltip are suppressed when identical to the feature name;
-  an empty scenario name shows the localized `report.unnamedScenario` fallback
-  (`(unnamed)`/`(unbenannt)`) in HTML only while summary `name` stays raw;
-  duplicate visible headings from distinct raw sources that collapse to the
-  same display fallback are recorded as an accepted `LIMITATIONS.md` limit
-  with a user-report trigger.
+  an empty or whitespace-only scenario name shows the localized
+  `report.unnamedScenario` fallback (`(unnamed)`/`(unbenannt)`) in HTML only
+  while summary `name` stays raw; duplicate visible headings from distinct raw
+  sources that collapse to the same display fallback are recorded as an accepted
+  `LIMITATIONS.md` limit with a user-report trigger.
 - Summary: `counts.features` includes synthetic features and
   `scenarios[].feature` uses the same fallback name (instead of `""`), so HTML
   and JSON agree for the bug case. Update the documented featureless contract
   and existing tests; add a Messages fixture with no Gherkin document containing
   passed and failed scenarios (failed visible in HTML, one feature, tags,
-  matrix and counts consistent). Ordinary inputs and all existing goldens are
-  byte-identical. This is a documented bug fix (migration note in changelog:
+  matrix and counts consistent). Ordinary named real-feature inputs and all
+  existing goldens are byte-identical. This is a documented bug fix (migration note in changelog:
   featureless summary `feature`/`counts.features` now populated; old baselines
-  with `feature: ""` for featureless rows must be regenerated with 0.9.0).
+  with `feature: ""` for featureless rows or `feature: ""`/whitespace for a
+  missing, empty or whitespace-only real-feature name must be regenerated with
+  0.9.0).
 
 ### 5.3 S9 — B-067 display-URI hardening
 
@@ -1044,8 +1047,9 @@ S20 (after every slice including S21 is green and reviewed):
   list intentional default changes (B-078 + SVG ReDoS, B-069, B-067, B-076
   retried rows, CSP end-tag parser S21, GitHub annotation sanitisation, CI
   labels, baseline-present outputs) and all new opt-in flags; include baseline
-  re-baseline notes for featureless `feature: ""`, changed edge display URIs and
-  Playwright grouping mode; record S7's override of B-078's dedicated-change
+  re-baseline notes for featureless `feature: ""` and blank/whitespace-only
+  real-feature-name baselines, changed edge display URIs and Playwright
+  grouping mode; record S7's override of B-078's dedicated-change
   note, CodeQL weekly-schedule override of B-073 and Scorecard public
   publishing (`publish_results: true`, job-scoped `id-token: write`, no new
   weekly cron); user must approve the final 0.9.0 release before
@@ -1168,8 +1172,8 @@ open before implementation. PIR + DXR and Red tests still gate code.
 - **Decision (user, 2026-12-19):** (a) B-078 handle-only bounded logo read +
   linear/backtracking-free SVG prefix scanner (CodeQL alert #1; S7 overrides the
   backlog dedicated-change note), B-069 synthetic feature rows in HTML and
-  summary with feature fallback populated (old `feature: ""` baselines
-  re-baselined), B-067 bounded decode layers + adjacent/trailing-dot home rules,
+  summary with feature fallback populated (old featureless `feature: ""` and
+  blank/whitespace-only real-feature-name baselines re-baselined), B-067 bounded decode layers + adjacent/trailing-dot home rules,
   display only (old edge-display baselines re-baselined), S21 HTML-compliant CSP
   script end-tag scanner (CodeQL alert #3; alerts #2/#4/#5 dismissed
   test-only).
@@ -1257,7 +1261,7 @@ open before implementation. PIR + DXR and Red tests still gate code.
 | Index path encoding/cross-volume/partial writes | Relative only via path.relative + RFC 3986 encoding; pre-write planning error; POSIX/Windows tests; no cwd in bytes; atomic writer/error naming; planned manifest link documented/tested with later-failure partial-output behavior (D5) |
 | B-067 bounded decoding correctness/perf or breaking ordinary URIs | Idempotence/ordinary-URI golden tests; explicit 4-pass linear decoder cap; malformed `%` corpus time/linear test; attachment/log/compat raw invariants; host inspection; re-baseline note for changed edge display URIs |
 | B-078 platform differences (FIFO/device/symlink) and SVG ReDoS | Non-blocking open + fstat handle checks + bounded read loop; linear/backtracking-free SVG prefix scanner with adversarial `<!--`/`-->` fixtures and bounded-time/iteration regression; POSIX tests skips on Windows; growth/symlink swap fixtures; no partial outputs; S7 override of B-078 dedicated-change note recorded |
-| B-069 subtle model/summary divergence | One shared synthetic feature key/fallback helper for model and summary; fixture asserts HTML feature/scenario + summary counts/feature; normal goldens unchanged; migration note and re-baseline old `feature: ""` baselines |
+| B-069 subtle model/summary divergence | One shared synthetic feature key/fallback helper for model and summary; fixture asserts HTML feature/scenario + summary counts/feature; normal goldens unchanged; migration note and re-baseline old featureless/blank-named real-feature `feature: ""`/whitespace baselines |
 | S21 CSP script hash parsing | Linear HTML-compliant start/end-tag scanner; regression tests for `</script >`, `</script foo>`, `</script/>`, `</SCRIPT>`, `</scriptx>`, quoted `>` attributes, later scripts; ordinary report CSP bytes unchanged |
 | PDF S17/S18 conflict with existing requirements | `pdf-export`/`cli-api` MODIFIED requirements preserve default A4/header-free/no-page-numbers and small API options; opt-in Letter/header/page numbers/title validated in tests/host rows |
 | Workflow security/action pin mistakes, default-setup coexistence, token scope creep | Verify exact upstream SHAs/version comments at implementation; tests scan all workflows for pins/checkouts/permissions/secrets; actionlint/zizmor; CodeQL advanced configuration documents admin switch to disable default setup + existing #1/#3 alerts; B-073 weekly override recorded/updated; Scorecard publish_results true with job-scoped id-token write/public badge/upstream workflow restrictions and no new weekly cron; expected branch-protection finding recorded |

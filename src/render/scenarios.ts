@@ -361,7 +361,12 @@ function renderScenario(
   const rowTags = grouped ? '' : tagsMarkup(scenario.ownTags);
   const attributes = encodeScenario({
     ...(scenario.executed ? { status: scenario.status } : {}),
-    name: scenario.name,
+    // An empty name stays "" for the client's visible-title fallback; a
+    // whitespace-only raw name is truthy, so emit the rendered localized name.
+    name:
+      scenario.name.trim() || scenario.name === ''
+        ? scenario.name
+        : displayName,
     uri: displayUri(scenario.uri),
     tags: scenario.tags,
     ...(grouped ? { example, examplesName: outline?.examplesName ?? '' } : {}),

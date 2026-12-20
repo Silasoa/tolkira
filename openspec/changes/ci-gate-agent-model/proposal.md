@@ -129,11 +129,15 @@ and gates so each can be implemented, committed and reviewed independently.
   append after real features in model order while HTML keeps its exception-first
   order; order, tags, matrix, triage, row links and baseline identity stay
   consistent (including nameless real features, whose missing, empty or
-  whitespace-only name uses the same `displayUri(uri)`/`Feature` fallback);
-  empty scenario names get a localized report fallback while summary names stay
-  raw; normal inputs remain
-  byte-identical. This is a documented bug fix; old featureless baselines with
-  `feature: ""` need re-baselining.
+  whitespace-only name uses the same `displayUri(uri)`/`Feature` fallback
+  resolved from its feature document; first document for a duplicate URI, last
+  definition for a duplicate scenario AST id); HTML feature/matrix source-label
+  and triage tooltip suppression when identical to the feature name; empty or
+  whitespace-only scenario names get a localized report fallback while summary
+  names stay raw; ordinary named real-feature inputs remain byte-identical. This
+  is a documented bug fix; old 0.8 featureless baselines with `feature: ""` and
+  blank/whitespace-only real-feature-name baselines need re-baselining with
+  0.9.0.
 - **S9 — B-067 display-URI de-homing edges.** Harden display-URI analysis with
   bounded repeated decoding (linear, capped), encoded-separator handling,
   adjacent home segments, Windows trailing dot/space canonicalisation, encoded
@@ -233,8 +237,8 @@ and gates so each can be implemented, committed and reviewed independently.
 
 - Prepare the 0.9.0 release locally: version bump, changelog with Added /
   Changed / Fixed / Security and migration notes (featureless baselines with
-  `feature: ""`, hardened edge display URIs and Playwright grouping-mode
-  baselines need regeneration; revised history CLI semantics; B-078 override,
+  `feature: ""` and blank/whitespace-only real-feature-name baselines, hardened
+  edge display URIs and Playwright grouping-mode baselines need regeneration; revised history CLI semantics; B-078 override,
   B-073 weekly CodeQL schedule override and Scorecard public-publishing
   decision with no new weekly cron; CodeQL default-setup admin switch),
   refreshed agent/capability/manifest examples, build-parity/declaration
@@ -257,7 +261,8 @@ limited to the bug/security fixes (B-078 + SVG ReDoS, B-069, B-067, B-076 on
 retried rows, CSP script end-tag parser S21), CI label/safety corrections
 (GitHub control sanitisation and label alignment are separable changes),
 baseline-present outputs, public docs/metadata and the version bump. Migration
-notes: featureless Messages baselines with `feature: ""`, baselines relying on
+notes: featureless Messages baselines with `feature: ""`, blank-named
+real-feature baselines (`feature: ""`/whitespace), baselines relying on
 changed edge-case display URIs, and baselines created under a different
 Playwright grouping mode need regeneration with 0.9.0.
 
@@ -385,7 +390,8 @@ are written Red first.
 7. **D7 — Hardening (chosen):** bounded-handle logo reader with linear/
    backtracking-free SVG prefix check (S7 overrides B-078's dedicated-change
    note); featureless Messages fallback changes summary `feature`/
-   `counts.features` (re-baseline old `feature: ""` baselines); display-URI
+   `counts.features` (re-baseline old featureless `feature: ""` and
+   blank-named real-feature `feature: ""`/whitespace baselines); display-URI
    hardening changes edge-case display text only (re-baseline changed edge
    URIs); S21 fixes CSP script end-tag parsing. Alerts #2/#4/#5 dismissed as
    test-only.

@@ -45,7 +45,7 @@ With `--details`, the normalized model SHALL expose positive scenario source lin
 
 ### Requirement: Build features for Messages without a feature document
 
-Messages pickles without a Gherkin feature document SHALL get a deterministic synthetic feature grouped by source, named by `displayUri(uri)` or `Feature` when empty, appended after known features; HTML and summary `counts.features`/`feature` SHALL agree and render failed scenarios with tags, matrix, triage, incident and anchors consistent. Real features take precedence; ordinary inputs stay byte-identical; old `feature: ""` baselines need re-baselining.
+Messages pickles without a Gherkin feature document SHALL get a deterministic synthetic feature grouped by source, named by `displayUri(uri)` or `Feature` when the display URI is empty, and appended after known features; HTML and summary `counts.features`/`feature` SHALL agree. Real features take precedence; ordinary named real-feature inputs stay byte-identical.
 
 #### Scenario: Featureless failed scenario is visible
 
@@ -67,10 +67,28 @@ Messages pickles without a Gherkin feature document SHALL get a deterministic sy
   user name or path
 - **AND** a real Gherkin feature for a URI is not duplicated by a synthetic one
 
+#### Scenario: Nameless real feature and duplicate precedence
+
+- **WHEN** a real feature has a missing, empty or whitespace-only name and its
+  pickles share the feature through a duplicate URI or scenario AST id with
+  different pickle URIs
+- **THEN** every row uses the feature document's display URI or `Feature` when
+  that display URI is empty across the HTML heading, detail meta, summary
+  `feature` and baseline identity
+- **AND** the first feature document wins for a duplicate URI and the last
+  definition wins for a duplicate scenario AST id
+
+#### Scenario: Old blank-name baselines
+
+- **WHEN** a 0.8-style baseline contains `feature: ""` for a featureless row or
+  `feature: ""` or whitespace for a blank-named real feature
+- **THEN** 0.9 treats it as a different feature identity
+- **AND** re-baselining with 0.9.0 is required
+
 #### Scenario: Normal fixtures unchanged
 
 - **WHEN** existing Messages, legacy, JUnit and Playwright fixtures are rendered
-  and summarized without featureless inputs
+  and summarized without featureless or nameless real-feature inputs
 - **THEN** their HTML, summary, baseline and email/history bytes are unchanged
 - **AND** no synthetic feature row appears
 

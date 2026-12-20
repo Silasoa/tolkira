@@ -2,7 +2,14 @@ import { expect, test } from '@playwright/test';
 import { rm } from 'node:fs/promises';
 import { featurelessNdjson } from '../featureless-messages-helpers.js';
 import { legacyFixture, messagesFixture } from '../fixtures.js';
-import { removeReport, reportUrl, writeInput, writeReport } from './helpers.js';
+import {
+  readClipboard,
+  removeReport,
+  reportUrl,
+  stubClipboard,
+  writeInput,
+  writeReport,
+} from './helpers.js';
 
 const CHECKOUT = 'features/featureless/checkout.feature';
 const SEARCH = 'features/featureless/search.feature';
@@ -200,6 +207,40 @@ test('keeps static featureless reports script-free and German 320px 200% heading
   } finally {
     await removeReport(staticReport.dir);
     await removeReport(german.dir);
+    await rm(input.dir, { recursive: true, force: true });
+  }
+});
+
+test('copies a whitespace-only scenario name with the rendered fallback', async ({
+  page,
+}) => {
+  await stubClipboard(page);
+  const input = await writeInput(
+    'blank-scenario.ndjson',
+    featurelessNdjson({
+      id: 'blank-copy',
+      uri: 'features/blank-copy.feature',
+      name: '   ',
+      status: 'FAILED',
+      message: 'blank failure',
+    }),
+    'tolkira-blank-copy-input-',
+  );
+  const blank = await writeReport(
+    [input.file],
+    'Blank copy',
+    'tolkira-blank-copy-e2e-',
+  );
+  try {
+    await page.goto(reportUrl(blank.output));
+    const copy = page.locator('#incident [data-copy-failure]');
+    await copy.click();
+    await expect(copy).toHaveText('Copied');
+    const copied = await readClipboard(page);
+    expect(copied).toContain('Scenario: (unnamed)');
+    expect(copied).not.toContain('Scenario:   ');
+  } finally {
+    await removeReport(blank.dir);
     await rm(input.dir, { recursive: true, force: true });
   }
 });

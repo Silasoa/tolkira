@@ -149,19 +149,25 @@ asks or a locale needs them:
   uses the last definition). One shared `featureForPickle`/`featureNameFor`
   seam aligns the model feature heading, summary, HTML detail meta and baseline
   identity: a real feature with a missing, empty or whitespace-only name uses
-  the same `displayUri(uri)`/`Feature` fallback as a synthetic row, while a
-  named real feature keeps its name. Summary `counts.features` and
+  the same `displayUri(uri)`/`Feature` fallback as a synthetic row, resolved
+  from that feature document's URI so mixed-URI pickles agree, while a named
+  real feature keeps its name. Summary `counts.features` and
   `scenarios[].feature` include the synthetic features, baseline identity
-  matches new fallback rows, and old 0.8 `feature: ""` baselines are a
-  different identity documented for re-baselining with 0.9.0. The HTML
+  matches new fallback rows, and old 0.8 `feature: ""` baselines for featureless
+  rows or blank-named real features (`feature: ""` or whitespace) are different
+  identities documented for re-baselining with 0.9.0. The HTML
   feature/matrix source label and triage tooltip are suppressed when identical
-  to the feature name; an empty scenario name shows the localized
+  to the feature name; an empty or whitespace-only scenario name shows the
+  localized
   `report.unnamedScenario` (`(unnamed)`/`(unbenannt)`) UI fallback in row,
-  incident, triage, copy metadata and search while summary `name` stays raw.
-  Distinct raw sources that collapse to the same display fallback stay separate
+  incident, triage, copy metadata and search while summary `name` stays raw,
+  and the inline failure-copy attribute uses the rendered fallback for a
+  whitespace-only name. Distinct raw sources that collapse to the same display
+  fallback stay separate
   rows with the same visible heading (accepted limit in `LIMITATIONS.md` with a
   user-report trigger); the uncapped synthetic display name is a recorded
-  decision with trigger below. Ordinary inputs stay byte-identical (report hash
+  decision with trigger below (2,000+ character retention pinned). Ordinary
+  named real-feature inputs stay byte-identical (report hash
   `d941cd76…`, goldens, characterization and public declarations unchanged);
   intentional build-pin moves: internal `dist/report/index-run.d.ts`,
   `dist/render/format.d.ts`, `dist/i18n/catalogs.d.ts` and the declaration
@@ -832,7 +838,8 @@ asks or a locale needs them:
   annotations without `--details`.
 - **Featureless synthetic display name cap.** The synthetic feature name is
   `displayUri(uri)`, uncapped: the 100 MB input cap bounds it and
-  `test/featureless-messages-s8.test.ts` pins 2,000-character retention. B-067
+  `test/featureless-messages-s8.test.ts` pins 2,000-character retention
+  (2,050-character synthetic display name retained). B-067
   display-URI hardening stays deferred to S9. Trigger: a hard output-size bound
   applies or a user report shows an oversized synthetic feature heading; then
   add a shared surrogate-safe cap with spec, docs and boundary tests without

@@ -31,8 +31,9 @@ import { stripAnsi, stripBidiControls } from '../text.js';
 import { positiveInteger } from '../validation.js';
 import {
   earlierExecutedStarts,
+  featureDocumentUris,
   featureForPickle,
-  featureNameFor,
+  featureNameForPickle,
   featurelessSource,
   hasRawCiFields,
   indexRun,
@@ -563,9 +564,7 @@ export function buildReportModel(
   const featureOrder = index.featureDocuments.map(
     (document) => document.feature,
   );
-  const featureUris = new Map(
-    index.featureDocuments.map((document) => [document.feature, document.uri]),
-  );
+  const featureUris = featureDocumentUris(index);
   const scenarioRows: ReportScenario[] = [];
   const scenarioCounts = emptyStatusCounts();
   const stepCounts = emptyStatusCounts();
@@ -765,7 +764,7 @@ export function buildReportModel(
       // displayUri before output.
       uri: pickle.uri ?? '',
       ...(pickleLine ? { line: pickleLine } : {}),
-      featureName: featureNameFor(feature, pickle.uri),
+      featureName: featureNameForPickle(featureUris, feature, pickle.uri),
       ...(rule ? { rule } : {}),
       ...(rule?.name ? { ruleName: rule.name } : {}),
       status,
@@ -866,14 +865,14 @@ export function buildReportModel(
   for (const feature of orderedFeatures) {
     const scenarios = featureScenarios.get(feature) ?? [];
     if (scenarios.length === 0) continue;
-    const featureUri = featureUris.get(feature) || scenarios[0]?.uri || '';
+    const featureUri = featureUris.get(feature) ?? '';
     featureRows.push(
       buildFeatureRow(
         scenarios,
         {
-          name: featureNameFor(feature, scenarios[0]?.uri ?? ''),
+          name: featureNameForPickle(featureUris, feature, ''),
           keyword: feature.keyword,
-          uri: scenarios[0]?.uri ?? '',
+          uri: featureUri,
           description: normalizeText(feature.description),
           tags: (feature.tags ?? []).map((tag) => tag.name),
           backgrounds: backgroundsOf(feature.children ?? []),

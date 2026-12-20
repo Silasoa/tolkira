@@ -211,12 +211,19 @@ missing or empty, and named by `displayUri(uri)` or `Feature` when the display
 URI is empty. It has keyword `Feature` and empty tags, backgrounds and
 description; the model appends it after real features and the HTML view applies
 its exception-first order, the HTML row and summary `counts.features` and
-`scenarios[].feature` agree, real features win for their URI (first document),
-and old 0.8
-`feature: ""` baselines need re-baselining with 0.9.0. Distinct raw sources
-that share a fallback display name stay separate rows with the same visible
-heading (accepted limit); an empty scenario name shows a localized `(unnamed)`
-fallback in HTML while the summary keeps `name: ""`.
+`scenarios[].feature` agree, and real features win for their URI (first
+document) or duplicate scenario AST id (last definition). A real feature with a
+missing, empty or whitespace-only name uses that feature document's
+`displayUri(uri)` or `Feature` fallback when the display URI is empty across the
+model heading, detail meta, summary and baseline identity while a named real
+feature keeps its name. Distinct raw sources that share a fallback display name
+stay separate rows with the same visible heading (accepted limit); the HTML
+feature/matrix source label and triage tooltip are suppressed when identical to
+the feature name. An empty or whitespace-only scenario name shows a localized
+`(unnamed)` fallback in HTML while the summary keeps raw `name`. Old 0.8
+baselines with `feature: ""` for featureless rows, or with `feature: ""` or
+whitespace for a missing, empty or whitespace-only real-feature name, need
+re-baselining with 0.9.0.
 
 **Scenario outline** — a Gherkin scenario template with an Examples table.
 Tolkira renders one outline section per executed outline with examples in

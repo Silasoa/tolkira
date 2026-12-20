@@ -173,9 +173,10 @@ and is covered by real producer fixtures.
   appended after real features in model order (the HTML Report view applies its
   exception-first order); real features win for a shared URI (first document)
   and a duplicate scenario AST id uses the last definition. `featureNameFor`
-  also gives a missing, empty or whitespace-only real feature name the same
-  fallback in the model feature heading, summary and baseline identity while a
-  named real feature keeps its name.
+  uses the feature document URI once for every row of a real feature, so
+  missing, empty or whitespace-only real feature names keep the same fallback
+  across the model heading, detail meta, summary and baseline identity even
+  for mixed-URI pickles, while a named real feature keeps its name.
 - Selects the latest attempt per scenario and normalises attachment payloads
   into data URIs or decoded text. Attachment bytes, names, kinds and text
   presentation come from `src/attachment`.
@@ -364,10 +365,11 @@ and is covered by real producer fixtures.
   `featureForPickle` and `featureNameFor` helpers as the model, so
   `counts.features`, `scenarios[].feature` and baseline identity agree with
   the HTML feature rows, including missing, empty or whitespace-only real
-  feature names (named real features keep their names); old 0.8 `feature: ""`
+  feature names resolved from their feature document (named real features keep
+  their names); old 0.8 `feature: ""` featureless or blank-named real-feature
   baselines need re-baselining with 0.9.0. The HTML report also shows a
-  localized `(unnamed)` fallback for an empty scenario name while summary `name`
-  stays raw.
+  localized `(unnamed)` fallback for an empty or whitespace-only scenario name
+  while summary `name` stays raw.
 - Opt-in `--details` enriches the same schema-2 summary only when requested:
   `summarizeIndex`/`summarizeReport` adds count-only skipped attachments, sanitized
   environment and safe CI subset, input-derived timestamps, the shared
@@ -395,7 +397,8 @@ and is covered by real producer fixtures.
   feature's heading; the renderer uses it for display URIs, the per-feature
   source label and copied failure text, suppresses a feature, matrix or triage
   source label or tooltip identical to the feature name, and shows the
-  localized `report.unnamedScenario` fallback for an empty scenario name.
+  localized `report.unnamedScenario` fallback for an empty or whitespace-only
+  scenario name.
 - One comparator in `src/text` orders every deterministic text sort by UTF-16
   code units: summary scenarios, resolved input files, baseline not-in-run rows
   and report tags. No `Intl`, `localeCompare`, host locale or ICU collation

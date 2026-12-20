@@ -61,14 +61,34 @@ export function featureForPickle(
  * a real feature keeps any non-blank name; missing, empty or whitespace-only
  * real names and featureless pickles use displayUri(uri) or `Feature`.
  */
-export function featureNameFor(
-  feature: Feature | undefined,
-  uri: unknown,
-): string {
+function featureNameFor(feature: Feature | undefined, uri: unknown): string {
   const name = feature?.name;
   return typeof name === 'string' && name.trim()
     ? name
     : featurelessSource(uri).name;
+}
+
+/** First feature-document URI per real feature, matching featureDocuments. */
+export function featureDocumentUris(index: RunIndex): Map<Feature, string> {
+  return new Map(
+    index.featureDocuments.map((document) => [document.feature, document.uri]),
+  );
+}
+
+/**
+ * Shared display name for a pickle row: a real feature resolves its fallback
+ * URI from its feature document, so every row agrees with the heading even
+ * when pickles carry other URIs; featureless rows use the pickle URI.
+ */
+export function featureNameForPickle(
+  featureUris: ReadonlyMap<Feature, string>,
+  feature: Feature | undefined,
+  pickleUri: unknown,
+): string {
+  return featureNameFor(
+    feature,
+    feature ? featureUris.get(feature) : pickleUri,
+  );
 }
 
 export function timestampIso(timestamp: unknown): string | undefined {

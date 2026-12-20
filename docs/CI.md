@@ -106,7 +106,8 @@ summary (grouped by raw pickle URI or one shared fallback key, named
 `displayUri(uri)` or `Feature` when the display URI is empty, Tolkira 0.9.0 or
 newer), so annotations, Markdown and the summary agree and never carry an empty
 feature name. A real feature with a missing, empty or whitespace-only name uses
-the same fallback, so its annotations also never carry an empty feature name.
+the same fallback resolved from its feature document, so its annotations also
+never carry an empty feature name.
 With `--details`, a scenario that has a non-empty display URI and a positive
 line adds source properties in fixed order
 `file=<display URI>,line=<line>[,col=<column>],title=<title>` for both errors

@@ -1392,17 +1392,20 @@ Field contract:
   appends after real features in model order and first-appearance order, and
   the HTML Report view then applies its existing exception-first order; it
   never duplicates a real feature for the same URI (the first feature document
-  wins for a shared URI; a duplicate scenario AST id uses the last definition).
-  This fallback is populated from Tolkira 0.9.0; ordinary inputs keep their
-  bytes. Old 0.8 featureless baselines with `feature: ""` are a different
-  identity and need re-baselining with 0.9.0 (no automatic migration).
+  wins for a duplicate URI; a duplicate scenario AST id uses the last
+  definition); a real feature's missing, empty or whitespace-only name resolves
+  its fallback URI from that feature document so mixed-URI pickles agree. This fallback is populated from Tolkira 0.9.0;
+  ordinary named real-feature inputs keep their bytes. Old 0.8 baselines with
+  `feature: ""` for featureless rows, or with `feature: ""` or whitespace for a
+  real feature whose name was missing, empty or whitespace-only, are different
+  identities and need re-baselining with 0.9.0 (no automatic migration).
 - `scenarios[].uri` is the display URI and `scenarios[].feature` is the feature
   name. For a featureless Messages scenario or a real feature with a missing,
   empty or whitespace-only name, `feature` is the shared `displayUri(uri)` or
   `Feature` fallback, matches the HTML feature heading and detail meta, and is
   never `""` (0.9.0 or newer). `scenarios[].name` stays the raw pickle name,
   including `""`; the HTML report shows a localized `(unnamed)` fallback for an
-  empty name.
+  empty or whitespace-only name.
 - `counts.scenarios` counts executed scenarios only, so `total` can be smaller
   than `scenarios.length`. `counts.scenarios` and `counts.steps` always contain
   every status key, even when the value is `0`. `total` is the sum. The HTML
@@ -1722,9 +1725,13 @@ Messages scenario uses `displayUri(uri)` or the stable `Feature` label when
 that is empty for both the HTML synthetic feature row and the summary `feature`
 field, and `counts.features` includes the synthetic feature; its synthetic key
 is the raw pickle URI, else one shared fallback key for a missing or empty URI.
-The HTML report shows a localized `(unnamed)` fallback for an empty scenario
-name while the summary `name` stays raw. Old 0.8 featureless baselines with
-`feature: ""` no longer match and need re-baselining with 0.9.0; there is no
+The HTML report shows a localized `(unnamed)` fallback for an empty or
+whitespace-only scenario name while the summary `name` stays raw. A real
+feature with a missing, empty or whitespace-only name resolves the shared
+`displayUri(uri)`/`Feature` fallback from its feature document URI. Old 0.8
+baselines with `feature: ""` for featureless rows, or with `feature: ""` or
+whitespace for a real feature whose name was missing, empty or
+whitespace-only, no longer match and need re-baselining with 0.9.0; there is no
 automatic baseline migration.
 
 ## Recommended agent workflow

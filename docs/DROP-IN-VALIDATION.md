@@ -145,7 +145,8 @@ reused), native Playwright HTML comparison, actual PDF/email generation and
 German baseline reports. Featureless-specific HTML/summary/static/baseline,
 German and 320 px/200 % browser coverage is the fixture/e2e suite
 (`test/e2e/featureless.spec.ts` and the S8 unit/CLI tests) on the green gate.
-Old featureless baselines with `feature: ""` remain documented for re-baselining
+Old featureless baselines with `feature: ""` and old baselines with a missing,
+empty or whitespace-only real-feature name remain documented for re-baselining
 with 0.9.0; email baseline depth remains deferred per design 4.4.
 
 **`S8` second-round fixer addendum (2026-12-20, final code `2173cd4`).** The
