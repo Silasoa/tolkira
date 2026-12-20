@@ -493,18 +493,26 @@ and is covered by real producer fixtures.
   Windows 11 Pro 10.0.26300, Node v26.13.1, and was not pruned; a maximal valid
   window can exceed the cap and is pruned through the public API, while the
   single-entry guard is not reachable through it.
-- `buildHistoryRun` hashes the aggregates and the resolved title (capped at 200
-  characters), excluding the recorded time; it uses the shared
-  `countFlakyScenarios` proxy from `src/summary.ts`. `appendHistory` keeps one
-  copy of an identical last run and the old timestamp; `readHistory` rejects
-  non-regular files, validates every documented field including cross-field count
-  totals and the optional `flaky` bound, ignores unknown fields and never writes.
+- `buildHistoryRun` and `generateReport({ details: true, history })` share the
+  entry builder. Under `--details` it derives an optional `revision` from
+  `summary.environment?.ci?.revision`, sanitizes it through the shared
+  single-line text helper (trim, strip ANSI/OSC sequences, controls and bidi
+  marks), omits it when empty and caps it at 200 code points without splitting
+  a surrogate pair. It hashes the aggregates, including optional `flaky` and
+  `revision`, and the resolved title (capped at 200 characters), excluding the
+  recorded time; it uses the shared `countFlakyScenarios` proxy from
+  `src/summary.ts`. `appendHistory` keeps one copy of an identical last run and
+  the old timestamp. Reader and writer share the field validation: every
+  documented field, cross-field count totals, the optional `flaky` bound and
+  `revision` (non-empty string within 200 code points) are checked and unknown
+  fields are ignored; `readHistory` rejects non-regular files and never writes.
 - Stores only id, recorded time, title, status, feature/scenario/step counts,
-  duration, attachment totals and the optional flaky count. Old entries without
-  `flaky` stay absent on read and append and render as `—`; new entries carry
-  it, and it is part of the aggregate id. There is no scenario-level history,
-  and the CLI is the only automatic writer, so concurrent processes can still
-  lose an update.
+  duration, attachment totals and the optional flaky count and sanitized
+  revision. Old entries without `flaky` or `revision` stay valid on read and
+  append; `flaky` stays absent and renders as `—`, while `revision` is part of
+  the aggregate id only when present, so default history ids and bytes are
+  unchanged. There is no scenario-level history, and the CLI is the only
+  automatic writer, so concurrent processes can still lose an update.
 - Exported through `src/index`; `generateReport` appends the current run,
   `renderReport` and `CucumberHtmlStream` render the list they are given.
 

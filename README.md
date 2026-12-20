@@ -330,10 +330,11 @@ npx tolkira test-results/ --out report.html --ci markdown --ci-out tolkira-summa
 `--ci github`, `--ci azure` and `--ci generic` write to stdout only; `--ci-out`
 requires `--ci markdown`, is written atomically and must not overwrite an input,
 the logo, `--out`, `--pdf`, `--email`, `--history`, `--baseline`, `--index` or
-`--manifest`. With `--details` (0.9 or newer),
-GitHub and generic annotations add source locations from the summary and
-Markdown adds count-only `Warnings:`/`Retries:` lines; without `--details`
-ordinary CI bytes stay unchanged. Without `--fail-on`, exit codes do not change:
+`--manifest`. Tolkira 0.9 aligns CI labels in every mode (`Test time` in
+Markdown, `scenarios with results` in GitHub, Azure and generic). With
+`--details` (0.9 or newer), GitHub and generic annotations add source locations
+from the summary and Markdown adds count-only `Warnings:`/`Retries:` lines.
+Without `--fail-on`, exit codes do not change:
 a failed test run still exits 0. With `--fail-on <statuses>` (0.9 or newer),
 every non-manifest output and stdout is still written unchanged, the manifest
 adds only `gate`, and a matched status exits 3. See
@@ -407,9 +408,12 @@ and the unredacted-message warning.
   recorded without the count show `—` for both flaky cells. A note explains that
   it counts executed non-skipped tagged or passed-after-retry scenarios, which
   can differ in either direction from the header's tag-only count. The sidecar
-  holds counts, status, the resolved title, duration, attachment totals and the
-  optional flaky count only, never scenario names or paths; a report embeds the
-  runs it was generated with, so share it with that in mind.
+  holds counts, status, the resolved title, duration, attachment totals, the
+  optional flaky count and—only with `--details` (0.9 or newer)—the sanitized
+  `revision` (1 to 200 code points, omitted when empty), never scenario names or
+  paths. `--details` with `--history` requires `--json`, `--ci`, `--manifest` or
+  `--index`. A report embeds the runs it was generated with, so share it with
+  that in mind.
 - **Baseline comparison.** `--baseline previous-summary.json` compares the
   current run with an earlier `--json` summary: a server-rendered panel shows
   counts plus escaped New failures, Fixed and Not in this run lists (10 entries
@@ -701,13 +705,15 @@ for the mapping.
 - JUnit XML is intentionally basic; use the native Playwright JSON adapter for
   Playwright projects that can write the JSON reporter.
 - History is opt-in and aggregate-only. `--history <file>` stores counts, status,
-  the resolved title (capped at 200 characters), duration, attachment totals and
-  the optional flaky count for the newest 30 runs by default;
-  `--history-limit <n>` widens or narrows that window to 1 to 365. Runs recorded
-  without the count show `—`. The report embeds those prior-run aggregates. The
-  CLI is the only automatic writer, so use one sidecar per suite and variant and
-  one generation at a time. No scenario names, steps, paths, tags or attachment
-  content are stored.
+  the resolved title (capped at 200 characters), duration, attachment totals,
+  the optional flaky count and—only with `--details` (0.9 or newer)—the
+  sanitized `revision` (1 to 200 code points, omitted when empty) for the newest
+  30 runs by default; `--history-limit <n>` widens or narrows that window to 1
+  to 365. `--details` with `--history` requires `--json`, `--ci`, `--manifest`
+  or `--index`. Runs recorded without the count show `—`. The report embeds those
+  prior-run aggregates. The CLI is the only automatic writer, so use one sidecar
+  per suite and variant and one generation at a time. No scenario names, steps,
+  paths, tags or attachment content are stored.
 - Baseline comparison is opt-in and file-only. The report and summary embed the
   baseline's feature and scenario names, URIs, statuses and example coordinates,
   never the baseline path; the file is read-only and capped at 10 MiB (10,485,760

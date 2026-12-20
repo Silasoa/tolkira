@@ -3,8 +3,10 @@
 Copy the block below into an `AGENTS.md`, a skill or a tool description. It
 requires Tolkira 0.9 or newer for `--capabilities`, `--manifest`, `--fail-on`,
 `--ci generic`, `--details` CI source locations/detail lines, exit code 3,
-baseline named lists (HTML panel, JSON and Markdown sections) and the report
-change filter; run `tolkira --capabilities` alone for the installed surface.
+baseline named lists (HTML panel, JSON and Markdown sections), the report
+change filter, the 0.9 aligned CI labels and the optional sanitized history
+`revision` (`--details` with `--history` requires `--json`, `--ci`, `--manifest`
+or `--index`); run `tolkira --capabilities` alone for the installed surface.
 
 ```text
 Use Tolkira (npm: `tolkira`, version 0.9 or newer, installed in the project) for
@@ -34,6 +36,8 @@ with `--out` or `--pdf` for a script-free report. For CI output use
 `--ci github`, `--ci azure` or `--ci generic` instead of `--json`, or
 `--ci markdown --ci-out summary.md`; with `--details`, GitHub and generic
 annotations add source locations and Markdown adds `Warnings:`/`Retries:`
-lines. Tolkira is offline: one self-contained file, no CDN, no server, no
-telemetry.
+lines. Tolkira 0.9 aligns CI labels (`Test time`, `scenarios with results`);
+with `--details` and `--history`, entries add a sanitized `revision` and the
+command needs `--json`, `--ci`, `--manifest` or `--index`. Tolkira is offline:
+one self-contained file, no CDN, no server, no telemetry.
 ```

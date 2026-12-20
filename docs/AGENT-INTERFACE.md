@@ -342,8 +342,9 @@ tolkira test-results/ --out report.html --json --manifest run.json
 ## CI output
 
 Format the same summary for CI instead of, or alongside, HTML and JSON.
-`--ci generic`, source-aware `--details` annotations and Markdown `--details`
-detail lines require Tolkira 0.9 or newer.
+`--ci generic`, source-aware `--details` annotations, Markdown `--details`
+detail lines and the aligned CI labels (`Test time` in Markdown, `scenarios
+with results` in GitHub, Azure and generic) require Tolkira 0.9 or newer.
 
 ```shell
 # GitHub Actions workflow commands on stdout; no HTML required
@@ -362,9 +363,10 @@ tolkira test-results/ --out report.html --ci markdown --ci-out summary.md
 
 - `--ci github` writes `::error` and `::notice` workflow commands. It needs no
   `--out` and rejects `--ci-out`: GitHub only reads workflow commands from
-  stdout. Without `--details`, annotations carry no `file=`, `line=` or `col=`
-  property and ordinary bytes stay unchanged. With `--details`, a scenario
-  with a non-empty display URI and a positive line adds
+  stdout. 0.9 aligns CI labels in every mode (`Test time` in Markdown,
+  `scenarios with results` in GitHub, Azure and generic). Without `--details`,
+  annotations carry no `file=`, `line=` or `col=` property. With `--details`, a
+  scenario with a non-empty display URI and a positive line adds
   `file=<display URI>,line=<line>[,col=<column>],title=<title>` in that fixed
   order. `file=` is the report-relative, de-homed display URI; GitHub workspace
   mapping from it is best-effort and shortened or outside paths may not resolve.
@@ -1052,9 +1054,11 @@ Contract:
   version 1 until a write above 30 or on an already version-2 file. Older
   readers ignore the key but drop it if they rewrite the sidecar, so write a
   shared file with 0.5 only while it is version 1.
-- `revision` is optional and additive in schema versions 1 and 2: old entries
-  without it stay valid and the history schema stays unchanged (1 or 2). The
-  shared entry builder used by `buildHistoryRun` and
+- `revision` is optional and additive in schema versions 1 and 2 (Tolkira 0.9
+  or newer): old entries without it stay valid and the history schema stays
+  unchanged (1 or 2). Older readers ignore the key but drop it if they rewrite
+  the sidecar, so a shared file that must keep `revision` needs 0.9 or newer.
+  The shared entry builder used by `buildHistoryRun` and
   `generateReport({ details: true, history })` derives it from
   `summary.environment?.ci?.revision` when the summary is a detail summary:
   it trims surrounding whitespace and strips ANSI/OSC sequences, controls and
@@ -1063,9 +1067,10 @@ Contract:
   a surrogate pair (a trailing `…` may replace the last code point). The key
   is part of the aggregate `id` only when present, so default history ids and
   bytes without a revision are unchanged. `readHistory` and `writeHistory`
-  validate a present value as a 1-200 code-point string and reject a
-  non-string, empty (`""`) or over-cap `revision` with the existing
-  `Invalid history file <file>: ...` or
+  validate a present value as a non-empty string of at most 200 code points
+  and preserve it verbatim (sanitization applies only when the builder derives
+  it); they reject a non-string, empty (`""`) or over-cap `revision` with the
+  existing `Invalid history file <file>: ...` or
   `Cannot write history file <file>: ...` error path, leaving the file
   untouched; unknown fields stay ignored and old entries without the key stay
   absent on read and append.
@@ -1508,10 +1513,11 @@ to GitHub and generic CI annotations, and adds `Warnings:`/`Retries:` lines to
 Markdown CI. It requires a machine/CI surface (`--json`, `--ci`, `--manifest`
 or `--index`);
 using it with only `--out`, `--pdf`, `--email`, `--out --history` or no surface
-exits 2 before reading input content or writing files. Without the flag, every
-existing summary key, key order, schema version and byte, ordinary CI
-annotation bytes and Markdown CI text stay unchanged; the schema stays 2 (there
-is no schema 3). `SummaryOptions` adds `details?: boolean`
+exits 2 before reading input content or writing files. Without the flag, the
+summary key order, schema version and bytes stay unchanged and CI adds no
+source properties or detail lines; the 0.9 aligned labels (`Test time`,
+`scenarios with results`) apply in every CI mode. The schema stays 2 (there is
+no schema 3). `SummaryOptions` adds `details?: boolean`
 (default `false`) for `summarizeReport`, and `GenerateReportOptions` accepts it
 for `generateReport`; `renderReport` and `CucumberHtmlStream` do not accept
 `details`, and HTML bytes are unchanged when it is used. The package also

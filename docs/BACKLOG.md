@@ -136,6 +136,37 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **CI summary labels** — resolved on 2026-12-20 in S6 of
+  `ci-gate-agent-model` (Red `1b908a8`, implementation `269db2d`, fixer pass
+  resolving DAR/SEC/STR/SCR/CR findings; meta-issue #38): `--ci markdown` uses
+  `Test time` in the counts table; GitHub, Azure and generic final count lines
+  use `scenarios with results` (including empty and run-failed runs) while
+  counts, caps and truncation stay unchanged. Review set SCR/CR/SEC/STR PASS;
+  DAR findings fixed (history-revision surfaces and aligned-label 0.9 floors
+  documented, scoped S6 docs pins and whole-doc stale-label guards, stale
+  CI-unchanged claims removed, Red addendum). Gate: `npm run check` (145 files /
+  2,838 passed / 51 skipped), `npm run package:check`,
+  `openspec validate ci-gate-agent-model --strict`, `npm run hygiene` and S5
+  index/CI re-verification green; report hash `d941cd76…` unchanged; bundles
+  `dist/cli.js` 453,174 B (ceiling 456,898), `dist/index.js` 385,805 B
+  (ceiling 400,259); no host rows required for S6 per design. Residual: S12
+  refreshes public README/snippet positioning.
+- **History `revision` field** — resolved on 2026-12-20 in S6 of
+  `ci-gate-agent-model` (Red `1b908a8`, implementation `269db2d`, fixer pass;
+  meta-issue #38; 0.9 trigger: `--details` exposes sanitized
+  `environment.ci.revision`): schema versions 1 and 2 accept an optional
+  sanitized `revision` derived only by the shared builder for
+  `buildHistoryRun` and `generateReport({ details: true, history })` (trim,
+  strip ANSI/OSC/controls/bidi, omit empty, cap 200 code points without
+  splitting surrogates); `readHistory`/`writeHistory` validate a stored value
+  as a non-empty string within 200 code points, preserve it verbatim, reject
+  non-string/empty/over-cap with the existing error path and leave the file
+  untouched; the key enters the aggregate id only when present, so old entries
+  and default history ids/bytes stay unchanged. `--details` with `--history`
+  requires `--json`, `--ci`, `--manifest` or `--index` (`--out --history
+  --details` alone exits 2). SEC Low decided: reader/writer sanitization on
+  read stays deferred with a trigger (see Decisions). Gate and bundle evidence
+  as above.
 - **B-077 Markdown artifact index (`--index`)** — resolved on 2026-12-20 in S5
   of `ci-gate-agent-model` (Red `1cba0a4`, implementation `e912e5b`, fixer pass
   resolving DAR/SCR/STR/SEC/CR findings; meta-issue #38): `--index <file>`
@@ -674,16 +705,14 @@ asks or a locale needs them:
   index and source strip so only failed rows and their controls remain; both
   return when the preset is undone. Revisit if users use the preset as a triage
   surface.
-- **CI summary labels.** `--ci markdown` keeps `Duration` and the GitHub notice
-  says `executed scenarios`; align them with the report's `Test time` when the
-  CI surface is next touched.
-- **History `revision?` field.** The aggregate entry has no source revision
-  because the stable summary has none. Add an additive optional `revision?` to
-  schema version 1 when the summary gains a commit or source revision; readers
-  ignore unknown fields, so no schema bump is needed. Trigger: `--json` exposes
-  a revision that a trend should carry. In 0.9.0, `--details` adds the
-  sanitized `environment.ci.revision`; the optional history `revision` plus
-  reader/writer validation follow in a later 0.9.0 change.
+- **History `revision` sanitization on read.** The reader/writer validate a
+  stored `revision` only as a non-empty 1-200 code-point string and preserve it
+  verbatim; only the shared builder sanitizes the detail-summary value (trim,
+  ANSI/OSC/control/bidi strip, empty omission, 200-code-point cap) and no
+  surface renders the stored field. Trigger: a report, CI, email or API surface
+  renders stored `revision` or untrusted history crosses a higher trust
+  boundary; then reject or sanitize whitespace/control-bearing values on read
+  with a spec update and tests.
 - **Recording history from `--json`/`--ci` without HTML.** `--history` requires
   `--out`, so a summary-only or CI-only run records nothing. Trigger: an agent
   or CI consumer wants trend data without a report file; then decide whether the
@@ -692,10 +721,11 @@ asks or a locale needs them:
   and the HTML-writing CLI warn about skipped path attachments; summary v2 has
   no warning field by default. In 0.9.0, `--details` (partial) adds the
   count-only `warnings.skippedAttachments` to the summary JSON and the
-  count-only `Warnings:` line to Markdown CI; default summary bytes and default
-  CI text stay unchanged. Generic CI still has no skipped-attachment warning
-  line (planned for a later 0.9.0 change). Trigger: an agent or CI consumer
-  needs the signal in the default summary or annotations without `--details`.
+  count-only `Warnings:` line to Markdown CI; default summary bytes stay
+  unchanged (S6 aligns the default CI labels). Generic CI still has no
+  skipped-attachment warning line (planned for a later 0.9.0 change). Trigger:
+  an agent or CI consumer needs the signal in the default summary or
+  annotations without `--details`.
 - **Environment/CI metadata field caps.** Under `--details`, environment and CI
   metadata strings are bounded by the 100 MB input cap and are not copied per
   scenario, so no per-field output cap is applied today. Trigger: a consumer

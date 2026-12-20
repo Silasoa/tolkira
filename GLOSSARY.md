@@ -140,7 +140,8 @@ probability; legacy JSON has no attempts and is tag-only.
 git remote, revision, branch and tag. It renders in the HTML header and Details
 and never in the default JSON summary; with `--details` the summary adds the
 sanitized `environment.ci` subset (name, safe http(s) URL, revision, branch and
-tag; no remote or build number).
+tag; no remote or build number), and with `--history` the history entry may
+also carry the optional sanitized `revision` (Tolkira 0.9 or newer).
 
 **ANSI log** — a `text/x.cucumber.log+plain` attachment. Tolkira renders its SGR
 colours, including 256-colour and truecolour, strips other control sequences and
@@ -254,8 +255,10 @@ accept both; a 0.5 reader rejects schema 2 with
 
 **History run** — one aggregate entry in the history file: id, recorded time,
 resolved title, overall status, feature/scenario/step counts, duration,
-attachment totals and the optional flaky count. It never carries scenario names,
-step text, paths, tags or attachment content.
+attachment totals and the optional flaky count, plus the optional sanitized
+`revision` recorded only with `--details` (1–200 code points, omitted when
+empty; Tolkira 0.9 or newer). It never carries scenario names, step text,
+paths, tags or attachment content.
 
 **Run manifest** — the opt-in `--manifest <file>` JSON document (schema 1) with
 the run status, counts, attachments, skipped-attachment count, the files written
@@ -287,8 +290,10 @@ codes. It is
 deterministic, under 4,096 bytes and sourced from the enforcing constants.
 
 **Aggregate id** — the SHA-256 in a history run. It hashes the aggregates,
-including the optional flaky count, and the title but not the recorded time, so
-an identical rerun is not appended and keeps the old timestamp.
+including the optional flaky count and the optional sanitized revision when
+present, and the title but not the recorded time, so an identical rerun is not
+appended and keeps the old timestamp; default history ids without a revision
+stay unchanged.
 
 **Trends view** — the optional third tab, rendered when a report is generated
 with two or more runs in the history window. It lists those runs newest first

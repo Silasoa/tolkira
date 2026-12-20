@@ -543,8 +543,10 @@ Content is deterministic UTF-8 Markdown:
 **Execution-order note (lead, 2026-12-20).** S5 landed before the documented
 S6 prerequisite. S5 tests are S6-resilient (index bodies compare runtime
 Markdown CI output or placeholders, while artifact bullets are pinned against
-live output), so S6 proceeds immediately next and re-verifies/re-pins any
-affected S5 index/CI body test.
+live output). S6 ran immediately next and re-verified the S5 index/CI body tests
+(`test/cli-index.test.ts`, `test/cli-index-paths.test.ts`,
+`test/index-docs.test.ts`) against the aligned labels without re-pins; the S6
+closure is recorded in `tasks.md`.
 
 ### 4.6 S6 — CI polish and history revision alignment
 
@@ -570,9 +572,10 @@ affected S5 index/CI body test.
   requires `--json`, `--ci`, `--manifest` or `--index`; `--out --history
   --details` alone exits 2.
 
-**Execution-order note (lead, 2026-12-20).** S6 runs immediately after S5 rather
-than before it; its CI label re-pin must re-verify the S5 index body and tests
-and re-pin them only if affected. S6 stays open.
+**Execution-order note (lead, 2026-12-20).** S6 ran immediately after S5 rather
+than before it; its CI label re-pin re-verified the S5 index body and tests
+(`test/cli-index.test.ts`, `test/cli-index-paths.test.ts`,
+`test/index-docs.test.ts`) and needed no S5 re-pin. S6 is closed.
 
 ## 5. Acute hardening (S7–S9)
 

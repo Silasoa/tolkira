@@ -6,7 +6,9 @@ makes no HTTP, Git or telemetry request, and emits the same bytes for the same
 input and options. `--ci generic`, source-aware `--details` annotations, Markdown
 `--details` detail lines, baseline named lists (HTML panel, JSON and Markdown
 sections), the report change filter and the Markdown artifact index require
-Tolkira 0.9 or newer.
+Tolkira 0.9 or newer. The aligned CI labels (`Test time` in Markdown,
+`scenarios with results` in GitHub, Azure and generic) and the history
+`revision` field also require Tolkira 0.9 or newer.
 
 ```shell
 # GitHub Actions annotations on stdout
@@ -527,8 +529,10 @@ accepts 1 to 365 (default 30) and changes only how many aggregate runs are read,
 appended, written and rendered in Trends. An invalid value or a missing
 `--history` exits 2 before anything is written. `--details` with `--history`
 also requires `--json`, `--ci`, `--manifest` or `--index`; `--out --history
---details` alone is a usage error and exits 2 before reads or writes. CI text
-and JSON never include history data.
+--details` alone is a usage error and exits 2 before reads or writes. Under
+`--details`, a new history entry also carries the optional sanitized `revision`
+(1 to 200 code points, omitted when empty; Tolkira 0.9 or newer). CI text and
+JSON never include history data.
 
 Report warnings, such as skipped path attachments, go to stderr when HTML or a
 PDF is written. The stderr warning never enters stdout or the CI text; the

@@ -228,8 +228,10 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
 ## 5. S5 — Markdown artifact index (B-077) — after S3/S4/S6
 
 Ordering note (lead decision 2026-12-20): S5 landed after S3/S4 and before the
-documented S6 prerequisite. S6 runs immediately next and must re-verify the S5
-index/CI body tests and re-pin them if needed; S5 tests are S6-resilient.
+documented S6 prerequisite. S6 then ran immediately next and re-verified the S5
+index/CI body tests (`test/cli-index.test.ts`, `test/cli-index-paths.test.ts`,
+`test/index-docs.test.ts`) against the aligned labels; no S5 test needed a
+re-pin because those assertions compare live Markdown CI output.
 
 - [x] 5.1 TDD-Red: add CLI/unit/path tests for `--index` output content (CI
   body for baseline/details/no-baseline, artifacts section, write-order list,
@@ -272,11 +274,10 @@ index/CI body tests and re-pin them if needed; S5 tests are S6-resilient.
 ## 6. S6 — CI polish and history revision alignment — before S5
 
 Ordering note (lead decision 2026-12-20): S5 landed before this documented
-prerequisite. S6 now runs immediately next and must re-verify the S5 index and
-CI body tests, re-pinning them if the S6 label change touches them. S6 remains
-open.
+prerequisite. S6 then ran immediately next, re-verified the S5 index and CI
+body tests (no re-pin needed), and is closed.
 
-- [ ] 6.1 TDD-Red: update CI label pins/tests for `Test time` and `scenarios
+- [x] 6.1 TDD-Red: update CI label pins/tests for `Test time` and `scenarios
   with results` in Markdown/GitHub/Azure/generic, keeping counts/caps/truncation
   and default report/summary/email unchanged; add history reader/writer tests
   for optional `revision` (cap/preserve/old entries/unknown fields, reader
@@ -284,11 +285,26 @@ open.
   present, shared `buildHistoryRun` and `generateReport({details:true,
   history})` parity, empty-after-trim/strip omitted, `--out --history --details`
   exit 2, default history bytes unchanged).
-- [ ] 6.2 Implement CI label wording (including generic summary) and history
+  Done: Red record in `red-run-s6.md` (`1b908a8`; 3 files, 52 tests: 46 failed,
+  6 passed on 2026-12-20); fixer strengthened the doc/help/S5 pin coverage
+  recorded in the addendum without weakening any Red test.
+- [x] 6.2 Implement CI label wording (including generic summary) and history
   revision shared builder/validation; update `docs/CI.md`, `AGENT-INTERFACE.md`
   history schema/examples and help note that `--details`+`--history` requires a
   machine/CI surface. Run focused tests and hygiene. Review set: SCR, CR, DAR,
   STR, SEC; commit S6.
+  Done: `src/ci.ts` aligned labels (`Test time`, `scenarios with results`) and
+  `src/history.ts` shared entry builder/optional sanitized `revision`
+  validation in `269db2d`; help note, `AGENT-INTERFACE.md`, `CI.md` and
+  supporting docs updated. Fixer pass resolved DAR/SEC/STR/SCR/CR findings
+  (docs revision surfaces and 0.9 floors, scoped docs pins and stale-label
+  guards, stale CI-unchanged claims, Red addendum, BACKLOG resolutions;
+  SCR/CR/SEC/STR PASS). Gate: `npm run check` green (145 files / 2,838 passed /
+  51 skipped), `npm run package:check`,
+  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene`;
+  report hash `d941cd76…` unchanged; bundles cli 453,174 B (ceiling 456,898,
+  headroom 3,724), index 385,805 B (ceiling 400,259, headroom 14,454); S5
+  index/CI tests re-verified green; no e2e/host rows required for S6.
 
 **Acute hardening fixes (S7–S9)**
 

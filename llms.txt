@@ -69,8 +69,8 @@ License: MIT
   for plain-text annotation lines, or `--ci markdown` for a step summary or
   GitLab file. With `--details` (0.9 or newer), GitHub and generic annotations
   add source locations and Markdown adds count-only `Warnings:`/`Retries:`
-  lines; without it ordinary CI bytes stay unchanged. Messages are not
-  redacted.
+  lines. Tolkira 0.9 aligns CI labels in every mode (`Test time`,
+  `scenarios with results`). Messages are not redacted.
 - Attach `report.html` as the human-facing artifact; keep the JSON summary for
   automation.
 - Use `--static` when the report must open without JavaScript (no search,
@@ -78,8 +78,10 @@ License: MIT
   `--history`/`--history-limit` for aggregate Trends and `--baseline` for a
   two-run diff against an earlier schema-2 `--json` summary. Baseline named
   lists (HTML panel, JSON and Markdown sections) and the report change filter
-  require Tolkira 0.9 or newer. History is aggregate-only; the baseline is a
-  read-only comparison, not a run store or dashboard.
+  require Tolkira 0.9 or newer. History is aggregate-only; with `--details`
+  (0.9 or newer) entries add an optional sanitized `revision` and `--details`
+  with `--history` requires `--json`, `--ci`, `--manifest` or `--index`; the
+  baseline is a read-only comparison, not a run store or dashboard.
 - For untrusted Playwright JSON, bound path-attachment reads with
   `--attachment-root <dir>` (repeatable) or `attachmentRoots`; supplied roots
   replace the default input-folder and working-directory roots, and an empty

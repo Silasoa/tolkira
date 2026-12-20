@@ -250,3 +250,38 @@ only the listed copy/contract changes, never weaken assertions:
   now excludes lines containing `annotations omitted`, matching
   `test/ci.test.ts`; the S6 label assertions, caps assertion and omission-line
   assertion are unchanged and not weakened.
+
+## Fixer addendum (2026-12-20)
+
+Review findings were fixed without weakening any Red assertion; all 52 Red tests
+remain intact with the same test count. Changes:
+
+- **Docs (DAR):** documented the optional sanitized history `revision`
+  (detail-mode derivation from `environment.ci.revision`, trim/strip/200
+  code-point cap, empty omission, reader/writer validation, conditional
+  aggregate id, old-entry compatibility) in `docs/LIMITATIONS.md`,
+  `docs/ARCHITECTURE.md`, `GLOSSARY.md`, `README.md`, `llms.txt`,
+  `docs/COMPATIBILITY.md`, `docs/AGENT-SNIPPET.md`, `docs/CI.md` and
+  `docs/AGENT-INTERFACE.md`; added 0.9 floors for the aligned CI labels
+  (`Test time`, `scenarios with results`) and history `revision`; removed the
+  stale "ordinary CI bytes unchanged"/"default CI text unchanged" claims and
+  noted older readers ignore and drop `revision` on rewrite.
+- **Tests (DAR/STR/SCR/CR):** `test/ci-history-s6-docs.test.ts` now scopes the
+  `--help` and `AGENT-INTERFACE.md` surface checks to the `--details` +
+  `--history` sentence (not the collision list), pins the `docs/CI.md` 0.9
+  floor, surface/revision note and whole-document stale-label absence, and
+  guards the updated LIMITATIONS/ARCHITECTURE/GLOSSARY/README/llms/
+  COMPATIBILITY/SNIPPET claims plus absence of stale CI-unchanged phrases.
+  Test count stays 3 in this file; no Red file was weakened.
+- **Backlog and evidence:** resolved the CI summary labels and history
+  `revision?` entries in `docs/BACKLOG.md` with S6 commit/gate evidence,
+  updated the S5/S6 ordering notes in `design.md`/`tasks.md` to closed and
+  ticked 6.1/6.2 with Done evidence.
+- **SEC Low decision:** the reader/writer keep validating a stored `revision`
+  only as a non-empty string within 200 code points and preserve it verbatim
+  (no render surface); only the shared builder sanitizes. Recorded a BACKLOG
+  decision with trigger to sanitize/reject on read when a surface renders the
+  stored value or untrusted history crosses a higher trust boundary. No
+  production code or spec behavior changed.
+- **Deferred:** duplicated test helpers in `test/history-revision-s6.test.ts`
+  were left unchanged (low-risk dedupe not needed for this fixer pass).
