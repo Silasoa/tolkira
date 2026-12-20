@@ -724,7 +724,7 @@ body tests (no re-pin needed), and is closed.
   +30.5/+0.0 MiB, RSS +6.6 MiB; 4 MB `\x1b]0;foo/bar\x07` repeats 60.4 ms
   heap +4.5/+4.1 MiB, arrayBuffers +30.5/+15.3 MiB, RSS +6.2 MiB; 4 MB
   escape repeats timing 71.5-76.7 ms and 32 long 4 MB OSC spans 106.0 ms.
-  Round 6 fixer closed all six round-5 findings in `src/display-path.ts`:
+  Round 6 fixer `b243f4d` closed all six round-5 findings in `src/display-path.ts`:
   kept-`%HH` escape interior gaps join across the literal base and decode
   passes; compact synthetic-free base raw source with zero-width contributed
   separators and kept-boundary trimmed relative `path`/display edge slices;

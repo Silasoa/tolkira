@@ -315,7 +315,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   Further CLI growth needs byte reduction or a new explicit user approval;
   S20 re-baselines final 0.9.0 sizes.
 
-### Round 6 fixer
+### Round 6 fixer `b243f4d`
 
 - Consolidated all six round-5 findings in `src/display-path.ts` without
   changing ordinary URI/report bytes, attachment/log bodies or compat raw URIs:
