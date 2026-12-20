@@ -204,6 +204,14 @@ proportion bar.
 **Feature matrix** — the Details table with one row per feature and one count
 column per status present in the run, plus total and Scenario time.
 
+**Synthetic feature / featureless Messages** — one deterministic feature row
+for Messages pickles that have no Gherkin feature document, grouped by raw
+source (URI, then display URI, then one stable fallback) and named by
+`displayUri(uri)` or `Feature` when empty. It has keyword `Feature` and empty
+tags, backgrounds and description; the HTML row and summary `counts.features`
+and `scenarios[].feature` agree, real features win for their URI, and old 0.8
+`feature: ""` baselines need re-baselining with 0.9.0.
+
 **Scenario outline** — a Gherkin scenario template with an Examples table.
 Tolkira renders one outline section per executed outline with examples in
 Messages input.

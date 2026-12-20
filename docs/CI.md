@@ -101,6 +101,10 @@ exact numbers.
 Without `--details`, annotations carry no `file=`, `line=` or `col=` property:
 the feature, scenario name and first failure message provide the identity, and
 scenarios that share a feature and name are indistinguishable in annotations.
+Featureless Messages scenarios use the synthetic feature fallback from the JSON
+summary (`displayUri(uri)` or `Feature` when the URI is empty, Tolkira 0.9.0 or
+newer), so annotations, Markdown and the summary agree and never carry an empty
+feature name.
 With `--details`, a scenario that has a non-empty display URI and a positive
 line adds source properties in fixed order
 `file=<display URI>,line=<line>[,col=<column>],title=<title>` for both errors

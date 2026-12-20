@@ -429,14 +429,14 @@ describe('featureless Messages edge cases', () => {
     expect(model.scenarios[0]).toMatchObject({
       name: '',
       featureName: 'features/nameless.feature',
-      outline: undefined,
     });
+    expect(model.scenarios[0]?.outline).toBeUndefined();
     expect(summary.counts.features).toBe(1);
     expect(summary.scenarios[0]).toMatchObject({
       name: '',
       feature: 'features/nameless.feature',
-      example: undefined,
     });
+    expect(summary.scenarios[0]?.example).toBeUndefined();
     expect(html).toContain('<h2>features/nameless.feature</h2>');
     expect(html).toContain('data-scenario-name=""');
   });

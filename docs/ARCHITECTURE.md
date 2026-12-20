@@ -166,7 +166,10 @@ and is covered by real producer fixtures.
   `src/input/legacy.ts` adds its three legacy-only input statuses on top.
 - Builds a `ReportModel` from Messages: features, scenarios, steps, statuses,
   durations, tags, descriptions, doc strings, data tables, errors and
-  attachments.
+  attachments. Messages pickles without a feature document get the shared
+  synthetic feature from `featurelessSource` in `src/report/index-run.ts`:
+  keyed by source, named by `displayUri(uri)` or `Feature`, appended after real
+  features; real features win for a shared URI.
 - Selects the latest attempt per scenario and normalises attachment payloads
   into data URIs or decoded text. Attachment bytes, names, kinds and text
   presentation come from `src/attachment`.
@@ -350,7 +353,11 @@ and is covered by real producer fixtures.
 - Reports overall status, executed scenario/step counts, durations, attachments
   and per-scenario step results with failure messages. With a comparison it adds
   the `baseline` block and a per-scenario `change`; Messages outline rows carry
-  an unconditional `example` coordinate.
+  an unconditional `example` coordinate. Featureless Messages rows count and
+  name their synthetic features through the same `featurelessSource` helper as
+  the model, so `counts.features`, `scenarios[].feature` and baseline identity
+  agree with the HTML feature rows; old 0.8 `feature: ""` baselines need
+  re-baselining with 0.9.0.
 - Opt-in `--details` enriches the same schema-2 summary only when requested:
   `summarizeIndex`/`summarizeReport` adds count-only skipped attachments, sanitized
   environment and safe CI subset, input-derived timestamps, the shared

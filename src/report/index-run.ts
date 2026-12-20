@@ -25,6 +25,22 @@ import { sanitizeSingleLineText, truncateCodePoints } from '../text.js';
 const MAX_DETAIL_LABEL = 200;
 export const MAX_DETAIL_BACKGROUNDS = 20;
 
+export interface FeaturelessSource {
+  key: string;
+  name: string;
+}
+
+/**
+ * Shared synthetic-feature identity for Messages without a feature document:
+ * raw URI first, then display URI, then one stable fallback key; the display
+ * name is the display URI or `Feature` when empty.
+ */
+export function featurelessSource(uri: unknown): FeaturelessSource {
+  const raw = typeof uri === 'string' ? uri : '';
+  const display = displayUri(raw);
+  return { key: raw || display, name: display || 'Feature' };
+}
+
 export function timestampIso(timestamp: unknown): string | undefined {
   if (!timestamp || typeof timestamp !== 'object') return undefined;
   const { seconds, nanos } = timestamp as {

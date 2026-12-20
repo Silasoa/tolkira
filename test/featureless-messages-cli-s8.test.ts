@@ -316,7 +316,10 @@ describe('featureless Messages CLI and API surfaces', () => {
 
     const cleanHtml = await renderReport(cleanFile, { title: 'Order' });
     const bomHtml = await renderReport(bomFile, { title: 'Order' });
-    expect(bomHtml).toBe(cleanHtml);
+    // BOM and CRLF change the on-disk input size shown in Details only.
+    const withoutInputSize = (html: string) =>
+      html.replace(/(<dt>Input data<\/dt><dd>[^<]*?)\d+ bytes/, '$1N bytes');
+    expect(withoutInputSize(bomHtml)).toBe(withoutInputSize(cleanHtml));
     expect(featureNames(cleanHtml)).toEqual([
       'features/b.feature',
       'features/a.feature',
@@ -356,10 +359,11 @@ describe('featureless Messages CLI and API surfaces', () => {
       'features/shared-a.feature',
       'features/shared-b.feature',
     ]);
+    // Resolved inputs are path-sorted, so argv order does not change order.
     const reversed = await renderReport([fileB, fileA], { title: 'Multi' });
     expect(featureNames(reversed)).toEqual([
-      'features/shared-b.feature',
       'features/shared-a.feature',
+      'features/shared-b.feature',
     ]);
 
     const cliResult = await cli([fileA, fileB, '--json']);

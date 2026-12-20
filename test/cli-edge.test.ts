@@ -727,7 +727,7 @@ describe('CLI JSON display URI privacy', () => {
       expected: 'proj/login.feature',
     },
   ])(
-    'keeps a featureless Messages $name URI free of the user name and the feature empty',
+    'keeps a featureless Messages $name URI free of the user name in the display-URI feature fallback',
     async ({ uri, expected }) => {
       const dir = await tempDir();
       const file = path.join(dir, 'privacy.ndjson');
@@ -742,7 +742,9 @@ describe('CLI JSON display URI privacy', () => {
       expect(run.code, run.stderr).toBe(0);
       const summary = parseSummary(run.stdout);
       expect(summary.scenarios[0]?.uri).toBe(expected);
-      expect(summary.scenarios[0]?.feature).toBe('');
+      expect(summary.scenarios[0]?.feature).toBe(expected);
+      expect(summary.scenarios[0]?.feature).not.toBe('');
+      expect(summary.counts.features).toBe(1);
       expect(run.stdout).not.toContain(USER);
       expect(run.stdout).not.toContain('/home/');
       expect(run.stdout).not.toContain('/Users/');

@@ -1379,7 +1379,21 @@ Field contract:
   test-run hook failed.
 - `counts.features` is the number of features with at least one scenario row,
   executed or unexecuted, matching the HTML feature list. A document whose
-  pickles never started contributes no row and is not counted.
+  pickles never started contributes no row and is not counted. Messages pickles
+  without a Gherkin feature document (featureless Messages) form one
+  deterministic synthetic feature per source (raw pickle URI, then display URI,
+  then one stable fallback key), named by `displayUri(uri)` or `Feature` when
+  that is empty; `counts.features` includes each synthetic feature and
+  `scenarios[].feature` uses the same fallback, so HTML and JSON agree. A
+  synthetic feature has keyword `Feature` with empty tags, backgrounds and
+  description, appends after real features in first-appearance order, and never
+  duplicates a real feature for the same URI. This fallback is populated from
+  Tolkira 0.9.0; ordinary inputs keep their bytes. Old 0.8 featureless
+  baselines with `feature: ""` are a different identity and need re-baselining
+  with 0.9.0 (no automatic migration).
+- `scenarios[].uri` is the display URI and `scenarios[].feature` is the feature
+  name. For a featureless Messages scenario, `feature` is the same synthetic
+  feature name as the HTML feature heading and is never `""` (0.9.0 or newer).
 - `counts.scenarios` counts executed scenarios only, so `total` can be smaller
   than `scenarios.length`. `counts.scenarios` and `counts.steps` always contain
   every status key, even when the value is `0`. `total` is the sum. The HTML
@@ -1694,8 +1708,12 @@ missing URI or a path with no remaining segment becomes
 keeps the adapter's `./` removal and is otherwise unchanged. The examples above
 therefore describe Messages input and `displayUri`; legacy output is the display
 form of that normalised value. The report model keeps raw URIs for provenance
-and uses the same display URI for an unnamed feature's heading; the summary
-`feature` field stays `""` for a featureless scenario.
+and uses the same display URI for an unnamed feature's heading. A featureless
+Messages scenario uses `displayUri(uri)` or the stable `Feature` label when
+that is empty for both the HTML synthetic feature row and the summary `feature`
+field, and `counts.features` includes the synthetic feature. Old 0.8 featureless
+baselines with `feature: ""` no longer match and need re-baselining with 0.9.0;
+there is no automatic baseline migration.
 
 ## Recommended agent workflow
 

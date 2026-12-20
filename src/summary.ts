@@ -23,6 +23,7 @@ import {
   backgroundLabelsOf,
   earlierExecutedStarts,
   exampleCoordinateFor,
+  featurelessSource,
   hasRawCiFields,
   indexRun,
   MAX_DETAIL_BACKGROUNDS,
@@ -400,6 +401,7 @@ export function summarizeIndex(
   const scenarios: SummaryScenario[] = [];
   const countedAttachments = new Set<Attachment>();
   const featureSet = new Set<Feature>();
+  const syntheticFeatureKeys = new Set<string>();
   const backgroundCache = new Map<Feature | Rule, string[]>();
   const backgroundsFor = (
     feature: Feature | undefined,
@@ -430,8 +432,10 @@ export function summarizeIndex(
       finished.map((entry) => [entry.testStepId, entry.testStepResult]),
     );
     const feature = featureFor(index, pickle);
+    const synthetic = feature ? undefined : featurelessSource(pickle.uri);
     if (feature) featureSet.add(feature);
-    const featureName = feature?.name ?? '';
+    else if (synthetic) syntheticFeatureKeys.add(synthetic.key);
+    const featureName = feature?.name ?? synthetic?.name ?? 'Feature';
     const pickleSteps = new Map(
       (pickle.steps ?? []).map((step) => [step.id, step]),
     );
@@ -596,7 +600,7 @@ export function summarizeIndex(
     status: overall,
     durationMs: finiteDuration(totalDuration),
     counts: {
-      features: featureSet.size,
+      features: featureSet.size + syntheticFeatureKeys.size,
       scenarios: scenarioCounts,
       steps: stepCounts,
     },
@@ -642,7 +646,7 @@ export function scenarioIdentities(index: RunIndex): SummaryScenarioIdentity[] {
     const example = exampleCoordinateFor(index, pickle);
     rows.push({
       id: pickle.id,
-      feature: feature?.name ?? '',
+      feature: feature?.name ?? featurelessSource(pickle.uri).name,
       name: pickle.name ?? '',
       uri: displayUri(pickle.uri ?? ''),
       status: scenarioStatus(finished.map((entry) => entry.testStepResult)),

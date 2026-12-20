@@ -1237,7 +1237,7 @@ describe('empty-run model', () => {
 describe('display URI model fallback', () => {
   const USER = 'alice';
 
-  function featurelessModel(uri: string) {
+  function featurelessEnvelopes(uri: string): Envelope[] {
     const envelopes = [
       {
         pickle: {
@@ -1277,7 +1277,11 @@ describe('display URI model fallback', () => {
         },
       },
     ];
-    return buildReportModel(envelopes as unknown as Envelope[]);
+    return envelopes as unknown as Envelope[];
+  }
+
+  function featurelessModel(uri: string) {
+    return buildReportModel(featurelessEnvelopes(uri));
   }
 
   it.each([
@@ -1339,7 +1343,7 @@ describe('display URI model fallback', () => {
     {
       name: 'home-only two-segment path',
       uri: `/home/${USER}`,
-      expected: '',
+      expected: 'Feature',
     },
     {
       name: 'features marker above the home segment',
@@ -1379,10 +1383,16 @@ describe('display URI model fallback', () => {
     );
   });
 
-  it('keeps an empty URI fallback empty', () => {
-    const model = featurelessModel('');
+  it('uses the stable Feature label for an empty URI fallback', async () => {
+    const envelopes = featurelessEnvelopes('');
+    const model = buildReportModel(envelopes);
+    const { summarizeEnvelopes } = await import('../src/summary.js');
+    const summary = summarizeEnvelopes(envelopes);
 
-    expect(model.scenarios[0]?.featureName).toBe('');
+    expect(model.scenarios[0]?.featureName).toBe('Feature');
+    expect(model.features.map((feature) => feature.name)).toEqual(['Feature']);
+    expect(summary.counts.features).toBe(1);
+    expect(summary.scenarios[0]?.feature).toBe('Feature');
   });
 
   it('normalises a legacy file URL before the model fallback', async () => {

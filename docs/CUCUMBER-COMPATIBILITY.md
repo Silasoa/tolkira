@@ -62,6 +62,14 @@ outline without examples also falls back to a flat row; this is a deliberate
 difference from the official formatter, which renders the outline with no
 examples.
 
+Messages input without a Gherkin document still renders: pickles with no
+feature document get one deterministic synthetic feature per source, named by
+the display URI or `Feature` when the URI is empty. The HTML feature row, tags,
+matrix, triage, incident and anchors and the JSON summary `counts.features` and
+`scenarios[].feature` agree (Tolkira 0.9.0 or newer); real feature documents win
+for the same URI and ordinary inputs stay byte-identical. Old 0.8 baselines
+with `feature: ""` for featureless rows need re-baselining with 0.9.0.
+
 ## Rules, backgrounds and tags
 
 Messages input carries rules and backgrounds in the Gherkin document. Tolkira
