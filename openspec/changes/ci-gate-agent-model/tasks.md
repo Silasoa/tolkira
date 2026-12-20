@@ -635,7 +635,7 @@ body tests (no re-pin needed), and is closed.
   100.4 MiB; 4 MB single `%C3%28` 180.0 ms heap +74.9/+4.0 MiB, arrayBuffers
   +15.3/+0.0 MiB, max RSS 142.0 MiB; 4 MB single `%FF`/`%C3` 53.9/67.4 ms,
   heap +7.9/+4.0 MiB, arrayBuffers +0.0/+0.0 MiB, max RSS 61.0 MiB each.
-  Fourth-round fixer resolved SEC High leaks and PCA/STR/DAR lows in
+  Fourth-round fixer `4a25142` resolved SEC High leaks and PCA/STR/DAR lows in
   `src/display-path.ts`: analysis tracks raw start/end boundary maps and
   preserves a separator for a removed literal/decoded escape or control span
   containing `/` or `\` (while joined home tokens such as `ho<OSC>me` still
@@ -648,7 +648,7 @@ body tests (no re-pin needed), and is closed.
   relative parts invariant, tightened `*8+20` prefix scaling with 20k/100k
   repeats, `%E0%80%80` pre-scan failure perf/memory rows, 4 MB `%07` memory row
   and 20,000-URI cache churn cap) for S9 total 312/312 green; docs/pins updated.
-  Gate on this fixer: `npm run check` green (159 files / 3,279 passed / 58
+  Gate on `4a25142`: `npm run check` green (159 files / 3,279 passed / 58
   skipped, 95.89 % statements, 90.03 % branches, 97.2 % functions, 97.01 %
   lines; display-path 99.68 % statements, 97.15 % branches, 100 % functions,
   99.63 % lines); `npm run test:e2e` green (572 passed / 10 skipped on

@@ -136,7 +136,7 @@ asks or a locale needs them:
 - **B-067 Display-URI hardening** — resolved on 2026-12-20 in S9 of
   `ci-gate-agent-model` (Red `70a59a4`, implementation `7960a93` and `3c30506`,
   fixer `1cc3878`, second-round fixer `5a1358c`, third-round fixer,
-  fourth-round fixer; meta-issue #38): `src/display-path.ts` uses a
+  fourth-round fixer `4a25142`; meta-issue #38): `src/display-path.ts` uses a
   URL-specific analysis
   normalizer that removes literal BOMs and other `Cf` controls, ANSI/OSC/bidi
   and all `Cc`/line controls including tab, LF and CR (not spaces), trims and
@@ -242,13 +242,14 @@ asks or a locale needs them:
   `dist/cli.js` 464,933 B (ceiling 465,359, headroom 426), `dist/index.js`
   394,998 B (ceiling 407,672, headroom 12,674), compat ESM 18,463 B (ceiling
   18,715, headroom 252) and CJS 300 B (ceiling 306, headroom 6). Fourth-round
-  fixer resolved SEC High escape-boundary and decoded-control adjacency leaks
-  plus PCA/STR/DAR lows: literal/decoded escape spans containing `/` or `\`
+  fixer `4a25142` resolved SEC High escape-boundary and decoded-control
+  adjacency leaks plus PCA/STR/DAR lows: literal/decoded escape spans
+  containing `/` or `\`
   preserve a separator (except joined home tokens), frozen markers clear after
   sanitizer removal so `%5C`/`%2F`/`%40` formed across removed controls decode
   within the four-pass cap, relative analysis returns empty `parts`, and the
-  256-entry short raw-URI cache is bounded and tested. Gate on the fourth-round
-  fixer: `npm run check` green (159 files / 3,279 passed / 58 skipped, 95.89 %
+  256-entry short raw-URI cache is bounded and tested. Gate on `4a25142`:
+  `npm run check` green (159 files / 3,279 passed / 58 skipped, 95.89 %
   statements, 90.03 % branches, 97.2 % functions, 97.01 % lines; display-path
   99.68 % statements, 97.15 % branches, 100 % functions, 99.63 % lines),
   `npm run test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and
