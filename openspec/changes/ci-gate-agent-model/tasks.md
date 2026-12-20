@@ -529,34 +529,49 @@ body tests (no re-pin needed), and is closed.
   code, docs, config, generated artifact or existing test changed).
   Implementer verification: all 81 S9 tests green (74 + 5 + 2) without
   deleting, skipping or weakening any Red assertion.
+  Fixer `1cc3878` added hardening regressions for encoded-backslash authority,
+  invalid-UTF-8 partial freeze/resume, prefix/control trimming, encoded drive
+  colons, trailing dot/space dot segments, emission/baseline idempotence,
+  five-pass residual, observable UTF-8 authority and decoder-entering/home-like
+  perf scaling in `test/display-uri-hardening-s9.test.ts`,
+  `test/display-uri-perf-s9.test.ts` and `test/display-uri-utf8-s9.test.ts`;
+  existing 89 S9 tests intact, S9 total 151/151 green.
 - [ ] 9.2 Implement bounded iterative percent decoder/segment mapping and
   canonical home rules with linear cost; update `docs/AGENT-INTERFACE.md`
   display-URI contract and `LIMITATIONS.md` (remaining edge classes + baseline
   re-baseline note for changed edge display URIs), perf test. Run focused tests,
   benchmark/perf check, browser/host rows 1–5 (or written exception). Review
   set: SCR, CR, DAR, STR, SEC, PCA; commit S9.
-  Done so far: `src/display-path.ts` manual bounded four-pass linear decoder,
-  raw-preserving segment mapping, encoded authority/dot/`..` resolution with
-  home-root protection, canonical trailing Windows dot/space home matching and
-  adjacent-home dropping; `docs/AGENT-INTERFACE.md` display-URI contract,
-  `docs/LIMITATIONS.md` Display URI row and re-baseline note,
-  `docs/ARCHITECTURE.md` wording, `docs/BACKLOG.md` B-067 resolution/residual
-  and decode-cap decision. S9 81/81 green plus 8 implementer multi-byte UTF-8/
-  invalid-sequence tests in `test/display-uri-utf8-s9.test.ts`; `npm run check`
-  green (157 files / 3,056 passed / 58 skipped, 95.55 % statements);
-  `npm run test:e2e` green (572
-  passed / 10 skipped on Chromium, Firefox and WebKit); `npm run package:check`
-  (100 entries), `openspec validate ci-gate-agent-model --strict` and
-  `npm run hygiene` green. Default report hash `d941cd76…` unchanged; ordinary
-  fixtures, declarations and build-parity pins unchanged. Bundles `dist/cli.js`
-  464,999 B (ceiling 465,359, headroom 360), `dist/index.js` 395,064 B (ceiling
-  407,672, headroom 12,608), compat ESM 18,367 B (ceiling 18,715, headroom 348)
-  and CJS 300 B (ceiling 306, headroom 6). Perf on this host: 1 MB malformed-`%`
-  corpus 47.4 ms, 2 MB 98.0 ms, 4 MB 224.3 ms (ceiling 1,000 ms), 8 MB 404.6 ms,
-  one 250k-`%` segment 0.7 ms. Remaining for the separate host worker after
-  reviews/fixer: browser/host rows 1–5 (URI/name-leak inspection) or a written
-  approved exception, and final review sign-off; task stays unchecked until
-  then.
+  Done so far: implementer `7960a93`/`3c30506` and fixer `1cc3878` hardened
+  `src/display-path.ts`: manual bounded four-pass linear decoder with hoisted
+  fatal TextDecoder and bounded 256-entry short-segment cache, invalid-UTF-8
+  leading-byte freeze/resume, raw-preserving segment mapping, authority
+  decoding with backslash separators and userinfo stripping, prefix/control
+  cleaning inside `analyzePath`, encoded drive colon detection, dot/`..`
+  resolution with trailing dot/space canonicalization and home-root
+  protection, once-per-segment home flag for linear scaling, canonical
+  trailing Windows dot/space home matching, adjacent-home dropping, and
+  idempotent display emission dropping empty/drive/`file:`-like segments.
+  `docs/AGENT-INTERFACE.md` display-URI contract, `docs/LIMITATIONS.md`
+  Display URI row and re-baseline note, `docs/ARCHITECTURE.md` wording,
+  `docs/BACKLOG.md` B-067 resolution/residual and decode-cap decision.
+  `npm run check` green (159 files / 3,118 passed / 58 skipped, 95.66 %
+  statements); `npm run test:e2e` green (572 passed / 10 skipped on Chromium,
+  Firefox and WebKit); `npm run package:check` (100 entries),
+  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene`
+  green. Default report hash `d941cd76…` unchanged; ordinary fixtures,
+  declarations and build-parity pins unchanged. Bundles `dist/cli.js`
+  464,847 B (ceiling 465,359, headroom 512), `dist/index.js` 394,912 B (ceiling
+  407,672, headroom 12,760), compat ESM 18,447 B (ceiling 18,715, headroom 268)
+  and CJS 300 B (ceiling 306, headroom 6). Perf on this host (median):
+  malformed `%ZZ/` 1/2/4/8 MB 32.1/64.9/158.9/331.0 ms (4 MB ceiling 1,000 ms),
+  decoder-entering 4 MB `%C3%28/` 156.3 ms, `%25/` 154.3 ms, `%C3%A9/` 93.3 ms,
+  `%41/` 169.9 ms, mixed 97.1 ms; 250k-`%` segment 2.2 ms, 250k-`%25` 63.0 ms;
+  home-like `..` n=4k/8k/16k/32k/64k 0.3/0.4/0.8/1.7/3.4 ms; isolated
+  3.5M-char memory heap +65.1 MB, max RSS 152.5 MB, 8 MB after GC. Remaining
+  for the separate host worker after reviews/fixer: browser/host rows 1–5
+  (URI/name-leak inspection) or a written approved exception, and final review
+  sign-off; task stays unchecked until then.
 
 **Verification and security tooling (S10–S11, S21)**
 

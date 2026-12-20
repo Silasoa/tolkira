@@ -157,6 +157,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(resolved).toContain('Red `70a59a4`');
     expect(resolved).toContain('`7960a93`');
     expect(resolved).toContain('`3c30506`');
+    expect(resolved).toContain('fixer `1cc3878`');
     expect(resolved).toContain('five-pass');
     expect(resolved).toContain('following user segment can remain visible');
     expect(resolved).toContain('0.9.0');

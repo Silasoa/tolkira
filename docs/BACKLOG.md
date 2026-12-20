@@ -135,44 +135,52 @@ asks or a locale needs them:
 
 - **B-067 Display-URI hardening** — resolved on 2026-12-20 in S9 of
   `ci-gate-agent-model` (Red `70a59a4`, implementation `7960a93` and `3c30506`,
-  fixer pass; meta-issue #38): `src/display-path.ts` now strips literal BOMs,
-  ANSI/OSC/bidi and controls, trims and normalises backslashes before scheme
-  and path analysis; uses a manual, bounded, linear percent decoder with at
-  most four decode passes and one shared fatal UTF-8 decoder (invalid `%`
-  escapes and invalid UTF-8 stay literal; an invalid UTF-8 sequence freezes
-  only its invalid leading bytes and resumes subsequent valid escapes so
-  `%2F`/`%5C`/`%40` still resolve); decodes encoded separators and authority
-  for analysis with decoded backslashes counted as separators; treats encoded
-  drive colons with a literal separator as drive-absolute; resolves dot/`..`
-  before the home rule while protecting the home root and canonicalizing
-  trailing dot/space dot segments (all-dot+space skipped); canonicalizes
-  trailing Windows dot/space home segments; computes the home flag once per
-  segment; drops adjacent home segments plus the following non-home segment;
-  drops empty-display and drive-token/`file:`-prefix segments before joining;
-  and keeps raw encoding for surviving chunks with split separators rendered
-  as `/` so `displayUri` and baseline normalization are idempotent. HTML report, summary,
-  copy metadata, CI Markdown/GitHub/Azure/generic and featureless synthetic
-  names no longer carry the edge user name; `ReportModel` raw URIs,
-  attachment/log bodies and compat sidecar raw URIs stay unchanged, ordinary
-  URIs and the default report hash `d941cd76…` stay byte-identical, and
-  `displayUri` is idempotent and linear (4 MB malformed `%` corpus 224.3 ms
-  against the 1,000 ms ceiling; 1/2/8 MB 47.4/98.0/404.6 ms and one 250k-`%`
-  segment 0.7 ms on the reference host). Changed edge display URIs can differ
-  from 0.8.0;
-  old baselines whose repeated-row identity used one are a different identity
-  and need re-baselining with 0.9.0 (no automatic migration). Evidence:
-  `test/fixtures/messages/display-uri-s9.ndjson`,
+  fixer `1cc3878`; meta-issue #38): `src/display-path.ts` now strips literal
+  BOMs, ANSI/OSC/bidi and controls, trims and normalises backslashes before
+  scheme and path analysis; uses a manual, bounded, linear percent decoder
+  with at most four decode passes, one shared fatal UTF-8 decoder and a
+  bounded 256-entry short-segment cache (invalid `%` escapes and invalid UTF-8
+  stay literal; an invalid UTF-8 sequence freezes only its invalid leading
+  bytes and resumes subsequent valid escapes so `%2F`/`%5C`/`%40` still
+  resolve); decodes encoded separators and authority for analysis with decoded
+  backslashes counted as separators and re-normalises the path after
+  injection; treats encoded drive colons with a literal separator as
+  drive-absolute; resolves dot/`..` before the home rule while protecting the
+  home root and canonicalizing trailing dot/space dot segments (all-dot+space
+  skipped); canonicalizes trailing Windows dot/space home segments; computes
+  the home flag once per segment; drops adjacent home segments plus the
+  following non-home segment; drops empty-display and drive-token/`file:`-
+  prefix segments before joining; and keeps raw encoding for surviving chunks
+  with split separators rendered as `/` so `displayUri` and baseline
+  normalization are idempotent. HTML report, summary, copy metadata, CI
+  Markdown/GitHub/Azure/generic and featureless synthetic names no longer carry
+  the edge user name; `ReportModel` raw URIs, attachment/log bodies and compat
+  sidecar raw URIs stay unchanged, ordinary URIs and the default report hash
+  `d941cd76…` stay byte-identical, and `displayUri` is idempotent and linear
+  (median reference-host timings: malformed `%ZZ/` 1/2/4/8 MB
+  32.1/64.9/158.9/331.0 ms, 4 MB against the 1,000 ms ceiling; 4 MB
+  decoder-entering corpora `%C3%28/` 156.3 ms, `%25/` 154.3 ms, `%C3%A9/`
+  93.3 ms, `%41/` 169.9 ms and mixed `%C3%A9%C3%28/` 97.1 ms; 250k-`%`
+  segment 2.2 ms, 250k-`%25` segment 63.0 ms; home-like `..` scale
+  n=4k/8k/16k/32k/64k 0.3/0.4/0.8/1.7/3.4 ms; isolated 3.5M-char corpus heap
+  +65.1 MB, max RSS 152.5 MB, 8 MB after GC). Changed edge display URIs can
+  differ from 0.8.0; old baselines whose repeated-row identity used one are a
+  different identity and need re-baselining with 0.9.0 (no automatic
+  migration). Evidence: `test/fixtures/messages/display-uri-s9.ndjson`,
   `test/display-uri-s9.test.ts`, `test/display-uri-cli-s9.test.ts`,
-  `test/display-uri-docs-s9.test.ts`, `test/display-uri-utf8-s9.test.ts` and
-  `red-run-s9.md`; docs updated in
+  `test/display-uri-docs-s9.test.ts`, `test/display-uri-utf8-s9.test.ts`,
+  `test/display-uri-hardening-s9.test.ts`,
+  `test/display-uri-perf-s9.test.ts` and `red-run-s9.md`; docs updated in
   `AGENT-INTERFACE.md`, `LIMITATIONS.md`, `ARCHITECTURE.md` and `tasks.md`.
-  Gate: `npm run check` green (157 files / 3,056 passed / 58 skipped, 95.55 %
-  statements), `npm run test:e2e` green (572 passed / 10 skipped on Chromium,
-  Firefox and WebKit), `npm run package:check` (100 entries), strict OpenSpec
-  validation and `npm run hygiene` green; declarations/build-parity pins
-  unchanged; bundles `dist/cli.js` 464,999 B (ceiling 465,359, headroom 360),
-  `dist/index.js` 395,064 B (ceiling 407,672, headroom 12,608), compat ESM
-  18,367 B / CJS 300 B unchanged.
+  Gate on `1cc3878`: `npm run check` green (159 files / 3,118 passed / 58
+  skipped, 95.66 % statements), `npm run test:e2e` green (572 passed / 10
+  skipped on Chromium, Firefox and WebKit), `npm run package:check` (100
+  entries), strict OpenSpec validation and `npm run hygiene` green;
+  declarations/build-parity pins unchanged; bundles `dist/cli.js` 464,847 B
+  (ceiling 465,359, headroom 512), `dist/index.js` 394,912 B (ceiling 407,672,
+  headroom 12,760), compat ESM 18,447 B (ceiling 18,715, headroom 268, up 80 B
+  from the hoisted module-level TextDecoder side effect) and CJS 300 B
+  (ceiling 306, headroom 6).
   Residual: a relative path starting with a home segment stays unchanged,
   five-pass nested encodings stay raw (bounded four-pass cap); a five-pass
   encoded home name is not recognized and its following user segment can
