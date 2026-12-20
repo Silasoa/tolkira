@@ -96,6 +96,58 @@ Tolkira view carries, record that functional gap.
 | Cucumber-JVM examples | 2026-12-19 | Pass (`0.8.0`) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
 | `cucumber-html-reporter@7.2.0` reference | 2026-11-20 | Content PASS | Same fixture; screenshots at 1440/390; no visual parity; old install 144 packages / 7 vulnerabilities. The 0.5 shell was not compared to CHR. |
 
+**`S8` (B-069 featureless Messages) host-row check (2026-12-20, final build `1eeaa5f`).** All five
+required rows ran on the final packed S8 build `tolkira-0.8.0.tgz` (797,155 B,
+100 entries, SHA-256
+`4811CC7BC78DC1206699AA71183116CEB07843D0A91E8EF4F64DC13C03927C98`; version
+literal `0.8.0` because the 0.9.0 bump follows this slice). It was
+clean-installed into a temporary tool directory (`npm install <tarball>`, 17
+packages, no repo link; `--version` printed `0.8.0`). Host pins and producer
+artifacts were reused unchanged from the 0.8.0 run; the host suites, Maven and
+Docker were not invoked. Environment: Windows 11 Pro 10.0.26300, Node v26.15.1,
+npm 10.8.2, Playwright 1.65.1 / Chromium 159.0.8154.6. On final `1eeaa5f`,
+`npm run check` passed (153 test files, 2,960 passed / 58 skipped, 95.68 %
+statements) and `npm run test:e2e` passed (569 passed / 10 skipped on Chromium,
+Firefox and WebKit). S8 commits: Red `b8ba71f`, implementation `93c156d`, fixer
+`1eeaa5f`.
+
+All five pinned host inputs are ordinary real-feature inputs; none is a
+featureless Messages stream or pickle (row 2 `out.ndjson` carries one
+`gherkinDocument` with the feature `Inline screenshot evidence`, two pickles and
+two test cases). Against the S4 refreshed values above, 69 host output files
+were compared: 62 are byte-identical, including every no-baseline
+default/static/German report and summary, shim story/group HTML and group
+sidecar, baseline HTML (including the inline print CSS), baseline summary,
+static baseline HTML, baseline-source summary and the row-2 derived baseline.
+The only differences are the 7 baseline Markdown CI bodies, each exactly +1 B
+from the intervening S6 slice (`269db2d`, design 4.6) renaming the counts row
+`Duration` to `Test time`; no other line changed and no difference is caused by
+S8. Chromium smoke from the S4 approach passed on every row: default, baseline
+and static baseline reports load with no console/page errors or external
+requests, CSP hashes and filter selections/URL state/live counts stay intact,
+and there is no horizontal overflow at 1440x900, 390x844 or 320x700 at 200 %
+text (document -15 px scrollbar gutter, body 0); print-media emulation kept
+panel `break-inside: auto`, list rows `avoid`, hidden topbar/toolbar and no
+overflow. Feature and scenario counts stay intact by byte-identity to the S4
+outputs. Screenshots were captured in the temporary evidence roots and are not
+committed. S7 logo hardening does not affect these no-logo runs.
+
+| Row | Host pin | S8 result and evidence |
+| --- | --- | --- |
+| 1 — Seed-Test legacy JSON and compat shim | `adessoSE/Seed-Test` branch `AI-integration-prototype` at `ce2cad890bfda23f49cb9b2b47182f49df846f20` | **Pass.** No-baseline story 97,492 B (`B0CAE83B...`), group-directory 116,191 B (`F6CB0FBE...`), group-sidecar 115,210 B (`638DB62E...`), static 76,459 B (`3BDEBC19...`), summaries 3,497/4,446/4,446/3,497 B and shim story 98,075 B (`4F9A125D...`), group 116,660 B (`02F3EF24...`), sidecar 21,579 B (`F2DCD170...`) all match S4 refreshed values. Baseline HTML 103,319 B (`B27CE8B9...`), summary 4,257 B (`66DE0063...`), static baseline 78,785 B (`7923FE71...`) match S4; CI is 698 B (`451284C60E0D55CA1FE368BFEA16C05561C02FCDB245C3D165480B685D6B730F`) vs S4 697 B, only S6 `Duration` → `Test time`. Counts/filter unchanged: 1 new failure / 1 fixed / 1 added; Fixed 1 / New failures 1 / Changed 3 / All 3 of 3. |
+| 2 — Cucumber legacy JSON and Messages | official `@cucumber/cucumber@13.3.0` host; `out.json` 3,302 B and `out.ndjson` 9,974 B | **Pass.** Both real-feature inputs keep default/static/German reports and 2,191 B summaries byte-identical to S4 refreshed values. Baseline HTML matches S4: existing out.json 84,531 B (`6D2719C1...`), out.ndjson 84,849 B (`EF481517...`), flipped baseline 85,209 B (`923AC906...`), flipped static 60,809 B (`F069D22B...`), summaries 2,504 / 2,973 B. CI bodies are +1 B from S6: existing 741 B (`F0BB2A12441B3126033C85A782F950B72AC93D75704EE5F2880947F6E041D3B7`) and flipped 935 B (`B57B5556318C347DA7C60F191FA01C4E0B6374E4E4C7E29120B021EB5B1A2323`). Counts/filter unchanged: existing 0 new / 0 fixed / 1 still failing / 1 other; flipped 1 new / 1 fixed; Fixed 1 / New failures 1 / Changed 2 / All 2 of 2. |
+| 3 — Playwright movies-app | `debs-obrien/playwright-movies-app` at `5d2cdf08e12a454132b6c86b3f72718d257ca460` | **Pass.** No-baseline default 289,651 B (`BE45D858...`), summary 73,582 B (`FFCF5697...`), static 269,496 B (`C04CE8A3...`), baseline HTML 295,626 B (`B6E1AB40...`), summary 74,539 B (`1EC979DC...`) and static baseline 271,971 B (`24E65683...`) match S4 refreshed values. CI is 715 B (`D480B2395B87D4B26609026D4BDA1F50B790F6CC8F847C43A43E6933CEA64367`) vs S4 714 B, only S6 label change. Panel headings, counts and filter unchanged: 2 fixed / 1 not in run / 117 other / 2 ambiguous groups, Fixed 2 / New failures 0 (empty state) / Changed 2 / All 123 of 123. |
+| 4 — JUnit XML | `spring-projects/spring-petclinic` at `500158f732419217507c7656904b8e6aa1bcc0d6` | **Pass.** No-baseline default 284,753 B (`1B1F4485...`), JSON 44,080 B (`77559D16...`), static HTML 264,944 B (`E9F5B5B1...`), static JSON 44,080 B, baseline HTML 298,073 B (`A71EC3D0...`), summary 61,322 B (`9D80B179...`) and static baseline 274,764 B (`DA455A87...`) match S4 refreshed values. CI is 3,042 B (`60DB152979FEC65E19229E878DDFF402F322E592F3F2070A4221A8E719129867`) vs S4 3,041 B, only S6 label change. Counts/caps unchanged: 77 fixed / 2 other, fixed array 50, 10 panel rows + capped note, 20 CI entries + capped note; Fixed 77 / New failures 0 (empty state) / Changed 77 / All 79 of 79. |
+| 5 — Cucumber JSON from Cucumber-JVM | `cucumber/cucumber-jvm-examples` at `f71480fba12239cc10c8d1a87fab69cfcf31686c` (`calculator-java-junit-jupiter`) | **Pass.** No-baseline default 101,872 B (`FC69DFC1...`), summary 11,166 B (`808C41C0...`), static 81,674 B (`67BDDDF3...`), baseline-source summary 11,167 B (`B57CD001...`), baseline HTML 107,598 B (`78DC97AB...`), summary 11,934 B (`578B6BB9...`) and static baseline 83,900 B (`218C834F...`) match S4 refreshed values. CI is 552 B (`1428ABFDFEE41252399FF77F928B4DEB1853233F1A38828A4808F08B85FBDCC4`) vs S4 551 B, only S6 label change. Counts/filter unchanged: 2 fixed / 2 other / 1 ambiguous group, Fixed 2 / New failures 0 (empty state) / Changed 2 / All 8 of 8. |
+
+Not re-run for this check: host suites and Java/Docker hosts (pinned artifacts
+reused), native Playwright HTML comparison, actual PDF/email generation and
+German baseline reports. Featureless-specific HTML/summary/static/baseline,
+German and 320 px/200 % browser coverage is the fixture/e2e suite
+(`test/e2e/featureless.spec.ts` and the S8 unit/CLI tests) on the green gate.
+Old featureless baselines with `feature: ""` remain documented for re-baselining
+with 0.9.0; email baseline depth remains deferred per design 4.4.
+
 **`S4` (0.9.0 pre-release) host-row check (2026-12-20, final build `8a9a05e`).** All five
 required rows ran on the final packed S4 build `tolkira-0.8.0.tgz` (779,434 B,
 100 entries, SHA-256

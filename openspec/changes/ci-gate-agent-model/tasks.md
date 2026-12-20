@@ -382,12 +382,36 @@ body tests (no re-pin needed), and is closed.
   compat bundles and report pin unchanged. Bundles `dist/cli.js` 458,112 B
   (ceiling 465,359, headroom 7,247) and `dist/index.js` 388,177 B (ceiling
   407,672, headroom 19,495).
-- [ ] 8.2 Implement shared featureless key/fallback for model and summary,
+- [x] 8.2 Implement shared featureless key/fallback for model and summary,
   update docs/AGENT-INTERFACE/LIMITATIONS/report tests and e2e; document that old
   featureless baselines with `feature: ""` need re-baselining with 0.9.0; run
   browser check and required host rows 1–5 (or written exception). Review set:
-  SCR, CR, DAR, STR, SEC, UXR, CMP; commit S8. Note: host rows 1–5 pending host
-  worker (implementation, tests, docs and S8 fixer pass are complete).
+  SCR, CR, DAR, STR, SEC, UXR, CMP; commit S8.
+  Done: Red `b8ba71f`, implementation `93c156d`, fixer `1eeaa5f`; docs, tests,
+  e2e and the old `feature: ""` baseline migration note complete. Gate on final
+  code `1eeaa5f`: `npm run check` passed (153 files / 2,960 passed / 58 skipped,
+  95.68 % statements), `npm run test:e2e` passed (569 passed / 10 skipped on
+  Chromium, Firefox and WebKit), `npm run package:check` (100 entries),
+  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green.
+  Intentional pins: internal `dist/report/index-run.d.ts`,
+  `dist/render/format.d.ts`, `dist/i18n/catalogs.d.ts` and declaration manifest
+  `5248234d...`; public declarations/compat unchanged; bundles `dist/cli.js`
+  458,112 B (ceiling 465,359, headroom 7,247) and `dist/index.js` 388,177 B
+  (ceiling 407,672, headroom 19,495). Packed final S8 build
+  `tolkira-0.8.0.tgz` (797,155 B, 100 entries, SHA-256
+  `4811CC7BC78DC1206699AA71183116CEB07843D0A91E8EF4F64DC13C03927C98`,
+  version literal `0.8.0`, HEAD `1eeaa5f`) clean-installed in a temp tool
+  (17 packages, no repo link) ran all five required host rows on the reused
+  pinned real-feature inputs: 69 files compared with the S4 refreshed values,
+  62 byte-identical; the 7 baseline Markdown CI bodies differ only by S6's
+  `Duration` -> `Test time` label (+1 B, new hashes in
+  `docs/DROP-IN-VALIDATION.md`), with no S8-induced change. Chromium smoke, CSP,
+  filter/URL/live counts, print and no-overflow checks pass. Recorded in
+  `docs/DROP-IN-VALIDATION.md`; B-069 host residual closed in
+  `docs/BACKLOG.md`. Residual: host suites/Maven/Docker not rerun; actual
+  PDF/email and German baseline host variants not rerun (featureless-specific
+  browser coverage is fixture/e2e); email baseline depth remains deferred per
+  design 4.4.
 
 ## 9. S9 — B-067 display-URI hardening
 

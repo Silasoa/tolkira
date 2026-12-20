@@ -135,8 +135,9 @@ asks or a locale needs them:
 ## Resolved
 
 - **B-069 Featureless Messages grouping** — resolved on 2026-12-20 in S8 of
-  `ci-gate-agent-model` (Red `b8ba71f`, implementation `93c156d`, fixer pass;
-  meta-issue #38): Messages pickles without a `gherkinDocument` feature get one
+  `ci-gate-agent-model` (Red `b8ba71f`, implementation `93c156d`, fixer
+  `1eeaa5f`; meta-issue #38): Messages pickles without a `gherkinDocument`
+  feature get one
   deterministic synthetic feature per source from the shared `featurelessSource`
   seam (raw pickle URI, else one shared fallback key when missing or empty),
   named `displayUri(uri)` or `Feature` when empty, with keyword `Feature` and
@@ -177,9 +178,20 @@ asks or a locale needs them:
   `dist/i18n/catalogs.d.ts` `034026e7…` and declaration manifest
   `5248234d…`; public declarations/compat bundles untouched. Bundles
   `dist/cli.js` 458,112 B (ceiling 465,359, headroom 7,247) and
-  `dist/index.js` 388,177 B (ceiling 407,672, headroom 19,495). Tasks 8.1
-  ticked; task 8.2 stays open only for host rows 1–5 pending the separate host
-  worker.
+  `dist/index.js` 388,177 B (ceiling 407,672, headroom 19,495). Tasks 8.1 and
+  8.2 ticked. Final host rows 1–5 closed on packed `tolkira-0.8.0.tgz` at HEAD
+  `1eeaa5f` (797,155 B, 100 entries, SHA-256 `4811CC7B...`, version literal
+  0.8.0): pinned real-feature host inputs were compared with the refreshed S4
+  evidence, 69 files with 62 byte-identical (default/static/German/baseline
+  HTML, summaries, static baseline, shim and sidecar); the 7 baseline Markdown
+  CI bodies differ only by S6's intentional `Duration` -> `Test time` label
+  (+1 B), with new hashes in `docs/DROP-IN-VALIDATION.md`. Chromium smoke, CSP,
+  filter/URL/live counts, print and no-overflow checks passed; feature/scenario
+  counts intact. Residuals: the duplicate fallback visible heading remains the
+  accepted `LIMITATIONS.md` limit; B-067 display-URI edge classes remain for
+  S9; host suites/Maven/Docker and actual PDF/email/German baseline host
+  variants were not rerun, and featureless-specific browser coverage is
+  fixture/e2e.
 - **B-078 Bounded logo read and linear SVG prefix scanner** — resolved on
   2026-12-20 in S7 of `ci-gate-agent-model` (Red `a3ff570`, implementation
   `1b85718`, fixer pass; meta-issue #38). This is the user-approved Focus
