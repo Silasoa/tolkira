@@ -196,8 +196,9 @@ code, including the whitespace-only copy fallback).
 production code last changed in `7f65b6b`).** The fourth-round fixes on
 `560db59` changed docs, the `report-rendering` delta spec, the docs-guard test
 (`test/featureless-messages-docs-s8.test.ts`) and tests/e2e (no `src/`
-change). The evidence-only `0f8f040` commit then changed docs and added 23
-guard assertions to that docs-guard test; the docs test was re-run afterward.
+change). The evidence-only `0f8f040` commit then changed docs and added 11
+guard assertions (23 added test lines) to that docs-guard test; the docs test
+was re-run afterward.
 The default report hash
 `d941cd76accfc56927ecc68d4c548d2c4fdebcc9b5f80b72070246a7868b3701`, bundle bytes
 and build pins are unchanged; the packed `tolkira-0.8.0.tgz` and all five

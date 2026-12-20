@@ -424,7 +424,8 @@ is unchanged since `7f65b6b`:
 - **Drop-in note:** the fourth-round `docs/DROP-IN-VALIDATION.md` note now
   records that `560db59` changed docs, the `report-rendering` delta spec, the
   docs-guard test and tests/e2e, and that evidence-only `0f8f040` changed docs
-  plus 23 guard assertions with the docs test re-run afterward; the fifth-round
+  plus 11 guard assertions (23 added test lines) with the docs test re-run
+  afterward; the fifth-round
   note records this docs/spec/test-only round.
 - **Gate on `6516e03`:** `npm run check` green (153 files / 2,967 passed / 58
   skipped, 95.68 % statements; typecheck/lint/knip/format/build),
