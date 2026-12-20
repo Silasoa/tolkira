@@ -551,26 +551,38 @@ body tests (no re-pin needed), and is closed.
   ignored-prefix scaling, `%FF`/`%C3` no-allocation and heap/arrayBuffers/
   external/RSS/post-GC memory ceilings; removed the duplicate home regex branch
   and the redundant idempotence loop per review; S9 total 285/285 green.
+  Fourth-round fixer added boundary-preserving literal/percent-encoded
+  ANSI/control separator regressions around `/` and `\` in home, `file:` and
+  authority positions, encoded control/`Cf`/bidi/ANSI adjacency re-decode
+  regressions (`%5C`/`%2F`/`%40` escapes), relative-path empty-`parts` invariant,
+  tightened prefix scaling bound (20k/100k repeats, `*8+20`), pre-scan
+  `U.decode` failure scaling/memory rows (`%E0%80%80`), 4 MB `%07` sanitizer
+  memory row and 256-entry short raw-URI cache churn cap regression; S9 total
+  312/312 green (`285` prior tests intact).
 - [ ] 9.2 Implement bounded iterative percent decoder/segment mapping and
   canonical home rules with linear cost; update `docs/AGENT-INTERFACE.md`
   display-URI contract and `LIMITATIONS.md` (remaining edge classes + baseline
   re-baseline note for changed edge display URIs), perf test. Run focused tests,
   benchmark/perf check, browser/host rows 1–5 (or written exception). Review
   set: SCR, CR, DAR, STR, SEC, PCA; commit S9.
-  Done so far: implementer `7960a93`/`3c30506`, fixer `1cc3878` and
-  second-round fixer `5a1358c` hardened `src/display-path.ts`: URL-specific
-  control removal normalizer, bounded decoded+sanitized prefix (first 65,536
-  raw code units) for scheme/root/drive classification, repeated `file:`/rest
-  cleaning, sanitized decoded segments with raw display slices only, compact
-  manual four-pass linear decoder with typed-array raw-end offsets/frozen
-  flags, no-op pre-scan, shared fatal BOM-preserving TextDecoder and bounded
-  256-entry short-segment cache, frozen/resume invalid UTF-8, decoded
-  authority/backslash separators/userinfo stripping, encoded drive colon,
+  Done so far: implementer `7960a93`/`3c30506`, fixer `1cc3878`,
+  second-round fixer `5a1358c` and third-round fixer `6773729` hardened
+  `src/display-path.ts`: URL-specific control removal normalizer, repeated
+  `file:`/rest cleaning, sanitized decoded segments with raw display slices
+  only, compact manual four-pass linear decoder with typed-array raw-start/end
+  boundary maps/frozen flags, no-op pre-scan, shared fatal BOM-preserving
+  TextDecoder and bounded 256-entry short raw-URI cache, frozen/resume invalid
+  UTF-8, decoded authority/backslash separators/userinfo stripping, encoded
+  drive colon,
   dot/`..` with trailing dot/space canonicalization and home-root protection,
   flat raw/kind segment arrays for kind-once home/drop/linear scaling,
   adjacent-home and Windows trailing-dot/space rules, and idempotent display
-  emission. Docs updated in `AGENT-INTERFACE.md`, `LIMITATIONS.md`,
-  `ARCHITECTURE.md`, `BACKLOG.md` B-067 resolution/decisions and this task.
+  emission. (The second-round fixer's bounded decoded+sanitized prefix of the
+  first 65,536 raw code units for scheme/root/drive classification was
+  superseded by the third-round fixer, which removed that window and
+  classifies over the full decoded sanitized analysis text.) Docs updated in
+  `AGENT-INTERFACE.md`, `LIMITATIONS.md`, `ARCHITECTURE.md`, `BACKLOG.md`
+  B-067 resolution/decisions and this task.
   Gate on `5a1358c`: `npm run check` green (159 files / 3,185 passed / 58
   skipped, 95.81 % statements); `npm run test:e2e` green (572 passed / 10
   skipped on Chromium, Firefox and WebKit); `npm run package:check` (100
@@ -623,6 +635,46 @@ body tests (no re-pin needed), and is closed.
   100.4 MiB; 4 MB single `%C3%28` 180.0 ms heap +74.9/+4.0 MiB, arrayBuffers
   +15.3/+0.0 MiB, max RSS 142.0 MiB; 4 MB single `%FF`/`%C3` 53.9/67.4 ms,
   heap +7.9/+4.0 MiB, arrayBuffers +0.0/+0.0 MiB, max RSS 61.0 MiB each.
+  Fourth-round fixer resolved SEC High leaks and PCA/STR/DAR lows in
+  `src/display-path.ts`: analysis tracks raw start/end boundary maps and
+  preserves a separator for a removed literal/decoded escape or control span
+  containing `/` or `\` (while joined home tokens such as `ho<OSC>me` still
+  match and an inserted separator before `@` stays userinfo), sanitizer removal
+  clears frozen markers so newly adjacent `%XX` units (`%5C`/`%2F`/`%40`)
+  decode on a later pass within the four-pass cap while `%FF`/invalid UTF-8
+  stay opaque, relative analysis returns `parts: []`, and the 256-entry short
+  raw-URI cache is documented and tested. Added 27 regressions (literal/encoded
+  boundary-preservation matrix, control/`Cf`/bidi/ANSI adjacency recovery,
+  relative parts invariant, tightened `*8+20` prefix scaling with 20k/100k
+  repeats, `%E0%80%80` pre-scan failure perf/memory rows, 4 MB `%07` memory row
+  and 20,000-URI cache churn cap) for S9 total 312/312 green; docs/pins updated.
+  Gate on this fixer: `npm run check` green (159 files / 3,279 passed / 58
+  skipped, 95.89 % statements, 90.03 % branches, 97.2 % functions, 97.01 %
+  lines; display-path 99.68 % statements, 97.15 % branches, 100 % functions,
+  99.63 % lines); `npm run test:e2e` green (572 passed / 10 skipped on
+  Chromium, Firefox and WebKit); `npm run package:check` (100 entries), strict
+  OpenSpec validation and `npm run hygiene` green. Default report hash
+  `d941cd76…` unchanged; ordinary fixtures, public declarations and internal
+  `dist/display-path.d.ts` pin unchanged (`24047463…`, manifest `7df01059…`).
+  Bundles `dist/cli.js` 465,290 B (ceiling 465,359, headroom 69), `dist/index.js`
+  395,355 B (ceiling 407,672, headroom 12,317), compat ESM 18,463 B (ceiling
+  18,715, headroom 252) and CJS 300 B (ceiling 306, headroom 6). Perf/memory
+  on this host (Node 26.15.1): literal `file:` 20k/100k prefix repeats
+  (100k/500k raw chars) 0.8/4.4 ms; `%66ile:` 20k/100k repeats (120k/600k raw
+  chars) 6.5/21.2 ms; `%07` ignored prefix 20k/100k repeats (60k/300k raw
+  chars) 2.2/9.0 ms; `%20` ignored prefix 1.4/7.5 ms; `%07` UNC-authority
+  prefix 1.9/8.9 ms; malformed `%ZZ/` 1/2/4/8 MB 16.8/40.9/101.2/223.8 ms
+  (4 MB ceiling 1,000 ms); 250k-`%` 0.9 ms; 4 MB decoder-entering corpora
+  >64 code units `%C3%28/` 167.2 ms, `%25/` 123.7 ms, `%C3%A9/` 408.3 ms,
+  `%41/` 105.8 ms, mixed `%C3%A9%C3%28/` 316.9 ms, `%E0%80%80/` 1,116.4 ms;
+  isolated 4 MB single `%25` 159.7 ms heap +34.1/+4.0 MiB, arrayBuffers
+  +30.5/+0.0 MiB, external +30.6 MiB, RSS +45.6 MiB, max RSS 99.2 MiB; 4 MB
+  single `%C3%28` 208.4 ms heap +74.9/+4.0 MiB, arrayBuffers +30.5/+0.0 MiB,
+  max RSS 152.5 MiB; 4 MB single `%07` sanitizer control removal 198.6 ms heap
+  +31.3/+4.0 MiB, arrayBuffers +40.7/+0.0 MiB, max RSS 153.6 MiB; 4 MB single
+  `%E0%80%80` pre-scan failure 1,305.8 ms heap +8.5/+4.0 MiB, arrayBuffers
+  +0.0/+0.0 MiB, max RSS 63.4 MiB; 4 MB single `%FF`/`%C3` 39.2/57.0 ms heap
+  +7.9/+4.0 MiB, arrayBuffers +0.0/+0.0 MiB, max RSS 61.7/61.6 MiB.
   Remaining for the separate host worker after reviews/fixer: browser/host rows
   1–5 (URI/name-leak inspection) or a written approved exception, and final
   review sign-off; task stays unchecked until then.

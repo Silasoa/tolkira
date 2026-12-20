@@ -1052,6 +1052,174 @@ describe('display URI decoded authority separator and userinfo split', () => {
   });
 });
 
+describe('display URI boundary-preserving escape removal', () => {
+  it.each([
+    {
+      name: 'literal ANSI escape slash inside the home segment',
+      uri: `file:///home\x1b/\x07${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'percent-encoded ANSI escape slash inside the home segment',
+      uri: `file:///home%1B%2F%07${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'literal ANSI escape backslash inside the home segment',
+      uri: `file:///home\x1b\\\x07${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'percent-encoded ANSI escape backslash inside the home segment',
+      uri: `file:///home%1B%5C%07${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded CSI slash in the file scheme authority',
+      uri: `file:%1B%5B3%2Fm%07/${USER}%40localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'literal ANSI escape slash after the file authority',
+      uri: `file://${USER}@localhost\x1b/\x07home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'percent-encoded ANSI escape slash after the file authority',
+      uri: `file://${USER}@localhost%1B%2F%07home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'literal ANSI escape slash before the file authority slashes',
+      uri: `file:\x1b/\x07/${USER}@localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'percent-encoded ANSI escape slash before the file authority slashes',
+      uri: `file:%1B%2F%07/${USER}%40localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'literal ANSI escape slash inside the userinfo',
+      uri: `file://${USER}\x1b/\x07@localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'percent-encoded ANSI escape slash inside the userinfo',
+      uri: `file://${USER}%1B%2F%07%40localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'literal OSC slash split inside the home segment',
+      uri: `file:///ho\x1b]0;foo/bar\x07me/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'literal OSC backslash split inside the home segment',
+      uri: `file:///ho\x1b]0;foo\\bar\x07me/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+  ])(
+    'keeps the boundary for $name and stays idempotent',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain(USER);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(true);
+      expect(analysis.parts.join('/')).not.toContain(USER);
+    },
+  );
+});
+
+describe('display URI decoded control adjacency recovery', () => {
+  it.each([
+    {
+      name: 'encoded control inside a home backslash escape',
+      uri: `file:///home%5%07C${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded non-BMP control inside a home backslash escape',
+      uri: `file:///home%5%F0%9D%85%B3C${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded bidi control inside a home backslash escape',
+      uri: `file:///home%5%E2%80%AEC${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded tab inside a home backslash escape',
+      uri: `file:///home%5%09C${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded ANSI SGR inside a home backslash escape',
+      uri: `file:///home%5%1B%5B31mC${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded control inside an authority backslash escape',
+      uri: `file://localhost%5%07Chome%5C${USER}%5Cproj%5Clogin.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded control inside a file scheme slash escape',
+      uri: `file:%2%07F%2%07F${USER}%40localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded bidi control inside a file scheme slash escape',
+      uri: `file:%2%E2%80%AEF%2%E2%80%AEF${USER}%40localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded control inside an authority at-sign escape',
+      uri: `file://${USER}%4%07%30localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'multiple encoded controls inside a home backslash escape',
+      uri: `file:///home%5%07%09C${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'invalid UTF-8 stays opaque next to a removed control',
+      uri: `file:///home/${USER}/proj/%FF%07login.feature`,
+      expected: 'proj/%FF%07login.feature',
+    },
+  ])('re-decodes $name and stays idempotent', ({ uri, expected }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(expected);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts.join('/')).not.toContain(USER);
+  });
+});
+
+describe('display URI relative analysis parts invariant', () => {
+  it('keeps relative paths unchanged and returns empty parts', () => {
+    for (const uri of [
+      `home/${USER}/proj/login.feature`,
+      'features/login.feature',
+      './features/login.feature',
+      '',
+    ]) {
+      const analysis = analyzePath(uri);
+      expect(analysis.absolute, uri).toBe(false);
+      expect(analysis.path, uri).toBe(uri);
+      expect(analysis.parts, uri).toEqual([]);
+      expect(displayUri(uri), uri).toBe(uri);
+    }
+  });
+});
+
 describe('display URI single-decoded authority residual', () => {
   it('does not re-decode a five-pass encoded authority home name', () => {
     const display = displayUri(

@@ -3,7 +3,6 @@ import {
   isEscapeIntroducer,
   sanitizeSingleLineText,
   scanEscape,
-  stripAnsi,
 } from './text.js';
 
 interface PathAnalysis {
@@ -14,16 +13,28 @@ interface PathAnalysis {
   parts: string[];
 }
 
-// Decoded text plus raw end offset per UTF-16 unit; the high bit marks frozen
-// text and null maps one-to-one to raw.
-interface D {
+// Analysis view. t is the text; b/a hold the raw boundary before/after each
+// UTF-16 unit relative to the cleaned raw string, or null for identity. In b,
+// bit 31 marks frozen text and the low 31 bits hold the raw start offset.
+// Removal gaps stay visible because b/a keep exact raw slice boundaries.
+// Legend: V/t/b/a = view/text/raw begin/raw after; bf/af = raw boundaries;
+// wd = wide (encoded) raw unit; ps = one decode pass; vw = sanitize view;
+// cl = clean literal raw URI; dc = cached decode; Qc = 256-entry short raw-URI
+// cache; hx = hex nibble; ba = percent byte; ul = UTF-8 byte length; bs =
+// UTF-8 byte list; ib = non-printable; sp = separator; tr = skip leading
+// whitespace; fa = file: prefix; da = drive+separator; ns = next separator;
+// sg = classify/push segment. Constants: U = fatal UTF-8 decoder; H = home
+// token regex; F = file: regex; DR = drive regex; B = single control regex;
+// N = control search; SEP = separator search. Locals: P/nb/na = parts/begins/
+// afters; rs/ks = display slices/kinds; pv/pr = post-prefix position/raw
+// offset; ss/sr = segment position/raw offset; dd = decoded-authority
+// remainder flag; hb = has backslash; ap/h/hs/he = authority scan; w = compact
+// cursor; e/r = removed-span end/last emitted index; bd = escape bounds cache;
+// x/y/q = joined-home and lookahead scans; z = UTF-16 width; o = output index.
+interface V {
   t: string;
-  e: Int32Array | null;
-}
-
-// Sanitized decoded view; m maps each clean unit to its decoded index.
-interface V extends D {
-  m: Int32Array | null;
+  b: Int32Array | null;
+  a: Int32Array | null;
 }
 
 // Kinds: 0 plain, 1 home, 2 drive token, 3 mnt, 4 mount letter, 5 file prefix.
@@ -36,34 +47,28 @@ const B = /^[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]$/u;
 const N = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 const SEP = /[\\/]/g;
 
-// Analysis text removes ANSI/OSC, bidi, controls and edge whitespace.
-function cl(value: string): string {
-  return stripAnsi(value)
-    .replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, '')
-    .trim();
-}
+const bf = (v: V, i: number): number => (v.b ? v.b[i]! & 0x7fffffff : i);
+const af = (v: V, i: number): number => (v.a ? v.a[i]! : i + 1);
+const wd = (v: V, i: number): boolean => af(v, i) - bf(v, i) > 1;
 
 function hx(c: number): number {
   const l = c | 32;
   return c >= 48 && c <= 57 ? c - 48 : l >= 97 && l <= 102 ? l - 87 : -1;
 }
 
-// Raw offset after decoding `i` UTF-16 units of the current text.
-function of(e: Int32Array | null, i: number): number {
-  return i === 0 ? 0 : !e ? i : e[i - 1]! & 0x7fffffff;
-}
-
 // A valid, unfrozen `%XX` byte or -1.
-function ba(t: string, e: Int32Array | null, at: number): number {
+function ba(s: V, at: number): number {
+  const t = s.t;
+  const e = s.b;
   if (at + 2 >= t.length || t.codePointAt(at) !== 37) return -1;
   if (e && (e[at]! < 0 || e[at + 1]! < 0 || e[at + 2]! < 0)) return -1;
-  const high = hx(t.codePointAt(at + 1)!);
-  const low = high < 0 ? -1 : hx(t.codePointAt(at + 2)!);
-  return low < 0 ? -1 : (high << 4) | low;
+  const h = hx(t.codePointAt(at + 1)!);
+  const l = h < 0 ? -1 : hx(t.codePointAt(at + 2)!);
+  return l < 0 ? -1 : (h << 4) | l;
 }
 
-function ul(b: number): number {
-  return b < 0x80
+const ul = (b: number): number =>
+  b < 0x80
     ? 1
     : b >= 0xc2 && b <= 0xdf
       ? 2
@@ -72,19 +77,12 @@ function ul(b: number): number {
         : b >= 0xf0 && b <= 0xf4
           ? 4
           : 0;
-}
 
-function bs(
-  t: string,
-  e: Int32Array | null,
-  p: number,
-  b: number,
-  n: number,
-): number[] | null {
+function bs(s: V, p: number, b: number, n: number): number[] | null {
   const r = [b];
   while (r.length < n) {
-    const x = ba(t, e, p + 3 * r.length);
-    if (x < 0x80 || x > 0xbf) return null;
+    const x = ba(s, p + 3 * r.length);
+    if ((x & 0xc0) !== 0x80) return null;
     r.push(x);
   }
   return r;
@@ -92,146 +90,130 @@ function bs(
 
 // One bounded pass. Valid escapes decode; an invalid UTF-8 leading byte
 // freezes only its consumed bytes and later valid escapes still decode.
-function ps(s: D): D | null {
-  const { t, e } = s;
+function ps(s: V): V | null {
+  const { t } = s;
   const len = t.length;
-  let found = t.indexOf('%');
+  let f = t.indexOf('%');
   let ok = false;
-  while (found !== -1) {
-    const b = ba(t, e, found);
+  while (f !== -1) {
+    const b = ba(s, f);
     if (b >= 0) {
       const n = ul(b);
       if (n === 1) {
         ok = true;
         break;
       }
-      if (n > 1) {
-        const n1 = ba(t, e, found + 3);
-        if (n1 >= 0x80 && n1 <= 0xbf) {
-          const r = bs(t, e, found, b, n);
-          if (r) {
-            try {
-              U.decode(new Uint8Array(r));
-              ok = true;
-              break;
-            } catch {
-              // Invalid UTF-8 stays literal; keep scanning.
-            }
+      if (n > 1 && (ba(s, f + 3) & 0xc0) === 0x80) {
+        const r = bs(s, f, b, n);
+        if (r) {
+          try {
+            U.decode(new Uint8Array(r));
+            ok = true;
+            break;
+          } catch {
+            // Invalid UTF-8 stays literal; keep scanning.
           }
         }
       }
     }
-    found = t.indexOf('%', found + 1);
+    f = t.indexOf('%', f + 1);
   }
   if (!ok) return null;
 
-  const oe = new Int32Array(len);
-  const parts: string[] = [];
-  let changed = false;
+  const nb = new Int32Array(len);
+  const na = new Int32Array(len);
+  const P: string[] = [];
+  let ch = false;
   let p = 0;
-  let out = 0;
-  const put = (v: string, at: number, frozen: boolean): void => {
-    const marker = of(e, at) | (frozen ? 0x80000000 : 0);
-    const end = out + v.length;
-    oe.fill(marker, out, end);
-    out = end;
-    parts.push(v);
+  let o = 0;
+  const put = (v: string, st: number, en: number, fr: boolean): void => {
+    const k = st | (fr ? 0x80000000 : 0);
+    const q = o + v.length;
+    nb.fill(k, o, q);
+    na.fill(en, o, q);
+    o = q;
+    P.push(v);
   };
 
   while (p < len) {
-    const frozen = e && e[p]! < 0;
-    if (frozen || t.codePointAt(p) !== 37) {
+    const fr = s.b !== null && s.b[p]! < 0;
+    if (fr || t.codePointAt(p) !== 37) {
       let q = p + 1;
-      if (frozen) {
-        while (q < len && e[q]! < 0) q += 1;
+      if (fr) {
+        while (q < len && s.b![q]! < 0) q += 1;
       } else {
         q = t.indexOf('%', p + 1);
         if (q < 0) q = len;
       }
-      if (e) oe.set(e.subarray(p, q), out);
-      else for (let j = p; j < q; j += 1) oe[out + j - p] = j + 1;
-      out += q - p;
-      parts.push(t.slice(p, q));
+      if (s.b) {
+        nb.set(s.b.subarray(p, q), o);
+        na.set(s.a!.subarray(p, q), o);
+      } else {
+        for (let j = 0; j < q - p; j += 1) {
+          nb[o + j] = p + j;
+          na[o + j] = p + j + 1;
+        }
+      }
+      o += q - p;
+      P.push(t.slice(p, q));
       p = q;
       continue;
     }
-    const b = ba(t, e, p);
+    const b = ba(s, p);
     if (b < 0) {
-      put('%', p + 1, true);
+      put('%', bf(s, p), af(s, p), true);
       p += 1;
       continue;
     }
     const n = ul(b);
-    let good = n > 0;
-    let used = n === 0 ? 1 : n;
-    let val = n === 1 ? String.fromCodePoint(b) : '';
-    if (good && n > 1) {
-      const r = bs(t, e, p, b, n);
+    let g = n > 0,
+      u = n === 0 ? 1 : n,
+      v = n === 1 ? String.fromCodePoint(b) : '';
+    if (g && n > 1) {
+      const r = bs(s, p, b, n);
       if (!r) {
-        good = false;
-        used = 1;
-        for (let at = p + 3; used < n; at += 3) {
-          const x = ba(t, e, at);
-          if (x < 0x80 || x > 0xbf) break;
-          used += 1;
+        g = false;
+        u = 1;
+        for (let a = p + 3; u < n; a += 3) {
+          if ((ba(s, a) & 0xc0) !== 0x80) break;
+          u += 1;
         }
       } else {
         try {
-          val = U.decode(new Uint8Array(r));
+          v = U.decode(new Uint8Array(r));
         } catch {
-          good = false;
+          g = false;
         }
       }
     }
-    if (good) {
-      put(val, p + 3 * n, false);
-      p += 3 * n;
-      changed = true;
+    if (g) {
+      const q = p + 3 * n;
+      put(v, bf(s, p), af(s, q - 1), false);
+      p = q;
+      ch = true;
     } else {
-      const q = p + 3 * used;
-      put(t.slice(p, q), q, true);
+      const q = p + 3 * u;
+      put(t.slice(p, q), bf(s, p), af(s, q - 1), true);
       p = q;
     }
   }
-  if (!changed) return null;
-  return { t: parts.join(''), e: oe.subarray(0, out) };
+  return ch
+    ? { t: P.join(''), b: nb.subarray(0, o), a: na.subarray(0, o) }
+    : null;
 }
 
-const Qc = new Map<string, D>();
-
-// Returns null when raw has no valid percent escape.
-function dc(r: string): D | null {
-  if (!/%(?:[0-9a-f]{2})/i.test(r)) return null;
-  const h = Qc.get(r);
-  if (h) return h;
-  let s: D = { t: r, e: null };
-  for (let n = 0; n < 4; n += 1) {
-    const x = ps(s);
-    if (!x) break;
-    s = x;
-  }
-  // shortcut: short-URI cache capped at 256 entries; make per-run if memory
-  // profiles ever show pressure.
-  if (r.length <= 64) {
-    if (Qc.size >= 256) Qc.clear();
-    Qc.set(r, s);
-  }
-  return s;
-}
-
-function ib(c: number): boolean {
-  if (c <= 0x9f) return c < 0x20 || c >= 0x7f;
-  if (c <= 0x2ff) return c === 0xad;
-  return B.test(String.fromCodePoint(c));
-}
-
-function vw(decoded: D): V {
-  const t = decoded.t;
-  if (!N.test(t)) return { t, e: decoded.e, m: null };
-  const m = new Int32Array(t.length);
+// Removes decoded ANSI/controls and clears frozen bits so newly adjacent
+// escapes can decode on the next pass. An escape span containing a separator
+// contributes a separator unless the joined neighbours already match a home
+// token (so ho<OSC>me still de-homes) or the next kept char is `@`.
+function vw(s: V): V {
+  const { t } = s;
+  if (!N.test(t)) return s;
+  const nb = new Int32Array(t.length);
+  const na = new Int32Array(t.length);
   const P: string[] = [];
-  let out = 0;
-  let run = 0;
+  let o = 0;
+  let r = 0;
   let bd: ReturnType<typeof escapeBounds> | undefined;
   for (let p = 0; p < t.length;) {
     const c = t.codePointAt(p)!;
@@ -243,41 +225,83 @@ function vw(decoded: D): V {
       k = p + z;
     }
     if (k === 0) {
-      m[out] = p;
-      if (z === 2) m[out + 1] = p;
-      out += z;
+      for (let j = 0; j < z; j += 1) {
+        const u = p + j;
+        nb[o + j] = s.b ? s.b[u]! & 0x7fffffff : u;
+        na[o + j] = s.a ? s.a[u]! : u + 1;
+      }
+      o += z;
       p += z;
       continue;
     }
-    if (p > run) P.push(t.slice(run, p));
-    p = Math.max(k, p + z);
-    run = p;
+    if (p > r) P.push(t.slice(r, p));
+    const e = Math.max(k, p + z);
+    if (/[\\/]/.test(t.slice(p, e))) {
+      let x = p;
+      while (x > 0 && !sp(t.codePointAt(x - 1)!)) x -= 1;
+      let y = e;
+      while (y < t.length && !sp(t.codePointAt(y)!)) y += 1;
+      let d: number,
+        q = e;
+      while (q < t.length && ib((d = t.codePointAt(q)!))) {
+        q += d > 0xffff ? 2 : 1;
+      }
+      if (!H.test(t.slice(x, p) + t.slice(e, y)) && t[q] !== '@') {
+        nb[o] = bf(s, p);
+        na[o] = af(s, e - 1);
+        P.push('/');
+        o += 1;
+      }
+    }
+    p = e;
+    r = p;
   }
-  if (run < t.length) P.push(t.slice(run));
-  return {
-    t: P.join(''),
-    e: decoded.e,
-    m: m.subarray(0, out),
-  };
+  if (r < t.length) P.push(t.slice(r));
+  return { t: P.join(''), b: nb.subarray(0, o), a: na.subarray(0, o) };
 }
 
-function bf(v: V, i: number): number {
-  return of(v.e, v.m ? v.m[i]! : i);
+const Qc = new Map<string, V>();
+
+// Cleans literal ANSI/controls before decoding; escape spans containing a
+// separator contribute a separator in the trimmed cleaned raw string unless
+// the joined neighbours form a home token or the next kept char is `@`.
+function cl(u: string): string {
+  return vw({ t: u, b: null, a: null }).t.trim().replaceAll('\\', '/');
 }
 
-function af(v: V, i: number): number {
-  return of(v.e, (v.m ? v.m[i]! : i) + 1);
+// Decodes and sanitizes cleaned raw text, bounded at four passes. Short
+// raw-URI cache holds at most 256 decoded views; an identity view is never
+// cached.
+function dc(r: string): V {
+  if (!/%(?:[0-9a-f]{2})/i.test(r)) return { t: r, b: null, a: null };
+  const h = Qc.get(r);
+  if (h) return h;
+  let v: V = { t: r, b: null, a: null };
+  for (let n = 0; n < 4; n += 1) {
+    const d = ps(v);
+    if (!d) break;
+    v = vw(d);
+  }
+  if (r.length <= 64 && v.b) {
+    if (Qc.size >= 256) Qc.clear();
+    Qc.set(r, v);
+  }
+  return v;
 }
 
-function sp(c: number): boolean {
-  return c === 47 || c === 92;
+function ib(c: number): boolean {
+  return c <= 0x9f
+    ? c < 0x20 || c >= 0x7f
+    : c <= 0x2ff
+      ? c === 0xad
+      : B.test(String.fromCodePoint(c));
 }
+
+const sp = (c: number): boolean => c === 47 || c === 92;
 
 function tr(t: string, i: number): number {
-  while (i < t.length) {
-    const c = t.codePointAt(i)!;
-    if (c <= 0x20 || /\s/.test(t[i]!)) i += 1;
-    else break;
+  while (i < t.length && (t.codePointAt(i)! <= 0x20 || /\s/.test(t[i]!))) {
+    i += 1;
   }
   return i;
 }
@@ -297,10 +321,6 @@ function ns(t: string, from: number): number {
   return SEP.exec(t)?.index ?? -1;
 }
 
-function es(v: V, i: number): boolean {
-  return af(v, i) - bf(v, i) > 1;
-}
-
 function sg(a: string[], b: number[], w: string, x: string): void {
   if (x === '') return;
   const c = x.codePointAt(0)!;
@@ -317,26 +337,20 @@ function sg(a: string[], b: number[], w: string, x: string): void {
   }
   const l = c | 32;
   let k = 0;
-  if (x.length === 1) {
-    if (l >= 97 && l <= 122) k = 4;
-  } else if (x.length === 2) {
-    if (l >= 97 && l <= 122 && x.codePointAt(1) === 58) k = 2;
-  } else if (x.length === 3 && l === 109 && /^mnt$/i.test(x)) {
-    k = 3;
-  } else if (l === 102 && fa(x, 0)) {
-    k = 5;
-  } else if ((l === 117 || l === 104 || l === 100) && H.test(x)) {
-    k = 1;
-  }
+  if (x.length === 1) k = l >= 97 && l <= 122 ? 4 : 0;
+  else if (x.length === 2)
+    k = l >= 97 && l <= 122 && x.codePointAt(1) === 58 ? 2 : 0;
+  else if (x.length === 3 && l === 109 && /^mnt$/i.test(x)) k = 3;
+  else if (l === 102 && fa(x, 0)) k = 5;
+  else if ((l === 117 || l === 104 || l === 100) && H.test(x)) k = 1;
   a.push(w);
   b.push(k);
 }
 
 export function analyzePath(uri: string): PathAnalysis {
-  const r = cl(uri).replaceAll('\\', '/');
-  const d = dc(r);
-  const v: V = d ? vw(d) : { t: r, e: null, m: null };
-  const t = v.t;
+  const r = cl(uri);
+  const v = dc(r);
+  const { t } = v;
   const len = t.length;
   let cur = tr(t, 0);
   let pv = 0;
@@ -359,13 +373,14 @@ export function analyzePath(uri: string): PathAnalysis {
   const c0 = t.codePointAt(cur)!;
   const c1 = t.codePointAt(cur + 1)!;
   const abs = sp(c0) || da(t, cur);
+  if (!abs) return { absolute: false, path: r.slice(pr).trim(), parts: [] };
   if (sp(c0) && sp(c1)) {
     let ap = cur + 2;
     for (;;) {
       const s = ns(t, ap);
-      if (s < 0 || !es(v, s)) break;
+      if (s < 0 || !wd(v, s)) break;
       let a = s;
-      while (a < len && sp(t.codePointAt(a)!) && es(v, a)) a += 1;
+      while (a < len && sp(t.codePointAt(a)!) && wd(v, a)) a += 1;
       if (t[a] !== '@') break;
       ap = a + 1;
     }
@@ -391,16 +406,16 @@ export function analyzePath(uri: string): PathAnalysis {
       sg(rs, ks, dd || t === r ? x : r.slice(sr, re).trim(), x);
     }
     if (q >= len) break;
-    if (dd) dd = es(v, q);
+    if (dd) dd = wd(v, q);
     sr = af(v, q);
     p = q + 1;
   }
 
-  if (rs.length > 0 && ks[0] === 2) {
+  if (ks[0] === 2) {
     rs.shift();
     ks.shift();
   }
-  if (rs.length > 1 && ks[0] === 3 && ks[1] === 4) {
+  if (ks[0] === 3 && ks[1] === 4) {
     rs.splice(0, 2);
     ks.splice(0, 2);
   }

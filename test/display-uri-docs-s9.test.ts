@@ -122,6 +122,27 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('former 65,536 raw code-unit classification window');
     expect(text).toContain('five-pass encoded authority home name or userinfo');
     expect(text).toMatch(/file:\/\/<user>%2525252540localhost/);
+    expect(text).toContain('short raw-URI cache');
+    expect(text).not.toContain('short raw URI/segment');
+    expect(text).toContain(
+      'newly adjacent `%XX` units decode on a later pass within the four-pass cap',
+    );
+    expect(text).toContain(
+      'escape/control span containing `/` or `\\` contributes a separator',
+    );
+    expect(text).toContain(
+      'home token split by such a span still matches when the joined neighbours form a home token',
+    );
+    expect(text).toContain(
+      'in `%C3%28` only `%C3` freezes while `%28` can still decode',
+    );
+    expect(text).toContain(
+      'raw slices preserve `%C3%28` after literal separators and an encoded-separator authority remainder can render `%C3(`',
+    );
+    expect(text).toContain(
+      'boundary-preserving literal/percent-encoded ANSI/control separator removal',
+    );
+    expect(text).toContain('decoded-control/`Cf` adjacency recovery');
   });
 
   it('documents remaining display-URI edge classes and the edge baseline migration in LIMITATIONS', () => {
@@ -190,6 +211,23 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('arrayBuffers/external/RSS');
     expect(text).toContain(
       'five-pass encoded authority home name or userinfo separator is likewise not recognized',
+    );
+    expect(text).toContain('short raw-URI cache');
+    expect(text).not.toContain('short raw-URI/segment');
+    expect(text).toContain(
+      'newly adjacent `%XX` units can decode on a later pass within the four-pass cap',
+    );
+    expect(text).toContain(
+      'escape/control span containing `/` or `\\` contributes a separator',
+    );
+    expect(text).toContain(
+      'home token split by such a span still matches when the joined neighbours form a home token',
+    );
+    expect(text).toContain(
+      'in `%C3%28` only `%C3` freezes while `%28` can still decode',
+    );
+    expect(text).toContain(
+      'raw slices preserve `%C3%28` after literal separators and an encoded-separator authority remainder can render `%C3(`',
     );
   });
 
@@ -267,6 +305,20 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain(
       'five-pass encoded authority home name or userinfo separator is likewise not recognized',
     );
+    expect(text).toContain('short raw-URI cache');
+    expect(text).not.toContain('short raw-URI/segment');
+    expect(text).toContain(
+      'newly adjacent `%XX` units decode on a later pass within the four-pass cap',
+    );
+    expect(text).toContain(
+      'escape/control span containing `/` or `\\` contributes a separator',
+    );
+    expect(text).toContain(
+      'in `%C3%28` only `%C3` freezes while `%28` can still decode',
+    );
+    expect(text).toContain(
+      'raw slices preserve `%C3%28` after literal separators and an encoded-separator authority remainder can render `%C3(`',
+    );
   });
 
   it('pins BACKLOG B-067 resolution, commits and the decode-cap decision', () => {
@@ -285,9 +337,10 @@ describe('S9 display-URI hardening documentation', () => {
     expect(resolved).toContain('fixer `1cc3878`');
     expect(resolved).toContain('second-round fixer `5a1358c`');
     expect(resolved).toContain('third-round fixer');
+    expect(resolved).toContain('fourth-round fixer');
     expect(resolved).toContain('URL-specific analysis normalizer');
     expect(resolved).toContain('65,536 raw code units');
-    expect(resolved).toContain('typed-array raw-end offsets');
+    expect(resolved).toContain('typed-array raw-start/end offsets');
     expect(resolved).toContain(
       'pre-scan requires a syntactically valid percent escape that actually decodes before allocating output',
     );
@@ -295,7 +348,18 @@ describe('S9 display-URI hardening documentation', () => {
     expect(resolved).toContain('following user segment can remain visible');
     expect(resolved).toContain('0.9.0');
     expect(resolved).toMatch(/host rows 1[–-]5/);
-    expect(resolved).toContain('third-round fixer');
+    expect(resolved).toContain('short raw-URI cache');
+    expect(resolved).not.toContain('short raw-URI/segment');
+    expect(resolved).toContain(
+      'newly adjacent `%XX` units decode on a later pass within the four-pass cap',
+    );
+    expect(resolved).toContain(
+      'escape/control span containing `/` or `\\` contributes a separator',
+    );
+    expect(resolved).toContain(
+      'in `%C3%28` only `%C3` freezes while `%28` can still decode',
+    );
+    expect(resolved).toContain('prefix repeats');
     expect(resolved).toContain('former first 65,536 raw code units');
     expect(resolved).toContain(
       'single decoded representation and raw-offset map',
@@ -321,7 +385,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(decision).toContain('following user segment can remain visible');
     expect(decision).toContain('first 65,536 raw code units');
     expect(decision).toContain('encoded scheme/root/drive');
-    expect(decision).toContain('typed-array raw-end offsets');
+    expect(decision).toContain('typed-array raw-start/end boundary maps');
     expect(decision).toContain('LIMITATIONS.md');
     expect(decision).toContain('AGENT-INTERFACE.md');
     expect(decision).toContain('Trigger:');

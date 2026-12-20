@@ -392,7 +392,13 @@ and is covered by real producer fixtures.
   analysis text in one linear pass by code point (ANSI/OSC escapes and
   `Cc`/`Cf`/`Zl`/`Zp` controls, including non-BMP `Cf` surrogate pairs as one
   unit) while retaining raw offsets; segments split only after ANSI/OSC removal
-  so separators inside encoded OSC/CSI payloads cannot split mid-escape. For an
+  so separators inside encoded OSC/CSI payloads cannot split mid-escape.
+  Sanitizing between passes clears frozen markers so a decoded control/`Cf`/ANSI
+  sequence removed from inside a `%XX` escape lets newly adjacent `%XX` units
+  decode on a later pass within the four-pass cap while `%FF` and other invalid
+  UTF-8 stay opaque; an escape/control span containing `/` or `\` contributes a
+  separator (unless its joined neighbours form a home token) so removing the
+  span cannot merge a home segment or authority boundary. For an
   absolute path or file URL it consumes repeated leading `file:` prefixes (also
   encoded) with one cursor, removes an optional drive and a `/mnt/<drive>`
   mount, and removes the authority whenever the decoded sanitized leading prefix
@@ -417,11 +423,13 @@ and is covered by real producer fixtures.
   objects, a pre-scan that requires a syntactically valid `%XX` escape that
   actually decodes before allocating output (so `%FF`/`%C3`-only inputs
   allocate no offset map), one shared fatal UTF-8 decoder (BOM-preserving so
-  sanitizer removal stays explicit) and a bounded 256-entry short raw-URI/segment
+  sanitizer removal stays explicit) and a bounded 256-entry short raw-URI
   cache, runs at most four passes for analysis: invalid `%` escapes and invalid
   UTF-8 stay literal, an invalid UTF-8 sequence freezes only its invalid leading
-  bytes and resumes the following valid escapes so `%2F`/`%5C`/`%40` still
-  resolve, `%2F`/`%5C` count as separators at every pass including a leading
+  bytes (in `%C3%28` only `%C3` freezes while `%28` can still decode, raw
+  slices preserve `%C3%28` after literal separators and an encoded-separator
+  authority remainder can render `%C3(`) and resumes the following valid
+  escapes so `%2F`/`%5C`/`%40` still resolve, `%2F`/`%5C` count as separators at every pass including a leading
   one, and `.`/`..` (also encoded and double-encoded, with trailing Windows
   dot/space canonicalized; all-dot+space segments skipped) are resolved before
   the home rule while a parent segment cannot cancel a home root. Each decoded

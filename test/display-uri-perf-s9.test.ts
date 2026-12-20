@@ -33,6 +33,7 @@ describe('display URI decoder performance and scaling', () => {
     { name: 'valid two-byte UTF-8', segment: '%C3%A9' },
     { name: 'valid ASCII escape', segment: '%41' },
     { name: 'valid multibyte plus malformed', segment: '%C3%A9%C3%28' },
+    { name: 'overlong UTF-8 pre-scan failure', segment: '%E0%80%80' },
   ])(
     'enters the decoder linearly for $name at 128 KB and 512 KB',
     ({ segment }) => {
@@ -89,6 +90,20 @@ describe('display URI decoder performance and scaling', () => {
         limitMiB: 192,
         bufferLimitMiB: 96,
         rssLimitMiB: 256,
+      },
+      {
+        name: 'decoded control removal',
+        segment: '%07',
+        limitMiB: 160,
+        bufferLimitMiB: 128,
+        rssLimitMiB: 256,
+      },
+      {
+        name: 'overlong UTF-8 pre-scan failure',
+        segment: '%E0%80%80',
+        limitMiB: 96,
+        bufferLimitMiB: 64,
+        rssLimitMiB: 192,
       },
     ]) {
       const repetition = Math.floor(4_000_000 / entry.segment.length);
@@ -187,13 +202,13 @@ describe('display URI decoder performance and scaling', () => {
     {
       name: 'encoded control prefix before a file URL',
       small: '%07'.repeat(20_000) + `file:///home/${USER}/proj/login.feature`,
-      large: '%07'.repeat(80_000) + `file:///home/${USER}/proj/login.feature`,
+      large: '%07'.repeat(100_000) + `file:///home/${USER}/proj/login.feature`,
       expected: 'proj/login.feature',
     },
     {
       name: 'encoded space prefix before a file URL',
       small: '%20'.repeat(20_000) + `file:///home/${USER}/proj/login.feature`,
-      large: '%20'.repeat(80_000) + `file:///home/${USER}/proj/login.feature`,
+      large: '%20'.repeat(100_000) + `file:///home/${USER}/proj/login.feature`,
       expected: 'proj/login.feature',
     },
     {
@@ -202,7 +217,7 @@ describe('display URI decoder performance and scaling', () => {
         '%07'.repeat(20_000) +
         `//${USER}@localhost/home/${USER}/proj/login.feature`,
       large:
-        '%07'.repeat(80_000) +
+        '%07'.repeat(100_000) +
         `//${USER}@localhost/home/${USER}/proj/login.feature`,
       expected: 'proj/login.feature',
     },
@@ -218,8 +233,25 @@ describe('display URI decoder performance and scaling', () => {
         expect(displayUri(result.display), name).toBe(result.display);
       }
       expect(long.ms, name).toBeLessThan(500);
-      expect(long.ms, name).toBeLessThanOrEqual(short.ms * 16 + 20);
+      expect(long.ms, name).toBeLessThanOrEqual(short.ms * 8 + 20);
     },
     30_000,
   );
+
+  it('bounds the 256-entry short raw-URI cache under churn', () => {
+    const gc = gcCollector();
+    gc();
+    gc();
+    const before = process.memoryUsage();
+    for (let i = 0; i < 20_000; i += 1) {
+      displayUri(`file:///home/${USER}/proj/${i.toString(36)}%41x/login.f`);
+    }
+    gc();
+    gc();
+    gc();
+    const after = process.memoryUsage();
+
+    expect(after.heapUsed - before.heapUsed).toBeLessThan(8 * MiB);
+    expect(after.arrayBuffers - before.arrayBuffers).toBeLessThan(2 * MiB);
+  }, 20_000);
 });

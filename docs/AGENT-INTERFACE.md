@@ -1688,11 +1688,18 @@ control cannot hide a `file:` scheme, absolute root, drive or home segment.
 Analysis decodes the cleaned URI once with at most four decode passes and
 sanitizes the whole decoded analysis text in one linear pass by code point
 (removing ANSI/OSC escapes and `Cc`/`Cf`/`Zl`/`Zp` controls, including non-BMP
-`Cf` surrogate pairs as one unit) while keeping raw offsets. A decoded segment
-is split only after its ANSI/OSC sequences are removed, so separators inside
-encoded OSC/CSI payloads cannot split mid-escape; raw display slices still
-preserve surviving encoded chunks, and a separator that caused splitting
-renders as `/`. There is no 65,536 raw code-unit decoded classification window:
+`Cf` surrogate pairs as one unit) while keeping raw offsets. Sanitizing between
+passes clears frozen markers so a decoded control, `Cf` or ANSI sequence
+removed from inside a `%XX` escape lets the newly adjacent `%XX` units decode
+on a later pass within the four-pass cap, while `%FF` and other invalid UTF-8
+stay literal and opaque. An escape/control span containing `/` or `\` contributes
+a separator instead of disappearing, so removing ANSI/OSC/control payloads
+cannot merge a home segment or authority boundary; a home token split by such a
+span still matches when the joined neighbours form a home token (for example
+`ho<OSC>me`). A decoded segment is split only after its ANSI/OSC sequences are
+removed, so separators inside encoded OSC/CSI payloads cannot split mid-escape;
+raw display slices still preserve surviving encoded chunks, and a separator
+that caused splitting renders as `/`. There is no 65,536 raw code-unit decoded classification window:
 the former first 65,536 raw code units truncation is removed, and scheme,
 leading-root and drive-absolute status are decided across the full decoded and
 sanitized analysis text. Percent-encoded scheme characters (`%66ile:`,
@@ -1734,11 +1741,13 @@ objects, a pre-scan that requires a syntactically valid `%XX` escape that
 actually decodes before allocating the output map or pieces (so `%FF` or
 `%C3`-only inputs allocate no offset map), at most four decode passes, one
 shared fatal UTF-8 decoder (BOM-preserving so sanitizer removal stays explicit)
-and a bounded 256-entry cache for reused short raw URIs/segments: invalid `%`
-escapes and invalid UTF-8 stay literal, and an invalid UTF-8 sequence freezes
-only the invalid leading byte(s) it consumed (`%FF` stays `%FF`; `%C3%28` stays
-literal) then resumes decoding subsequent valid `%XX` groups, so
-`%2F`/`%5C`/`%40` still split and resolve. `%2F` and `%5C` count as separators
+and a bounded 256-entry short raw-URI cache: invalid `%` escapes and invalid
+UTF-8 stay literal, and an invalid UTF-8 sequence freezes only the invalid
+leading byte(s) it consumed (`%FF` stays `%FF`; in `%C3%28` only `%C3` freezes
+while `%28` can still decode, raw slices preserve `%C3%28` after literal
+separators and an encoded-separator authority remainder can render `%C3(`)
+then resumes decoding subsequent valid `%XX` groups, so `%2F`/`%5C`/`%40` still
+split and resolve. `%2F` and `%5C` count as separators
 at every pass, including a leading one. `.` and `..` (also encoded and
 double-encoded, and with Windows trailing dot/space such as `. ` and `.. `) are
 resolved before the home rule; all-dot+space segments such as `... ` are
@@ -1766,8 +1775,10 @@ that is only a home directory (`/home/<user>`, `/mnt/c/Users/<user>`) shows an
 empty display URI. Plain, encoded, double-encoded, decoded-control/segment,
 encoded-prefix/scheme, nested-scheme, post-scheme-whitespace, adjacent-home,
 trailing Windows dot/space, encoded-authority/backslash, invalid-UTF-8-resume,
-encoded-drive, trailing-dot/space dot-segment, decoded-ANSI-separator, non-BMP
-control and `.`/`..` cancellation forms are covered: a local user name does
+encoded-drive, trailing-dot/space dot-segment, decoded-ANSI-separator,
+boundary-preserving literal/percent-encoded ANSI/control separator removal,
+decoded-control/`Cf` adjacency recovery, non-BMP control and `.`/`..`
+cancellation forms are covered: a local user name does
 not appear in the HTML display URI, the summary `uri` or copied failure text.
 `ReportModel` raw URIs for provenance, attachment and log bodies (verbatim
 producer evidence, never scrubbed; B-068) and the compatibility sidecar raw
