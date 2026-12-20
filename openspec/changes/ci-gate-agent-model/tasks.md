@@ -551,7 +551,7 @@ body tests (no re-pin needed), and is closed.
   ignored-prefix scaling, `%FF`/`%C3` no-allocation and heap/arrayBuffers/
   external/RSS/post-GC memory ceilings; removed the duplicate home regex branch
   and the redundant idempotence loop per review; S9 total 285/285 green.
-  Fourth-round fixer `4a25142` and follow-up `681c8e4` added
+  Fourth-round fixer `4a25142` added 27
   boundary-preserving literal/percent-encoded
   ANSI/control separator regressions around `/` and `\` in home, `file:` and
   authority positions, encoded control/`Cf`/bidi/ANSI adjacency re-decode
@@ -559,7 +559,9 @@ body tests (no re-pin needed), and is closed.
   tightened prefix scaling bound (20k/100k repeats, `*8+20`), pre-scan
   `U.decode` failure scaling/memory rows (`%E0%80%80`), 4 MB `%07` sanitizer
   memory row and 256-entry short raw-URI cache churn cap regression; S9 total
-  312/312 green (`285` prior tests intact).
+  312/312 green (`285` prior tests intact). Follow-up `681c8e4` added two
+  repeated-escape home-token regressions and the corresponding docs pins; S9
+  total 314/314 green (`312` prior tests intact).
 - [ ] 9.2 Implement bounded iterative percent decoder/segment mapping and
   canonical home rules with linear cost; update `docs/AGENT-INTERFACE.md`
   display-URI contract and `LIMITATIONS.md` (remaining edge classes + baseline
@@ -641,12 +643,15 @@ body tests (no re-pin needed), and is closed.
   start/end boundary maps and
   preserves a separator for a removed literal/decoded escape or control span
   containing `/` or `\` (while joined home tokens such as `ho<OSC>me` still
-  match and an inserted separator before `@` stays userinfo), sanitizer removal
+  match and a span reaching `@` before the next kept separator is dropped
+  without inserting a separator so userinfo stays a unit, only in authority
+  context and never path context), sanitizer removal
   clears frozen markers so newly adjacent `%XX` units (`%5C`/`%2F`/`%40`)
   decode on a later pass within the four-pass cap while `%FF`/invalid UTF-8
   stay opaque, relative analysis returns `parts: []`, and the 256-entry short
   raw-URI cache is documented and tested; repeated escape spans in one home
-  token and a linear 64-raw-unit joined lookahead are covered. Added 29
+  token were handled by a bounded lookahead that the fifth-round fixer replaced
+  with complete kept-token runs. Added 29
   regressions (literal/encoded boundary-preservation matrix including repeated
   escapes, control/`Cf`/bidi/ANSI adjacency recovery, relative parts invariant,
   tightened `*8+20` prefix scaling with 20k/100k repeats, `%E0%80%80` pre-scan
@@ -679,6 +684,44 @@ body tests (no re-pin needed), and is closed.
   `%E0%80%80` pre-scan failure 1,135.9 ms heap +8.6/+4.0 MiB, arrayBuffers
   +0.0/+0.0 MiB, max RSS 63.4 MiB; 4 MB single `%FF`/`%C3` 36.8/54.8 ms heap
   +7.9/+4.0 MiB, arrayBuffers +0.0/+0.0 MiB, max RSS 61.6/61.5 MiB.
+  Fifth-round fixer replaced the bounded lookahead/sticky-home/raw-slice
+  separator scheme with one linear complete kept-token precomputation,
+  raw-start/end maps with
+  wide/provisional flags, retained literal `vw` maps as the `dc` base,
+  provisional re-evaluation across later decode passes, scheme/drive/
+  localhost joins, authority-only `@` suppression and separator-run guards.
+  Fixed all re-review High/Medium/Low findings without weakening the 314
+  existing S9 tests; added 55 regressions (every re-review repro, adjacency
+  and boundary matrices, HOME variants/case/trailing dot and non-BMP/bidi,
+  `analyzePath` relative shape pin, tightened `%E0%80%80` memory ceilings/
+  no-offset row, 4 MB escape-heavy and 32-OSC-span linear scaling/memory
+  rows) for S9 total 369/369 green; docs and pins updated in
+  `AGENT-INTERFACE.md`, `LIMITATIONS.md`, `ARCHITECTURE.md`, `BACKLOG.md`,
+  `red-run-s9.md`, `display-uri-docs-s9.test.ts` and this task. Default report
+  hash `d941cd76…`, ordinary fixtures and public declarations unchanged;
+  internal `dist/display-path.d.ts` pin unchanged (`24047463…`, manifest
+  `7df01059…`). Verification on this host: `npm run check` green (159/159
+  files, 3,335 passed / 58 skipped) including build-parity after the
+  user-approved one-time S9 step in `eeaa8d0` raised the `dist/cli.js` ceiling
+  to 473,820 B (+12%); current `dist/cli.js` 470,322 B (headroom 3,498 B),
+  `dist/index.js` 400,387 B (ceiling 407,672, headroom 7,285), compat ESM
+  18,463 B (ceiling 18,715) and CJS 300 B (ceiling 306); `npm run test:e2e`
+  green (572 passed / 10 skipped on Chromium, Firefox and WebKit);
+  `npm run package:check` (100 entries, publint/attw good);
+  `openspec validate ci-gate-agent-model --strict` green; `npm run hygiene`
+  green. Further CLI growth needs byte reduction or a new explicit user
+  approval. Isolated 4 MB rows (Node 26.15.1, fresh process, GC before/after):
+  `%25` 134.5 ms heap +40.8/+4.1 MiB, arrayBuffers +30.5/+0.0 MiB, RSS
+  +52.2 MiB; `%C3%28` 180.9 ms heap +80.7/+4.1 MiB, arrayBuffers
+  +30.5/+0.0 MiB, RSS +108.9 MiB; `%07` 141.6 ms heap +40.8/+4.1 MiB,
+  arrayBuffers +40.7/+0.0 MiB, RSS +52.4 MiB; `%E0%80%80` 1,116.2 ms heap
+  +8.6/+4.1 MiB, arrayBuffers +0.0/+0.0 MiB, RSS +10.0 MiB; `%FF`/`%C3`
+  36.1/49.0 ms heap +7.9/+4.1 MiB, arrayBuffers +0.0/+0.0 MiB; 4 MB
+  `\x1b/\x07` repeats 119.8 ms heap +4.6/+4.1 MiB, arrayBuffers
+  +30.5/+0.0 MiB, RSS +6.6 MiB; 4 MB `\x1b]0;foo/bar\x07` repeats 60.4 ms
+  heap +4.5/+4.1 MiB, arrayBuffers +30.5/+15.3 MiB, RSS +6.2 MiB; 4 MB
+  escape repeats timing 71.5-76.7 ms and 32 long 4 MB OSC spans 106.0 ms.
+  Task 9.2 remains unchecked pending host rows 1–5.
   Remaining for the separate host worker after reviews/fixer: browser/host rows
   1–5 (URI/name-leak inspection) or a written approved exception, and final
   review sign-off; task stays unchecked until then.
@@ -860,7 +903,12 @@ body tests (no re-pin needed), and is closed.
   superseding the 2026-12-19 +6% approval and the earlier 2026-12-20 +8%
   approval, for `dist/cli.js` 423054 -> 465359 B ceiling and `dist/index.js`
   370611 -> 407672 B ceiling; compat stays +2% at 300/306 B and
-  18349/18715 B); S20 re-baselines final pre/post sizes.
+  18349/18715 B); after the measured S9 round-5 overflow (470322 B) the user
+  approved a later 2026-12-20 one-time S9 step raising `dist/cli.js` only to
+  +12% over the 0.8.0 baseline (ceiling 473820 B = floor(423054 * 1.12),
+  headroom 3498 B; `dist/index.js` stays +10% at 407672 B and compat stays
+  +2% at 300/306 B and 18349/18715 B; further CLI growth needs trimming or a
+  new explicit user approval); S20 re-baselines final pre/post sizes.
 - [ ] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)
   with migration notes (no breaking schema; featureless baselines with
   `feature: ""` and blank/whitespace-only real-feature-name baselines, changed

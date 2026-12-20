@@ -1685,50 +1685,71 @@ ANSI/OSC/bidi sequences and all `Cc`/line controls including tab, LF and CR
 (rather than replacing them with spaces), trims the value and normalises
 backslashes, so a whitespace, BOM, bidi, ANSI or control prefix or an embedded
 control cannot hide a `file:` scheme, absolute root, drive or home segment.
-Analysis decodes the cleaned URI once with at most four decode passes and
-sanitizes the whole decoded analysis text in one linear pass by code point
-(removing ANSI/OSC escapes and `Cc`/`Cf`/`Zl`/`Zp` controls, including non-BMP
-`Cf` surrogate pairs as one unit) while keeping raw offsets. Sanitizing between
-passes clears frozen markers so a decoded control, `Cf` or ANSI sequence
-removed from inside a `%XX` escape lets the newly adjacent `%XX` units decode
-on a later pass within the four-pass cap, while `%FF` and other invalid UTF-8
-stay literal and opaque. An escape/control span containing `/` or `\` contributes
-a separator instead of disappearing, so removing ANSI/OSC/control payloads
-cannot merge a home segment or authority boundary; a home token split by such a
-span still matches when the joined neighbours form a home token (for example
-`ho<OSC>me`); repeated escape spans inside the same token are checked together
-with a bounded 64-raw-unit lookahead on each side of the span. A decoded
-segment is split only after its ANSI/OSC sequences are
+Analysis then decodes and sanitizes in at most four bounded passes: each pass
+percent-decodes valid escapes and removes ANSI/OSC escapes and
+`Cc`/`Cf`/`Zl`/`Zp` controls including non-BMP `Cf` surrogate pairs as
+one unit while keeping raw-start/end boundary maps. Sanitizing between passes
+clears frozen markers so a decoded control, `Cf` or ANSI sequence removed from
+inside a `%XX` escape lets the newly adjacent `%XX` units decode on a later
+pass within the four-pass cap. Invalid `%` escapes and invalid UTF-8 stay
+literal; an invalid UTF-8 sequence freezes only the invalid leading byte(s) it
+consumed (`%FF` stays `%FF`; in `%C3%28` only `%C3` freezes while `%28`
+can still decode, raw slices preserve `%C3%28` after literal separators and an
+encoded-separator authority remainder can render `%C3(`) and resumes decoding
+subsequent valid `%XX` groups, so `%2F`/`%5C`/`%40` still split and
+resolve. Permanently invalid bytes or sequences (`%FF`, overlong `%E0%80%80`,
+lone continuation bytes) stay opaque and raw, while an invalid fragment can
+decode on a later pass once a removed control makes its bytes adjacent valid
+`%XX` units (for example
+`file://alice%40localhost%2F%C3%07%A9/login.feature` displays
+`é/login.feature`).
+
+Separator insertion uses one linear precomputation of complete kept-token runs:
+between true kept separators the token is built from kept, decoded and sanitized
+characters only (removed escape/control spans are excluded, and raw `%XX`
+text is re-evaluated after decoding rather than frozen into the token). An
+escape/control span containing `/` or `\` contributes a separator only when
+removing it would otherwise merge kept non-separator text; it never increments
+an existing separator run (`//`, `///` and `file:/span/` are guarded while a
+`file:<span>/userinfo@` authority marker is still preserved). The same complete
+token logic joins `file:` and `[A-Za-z]:` tokens across removed spans and joins
+an authority `localhost` host. Inside the authority token, a span that reaches
+`@` before the next kept separator is dropped without inserting a separator so
+userinfo stays a unit; this `@` exception applies only to authority userinfo
+and not to path context. There is no fixed lookahead window and no raw
+`t.slice`. A decoded segment is split only after its ANSI/OSC sequences are
 removed, so separators inside encoded OSC/CSI payloads cannot split mid-escape;
 raw display slices still preserve surviving encoded chunks, and a separator
-that caused splitting renders as `/`. There is no 65,536 raw code-unit decoded classification window:
-the former first 65,536 raw code units truncation is removed, and scheme,
-leading-root and drive-absolute status are decided across the full decoded and
-sanitized analysis text. Percent-encoded scheme characters (`%66ile:`,
-`file%3A`), encoded prefix controls/whitespace/BOM, encoded leading authority
-separators (`%2F%2F`, `%5C%5C`, mixed and `%20%2F%2F`), encoded drive colons or
-separators (`C%3A/`, `%07C%3A/`, `%5C`) and tokens that fit, straddle or start
-beyond 65,536 raw code units classify like their literal forms while raw slices
-stay for display. Repeated leading `file:` prefixes (also encoded) are consumed
-by a single cursor without re-cleaning or re-decoding the remaining path; the
-rest is sanitized and trimmed, and a relative result cannot begin with a
-scheme, drive or absolute marker.
+that caused splitting renders as `/`. There is no 65,536 raw code-unit decoded
+classification window: the former first 65,536 raw code units truncation is
+removed, and scheme, leading-root and drive-absolute status are decided across
+the full decoded and sanitized analysis text. Percent-encoded scheme characters
+(`%66ile:`, `file%3A`), encoded prefix controls/whitespace/BOM, encoded leading
+authority separators (`%2F%2F`, `%5C%5C`, mixed and `%20%2F%2F`), encoded drive
+colons or separators (`C%3A/`, `%07C%3A/`, `%5C`) and tokens that fit, straddle
+or start beyond 65,536 raw code units classify like their literal forms while
+raw slices stay for display. Repeated leading `file:` prefixes (also encoded)
+are consumed by a single cursor without re-cleaning or re-decoding the remaining
+path; the rest is sanitized and trimmed, and a relative result cannot begin
+with a scheme, drive or absolute marker. For a relative URI `analyzePath`
+returns `{ absolute: false, path, parts: [] }`; `displayUri` single-line
+sanitizes `path`, and ordinary relative URIs stay byte-identical.
 
 Whenever the decoded sanitized leading prefix starts with `//` (literal UNC,
 `file://`, repeated-scheme, decoded or encoded slash/backslash authorities,
-including mixed and ignored-prefix forms), authority analysis runs even
-without a `file:` scheme: the decoded authority is split at its first decoded
-`/` or `\` into host and remainder, userinfo (`@`) is stripped only from the
-host part (encoded separators directly before `@` stay part of userinfo), and
-the single-decoded host is classified as empty/`localhost` (removed) or as a
-remote host whose decoded text becomes the first path segment. Encoded
-authority forms such as `%6cocalhost`, `%256cocalhost` and encoded userinfo
-(`%40`) follow the same rule; decoded backslashes in the authority (`%5C`,
-`%255C`) count as path separators before absolute checks and splitting.
-Authority and path segments share the same single decoded representation and
-raw-offset map, so authority-derived text is not decoded a second time. An
-authority whose host separator is encoded displays that single-decoded
-remainder; after a literal separator raw slice encoding is preserved.
+including mixed and ignored-prefix forms), authority analysis runs even without
+a `file:` scheme: the decoded authority is split at its first decoded `/` or
+`\` into host and remainder, userinfo (`@`) is stripped only from the host
+part (encoded separators directly before `@` stay part of userinfo), and the
+single-decoded host is classified as empty/`localhost` (removed) or as a remote
+host whose decoded text becomes the first path segment. Encoded authority forms
+such as `%6cocalhost`, `%256cocalhost` and encoded userinfo (`%40`) follow the
+same rule; decoded backslashes in the authority (`%5C`, `%255C`) count as path
+separators before absolute checks and splitting. Authority and path segments
+share the same single decoded representation and raw-start/end boundary map, so
+authority-derived text is not decoded a second time. An authority whose host
+separator is encoded displays that single-decoded remainder; after a literal
+separator raw slice encoding is preserved.
 
 Each decoded segment is sanitized with the same ANSI/OSC/bidi/Cf/Cc removal
 and trimmed before emptiness, dot/`..`, home, drive and `file:` checks, so a
@@ -1737,32 +1758,32 @@ raw slices are kept only for display and surviving chunks preserve their
 encoding. An encoded drive colon followed by a literal separator (`C%3A/...`,
 `%43:/...`, `file:C%3A/...`) is drive-absolute and loses the drive token like
 `C:/...`.
-Analysis uses a compact manual, bounded, linear percent decoder with a
-typed-array raw-offset map and frozen-flag bits instead of per-group unit
-objects, a pre-scan that requires a syntactically valid `%XX` escape that
-actually decodes before allocating the output map or pieces (so `%FF` or
-`%C3`-only inputs allocate no offset map), at most four decode passes, one
-shared fatal UTF-8 decoder (BOM-preserving so sanitizer removal stays explicit)
-and a bounded 256-entry short raw-URI cache: invalid `%` escapes and invalid
-UTF-8 stay literal, and an invalid UTF-8 sequence freezes only the invalid
-leading byte(s) it consumed (`%FF` stays `%FF`; in `%C3%28` only `%C3` freezes
-while `%28` can still decode, raw slices preserve `%C3%28` after literal
-separators and an encoded-separator authority remainder can render `%C3(`)
-then resumes decoding subsequent valid `%XX` groups, so `%2F`/`%5C`/`%40` still
-split and resolve. `%2F` and `%5C` count as separators
-at every pass, including a leading one. `.` and `..` (also encoded and
-double-encoded, and with Windows trailing dot/space such as `. ` and `.. `) are
-resolved before the home rule; all-dot+space segments such as `... ` are
-skipped, and a parent segment cannot cancel a home root. A `Users`, `home` or
-`Documents and Settings` segment (case-insensitively, trailing Windows
-dots/spaces canonicalized, for example `Users.` or `Users `) and the next
-non-home segment after it are then dropped **wherever they occur** in the
-absolute path, repeatedly, including a trailing home segment; adjacent home
-segments (`home/home/<user>`) drop every adjacent home segment plus the next
-non-home segment. Display segments are sanitized and trimmed before joining;
-segments that sanitize to empty and drive-token or `file:`-prefix segments are
-dropped before joining so an emitted result is not re-parsed as a drive,
-scheme or absolute root and `displayUri` is idempotent:
+Analysis uses a compact manual, bounded, linear percent decoder with
+typed-array raw-start/end boundary maps (`b` raw starts with
+frozen/wide/provisional bits, `a` raw ends) instead of per-group unit objects, a pre-scan
+that requires a syntactically valid `%XX` escape that actually decodes before
+allocating the output map or pieces (so `%FF` or `%C3`-only inputs allocate no
+offset map), at most four decode passes, one shared fatal UTF-8 decoder
+(BOM-preserving so sanitizer removal stays explicit) and a bounded 256-entry
+short raw-URI cache: invalid `%` escapes and invalid UTF-8 stay literal, and
+an invalid UTF-8 sequence freezes only the invalid leading byte(s) it consumed
+(`%FF` stays `%FF`; in `%C3%28` only `%C3` freezes while `%28` can still
+decode, raw slices preserve `%C3%28` after literal separators and an
+encoded-separator authority remainder can render `%C3(`) then resumes decoding
+subsequent valid `%XX` groups, so `%2F`/`%5C`/`%40` still split and resolve.
+`%2F` and `%5C` count as separators at every pass, including a leading one.
+`.` and `..` (also encoded and double-encoded, and with Windows trailing
+dot/space such as `. ` and `.. `) are resolved before the home rule; all-dot+space
+segments such as `... ` are skipped, and a parent segment cannot cancel a home
+root. A `Users`, `home` or `Documents and Settings` segment (case-insensitively,
+trailing Windows dots/spaces canonicalized, for example `Users.` or `Users `)
+and the next non-home segment after it are then dropped **wherever they occur**
+in the absolute path, repeatedly, including a trailing home segment; adjacent
+home segments (`home/home/<user>`) drop every adjacent home segment plus the
+next non-home segment. Display segments are sanitized and trimmed before
+joining; segments that sanitize to empty and drive-token or `file:`-prefix
+segments are dropped before joining so an emitted result is not re-parsed as a
+drive, scheme or absolute root and `displayUri` is idempotent:
 `displayUri(displayUri(x)) === displayUri(x)`. Display text keeps its original
 encoding for surviving chunks, except separators that caused splitting are
 rendered as `/`. The display URI joins the remaining segments with `/` and
@@ -1778,28 +1799,28 @@ empty display URI. Plain, encoded, double-encoded, decoded-control/segment,
 encoded-prefix/scheme, nested-scheme, post-scheme-whitespace, adjacent-home,
 trailing Windows dot/space, encoded-authority/backslash, invalid-UTF-8-resume,
 encoded-drive, trailing-dot/space dot-segment, decoded-ANSI-separator,
-boundary-preserving literal/percent-encoded ANSI/control separator removal,
+complete-kept-token literal/percent-encoded ANSI/control separator handling,
 decoded-control/`Cf` adjacency recovery, non-BMP control and `.`/`..`
-cancellation forms are covered: a local user name does
-not appear in the HTML display URI, the summary `uri` or copied failure text.
-`ReportModel` raw URIs for provenance, attachment and log bodies (verbatim
-producer evidence, never scrubbed; B-068) and the compatibility sidecar raw
-URIs stay unchanged. `displayUri` is linear in the input length. Memory stays
-proportional to the input (typed-array maps and bounded structures; 4 MB
-long-segment and malformed/undecodable heap, arrayBuffers/external/RSS and
-post-GC evidence are recorded in `BACKLOG.md` and `tasks.md`). Changed edge
-display URIs can differ from 0.8.0, so old baselines whose repeated-row
-identity used such an edge display URI no longer match and need re-baselining
-with 0.9.0; there is no automatic migration. Relative URIs are
-single-line-sanitized (ANSI/OSC/bidi/control and line characters removed or
-collapsed) and keep the existing `/features/` marker and last-three fallback;
-ordinary relative and absolute URIs stay byte-identical. A relative path that
-starts with a home segment is outside the home-removal rule. Because the
-decoder is capped at four passes, more than four nested encodings are not
-unwrapped: a five-pass encoded home name is not recognized and the following
-user segment can remain visible (`%2525252568ome/<user>/proj/login.feature`
-displays `<user>/proj/login.feature`), and a five-pass encoded authority home
-name or userinfo separator is likewise not recognized
+cancellation forms are covered: a local user name does not appear in the HTML
+display URI, the summary `uri` or copied failure text. `ReportModel` raw URIs
+for provenance, attachment and log bodies (verbatim producer evidence, never
+scrubbed; B-068) and the compatibility sidecar raw URIs stay unchanged.
+`displayUri` is linear in the input length. Memory stays proportional to the
+input (typed-array boundary maps and bounded structures; 4 MB long-segment and
+malformed/undecodable heap, arrayBuffers/external/RSS and post-GC evidence are
+recorded in `BACKLOG.md` and `tasks.md`). Changed edge display URIs can differ
+from 0.8.0, so old baselines whose repeated-row identity used such an edge
+display URI no longer match and need re-baselining with 0.9.0; there is no
+automatic migration. Relative URIs are single-line-sanitized (ANSI/OSC/bidi/
+control and line characters removed or collapsed) and keep the existing
+`/features/` marker and last-three fallback; ordinary relative and absolute
+URIs stay byte-identical. A relative path that starts with a home segment is
+outside the home-removal rule. Because the decoder is capped at four passes,
+more than four nested encodings are not unwrapped: a five-pass encoded home
+name is not recognized and the following user segment can remain visible
+(`%2525252568ome/<user>/proj/login.feature` displays
+`<user>/proj/login.feature`), and a five-pass encoded authority home name or
+userinfo separator is likewise not recognized
 (`file://%2525252568ome/<user>/proj/login.feature` displays
 `<user>/proj/login.feature`;
 `file://<user>%2525252540localhost/home/<user>/proj/login.feature` displays

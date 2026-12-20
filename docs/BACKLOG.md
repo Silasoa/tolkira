@@ -141,13 +141,12 @@ asks or a locale needs them:
   `src/display-path.ts` uses a URL-specific analysis
   normalizer that removes literal BOMs and other `Cf` controls, ANSI/OSC/bidi
   and all `Cc`/line controls including tab, LF and CR (not spaces), trims and
-  normalises backslashes before scheme/path analysis. Analysis decodes the
-  cleaned URI once with at most four decode passes and sanitizes the whole
-  decoded analysis text in one linear pass by code point (ANSI/OSC escapes and
-  `Cc`/`Cf`/`Zl`/`Zp` controls, including non-BMP `Cf` surrogate pairs as one
-  unit) while keeping raw offsets; decoded segments are split only after
-  ANSI/OSC removal, so encoded separators inside OSC/CSI payloads cannot split
-  mid-escape. Scheme, leading-root and drive-absolute status cover the full
+  normalises backslashes before scheme/path analysis. Analysis decodes and
+  sanitizes in at most four bounded passes: each pass removes ANSI/OSC escapes
+  and `Cc`/`Cf`/`Zl`/`Zp` controls, including non-BMP `Cf` surrogate pairs as
+  one unit, while keeping raw-start/end boundary maps; decoded segments are
+  split only after ANSI/OSC removal, so encoded separators inside OSC/CSI
+  payloads cannot split mid-escape. Scheme, leading-root and drive-absolute status cover the full
   decoded and sanitized analysis text: the former first 65,536 raw code units
   decoded classification window is removed, so an encoded scheme/root/drive
   token that fits, straddles or starts beyond 65,536 raw code units behind an
@@ -166,14 +165,15 @@ asks or a locale needs them:
   directly before `@` remain userinfo), removes empty/`localhost`, turns a
   remote decoded host into the first path segment, and counts decoded
   backslashes as separators; authority and path segments share one single
-  decoded representation and raw-offset map, so authority-derived text is not
-  decoded a second time. Each decoded segment is sanitized with the same
+  decoded representation and raw-start/end boundary map, so authority-derived
+  text is not decoded a second time. Each decoded segment is sanitized with the same
   ANSI/OSC/bidi/Cf/Cc removal and trimmed before emptiness, dot/`..`, home,
   drive and `file:` checks, so a control-only decoded segment is skipped
   instead of absorbing the home rule; raw slices are preserved only for display
   and surviving chunks keep their raw encoding while split separators render as
   `/`. The manual decoder is compact and bounded: typed-array raw-start/end
-  offsets with frozen-flag bits replace per-group unit objects, a pre-scan
+  boundary maps (`b` raw starts with frozen/wide/provisional bits, `a` raw ends)
+  replace per-group unit objects, a pre-scan
   requires a syntactically valid percent escape that actually decodes before
   allocating output (so `%FF`/`%C3`-only inputs allocate no offset map), at
   most four decode passes run with one shared fatal BOM-preserving UTF-8
@@ -182,16 +182,26 @@ asks or a locale needs them:
   invalid leading bytes: `%FF` stays `%FF`, and in `%C3%28` only `%C3` freezes
   while `%28` can still decode, raw slices preserve `%C3%28` after literal
   separators and an encoded-separator authority remainder can render `%C3(`;
-  subsequent valid escapes resume so `%2F`/`%5C`/`%40` still resolve).
-  Sanitizing between passes clears frozen markers so a decoded control/`Cf`/
-  ANSI sequence removed from inside a `%XX` escape lets newly adjacent `%XX`
-  units decode on a later pass within the four-pass cap while invalid UTF-8
-  stays opaque. An escape/control span containing `/` or `\` contributes a
-  separator instead of disappearing so home and authority boundaries cannot
-  merge; a home token split by such a span still matches when its joined
-  neighbours form a home token (`ho<OSC>me`), repeated escapes in one token are
-  checked together, and the joined lookahead is bounded to 64 raw units on each
-  side. Dot/`..` resolution protects the
+  permanently invalid bytes or sequences such as `%FF`, overlong `%E0%80%80` and
+  lone continuation bytes stay opaque, while invalid fragments can decode on a
+  later pass once removal makes `%XX` bytes adjacent valid, for example
+  `file://alice%40localhost%2F%C3%07%A9/login.feature` displays
+  `é/login.feature`; subsequent valid escapes resume so `%2F`/`%5C`/`%40` still
+  resolve). Sanitizing between passes clears frozen markers so a decoded
+  control/`Cf`/ANSI sequence removed from inside a `%XX` escape lets newly
+  adjacent `%XX` units decode on a later pass within the four-pass cap while
+  invalid UTF-8 stays opaque. Separator insertion uses one linear precomputation
+  of complete kept-token runs from kept, decoded and sanitized characters only
+  (removed spans are excluded and raw `%XX` text is re-evaluated after
+  decoding); a removed span containing `/` or `\` contributes a separator only
+  when removal would otherwise merge kept non-separator text and never
+  increments an existing separator run (`//`, `///` and `file:/span/` are
+  guarded while `file:<span>/userinfo@` is preserved). It joins `file:` and
+  `[A-Za-z]:` tokens across spans and authority `localhost` hosts; inside the
+  authority token a span that reaches `@` before the next kept separator is
+  dropped without inserting a separator so userinfo stays a unit, and this
+  `@` exception applies only to authority userinfo, never path context. There
+  is no fixed lookahead window and no raw slice. Dot/`..` resolution protects the
   home root and canonicalizes
   trailing dot/space dot segments (all-dot+space skipped); trailing Windows
   dot/space home segments canonicalize; adjacent home segments drop every
@@ -252,8 +262,8 @@ asks or a locale needs them:
   sanitizer removal so `%5C`/`%2F`/`%40` formed across removed controls decode
   within the four-pass cap, relative analysis returns empty `parts`, and the
   256-entry short raw-URI cache is bounded and tested; a follow-up fixer
-  addition handles repeated escapes in one home token with a linear
-  64-raw-unit lookahead. Gate on `681c8e4`: `npm run check` green (159 files
+  addition handled repeated escapes in one home token; the fifth-round fixer
+  replaced that bounded lookahead scheme with complete kept-token runs. Gate on `681c8e4`: `npm run check` green (159 files
   / 3,281 passed / 58 skipped, 95.89 % statements,
   90.0 % branches, 97.2 % functions, 97.01 % lines; display-path 99.69 %
   statements, 96.42 % branches, 100 % functions, 99.64 % lines), `npm run
@@ -265,7 +275,39 @@ asks or a locale needs them:
   465,343 B (ceiling 465,359, headroom 16), `dist/index.js` 395,408 B (ceiling
   407,672, headroom 12,264), compat ESM 18,463 B (ceiling 18,715, headroom
   252) and CJS 300 B (ceiling 306, headroom 6). Tasks 9.1 stays ticked and
-  9.2 stays unchecked pending host rows 1–5.
+  9.2 stays unchecked pending host rows 1–5. Fifth-round fixer replaced the
+  bounded lookahead/sticky-home/raw-slice separator scheme with one linear
+  complete kept-token precomputation, raw-start/end boundary maps with
+  wide/provisional flags, retained literal `vw` maps as the `dc` base,
+  provisional re-evaluation across later decode passes, scheme/drive/localhost
+  joins, authority-only `@` suppression and separator-run guards; fixed all
+  re-review High/Medium/Low findings without weakening the 314 existing S9
+  tests and added 55 regressions for S9 total 369/369 green. Docs/pins
+  refreshed in `AGENT-INTERFACE.md`, `LIMITATIONS.md`, `ARCHITECTURE.md`,
+  `BACKLOG.md`, `red-run-s9.md`, `tasks.md` and
+  `display-uri-docs-s9.test.ts`; default report hash `d941cd76…`, ordinary
+  fixtures and public declarations unchanged, internal
+  `dist/display-path.d.ts` pin unchanged (`24047463…`, manifest
+  `7df01059…`). Verification: `npm run check` green (159 files / 3,335 passed
+  / 58 skipped) including build-parity after the user-approved one-time S9
+  step in `eeaa8d0` raised the `dist/cli.js` ceiling to 473,820 B (+12%);
+  current `dist/cli.js` 470,322 B (headroom 3,498 B), `dist/index.js` 400,387 B
+  (ceiling 407,672 B, headroom 7,285 B), compat ESM 18,463 B (ceiling 18,715
+  B) and CJS 300 B (ceiling 306 B); `npm run test:e2e` 572 passed / 10
+  skipped on Chromium, Firefox and WebKit; `npm run package:check` 100
+  entries good; strict OpenSpec validation and `npm run hygiene` green.
+  Further CLI growth needs byte reduction or a new explicit user approval.
+  Isolated 4 MB rows: `%25`
+  134.5 ms heap +40.8/+4.1 MiB, arrayBuffers +30.5/+0.0 MiB, RSS +52.2 MiB;
+  `%C3%28` 180.9 ms heap +80.7/+4.1 MiB, arrayBuffers +30.5/+0.0 MiB, RSS
+  +108.9 MiB; `%07` 141.6 ms heap +40.8/+4.1 MiB, arrayBuffers +40.7/+0.0
+  MiB, RSS +52.4 MiB; `%E0%80%80` 1,116.2 ms heap +8.6/+4.1 MiB, arrayBuffers
+  +0.0/+0.0 MiB, RSS +10.0 MiB; `%FF`/`%C3` 36.1/49.0 ms heap +7.9/+4.1 MiB,
+  arrayBuffers +0.0/+0.0 MiB; 4 MB `\x1b/\x07` repeats 119.8 ms heap
+  +4.6/+4.1 MiB, arrayBuffers +30.5/+0.0 MiB, RSS +6.6 MiB; 4 MB
+  `\x1b]0;foo/bar\x07` repeats 60.4 ms heap +4.5/+4.1 MiB, arrayBuffers
+  +30.5/+15.3 MiB, RSS +6.2 MiB; 4 MB escape repeats timing 71.5-76.7 ms and
+  32 long 4 MB OSC spans 106.0 ms.
   Residual: a relative path starting with a home segment stays unchanged;
   more than four nested decode passes stay raw, so a five-pass encoded home
   name is not recognized and its following user segment can remain visible, and
@@ -1063,13 +1105,18 @@ asks or a locale needs them:
   encoded-ignored prefix, including just-fits, straddling and fully-beyond
   boundary forms) is still classified; no window residual remains. The decoder
   pre-scan requires a syntactically valid percent escape that actually decodes
-  before allocating output, so `%FF`/`%C3`-only inputs allocate no offset map;
-  the decoder remains compact (typed-array raw-start/end boundary maps with
-  frozen flags, flat segment storage), and the sanitizer removes
-  ANSI/OSC/controls in one linear pass before splitting, clearing frozen
-  markers so newly adjacent `%XX` units decode on a later pass and preserving
-  separators from removed escape/control spans (documented in
-  `AGENT-INTERFACE.md` and `LIMITATIONS.md`). Trigger: a producer fixture or
+  before allocating output, so `%FF`/`%C3`/`%E0%80%80`-only inputs allocate no
+  offset map; the decoder remains compact (typed-array raw-start/end boundary
+  maps with frozen/wide/provisional bits, flat segment storage), and each of at
+  most four passes sanitizes ANSI/OSC/controls before splitting and clears
+  frozen markers so newly adjacent `%XX` units can decode on a later pass
+  (invalid fragments can decode once removal makes valid bytes adjacent, while
+  permanently invalid bytes/sequences such as `%FF`, overlong `%E0%80%80` and
+  lone continuations stay opaque). Separator insertion uses one linear
+  precomputation of complete kept-token runs that joins `file:`/`drive` tokens
+  and authority `localhost`, never increments an existing separator run, and
+  keeps the authority-only `@` exception distinct from path context (documented
+  in `AGENT-INTERFACE.md` and `LIMITATIONS.md`). Trigger: a producer fixture or
   user report shows a user name or misclassified scheme surviving through five
   or more encoding layers; then raise the relevant constant deliberately with
   boundary/perf/memory tests and a migration note, or document the new layer.
@@ -1244,8 +1291,14 @@ asks or a locale needs them:
   approved +10% over the 0.8.0 baseline for `dist/cli.js` and `dist/index.js`
   only (ceilings 465359 B and 407672 B; pre-change 423054 B and 370611 B),
   with `preChangeBytes` kept at the 0.8.0 values. Compat bundles stay at the
-  existing +2% ceilings (300/306 B and 18349/18715 B). Trigger: S20 final
-  re-baseline or the next release; S20 re-pins final 0.9.0 sizes.
+  existing +2% ceilings (300/306 B and 18349/18715 B). After the measured S9
+  round-5 overflow (`dist/cli.js` 470322 B), the user approved a later
+  2026-12-20 one-time S9 step raising `dist/cli.js` only by +2 percentage
+  points to +12% over the 0.8.0 baseline (ceiling 473820 B, headroom 3498 B);
+  `dist/index.js` stays at +10% (ceiling 407672 B, measured 400387 B) and
+  compat bundles stay +2% (18463/18715 B and 300/306 B). Further `dist/cli.js`
+  growth needs byte reduction or a new explicit user approval. Trigger: S20
+  final re-baseline or the next release; S20 re-pins final 0.9.0 sizes.
 - **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**
   The linear DOCTYPE scanner tracks quotes and `[...]` depth but does not skip
   XML comments or processing instructions inside an internal subset, so a rare

@@ -34,6 +34,11 @@ describe('display URI decoder performance and scaling', () => {
     { name: 'valid ASCII escape', segment: '%41' },
     { name: 'valid multibyte plus malformed', segment: '%C3%A9%C3%28' },
     { name: 'overlong UTF-8 pre-scan failure', segment: '%E0%80%80' },
+    { name: 'slash-bearing escape and control', segment: 'a\u001b/\u0007' },
+    {
+      name: 'slash-bearing OSC escape and control',
+      segment: 'a\u001b]0;foo/bar\u0007',
+    },
   ])(
     'enters the decoder linearly for $name at 128 KB and 512 KB',
     ({ segment }) => {
@@ -101,9 +106,16 @@ describe('display URI decoder performance and scaling', () => {
       {
         name: 'overlong UTF-8 pre-scan failure',
         segment: '%E0%80%80',
+        limitMiB: 48,
+        bufferLimitMiB: 8,
+        rssLimitMiB: 96,
+      },
+      {
+        name: 'slash-bearing escape and control spans',
+        segment: '\u001b/\u0007',
         limitMiB: 96,
         bufferLimitMiB: 64,
-        rssLimitMiB: 192,
+        rssLimitMiB: 128,
       },
     ]) {
       const repetition = Math.floor(4_000_000 / entry.segment.length);
@@ -147,8 +159,13 @@ describe('display URI decoder performance and scaling', () => {
   it('does not allocate offset maps for syntactically valid but undecodable escapes', () => {
     const gc = gcCollector();
     for (const entry of [
-      { name: 'invalid single-byte escapes', segment: '%FF' },
-      { name: 'truncated two-byte escapes', segment: '%C3' },
+      { name: 'invalid single-byte escapes', segment: '%FF', limitMs: 1500 },
+      { name: 'truncated two-byte escapes', segment: '%C3', limitMs: 1500 },
+      {
+        name: 'overlong UTF-8 pre-scan failure',
+        segment: '%E0%80%80',
+        limitMs: 3000,
+      },
     ]) {
       const repetition = Math.floor(4_000_000 / entry.segment.length);
       const uri = `${BASE}${entry.segment.repeat(repetition)}login.feature`;
@@ -162,7 +179,7 @@ describe('display URI decoder performance and scaling', () => {
       expect(display).not.toContain(USER);
       expect(display.endsWith('login.feature')).toBe(true);
       expect(displayUri(display)).toBe(display);
-      expect(ms, entry.name).toBeLessThan(1500);
+      expect(ms, entry.name).toBeLessThan(entry.limitMs);
       expect(after.heapUsed - before.heapUsed, entry.name).toBeLessThan(
         32 * MiB,
       );
@@ -237,6 +254,33 @@ describe('display URI decoder performance and scaling', () => {
     },
     30_000,
   );
+
+  it('scales linearly for separator-bearing escape repetitions and long OSC spans', () => {
+    const esc = (n: number): string =>
+      `${BASE}${'\u001b/\u0007'.repeat(n)}login.feature`;
+    const smallEsc = measured(esc(250_000), 3);
+    const largeEsc = measured(esc(1_000_000), 3);
+
+    expect(smallEsc.display).toBe('proj/login.feature');
+    expect(largeEsc.display).toBe('proj/login.feature');
+    expect(largeEsc.display).not.toContain(USER);
+    expect(displayUri(largeEsc.display)).toBe(largeEsc.display);
+    expect(largeEsc.ms).toBeLessThan(1500);
+    expect(largeEsc.ms).toBeLessThanOrEqual(smallEsc.ms * 8 + 20);
+
+    const osc = (payload: number): string =>
+      `${BASE}${('a\u001b]0;' + 'x'.repeat(payload) + '/y\u0007').repeat(32)}login.feature`;
+    const smallOsc = measured(osc(32_000), 3);
+    const largeOsc = measured(osc(128_000), 3);
+
+    for (const result of [smallOsc, largeOsc]) {
+      expect(result.display).not.toContain(USER);
+      expect(result.display.endsWith('login.feature')).toBe(true);
+      expect(displayUri(result.display)).toBe(result.display);
+    }
+    expect(largeOsc.ms).toBeLessThan(1500);
+    expect(largeOsc.ms).toBeLessThanOrEqual(smallOsc.ms * 8 + 20);
+  }, 30_000);
 
   it('bounds the 256-entry short raw-URI cache under churn', () => {
     const gc = gcCollector();

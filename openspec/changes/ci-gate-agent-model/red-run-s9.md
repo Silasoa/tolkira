@@ -166,3 +166,148 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   1–5 (URI/name-leak inspection) or a written approved exception, B-067 backlog
   resolution (S20 or 9.2), review set SCR/CR/DAR/STR/SEC/PCA and the S9 commit.
   No production code, docs, config or generated artifacts were changed here.
+
+
+## Fixer addenda (rounds 1-5)
+
+### Round 1 fixer `1cc3878`
+
+- Added hardening regressions for encoded-backslash authority, invalid-UTF-8
+  partial freeze/resume, prefix/control trimming, encoded drive colons,
+  trailing dot/space dot segments, emission/baseline idempotence, the five-pass
+  residual, observable UTF-8 authority and decoder-entering/home-like perf
+  scaling in `test/display-uri-hardening-s9.test.ts`,
+  `test/display-uri-perf-s9.test.ts` and `test/display-uri-utf8-s9.test.ts`.
+- All 81 implementer S9 tests stayed intact; S9 total 151/151 green.
+
+### Round 2 fixer `5a1358c`
+
+- Added regressions for literal tab/LF/CR and Cf/BOM/bidi/ANSI removal inside
+  scheme/home/drive, decoded-segment sanitization and control-only skipping
+  with raw-slice preservation, bounded decoded-prefix classification for
+  encoded scheme/root/drive/BOM/authority, nested `file:`/post-scheme
+  whitespace, frozen/later-pass UTF-8 resume, and shared warmup/median timing
+  plus 4 MB long-segment memory/perf ceilings.
+- Existing 151 S9 tests intact; S9 total 218/218 green (67 added).
+- Gate on `5a1358c`: `npm run check` green (159 files / 3,185 passed / 58
+  skipped, 95.81 % statements); `npm run test:e2e` green (572 passed / 10
+  skipped on Chromium, Firefox and WebKit); `npm run package:check` (100
+  entries), `openspec validate ci-gate-agent-model --strict` and
+  `npm run hygiene` green. Default report hash `d941cd76?` unchanged;
+  ordinary fixtures and public declarations unchanged; internal
+  `dist/display-path.d.ts` pin changed (`24047463?`, manifest
+  `7df01059?`) only for the stale comment cleanup. Bundles `dist/cli.js`
+  465,068 B (ceiling 465,359, headroom 291), `dist/index.js` 395,133 B
+  (ceiling 407,672, headroom 12,539), compat ESM 18,466 B (ceiling 18,715,
+  headroom 249) and CJS 300 B (ceiling 306, headroom 6).
+
+### Round 3 fixer `6773729`
+
+- Added regressions for encoded leading authority separators/UNC/userinfo,
+  non-BMP `Cf` removal, full decoded classification boundary
+  (fits/straddles/beyond 65,536 raw units), encoded ANSI/OSC/CSI separator
+  removal, decoded authority separator/`@` split, single-decoded five-pass
+  authority residual, repeated literal/encoded `file:` and ignored-prefix
+  scaling, `%FF`/`%C3` no-allocation and heap/arrayBuffers/external/RSS/
+  post-GC memory ceilings; removed the duplicate home regex branch and the
+  redundant idempotence loop per review.
+- Existing 218 S9 tests intact; S9 total 285/285 green (67 added).
+- Gate on `6773729`: `npm run check` green (159 files / 3,252 passed / 58
+  skipped, 95.76 % statements, 89.95 % branches, 97.2 % functions, 96.95 %
+  lines; display-path 97.36 % statements); `npm run test:e2e` green (572
+  passed / 10 skipped on Chromium, Firefox and WebKit);
+  `npm run package:check` (100 entries), strict OpenSpec validation and
+  `npm run hygiene` green. Default report hash `d941cd76?` unchanged;
+  ordinary fixtures and public declarations unchanged; internal
+  `dist/display-path.d.ts` pin unchanged (`24047463?`, manifest
+  `7df01059?`). Bundles `dist/cli.js` 464,933 B (ceiling 465,359, headroom
+  426), `dist/index.js` 394,998 B (ceiling 407,672, headroom 12,674),
+  compat ESM 18,463 B (ceiling 18,715, headroom 252) and CJS 300 B (ceiling
+  306, headroom 6).
+
+### Round 4 fixer `4a25142` and follow-up `681c8e4`
+
+- `4a25142` resolved SEC High escape-boundary and decoded-control adjacency
+  leaks plus PCA/STR/DAR lows: literal/decoded escape spans containing `/` or
+  `\` preserved a separator (except joined home tokens), frozen markers cleared
+  after sanitizer removal so `%5C`/`%2F`/`%40` formed across removed
+  controls decoded within the four-pass cap, relative analysis returned empty
+  `parts`, and the 256-entry short raw-URI cache was bounded and tested; added
+  27 regressions for S9 total 312/312 green (285 prior tests intact).
+- Follow-up `681c8e4` added two repeated-escape home-token regressions and the
+  matching docs pins; S9 total 314/314 green (312 prior tests intact). The
+  follow-up also completed the docs-only evidence commit `5628ca7`.
+- Gate on `681c8e4`: `npm run check` green (159 files / 3,281 passed / 58
+  skipped, 95.89 % statements, 90.0 % branches, 97.2 % functions, 97.01 %
+  lines; display-path 99.69 % statements, 96.42 % branches, 100 % functions,
+  99.64 % lines); `npm run test:e2e` green (572 passed / 10 skipped on
+  Chromium, Firefox and WebKit); `npm run package:check` (100 entries),
+  strict OpenSpec validation and `npm run hygiene` green. Default report
+  hash `d941cd76?`, ordinary fixtures, public declarations and internal
+  `dist/display-path.d.ts` pin unchanged (`24047463?`, manifest
+  `7df01059?`). Bundles `dist/cli.js` 465,343 B (ceiling 465,359, headroom
+  16), `dist/index.js` 395,408 B (ceiling 407,672, headroom 12,264), compat
+  ESM 18,463 B (ceiling 18,715, headroom 252) and CJS 300 B (ceiling 306,
+  headroom 6). Perf/memory on Node 26.15.1: literal `file:` 20k/100k prefix
+  repeats 1.3/4.2 ms; `%66ile:` 20k/100k 6.1/19.2 ms; `%07` ignored prefix
+  20k/100k 2.6/11.6 ms; `%20` ignored prefix 1.6/8.8 ms; `%07` UNC-authority
+  prefix 1.8/9.9 ms; malformed `%ZZ/` 1/2/4/8 MB 16.5/29.2/93.1/214.0 ms;
+  250k-`%` 0.8 ms; 4 MB decoder-entering >64-code-unit corpora `%C3%28/`
+  171.7 ms, `%25/` 138.2 ms, `%C3%A9/` 413.1 ms, `%41/` 109.9 ms, mixed
+  `%C3%A9%C3%28/` 315.1 ms, `%E0%80%80/` 1,293.9 ms; isolated 4 MB memory
+  rows `%25` heap +40.8 post-GC +4.0 MiB, `%C3%28` +74.9 post-GC +4.0 MiB,
+  `%07` +31.4/+4.0 MiB with arrayBuffers +40.7/+0.0 MiB, `%E0%80%80`
+  +8.6/+4.0 MiB with arrayBuffers +0.0/+0.0 MiB, `%FF`/`%C3` +7.9/+4.0
+  MiB each.
+
+### Round 5 fixer
+
+- Replaced the round-4 bounded lookahead/sticky-home/raw-slice separator scheme
+  in `src/display-path.ts` with one linear precomputation of complete
+  kept-token runs, raw-start/end boundary maps with wide/provisional flags,
+  literal `vw` view retained as the `dc` base, provisional re-evaluation for
+  later decode passes, scheme/drive/localhost joins, authority-only `@`
+  suppression and separator-run guards. Fixed all High/Medium/Low findings
+  from re-review round 4 without weakening the 314 existing S9 tests.
+- Added 55 regressions in `test/display-uri-hardening-s9.test.ts`,
+  `test/display-uri-perf-s9.test.ts` and
+  `test/display-uri-docs-s9.test.ts`: every re-review repro (extra separator
+  runs, split scheme/drive, home-token split/padding/OSC/CSI/encoded chars,
+  authority host/userinfo/`@` split, literal map retention, invalid UTF-8
+  fragment behavior), adjacency/boundary matrices, HOME case/trailing-dot and
+  non-BMP/bidi variants, the `analyzePath` relative shape pin, tightened
+  `%E0%80%80` memory ceilings/no-offset row, and 4 MB escape-heavy/OSC
+  linear-scaling and memory rows. S9 total 369/369 green (314 prior tests
+  intact); full `npm run check`: 159/159 files / 3,335 passed / 58 skipped
+  green.
+- Docs updated in `docs/AGENT-INTERFACE.md`, `docs/LIMITATIONS.md`,
+  `docs/ARCHITECTURE.md`, `docs/BACKLOG.md`,
+  `openspec/changes/ci-gate-agent-model/tasks.md` and this record;
+  `docs/` pins updated in `test/display-uri-docs-s9.test.ts`. Default report
+  hash `d941cd76?`, ordinary fixtures and public declarations unchanged;
+  internal `dist/display-path.d.ts` pin unchanged (`24047463?`, manifest
+  `7df01059?`).
+- Verification on this host: `npm run check` green (159 files / 3,335 passed
+  / 58 skipped) including build-parity after the user-approved one-time S9
+  step in `eeaa8d0` raised the `dist/cli.js` ceiling to 473,820 B (+12%); all
+  other checks are green: `npm run test:e2e` (572 passed / 10 skipped on
+  Chromium, Firefox and WebKit), `npm run package:check` (100 entries,
+  publint/attw good), `openspec validate ci-gate-agent-model --strict`,
+  `npm run hygiene` and default report hash `d941cd76…`. Isolated 4 MB rows: `%25` 134.5 ms
+  heap +40.8/+4.1 MiB, arrayBuffers +30.5/+0.0 MiB, RSS +52.2 MiB;
+  `%C3%28` 180.9 ms heap +80.7/+4.1 MiB, arrayBuffers +30.5/+0.0 MiB, RSS
+  +108.9 MiB; `%07` 141.6 ms heap +40.8/+4.1 MiB, arrayBuffers +40.7/+0.0
+  MiB, RSS +52.4 MiB; `%E0%80%80` 1,116.2 ms heap +8.6/+4.1 MiB,
+  arrayBuffers +0.0/+0.0 MiB, RSS +10.0 MiB; `%FF`/`%C3` 36.1/49.0 ms heap
+  +7.9/+4.1 MiB, arrayBuffers +0.0/+0.0 MiB; 4 MB `\x1b/\x07` repeats
+  119.8 ms heap +4.6/+4.1 MiB, arrayBuffers +30.5/+0.0 MiB, RSS +6.6 MiB;
+  4 MB `\x1b]0;foo/bar\x07` repeats 60.4 ms heap +4.5/+4.1 MiB, arrayBuffers
+  +30.5/+15.3 MiB, RSS +6.2 MiB; 4 MB escape repeats timing 71.5-76.7 ms and
+  32 long 4 MB OSC spans 106.0 ms.
+- Budget step: the user approved the one-time S9 CLI-only +2 percentage-point
+  step in budget commit `eeaa8d0`: `dist/cli.js` ceiling is 473,820 B (+12%
+  over the 0.8.0 baseline; current 470,322 B, headroom 3,498 B);
+  `dist/index.js` stays at +10% (ceiling 407,672 B; current 400,387 B,
+  headroom 7,285 B); compat stays +2% (ESM 18,463/18,715 B, CJS 300/306 B).
+  Further CLI growth needs byte reduction or a new explicit user approval;
+  S20 re-baselines final 0.9.0 sizes.

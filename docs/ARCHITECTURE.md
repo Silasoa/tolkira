@@ -387,19 +387,30 @@ and is covered by real producer fixtures.
   literal BOMs and other `Cf`, ANSI/OSC/bidi and all `Cc`/line controls
   including tab, LF and CR (rather than replacing them with spaces), trims and
   normalises backslashes, so a prefixed or controlled `file:`/home/drive form
-  cannot hide the scheme, root, drive or home segment. Analysis decodes the
-  cleaned URI once with at most four passes and sanitizes the whole decoded
-  analysis text in one linear pass by code point (ANSI/OSC escapes and
-  `Cc`/`Cf`/`Zl`/`Zp` controls, including non-BMP `Cf` surrogate pairs as one
-  unit) while retaining raw offsets; segments split only after ANSI/OSC removal
-  so separators inside encoded OSC/CSI payloads cannot split mid-escape.
-  Sanitizing between passes clears frozen markers so a decoded control/`Cf`/ANSI
-  sequence removed from inside a `%XX` escape lets newly adjacent `%XX` units
-  decode on a later pass within the four-pass cap while `%FF` and other invalid
-  UTF-8 stay opaque; an escape/control span containing `/` or `\` contributes a
-  separator (unless its joined neighbours form a home token, checked across
-  repeated escape spans with a bounded 64-raw-unit lookahead on each side) so
-  removing the span cannot merge a home segment or authority boundary. For an
+  cannot hide the scheme, root, drive or home segment. Analysis decodes and
+  sanitizes in at most four bounded passes: each pass removes ANSI/OSC escapes
+  and `Cc`/`Cf`/`Zl`/`Zp` controls, including non-BMP `Cf` surrogate pairs as
+  one unit, while retaining raw-start/end boundary maps; segments split only
+  after ANSI/OSC removal so separators inside encoded OSC/CSI payloads cannot
+  split mid-escape. Sanitizing between passes clears frozen markers so a
+  decoded control/`Cf`/ANSI sequence removed from inside a `%XX` escape lets
+  newly adjacent `%XX` units decode on a later pass within the four-pass cap
+  while `%FF` and other permanently invalid bytes/sequences stay opaque; an
+  invalid fragment can decode on a later pass once removal makes its bytes
+  adjacent valid `%XX` units (for example
+  `file://alice%40localhost%2F%C3%07%A9/login.feature` displays
+  `é/login.feature`). Separator insertion uses one linear precomputation of
+  complete kept-token runs from kept, decoded, sanitized characters only,
+  excluding removed spans and re-evaluating raw `%XX` text after decoding; an
+  escape/control span containing `/` or `\` contributes a separator only when
+  removal would merge kept non-separator text and never increments an existing
+  separator run (`//`, `///` and `file:/span/` are guarded while a
+  `file:<span>/userinfo@` marker is preserved). It joins `file:` and
+  `[A-Za-z]:` tokens across spans and authority `localhost` hosts, and inside
+  the authority token drops a span that reaches `@` before the next kept
+  separator without inserting a separator so userinfo stays a unit (only in
+  authority context, never path context; no fixed lookahead window or raw
+  slice). For an
   absolute path or file URL it consumes repeated leading `file:` prefixes (also
   encoded) with one cursor, removes an optional drive and a `/mnt/<drive>`
   mount, and removes the authority whenever the decoded sanitized leading prefix
@@ -410,8 +421,9 @@ and is covered by real producer fixtures.
   removes empty/`localhost`, turns a remote decoded host into the first path
   segment, and decoded backslashes in the authority count as separators before
   absolute checks and splitting; authority and path segments share the same
-  single decoded representation and raw-offset map, so authority-derived text is
-  not decoded a second time. Scheme, leading-root and drive-absolute status come
+  single decoded representation and raw-start/end boundary map, so
+  authority-derived text is not decoded a second time. Scheme, leading-root and
+  drive-absolute status come
   from the full decoded and sanitized analysis text (the former first 65,536
   raw code units decoded classification window is removed, so tokens that fit,
   straddle or start beyond 65,536 raw code units behind an encoded-ignored
@@ -420,7 +432,8 @@ and is covered by real producer fixtures.
   drive colons/separators classify like literal forms while raw slices stay for
   display, and an encoded drive colon with a literal separator is
   drive-absolute. A compact manual, bounded, linear percent decoder uses
-  typed-array raw-end offsets with frozen-flag bits instead of per-group unit
+  typed-array raw-start/end boundary maps (`b` raw starts with
+  frozen/wide/provisional bits, `a` raw ends) instead of per-group unit
   objects, a pre-scan that requires a syntactically valid `%XX` escape that
   actually decodes before allocating output (so `%FF`/`%C3`-only inputs
   allocate no offset map), one shared fatal UTF-8 decoder (BOM-preserving so
@@ -429,7 +442,10 @@ and is covered by real producer fixtures.
   UTF-8 stay literal, an invalid UTF-8 sequence freezes only its invalid leading
   bytes (in `%C3%28` only `%C3` freezes while `%28` can still decode, raw
   slices preserve `%C3%28` after literal separators and an encoded-separator
-  authority remainder can render `%C3(`) and resumes the following valid
+  authority remainder can render `%C3(`; permanently invalid `%FF`, overlong
+  `%E0%80%80` and lone continuation bytes stay opaque while invalid fragments
+  can decode later once removal makes valid `%XX` bytes adjacent) and resumes
+  the following valid
   escapes so `%2F`/`%5C`/`%40` still resolve, `%2F`/`%5C` count as separators at every pass including a leading
   one, and `.`/`..` (also encoded and double-encoded, with trailing Windows
   dot/space canonicalized; all-dot+space segments skipped) are resolved before
@@ -454,7 +470,9 @@ and is covered by real producer fixtures.
   when no URI or segment remains. Display text keeps its original encoding for
   surviving chunks after literal separators, an encoded-separator authority uses
   its single-decoded remainder, split separators render as `/`, and ordinary
-  relative paths stay unchanged; the result is idempotent and linear. A
+  relative paths stay unchanged; `analyzePath` returns
+  `{ absolute: false, path, parts: [] }` for a relative URI and `displayUri`
+  single-line-sanitizes `path`; the result is idempotent and linear. A
   five-pass encoded home name stays raw under the four-pass cap and its
   following user segment can remain visible; a five-pass encoded authority home
   name or userinfo separator is likewise not recognized because authority text

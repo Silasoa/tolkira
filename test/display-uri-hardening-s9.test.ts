@@ -1249,3 +1249,299 @@ describe('display URI single-decoded authority residual', () => {
     expect(displayUri(display)).toBe(display);
   });
 });
+
+describe('display URI complete kept-token separator boundaries', () => {
+  const GAP = '\u001b/\u0007';
+  const ENC_GAP = '%1B%2F%07';
+  const TARGET = 'proj/login.feature';
+
+  it.each([
+    {
+      name: 'existing file authority slash run before userinfo',
+      uri: `file:/\u001b[3/m/alice@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal authority prefix slash run before userinfo',
+      uri: `file://\u001b[3/malice@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded authority prefix slash run before userinfo',
+      uri: `file://%1B%5B3%2Fmalice%40localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal UNC slash run before userinfo',
+      uri: `//\u001b[3/malice@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded single slash run before localhost',
+      uri: `file:/%1B%5B3%2Fm/localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal single slash run before localhost',
+      uri: `file:/\u001b[3/m/localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'escaped slash before an existing double slash',
+      uri: `file:${GAP}//alice@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'escaped slash between two existing slashes',
+      uri: `file:/${GAP}/alice@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'escaped slash after an existing double slash',
+      uri: `file://${GAP}alice@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'escaped slash after a single slash',
+      uri: `file:/${GAP}alice@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'escaped slash before scheme body',
+      uri: `fi\u001b/\u0007le:///home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded escaped slash before scheme body',
+      uri: `fi%1B%2F%07le:///home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded character before escaped scheme slash',
+      uri: `%66i\u001b/\u0007le:///home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'escaped slash inside drive token',
+      uri: `C\u001b/\u0007:/Users/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded escaped slash inside drive token',
+      uri: `C%1B%2F%07:/Users/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal control split inside home token',
+      uri: `file:///ho\u0007\u001b/\u0007me/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded control split inside home token',
+      uri: `file:///ho%07%1B%2F%07me/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal control between split home letters',
+      uri: `file:///h\u0007o\u001b/\u0007me/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal SGR between split home letters',
+      uri: `file:///h\u001b[31mo\u001b/\u0007me/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded letter before encoded split',
+      uri: `file:///%68o%1B%2F%07me/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded letters before and inside split',
+      uri: `file:///ho%1B%2F%07%6De/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'OSC with slash before split home token',
+      uri: `file:///h\u001b]0;foo/bar\u0007o\u001b/\u0007me/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'authority host split by escaped slash',
+      uri: `file://local\u001b/\u0007host/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded authority host split by escaped slash',
+      uri: `file://local%1B%2F%07host/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'authority localhost after single slash and escaped slash',
+      uri: `file:/\u001b/\u0007localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'authority host and path split by repeated escaped slash',
+      uri: `file://alice@local${GAP}host${GAP}home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'authority userinfo split by escaped slash',
+      uri: `file://ali\u001b/\u0007ce@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded authority userinfo split by escaped slash',
+      uri: `file://%61%1B%2F%07lice@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'escaped slash directly before authority at sign',
+      uri: `file://alice${GAP}@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal escape before path at sign',
+      uri: `file:///home\u001b[3/m@alice/proj/login.feature`,
+    },
+    {
+      name: 'encoded escape before path at sign',
+      uri: `file:///home%1B%5B3%2Fm%40alice/proj/login.feature`,
+    },
+    {
+      name: 'OSC with slash before path at sign',
+      uri: `file:///home\u001b]0;/x\u0007@alice/proj/login.feature`,
+    },
+    {
+      name: 'escaped slash before encoded path at sign',
+      uri: `file:///home${GAP}%40alice/proj/login.feature`,
+    },
+    {
+      name: 'escaped slash before double-encoded path at sign',
+      uri: `file:///home${GAP}%2561lice/proj/login.feature`,
+    },
+    {
+      name: 'literal authority at sign after encoded escape',
+      uri: `file://alice\u001b[3/m%40localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal authority at sign after repeated padding',
+      uri: `file://alice\u001b/${'\u0007'.repeat(64)}@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal authority at sign after double-encoded at sign',
+      uri: `file://alice\u001b[3/m%2540localhost/home/${USER}/proj/login.feature`,
+    },
+  ])('handles $name and stays idempotent', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(TARGET);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts.join('/')).not.toContain(USER);
+  });
+
+  it.each([
+    {
+      name: 'relative path after split literal file scheme',
+      uri: `fi\u001b/\u0007le:relative/path.feature`,
+      expected: 'relative/path.feature',
+    },
+    {
+      name: 'relative path after split encoded file scheme',
+      uri: `fi${ENC_GAP}le:relative/path.feature`,
+      expected: 'relative/path.feature',
+    },
+    {
+      name: 'relative path after split drive token',
+      uri: `C\u001b/\u0007:relative/path.feature`,
+      expected: 'C:relative/path.feature',
+    },
+  ])('joins $name without exposing a split raw path', ({ uri, expected }) => {
+    const analysis = analyzePath(uri);
+
+    expect(displayUri(uri)).toBe(expected);
+    expect(analysis).toEqual({
+      absolute: false,
+      path: expected,
+      parts: [],
+    });
+    expect(displayUri(expected)).toBe(expected);
+  });
+
+  it.each([
+    {
+      name: 'literal home token split with 64 BELs after the removed span',
+      uri: `file:///home\u001b/${'\u0007'.repeat(64)}alice/proj/login.feature`,
+    },
+    {
+      name: 'long OSC with slash and padding after a removed span',
+      uri: `file:///home${GAP}${'\u0007'.repeat(64)}\u001b]0;${'x'.repeat(70)}/y\u0007alice/proj/login.feature`,
+    },
+    {
+      name: 'literal home token split with 64 Bel after ESC slash',
+      uri: `file:///ho\u001b/\u0007${'\u0007'.repeat(70)}me/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal home token split after 62 BEL prefix',
+      uri: `file:///${'\u0007'.repeat(62)}ho\u001b/\u0007me/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal home token split with 63 BELs after ESC slash',
+      uri: `file:///ho\u001b/${'\u0007'.repeat(63)}me/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal home token split around long OSC with slash',
+      uri: `file:///h\u001b]0;x\u0007o\u001b]0;${'x'.repeat(70)}/y\u0007me/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal home token split with long BEL between two escaped slashes',
+      uri: `file:///hom\u001b/\u0007e${'\u0007'.repeat(70)}\u001b/\u0007alice/proj/login.feature`,
+    },
+  ])('keeps $name bounded and de-homed', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(TARGET);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts.join('/')).not.toContain(USER);
+  });
+
+  it('keeps every 61-70 padding boundary and HOME variant stable', () => {
+    for (let pad = 61; pad <= 70; pad += 1) {
+      const padding = '\u0007'.repeat(pad);
+      for (const uri of [
+        `file:///ho\u001b/\u0007${padding}me/${USER}/proj/login.feature`,
+        `file:///${padding}ho\u001b/\u0007me/${USER}/proj/login.feature`,
+        `file:///ho\u001b/${padding}me/${USER}/proj/login.feature`,
+        `file:///home\u001b/\u0007${padding}alice/proj/login.feature`,
+        `file:///home${GAP}${padding}alice/proj/login.feature`,
+      ]) {
+        const display = displayUri(uri);
+        expect(display, uri).toBe(TARGET);
+        expect(display, uri).not.toContain(USER);
+        expect(displayUri(display), uri).toBe(display);
+      }
+    }
+    for (const uri of [
+      `file:///Ho${GAP}ME/${USER}/proj/login.feature`,
+      `file:///Use${GAP}rs./${USER}/proj/login.feature`,
+      `file:///ho${GAP}me./${USER}/proj/login.feature`,
+      `file:///ho${GAP}me /${USER}/proj/login.feature`,
+      `file:///Documents${GAP} and Settings./${USER}/proj/login.feature`,
+      `file:///ho\u{1D173}me/${USER}/proj/login.feature`,
+      `file:///ho\u202Eme/${USER}/proj/login.feature`,
+      `file:///ho${GAP}\u{1D173}me/${USER}/proj/login.feature`,
+      `file:///ho${GAP}\u202Eme/${USER}/proj/login.feature`,
+    ]) {
+      const display = displayUri(uri);
+      expect(display, uri).toBe(TARGET);
+      expect(display, uri).not.toContain(USER);
+      expect(displayUri(display), uri).toBe(display);
+    }
+  });
+
+  it.each([
+    `file://alice\u001b[3/m%40localhost/home/${USER}`,
+    `file://alice\u001b/${'\u0007'.repeat(64)}@localhost/home/${USER}`,
+    `file://alice\u001b[3/m%2540localhost/home/${USER}`,
+  ])('keeps the literal authority at-sign view empty for %j', (uri) => {
+    const display = displayUri(uri);
+
+    expect(display).toBe('');
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analyzePath(uri).parts).toEqual([]);
+  });
+
+  it('decodes invalid UTF-8 fragments once a removed control joins valid bytes', () => {
+    expect(
+      displayUri('file://alice%40localhost%2F%C3%07%A9/login.feature'),
+    ).toBe('\u00e9/login.feature');
+    expect(displayUri('file://alice%40localhost%2F%FF/login.feature')).toBe(
+      '%FF/login.feature',
+    );
+    expect(
+      displayUri('file://alice%40localhost%2F%E0%80%80/login.feature'),
+    ).toBe('%E0%80%80/login.feature');
+    expect(displayUri('file://alice%40localhost%2F%80/login.feature')).toBe(
+      '%80/login.feature',
+    );
+  });
+});
