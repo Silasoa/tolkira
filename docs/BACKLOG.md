@@ -135,59 +135,84 @@ asks or a locale needs them:
 
 - **B-067 Display-URI hardening** — resolved on 2026-12-20 in S9 of
   `ci-gate-agent-model` (Red `70a59a4`, implementation `7960a93` and `3c30506`,
-  fixer `1cc3878`; meta-issue #38): `src/display-path.ts` now strips literal
-  BOMs, ANSI/OSC/bidi and controls, trims and normalises backslashes before
-  scheme and path analysis; uses a manual, bounded, linear percent decoder
-  with at most four decode passes, one shared fatal UTF-8 decoder and a
-  bounded 256-entry short-segment cache (invalid `%` escapes and invalid UTF-8
-  stay literal; an invalid UTF-8 sequence freezes only its invalid leading
-  bytes and resumes subsequent valid escapes so `%2F`/`%5C`/`%40` still
-  resolve); decodes encoded separators and authority for analysis with decoded
-  backslashes counted as separators and re-normalises the path after
-  injection; treats encoded drive colons with a literal separator as
-  drive-absolute; resolves dot/`..` before the home rule while protecting the
-  home root and canonicalizing trailing dot/space dot segments (all-dot+space
-  skipped); canonicalizes trailing Windows dot/space home segments; computes
-  the home flag once per segment; drops adjacent home segments plus the
-  following non-home segment; drops empty-display and drive-token/`file:`-
-  prefix segments before joining; and keeps raw encoding for surviving chunks
-  with split separators rendered as `/` so `displayUri` and baseline
-  normalization are idempotent. HTML report, summary, copy metadata, CI
-  Markdown/GitHub/Azure/generic and featureless synthetic names no longer carry
-  the edge user name; `ReportModel` raw URIs, attachment/log bodies and compat
-  sidecar raw URIs stay unchanged, ordinary URIs and the default report hash
-  `d941cd76…` stay byte-identical, and `displayUri` is idempotent and linear
-  (median reference-host timings: malformed `%ZZ/` 1/2/4/8 MB
-  32.1/64.9/158.9/331.0 ms, 4 MB against the 1,000 ms ceiling; 4 MB
-  decoder-entering corpora `%C3%28/` 156.3 ms, `%25/` 154.3 ms, `%C3%A9/`
-  93.3 ms, `%41/` 169.9 ms and mixed `%C3%A9%C3%28/` 97.1 ms; 250k-`%`
-  segment 2.2 ms, 250k-`%25` segment 63.0 ms; home-like `..` scale
-  n=4k/8k/16k/32k/64k 0.3/0.4/0.8/1.7/3.4 ms; isolated 3.5M-char corpus heap
-  +65.1 MB, max RSS 152.5 MB, 8 MB after GC). Changed edge display URIs can
-  differ from 0.8.0; old baselines whose repeated-row identity used one are a
-  different identity and need re-baselining with 0.9.0 (no automatic
-  migration). Evidence: `test/fixtures/messages/display-uri-s9.ndjson`,
+  fixer `1cc3878`, second-round fixer `5a1358c`; meta-issue #38):
+  `src/display-path.ts` uses a URL-specific analysis normalizer that removes
+  literal BOMs and other `Cf` controls, ANSI/OSC/bidi and all `Cc`/line
+  controls including tab, LF and CR (not spaces), trims and normalises
+  backslashes before scheme/path analysis. Scheme, leading-root and
+  drive-absolute status are decided from a bounded decoded and sanitized
+  analysis prefix (first 65,536 raw code units), handling percent-encoded
+  scheme characters (`%66ile:`, `file%3A`), encoded prefix
+  controls/whitespace/BOM, encoded drive colons/separators and encoded
+  authorities; repeated leading `file:` prefixes (also encoded) are stripped,
+  the rest is sanitized and trimmed, and a relative result cannot begin with a
+  scheme, drive or absolute marker. Authority is decoded and sanitized before
+  userinfo stripping and localhost/remote classification, decoded backslashes
+  count as separators, and the path is re-normalised before absolute checks and
+  splitting. Each decoded segment is sanitized with the same ANSI/OSC/bidi/
+  Cf/Cc removal and trimmed before emptiness, dot/`..`, home, drive and
+  `file:` checks, so a control-only decoded segment is skipped instead of
+  absorbing the home rule; raw slices are preserved only for display and
+  surviving chunks keep their raw encoding while split separators render as
+  `/`. The manual decoder is compact and bounded: typed-array raw-end offsets
+  with frozen-flag bits replace per-group unit objects, a pre-scan skips no-op
+  passes before allocating output, at most four decode passes run with one
+  shared fatal BOM-preserving UTF-8 decoder and a bounded 256-entry
+  short-segment cache (invalid `%` escapes and invalid UTF-8 stay literal; an
+  invalid UTF-8 sequence freezes only its invalid leading bytes and resumes
+  subsequent valid escapes so `%2F`/`%5C`/`%40` still resolve). Dot/`..`
+  resolution protects the home root and canonicalizes trailing dot/space dot
+  segments (all-dot+space skipped); trailing Windows dot/space home segments
+  canonicalize; adjacent home segments drop every adjacent home segment plus
+  the next non-home segment; flat raw/kind segment storage drops
+  empty-display and drive-token/`file:`-prefix segments before joining, so
+  `displayUri` and baseline normalization are idempotent. HTML report, summary,
+  copy metadata, CI Markdown/GitHub/Azure/generic and featureless synthetic
+  names no longer carry the edge user name; `ReportModel` raw URIs,
+  attachment/log bodies and compat sidecar raw URIs stay unchanged, ordinary
+  URIs and the default report hash `d941cd76…` stay byte-identical, and
+  `displayUri` is linear (median reference-host timings: malformed `%ZZ/`
+  1/2/4/8 MB 54.3/108.0/215.1/438.1 ms, 4 MB against the 1,000 ms ceiling; 4 MB
+  decoder-entering corpora with >64-code-unit segments, bypassing the
+  short-segment cache, `%C3%28/` 151.1 ms, `%25/` 133.8 ms, `%C3%A9/` 388.6 ms,
+  `%41/` 111.0 ms and mixed `%C3%A9%C3%28/` 280.8 ms; 250k-`%` segment 1.8 ms,
+  250k-`%25` segment 25.0 ms; home-like `..` scale n=4k/8k/16k/32k/64k
+  0.6/1.0/1.5/2.4/4.0 ms). Isolated worst-case memory harness (Node 26.15.1
+  fresh process with `--expose-gc`, URI built before GC, one `displayUri`
+  call; heapUsed delta before GC / after GC, max RSS): 4 MB single `%25`
+  segment +60.7/+11.6 MiB heap, max RSS 120.2 MiB (review before fix +368/492
+  MiB); 4 MB single `%C3%28` +92.9/+11.6 MiB, max RSS 164.0 MiB (before fix
+  +245/339 MiB); 3.5M-char short `%41/` corpus +84.8/+3.5 MiB, max RSS 183.1
+  MiB; short literal `a/` +66.2/+3.5 MiB, max RSS 182.5 MiB; short `%25/`
+  +84.6/+3.5 MiB, max RSS 183.4 MiB. Changed edge display URIs can differ from
+  0.8.0; old baselines whose repeated-row identity used one are a different
+  identity and need re-baselining with 0.9.0 (no automatic migration).
+  Evidence: `test/fixtures/messages/display-uri-s9.ndjson`,
   `test/display-uri-s9.test.ts`, `test/display-uri-cli-s9.test.ts`,
   `test/display-uri-docs-s9.test.ts`, `test/display-uri-utf8-s9.test.ts`,
   `test/display-uri-hardening-s9.test.ts`,
-  `test/display-uri-perf-s9.test.ts` and `red-run-s9.md`; docs updated in
-  `AGENT-INTERFACE.md`, `LIMITATIONS.md`, `ARCHITECTURE.md` and `tasks.md`.
-  Gate on `1cc3878`: `npm run check` green (159 files / 3,118 passed / 58
-  skipped, 95.66 % statements), `npm run test:e2e` green (572 passed / 10
-  skipped on Chromium, Firefox and WebKit), `npm run package:check` (100
-  entries), strict OpenSpec validation and `npm run hygiene` green;
-  declarations/build-parity pins unchanged; bundles `dist/cli.js` 464,847 B
-  (ceiling 465,359, headroom 512), `dist/index.js` 394,912 B (ceiling 407,672,
-  headroom 12,760), compat ESM 18,447 B (ceiling 18,715, headroom 268, up 80 B
-  from the hoisted module-level TextDecoder side effect) and CJS 300 B
-  (ceiling 306, headroom 6).
-  Residual: a relative path starting with a home segment stays unchanged,
-  five-pass nested encodings stay raw (bounded four-pass cap); a five-pass
+  `test/display-uri-perf-s9.test.ts`, `test/display-uri-timing-s9.ts` and
+  `red-run-s9.md`; docs updated in `AGENT-INTERFACE.md`, `LIMITATIONS.md`,
+  `ARCHITECTURE.md` and `tasks.md`. Gate on `5a1358c`: `npm run check` green
+  (159 files / 3,185 passed / 58 skipped, 95.81 % statements), `npm run
+  test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and WebKit),
+  `npm run package:check` (100 entries), strict OpenSpec validation and
+  `npm run hygiene` green; public declarations unchanged but the internal
+  `dist/display-path.d.ts` `PathAnalysis.path` comment pin changed
+  (`24047463...`, declaration manifest `7df01059...`) as required by the
+  stale-comment cleanup; bundles `dist/cli.js` 465,068 B (ceiling 465,359,
+  headroom 291), `dist/index.js` 395,133 B (ceiling 407,672, headroom 12,539),
+  compat ESM 18,466 B (ceiling 18,715, headroom 249) and CJS 300 B (ceiling
+  306, headroom 6).
+  Residual: a relative path starting with a home segment stays unchanged;
+  five-pass nested encodings stay raw (bounded four-pass cap), so a five-pass
   encoded home name is not recognized and its following user segment can
-  remain visible (documented in `AGENT-INTERFACE.md` and `LIMITATIONS.md`),
-  attachment/log bodies stay verbatim (B-068), and browser/host rows 1–5 for
-  URI/name-leak inspection are left to the separate host worker after
-  reviews/fixer.
+  remain visible; an encoded scheme/root/drive hidden behind a longer
+  encoded-ignored prefix than the first 65,536 raw code units is outside the
+  decoded classification window; attachment/log bodies stay verbatim (B-068);
+  and browser/host rows 1–5 for URI/name-leak inspection are left to the
+  separate host worker after reviews/fixer (documented in
+  `AGENT-INTERFACE.md` and `LIMITATIONS.md`).
 - **B-069 Featureless Messages grouping** — resolved on 2026-12-20 in S8 of
   `ci-gate-agent-model` (Red `b8ba71f`, implementation `93c156d`, fixer
   `1eeaa5f`, second-round fixer `2173cd4`; meta-issue #38): Messages pickles
@@ -960,16 +985,21 @@ asks or a locale needs them:
   applies or a user report shows an oversized synthetic feature heading; then
   add a shared surrogate-safe cap with spec, docs and boundary tests without
   changing the grouping key (raw pickle URI or the shared fallback key).
-- **Display-URI decode cap.** `displayUri` analysis decodes at most four nested
-  percent passes and keeps the raw text of surviving chunks, so a five-pass
-  encoded separator or home name stays raw instead of splitting or dropping; a
-  five-pass encoded home name is not recognized and its following user segment
-  can remain visible (documented in `AGENT-INTERFACE.md` and
-  `LIMITATIONS.md`). The cap bounds work per input and keeps the result
-  idempotent. Trigger: a producer fixture or user report shows a user name
-  surviving through five or more encoding layers; then raise the constant
-  deliberately with boundary/perf tests and a migration note, or document the
-  new layer.
+- **Display-URI decode cap and analysis window.** `displayUri` analysis decodes
+  at most four nested percent passes and keeps the raw text of surviving
+  chunks, so a five-pass encoded separator or home name stays raw instead of
+  splitting or dropping; a five-pass encoded home name is not recognized and
+  its following user segment can remain visible. Scheme, root and drive
+  classification decode only the first 65,536 raw code units, so an encoded
+  scheme/root/drive behind a longer encoded-ignored prefix is not classified
+  (both residuals documented in `AGENT-INTERFACE.md` and `LIMITATIONS.md`). The
+  decoder is compact (typed-array raw-end offsets with frozen flags, no-op
+  pre-scan, flat segment storage), which bounds work and memory per input and
+  keeps the result idempotent. Trigger: a producer fixture or user report shows
+  a user name or misclassified scheme surviving through five or more encoding
+  layers or beyond the prefix window; then raise the relevant constant
+  deliberately with boundary/perf/memory tests and a migration note, or
+  document the new layer.
 - **Environment/CI metadata field caps.** Under `--details`, environment and CI
   metadata strings are bounded by the 100 MB input cap and are not copied per
   scenario, so no per-field output cap is applied today. Trigger: a consumer

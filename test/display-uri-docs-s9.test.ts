@@ -196,6 +196,11 @@ describe('S9 display-URI hardening documentation', () => {
     expect(resolved).toContain('`7960a93`');
     expect(resolved).toContain('`3c30506`');
     expect(resolved).toContain('fixer `1cc3878`');
+    expect(resolved).toContain('second-round fixer `5a1358c`');
+    expect(resolved).toContain('URL-specific analysis normalizer');
+    expect(resolved).toContain('65,536 raw code units');
+    expect(resolved).toContain('typed-array raw-end offsets');
+    expect(resolved).toContain('pre-scan skips no-op passes');
     expect(resolved).toContain('five-pass');
     expect(resolved).toContain('following user segment can remain visible');
     expect(resolved).toContain('0.9.0');
@@ -204,13 +209,16 @@ describe('S9 display-URI hardening documentation', () => {
     const decision = normalized(
       section(
         backlog,
-        '**Display-URI decode cap.**',
+        '**Display-URI decode cap and analysis window.**',
         '**Environment/CI metadata field caps.**',
       ),
     );
     expect(decision).toContain('four nested percent passes');
     expect(decision).toContain('five-pass encoded separator or home name');
     expect(decision).toContain('following user segment can remain visible');
+    expect(decision).toContain('first 65,536 raw code units');
+    expect(decision).toContain('encoded scheme/root/drive');
+    expect(decision).toContain('typed-array raw-end offsets');
     expect(decision).toContain('LIMITATIONS.md');
     expect(decision).toContain('AGENT-INTERFACE.md');
     expect(decision).toContain('Trigger:');

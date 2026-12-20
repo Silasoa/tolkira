@@ -536,42 +536,55 @@ body tests (no re-pin needed), and is closed.
   perf scaling in `test/display-uri-hardening-s9.test.ts`,
   `test/display-uri-perf-s9.test.ts` and `test/display-uri-utf8-s9.test.ts`;
   existing 89 S9 tests intact, S9 total 151/151 green.
+  Second-round fixer `5a1358c` added regressions for literal tab/LF/CR and
+  Cf/BOM/bidi/ANSI control removal inside scheme/home/drive, decoded-segment
+  sanitization and control-only skipping with raw-slice preservation, bounded
+  decoded-prefix classification for encoded scheme/root/drive/BOM/authority,
+  nested `file:`/post-scheme whitespace, frozen/later-pass UTF-8 resume, and
+  shared warmup/median timing plus 4 MB long-segment memory/perf ceilings;
+  existing 151 S9 tests intact, S9 total 218/218 green.
 - [ ] 9.2 Implement bounded iterative percent decoder/segment mapping and
   canonical home rules with linear cost; update `docs/AGENT-INTERFACE.md`
   display-URI contract and `LIMITATIONS.md` (remaining edge classes + baseline
   re-baseline note for changed edge display URIs), perf test. Run focused tests,
   benchmark/perf check, browser/host rows 1–5 (or written exception). Review
   set: SCR, CR, DAR, STR, SEC, PCA; commit S9.
-  Done so far: implementer `7960a93`/`3c30506` and fixer `1cc3878` hardened
-  `src/display-path.ts`: manual bounded four-pass linear decoder with hoisted
-  fatal TextDecoder and bounded 256-entry short-segment cache, invalid-UTF-8
-  leading-byte freeze/resume, raw-preserving segment mapping, authority
-  decoding with backslash separators and userinfo stripping, prefix/control
-  cleaning inside `analyzePath`, encoded drive colon detection, dot/`..`
-  resolution with trailing dot/space canonicalization and home-root
-  protection, once-per-segment home flag for linear scaling, canonical
-  trailing Windows dot/space home matching, adjacent-home dropping, and
-  idempotent display emission dropping empty/drive/`file:`-like segments.
-  `docs/AGENT-INTERFACE.md` display-URI contract, `docs/LIMITATIONS.md`
-  Display URI row and re-baseline note, `docs/ARCHITECTURE.md` wording,
-  `docs/BACKLOG.md` B-067 resolution/residual and decode-cap decision.
-  `npm run check` green (159 files / 3,118 passed / 58 skipped, 95.66 %
-  statements); `npm run test:e2e` green (572 passed / 10 skipped on Chromium,
-  Firefox and WebKit); `npm run package:check` (100 entries),
-  `openspec validate ci-gate-agent-model --strict` and `npm run hygiene`
-  green. Default report hash `d941cd76…` unchanged; ordinary fixtures,
-  declarations and build-parity pins unchanged. Bundles `dist/cli.js`
-  464,847 B (ceiling 465,359, headroom 512), `dist/index.js` 394,912 B (ceiling
-  407,672, headroom 12,760), compat ESM 18,447 B (ceiling 18,715, headroom 268)
-  and CJS 300 B (ceiling 306, headroom 6). Perf on this host (median):
-  malformed `%ZZ/` 1/2/4/8 MB 32.1/64.9/158.9/331.0 ms (4 MB ceiling 1,000 ms),
-  decoder-entering 4 MB `%C3%28/` 156.3 ms, `%25/` 154.3 ms, `%C3%A9/` 93.3 ms,
-  `%41/` 169.9 ms, mixed 97.1 ms; 250k-`%` segment 2.2 ms, 250k-`%25` 63.0 ms;
-  home-like `..` n=4k/8k/16k/32k/64k 0.3/0.4/0.8/1.7/3.4 ms; isolated
-  3.5M-char memory heap +65.1 MB, max RSS 152.5 MB, 8 MB after GC. Remaining
-  for the separate host worker after reviews/fixer: browser/host rows 1–5
-  (URI/name-leak inspection) or a written approved exception, and final review
-  sign-off; task stays unchecked until then.
+  Done so far: implementer `7960a93`/`3c30506`, fixer `1cc3878` and
+  second-round fixer `5a1358c` hardened `src/display-path.ts`: URL-specific
+  control removal normalizer, bounded decoded+sanitized prefix (first 65,536
+  raw code units) for scheme/root/drive classification, repeated `file:`/rest
+  cleaning, sanitized decoded segments with raw display slices only, compact
+  manual four-pass linear decoder with typed-array raw-end offsets/frozen
+  flags, no-op pre-scan, shared fatal BOM-preserving TextDecoder and bounded
+  256-entry short-segment cache, frozen/resume invalid UTF-8, decoded
+  authority/backslash separators/userinfo stripping, encoded drive colon,
+  dot/`..` with trailing dot/space canonicalization and home-root protection,
+  flat raw/kind segment arrays for kind-once home/drop/linear scaling,
+  adjacent-home and Windows trailing-dot/space rules, and idempotent display
+  emission. Docs updated in `AGENT-INTERFACE.md`, `LIMITATIONS.md`,
+  `ARCHITECTURE.md`, `BACKLOG.md` B-067 resolution/decisions and this task.
+  Gate on `5a1358c`: `npm run check` green (159 files / 3,185 passed / 58
+  skipped, 95.81 % statements); `npm run test:e2e` green (572 passed / 10
+  skipped on Chromium, Firefox and WebKit); `npm run package:check` (100
+  entries), `openspec validate ci-gate-agent-model --strict` and `npm run
+  hygiene` green. Default report hash `d941cd76…` unchanged; ordinary
+  fixtures and public declarations unchanged; internal `dist/display-path.d.ts`
+  comment pin changed (`24047463…`, manifest `7df01059…`) from the stale
+  comment cleanup. Bundles `dist/cli.js` 465,068 B (ceiling 465,359, headroom
+  291), `dist/index.js` 395,133 B (ceiling 407,672, headroom 12,539), compat
+  ESM 18,466 B (ceiling 18,715, headroom 249) and CJS 300 B (ceiling 306,
+  headroom 6). Perf/memory on this host (median/worst-case harness as recorded
+  in BACKLOG): malformed `%ZZ/` 1/2/4/8 MB 54.3/108.0/215.1/438.1 ms (4 MB
+  ceiling 1,000 ms); 4 MB decoder-entering >64-code-unit corpora `%C3%28/`
+  151.1 ms, `%25/` 133.8 ms, `%C3%A9/` 388.6 ms, `%41/` 111.0 ms, mixed
+  280.8 ms; 250k-`%` segment 1.8 ms, 250k-`%25` 25.0 ms; home-like `..`
+  n=4k/8k/16k/32k/64k 0.6/1.0/1.5/2.4/4.0 ms; isolated 4 MB single `%25`
+  heap +60.7/+11.6 MiB post-GC, max RSS 120.2 MiB; 4 MB single `%C3%28`
+  +92.9/+11.6 MiB, max RSS 164.0 MiB; 3.5M-char short `%41/` +84.8/+3.5 MiB,
+  max RSS 183.1 MiB. Remaining for the separate host worker after
+  reviews/fixer: browser/host rows 1–5 (URI/name-leak inspection) or a written
+  approved exception, and final review sign-off; task stays unchecked until
+  then.
 
 **Verification and security tooling (S10–S11, S21)**
 
