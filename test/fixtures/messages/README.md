@@ -67,6 +67,12 @@ HTML.
 and one at 262,145 bytes; the second must fall back to escaped text. Matching
 `.feature` files document the Gherkin source.
 
+`featureless.ndjson` is a local composition without any `gherkinDocument`
+envelope. It carries a passed and failed scenario for one URI (with tags and an
+inline PNG attachment on the failed step), a passed scenario for a second URI,
+and a passed scenario with an empty URI. It covers synthetic feature grouping,
+fallback names and HTML/summary agreement for featureless Messages input.
+
 The Compatibility Kit has no standalone tags sample. `tags.*` is a local copy
 of `rules.*` with a feature tag, a second rule tag and a scenario tag added to
 the AST and pickle envelopes, so tag inheritance can be tested end to end.
