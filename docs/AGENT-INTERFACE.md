@@ -1679,24 +1679,42 @@ cover executed scenarios only:
 - Never-started pickles remain absent from `scenarios` and the counts.
 
 The summary does not expose absolute input paths. For Messages input, an
-absolute `uri` is reduced by `displayUri`: it removes a `file:` scheme, an empty
-or `localhost` authority (authority userinfo is stripped), a remote authority
-(whose host becomes the first path segment), an optional drive token and a
-`/mnt/<drive>` mount. The authority is decoded before classification, so
-encoded authority forms such as `%6cocalhost`, `%256cocalhost` and encoded
-userinfo (`%40`) follow the same rule. Analysis uses a manual, bounded, linear
-percent decoder with at most four decode passes: invalid `%` escapes and invalid
-UTF-8 sequences stay literal, and `%2F`/`%5C` count as separators at every pass,
-including a leading one. `.` and `..` (also encoded and double-encoded) are
-resolved for the analysis only; a parent segment cannot cancel a home root.
-Display text keeps its original encoding for surviving chunks, except
-separators that caused splitting are rendered as `/`, so the result is
-idempotent. A `Users`, `home` or `Documents and Settings` segment and the
-segment after it are then dropped **wherever they occur** in the absolute path,
-repeatedly, including a trailing home segment. Home matching canonicalizes
-trailing Windows dot or space characters (`Users.`, `Users `), and adjacent home
-segments (`home/home/<user>`) drop every adjacent home segment plus the next
-non-home segment. The display URI joins the remaining segments with `/` and
+absolute `uri` is reduced by `displayUri`: before analysis it strips literal
+UTF-8 BOMs, ANSI/OSC/bidi and C0/C1 controls, trims the value and normalises
+backslashes, so a whitespace, BOM, bidi, ANSI or control prefix cannot hide a
+`file:` scheme, absolute root or home segment, and controls inside a scheme or
+home name are removed. It then removes a `file:` scheme, an empty or
+`localhost` authority (authority userinfo is stripped after decoding), a remote
+authority (whose decoded host becomes the first path segment), an optional
+drive token and a `/mnt/<drive>` mount. The authority is decoded before
+classification, so encoded authority forms such as `%6cocalhost`,
+`%256cocalhost` and encoded userinfo (`%40`) follow the same rule; decoded
+backslashes in the authority (`%5C`, `%255C`) count as path separators, and the
+path is re-normalised before absolute checks and segment splitting. An encoded
+drive colon followed by a literal separator (`C%3A/...`, `%43:/...`,
+`file:C%3A/...`) is drive-absolute and loses the drive token like `C:/...`.
+Analysis uses a manual, bounded, linear percent decoder with at most four
+decode passes, one shared fatal UTF-8 decoder and a bounded 256-entry cache for
+reused short segments: invalid `%` escapes and
+invalid UTF-8 stay literal, and an invalid UTF-8 sequence freezes only the
+invalid leading byte(s) it consumed (`%FF` stays `%FF`; `%C3%28` stays literal)
+then resumes decoding subsequent valid `%XX` groups, so `%2F`/`%5C`/`%40` still
+split and resolve. `%2F` and `%5C` count as separators at every pass, including
+a leading one. `.` and `..` (also encoded and double-encoded, and with Windows
+trailing dot/space such as `. ` and `.. `) are resolved before the home rule;
+all-dot+space segments such as `... ` are skipped, and a parent segment cannot
+cancel a home root. A `Users`, `home` or `Documents and Settings` segment
+(case-insensitively, trailing Windows dots/spaces canonicalized, for example
+`Users.` or `Users `) and the next non-home segment after it are then dropped
+**wherever they occur** in the absolute path, repeatedly, including a trailing
+home segment; adjacent home segments (`home/home/<user>`) drop every adjacent
+home segment plus the next non-home segment. Display segments are sanitized and
+trimmed before joining; segments that sanitize to empty and drive-token or
+`file:`-prefix segments are dropped before joining so an emitted result is not
+re-parsed as a drive, scheme or absolute root and `displayUri` is idempotent:
+`displayUri(displayUri(x)) === displayUri(x)`. Display text keeps its original
+encoding for surviving chunks, except separators that caused splitting are
+rendered as `/`. The display URI joins the remaining segments with `/` and
 never shows a drive prefix; when no segment remains it is empty instead of the
 raw path. For example, `file:///C:/Users/<user>/proj/login.feature`,
 `file:/home/<user>/proj/login.feature` and
@@ -1706,21 +1724,30 @@ raw path. For example, `file:///C:/Users/<user>/proj/login.feature`,
 `/srv/home/<user>/proj/login.feature` as `srv/proj/login.feature`; and a path
 that is only a home directory (`/home/<user>`, `/mnt/c/Users/<user>`) shows an
 empty display URI. Plain, encoded, double-encoded, adjacent-home, trailing
-Windows dot/space, encoded authority and `.`/`..` cancellation forms are covered:
-a local user name does not appear in the HTML display URI, the summary `uri` or
-copied failure text. Attachment and log bodies stay verbatim as producer
-evidence (never scrubbed), and the compatibility sidecar keeps raw URIs.
-`displayUri` is linear in the input length. Changed edge display URIs can differ
-from 0.8.0, so old baselines whose repeated-row identity used such an edge
-display URI no longer match and need re-baselining with 0.9.0; there is no
-automatic migration. Relative URIs are
-single-line-sanitized (ANSI/OSC/bidi/control and line characters removed or
-collapsed) and keep the existing `/features/` marker and last-three fallback;
-ordinary relative URIs stay byte-identical. A relative path that starts with a
-home segment is outside the home-removal rule.
+Windows dot/space, encoded-authority/backslash, invalid-UTF-8-resume,
+encoded-drive, trailing-dot/space dot-segment and `.`/`..` cancellation forms
+are covered: a local user name does not appear in the HTML display URI, the
+summary `uri` or copied failure text. `ReportModel` raw URIs for provenance,
+attachment and log bodies (verbatim producer evidence, never scrubbed; B-068)
+and the compatibility sidecar raw URIs stay unchanged. `displayUri` is linear in
+the input length. Changed edge display URIs can differ from 0.8.0, so old
+baselines whose repeated-row identity used such an edge display URI no longer
+match and need re-baselining with 0.9.0; there is no automatic migration.
+Relative URIs are single-line-sanitized (ANSI/OSC/bidi/control and line
+characters removed or collapsed) and keep the existing `/features/` marker and
+last-three fallback; ordinary relative and absolute URIs stay byte-identical. A
+relative path that starts with a home segment is outside the home-removal rule.
+Because the decoder is capped at four passes, a five-pass encoded home name is
+not unwrapped and the following user segment can remain visible
+(`%2525252568ome/<user>/proj/login.feature` displays
+`<user>/proj/login.feature`); this bounded residual is documented in
+`LIMITATIONS.md` and the decode-cap decision in `BACKLOG.md`.
 
-The legacy adapter normalises a URI before the summary sees it. For an absolute
-path or file URL it applies the same analysis and `/features/` marker, but an
+The legacy adapter normalises a URI before the summary sees it. It shares
+`analyzePath` with `displayUri`, so the prefix/control cleaning, bounded
+decoding, authority/backslash, encoded-drive and home/dot rules apply first.
+For an absolute path or file URL it applies the same analysis and `/features/`
+marker, but an
 absolute path without a `features` segment becomes its last segment
 (`file:///home/<user>/proj/login.feature` becomes `login.feature`), and a
 missing URI or a path with no remaining segment becomes

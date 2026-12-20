@@ -36,6 +36,15 @@ describe('display URI multi-byte percent decoding', () => {
     },
   );
 
+  it('decodes an encoded multi-byte authority host observably and idempotently', () => {
+    const uri = `file://caf%C3%A9host/home/${USER}/proj/login.feature`;
+    const display = displayUri(uri);
+
+    expect(display).toBe('caféhost/proj/login.feature');
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+  });
+
   it.each([
     { name: 'overlong', sequence: '%C0%AF' },
     { name: 'surrogate', sequence: '%ED%A0%80' },

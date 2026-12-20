@@ -134,14 +134,23 @@ asks or a locale needs them:
 ## Resolved
 
 - **B-067 Display-URI hardening** — resolved on 2026-12-20 in S9 of
-  `ci-gate-agent-model` (Red `70a59a4`, implementation in the S9 commit;
-  meta-issue #38): `src/display-path.ts` now uses a manual, bounded, linear
-  percent decoder with at most four decode passes (invalid `%` escapes and
-  invalid UTF-8 stay literal), decodes encoded separators and authority for
-  analysis, resolves dot/`..` before the home rule while protecting the home
-  root, canonicalizes trailing Windows dot/space home segments, drops adjacent
-  home segments plus the following non-home segment, and keeps raw encoding for
-  surviving chunks with split separators rendered as `/`. HTML report, summary,
+  `ci-gate-agent-model` (Red `70a59a4`, implementation `7960a93` and `3c30506`,
+  fixer pass; meta-issue #38): `src/display-path.ts` now strips literal BOMs,
+  ANSI/OSC/bidi and controls, trims and normalises backslashes before scheme
+  and path analysis; uses a manual, bounded, linear percent decoder with at
+  most four decode passes and one shared fatal UTF-8 decoder (invalid `%`
+  escapes and invalid UTF-8 stay literal; an invalid UTF-8 sequence freezes
+  only its invalid leading bytes and resumes subsequent valid escapes so
+  `%2F`/`%5C`/`%40` still resolve); decodes encoded separators and authority
+  for analysis with decoded backslashes counted as separators; treats encoded
+  drive colons with a literal separator as drive-absolute; resolves dot/`..`
+  before the home rule while protecting the home root and canonicalizing
+  trailing dot/space dot segments (all-dot+space skipped); canonicalizes
+  trailing Windows dot/space home segments; computes the home flag once per
+  segment; drops adjacent home segments plus the following non-home segment;
+  drops empty-display and drive-token/`file:`-prefix segments before joining;
+  and keeps raw encoding for surviving chunks with split separators rendered
+  as `/` so `displayUri` and baseline normalization are idempotent. HTML report, summary,
   copy metadata, CI Markdown/GitHub/Azure/generic and featureless synthetic
   names no longer carry the edge user name; `ReportModel` raw URIs,
   attachment/log bodies and compat sidecar raw URIs stay unchanged, ordinary
@@ -165,9 +174,12 @@ asks or a locale needs them:
   `dist/index.js` 395,064 B (ceiling 407,672, headroom 12,608), compat ESM
   18,367 B / CJS 300 B unchanged.
   Residual: a relative path starting with a home segment stays unchanged,
-  five-pass nested encodings stay raw (bounded cap), attachment/log bodies stay
-  verbatim (B-068), and browser/host rows 1–5 for URI/name-leak inspection are
-  left to the separate host worker after reviews/fixer.
+  five-pass nested encodings stay raw (bounded four-pass cap); a five-pass
+  encoded home name is not recognized and its following user segment can
+  remain visible (documented in `AGENT-INTERFACE.md` and `LIMITATIONS.md`),
+  attachment/log bodies stay verbatim (B-068), and browser/host rows 1–5 for
+  URI/name-leak inspection are left to the separate host worker after
+  reviews/fixer.
 - **B-069 Featureless Messages grouping** — resolved on 2026-12-20 in S8 of
   `ci-gate-agent-model` (Red `b8ba71f`, implementation `93c156d`, fixer
   `1eeaa5f`, second-round fixer `2173cd4`; meta-issue #38): Messages pickles
@@ -942,11 +954,14 @@ asks or a locale needs them:
   changing the grouping key (raw pickle URI or the shared fallback key).
 - **Display-URI decode cap.** `displayUri` analysis decodes at most four nested
   percent passes and keeps the raw text of surviving chunks, so a five-pass
-  encoded separator or home name stays raw instead of splitting or dropping.
-  The cap bounds work per input and keeps the result idempotent. Trigger: a
-  producer fixture or user report shows a user name surviving through five or
-  more encoding layers; then raise the constant deliberately with
-  boundary/perf tests and a migration note, or document the new layer.
+  encoded separator or home name stays raw instead of splitting or dropping; a
+  five-pass encoded home name is not recognized and its following user segment
+  can remain visible (documented in `AGENT-INTERFACE.md` and
+  `LIMITATIONS.md`). The cap bounds work per input and keeps the result
+  idempotent. Trigger: a producer fixture or user report shows a user name
+  surviving through five or more encoding layers; then raise the constant
+  deliberately with boundary/perf tests and a migration note, or document the
+  new layer.
 - **Environment/CI metadata field caps.** Under `--details`, environment and CI
   metadata strings are bounded by the 100 MB input cap and are not copied per
   scenario, so no per-field output cap is applied today. Trigger: a consumer

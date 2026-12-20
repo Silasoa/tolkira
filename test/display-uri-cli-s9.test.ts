@@ -1,17 +1,21 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { runCli } from '../src/cli.js';
 import { generate } from '../src/compat/cucumber-html-reporter.js';
-import type { ReportSummary } from '../src/index.js';
-import { parseMessages } from '../src/input/messages.js';
 import { buildReportModel } from '../src/report/model.js';
 import { renderHtml } from '../src/render/html.js';
 import { summarizeEnvelopes } from '../src/summary.js';
-import { cleanupTempDirs, makeTempDir, writeText } from './baseline-helpers.js';
+import {
+  cleanupTempDirs,
+  cli,
+  makeTempDir,
+  parsedSummary,
+  writeText,
+} from './baseline-helpers.js';
 import { messagesEnvelopes } from './details-fixtures.js';
 import { featurelessNdjson } from './featureless-messages-helpers.js';
 import { messagesFixture } from './fixtures.js';
+import { fixtureEnvelopes } from './render-incident-fixtures.js';
 import { featureNames } from './render-helpers.js';
 
 const fixture = messagesFixture('display-uri-s9.ndjson');
@@ -24,34 +28,9 @@ const EXPECTED_FEATURES = [
 
 afterEach(cleanupTempDirs);
 
-async function cli(argv: string[]) {
-  let stdout = '';
-  let stderr = '';
-  const code = await runCli(argv, {
-    stdout: (text) => {
-      stdout += text;
-    },
-    stderr: (text) => {
-      stderr += text;
-    },
-  });
-  return { code, stdout, stderr };
-}
-
-function parsedSummary(stdout: string): ReportSummary {
-  return JSON.parse(stdout) as ReportSummary;
-}
-
-async function fixtureEnvelopes() {
-  return parseMessages(
-    await readFile(fixture, 'utf8'),
-    'display-uri-s9.ndjson',
-  );
-}
-
 describe('S9 display-URI hardening surfaces', () => {
   it('keeps the edge user name out of HTML, summary, model fallback and copy metadata while log bodies and raw model URIs stay unchanged', async () => {
-    const envelopes = await fixtureEnvelopes();
+    const envelopes = await fixtureEnvelopes('display-uri-s9.ndjson');
     const model = buildReportModel(envelopes);
     const summary = summarizeEnvelopes(envelopes);
     const html = await renderHtml(envelopes, { title: 'Display URI edge' });

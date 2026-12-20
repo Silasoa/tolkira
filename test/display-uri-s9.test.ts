@@ -2,6 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { displayUri } from '../src/summary.js';
 
 const USER = 'alice';
+const HOME_PROJ = `file:///home/${USER}/proj`;
+const MALFORMED = {
+  zz: `${HOME_PROJ}/%ZZlogin.feature`,
+  truncated: `${HOME_PROJ}/login%2`,
+  trailing: `${HOME_PROJ}/login%`,
+  utf8: `${HOME_PROJ}/%C3%28.feature`,
+} as const;
+const HOME_ONLY = [
+  `file:///home/${USER}`,
+  `/home/${USER}`,
+  `/mnt/c/Users/${USER}`,
+  `file:///C:/Users/${USER}`,
+  `file:///home/home/${USER}`,
+  `file:///%2568ome/${USER}`,
+] as const;
 
 interface DisplayCase {
   name: string;
@@ -223,22 +238,22 @@ const EDGE_CASES: DisplayCase[] = [
   // Malformed escapes and surviving raw encoding.
   {
     name: 'invalid percent escape stays literal',
-    uri: `file:///home/${USER}/proj/%ZZlogin.feature`,
+    uri: MALFORMED.zz,
     expected: 'proj/%ZZlogin.feature',
   },
   {
     name: 'truncated percent escape stays literal',
-    uri: `file:///home/${USER}/proj/login%2`,
+    uri: MALFORMED.truncated,
     expected: 'proj/login%2',
   },
   {
     name: 'trailing percent stays literal',
-    uri: `file:///home/${USER}/proj/login%`,
+    uri: MALFORMED.trailing,
     expected: 'proj/login%',
   },
   {
     name: 'invalid UTF-8 percent sequence stays literal',
-    uri: `file:///home/${USER}/proj/%C3%28.feature`,
+    uri: MALFORMED.utf8,
     expected: 'proj/%C3%28.feature',
   },
   {
@@ -250,17 +265,17 @@ const EDGE_CASES: DisplayCase[] = [
   // Home-only paths produce an empty display URI.
   {
     name: 'home-only file URL',
-    uri: `file:///home/${USER}`,
+    uri: HOME_ONLY[0],
     expected: '',
   },
   {
     name: 'WSL home-only path',
-    uri: `/mnt/c/Users/${USER}`,
+    uri: HOME_ONLY[2],
     expected: '',
   },
   {
     name: 'double-encoded home-only path',
-    uri: `file:///%2568ome/${USER}`,
+    uri: HOME_ONLY[5],
     expected: '',
   },
 ];
@@ -278,7 +293,7 @@ const ORDINARY_CASES: DisplayCase[] = [
   },
   {
     name: 'POSIX file URL without features marker',
-    uri: `file:///home/${USER}/proj/login.feature`,
+    uri: `${HOME_PROJ}/login.feature`,
     expected: 'proj/login.feature',
   },
   {
@@ -399,14 +414,7 @@ describe('hardened display URI analysis', () => {
   });
 
   it('returns an empty display result for home-only paths instead of raw text', () => {
-    for (const uri of [
-      `file:///home/${USER}`,
-      `/home/${USER}`,
-      `/mnt/c/Users/${USER}`,
-      `file:///C:/Users/${USER}`,
-      `file:///home/home/${USER}`,
-      `file:///%2568ome/${USER}`,
-    ]) {
+    for (const uri of HOME_ONLY) {
       expect(displayUri(uri), uri).toBe('');
       expect(displayUri(displayUri(uri)), uri).toBe('');
     }
@@ -425,12 +433,7 @@ describe('bounded display URI decoding', () => {
       displayUri(`file:///home/${USER}/proj%252525252Flogin.feature`),
     ).toBe('proj%252525252Flogin.feature');
 
-    for (const malformed of [
-      `file:///home/${USER}/proj/%ZZlogin.feature`,
-      `file:///home/${USER}/proj/login%2`,
-      `file:///home/${USER}/proj/login%`,
-      `file:///home/${USER}/proj/%C3%28.feature`,
-    ]) {
+    for (const malformed of Object.values(MALFORMED)) {
       expect(() => displayUri(malformed), malformed).not.toThrow();
       const display = displayUri(malformed);
       expect(display, malformed).not.toContain(USER);
@@ -442,8 +445,8 @@ describe('bounded display URI decoding', () => {
     // About 1 MB and 4 MB of malformed segments. The old decodeURIComponent
     // exception path took about 0.8 s per MB; the manual decoder is linear
     // with a small constant.
-    const oneMb = `file:///home/${USER}/proj/${'%ZZ/'.repeat(250_000)}login.feature`;
-    const fourMb = `file:///home/${USER}/proj/${'%ZZ/'.repeat(1_000_000)}login.feature`;
+    const oneMb = `${HOME_PROJ}/${'%ZZ/'.repeat(250_000)}login.feature`;
+    const fourMb = `${HOME_PROJ}/${'%ZZ/'.repeat(1_000_000)}login.feature`;
     const startedSmall = performance.now();
     const small = displayUri(oneMb);
     const smallMs = performance.now() - startedSmall;
@@ -460,7 +463,7 @@ describe('bounded display URI decoding', () => {
   }, 15_000);
 
   it('stays bounded on one long malformed percent segment', () => {
-    const longSegment = `file:///home/${USER}/proj/${'%'.repeat(250_000)}login.feature`;
+    const longSegment = `${HOME_PROJ}/${'%'.repeat(250_000)}login.feature`;
     const started = performance.now();
     const display = displayUri(longSegment);
     const elapsed = performance.now() - started;
