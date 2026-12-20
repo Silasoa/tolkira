@@ -83,9 +83,10 @@ Slice IDs are labels; S21 is intentionally executed before S20 release prep
 because alert #3 must be fixed before release.
 
 Execution-order note (lead decision 2026-12-20): S5 landed after S3/S4 and
-before its documented S6 prerequisite; S6 proceeds immediately next and must
-re-verify the S5 index/CI body tests and re-pin them when needed. The planned
-slice order and past-slice records otherwise stay unchanged.
+before its documented S6 prerequisite. S6 then ran after S5 and closed without
+re-pinning the S5 index/CI body tests (it re-verified them against the aligned
+labels); S7 is next per plan. The planned slice order and past-slice records
+otherwise stay unchanged.
 
 ## 3. Data flow
 

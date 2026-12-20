@@ -184,9 +184,10 @@ asks or a locale needs them:
   `openspec validate ci-gate-agent-model --strict` and `npm run hygiene` green;
   report hash `d941cd76…` unchanged; bundles `dist/cli.js` 452,231 B (ceiling
   456,898), `dist/index.js` 385,009 B (ceiling 400,259); no host rows required
-  for S5 per design. Residual: S6 (lead decision 2026-12-20) runs immediately
-  next and re-verifies/re-pins S5 index/CI body tests if needed; S12 refreshes
-  public README/snippet positioning; email baseline depth stays deferred.
+  for S5 per design. Residual: S6 (lead decision 2026-12-20) ran next and closed
+  without S5 index/CI re-pins (it re-verified them against the aligned labels);
+  S12 refreshes public README/snippet positioning; email baseline depth stays
+  deferred.
 - **B-050 Baseline named lists and report change filter** — resolved on
   2026-12-20 in S4 of `ci-gate-agent-model` (Red `6401a72`, implementation
   `d4b37e6`, fixer `1c0800c` resolving review findings A-D, follow-up fixer
