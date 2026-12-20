@@ -4,8 +4,8 @@ Tolkira can format the same stable summary it uses for `--json` as CI text.
 The formatter is offline and deterministic: it reads the in-memory summary,
 makes no HTTP, Git or telemetry request, and emits the same bytes for the same
 input and options. `--ci generic`, source-aware `--details` annotations, Markdown
-`--details` detail lines, baseline named lists/Markdown sections and the report
-change filter require Tolkira 0.9 or newer.
+`--details` detail lines, baseline named lists (HTML panel, JSON and Markdown
+sections) and the report change filter require Tolkira 0.9 or newer.
 
 ```shell
 # GitHub Actions annotations on stdout

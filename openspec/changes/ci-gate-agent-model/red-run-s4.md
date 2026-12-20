@@ -282,13 +282,30 @@ Asset-size evidence pinned by the Red tests:
   hashes: `baseline` `f55ebc805459829c48a2ef520dccdc4312d3bc16582cc40aca6b6b6ea3a88337`
   and `baseline + history`
   `cac6194b321e83f7de7dc59aacc38279b823b9abad94044b6261c1bae03e42e5`.
-- **Final asset sizes (4.2):** `CLIENT_SCRIPT` 15,812 B (unchanged, SHA-256
-  `3dbc7eba926ebb4201d1953ad050be8afa6ca9f50ee3eec8377411ee3020e75b`),
+- **Follow-up print fragmentation re-pin:** adding the print rules to
+  `baseline.css` changed only the conditional CSS (`BASELINE_CSS` 1,267 → 1,350
+  B, combined with `BASELINE_SCRIPT` 3,133 B = 4,483 B, under the
+  6,000/6,000/12,000 B ceilings) and re-pinned the two baseline chunk hashes:
+  `baseline`
+  `60a27994ae1c4de85581c903c50559366c90328fef1ec90f1bebc18d7e7e328f` and
+  `baseline + history`
+  `8df2ca1ea545fc1fa93720f044014e18b92478e0e610e91f6e607e1dae8276d6`
+  (superseding `f55ebc80…` and `cac6194b…`). `CLIENT_SCRIPT` 15,812 B, its
+  SHA-256 `3dbc7eba926ebb4201d1953ad050be8afa6ca9f50ee3eec8377411ee3020e75b`,
+  `REPORT_CSS` 45,310 B, its SHA-256
+  `576d69fcac62a669bdacefddca8ac6dec974098d907a7d04254b8429e411cea0` and
+  the default report hash `d941cd76…` stay unchanged. Browser bundles: cli
+  447,595 B (ceiling 448,437, headroom 842), index 385,009 B (ceiling 392,847,
+  headroom 7,838); ceilings unchanged. Host-row verification in
+  `docs/DROP-IN-VALIDATION.md` and task 4.3 pack evidence still reflect the
+  pre-follow-up build and need host re-verification separately.
+- **Asset sizes at 4.2 follow-up:** `CLIENT_SCRIPT` 15,812 B (unchanged,
+  SHA-256 `3dbc7eba926ebb4201d1953ad050be8afa6ca9f50ee3eec8377411ee3020e75b`),
   `REPORT_CSS` 45,310 B (unchanged, SHA-256
   `576d69fcac62a669bdacefddca8ac6dec974098d907a7d04254b8429e411cea0`),
-  `BASELINE_CSS` 1,267 B, `BASELINE_SCRIPT` 3,133 B (combined 4,400 B under
-  the 6,000/6,000/12,000 B ceilings). Browser bundles: cli 447,512 B (ceiling
-  448,437, headroom 925), index 384,926 B (ceiling 392,847, headroom 7,921);
+  `BASELINE_CSS` 1,350 B, `BASELINE_SCRIPT` 3,133 B (combined 4,483 B under
+  the 6,000/6,000/12,000 B ceilings). Browser bundles: cli 447,595 B (ceiling
+  448,437, headroom 842), index 385,009 B (ceiling 392,847, headroom 7,838);
   ceilings unchanged.
 - **Narrow Red wording correction (finding B):** the 60-new-failures case in
   `test/ci-baseline-lists.test.ts` pinned `omittedNote(sixty)` matching `40`,

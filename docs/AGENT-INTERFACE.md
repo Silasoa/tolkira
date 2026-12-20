@@ -1085,11 +1085,14 @@ in the default form and the class and IDs without tab roles or tab attributes in
 the static form.
 
 Print/PDF follow the existing print CSS: every present section and open detail
-prints, with no tab bar. A bookmarked `?query=`, `?hide=` or `?tag=` URL shows
-the full static report because no script restores the filter. The mode does not
-repair CSS or `data:` images blocked by a host CSP and does not restore scripts;
-for Jenkins, see [`CI.md`](CI.md#jenkins-html-publisher). `--static --baseline`
-keeps the comparison panel server-rendered and visible without JavaScript.
+prints, with no tab bar. A bookmarked `?query=`, `?hide=`, `?tag=` or
+baseline-only `?change=` URL shows the full static report because no script
+restores the filter; the static report also omits the baseline change filter
+control. The mode does not repair CSS or `data:` images blocked by a host CSP
+and does not restore scripts; for Jenkins, see
+[`CI.md`](CI.md#jenkins-html-publisher). `--static --baseline` keeps the
+comparison panel server-rendered and visible without JavaScript while omitting
+the change filter control.
 
 ## Summary schema, version 2
 
@@ -1618,15 +1621,17 @@ and uses the same display URI for an unnamed feature's heading; the summary
   destinations are neutralised and images render as alt text, so the report
   loads no external asset. JUnit `description` attributes are a best-effort,
   non-standard mapping; they never appear in the summary.
-- Tag-expression search, the tag dropdown and `?query=`/`?hide=`/`?tag=` URL
+- Tag-expression search, the tag dropdown, `?query=`/`?hide=`/`?tag=` URL state
+  and the baseline-only `?change=new-failure`/`?change=fixed`/`?change=changed`
   state are HTML-only progressive enhancements. `?hide=` also accepts
   `unexecuted`, a pseudo-status for the failed-only preset that hides rows
   without an outcome; it is restored only with the preset chip state and a
   pruned value is removed from the URL. The summary schema and counts are
-  unchanged. The static `--static` report removes the search, status and tag
-  controls and the copy/lightbox actions entirely, opens every row and detail,
-  and ignores those bookmarked parameters: a `?query=`/`?hide=`/`?tag=` URL
-  still shows the full report because no script restores them.
+  unchanged. The static `--static` report removes the search, status, tag and
+  baseline change filter controls and the copy/lightbox actions entirely, opens
+  every row and detail, and ignores those bookmarked parameters: a
+  `?query=`/`?hide=`/`?tag=`/`?change=` URL still shows the full report because
+  no script restores them.
 - Inputs are capped at 100 MB in total; attachments at 50 MB each and 100 MB
   total.
 - Before parsing, the CLI resolves the input files once, filters previous

@@ -77,9 +77,9 @@ License: MIT
   filters, copy or lightbox; all details open); use
   `--history`/`--history-limit` for aggregate Trends and `--baseline` for a
   two-run diff against an earlier schema-2 `--json` summary. Baseline named
-  lists, Markdown sections and the report change filter require Tolkira 0.9 or
-  newer. History is aggregate-only; the baseline is a read-only comparison, not
-  a run store or dashboard.
+  lists (HTML panel, JSON and Markdown sections) and the report change filter
+  require Tolkira 0.9 or newer. History is aggregate-only; the baseline is a
+  read-only comparison, not a run store or dashboard.
 - For untrusted Playwright JSON, bound path-attachment reads with
   `--attachment-root <dir>` (repeatable) or `attachmentRoots`; supplied roots
   replace the default input-folder and working-directory roots, and an empty

@@ -65,11 +65,11 @@
   },
   "baseline.more": {
     "message": "{count, plural, one {# more scenario is in the JSON summary; use --json.} other {# more scenarios are in the JSON summary; use --json.}}",
-    "description": "Remainder line after the ten shown not-in-this-run rows"
+    "description": "Remainder line after the ten shown rows of a baseline list (new failures, fixed or not in this run)"
   },
   "baseline.moreCapped": {
     "message": "{count, plural, one {# more scenario is in the JSON summary of {total} (up to {cap});} other {# more scenarios are in the JSON summary of {total} (up to {cap});}} {missing, plural, one {# is only counted. Use --json.} other {# are only counted. Use --json.}}",
-    "description": "Remainder line when the JSON list cap hides some not-in-this-run scenarios"
+    "description": "Remainder line when the 50-entry JSON cap hides some rows of a baseline list (new failures, fixed or not in this run)"
   },
   "baseline.newFailures": {
     "message": "{count, plural, one {New failure} other {New failures}}",

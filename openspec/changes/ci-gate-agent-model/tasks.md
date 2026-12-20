@@ -202,9 +202,9 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
   statements) and `npm run test:e2e` passed (560 passed / 10 skipped on
   Chromium, Firefox and WebKit). Asset evidence: `CLIENT_SCRIPT` 15,812 B
   (SHA-256 `3dbc7eba...`, unchanged, <16,000 B), `REPORT_CSS` 45,310 B
-  (`576d69fc...`, unchanged), `BASELINE_CSS` 1,267 B + `BASELINE_SCRIPT`
-  3,133 B = 4,400 B (ceilings 6,000/6,000/12,000 B); bundles `dist/cli.js`
-  447,512 B (ceiling 448,437) and `dist/index.js` 384,926 B (ceiling 392,847).
+  (`576d69fc...`, unchanged), `BASELINE_CSS` 1,350 B + `BASELINE_SCRIPT`
+  3,133 B = 4,483 B (ceilings 6,000/6,000/12,000 B); bundles `dist/cli.js`
+  447,595 B (ceiling 448,437) and `dist/index.js` 385,009 B (ceiling 392,847).
   Packed S4 build `tolkira-0.8.0.tgz` (779,213 B, 100 entries, SHA-256
   `53207995919274AD0121B2476ED51026360AEDE661C04BCA3FD1C1894A43CFB4`,
   version literal `0.8.0`, HEAD `1c0800c`) clean-installed in a temp tool

@@ -982,6 +982,14 @@ test.describe('baseline change filter', () => {
     ).toBeVisible();
     await expect(page.locator('.baselinePanel')).toContainText('new failure');
     await expect(page.locator('.baselinePanel')).toContainText('fixed row');
+    await expect(page.locator('.baselinePanel')).toHaveCSS(
+      'break-inside',
+      'auto',
+    );
+    await expect(page.locator('.baselineList li').first()).toHaveCSS(
+      'break-inside',
+      'avoid',
+    );
   });
 });
 

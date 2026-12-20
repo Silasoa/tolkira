@@ -374,7 +374,10 @@ and the unredacted-message warning.
   plain substring search.
 - **Shareable filtered views.** Search, hidden statuses (including the failed-only
   preset's `hide=unexecuted`) and the tag filter live in `?query=`, repeated
-  `?hide=` and `?tag=`, so a URL reproduces the same view.
+  `?hide=` and `?tag=`, so a URL reproduces the same view. A baseline report
+  also supports the baseline-only change filter in
+  `?change=new-failure|fixed|changed` (invalid values removed), omitted in
+  `--static`.
 - **Parameter highlighting.** Matched step arguments render with their Cucumber
   parameter type from Messages; ambiguous or unmatched steps stay plain.
 - **Messages stream adapter.** `CucumberHtmlStream` is shape-compatible with the
@@ -417,8 +420,9 @@ and the unredacted-message warning.
   as `Baseline: 2 new failures · 1 fixed · 3 still failing · 1 not in this run`
   plus inert `### New failures`/`### Fixed` sections (20 shown each; the
   omitted-count note names the 50-entry `--json` cap and how many rows are only
-  counted). Named lists, Markdown sections and the change filter require
-  Tolkira 0.9 or newer. New failure means it fails now and did not fail in the
+  counted). Baseline named lists (HTML panel, JSON and Markdown sections) and
+  the report change filter require Tolkira 0.9 or newer. New failure means it
+  fails now and did not fail in the
   baseline, including a scenario new to the suite; there is no separate
   regressed class. Not in this run means absent from this summary (deleted,
   never started, filtered or another shard), not a claim of deletion. The

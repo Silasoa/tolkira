@@ -110,6 +110,15 @@ describe('baseline localisation catalog copy', () => {
       ).toBeTruthy();
       expect(de[key], `de: ${key}`).toBe(german);
     }
+    expect(en['baseline.more']?.description).toContain(
+      'new failures, fixed or not in this run',
+    );
+    expect(en['baseline.moreCapped']?.description).toContain(
+      '50-entry JSON cap',
+    );
+    expect(en['baseline.moreCapped']?.description).toContain(
+      'new failures, fixed or not in this run',
+    );
   });
 });
 
@@ -225,6 +234,19 @@ describe('conditional baseline assets', () => {
     expect(scriptBlocks(staticHtml)).toEqual([]);
     expect(styleBlock(staticHtml)).toBe(REPORT_CSS + BASELINE_CSS);
     expect(BASELINE_CSS).toContain('.baselinePanel{');
+  });
+
+  it('lets the baseline panel break across print pages while keeping rows whole', async () => {
+    const { file, baseline } = await mixedRun();
+    const html = await renderReport(file, {
+      title: 'Print CSS',
+      baseline,
+    });
+    const printRules =
+      '@media print{.baselinePanel{break-inside:auto}.baselineList li{break-inside:avoid}}';
+
+    expect(BASELINE_CSS).toContain(printRules);
+    expect(styleBlock(html)).toContain(printRules);
   });
 
   it('keeps the baseline script conditional on a baseline report', async () => {
