@@ -1021,12 +1021,12 @@ S20 (after every slice including S21 is green and reviewed):
   the bundled version/license changed; `package:check` confirms packed entries;
 - re-baseline build-parity fixture/declaration/bundle budgets deliberately for
   0.9.0 and record pre/post sizes; public declarations changed additively
-  across slices, re-pinned per slice and confirmed at release; the 2026-12-19
-  user-approved B-088 exception allows +6% over the 0.8.0 baseline for
-  `dist/cli.js` (pre 423054 B, ceiling 448437 B) and `dist/index.js` (pre
-  370611 B, ceiling 392847 B) only, while compat bundles stay at +2%
-  (300/306 B, 18349/18715 B); S20 records final pre/post sizes and re-baselines
-  the fixture;
+  across slices, re-pinned per slice and confirmed at release; the 2026-12-20
+  user-approved B-088 exception (superseding the 2026-12-19 +6% approval)
+  allows +8% over the 0.8.0 baseline for `dist/cli.js` (pre 423054 B, ceiling
+  456898 B) and `dist/index.js` (pre 370611 B, ceiling 400259 B) only, while
+  compat bundles stay at +2% (300/306 B, 18349/18715 B); S20 records final
+  pre/post sizes and re-baselines the fixture;
 - update `docs/BACKLOG.md`: resolve B-050, B-067, B-069, B-077, B-078 (record
   S7 Focus-Bundle override of the dedicated-change note), B-073 (CodeQL
   advanced workflow README, weekly-schedule override recorded, Scorecard
