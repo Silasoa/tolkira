@@ -56,7 +56,6 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | B-051 | Report | P3 | Extract the shared outline-coordinate helper duplicated in `src/summary.ts` and `src/report/model.ts` | The next change touches `src/summary.ts` or `src/report/model.ts`; then move the helper to one leaf module and keep both labels equal. | — |
 | B-053 | Test | P3 | No container smoke: CI covers Linux, Windows and macOS runners, but not `node:22-alpine` (musl) or a slim/distroless image | Before claiming container support, or when a user reports an install or run failure in Docker, Alpine or a distroless CI image; then add install-plus-report smokes for `node:22-alpine` and `node:22-slim` and record the host. | - |
 | B-057 | Quality | P3 | The architecture review (`docs/research/architecture-2026-11.md`) rates 7 of 14 areas weak: status vocabulary in 8 modules, diverging sidecar readers, a 779-line CLI with a 461-line `runCli` and 38 `return 2` sites, a 14-field `RenderOptions` with double sanitising, path containment in 4 places and 12 files over 400 lines; the ponytail audit adds dead model fields and the `phase` export, copied `excerpt`/`readBounded` helpers, and unused `testRunFinished.success`; a second architecture pass (`docs/research/architecture-session-2026-11.md`) adds the server/browser filter-decision seam and the one ICU message parser, and refines the attachment ledger (at 2026-11-26: 993 lines, a 598-line `runCli`, 42 `return 2` sites; CLI plan/execute slice done 2026-11-26 (`1ee837e`..`b39ba99`): `src/cli.ts` 93 lines, `src/cli/` modules 103/427/336/57/60, total 1,076, all CLI-observable bytes unchanged; report pipeline seam slice done 2026-11-26 (`fc3dfac`..`95a7567` plus the fixer pass): new `src/loaded-run.ts` 95 lines, `src/render/html.ts` 98, `src/stream.ts` 37, caller options reject the three run facts with `never`, 105 unit files / 2,116 passed / 11 skipped, 478 browser passed / 8 skipped, 92 tarball entries, `dist/index.js` 365,512 B (+1,098 B / +0.301 % over 364,414 B), `dist/index.d.ts` byte-identical, report and CLI bytes unchanged; status vocabulary slice done 2026-11-28 (`4bb4868`..`72b6292` plus the handover docs): `src/report/status.ts` is the single authority (canonical tuple, set, guard, label keys, display order; 88 lines; severity keeps its own order), all 12 sites derived, 109 unit files / 2,208 passed / 11 skipped, 518 browser passed / 10 skipped on chromium+firefox+webkit, 94 tarball entries, `dist/index.js` 378,487 B (−579 B / −0.153 % over 379,066 B), `dist/index.d.ts` byte-identical, report, summary, CI, email and history bytes unchanged; report view split slice done 2026-11-28 (`ab737e4`..`ad7812d` plus the handover docs): `src/render/report.ts` 1,076 to 119 lines, new `steps.ts` 150 / `scenarios.ts` 702 / `incident.ts` 156 behind three small interfaces, every output byte unchanged, 109 unit files / 2,212 passed / 11 skipped, 518 browser passed / 10 skipped on chromium+firefox+webkit, 97 tarball entries (94 before, exactly the three new `dist/render/*.d.ts`), `dist/index.js` 378,566 B (+79 B / +0.021 % over 378,487 B), `dist/cli.js` 428,699 B (+79 B / +0.018 % over 428,620 B), `dist/index.d.ts` byte-identical; SCR/CR/DAR/STR all PASS, no blocker); sidecar reader seam slice done 2026-11-29 (`1a841c6`..`0a627bb` plus the handover docs): `src/sidecar.ts` is the one capped-text leaf (`readCappedText`, 68 lines, options reject/cap/capReason/decoding; `RejectSidecar`/`SidecarDecoding` module-private per the knip gate), both readers rewired with their exact messages, caps and decode policies, `excerpt` homed in `src/text.ts`, 110 unit files / 2,224 passed / 15 skipped, 518 browser passed / 10 skipped on chromium+firefox+webkit, 98 tarball entries (exactly `dist/sidecar.d.ts`), `dist/index.js` 378,566 → 379,001 B (+435; baseline's reader was never bundled there), `dist/cli.js` 428,699 → 427,825 B (−874 / −0.20 %, outside the ±500 B soft range, diagnosed as esbuild rename cascade, PCA additionally PASS), `dist/index.d.ts` byte-identical, SCR/CR/DAR/STR/SEC/PCA all PASS, no blocker; findings folded by a separate fixer and ledgered B-085–B-088 | 2026-11-26 user scope decision for 0.7, one change at a time: the feature bundle is done, then CLI plan/execute, then the report pipeline seam, then the redesign last; status vocabulary only if cheap; sidecar reader, input pipeline, filter seam and ICU message parser deferred. Never bundle a refactor with a behaviour or markup change; fold small cleanups into the change that touches the area. | - |
-| B-067 | Security | P3 | The display-URI guarantee is one decode pass and a fixed home-segment rule, so a double-encoded separator or home segment, a `..` that cancels the home root, an encoded authority, an adjacent `home/home` pair (the second segment is taken for the user) or a Windows trailing space/dot after `Users` can keep a name-like segment on the Messages surfaces; a path of many malformed `%` segments costs about 0.8 s per MB per `displayUri` call (still linear, bounded by the 100 MB input cap) | When a producer emits double-encoded or Windows-canonicalised URIs, or a user/CI reports a name inside a display URI; then decode with a bounded loop and a cap, compare canonical Windows home names, and add the producer fixture. HTML keeps attachment and log bodies verbatim as evidence (never scrub); the compat sidecar keeps raw URIs because the old reporter needs them. | - |
 | B-068 | Security | P3 | Producer-written text is shown and copied without redaction (except the Playwright adapter's documented error-text path scrub), so a local user name or absolute path can reach the HTML failure block and `data-search`, the `--json` step message, the CI Markdown and the copied text (Cucumber-js failure stack), and the HTML attachment body and copy button (nine PetClinic `system-out` lines; not `--json` or CI). Both cases also exist in the 0.5.1 reports and the display URIs stay clean. Approved limit for 0.6.1 on 2026-11-25, documented in `SECURITY.md` and `docs/LIMITATIONS.md`. | When reports are shared with an untrusted audience by default, a user asks for scrubbing, or a CI provider flags the path; then offer an opt-in redaction mode (home and absolute-path shapes in failure/log text) with a before/after fixture and a documented default, not a silent change. Keep the raw text available as evidence and out of the default change. | - |
 | B-070 | Report | P3 | The native tag `<select>` clips a long selected label at 320 px with 200 % text zoom, so the active tag is unreadable in the control | When the next shell or 320 px change touches the tag filter; then let the selected label wrap or shorten with a `title`, and add a 320 px / 200 % browser assertion. | - |
 | B-073 | Verification | P3 | Release/CI hardening leaves verification work for 0.7: no CodeQL default setup for JS/TS (taint analysis for the HTML sinks), no dependency-review-action, no OpenSSF Scorecard, no property tests for the legacy JSON, Messages and JUnit XML parsers, no mutation run, and no knip MCP/LSP or repo skills | 0.7, in this order: CodeQL default setup, dependency-review-action for licence and diff policy, Scorecard; then `fast-check` 4.11 with `@fast-check/vitest` 0.6 property tests for the three parsers as a separate change (it will find bugs); StrykerJS when its Vitest 5 runner works upstream, on nightly/changed files only, never the PR gate; knip MCP/LSP and repo skills for the release and a new input adapter. No new weekly job: Dependabot keeps its existing weekly schedule and the signature/SBOM checks stay release-only. | - |
@@ -134,6 +133,40 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **B-067 Display-URI hardening** — resolved on 2026-12-20 in S9 of
+  `ci-gate-agent-model` (Red `70a59a4`, implementation in the S9 commit;
+  meta-issue #38): `src/display-path.ts` now uses a manual, bounded, linear
+  percent decoder with at most four decode passes (invalid `%` escapes and
+  invalid UTF-8 stay literal), decodes encoded separators and authority for
+  analysis, resolves dot/`..` before the home rule while protecting the home
+  root, canonicalizes trailing Windows dot/space home segments, drops adjacent
+  home segments plus the following non-home segment, and keeps raw encoding for
+  surviving chunks with split separators rendered as `/`. HTML report, summary,
+  copy metadata, CI Markdown/GitHub/Azure/generic and featureless synthetic
+  names no longer carry the edge user name; `ReportModel` raw URIs,
+  attachment/log bodies and compat sidecar raw URIs stay unchanged, ordinary
+  URIs and the default report hash `d941cd76…` stay byte-identical, and
+  `displayUri` is idempotent and linear (4 MB malformed `%` corpus 224.3 ms
+  against the 1,000 ms ceiling; 1/2/8 MB 47.4/98.0/404.6 ms and one 250k-`%`
+  segment 0.7 ms on the reference host). Changed edge display URIs can differ
+  from 0.8.0;
+  old baselines whose repeated-row identity used one are a different identity
+  and need re-baselining with 0.9.0 (no automatic migration). Evidence:
+  `test/fixtures/messages/display-uri-s9.ndjson`,
+  `test/display-uri-s9.test.ts`, `test/display-uri-cli-s9.test.ts`,
+  `test/display-uri-docs-s9.test.ts` and `red-run-s9.md`; docs updated in
+  `AGENT-INTERFACE.md`, `LIMITATIONS.md`, `ARCHITECTURE.md` and `tasks.md`.
+  Gate: `npm run check` green (156 files / 3,048 passed / 58 skipped, 95.47 %
+  statements), `npm run test:e2e` green (572 passed / 10 skipped on Chromium,
+  Firefox and WebKit), `npm run package:check` (100 entries), strict OpenSpec
+  validation and `npm run hygiene` green; declarations/build-parity pins
+  unchanged; bundles `dist/cli.js` 464,999 B (ceiling 465,359, headroom 360),
+  `dist/index.js` 395,064 B (ceiling 407,672, headroom 12,608), compat ESM
+  18,367 B / CJS 300 B unchanged.
+  Residual: a relative path starting with a home segment stays unchanged,
+  five-pass nested encodings stay raw (bounded cap), attachment/log bodies stay
+  verbatim (B-068), and browser/host rows 1–5 for URI/name-leak inspection are
+  left to the separate host worker after reviews/fixer.
 - **B-069 Featureless Messages grouping** — resolved on 2026-12-20 in S8 of
   `ci-gate-agent-model` (Red `b8ba71f`, implementation `93c156d`, fixer
   `1eeaa5f`, second-round fixer `2173cd4`; meta-issue #38): Messages pickles
@@ -901,11 +934,18 @@ asks or a locale needs them:
 - **Featureless synthetic display name cap.** The synthetic feature name is
   `displayUri(uri)`, uncapped: the 100 MB input cap bounds it and
   `test/featureless-messages-s8.test.ts` pins 2,000-character retention
-  (2,050-character synthetic display name retained). B-067
-  display-URI hardening stays deferred to S9. Trigger: a hard output-size bound
+  (2,050-character synthetic display name retained). B-067 display-URI
+  hardening landed in S9. Trigger: a hard output-size bound
   applies or a user report shows an oversized synthetic feature heading; then
   add a shared surrogate-safe cap with spec, docs and boundary tests without
   changing the grouping key (raw pickle URI or the shared fallback key).
+- **Display-URI decode cap.** `displayUri` analysis decodes at most four nested
+  percent passes and keeps the raw text of surviving chunks, so a five-pass
+  encoded separator or home name stays raw instead of splitting or dropping.
+  The cap bounds work per input and keeps the result idempotent. Trigger: a
+  producer fixture or user report shows a user name surviving through five or
+  more encoding layers; then raise the constant deliberately with
+  boundary/perf tests and a migration note, or document the new layer.
 - **Environment/CI metadata field caps.** Under `--details`, environment and CI
   metadata strings are bounded by the 100 MB input cap and are not copied per
   scenario, so no per-field output cap is applied today. Trigger: a consumer

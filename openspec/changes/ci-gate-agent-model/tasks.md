@@ -515,18 +515,46 @@ body tests (no re-pin needed), and is closed.
 
 ## 9. S9 — B-067 display-URI hardening
 
-- [ ] 9.1 TDD-Red: add fixtures/unit/CLI tests for double-encoded home names/
+- [x] 9.1 TDD-Red: add fixtures/unit/CLI tests for double-encoded home names/
   separators, adjacent `home/home` pairs, Windows trailing dot/space home
   segments, encoded authority, `..` cancellation, malformed `%` segments
   (linear/time ceiling), idempotence, ordinary URI byte-identity, relative
   paths, empty display result, no user-name leak across HTML/summary/copy/CI,
   attachment/log bodies and compat raw URI unchanged.
+  Done: Red record in `red-run-s9.md`; Red `70a59a4` added
+  `test/fixtures/messages/display-uri-s9.ndjson` (+ README entry),
+  `test/display-uri-s9.test.ts`, `test/display-uri-cli-s9.test.ts` and
+  `test/display-uri-docs-s9.test.ts` (3 files, 81 tests: 42 failed, 39 passed;
+  existing regression batch 13 files, 349 passed, 1 skipped; no production
+  code, docs, config, generated artifact or existing test changed).
+  Implementer verification: all 81 S9 tests green (74 + 5 + 2) without
+  deleting, skipping or weakening any Red assertion.
 - [ ] 9.2 Implement bounded iterative percent decoder/segment mapping and
   canonical home rules with linear cost; update `docs/AGENT-INTERFACE.md`
   display-URI contract and `LIMITATIONS.md` (remaining edge classes + baseline
   re-baseline note for changed edge display URIs), perf test. Run focused tests,
   benchmark/perf check, browser/host rows 1–5 (or written exception). Review
   set: SCR, CR, DAR, STR, SEC, PCA; commit S9.
+  Done so far: `src/display-path.ts` manual bounded four-pass linear decoder,
+  raw-preserving segment mapping, encoded authority/dot/`..` resolution with
+  home-root protection, canonical trailing Windows dot/space home matching and
+  adjacent-home dropping; `docs/AGENT-INTERFACE.md` display-URI contract,
+  `docs/LIMITATIONS.md` Display URI row and re-baseline note,
+  `docs/ARCHITECTURE.md` wording, `docs/BACKLOG.md` B-067 resolution/residual
+  and decode-cap decision. S9 81/81 green; `npm run check` green (156 files /
+  3,048 passed / 58 skipped, 95.47 % statements); `npm run test:e2e` green (572
+  passed / 10 skipped on Chromium, Firefox and WebKit); `npm run package:check`
+  (100 entries), `openspec validate ci-gate-agent-model --strict` and
+  `npm run hygiene` green. Default report hash `d941cd76…` unchanged; ordinary
+  fixtures, declarations and build-parity pins unchanged. Bundles `dist/cli.js`
+  464,999 B (ceiling 465,359, headroom 360), `dist/index.js` 395,064 B (ceiling
+  407,672, headroom 12,608), compat ESM 18,367 B (ceiling 18,715, headroom 348)
+  and CJS 300 B (ceiling 306, headroom 6). Perf on this host: 1 MB malformed-`%`
+  corpus 47.4 ms, 2 MB 98.0 ms, 4 MB 224.3 ms (ceiling 1,000 ms), 8 MB 404.6 ms,
+  one 250k-`%` segment 0.7 ms. Remaining for the separate host worker after
+  reviews/fixer: browser/host rows 1–5 (URI/name-leak inspection) or a written
+  approved exception, and final review sign-off; task stays unchecked until
+  then.
 
 **Verification and security tooling (S10–S11, S21)**
 
