@@ -364,7 +364,8 @@ body tests (no re-pin needed), and is closed.
   Done: Red `b8ba71f`, implementation `93c156d`, fixer passes `1eeaa5f` and
   second-round fixer `2173cd4` resolving every
   SEC/STR/UXR/CMP/CR/DAR finding without weakening Red tests or default bytes:
-  shared `featurelessSource`/`featureForPickle`/`featureNameFor` (missing,
+  shared `featurelessSource`/`featureForPickle`/`featureDocumentUris`/
+  `featureNameForPickle` (missing,
   empty or whitespace-only real feature names and featureless rows use the same
   display-URI/`Feature` fallback across model heading, detail meta, summary and
   baseline identity; first feature document wins for a duplicate URI, last

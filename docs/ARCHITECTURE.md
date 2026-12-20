@@ -172,11 +172,13 @@ and is covered by real producer fixtures.
   named by `displayUri(uri)` or `Feature` when the display URI is empty,
   appended after real features in model order (the HTML Report view applies its
   exception-first order); real features win for a shared URI (first document)
-  and a duplicate scenario AST id uses the last definition. `featureNameFor`
-  uses the feature document URI once for every row of a real feature, so
-  missing, empty or whitespace-only real feature names keep the same fallback
-  across the model heading, detail meta, summary and baseline identity even
-  for mixed-URI pickles, while a named real feature keeps its name.
+  and a duplicate scenario AST id uses the last definition. `featureDocumentUris`
+  maps each real feature to its first feature-document URI and
+  `featureNameForPickle` uses the feature document URI once for every row of a
+  real feature, so missing, empty or whitespace-only real feature names keep
+  the same fallback across the model heading, detail meta, summary and baseline
+  identity even for mixed-URI pickles, while a named real feature keeps its
+  name.
 - Selects the latest attempt per scenario and normalises attachment payloads
   into data URIs or decoded text. Attachment bytes, names, kinds and text
   presentation come from `src/attachment`.
@@ -362,7 +364,8 @@ and is covered by real producer fixtures.
   the `baseline` block and a per-scenario `change`; Messages outline rows carry
   an unconditional `example` coordinate. Tolkira 0.9.0 or newer counts and
   names featureless Messages rows through the same `featurelessSource`,
-  `featureForPickle` and `featureNameFor` helpers as the model, so
+  `featureForPickle`, `featureDocumentUris` and `featureNameForPickle` helpers
+  as the model, so
   `counts.features`, `scenarios[].feature` and baseline identity agree with
   the HTML feature rows, including missing, empty or whitespace-only real
   feature names resolved from their feature document (named real features keep

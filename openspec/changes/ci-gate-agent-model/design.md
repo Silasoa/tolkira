@@ -637,10 +637,11 @@ Fix in one shared grouping/fallback seam used by both model and summary:
   inside the Report view, summary URI/name sorting, tags, matrix, triage,
   incident and row anchors operate on the generated `ReportFeature`/scenario
   rows unchanged.
-- Fixer pass: one shared `featureForPickle`/`featureNameFor` seam resolves real
-  and synthetic names for the model feature heading, detail meta, summary and
-  baseline identity: a real feature with a missing, empty or whitespace-only
-  name uses the same `displayUri(uri)`/`Feature` fallback as a synthetic row,
+- Fixer pass: one shared `featureForPickle`/`featureDocumentUris`/
+  `featureNameForPickle` seam resolves real and synthetic names for the model
+  feature heading, detail meta, summary and baseline identity: a real feature
+  with a missing, empty or whitespace-only name uses the same
+  `displayUri(uri)`/`Feature` fallback as a synthetic row,
   resolved once from its feature document URI so mixed-URI pickles agree, while
   a named real feature keeps its name; the HTML feature/matrix source
   label and triage tooltip are suppressed when identical to the feature name;

@@ -146,9 +146,9 @@ asks or a locale needs them:
   append after real features in model order and follow the existing
   exception-first HTML order; real features win for a shared URI or scenario id
   (the first feature document wins for a duplicate URI; a duplicate scenario id
-  uses the last definition). One shared `featureForPickle`/`featureNameFor`
-  seam aligns the model feature heading, summary, HTML detail meta and baseline
-  identity: a real feature with a missing, empty or whitespace-only name uses
+  uses the last definition). One shared
+  `featureForPickle`/`featureDocumentUris`/`featureNameForPickle` seam aligns
+  the model feature heading, summary, HTML detail meta and baseline identity: a real feature with a missing, empty or whitespace-only name uses
   the same `displayUri(uri)`/`Feature` fallback as a synthetic row, resolved
   from that feature document's URI so mixed-URI pickles agree, while a named
   real feature keeps its name. Summary `counts.features` and

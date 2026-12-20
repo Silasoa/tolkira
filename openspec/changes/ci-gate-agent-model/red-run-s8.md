@@ -343,10 +343,12 @@ The third re-review on `c3220a6` left DAR and CR findings; all were resolved on
   e2e copy tests cover it.
 - **Specs, docs and guard:** both S8 delta specs now state the named real-feature
   byte qualification, document-URI fallback, duplicate-URI first-document /
-  duplicate-scenario-id last-definition precedence, whitespace-only copy
-  fallback and blank-named real-feature baseline migration. The docs guard
-  reads both specs and forbids the false "Non-featureless inputs keep existing
-  feature names" / "feature names and bytes are unchanged from 0.8.0" claims.
+  duplicate-scenario-id last-definition precedence and blank-named real-feature
+  baseline migration; the `report-rendering` delta spec states the empty and
+  whitespace-only scenario-name fallback and inline failure-copy behavior. The
+  docs guard reads both specs and forbids the false "Non-featureless inputs keep
+  existing feature names" / "feature names and bytes are unchanged from 0.8.0"
+  claims.
   `GLOSSARY.md` and `proposal.md` include nameless-real-feature fallback,
   last-definition and triage-tooltip clauses; `tasks.md` says
   "HTML feature/matrix source-label" and documents the final SHA; migration

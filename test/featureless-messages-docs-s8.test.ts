@@ -48,6 +48,8 @@ const stalePhrases = [
   'Non-featureless inputs keep existing feature names',
   'feature names and bytes are unchanged from 0.8.0',
   'named by `displayUri(uri)` or `Feature` when empty',
+  'a named real feature keeps its name and bytes equal to 0.8.0',
+  'its feature name and report bytes equal to 0.8.0',
 ] as const;
 
 describe('S8 featureless fallback documentation', () => {
@@ -88,7 +90,12 @@ describe('S8 featureless fallback documentation', () => {
     const architecture = normalized(docs.architecture);
     expect(architecture).toContain('featurelessSource');
     expect(architecture).toContain('featureForPickle');
-    expect(architecture).toContain('featureNameFor');
+    expect(architecture).toContain('featureDocumentUris');
+    expect(architecture).toContain('featureNameForPickle');
+    expect(architecture).not.toMatch(/featureNameFor(?!Pickle)/);
+    expect(architecture).toContain(
+      'maps each real feature to its first feature-document URI',
+    );
     expect(architecture).toContain('raw pickle URI or one shared fallback key');
     expect(architecture).toContain(
       'appended after real features in model order',
@@ -208,7 +215,9 @@ describe('S8 featureless fallback documentation', () => {
     expect(resolved).toContain('raw pickle URI, else one shared fallback key');
     expect(resolved).toContain('first feature document wins');
     expect(resolved).toContain('featureForPickle');
-    expect(resolved).toContain('featureNameFor');
+    expect(resolved).toContain('featureDocumentUris');
+    expect(resolved).toContain('featureNameForPickle');
+    expect(resolved).not.toMatch(/featureNameFor(?!Pickle)/);
     expect(resolved).toContain('report.unnamedScenario');
     expect(resolved).toContain('accepted limit');
     expect(resolved).toContain('featureless-messages-docs-s8.test.ts');
@@ -328,6 +337,9 @@ describe('S8 featureless fallback documentation', () => {
     expect(normalized(docs.design)).toContain(
       'first feature document wins for a duplicate URI',
     );
+    expect(normalized(docs.design)).toContain('featureDocumentUris');
+    expect(normalized(docs.design)).toContain('featureNameForPickle');
+    expect(normalized(docs.design)).not.toMatch(/featureNameFor(?!Pickle)/);
     expect(normalized(docs.proposal)).toContain(
       'including nameless real features',
     );
@@ -337,8 +349,43 @@ describe('S8 featureless fallback documentation', () => {
 
   it('pins the S8 delta specs for document fallback, precedence and migration', () => {
     const report = normalized(docs.reportSpec);
+    expect(report).toContain('a named real feature keeps its name');
     expect(report).toContain(
-      'a named real feature keeps its name and bytes equal to 0.8.0',
+      'ordinary named real-feature inputs stay byte-identical to 0.8.0',
+    );
+    expect(report).toContain('an ordinary named real Gherkin feature document');
+    expect(report).toContain('its feature name is unchanged from 0.8.0');
+    expect(report).toContain('its report bytes are equal to 0.8.0');
+    expect(report).toContain(
+      '#### Scenario: Named real feature byte exceptions',
+    );
+    expect(report).toContain(
+      'report bytes may differ from 0.8.0 only by the documented whitespace-only copy fallback',
+    );
+    expect(report).toContain(
+      'changed edge display URIs may change report bytes',
+    );
+    expect(report).toContain(
+      '### Requirement: Localize empty scenario names in the HTML report',
+    );
+    expect(report).toContain(
+      '#### Scenario: Empty or whitespace-only scenario name',
+    );
+    expect(report).toContain(
+      'localized `report.unnamedScenario` label (`(unnamed)` in English, `(unbenannt)` in German)',
+    );
+    expect(report).toContain(
+      'scenario row, incident panel, triage links, inline failure copy and search',
+    );
+    expect(report).toContain(
+      'inline failure copy copies the localized fallback',
+    );
+    expect(report).toContain(
+      'whitespace-only names also carry it in inline copy metadata',
+    );
+    expect(report).toContain('JSON summary and CLI `name`');
+    expect(report).toContain(
+      'raw empty or whitespace-only scenario name unchanged',
     );
     expect(report).toContain('missing, empty or whitespace-only name');
     expect(report).toContain("feature document's display URI");

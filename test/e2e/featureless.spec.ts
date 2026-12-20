@@ -211,19 +211,28 @@ test('keeps static featureless reports script-free and German 320px 200% heading
   }
 });
 
-test('copies a whitespace-only scenario name with the rendered fallback', async ({
+test('copies a whitespace-only scenario name from a non-incident row with the rendered fallback', async ({
   page,
 }) => {
   await stubClipboard(page);
   const input = await writeInput(
     'blank-scenario.ndjson',
-    featurelessNdjson({
-      id: 'blank-copy',
-      uri: 'features/blank-copy.feature',
-      name: '   ',
-      status: 'FAILED',
-      message: 'blank failure',
-    }),
+    featurelessNdjson(
+      {
+        id: 'incident-copy',
+        uri: 'features/blank-copy.feature',
+        name: 'incident failure',
+        status: 'FAILED',
+        message: 'incident failure',
+      },
+      {
+        id: 'blank-copy',
+        uri: 'features/blank-copy.feature',
+        name: '   ',
+        status: 'FAILED',
+        message: 'blank failure',
+      },
+    ),
     'tolkira-blank-copy-input-',
   );
   const blank = await writeReport(
@@ -231,16 +240,41 @@ test('copies a whitespace-only scenario name with the rendered fallback', async 
     'Blank copy',
     'tolkira-blank-copy-e2e-',
   );
+  const german = await writeReport(
+    [input.file],
+    'Blank copy DE',
+    'tolkira-blank-copy-de-e2e-',
+    'de',
+  );
   try {
     await page.goto(reportUrl(blank.output));
-    const copy = page.locator('#incident [data-copy-failure]');
+    await expect(page.locator('.incidentScenario')).toHaveText(
+      'incident failure',
+    );
+    const row = page.locator('details.scenario[data-status="failed"]');
+    await expect(row).toHaveCount(1);
+    await expect(row).toHaveAttribute('data-scenario-name', '(unnamed)');
+    const copy = row.locator('[data-copy-failure]');
+    await expect(copy).toBeVisible();
     await copy.click();
     await expect(copy).toHaveText('Copied');
     const copied = await readClipboard(page);
     expect(copied).toContain('Scenario: (unnamed)');
     expect(copied).not.toContain('Scenario:   ');
+
+    await page.goto(reportUrl(german.output));
+    const deRow = page.locator('details.scenario[data-status="failed"]');
+    await expect(deRow).toHaveAttribute('data-scenario-name', '(unbenannt)');
+    const deCopy = deRow.locator('[data-copy-failure]');
+    await expect(deCopy).toBeVisible();
+    await deCopy.click();
+    await expect(deCopy).toHaveText('Kopiert');
+    const deCopied = await readClipboard(page);
+    expect(deCopied).toContain('Szenario: (unbenannt)');
+    expect(deCopied).not.toContain('Szenario:   ');
   } finally {
     await removeReport(blank.dir);
+    await removeReport(german.dir);
     await rm(input.dir, { recursive: true, force: true });
   }
 });

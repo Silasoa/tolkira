@@ -199,6 +199,22 @@ the raw producer attempt index.
 - **THEN** CSP hashes, meta bytes and script-src directives equal 0.8.0
 - **AND** non-JS script types remain skipped and duplicate hashes deduped
 
+### Requirement: Localize empty scenario names in the HTML report
+
+The HTML report SHALL use the localized `report.unnamedScenario` label (`(unnamed)` in English, `(unbenannt)` in German) for an empty or whitespace-only scenario name in the scenario row, incident panel, triage links, inline failure copy and search. The JSON summary and CLI `name` SHALL stay the raw empty or whitespace-only scenario name.
+
+#### Scenario: Empty or whitespace-only scenario name
+
+- **WHEN** a scenario has an empty or whitespace-only name
+- **THEN** the scenario row, incident panel, triage links and search use the
+  localized `(unnamed)`/`(unbenannt)` fallback
+- **AND** inline failure copy copies the localized fallback instead of the raw
+  empty or whitespace-only name; whitespace-only names also carry it in inline
+  copy metadata while empty names keep empty metadata for the client's
+  rendered-title fallback
+- **AND** the JSON summary and CLI `name` keep the raw empty or whitespace-only
+  scenario name unchanged
+
 ## MODIFIED Requirements
 
 ### Requirement: Keep the offline and count contracts
@@ -340,7 +356,7 @@ Display-URI analysis SHALL use a bounded linear manual percent decoder (max four
 
 ### Requirement: Use the display URI for the model feature name
 
-The report model and summary SHALL use `displayUri` for source URIs and feature-name fallback: a featureless Messages input uses the display URI or stable `Feature` when the display URI is empty; a named real feature keeps its name and bytes equal to 0.8.0; a real feature whose name is missing, empty or whitespace-only uses its feature document's display URI or `Feature` fallback.
+The report model and summary SHALL use `displayUri` for source URIs and feature-name fallback: a featureless Messages input uses the display URI or stable `Feature` when the display URI is empty; a named real feature keeps its name; ordinary named real-feature inputs stay byte-identical to 0.8.0; a real feature whose name is missing, empty or whitespace-only uses its feature document's display URI or `Feature` fallback.
 
 #### Scenario: Model feature-name fallback
 
@@ -356,8 +372,19 @@ The report model and summary SHALL use `displayUri` for source URIs and feature-
 
 - **WHEN** a featureless scenario has an empty URI
 - **THEN** both HTML and summary use the stable `Feature` label
-- **WHEN** an input has a named real Gherkin feature document
-- **THEN** its feature name and report bytes equal 0.8.0
+- **WHEN** an input has an ordinary named real Gherkin feature document
+- **THEN** its feature name is unchanged from 0.8.0
+- **AND** its report bytes are equal to 0.8.0
+
+#### Scenario: Named real feature byte exceptions
+
+- **WHEN** a named real feature contains a whitespace-only scenario name
+- **THEN** its feature name is kept
+- **AND** the report bytes may differ from 0.8.0 only by the documented
+  whitespace-only copy fallback
+- **WHEN** a named real feature has a display-URI edge handled by S9 hardening
+- **THEN** its feature name is kept
+- **AND** changed edge display URIs may change report bytes
 
 #### Scenario: Nameless real feature consistency
 
