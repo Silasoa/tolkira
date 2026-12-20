@@ -390,26 +390,6 @@ describe('display URI emission idempotence', () => {
     expect(displayUri(display)).toBe(display);
   });
 
-  it('keeps display URI analysis idempotent for every edge form', () => {
-    for (const uri of [
-      LOCALHOST_BACKSLASH_URI,
-      SERVER_DOUBLE_BACKSLASH_URI,
-      INVALID_LEADING_SLASH_URI,
-      INVALID_TWO_BYTE_SLASH_URI,
-      ENCODED_DRIVE_URI,
-      DOT_SPACE_URI,
-      PARENT_SPACE_URI,
-      LEADING_SPACE_URI,
-      CONTROL_SCHEME_URI,
-      DRIVE_WINDOW_URI,
-      FILE_SEGMENT_URI,
-      CONTROL_SEGMENT_URI,
-    ]) {
-      const display = displayUri(uri);
-      expect(displayUri(display), uri).toBe(display);
-    }
-  });
-
   it('keeps baseline normalization stable across repeated display URI calls', async () => {
     const dir = await makeTempDir('tolkira-display-hardening-');
     const rawUris = [
@@ -831,6 +811,263 @@ describe('display URI nested schemes and post-scheme whitespace', () => {
     expect(display).toBe(expected);
     expect(display).not.toContain(USER);
     expect(display).not.toMatch(/^(?:file:|[a-z]:[\\/]|\/)/i);
+    expect(displayUri(display)).toBe(display);
+  });
+});
+
+function percentCodePoint(codePoint: number): string {
+  return encodeURIComponent(String.fromCodePoint(codePoint));
+}
+
+describe('display URI encoded leading authority separators', () => {
+  it.each([
+    {
+      name: 'encoded backslash pair with userinfo',
+      uri: `file:%5C%5C${USER}%40localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded slash pair with userinfo',
+      uri: `file:%2F%2F${USER}%40localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'mixed encoded separators with userinfo',
+      uri: `file:%5C%2F${USER}%40localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded space before encoded authority',
+      uri: `file:%20%2F%2F${USER}%40localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded scheme and encoded authority separators',
+      uri: `%66ile:%5C%5C${USER}%40localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded backslash pair without userinfo',
+      uri: `file:%5C%5Clocalhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded slash pair without userinfo',
+      uri: `file:%2F%2Flocalhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded remote authority and encoded separators',
+      uri: `file:%5C%5Cserver%5Cshare%5CUsers%5C${USER}%5Cproj%5Clogin.feature`,
+      expected: 'share/proj/login.feature',
+    },
+    {
+      name: 'literal UNC with userinfo and localhost',
+      uri: `//${USER}@localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'literal UNC with localhost and no userinfo',
+      uri: `//localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'literal UNC with userinfo and remote host',
+      uri: `//${USER}@server/share/home/${USER}/proj/login.feature`,
+      expected: 'share/proj/login.feature',
+    },
+    {
+      name: 'literal backslash UNC with userinfo',
+      uri: `\\\\${USER}@localhost\\home\\${USER}\\proj\\login.feature`,
+      expected: 'proj/login.feature',
+    },
+  ])('de-homes $name and stays idempotent', ({ uri, expected }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(expected);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts.join('/')).not.toContain(USER);
+  });
+});
+
+describe('display URI non-BMP control removal', () => {
+  for (const codePoint of [
+    0xe0001, 0x110bd, 0x13430, 0x1bca0, 0x1d173, 0xe0020,
+  ]) {
+    const control = percentCodePoint(codePoint);
+    const hex = codePoint.toString(16).toUpperCase().padStart(5, '0');
+    it.each([
+      {
+        name: `U+${hex} before a file scheme`,
+        uri: `${control}file:///home/${USER}/proj/login.feature`,
+      },
+      {
+        name: `U+${hex} inside a file scheme before encoded authority`,
+        uri: `file:${control}//${USER}@localhost/home/${USER}/proj/login.feature`,
+      },
+      {
+        name: `U+${hex} after an encoded scheme before authority`,
+        uri: `%66ile:${control}//localhost/home/${USER}/proj/login.feature`,
+      },
+      {
+        name: `U+${hex} before a UNC authority`,
+        uri: `${control}//${USER}@localhost/home/${USER}/proj/login.feature`,
+      },
+    ])('removes $name atomically and stays idempotent', ({ uri }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe('proj/login.feature');
+      expect(display).not.toContain(USER);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(true);
+      expect(analysis.parts.join('/')).not.toContain(USER);
+    });
+  }
+});
+
+describe('display URI full decoded classification boundary', () => {
+  const prefix = (length: number): string => '%20'.repeat(length / 3);
+  const label = (length: number, token: number): string =>
+    length + token <= 65_536
+      ? 'fits'
+      : length < 65_536
+        ? 'straddles'
+        : 'beyond';
+  const schemePrefixes = [65_520, 65_532, 65_538, 65_550];
+  const rootPrefixes = [65_532, 65_535, 65_538, 65_550];
+  const drivePrefixes = [65_529, 65_532, 65_538, 65_550];
+  const cases = [
+    ...schemePrefixes.flatMap((length) => [
+      {
+        name: `encoded scheme that ${label(length, 7)} after ${length} prefix raw units`,
+        uri: `${prefix(length)}%66ile:///home/${USER}/proj/login.feature`,
+      },
+      {
+        name: `literal scheme that ${label(length, 5)} after ${length} prefix raw units`,
+        uri: `${prefix(length)}file:///home/${USER}/proj/login.feature`,
+      },
+    ]),
+    ...rootPrefixes.map((length) => ({
+      name: `encoded root that ${label(length, 3)} after ${length} prefix raw units`,
+      uri: `${prefix(length)}%2Fhome%2F${USER}%2Fproj%2Flogin.feature`,
+    })),
+    ...drivePrefixes.map((length) => ({
+      name: `encoded drive that ${label(length, 7)} after ${length} prefix raw units`,
+      uri: `${prefix(length)}%43%3A/Users/${USER}/proj/login.feature`,
+    })),
+  ];
+
+  it.each(cases)('classifies $name and stays idempotent', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe('proj/login.feature');
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts.join('/')).not.toContain(USER);
+  });
+
+  it('classifies beyond the former window with encoded controls and a straddling root', () => {
+    for (const uri of [
+      `${'%07'.repeat(21_844)}file:///home/${USER}/proj/login.feature`,
+      `${'%20'.repeat(21_845)}%2Fhome%2F${USER}%2Fproj%2Flogin.feature`,
+      `${'%20'.repeat(21_900)}%43%3A/Users/${USER}/proj/login.feature`,
+    ]) {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display, uri).toBe('proj/login.feature');
+      expect(display, uri).not.toContain(USER);
+      expect(analysis.absolute, uri).toBe(true);
+      expect(analysis.parts.join('/'), uri).not.toContain(USER);
+    }
+  });
+});
+
+describe('display URI encoded ANSI separator removal', () => {
+  it.each([
+    {
+      name: 'encoded OSC payload containing an encoded slash',
+      uri: `file:///%1B%5D0%3Bfoo%2Fbar%07home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded OSC payload containing an encoded backslash',
+      uri: `file:///%1B%5D0%3Bfoo%5Cbar%07home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded OSC split inside the home segment',
+      uri: `file:///ho%1B%5D0%3Bfoo%2Fbar%07me/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded CSI intermediate separator inside the home segment',
+      uri: `file:///ho%1B%5B3%2Fmme/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+  ])(
+    'strips $name before splitting and stays idempotent',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain(USER);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(true);
+      expect(analysis.parts.join('/')).not.toContain(USER);
+    },
+  );
+});
+
+describe('display URI decoded authority separator and userinfo split', () => {
+  it.each([
+    {
+      name: 'encoded path separator with encoded at sign after it',
+      uri: `file://localhost%5Chome%5C${USER}%5Cproj%2Flogin%40x.feature`,
+      expected: 'proj/login@x.feature',
+    },
+    {
+      name: 'encoded path separator with encoded at sign after it only',
+      uri: `file://localhost%5Chome%5C${USER}%5Cproj%5Clogin%40x.feature`,
+      expected: 'proj/login@x.feature',
+    },
+    {
+      name: 'literal path separator preserves raw at-sign encoding',
+      uri: `file://localhost%5Chome%5C${USER}%5Cproj/login%40x.feature`,
+      expected: 'proj/login%40x.feature',
+    },
+  ])('keeps the path after $name and stays idempotent', ({ uri, expected }) => {
+    const display = displayUri(uri);
+
+    expect(display).toBe(expected);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+  });
+});
+
+describe('display URI single-decoded authority residual', () => {
+  it('does not re-decode a five-pass encoded authority home name', () => {
+    const display = displayUri(
+      `file://%2525252568ome/${USER}/proj/login.feature`,
+    );
+
+    expect(display).toBe(`${USER}/proj/login.feature`);
+    expect(displayUri(display)).toBe(display);
+  });
+
+  it('does not re-decode a five-pass encoded authority userinfo separator', () => {
+    const display = displayUri(
+      `file://${USER}%2525252540localhost/home/${USER}/proj/login.feature`,
+    );
+
+    expect(display).toBe(`${USER}%40localhost/proj/login.feature`);
     expect(displayUri(display)).toBe(display);
   });
 });

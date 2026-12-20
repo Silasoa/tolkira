@@ -76,24 +76,150 @@ describe('display URI decoder performance and scaling', () => {
   it('keeps a single 4 MB decoder-entering segment within heap and time ceilings', () => {
     const gc = gcCollector();
     for (const entry of [
-      { name: 'decoded percent escapes', segment: '%25', limitMiB: 120 },
-      { name: 'invalid two-byte UTF-8', segment: '%C3%28', limitMiB: 192 },
+      {
+        name: 'decoded percent escapes',
+        segment: '%25',
+        limitMiB: 120,
+        bufferLimitMiB: 96,
+        rssLimitMiB: 192,
+      },
+      {
+        name: 'invalid two-byte UTF-8',
+        segment: '%C3%28',
+        limitMiB: 192,
+        bufferLimitMiB: 96,
+        rssLimitMiB: 256,
+      },
     ]) {
       const repetition = Math.floor(4_000_000 / entry.segment.length);
       const uri = `${BASE}${entry.segment.repeat(repetition)}login.feature`;
       gc();
-      const before = process.memoryUsage().heapUsed;
+      const before = process.memoryUsage();
       const started = performance.now();
-      const display = displayUri(uri);
+      let display = displayUri(uri);
       const ms = performance.now() - started;
-      const grew = process.memoryUsage().heapUsed - before;
+      const after = process.memoryUsage();
 
       expect(display).not.toContain(USER);
       expect(display.endsWith('login.feature')).toBe(true);
       expect(displayUri(display)).toBe(display);
       expect(ms, entry.name).toBeLessThan(5000);
-      expect(grew, entry.name).toBeLessThan(entry.limitMiB * MiB);
+      expect(after.heapUsed - before.heapUsed, entry.name).toBeLessThan(
+        entry.limitMiB * MiB,
+      );
+      expect(after.arrayBuffers - before.arrayBuffers, entry.name).toBeLessThan(
+        entry.bufferLimitMiB * MiB,
+      );
+      expect(after.external - before.external, entry.name).toBeLessThan(
+        (entry.bufferLimitMiB + 32) * MiB,
+      );
+      expect(after.rss - before.rss, entry.name).toBeLessThan(
+        entry.rssLimitMiB * MiB,
+      );
+      display = '';
       gc();
+      const retained = process.memoryUsage();
+      expect(retained.heapUsed - before.heapUsed, entry.name).toBeLessThan(
+        16 * MiB,
+      );
+      expect(
+        retained.arrayBuffers - before.arrayBuffers,
+        entry.name,
+      ).toBeLessThan(8 * MiB);
     }
   }, 30_000);
+
+  it('does not allocate offset maps for syntactically valid but undecodable escapes', () => {
+    const gc = gcCollector();
+    for (const entry of [
+      { name: 'invalid single-byte escapes', segment: '%FF' },
+      { name: 'truncated two-byte escapes', segment: '%C3' },
+    ]) {
+      const repetition = Math.floor(4_000_000 / entry.segment.length);
+      const uri = `${BASE}${entry.segment.repeat(repetition)}login.feature`;
+      gc();
+      const before = process.memoryUsage();
+      const started = performance.now();
+      let display = displayUri(uri);
+      const ms = performance.now() - started;
+      const after = process.memoryUsage();
+
+      expect(display).not.toContain(USER);
+      expect(display.endsWith('login.feature')).toBe(true);
+      expect(displayUri(display)).toBe(display);
+      expect(ms, entry.name).toBeLessThan(1500);
+      expect(after.heapUsed - before.heapUsed, entry.name).toBeLessThan(
+        32 * MiB,
+      );
+      expect(after.arrayBuffers - before.arrayBuffers, entry.name).toBeLessThan(
+        4 * MiB,
+      );
+      expect(after.external - before.external, entry.name).toBeLessThan(
+        8 * MiB,
+      );
+      expect(after.rss - before.rss, entry.name).toBeLessThan(192 * MiB);
+      display = '';
+      gc();
+      const retained = process.memoryUsage();
+      expect(retained.heapUsed - before.heapUsed, entry.name).toBeLessThan(
+        16 * MiB,
+      );
+      expect(
+        retained.arrayBuffers - before.arrayBuffers,
+        entry.name,
+      ).toBeLessThan(4 * MiB);
+    }
+  }, 30_000);
+
+  it.each([
+    {
+      name: 'repeated literal file prefixes',
+      small: 'file:'.repeat(20_000) + 'x',
+      large: 'file:'.repeat(100_000) + 'x',
+      expected: 'x',
+    },
+    {
+      name: 'repeated encoded file prefixes',
+      small: '%66ile:'.repeat(20_000) + 'x',
+      large: '%66ile:'.repeat(100_000) + 'x',
+      expected: 'x',
+    },
+    {
+      name: 'encoded control prefix before a file URL',
+      small: '%07'.repeat(20_000) + `file:///home/${USER}/proj/login.feature`,
+      large: '%07'.repeat(80_000) + `file:///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded space prefix before a file URL',
+      small: '%20'.repeat(20_000) + `file:///home/${USER}/proj/login.feature`,
+      large: '%20'.repeat(80_000) + `file:///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded control prefix before a UNC authority',
+      small:
+        '%07'.repeat(20_000) +
+        `//${USER}@localhost/home/${USER}/proj/login.feature`,
+      large:
+        '%07'.repeat(80_000) +
+        `//${USER}@localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+  ])(
+    'scales linearly for $name',
+    ({ name, small, large, expected }) => {
+      const short = measured(small, 3);
+      const long = measured(large, 3);
+
+      for (const result of [short, long]) {
+        expect(result.display, name).toBe(expected);
+        expect(result.display, name).not.toContain(USER);
+        expect(displayUri(result.display), name).toBe(result.display);
+      }
+      expect(long.ms, name).toBeLessThan(500);
+      expect(long.ms, name).toBeLessThanOrEqual(short.ms * 16 + 20);
+    },
+    30_000,
+  );
 });

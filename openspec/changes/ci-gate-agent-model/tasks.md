@@ -543,6 +543,14 @@ body tests (no re-pin needed), and is closed.
   nested `file:`/post-scheme whitespace, frozen/later-pass UTF-8 resume, and
   shared warmup/median timing plus 4 MB long-segment memory/perf ceilings;
   existing 151 S9 tests intact, S9 total 218/218 green.
+  Third-round fixer added regressions for encoded leading authority
+  separators/UNC/userinfo, non-BMP `Cf` removal, full decoded classification
+  boundary (fits/straddles/beyond 65,536 raw units), encoded ANSI/OSC/CSI
+  separator removal, decoded authority separator/`@` split, single-decoded
+  five-pass authority residual, repeated literal/encoded `file:` and
+  ignored-prefix scaling, `%FF`/`%C3` no-allocation and heap/arrayBuffers/
+  external/RSS/post-GC memory ceilings; removed the duplicate home regex branch
+  and the redundant idempotence loop per review; S9 total 285/285 green.
 - [ ] 9.2 Implement bounded iterative percent decoder/segment mapping and
   canonical home rules with linear cost; update `docs/AGENT-INTERFACE.md`
   display-URI contract and `LIMITATIONS.md` (remaining edge classes + baseline
@@ -581,10 +589,43 @@ body tests (no re-pin needed), and is closed.
   n=4k/8k/16k/32k/64k 0.6/1.0/1.5/2.4/4.0 ms; isolated 4 MB single `%25`
   heap +60.7/+11.6 MiB post-GC, max RSS 120.2 MiB; 4 MB single `%C3%28`
   +92.9/+11.6 MiB, max RSS 164.0 MiB; 3.5M-char short `%41/` +84.8/+3.5 MiB,
-  max RSS 183.1 MiB. Remaining for the separate host worker after
-  reviews/fixer: browser/host rows 1–5 (URI/name-leak inspection) or a written
-  approved exception, and final review sign-off; task stays unchecked until
-  then.
+  max RSS 183.1 MiB. Third-round fixer rewrote `src/display-path.ts` around
+  one global linear decode+sanitize view: one shared decoded representation/
+  raw-offset map across classification, authority and segments (no second
+  decode), single cursor repeated `file:` prefix consumption, full decoded
+  sanitized classification (former 65,536 raw-unit window removed),
+  code-point control/ANSI/OSC removal before segment splitting (non-BMP `Cf`
+  pairs atomic), authority for every leading `//` with first-decoded-separator
+  host split and userinfo stripped only from the host part, pre-scan requiring
+  an actually decodable percent escape before allocating output, and the
+  duplicate home regex branch and redundant idempotence loop removed; docs and
+  pins aligned in `AGENT-INTERFACE.md`, `LIMITATIONS.md`, `ARCHITECTURE.md`,
+  `BACKLOG.md`, `display-uri-docs-s9.test.ts` and this task. Gate on this
+  fixer: `npm run check` green (159 files / 3,252 passed / 58 skipped, 95.76 %
+  statements, 89.95 % branches, 97.2 % functions, 96.95 % lines; display-path
+  97.36 % statements); `npm run test:e2e` green (572 passed / 10 skipped on
+  Chromium, Firefox and WebKit); `npm run package:check` (100 entries), strict
+  OpenSpec validation and `npm run hygiene` green. Default report hash
+  `d941cd76…` unchanged; ordinary fixtures and public declarations unchanged;
+  internal `dist/display-path.d.ts` pin unchanged (`24047463…`, manifest
+  `7df01059…`). Bundles `dist/cli.js` 464,933 B (ceiling 465,359, headroom
+  426), `dist/index.js` 394,998 B (ceiling 407,672, headroom 12,674), compat
+  ESM 18,463 B (ceiling 18,715, headroom 252) and CJS 300 B (ceiling 306,
+  headroom 6). Perf/memory on this host (Node 26.15.1): repeated literal
+  `file:` 20k/100k 1.1/4.2 ms; encoded `%66ile:` 20k/100k 5.1/28.8 ms;
+  `%07` ignored prefix 20k/80k 3.3/13.3 ms; `%20` ignored prefix 20k/80k
+  2.8/9.4 ms; `%07` UNC authority prefix 3.5/9.4 ms; malformed `%ZZ/` 1/2/4/8
+  MB 48.7/94.0/192.6/391.9 ms (4 MB ceiling 1,000 ms); 250k-`%` 2.5 ms; 4 MB
+  decoder-entering >64-code-unit corpora `%C3%28/` 320.5 ms, `%25/` 326.9 ms,
+  `%C3%A9/` 453.7 ms, `%41/` 361.8 ms, mixed `%C3%A9%C3%28/` 348.2 ms;
+  isolated 4 MB single `%25` 122.1 ms heap +40.8/+4.0 MiB pre/post-GC,
+  arrayBuffers +15.3/+0.0 MiB, external +15.3 MiB, RSS +47.7 MiB, max RSS
+  100.4 MiB; 4 MB single `%C3%28` 180.0 ms heap +74.9/+4.0 MiB, arrayBuffers
+  +15.3/+0.0 MiB, max RSS 142.0 MiB; 4 MB single `%FF`/`%C3` 53.9/67.4 ms,
+  heap +7.9/+4.0 MiB, arrayBuffers +0.0/+0.0 MiB, max RSS 61.0 MiB each.
+  Remaining for the separate host worker after reviews/fixer: browser/host rows
+  1–5 (URI/name-leak inspection) or a written approved exception, and final
+  review sign-off; task stays unchecked until then.
 
 **Verification and security tooling (S10–S11, S21)**
 

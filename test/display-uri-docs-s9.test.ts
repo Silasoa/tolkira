@@ -42,7 +42,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).not.toContain('The home comparison decodes once');
     expect(text).not.toContain('outside the no-user-name guarantee (B-067)');
     expect(text).not.toContain('is not treated as home');
-    expect(text).toMatch(/four decode passes|four (?:decode )?passes/i);
+    expect(text).toMatch(/four decode passes/i);
     expect(text).toMatch(/invalid `%`/);
     expect(text).toMatch(/invalid UTF-8/);
     expect(text).toMatch(/freezes only the invalid leading byte/i);
@@ -78,15 +78,50 @@ describe('S9 display-URI hardening documentation', () => {
       'URL-specific normalizer removes literal UTF-8 BOMs',
     );
     expect(text).toContain('all `Cc`/line controls including tab, LF and CR');
-    expect(text).toContain('bounded decoded and sanitized analysis prefix');
-    expect(text).toContain('first 65,536 raw code units');
+    expect(text).toContain('decodes the cleaned URI once');
+    expect(text).toContain('sanitizes the whole decoded analysis text');
+    expect(text).toContain('non-BMP `Cf` surrogate pairs as one unit');
+    expect(text).toContain(
+      'decoded segment is split only after its ANSI/OSC sequences are removed',
+    );
+    expect(text).toContain('encoded OSC/CSI payloads cannot split mid-escape');
+    expect(text).toContain(
+      'There is no 65,536 raw code-unit decoded classification window',
+    );
+    expect(text).toContain('former first 65,536 raw code units truncation');
+    expect(text).toContain(
+      'fit, straddle or start beyond 65,536 raw code units',
+    );
     expect(text).toContain('Repeated leading `file:` prefixes');
+    expect(text).toContain('single cursor without re-cleaning or re-decoding');
+    expect(text).toContain('literal UNC');
+    expect(text).toContain(
+      'authority analysis runs even without a `file:` scheme',
+    );
+    expect(text).toContain(
+      'decoded authority is split at its first decoded `/` or `\\` into host and remainder',
+    );
+    expect(text).toContain(
+      'userinfo (`@`) is stripped only from the host part',
+    );
+    expect(text).toContain('encoded separators directly before `@`');
+    expect(text).toContain('single decoded representation and raw-offset map');
+    expect(text).toContain(
+      'authority-derived text is not decoded a second time',
+    );
+    expect(text).toContain('encoded leading authority separators');
     expect(text).toContain('Each decoded segment is sanitized');
     expect(text).toContain('control-only decoded segment is skipped');
     expect(text).toContain('typed-array raw-offset map and frozen-flag bits');
-    expect(text).toContain('pre-scan that skips no-op passes');
+    expect(text).toContain(
+      'pre-scan that requires a syntactically valid `%XX` escape that actually decodes before allocating',
+    );
+    expect(text).toContain('`%FF` or `%C3`-only inputs allocate no offset map');
     expect(text).toContain('BOM-preserving');
-    expect(text).toContain('bounded decoded-prefix window');
+    expect(text).toContain('arrayBuffers/external/RSS and post-GC evidence');
+    expect(text).toContain('former 65,536 raw code-unit classification window');
+    expect(text).toContain('five-pass encoded authority home name or userinfo');
+    expect(text).toMatch(/file:\/\/<user>%2525252540localhost/);
   });
 
   it('documents remaining display-URI edge classes and the edge baseline migration in LIMITATIONS', () => {
@@ -122,16 +157,39 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toMatch(/following user segment can remain visible/);
     expect(text).toMatch(/re-baselin/i);
     expect(text).toMatch(/0\.9\.0/);
-    expect(text).toContain('bounded decoded and sanitized analysis prefix');
+    expect(text).toContain('decodes the cleaned URI once');
+    expect(text).toContain('sanitizes the whole decoded analysis text');
+    expect(text).toContain('non-BMP `Cf` surrogate pairs as one unit');
+    expect(text).toContain(
+      'encoded separators inside OSC/CSI payloads cannot split mid-escape',
+    );
     expect(text).toContain('first 65,536 raw code units');
-    expect(text).toContain('repeated leading `file:` prefixes');
+    expect(text).toContain(
+      'former first 65,536 raw code units decoded classification window is removed',
+    );
+    expect(text).toContain(
+      'fits, straddles or starts beyond 65,536 raw code units',
+    );
+    expect(text).toContain('Repeated leading `file:` prefixes');
+    expect(text).toContain('consumed with one cursor without re-cleaning');
+    expect(text).toContain('literal UNC');
+    expect(text).toContain('splits the decoded authority at the first decoded');
+    expect(text).toContain('strips userinfo (`@`) only from the host part');
+    expect(text).toContain('encoded separators directly before `@`');
+    expect(text).toContain('single decoded representation and raw-offset map');
+    expect(text).toContain('authority text is not decoded twice');
+    expect(text).toContain('encoded leading authority separators');
     expect(text).toContain('Each decoded segment is sanitized');
     expect(text).toContain('control-only decoded segment is skipped');
     expect(text).toContain('typed-array raw-end offsets with frozen-flag bits');
-    expect(text).toContain('pre-scan that skips no-op passes');
-    expect(text).toContain('BOM-preserving UTF-8 decoder');
     expect(text).toContain(
-      'decoded classification window is bounded to the first 65,536 raw code units',
+      'pre-scan that requires a syntactically valid percent escape that actually decodes before allocating output',
+    );
+    expect(text).toContain('`%FF` or `%C3`-only inputs allocate no offset map');
+    expect(text).toContain('BOM-preserving UTF-8 decoder');
+    expect(text).toContain('arrayBuffers/external/RSS');
+    expect(text).toContain(
+      'five-pass encoded authority home name or userinfo separator is likewise not recognized',
     );
   });
 
@@ -151,9 +209,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain(
       'decoded backslashes in the authority count as separators',
     );
-    expect(text).toContain(
-      're-normalised before absolute checks and splitting',
-    );
+    expect(text).toContain('before absolute checks and splitting');
     expect(text).toContain(
       'encoded drive colon with a literal separator is drive-absolute',
     );
@@ -169,17 +225,48 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('five-pass encoded home name stays raw');
     expect(text).toContain('following user segment can remain visible');
     expect(text).toMatch(/re-baselining with 0\.9\.0/);
-    expect(text).toContain('bounded decoded and sanitized analysis prefix');
+    expect(text).toContain(
+      'decodes the cleaned URI once with at most four passes',
+    );
+    expect(text).toContain('sanitizes the whole decoded analysis text');
+    expect(text).toContain('non-BMP `Cf` surrogate pairs as one unit');
+    expect(text).toContain('segments split only after ANSI/OSC removal');
+    expect(text).toContain('consumes repeated leading `file:` prefixes');
+    expect(text).toContain('literal UNC');
+    expect(text).toContain(
+      'removes the authority whenever the decoded sanitized leading prefix is `//`',
+    );
+    expect(text).toContain('first decoded `/` or `\\` into host and remainder');
+    expect(text).toContain(
+      'encoded separators directly before `@` remain userinfo',
+    );
+    expect(text).toContain('single decoded representation and raw-offset map');
+    expect(text).toContain(
+      'authority-derived text is not decoded a second time',
+    );
     expect(text).toContain('first 65,536 raw code units');
-    expect(text).toContain('removes repeated leading `file:` prefixes');
+    expect(text).toContain(
+      'former first 65,536 raw code units decoded classification window is removed',
+    );
+    expect(text).toContain(
+      'fit, straddle or start beyond 65,536 raw code units',
+    );
     expect(text).toContain('Each decoded segment is sanitized');
     expect(text).toContain('control-only decoded segment is skipped');
     expect(text).toContain('typed-array raw-end offsets with frozen-flag bits');
-    expect(text).toContain('pre-scan that skips no-op passes');
+    expect(text).toContain(
+      'pre-scan that requires a syntactically valid `%XX` escape that actually decodes before allocating output',
+    );
+    expect(text).toContain('`%FF`/`%C3`-only inputs allocate no offset map');
     expect(text).toContain(
       'BOM-preserving so sanitizer removal stays explicit',
     );
-    expect(text).toContain('the decoded classification window is bounded');
+    expect(text).toContain(
+      'encoded-separator authority uses its single-decoded remainder',
+    );
+    expect(text).toContain(
+      'five-pass encoded authority home name or userinfo separator is likewise not recognized',
+    );
   });
 
   it('pins BACKLOG B-067 resolution, commits and the decode-cap decision', () => {
@@ -197,14 +284,30 @@ describe('S9 display-URI hardening documentation', () => {
     expect(resolved).toContain('`3c30506`');
     expect(resolved).toContain('fixer `1cc3878`');
     expect(resolved).toContain('second-round fixer `5a1358c`');
+    expect(resolved).toContain('third-round fixer');
     expect(resolved).toContain('URL-specific analysis normalizer');
     expect(resolved).toContain('65,536 raw code units');
     expect(resolved).toContain('typed-array raw-end offsets');
-    expect(resolved).toContain('pre-scan skips no-op passes');
+    expect(resolved).toContain(
+      'pre-scan requires a syntactically valid percent escape that actually decodes before allocating output',
+    );
     expect(resolved).toContain('five-pass');
     expect(resolved).toContain('following user segment can remain visible');
     expect(resolved).toContain('0.9.0');
     expect(resolved).toMatch(/host rows 1[–-]5/);
+    expect(resolved).toContain('third-round fixer');
+    expect(resolved).toContain('former first 65,536 raw code units');
+    expect(resolved).toContain(
+      'single decoded representation and raw-offset map',
+    );
+    expect(resolved).toContain(
+      'authority-derived text is not decoded a second time',
+    );
+    expect(resolved).toContain(
+      'five-pass encoded authority home name or userinfo separator',
+    );
+    expect(resolved).toContain('dist/cli.js');
+    expect(resolved).toContain('dist/index.js');
 
     const decision = normalized(
       section(
@@ -222,5 +325,11 @@ describe('S9 display-URI hardening documentation', () => {
     expect(decision).toContain('LIMITATIONS.md');
     expect(decision).toContain('AGENT-INTERFACE.md');
     expect(decision).toContain('Trigger:');
+    expect(decision).toContain('no double decoding');
+    expect(decision).toContain('no window residual remains');
+    expect(decision).toContain(
+      '`%FF`/`%C3`-only inputs allocate no offset map',
+    );
+    expect(decision).toContain('just-fits, straddling and fully-beyond');
   });
 });

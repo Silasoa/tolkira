@@ -1,4 +1,10 @@
-import { sanitizeSingleLineText, stripAnsi } from './text.js';
+import {
+  escapeBounds,
+  isEscapeIntroducer,
+  sanitizeSingleLineText,
+  scanEscape,
+  stripAnsi,
+} from './text.js';
 
 interface PathAnalysis {
   absolute: boolean;
@@ -8,348 +14,426 @@ interface PathAnalysis {
   parts: string[];
 }
 
-interface DecodedText {
-  /** Current decoded text. */
-  text: string;
-  /** Original raw slice. */
-  raw: string;
-  /**
-   * Raw end offset per UTF-16 unit; the high bit marks frozen text, and null
-   * maps one-to-one to raw.
-   */
-  ends: Int32Array | null;
+// Decoded text plus raw end offset per UTF-16 unit; the high bit marks frozen
+// text and null maps one-to-one to raw.
+interface D {
+  t: string;
+  e: Int32Array | null;
+}
+
+// Sanitized decoded view; m maps each clean unit to its decoded index.
+interface V extends D {
+  m: Int32Array | null;
 }
 
 // Kinds: 0 plain, 1 home, 2 drive token, 3 mnt, 4 mount letter, 5 file prefix.
 
-const DRIVE = /^[a-z]:\//i;
-const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+const U = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+const H = /^(?:Users|home|Documents and Settings)[. ]*$/i;
+const F = /file:/iy;
+const DR = /[a-z]:[\\/]/iy;
+const B = /^[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]$/u;
+const N = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+const SEP = /[\\/]/g;
 
 // Analysis text removes ANSI/OSC, bidi, controls and edge whitespace.
-function cleanText(value: string): string {
+function cl(value: string): string {
   return stripAnsi(value)
     .replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, '')
     .trim();
 }
 
-function hexValue(code: number): number {
-  const lower = code | 32;
-  return code >= 48 && code <= 57
-    ? code - 48
-    : lower >= 97 && lower <= 102
-      ? lower - 87
-      : -1;
+function hx(c: number): number {
+  const l = c | 32;
+  return c >= 48 && c <= 57 ? c - 48 : l >= 97 && l <= 102 ? l - 87 : -1;
 }
 
-function isFile(text: string): boolean {
-  return text.length >= 5 && /^file:/i.test(text);
-}
-
-// Raw offset after decoding `index` UTF-16 units of the current text.
-function rawOffset(ends: Int32Array | null, index: number): number {
-  return index === 0 ? 0 : !ends ? index : ends[index - 1]! & 0x7fffffff;
+// Raw offset after decoding `i` UTF-16 units of the current text.
+function of(e: Int32Array | null, i: number): number {
+  return i === 0 ? 0 : !e ? i : e[i - 1]! & 0x7fffffff;
 }
 
 // A valid, unfrozen `%XX` byte or -1.
-function byteAt(text: string, ends: Int32Array | null, at: number): number {
-  if (at + 2 >= text.length || text.codePointAt(at) !== 37) return -1;
-  if (ends && (ends[at]! < 0 || ends[at + 1]! < 0 || ends[at + 2]! < 0)) {
-    return -1;
-  }
-  const high = hexValue(text.codePointAt(at + 1)!);
-  const low = high < 0 ? -1 : hexValue(text.codePointAt(at + 2)!);
+function ba(t: string, e: Int32Array | null, at: number): number {
+  if (at + 2 >= t.length || t.codePointAt(at) !== 37) return -1;
+  if (e && (e[at]! < 0 || e[at + 1]! < 0 || e[at + 2]! < 0)) return -1;
+  const high = hx(t.codePointAt(at + 1)!);
+  const low = high < 0 ? -1 : hx(t.codePointAt(at + 2)!);
   return low < 0 ? -1 : (high << 4) | low;
+}
+
+function ul(b: number): number {
+  return b < 0x80
+    ? 1
+    : b >= 0xc2 && b <= 0xdf
+      ? 2
+      : b >= 0xe0 && b <= 0xef
+        ? 3
+        : b >= 0xf0 && b <= 0xf4
+          ? 4
+          : 0;
+}
+
+function bs(
+  t: string,
+  e: Int32Array | null,
+  p: number,
+  b: number,
+  n: number,
+): number[] | null {
+  const r = [b];
+  while (r.length < n) {
+    const x = ba(t, e, p + 3 * r.length);
+    if (x < 0x80 || x > 0xbf) return null;
+    r.push(x);
+  }
+  return r;
 }
 
 // One bounded pass. Valid escapes decode; an invalid UTF-8 leading byte
 // freezes only its consumed bytes and later valid escapes still decode.
-function decodePass(state: DecodedText): DecodedText | null {
-  const { text, raw, ends } = state;
-  const len = text.length;
-  let found = text.indexOf('%');
-  while (found !== -1 && byteAt(text, ends, found) < 0) {
-    found = text.indexOf('%', found + 1);
+function ps(s: D): D | null {
+  const { t, e } = s;
+  const len = t.length;
+  let found = t.indexOf('%');
+  let ok = false;
+  while (found !== -1) {
+    const b = ba(t, e, found);
+    if (b >= 0) {
+      const n = ul(b);
+      if (n === 1) {
+        ok = true;
+        break;
+      }
+      if (n > 1) {
+        const n1 = ba(t, e, found + 3);
+        if (n1 >= 0x80 && n1 <= 0xbf) {
+          const r = bs(t, e, found, b, n);
+          if (r) {
+            try {
+              U.decode(new Uint8Array(r));
+              ok = true;
+              break;
+            } catch {
+              // Invalid UTF-8 stays literal; keep scanning.
+            }
+          }
+        }
+      }
+    }
+    found = t.indexOf('%', found + 1);
   }
-  if (found < 0) return null;
+  if (!ok) return null;
 
-  const outEnds = new Int32Array(len);
-  const pieces: string[] = [];
+  const oe = new Int32Array(len);
+  const parts: string[] = [];
   let changed = false;
-  let pos = 0;
+  let p = 0;
   let out = 0;
-
-  // The output unit ends carry the raw slice; frozen chunks stay opaque.
-  const emit = (value: string, at: number, frozen: boolean): void => {
-    const marker = rawOffset(ends, at) | (frozen ? 0x80000000 : 0);
-    for (let j = 0; j < value.length; j += 1) outEnds[out + j] = marker;
-    out += value.length;
-    pieces.push(value);
+  const put = (v: string, at: number, frozen: boolean): void => {
+    const marker = of(e, at) | (frozen ? 0x80000000 : 0);
+    const end = out + v.length;
+    oe.fill(marker, out, end);
+    out = end;
+    parts.push(v);
   };
 
-  while (pos < len) {
-    if (ends && ends[pos]! < 0) {
-      let end = pos + 1;
-      while (end < len && ends[end]! < 0) end += 1;
-      outEnds.set(ends.subarray(pos, end), out);
-      out += end - pos;
-      pieces.push(text.slice(pos, end));
-      pos = end;
-      continue;
-    }
-    if (text.codePointAt(pos) !== 37) {
-      let end = text.indexOf('%', pos + 1);
-      if (end === -1) end = len;
-      if (ends) outEnds.set(ends.subarray(pos, end), out);
-      else for (let j = pos; j < end; j += 1) outEnds[out + j - pos] = j + 1;
-      out += end - pos;
-      pieces.push(text.slice(pos, end));
-      pos = end;
-      continue;
-    }
-
-    const b0 = byteAt(text, ends, pos);
-    if (b0 < 0) {
-      emit('%', pos + 1, true);
-      pos += 1;
-      continue;
-    }
-
-    const count =
-      b0 < 0x80
-        ? 1
-        : b0 >= 0xc2 && b0 <= 0xdf
-          ? 2
-          : b0 >= 0xe0 && b0 <= 0xef
-            ? 3
-            : b0 >= 0xf0 && b0 <= 0xf4
-              ? 4
-              : 0;
-    let valid = count > 0;
-    let consumed = count === 0 ? 1 : count;
-    let decoded = count === 1 ? String.fromCodePoint(b0) : '';
-    if (valid && count > 1) {
-      const bytes = [b0];
-      while (bytes.length < count) {
-        const byte = byteAt(text, ends, pos + 3 * bytes.length);
-        if (byte < 0x80 || byte > 0xbf) {
-          valid = false;
-          consumed = bytes.length;
-          break;
-        }
-        bytes.push(byte);
+  while (p < len) {
+    const frozen = e && e[p]! < 0;
+    if (frozen || t.codePointAt(p) !== 37) {
+      let q = p + 1;
+      if (frozen) {
+        while (q < len && e[q]! < 0) q += 1;
+      } else {
+        q = t.indexOf('%', p + 1);
+        if (q < 0) q = len;
       }
-      if (valid) {
+      if (e) oe.set(e.subarray(p, q), out);
+      else for (let j = p; j < q; j += 1) oe[out + j - p] = j + 1;
+      out += q - p;
+      parts.push(t.slice(p, q));
+      p = q;
+      continue;
+    }
+    const b = ba(t, e, p);
+    if (b < 0) {
+      put('%', p + 1, true);
+      p += 1;
+      continue;
+    }
+    const n = ul(b);
+    let good = n > 0;
+    let used = n === 0 ? 1 : n;
+    let val = n === 1 ? String.fromCodePoint(b) : '';
+    if (good && n > 1) {
+      const r = bs(t, e, p, b, n);
+      if (!r) {
+        good = false;
+        used = 1;
+        for (let at = p + 3; used < n; at += 3) {
+          const x = ba(t, e, at);
+          if (x < 0x80 || x > 0xbf) break;
+          used += 1;
+        }
+      } else {
         try {
-          decoded = UTF8.decode(new Uint8Array(bytes));
+          val = U.decode(new Uint8Array(r));
         } catch {
-          valid = false;
+          good = false;
         }
       }
     }
-    if (valid) {
-      emit(decoded, pos + 3 * count, false);
-      pos += 3 * count;
+    if (good) {
+      put(val, p + 3 * n, false);
+      p += 3 * n;
       changed = true;
     } else {
-      const end = pos + 3 * consumed;
-      emit(text.slice(pos, end), end, true);
-      pos = end;
+      const q = p + 3 * used;
+      put(t.slice(p, q), q, true);
+      p = q;
     }
   }
   if (!changed) return null;
-  return { text: pieces.join(''), raw, ends: outEnds.subarray(0, out) };
+  return { t: parts.join(''), e: oe.subarray(0, out) };
 }
 
-const cache = new Map<string, DecodedText>();
+const Qc = new Map<string, D>();
 
-/** Returns null when raw has no valid percent escape. */
-function decode(raw: string): DecodedText | null {
-  if (!/%(?:[0-9a-f]{2})/i.test(raw)) return null;
-  const cached = cache.get(raw);
-  if (cached) return cached;
-  let state: DecodedText = { text: raw, raw, ends: null };
-  for (let pass = 0; pass < 4; pass += 1) {
-    const next = decodePass(state);
-    if (!next) break;
-    state = next;
+// Returns null when raw has no valid percent escape.
+function dc(r: string): D | null {
+  if (!/%(?:[0-9a-f]{2})/i.test(r)) return null;
+  const h = Qc.get(r);
+  if (h) return h;
+  let s: D = { t: r, e: null };
+  for (let n = 0; n < 4; n += 1) {
+    const x = ps(s);
+    if (!x) break;
+    s = x;
   }
-  // shortcut: short-segment cache capped at 256 entries; make per-run if
-  // memory profiles ever show pressure.
-  if (raw.length <= 64) {
-    if (cache.size >= 256) cache.clear();
-    cache.set(raw, state);
+  // shortcut: short-URI cache capped at 256 entries; make per-run if memory
+  // profiles ever show pressure.
+  if (r.length <= 64) {
+    if (Qc.size >= 256) Qc.clear();
+    Qc.set(r, s);
   }
-  return state;
+  return s;
 }
 
-function addSegment(
-  raws: string[],
-  kinds: number[],
-  raw: string,
-  text: string,
-): void {
-  if (text === '') return;
-  if (text.codePointAt(0) === 46) {
-    if (text === '..') {
-      const top = kinds[kinds.length - 1];
-      if (top !== undefined && top !== 1) {
-        kinds.pop();
-        raws.pop();
+function ib(c: number): boolean {
+  if (c <= 0x9f) return c < 0x20 || c >= 0x7f;
+  if (c <= 0x2ff) return c === 0xad;
+  return B.test(String.fromCodePoint(c));
+}
+
+function vw(decoded: D): V {
+  const t = decoded.t;
+  if (!N.test(t)) return { t, e: decoded.e, m: null };
+  const m = new Int32Array(t.length);
+  const P: string[] = [];
+  let out = 0;
+  let run = 0;
+  let bd: ReturnType<typeof escapeBounds> | undefined;
+  for (let p = 0; p < t.length;) {
+    const c = t.codePointAt(p)!;
+    const z = c > 0xffff ? 2 : 1;
+    let k = 0;
+    if (isEscapeIntroducer(c)) {
+      k = scanEscape(t, p, (bd ??= escapeBounds(t))).end;
+    } else if (ib(c)) {
+      k = p + z;
+    }
+    if (k === 0) {
+      m[out] = p;
+      if (z === 2) m[out + 1] = p;
+      out += z;
+      p += z;
+      continue;
+    }
+    if (p > run) P.push(t.slice(run, p));
+    p = Math.max(k, p + z);
+    run = p;
+  }
+  if (run < t.length) P.push(t.slice(run));
+  return {
+    t: P.join(''),
+    e: decoded.e,
+    m: m.subarray(0, out),
+  };
+}
+
+function bf(v: V, i: number): number {
+  return of(v.e, v.m ? v.m[i]! : i);
+}
+
+function af(v: V, i: number): number {
+  return of(v.e, (v.m ? v.m[i]! : i) + 1);
+}
+
+function sp(c: number): boolean {
+  return c === 47 || c === 92;
+}
+
+function tr(t: string, i: number): number {
+  while (i < t.length) {
+    const c = t.codePointAt(i)!;
+    if (c <= 0x20 || /\s/.test(t[i]!)) i += 1;
+    else break;
+  }
+  return i;
+}
+
+function fa(t: string, i: number): boolean {
+  F.lastIndex = i;
+  return F.test(t);
+}
+
+function da(t: string, i: number): boolean {
+  DR.lastIndex = i;
+  return DR.test(t);
+}
+
+function ns(t: string, from: number): number {
+  SEP.lastIndex = from;
+  return SEP.exec(t)?.index ?? -1;
+}
+
+function es(v: V, i: number): boolean {
+  return af(v, i) - bf(v, i) > 1;
+}
+
+function sg(a: string[], b: number[], w: string, x: string): void {
+  if (x === '') return;
+  const c = x.codePointAt(0)!;
+  if (c === 46) {
+    if (x === '..') {
+      const t = b[b.length - 1];
+      if (t !== undefined && t !== 1) {
+        b.pop();
+        a.pop();
       }
       return;
     }
-    if (/^[. ]+$/.test(text)) return;
+    if (/^[. ]+$/.test(x)) return;
   }
-  const kind = /^[a-z]:$/i.test(text)
-    ? 2
-    : isFile(text)
-      ? 5
-      : /^(?:Users|home|Documents and Settings)[. ]*$/i.test(text)
-        ? 1
-        : /^(?:Users|home|Documents and Settings)[. ]*$/i.test(text)
-          ? 1
-          : /^mnt$/i.test(text)
-            ? 3
-            : /^[a-z]$/i.test(text)
-              ? 4
-              : 0;
-  raws.push(raw.trim());
-  kinds.push(kind);
-}
-
-function addPart(raws: string[], kinds: number[], raw: string): void {
-  const decoded = decode(raw);
-  if (!decoded || decoded.text === raw) {
-    // Literal slices already passed the URL normalizer; only trim is left.
-    addSegment(raws, kinds, raw, raw.trim());
-    return;
+  const l = c | 32;
+  let k = 0;
+  if (x.length === 1) {
+    if (l >= 97 && l <= 122) k = 4;
+  } else if (x.length === 2) {
+    if (l >= 97 && l <= 122 && x.codePointAt(1) === 58) k = 2;
+  } else if (x.length === 3 && l === 109 && /^mnt$/i.test(x)) {
+    k = 3;
+  } else if (l === 102 && fa(x, 0)) {
+    k = 5;
+  } else if ((l === 117 || l === 104 || l === 100) && H.test(x)) {
+    k = 1;
   }
-  const { text, ends } = decoded;
-  let start = 0;
-  let rawStart = 0;
-  for (let pos = 0; pos < text.length; pos += 1) {
-    const code = text.codePointAt(pos)!;
-    if (code !== 47 && code !== 92) continue;
-    if (pos > start) {
-      const rawEnd = rawOffset(ends, pos);
-      addSegment(
-        raws,
-        kinds,
-        raw.slice(rawStart, rawEnd),
-        cleanText(text.slice(start, pos)),
-      );
-    }
-    rawStart = rawOffset(ends, pos + 1);
-    start = pos + 1;
-  }
-  if (start < text.length) {
-    addSegment(raws, kinds, raw.slice(rawStart), cleanText(text.slice(start)));
-  }
+  a.push(w);
+  b.push(k);
 }
 
 export function analyzePath(uri: string): PathAnalysis {
-  let path = cleanText(uri).replaceAll('\\', '/');
-  let fileUrl = false;
-  let absolute = false;
-  for (;;) {
-    if (/^file:/i.test(path)) {
-      fileUrl = true;
-      path = cleanText(path.slice(5));
-      continue;
-    }
-    if (path.startsWith('/') || DRIVE.test(path)) {
-      absolute = true;
-      break;
-    }
-    const prefix = path.slice(0, 65_536);
-    const decoded = decode(prefix);
-    const text = decoded ? decoded.text : prefix;
-    const ends = decoded ? decoded.ends : null;
-    const clean = cleanText(text).replaceAll('\\', '/');
-    if (/^file:/i.test(clean)) {
-      fileUrl = true;
-      let index = 1;
-      while (!/^file:$/i.test(cleanText(text.slice(0, index)))) index += 1;
-      path = cleanText(path.slice(rawOffset(ends, index)));
-      continue;
-    }
-    if (fileUrl && clean.startsWith('//') && !path.startsWith('//')) {
-      let lead = 0;
-      while (lead < text.length && cleanText(text.slice(0, lead + 1)) === '') {
-        lead += 1;
-      }
-      path = path.slice(rawOffset(ends, lead));
-      if (path.startsWith('//')) continue;
-    }
-    absolute = clean.startsWith('/') || DRIVE.test(clean);
-    break;
-  }
-  if (fileUrl && path.startsWith('//')) {
-    const after = path.slice(2);
-    const slash = after.indexOf('/');
-    const rawAuth = slash === -1 ? after : after.slice(0, slash);
-    const tail = slash === -1 ? '' : after.slice(slash);
-    // Decode authority before stripping userinfo/classifying the host, and
-    // treat decoded backslashes as separators like the rest of the path.
-    let auth = cleanText(decode(rawAuth)?.text ?? rawAuth);
-    const at = auth.lastIndexOf('@');
-    if (at !== -1) auth = auth.slice(at + 1);
-    auth = auth.replaceAll('\\', '/');
-    const split = auth.indexOf('/');
-    const host = split === -1 ? auth : auth.slice(0, split);
-    const embed = split === -1 ? '' : auth.slice(split);
-    path = /^localhost$/i.test(host)
-      ? `${embed}${tail}`
-      : `/${host}${embed}${tail}`;
-  }
-  // Re-normalise after authority injection and for any literal backslash left.
-  path = path.replaceAll('\\', '/');
-  if (!absolute) return { absolute, path, parts: [] };
+  const r = cl(uri).replaceAll('\\', '/');
+  const d = dc(r);
+  const v: V = d ? vw(d) : { t: r, e: null, m: null };
+  const t = v.t;
+  const len = t.length;
+  let cur = tr(t, 0);
+  let pv = 0;
+  let pr = 0;
 
-  // Flat segment storage: raw display slices plus compact rule kinds
-  // (0 plain, 1 home, 2 drive token, 3 mnt, 4 mount letter, 5 file prefix).
-  const raws: string[] = [];
-  const kinds: number[] = [];
-  for (let start = 0; start < path.length;) {
-    let end = path.indexOf('/', start);
-    if (end === -1) end = path.length;
-    if (end > start) addPart(raws, kinds, path.slice(start, end));
-    start = end + 1;
+  // Repeated leading file: prefixes, literal or percent-encoded, are consumed
+  // with one cursor over the sanitized decoded text.
+  while (fa(t, cur)) {
+    pr = af(v, cur + 4);
+    cur += 5;
+    pv = cur;
+    cur = tr(t, cur);
   }
-  if (raws.length > 0 && kinds[0] === 2) {
-    raws.shift();
-    kinds.shift();
+
+  const rs: string[] = [];
+  const ks: number[] = [];
+  let ss = pv;
+  let sr = pr;
+  let dd = false;
+  const c0 = t.codePointAt(cur)!;
+  const c1 = t.codePointAt(cur + 1)!;
+  const abs = sp(c0) || da(t, cur);
+  if (sp(c0) && sp(c1)) {
+    let ap = cur + 2;
+    for (;;) {
+      const s = ns(t, ap);
+      if (s < 0 || !es(v, s)) break;
+      let a = s;
+      while (a < len && sp(t.codePointAt(a)!) && es(v, a)) a += 1;
+      if (t[a] !== '@') break;
+      ap = a + 1;
+    }
+    const hs = ns(t, ap);
+    const he = hs < 0 ? len : hs;
+    let h = t.slice(ap, he).trim();
+    const at = h.lastIndexOf('@');
+    if (at >= 0) h = h.slice(at + 1).trim();
+    if (h !== '' && !/^localhost$/i.test(h)) sg(rs, ks, h, h);
+    ss = he;
+    sr = he < len ? bf(v, he) : r.length;
+    dd = true;
   }
-  if (raws.length > 1 && kinds[0] === 3 && kinds[1] === 4) {
-    raws.splice(0, 2);
-    kinds.splice(0, 2);
+
+  // Split the sanitized decoded path into segments, keeping raw slices.
+  const hb = t.includes('\\');
+  for (let p = ss; ;) {
+    let q = hb ? ns(t, p) : t.indexOf('/', p);
+    if (q < 0) q = len;
+    if (q > p) {
+      const re = q < len ? bf(v, q) : r.length;
+      const x = t.slice(p, q).trim();
+      sg(rs, ks, dd || t === r ? x : r.slice(sr, re).trim(), x);
+    }
+    if (q >= len) break;
+    if (dd) dd = es(v, q);
+    sr = af(v, q);
+    p = q + 1;
+  }
+
+  if (rs.length > 0 && ks[0] === 2) {
+    rs.shift();
+    ks.shift();
+  }
+  if (rs.length > 1 && ks[0] === 3 && ks[1] === 4) {
+    rs.splice(0, 2);
+    ks.splice(0, 2);
   }
   // Drop drive-like and file-scheme-like segments before the home rule so they
   // cannot absorb the dropped user segment or destabilise the emitted prefix.
-  let write = 0;
-  for (let index = 0; index < raws.length; index += 1) {
-    const kind = kinds[index]!;
-    if (kind === 2 || kind === 5) continue;
-    raws[write] = raws[index]!;
-    kinds[write] = kind;
-    write += 1;
+  let w = 0;
+  for (let i = 0; i < rs.length; i += 1) {
+    const k = ks[i]!;
+    if (k === 2 || k === 5) continue;
+    rs[w] = rs[i]!;
+    ks[w] = k;
+    w += 1;
   }
-  raws.length = write;
-  kinds.length = write;
+  rs.length = w;
+  ks.length = w;
 
-  write = 0;
-  for (let index = 0; index < raws.length; index += 1) {
-    if (kinds[index] === 1) {
-      let next = index + 1;
-      while (next < raws.length && kinds[next] === 1) next += 1;
-      index = next;
+  w = 0;
+  for (let i = 0; i < rs.length; i += 1) {
+    if (ks[i] === 1) {
+      let n = i + 1;
+      while (n < rs.length && ks[n] === 1) n += 1;
+      i = n;
     } else {
-      raws[write] = raws[index]!;
-      write += 1;
+      rs[w] = rs[i]!;
+      w += 1;
     }
   }
-  raws.length = write;
-  return { absolute, path, parts: raws };
+  rs.length = w;
+  return {
+    absolute: abs,
+    path: r.slice(pr).trim(),
+    parts: rs,
+  };
 }
 
 export function displayUri(uri: string): string {
