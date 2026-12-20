@@ -383,25 +383,38 @@ and is covered by real producer fixtures.
   skipped; no earlier attempt evidence leaks. Default calls perform no extra
   projection and keep key order and bytes unchanged.
 - `displayUri` shares `analyzePath` from `src/display-path.ts` with the legacy
-  adapter. Before scheme or path analysis it strips literal BOMs,
-  ANSI/OSC/bidi and C0/C1 controls, trims and normalises backslashes, so a
-  prefixed or controlled `file:`/home form cannot hide the scheme or home
-  segment. For an absolute path or file URL it removes the `file:` scheme and
-  authority (including userinfo), an optional drive and a `/mnt/<drive>` mount,
-  turns a remote authority into the first path segment, and decodes the
-  authority for localhost/remote classification; decoded backslashes in the
-  authority count as separators and the path is re-normalised before absolute
-  checks and splitting, and an encoded drive colon with a literal separator is
-  drive-absolute. A manual, bounded, linear percent decoder with one shared
-  fatal UTF-8 decoder and a bounded 256-entry short-segment cache runs at most
-  four passes for analysis: invalid `%`
-  escapes and invalid UTF-8 stay literal, an invalid UTF-8 sequence freezes only
-  its invalid leading bytes and resumes the following valid escapes so
-  `%2F`/`%5C`/`%40` still resolve, `%2F`/`%5C` count as separators at every
-  pass including a leading one, and `.`/`..` (also encoded and double-encoded,
-  with trailing Windows dot/space canonicalized; all-dot+space segments skipped)
-  are resolved before the home rule while a parent segment cannot cancel a home
-  root. Each segment computes its home flag once and reuses it in the dot guard
+  adapter. Before scheme or path analysis a URL-specific normalizer removes
+  literal BOMs and other `Cf`, ANSI/OSC/bidi and all `Cc`/line controls
+  including tab, LF and CR (rather than replacing them with spaces), trims and
+  normalises backslashes, so a prefixed or controlled `file:`/home/drive form
+  cannot hide the scheme, root, drive or home segment. For an absolute path or
+  file URL it removes repeated leading `file:` prefixes (also encoded), cleans
+  and trims the rest, then removes the authority (including decoded userinfo),
+  an optional drive and a `/mnt/<drive>` mount, turns a remote authority into
+  the first path segment, and decodes and sanitizes the authority for
+  localhost/remote classification; decoded backslashes in the authority count
+  as separators and the path is re-normalised before absolute checks and
+  splitting. Scheme, leading-root and drive-absolute status come from a bounded
+  decoded and sanitized analysis prefix (the first 65,536 raw code units), so
+  percent-encoded scheme characters, encoded prefix controls/whitespace/BOM and
+  encoded drive colons/separators classify like literal forms while raw slices
+  stay for display, and an encoded drive colon with a literal separator is
+  drive-absolute. A compact manual, bounded, linear percent decoder uses
+  typed-array raw-end offsets with frozen-flag bits instead of per-group unit
+  objects, a pre-scan that skips no-op passes before allocating output, one
+  shared fatal UTF-8 decoder (BOM-preserving so sanitizer removal stays
+  explicit) and a bounded 256-entry short-segment cache, runs at most four
+  passes for analysis: invalid `%` escapes and invalid UTF-8 stay literal, an
+  invalid UTF-8 sequence freezes only its invalid leading bytes and resumes the
+  following valid escapes so `%2F`/`%5C`/`%40` still resolve, `%2F`/`%5C` count
+  as separators at every pass including a leading one, and `.`/`..` (also
+  encoded and double-encoded, with trailing Windows dot/space canonicalized;
+  all-dot+space segments skipped) are resolved before the home rule while a
+  parent segment cannot cancel a home root. Each decoded segment is sanitized
+  with the same ANSI/OSC/bidi/Cf/Cc removal and trimmed before emptiness,
+  dot/`..`, home, drive and `file:` checks, so a control-only decoded segment is
+  skipped instead of absorbing the home rule; raw slices are preserved only for
+  display. Each segment classifies its kind once and reuses it in the dot guard
   and final home pass, keeping repeated `..` after a large home-like segment
   linear. It then drops every `Users`, `home` or `Documents and Settings`
   segment plus the following non-home segment wherever it occurs, repeatedly,
@@ -410,16 +423,18 @@ and is covered by real producer fixtures.
   home segments plus the next non-home segment. Display segments are sanitized
   and trimmed before joining; empty-display segments and drive-token or
   `file:`-prefix segments are dropped before joining so output is not
-  re-parsed as a drive, scheme or absolute root. `displayUri` uses the
+  re-parsed as a drive, scheme or absolute root and a relative result cannot
+  begin with a scheme, drive or absolute marker. `displayUri` uses the
   `/features/` marker or the last three remaining segments, never a drive
   prefix, and is empty when nothing remains; the legacy adapter uses the marker
   or the last segment and `features/legacy-N.feature` when no URI or segment
   remains. Display text keeps its original encoding for surviving chunks, split
-  separators render as `/`, and relative paths stay unchanged; the result is
-  idempotent and linear. A five-pass encoded home name stays raw under the
-  four-pass cap and its following user segment can remain visible (documented
-  residual). Changed edge display URIs can differ from 0.8.0, so old baselines
-  using one for repeated-row identity need re-baselining with 0.9.0. The report
+  separators render as `/`, and ordinary relative paths stay unchanged; the
+  result is idempotent and linear. A five-pass encoded home name stays raw under
+  the four-pass cap and its following user segment can remain visible, and the
+  decoded classification window is bounded (both documented residuals). Changed
+  edge display URIs can differ from 0.8.0, so old baselines using one for
+  repeated-row identity need re-baselining with 0.9.0. The report
   model keeps raw URIs for provenance and uses the display URI for an unnamed
   feature's heading; the renderer uses it for display URIs, the per-feature
   source label and copied failure text, suppresses a feature, matrix or triage

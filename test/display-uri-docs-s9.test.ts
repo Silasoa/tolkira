@@ -74,6 +74,19 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('LIMITATIONS.md');
     expect(text).toContain('BACKLOG.md');
     expect(text).toContain('shares `analyzePath` with `displayUri`');
+    expect(text).toContain(
+      'URL-specific normalizer removes literal UTF-8 BOMs',
+    );
+    expect(text).toContain('all `Cc`/line controls including tab, LF and CR');
+    expect(text).toContain('bounded decoded and sanitized analysis prefix');
+    expect(text).toContain('first 65,536 raw code units');
+    expect(text).toContain('Repeated leading `file:` prefixes');
+    expect(text).toContain('Each decoded segment is sanitized');
+    expect(text).toContain('control-only decoded segment is skipped');
+    expect(text).toContain('typed-array raw-offset map and frozen-flag bits');
+    expect(text).toContain('pre-scan that skips no-op passes');
+    expect(text).toContain('BOM-preserving');
+    expect(text).toContain('bounded decoded-prefix window');
   });
 
   it('documents remaining display-URI edge classes and the edge baseline migration in LIMITATIONS', () => {
@@ -82,8 +95,9 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toMatch(/display[- ]URI/i);
     expect(text).toMatch(/edge display URI/i);
     expect(text).toMatch(/four decode passes/i);
-    expect(text).toMatch(/literal BOMs/);
-    expect(text).toMatch(/ANSI\/OSC\/bidi and controls/);
+    expect(text).toContain(
+      'removes literal BOMs and other `Cf`, ANSI/OSC/bidi and all `Cc`/line controls including tab, LF and CR',
+    );
     expect(text).toMatch(/invalid UTF-8/);
     expect(text).toMatch(/freezes only the invalid leading bytes/);
     expect(text).toMatch(/resumes decoding subsequent valid `%XX` groups/);
@@ -108,6 +122,17 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toMatch(/following user segment can remain visible/);
     expect(text).toMatch(/re-baselin/i);
     expect(text).toMatch(/0\.9\.0/);
+    expect(text).toContain('bounded decoded and sanitized analysis prefix');
+    expect(text).toContain('first 65,536 raw code units');
+    expect(text).toContain('repeated leading `file:` prefixes');
+    expect(text).toContain('Each decoded segment is sanitized');
+    expect(text).toContain('control-only decoded segment is skipped');
+    expect(text).toContain('typed-array raw-end offsets with frozen-flag bits');
+    expect(text).toContain('pre-scan that skips no-op passes');
+    expect(text).toContain('BOM-preserving UTF-8 decoder');
+    expect(text).toContain(
+      'decoded classification window is bounded to the first 65,536 raw code units',
+    );
   });
 
   it('pins ARCHITECTURE display-URI analysis and linear identity guarantees', () => {
@@ -120,7 +145,9 @@ describe('S9 display-URI hardening documentation', () => {
     );
 
     expect(text).toContain('literal BOMs');
-    expect(text).toContain('ANSI/OSC/bidi and C0/C1 controls');
+    expect(text).toContain(
+      'ANSI/OSC/bidi and all `Cc`/line controls including tab, LF and CR',
+    );
     expect(text).toContain(
       'decoded backslashes in the authority count as separators',
     );
@@ -133,7 +160,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('one shared fatal UTF-8 decoder');
     expect(text).toContain('freezes only its invalid leading bytes');
     expect(text).toContain('resumes the following valid escapes');
-    expect(text).toContain('computes its home flag once');
+    expect(text).toContain('classifies its kind once');
     expect(text).toContain('linear');
     expect(text).toContain(
       'empty-display segments and drive-token or `file:`-prefix segments are dropped',
@@ -142,6 +169,17 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('five-pass encoded home name stays raw');
     expect(text).toContain('following user segment can remain visible');
     expect(text).toMatch(/re-baselining with 0\.9\.0/);
+    expect(text).toContain('bounded decoded and sanitized analysis prefix');
+    expect(text).toContain('first 65,536 raw code units');
+    expect(text).toContain('removes repeated leading `file:` prefixes');
+    expect(text).toContain('Each decoded segment is sanitized');
+    expect(text).toContain('control-only decoded segment is skipped');
+    expect(text).toContain('typed-array raw-end offsets with frozen-flag bits');
+    expect(text).toContain('pre-scan that skips no-op passes');
+    expect(text).toContain(
+      'BOM-preserving so sanitizer removal stays explicit',
+    );
+    expect(text).toContain('the decoded classification window is bounded');
   });
 
   it('pins BACKLOG B-067 resolution, commits and the decode-cap decision', () => {

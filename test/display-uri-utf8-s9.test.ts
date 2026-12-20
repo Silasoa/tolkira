@@ -36,6 +36,15 @@ describe('display URI multi-byte percent decoding', () => {
     },
   );
 
+  it('keeps frozen invalid bytes and resumes in a later pass with raw slices', () => {
+    const uri = `file:///home/${USER}/proj/%FFa%25%32%35login.feature`;
+    const display = displayUri(uri);
+
+    expect(display).toBe('proj/%FFa%25%32%35login.feature');
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+  });
+
   it('decodes an encoded multi-byte authority host observably and idempotently', () => {
     const uri = `file://caf%C3%A9host/home/${USER}/proj/login.feature`;
     const display = displayUri(uri);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { displayUri } from '../src/summary.js';
+import { measured } from './display-uri-timing-s9.js';
 
 const USER = 'alice';
 const HOME_PROJ = `file:///home/${USER}/proj`;
@@ -447,31 +448,25 @@ describe('bounded display URI decoding', () => {
     // with a small constant.
     const oneMb = `${HOME_PROJ}/${'%ZZ/'.repeat(250_000)}login.feature`;
     const fourMb = `${HOME_PROJ}/${'%ZZ/'.repeat(1_000_000)}login.feature`;
-    const startedSmall = performance.now();
-    const small = displayUri(oneMb);
-    const smallMs = performance.now() - startedSmall;
-    const startedLarge = performance.now();
-    const large = displayUri(fourMb);
-    const largeMs = performance.now() - startedLarge;
+    const small = measured(oneMb, 3);
+    const large = measured(fourMb, 3);
 
-    expect(small).toBe('%ZZ/%ZZ/login.feature');
-    expect(large).toBe('%ZZ/%ZZ/login.feature');
-    expect(large).not.toContain(USER);
-    expect(displayUri(large)).toBe(large);
-    expect(largeMs).toBeLessThan(1000);
-    expect(largeMs).toBeLessThanOrEqual(smallMs * 6 + 100);
+    expect(small.display).toBe('%ZZ/%ZZ/login.feature');
+    expect(large.display).toBe('%ZZ/%ZZ/login.feature');
+    expect(large.display).not.toContain(USER);
+    expect(displayUri(large.display)).toBe(large.display);
+    expect(large.ms).toBeLessThan(1000);
+    expect(large.ms).toBeLessThanOrEqual(small.ms * 8 + 20);
   }, 15_000);
 
   it('stays bounded on one long malformed percent segment', () => {
     const longSegment = `${HOME_PROJ}/${'%'.repeat(250_000)}login.feature`;
-    const started = performance.now();
-    const display = displayUri(longSegment);
-    const elapsed = performance.now() - started;
+    const { ms, display } = measured(longSegment, 3);
 
     expect(display.startsWith('proj/')).toBe(true);
     expect(display.endsWith('login.feature')).toBe(true);
     expect(display).not.toContain(USER);
     expect(displayUri(display)).toBe(display);
-    expect(elapsed).toBeLessThan(500);
+    expect(ms).toBeLessThan(500);
   }, 5_000);
 });

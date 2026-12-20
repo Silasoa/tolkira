@@ -6,6 +6,18 @@ import { displayUri } from '../src/summary.js';
 import { cleanupTempDirs, makeTempDir, writeText } from './baseline-helpers.js';
 
 const USER = 'alice';
+const LOCALHOST_BACKSLASH_URI = `file://localhost%5Chome%5C${USER}%5Cproj%5Clogin.feature`;
+const SERVER_DOUBLE_BACKSLASH_URI = `file://server%255Cshare%255CUsers%255C${USER}%255Cproj%255Clogin.feature`;
+const INVALID_LEADING_SLASH_URI = `file:///%FF%2Fhome%2F${USER}%2Fproj%2Flogin.feature`;
+const INVALID_TWO_BYTE_SLASH_URI = `file:///%C3%28%2Fhome%2F${USER}%2Fproj%2Flogin.feature`;
+const ENCODED_DRIVE_URI = `C%3A/Users/${USER}/proj/login.feature`;
+const DOT_SPACE_URI = `file:///home/.%20/${USER}/proj/login.feature`;
+const PARENT_SPACE_URI = `file:///home/.. /${USER}/proj/login.feature`;
+const LEADING_SPACE_URI = ` file:///home/${USER}/proj/login.feature`;
+const CONTROL_SCHEME_URI = `fi\u0007le:///home/${USER}/proj/login.feature`;
+const DRIVE_WINDOW_URI = 'file:///x/C:/y/z';
+const FILE_SEGMENT_URI = `file:///home/${USER}/file:/proj/login.feature`;
+const CONTROL_SEGMENT_URI = `file:///home/${USER}/\u0007/proj/login.feature`;
 
 afterEach(cleanupTempDirs);
 
@@ -13,7 +25,7 @@ describe('display URI encoded authority backslashes', () => {
   it.each([
     {
       name: 'single-encoded localhost authority',
-      uri: `file://localhost%5Chome%5C${USER}%5Cproj%5Clogin.feature`,
+      uri: LOCALHOST_BACKSLASH_URI,
       expected: 'proj/login.feature',
     },
     {
@@ -28,7 +40,7 @@ describe('display URI encoded authority backslashes', () => {
     },
     {
       name: 'double-encoded server authority',
-      uri: `file://server%255Cshare%255CUsers%255C${USER}%255Cproj%255Clogin.feature`,
+      uri: SERVER_DOUBLE_BACKSLASH_URI,
       expected: 'share/proj/login.feature',
     },
     {
@@ -66,10 +78,10 @@ describe('display URI encoded authority backslashes', () => {
 
   it('normalises legacy adapter URIs through the same authority analysis', () => {
     const uris = [
-      `file://localhost%5Chome%5C${USER}%5Cproj%5Clogin.feature`,
-      `file://server%255Cshare%255CUsers%255C${USER}%255Cproj%255Clogin.feature`,
-      `C%3A/Users/${USER}/proj/login.feature`,
-      ` file:///home/${USER}/proj/login.feature`,
+      LOCALHOST_BACKSLASH_URI,
+      SERVER_DOUBLE_BACKSLASH_URI,
+      ENCODED_DRIVE_URI,
+      LEADING_SPACE_URI,
       `/ho\u0007me/${USER}/proj/login.feature`,
     ];
     for (const uri of uris) {
@@ -125,12 +137,12 @@ describe('display URI invalid UTF-8 resume behavior', () => {
   it.each([
     {
       name: 'invalid leading byte before encoded slash',
-      uri: `file:///%FF%2Fhome%2F${USER}%2Fproj%2Flogin.feature`,
+      uri: INVALID_LEADING_SLASH_URI,
       expected: '%FF/proj/login.feature',
     },
     {
       name: 'invalid two-byte sequence before encoded slash',
-      uri: `file:///%C3%28%2Fhome%2F${USER}%2Fproj%2Flogin.feature`,
+      uri: INVALID_TWO_BYTE_SLASH_URI,
       expected: '%C3%28/proj/login.feature',
     },
     {
@@ -181,7 +193,7 @@ describe('display URI prefix, control and encoded drive analysis', () => {
   it.each([
     {
       name: 'leading space before file URL',
-      uri: ` file:///home/${USER}/proj/login.feature`,
+      uri: LEADING_SPACE_URI,
       expected: 'proj/login.feature',
     },
     {
@@ -211,7 +223,7 @@ describe('display URI prefix, control and encoded drive analysis', () => {
     },
     {
       name: 'control inside the file scheme',
-      uri: `fi\u0007le:///home/${USER}/proj/login.feature`,
+      uri: CONTROL_SCHEME_URI,
       expected: 'proj/login.feature',
     },
     {
@@ -226,7 +238,7 @@ describe('display URI prefix, control and encoded drive analysis', () => {
     },
     {
       name: 'encoded drive colon with literal separator',
-      uri: `C%3A/Users/${USER}/proj/login.feature`,
+      uri: ENCODED_DRIVE_URI,
       expected: 'proj/login.feature',
     },
     {
@@ -259,10 +271,10 @@ describe('display URI prefix, control and encoded drive analysis', () => {
 
   it('reports absolute analysis for prefixed and encoded-drive paths', () => {
     for (const uri of [
-      ` file:///home/${USER}/proj/login.feature`,
-      `C%3A/Users/${USER}/proj/login.feature`,
+      LEADING_SPACE_URI,
+      ENCODED_DRIVE_URI,
       `file:%43:/Users/${USER}/proj/login.feature`,
-      `file://localhost%5Chome%5C${USER}%5Cproj%5Clogin.feature`,
+      LOCALHOST_BACKSLASH_URI,
     ]) {
       const analysis = analyzePath(uri);
       expect(analysis.absolute, uri).toBe(true);
@@ -280,12 +292,12 @@ describe('display URI trailing dot/space dot segments', () => {
     },
     {
       name: 'encoded dot with trailing space',
-      uri: `file:///home/.%20/${USER}/proj/login.feature`,
+      uri: DOT_SPACE_URI,
       expected: 'proj/login.feature',
     },
     {
       name: 'parent with trailing space',
-      uri: `file:///home/.. /${USER}/proj/login.feature`,
+      uri: PARENT_SPACE_URI,
       expected: 'proj/login.feature',
     },
     {
@@ -326,7 +338,7 @@ describe('display URI emission idempotence', () => {
   it.each([
     {
       name: 'drive token in the last-three window',
-      uri: 'file:///x/C:/y/z',
+      uri: DRIVE_WINDOW_URI,
       expected: 'x/y/z',
     },
     {
@@ -336,7 +348,7 @@ describe('display URI emission idempotence', () => {
     },
     {
       name: 'file-scheme segment after a home user',
-      uri: `file:///home/${USER}/file:/proj/login.feature`,
+      uri: FILE_SEGMENT_URI,
       expected: 'proj/login.feature',
     },
     {
@@ -346,7 +358,7 @@ describe('display URI emission idempotence', () => {
     },
     {
       name: 'control-only segment between directories',
-      uri: `file:///home/${USER}/\u0007/proj/login.feature`,
+      uri: CONTROL_SEGMENT_URI,
       expected: 'proj/login.feature',
     },
     {
@@ -380,18 +392,18 @@ describe('display URI emission idempotence', () => {
 
   it('keeps display URI analysis idempotent for every edge form', () => {
     for (const uri of [
-      `file://localhost%5Chome%5C${USER}%5Cproj%5Clogin.feature`,
-      `file://server%255Cshare%255CUsers%255C${USER}%255Cproj%255Clogin.feature`,
-      `file:///%FF%2Fhome%2F${USER}%2Fproj%2Flogin.feature`,
-      `file:///%C3%28%2Fhome%2F${USER}%2Fproj%2Flogin.feature`,
-      `C%3A/Users/${USER}/proj/login.feature`,
-      `file:///home/.%20/${USER}/proj/login.feature`,
-      `file:///home/.. /${USER}/proj/login.feature`,
-      ` file:///home/${USER}/proj/login.feature`,
-      `fi\u0007le:///home/${USER}/proj/login.feature`,
-      'file:///x/C:/y/z',
-      `file:///home/${USER}/file:/proj/login.feature`,
-      `file:///home/${USER}/\u0007/proj/login.feature`,
+      LOCALHOST_BACKSLASH_URI,
+      SERVER_DOUBLE_BACKSLASH_URI,
+      INVALID_LEADING_SLASH_URI,
+      INVALID_TWO_BYTE_SLASH_URI,
+      ENCODED_DRIVE_URI,
+      DOT_SPACE_URI,
+      PARENT_SPACE_URI,
+      LEADING_SPACE_URI,
+      CONTROL_SCHEME_URI,
+      DRIVE_WINDOW_URI,
+      FILE_SEGMENT_URI,
+      CONTROL_SEGMENT_URI,
     ]) {
       const display = displayUri(uri);
       expect(displayUri(display), uri).toBe(display);
@@ -401,10 +413,10 @@ describe('display URI emission idempotence', () => {
   it('keeps baseline normalization stable across repeated display URI calls', async () => {
     const dir = await makeTempDir('tolkira-display-hardening-');
     const rawUris = [
-      'file:///x/C:/y/z',
-      `file:///home/${USER}/file:/proj/login.feature`,
+      DRIVE_WINDOW_URI,
+      FILE_SEGMENT_URI,
       'file:///a/b/C:/proj/login.feature',
-      `file:///home/${USER}/\u0007/proj/login.feature`,
+      CONTROL_SEGMENT_URI,
     ];
     const baselineFile = await writeText(
       dir,
@@ -455,5 +467,370 @@ describe('display URI emission idempotence', () => {
       ambiguous: 0,
       other: 2,
     });
+  });
+});
+
+describe('display URI URL-specific control removal', () => {
+  it.each(
+    [
+      { label: 'tab', control: '\t' },
+      { label: 'LF', control: '\n' },
+      { label: 'CR', control: '\r' },
+    ].flatMap(({ label, control }) => [
+      {
+        name: `${label} inside the scheme`,
+        uri: `fi${control}le:///home/${USER}/proj/login.feature`,
+        expected: 'proj/login.feature',
+      },
+      {
+        name: `${label} inside the home segment`,
+        uri: `file:///ho${control}me/${USER}/proj/login.feature`,
+        expected: 'proj/login.feature',
+      },
+      {
+        name: `${label} inside the drive token`,
+        uri: `C${control}:/Users/${USER}/proj/login.feature`,
+        expected: 'proj/login.feature',
+      },
+    ]),
+  )('removes a literal $name and stays idempotent', ({ uri, expected }) => {
+    const display = displayUri(uri);
+
+    expect(display).toBe(expected);
+    expect(display).not.toContain(USER);
+    expect(display).not.toMatch(/^(?:file:|[a-z]:[\\/]|\/)/i);
+    expect(displayUri(display)).toBe(display);
+  });
+
+  it.each([
+    {
+      name: 'BOM inside the scheme',
+      uri: `fi\uFEFFle:///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'SGR inside the scheme',
+      uri: `fi\u001b[31mle:///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'BOM inside the home segment',
+      uri: `file:///ho\uFEFFme/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'bidi inside the drive token',
+      uri: `C\u202E:/Users/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'OSC inside the drive token',
+      uri: `C\u001b]0;title\u0007:/Users/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+  ])('removes $name and stays idempotent', ({ uri, expected }) => {
+    const display = displayUri(uri);
+
+    expect(display).toBe(expected);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+  });
+});
+
+describe('display URI decoded segment sanitization', () => {
+  it.each([
+    {
+      name: 'control in the home segment',
+      uri: `file:///ho%07me/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'control-only segment after home',
+      uri: `file:///home/%07/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'control-prefixed user segment',
+      uri: `file:///home/%07${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'control inside the user segment',
+      uri: `file:///home/al%07ice/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'tab in the home segment',
+      uri: `file:///ho%09me/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'LF in the home segment',
+      uri: `file:///ho%0Ame/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'bidi in the home segment',
+      uri: `file:///home%E2%80%AE/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'ANSI SGR in the home segment',
+      uri: `file:///ho%1B%5B31mme/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'ANSI OSC in the home segment',
+      uri: `file:///ho%1B%5D0%3Btitle%07me/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'BOM before the home segment',
+      uri: `file:///%EF%BB%BFhome/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'control in Users',
+      uri: `file:///Users%07/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'control-only segment between directories',
+      uri: `file:///home/${USER}/proj/%07/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'ANSI-only segment between directories',
+      uri: `file:///home/${USER}/proj/%1B%5B31m/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'control-only segment before home',
+      uri: `file:///%07/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'control-only segment between home and user',
+      uri: `file:///home/%07/${USER}`,
+      expected: '',
+    },
+    {
+      name: 'control in the drive colon',
+      uri: `file:///C%3A%07/Users/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'raw slice preserved for a surviving encoded control',
+      uri: `file:///home/${USER}/proj/%07login.feature`,
+      expected: 'proj/%07login.feature',
+    },
+    {
+      name: 'raw slice preserved for a surviving encoded ANSI prefix',
+      uri: `file:///home/${USER}/proj/%1B%5B31mlogin.feature`,
+      expected: 'proj/%1B%5B31mlogin.feature',
+    },
+  ])('handles $name and stays idempotent', ({ uri, expected }) => {
+    const display = displayUri(uri);
+
+    expect(display).toBe(expected);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+  });
+});
+
+describe('display URI decoded prefix classification', () => {
+  const cases = [
+    {
+      name: 'encoded space before file URL',
+      uri: `%20file:///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded scheme letter',
+      uri: `%66ile:///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded scheme colon',
+      uri: `file%3A///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded space before absolute root',
+      uri: `%20/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded control before drive absolute',
+      uri: `%07C%3A/Users/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded bidi before file URL',
+      uri: `%E2%80%AEfile:///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded BOM before file URL',
+      uri: `%EF%BB%BFfile:/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded space before localhost file URL',
+      uri: `%20file://localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded scheme with localhost authority',
+      uri: `%66ile://localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded colon with localhost authority',
+      uri: `file%3A//localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded BOM with localhost authority',
+      uri: `%EF%BB%BFfile://localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded leading root separator',
+      uri: `%2Fhome%2F${USER}%2Fproj%2Flogin.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded leading backslash root',
+      uri: `%5Chome%5C${USER}%5Cproj%5Clogin.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded drive separators',
+      uri: `%07C%3A%2FUsers%2F${USER}%2Fproj%2Flogin.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded drive backslash separators',
+      uri: `%20C%3A%5CUsers%5C${USER}%5Cproj%5Clogin.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'combined encoded prefix and scheme',
+      uri: `%E2%80%AE%20%66ile%3A///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'long encoded prefix within the bounded window',
+      uri: `${'%20'.repeat(300)}file:///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+  ];
+
+  it.each(cases)(
+    'classifies $name and stays idempotent',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain(USER);
+      expect(display).not.toMatch(/^(?:file:|[a-z]:[\\/]|\/)/i);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute, uri).toBe(true);
+      expect(analysis.parts.join('/'), uri).not.toContain(USER);
+    },
+  );
+});
+
+describe('display URI nested schemes and post-scheme whitespace', () => {
+  it.each([
+    {
+      name: 'repeated literal file scheme',
+      uri: `file:file:///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'three literal file schemes',
+      uri: `file:file:file:/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded second file scheme',
+      uri: `file:%66ile:///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'uppercase repeated file schemes',
+      uri: `FILE:FILE:///home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'literal space after scheme',
+      uri: `file: /home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'literal tab after scheme',
+      uri: `file:\t/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'literal LF after scheme',
+      uri: `file:\n/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'literal CR after scheme',
+      uri: `file:\r/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded space after scheme',
+      uri: `file:%20/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded tab after scheme',
+      uri: `file:%09/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded LF after scheme',
+      uri: `file:%0A/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded space before localhost authority',
+      uri: `file:%20//localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'encoded tab before localhost authority',
+      uri: `file:%09//localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'repeated file scheme with localhost',
+      uri: `file:file://localhost/home/${USER}/proj/login.feature`,
+      expected: 'proj/login.feature',
+    },
+    {
+      name: 'repeated file scheme with remote host',
+      uri: `file:file://server/share/home/${USER}/proj/login.feature`,
+      expected: 'share/proj/login.feature',
+    },
+    {
+      name: 'repeated file scheme home only',
+      uri: `file:file:///home/${USER}`,
+      expected: '',
+    },
+  ])('handles $name and stays idempotent', ({ uri, expected }) => {
+    const display = displayUri(uri);
+
+    expect(display).toBe(expected);
+    expect(display).not.toContain(USER);
+    expect(display).not.toMatch(/^(?:file:|[a-z]:[\\/]|\/)/i);
+    expect(displayUri(display)).toBe(display);
   });
 });
