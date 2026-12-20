@@ -195,28 +195,35 @@ publish, close issues or archive. Checkbox items are ticked as slices complete.
   help/version pins as needed. Run focused tests, browser e2e and host rows 1–5
   (or record written user-approved exception). Review set: SCR, CR, DAR, STR,
   SEC, UXR, ILA, CMP, PCA (checkpoint asset-size evidence); commit S4.
-  Done: docs updated in the S4 fixer pass; Red `6401a72` (38 tests: 30 failed,
+  Done: docs updated in the S4 fixer passes; Red `6401a72` (38 tests: 30 failed,
   8 passed; Chromium e2e 9 failed, 1 passed), implementation `d4b37e6`, fixer
-  `1c0800c` resolving findings A-D after the review set. On final code
-  `npm run check` passed (138 files / 2,743 passed / 47 skipped, 95.57 %
-  statements) and `npm run test:e2e` passed (560 passed / 10 skipped on
-  Chromium, Firefox and WebKit). Asset evidence: `CLIENT_SCRIPT` 15,812 B
-  (SHA-256 `3dbc7eba...`, unchanged, <16,000 B), `REPORT_CSS` 45,310 B
-  (`576d69fc...`, unchanged), `BASELINE_CSS` 1,350 B + `BASELINE_SCRIPT`
-  3,133 B = 4,483 B (ceilings 6,000/6,000/12,000 B); bundles `dist/cli.js`
-  447,595 B (ceiling 448,437) and `dist/index.js` 385,009 B (ceiling 392,847).
-  Packed S4 build `tolkira-0.8.0.tgz` (779,213 B, 100 entries, SHA-256
-  `53207995919274AD0121B2476ED51026360AEDE661C04BCA3FD1C1894A43CFB4`,
-  version literal `0.8.0`, HEAD `1c0800c`) clean-installed in a temp tool
-  (17 packages, no repo link) ran all five required host rows on the reused
+  `1c0800c` resolving findings A-D, follow-up fixer `ce384e2` (baseline print
+  fragmentation rules and docs pins) and budget `8a9a05e`; host/docs handoff
+  `8aeca73`. On final code `8a9a05e`, `npm run check` passed (139 files / 2,750
+  passed / 47 skipped, 95.57 % statements) and `npm run test:e2e` passed (560
+  passed / 10 skipped on Chromium, Firefox and WebKit). Asset evidence:
+  `CLIENT_SCRIPT` 15,812 B (SHA-256 `3dbc7eba...`, unchanged, <16,000 B),
+  `REPORT_CSS` 45,310 B (`576d69fc...`, unchanged), `BASELINE_CSS` 1,350 B
+  (`adb86407...`, print rules) + `BASELINE_SCRIPT` 3,133 B = 4,483 B (ceilings
+  6,000/6,000/12,000 B); bundles `dist/cli.js` 447,595 B (ceiling 456,898,
+  user-approved +8 % in `8a9a05e`) and `dist/index.js` 385,009 B (ceiling
+  400,259). Packed final S4 build `tolkira-0.8.0.tgz` (779,434 B, 100 entries,
+  SHA-256
+  `5E35519C95F432DD77CE1BFC618BA2FC7B564EA89A0711BCD5BE5A6906DAA56A`,
+  version literal `0.8.0`, HEAD `8a9a05e`) clean-installed in a temp tool
+  (17 packages, no repo link) reran all five required host rows on the reused
   pinned inputs: all no-baseline outputs are byte-identical to the 0.8.0
   artifacts; baseline-present schema-2 arrays/caps, HTML panel named lists and
   localized filter, Markdown CI sections/caps, static script/toolbar omission,
-  CSP integrity and Chromium smoke at 1440/390/320@200% all pass. Recorded in
-  `docs/DROP-IN-VALIDATION.md`; B-050 resolved in `docs/BACKLOG.md`. Residual:
-  host suites and Maven/Docker not rerun; host print/PDF/email and German
-  baseline variants not rerun (fixture/e2e gate covers); email baseline depth
-  remains deferred per design 4.4.
+  CSP integrity and Chromium smoke at 1440/390/320@200% pass. Baseline HTML and
+  static baseline HTML are +83 B from the inline print CSS; Chromium print
+  emulation verified panel `break-inside: auto`, list rows `avoid`, hidden
+  topbar/toolbar and no print overflow, while summaries/CI bytes are unchanged
+  from the `1c0800c` run. Recorded in `docs/DROP-IN-VALIDATION.md`; B-050
+  resolved in `docs/BACKLOG.md`. Residual: host suites and Maven/Docker not
+  rerun; actual PDF/email and German baseline host variants not rerun
+  (fixture/e2e gate covers); email baseline depth remains deferred per design
+  4.4.
 
 ## 5. S5 — Markdown artifact index (B-077) — after S3/S4/S6
 

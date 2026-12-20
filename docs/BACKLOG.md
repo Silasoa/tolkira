@@ -139,24 +139,28 @@ asks or a locale needs them:
 
 - **B-050 Baseline named lists and report change filter** — resolved on
   2026-12-20 in S4 of `ci-gate-agent-model` (Red `6401a72`, implementation
-  `d4b37e6`, fixer `1c0800c` resolving review findings A-D; host/docs handoff
-  `8aeca73`): `--baseline` summaries add schema-2 `baseline.newFailures`/`fixed`
-  arrays (50-entry cap, sorted, current statuses, no baseline path/id), HTML
-  panels render localized named lists capped at 10 with honest `--json` more
-  notes and a localized All/New failures/Fixed/Changed filter (URL `?change=`
-  state, AND with search/status/tag, static omits the control), and Markdown CI
-  appends `### New failures`/`### Fixed` sections capped at 20; no-baseline
+  `d4b37e6`, fixer `1c0800c` resolving review findings A-D, follow-up fixer
+  `ce384e2`, budget `8a9a05e`; host/docs handoff `8aeca73`): `--baseline`
+  summaries add schema-2 `baseline.newFailures`/`fixed` arrays (50-entry cap,
+  sorted, current statuses, no baseline path/id), HTML panels render localized
+  named lists capped at 10 with honest `--json` more notes and a localized
+  All/New failures/Fixed/Changed filter (URL `?change=` state, AND with
+  search/status/tag, static omits the control), and Markdown CI appends
+  `### New failures`/`### Fixed` sections capped at 20; no-baseline
   reports/JSON/CI stay byte-identical (`CLIENT_SCRIPT` 15,812 B and
   `REPORT_CSS` 45,310 B unchanged; conditional `BASELINE_CSS` 1,350 B +
-  `BASELINE_SCRIPT` 3,133 B = 4,483 B). Gate on final code: `npm run check`
-  (138 files / 2,743 passed / 47 skipped) and `npm run test:e2e` (560 passed /
-  10 skipped on Chromium/Firefox/WebKit) green. Host rows 1-5 passed on packed
-  `tolkira-0.8.0.tgz` (779,213 B, 100 entries, SHA-256 `53207995...`, version
-  literal 0.8.0): no-baseline outputs byte-identical to 0.8.0, baseline
-  arrays/panel/filter/Markdown/static/CSP/Chromium smoke verified; evidence in
+  `BASELINE_SCRIPT` 3,133 B = 4,483 B, print rules keep lists whole and panel
+  breakable). Gate on final code: `npm run check` (139 files / 2,750 passed /
+  47 skipped) and `npm run test:e2e` (560 passed / 10 skipped on
+  Chromium/Firefox/WebKit) green. Host rows 1-5 passed on final packed
+  `tolkira-0.8.0.tgz` at HEAD `8a9a05e` (779,434 B, 100 entries, SHA-256
+  `5E35519C...`, version literal 0.8.0): no-baseline outputs byte-identical to
+  0.8.0, baseline arrays/panel/filter/Markdown/static/CSP/Chromium smoke and
+  print-media checks verified; baseline HTML/static HTML are +83 B from the
+  inline print CSS while summaries/CI stay unchanged; evidence in
   `docs/DROP-IN-VALIDATION.md`. Residual: baseline depth in email stays
-  deferred per design 4.4; host suites/Maven/Docker not rerun; host
-  print/PDF/email and German baseline variants not rerun (fixture/e2e covers).
+  deferred per design 4.4; host suites/Maven/Docker not rerun; actual PDF/email
+  and German baseline host variants not rerun (fixture/e2e covers).
 - **B-083 DESIGN.md baseline.ts bullet** — resolved on 2026-12-20 in the S4
   fixer pass: `DESIGN.md` now lists `baseline.ts` in the Renderer modules with
   the comparison panel, named lists and row badges; the toolbar/change-filter
