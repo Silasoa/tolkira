@@ -328,5 +328,5 @@ Asset-size evidence pinned by the Red tests:
   zero-change panel asserts no `<h3>` and no `class="baselineList"`, and
   `badgeRun` pins exactly its two legitimate named lists), and
   `test/baseline-s4-helpers.ts` reads the typed lists directly.
-- Host rows 1–5 and task 4.3 remain pending for the separate host worker;
-  B-050's resolution line is untouched.
+- Host rows 1–5, task 4.3 and B-050 are complete; final host evidence is in
+  `docs/DROP-IN-VALIDATION.md` (refresh `961d205`, build `8a9a05e`).
