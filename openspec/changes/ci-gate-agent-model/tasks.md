@@ -684,7 +684,8 @@ body tests (no re-pin needed), and is closed.
   `%E0%80%80` pre-scan failure 1,135.9 ms heap +8.6/+4.0 MiB, arrayBuffers
   +0.0/+0.0 MiB, max RSS 63.4 MiB; 4 MB single `%FF`/`%C3` 36.8/54.8 ms heap
   +7.9/+4.0 MiB, arrayBuffers +0.0/+0.0 MiB, max RSS 61.6/61.5 MiB.
-  Fifth-round fixer replaced the bounded lookahead/sticky-home/raw-slice
+  Fifth-round fixer `0698a6e` (budget commit `eeaa8d0`) replaced the bounded
+  lookahead/sticky-home/raw-slice
   separator scheme with one linear complete kept-token precomputation,
   raw-start/end maps with
   wide/provisional flags, retained literal `vw` maps as the `dc` base,
@@ -701,7 +702,7 @@ body tests (no re-pin needed), and is closed.
   hash `d941cd76…`, ordinary fixtures and public declarations unchanged;
   internal `dist/display-path.d.ts` pin unchanged (`24047463…`, manifest
   `7df01059…`). Verification on this host: `npm run check` green (159/159
-  files, 3,335 passed / 58 skipped) including build-parity after the
+  files, 3,336 passed / 58 skipped) including build-parity after the
   user-approved one-time S9 step in `eeaa8d0` raised the `dist/cli.js` ceiling
   to 473,820 B (+12%); current `dist/cli.js` 470,322 B (headroom 3,498 B),
   `dist/index.js` 400,387 B (ceiling 407,672, headroom 7,285), compat ESM

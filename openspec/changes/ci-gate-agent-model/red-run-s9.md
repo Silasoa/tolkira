@@ -260,7 +260,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   +8.6/+4.0 MiB with arrayBuffers +0.0/+0.0 MiB, `%FF`/`%C3` +7.9/+4.0
   MiB each.
 
-### Round 5 fixer
+### Round 5 fixer `0698a6e` (budget commit `eeaa8d0`)
 
 - Replaced the round-4 bounded lookahead/sticky-home/raw-slice separator scheme
   in `src/display-path.ts` with one linear precomputation of complete
@@ -278,7 +278,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   non-BMP/bidi variants, the `analyzePath` relative shape pin, tightened
   `%E0%80%80` memory ceilings/no-offset row, and 4 MB escape-heavy/OSC
   linear-scaling and memory rows. S9 total 369/369 green (314 prior tests
-  intact); full `npm run check`: 159/159 files / 3,335 passed / 58 skipped
+  intact); full `npm run check`: 159/159 files / 3,336 passed / 58 skipped
   green.
 - Docs updated in `docs/AGENT-INTERFACE.md`, `docs/LIMITATIONS.md`,
   `docs/ARCHITECTURE.md`, `docs/BACKLOG.md`,
@@ -287,7 +287,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   hash `d941cd76?`, ordinary fixtures and public declarations unchanged;
   internal `dist/display-path.d.ts` pin unchanged (`24047463?`, manifest
   `7df01059?`).
-- Verification on this host: `npm run check` green (159 files / 3,335 passed
+- Verification on this host: `npm run check` green (159 files / 3,336 passed
   / 58 skipped) including build-parity after the user-approved one-time S9
   step in `eeaa8d0` raised the `dist/cli.js` ceiling to 473,820 B (+12%); all
   other checks are green: `npm run test:e2e` (572 passed / 10 skipped on

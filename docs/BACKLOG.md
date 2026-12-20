@@ -275,7 +275,8 @@ asks or a locale needs them:
   465,343 B (ceiling 465,359, headroom 16), `dist/index.js` 395,408 B (ceiling
   407,672, headroom 12,264), compat ESM 18,463 B (ceiling 18,715, headroom
   252) and CJS 300 B (ceiling 306, headroom 6). Tasks 9.1 stays ticked and
-  9.2 stays unchecked pending host rows 1–5. Fifth-round fixer replaced the
+  9.2 stays unchecked pending host rows 1–5. Fifth-round fixer `0698a6e`
+  (budget commit `eeaa8d0`) replaced the
   bounded lookahead/sticky-home/raw-slice separator scheme with one linear
   complete kept-token precomputation, raw-start/end boundary maps with
   wide/provisional flags, retained literal `vw` maps as the `dc` base,
@@ -288,7 +289,7 @@ asks or a locale needs them:
   `display-uri-docs-s9.test.ts`; default report hash `d941cd76…`, ordinary
   fixtures and public declarations unchanged, internal
   `dist/display-path.d.ts` pin unchanged (`24047463…`, manifest
-  `7df01059…`). Verification: `npm run check` green (159 files / 3,335 passed
+  `7df01059…`). Verification: `npm run check` green (159 files / 3,336 passed
   / 58 skipped) including build-parity after the user-approved one-time S9
   step in `eeaa8d0` raised the `dist/cli.js` ceiling to 473,820 B (+12%);
   current `dist/cli.js` 470,322 B (headroom 3,498 B), `dist/index.js` 400,387 B
