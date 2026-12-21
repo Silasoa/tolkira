@@ -190,9 +190,22 @@ asks or a locale needs them:
   decoded `%25`; peak RSS at most 285.7 MiB (448 MiB ceiling), retained heap
   at most 9.0 MiB, peak arrayBuffers 19.07 MiB and peak external 19.07 MiB
   (96/128 MiB ceilings; the per-token metadata arrays add ~5 bytes/token).
-  Node 22/24/26 Linux and Windows Node 22 host evidence remains for 22.8/CI
-  (only Node v26.15.1 is installed locally; CI run ID to be recorded after
-  push). Bundles after round-2 fixes: `dist/cli.js` 479,370 B (ceiling 479,500,
+  Cross-host CI matrix evidence (final, 2026-12-22): run `50918535762` on
+  `2bfeafe` (product code same as `454bc89`) is green/conclusion success:
+  Linux Node 22/24/26 and Windows Node 22 `check` jobs green including the S9
+  perf suite rows (fresh coverage-free children), plus hygiene, workflows,
+  package and e2e Linux (5m57s) green; e2e-macos first attempt was cancelled
+  in the runner queue before steps (no test failure) and rerun job
+  `157192262319` passed in 6m6s on Chromium/Firefox/WebKit. Detailed
+  timings/memory above remain local Windows 11 Node v26.15.1 evidence.
+  Final review: all 9 blind reviewers PASS after 3 fixer rounds, no
+  rejected/deferred findings. Host rows recorded in `2bfeafe`
+  (`docs/DROP-IN-VALIDATION.md` S9 block): packed tarball
+  `tolkira-0.8.0.tgz` 837,269 B / 100 entries, SHA-256
+  `318A991FAA09A9E7BD082C9B2338150231B1FA661E15692D314B567B8BB225C4`; all 5
+  pinned hosts PASS, all 69 host output files byte-identical to S8, 139
+  packed-CLI privacy/canonical probes 0 failures, 5/5 browser smoke.
+  Bundles after round-2 fixes: `dist/cli.js` 479,370 B (ceiling 479,500,
   headroom 130), `dist/index.js` 409,435 B (ceiling 409,500, headroom 65),
   compat ESM 18,367 B (ceiling 18,715) and CJS 300 B (ceiling 306).
   Readability/size waiver: `src/display-path.ts` is 1,118 lines

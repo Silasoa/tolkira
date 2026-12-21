@@ -1827,7 +1827,7 @@ historical evidence; no production, test or docs file is edited before 22.2-
     `red-run-s9-revision.md` (do not rewrite old `red-run-s9.md`).
     Done: TDD-Red commits `b48d1d8` and `8eeb7d3` plus this 22.1e test addendum;
     Red record `red-run-s9-revision.md` (113 failed, 385 passed non-perf).
-- [ ] 22.5 Implementer: replace `src/display-path.ts` with readable (~400-700
+- [x] 22.5 Implementer: replace `src/display-path.ts` with readable (~400-700
   lines) canonicalize-then-redact code separated into pure percent-decoder,
   terminal-stripper and gap-aware redactor/path-parser functions/tables; no raw
   maps/slices, 4-pass cap, provisional separators, global state, cache,
@@ -1914,8 +1914,9 @@ historical evidence; no production, test or docs file is edited before 22.2-
   default JSON pins, `d941cd76…` default report hash, build-parity manifest/
   74-declaration/81-dist/100-tarball pins, and attachment/log/compat raw
   invariants.
-  - 22.5 Done note (S9 revision fixer, 2026-12-21; task intentionally left
-    unticked pending final review/CI): resolved the blind-review blockers in
+  - 22.5 Done note (S9 revision fixer, 2026-12-21; initially left unticked
+    pending final review/CI, accepted and ticked after final review/CI):
+    resolved the blind-review blockers in
     `src/display-path.ts` (terminal final classes consume finals for ESC, CSI
     and bare C1 CSI; one linear stack reducer replaces whole-string fixed
     point; deferred CSI drive-colon guard inside the single terminal state
@@ -1951,11 +1952,31 @@ historical evidence; no production, test or docs file is edited before 22.2-
     in `docs/BACKLOG.md` B-067). Full `npm run check` green (160 files, 3641
     passed, 58 skipped; coverage 95.88/90.3/97.2/96.99, display-path
     97.61/97.16/100/98.19), product doc stale scan 0 hits, and
-    `npx openspec validate ci-gate-agent-model --strict` valid. Node
-    22/24/26 Linux and Windows Node 22 CI matrix evidence must be checked and
-    recorded after push (only Node v26.15.1 is installed locally); 22.5 is not
-    ticked here.
-- [ ] 22.6 Reviews (blind, fresh, spec + diff only; parallel where disjoint):
+    `npx openspec validate ci-gate-agent-model --strict` valid. Final
+    acceptance/CI addendum (2026-12-22): accepted after final review and ticked.
+    CI run `50918535762` on HEAD `2bfeafe` (product code same as `454bc89`;
+    docs/host evidence commit `2bfeafe`) is green/conclusion success (updated
+    2026-12-21T23:14:55Z): hygiene, workflows, check (Linux Node 22, 24, 26),
+    check-windows (Windows Node 22), package and e2e (Linux, 5m57s) all green.
+    The first `e2e-macos` attempt was cancelled in the runner queue before any
+    runner steps (no test failure); rerun job `157192262319` passed in 6m6s on
+    Chromium/Firefox/WebKit. Because `npm run check` runs
+    `vitest run --coverage` and includes the S9 perf suite rows in fresh
+    coverage-free children, the four-host CI check matrix green provides Node
+    22/24/26 Linux plus Windows Node 22 perf/memory ceiling evidence; detailed
+    timings/memory numbers above remain the local Windows 11 Node v26.15.1
+    evidence (50/50 rows, worst 211.7 MiB heap / 285.7 MiB RSS against
+    320/448 MiB ceilings). Implementation history: TDD-Red `b48d1d8`,
+    `8eeb7d3`, `86f586e`, `28d5fad` (plus initial spec commits `4ef1ba7`,
+    `2e3cab6`); implementation `75375ab`; docs `53e3355`, `8d575ff`;
+    pre-review fixer `efc8bb9` (removed `/%C2%9D/i` special case, corrected CLI
+    expectation to spec `proj`); review fixer rounds `d6954df`/`e65e644`,
+    `be75462`/`faa5d77`, `e50e380`/`5a52ce1`; spec clarifications `a4fa61c`
+    (22.1e), `b806ec3` (22.1f), `a06f3a1` (22.1g); e2e-macos S4 test
+    portability fix `454bc89` (`test/e2e/baseline-filter.spec.ts`: use
+    `selectOption` for native select on darwin, focus/Tab/outline checks kept
+    all platforms).
+- [x] 22.6 Reviews (blind, fresh, spec + diff only; parallel where disjoint):
   SCR (all approved acceptance criteria exercised and failing-on-wrong),
   CR (correctness/type/dead code), DAR (docs accurate, stale claims removed,
   whole-file scan, public pins, S8 pins preserved), STR (module/folder logic,
@@ -1966,12 +1987,26 @@ historical evidence; no production, test or docs file is edited before 22.2-
   applicable for changed report/CI display text; PSA only if agent-facing
   docs/snippet text materially changes; ILA only if catalog text changes.
   Reviewers must not rely on implementer self-report.
-- [ ] 22.7 Fixer rounds: separate fixer for all review findings; fix in
+  - 22.6 Done note (2026-12-22): 9 blind reviewers (SCR, CR, DAR, STR, SEC,
+    PCA, UXR, CMP, PSA) ran in parallel; initial results CMP PASS and 8 FAIL;
+    three fixer rounds fixed every finding with none rejected/deferred; final
+    re-review state all 9 PASS (CMP/STR/SEC/PCA/CR after round 2;
+    SCR/DAR/PSA/UXR after round 3). Pre-implementation PIR/DXR rechecks passed
+    on `2e3cab6`, `a4fa61c`, `b806ec3`, `a06f3a1`.
+- [x] 22.7 Fixer rounds: separate fixer for all review findings; fix in
   production/docs/tests as appropriate (fixers never weaken tests), update the
   revision Red record/evidence, re-run affected reviewers and gate; record any
   rejected/deferred finding with reason+trigger in `docs/BACKLOG.md`. Repeat
   until reviews pass; no silent drops.
-- [ ] 22.8 Host rows 1-5 on the packed tarball with recorded host pins/results
+  - 22.7 Done note (2026-12-22): spec clarifications `a4fa61c` (22.1e),
+    `b806ec3` (22.1f), `a06f3a1` (22.1g); pre-review C1 fix `efc8bb9` removed
+    the `/%C2%9D/i` special case and corrected the CLI expectation to spec
+    `proj`; 3 fixer rounds (`d6954df`/`e65e644`, `be75462`/`faa5d77`,
+    `e50e380`/`5a52ce1`); e2e-macos S4 test portability fix `454bc89`
+    (`test/e2e/baseline-filter.spec.ts`: `selectOption` for native select on
+    darwin, focus/Tab/outline checks kept all platforms); all findings fixed,
+    none rejected/deferred.
+- [x] 22.8 Host rows 1-5 on the packed tarball with recorded host pins/results
   per `docs/DROP-IN-VALIDATION.md` protocol: run the pinned hosts, inspect
   URI/name leaks across report/CLI/CI/baseline surfaces, compare content and
   capture 1440x900 and 390x844 screenshots in temporary evidence roots (not
@@ -1980,7 +2015,17 @@ historical evidence; no production, test or docs file is edited before 22.2-
   gate, not a host row; record the result in `docs/DROP-IN-VALIDATION.md`, or
   record a written user-approved exception. Keep raw log/attachment/compat
   invariants and default report hash unchanged.
-- [ ] 22.9 Gate and commit: `npm run hygiene`, `npm run check` (typecheck/lint/
+  - 22.8 Done note (2026-12-22): host rows recorded in commit `2bfeafe`
+    (`docs/DROP-IN-VALIDATION.md` S9 block): packed tarball
+    `tolkira-0.8.0.tgz` 837,269 B / 100 entries / SHA-256
+    `318A991FAA09A9E7BD082C9B2338150231B1FA661E15692D314B567B8BB225C4`;
+    clean install 17 packages, version literal `0.8.0`; all 5 pinned hosts
+    PASS; all 69 host output files byte-identical to S8; 139 S9
+    privacy/canonical packed-CLI probes 0 failures; 5/5 browser smoke; 35
+    screenshots captured in temporary evidence root and not committed; host
+    suites/Java/Docker not re-run (pinned artifacts reused); default report
+    hash `d941cd76…` unchanged.
+- [x] 22.9 Gate and commit: `npm run hygiene`, `npm run check` (typecheck/lint/
   dead-code/unit/coverage/build; coverage thresholds 93/86/95/95), `npm run
   test:e2e`, `npm run package:check`, `openspec validate ci-gate-agent-model
   --strict`; bundles within existing ceilings and shrinking; default report
@@ -1991,3 +2036,19 @@ historical evidence; no production, test or docs file is edited before 22.2-
   no `Co-authored-by` trailer. Task 9.1/9.2 old history stays; this revision
   owns final S9 sign-off pending host rows and user approval; no
   tag/stage/publish/close/archive by workers.
+  - 22.9 Done note (2026-12-22): final local gate green: `npm run check`
+    160 files, 3,641 passed, 58 skipped; coverage 95.88/90.30/97.20/96.99
+    (display-path 97.61/97.16/100/98.19); perf suite 50/50; `npm run hygiene`
+    ok; `npm run package:check` 100 entries; `npx openspec validate
+    ci-gate-agent-model --strict` valid; bundles `dist/cli.js` 479,370 B
+    (ceiling 479,500, headroom 130), `dist/index.js` 409,435 B (ceiling
+    409,500, headroom 65), compat 18,367/300 B; `dist/display-path.d.ts`
+    byte-identical; default report hash `d941cd76…`;
+    render-characterization/summary-details/cli-details/build-parity pins
+    green; raw attachment/log/model/compat invariants unchanged; docs
+    whole-file stale scan clean and S8 pins preserved. CI run `50918535762`
+    on `2bfeafe` green (hygiene, workflows, check Linux Node 22/24/26,
+    check-windows Node 22, package, e2e Linux 5m57s); e2e-macos rerun job
+    `157192262319` passed in 6m6s on Chromium/Firefox/WebKit (first attempt
+    runner-queue cancelled before steps, no test failure). Final review: all 9
+    reviewers PASS; host rows `2bfeafe`.
