@@ -888,7 +888,7 @@ body tests (no re-pin needed), and is closed.
   remain, task 9.2 stays unchecked pending host rows 1-5 and final review
   sign-off.
 
-  Round 10 fixer resolved all twelve R9 findings without changing ordinary
+  Round 10 fixer `bc48b19` resolved all twelve R9 findings without changing ordinary
   URI/report bytes, attachment/log bodies or compat raw URIs: the token-start
   guard now folds only ASCII letters, matches nested `%25` chains up to the
   four-pass cap and encoded drive separators (`%2F`/`%5C`), and a complete CSI

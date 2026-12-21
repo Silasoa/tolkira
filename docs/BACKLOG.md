@@ -538,7 +538,7 @@ asks or a locale needs them:
   external +51.0, RSS +151.2; cold/unwarmed post-home no-dot gap shape
   100k/400k 86.1/208.5 ms (display empty); 4 MB CSI of 4M intermediate `%`
   bytes 51.3 ms (display `a`).
-  Round 10 fixer resolved all twelve R9 findings without changing ordinary
+  Round 10 fixer `bc48b19` resolved all twelve R9 findings without changing ordinary
   URI/report bytes, attachment/log bodies or compat raw URIs: the token-start
   guard now folds only ASCII letters, matches nested `%25` chains up to the
   four-pass cap and encoded drive separators (`%2F`/`%5C`), and a complete CSI

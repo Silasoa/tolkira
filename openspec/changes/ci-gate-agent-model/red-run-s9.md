@@ -580,7 +580,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   five-pass encoded home/authority residuals remain, task 9.2 stays unchecked
   pending host rows 1-5 and final review sign-off.
 
-### Round 10 fixer
+### Round 10 fixer `bc48b19`
 
 - Consolidated all twelve round-9 findings without changing ordinary
   URI/report bytes, attachment/log bodies or compat raw URIs:

@@ -845,7 +845,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(resolved).toContain(
       '`alice%2525252540localhost/proj/login.feature`',
     );
-    expect(resolved).toContain('Round 10 fixer');
+    expect(resolved).toContain('Round 10 fixer `bc48b19`');
     expect(resolved).toContain('918/918 green');
     expect(resolved).toContain(
       'dist/cli.js` 473,787 B (ceiling 473,820, headroom 33',
