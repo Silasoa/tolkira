@@ -447,17 +447,17 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   - `src/display-path.ts`: per-unit raw maps replace the frozen-bit mechanism
     (observable decode/resume behavior preserved); failed/frozen UTF-8 slices
     map each unit independently; multi-byte decode checks raw contiguity and a
-    non-contiguous normal code point falls back to the decoded character (� for
+    non-contiguous normal code point falls back to the decoded character (é for
     `%C3%07%A9`) instead of re-emitting a removed gap; `G` emits decoded unit
     text for zero-width map units and concatenates only kept raw chunks;
     loose single-char raw slicing uses `G`; `E` keeps a trailing `@` as an
     authority delimiter; authority removal runs containing `@` (OSC payloads)
     are recorded in a lazy position set/cursor and emitted as a synthetic `@`
-    so userinfo stays a unit; the post-home suppression state merges
-    short-prefix (<5 code units) split user tokens so no suffix leaks while
-    preserving boundary separators after longer/dot-bearing prefixes (all
-    `alice` split positions and R8 home/Users/drive/UNC/authority boundary
-    repros pass); residual `%3A` colon is classification-changing in `Z` for
+    so userinfo stays a unit; the post-home suppression state then used a
+    short-prefix (<5 code units) threshold (superseded by round 9's all-length
+    suppression) while preserving boundary separators after longer/dot-bearing
+    prefixes (all `alice` split positions and R8 home/Users/drive/UNC/authority
+    boundary repros passed); residual `%3A` colon is classification-changing in `Z` for
     depth-5 scheme/drive stability.
 - Decisions: R6-requested `sl===0` pins keep the corrected exclusion of every
   removed raw span (including internal control spans that contribute no
@@ -465,12 +465,12 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   expose removable controls; the `%00\x1b/home` and `%2F\x1b/home` empty
   results are consequences of the escape guard and stay documented/pinned.
   Non-contiguous decoded normal code points use the finding-approved fallback
-  to decoded text (`proj/�login.feature`) while the literal-control
+  to decoded text (`proj/élogin.feature`) while the literal-control
   `%C3\u0007%A9` variant keeps `%C3%A9login.feature`; both exclude removed raw
-  gaps and are idempotent. Residual: the post-home boundary heuristic uses a
-  five-code-unit prefix threshold, so a real user name shorter than five code
-  units before a non-dot segment is over-dropped (privacy-safe); task 9.2
-  remains unchecked pending host rows 1-5.
+  gaps and are idempotent. Residual (superseded by round 9): the post-home
+  boundary heuristic used a five-code-unit prefix threshold, so a real user
+  name shorter than five code units before a non-dot segment was over-dropped
+  (privacy-safe); task 9.2 remains unchecked pending host rows 1-5.
 - Tests: added 81 regressions in `test/display-uri-hardening-s9.test.ts`
   (malformed CSI/ESC adjacent escape tokens incl. literal/encoded/C1,
   `%0A`/`%0D`/`%09` split chains, authority `@`/OSC payload userinfo,
@@ -507,3 +507,75 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   +7.8; 32x128k OSC 66.3 ms heap +4.0/+3.9, arrayBuffers 0, RSS -0.1. Timing
   medians: malformed `%ZZ/` 1/4 MB 3.3/11.9 ms; 250k/1M `ESC / BEL` repeats
   34.3/139.4 ms; 32 OSC spans 32k/128k 15.9/62.8 ms.
+
+### Round 9 fixer
+
+- Consolidated all ten round-8 findings without changing ordinary URI/report
+  bytes, attachment/log bodies or compat raw URIs:
+  - `src/display-path.ts`: post-home user tokens suppress every
+    contributed-separator candidate at every length and in every state until
+    the region's next true kept separator (removing the false `T.includes('.')`
+    heuristic and its quadratic suffix scans); accepted the lead-approved
+    over-drop when a malformed gap directly follows the user name
+    (`file:///home/alice%1B%2F%07proj/login.feature` displays
+    `login.feature`, `file:///home/alice%1B%2F%07login.feature` displays an
+    empty URI, likewise for home/Users/drive/UNC/authority; only malformed gap
+    inputs affected). `K`/`eq` percent-aware token-start guard matches `file:`,
+    `[a-z](?:%3A|:)[\\/]`, `Users`, `home` and `Documents and Settings` per
+    character (literal or `%HH`) in bounded allocation-free lookahead so mixed
+    tokens (`h%6fme`, `f%69le:`, `U%73ers`, `C%3A/`,
+    `D%6f%63uments%20and%20Settings`) keep their first letter after literal,
+    encoded, C1-CSI and malformed-CSI prefixes. Every decoded escape
+    (`n >= 1`) checks raw contiguity and falls back to zero-width decoded text
+    instead of re-emitting removed raw spans/OSC payloads. Synthetic authority
+    `@` sets `any` for literal bases so `V.r` and zero-width maps align; P
+    preallocation accounts for the synthetic `@` count and `AS` is a
+    `Uint8Array` position bitset; decoded passes reuse existing `b`/`a` map
+    backing stores in place (cutting 4 MB non-contiguous UTF-8 fallback
+    arrayBuffers from ~71 to ~51 MiB); `Z(x, all)` treats any syntactically
+    valid `%HH` in the authority-remainder `dd` branch as kept-raw-span
+    classification (depth-5 `%41`/`%FF`/`%C3` no longer expose bare residual
+    encodings); source legend names the actual `at0`/`AS`/`nx` and documents
+    `d`'s dual role; shared `pct`/`csi`/`tb`/`fl`/`rg`/`eq` compaction keeps the
+    emitted bundle within its ceiling.
+  - `src/text.ts`: `pct` uses direct codePointAt hex checks without per-byte
+    slice/regex (integrates with the percent-aware guard); CSI scanning is
+    factored through one helper with the same astral malformed-ending
+    exception, now qualified in the public docs.
+  - Docs/pins updated in `AGENT-INTERFACE.md`, `ARCHITECTURE.md`,
+    `LIMITATIONS.md`, `BACKLOG.md`, `test/display-uri-docs-s9.test.ts`;
+    round-8 U+FFFD placeholders replaced with `é`; `tasks.md` records round-9
+    evidence and keeps task 9.2 unchecked pending host rows 1-5.
+- Tests: 66 new tests (63 in `test/display-uri-hardening-s9.test.ts`: post-home
+  length 6-12 split-at-every-position matrix, dot suffixes, one/two literal and
+  encoded gaps across home/Users/drive/UNC/authority and home-only `''`,
+  percent-aware prefix/mixed-token matrix, single-byte cross-gap and OSC
+  payload regressions, literal `@` vs encoded parity exact display/parts/path,
+  depth-5 residual `%41`/`%FF`/`%C3` scheme/drive/relative/host regressions and
+  ordinary output guard; 3 in `test/display-uri-perf-s9.test.ts`: 4 MB
+  authority `@`-gap memory/time row, unwarmed 100k vs 400k post-home no-dot gap
+  scaling, 4 MB CSI intermediate `%` timing row). S9 total 771/771 green (705
+  prior tests intact; only the lead-directed post-home over-drop expectations
+  and test/doc wording changed).
+- Verification on this host: `npm run check` green (159 files, 3,738 passed /
+  58 skipped; coverage 96.06 % statements, 90.49 % branches, 97.25 % functions,
+  97.15 % lines; display-path 99.4 %/97.62 %/100 %/99.65 %; text
+  96.93 %/89.1 %/100 %/97.59 %); `npm run test:e2e` green this run (572 passed
+  / 10 skipped on Chromium, Firefox and WebKit); `npm run package:check` (100
+  entries, publint/attw good); `openspec validate ci-gate-agent-model --strict`
+  valid; `npm run hygiene` green; default report hash `d941cd76` unchanged;
+  ordinary fixtures/public declarations and internal `dist/display-path.d.ts`
+  pin unchanged; compat ESM/CJS unchanged. Bundles `dist/cli.js` 473,733 B
+  (ceiling 473,820, headroom 87), `dist/index.js` 403,798 B (ceiling 407,672,
+  headroom 3,874), compat ESM 18,463/18,715 B (headroom 252) and CJS 300/306 B
+  (headroom 6); no ceiling changed. Isolated 4 MB one-call evidence (Node
+  26.15.1, `--expose-gc`): authority `@`-gap row `//a<C1 OSC>@BEL.../x`
+  320.8 ms heap +60.6/+5.8 MiB post-GC, arrayBuffers +15.7/+0.0, external
+  +15.7, RSS +102.3; non-contiguous `%C3%07%A9` row 542.9 ms heap
+  +101.7/+2.4 MiB, arrayBuffers +50.9/+0.0, external +51.0, RSS +151.2.
+  Cold/unwarmed post-home no-dot gap shape 100k/400k 86.1/208.5 ms (display
+  empty); 4 MB CSI of 4M intermediate `%` bytes 51.3 ms (display `a`).
+  Residual: post-home gap directly after the user name over-drops the following
+  segment (lead-approved privacy trade-off; limited to malformed gap inputs),
+  five-pass encoded home/authority residuals remain, task 9.2 stays unchecked
+  pending host rows 1-5 and final review sign-off.

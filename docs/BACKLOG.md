@@ -429,9 +429,10 @@ asks or a locale needs them:
   (é for `%C3%07%A9`) instead of re-emitting a removed gap, and loose
   single-char raw slicing uses `G`; `G` falls back to decoded unit text for
   zero-width map units and concatenates only kept raw chunks; the post-home
-  suppression state merges short-prefix (<5 code units) split user tokens so no
-  suffix leaks while preserving boundary separators after longer/dot-bearing
-  prefixes (all `alice` splits and R8 boundary repros pass); authority escape
+  suppression state drops user tokens atomically across every contributed
+  separator regardless of prefix length or dots (R9 replaced the earlier
+  short-prefix threshold with this privacy-safe suppression; all `alice` splits
+  pass); authority escape
   spans keep a trailing `@` and track `@` inside an authority removal span
   (emits a synthetic `@` so userinfo stays a unit and the host split works);
   residual `%3A` colon is classification-changing in `Z` for depth-5
@@ -473,12 +474,71 @@ asks or a locale needs them:
   +2.2, RSS +7.8; 32x128k OSC 66.3 ms heap +4.0/+3.9, arrayBuffers 0, RSS -0.1.
   Timing medians: malformed `%ZZ/` 1/4 MB 3.3/11.9 ms; 250k/1M `ESC / BEL`
   repeats 34.3/139.4 ms; 32 OSC spans 32k/128k 15.9/62.8 ms. Residual/decision:
-  post-home boundary heuristic treats prefixes below five code units as split
-  user names (privacy-safe over-drop for shorter real user names); a
-  non-contiguous decoded normal code point emits the decoded character (é) while
-  the literal-control `%C3\u0007%A9` form preserves `%C3%A9`; frozen-bit removal
-  preserves observable decode/resume behavior via per-unit maps; task 9.2 stays
+  post-home split user tokens are suppressed at every length across contributed
+  separators until the region's next true kept separator, over-dropping the
+  following segment when a malformed gap directly follows the user name
+  (privacy-safe display trade-off; R9 decision); a non-contiguous decoded
+  normal code point emits the decoded character (é) while
+  the literal-control `%C3\u0007%A9` form preserves `%C3%A9`; per-unit map
+  replacement preserves observable decode/resume behavior; task 9.2 stays
   unchecked pending host rows 1-5.
+  Round 9 fixer resolved all R8 findings without changing ordinary URI/report
+  bytes, attachment/log bodies or compat raw URIs: a post-home user token
+  suppresses every contributed-separator candidate at every length and in
+  every state until the region's next true kept separator (no prefix or dot
+  heuristic), accepting the lead-approved over-drop for a malformed gap directly
+  after the user name (`file:///home/alice%1B%2F%07proj/login.feature` displays
+  `login.feature`, `file:///home/alice%1B%2F%07login.feature` displays an empty
+  URI, likewise for `Users`, drive, UNC and authority forms; privacy-first and
+  limited to malformed gap inputs); the token-start guard is a bounded
+  allocation-free percent-aware match over `file:`, `[a-z](?:%3A|:)[\\/]`,
+  `Users`, `home` and `Documents and Settings` per character (literal or `%HH`)
+  so mixed tokens (`h%6fme`, `f%69le:`, `U%73ers`, `C%3A/`,
+  `D%6f%63uments%20and%20Settings`) keep their first letter after literal,
+  encoded, C1-CSI and malformed-CSI prefixes; every decoded escape (including
+  single-byte decodes) checks raw contiguity and falls back to zero-width decoded
+  text across removed gaps so removed raw spans and OSC payloads cannot be
+  re-emitted; synthetic authority `@` selects the compact literal raw base
+  (`V.r`) while emitted separators/`@` count toward P preallocation, fixing
+  literal-versus-encoded idempotence; `Z(x, all)` covers any syntactically
+  valid `%HH` in the authority-remainder `dd` branch so depth-5 residual
+  encodings emit kept raw spans; the authority `@` position set is a Uint8Array
+  bitset and decoded passes reuse existing map backing stores in place, cutting
+  the 4 MB authority-`@` row and non-contiguous UTF-8 fallback buffers; `pct`
+  uses direct charCodeAt hex checks without per-byte slice/regex; CSI docs
+  qualify the astral malformed-ending exception and source legend records the
+  real `at0`/`AS`/`nx` names and `d` dual role. The post-home over-drop is a
+  recorded lead decision: suppression covers all lengths and states and accepts
+  dropping the following segment only for malformed gap inputs directly after
+  the user name, because split username versus boundary gaps cannot be told
+  apart and privacy beats display. Tests: 66 new tests (63 hardening: post-home
+  length 6-12 split-at-every-position matrix, dot suffixes, one/two literal and
+  encoded gaps across home/Users/drive/UNC/authority and home-only empty
+  results, percent-aware mixed-token prefix matrix, single-byte cross-gap and
+  OSC-payload regressions, literal-`@` vs encoded parity display/parts/path,
+  depth-5 `%41`/`%FF`/`%C3` scheme/drive/relative/host residuals and ordinary
+  output guard; 3 perf: 4 MB authority `@`-gap memory/time row, unwarmed
+  100k/400k post-home no-dot gap scaling, 4 MB CSI intermediate `%` timing
+  row) for S9 total 771/771 green (705 prior tests intact; only the
+  lead-directed post-home over-drop expectations and test/doc wording changed).
+  Verification on this host: `npm run check` green (159 files, 3,738 passed /
+  58 skipped; coverage 96.06 % statements, 90.49 % branches, 97.25 % functions,
+  97.15 % lines; display-path 99.4 %/97.62 %/100 %/99.65 %; text
+  96.93 %/89.1 %/100 %/97.59 %); `npm run test:e2e` green this run (572 passed
+  / 10 skipped on Chromium, Firefox and WebKit); `npm run package:check` (100
+  entries, publint/attw good); `openspec validate ci-gate-agent-model --strict`
+  valid; `npm run hygiene` green; default report hash `d941cd76` unchanged;
+  ordinary fixtures/public declarations and internal `dist/display-path.d.ts`
+  pin unchanged; compat ESM/CJS unchanged. Bundles `dist/cli.js` 473,733 B
+  (ceiling 473,820, headroom 87), `dist/index.js` 403,798 B (ceiling 407,672,
+  headroom 3,874), compat ESM 18,463/18,715 B (headroom 252) and CJS 300/306 B
+  (headroom 6); no ceiling changed. Isolated 4 MB one-call evidence (Node
+  26.15.1, `--expose-gc`): authority `@`-gap row 320.8 ms heap +60.6/+5.8 MiB
+  post-GC, arrayBuffers +15.7/+0.0, external +15.7, RSS +102.3; non-contiguous
+  `%C3%07%A9` row 542.9 ms heap +101.7/+2.4 MiB, arrayBuffers +50.9/+0.0,
+  external +51.0, RSS +151.2; cold/unwarmed post-home no-dot gap shape
+  100k/400k 86.1/208.5 ms (display empty); 4 MB CSI of 4M intermediate `%`
+  bytes 51.3 ms (display `a`).
 - **B-069 Featureless Messages grouping** — resolved on 2026-12-20 in S8 of
   `ci-gate-agent-model` (Red `b8ba71f`, implementation `93c156d`, fixer
   `1eeaa5f`, second-round fixer `2173cd4`; meta-issue #38): Messages pickles
@@ -1267,9 +1327,9 @@ asks or a locale needs them:
   pre-scan requires a syntactically valid percent escape that actually decodes
   before allocating output, so `%FF`/`%C3`/`%E0%80%80`-only inputs allocate no
   offset map; the decoder remains compact (typed-array raw-start/end boundary
-  maps with frozen/wide/provisional bits, flat segment storage), and each of at
-  most four passes sanitizes ANSI/OSC/controls before splitting and clears
-  frozen markers so newly adjacent `%XX` units can decode on a later pass
+  maps with wide/provisional bits, flat segment storage), and each of at
+  most four passes sanitizes ANSI/OSC/controls before splitting and rebuilds
+  per-unit maps so newly adjacent `%XX` units decode on a later pass
   (invalid fragments can decode once removal makes valid bytes adjacent, while
   permanently invalid bytes/sequences such as `%FF`, overlong `%E0%80%80` and
   standalone continuations that never gain a valid leading byte stay
@@ -1277,7 +1337,11 @@ asks or a locale needs them:
   precomputation of complete kept-token runs that joins `file:`/`drive` tokens
   and authority `localhost`, never increments an existing separator run, and
   keeps the authority-only `@` exception distinct from path context (documented
-  in `AGENT-INTERFACE.md` and `LIMITATIONS.md`). Trigger: a producer fixture or
+  in `AGENT-INTERFACE.md` and `LIMITATIONS.md`). A post-home user token
+  suppresses every contributed-separator candidate at every length and state
+  until the next true kept separator and over-drops the following segment when
+  a malformed gap directly follows the user name (lead-approved privacy-first
+  decision limited to malformed gap inputs). Trigger: a producer fixture or
   user report shows a user name or misclassified scheme surviving through five
   or more encoding layers; then raise the relevant constant deliberately with
   boundary/perf/memory tests and a migration note, or document the new layer.

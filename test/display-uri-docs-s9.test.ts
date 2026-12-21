@@ -136,11 +136,17 @@ describe('S9 display-URI hardening documentation', () => {
       'Contributed separators are zero-width in raw maps in both literal-base and decoded views',
     );
     expect(text).toContain(
-      'post-home user token is dropped atomically even when a removed span contributes a separator inside it',
+      "post-home user token suppresses every contributed-separator candidate at every length and in every state until the region's next true kept separator",
+    );
+    expect(text).toContain(
+      'over-drops the following segment as a deliberate privacy-first trade-off limited to malformed gap inputs',
     );
     expect(text).toContain(
       'A lone ESC, C1 CSI or malformed escape prefix does not consume the first ASCII letter of a `file:` or drive or home/`Users` token',
     );
+    expect(text).toContain('percent-aware');
+    expect(text).toContain('bounded allocation-free');
+    expect(text).toContain('D%6f%63uments%20and%20Settings');
     expect(text).toContain(
       'leading candidate needed for `//` authority or a root is not suppressed unless it would precede a `file:` or drive token or an existing separator run of two or more',
     );
@@ -218,14 +224,20 @@ describe('S9 display-URI hardening documentation', () => {
       'complete-kept-token literal/percent-encoded ANSI/control separator handling',
     );
     expect(text).toContain('CSI final byte only in `0x40`-`0x7E`');
+    expect(text).toContain(
+      'a non-BMP astral code point at the final position keeps its two-unit malformed consume',
+    );
     expect(text).toContain('stops before a valid `%HH` percent escape');
     expect(text).toContain('removed authority span containing `@`');
+    expect(text).toContain('synthetic authority `@`');
+    expect(text).toContain('compact literal raw base');
+    expect(text).toContain('literal authority maps stay aligned');
     expect(text).toContain('residual `%3A` colon');
     expect(text).toContain(
-      'short prefix before a post-home gap (fewer than five code units)',
+      'all removed raw spans, including internal control spans that contributed no separator',
     );
     expect(text).toContain(
-      'all removed raw spans, including internal control spans that contributed no separator',
+      'every decoded escape checks raw contiguity, including single-byte decodes',
     );
     expect(text).toContain(
       'non-contiguous raw bytes stitches only kept raw chunks or falls back to the decoded character',
@@ -283,11 +295,17 @@ describe('S9 display-URI hardening documentation', () => {
       'Contributed separators are zero-width in raw maps in both literal-base and decoded views',
     );
     expect(text).toContain(
-      'post-home user token is dropped atomically even when a removed span contributes a separator inside it',
+      "post-home user token suppresses every contributed-separator candidate at every length and in every state until the region's next true kept separator",
+    );
+    expect(text).toContain(
+      'over-drops the following segment as a deliberate privacy-first trade-off limited to malformed gap inputs',
     );
     expect(text).toContain(
       'A lone ESC, C1 CSI or malformed escape prefix does not consume the first ASCII letter of a `file:` or drive or home/`Users` token',
     );
+    expect(text).toContain('percent-aware');
+    expect(text).toContain('bounded allocation-free');
+    expect(text).toContain('D%6f%63uments%20and%20Settings');
     expect(text).toContain(
       'Leading candidates are suppressed before a `file:` or drive token or an existing separator run of two or more',
     );
@@ -299,6 +317,9 @@ describe('S9 display-URI hardening documentation', () => {
     );
     expect(text).toContain(
       'Residual percent encodings after the four-pass cap are emitted from their kept raw spans so the output stays re-parse-stable',
+    );
+    expect(text).toContain(
+      'every authority-remainder segment still containing any syntactically valid `%HH` also uses kept raw slicing',
     );
     expect(text).toContain(
       'splits decoded segments only after ANSI/OSC removal',
@@ -352,7 +373,7 @@ describe('S9 display-URI hardening documentation', () => {
       'Contributed separators are zero-width in raw maps in both literal-base and decoded views',
     );
     expect(text).toContain(
-      'post-home user token is dropped atomically even when a removed span contributes a separator inside it',
+      "post-home user token suppresses every contributed-separator candidate at every length and in every state until the region's next true kept separator",
     );
     expect(text).toContain(
       'A lone ESC, C1 CSI or malformed escape prefix does not consume the first ASCII letter of a `file:` or drive or home/`Users` token',
@@ -405,11 +426,20 @@ describe('S9 display-URI hardening documentation', () => {
       '4 MB long-segment, malformed/undecodable, escape-heavy and separator-bearing',
     );
     expect(text).toContain('CSI final byte only in `0x40`-`0x7E`');
-    expect(text).toContain('removed authority span containing `@`');
     expect(text).toContain(
-      'short prefix before a post-home gap (fewer than five code units)',
+      'a non-BMP astral code point at the final position keeps its two-unit malformed consume',
+    );
+    expect(text).toContain('removed authority span containing `@`');
+    expect(text).toContain('synthetic authority `@`');
+    expect(text).toContain('compact literal raw base');
+    expect(text).toContain('literal authority maps stay aligned');
+    expect(text).toContain(
+      'over-drops the following segment as a deliberate privacy-first trade-off limited to malformed gap inputs',
     );
     expect(text).toContain('residual `%3A` colon');
+    expect(text).toContain(
+      'every decoded escape checks raw contiguity, including single-byte decodes',
+    );
     expect(text).toContain(
       'non-contiguous raw bytes stitches only kept raw chunks or falls back to the decoded character',
     );
@@ -490,11 +520,14 @@ describe('S9 display-URI hardening documentation', () => {
       'Synthetic separators are zero-width in raw maps in both literal-base and decoded views',
     );
     expect(text).toContain(
-      'post-home user token is dropped atomically even when a removed span contributes a separator inside it',
+      "post-home user token suppresses every contributed-separator candidate at every length and in every state until the region's next true kept separator",
     );
     expect(text).toContain(
       'a lone ESC, C1 CSI or malformed escape prefix does not consume the first ASCII letter of a `file:` or drive or home/`Users` token',
     );
+    expect(text).toContain('percent-aware');
+    expect(text).toContain('bounded allocation-free');
+    expect(text).toContain('D%6f%63uments%20and%20Settings');
     expect(text).toContain(
       'leading candidates are suppressed before a `file:` or drive token or an existing separator run of two or more',
     );
@@ -504,6 +537,9 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('Sanitizing between passes rebuilds per-unit maps');
     expect(text).toContain(
       'residual percent encodings after the cap are emitted from kept raw spans to stay re-parse-stable',
+    );
+    expect(text).toContain(
+      'every authority-remainder segment still containing any syntactically valid `%HH` also uses kept raw slicing',
     );
     expect(text).toContain(
       'standalone continuation bytes that never gain a valid leading byte',
@@ -566,11 +602,20 @@ describe('S9 display-URI hardening documentation', () => {
       'raw slices preserve `%C3%28` after literal separators and an encoded-separator authority remainder can render `%C3(`',
     );
     expect(text).toContain('CSI final byte only in `0x40`-`0x7E`');
-    expect(text).toContain('removed authority span containing `@`');
     expect(text).toContain(
-      'short prefix before a post-home gap (fewer than five code units)',
+      'a non-BMP astral code point at the final position keeps its two-unit malformed consume',
+    );
+    expect(text).toContain('removed authority span containing `@`');
+    expect(text).toContain('synthetic authority `@`');
+    expect(text).toContain('compact literal raw base');
+    expect(text).toContain('literal authority maps stay aligned');
+    expect(text).toContain(
+      'over-drops the following segment as a deliberate privacy-first trade-off limited to malformed gap inputs',
     );
     expect(text).toContain('residual `%3A` colon');
+    expect(text).toContain(
+      'every decoded escape checks raw contiguity, including single-byte decodes',
+    );
     expect(text).toContain(
       'non-contiguous raw bytes stitches only kept raw chunks or falls back to the decoded character',
     );
@@ -621,7 +666,7 @@ describe('S9 display-URI hardening documentation', () => {
     );
     expect(resolved).not.toMatch(/\blone continuation/);
     expect(resolved).toContain(
-      'post-home user token is dropped atomically even when a removed span contributes a separator inside it',
+      "post-home user token suppresses every contributed-separator candidate at every length and in every state until the region's next true kept separator",
     );
     expect(resolved).toContain(
       'leading candidates are suppressed before a `file:` or drive token or an existing separator run of two or more',
@@ -658,6 +703,14 @@ describe('S9 display-URI hardening documentation', () => {
     expect(resolved).toContain('track `@` inside an authority removal span');
     expect(resolved).toContain(
       'residual `%3A` colon is classification-changing',
+    );
+    expect(resolved).toContain('Round 9 fixer');
+    expect(resolved).toContain('lead-approved over-drop');
+    expect(resolved).toContain('percent-aware');
+    expect(resolved).toContain('single-byte decodes');
+    expect(resolved).toContain('771/771 green');
+    expect(resolved).toContain(
+      'dist/cli.js` 473,733 B (ceiling 473,820, headroom 87',
     );
     expect(resolved).toContain('sl===0');
     expect(resolved).toContain('S9 total 705/705 green');
@@ -706,6 +759,16 @@ describe('S9 display-URI hardening documentation', () => {
       'permanently invalid bytes/sequences such as `%FF`, overlong `%E0%80%80` and standalone continuations that never gain a valid leading byte stay opaque',
     );
     expect(decision).not.toMatch(/\blone continuation/);
+    expect(decision).toMatch(/wide\/provisional bits/);
+    expect(decision).toContain(
+      'rebuilds per-unit maps so newly adjacent `%XX` units decode on a later pass',
+    );
+    expect(decision).not.toContain('frozen markers');
+    expect(decision).not.toContain('frozen/wide');
+    expect(decision).toContain(
+      'post-home user token suppresses every contributed-separator candidate at every length and state until the next true kept separator',
+    );
+    expect(decision).toContain('lead-approved privacy-first decision');
     expect(decision).toContain('invalid fragments can decode');
   });
 });

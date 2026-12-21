@@ -100,7 +100,14 @@ describe('display URI decoder performance and scaling', () => {
 
   it('keeps a single 4 MB decoder-entering segment within heap and time ceilings', () => {
     const gc = gcCollector();
-    for (const entry of [
+    const entries: {
+      name: string;
+      segment: string;
+      limitMiB: number;
+      bufferLimitMiB: number;
+      rssLimitMiB: number;
+      expected?: string;
+    }[] = [
       {
         name: 'decoded percent escapes',
         segment: '%25',
@@ -143,13 +150,26 @@ describe('display URI decoder performance and scaling', () => {
         bufferLimitMiB: 16,
         rssLimitMiB: 64,
       },
-    ]) {
+      {
+        name: 'non-contiguous UTF-8 fallback chunks',
+        segment: '%C3%07%A9',
+        limitMiB: 128,
+        bufferLimitMiB: 56,
+        rssLimitMiB: 192,
+        expected: '\u00e9',
+      },
+    ];
+    for (const entry of entries) {
       const repetition = Math.floor(4_000_000 / entry.segment.length);
       const uri = `${BASE}${entry.segment.repeat(repetition)}login.feature`;
-      let expected =
-        entry.segment === '%07' || entry.segment.includes('\u001b')
-          ? 'proj/login.feature'
-          : `proj/${entry.segment.repeat(repetition)}login.feature`;
+      let expected = `proj/${(entry.expected ?? entry.segment).repeat(
+        repetition,
+      )}login.feature`;
+      if (
+        !entry.expected &&
+        (entry.segment === '%07' || entry.segment.includes('\u001b'))
+      )
+        expected = 'proj/login.feature';
       settle(gc);
       const before = process.memoryUsage();
       const started = performance.now();
@@ -236,6 +256,62 @@ describe('display URI decoder performance and scaling', () => {
     const retained = process.memoryUsage();
     expect(retained.heapUsed - before.heapUsed).toBeLessThan(16 * MiB);
     expect(retained.arrayBuffers - before.arrayBuffers).toBeLessThan(8 * MiB);
+  }, 30_000);
+
+  it('keeps 4 MB authority @-gap runs within heap, buffer, RSS and time ceilings', () => {
+    const gc = gcCollector();
+    const uri = `//${'a\u009d@\u0007'.repeat(1_000_000)}/x`;
+    settle(gc);
+    const before = process.memoryUsage();
+    const started = performance.now();
+    let display = displayUri(uri);
+    const ms = performance.now() - started;
+    const after = process.memoryUsage();
+
+    expect(display).toBe('x');
+    expect(display).not.toContain('@');
+    expect(displayUri(display)).toBe(display);
+    expect(ms).toBeLessThan(5000);
+    expect(after.heapUsed - before.heapUsed).toBeLessThan(96 * MiB);
+    expect(after.arrayBuffers - before.arrayBuffers).toBeLessThan(24 * MiB);
+    expect(after.external - before.external).toBeLessThan(56 * MiB);
+    expect(after.rss - before.rss).toBeLessThan(144 * MiB);
+    display = '';
+    settle(gc);
+    const retained = process.memoryUsage();
+    expect(retained.heapUsed - before.heapUsed).toBeLessThan(16 * MiB);
+    expect(retained.arrayBuffers - before.arrayBuffers).toBeLessThan(8 * MiB);
+  }, 30_000);
+
+  it('scales linearly for unwarmed 100k vs 400k post-home no-dot gap tokens', () => {
+    const shape = (n: number): string =>
+      `file:///home/${'%\u001b/\u000700'.repeat(n)}/login.feature`;
+    const time = (uri: string): { ms: number; display: string } => {
+      const started = performance.now();
+      const display = displayUri(uri);
+      return { ms: performance.now() - started, display };
+    };
+    const small = time(shape(100_000));
+    const large = time(shape(400_000));
+
+    for (const result of [small, large]) {
+      expect(result.display).toBe('');
+      expect(result.display).not.toContain(USER);
+      expect(displayUri(result.display)).toBe(result.display);
+    }
+    expect(large.ms).toBeLessThan(2000);
+    expect(large.ms).toBeLessThanOrEqual(small.ms * 8 + 50);
+  }, 30_000);
+
+  it('stays bounded for a CSI with millions of intermediate percent bytes', () => {
+    const uri = `a\u001b[${'%'.repeat(4_000_000)}\u0007`;
+    const started = performance.now();
+    const display = displayUri(uri);
+    const ms = performance.now() - started;
+
+    expect(display).toBe('a');
+    expect(displayUri(display)).toBe(display);
+    expect(ms).toBeLessThan(1000);
   }, 30_000);
 
   it('does not allocate offset maps for syntactically valid but undecodable escapes', () => {

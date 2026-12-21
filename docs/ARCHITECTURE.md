@@ -396,8 +396,10 @@ and is covered by real producer fixtures.
   decoded control/`Cf`/ANSI sequence removed from inside a `%XX` escape lets
   newly adjacent `%XX` units decode on a later pass within the four-pass cap,
   residual percent encodings after the cap are emitted from kept raw spans to
-  stay re-parse-stable (a residual `%3A` colon that could complete a scheme or
-  drive token is classification-changing and emits its kept raw span too),
+  stay re-parse-stable (every authority-remainder segment still containing any
+  syntactically valid `%HH` also uses kept raw slicing, a residual `%3A` colon
+  that could complete a scheme or drive token is classification-changing and
+  emits its kept raw span too),
   while `%FF` and other permanently invalid bytes/sequences stay opaque; an
   invalid fragment can decode on a later pass once removal makes its bytes
   adjacent valid `%XX` units (for example
@@ -422,27 +424,38 @@ and is covered by real producer fixtures.
   authority or a root are kept. A span inside an authority token's home prefix
   joins before the `@`/`localhost` exception, and trailing whitespace after
   `file:` does not block that token rule. Synthetic separators are zero-width
-  in raw maps in both literal-base and decoded views; a post-home user token is
-  dropped atomically even when a removed span contributes a separator inside
-  it, a lone ESC, C1 CSI or malformed escape prefix does not consume the first
-  ASCII letter of a `file:` or drive or home/`Users` token, and leading
-  candidates are suppressed before a `file:` or drive token or an existing
-  separator run of two or more. A short prefix before a post-home gap (fewer
-  than five code units) is merged so no user suffix can leak, while a boundary
-  gap after a longer prefix or before a dot-bearing segment stays a path
-  separator. The escape scanner consumes a CSI final byte only in `0x40`-`0x7E`
-  (a C0/C1 control or ESC aborts the CSI and the next escape is scanned
-  separately) and stops before a valid `%HH` percent escape instead of consuming
-  `%` or a hex digit, so literal, C1 and malformed CSI prefixes preserve a
-  following encoded scheme, drive, home, `Users` or leading-separator token. A
-  trailing `@` of an escape span stays as an authority delimiter, and a removed
-  authority span containing `@` (for example an OSC payload) is tracked and
-  emits `@` so userinfo stays a unit and its host split still sees the delimiter.
-  Relative `path` and display raw slices follow
+  in raw maps in both literal-base and decoded views; a post-home user token
+  suppresses every contributed-separator candidate at every length and in
+  every state until the region's next true kept separator, so no user suffix
+  can leak at any prefix length or with dots and a boundary gap directly after
+  the user name over-drops the following segment as a deliberate privacy-first
+  trade-off limited to malformed gap inputs (`file:///home/alice%1B%2F%07proj/login.feature`
+  displays `login.feature`, `file:///home/alice%1B%2F%07login.feature` displays
+  an empty URI, likewise for `Users`, drive, UNC and authority forms); a lone
+  ESC, C1 CSI or malformed escape prefix does not consume the first ASCII
+  letter of a `file:` or drive or home/`Users` token, with a bounded
+  allocation-free percent-aware token-start guard matching `file:`,
+  `[a-z](?:%3A|:)[\\/]`, `Users`, `home` and `Documents and Settings` per
+  character (literal or `%HH`) so mixed forms like `h%6fme`, `f%69le:`,
+  `U%73ers`, `C%3A/` and `D%6f%63uments%20and%20Settings` keep their letter too,
+  and leading candidates are suppressed before a `file:` or drive token or an
+  existing separator run of two or more. The escape scanner consumes a CSI final byte
+  only in `0x40`-`0x7E` (a C0/C1 control or ESC aborts the CSI and the next
+  escape is scanned separately; a non-BMP astral code point at the final
+  position keeps its two-unit malformed consume) and stops before a valid `%HH`
+  percent escape instead of consuming `%` or a hex digit, so literal, C1 and
+  malformed CSI prefixes preserve a following encoded scheme, drive, home,
+  `Users` or leading-separator token. A trailing `@` of an escape span stays as
+  an authority delimiter, and a removed authority span containing `@` (for
+  example an OSC payload) is tracked and emits `@` so userinfo stays a unit and
+  its host split still sees the delimiter; a synthetic authority `@` selects the
+  compact literal raw base so literal authority maps stay aligned. Relative
+  `path` and display raw slices follow
   final kept-character boundaries excluding removed raw spans, dropped
   separator gaps and trimmed edge bytes while preserving internal surviving
   encoded chunks. Internal control spans that contributed no separator are
-  excluded from emitted raw slices too; a decoded code point formed from
+  excluded from emitted raw slices too; every decoded escape checks raw
+  contiguity, including single-byte decodes, so a decoded code point formed from
   non-contiguous raw bytes stitches only kept raw chunks or falls back to the
   decoded character. For an
   absolute path or file URL it consumes repeated leading `file:` prefixes (also

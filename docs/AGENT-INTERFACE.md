@@ -1736,29 +1736,43 @@ needed for `//` authority or a root is not suppressed unless it would precede a
 inside an authority-token home prefix (including trailing Windows dot/space)
 joins the prefix before the `@`/`localhost` authority exception, and a
 trailing-space `file:` scheme token still matches the repeated-prefix rule. A
-post-home user token is dropped atomically even when a removed span contributes
-a separator inside it; a short prefix before a post-home gap (fewer than five
-code units) is merged so no user suffix can leak, while a boundary gap after a
-longer prefix or before a dot-bearing segment is preserved as a path separator.
-A lone ESC, C1 CSI or malformed escape prefix does not
-consume the first ASCII letter of a `file:` or drive or home/`Users` token.
+post-home user token suppresses every contributed-separator candidate at every
+length and in every state until the region's next true kept separator,
+regardless of prefix length or dots, so no user suffix can leak; a boundary gap
+directly after the user name therefore over-drops the following segment as a
+deliberate privacy-first trade-off limited to malformed gap inputs
+(`file:///home/alice%1B%2F%07proj/login.feature` displays `login.feature`,
+`file:///home/alice%1B%2F%07login.feature` displays an empty URI, and the same
+applies to `Users`, drive, UNC and authority forms). A lone ESC, C1 CSI or
+malformed escape prefix does not consume the first ASCII letter of a `file:` or
+drive or home/`Users` token; the token-start guard matches `file:`,
+`[a-z](?:%3A|:)[\\/]`, `Users`, `home` and `Documents and Settings`
+percent-aware per character (each literal character or `%HH` escape) in a
+bounded allocation-free lookahead, so mixed literal/percent-encoded forms such
+as `h%6fme`, `f%69le:`, `U%73ers`, `C%3A/` and
+`D%6f%63uments%20and%20Settings` keep their first letter too.
 The escape scanner consumes a CSI final byte only in `0x40`-`0x7E` (a C0/C1
-control or ESC aborts the CSI and the next escape is scanned separately) and
+control or ESC aborts the CSI and the next escape is scanned separately; a
+non-BMP astral code point at the final position keeps its two-unit malformed
+consume) and
 stops before a valid `%HH` percent escape instead of consuming `%` or a hex
 digit, so literal, C1 and malformed CSI prefixes preserve a following encoded
 scheme, drive, home, `Users` or leading-separator token. A trailing `@` of an
 escape span stays as an authority delimiter, and a removed authority span
 containing `@` (for example an OSC payload) is tracked and emits `@` so
-userinfo stays a unit and its host split still sees the delimiter. Contributed
+userinfo stays a unit and its host split still sees the delimiter; a synthetic
+authority `@` also selects the compact literal raw base (`V.r`) so literal
+authority maps stay aligned with zero-width synthetic units. Contributed
 separators are zero-width in raw maps in both literal-base and
 decoded views. Raw display slices exclude contributed separators (zero-width
 boundaries) and all removed raw spans, including internal control spans that
 contributed no separator: the literal base raw source omits synthetic layers,
 relative `path` and display slices take final kept-character boundaries
 excluding removed raw spans, dropped separator gaps and trimmed edge bytes
-while preserving internal surviving encoded chunks, and a decoded code point
-formed from non-contiguous raw bytes stitches only kept raw chunks or falls
-back to the decoded character instead of re-emitting a removed gap. Ordinary
+while preserving internal surviving encoded chunks; every decoded escape checks
+raw contiguity, including single-byte decodes, so a decoded code point formed
+from non-contiguous raw bytes stitches only kept raw chunks or falls back to the
+decoded character instead of re-emitting a removed gap. Ordinary
 relative URIs stay byte-identical. There is no 65,536 raw code-unit decoded
 classification window: the former first 65,536 raw code units truncation is
 removed, and scheme, leading-root and drive-absolute status are decided across
@@ -1827,9 +1841,10 @@ drive, scheme or absolute root and `displayUri` is idempotent:
 rebuilds its unit maps so newly adjacent `%XX` units decode on a later pass
 within the four-pass cap. Residual percent encodings after the four-pass cap
 are emitted from their kept raw spans so the output stays re-parse-stable
-instead of exposing a bare decodable `%XX`; a residual `%3A` colon that could
-complete a scheme or drive token is treated as classification-changing and
-emits its kept raw span too. Display text keeps its original
+instead of exposing a bare decodable `%XX`; every authority-remainder segment
+still containing any syntactically valid `%HH` also uses kept raw slicing, and a
+residual `%3A` colon that could complete a scheme or drive token is treated as
+classification-changing and emits its kept raw span too. Display text keeps its original
 encoding for surviving chunks, except separators that caused splitting are
 rendered as `/`. The display URI joins the remaining segments with `/` and
 never shows a drive prefix; when no segment remains it is empty instead of the
@@ -1846,8 +1861,10 @@ trailing Windows dot/space, encoded-authority/backslash, invalid-UTF-8-resume,
 encoded-drive, trailing-dot/space dot-segment, decoded-ANSI-separator,
 complete-kept-token literal/percent-encoded ANSI/control separator handling,
 decoded-control/`Cf` adjacency recovery, non-BMP control and `.`/`..`
-cancellation forms are covered: a local user name does not appear in the HTML
-display URI, the summary `uri` or copied failure text. `ReportModel` raw URIs
+cancellation forms are covered, together with mixed literal/percent-encoded
+token starts, post-home over-drop and single-byte non-contiguous fallbacks: a
+local user name does not appear in the HTML display URI, the summary `uri` or
+copied failure text. `ReportModel` raw URIs
 for provenance, attachment and log bodies (verbatim producer evidence, never
 scrubbed; B-068) and the compatibility sidecar raw URIs stay unchanged.
 `displayUri` is linear in the input length. Memory stays proportional to the

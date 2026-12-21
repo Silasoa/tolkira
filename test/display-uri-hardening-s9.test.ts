@@ -2322,7 +2322,7 @@ describe('display URI seventh-round hardening chains', () => {
     expect(analysis.parts).toEqual(['proj', 'login.feature']);
   });
 
-  it('clears frozen flags so newly adjacent percent units decode consistently', () => {
+  it('rebuilds per-unit maps so newly adjacent percent units decode consistently', () => {
     expect(displayUri('//%2%66ile:')).toBe('ile:');
     expect(displayUri('ile:')).toBe('ile:');
     expect(displayUri('//%2%66x')).toBe('x');
@@ -2638,7 +2638,7 @@ describe('display URI eighth-round hardening regressions', () => {
       expected: 'proj/ogin.feature',
     },
   ])(
-    'does not re-emit removed bytes across frozen raw units for $name',
+    'does not re-emit removed bytes across non-contiguous raw units for $name',
     ({ uri, expected }) => {
       const display = displayUri(uri);
 
@@ -2701,61 +2701,58 @@ describe('display URI eighth-round hardening regressions', () => {
         name: 'gap before login file',
         base: 'file:///home',
         suffix: 'login.feature',
-        expected: 'login.feature',
+        expected: '',
       },
       {
         name: 'gap before project path',
         base: 'file:///home',
         suffix: 'proj/login.feature',
-        expected: TARGET,
+        expected: 'login.feature',
       },
       {
         name: 'Users gap before project path',
         base: 'file:///Users',
         suffix: 'proj/login.feature',
-        expected: TARGET,
+        expected: 'login.feature',
       },
       {
         name: 'drive Users gap before project path',
         base: 'C:/Users',
         suffix: 'proj/login.feature',
-        expected: TARGET,
+        expected: 'login.feature',
       },
       {
         name: 'UNC Users gap before login file',
         base: '//server/Users',
         suffix: 'login.feature',
-        expected: 'server/login.feature',
+        expected: 'server',
       },
       {
         name: 'UNC Users gap before project path',
         base: '//server/Users',
         suffix: 'proj/login.feature',
-        expected: 'server/proj/login.feature',
+        expected: 'server/login.feature',
       },
       {
         name: 'authority Users gap before project path',
         base: 'file://localhost/Users',
         suffix: 'proj/login.feature',
-        expected: TARGET,
+        expected: 'login.feature',
       },
     ].flatMap((entry) => [
       { ...entry, uri: `${entry.base}/alice${ENC_GAP}${entry.suffix}` },
       { ...entry, uri: `${entry.base}/alice${GAP}${entry.suffix}` },
     ]),
-  )(
-    'preserves the post-home boundary separator for $name',
-    ({ uri, expected }) => {
-      const display = displayUri(uri);
-      const analysis = analyzePath(uri);
+  )('over-drops the post-home boundary gap for $name', ({ uri, expected }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
 
-      expect(display).toBe(expected);
-      expect(display).not.toContain(USER);
-      expect(displayUri(display)).toBe(display);
-      expect(analysis.absolute).toBe(true);
-      expect(analysis.parts).toEqual(expected.split('/'));
-    },
-  );
+    expect(display).toBe(expected);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts).toEqual(expected === '' ? [] : expected.split('/'));
+  });
 
   it.each(
     ['a', 'al', 'ali', 'alic'].flatMap((prefix) => {
@@ -2808,4 +2805,410 @@ describe('display URI eighth-round hardening regressions', () => {
       expect(analysis.parts).toEqual(expected.split('/'));
     },
   );
+});
+
+describe('display URI ninth-round hardening regressions', () => {
+  const GAP = '\u001b/\u0007';
+  const ENC_GAP = '%1B%2F%07';
+  const TARGET = 'proj/login.feature';
+
+  it.each([
+    {
+      name: 'encoded gap splits alice before smith',
+      uri: 'file:///home/alice%1B%2F%07smith/proj/login.feature',
+      expected: TARGET,
+      hidden: ['smith'],
+    },
+    {
+      name: 'encoded gap splits dot name before suffix',
+      uri: 'file:///home/a%1B%2F%07lice.smith/proj/login.feature',
+      expected: TARGET,
+      hidden: ['lice.smith', 'smith'],
+    },
+    {
+      name: 'encoded gap splits home-only dot name',
+      uri: 'file:///home/b%1B%2F%07ob.txt',
+      expected: '',
+      hidden: ['ob.txt', 'ob'],
+    },
+    {
+      name: 'encoded gap splits dotted home name before path',
+      uri: 'file:///home/a%1B%2F%07lice.txt/proj/login.feature',
+      expected: TARGET,
+      hidden: ['lice.txt', 'txt'],
+    },
+    {
+      name: 'two literal gaps split name into three',
+      uri: 'file:///home/abc\u001b/\u0007de\u001b/\u0007fgh/proj/login.feature',
+      expected: TARGET,
+      hidden: ['fgh', 'abc'],
+    },
+    {
+      name: 'literal gap splits username before dot suffix',
+      uri: 'file:///home/alice\u001b/\u0007smith.jones/proj/login.feature',
+      expected: TARGET,
+      hidden: ['smith.jones', 'jones'],
+    },
+    {
+      name: 'encoded gap splits jennefer before fer',
+      uri: 'file:///home/jenne%1B%2F%07fer/proj/login.feature',
+      expected: TARGET,
+      hidden: ['fer', 'jenne'],
+    },
+    {
+      name: 'encoded gap splits jennefer home-only',
+      uri: 'file:///home/jenne%1B%2F%07fer',
+      expected: '',
+      hidden: ['fer', 'jenne'],
+    },
+    {
+      name: 'literal gap splits dot suffix home-only',
+      uri: 'file:///home/alice\u001b/\u0007smith.jones',
+      expected: '',
+      hidden: ['smith.jones', 'jones'],
+    },
+    {
+      name: 'two encoded/literal gaps split name home-only',
+      uri: 'file:///home/al%1B%2F%07ice\x1b/\u0007smith',
+      expected: '',
+      hidden: ['ice', 'smith'],
+    },
+  ])('drops post-home user tokens for $name', ({ uri, expected, hidden }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(expected);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts).toEqual(expected === '' ? [] : expected.split('/'));
+    for (const part of hidden) expect(display).not.toContain(part);
+  });
+
+  it('drops every post-home split username of length 6-12 at every gap position', () => {
+    for (let len = 6; len <= 12; len += 1) {
+      const name = 'abcdefghijkl'.slice(0, len);
+      for (const gap of [GAP, ENC_GAP]) {
+        for (let at = 0; at <= len; at += 1) {
+          const split = `${name.slice(0, at)}${gap}${name.slice(at)}`;
+          for (const [suffix, expected] of [
+            ['', ''],
+            ['/proj/login.feature', TARGET],
+          ] as const) {
+            const uri = `file:///home/${split}${suffix}`;
+            const display = displayUri(uri);
+            const analysis = analyzePath(uri);
+
+            expect(display, uri).toBe(expected);
+            expect(displayUri(display), uri).toBe(display);
+            expect(analysis.absolute, uri).toBe(true);
+            expect(analysis.parts, uri).toEqual(
+              expected === '' ? [] : expected.split('/'),
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it.each([
+    {
+      name: 'home',
+      homeOnly: (split: string) => `file:///home/${split}`,
+      withPath: (split: string) => `file:///home/${split}/proj/login.feature`,
+      emptyExpected: '',
+      pathExpected: TARGET,
+    },
+    {
+      name: 'Users',
+      homeOnly: (split: string) => `file:///Users/${split}`,
+      withPath: (split: string) => `file:///Users/${split}/proj/login.feature`,
+      emptyExpected: '',
+      pathExpected: TARGET,
+    },
+    {
+      name: 'drive Users',
+      homeOnly: (split: string) => `C:/Users/${split}`,
+      withPath: (split: string) => `C:/Users/${split}/proj/login.feature`,
+      emptyExpected: '',
+      pathExpected: TARGET,
+    },
+    {
+      name: 'UNC Users',
+      homeOnly: (split: string) => `//server/Users/${split}`,
+      withPath: (split: string) => `//server/Users/${split}/proj/login.feature`,
+      emptyExpected: 'server',
+      pathExpected: 'server/proj/login.feature',
+    },
+    {
+      name: 'authority Users',
+      homeOnly: (split: string) => `file://localhost/Users/${split}`,
+      withPath: (split: string) =>
+        `file://localhost/Users/${split}/proj/login.feature`,
+      emptyExpected: '',
+      pathExpected: TARGET,
+    },
+  ])(
+    'over-drops post-home splits across $name contexts',
+    ({ homeOnly, withPath, emptyExpected, pathExpected }) => {
+      for (const split of [
+        `alice${GAP}smith`,
+        `alice${ENC_GAP}smith`,
+        `alice${ENC_GAP}smith.jones`,
+        `b${ENC_GAP}ob.txt`,
+      ]) {
+        for (const [uri, expected] of [
+          [homeOnly(split), emptyExpected],
+          [withPath(split), pathExpected],
+        ] as const) {
+          const display = displayUri(uri);
+          const analysis = analyzePath(uri);
+
+          expect(display, uri).toBe(expected);
+          expect(display, uri).not.toContain('smith');
+          expect(display, uri).not.toContain('lice');
+          expect(displayUri(display), uri).toBe(display);
+          expect(analysis.absolute, uri).toBe(true);
+          expect(analysis.parts, uri).toEqual(
+            expected === '' ? [] : expected.split('/'),
+          );
+        }
+      }
+    },
+  );
+
+  const prefixVariants: [string, string][] = [
+    ['literal ESC', '\u001b'],
+    ['literal C1 CSI', '\u009b'],
+    ['literal malformed CSI', '\u001b['],
+    ['encoded ESC', '%1B'],
+    ['encoded C1 CSI', '%C2%9B'],
+    ['encoded malformed CSI', '%1B%5B'],
+  ];
+  const mixedTokenCases: [string, (p: string) => string][] = [
+    ['h%6fme', (p) => `file:///${p}h%6fme/alice/proj/login.feature`],
+    ['U%73ers', (p) => `file:///${p}U%73ers/alice/proj/login.feature`],
+    [
+      'D%6f%63uments%20and%20Settings',
+      (p) =>
+        `file:///${p}D%6f%63uments%20and%20Settings/alice/proj/login.feature`,
+    ],
+    [
+      'f%69le:',
+      (p) => `${p}f%69le://alice@localhost/home/alice/proj/login.feature`,
+    ],
+    ['C%3A/', (p) => `${p}C%3A/Users/alice/proj/login.feature`],
+  ];
+
+  it.each(
+    prefixVariants.flatMap(([prefixName, prefix]) =>
+      mixedTokenCases.map(([tokenName, build]) => ({
+        name: `${prefixName} before ${tokenName}`,
+        uri: build(prefix),
+      })),
+    ),
+  )('keeps the mixed literal/percent token intact after $name', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(TARGET);
+    expect(display).not.toContain(USER);
+    expect(display).not.toContain('localhost');
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts).toEqual(['proj', 'login.feature']);
+  });
+
+  it.each([
+    {
+      name: 'encoded control joins single-byte escapes across a raw gap',
+      uri: 'file:///home/alice/proj/%25%07%34%31login.feature',
+      expected: 'proj/Alogin.feature',
+      absolute: true,
+      parts: ['proj', 'Alogin.feature'],
+      forbidden: ['%07', '%25', '%1B'],
+    },
+    {
+      name: 'literal control joins single-byte escapes across a raw gap',
+      uri: 'file:///home/alice/proj/%25\u0007%34%31login.feature',
+      expected: 'proj/%25%34%31login.feature',
+      absolute: true,
+      parts: ['proj', '%25%34%31login.feature'],
+      forbidden: ['\u0007', '%07', '%1B'],
+    },
+    {
+      name: 'relative single-byte escapes across a raw gap',
+      uri: 'proj/%25%07%34%31',
+      expected: 'proj/A',
+      absolute: false,
+      parts: [],
+      forbidden: ['%07', '%25', '%1B'],
+    },
+    {
+      name: 'removed OSC payload joins single-byte escapes safely',
+      uri: 'file:///home/bob/proj/%25%1B]0;/home/alice%07%34%31login.feature',
+      expected: 'proj/Alogin.feature',
+      absolute: true,
+      parts: ['proj', 'Alogin.feature'],
+      forbidden: ['%07', '%25', '%1B', '/home/alice'],
+    },
+  ])(
+    'excludes non-contiguous single-byte raw spans for $name',
+    ({ uri, expected, absolute, parts, forbidden }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      for (const value of forbidden) {
+        expect(display).not.toContain(value);
+        expect(analysis.path).not.toContain(value);
+        for (const part of analysis.parts) expect(part).not.toContain(value);
+      }
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(absolute);
+      expect(analysis.parts).toEqual(parts);
+    },
+  );
+
+  it.each([
+    {
+      name: 'encoded letter',
+      literal: 'file://alice\u001b]0;@\u0007localhost/%78',
+      encoded: 'file://alice%1B%5D0%3B@%07localhost/%78',
+      expected: '%78',
+      parts: ['%78'],
+      path: '//alice@localhost/%78',
+    },
+    {
+      name: 'home path with encoded letter',
+      literal:
+        'file://alice\u001b]0;@\u0007localhost/home/alice/proj/%6Cogin.feature',
+      encoded:
+        'file://alice%1B%5D0%3B@%07localhost/home/alice/proj/%6Cogin.feature',
+      expected: 'proj/%6Cogin.feature',
+      parts: ['proj', '%6Cogin.feature'],
+      path: '//alice@localhost/home/alice/proj/%6Cogin.feature',
+    },
+    {
+      name: 'multiple literal @ gaps',
+      literal:
+        'file://alice\u001b]0;@\u0007x\u001b]0;@\u0007x\u001b]0;@\u0007localhost/home/alice/proj/%45nc/login.feature',
+      encoded:
+        'file://alice%1B%5D0%3B@%07x%1B%5D0%3B@%07x%1B%5D0%3B@%07localhost/home/alice/proj/%45nc/login.feature',
+      expected: 'proj/%45nc/login.feature',
+      parts: ['proj', '%45nc', 'login.feature'],
+      path: '//alice@x@x@localhost/home/alice/proj/%45nc/login.feature',
+    },
+    {
+      name: 'UTF-8 percent escape after literal @ gap',
+      literal:
+        'file://alice\u001b]0;@\u0007localhost/home/alice/proj/caf%C3%A9.feature',
+      encoded:
+        'file://alice%1B%5D0%3B@%07localhost/home/alice/proj/caf%C3%A9.feature',
+      expected: 'proj/caf%C3%A9.feature',
+      parts: ['proj', 'caf%C3%A9.feature'],
+      path: '//alice@localhost/home/alice/proj/caf%C3%A9.feature',
+    },
+    {
+      name: 'encoded space after literal @ gap',
+      literal:
+        'file://alice\u001b]0;@\u0007localhost/home/alice/proj/a%20b/login.feature',
+      encoded:
+        'file://alice%1B%5D0%3B@%07localhost/home/alice/proj/a%20b/login.feature',
+      expected: 'proj/a%20b/login.feature',
+      parts: ['proj', 'a%20b', 'login.feature'],
+      path: '//alice@localhost/home/alice/proj/a%20b/login.feature',
+    },
+  ])(
+    'keeps literal-base synthetic authority @ aligned for $name',
+    ({ literal, encoded, expected, parts, path }) => {
+      for (const uri of [literal, encoded]) {
+        const display = displayUri(uri);
+        const analysis = analyzePath(uri);
+
+        expect(display, uri).toBe(expected);
+        expect(display, uri).not.toContain(USER);
+        expect(display, uri).not.toContain('@');
+        expect(display, uri).not.toContain('localhost');
+        expect(displayUri(display), uri).toBe(display);
+        expect(analysis.absolute, uri).toBe(true);
+        expect(analysis.parts, uri).toEqual(parts);
+        expect(analysis.path, uri).toBe(path);
+      }
+    },
+  );
+
+  it.each([
+    {
+      name: 'authority remainder %41',
+      uri: 'file://localhost%5Cfile%2525252541bar/a/b',
+      expected: 'file%2525252541bar/a/b',
+      parts: ['file%2525252541bar', 'a', 'b'],
+      absolute: true,
+    },
+    {
+      name: 'authority remainder %FF',
+      uri: 'file://localhost%5Cfile%25252525FFbar/a/b',
+      expected: 'file%25252525FFbar/a/b',
+      parts: ['file%25252525FFbar', 'a', 'b'],
+      absolute: true,
+    },
+    {
+      name: 'authority remainder %C3',
+      uri: 'file://localhost%5Cfile%25252525C3bar/a/b',
+      expected: 'file%25252525C3bar/a/b',
+      parts: ['file%25252525C3bar', 'a', 'b'],
+      absolute: true,
+    },
+    {
+      name: 'authority scheme-like remainder',
+      uri: 'file://localhost%5C%2525252566ile:x/a',
+      expected: '%2525252566ile:x/a',
+      parts: ['%2525252566ile:x', 'a'],
+      absolute: true,
+    },
+    {
+      name: 'authority drive-like remainder',
+      uri: 'file://localhost%5C%2525252543%3A/Users/alice/proj/login.feature',
+      expected: '%2525252543%3A/proj/login.feature',
+      parts: ['%2525252543%3A', 'proj', 'login.feature'],
+      absolute: true,
+    },
+    {
+      name: 'relative depth-5 residual',
+      uri: '%2525252541bar/a/b',
+      expected: '%2525252541bar/a/b',
+      parts: [],
+      absolute: false,
+    },
+    {
+      name: 'authority host depth-5 residual',
+      uri: 'file://%2525252541host/a/b',
+      expected: '%2525252541host/a/b',
+      parts: ['%2525252541host', 'a', 'b'],
+      absolute: true,
+    },
+  ])(
+    'emits kept raw spans for $name after the four-pass cap',
+    ({ uri, expected, parts, absolute }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain(USER);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(absolute);
+      expect(analysis.parts).toEqual(parts);
+    },
+  );
+
+  it('keeps ordinary display URIs unchanged after the hardening fixes', () => {
+    expect(displayUri('file:///home/alice/proj/login.feature')).toBe(TARGET);
+    expect(
+      displayUri('file://server/share/home/alice/proj/login.feature'),
+    ).toBe('share/proj/login.feature');
+    expect(displayUri('/srv/home/alice/proj/login.feature')).toBe(
+      'srv/proj/login.feature',
+    );
+    expect(displayUri('features/login.feature')).toBe('features/login.feature');
+  });
 });

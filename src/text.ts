@@ -49,12 +49,16 @@ export function excerpt(value: unknown): string {
   return JSON.stringify(flat.length > 40 ? `${flat.slice(0, 40)}…` : flat);
 }
 
+const hex = (c: number): boolean =>
+  (c >= 48 && c <= 57) || (c >= 97 && c <= 102);
 const pct = (t: string, i: number): boolean =>
-  /^%[0-9a-f]{2}/i.test(t.slice(i, i + 3));
+  t.codePointAt(i) === 37 &&
+  hex(t.codePointAt(i + 1)! | 32) &&
+  hex(t.codePointAt(i + 2)! | 32);
 
 // Returns the index just past the CSI sequence that starts at `start`, where
 // `start` is ESC + '[' or a single C1 CSI byte.
-function csiEnd(text: string, start: number): number {
+function csi(text: string, start: number): EscapeScan {
   let index = start + 1;
   while (
     index < text.length &&
@@ -71,13 +75,17 @@ function csiEnd(text: string, start: number): number {
   ) {
     index += 1;
   }
-  if (index >= text.length) return index;
+  if (index >= text.length) return { end: index };
   const final = text.codePointAt(index) ?? 0;
-  return final > 0xffff
-    ? index + 2
-    : final >= 0x40 && final <= 0x7e
-      ? index + 1
-      : index;
+  const end =
+    final > 0xffff
+      ? index + 2
+      : final >= 0x40 && final <= 0x7e
+        ? index + 1
+        : index;
+  return end > start + 1 && text[end - 1] === 'm'
+    ? { end, sgr: text.slice(start + 1, end - 1) }
+    : { end };
 }
 
 export interface EscapeBounds {
@@ -152,13 +160,7 @@ export function scanEscape(
 ): EscapeScan {
   const first = text.codePointAt(start) ?? 0;
 
-  if (first === 0x9b) {
-    const end = csiEnd(text, start);
-    const final = end > start + 1 ? text[end - 1] : '';
-    return final === 'm'
-      ? { end, sgr: text.slice(start + 1, end - 1) }
-      : { end };
-  }
+  if (first === 0x9b) return csi(text, start);
 
   if (STRING_INTRODUCERS.has(first)) {
     // A stray 8-bit control without a terminator loses only the byte; the
@@ -172,13 +174,7 @@ export function scanEscape(
   if (index >= text.length) return { end: index };
   const introducer = text[index] ?? '';
 
-  if (introducer === '[') {
-    const end = csiEnd(text, index);
-    const final = end > index + 1 ? text[end - 1] : '';
-    return final === 'm'
-      ? { end, sgr: text.slice(index + 1, end - 1) }
-      : { end };
-  }
+  if (introducer === '[') return csi(text, index);
 
   if (
     introducer === ']' ||
