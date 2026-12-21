@@ -286,3 +286,68 @@ pre-existing knip configuration hints only); `npm run hygiene` clean.
 
 The 22.1e rule resolves spec-ambiguity note 1 above: a hidden home-root
 authority now drops the following user segment.
+
+## 22.1f addendum — hidden authority home-root through the normal path pipeline
+
+Date: 2026-12-21, after the spec amendment in `b806ec3` (tasks 22.1f).
+Production code, docs and old `red-run-s9.md` were not edited; all earlier
+sections and counts above are kept.
+
+Test changes in `test/display-uri-hardening-s9.test.ts`:
+
+- Added the 22.1f spec rows to the authority/userinfo table
+  (`file://Use\u0007rs/../alice/proj/login.feature`,
+  `file://Use\u0007rs/./alice/proj/login.feature`,
+  `file://Use\u0007rs/C:/alice/proj/login.feature`,
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature` ->
+  `proj/login.feature` with `absolute: true`, parts
+  `['proj','login.feature']`; `file://Use\u0007rs/alice` and
+  `file://Use\u0007rs` -> `""` with `absolute: true`, parts `[]`).
+- Added sibling 22.1e authority forms across the synthetic-home pipeline:
+  hidden `home` (`file://h\u0007ome/../alice/proj/login.feature`, plus `.` and
+  `C:` variants), UNC `Users` (`//Use\u0007rs/../alice/proj/login.feature`,
+  plus `.` and `C:` variants), fold homePrefix
+  (`file://Use/rs\u0007@localhost/../alice/proj/login.feature`, plus `.` and
+  `C:` variants), host-after-`@` home
+  (`file://alice@h\u0007ome/../alice/proj/login.feature`, plus `.` and `C:`
+  variants) and over-drop release
+  `file://Use\u0007rs/share/../alice/proj/login.feature`: all hand-traced to
+  `proj/login.feature` with `absolute: true`, parts
+  `['proj','login.feature']` (`..` cannot pop the hidden home root, the
+  preceding `share` is popped by `..`, `.`/GAP-only segments are skipped and
+  `C:` drive is removed before the next surviving `alice` is dropped as user).
+- Added two structured fuzz seeds:
+  `file://Use\u0007rs/../alice/proj/login.feature` and
+  `file://Use/rs\u0007@localhost/../alice/proj/login.feature`.
+- All 22.1e rows and seeds are unchanged and keep their pinned expectations;
+  their status against current `src/` is unchanged (the fold row still fails).
+
+Updated non-perf Red counts (45 declarations, 517 executed cases, 0 skipped):
+**116 failed, 401 passed** (previous run: 498 executed, 113 failed, 385 passed;
+19 new table rows: 16 pass and 3 fail against current `src/`; perf numbers
+unchanged and not re-run).
+
+| File | Declarations | Executed | Failed | Passed |
+| --- | ---: | ---: | ---: | ---: |
+| `test/display-uri-s9.test.ts` | 11 | 141 | 38 | 103 |
+| `test/display-uri-utf8-s9.test.ts` | 7 | 33 | 15 | 18 |
+| `test/display-uri-hardening-s9.test.ts` | 11 | 327 | 49 | 278 |
+| `test/display-uri-cli-s9.test.ts` | 10 | 10 | 8 | 2 |
+| `test/display-uri-docs-s9.test.ts` | 6 | 6 | 6 | 0 |
+| **Total** | **45** | **517** | **116** | **401** |
+
+The three new failures are the fold-homePrefix pipeline rows
+(`file://Use/rs\u0007@localhost/../alice/proj/login.feature`,
+`..././alice/...`, `.../C:/alice/...`): current `src/` returns
+`alice/proj/login.feature` (parts `['Use','alice','proj','login.feature']`)
+instead of `proj/login.feature` with parts `['proj','login.feature']`. The
+other 16 new rows pass against current `src/` and pin the pipeline-order
+requirement (including the 22.1f spec rows and sibling `..`/`.`/drive rows).
+
+Quality re-run: `npx tsc --noEmit` clean; targeted `oxlint --type-aware
+--max-warnings=0 test/display-uri-hardening-s9.test.ts` clean;
+`npm run format:check` clean (314 files); `npm run lint:dead` clean (two
+pre-existing knip configuration hints only); `npm run hygiene` clean.
+
+Hand-trace check: every new 22.1f row is consistent with the spec rule; no
+spec inconsistency found, so no expectation was guessed.
