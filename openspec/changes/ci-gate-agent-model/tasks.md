@@ -946,7 +946,7 @@ body tests (no re-pin needed), and is closed.
   the authority 96 MiB cold row (old/Set reverts are), task 9.2 stays unchecked
   pending host rows 1-5 and final review sign-off.
 
-  Round 11 fixer resolved all six R10 findings without changing ordinary
+  Round 11 fixer `047a30a` resolved all six R10 findings without changing ordinary
   URI/report bytes, attachment/log bodies or compat raw URIs: the mixed
   pre-decode trigger (`EI`) is percent- and layer-aware (encoded `%07`, `%1B`,
   `%2F`, `%5C`, encoded C1 forms `%C2%9[08BCDEF]`, nested `%25` layers of those,

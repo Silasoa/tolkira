@@ -966,7 +966,7 @@ describe('S9 display-URI hardening documentation', () => {
       ),
     );
     for (const text of [resolved, ...evidence]) {
-      expect(text).toContain('Round 11 fixer');
+      expect(text).toContain('Round 11 fixer `047a30a`');
       expect(text).toMatch(
         /CSI final-byte retention matrix is exact: a bare CSI \(no parameters\/intermediates\) or generic ESC retains its final byte whenever the percent-aware token-start guard `K` matches a token at that byte/,
       );

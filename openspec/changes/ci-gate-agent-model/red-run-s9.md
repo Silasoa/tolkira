@@ -652,7 +652,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   not discriminated by the authority 96 MiB cold row (old/Set reverts are),
   task 9.2 stays unchecked pending host rows 1-5 and final review sign-off.
 
-### Round 11 fixer
+### Round 11 fixer `047a30a`
 
 - Consolidated all six round-10 findings without changing ordinary URI/report
   bytes, attachment/log bodies or compat raw URIs:
