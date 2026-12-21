@@ -202,22 +202,21 @@ describe('build parity fixture', () => {
     expect(fixture.declarationManifest.algorithm).toMatch(/POSIX/);
     expect(fixture.publicDeclarationHashes).toEqual(EXPECTED_PUBLIC_HASHES);
     expect(Object.keys(fixture.bundles).sort()).toEqual(EXPECTED_JS_BUNDLES);
-    // 2026-12-20 user-approved 0.9.0 B-088 exception (superseding the
-    // 2026-12-19 +6% approval and the earlier 2026-12-20 +8% approval):
-    // cli/index may grow up to +10% over the 0.8.0 baseline; a later
-    // 2026-12-20 user-approved S9 step raises dist/cli.js only to +12% after
-    // the measured 470322 B overflow (ceiling 473820 B) while index stays at
-    // +10% (ceiling 407672 B); S20 re-baselines final sizes. Compat bundles
-    // and any future entries keep the +2% rule.
-    const approvedFactors: Record<string, number> = {
-      'dist/cli.js': 1.12,
-      'dist/index.js': 1.1,
+    // 2026-12-21 user-approved 0.9.0 S9 round-13 budget decision (superseding
+    // the 2026-12-20 B-088 +10% exception and its later +12% S9 cli step):
+    // dist/cli.js ceiling 479500 B and dist/index.js ceiling 409500 B, with
+    // preChangeBytes kept at the 0.8.0 values; the 2026-12-20 market
+    // comparison found no peer with an equal feature list and Tolkira remains
+    // the smallest feature-rich single-file report. Compat bundles and any
+    // future entries keep the +2% rule; S20 re-baselines final sizes.
+    const approvedCeilings: Record<string, number> = {
+      'dist/cli.js': 479500,
+      'dist/index.js': 409500,
     };
     for (const [file, budget] of Object.entries(fixture.bundles)) {
-      const factor = approvedFactors[file] ?? 1.02;
-      expect(budget.ceilingBytes, file).toBe(
-        Math.floor(budget.preChangeBytes * factor),
-      );
+      const ceilingBytes =
+        approvedCeilings[file] ?? Math.floor(budget.preChangeBytes * 1.02);
+      expect(budget.ceilingBytes, file).toBe(ceilingBytes);
     }
     expect(fixture.sourceMaps).toEqual(EXPECTED_SOURCE_MAPS);
     expect(fixture.shebang).toEqual({

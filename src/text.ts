@@ -57,7 +57,7 @@ const pct = (t: string, i: number): boolean =>
   hex(t.codePointAt(i + 2)! | 32);
 
 // Returns the index just past the CSI sequence that starts at `start`, where
-// `start` is ESC + '[' or a single C1 CSI byte.
+// `start` is the `[` byte of ESC `[` or the single C1 CSI byte.
 function csi(text: string, start: number): EscapeScan {
   let index = start + 1;
   while (index < text.length) {

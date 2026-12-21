@@ -1070,8 +1070,14 @@ S20 (after every slice including S21 is green and reviewed):
   `dist/cli.js` only to +12% over the 0.8.0 baseline (ceiling 473820 B,
   headroom 3498 B) while `dist/index.js` stays at +10% (ceiling 407672 B)
   and compat stays at +2%; further CLI growth needs trimming or a new
-  explicit user approval; S20 records final pre/post sizes and re-baselines
-  the fixture;
+  explicit user approval; on 2026-12-21 the user approved the S9 round-13
+  budget decision raising the 0.9.0 ceilings to `dist/cli.js` 479500 B and
+  `dist/index.js` 409500 B (compat stays 18,715/306 B; `preChangeBytes` stay
+  423054/370611 B), with final measured bundles 479,320 B (headroom 180 B)
+  and 409,385 B (headroom 115 B); the 2026-12-20 market comparison found no
+  peer with an equal feature list and Tolkira remains the smallest
+  feature-rich single-file report; S20 records final pre/post sizes and
+  re-baselines the fixture;
 - update `docs/BACKLOG.md`: resolve B-050, B-067, B-069, B-077, B-078 (record
   S7 Focus-Bundle override of the dedicated-change note), B-073 (CodeQL
   advanced workflow README, weekly-schedule override recorded, Scorecard

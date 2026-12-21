@@ -397,9 +397,11 @@ and is covered by real producer fixtures.
   pre-decode trigger (`EI`) matches encoded `%07`, `%1B`, `%2F` and `%5C`,
   encoded C1 forms `%C2%9[08BCDEF]` (ST/C1 introducers), nested `%25` layers of
   those, literal ESC followed by an encoded ESC continuation (`%5B`, `%5C`,
-  `%5D`, `%5E`, `%5F`, `%50`, `%58`, or nested `%25` layers), and literal ESC
-  `[` or C1 CSI `0x9B` followed by any encoded CSI-legal byte (`%[2-7][0-9A-F]`,
-  0x20-0x7F) before the first literal printable byte or `%` (including an
+  `%5D`, `%5E`, `%5F`, `%50`, `%58`; literal, mixed or adjacent
+  percent-encoded bytes such as `%25%35%44`, or nested `%25` layers up to four
+  passes), and literal ESC `[` or C1 CSI `0x9B` followed by any encoded CSI
+  byte (`%[2-7][0-9A-F]` excluding `%7F`, so 0x20-0x7E) before the first
+  literal CSI final byte (`0x40`-`0x7E`) or `%` (including an
   encoded final byte); the introducer `0x9B` is excluded from the interior so
   starts cannot overlap (linear scan); literal C1 `0x90`, `0x98`, `0x9B`,
   `0x9D`-`0x9F` or `ESC ]` alone does not trigger pre-decode. Thus an encoded OSC/CSI introducer with a literal slash/BEL/ST
@@ -410,18 +412,33 @@ and is covered by real producer fixtures.
   (`\u001b%5D`, nested `\u001b%255D`, `%C2%259D`), nested introducers,
   CSI-embedded encoded parameters/finals and sandwiched literal separators
   de-home the same way. Encoded C1 ST `%C2%9C` and nested `%C2%259C` pair
-  literal introducers like other encoded terminators. OSC terminates on BEL, ST
-  (`0x9C`) or ESC `\`; DCS, APC, PM and SOS require ST or ESC `\` (BEL is
-  payload), so an unterminated encoded DCS/APC/PM/SOS consumes the remainder
-  and de-homes to an empty URI (UNC shows only its server), while an
-  unterminated OSC loses only its introducer. Sanitizing between passes rebuilds
+  literal introducers like other encoded terminators. A 7-bit ESC-introduced OSC
+  terminates on BEL, ST (`0x9C`) or ESC `\`; 7-bit ESC-introduced DCS, APC, PM
+  and SOS require ST or ESC `\` (BEL is payload), so an unterminated encoded
+  DCS/APC/PM/SOS consumes the remainder and de-homes to an empty URI (UNC shows
+  only its server), and an unterminated 7-bit ESC OSC (`%1B%5D`) likewise
+  consumes the remainder (`file:///home/alice%1B%5D/proj/login.feature` displays
+  empty). An 8-bit C1 introducer (`0x90`, `0x98`, `0x9D`-`0x9F`; literal or
+  encoded `%C2%90`/`%C2%9D`, etc.) without a terminator loses only its introducer
+  byte and leaves the following text, so
+  `file:///home/alice%C2%90foo/proj/login.feature` displays `proj/login.feature`
+  and `//server/Users/alice%C2%90foo/proj/login.feature` displays
+  `server/proj/login.feature`. Sanitizing between passes rebuilds
   per-unit maps so a decoded control/`Cf`/ANSI sequence removed from inside a
   `%XX` escape lets newly adjacent `%XX` units decode on a later pass within
   the four-pass cap; a decoded control that splits a percent escape
   (`file:///%6%078ome/<user>/proj/login%25252541.feature`) triggers that
   sanitize immediately so the restored `%XX` decodes within the same cap even
   when a four-layer decoy follows, while nested encoded escape introducers
-  still batch their layers before the escape is paired,
+  still batch their layers before the escape is paired; an escape span or
+  partial introducer that splits a `%HH` candidate (`%6%1B8ome`,
+  `%6%1B[0m8ome`, `%6%1B]0;x%078ome`, `%6%C2%9D8ome%07`, `%6%C2%9B;m8ome`)
+  triggers the same immediate sanitize and preserves candidate hex digits
+  (truncating to the introducer or generic final hex byte), and a pass-cap
+  sanitize that joins raw pieces into a new decodable `%XX` runs a bounded
+  gap-only cleanup decode so `%25252541%\u001bx07%07` displays `%25252541`
+  and `C:/Users/<user>/proj/%25252541%\u001bx07%07login.feature` displays
+  `proj/%25252541login.feature` idempotently,
   residual percent encodings after the cap are emitted from kept raw spans to
   stay re-parse-stable (every authority-remainder segment still containing any
   syntactically valid `%HH` also uses kept raw slicing, a remote authority host
@@ -456,7 +473,9 @@ and is covered by real producer fixtures.
   in raw maps in both literal-base and decoded views; a post-home user token
   suppresses every contributed-separator candidate at every length and in
   every state until the region's next true kept separator, so no user suffix
-  can leak at any prefix length or with dots and a boundary gap directly after
+  can leak through this contributed-separator suppression path (the separate
+  malformed CSI-internal abort residual documented below is outside this path)
+  at any prefix length or with dots, and a boundary gap directly after
   the user name over-drops the following segment as a deliberate privacy-first
   trade-off limited to malformed gap inputs (`file:///home/alice%1B%2F%07proj/login.feature`
   displays `login.feature`, `file:///home/alice%1B%2F%07login.feature` displays
@@ -470,7 +489,9 @@ and is covered by real producer fixtures.
   `file:///home/a\u001b[0m/\u0007/lice/...`,
   `file:///home/a\u001b[0m%2F%2F\u0007lice/...` and CSI-embedded encoded
   parameter/final forms (`\u001b[%30m/\u0007`, `\u001b[\u001b%6D/\u0007`, C1
-  `\u009b%30m/\u0007`) cannot expose a post-home suffix; a swallowed separator
+  `\u009b%30m/\u0007`) cannot expose a post-home suffix through this
+  contributed-separator path (the documented malformed CSI-internal abort
+  residual remains separate); a swallowed separator
   after a complete pre-gap home marker still splits the marker from a following
   `.user`/` space+user` suffix (`file:///Users\u0007/\u0007.alice/proj/login.feature`
   de-homes) so `HP` cannot extend past the gap; a lone ESC, C1 CSI or
@@ -483,7 +504,19 @@ and is covered by real producer fixtures.
   cap; drive separators encoded `%2F`/`%5C`) per character so mixed forms like `h%6fme`,
   `f%69le:`, `U%73ers`, `C%3A/` and
   `D%6f%63uments%20and%20Settings` keep their letter too; case folding is
-  ASCII-letter only so controls and UTF-8 characters are compared exactly, and
+  ASCII-letter only so controls and UTF-8 characters are compared exactly.
+  Token-start and drive-predecessor decisions evaluate on the effective
+  kept/decoded stream: controls, removable escape spans and fully consumed
+  escapes are skipped (a consumed escape never supplies a predecessor), percent
+  chains resolve up to four layers including adjacent `%HH` bytes and `%HH`
+  splits across controls or escapes, and the decision follows the same
+  canonical kept stream as sanitization (`a\u0007\u001b[a:/home/<user>/...`
+  and `a%07%1B[a:/...` de-home, `x\u0007\u001b[0m%3A/...` matches
+  `x\u001b[0m%3A/...`, `\u001b[0z\u001b[0m%3A/...` de-homes,
+  `file:///\u001b[0h\u0007%6fme/...` de-homes, and marker tokens match across
+  control, OSC/CSI and adjacent-percent splits); the preceding-unit fast path
+  does not allocate on ordinary non-percent suffixes and complex decode uses a
+  bounded 81-code-point window, and
   leading candidates are suppressed before a `file:` or drive token or an
   existing separator run of two or more. The escape scanner consumes a CSI final byte
   only in `0x40`-`0x7E` (a C0/C1 control or ESC aborts the CSI and the next

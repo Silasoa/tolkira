@@ -4537,3 +4537,301 @@ describe('display URI twelfth-round hardening regressions', () => {
     expect(analysis.parts.join('/')).not.toContain(USER);
   });
 });
+
+describe('display URI thirteenth-round hardening regressions', () => {
+  const TARGET = 'proj/login.feature';
+
+  it.each([
+    {
+      name: 'literal BEL and bare CSI before a drive final',
+      uri: `a\u0007\u001b[a:/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded BEL and ESC before a drive final',
+      uri: `a%07%1B[a:/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal BEL and OSC before a drive final',
+      uri: `a\u0007\u001b]0;x\u0007\u001b[0m%3A/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded OSC before a drive final',
+      uri: `a%1B%5D0%3Bx%07\u001b[0m%3A/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'control after a CSI final letter',
+      uri: `file:///\u001b[0h\u0007%6fme/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded BEL after a CSI final letter',
+      uri: `file:///\u001b[0h%07%6fme/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'consumed escape before a path-start drive token',
+      uri: `\u001b[0z\u001b[0m%3A/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'control gap inside Users marker',
+      uri: `file:///\u001b[0U\u0007sers/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded marker control gap inside Users marker',
+      uri: `file:///\u001b[0U%25%37%33ers/${USER}/proj/login.feature`,
+    },
+  ])('resolves $name on the effective kept stream', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display, uri).toBe(TARGET);
+    expect(display, uri).not.toContain(USER);
+    expect(displayUri(display), uri).toBe(display);
+    expect(analysis.absolute, uri).toBe(true);
+    expect(analysis.parts, uri).toEqual(['proj', 'login.feature']);
+  });
+
+  const markerRows: [string, string, string][] = [
+    ['Users', 'Users', 'U'],
+    ['home', 'home', 'h'],
+    ['Documents and Settings', 'Documents and Settings', 'D'],
+  ];
+  const markerGaps = [
+    '\u0007',
+    '%07',
+    '\u001b]0;x\u0007',
+    '\u001b[0m',
+    '%1B%5B0m',
+  ];
+  const nextEncoded: Record<string, string[]> = {
+    Users: ['%73', '%25%37%33'],
+    home: ['%6f', '%25%36%46'],
+    'Documents and Settings': ['%6f', '%25%36%46'],
+  };
+  it.each(
+    markerRows.flatMap(([name, marker, first]) => [
+      ...markerGaps.map((gap) => ({
+        name: `${name} with gap ${JSON.stringify(gap)}`,
+        uri: `file:///${first}${gap}${marker.slice(1)}/${USER}/proj/login.feature`,
+      })),
+      ...nextEncoded[name]!.map((gap) => ({
+        name: `${name} with adjacent percent ${gap}`,
+        uri: `file:///${first}${gap}${marker.slice(2)}/${USER}/proj/login.feature`,
+      })),
+    ]),
+  )('keeps a split $name marker recognized', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display, uri).toBe(TARGET);
+    expect(display, uri).not.toContain(USER);
+    expect(displayUri(display), uri).toBe(display);
+    expect(analysis.absolute, uri).toBe(true);
+    expect(analysis.parts, uri).toEqual(['proj', 'login.feature']);
+  });
+
+  const decoderSplits = [
+    '%1B',
+    '\u001b',
+    '%C2%9B',
+    '%1B[0m',
+    '\u001b[0m',
+    '%1B]0;x%07',
+    '%C2%9B;m',
+  ];
+  const splitContexts: [
+    string,
+    (gap: string, decoy: string) => string,
+    string,
+  ][] = [
+    [
+      'home',
+      (gap, decoy) => `file:///%6${gap}8ome/${USER}/proj/login${decoy}.feature`,
+      TARGET,
+    ],
+    [
+      'Users',
+      (gap, decoy) =>
+        `file:///%5${gap}5sers/${USER}/proj/login${decoy}.feature`,
+      TARGET,
+    ],
+    [
+      'drive',
+      (gap, decoy) => `C%3${gap}A/Users/${USER}/proj/login${decoy}.feature`,
+      TARGET,
+    ],
+    [
+      'UNC',
+      (gap, decoy) =>
+        `//server/%5${gap}5sers/${USER}/proj/login${decoy}.feature`,
+      'server/proj/login.feature',
+    ],
+    [
+      'authority',
+      (gap, decoy) =>
+        `file://alice%4${gap}0@localhost/home/${USER}/proj/login${decoy}.feature`,
+      TARGET,
+    ],
+  ];
+  it.each(
+    decoderSplits.flatMap((gap) =>
+      splitContexts.map(([contextName, build, expected]) => ({
+        name: `${JSON.stringify(gap)} in ${contextName}`,
+        gap,
+        contextName,
+        build,
+        expected,
+      })),
+    ),
+  )(
+    'restores the percent escape split by $name',
+    ({ gap, build, expected }) => {
+      for (const [decoy, wanted] of [
+        ['', expected],
+        [
+          '%25252541',
+          expected === TARGET
+            ? 'proj/login%25252541.feature'
+            : 'server/proj/login%25252541.feature',
+        ],
+      ] as const) {
+        const uri = build(gap, decoy);
+        const display = displayUri(uri);
+        const analysis = analyzePath(uri);
+
+        expect(display, uri).toBe(wanted);
+        expect(display, uri).not.toContain(USER);
+        expect(displayUri(display), uri).toBe(display);
+        expect(analysis.absolute, uri).toBe(true);
+        expect(analysis.parts, uri).toEqual(wanted.split('/'));
+      }
+    },
+  );
+
+  it.each([
+    [
+      'encoded C1 OSC split after home',
+      'file:///%6%C2%9D8ome%07/alice/proj/login.feature',
+    ],
+    [
+      'literal escape CSI before encoded home',
+      `file:///%6\u001b[0m8ome/${USER}/proj/login%25252541.feature`,
+    ],
+    [
+      'trailing encoded escape after decoy',
+      `file:///%6\u001b[0m8ome/${USER}/proj/login%25252541.feature%1B`,
+    ],
+  ])('de-homes the split escape case %s', (name, uri) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display, `${name} ${uri}`).toBe(
+      name.includes('decoy') ||
+        name.includes('encoded home') ||
+        name.includes('trailing')
+        ? 'proj/login%25252541.feature'
+        : TARGET,
+    );
+    expect(display, uri).not.toContain(USER);
+    expect(displayUri(display), uri).toBe(display);
+    expect(analysis.absolute, uri).toBe(true);
+    expect(analysis.parts.join('/'), uri).not.toContain(USER);
+  });
+
+  it.each([
+    {
+      name: 'adjacent encoded OSC continuation',
+      uri: `file:///home/\u001b%25%35%44/\u0007${USER}/proj/login.feature`,
+    },
+    {
+      name: 'mixed encoded OSC continuation',
+      uri: `file:///home/\u001b%25%35D/\u0007${USER}/proj/login.feature`,
+    },
+    {
+      name: 'nested adjacent OSC continuation',
+      uri: `file:///home/\u001b%2525%35%44/\u0007${USER}/proj/login.feature`,
+    },
+    {
+      name: 'nested encoded OSC continuation',
+      uri: `file:///home/\u001b%5D/\u0007${USER}/proj/login.feature`,
+    },
+  ])('pre-decodes the $name before pairing literal ESC', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display, uri).toBe(TARGET);
+    expect(display, uri).not.toContain(USER);
+    expect(displayUri(display), uri).toBe(display);
+    expect(analysis.absolute, uri).toBe(true);
+    expect(analysis.parts, uri).toEqual(['proj', 'login.feature']);
+  });
+
+  it.each([
+    {
+      name: 'relative escape-gap percent escape stays stable',
+      uri: '%25252541%\u001bx07%07',
+      expected: '%25252541',
+    },
+    {
+      name: 'absolute escape-gap percent escape stays stable',
+      uri: `C:/Users/${USER}/proj/%25252541%\u001bx07%07login.feature`,
+      expected: 'proj/%25252541login.feature',
+    },
+    {
+      name: 'pass-cap escape-gap percent escape stays stable',
+      uri: '%%2525251b07',
+      expected: '',
+    },
+  ])('keeps $name idempotent', ({ uri, expected }) => {
+    const display = displayUri(uri);
+
+    expect(display, uri).toBe(expected);
+    expect(display, uri).not.toContain(USER);
+    expect(displayUri(display), uri).toBe(display);
+  });
+
+  it.each([
+    [
+      '7-bit ESC OSC unterminated',
+      `file:///home/${USER}%1B%5D/proj/login.feature`,
+      '',
+    ],
+    [
+      '7-bit ESC DCS unterminated',
+      `file:///home/${USER}%1B%50/proj/login.feature`,
+      '',
+    ],
+    [
+      '7-bit ESC OSC unterminated UNC',
+      `//server/Users/${USER}%1B%5D/proj/login.feature`,
+      'server',
+    ],
+    [
+      '8-bit C1 DCS introducer loses only its byte',
+      `file:///home/${USER}%C2%90foo/proj/login.feature`,
+      TARGET,
+    ],
+    [
+      '8-bit C1 OSC introducer loses only its byte',
+      `//server/Users/${USER}%C2%90foo/proj/login.feature`,
+      'server/proj/login.feature',
+    ],
+    [
+      'literal C1 OSC introducer loses only its byte',
+      `file:///home/${USER}\u009d/proj/login.feature`,
+      TARGET,
+    ],
+    [
+      'literal C1 DCS introducer loses only its byte',
+      `file:///home/${USER}\u0090foo/proj/login.feature`,
+      TARGET,
+    ],
+  ])(
+    'keeps the 7-bit/8-bit termination difference for $name',
+    (_name, uri, expected) => {
+      const display = displayUri(uri);
+
+      expect(display, uri).toBe(expected);
+      expect(display, uri).not.toContain(USER);
+      expect(displayUri(display), uri).toBe(display);
+    },
+  );
+});

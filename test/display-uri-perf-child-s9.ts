@@ -30,7 +30,9 @@ function perfBundle(): Promise<string> {
 }
 
 const prelude = `
+import v8 from 'node:v8';
 const __mem = () => process.memoryUsage();
+const __alloc = () => v8.getHeapStatistics().total_allocated_bytes;
 const __settle = () => {
   let prev = __mem();
   for (let i = 0; i < 6; i += 1) {
@@ -57,13 +59,16 @@ const __measured = (uri, runs = 5) => {
   samples.sort((left, right) => left - right);
   return { ms: samples[Math.floor(samples.length / 2)], display };
 };
-const __runMemory = (uri, expected, forbidden = 'alice') => {
+const __runMemory = (uri, expected, forbidden = 'alice', settled = false) => {
   __settle();
   const before = __mem();
+  const beforeAlloc = __alloc();
   const started = performance.now();
   let display = displayUri(uri);
   const ms = performance.now() - started;
+  if (settled) __settle();
   const after = __mem();
+  const da = (__alloc() - beforeAlloc) / 1048576;
   const ok =
     display === expected &&
     !display.includes(forbidden) &&
@@ -81,6 +86,7 @@ const __runMemory = (uri, expected, forbidden = 'alice') => {
     dr: (after.rss - before.rss) / 1048576,
     rh: (retained.heapUsed - before.heapUsed) / 1048576,
     rb: (retained.arrayBuffers - before.arrayBuffers) / 1048576,
+    da,
   };
 };
 const __out = (value) => process.stdout.write(JSON.stringify(value));

@@ -723,6 +723,65 @@ asks or a locale needs them:
   five-pass encoded home/authority residuals remain, the malformed CSI-internal
   abort residual is documented, task 9.1 stays ticked and task 9.2 stays
   unchecked pending host rows 1-5 and final review sign-off.
+  Round 13 fixer resolved all six R12 findings A-G without changing ordinary
+  URI/report bytes, attachment/log
+  bodies or compat raw URIs: token-start and predecessor decisions evaluate on
+  the effective kept/decoded stream (`K`/`E`/81-code-point ring fast-exit skip
+  controls and removable escapes, a consumed escape never supplies a
+  predecessor, and percent chains resolve literal, nested and adjacent `%HH`
+  including marker splits for `Users`, `home` and `Documents and Settings`);
+  an escape span or partial introducer splitting a `%HH` candidate truncates
+  to its introducer or generic final hex byte and `spl` triggers immediate
+  sanitize for escape spans as well as controls, so literal/encoded
+  CSI/OSC/ESC splits with and without four-layer decoys de-home across
+  home/Users/drive/UNC/authority (`%6%1B8ome`, `%6%1B[0m8ome`,
+  `%6%1B]0;x%078ome`, `%5%1B[0m5sers`, `%6%C2%9B;m8ome`, `%6\u001b8ome`);
+  literal ESC adjacent/mixed percent-encoded continuations such as `%25%35%44`
+  are pre-decoded (`ei`), `EI`'s CSI trigger excludes `%7F`, and pass-cap
+  escape-gap raw-slice joins run a bounded gap-only cleanup (`ps(v,true)`) so
+  `%25252541%\u001bx07%07` displays `%25252541` and
+  `C:/Users/<user>/proj/%25252541%\u001bx07%07login.feature` displays
+  `proj/%25252541login.feature` idempotently. Docs state 7-bit ESC-introduced
+  OSC/DCS/APC/PM/SOS termination (unterminated consumes the remainder to
+  empty/`server`, e.g. `%1B%5D`) versus 8-bit C1 introducers
+  (`0x90`/`0x98`/`0x9D`-`0x9F`, e.g. `%C2%90`) losing only the introducer
+  byte, the CSI byte trigger/final range wording, the contributed-separator
+  scope of the post-home sentence with a cross-reference to the malformed
+  CSI-internal abort residual, and the Round 12/13 supersedes note for R11 in
+  red-run/tasks mirrors. Perf: `__runMemory` settles before the snapshot and
+  records deterministic `da` allocation proxy for the literal-CSI row
+  (settled 411-477 ms, heap +6.9/+9.78 retained, buffers 0, external 0.06,
+  RSS +110, da 329.6-332.3; mutation removing CSI alternative fails ok,
+  da 280.4-282.7, RSS +146.5-146.8); mixed overlong guard uses warmed
+  median-of-3 plain/control baselines with factor 1.3 + 100 ms (measured
+  1,262-1,273 ms, plain 1,150-1,168, control 129-134, heap +4.8,
+  buffers/external +30.5, RSS +38.8-39.0; `%FF` 174-175 ms, heap +3.9,
+  buffers/external +30.5, RSS +34.2-34.3); new 4 MB drive-final rows measure
+  715-775/522-573 ms (heap +4.1/+7.1, RSS +130-131/+56-57) and SPLIT decoy rows
+  527-590/467-528 ms (heap +4.4/+7.9, RSS +122-123/+147-151); repeated C1 CSI
+  covers 16k/64k/131k (~1-6 ms); inline envelopes for slash, non-contiguous and
+  mixed rows recaptured. Tests: 1321/1321 S9 green (1237 prior tests intact plus
+  82 hardening + 1 perf + 1 docs contract pin; directed docs pins updated).
+  Verification: `npm run check` green (159 files, 4,288 passed / 58 skipped
+  including coverage and build-parity; 95.96 % statements, 90.3 % branches,
+  97.29 % functions, 97.08 % lines; display-path
+  97.58 %/93.93 %/100 %/98.41 %; text 98.01 %/90.5 %/100 %/97.67 %);
+  `npm run test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and
+  WebKit); `npm run package:check` (100 entries, publint/attw good);
+  `openspec validate ci-gate-agent-model --strict` valid; `npm run hygiene`
+  green; default report hash `d941cd76` unchanged; ordinary fixtures,
+  attachment/log bodies, public declarations and compat raw URIs unchanged.
+  Bundles `dist/cli.js` 479,320 B (ceiling 479,500, headroom 180),
+  `dist/index.js` 409,385 B (ceiling 409,500, headroom 115), compat ESM
+  18,659/18,715 B (headroom 56) and CJS 300/306 B (headroom 6). The
+  2026-12-21 user budget decision approved ceilings 479,500 B for `dist/cli.js`
+  and 409,500 B for `dist/index.js` after the verified R13 fix; the 2026-12-20
+  market comparison found no peer with an equal feature list and Tolkira
+  remains the smallest feature-rich single-file report. Residual: post-home
+  over-drop remains (lead-approved), five-pass encoded home/authority
+  residuals remain, the malformed CSI-internal abort residual is documented
+  and scoped, task 9.1 stays ticked and task 9.2 stays unchecked pending host
+  rows 1-5 and final review sign-off.
 - **B-069 Featureless Messages grouping** — resolved on 2026-12-20 in S8 of
   `ci-gate-agent-model` (Red `b8ba71f`, implementation `93c156d`, fixer
   `1eeaa5f`, second-round fixer `2173cd4`; meta-issue #38): Messages pickles
@@ -1728,8 +1787,15 @@ asks or a locale needs them:
   points to +12% over the 0.8.0 baseline (ceiling 473820 B, headroom 3498 B);
   `dist/index.js` stays at +10% (ceiling 407672 B, measured 400387 B) and
   compat bundles stay +2% (18463/18715 B and 300/306 B). Further `dist/cli.js`
-  growth needs byte reduction or a new explicit user approval. Trigger: S20
-  final re-baseline or the next release; S20 re-pins final 0.9.0 sizes.
+  growth needs byte reduction or a new explicit user approval. On 2026-12-21
+  the user approved a new explicit S9 round-13 budget decision raising the
+  0.9.0 ceilings to 479500 B for `dist/cli.js` and 409500 B for
+  `dist/index.js` (compat ceilings stay 18,715/306 B; `preChangeBytes` stay
+  423054/370611 B), with final measured bundles 479,320 B (headroom 180 B) and
+  409,385 B (headroom 115 B); the 2026-12-20 market comparison found no peer
+  with an equal feature list and Tolkira remains the smallest feature-rich
+  single-file report. Trigger: S20 final re-baseline or the next release; S20
+  re-pins final 0.9.0 sizes.
 - **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**
   The linear DOCTYPE scanner tracks quotes and `[...]` depth but does not skip
   XML comments or processing instructions inside an internal subset, so a rare

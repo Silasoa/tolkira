@@ -39,47 +39,58 @@ interface V {
 // provisional flag at index; hl = slash or backslash scan in a span; lc =
 // ASCII-letter-only lower-case fold (other code points unchanged); az = ASCII
 // letter test; ev = isEscapeIntroducer alias; ic = escape/control removal-span
-// test; EI = mixed literal/encoded escape pre-decode trigger: matches encoded
-// `%07`/`%1B`/`%2F`/`%5C`, encoded C1 forms `%C2%9[08BCDEF]` (ST/C1
-// introducers), nested `%25` layers of those, literal ESC followed by an
-// encoded ESC continuation (`%5B`/`%5C`/`%5D`/`%5E`/`%5F`/`%50`/`%58`, also
-// nested), and literal ESC `[` or C1 CSI `0x9B` followed by any encoded
-// CSI-legal byte (`%[2-7][0-9A-F]`, 0x20-0x7F) before the first literal
-// printable byte (0x40-0x7E) or `%`, including an encoded final byte; literal
+// test; dp = raw-contiguity gap test over a span; EI = mixed literal/encoded
+// escape pre-decode regex: matches encoded `%07`/`%1B`/`%2F`/`%5C`, encoded C1
+// forms `%C2%9[08BCDEF]` (ST/C1 introducers), nested `%25` layers of those, and
+// literal ESC `[` or C1 CSI `0x9B` followed by any encoded CSI byte
+// (`%[2-7][0-9A-F]` excluding `%7F`, so 0x20-0x7E) before the first literal CSI
+// final byte (0x40-0x7E) or `%`, including an encoded final byte; literal
 // C1/OSC introducers alone do not trigger pre-decode, and `0x9B` is excluded
-// from the interior so starts cannot overlap (linear scan). SPLIT matches a
-// decoded control/format/line control splitting a `%HH` candidate so dc can
-// sanitize before the four-pass cap wastes layers on a decoy.
-// dq = hex-pair decode at an offset (-1 when invalid); eq = bounded
-// percent-aware token char sequence matcher (literal or `%HH` per char with
-// nested `%25` chains up to four layers, returns end index or -1); K =
-// percent-aware token-start classifier for `file:`, `Users`, `home`,
-// `Documents and Settings` (returns 1) and drive tokens `[A-Za-z]` +
-// literal/encoded colon + literal/encoded `%2F`/`%5C` separator (returns 2);
-// pl = effective preceding ASCII-letter test resolving the preceding unit
-// through up to four percent decode layers (bounded 81-unit suffix; literal,
-// single-layer, nested or adjacent `%HH` chains); E = escape-end guard: a
-// matched K letter final is retained except when K returned 2 (drive token)
-// and `pl` sees an ASCII letter before the escape, in which case the final
-// byte is consumed for bare CSI, C1 CSI, parameterized CSI and generic ESC
-// alike; non-letter final bytes (including `@`) are consumed with the escape
-// span and authority `@` is synthetic via AS; G = kept raw slice builder
-// (skips PF gaps, merges contiguous raw spans, renders PF as `/`, falls back
-// to decoded text for non-contiguous mapped units); Z = any syntactically
-// valid `%HH` test; W = whitespace test; hx = hex nibble; ba = valid percent
-// byte; ul = UTF-8 byte length; bs = UTF-8 continuation list; ib =
-// non-printable; sp = separator; cw = UTF-16 width; tr/tb = skip leading/
-// trailing whitespace with bounds; fa = sticky file: test; ns = next separator;
-// sg = classify/push segment; Y = trimmed kept raw path slice builder; tn =
-// backslash-to-slash view normalizer preserving maps; U = fatal UTF-8 decoder;
-// H = whole home token regex; HP = home token prefix regex; FS = repeated
-// file: token regex; F/DR = sticky file:/drive regexes; B/N = single/search
-// control regexes; SEP = separator search; WF/PF/OF = contributed-wide/
-// provisional/offset bits; Qc = 256-entry cache for short map-less raw views
-// (key length <= 64).
+// from the interior so starts cannot overlap (linear scan); ei adds literal ESC
+// followed by percent-encoded ESC continuations, including mixed/adjacent
+// bytes such as `%25%35%44`, resolved through p1's bounded 81-unit slice;
+// ct = continuation-char test (`[`/`\`/`]`/`^`/`_`/`P`/`X`). Pp = one percent
+// simulation pass over bounded value/end arrays (ASCII bytes decode; high
+// bytes become a non-letter marker; invalid pairs copy `%`). Fs = per-depth
+// scratch arrays; Fb/Fh/Fn/Fp = 81-code-point kept-stream ring, head, count and
+// percent count; Fq = ring push; Fe = pending `%`/`%HH` candidate count (2/1/0);
+// Fl = effective preceding ASCII-letter test on the ring (fast-exit when the
+// last unit is non-hex or no `%` is present; complex suffix decodes in four
+// passes). Nc/Ni = next effective code point/raw end result of nx; nx resolves
+// the next effective character, skipping controls and removable escapes and
+// decoding simple `%HH` fast or fillp's bounded kept-stream window for nested,
+// adjacent or split percent chains; fillp calls E with the effective
+// predecessor and pending-candidate need; K = effective token-start classifier
+// for `file:`, `Users`, `home`, `Documents and Settings` (returns 1) and drive
+// tokens `[A-Za-z]` + colon + `%2F`/`%5C` separator (returns 2), matching on
+// the effective stream up to depth-capped lookahead; E = escape-end guard with
+// plv/need/depth: a pending `%HH` candidate preserves a consumed introducer or
+// generic final hex byte, a matched K letter final is retained except when K
+// returned 2 (drive token) and plv is true, in which case the final byte is
+// consumed for bare CSI, C1 CSI, parameterized CSI and generic ESC alike;
+// non-letter final bytes (including `@`) are consumed with the escape span and
+// authority `@` is synthetic via AS; spl = full scanner for a removable
+// control/escape span splitting a `%HH` candidate (candidate-preserving escape
+// end or control skip) so dc sanitizes before the four-pass cap wastes layers
+// on a decoy; G = kept raw slice builder (skips PF gaps, merges contiguous raw
+// spans, renders PF as `/`, falls back to decoded text for non-contiguous
+// mapped units); Z = any syntactically valid `%HH` test; W = whitespace test;
+// hx = hex nibble; ba = valid percent byte; ul = UTF-8 byte length; bs =
+// UTF-8 continuation list; ib = non-printable; sp = separator; cw = UTF-16
+// width; tr/tb = skip leading/trailing whitespace with bounds; fa = sticky
+// file: test; ns = next separator; sg = classify/push segment; Y = trimmed kept
+// raw path slice builder; tn = backslash-to-slash view normalizer preserving
+// maps; U = fatal UTF-8 decoder; H = whole home token regex; HP = home token
+// prefix regex; FS = repeated file: token regex; F/DR = sticky file:/drive
+// regexes; B/N = single/search control regexes; SEP = separator search;
+// WF/PF/OF = contributed-wide/provisional/offset bits; Qc = 256-entry cache for
+// short map-less raw views (key length <= 64).
 //
-// ps(s): one bounded decode pass. L/t = text length/text; f = percent scan
-// cursor; ok = whether any escape decodes; b = percent byte; n = UTF-8 byte
+// ps(s,g0): one bounded decode pass; g0 (gap-only cleanup) restricts decoding
+// to escapes whose source units span a raw discontinuity so cap-created gaps
+// close without unwrapping contiguous five-pass residuals. L/t = text
+// length/text; f = percent scan cursor; ok = whether any escape decodes; b =
+// percent byte; n = UTF-8 byte
 // length; r = continuation byte list; g/u = decoded flag/consumed byte count;
 // v = replacement text; q = decoded span end; nb/na/P = new begin/end maps
 // and pieces; ch = changed flag; p/o = source/output cursor; put(v,st,en)
@@ -103,8 +114,8 @@ interface V {
 // leading scheme/empty region authority flags; au = current region is authority
 // host token; ep = region ending separator index; rs = kept slice start; ed =
 // region ended by a true separator; sl = count of slash-bearing escape spans in
-// a removal run; at0 = removal run start; AS/nx = authority at-sign gap bitset /
-// forward `@` cursor; rg = close escape/control removal run, count slash spans
+// a removal run; at0 = removal run start; AS/atx = authority at-sign gap bitset
+// / forward `@` cursor; rg = close escape/control removal run, count slash spans
 // and swallow a whole separator/whitespace run when it reaches a following
 // escape/control span (or a trailing run after an already swallowed separator);
 // sr = swallowed-separator flag; c/z/k =
@@ -115,8 +126,9 @@ interface V {
 // drive or home-prefix match bounds; at/aH = authority @ index / localhost
 // prefix flag; q/cj/keep = grouped candidate position/group end/decision; ie =
 // gap inside kept %HH; m/HP.lastIndex = home prefix match; x/e = scan end /
-// match end; c0 = first code point at cu; h0 = host start; rr = right separator
-// run. A post-home token suppresses every contributed-separator candidate while
+// match end; c0 = lowercased first code point at x after file: chains; h0 =
+// host start; rr = right separator run. A post-home token suppresses every
+// contributed-separator candidate while
 // uh stays true (over-drop trade-off); uh is set after a kept boundary following
 // a home token. Pass two: di = decision cursor; gs = removed gap start; ax =
 // authority at-sign gap flag (truthy bit); A = literal input flag; any = emitted
@@ -125,15 +137,17 @@ interface V {
 // maps; rs/p = pending kept start/scan cursor; u = map copy loop index; dk =
 // reused decision; k = removed span end; PF/WF flags preserved on copied maps.
 //
-// dc(s): decode loop. A cycle runs ps at most four times; after each ps, SPLIT
-// triggers an immediate vw when a decoded control splits a `%HH` candidate
-// (so `v/d` adjacency closes within the four-pass cap), otherwise passes batch
-// until ps returns null or the cap; then vw runs once and, if it changed the
-// view and passes remain, the cycle continues with the next ps. A null first
-// ps exits before vw. v/d = current/pass view; k/h = cache key/cached view
-// (only views whose text has a `%HH` candidate are decoded; map-less raw views
-// with key length <= 64 are cached in the 256-entry Qc); n = remaining pass
-// counter.
+// dc(s): decode loop. A cycle runs ps at most four times; after each ps, spl
+// triggers an immediate vw when a decoded control/escape span splits a `%HH`
+// candidate (so newly adjacent units close within the four-pass cap),
+// otherwise passes batch until ps returns null or the cap; then vw runs once
+// and, if it changed the view and passes remain, the cycle continues. When the
+// cap is reached and a vw changed the view, a bounded gap-only cleanup loop
+// runs ps(v,true)+vw up to four times so raw-slice joins stay idempotent. A
+// null first ps exits before vw. v/d = current/pass view; k/h = cache
+// key/cached view (only views whose text has a `%HH` candidate are decoded;
+// map-less raw views with key length <= 64 are cached in the 256-entry Qc);
+// n = remaining pass counter; fix = cap sanitize changed the view.
 // run(uri,pa): shared analysis; pa requests absolute path slice computation.
 // raw = literal input view; A = sanitized literal view when no pre-decode;
 // v = analysis view; r = raw slice source; t/L = analysis text/length; cu/pv =
@@ -152,7 +166,7 @@ interface V {
 // cursor or `file:` prefix test (`fa`/`F`/`FS`); g/u are UTF-8 state or loop
 // indices; h is a host/string/cached view; l is a length/nibble/list; n is a
 // UTF-8 length/pass counter; s is the input view/string; d is a pass view in
-// dc or a code point in E).
+// dc or a lookahead depth in E/K/nx/fillp; x is a scan index or c0 source).
 
 // Kinds: 0 plain, 1 home, 2 drive token, 3 mnt, 4 mount letter, 5 file prefix.
 
@@ -167,8 +181,8 @@ const N = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 const SEP = /[\\/]/g;
 const EI =
   // oxlint-disable-next-line no-control-regex -- the escape introducers are C1/ESC controls
-  /%(?:25)*(?:07|1b|2f|5c|c2%(?:25)*9[08bcdef])|\u001b%(?:25)*(?:5[0bcdef]|58)|(?:\u001b\[|\u009b)[^\x40-\x7e%\u009b]*?%[2-7][0-9a-f]/i;
-const SPLIT = /%[0-9a-f]?[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+[0-9a-f]{1,2}/iu;
+  /%(?:25)*(?:07|1b|2f|5c|c2%(?:25)*9[08bcdef])|(?:\u001b\[|\u009b)[^\x40-\x7e%\u009b]*?%(?!7f)[2-7][0-9a-f]/i;
+const ct = (c: number): boolean => c === 80 || c === 88 || (c >= 91 && c <= 95);
 const WF = 0x40000000;
 const PF = 0x20000000;
 const OF = 0x1fffffff;
@@ -177,6 +191,11 @@ const bf = (v: V, i: number): number => (v.b ? v.b[i]! & OF : i);
 const af = (v: V, i: number): number => (v.a ? v.a[i]! : i + 1);
 const wd = (v: V, i: number): boolean =>
   (v.b ? (v.b[i]! & WF) !== 0 : false) || af(v, i) - bf(v, i) > 1;
+const dp = (v: V, a: number, b: number): boolean => {
+  let g = false;
+  if (v.b) for (let j = a + 1; j < b; j += 1) g ||= bf(v, j) !== af(v, j - 1);
+  return g;
+};
 const hp = (s: V): boolean => !!s.b && s.b.some((x) => (x & PF) !== 0);
 const gp = (v: V, i: number): boolean => !!v.b && (v.b[i]! & PF) !== 0;
 const ev = isEscapeIntroducer;
@@ -190,22 +209,240 @@ function hl(t: string, a: number, b: number): boolean {
   return false;
 }
 const lc = (c: number): number => (c >= 65 && c <= 90 ? c | 32 : c);
-function eq(t: string, i: number, s: string): number {
-  for (let j = 0; j < s.length; j += 1) {
-    let c = t.codePointAt(i)!;
-    let n = 0;
-    while (c === 37) {
-      if (n === 4) return -1;
-      c = dq(t, i + 1 + 2 * n);
-      if (c < 0) return -1;
-      n += 1;
+// Effective-stream percent simulation: transforms one bounded pass of code
+// points in a into b (values and raw end offsets), decoding valid percent
+// bytes and UTF-8 groups and copying invalid groups raw. Returns output length.
+function Pp(
+  a: Int32Array,
+  ae: Int32Array,
+  n: number,
+  b: Int32Array,
+  be: Int32Array,
+): number {
+  let m = 0;
+  for (let j = 0; j < n;) {
+    const c = a[j]!;
+    if (c !== 37) {
+      b[m] = c;
+      be[m] = ae[j]!;
+      m += 1;
+      j += 1;
+      continue;
     }
-    i += n ? 2 * n + 1 : 1;
-    if (lc(c) !== lc(s.codePointAt(j)!)) return -1;
+    const h1 = j + 1 < n ? hx(a[j + 1]!) : -1;
+    const h2 = j + 2 < n ? hx(a[j + 2]!) : -1;
+    if (h1 < 0 || h2 < 0) {
+      b[m] = 37;
+      be[m] = ae[j]!;
+      m += 1;
+      j += 1;
+      continue;
+    }
+    const x = (h1 << 4) | h2;
+    b[m] = x < 0x80 ? x : 0x100;
+    be[m] = ae[j + 2]!;
+    m += 1;
+    j += 3;
   }
-  return i;
+  return m;
 }
-function K(t: string, p: number): number {
+
+// Scratch arrays per lookahead depth (four arrays: value/end ping-pong) plus
+// one ring-decode set. Bounded 81 code points matches four decode layers.
+const Fs = Array.from({ length: 8 }, () => [
+  new Int32Array(81),
+  new Int32Array(81),
+  new Int32Array(81),
+  new Int32Array(81),
+]);
+const Fb = new Int32Array(81);
+let Fh = 0;
+let Fn = 0;
+let Fp = 0;
+let Nc = -1;
+let Ni = 0;
+
+function Fq(c: number): void {
+  if (Fn === 81) {
+    if (Fb[Fh] === 37) Fp -= 1;
+  } else Fn += 1;
+  Fb[Fh] = c;
+  if (c === 37) Fp += 1;
+  if (++Fh === 81) Fh = 0;
+}
+function Fe(): number {
+  if (!Fn) return 0;
+  const l = Fb[(Fh + 80) % 81]!;
+  if (l === 37) return 2;
+  return hx(l) >= 0 && Fn > 1 && Fb[(Fh + 79) % 81] === 37 ? 1 : 0;
+}
+function Fl(): boolean {
+  if (!Fn) return false;
+  const l = Fb[(Fh + 80) % 81]!;
+  if (hx(l) < 0) return az(l);
+  if (!Fp) return az(l);
+  let s = '';
+  for (let j = 0, x = (Fh - Fn + 81) % 81; j < Fn; j += 1) {
+    s += String.fromCodePoint(Fb[x]!);
+    x = x === 80 ? 0 : x + 1;
+  }
+  for (let k = 0; k < 4; k += 1) {
+    const w = s.replaceAll(/%([0-9a-f]{2})/gi, (_, h) =>
+      String.fromCodePoint(parseInt(h, 16)),
+    );
+    if (w === s) break;
+    s = w;
+  }
+  for (let j = s.length - 1; j >= 0; j -= 1) {
+    const c = s.codePointAt(j)!;
+    if (!ib(c)) return az(c);
+  }
+  return false;
+}
+
+// Resolves the next effective character after i into Nc/Ni: skips controls
+// and removable escapes, and decodes percent/UTF-8 up to four passes across
+// adjacent or nested encodings. Complex splits fill a bounded kept-stream
+// window; simple literals and single `%HH` bytes take the fast path.
+function nx(
+  t: string,
+  i: number,
+  pv: boolean,
+  d: number,
+  eb: ReturnType<typeof escapeBounds>,
+): void {
+  const L = t.length;
+  for (;;) {
+    if (i >= L) {
+      Nc = -1;
+      Ni = L;
+      return;
+    }
+    const c = t.codePointAt(i)!;
+    if (ev(c)) {
+      i = E(t, i, eb, pv, 0, d);
+      continue;
+    }
+    if (ib(c)) {
+      i += cw(c);
+      continue;
+    }
+    if (c !== 37) {
+      Nc = c;
+      Ni = i + cw(c);
+      return;
+    }
+    const h1 = hx(t.codePointAt(i + 1) ?? 0);
+    const h2 = hx(t.codePointAt(i + 2) ?? 0);
+    if (h1 >= 0 && h2 >= 0) {
+      const b = (h1 << 4) | h2;
+      if (b === 37) {
+        fillp(t, i, pv, d, eb);
+      } else if (b < 0x80) {
+        if (ib(b) || ev(b)) {
+          i += 3;
+          continue;
+        }
+        Nc = b;
+        Ni = i + 3;
+        return;
+      } else {
+        Nc = -2;
+        Ni = i + 3;
+        return;
+      }
+    } else {
+      fillp(t, i, pv, d, eb);
+    }
+    if (Nc < 0) return;
+    if (ib(Nc) || ev(Nc)) {
+      i = Ni;
+      continue;
+    }
+    return;
+  }
+}
+function fillp(
+  t: string,
+  start: number,
+  pv: boolean,
+  d: number,
+  eb: ReturnType<typeof escapeBounds>,
+): void {
+  if (d > 7) d = 7;
+  const z = Fs[d]!;
+  const av = z[0]!;
+  const ae = z[1]!;
+  let bv = z[2]!;
+  let be = z[3]!;
+  const L = t.length;
+  let n = 0;
+  let p = start;
+  while (p < L && n < 81) {
+    const c = t.codePointAt(p)!;
+    if (ev(c)) {
+      const need =
+        n && av[n - 1] === 37
+          ? 2
+          : n > 1 && av[n - 2] === 37 && hx(av[n - 1]!) >= 0
+            ? 1
+            : 0;
+      p = E(t, p, eb, pv, need, d + 1);
+      continue;
+    }
+    if (ib(c)) {
+      p += cw(c);
+      continue;
+    }
+    av[n] = c;
+    ae[n] = p + cw(c);
+    n += 1;
+    p += cw(c);
+  }
+  let ca = av;
+  let ce = ae;
+  for (let k = 0; k < 4 && n; k += 1) {
+    n = Pp(ca, ce, n, bv, be);
+    const tv = ca;
+    ca = bv;
+    bv = tv;
+    const te = ce;
+    ce = be;
+    be = te;
+    if (n && ca[0] !== 37) break;
+  }
+  Nc = n ? ca[0]! : -1;
+  Ni = n ? ce[0]! : p;
+}
+function p1(t: string, i: number): number {
+  let s = t.slice(i, i + 81);
+  for (let k = 0; k < 4 && s[0] === '%'; k += 1) {
+    const w = s.replaceAll(/%([0-9a-f]{2})/gi, (_, h) =>
+      String.fromCodePoint(parseInt(h, 16)),
+    );
+    if (w === s) break;
+    s = w;
+  }
+  return s ? s.codePointAt(0)! : -1;
+}
+function ei(t: string): boolean {
+  if (EI.test(t)) return true;
+  for (let i = t.indexOf('\u001b%'); i >= 0; i = t.indexOf('\u001b%', i + 1)) {
+    const j = i + 1;
+    const b = dq(t, j + 1);
+    if (b >= 0 && b < 0x80 && b !== 37) {
+      if (ct(b)) return true;
+    } else if (b === 37 && ct(p1(t, j))) return true;
+  }
+  return false;
+}
+
+function K(
+  t: string,
+  p: number,
+  eb: ReturnType<typeof escapeBounds>,
+  d: number,
+): number {
   const c = lc(t.codePointAt(p)!);
   const s =
     c === 102
@@ -217,29 +454,108 @@ function K(t: string, p: number): number {
           : c === 100
             ? 'Documents and Settings'
             : '';
-  if (s && eq(t, p, s) >= 0) return 1;
-  if (!az(c)) return 0;
-  const j = eq(t, p + 1, ':');
-  if (j < 0) return 0;
-  return eq(t, j, '/') >= 0 || eq(t, j, '\\') >= 0 ? 2 : 0;
-}
-function pl(t: string, p: number): boolean {
-  if (az(t.codePointAt(p - 1)!)) return true;
-  let s = t.slice(Math.max(0, p - 81), p);
-  for (let n = 0; n < 4; n += 1)
-    s = s.replaceAll(/%([0-9a-f]{2})/gi, (_, h) =>
-      String.fromCodePoint(parseInt(h, 16)),
-    );
-  return az(s.codePointAt(s.length - 1)!);
-}
-function E(t: string, p: number, eb: ReturnType<typeof escapeBounds>): number {
-  const e = scanEscape(t, p, eb).end;
-  const f = e - 1;
-  if (f > p && az(t.codePointAt(f)!)) {
-    const k = K(t, f);
-    if (k) return k === 2 && pl(t, p) ? e : f;
+  if (s) {
+    let i = p + 1;
+    let pv = true;
+    for (let j = 1; j < s.length; j += 1) {
+      nx(t, i, pv, d, eb);
+      if (Nc < 0 || lc(Nc) !== lc(s.codePointAt(j)!)) return 0;
+      i = Ni;
+      pv = az(Nc);
+    }
+    return 1;
   }
-  return e;
+  if (!az(c)) return 0;
+  nx(t, p + 1, true, d, eb);
+  if (Nc !== 58) return 0;
+  const j = Ni;
+  nx(t, j, false, d, eb);
+  const c2: number = Nc;
+  return c2 === 47 || c2 === 92 ? 2 : 0;
+}
+function E(
+  t: string,
+  p: number,
+  eb: ReturnType<typeof escapeBounds>,
+  plv: boolean,
+  need: number,
+  d: number,
+): number {
+  const se = scanEscape(t, p, eb).end;
+  if (need && se > p + 1) {
+    const h1 = hx(t.codePointAt(p + 1) ?? 0);
+    if (h1 >= 0 && (need === 1 || hx(t.codePointAt(p + 2) ?? 0) >= 0))
+      return p + 1;
+    const f = se - 1;
+    if (
+      f > p + 1 &&
+      hx(t.codePointAt(f) ?? 0) >= 0 &&
+      (need === 1 || hx(t.codePointAt(se) ?? 0) >= 0)
+    )
+      return f;
+  }
+  if (se > p + 1) {
+    const f = se - 1;
+    if (az(t.codePointAt(f)!)) {
+      const k = d < 6 ? K(t, f, eb, d) : 0;
+      if (k) return k === 2 && plv ? se : f;
+    }
+  }
+  return se;
+}
+function spl(t: string): boolean {
+  let need = 0;
+  let dirty = false;
+  let eb: ReturnType<typeof escapeBounds> | undefined;
+  for (let p = 0; p < t.length;) {
+    const c = t.codePointAt(p)!;
+    if (ev(c)) {
+      if (need) {
+        dirty = true;
+        const h1 = hx(t.codePointAt(p + 1) ?? 0);
+        if (h1 >= 0 && (need === 1 || hx(t.codePointAt(p + 2) ?? 0) >= 0)) {
+          p += 1;
+          continue;
+        }
+        eb ??= escapeBounds(t);
+        const se = scanEscape(t, p, eb).end;
+        const f = se - 1;
+        if (
+          f > p + 1 &&
+          hx(t.codePointAt(f) ?? 0) >= 0 &&
+          (need === 1 || hx(t.codePointAt(se) ?? 0) >= 0)
+        ) {
+          p = f;
+          continue;
+        }
+        p = se;
+        continue;
+      }
+      eb ??= escapeBounds(t);
+      p = scanEscape(t, p, eb).end;
+      continue;
+    }
+    if (ib(c)) {
+      if (need) dirty = true;
+      p += cw(c);
+      continue;
+    }
+    if (c === 37) {
+      need = 2;
+      dirty = false;
+    } else if (need === 2 && hx(c) >= 0) {
+      need = 1;
+    } else if (need === 1 && hx(c) >= 0) {
+      if (dirty) return true;
+      need = 0;
+      dirty = false;
+    } else {
+      need = 0;
+      dirty = false;
+    }
+    p += cw(c);
+  }
+  return false;
 }
 function G(v: V, r: string, a: number, b: number): string {
   let s = '';
@@ -323,7 +639,7 @@ function bs(s: V, p: number, b: number, n: number): number[] | null {
 
 // One bounded pass. Valid escapes decode; an invalid UTF-8 leading byte
 // stays literal and later valid escapes still decode.
-function ps(s: V): V | null {
+function ps(s: V, g0?: boolean): V | null {
   const { t } = s;
   const L = t.length;
   let f = t.indexOf('%');
@@ -332,20 +648,22 @@ function ps(s: V): V | null {
     const b = ba(s, f);
     if (b >= 0) {
       const n = ul(b);
-      if (n === 1) {
-        ok = true;
-        break;
-      }
-      if (n > 1) {
-        const r = bs(s, f, b, n);
-        if (r) {
-          try {
-            U.decode(new Uint8Array(r));
-            ok = true;
-            break;
-          } catch {
-            // Invalid UTF-8 stays literal; keep scanning.
+      if (n) {
+        let v = n === 1;
+        if (n > 1) {
+          const r = bs(s, f, b, n);
+          if (r) {
+            try {
+              U.decode(new Uint8Array(r));
+              v = true;
+            } catch {
+              // Invalid UTF-8 stays literal; keep scanning.
+            }
           }
+        }
+        if (v && (!g0 || dp(s, f, f + 3 * n))) {
+          ok = true;
+          break;
         }
       }
     }
@@ -414,12 +732,13 @@ function ps(s: V): V | null {
     }
     const q = g ? p + 3 * n : p + 3 * u;
     if (g) {
-      let gap = false;
-      if (s.b)
-        for (let j = p + 1; j < q; j += 1) gap ||= bf(s, j) !== af(s, j - 1);
-      if (gap) put(v, 0, 0);
-      else put(v, bf(s, p), af(s, q - 1));
-      ch = true;
+      const gap = dp(s, p, q);
+      if (g0 && !gap) cp(p, q);
+      else {
+        if (gap) put(v, 0, 0);
+        else put(v, bf(s, p), af(s, q - 1));
+        ch = true;
+      }
     } else cp(p, q);
     p = q;
   }
@@ -447,11 +766,14 @@ function vw(s: V): V {
   let Q = 0;
   let p = 0;
   let AS: Uint8Array | undefined;
-  let nx = t.indexOf('@');
+  let atx = t.indexOf('@');
   let sl = 0;
   let rp: string[] = [];
   let tl = 0;
   let rs = 0;
+  Fh = 0;
+  Fn = 0;
+  Fp = 0;
   const fl = (e: number): void => {
     if (e > rs) {
       rp.push(t.slice(rs, e));
@@ -459,13 +781,17 @@ function vw(s: V): V {
       tl += e - rs;
     }
   };
-  const rg = (p0: number): number => {
+  const rg = (p0: number, pv?: boolean, nd?: number): number => {
     let x = p0;
     let sr = false;
     while (x < L && !gp(s, x)) {
       const c = t.codePointAt(x)!;
       if (ev(c)) {
-        const e = E(t, x, eb);
+        if (pv === undefined) {
+          pv = Fl();
+          nd = Fe();
+        }
+        const e = E(t, x, eb, pv, nd!, 0);
         if (hl(t, x, e)) sl += 1;
         x = e;
         continue;
@@ -505,25 +831,33 @@ function vw(s: V): V {
       const z = cw(c);
       if (gp(s, p)) {
         fl(p);
+        Fq(47);
         C.push(tl);
         p += 1;
         rs = p;
         continue;
       }
-      const k = ev(c) ? E(t, p, eb) : ib(c) ? p + z : 0;
+      let pv: boolean | undefined;
+      let nd: number | undefined;
+      let k = 0;
+      if (ev(c)) {
+        pv = Fl();
+        nd = Fe();
+        k = E(t, p, eb, pv, nd, 0);
+      } else if (ib(c)) k = p + z;
       if (k > p) {
         fl(p);
         const at0 = p;
         sl = hl(t, p, k) ? 1 : 0;
-        p = rg(k);
-        if (au && nx >= 0) {
-          if (nx < at0) nx = t.indexOf('@', at0);
-          if (nx >= 0 && nx < p) {
+        p = rg(k, pv, nd);
+        if (au && atx >= 0) {
+          if (atx < at0) atx = t.indexOf('@', at0);
+          if (atx >= 0 && atx < p) {
             const bits = (AS ??= new Uint8Array((L + 7) >> 3));
             bits[at0 >> 3] = bits[at0 >> 3]! | (1 << (at0 & 7));
             an += 1;
             ol += 1;
-            nx = t.indexOf('@', p);
+            atx = t.indexOf('@', p);
           }
         }
         while (sl--) C.push(tl);
@@ -532,12 +866,14 @@ function vw(s: V): V {
       }
       if (sp(c)) {
         fl(p);
+        Fq(c);
         ep = p;
         p += 1;
         rs = p;
         ed = true;
         break;
       }
+      Fq(c);
       p += z;
     }
     fl(p);
@@ -576,7 +912,7 @@ function vw(s: V): V {
           const z2 = cw(c2);
           if (gp(s, x)) break;
           if (ev(c2)) {
-            x = E(t, x, eb);
+            x = E(t, x, eb, false, 0, 0);
             continue;
           }
           if (ib(c2)) {
@@ -692,11 +1028,15 @@ function vw(s: V): V {
       }
     }
   };
+  Fh = 0;
+  Fn = 0;
+  Fp = 0;
   while (p < L) {
     const c = t.codePointAt(p)!;
     const z = cw(c);
     if (gp(s, p)) {
       pc(rs, p);
+      Fq(47);
       if (D[di++]) {
         P[O++] = '/';
         nb[o] = s.b![p]!;
@@ -707,12 +1047,19 @@ function vw(s: V): V {
       rs = p;
       continue;
     }
-    const k = ev(c) ? E(t, p, eb) : ib(c) ? p + z : 0;
+    let pv: boolean | undefined;
+    let nd: number | undefined;
+    let k = 0;
+    if (ev(c)) {
+      pv = Fl();
+      nd = Fe();
+      k = E(t, p, eb, pv, nd, 0);
+    } else if (ib(c)) k = p + z;
     if (k > p) {
       pc(rs, p);
       const gs = p;
       sl = hl(t, p, k) ? 1 : 0;
-      p = rg(k);
+      p = rg(k, pv, nd);
       const ax = AS && AS[gs >> 3]! & (1 << (gs & 7));
       if (sl > 0) {
         const dk = D[di]!;
@@ -741,6 +1088,7 @@ function vw(s: V): V {
       rs = p;
       continue;
     }
+    Fq(c);
     p += z;
   }
   pc(rs, p);
@@ -768,19 +1116,33 @@ function dc(s: V): V {
     const h = k !== null && Qc.get(k);
     if (h) return h;
     let n = 4;
+    let fix = false;
     while (n > 0) {
       let d = ps(v);
       if (!d) break;
       while (d) {
         v = d;
         n -= 1;
-        if (SPLIT.test(v.t)) v = vw(v);
+        if (spl(v.t)) {
+          const w = vw(v);
+          if (w !== v) {
+            v = w;
+            if (n === 0) fix = true;
+          }
+        }
         d = n > 0 ? ps(v) : null;
       }
       const w = vw(v);
       if (w === v) break;
       v = w;
+      if (n === 0) fix = true;
     }
+    if (fix && Z(v.t))
+      for (let i = 0; i < 4; i += 1) {
+        const d = ps(v, true);
+        if (!d) break;
+        v = vw(d);
+      }
     if (k && k.length <= 64 && v.b) {
       if (Qc.size >= 256) Qc.clear();
       Qc.set(k, v);
@@ -858,7 +1220,7 @@ function run(uri: string, pa?: boolean): PathAnalysis {
   let r!: string;
   let v: V | undefined;
   const raw: V = { t: uri, b: null, a: null };
-  if (EI.test(uri)) {
+  if (ei(uri)) {
     v = dc(raw);
     if (v.b) {
       r = uri.replaceAll('\\', '/');

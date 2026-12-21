@@ -832,7 +832,7 @@ describe('S9 display-URI hardening documentation', () => {
         'nested `%25` layers of those, literal ESC followed by an encoded ESC continuation',
       );
       expect(text).toContain(
-        'literal ESC `[` or C1 CSI `0x9B` followed by any encoded CSI-legal byte (`%[2-7][0-9A-F]`, 0x20-0x7F) before the first literal printable byte or `%` (including an encoded final byte)',
+        'literal ESC `[` or C1 CSI `0x9B` followed by any encoded CSI byte (`%[2-7][0-9A-F]` excluding `%7F`, so 0x20-0x7E) before the first literal CSI final byte (`0x40`-`0x7E`) or `%` (including an encoded final byte)',
       );
       expect(text).toContain(
         'the introducer `0x9B` is excluded from the interior so starts cannot overlap (linear scan)',
@@ -979,7 +979,7 @@ describe('S9 display-URI hardening documentation', () => {
       );
       expect(text).toContain('nested `%25` layers of those');
       expect(text).toContain(
-        'literal ESC `[` or C1 CSI `0x9B` followed by any encoded CSI-legal byte (`%[2-7][0-9A-F]`, 0x20-0x7F) before the first literal printable byte or `%` (including an encoded final byte)',
+        'literal ESC `[` or C1 CSI `0x9B` followed by any encoded CSI byte (`%[2-7][0-9A-F]` excluding `%7F`, so 0x20-0x7E) before the first literal CSI final byte (`0x40`-`0x7E`) or `%` (including an encoded final byte)',
       );
       expect(text).toContain(
         'the introducer `0x9B` is excluded from the interior so starts cannot overlap (linear scan)',
@@ -1154,6 +1154,80 @@ describe('S9 display-URI hardening documentation', () => {
     }
     expect(backlogText).toContain(
       'non-contiguous 160/64/96/272 with external=96',
+    );
+  });
+
+  it('pins the round-13 effective-stream, split-preservation, cleanup and wording contract', () => {
+    const agentText = normalized(
+      section(
+        agent,
+        'The summary does not expose absolute input paths.',
+        '## Recommended agent workflow',
+      ),
+    );
+    const limitationsText = normalized(markdownRow(limitations, 'Display URI'));
+    const architectureText = normalized(
+      section(
+        architecture,
+        '- `displayUri` shares `analyzePath`',
+        '- One comparator in `src/text`',
+      ),
+    );
+
+    for (const text of [agentText, limitationsText, architectureText]) {
+      expect(text).toMatch(
+        /token-start and drive-predecessor decisions evaluate on the effective kept\/decoded stream/i,
+      );
+      expect(text).toContain('a consumed escape never supplies a predecessor');
+      expect(text).toContain('`%25%35%44`');
+      expect(text).toContain('`%6%1B[0m8ome');
+      expect(text).toContain('7-bit ESC-introduced OSC');
+      expect(text).toContain('8-bit C1 introducer');
+      expect(text).toContain('excluding `%7F`');
+      expect(text).toContain(
+        'first literal CSI final byte (`0x40`-`0x7E`) or `%`',
+      );
+      expect(text).toContain(
+        'through this contributed-separator suppression path',
+      );
+      expect(text).toContain('malformed CSI-internal abort residual');
+      expect(text).toContain(String.raw`%25252541%\u001bx07%07`);
+      expect(text).toContain(String.raw`proj/%25252541login.feature`);
+    }
+
+    const resolved = normalized(
+      section(
+        normalized(backlog),
+        '**B-067 Display-URI hardening**',
+        '**B-069 Featureless Messages grouping**',
+      ),
+    );
+    const evidence = [normalized(redRun), normalized(tasks)];
+    for (const text of [resolved, ...evidence]) {
+      expect(text).toContain('Round 13 fixer');
+      expect(text).toContain('effective kept/decoded stream');
+      expect(text).toContain('1321/1321 S9 green');
+      expect(text).toContain('479,320 B (ceiling 479,500, headroom 180)');
+      expect(text).toContain('409,385 B (ceiling 409,500, headroom 115)');
+      expect(text).toContain(
+        '2026-12-21 user budget decision approved ceilings 479,500 B for `dist/cli.js` and 409,500 B for `dist/index.js`',
+      );
+      expect(text).toContain(
+        '2026-12-20 market comparison found no peer with an equal feature list and Tolkira remains the smallest feature-rich single-file report',
+      );
+      expect(text).not.toContain('awaiting ceiling approval');
+      expect(text).not.toContain('over by 5,500 B');
+      expect(text).toContain(
+        'task 9.1 stays ticked and task 9.2 stays unchecked pending host rows 1-5',
+      );
+    }
+    for (const text of evidence) {
+      expect(text).toContain('Round 12/13 supersedes');
+    }
+    const taskText = normalized(tasks);
+    expect(taskText).toContain('- [x] 9.1 TDD-Red');
+    expect(taskText).toContain(
+      '- [ ] 9.2 Implement bounded iterative percent decoder',
     );
   });
 });

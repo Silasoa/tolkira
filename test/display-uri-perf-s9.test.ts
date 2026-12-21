@@ -27,17 +27,23 @@ interface MemoryRow {
   dr: number;
   rh: number;
   rb: number;
+  da: number;
 }
 
 function memoryChild(
   setup: string,
   expected: string,
   forbidden?: string,
+  settled = false,
 ): Promise<MemoryRow> {
+  const args = [expected];
+  if (forbidden !== undefined || settled)
+    args.push(
+      forbidden === undefined ? 'undefined' : JSON.stringify(forbidden),
+    );
+  if (settled) args.push('true');
   return runPerfChild<MemoryRow>(
-    `${setup}\n__out(__runMemory(uri, ${expected}${
-      forbidden === undefined ? '' : `, ${JSON.stringify(forbidden)}`
-    }));`,
+    `${setup}\n__out(__runMemory(uri, ${args.join(', ')}));`,
     CHILD_TIMEOUT,
   );
 }
@@ -214,14 +220,13 @@ __out({ small: __measured(homeLike(32000)), large: __measured(homeLike(256000)) 
           expected: `'proj/' + segment.repeat(repetition) + 'login.feature'`,
         },
         {
-          // Fresh-child cold envelope on Node 26.15.1 (8 runs): heap
-          // +54.0-70.7 MiB (clusters ~54/~67), arrayBuffers/external +10.2,
-          // RSS +121.0-126.2 MiB; coverage run reached +143.1 RSS. Ceilings
-          // 96/24/56/160 leave 25.3/13.8/45.8/33.8 MiB. Catches per-unit
-          // object maps, Set/Map rewrites or a lost linear removal scan
-          // (>13.8 MiB buffers); does not catch a <=25 MiB heap growth or a
-          // coverage RSS spike below 160, so do not lower the RSS ceiling
-          // without rerunning the fresh 8-run envelope.
+          // Fresh-child cold envelope on Node 26.15.1 (2 runs): heap
+          // +81.9 MiB, arrayBuffers +7.6, external +7.7, RSS +102.4-102.5;
+          // ceilings 96/24/56/160 leave 14.1/16.4/48.3/57.5 MiB. Catches
+          // per-unit object maps, Set/Map rewrites or a lost linear removal
+          // scan (>16.4 MiB buffers); does not catch <=14.1 MiB heap growth,
+          // and the earlier 8-run envelope (+54.0-70.7 heap, +10.2 buffers,
+          // +121.0-126.2 RSS, coverage +143.1 RSS) leaves the same guard.
           name: 'slash-bearing escape and control spans',
           segment: '\u001b/\u0007',
           limitMiB: 96,
@@ -238,13 +243,13 @@ __out({ small: __measured(homeLike(32000)), large: __measured(homeLike(256000)) 
           expected: `'proj/login.feature'`,
         },
         {
-          // Fresh-child cold envelope (5 runs on Node 26.15.1): heap
-          // +125.4-133.1 MiB (bimodal GC layout), arrayBuffers +50.9,
-          // external +51.0, RSS +221.5-228.1 MiB; ceilings 160/64/96/272
-          // (external = bufferLimit+32 = 96) leave 26.9/13.1/45.0/43.9 MiB
-          // = 13-45 MiB, buffers tightest. Catches per-unit object maps or
+          // Fresh-child cold envelope (Node 26.15.1, 2 runs): heap
+          // +64.0-120.5 MiB (bimodal GC layout), arrayBuffers +50.9,
+          // external +50.9-51.1, RSS +184.0-230.8 MiB; ceilings 160/64/96/272
+          // (external = bufferLimit+32 = 96) leave 39.5/13.1/45.0/41.2 MiB
+          // (worst mode), buffers tightest. Catches per-unit object maps or
           // Set/Map fallback (~2x buffers) and an unshared second raw view;
-          // does not catch heap variance under 26.9 MiB or buffers under
+          // does not catch heap variance under 39.5 MiB or buffers under
           // 13.1 MiB, so keep 64 as the buffers floor unless the fresh
           // envelope is rerun.
           name: 'non-contiguous UTF-8 fallback chunks',
@@ -413,18 +418,22 @@ const expected = 'proj';`,
     async () => {
       // Fresh-child single-call guard: a leading literal C1 OSC or C1 CSI
       // must not trigger the pre-decode path for non-decoding percent payloads.
-      // The plain baseline measures the ps pre-scan, and the same-length
-      // control baseline (same prefix plus x's, no %HH) measures the vw map
-      // cost in the same child. The overlong row asserts controlMs +
-      // plainMs * 1.6 + 100 ms so old double pre-decode (~2x plain + control)
-      // still fails while a single decode passes under parallel load. %FF has
-      // a small ~46 ms ps pre-scan dominated by the ~110 ms map cost; its
-      // ratio guard was non-discriminating (old 922c621 mirror passed), so
-      // only its absolute and memory ceilings remain. Literal CSI removal
-      // allocates vw maps (~30.5 MiB buffers/external) and is intentionally
-      // bounded by the same 48/40/48/96 ceilings instead of the no-offset-map
-      // row's 32/4/8 limits; the 40 MiB buffers ceiling still catches decode
-      // map allocation on top of vw maps.
+      // Warmed median-of-3 plain and same-length control baselines (same
+      // prefix plus x's, no %HH) measure ps pre-scan and vw map cost in the
+      // same child. The overlong row asserts controlMs + plainMs * 1.3 +
+      // 100 ms so old double pre-decode (~2x plain + control) still fails
+      // while a single decode passes under parallel load. %FF has a small
+      // ps pre-scan dominated by the map cost; its ratio guard was
+      // non-discriminating (old 922c621 mirror passed), so only its absolute
+      // and memory ceilings remain. Exact fresh-child measurements (Node
+      // 26.15.1): overlong OSC/CSI 1,262-1,273 ms (plain 1,150-1,168,
+      // control 129-134), heap +4.8, buffers/external +30.5, RSS +38.8-39.0;
+      // %FF OSC/CSI 174-175 ms (plain ~40, control 129-130), heap +3.9,
+      // buffers/external +30.5, RSS +34.2-34.3. Literal CSI removal allocates
+      // vw maps (~30.5 MiB buffers/external) and is intentionally bounded by
+      // the same 48/40/48/96 ceilings instead of the no-offset-map row's
+      // 32/4/8 limits; the 40 MiB buffers ceiling still catches decode map
+      // allocation on top of vw maps.
       for (const entry of [
         {
           name: 'OSC prefix + overlong UTF-8',
@@ -470,24 +479,19 @@ const expected = 'proj';`,
           dr: number;
           rh: number;
           rb: number;
+          da: number;
         }>(
           `const segment = ${JSON.stringify(entry.segment)};
 const repetition = ${entry.repetition};
 const prefix = ${JSON.stringify(entry.prefix)};
 const plain = segment.repeat(repetition);
-__settle();
-let started = performance.now();
-displayUri(plain);
-const plainMs = performance.now() - started;
+const plainMs = __measured(plain, 3).ms;
 const control = prefix + 'x'.repeat(plain.length);
-__settle();
-started = performance.now();
-displayUri(control);
-const controlMs = performance.now() - started;
+const controlMs = __measured(control, 3).ms;
 const uri = prefix + plain;
 __settle();
 const before = __mem();
-started = performance.now();
+let started = performance.now();
 let display = displayUri(uri);
 const ms = performance.now() - started;
 const after = __mem();
@@ -509,6 +513,7 @@ __out({
   dr: (after.rss - before.rss) / 1048576,
   rh: (retained.heapUsed - before.heapUsed) / 1048576,
   rb: (retained.arrayBuffers - before.arrayBuffers) / 1048576,
+  da: 0,
 });`,
           CHILD_TIMEOUT,
         );
@@ -517,7 +522,7 @@ __out({
         expect(result.ms, entry.name).toBeLessThan(entry.ms);
         if (entry.ratio) {
           expect(result.ms, entry.name).toBeLessThanOrEqual(
-            result.controlMs + result.plainMs * 1.6 + LINEAR_FLOOR_MS,
+            result.controlMs + result.plainMs * 1.3 + LINEAR_FLOOR_MS,
           );
         }
         expectMemory(
@@ -539,12 +544,18 @@ __out({
   it(
     'keeps 4 MB literal-CSI encoded percent escapes within explicit ceilings',
     async () => {
-      // Fresh-child cold envelope (5 runs on Node 26.15.1): 392-395 ms,
-      // heap +61.3 MiB, arrayBuffers +7.6, external +38.2, RSS +118.6,
-      // retained heap +4.0/buffers 0; ceilings 2000 ms and 96/16/48/160 MiB
-      // leave 34.7/8.4/9.8/41.4 MiB. Catches per-unit object maps or losing
-      // the narrowed CSI pre-decode trigger (observed ~90-111 MiB heap and
-      // 36-38 MiB buffers); does not catch <9.8 MiB external variance.
+      // Fresh-child settled envelope (5 runs on Node 26.15.1, sequential and
+      // 3-way concurrent): 411-477 ms; the __settle() before the snapshot
+      // makes dh/db/de/dr stable post-GC retained deltas (+6.9/0/0.06/+110
+      // MiB), retained heap +9.78 MiB (headroom 6.22 below 16), buffers 0,
+      // and deterministic total_allocated_bytes delta da +329.6-332.3 MiB.
+      // Ceilings 2000 ms and 96/16/48/160 MiB plus da 310-360 catch per-unit
+      // object maps and losing the narrowed CSI pre-decode trigger (mutation
+      // removing the CSI alternative fails ok, da +280.4-282.7 and RSS
+      // +146.5-146.8; the old immediate mutation row showed heap +101.5-107.5,
+      // arrayBuffers +22.9, external +23.0, RSS +201.6-209.6, so the settled
+      // snapshot trades peak buffers for the da proxy). Does not catch
+      // <6.2 MiB retained heap variance.
       const segment = '%25\u0007';
       const repetition = 1_000_000;
       const result = await memoryChild(
@@ -553,9 +564,13 @@ const repetition = ${repetition};
 const uri = ${JSON.stringify(BASE)} + '\\u009b' + segment.repeat(repetition) + 'login.feature';
 const expected = 'proj/' + '%25'.repeat(repetition - 1) + 'login.feature';`,
         'expected',
+        undefined,
+        true,
       );
 
       expect(result.ok).toBe(true);
+      expect(result.da, 'literal CSI allocation proxy').toBeGreaterThan(310);
+      expect(result.da, 'literal CSI allocation proxy').toBeLessThan(360);
       expectMemory(
         result,
         {
@@ -567,6 +582,68 @@ const expected = 'proj/' + '%25'.repeat(repetition - 1) + 'login.feature';`,
         },
         'literal CSI encoded escapes',
       );
+    },
+    CHILD_TIMEOUT,
+  );
+
+  it(
+    'keeps 4 MB drive-final escapes and SPLIT decoys within explicit ceilings',
+    async () => {
+      // Fresh-child settled envelopes (Node 26.15.1, sequential and 3-way
+      // concurrent): A4 drive-final `ESC a%3A/` 666,666 reps ~4.3 MB:
+      // 715-775 ms, heap +4.1, buffers 0, external 0.1, RSS +130-131;
+      // slash-letter `1 ESC a:/` 800,000 reps 4 MB: 522-573 ms, heap +7.1,
+      // RSS +56-57; `%6%076ile:///` 333,333 reps 4.3 MB: 527-590 ms, heap
+      // +4.4, RSS +122-123; `%6%078ome` 400,000 reps 4 MB: 467-528 ms, heap
+      // +7.9, RSS +147-151. Settled ceilings 1800/1100/1500/1500 ms and
+      // 24/8/16/192 MiB (retained heap 16) leave 8+ MiB heap on the largest
+      // row and catch the pre-fix 5x/2.7x pl and SPLIT regressions.
+      const rows = [
+        {
+          name: 'drive-final escape shape',
+          setup: `const uri = ${JSON.stringify(BASE)} + '\\u009ba%3A/'.repeat(666_666) + 'login.feature';
+const expected = 'proj/login.feature';`,
+          ms: 1800,
+        },
+        {
+          name: 'drive-final slash-letter shape',
+          setup: `const uri = '1\\u009ba:/'.repeat(800_000);
+const expected = '1a:/'.repeat(800_000);`,
+          ms: 1100,
+        },
+        {
+          name: 'SPLIT file scheme decoys',
+          setup: `const uri = '%6%076ile:///'.repeat(333_333) + 'login.feature';
+const expected = 'login.feature';`,
+          ms: 1500,
+        },
+        {
+          name: 'SPLIT home decoys',
+          setup: `const uri = '%6%078ome'.repeat(400_000);
+const expected = 'home'.repeat(400_000);`,
+          ms: 1500,
+        },
+      ];
+      for (const entry of rows) {
+        const result = await memoryChild(
+          entry.setup,
+          'expected',
+          undefined,
+          true,
+        );
+        expect(result.ok, entry.name).toBe(true);
+        expectMemory(
+          result,
+          {
+            ms: entry.ms,
+            heap: 24,
+            buffers: 8,
+            external: 16,
+            rss: 192,
+          },
+          entry.name,
+        );
+      }
     },
     CHILD_TIMEOUT,
   );
@@ -602,30 +679,38 @@ __out({ ms: performance.now() - started, display });`,
     async () => {
       // Fresh-child linear guard for the ReDoS shape: repeated 0x9B bytes
       // leave no valid %HH and also end in an invalid %GG pair. Old quadratic
-      // backtracking took ~3.9 s at 128k; 64k is >1 s, while the linear scan is
-      // ~4-8 ms. A 600 ms absolute ceiling and 8x ratio catch the old shape.
-      const { small, large, smallBad, largeBad } = await runPerfChild<{
-        small: Timed;
-        large: Timed;
-        smallBad: Timed;
-        largeBad: Timed;
-      }>(
-        `const make = (count, tail) =>
+      // backtracking took ~3.9 s at 128k; 64k is >1 s, while the linear scan at
+      // 16k/64k/131k is ~1-6 ms. A 600 ms absolute ceiling and 8x ratio catch
+      // the old shape; the 131k case matches the recorded envelope.
+      const { small, large, huge, smallBad, largeBad, hugeBad } =
+        await runPerfChild<{
+          small: Timed;
+          large: Timed;
+          huge: Timed;
+          smallBad: Timed;
+          largeBad: Timed;
+          hugeBad: Timed;
+        }>(
+          `const make = (count, tail) =>
   'file:///home/alice/proj/' + '\\u009b'.repeat(count) + tail;
 __out({
   small: __measured(make(16384, '')),
   large: __measured(make(65536, '')),
+  huge: __measured(make(131072, '')),
   smallBad: __measured(make(16384, '%GG')),
   largeBad: __measured(make(65536, '%GG')),
+  hugeBad: __measured(make(131072, '%GG')),
 });`,
-        CHILD_TIMEOUT,
-      );
+          CHILD_TIMEOUT,
+        );
 
       for (const [result, expected] of [
         [small, 'proj'],
         [large, 'proj'],
+        [huge, 'proj'],
         [smallBad, 'proj/G'],
         [largeBad, 'proj/G'],
+        [hugeBad, 'proj/G'],
       ] as const) {
         expect(result.display).toBe(expected);
         expect(result.display).not.toContain(USER);
@@ -633,7 +718,9 @@ __out({
         expect(result.ms).toBeLessThan(600);
       }
       expect(large.ms).toBeLessThanOrEqual(linearLimit(small.ms, 8, 5));
+      expect(huge.ms).toBeLessThanOrEqual(linearLimit(small.ms, 16, 5));
       expect(largeBad.ms).toBeLessThanOrEqual(linearLimit(smallBad.ms, 8, 5));
+      expect(hugeBad.ms).toBeLessThanOrEqual(linearLimit(smallBad.ms, 16, 5));
     },
     CHILD_TIMEOUT,
   );
