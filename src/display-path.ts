@@ -116,43 +116,45 @@ const utf8Length = (lead: number): number =>
         : 0;
 
 function decodeUtf8(bytes: number[]): number {
-  if (bytes.length === 2) {
-    return ((bytes[0]! & 0x1f) << 6) | (bytes[1]! & 0x3f);
+  let cp =
+    bytes[0]! & (bytes.length === 2 ? 0x1f : bytes.length === 3 ? 0x0f : 0x07);
+  for (let i = 1; i < bytes.length; i += 1) {
+    cp = (cp << 6) | (bytes[i]! & 0x3f);
   }
-  if (bytes.length === 3) {
-    return (
-      ((bytes[0]! & 0x0f) << 12) |
-      ((bytes[1]! & 0x3f) << 6) |
-      (bytes[2]! & 0x3f)
-    );
-  }
-  return (
-    ((bytes[0]! & 0x07) << 18) |
-    ((bytes[1]! & 0x3f) << 12) |
-    ((bytes[2]! & 0x3f) << 6) |
-    (bytes[3]! & 0x3f)
-  );
+  return cp;
 }
 
 // Pure percent decoding pass over raw input: strict UTF-8 fixed point,
 // invalid byte escapes keep their original spelling. Decoded output stays on
-// the stack and is re-read immediately with following input.
-function decodePercent(source: Tokens): Tokens {
+// the stack and is re-read immediately with following input. Triple-unit
+// boundary flags survive into canonicalization so GAPs between decoded or
+// literal triples can be absorbed without rescanning.
+function decodePercent(source: Tokens): [Tokens, Uint8Array] {
   const out: Tokens = [];
+  const unitFlags = new Uint8Array(source.length);
   for (const token of source) {
     out.push(token);
+    unitFlags[out.length - 1] = 0;
     for (;;) {
       const top = out.length - 1;
       if (top < 0) break;
       const last = out[top]!;
       if (last === GAP || hexValue(last) < 0) break;
       const decoded = decodeSuffixStart(out);
-      if (decoded === null) break;
+      if (decoded === null) {
+        const triple = tripleEndingAt(out, top);
+        if (triple !== null) {
+          unitFlags[triple.start] = START_FLAG;
+          unitFlags[top] = END_FLAG;
+        }
+        break;
+      }
       out.length = decoded.start;
       out.push(decoded.cp);
+      unitFlags[out.length - 1] = START_FLAG | END_FLAG;
     }
   }
-  return out;
+  return [out, unitFlags];
 }
 
 const enum TermState {
@@ -168,7 +170,10 @@ const enum TermState {
 }
 
 const BEL = 0x07;
-const BACKSLASH_CP = 0x5c;
+const ESC_CSI = 0x5b;
+const ESC_OSC = 0x5d;
+// 7-bit ESC string introducers: DCS P, APC _, PM ^, SOS X.
+const ESC_STR_INTRODUCERS = [0x50, 0x5f, 0x5e, 0x58];
 const C1_CSI = 0x9b;
 const C1_ST = 0x9c;
 const C1_OSC = 0x9d;
@@ -183,41 +188,65 @@ interface Triple {
   byte: number;
 }
 
-function tripleEndingAt(toks: Tokens, end: number): Triple | null {
-  const h2 = hexValue(toks[end]!);
-  if (h2 < 0) return null;
-  let i = end - 1;
-  while (i >= 0 && toks[i] === GAP) i -= 1;
-  if (i < 0) return null;
-  const h1 = hexValue(toks[i]!);
-  if (h1 < 0) return null;
-  i -= 1;
-  while (i >= 0 && toks[i] === GAP) i -= 1;
-  if (i < 0 || toks[i] !== PERCENT) return null;
-  return { start: i, end, byte: (h1 << 4) | h2 };
+const END_FLAG = 1;
+const START_FLAG = 2;
+
+// `meta` is built by the canonicalizer's stack reducer so gap-run lookback is
+// O(1) amortized instead of rescanning long GAP runs.
+function prevNonGap(
+  toks: Tokens,
+  index: number,
+  meta: Int32Array | null,
+): number {
+  while (index >= 0 && toks[index] === GAP) {
+    index = meta !== null ? meta[index]! : index - 1;
+  }
+  return index;
 }
 
-function tripleEndingBefore(toks: Tokens, limit: number): Triple | null {
-  let i = limit - 1;
-  while (i >= 0 && toks[i] === GAP) i -= 1;
+function tripleEndingAt(
+  toks: Tokens,
+  end: number,
+  meta: Int32Array | null = null,
+): Triple | null {
+  const h2 = hexValue(toks[end]!);
+  if (h2 < 0) return null;
+  const i1 = prevNonGap(toks, end - 1, meta);
+  if (i1 < 0) return null;
+  const h1 = hexValue(toks[i1]!);
+  if (h1 < 0) return null;
+  const i0 = prevNonGap(toks, i1 - 1, meta);
+  if (i0 < 0 || toks[i0] !== PERCENT) return null;
+  return { start: i0, end, byte: (h1 << 4) | h2 };
+}
+
+function tripleEndingBefore(
+  toks: Tokens,
+  limit: number,
+  meta: Int32Array | null = null,
+): Triple | null {
+  const i = prevNonGap(toks, limit - 1, meta);
   if (i < 0) return null;
-  return tripleEndingAt(toks, i);
+  return tripleEndingAt(toks, i, meta);
 }
 
 // Returns the start index and code point of a valid strict-UTF-8 percent
 // sequence ending at the top of the stack. Single ASCII triples reduce
 // immediately; multi-byte sequences look back at most four triples across gaps.
-function decodeSuffixStart(toks: Tokens): { start: number; cp: number } | null {
+function decodeSuffixStart(
+  toks: Tokens,
+  meta: Int32Array | null = null,
+): { start: number; cp: number } | null {
   const top = toks.length - 1;
   if (top < 0 || toks[top] === GAP) return null;
-  const last = tripleEndingAt(toks, top);
+  const last = tripleEndingAt(toks, top, meta);
   if (last === null) return null;
   if (last.byte < 0x80) return { start: last.start, cp: last.byte };
   if (last.byte > 0xbf) return null;
   const bytes = [last.byte];
   let limit = last.start;
   while (bytes.length < 4) {
-    const prev = tripleEndingBefore(toks, limit);
+    const prev = tripleEndingBefore(toks, limit, meta);
     if (prev === null) return null;
     if (prev.byte >= 0x80 && prev.byte <= 0xbf) {
       bytes.unshift(prev.byte);
@@ -240,13 +269,46 @@ function decodeSuffixStart(toks: Tokens): { start: number; cp: number } | null {
 // terminal output is appended to `out`, and a suffix percent escape is
 // decoded immediately and fed back through the terminal state machine.
 function canonicalize(uri: string): Tokens {
-  const decoded = decodePercent(tokenize(uri));
+  // Plain printable ASCII without percent escapes cannot change.
+  if (/^[ -$&-~]*$/.test(uri)) return tokenize(uri);
+  const [decoded, unitFlags] = decodePercent(tokenize(uri));
   const out: Tokens = [];
+  // Parallel metadata on the canonical stack keeps gap-run lookback and
+  // between-triple absorption O(1): a GAP entry stores the previous non-GAP
+  // index, and a non-GAP entry stores its percent-triple end flag.
+  const meta = new Int32Array(decoded.length);
+  let lastVis = -1;
   const feedback: Tokens = [];
+  // Nested removable spans inside a deferred CSI colon guard push the pending
+  // gap count; completion pops it back into CsiColon, and fireGuard/EOF unwind
+  // folds any remaining frames into emitted GAPs.
   const frames: number[] = [];
   let state = TermState.Ground;
   let colonGap = 0;
+  let colonFlags = 0;
   let pos = 0;
+
+  const pushOut = (token: number, flags: number): void => {
+    const index = out.length;
+    out.push(token);
+    meta[index] = token === GAP ? lastVis : flags & END_FLAG;
+    if (token !== GAP) lastVis = index;
+  };
+
+  const truncateOut = (length: number): void => {
+    out.length = length;
+    lastVis = out[length - 1] !== GAP ? length - 1 : meta[length - 1]!;
+  };
+
+  const absorbGapBeforeTriple = (): void => {
+    if (
+      lastVis >= 0 &&
+      (meta[lastVis]! & END_FLAG) !== 0 &&
+      lastVis < out.length - 1
+    ) {
+      truncateOut(lastVis + 1);
+    }
+  };
 
   const reduceSuffix = (): void => {
     for (;;) {
@@ -254,48 +316,56 @@ function canonicalize(uri: string): Tokens {
       if (top < 0) return;
       const last = out[top]!;
       if (last === GAP || hexValue(last) < 0) return;
-      const triple = tripleEndingAt(out, top);
+      const triple = tripleEndingAt(out, top, meta);
       if (triple === null) return;
       // Remove gaps inside the syntactic triple and between adjacent triples
       // of the same percent run, even when the bytes stay invalid literals.
       let changed = false;
       let start = triple.start;
-      let h1idx = top - 1;
-      while (h1idx > start && out[h1idx] === GAP) h1idx -= 1;
-      if (h1idx !== start + 1 || top - 1 !== h1idx) {
+      if (top - start !== 2) {
+        const h1idx = prevNonGap(out, top - 1, meta);
         const h1tok = out[h1idx]!;
         const h2tok = out[top]!;
-        out.length = start;
-        out.push(PERCENT, h1tok, h2tok);
+        truncateOut(start);
+        absorbGapBeforeTriple();
+        start = out.length;
+        pushOut(PERCENT, 0);
+        pushOut(h1tok, 0);
+        pushOut(h2tok, END_FLAG);
         changed = true;
       }
-      const prev = tripleEndingBefore(out, start);
+      const prev = tripleEndingBefore(out, start, meta);
       if (prev !== null && start - 1 > prev.end) {
-        out.splice(prev.end + 1, start - 1 - prev.end);
+        const from = prev.end + 1;
+        out.splice(from, start - from);
+        meta[from] = 0;
+        meta[from + 1] = 0;
+        meta[from + 2] = END_FLAG;
+        lastVis = out.length - 1;
         changed = true;
       }
       if (changed) continue;
-      const decodedSeq = decodeSuffixStart(out);
-      if (decodedSeq === null) return;
-      out.length = decodedSeq.start;
+      const decodedSeq = decodeSuffixStart(out, meta);
+      if (decodedSeq === null) {
+        // Mark the literal triple end even when it was formed by gap folding.
+        meta[top] = END_FLAG;
+        return;
+      }
+      truncateOut(decodedSeq.start);
       feedback.push(decodedSeq.cp);
       return;
     }
   };
 
-  const receive = (token: number): void => {
-    out.push(token);
+  const receive = (token: number, flags = 0): void => {
+    if ((flags & START_FLAG) !== 0) absorbGapBeforeTriple();
+    pushOut(token, flags);
     reduceSuffix();
   };
 
-  const emitGap = (): void => {
-    if (frames.length > 0) {
-      frames[frames.length - 1] = frames[frames.length - 1]! + 1;
-    } else {
-      receive(GAP);
-    }
-  };
-
+  // A span completing inside a deferred colon guard becomes pending gaps for
+  // the colon decision: pop the outer frame, add one GAP for the span, and
+  // return to CsiColon to keep looking for the next non-removed visible token.
   const spanGap = (): void => {
     if (frames.length > 0) {
       const outer = frames.pop()!;
@@ -329,7 +399,7 @@ function canonicalize(uri: string): Tokens {
 
   // Abort before the guarded colon: CSI-prefix gaps, colon visible, then
   // intervening removable-span gaps, then the slash/backslash itself.
-  const fireGuard = (slash: number): void => {
+  const fireGuard = (slash: number, slashFlags: number): void => {
     const after = colonGap;
     let before = 1;
     for (const frame of frames) before += 1 + frame;
@@ -337,13 +407,15 @@ function canonicalize(uri: string): Tokens {
     frames.length = 0;
     state = TermState.Ground;
     for (let i = 0; i < before; i += 1) receive(GAP);
-    receive(COLON);
+    receive(COLON, colonFlags);
+    colonFlags = 0;
     for (let i = 0; i < after; i += 1) receive(GAP);
-    receive(slash);
+    receive(slash, slashFlags);
   };
 
-  const step = (input: number): void => {
+  const step = (input: number, inputFlags: number): void => {
     let token = input;
+    let flags = inputFlags;
     for (;;) {
       if (state === TermState.Ground) {
         if (startSpan(token)) return;
@@ -351,24 +423,19 @@ function canonicalize(uri: string): Tokens {
           receive(GAP);
           return;
         }
-        receive(token);
+        receive(token, flags);
         return;
       }
       if (state === TermState.Escape) {
-        if (token === 0x5b) {
+        if (token === ESC_CSI) {
           state = TermState.Csi;
           return;
         }
-        if (token === 0x5d) {
+        if (token === ESC_OSC) {
           state = TermState.Osc;
           return;
         }
-        if (
-          token === 0x50 ||
-          token === 0x5f ||
-          token === 0x5e ||
-          token === 0x58
-        ) {
+        if (ESC_STR_INTRODUCERS.includes(token)) {
           state = TermState.Str;
           return;
         }
@@ -404,6 +471,7 @@ function canonicalize(uri: string): Tokens {
         if (token === COLON) {
           state = TermState.CsiColon;
           colonGap = 0;
+          colonFlags = flags & END_FLAG;
           return;
         }
         if (token >= CSI_PARAM_MIN && token <= CSI_PARAM_MAX) return;
@@ -418,19 +486,32 @@ function canonicalize(uri: string): Tokens {
         if (startSpan(token)) {
           frames.push(colonGap);
           colonGap = 0;
+          colonFlags = 0;
           return;
         }
         if (isCtl(token)) {
           colonGap += 1;
           return;
         }
-        if (token === SLASH || token === BACKSLASH_CP) {
-          fireGuard(token);
+        if (token === SLASH || token === BACKSLASH) {
+          fireGuard(token, flags & END_FLAG);
           return;
         }
-        const gaps = colonGap;
-        colonGap = 0;
-        for (let i = 0; i < gaps; i += 1) emitGap();
+        if (colonGap > 0) {
+          // The deferred guard did not fire because a control/span sits
+          // between the colon and this visible token. CSI must abort at that
+          // pending removal: emit the CSI-prefix GAP and all deferred GAPs,
+          // then reprocess this token in GROUND.
+          let gaps = 1 + colonGap;
+          for (const frame of frames) gaps += 1 + frame;
+          colonGap = 0;
+          colonFlags = 0;
+          frames.length = 0;
+          state = TermState.Ground;
+          for (let i = 0; i < gaps; i += 1) receive(GAP);
+          continue;
+        }
+        colonFlags = 0;
         state = TermState.Csi;
         continue;
       }
@@ -446,7 +527,7 @@ function canonicalize(uri: string): Tokens {
         return;
       }
       if (state === TermState.OscEscape) {
-        if (token === BACKSLASH_CP || token === BEL || token === C1_ST) {
+        if (token === BACKSLASH || token === BEL || token === C1_ST) {
           spanGap();
           return;
         }
@@ -466,7 +547,7 @@ function canonicalize(uri: string): Tokens {
         return;
       }
       if (state === TermState.StrEscape) {
-        if (token === BACKSLASH_CP || token === C1_ST) {
+        if (token === BACKSLASH || token === C1_ST) {
           spanGap();
           return;
         }
@@ -481,9 +562,9 @@ function canonicalize(uri: string): Tokens {
   const drain = (): void => {
     for (;;) {
       if (feedback.length > 0) {
-        step(feedback.pop()!);
+        step(feedback.pop()!, START_FLAG | END_FLAG);
       } else if (pos < decoded.length) {
-        step(decoded[pos]!);
+        step(decoded[pos]!, unitFlags[pos]!);
         pos += 1;
       } else {
         return;
@@ -492,10 +573,15 @@ function canonicalize(uri: string): Tokens {
   };
 
   drain();
+  // EOF aborts pending terminal spans. A deferred colon guard unwinds its
+  // nested frames one by one (`outer + 1` folds the completed span into the
+  // pending count plus the inner colonGap); once no frame remains, one GAP is
+  // emitted for the CSI prefix followed by the accumulated pending GAPs.
   while (state !== TermState.Ground) {
     if (state === TermState.CsiColon) {
       const extra = colonGap;
       colonGap = 0;
+      colonFlags = 0;
       if (frames.length > 0) {
         const outer = frames.pop()!;
         state = TermState.CsiColon;
@@ -875,9 +961,9 @@ function analyze(uri: string): PathAnalysis & { display: string } {
     while (cur < n && (src[cur] === GAP || isWs(src[cur]!))) cur += 1;
   }
   let absolute = false;
-  let pStart = cur;
-  let host0: Tokens | null = null;
-  let synth = false;
+  let pathStart = cur;
+  let remoteHost: Tokens | null = null;
+  let synthetic = false;
   const firstVis = skipG(src, cur);
   const first = src[firstVis];
   const secondVis = skipG(src, firstVis + 1);
@@ -885,121 +971,137 @@ function analyze(uri: string): PathAnalysis & { display: string } {
   if (first === SLASH && second === SLASH) {
     absolute = true;
     const ranges: Array<[number, number]> = [];
-    let sStart = secondVis + 1;
-    let fIdx = -1;
-    let fAt = -1;
+    let segStart = secondVis + 1;
+    let foldIdx = -1;
+    let foldAt = -1;
+    // Scan authority candidate segments until the first visible `@` (encoded
+    // separator fold), an empty segment 0, a home marker, or the end.
     for (;;) {
-      const sep = slashAt(src, sStart);
+      const sep = slashAt(src, segStart);
       const end = sep < 0 ? n : sep;
-      ranges.push([sStart, end]);
+      ranges.push([segStart, end]);
       const idx = ranges.length - 1;
-      const at = atLast(src, sStart, end);
+      const at = atLast(src, segStart, end);
       if (at >= 0) {
-        fIdx = idx;
-        fAt = at;
+        foldIdx = idx;
+        foldAt = at;
         break;
       }
-      if (idx === 0 && end === sStart) break;
-      if (end > sStart && markerOf(trimList(src.slice(sStart, end))) !== 0) {
+      if (idx === 0 && end === segStart) break;
+      if (
+        end > segStart &&
+        markerOf(trimList(src.slice(segStart, end))) !== 0
+      ) {
         break;
       }
       if (sep < 0) break;
-      sStart = sep + 1;
+      segStart = sep + 1;
     }
     let region: Array<[number, number]>;
     let host: Tokens;
-    if (fIdx >= 0) {
+    if (foldIdx >= 0) {
       region = ranges;
-      const end = ranges[fIdx]![1];
-      host = trimList(src.slice(fAt + 1, end));
+      const end = ranges[foldIdx]![1];
+      host = trimList(src.slice(foldAt + 1, end));
       const sep = slashAt(src, end);
-      pStart = sep < 0 ? n : sep + 1;
+      pathStart = sep < 0 ? n : sep + 1;
     } else {
       const [s0, e0] = ranges[0]!;
       region = [[s0, e0]];
       host = trimList(src.slice(s0, e0));
-      pStart = e0 < n ? e0 + 1 : n;
+      pathStart = e0 < n ? e0 + 1 : n;
     }
-    let gap = false;
+    let hasGap = false;
     for (const [lo, hi] of region) {
-      for (let i = lo; i < hi; i += 1) if (src[i] === GAP) gap = true;
+      for (let i = lo; i < hi; i += 1) if (src[i] === GAP) hasGap = true;
     }
-    if (gap) {
+    if (hasGap) {
       // Hidden authority: drop all tokens, but keep hidden home-root meaning.
       const joined: Tokens = [];
       for (const [lo, hi] of region) {
         for (let i = lo; i < hi; i += 1) joined.push(src[i]!);
       }
-      synth = hasAuthorityMarker(host) || hasAuthorityMarker(joined);
+      synthetic = hasAuthorityMarker(host) || hasAuthorityMarker(joined);
     } else if (host.length > 0 && !isLocalHost(host)) {
-      host0 = host;
+      remoteHost = host;
     }
   } else if (first === SLASH) {
     absolute = true;
-    pStart = firstVis + 1;
+    pathStart = firstVis + 1;
   } else if (scheme) {
     absolute = true;
-    pStart = cur;
+    pathStart = cur;
   } else {
     const slash = slashAt(src, cur);
     if (slash >= 0 && isDrive(src.slice(cur, slash))) {
       absolute = true;
-      pStart = cur;
+      pathStart = cur;
     }
   }
   if (!absolute) {
     const emitted = textOf(src);
     return { absolute: false, path: emitted, parts: [], display: emitted };
   }
-  const aPath = textOf(src, cur, n);
+  const pathText = textOf(src, cur, n);
   const segs: Segment[] = [];
-  if (synth) {
+  if (synthetic) {
     // Synthetic home root keeps the user drop after normal path resolution.
     segs.push({ toks: HOME_TOKENS, kind: SegmentKind.Home, gap: false });
   }
-  if (host0 !== null) pushSeg(segs, host0);
-  pathSegs(segs, src, pStart);
-  const fil = segs.filter(
+  if (remoteHost !== null) pushSeg(segs, remoteHost);
+  pathSegs(segs, src, pathStart);
+  // Drive/file segments are removed before the leading-home-aware mnt+letter
+  // check; leading home roots stay in place.
+  const kept = segs.filter(
     (seg) => seg.kind !== SegmentKind.Drive && seg.kind !== SegmentKind.File,
   );
-  let lead = 0;
-  while (fil[lead]?.kind === SegmentKind.Home) lead += 1;
+  let leadHomes = 0;
+  while (kept[leadHomes]?.kind === SegmentKind.Home) leadHomes += 1;
   if (
-    fil[lead]?.kind === SegmentKind.Mnt &&
-    fil[lead + 1]?.kind === SegmentKind.Letter
+    kept[leadHomes]?.kind === SegmentKind.Mnt &&
+    kept[leadHomes + 1]?.kind === SegmentKind.Letter
   ) {
-    fil.splice(lead, 2);
+    kept.splice(leadHomes, 2);
   }
-  const surv: Segment[] = [];
-  for (let i = 0; i < fil.length;) {
-    const seg = fil[i]!;
+  // HomePrefix segments drop only themselves. A Home segment drops adjacent
+  // home/homePrefix segments and the next surviving segment as the user; when
+  // that user contains a GAP, consecutive gap-bearing segments are dropped
+  // too so escape-split user fragments cannot leak.
+  const surviving: Segment[] = [];
+  for (let i = 0; i < kept.length;) {
+    const seg = kept[i]!;
     if (seg.kind === SegmentKind.HomePrefix) {
       i += 1;
       continue;
     }
     if (seg.kind !== SegmentKind.Home) {
-      surv.push(seg);
+      surviving.push(seg);
       i += 1;
       continue;
     }
     i += 1;
     while (
-      fil[i] &&
-      (fil[i]!.kind === SegmentKind.Home ||
-        fil[i]!.kind === SegmentKind.HomePrefix)
+      kept[i] &&
+      (kept[i]!.kind === SegmentKind.Home ||
+        kept[i]!.kind === SegmentKind.HomePrefix)
     ) {
       i += 1;
     }
-    if (i < fil.length) {
-      const userGap = fil[i]!.gap;
+    if (i < kept.length) {
+      const userGap = kept[i]!.gap;
       i += 1;
-      if (userGap) while (i < fil.length && fil[i]!.gap) i += 1;
+      if (userGap) while (i < kept.length && kept[i]!.gap) i += 1;
     }
   }
-  const parts = surv
+  const parts = surviving
     .map((seg) => textOf(seg.toks))
     .filter((part) => part.length > 0);
-  return { absolute: true, path: aPath, parts, display: displayOf(parts) };
+  return {
+    absolute: true,
+    path: pathText,
+    parts,
+    display: displayOf(parts),
+  };
 }
 
 export function analyzePath(uri: string): PathAnalysis {

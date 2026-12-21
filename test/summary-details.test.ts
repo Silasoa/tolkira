@@ -802,6 +802,45 @@ describe('extended summary model', () => {
     expect(serialized).not.toMatch(HOSTILE_CONTROLS);
   });
 
+  it('drops C0/C1 controls without space and collapses tab, LF, CR and line separators', async () => {
+    const dir = await tempDir();
+    const cases = [
+      ['Rule\u0007X', 'RuleX'],
+      ['Rule\u0000X', 'RuleX'],
+      ['Rule\u0085X', 'RuleX'],
+      ['Rule\tX', 'Rule X'],
+      ['Rule\nX', 'Rule X'],
+      ['Rule\rX', 'Rule X'],
+      ['Rule\u2028X', 'Rule X'],
+      ['Rule\u2029X', 'Rule X'],
+    ] as const;
+    const file = await writeEnvelopes(
+      dir,
+      'label-controls.ndjson',
+      messagesEnvelopes({
+        uri: 'features/label-controls.feature',
+        featureBackgrounds: cases.map(([raw]) => raw),
+        rules: cases.map(([raw], index) => ({
+          name: raw,
+          scenarioIds: [`control-${index}`],
+        })),
+        scenarios: cases.map(([, expected], index) => ({
+          id: `control-${index}`,
+          name: `scenario ${index} ${expected}`,
+          attempts: [{ status: 'PASSED' }],
+        })),
+      }),
+    );
+    const summary = await summarizeDetails(file);
+    for (const [index, [raw, expected]] of cases.entries()) {
+      const row = summary.scenarios.find((scenario) =>
+        scenario.name.startsWith(`scenario ${index} `),
+      );
+      expect(row?.rule, raw).toBe(expected);
+      expect(row?.backgrounds, raw).toContain(expected);
+    }
+  });
+
   it('caps rule labels, background labels and backgrounds per scenario', async () => {
     const dir = await tempDir();
     const longRule = `${'r'.repeat(199)}😀tail`;

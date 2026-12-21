@@ -7,7 +7,8 @@ const TARGET = 'proj/login.feature';
 const FOUR_MB = 4_000_000;
 const CHILD_TIMEOUT = 60_000;
 const ABSOLUTE_LIMIT_MS = 10_000;
-const LINEAR_FLOOR_MS = 200;
+const LINEAR_RATIO = 12;
+const LINEAR_MARGIN_MS = 20;
 const BEL = '\u0007';
 const ESC = '\u001b';
 
@@ -61,8 +62,13 @@ interface MemoryLimits {
   retainedBuffers?: number;
 }
 
-function linearLimit(smallMs: number, factor = 10): number {
-  return Math.max(smallMs * factor, LINEAR_FLOOR_MS) + 100;
+// Scaling rows are calibrated so the small median is about 20-100 ms on the
+// reference host (Node 26.15.1, Windows); the large input is 4x. A linear
+// implementation scales ~4x, while a quadratic regression scales ~16x, so the
+// tight 12x + 20 ms margin fails a quadratic shape once small >= ~6 ms without
+// flaking on linear noise; per-row absolute ceilings still bound slow hosts.
+function linearLimit(smallMs: number): number {
+  return smallMs * LINEAR_RATIO + LINEAR_MARGIN_MS;
 }
 
 async function memoryChild(setup: string): Promise<MemoryRow> {
@@ -291,6 +297,16 @@ const uri = ${JSON.stringify(BASE)} + segment.repeat(repetition) + 'login.featur
 const expected = ${JSON.stringify(TARGET)};`,
     },
     {
+      name: '%0 BEL 1 decoded-control gap runs',
+      setup: `const uri = ('%0\\u00071').repeat(${FOUR_MB / 4});
+const expected = '';`,
+    },
+    {
+      name: 'absolute %0 BEL 1 decoded-control gap runs',
+      setup: `const uri = ${JSON.stringify(BASE)} + ('%0\\u00071').repeat(999_000) + 'login.feature';
+const expected = ${JSON.stringify(TARGET)};`,
+    },
+    {
       name: 'unterminated 7-bit OSC payload',
       setup: `const uri = ${JSON.stringify(BASE)} + '\\u001b]0;' + 'x'.repeat(${FOUR_MB});
 const expected = 'proj';`,
@@ -342,9 +358,13 @@ const expected = '1:/'.repeat(count);`,
     },
   ])(
     'keeps $name linear and bounded',
-    async ({ make, expected }) => {
-      const small = make(1000);
-      const large = make(4000);
+    async ({ name, make, expected }) => {
+      const small = make(
+        name === 'chained hidden-final home decoys' ? 25_000 : 350_000,
+      );
+      const large = make(
+        name === 'chained hidden-final home decoys' ? 100_000 : 1_400_000,
+      );
       const result = await runPerfChild<{
         small: Timed;
         large: Timed;
@@ -375,9 +395,7 @@ __out({
       expect(result.small.ok).toBe(true);
       expect(result.large.ok).toBe(true);
       expect(result.large.ms).toBeLessThan(5000);
-      expect(result.large.ms).toBeLessThanOrEqual(
-        linearLimit(result.small.ms, 12),
-      );
+      expect(result.large.ms).toBeLessThanOrEqual(linearLimit(result.small.ms));
     },
     CHILD_TIMEOUT,
   );
@@ -549,8 +567,8 @@ const expected = 'proj/' + 'a'.repeat(1000000) + 'login.feature';`,
     },
     {
       name: 'nested home markers',
-      smallUri: `file:///${`%${'25'.repeat(7)}68ome/`.repeat(200)}${USER}/proj/login.feature`,
-      largeUri: `file:///${`%${'25'.repeat(7)}68ome/`.repeat(800)}${USER}/proj/login.feature`,
+      smallUri: `file:///${`%${'25'.repeat(7)}68ome/`.repeat(15_000)}${USER}/proj/login.feature`,
+      largeUri: `file:///${`%${'25'.repeat(7)}68ome/`.repeat(60_000)}${USER}/proj/login.feature`,
       expected: TARGET,
     },
     {
@@ -561,8 +579,8 @@ const expected = 'proj/' + 'a'.repeat(1000000) + 'login.feature';`,
     },
     {
       name: 'many-gap home markers',
-      smallUri: `file:///home${'\u0007'.repeat(10_000)}/${USER}/proj/login.feature`,
-      largeUri: `file:///home${'\u0007'.repeat(40_000)}/${USER}/proj/login.feature`,
+      smallUri: `file:///home${'\u0007'.repeat(350_000)}/${USER}/proj/login.feature`,
+      largeUri: `file:///home${'\u0007'.repeat(1_400_000)}/${USER}/proj/login.feature`,
       expected: TARGET,
     },
   ])(
@@ -597,9 +615,7 @@ __out({
       expect(result.small.ok).toBe(true);
       expect(result.large.ok).toBe(true);
       expect(result.large.ms).toBeLessThan(6000);
-      expect(result.large.ms).toBeLessThanOrEqual(
-        linearLimit(result.small.ms, 12),
-      );
+      expect(result.large.ms).toBeLessThanOrEqual(linearLimit(result.small.ms));
     },
     CHILD_TIMEOUT,
   );
@@ -607,31 +623,45 @@ __out({
   it.each([
     {
       name: 'nested percent/control wraps',
-      smallUri: nestedWrap(2000),
-      largeUri: nestedWrap(8000),
+      smallUri: nestedWrap(60_000),
+      largeUri: nestedWrap(240_000),
       expectedSmall: '',
       expectedLarge: '',
     },
     {
       name: 'alternating percent and control chains',
-      smallUri: alternatingPercents(10_000),
-      largeUri: alternatingPercents(40_000),
+      smallUri: alternatingPercents(60_000),
+      largeUri: alternatingPercents(240_000),
       expectedSmall: '',
       expectedLarge: '',
     },
     {
       name: 'interleaved malformed percent/control chains',
-      smallUri: interleavedPercents(10_000),
-      largeUri: interleavedPercents(40_000),
-      expectedSmall: `${'%'.repeat(9_999)}A`,
-      expectedLarge: `${'%'.repeat(39_999)}A`,
+      smallUri: interleavedPercents(200_000),
+      largeUri: interleavedPercents(800_000),
+      expectedSmall: `${'%'.repeat(199_999)}A`,
+      expectedLarge: `${'%'.repeat(799_999)}A`,
     },
     {
       name: 'nested colon-guarded CSI spans',
-      smallUri: nestedColonCsi(1600),
-      largeUri: nestedColonCsi(6400),
+      smallUri: nestedColonCsi(150_000),
+      largeUri: nestedColonCsi(600_000),
       expectedSmall: 'x/proj/login.feature',
       expectedLarge: 'x/proj/login.feature',
+    },
+    {
+      name: 'decoded-control gap-run lookback (relative)',
+      smallUri: `%0\u00071`.repeat(60_000),
+      largeUri: `%0\u00071`.repeat(240_000),
+      expectedSmall: '',
+      expectedLarge: '',
+    },
+    {
+      name: 'decoded-control gap-run lookback (absolute)',
+      smallUri: `${BASE}${`%0\u00071`.repeat(60_000)}login.feature`,
+      largeUri: `${BASE}${`%0\u00071`.repeat(240_000)}login.feature`,
+      expectedSmall: TARGET,
+      expectedLarge: TARGET,
     },
   ])(
     'keeps $name linear with fresh-child medians and absolute ceilings',
@@ -665,9 +695,7 @@ __out({
       expect(result.small.ok).toBe(true);
       expect(result.large.ok).toBe(true);
       expect(result.large.ms).toBeLessThan(3000);
-      expect(result.large.ms).toBeLessThanOrEqual(
-        linearLimit(result.small.ms, 12),
-      );
+      expect(result.large.ms).toBeLessThanOrEqual(linearLimit(result.small.ms));
     },
     CHILD_TIMEOUT,
   );

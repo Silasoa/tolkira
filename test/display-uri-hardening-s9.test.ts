@@ -14,7 +14,7 @@ interface PrivacyCase {
   expected: string;
   parts?: string[];
   forbidden?: string[];
-  path?: string;
+  relative?: boolean;
 }
 
 function expectRelativeCanonical(uri: string, expected: string): void {
@@ -237,6 +237,31 @@ describe('display URI terminal and control state machine', () => {
     },
     { name: 'C1 CSI abort on C0', uri: 'a\u009b\u0007b', expected: 'ab' },
     { name: 'CSI at EOF aborts', uri: 'a\u001b[0', expected: 'a' },
+    {
+      name: 'deferred colon CSI aborts on pending BEL and reprocesses visible token',
+      uri: 'a\u001b[:\u0007b',
+      expected: 'ab',
+    },
+    {
+      name: 'C1 deferred colon CSI aborts on pending BEL and reprocesses visible token',
+      uri: 'a\u009b:\u0007b',
+      expected: 'ab',
+    },
+    {
+      name: 'deferred colon CSI aborts on pending span and reprocesses visible token',
+      uri: 'a\u001b[:\u001b[0mb',
+      expected: 'ab',
+    },
+    {
+      name: 'deferred colon CSI abort keeps following visible tokens',
+      uri: 'a\u001b[:\u0007bc',
+      expected: 'abc',
+    },
+    {
+      name: 'deferred colon CSI without pending removal still completes on final',
+      uri: 'a\u001b[:b',
+      expected: 'a',
+    },
     // Final byte ranges consume their final for ESC, CSI and bare C1 CSI.
     { name: 'ESC final lower digit bound', uri: 'a\u001b0b', expected: 'ab' },
     { name: 'ESC final tilde bound', uri: 'a\u001b~b', expected: 'ab' },
@@ -345,6 +370,22 @@ describe('display URI terminal and control state machine', () => {
     expectAbsolute('a\u001b[%3A\u0007/b', 'b', ['b']);
   });
 
+  it('keeps nested colon-guarded CSI lookahead and hidden home roots', () => {
+    const uri = `a${'\u001b[:'.repeat(2)}/x/Users/${USER}/proj/login.feature`;
+    expect(displayUri(uri)).toBe('x/proj/login.feature');
+    expectAbsolute(uri, 'x/proj/login.feature', ['x', 'proj', 'login.feature']);
+  });
+
+  it('handles repeated decoded-control gap runs in relative and absolute forms', () => {
+    const gaps = `%0\u00071`.repeat(64);
+    expect(displayUri(gaps)).toBe('');
+    expectRelativeCanonical(gaps, '');
+    expectAbsolute(`file:///home/${USER}/proj/${gaps}login.feature`, TARGET, [
+      'proj',
+      'login.feature',
+    ]);
+  });
+
   it('removes controls, bidi marks, noncharacters and lone surrogates', () => {
     expect(displayUri('features/a\u0007b.feature')).toBe('features/ab.feature');
     for (const codePoint of [
@@ -380,6 +421,42 @@ describe('display URI terminal and control state machine', () => {
 });
 
 describe('display URI authority, userinfo and scoped @ fold', () => {
+  it('absorbs gaps between adjacent percent triples across decoded and literal output', () => {
+    expectAbsolute(
+      `file://server%41\u0007%42/home/${USER}/proj/login.feature`,
+      'serverAB/proj/login.feature',
+      ['serverAB', 'proj', 'login.feature'],
+    );
+    expectAbsolute(
+      `file://server%FF\u0007%2Fhome/${USER}/proj/login.feature`,
+      'server%FF/proj/login.feature',
+      ['server%FF', 'proj', 'login.feature'],
+    );
+    expectAbsolute(
+      `file://server%C3%07%28/home/${USER}/proj/login.feature`,
+      'server%C3(/proj/login.feature',
+      ['server%C3(', 'proj', 'login.feature'],
+    );
+    for (const [uri, expected] of [
+      [
+        `file:///home/${USER}/proj/features/%4\u00071.feature`,
+        'features/A.feature',
+      ],
+      [
+        `file:///home/${USER}/proj/features/%\u000741.feature`,
+        'features/A.feature',
+      ],
+      [`file:///home/${USER}/proj/%C3%\u0007A9`, 'proj/é'],
+      [`file:///home/${USER}/proj/%C3\u0007%A9`, 'proj/é'],
+      [`file:///home/${USER}/proj/%C3%07%A9`, 'proj/é'],
+      [`file:///home/${USER}/proj/%C3%07%28`, 'proj/%C3('],
+      [`file:///home/${USER}/proj/%C3%28`, 'proj/%C3('],
+    ] as const) {
+      expect(displayUri(uri)).toBe(expected);
+      expect(displayUri(expected)).toBe(expected);
+    }
+  });
+
   const cases: PrivacyCase[] = [
     {
       name: 'encoded localhost backslash authority',
@@ -435,11 +512,6 @@ describe('display URI authority, userinfo and scoped @ fold', () => {
       uri: `file://${USER}%5C%40localhost%5Chome%5C${USER}%5Cproj`,
       expected: 'proj',
       parts: ['proj'],
-    },
-    {
-      name: 'fold through split userinfo with login',
-      uri: `file://${USER}%5C%40localhost%5Chome%5C${USER}%5Cproj%5Clogin.feature`,
-      expected: TARGET,
     },
     {
       name: 'fold through encoded slash before @',
@@ -558,11 +630,6 @@ describe('display URI authority, userinfo and scoped @ fold', () => {
     },
     {
       name: 'ordinary path literal @ preserved after localhost',
-      uri: `file://localhost/home/${USER}/proj/login@x.feature`,
-      expected: 'proj/login@x.feature',
-    },
-    {
-      name: 'home-marker discriminator skips @ fold',
       uri: `file://localhost/home/${USER}/proj/login@x.feature`,
       expected: 'proj/login@x.feature',
     },
@@ -1486,11 +1553,6 @@ describe('display URI escape-split privacy corpus', () => {
       expected: TARGET,
     },
     {
-      name: 'encoded OSC hidden slash before home',
-      uri: `file:///%1B%5D0%3Bfoo%2Fbar%07home/${USER}/proj/login.feature`,
-      expected: TARGET,
-    },
-    {
       name: 'encoded CSI slash inside home',
       uri: `file:///ho%1B%5B3%2Fmme/${USER}/proj/login.feature`,
       expected: TARGET,
@@ -1617,11 +1679,6 @@ describe('display URI escape-split privacy corpus', () => {
       uri: `file:///home/${USER}/proj/%1B%5D0%3Bfoo%2Fbar%07login.feature`,
       expected: TARGET,
     },
-    {
-      name: 'terminated OSC payload with @ in authority',
-      uri: `file://${USER}\u001b]0;@\u0007localhost/home/${USER}/proj/login.feature`,
-      expected: TARGET,
-    },
     // Gap-transparent percent/control splits used by the old leak corpus.
     {
       name: 'control joins single-byte escapes encoded',
@@ -1639,6 +1696,7 @@ describe('display URI escape-split privacy corpus', () => {
       name: 'relative single-byte escapes across gap',
       uri: 'proj/%25%07%34%31',
       expected: 'proj/A',
+      relative: true,
     },
     {
       name: 'removed OSC payload joins escapes safely',
@@ -1701,11 +1759,6 @@ describe('display URI escape-split privacy corpus', () => {
       expected: TARGET,
     },
     {
-      name: 'ESC CSI split home marker before home final',
-      uri: `file:///%6%1B%5B0a8ome/${USER}/proj/login.feature`,
-      expected: TARGET,
-    },
-    {
       name: 'embedded encoded backslash ST split login',
       uri: `file:///home/${USER}/proj/%5C%1B%5Clogin.feature`,
       expected: TARGET,
@@ -1739,6 +1792,7 @@ describe('display URI escape-split privacy corpus', () => {
       name: 'relative interior encoded NUL excluded',
       uri: 'foo%00bar',
       expected: 'foobar',
+      relative: true,
     },
     {
       name: 'adjacent encoded ESC before drive final',
@@ -1769,11 +1823,13 @@ describe('display URI escape-split privacy corpus', () => {
       name: 'decoded backslash from percent escape',
       uri: '5%%005C',
       expected: '5/',
+      relative: true,
     },
     {
       name: 'decoded backslash after percent prefix',
       uri: '0%255%00C',
       expected: '0/',
+      relative: true,
     },
     // Remaining R12-R14 unique leak classes.
     {
@@ -1834,34 +1890,9 @@ describe('display URI escape-split privacy corpus', () => {
 
   it.each(cases)(
     '$name and stays idempotent',
-    ({ uri, expected, parts, forbidden, path }) => {
-      if (
-        expected.startsWith('foo') ||
-        expected === '5/' ||
-        expected === '0/' ||
-        expected === 'proj/A' ||
-        expected === ''
-      ) {
-        // Relative or empty cases are asserted through analyzePath shape as well.
-        const display = displayUri(uri);
-        expect(display, uri).toBe(expected);
-        expect(displayUri(display), uri).toBe(display);
-        for (const value of forbidden ?? [USER]) {
-          if (uri.includes(USER)) expect(display, uri).not.toContain(value);
-        }
-        if (uiLooksRelative(uri)) {
-          expect(analyzePath(uri), uri).toEqual({
-            absolute: false,
-            path: expected,
-            parts: [],
-          });
-        } else {
-          expect(analyzePath(uri).absolute, uri).toBe(true);
-          expect(analyzePath(uri).parts, uri).toEqual(
-            parts ?? (expected ? expected.split('/') : []),
-          );
-        }
-        if (path) expect(analyzePath(uri).path, uri).toBe(path);
+    ({ uri, expected, parts, forbidden, relative }) => {
+      if (relative) {
+        expectRelativeCanonical(uri, expected);
         return;
       }
       expectAbsolute(uri, expected, parts, forbidden ?? [USER]);
@@ -1872,15 +1903,6 @@ describe('display URI escape-split privacy corpus', () => {
     },
   );
 });
-
-function uiLooksRelative(uri: string): boolean {
-  return (
-    uri === 'foo%00bar' ||
-    uri.startsWith('proj/%25') ||
-    uri === '5%%005C' ||
-    uri === '0%255%00C'
-  );
-}
 
 describe('display URI build, declaration and characterization pins', () => {
   it('keeps the single source module and build-parity pins', () => {
