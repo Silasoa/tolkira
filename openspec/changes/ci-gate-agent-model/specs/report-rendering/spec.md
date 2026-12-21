@@ -376,12 +376,18 @@ Display-URI analysis SHALL canonicalize then redact once through fixed-point str
   `//Use\u0007rs/alice/proj/login.feature`,
   `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
   `file://alice@h\u0007ome/alice/proj/login.feature`,
+  `@`-boundary `file://Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://h\u0007ome@localhost/alice/proj/login.feature`,
+  `//Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome@localhost/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/alice`,
   `file://h\u0007ome/proj/login.feature`,
   `file://Use\u0007rs/share/proj/login.feature`,
   `file://Use\u0007rs/../alice/proj/login.feature`,
   `file://Use\u0007rs/./alice/proj/login.feature`,
   `file://Use\u0007rs/C:/alice/proj/login.feature`,
   `file://Use\u0007rs/\u0007/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/../alice/proj/login.feature`,
   `file://Use\u0007rs` or `file://Use\u0007rs/alice`, an
   encoded-separator userinfo form such as
   `file://alice%5C%40localhost%5Chome%5Calice%5Cproj`,
@@ -402,9 +408,14 @@ Display-URI analysis SHALL canonicalize then redact once through fixed-point str
   path), so no credentials/user name are emitted as host or first path segment;
   any `GAP` in the authority region drops the whole region, and if the joined
   authority-region tokens (segments `0..k` ignoring separators, edge visible
-  whitespace trimmed) or the host tokens gap-tolerantly match a home/homePrefix
+  whitespace trimmed) or the host tokens contain a home/homePrefix
   marker (`home`, `Users`, `Documents and Settings`, trailing visible
-  dots/spaces ignored), the hidden authority still counts as a home root: a
+  dots/spaces ignored), with a visible `@` treated as a marker boundary (split
+  the joined authority-region tokens and host tokens on every visible `@` and
+  test each resulting part gap-tolerantly as a standalone candidate: part edge
+  ends the marker, trailing dots/spaces and `GAP` tokens allowed, empty parts
+  ignored, so marker matching ignores surrounding userinfo), the hidden
+  authority still counts as a home root: a
   synthetic home segment is prepended after the dropped authority, before the
   path tokens, so empty/GAP-only/whitespace/dot segment skipping, `..`
   resolution with home-root protection and drive/file + `mnt`+letter removal
@@ -419,19 +430,26 @@ Display-URI analysis SHALL canonicalize then redact once through fixed-point str
   `//Use\u0007rs/alice/proj/login.feature`,
   `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
   `file://alice@h\u0007ome/alice/proj/login.feature`,
+  `@`-boundary `file://Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://h\u0007ome@localhost/alice/proj/login.feature`,
+  `//Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome@localhost/alice/proj/login.feature`,
   pipeline-order `file://Use\u0007rs/../alice/proj/login.feature`,
   `file://Use\u0007rs/./alice/proj/login.feature`,
   `file://Use\u0007rs/C:/alice/proj/login.feature`,
-  `file://Use\u0007rs/\u0007/alice/proj/login.feature`), with
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/../alice/proj/login.feature`), with
   `file://h\u0007ome/proj/login.feature` -> `login.feature` (`absolute: true`,
-  parts `['login.feature']`), `file://Use\u0007rs` and
-  `file://Use\u0007rs/alice` -> `""` (`absolute: true`, parts `[]`), and
+  parts `['login.feature']`), `file://Use\u0007rs`,
+  `file://Use\u0007rs/alice` and `file://Use\u0007rs@localhost/alice` ->
+  `""` (`absolute: true`, parts `[]`), and
   privacy-first over-drop `file://Use\u0007rs/share/proj/login.feature` ->
   `proj/login.feature`;
   the existing hidden-authority examples
   `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
   `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` stay
-  `proj/login.feature` because their authority tokens/host do not match a home
+  `proj/login.feature` because the CSI consumes `@`, no visible `@` boundary
+  applies, and their authority tokens/host do not match a home
   marker
 - **AND** ordinary path `@` is preserved: the three ordinary examples display
   `proj/login@x.feature`, `@scope/pkg/login.feature` and

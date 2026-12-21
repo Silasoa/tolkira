@@ -1607,6 +1607,38 @@ historical evidence; no production, test or docs file is edited before 22.2-
   verified with `npx openspec validate ci-gate-agent-model --strict`,
   `npm run hygiene`, `npx vitest run test/build-parity.test.ts` and
   `git diff --check`.
+- [x] 22.1g Fold a SEC review blocker into the spec/design artifacts only (no
+  `src/`, `test/`, `docs/` or `red-run-*.md` change): treat a visible `@` as a
+  marker boundary in the hidden-authority home-root check. In the gap-bearing
+  authority branch, split the joined authority-region tokens (segments `0..k`)
+  and the host tokens on every visible `@` and test each resulting part
+  gap-tolerantly as a standalone candidate with the existing home/homePrefix
+  marker rules (edge visible whitespace trimmed; part edge ends the marker
+  allowing trailing visible dots/spaces and trailing `GAP` tokens; empty parts
+  ignored; `@` never matches marker text), so marker matching ignores
+  surrounding userinfo; any matching part still triggers the synthetic-home
+  pipeline (drops the next surviving path segment as user, or empty if none).
+  Fold case `Users` `GAP` `@localhost` splits into `Users` `GAP` and
+  `localhost`; ordinary path `@` examples still skip the fold/authority branch
+  via empty segment `0` or the home-marker discriminator (unchanged); no new
+  over-drop beyond the documented hidden-home-root class. Add examples
+  `file://Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://h\u0007ome@localhost/alice/proj/login.feature`,
+  `//Use\u0007rs@localhost/alice/proj/login.feature` and
+  `file://alice@h\u0007ome@localhost/alice/proj/login.feature` ->
+  `proj/login.feature` (`absolute: true`, parts `['proj','login.feature']`),
+  `file://Use\u0007rs@localhost/alice` -> `""` (`absolute: true`, parts `[]`),
+  and optional pipeline example
+  `file://Use\u0007rs@localhost/../alice/proj/login.feature` ->
+  `proj/login.feature`; existing hidden-authority examples stay unchanged
+  (their `\u001b[0@` CSI consumes `@`, so no visible `@` boundary applies).
+  Update `design.md` §5.3 (authority step, preserved privacy rules, accepted
+  trade-offs, example table, migration note, test/docs notes), `proposal.md`,
+  `specs/{input-formats,report-rendering,cli-api}/spec.md`, this block,
+  22.2/22.3 gate notes and `s9-revision-plan.md`. Done: this spec-fix commit;
+  verified with `npx openspec validate ci-gate-agent-model --strict`,
+  `npm run hygiene`, `npx vitest run test/build-parity.test.ts` and
+  `git diff --check`.
 - [x] 22.2 PIR + DXR blind re-review over the revised `design.md`, spec deltas,
   this block and `s9-revision-plan.md`; fold blockers back into the spec before
   any code or test edit. Confirm privacy invariants (including hidden marker
@@ -1622,7 +1654,7 @@ historical evidence; no production, test or docs file is edited before 22.2-
   linearity/perf-row health, declaration/build-parity pins, integration
   surfaces, coverage plan and no new dependency/bundle ceiling.
   Done: PIR + DXR final re-checks PASS on 2e3cab6 (2026-12-21).
-  Note: PIR + DXR re-checked the 22.1e mutation and user approval covers the canonicalize-then-redact spec including the 22.1e/22.1f clarifications.
+  Note: PIR + DXR re-checked the 22.1e mutation and user approval covers the canonicalize-then-redact spec including the 22.1e/22.1f clarifications. PIR/DXR re-checked 22.1e/22.1f; this 22.1g clarification comes from SEC review.
 - [x] 22.3 User spec approval gate: present the revised contract, every changed
   expected behavior, test-impact inventory/effort, trade-offs/risks (including
   canonical decoded absolute display, removed raw encoding, relative canonical
@@ -1637,7 +1669,7 @@ historical evidence; no production, test or docs file is edited before 22.2-
   accepted open questions). No production code, tests or docs edits before
   explicit user approval of this revision.
   Done: user approved the revised spec on 2026-12-21.
-  Note: PIR + DXR re-checked the 22.1e mutation and user approval covers the canonicalize-then-redact spec including the 22.1e/22.1f clarifications.
+  Note: PIR + DXR re-checked the 22.1e mutation and user approval covers the canonicalize-then-redact spec including the 22.1e/22.1f clarifications. PIR/DXR re-checked 22.1e/22.1f; this 22.1g clarification comes from SEC review.
 - [x] 22.4 TDD-Red worker (separate from implementer): rewrite the S9 suite
   from the approved spec without touching production code. Preserve the strong
   adversarial privacy corpus (no silent dropping of user-name leak classes) but
@@ -1678,19 +1710,32 @@ historical evidence; no production, test or docs file is edited before 22.2-
     `file://alice@h\u0007ome/alice/proj/login.feature` ->
     `proj/login.feature`; `file://h\u0007ome/proj/login.feature` ->
     `login.feature` with `absolute: true`, parts `['login.feature']`;
-    accepted privacy-first over-drop
+    `@`-boundary hidden home-root rows
+    `file://Use\u0007rs@localhost/alice/proj/login.feature`,
+    `file://h\u0007ome@localhost/alice/proj/login.feature`,
+    `//Use\u0007rs@localhost/alice/proj/login.feature` and
+    `file://alice@h\u0007ome@localhost/alice/proj/login.feature` ->
+    `proj/login.feature` with `absolute: true`, parts `['proj','login.feature']`;
+    user-only `file://Use\u0007rs@localhost/alice` -> `""` with `absolute: true`,
+    parts `[]`; visible `@` splits authority-region/host tokens into parts
+    tested gap-tolerantly (fold `Users` `GAP` `@localhost` yields matching
+    `Users` `GAP` part; ordinary path `@` and fold discriminator rows
+    unchanged); accepted privacy-first over-drop
     `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
     synthetic-home pipeline order
     `file://Use\u0007rs/../alice/proj/login.feature`,
     `file://Use\u0007rs/./alice/proj/login.feature`,
     `file://Use\u0007rs/C:/alice/proj/login.feature`,
-    `file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`
+    `file://Use\u0007rs/\u0007/alice/proj/login.feature`,
+    `file://Use\u0007rs@localhost/../alice/proj/login.feature` ->
+    `proj/login.feature`
     with `absolute: true`, parts `['proj','login.feature']`; no-path/user-only
     `file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""` with
     `absolute: true`, parts `[]`; existing hidden-authority
     `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
     `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` stay
-    `proj/login.feature` because their authority tokens/host do not match a
+    `proj/login.feature` because the CSI consumes `@`, no visible `@` boundary
+    applies, and their authority tokens/host do not match a
     home marker), scoped fail-closed authority `@`
     fold across the first later `@`-bearing segment `k >= 1`
     (`file://alice%5C%40localhost%5Chome%5Calice%5Cproj` -> `proj` with
@@ -1789,30 +1834,45 @@ historical evidence; no production, test or docs file is edited before 22.2-
   commit via `scripts/update-build-parity.mjs`. Make all Red tests green
   without deleting/skipping/weakening them; add missing tests and fixtures for
   hidden authority home-root preservation (joined authority-region tokens or
-  host matching a home/homePrefix marker prepends a synthetic home segment
+  host containing a home/homePrefix marker prepends a synthetic home segment
   after the dropped authority, before the path tokens, so empty/GAP-only/
   whitespace/dot segment skipping, `..` resolution with home-root protection
   and drive/file + `mnt`+letter removal run first, then the home-pair rule
   drops adjacent home/homePrefix segments and the next surviving path segment
-  as the user: `file://Use\u0007rs/alice/proj/login.feature`,
+  as the user. Visible `@` is a marker boundary in this check: split the
+  joined authority-region tokens and host tokens on every visible `@` and
+  test each resulting part gap-tolerantly as a standalone candidate (edge
+  visible whitespace trimmed; part edge ends the marker allowing trailing
+  visible dots/spaces and trailing `GAP` tokens; empty parts ignored; `@`
+  never matches marker text), so marker matching ignores surrounding userinfo
+  and the fold case `Users` `GAP` `@localhost` yields matching part `Users`
+  `GAP`. Examples `file://Use\u0007rs/alice/proj/login.feature`,
   `file://h\u0007ome/alice/proj/login.feature`,
   `//Use\u0007rs/alice/proj/login.feature`,
   `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
-  `file://alice@h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`
-  with `absolute: true`, parts `['proj','login.feature']`;
+  `file://alice@h\u0007ome/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://h\u0007ome@localhost/alice/proj/login.feature`,
+  `//Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome@localhost/alice/proj/login.feature` ->
+  `proj/login.feature` with `absolute: true`, parts `['proj','login.feature']`;
   `file://h\u0007ome/proj/login.feature` -> `login.feature` with
   `absolute: true`, parts `['login.feature']`; pipeline-order
   `file://Use\u0007rs/../alice/proj/login.feature`,
   `file://Use\u0007rs/./alice/proj/login.feature`,
   `file://Use\u0007rs/C:/alice/proj/login.feature`,
-  `file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/../alice/proj/login.feature` ->
+  `proj/login.feature`
   with `absolute: true`, parts `['proj','login.feature']`; no-path/user-only
-  `file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""` with
+  `file://Use\u0007rs`, `file://Use\u0007rs/alice` and
+  `file://Use\u0007rs@localhost/alice` -> `""` with
   `absolute: true`, parts `[]`; over-drop
   `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
   existing hidden-authority
   `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
-  `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` unchanged),
+  `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` unchanged
+  because the CSI consumes `@`, so no visible `@` boundary applies),
   scoped authority fold across segments `0..k` with home-marker discriminator
   preserving ordinary path `@`, split pre-`@` userinfo repros
   (`file://alice%2Fbob%40localhost/login.feature` -> `login.feature`,
@@ -1826,8 +1886,9 @@ historical evidence; no production, test or docs file is edited before 22.2-
   93/86/95/95 (statements/branches/functions/lines). Update
   `docs/AGENT-INTERFACE.md` (including line ~1643 "removed or collapsed"
   wording), `docs/LIMITATIONS.md` (including hidden authority home-root
-  preservation via the synthetic home pipeline, its pipeline-order examples and
-  its over-drop trade-off), `docs/ARCHITECTURE.md`,
+  preservation via the synthetic home pipeline, visible `@` marker-boundary
+  splitting of authority-region/host tokens, its pipeline-order and
+  `@`-boundary examples and its over-drop trade-off), `docs/ARCHITECTURE.md`,
   `docs/BACKLOG.md`
   (B-067 resolution ~line 136 and decode-cap decision ~line 1638), `docs/CI.md`
   (decoded display URIs may contain spaces/Unicode; GitHub `file=` workspace

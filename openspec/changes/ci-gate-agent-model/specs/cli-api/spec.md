@@ -124,8 +124,14 @@ With `--details`, summary scenarios SHALL optionally include positive safe integ
 - **AND** hidden authority home roots stay fail-closed: if the joined
   authority-region tokens (segments `0..k` ignoring separators, edge visible
   whitespace trimmed) or the host tokens of a gap-bearing authority region
-  gap-tolerantly match a home/homePrefix marker (`home`, `Users`,
-  `Documents and Settings`, trailing visible dots/spaces ignored), the
+  contain a home/homePrefix marker (`home`, `Users`,
+  `Documents and Settings`, trailing visible dots/spaces ignored), with a
+  visible `@` treated as a marker boundary (split the joined authority-region
+  tokens and host tokens on every visible `@` and test each resulting part
+  gap-tolerantly as a standalone candidate: edge visible whitespace trimmed,
+  the part edge ends a marker allowing trailing visible dots/spaces and `GAP`
+  tokens, empty parts ignored, `@` never matches marker text, so marker
+  matching ignores surrounding userinfo), the
   authority is dropped without emitting its tokens and still counts as a home
   root: a synthetic home segment is prepended after the dropped authority,
   before the path tokens, so empty/GAP-only/whitespace/dot segment skipping,
@@ -140,20 +146,32 @@ With `--details`, summary scenarios SHALL optionally include positive safe integ
   `//Use\u0007rs/alice/proj/login.feature` -> `proj/login.feature`, fold
   `file://Use/rs\u0007@localhost/alice/proj/login.feature` ->
   `proj/login.feature`, `file://alice@h\u0007ome/alice/proj/login.feature` ->
+  `proj/login.feature`, `@`-boundary
+  `file://Use\u0007rs@localhost/alice/proj/login.feature` ->
+  `proj/login.feature`,
+  `file://h\u0007ome@localhost/alice/proj/login.feature` ->
+  `proj/login.feature`,
+  `//Use\u0007rs@localhost/alice/proj/login.feature` ->
+  `proj/login.feature`,
+  `file://alice@h\u0007ome@localhost/alice/proj/login.feature` ->
   `proj/login.feature`, pipeline-order
   `file://Use\u0007rs/../alice/proj/login.feature` -> `proj/login.feature`,
   `file://Use\u0007rs/./alice/proj/login.feature` -> `proj/login.feature`,
   `file://Use\u0007rs/C:/alice/proj/login.feature` -> `proj/login.feature`,
   `file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`,
+  `file://Use\u0007rs@localhost/../alice/proj/login.feature` ->
+  `proj/login.feature`,
   `file://h\u0007ome/proj/login.feature` -> `login.feature` (`absolute: true`,
-  parts `['login.feature']`), `file://Use\u0007rs` -> `""` and
-  `file://Use\u0007rs/alice` -> `""` (`absolute: true`, parts `[]`), and
-  over-drop `file://Use\u0007rs/share/proj/login.feature` ->
+  parts `['login.feature']`), `file://Use\u0007rs` -> `""`,
+  `file://Use\u0007rs/alice` -> `""` and
+  `file://Use\u0007rs@localhost/alice` -> `""` (`absolute: true`, parts `[]`),
+  and over-drop `file://Use\u0007rs/share/proj/login.feature` ->
   `proj/login.feature`;
   existing hidden-authority
   `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
   `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` stay
-  `proj/login.feature` because their authority tokens/host do not match a home
+  `proj/login.feature` because the CSI consumes `@`, no visible `@` boundary
+  applies, and their authority tokens/host do not match a home
   marker
 - **AND** `analyzePath` returns `{ absolute: false, path, parts: [] }` for
   relative forms and `{ absolute: true, path, parts }` for absolute forms

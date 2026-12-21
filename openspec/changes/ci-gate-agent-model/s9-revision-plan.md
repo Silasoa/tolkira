@@ -2,7 +2,8 @@
 
 Status: spec/design revision for the canonicalize-then-redact S9 contract
 (`design.md` §5.3, spec deltas, `tasks.md` §22), updated after PIR/DXR
-pre-implementation blockers (rounds 1–3): relative paths are never
+pre-implementation blockers (rounds 1–3) and the SEC review `@`-boundary
+clarification (22.1g): relative paths are never
 home/drive/file/dot redacted (canonicalized/trimmed only; byte identity only
 when canonical visible text equals input and relative outputs bypass the
 absolute leading-marker guard, so scheme-like `http://host/path` stays
@@ -25,8 +26,13 @@ retention with letter-only substitution and visible colon for `[A-Za-z]:`/
 absorption across invalid percent bytes, concrete `file:home/<user>` pair,
 hidden authority home-root preservation (a gap-bearing authority region is
 dropped without emitting its tokens, but if the joined segments `0..k` tokens
-or the host tokens gap-tolerantly match a home/homePrefix marker it counts as
-a home root: a synthetic home segment is prepended after the dropped authority
+or the host tokens contain a home/homePrefix marker it counts as
+a home root: a visible `@` is a marker boundary, so split the joined
+authority-region tokens and host tokens on every visible `@` and test each
+resulting part gap-tolerantly as a standalone candidate (part edge ends the
+marker, trailing visible dots/spaces and `GAP` tokens allowed, empty parts
+ignored; marker matching ignores surrounding userinfo). A synthetic home
+segment is prepended after the dropped authority
 before the path tokens so empty/GAP-only/whitespace/dot segment skipping, `..`
 resolution with home-root protection and drive/file + `mnt`+letter removal run
 first, then the home-pair rule drops adjacent home/homePrefix segments and the
@@ -34,17 +40,25 @@ next surviving path segment as the user:
 `file://Use\u0007rs/alice/proj/login.feature`,
 `file://h\u0007ome/alice/proj/login.feature`,
 `//Use\u0007rs/alice/proj/login.feature`,
-`file://Use/rs\u0007@localhost/alice/proj/login.feature` and
-`file://alice@h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`
+`file://Use/rs\u0007@localhost/alice/proj/login.feature`,
+`file://alice@h\u0007ome/alice/proj/login.feature`,
+`file://Use\u0007rs@localhost/alice/proj/login.feature`,
+`file://h\u0007ome@localhost/alice/proj/login.feature`,
+`//Use\u0007rs@localhost/alice/proj/login.feature` and
+`file://alice@h\u0007ome@localhost/alice/proj/login.feature` ->
+`proj/login.feature`
 (`absolute: true`, parts `['proj','login.feature']`),
 `file://h\u0007ome/proj/login.feature` -> `login.feature` (parts
 `['login.feature']`), pipeline-order
 `file://Use\u0007rs/../alice/proj/login.feature`,
 `file://Use\u0007rs/./alice/proj/login.feature`,
-`file://Use\u0007rs/C:/alice/proj/login.feature` and
-`file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`
+`file://Use\u0007rs/C:/alice/proj/login.feature`,
+`file://Use\u0007rs/\u0007/alice/proj/login.feature` and
+`file://Use\u0007rs@localhost/../alice/proj/login.feature` ->
+`proj/login.feature`
 (`absolute: true`, parts `['proj','login.feature']`), no-path/user-only
-`file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""` (`absolute: true`,
+`file://Use\u0007rs`, `file://Use\u0007rs/alice` and
+`file://Use\u0007rs@localhost/alice` -> `""` (`absolute: true`,
 parts `[]`), with accepted over-drop
 `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
 existing `file://alice\u001b[0@localhost/home/<user>/...` and
@@ -188,18 +202,27 @@ Privacy/decoding property preserved; old raw-slice wording removed:
   (`file://Use\u0007rs/alice/proj/login.feature`,
   `file://h\u0007ome/alice/proj/login.feature`,
   `//Use\u0007rs/alice/proj/login.feature`,
-  `file://Use/rs\u0007@localhost/alice/proj/login.feature` ->
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://h\u0007ome@localhost/alice/proj/login.feature`,
+  `//Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome@localhost/alice/proj/login.feature` ->
   `proj/login.feature`, `file://h\u0007ome/proj/login.feature` ->
   `login.feature` with parts `['login.feature']`, pipeline-order
   `file://Use\u0007rs/../alice/proj/login.feature`,
   `file://Use\u0007rs/./alice/proj/login.feature`,
   `file://Use\u0007rs/C:/alice/proj/login.feature`,
-  `file://Use\u0007rs/\u0007/alice/proj/login.feature` ->
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/../alice/proj/login.feature` ->
   `proj/login.feature` with `absolute: true`, parts
-  `['proj','login.feature']`, no-path/user-only `file://Use\u0007rs` and
-  `file://Use\u0007rs/alice` -> `""` with parts `[]`, over-drop
+  `['proj','login.feature']`, no-path/user-only `file://Use\u0007rs`,
+  `file://Use\u0007rs/alice` and `file://Use\u0007rs@localhost/alice` ->
+  `""` with parts `[]`, over-drop
   `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
-  existing `file://alice\u001b[0@localhost/home/<user>/...` unchanged);
+  existing `file://alice\u001b[0@localhost/home/<user>/...` unchanged;
+  visible `@` is a marker boundary splitting authority-region/host tokens into
+  parts tested gap-tolerantly, so marker matching ignores surrounding
+  userinfo);
 - CSI drive-colon guard (gap-transparent lookahead over removable
   controls/escape spans) and gap-aware drive matching with leading-GAP
   retention and letter-only substitution with visible colon
@@ -281,14 +304,17 @@ contract tests (about 5–6 tests) reading docs only, never `src/`:
   scoped authority `@` fold with ordinary path `@` preserved, hidden
   authority home-root preservation via the synthetic home pipeline (segment
   skipping, `..` protection and drive/file removal before the next surviving
-  user segment is dropped, with pipeline-order and no-path examples),
+  user segment is dropped, with pipeline-order/no-path examples and the
+  visible-`@` marker-boundary split of authority-region/host tokens so marker
+  matching ignores surrounding userinfo),
   `analyzePath`
   exact shapes, raw surfaces unchanged, re-baseline note; update the line
   ~1643 "removed or collapsed" wording;
 - `LIMITATIONS.md` Display URI row: canonical rules, relative-never-redaction
   and canonical relative emission, changed encoded/C1 behavior, deterministic
   hidden-separator whole-segment privacy drop and scoped authority-`@` fold
-  (ordinary path `@` preserved), hidden authority home-root preservation and
+  (ordinary path `@` preserved), hidden authority home-root preservation
+  with visible `@` as a marker boundary and
   its over-drop trade-off, accepted trade-offs (internal GAP never
   emitted and leading GAP retained for matching, decoded absolute re-baseline,
   unterminated 8-bit C1 consume-rest, relative canonicalization, relative
@@ -361,17 +387,28 @@ the base test drops its import so knip stays clean.
   `file://h\u0007ome/alice/proj/login.feature`,
   `//Use\u0007rs/alice/proj/login.feature`,
   `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
-  `file://alice@h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`
+  `file://alice@h\u0007ome/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://h\u0007ome@localhost/alice/proj/login.feature`,
+  `//Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome@localhost/alice/proj/login.feature` ->
+  `proj/login.feature`
   (`absolute: true`, parts `['proj','login.feature']`),
   `file://h\u0007ome/proj/login.feature` -> `login.feature` (parts
   `['login.feature']`), pipeline-order
   `file://Use\u0007rs/../alice/proj/login.feature`,
   `file://Use\u0007rs/./alice/proj/login.feature`,
   `file://Use\u0007rs/C:/alice/proj/login.feature`,
-  `file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/../alice/proj/login.feature` ->
+  `proj/login.feature`
   (`absolute: true`, parts `['proj','login.feature']`), no-path/user-only
-  `file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""` (`absolute: true`,
-  parts `[]`), over-drop
+  `file://Use\u0007rs`, `file://Use\u0007rs/alice` and
+  `file://Use\u0007rs@localhost/alice` -> `""` (`absolute: true`,
+  parts `[]`), visible-`@` marker boundary splitting authority-region/host
+  tokens into parts tested gap-tolerantly (marker matching ignores surrounding
+  userinfo; fold `Users` `GAP` `@localhost` yields matching `Users` `GAP`),
+  over-drop
   `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`,
   existing `file://alice\u001b[0@localhost/home/<user>/...` unchanged, scoped
   fail-closed authority `@` fold for `%2F%40`/`%5C%40`/multi-layer across
@@ -405,13 +442,17 @@ the base test drops its import so knip stays clean.
   `file://alice%2Fbob%40localhost/home/alice/proj/login.feature`,
   `file://alice%5Cbob%5C%40localhost`), hidden authority home-root forms
   (`file://Use\u0007rs/...`, `file://h\u0007ome/...`, `//Use\u0007rs/...`,
-  `file://Use/rs\u0007@localhost/...`, `file://alice@h\u0007ome/...`) with
+  `file://Use/rs\u0007@localhost/...`, `file://alice@h\u0007ome/...`,
+  `file://Use\u0007rs@localhost/...`, `file://h\u0007ome@localhost/...`,
+  `//Use\u0007rs@localhost/...`, `file://alice@h\u0007ome@localhost/...`) with
   synthetic-home pipeline seeds
   (`file://Use\u0007rs/../alice/proj/login.feature`,
   `file://Use\u0007rs/./alice/proj/login.feature`,
   `file://Use\u0007rs/C:/alice/proj/login.feature`,
   `file://Use\u0007rs/\u0007/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/../alice/proj/login.feature`,
   `file://Use\u0007rs/alice`, `file://Use\u0007rs`,
+  `file://Use\u0007rs@localhost/alice`,
   `file://h\u0007ome/proj/login.feature`) and
   literal gap-transparent `%HH` forms
   (`%C3%\u0007A9`, `%C3\u0007%A9`, `%C3%07%28`); assert no throw, output single-line/
@@ -433,14 +474,21 @@ the base test drops its import so knip stays clean.
   `//Use\u0007rs/alice/proj/login.feature`,
   `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
   `file://alice@h\u0007ome/alice/proj/login.feature`,
+  `@`-boundary `file://Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://h\u0007ome@localhost/alice/proj/login.feature`,
+  `//Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome@localhost/alice/proj/login.feature`,
   `file://h\u0007ome/proj/login.feature` -> `login.feature` with parts
   `['login.feature']`, pipeline-order
   `file://Use\u0007rs/../alice/proj/login.feature`,
   `file://Use\u0007rs/./alice/proj/login.feature`,
   `file://Use\u0007rs/C:/alice/proj/login.feature`,
-  `file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/../alice/proj/login.feature` ->
+  `proj/login.feature`
   with `absolute: true`, parts `['proj','login.feature']`, no-path/user-only
-  `file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""` with parts `[]`,
+  `file://Use\u0007rs`, `file://Use\u0007rs/alice` and
+  `file://Use\u0007rs@localhost/alice` -> `""` with parts `[]`,
   `file://Use\u0007rs/share/proj/login.feature`, existing hidden-authority gaps
   unchanged), split
   pre-`@` repros (`file://alice%2Fbob%40localhost/login.feature` ->
@@ -483,23 +531,37 @@ the base test drops its import so knip stays clean.
   privacy-first trade-off limited to malformed gap/encoded-separator inputs and
   scoped-fold edge cases. Hidden authority regions containing a `GAP` are
   dropped without emitting their tokens, but if their joined tokens or host
-  gap-tolerantly match a home/homePrefix marker they keep the home-root meaning:
-  a synthetic home segment is prepended after the dropped authority before the
+  contain a home/homePrefix marker they keep the home-root meaning: a visible
+  `@` is a marker boundary, so split the joined authority-region tokens and
+  host tokens on every visible `@` and test each resulting part gap-tolerantly
+  as a standalone candidate (part edge ends the marker, trailing visible
+  dots/spaces and `GAP` tokens allowed, empty parts ignored; marker matching
+  ignores surrounding userinfo, e.g. `file://Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://h\u0007ome@localhost/alice/proj/login.feature`,
+  `//Use\u0007rs@localhost/alice/proj/login.feature` and
+  `file://alice@h\u0007ome@localhost/alice/proj/login.feature` ->
+  `proj/login.feature` with `absolute: true`, parts `['proj','login.feature']`,
+  and `file://Use\u0007rs@localhost/alice` -> `""` with parts `[]`).
+  A synthetic home segment is prepended after the dropped authority before the
   path tokens, so empty/GAP-only/whitespace/dot segment skipping, `..`
   resolution with home-root protection and drive/file + `mnt`+letter removal
   run first, then the home-pair rule drops adjacent home/homePrefix segments
   and the next surviving path segment as the user (privacy-first; pipeline-order
   `file://Use\u0007rs/../alice/proj/login.feature`,
   `file://Use\u0007rs/./alice/proj/login.feature`,
-  `file://Use\u0007rs/C:/alice/proj/login.feature` and
-  `file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`
+  `file://Use\u0007rs/C:/alice/proj/login.feature`,
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature` and
+  `file://Use\u0007rs@localhost/../alice/proj/login.feature` ->
+  `proj/login.feature`
   with `absolute: true`, parts `['proj','login.feature']`;
-  `file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""` with parts `[]`;
+  `file://Use\u0007rs`, `file://Use\u0007rs/alice` and
+  `file://Use\u0007rs@localhost/alice` -> `""` with parts `[]`;
   `file://h\u0007ome/proj/login.feature` -> `login.feature` with parts
   `['login.feature']`; e.g.
   `file://Use\u0007rs/share/proj/login.feature` over-drops `share` to
   `proj/login.feature`, while existing hidden-authority examples whose tokens
-  do not match a home marker stay `proj/login.feature`).
+  do not match a home marker (CSI consumes `@`, so no visible `@` boundary)
+  stay `proj/login.feature`).
 - Relative paths are never home/drive/file/dot-redacted; valid percent escapes
   and backslashes in relative paths canonicalize (decode/normalize), so only
   relative inputs whose canonical visible text equals the input stay
@@ -518,14 +580,24 @@ the base test drops its import so knip stays clean.
   `//Use\u0007rs/alice/proj/login.feature`,
   `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
   `file://alice@h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`,
+  22.1g visible-`@` marker-boundary examples
+  `file://Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://h\u0007ome@localhost/alice/proj/login.feature`,
+  `//Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome@localhost/alice/proj/login.feature` ->
+  `proj/login.feature` with `absolute: true`, parts `['proj','login.feature']`,
+  `file://Use\u0007rs@localhost/alice` -> `""` with parts `[]`,
   `file://h\u0007ome/proj/login.feature` -> `login.feature` with parts
   `['login.feature']`, 22.1f pipeline-order
   `file://Use\u0007rs/../alice/proj/login.feature`,
   `file://Use\u0007rs/./alice/proj/login.feature`,
   `file://Use\u0007rs/C:/alice/proj/login.feature`,
-  `file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/../alice/proj/login.feature` ->
+  `proj/login.feature`
   with `absolute: true`, parts `['proj','login.feature']`, no-path/user-only
-  `file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""` with parts `[]`,
+  `file://Use\u0007rs`, `file://Use\u0007rs/alice` and
+  `file://Use\u0007rs@localhost/alice` -> `""` with parts `[]`,
   over-drop `file://Use\u0007rs/share/proj/login.feature` ->
   `proj/login.feature`).
 
@@ -543,8 +615,8 @@ the base test drops its import so knip stays clean.
 | Host rows 1–5, packed tarball checks, full gate + re-runs | 0.5–1 day |
 | **Total** | **~8.25–11.25 working days (~66–90 hours)** |
 
-The hidden-authority home-root amendment (22.1e/22.1f) adds a handful of spec
-examples, test rows and fuzz seeds without a new harness, so the effort
+The hidden-authority home-root amendment (22.1e/22.1f/22.1g) adds a handful of
+spec examples, test rows and fuzz seeds without a new harness, so the effort
 estimate above is unchanged (it fits within the existing TDD-Red/implementer
 estimates).
 
