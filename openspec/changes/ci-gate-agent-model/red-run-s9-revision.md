@@ -236,3 +236,53 @@ are no syntax, type, import or missing-module errors.
    shows the last three `share/proj/login.feature`. This is consistent with
    the approved design and is called out because the display string alone
    omits `server`.
+
+## 22.1e addendum — hidden authority home-root preservation
+
+Date: 2026-12-21, after the spec amendment in `a4fa61c` (tasks 22.1e).
+Production code, docs and old `red-run-s9.md` were not edited.
+
+Test changes in `test/display-uri-hardening-s9.test.ts`:
+
+- Re-pinned `file://h\u0007ome/proj/login.feature` from `proj/login.feature`
+  (parts `['proj','login.feature']`) to the amended spec expectation
+  `login.feature` (parts `['login.feature']`): the hidden authority is a
+  `home` home root, so `proj` is dropped as the user segment. Current `src/`
+  already returns `login.feature`, so this row moves from failed to passed.
+- Added the 22.1e hidden-authority rows
+  `file://Use\u0007rs/alice/proj/login.feature`,
+  `file://h\u0007ome/alice/proj/login.feature`,
+  `//Use\u0007rs/alice/proj/login.feature`,
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome/alice/proj/login.feature`,
+  `file://Use\u0007rs/share/proj/login.feature`,
+  `file://alice\u001b[0@localhost/home/alice/proj/login.feature` and
+  `file://bob\u001b[0@localhost/home/bob/proj/login.feature` with exact
+  outputs (`proj/login.feature`, `absolute: true`, parts
+  `['proj','login.feature']`, idempotence and no `alice`/`bob`/`@localhost`
+  in output). The fold row fails against current `src/` (`alice/proj/login.feature`
+  returned); the other seven rows pass today and pin the 22.1e invariants.
+- Added two structured fuzz seeds:
+  `file://Use\u0007rs/alice/proj/login.feature` and
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature`.
+
+Updated non-perf Red counts (45 declarations, 498 executed cases, 0 skipped):
+**113 failed, 385 passed** (previous run: 490 executed, 113 failed, 377 passed;
+perf numbers unchanged and not re-run).
+
+| File | Declarations | Executed | Failed | Passed |
+| --- | ---: | ---: | ---: | ---: |
+| `test/display-uri-s9.test.ts` | 11 | 141 | 38 | 103 |
+| `test/display-uri-utf8-s9.test.ts` | 7 | 33 | 15 | 18 |
+| `test/display-uri-hardening-s9.test.ts` | 11 | 308 | 46 | 262 |
+| `test/display-uri-cli-s9.test.ts` | 10 | 10 | 8 | 2 |
+| `test/display-uri-docs-s9.test.ts` | 6 | 6 | 6 | 0 |
+| **Total** | **45** | **498** | **113** | **385** |
+
+Quality re-run: `npx tsc --noEmit` clean; targeted `oxlint --type-aware
+--max-warnings=0 test/display-uri-hardening-s9.test.ts` clean;
+`npm run format:check` clean (314 files); `npm run lint:dead` clean (two
+pre-existing knip configuration hints only); `npm run hygiene` clean.
+
+The 22.1e rule resolves spec-ambiguity note 1 above: a hidden home-root
+authority now drops the following user segment.

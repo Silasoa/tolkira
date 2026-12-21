@@ -531,6 +531,62 @@ describe('display URI authority, userinfo and scoped @ fold', () => {
       expected: TARGET,
     },
     {
+      name: 'hidden authority Users home root drops user',
+      uri: 'file://Use\u0007rs/alice/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob'],
+    },
+    {
+      name: 'hidden authority home root drops user',
+      uri: 'file://h\u0007ome/alice/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob'],
+    },
+    {
+      name: 'hidden UNC Users home root drops user',
+      uri: '//Use\u0007rs/alice/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob'],
+    },
+    {
+      name: 'hidden authority fold homePrefix drops user',
+      uri: 'file://Use/rs\u0007@localhost/alice/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob', '@localhost'],
+    },
+    {
+      name: 'hidden authority host after @ home root drops user',
+      uri: 'file://alice@h\u0007ome/alice/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob', '@localhost'],
+    },
+    {
+      name: 'hidden authority Users home root over-drops user segment',
+      uri: 'file://Use\u0007rs/share/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob', 'share'],
+    },
+    {
+      name: 'hidden authority gap guard alice stays de-homed',
+      uri: 'file://alice\u001b[0@localhost/home/alice/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob', '@localhost'],
+    },
+    {
+      name: 'hidden authority gap guard bob stays de-homed',
+      uri: 'file://bob\u001b[0@localhost/home/bob/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob', '@localhost'],
+    },
+    {
       name: 'encoded ESC at authority at sign drops authority',
       uri: `file://${USER}%1B@localhost/x`,
       expected: 'x',
@@ -1513,8 +1569,8 @@ describe('display URI escape-split privacy corpus', () => {
     {
       name: 'authority home prefix with control gap before path',
       uri: `file://h\u0007ome/proj/login.feature`,
-      expected: 'proj/login.feature',
-      parts: ['proj', 'login.feature'],
+      expected: 'login.feature',
+      parts: ['login.feature'],
     },
     {
       name: 'multiple literal @ gaps authority',
@@ -1730,6 +1786,8 @@ describe('display URI deterministic seeded fuzz corpus', () => {
       `file:///home/${USER}%1B%5D/proj/login.feature`,
       `file:///home/a${GAP}lice/proj/login.feature`,
       `file:///home/a\u001b[%1b%30m/\u0007lice/proj/login.feature`,
+      `file://Use\u0007rs/alice/proj/login.feature`,
+      `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
     ];
     for (const uri of seeds) {
       const display = displayUri(uri);
