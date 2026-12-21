@@ -522,7 +522,9 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
     empty URI, likewise for home/Users/drive/UNC/authority; only malformed gap
     inputs affected). `K`/`eq` percent-aware token-start guard matches `file:`,
     `[a-z](?:%3A|:)[\\/]`, `Users`, `home` and `Documents and Settings` per
-    character (literal or `%HH`) in bounded allocation-free lookahead so mixed
+    character (literal or `%HH`) (superseded by round-11/12
+    `[A-Za-z]:[\\/]` nested/encoded grammar below) in bounded
+    allocation-free lookahead so mixed
     tokens (`h%6fme`, `f%69le:`, `U%73ers`, `C%3A/`,
     `D%6f%63uments%20and%20Settings`) keep their first letter after literal,
     encoded, C1-CSI and malformed-CSI prefixes. Every decoded escape

@@ -60,11 +60,15 @@ const pct = (t: string, i: number): boolean =>
 // `start` is ESC + '[' or a single C1 CSI byte.
 function csi(text: string, start: number): EscapeScan {
   let index = start + 1;
-  while (
-    index < text.length &&
-    (text.codePointAt(index) ?? 0) >= 0x30 &&
-    (text.codePointAt(index) ?? 0) <= 0x3f
-  ) {
+  while (index < text.length) {
+    const code = text.codePointAt(index) ?? 0;
+    // A drive colon belongs to the path, not to a CSI parameter list.
+    if (
+      code < 48 ||
+      code > 63 ||
+      (code === 58 && (text[index + 1] === '/' || text[index + 1] === '\\'))
+    )
+      break;
     index += 1;
   }
   while (

@@ -847,7 +847,8 @@ body tests (no re-pin needed), and is closed.
   URI, likewise home/Users/drive/UNC/authority; only malformed gap inputs
   affected); the token-start guard is a bounded allocation-free percent-aware
   match over `file:`, `[a-z](?:%3A|:)[\\/]`, `Users`, `home` and
-  `Documents and Settings` per character (literal or `%HH`) so mixed tokens
+  `Documents and Settings` per character (literal or `%HH`) (superseded by
+  round-11/12 `[A-Za-z]:[\\/]` nested/encoded grammar below) so mixed tokens
   (`h%6fme`, `f%69le:`, `U%73ers`, `C%3A/`,
   `D%6f%63uments%20and%20Settings`) keep their first letter after literal,
   encoded, C1-CSI and malformed-CSI prefixes; every decoded escape (including
@@ -895,7 +896,8 @@ body tests (no re-pin needed), and is closed.
   restricted CSI final-byte retention (bare CSI/generic ESC kept an ambiguous
   token letter; parameterized CSI kept only a literal non-drive or nested
   token; `a\u001b[0m%3A/x` displayed `x` while `\u001b[0f%69le:` did not form
-  `file:`), superseded by round 11's explicit retention matrix below; mixed
+  `file:`), superseded by round 11's explicit retention matrix below and round
+  12's bare-CSI/C1-CSI/generic-ESC drive-final rule; mixed
   literal/encoded escape components are paired by pre-decoding when an
   introducer or encoded escape component is present, covering C1/ESC OSC/CSI
   gaps across home/Users/drive/UNC; remote authority host slices with any

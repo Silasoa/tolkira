@@ -798,20 +798,20 @@ describe('S9 display-URI hardening documentation', () => {
       expect(text).toContain('encoded `%2F`/`%5C`');
       expect(text).toContain('case folding is ASCII-letter only');
       expect(text).toContain('CSI final-byte retention matrix is explicit');
-      expect(text).toContain(
-        'a bare CSI (no parameters/intermediates) or generic ESC retains its final byte whenever the percent-aware token-start guard `K` matches a token at that byte',
-      );
       expect(text).toMatch(
-        /[Aa] parameterized CSI \(introducer plus parameter\/intermediate bytes, `ESC \[` or C1 CSI `0x9B`, final byte `0x40`-`0x7E`\) likewise retains a final letter for every `K` match at the token start, named or drive, literal, single-layer or nested percent-encoded/,
+        /named-token matches \(`file:`, `Users`, `home`, `Documents and Settings`, literal, single-layer or nested percent-encoded\) retain a matched letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike/,
       );
       expect(text).toContain(
-        'it consumes the final byte only when `K` matched a drive token and the character immediately before the escape is a literal or `%HH`-encoded ASCII letter',
+        'a drive-token match (`[A-Za-z]` followed by literal/encoded colon and literal/encoded `%2F`/`%5C`) consumes the final byte whenever the effective preceding unit',
+      );
+      expect(text).toContain(
+        'up-to-four-layer percent-decode chain (literal, single-layer, nested or adjacent `%HH`)',
+      );
+      expect(text).toContain(
+        'retains the final byte when no preceding effective ASCII letter exists',
       );
       expect(text).toContain(
         '`a\\u001b[0m%3A/x` displays `x` as drive `a%3A/x`',
-      );
-      expect(text).toContain(
-        '`\\u001b[0f%69le:/home/<user>/proj/login.feature` forms `file:` at token start and de-homes to `proj/login.feature`',
       );
       expect(text).toContain(
         'Non-letter final bytes, including `@`, are consumed with the escape span; a trailing `@` is not retained unconditionally',
@@ -832,7 +832,10 @@ describe('S9 display-URI hardening documentation', () => {
         'nested `%25` layers of those, literal ESC followed by an encoded ESC continuation',
       );
       expect(text).toContain(
-        'literal ESC `[` or C1 CSI `0x9B` followed by an encoded CSI byte before the final',
+        'literal ESC `[` or C1 CSI `0x9B` followed by any encoded CSI-legal byte (`%[2-7][0-9A-F]`, 0x20-0x7F) before the first literal printable byte or `%` (including an encoded final byte)',
+      );
+      expect(text).toContain(
+        'the introducer `0x9B` is excluded from the interior so starts cannot overlap (linear scan)',
       );
       expect(text).toContain(
         'literal C1 `0x90`, `0x98`, `0x9B`, `0x9D`-`0x9F` or `ESC ]` alone does not trigger pre-decode',
@@ -845,7 +848,32 @@ describe('S9 display-URI hardening documentation', () => {
       );
       expect(text).toContain('drive separators encoded `%2F`/`%5C`');
       expect(text).toMatch(
-        /[Aa] literal `\/` or `\\` directly between two removed escape\/control spans stays inside the removed gap instead of acting as a kept separator/,
+        /[Aa] whole separator\/whitespace run between removed escape\/control spans \(and a trailing separator run after an already swallowed separator\) stays inside the removed gap instead of acting as a kept separator/,
+      );
+      expect(text).toContain('file:///home/a\\u001b[0m//\\u0007lice/...');
+      expect(text).toContain(
+        'a swallowed separator after a complete pre-gap home marker still splits the marker from a following `.user`/` space+user` suffix',
+      );
+      expect(text).toContain(
+        'parameter list before a colon immediately followed by `/` or `\\`',
+      );
+      expect(text).toMatch(/[Aa] decoded control that splits a percent escape/);
+      expect(text).toContain(
+        'file:///%6%078ome/<user>/proj/login%25252541.feature',
+      );
+      expect(text).toContain(
+        'an unterminated encoded DCS/APC/PM/SOS consumes the remainder and de-homes to an empty URI (UNC shows only its server)',
+      );
+      expect(text).toContain(
+        'Encoded C1 ST `%C2%9C` and nested `%C2%259C` pair literal introducers',
+      );
+      expect(text).toContain(
+        'CSI aborted inside its parameters by a C0/C1/ESC control',
+      );
+      expect(text).toContain('following segment stays visible');
+      expect(text).toContain('separate scanner redesign');
+      expect(text).toContain(
+        'mixed-undecodable guards use a same-child same-length map-cost control prefix without `%HH`',
       );
       expect(text).toContain(
         'file:///home/a%C2%9D/\\u0007lice/proj/login.feature',
@@ -925,17 +953,18 @@ describe('S9 display-URI hardening documentation', () => {
     for (const text of [agentText, limitationsText, architectureText]) {
       expect(text).toContain('CSI final-byte retention matrix is explicit');
       expect(text).toMatch(
-        /[Aa] parameterized CSI \(introducer plus parameter\/intermediate bytes, `ESC \[` or C1 CSI `0x9B`, final byte `0x40`-`0x7E`\) likewise retains a final letter for every `K` match at the token start, named or drive, literal, single-layer or nested percent-encoded/,
+        /named-token matches \(`file:`, `Users`, `home`, `Documents and Settings`, literal, single-layer or nested percent-encoded\) retain a matched letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike/,
       );
       expect(text).toContain(
-        'it consumes the final byte only when `K` matched a drive token and the character immediately before the escape is a literal or `%HH`-encoded ASCII letter',
+        'a drive-token match (`[A-Za-z]` followed by literal/encoded colon and literal/encoded `%2F`/`%5C`) consumes the final byte whenever the effective preceding unit',
+      );
+      expect(text).toContain(
+        'up-to-four-layer percent-decode chain (literal, single-layer, nested or adjacent `%HH`)',
       );
       expect(text).toContain(
         '`a\\u001b[0m%3A/x` displays `x` as drive `a%3A/x`',
       );
-      expect(text).toContain(
-        '`\\u001b[0f%69le:/home/<user>/proj/login.feature` forms `file:` at token start and de-homes to `proj/login.feature`',
-      );
+      expect(text).toContain('`\\u001b[0f%69le:/...` de-home');
       expect(text).toContain(
         'Non-letter final bytes, including `@`, are consumed with the escape span; a trailing `@` is not retained unconditionally',
       );
@@ -950,11 +979,38 @@ describe('S9 display-URI hardening documentation', () => {
       );
       expect(text).toContain('nested `%25` layers of those');
       expect(text).toContain(
+        'literal ESC `[` or C1 CSI `0x9B` followed by any encoded CSI-legal byte (`%[2-7][0-9A-F]`, 0x20-0x7F) before the first literal printable byte or `%` (including an encoded final byte)',
+      );
+      expect(text).toContain(
+        'the introducer `0x9B` is excluded from the interior so starts cannot overlap (linear scan)',
+      );
+      expect(text).toContain(
+        'parameter list before a colon immediately followed by `/` or `\\`',
+      );
+      expect(text).toMatch(/[Aa] decoded control that splits a percent escape/);
+      expect(text).toContain(
+        'an unterminated encoded DCS/APC/PM/SOS consumes the remainder and de-homes to an empty URI (UNC shows only its server)',
+      );
+      expect(text).toContain(
+        'Encoded C1 ST `%C2%9C` and nested `%C2%259C` pair literal introducers',
+      );
+      expect(text).toContain(
+        'CSI aborted inside its parameters by a C0/C1/ESC control',
+      );
+      expect(text).toContain('following segment stays visible');
+      expect(text).toContain('separate scanner redesign');
+      expect(text).toContain(
         'each test case or `runPerfChild` call starts a new child, paired small/large timing measurements share one child where `__measured` warms once and reports the median of five runs, and only single-call rows (post-home splits and memory rows) are cold',
       );
       expect(text).toContain('100 ms floor');
+      expect(text).toContain(
+        'mixed-undecodable guards use a same-child same-length map-cost control prefix without `%HH`',
+      );
       expect(text).toMatch(
-        /[Aa] literal `\/` or `\\` directly between two removed escape\/control spans stays inside the removed gap instead of acting as a kept separator/,
+        /[Aa] whole separator\/whitespace run between removed escape\/control spans \(and a trailing separator run after an already swallowed separator\) stays inside the removed gap instead of acting as a kept separator/,
+      );
+      expect(text).toContain(
+        'a swallowed separator after a complete pre-gap home marker still splits the marker from a following `.user`/` space+user` suffix',
       );
     }
 

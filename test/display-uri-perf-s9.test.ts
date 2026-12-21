@@ -215,9 +215,13 @@ __out({ small: __measured(homeLike(32000)), large: __measured(homeLike(256000)) 
         },
         {
           // Fresh-child cold envelope on Node 26.15.1 (8 runs): heap
-          // +54.0-70.7 MiB (clusters ~54/~67), arrayBuffers +10.2 MiB, RSS
-          // +121.0-126.2 MiB; a coverage-loaded run reached +143.1 MiB, so
-          // RSS keeps a 160 MiB ceiling while heap/buffer ceilings stay tight.
+          // +54.0-70.7 MiB (clusters ~54/~67), arrayBuffers/external +10.2,
+          // RSS +121.0-126.2 MiB; coverage run reached +143.1 RSS. Ceilings
+          // 96/24/56/160 leave 25.3/13.8/45.8/33.8 MiB. Catches per-unit
+          // object maps, Set/Map rewrites or a lost linear removal scan
+          // (>13.8 MiB buffers); does not catch a <=25 MiB heap growth or a
+          // coverage RSS spike below 160, so do not lower the RSS ceiling
+          // without rerunning the fresh 8-run envelope.
           name: 'slash-bearing escape and control spans',
           segment: '\u001b/\u0007',
           limitMiB: 96,
@@ -234,9 +238,15 @@ __out({ small: __measured(homeLike(32000)), large: __measured(homeLike(256000)) 
           expected: `'proj/login.feature'`,
         },
         {
-          // Fresh-child cold envelope (5 runs): heap +60.8-132.0 MiB (bimodal
-          // GC layout), arrayBuffers +50.9 MiB, RSS +182.5-228.3 MiB; ceilings
-          // 160/64/272 leave ~28-44 MiB headroom for coverage-load spikes.
+          // Fresh-child cold envelope (5 runs on Node 26.15.1): heap
+          // +125.4-133.1 MiB (bimodal GC layout), arrayBuffers +50.9,
+          // external +51.0, RSS +221.5-228.1 MiB; ceilings 160/64/96/272
+          // (external = bufferLimit+32 = 96) leave 26.9/13.1/45.0/43.9 MiB
+          // = 13-45 MiB, buffers tightest. Catches per-unit object maps or
+          // Set/Map fallback (~2x buffers) and an unshared second raw view;
+          // does not catch heap variance under 26.9 MiB or buffers under
+          // 13.1 MiB, so keep 64 as the buffers floor unless the fresh
+          // envelope is rerun.
           name: 'non-contiguous UTF-8 fallback chunks',
           segment: '%C3%07%A9',
           limitMiB: 160,
@@ -278,7 +288,10 @@ const expected = ${entry.expected};`,
     async () => {
       // Fresh-child cold envelope (5 runs): heap +107.2 MiB, arrayBuffers
       // +15.3 MiB, external +15.3 MiB, RSS +207.4-207.6 MiB; ceilings
-      // 144/24/48/240 leave 37/8.7/32 MiB margins.
+      // 144/24/48/240 leave 36.8/8.7/32.7/32.4 MiB. The 24 MiB buffers
+      // ceiling is the tightest guard: it catches a per-unit object map,
+      // Set/Map rewrite or duplicate view (>8.7 MiB buffers); the 144 MiB
+      // heap ceiling does not catch <=36.8 MiB heap growth.
       const result = await memoryChild(
         `const uri =
   ${JSON.stringify(BASE)} + 'a\\u001b/\\u0007'.repeat(1000000) + 'login.feature';
@@ -361,7 +374,10 @@ const expected = 'x';`,
     async () => {
       // Fresh-child cold single-call row for the pre-decode fast-path guard:
       // literal OSC introducers with harmless %25 payloads must not allocate
-      // full decode maps (observed ~100 ms, heap +4.2 MiB, buffers 0, RSS +6.3).
+      // full decode maps (observed ~100 ms, heap +4.2 MiB, buffers 0, RSS
+      // +6.3). Ceilings 32/4/8/64 catch a revert that triggers pre-decode for
+      // a literal introducer (~30 MiB buffers/external); they do not catch a
+      // small heap-only regression under 27.8 MiB.
       for (const entry of [
         { name: 'literal C1 OSC', segment: '\u009d%25\u0007' },
         { name: 'literal ESC OSC', segment: '\u001b]%25\u0007' },
@@ -393,31 +409,61 @@ const expected = 'proj';`,
   );
 
   it(
-    'keeps mixed literal C1 and undecodable escapes bounded without double processing',
+    'keeps mixed literal C1/CSI and undecodable escapes bounded without double processing',
     async () => {
-      // Fresh-child single-call time guard: a leading literal C1 OSC must not
-      // trigger the pre-decode path for non-decoding percent payloads. Each
-      // row also measures the same payload without the C1 prefix in the same
-      // child, so the ratio stays meaningful under parallel/coverage load;
-      // explicit absolute and memory ceilings bound both.
+      // Fresh-child single-call guard: a leading literal C1 OSC or C1 CSI
+      // must not trigger the pre-decode path for non-decoding percent payloads.
+      // The plain baseline measures the ps pre-scan, and the same-length
+      // control baseline (same prefix plus x's, no %HH) measures the vw map
+      // cost in the same child. The overlong row asserts controlMs +
+      // plainMs * 1.6 + 100 ms so old double pre-decode (~2x plain + control)
+      // still fails while a single decode passes under parallel load. %FF has
+      // a small ~46 ms ps pre-scan dominated by the ~110 ms map cost; its
+      // ratio guard was non-discriminating (old 922c621 mirror passed), so
+      // only its absolute and memory ceilings remain. Literal CSI removal
+      // allocates vw maps (~30.5 MiB buffers/external) and is intentionally
+      // bounded by the same 48/40/48/96 ceilings instead of the no-offset-map
+      // row's 32/4/8 limits; the 40 MiB buffers ceiling still catches decode
+      // map allocation on top of vw maps.
       for (const entry of [
         {
-          name: 'overlong UTF-8',
+          name: 'OSC prefix + overlong UTF-8',
+          prefix: '\u009d',
           segment: '%E0%80%80',
           repetition: 444_444,
           ms: 2800,
+          ratio: true,
         },
         {
-          name: 'invalid single-byte escapes',
+          name: 'CSI prefix + overlong UTF-8',
+          prefix: '\u009b',
+          segment: '%E0%80%80',
+          repetition: 444_444,
+          ms: 2800,
+          ratio: true,
+        },
+        {
+          name: 'OSC prefix + invalid single-byte escapes',
+          prefix: '\u009d',
           segment: '%FF',
           repetition: 1_333_333,
           ms: 600,
+          ratio: false,
+        },
+        {
+          name: 'CSI prefix + invalid single-byte escapes',
+          prefix: '\u009b',
+          segment: '%FF',
+          repetition: 1_333_333,
+          ms: 600,
+          ratio: false,
         },
       ]) {
         const result = await runPerfChild<{
           ok: boolean;
           ms: number;
           plainMs: number;
+          controlMs: number;
           dh: number;
           db: number;
           de: number;
@@ -427,12 +473,18 @@ const expected = 'proj';`,
         }>(
           `const segment = ${JSON.stringify(entry.segment)};
 const repetition = ${entry.repetition};
+const prefix = ${JSON.stringify(entry.prefix)};
 const plain = segment.repeat(repetition);
 __settle();
 let started = performance.now();
 displayUri(plain);
 const plainMs = performance.now() - started;
-const uri = '\\u009d' + plain;
+const control = prefix + 'x'.repeat(plain.length);
+__settle();
+started = performance.now();
+displayUri(control);
+const controlMs = performance.now() - started;
+const uri = prefix + plain;
 __settle();
 const before = __mem();
 started = performance.now();
@@ -450,6 +502,7 @@ __out({
   ok,
   ms,
   plainMs,
+  controlMs,
   dh: (after.heapUsed - before.heapUsed) / 1048576,
   db: (after.arrayBuffers - before.arrayBuffers) / 1048576,
   de: (after.external - before.external) / 1048576,
@@ -462,9 +515,11 @@ __out({
 
         expect(result.ok, entry.name).toBe(true);
         expect(result.ms, entry.name).toBeLessThan(entry.ms);
-        expect(result.ms, entry.name).toBeLessThanOrEqual(
-          Math.max(result.plainMs * 1.6, LINEAR_FLOOR_MS) + LINEAR_FLOOR_MS,
-        );
+        if (entry.ratio) {
+          expect(result.ms, entry.name).toBeLessThanOrEqual(
+            result.controlMs + result.plainMs * 1.6 + LINEAR_FLOOR_MS,
+          );
+        }
         expectMemory(
           result,
           {
@@ -477,6 +532,41 @@ __out({
           entry.name,
         );
       }
+    },
+    CHILD_TIMEOUT,
+  );
+
+  it(
+    'keeps 4 MB literal-CSI encoded percent escapes within explicit ceilings',
+    async () => {
+      // Fresh-child cold envelope (5 runs on Node 26.15.1): 392-395 ms,
+      // heap +61.3 MiB, arrayBuffers +7.6, external +38.2, RSS +118.6,
+      // retained heap +4.0/buffers 0; ceilings 2000 ms and 96/16/48/160 MiB
+      // leave 34.7/8.4/9.8/41.4 MiB. Catches per-unit object maps or losing
+      // the narrowed CSI pre-decode trigger (observed ~90-111 MiB heap and
+      // 36-38 MiB buffers); does not catch <9.8 MiB external variance.
+      const segment = '%25\u0007';
+      const repetition = 1_000_000;
+      const result = await memoryChild(
+        `const segment = ${JSON.stringify(segment)};
+const repetition = ${repetition};
+const uri = ${JSON.stringify(BASE)} + '\\u009b' + segment.repeat(repetition) + 'login.feature';
+const expected = 'proj/' + '%25'.repeat(repetition - 1) + 'login.feature';`,
+        'expected',
+      );
+
+      expect(result.ok).toBe(true);
+      expectMemory(
+        result,
+        {
+          ms: 2000,
+          heap: 96,
+          buffers: 16,
+          external: 48,
+          rss: 160,
+        },
+        'literal CSI encoded escapes',
+      );
     },
     CHILD_TIMEOUT,
   );
@@ -503,6 +593,47 @@ __out({ ms: performance.now() - started, display });`,
       }
       expect(large.ms).toBeLessThan(2000);
       expect(large.ms).toBeLessThanOrEqual(linearLimit(small.ms, 8, 50));
+    },
+    CHILD_TIMEOUT,
+  );
+
+  it(
+    'stays linearly bounded for repeated literal C1 CSI introducers',
+    async () => {
+      // Fresh-child linear guard for the ReDoS shape: repeated 0x9B bytes
+      // leave no valid %HH and also end in an invalid %GG pair. Old quadratic
+      // backtracking took ~3.9 s at 128k; 64k is >1 s, while the linear scan is
+      // ~4-8 ms. A 600 ms absolute ceiling and 8x ratio catch the old shape.
+      const { small, large, smallBad, largeBad } = await runPerfChild<{
+        small: Timed;
+        large: Timed;
+        smallBad: Timed;
+        largeBad: Timed;
+      }>(
+        `const make = (count, tail) =>
+  'file:///home/alice/proj/' + '\\u009b'.repeat(count) + tail;
+__out({
+  small: __measured(make(16384, '')),
+  large: __measured(make(65536, '')),
+  smallBad: __measured(make(16384, '%GG')),
+  largeBad: __measured(make(65536, '%GG')),
+});`,
+        CHILD_TIMEOUT,
+      );
+
+      for (const [result, expected] of [
+        [small, 'proj'],
+        [large, 'proj'],
+        [smallBad, 'proj/G'],
+        [largeBad, 'proj/G'],
+      ] as const) {
+        expect(result.display).toBe(expected);
+        expect(result.display).not.toContain(USER);
+        expect(displayUri(result.display)).toBe(result.display);
+        expect(result.ms).toBeLessThan(600);
+      }
+      expect(large.ms).toBeLessThanOrEqual(linearLimit(small.ms, 8, 5));
+      expect(largeBad.ms).toBeLessThanOrEqual(linearLimit(smallBad.ms, 8, 5));
     },
     CHILD_TIMEOUT,
   );

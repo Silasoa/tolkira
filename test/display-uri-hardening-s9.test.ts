@@ -4204,3 +4204,336 @@ describe('display URI eleventh-round hardening regressions', () => {
     expect(analysis.parts).toEqual(['proj', 'login.feature']);
   });
 });
+
+describe('display URI twelfth-round hardening regressions', () => {
+  const TARGET = 'proj/login.feature';
+
+  it.each([
+    {
+      name: 'encoded home with control-gated hex and four-layer decoy',
+      uri: `file:///%6%078ome/${USER}/proj/login%25252541.feature`,
+    },
+    {
+      name: 'encoded file scheme with control-gated hex and four-layer decoy',
+      uri: `%6%076ile:///home/${USER}/proj/login%25252541.feature`,
+    },
+    {
+      name: 'encoded drive colon with control-gated hex and four-layer decoy',
+      uri: `C%3%07A/Users/${USER}/proj/login%25252541.feature`,
+    },
+  ])('sanitizes between decode passes before a decoy for $name', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe('proj/login%25252541.feature');
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts).toEqual(['proj', 'login%25252541.feature']);
+  });
+
+  const precedingChains = ['%2561', '%25%36%31', '%252561', '%25252561'];
+  const csiFinals = ['m', 'C', 'f'];
+  const driveSuffixes = [
+    `:/home/${USER}/proj/login.feature`,
+    `%3A/home/${USER}/proj/login.feature`,
+    `:%2FUsers/${USER}/proj/login.feature`,
+    `%3A%2Fhome/${USER}/proj/login.feature`,
+  ];
+  it.each(
+    precedingChains.flatMap((chain) =>
+      csiFinals.flatMap((final) =>
+        driveSuffixes.map((suffix) => ({
+          name: `${chain} before CSI final ${final} and ${suffix.slice(0, 14)}`,
+          uri: `${chain}\u001b[0${final}${suffix}`,
+        })),
+      ),
+    ),
+  )(
+    'resolves nested preceding drive letters before CSI parameters for $name',
+    ({ uri }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(TARGET);
+      expect(display).not.toContain(USER);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(true);
+      expect(analysis.parts).toEqual(['proj', 'login.feature']);
+    },
+  );
+
+  const markerContexts: [string, string, string][] = [
+    ['home', 'file:///home', TARGET],
+    ['Users', 'file:///Users', TARGET],
+    ['Documents and Settings', 'file:///Documents and Settings', TARGET],
+    ['drive Users', 'C:/Users', TARGET],
+    ['UNC Users', '//server/Users', 'server/proj/login.feature'],
+  ];
+  const homeGaps = [
+    '\u0007/\u0007',
+    '%07%2F%07',
+    '\u001b[0m/\u0007',
+    '%1B[0m%2F%07',
+    '\u001b[0m\u0007/\u0007',
+  ];
+  it.each(
+    markerContexts.flatMap(([contextName, prefix, expected]) =>
+      homeGaps.flatMap((gap) =>
+        ['.alice', ' alice'].map((suffix) => ({
+          name: `${contextName} marker with gap ${JSON.stringify(gap)} and suffix ${suffix}`,
+          uri: `${prefix}${gap}${suffix}/proj/login.feature`,
+          expected,
+        })),
+      ),
+    ),
+  )(
+    'keeps a complete home marker before a gap-swallowed separator for $name',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain(USER);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(true);
+      expect(analysis.parts).toEqual(expected.split('/'));
+    },
+  );
+
+  const splitContexts: [
+    string,
+    (gap: string, suffix: string) => string,
+    string,
+    string,
+  ][] = [
+    ['home', (gap, suffix) => `file:///home/a${gap}lice${suffix}`, '', TARGET],
+    [
+      'Users',
+      (gap, suffix) => `file:///Users/a${gap}lice${suffix}`,
+      '',
+      TARGET,
+    ],
+    ['drive', (gap, suffix) => `C:/Users/a${gap}lice${suffix}`, '', TARGET],
+    [
+      'UNC',
+      (gap, suffix) => `//server/Users/a${gap}lice${suffix}`,
+      'server',
+      'server/proj/login.feature',
+    ],
+  ];
+  const separatorGaps = [
+    '\u001b[0m//\u0007',
+    '\u001b[0m/ \u0007',
+    '\u001b[0m/\u0007/',
+    '\u001b[0m/ /\u0007',
+    '\u001b[0m/\\\u0007',
+    '\u001b[0m%2F%2F\u0007',
+    '%1B[0m%2F%2F%07',
+    '%1B[0m/%2F%07',
+  ];
+  it.each(
+    separatorGaps.flatMap((gap) =>
+      splitContexts.flatMap(([contextName, build, empty, path]) =>
+        (['', '/proj/login.feature'] as const).map((suffix) => ({
+          name: `${JSON.stringify(gap)} in ${contextName} ${suffix}`,
+          uri: build(gap, suffix),
+          expected: suffix === '' ? empty : path,
+        })),
+      ),
+    ),
+  )(
+    'swallows complete separator runs between removal spans for $name',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain('lice');
+      expect(display).not.toContain(USER);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(true);
+      expect(analysis.parts).toEqual(
+        expected === '' ? [] : expected.split('/'),
+      );
+    },
+  );
+
+  it.each(
+    separatorGaps.flatMap((gap) =>
+      [
+        `file://${USER}${gap}@localhost/home/${USER}/proj/login.feature`,
+        `//${USER}${gap}@server/Users/${USER}/proj/login.feature`,
+      ].map((uri) => ({
+        name: `${JSON.stringify(gap)} in ${uri.startsWith('//') ? 'UNC' : 'file'} authority`,
+        uri,
+        expected: uri.startsWith('//') ? 'server/proj/login.feature' : TARGET,
+      })),
+    ),
+  )(
+    'swallows authority separator runs without exposing userinfo for $name',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain(USER);
+      expect(display).not.toContain('lice');
+      expect(display).not.toContain('@localhost');
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(true);
+      expect(analysis.parts).toEqual(expected.split('/'));
+    },
+  );
+
+  it.each([
+    [
+      'literal ESC CSI + encoded colon before Users',
+      `a\u001b[%3A/Users/${USER}/proj/login.feature`,
+    ],
+    [
+      'literal ESC CSI + encoded colon before home',
+      `a\u001b[%3A/home/${USER}/proj/login.feature`,
+    ],
+    [
+      'literal ESC CSI params + encoded colon before Users',
+      `a\u001b[0%3A/Users/${USER}/proj/login.feature`,
+    ],
+    [
+      'encoded ESC + literal CSI + encoded colon before Users',
+      `a%1B[%3A/Users/${USER}/proj/login.feature`,
+    ],
+    [
+      'encoded ESC CSI + encoded colon before Users',
+      `a%1B%5B%3A/Users/${USER}/proj/login.feature`,
+    ],
+    [
+      'literal ESC CSI + literal colon before Users',
+      `a\u001b[:/Users/${USER}/proj/login.feature`,
+    ],
+    [
+      'literal ESC CSI params + literal colon before home',
+      `a\u001b[0:/home/${USER}/proj/login.feature`,
+    ],
+    [
+      'literal ESC CSI + encoded colon and backslash before Users',
+      `a\u001b[%3A%5CUsers/${USER}/proj/login.feature`,
+    ],
+  ])('keeps a drive colon out of CSI parameters for %s', (_name, uri) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(TARGET);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts).toEqual(['proj', 'login.feature']);
+  });
+
+  const escapePrefixes = [
+    ['bare literal CSI', 'a\u001b[a'],
+    ['bare literal C1 CSI', 'a\u009ba'],
+    ['generic ESC', 'a\u001ba'],
+    ['nested drive letter and bare CSI', '%2561\u001b[a'],
+    ['nested drive letter and C1 CSI', '%2561\u009ba'],
+    ['nested drive letter and generic ESC', '%2561\u001ba'],
+  ];
+  const escapeSuffixes = [
+    `:/home/${USER}/proj/login.feature`,
+    `%3A/Users/${USER}/proj/login.feature`,
+    `:%2FUsers/${USER}/proj/login.feature`,
+    `%3A%5C/home/${USER}/proj/login.feature`,
+  ];
+  it.each(
+    escapePrefixes.flatMap(([prefixName, prefix]) =>
+      escapeSuffixes.map((suffix) => ({
+        name: `${prefixName} before ${suffix.slice(0, 14)}`,
+        uri: `${prefix}${suffix}`,
+      })),
+    ),
+  )(
+    'consumes a drive final byte after an ASCII letter for $name',
+    ({ uri }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(TARGET);
+      expect(display).not.toContain(USER);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(true);
+      expect(analysis.parts).toEqual(['proj', 'login.feature']);
+    },
+  );
+
+  it.each([
+    ['literal ESC OSC + encoded C1 ST', '\u001b]/%C2%9C'],
+    ['literal ESC OSC + nested encoded C1 ST', '\u001b]/%C2%259C'],
+    ['encoded ESC OSC + encoded C1 ST', '%1B%5D/%C2%9C'],
+    ['literal C1 OSC + encoded C1 ST', '\u009d/%C2%9C'],
+  ])('pairs %s around a split home user across all contexts', (_name, gap) => {
+    for (const [contextName, build, empty, path] of splitContexts) {
+      for (const [suffix, expected] of [
+        ['', empty],
+        ['/proj/login.feature', path],
+      ] as const) {
+        const uri = build(gap, suffix);
+        const display = displayUri(uri);
+        const analysis = analyzePath(uri);
+
+        expect(display, `${contextName} ${uri}`).toBe(expected);
+        expect(display, uri).not.toContain('lice');
+        expect(display, uri).not.toContain(USER);
+        expect(displayUri(display), uri).toBe(display);
+        expect(analysis.absolute, uri).toBe(true);
+        expect(analysis.parts, uri).toEqual(
+          expected === '' ? [] : expected.split('/'),
+        );
+      }
+    }
+  });
+
+  it.each([
+    ['literal ESC OSC + encoded C1 ST before @', '\u001b]/%C2%9C'],
+    ['literal ESC OSC + nested encoded C1 ST before @', '\u001b]/%C2%259C'],
+    ['encoded ESC OSC + encoded C1 ST before @', '%1B%5D/%C2%9C'],
+    ['literal C1 OSC + encoded C1 ST before @', '\u009d/%C2%9C'],
+  ])('pairs %s in an authority gap without exposing userinfo', (_name, gap) => {
+    for (const uri of [
+      `file://${USER}${gap}@localhost/home/${USER}/proj/login.feature`,
+      `//${USER}${gap}@server/Users/${USER}/proj/login.feature`,
+    ]) {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display, uri).toBe(
+        uri.startsWith('//') ? 'server/proj/login.feature' : TARGET,
+      );
+      expect(display, uri).not.toContain(USER);
+      expect(display, uri).not.toContain('lice');
+      expect(display, uri).not.toContain('@localhost');
+      expect(displayUri(display), uri).toBe(display);
+      expect(analysis.absolute, uri).toBe(true);
+      expect(analysis.parts.join('/'), uri).not.toContain(USER);
+    }
+  });
+
+  it('de-homes the documented literal OSC + encoded ST anchor form', () => {
+    const uri = `file:///home/a\u001b]/%C2%9C/proj/login.feature`;
+
+    expect(displayUri(uri)).toBe(TARGET);
+    expect(displayUri(uri)).not.toContain(USER);
+    expect(displayUri(displayUri(uri))).toBe(TARGET);
+  });
+
+  it('documents the malformed CSI-internal abort residual without hiding userinfo', () => {
+    const uri = `file:///home/a\u001b[%1b%30m/\u0007lice/proj/login.feature`;
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe('lice/proj/login.feature');
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts.join('/')).not.toContain(USER);
+  });
+});
