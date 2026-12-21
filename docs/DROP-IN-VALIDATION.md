@@ -89,12 +89,119 @@ Tolkira view carries, record that functional gap.
 
 | Host | Last release run | Result | Notes |
 | --- | --- | --- | --- |
-| Seed-Test | 2026-12-19 | Pass (`0.8.0`) | Pin `ce2cad8` (AI branch), host suite reused from `0.7.1`: story 1 feature / 3 scenarios, group 2 / 4, shim sidecar JSON-deep-equal to the old reporter's (one trailing newline); see the 0.8.0 block. |
-| Cucumber-js host | 2026-12-19 | Pass (`0.8.0`) | `@cucumber/cucumber@13.3.0`: 1 feature / 2 scenarios (1 passed, 1 failed) / 5 steps / 2 attachments; 30 browser combinations. |
-| Playwright movies-app | 2026-12-19 | Pass (`0.8.0`) | Pin `5d2cdf0`, host Playwright 1.62.1: 123 tests (121 passed, 2 skipped), 123 scenarios / 236 step rows; 4 rendered attachments. |
-| Spring PetClinic | 2026-12-19 | Pass (`0.8.0`) | Pin `500158f`, 18 Surefire XMLs / 79 tests (77 passed, 2 skipped): 20 features / 79 scenarios; the zero-test Postgres document is present but renders no feature. |
-| Cucumber-JVM examples | 2026-12-19 | Pass (`0.8.0`) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
+| Seed-Test | 2026-12-21 | Pass (S9 pre-release build, `0.8.0` literal) | Pin `ce2cad8` (AI branch), host suite reused from `0.7.1`: story 1 feature / 3 scenarios, group 2 / 4, shim sidecar JSON-deep-equal to the old reporter's (one trailing newline); see the S9 block. |
+| Cucumber-js host | 2026-12-21 | Pass (S9 pre-release build, `0.8.0` literal) | `@cucumber/cucumber@13.3.0`: 1 feature / 2 scenarios (1 passed, 1 failed) / 5 steps / 2 attachments; 30 browser combinations. |
+| Playwright movies-app | 2026-12-21 | Pass (S9 pre-release build, `0.8.0` literal) | Pin `5d2cdf0`, host Playwright 1.62.1: 123 tests (121 passed, 2 skipped), 123 scenarios / 236 step rows; 4 rendered attachments. |
+| Spring PetClinic | 2026-12-21 | Pass (S9 pre-release build, `0.8.0` literal) | Pin `500158f`, 18 Surefire XMLs / 79 tests (77 passed, 2 skipped): 20 features / 79 scenarios; the zero-test Postgres document is present but renders no feature. |
+| Cucumber-JVM examples | 2026-12-21 | Pass (S9 pre-release build, `0.8.0` literal) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
 | `cucumber-html-reporter@7.2.0` reference | 2026-11-20 | Content PASS | Same fixture; screenshots at 1440/390; no visual parity; old install 144 packages / 7 vulnerabilities. The 0.5 shell was not compared to CHR. |
+
+**`S9` (B-067 canonicalize-then-redact display-URI hardening) host-row check (2026-12-21, final tree `454bc89`).** All five
+required rows ran on the final packed S9 build `tolkira-0.8.0.tgz` (837,269 B,
+100 entries, SHA-256
+`318A991FAA09A9E7BD082C9B2338150231B1FA661E15692D314B567B8BB225C4`; version
+literal `0.8.0` because the 0.9.0 bump follows this slice). It was clean-installed
+into a temporary tool directory (`npm install <tarball>`, 17 packages, no repo
+link; `--version` printed `0.8.0`, `--help` printed `Usage: tolkira ...`, 0
+vulnerabilities). Host pins and producer artifacts were reused unchanged from
+the pinned S4/S8/0.8.0 evidence roots; the host suites, Maven and Docker were not
+invoked. Environment: Windows 11 Pro 10.0.26300, Node v26.15.1, npm 10.8.2,
+Playwright 1.65.1 / Chromium 159.0.8154.6. Build commit `454bc89` (production
+code last changed in round-2 fixer `be75462`; later commits docs/tests-only).
+Evidence root: temporary `%TEMP%\tolkira-s9-hosts` (tarball, clean-install tool,
+row outputs, probe fixtures/results, browser smoke and screenshots; nothing
+committed).
+
+All five rows passed their recorded checks (`ROW 1 OK` through `ROW 5 OK`). All
+69 host output files are byte-identical (size and SHA-256) to the S8 final
+`1eeaa5f` outputs (69/69 identical, zero differences; `results.json` equal after
+temporary-path normalization), so the S4 comparison stands unchanged: 62
+byte-identical and the 7 baseline Markdown CI bodies differ only by S6's
+`Duration` -> `Test time` label. None of the five pinned host inputs contains an
+S9 edge/encoded/relative-canonical URI, so S9 changes no host display text,
+baseline identity or report byte; raw log/attachment/compat-sidecar invariants
+stay unchanged. The default report hash is unchanged:
+`d941cd76accfc56927ecc68d4c548d2c4fdebcc9b5f80b72070246a7868b3701` (93,859 B from
+the packed CLI on `test/fixtures/legacy/happy.json` with `--title
+Characterization`).
+
+**S9 privacy/canonical probe (packed CLI, 139 checks, 0 failures).** A fresh
+Messages edge fixture (12 scenarios; `%TEMP%\tolkira-s9-hosts\probe`, results in
+`probe-results.json`) was run through the packed CLI. Canonical decoded display
+results matched the S9 contract: `file:///home/alice/proj/login%20x.feature` ->
+`proj/login x.feature`, `file://alice%2Fbob%40localhost/home/alice/proj/authority.feature`
+-> `proj/authority.feature`,
+`file:///home/alice/proj/caf%C3%A9.feature` -> `proj/café.feature`,
+`\\server\share\Users\alice\proj\win.feature` -> `share/proj/win.feature`,
+`file:///home/alice/proj/%C2%9Dfoo/login.feature` -> `proj`, the CSI control
+case -> `proj/csi.feature`, gap-transparent `%4\u00071` -> `proj/A.feature`,
+ordinary path `@` -> `@scope/pkg/login@x.feature`, home-only -> `""` with
+`Feature` fallback, and relative `features/log%20in.feature` -> `features/log
+in.feature` (`features\win.feature` -> `features/win.feature`). Assertions
+covered: report HTML `<h2>`, `data-uri`, `data-copy-uri`/`data-copy-feature`/
+`data-copy-scenario`; summary JSON; `--details` environment (producer
+`proj/runner café-1`, runtime `proj/runtime v1`, os `proj/os 1`, cpu
+`proj/cpu`, protocol `proj/protocol`, CI name/url/revision/branch/tag de-homed);
+step-definition source labels in summary and report `definitionSource`
+(`proj/steps/login.steps.ts:12`, `proj/steps/café.steps.ts:7` on an ambiguous
+row); manifest failure `uri` (`proj/login x.feature`, `proj/authority.feature`);
+Markdown, GitHub (`file=proj/login x.feature,line=6,col=2`), Azure and generic
+CI bodies; `--index` Markdown body; legacy JSON adapter (named features kept,
+source URIs `features/login x.feature`, `features/café.feature`,
+`features/win.feature`, `features/csi.feature` across summary/report/manifest/
+CI); and the compat shim (sidecar raw URI
+`file:///home/home/alice/proj/features/caf%C3%A9.feature` unchanged while
+report/summary display `features/café.feature`). Stored old baseline rows with
+raw encoded absolute/relative URIs (`login%20x.feature`,
+`alice%2Fbob%40localhost/...`, `caf%C3%A9.feature`,
+`features/log%20in.feature`) re-normalised and matched all 12 current scenarios
+(`notInThisRun` 0, `added` 0, `fixed` 0, `newFailures` 1 for the flipped login
+row); the old baseline file hash was unchanged and baseline summary/HTML/CI/
+index were clean. The re-baselined canonical baseline produced zero differences
+(`newFailures` 0, `fixed` 0, `notInThisRun` 0, `added` 0; unchanged file hash),
+and re-baselined HTML/CI were clean. Raw attachment/log bytes naming `alice`,
+`bob` and `@localhost` (plus a raw sentinel line) stayed verbatim in HTML while
+display metadata/summary/manifest/CI stayed clean; raw
+input bytes were unchanged. All emitted display URIs round-tripped through the
+packed CLI unchanged (idempotent). No `alice`, `bob` or `@localhost` leaked on
+any display surface. The existing source-level S9 CLI unit suite
+(`test/display-uri-cli-s9.test.ts`) also passed 12/12, covering the internal
+raw model-URI invariant and direct baseline compare. Recorded probe hashes
+include report 99,433 B (`06F1ACF0...`), manifest 1,057 B (`14A1B943...`),
+baseline HTML 105,050 B (`EA299E73...`), baseline CI 729 B (`A6F8F805...`),
+re-baselined HTML 104,703 B (`A35D2160...`), re-baselined CI 652 B
+(`457AA5AC...`), legacy HTML 80,431 B (`21BABFBE...`), compat HTML 72,195 B
+(`8553A528...`), compat sidecar 561 B (`DC5579FD...`), raw HTML 75,298 B
+(`D332C14F...`) and characterization HTML 93,859 B (`D941CD76...`).
+
+Chromium smoke from the S4 approach passed on every row: default, baseline and
+static baseline reports load with no console/page errors or external requests,
+CSP hashes/directives stay intact, baseline filter selections (`Fixed`, `New
+failures`, `Changed`, `All`), live `N of M scenarios visible` text, `?change=`
+URL state, All reset, empty-state copy (rows 3-5 `New failures`) and panel stay
+intact, and static baseline has 0 scripts, no filter and all details open. No
+horizontal overflow at 1440x900, 390x844 or 320x700 at 200 % text (document
+-15 px scrollbar gutter, body 0). Print-media emulation kept panel
+`break-inside: auto`, list rows `avoid`, hidden topbar/toolbar and no overflow.
+35 full-page screenshots (7 per row: default 1440x900 and 390x844; baseline
+1440x900, 390x844 and 320x700 at 200 %; static baseline 1440x900 and 390x844)
+were captured in `%TEMP%\tolkira-s9-hosts\row1..5\shots` and are not committed.
+
+| Row | Host pin | S9 result and evidence |
+| --- | --- | --- |
+| 1 — Seed-Test legacy JSON and compat shim | `adessoSE/Seed-Test` branch `AI-integration-prototype` at `ce2cad890bfda23f49cb9b2b47182f49df846f20` | **Pass.** No-baseline story 97,492 B (`B0CAE83B...`), group-directory 116,191 B (`F6CB0FBE...`), group-sidecar 115,210 B (`638DB62E...`), static 76,459 B (`3BDEBC19...`), summaries 3,497/4,446/4,446/3,497 B and shim story 98,075 B (`4F9A125D...`), group 116,660 B (`02F3EF24...`), sidecar 21,579 B (`F2DCD170...`) are byte-identical to S8/S4. Baseline HTML 103,319 B (`B27CE8B9...`), summary 4,257 B (`66DE0063...`), static baseline 78,785 B (`7923FE71...`) and CI 698 B (`451284C60E0D55CA1FE368BFEA16C05561C02FCDB245C3D165480B685D6B730F`) are identical to S8; CI is +1 B vs S4 only from S6 `Duration` -> `Test time`. Counts/filter unchanged: 1 new failure / 1 fixed / 1 added; Fixed 1 / New failures 1 / Changed 3 / All 3 of 3. |
+| 2 — Cucumber legacy JSON and Messages | official `@cucumber/cucumber@13.3.0` host; `out.json` 3,302 B and `out.ndjson` 9,974 B | **Pass.** Both real-feature inputs keep default/static/German reports and 2,191 B summaries byte-identical to S8/S4. Existing out.json 84,531 B (`6D2719C1...`), out.ndjson 84,849 B (`EF481517...`), flipped baseline 85,209 B (`923AC906...`), flipped static 60,809 B (`F069D22B...`), summaries 2,504 / 2,973 B, CI existing 741 B (`F0BB2A12441B3126033C85A782F950B72AC93D75704EE5F2880947F6E041D3B7`) and flipped 935 B (`B57B5556318C347DA7C60F191FA01C4E0B6374E4E4C7E29120B021EB5B1A2323`) are identical to S8; CI is +1 B vs S4 only from S6 label. Counts/filter unchanged: existing 0 new / 0 fixed / 1 still failing / 1 other; flipped 1 new / 1 fixed; Fixed 1 / New failures 1 / Changed 2 / All 2 of 2. |
+| 3 — Playwright movies-app | `debs-obrien/playwright-movies-app` at `5d2cdf08e12a454132b6c86b3f72718d257ca460` | **Pass.** No-baseline default 289,651 B (`BE45D858...`), summary 73,582 B (`FFCF5697...`), static 269,496 B (`C04CE8A3...`), baseline HTML 295,626 B (`B6E1AB40...`), summary 74,539 B (`1EC979DC...`) and static baseline 271,971 B (`24E65683...`) are identical to S8/S4. CI 715 B (`D480B2395B87D4B26609026D4BDA1F50B790F6CC8F847C43A43E6933CEA64367`) vs S4 714 B only S6 label. Panel headings, counts and filter unchanged: 2 fixed / 1 not in run / 117 other / 2 ambiguous groups; Fixed 2 / New failures 0 (empty state) / Changed 2 / All 123 of 123. |
+| 4 — JUnit XML | `spring-projects/spring-petclinic` at `500158f732419217507c7656904b8e6aa1bcc0d6` | **Pass.** No-baseline default 284,753 B (`1B1F4485...`), JSON 44,080 B (`77559D16...`), static HTML 264,944 B (`E9F5B5B1...`), static JSON 44,080 B, baseline HTML 298,073 B (`A71EC3D0...`), summary 61,322 B (`9D80B179...`) and static baseline 274,764 B (`DA455A87...`) are identical to S8/S4. CI 3,042 B (`60DB152979FEC65E19229E878DDFF402F322E592F3F2070A4221A8E719129867`) vs S4 3,041 B only S6 label. Counts/caps unchanged: 77 fixed / 2 other, fixed array 50, 10 panel rows + capped note, 20 CI entries + capped note; Fixed 77 / New failures 0 (empty state) / Changed 77 / All 79 of 79. |
+| 5 — Cucumber JSON from Cucumber-JVM | `cucumber/cucumber-jvm-examples` at `f71480fba12239cc10c8d1a87fab69cfcf31686c` (`calculator-java-junit-jupiter`) | **Pass.** No-baseline default 101,872 B (`FC69DFC1...`), summary 11,166 B (`808C41C0...`), static 81,674 B (`67BDDDF3...`), baseline-source summary 11,167 B (`B57CD001...`), baseline HTML 107,598 B (`78DC97AB...`), summary 11,934 B (`578B6BB9...`) and static baseline 83,900 B (`218C834F...`) are identical to S8/S4. CI 552 B (`1428ABFDFEE41252399FF77F928B4DEB1853233F1A38828A4808F08B85FBDCC4`) vs S4 551 B only S6 label. Counts/filter unchanged: 2 fixed / 2 other / 1 ambiguous group; Fixed 2 / New failures 0 (empty state) / Changed 2 / All 8 of 8. |
+
+Not re-run for this check: host suites and Java/Docker hosts (pinned artifacts
+reused), native Playwright HTML comparison, actual PDF/email generation and
+German baseline reports. The five pinned inputs contain no S9 edge display-URI
+cases, so the host rows prove ordinary real-input bytes stay unchanged; S9
+canonicalize-then-redact behavior on edge fixtures is the packed-CLI privacy
+probe above plus the S9 fixture/unit/e2e gate (three-engine browser matrix is
+the 22.9 gate, not a host row).
 
 **`S8` (B-069 featureless Messages) host-row check (2026-12-20, final build `1eeaa5f`).** All five
 required rows ran on the final packed S8 build `tolkira-0.8.0.tgz` (797,155 B,
