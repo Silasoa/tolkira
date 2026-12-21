@@ -41,6 +41,7 @@ const productDocs = {
   architecture: readDoc('docs/ARCHITECTURE.md'),
   backlog: readDoc('docs/BACKLOG.md'),
   ci: readDoc('docs/CI.md'),
+  changelog: readDoc('docs/CHANGELOG.md'),
   tasks: readDoc('openspec/changes/ci-gate-agent-model/tasks.md'),
 } as const;
 
@@ -62,13 +63,31 @@ describe('S9 display-URI public documentation contract', () => {
         '- `rule` is the non-empty Rule name',
       ),
     );
+    const ruleLine = normalized(
+      section(
+        raw,
+        '- `rule` is the non-empty Rule name',
+        '- `retries` is the positive count',
+      ),
+    );
 
     expect(display).toContain(requiredRelativeSentence);
+    expect(display).toContain('file:///home/[user]%1B%2F%07proj/login.feature');
+    expect(display).toMatch(/hidden-separator/i);
+    expect(display).toMatch(/manifest failure/i);
+    expect(display).toMatch(/definitionSource/);
+    expect(display).toMatch(/copied-failure|copy/i);
+    expect(display).toMatch(/baseline URIs/i);
+    expect(display).toMatch(/re-normalis/i);
+    expect(text).toContain('${displayUri(uri)}:${line}');
+    expect(text).toMatch(/omitted when the display URI is empty/i);
     expect(detailsLine).not.toContain('removed or collapsed');
     expect(detailsLine).not.toContain(
       'ordinary relative URIs stay byte-identical',
     );
     expect(detailsLine).toMatch(/canonical/i);
+    expect(ruleLine).toContain('collapsed to single spaces');
+    expect(ruleLine).not.toContain('removed or collapsed');
 
     for (const stale of [
       'four-pass',
@@ -156,6 +175,8 @@ describe('S9 display-URI public documentation contract', () => {
       'scope/pkg',
       'features/caf%C3%A9.feature',
       'features/café.feature',
+      'file:///home/[user]%1B%2F%07proj/login.feature',
+      'file://<user>\\u001b[0@localhost/home/<user>/proj/login.feature',
       'features/login%20x.feature',
       'features/login x.feature',
       'features\\login.feature',
@@ -243,6 +264,7 @@ describe('S9 display-URI public documentation contract', () => {
     expect(row).toMatch(/lone (?:UTF-16 )?surrogate/i);
     expect(row).toMatch(/hidden[- ]separator/i);
     expect(row).toMatch(/whole[- ]segment|merged segment/i);
+    expect(row).toContain('file:///home/[user]%1B%2F%07proj/login.feature');
     expect(row).toMatch(/scoped/i);
     expect(row).toMatch(/authority.*@|@.*authority/i);
     expect(row).toMatch(/home[-/]Users|home marker/i);
@@ -258,6 +280,8 @@ describe('S9 display-URI public documentation contract', () => {
     expect(row).toMatch(/re-baselin/i);
     expect(row).toContain('0.9.0');
     expect(row).toMatch(/no automatic migration/i);
+    expect(row).toMatch(/not every old baseline/i);
+    expect(row).toMatch(/re-normalis/i);
     expect(row).toContain('ReportModel');
     expect(row).toMatch(/attachment.*log bodies/i);
     expect(row).toContain('compatibility sidecar raw URIs');
@@ -430,6 +454,30 @@ describe('S9 display-URI public documentation contract', () => {
     expect(displayDecision).toMatch(/idempoten/i);
     expect(displayDecision).toMatch(/privacy|redact/i);
     expect(displayDecision).toMatch(/trigger/i);
+  });
+
+  it('pins the CHANGELOG Breaking display-URI and baseline migration note', () => {
+    const changelog = normalized(productDocs.changelog);
+    const start = changelog.indexOf('## [Unreleased]');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const end = changelog.indexOf('## [0.8.0]', start);
+    expect(end).toBeGreaterThan(start);
+    const unreleased = changelog.slice(start, end);
+    expect(unreleased).toContain('### Breaking');
+    expect(unreleased.indexOf('### Breaking')).toBeLessThan(
+      unreleased.indexOf('### Changed'),
+    );
+    expect(unreleased).toMatch(/display-uri|display uri/i);
+    expect(unreleased).toMatch(/baseline/i);
+    expect(unreleased).toMatch(/re-normalis/i);
+    expect(unreleased).toMatch(/not every old baseline/i);
+    expect(unreleased).toMatch(/stale user-name/i);
+    expect(unreleased).toContain('0.9.0');
+    expect(unreleased).toMatch(/no automatic migration/i);
+    expect(unreleased).toContain('file:///home/<user>/proj/caf%C3%A9.feature');
+    expect(unreleased).toContain('features/caf%C3%A9.feature');
+    expect(unreleased).toContain('features/café.feature');
+    expect(unreleased).not.toMatch(/removed or collapsed/i);
   });
 
   it('pins the CI decoded display-URI spaces/Unicode best-effort note', () => {

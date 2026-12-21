@@ -140,21 +140,26 @@ asks or a locale needs them:
   points plus internal `GAP` tokens (never emitted) and applies one gap-aware
   redaction pass shared by `displayUri`/`analyzePath`. Percent decoding
   reaches a fixed point across all layers with strict UTF-8 and
-  gap-transparent `%HH` recognition and absorption; a terminal/control state
-  machine handles 7-bit and 8-bit escapes, CSI drive-colon guard, OSC/DCS/APC/
-  PM/SOS termination, unterminated consume-rest, lone surrogates,
-  noncharacters and controls. Redaction covers repeated `file:` prefixes,
-  authority userinfo, scoped fail-closed authority `@` folding across segments
-  `0..k` with a home-marker discriminator preserving ordinary path `@` and
-  documented privacy-first over-drops, hidden authority home-root
-  preservation via a synthetic home segment before path processing, gap-aware
-  home markers, dot/`..` home-root protection, drive/file removal before
-  `mnt`+letter order, and relative paths that are never home/drive/file/dot-
-  redacted. The implementation is linear, stateless (no global mutable state),
-  idempotent and has no pass cap, cache or raw boundary maps. Changed encoded
-  or edge display URIs are different baseline identities and need
-  re-baselining with 0.9.0 (no automatic migration). Raw `ReportModel` URIs,
-  attachment/log bodies and compatibility sidecar raw URIs stay unchanged.
+  gap-transparent `%HH` recognition and absorption through a single
+  left-to-right stack reducer; a terminal/control state machine handles 7-bit
+  and 8-bit escapes, the deferred CSI drive-colon guard, OSC/DCS/APC/PM/SOS
+  termination, unterminated consume-rest, lone surrogates, noncharacters and
+  controls. Redaction covers repeated `file:` prefixes, authority userinfo,
+  scoped fail-closed authority `@` folding across segments `0..k` with a
+  home-marker discriminator preserving ordinary path `@` and documented
+  privacy-first over-drops, hidden authority home-root preservation via a
+  synthetic home segment before path processing (with visible `@` as a marker
+  boundary), gap-aware home markers, dot/`..` home-root protection, drive/file
+  removal before `mnt`+letter order, and relative paths that are never
+  home/drive/file/dot-redacted. The implementation is linear (O(n) including
+  malformed input), stateless (no global mutable state), idempotent and has no
+  pass cap, cache, recursion or raw boundary maps. Stored baseline URIs are
+  re-normalised through `displayUri` when compared, so not every old baseline
+  is a different identity: mismatches arise where the fallback feature changed
+  or the old display text differs after re-normalisation; old baseline
+  fallbacks may still render stale user-name text until re-baselined with
+  0.9.0 (no automatic migration). Raw `ReportModel` URIs, attachment/log
+  bodies and compatibility sidecar raw URIs stay unchanged.
   Evidence: `test/display-uri-s9.test.ts`,
   `test/display-uri-utf8-s9.test.ts`,
   `test/display-uri-hardening-s9.test.ts`,
@@ -163,24 +168,39 @@ asks or a locale needs them:
   `test/display-uri-perf-s9.test.ts`,
   `test/fixtures/messages/display-uri-s9.ndjson` and
   `red-run-s9-revision.md`; docs updated in `AGENT-INTERFACE.md`,
-  `LIMITATIONS.md`, `ARCHITECTURE.md`, `CI.md`, `CHANGELOG.md` and
-  `tasks.md`. Declarations, build-parity pins, default report hash and raw
-  attachment/log/compat surfaces stay unchanged; bundles fit existing
-  ceilings. Measured on the implementer host (Windows 11 10.0.26300, Node
-  v26.15.1): all 38 perf rows pass in fresh coverage-free children; malformed
-  `%ZZ/` 1/2/4/8 MB medians 151/300/619/1,265 ms (ceilings
-  3,000/4,000/6,000/12,000 ms), `%` 82/163/307/621 ms, `%2` 73/138/264/540 ms;
-  4 MB control-joined UTF-8 peak heap 114.3 MiB, overlong UTF-8 96.2 MiB,
-  invalid two-byte `%C3%28` 218.5 MiB (ceiling 256 MiB), single control `%07`
-  143.0 MiB, single decoded `%25` 141.0 MiB, slash-bearing escapes 73.7 MiB,
-  OSC repeats 22.6 MiB, unterminated 7-bit/C1 OSC 98.8 MiB; peak RSS at most
-  263.2 MiB (ceiling 384 MiB), retained heap at most 7.8 MiB (ceiling
-  64 MiB), peak arrayBuffers 0 MiB and peak external 0.07 MiB. Node 22/24/26 Linux and
-  Windows Node 22 host evidence remains for 22.8 (only Node v26.15.1 is
-  installed on this host). Bundles after implementation: `dist/cli.js`
-  479,260 B (ceiling 479,500, headroom 240; R14 479,396), `dist/index.js`
-  409,325 B (ceiling 409,500, headroom 175; R14 409,461), compat ESM 18,367 B
-  (ceiling 18,715) and CJS 300 B (ceiling 306).
+  `LIMITATIONS.md`, `ARCHITECTURE.md`, `CI.md`, `CHANGELOG.md` (including the
+  Breaking migration note) and `tasks.md`. Declarations, build-parity pins,
+  default report hash and raw attachment/log/compat surfaces stay unchanged;
+  bundles fit existing ceilings. Measured on the fixer host (Windows 11,
+  Node v26.15.1): all 46 perf rows pass in fresh coverage-free children;
+  malformed `%ZZ/` 1/2/4/8 MB medians 177/356/676/1,396 ms (ceilings
+  3,000/4,000/6,000/12,000 ms), `%` 88/179/325/687 ms, `%2` 94/190/346/722 ms;
+  new nested/alternating/interleaved/nested-CSI quadratic shapes are linear
+  (8000-layer wrap 2.9 ms, 40,000 alternating `%`/`07` 11.8 ms, 40,000
+  interleaved `%`/BEL 5.3 ms, 6400 nested colon-CSI 1.4 ms). Worst 4 MB
+  memory rows: peak heap 207.6 MiB on lowercase C1/ESC final repeats, 177.8
+  MiB invalid two-byte `%C3%28`, 171.5 MiB control-joined UTF-8, 164 MiB C1
+  CSI repeats, 163.6 MiB overlong UTF-8, 163.0 MiB invalid `%FF`, 140.1 MiB
+  unterminated 7-bit/C1 OSC, 138.1 MiB single control `%07`, 137.8 MiB single
+  decoded `%25`, 72.7 MiB slash-bearing escapes, 127.9–128.5 MiB OSC repeats;
+  peak RSS at most 285.1 MiB, retained heap at most 11.7 MiB, peak
+  arrayBuffers 0 MiB and peak external 0.06 MiB. The memory ceilings were
+  deliberately raised to 320 MiB peak heap and 448 MiB peak RSS (from
+  256/384) because the worst measured heap row left only 18.9% headroom under
+  the old ceiling; measured worst values leave 35.1% heap and 36.4% RSS
+  headroom. Node 22/24/26 Linux and Windows Node 22 host evidence remains for
+  22.8/CI (only Node v26.15.1 is installed locally; CI run ID to be recorded
+  after push). Bundles after implementation: `dist/cli.js` 477,556 B (ceiling
+  479,500, headroom 1,944), `dist/index.js` 407,621 B (ceiling 409,500,
+  headroom 1,879), compat ESM 18,367 B (ceiling 18,715) and CJS 300 B
+  (ceiling 306). Readability/size waiver: `src/display-path.ts` is 957 lines
+  rather than the 400–700 line target, with pure percent decoding
+  (`decodePercent`/`decodeSuffixStart`/UTF-8 helpers), one terminal stripper
+  state machine (`TermState`/`step`/`spanGap`/`fireGuard`) and the gap-aware
+  redactor/path parser (`trim`/matchers/`analyze`) separated in one module;
+  trigger: the next `src/display-path.ts` change or a second module needing
+  its internals, then split it into modules with the required build-parity
+  update.
 - **B-069 Featureless Messages grouping** — resolved on 2026-12-20 in S8 of
   `ci-gate-agent-model` (Red `b8ba71f`, implementation `93c156d`, fixer
   `1eeaa5f`, second-round fixer `2173cd4`; meta-issue #38): Messages pickles
@@ -945,18 +965,21 @@ asks or a locale needs them:
   skipped-attachment warning line (planned for a later 0.9.0 change). Trigger:
   an agent or CI consumer needs the signal in the default summary or
   annotations without `--details`.
-- **Display-URI decode cap and analysis window.** The canonical
-  canonicalize-then-redact pipeline builds a stream of visible code points plus
-  internal `GAP` tokens and has no pass cap: percent decoding and gap
-  absorption reach a fixed point over all layers, with strict UTF-8, a
-  gap-aware terminal/control state machine and one redaction pass on the
-  canonical stream. It is linear, stateless (no global mutable state) and
-  idempotent, without offset maps, cache, recursion or a fixed lookahead
-  window; `displayUri`/`analyzePath` share the same result and relative paths
-  are never redacted. Privacy-first trade-offs (unterminated 8-bit C1 strings
+- **Display-URI fixed-point decoding (no pass cap) and analysis window.** The
+  canonicalize-then-redact pipeline builds a stream of visible code points
+  plus internal `GAP` tokens and has no pass cap: percent decoding and gap
+  absorption reach a fixed point over all layers through one left-to-right
+  stack reducer, with strict UTF-8, one gap-aware terminal/control state
+  machine (including the deferred CSI drive-colon guard) and one redaction pass
+  on the canonical stream. It is linear (O(n) including malformed input),
+  stateless (no global mutable state) and idempotent, without offset maps,
+  cache, recursion, repeated whole-string passes or a fixed lookahead window;
+  `displayUri`/`analyzePath` share the same result and relative paths are
+  never redacted. Privacy-first trade-offs (unterminated 8-bit C1 strings
   consume the remainder, hidden-separator over-drop, scoped authority `@`
   fold with ordinary path `@` preserved where a home marker appears earlier
-  and over-drops otherwise) are documented in `LIMITATIONS.md` and
+  and over-drops otherwise, visible `@` as a marker boundary for hidden
+  authority home roots) are documented in `LIMITATIONS.md` and
   `AGENT-INTERFACE.md`. Trigger: a privacy leak, regressions against the
   linear/memory ceilings, or a user reports an over-drop; then revisit the
   canonical stream rules with fixtures, performance evidence and docs rather

@@ -393,7 +393,8 @@ and is covered by real producer fixtures.
   covers repeated `file:` prefixes, authority userinfo, scoped authority `@`
   folding with a home-marker discriminator preserving ordinary path `@`,
   accepted privacy-first over-drops, hidden authority home-root preservation
-  through a synthetic home segment before the path pipeline, drive/file and
+  through a synthetic home segment before the path pipeline (with a visible
+  `@` as a marker boundary), drive/file and
   `mnt`+letter order, dot/`..` home-root protection, gap-aware home markers
   and relative paths that are never home/drive/file/dot-redacted. Absolute
   display output is canonical decoded visible text with no user name, no
@@ -401,10 +402,12 @@ and is covered by real producer fixtures.
   trimmed at both ends (byte-identical only when canonical visible text
   equals the input, with scheme-like relative output not passed through the
   absolute leading-marker guard). `ReportModel` raw URIs, attachment or log
-  bodies and compatibility sidecar raw URIs stay unchanged; changed encoded
-  or edge display URIs are different baseline identities and need
-  re-baselining with 0.9.0 (no automatic migration); standalone package
-  extraction is out of S9 scope. The report model keeps raw URIs for
+  bodies and compatibility sidecar raw URIs stay unchanged. Stored baseline
+  URIs are re-normalised through `displayUri`, so mismatches arise where the
+  fallback feature changed or the old display text differs after
+  re-normalisation; old baseline fallbacks may still render stale user-name
+  text until re-baselined with 0.9.0 (no automatic migration). Display-path is
+  not exported as a standalone package API. The report model keeps raw URIs for
   provenance and uses the display URI for an unnamed feature's heading; the
   renderer uses it for display URIs, the per-feature source label and copied
   failure text, suppresses a feature, matrix or triage source label or tooltip

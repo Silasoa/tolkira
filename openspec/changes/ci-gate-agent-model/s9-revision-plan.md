@@ -355,14 +355,21 @@ strings). Replace with fresh-child absolute-ceiling rows:
    long-segment heap/arrayBuffers/external/RSS/retained ceilings;
 7. linear-scaling pairs with absolute ceilings + median of five (fresh child,
    no coverage), Node 22/24/26 evidence recorded, no fragile single-sample
-   ratio guards.
+   ratio guards; nested/alternating/interleaved percent-control chains,
+   nested colon-guarded CSI spans, lowercase final escape/drive-colon rows and
+   the restored `\u009ba%3A/` / `1\u009ba:/` shapes.
 
 Target roughly 12–16 perf test declarations covering the matrix via `it.each`
 with per-row absolute ceilings and recorded headroom; report declarations
 versus executed cases separately (for example 12–16 declarations expanding to
-20–30 executed rows). Give every 4 MB/memory row an explicit timeout; keep the
-whole perf file within the CI check budget on Linux Node 22/24/26 and record
-Windows Node 22 coverage/evidence. Keep `test/display-uri-perf-child-s9.ts`
+20–30 executed rows). Current measurement is 46 executed rows in fresh
+coverage-free children. 4 MB memory ceilings are 320 MiB peak heap and 448 MiB
+peak RSS (raised from 256/384 on 2026-12-21 because the measured worst row was
+207.6 MiB peak heap = 18.9% headroom; the new ceilings leave 35.1% heap and
+36.4% RSS headroom; worst measured 285.1 MiB peak RSS, retained heap 11.7 MiB,
+peak arrayBuffers 0 MiB, peak external 0.06 MiB). Give every 4 MB/memory row
+an explicit timeout; keep the whole perf file within the CI check budget on
+Linux Node 22/24/26 and record Windows Node 22 coverage/evidence. Keep `test/display-uri-perf-child-s9.ts`
 imported by the perf test; delete or reuse `test/display-uri-timing-s9.ts` when
 the base test drops its import so knip stays clean.
 

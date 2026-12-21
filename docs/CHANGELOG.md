@@ -5,6 +5,19 @@ Keep a Changelog and the project uses semantic versioning.
 
 ## [Unreleased]
 
+### Breaking
+
+- Display-URI analysis now follows the canonicalize-then-redact rule: absolute,
+  `file:`, drive, UNC and authority display URIs emit canonical decoded visible
+  text, and relative URIs with valid percent escapes, backslashes, controls or
+  edge whitespace are canonicalized instead of staying byte-identical. Stored
+  baseline URIs are re-normalised through `displayUri` when compared, so not
+  every old baseline becomes a different identity: mismatches arise where the
+  fallback feature changed or the old stored display text differs after
+  re-normalisation. Old baseline fallbacks may still render stale user-name
+  text until re-baselined. Review and re-baseline affected baselines with
+  0.9.0; there is no automatic migration.
+
 ### Changed
 
 - Display-URI analysis now canonicalizes and then redacts once on a canonical
@@ -13,21 +26,24 @@ Keep a Changelog and the project uses semantic versioning.
   machine (including the CSI drive-colon guard, unterminated 7-bit/8-bit
   strings consuming the remainder, and removal of controls, noncharacters and
   lone surrogates), and one gap-aware redaction pass shared by `displayUri`
-  and `analyzePath`. Absolute, `file:`, drive, UNC and authority display
-  URIs emit canonical decoded visible text (`features/caf%C3%A9.feature` ->
-  `features/café.feature`, `file:///home/<user>/proj/login%20x.feature` ->
-  `proj/login x.feature`, invalid bytes stay literal). Relative paths are
-  never home/drive/file/dot-redacted; they emit canonical visible text trimmed
+  and `analyzePath`. Absolute, `file:`, drive, UNC and authority display URIs
+  emit canonical decoded visible text
+  (`file:///home/<user>/proj/caf%C3%A9.feature` -> `proj/café.feature`,
+  `file:///home/<user>/proj/login%20x.feature` -> `proj/login x.feature`,
+  invalid bytes stay literal). Relative paths are never
+  home/drive/file/dot-redacted; they emit canonical visible text trimmed
   at both ends and return byte-identical only when the canonical visible text
-  equals the input (including scheme-like `http://host/path`). Hidden
+  equals the input (including scheme-like `http://host/path`), for example
+  `features/caf%C3%A9.feature` -> `features/café.feature`. Hidden
   authority home markers keep home-root meaning through the synthetic home
   pipeline, and an authority `@` fold is scoped with ordinary path `@`
   preserved where a home marker appears earlier (accepted privacy-first
-  over-drops are documented in `LIMITATIONS.md`). Baselines whose
-  repeated-row identity used an encoded, edge or relative-canonical display
-  URI are different identities and need re-baselining with 0.9.0; there is no
-  automatic migration. Raw model URIs, attachment/log bodies and compatibility
-  sidecar raw URIs stay unchanged.
+  over-drops are documented in `LIMITATIONS.md`). Stored baseline URIs are
+  re-normalised through `displayUri`, so mismatches arise where the fallback
+  feature changed or the old display text differs after re-normalisation; old
+  baseline fallbacks may still render stale user-name text until re-baselined,
+  and there is no automatic migration. Raw model URIs, attachment/log bodies
+  and compatibility sidecar raw URIs stay unchanged.
 
 ## [0.8.0] - 2026-12-19
 

@@ -1547,7 +1547,10 @@ is out of S9 scope.
   `it.each`), give every 4 MB/memory row an explicit timeout, and use absolute
   ceilings with headroom (and, where used, generous median-ratio scaling with a
   100 ms floor), never single-sample ratio guards under coverage; quadratic
-  regressions must exceed the linear ceilings. Remove or reuse the orphan
+  regressions must exceed the linear ceilings. Current 4 MB memory ceilings are
+  320 MiB peak heap and 448 MiB peak RSS (raised from 256/384 after the fixer
+  measured 207.6 MiB worst peak heap/short headroom; measured worst RSS is
+  285.1 MiB). Remove or reuse the orphan
   `test/display-uri-timing-s9.ts` once `test/display-uri-s9.test.ts` drops its
   timing import (knip must stay clean) and keep `test/display-uri-perf-child-s9.ts`
   imported by the perf test.

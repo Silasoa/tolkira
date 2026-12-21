@@ -1907,6 +1907,32 @@ historical evidence; no production, test or docs file is edited before 22.2-
   default JSON pins, `d941cd76…` default report hash, build-parity manifest/
   74-declaration/81-dist/100-tarball pins, and attachment/log/compat raw
   invariants.
+  - 22.5 Done note (S9 revision fixer, 2026-12-21; task intentionally left
+    unticked pending final review/CI): resolved the blind-review blockers in
+    `src/display-path.ts` (terminal final classes consume finals for ESC, CSI
+    and bare C1 CSI; one linear stack reducer replaces whole-string fixed
+    point; deferred CSI drive-colon guard inside the single terminal state
+    machine; visible `@` marker boundary for hidden authority home roots;
+    named states/home constant/comments; no new source files/deps and
+    `dist/display-path.d.ts` byte-identical). Restored/added tests for the
+    removed Red rows, lowercase finals, state-table final classes, `@`-boundary
+    examples/fuzz seeds and nested/alternating perf shapes. Local Windows Node
+    v26.15.1 evidence: 46 perf rows pass in fresh coverage-free children;
+    malformed `%ZZ/` 1/2/4/8 MB medians 177/356/676/1,396 ms, `%`
+    88/179/325/687 ms, `%2` 94/190/346/722 ms; new quadratic shapes linear
+    (8000-layer wrap 2.9 ms, 40,000 alternating 11.8 ms, 40,000 interleaved
+    5.3 ms, 6400 nested colon-CSI 1.4 ms). 4 MB memory ceilings raised to 320
+    MiB peak heap / 448 MiB peak RSS with written rationale (measured worst
+    207.6 MiB heap and 285.1 MiB RSS; old 256 MiB heap left 18.9% headroom,
+    new ceilings leave 35.1%/36.4%). Bundles 477,556 B (`dist/cli.js`, ceiling
+    479,500) and 407,621 B (`dist/index.js`, ceiling 409,500), compat
+    18,367/300 B. Readability/size waiver: `src/display-path.ts` is 957 lines
+    (>400–700 target) with pure percent decoder, single terminal stripper and
+    gap-aware redactor separated in one module; trigger: next display-path
+    change or a second consumer, then split with build-parity update (recorded
+    in `docs/BACKLOG.md` B-067). Node 22/24/26 Linux and Windows Node 22 CI
+    matrix evidence must be checked and recorded after push (only Node v26.15.1
+    is installed locally); 22.5 is not ticked here.
 - [ ] 22.6 Reviews (blind, fresh, spec + diff only; parallel where disjoint):
   SCR (all approved acceptance criteria exercised and failing-on-wrong),
   CR (correctness/type/dead code), DAR (docs accurate, stale claims removed,

@@ -1498,8 +1498,9 @@ Field contract:
   `suggestion` envelopes. Each entry has an optional `language` and the `code`
   to implement. `steps[].definitions` is present only for an ambiguous Messages
   step with `stepDefinition` envelopes. Each entry has the `pattern` and an
-  optional `source` in `uri:line` form with absolute paths reduced to a
-  relative form. Both fields are additive, so `schemaVersion` stays 2;
+  optional `source` in `${displayUri(uri)}:${line}` form (or the display URI
+  when no line is present), omitted when the display URI is empty. Both fields
+  are additive, so `schemaVersion` stays 2;
   a passed step never carries them.
 - Attachment file names are not part of the summary. `scenarios[].attachments`
   is a count and is 0 for an unexecuted scenario; open the HTML report to see
@@ -1645,8 +1646,10 @@ are omitted when absent; `warnings` and `flaky` are always present under
   visible text equals the input, so no raw absolute path or user name is
   added.
 - `rule` is the non-empty Rule name when the scenario is under a Rule, after
-  single-line sanitisation (ANSI/OSC/bidi/controls and line breaks stripped) and capped at 200 code points without splitting a surrogate pair.
-  Labels that sanitise to empty are omitted. `backgrounds` lists real
+  sanitisation (ANSI/OSC/bidi controls stripped; tabs, C0/C1 controls and line
+  breaks collapsed to single spaces) and capped at 200 code points without
+  splitting a surrogate pair. Labels that sanitise to empty are omitted.
+  `backgrounds` lists real
   feature-then-rule background labels (their name, or the description when
   unnamed) in the same sanitised, 200-code-point form, omitting synthetic legacy
   backgrounds and empty structures; at most 20 labels are emitted per scenario
@@ -1677,9 +1680,10 @@ cover executed scenarios only:
   compared with version 1.
 - Never-started pickles remain absent from `scenarios` and the counts.
 
-The summary does not expose absolute input paths. For Messages input,
-`displayUri` canonicalizes and then redacts the source URI once; `analyzePath`
-returns the same result as `{ absolute, path, parts }`. Both functions are pure,
+The summary does not expose absolute input paths. `displayUri` and
+`analyzePath` share one canonicalize-then-redact analysis of the source URI:
+`displayUri` returns the displayed string and `analyzePath` returns
+`{ absolute, path, parts }` from that same result. Both functions are pure,
 stateless (no global mutable state), linear in the input length and idempotent:
 `displayUri(displayUri(x)) === displayUri(x)`. Canonicalization produces a
 stream of visible Unicode code points plus internal `GAP` tokens, one per
@@ -1698,7 +1702,9 @@ removed control or terminal escape span; a `GAP` is never emitted:
 - A terminal/control state machine handles 7-bit ESC sequences, CSI
   parameters, finals and aborts, 8-bit C1 introducers (`0x9B` CSI, OSC, DCS
   `0x90`, APC, PM, SOS), OSC termination on BEL, ST or ESC `\`, and ST or ESC
-  `\` termination for DCS, APC, PM and SOS. Every unterminated string sequence must consume the remainder, including 8-bit C1 `%C2%90` and `%C2%9D` forms (for
+  `\` termination for DCS, APC, PM and SOS. Every unterminated string sequence
+  must consume the remainder, including 8-bit C1 `%C2%90` and `%C2%9D` forms
+  (for
   example `file:///home/<user>%1B%5D/proj/login.feature` displays `""` and
   `//server/Users/<user>%1B%5D/proj/login.feature` displays `server`). C0/C1
   controls, `Cf`/`Zl`/`Zp` controls, noncharacters and lone UTF-16 surrogates
@@ -1719,8 +1725,9 @@ removed control or terminal escape span; a `GAP` is never emitted:
   `localhost` host removal; remote hosts as the first path segment; and a
   scoped fail-closed authority `@` fold across segments `0..k` through the last
   visible `@` when segment `0` is non-empty and the first later `@`-bearing
-  segment is `k`. The fold is skipped when a home/Users/Documents home marker
-  appears among segments `0..k-1`, so ordinary path `@` is preserved:
+  segment is `k`. The fold is skipped when a `home`, `Users` or
+  `Documents and Settings` home marker appears among segments `0..k-1`, so
+  ordinary path `@` is preserved:
   `file:///home/alice/proj/login%40x.feature` -> `proj/login@x.feature`,
   `file:///home/alice/proj/@scope/pkg/login.feature` ->
   `@scope/pkg/login.feature`, and
@@ -1731,34 +1738,48 @@ removed control or terminal escape span; a `GAP` is never emitted:
   `proj/login.feature`, and `file://alice%5Cbob%5C%40localhost` -> `""` never
   emit `alice`, `bob` or `@localhost`. Accepted privacy-first over-drops
   without an earlier home marker are `file://server/proj/login@x.feature` ->
-  `x.feature` and `file://localhost/@scope/pkg` -> `scope/pkg`.
+  `x.feature` and `file://localhost/@scope/pkg` -> `scope/pkg`. A
+  hidden-separator span removes its merged segment whole after home as a
+  deterministic privacy-first over-drop
+  (`file:///home/[user]%1B%2F%07proj/login.feature` -> `login.feature`).
 - Any authority region containing a `GAP` is dropped without emitting its
   tokens. If the joined authority-region tokens or the host tokens
-  gap-tolerantly match a home/Users/Documents and Settings home marker
+  gap-tolerantly match a home, `Users` or `Documents and Settings` home marker
   (including the homePrefix form ending before a `GAP` with remaining tokens),
-  the hidden authority still counts as a home root: a synthetic home segment
-  is prepended after the dropped authority before the path tokens, so empty,
-  `GAP`-only and whitespace segments are skipped, dot and `..` resolution runs
-  with home-root protection, drive/file and `mnt`+letter removal run first, and
-  the home pair then drops the next surviving path segment as the user.
+  the hidden authority still counts as a home root: a visible `@` is a marker
+  boundary, so split the joined authority-region tokens and host tokens on
+  every visible `@` and test each part gap-tolerantly as a standalone candidate
+  (trailing visible dots/spaces and `GAP` tokens allowed; empty parts ignored).
+  A synthetic home segment is prepended after the dropped authority before the
+  path tokens, so empty, `GAP`-only and whitespace segments are skipped, dot
+  and `..` resolution runs with home-root protection, drive/file and
+  `mnt`+letter removal run first, and the home pair then drops the next
+  surviving path segment as the user.
   Examples: `file://Use\u0007rs/alice/proj/login.feature`,
   `file://h\u0007ome/alice/proj/login.feature`,
   `//Use\u0007rs/alice/proj/login.feature`,
-  `file://Use/rs\u0007@localhost/alice/proj/login.feature` and
-  `file://alice@h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`;
-  pipeline-order `file://Use\u0007rs/../alice/proj/login.feature`,
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome/alice/proj/login.feature`,
+  `file://Use\u0007rs@localhost/alice/proj/login.feature`,
+  `file://h\u0007ome@localhost/alice/proj/login.feature`,
+  `//Use\u0007rs@localhost/alice/proj/login.feature` and
+  `file://alice@h\u0007ome@localhost/alice/proj/login.feature` ->
+  `proj/login.feature`; pipeline-order
+  `file://Use\u0007rs/../alice/proj/login.feature`,
   `file://Use\u0007rs/./alice/proj/login.feature`,
-  `file://Use\u0007rs/C:/alice/proj/login.feature` and
-  `file://Use\u0007rs/\u0007/alice/proj/login.feature` ->
+  `file://Use\u0007rs/C:/alice/proj/login.feature`,
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature` and
+  `file://Use\u0007rs@localhost/../alice/proj/login.feature` ->
   `proj/login.feature`; `file://h\u0007ome/proj/login.feature` ->
-  `login.feature` with parts `['login.feature']`; `file://Use\u0007rs` and
-  `file://Use\u0007rs/alice` -> `""`; and the accepted over-drop
+  `login.feature` with parts `['login.feature']`; `file://Use\u0007rs`,
+  `file://Use\u0007rs/alice` and `file://Use\u0007rs@localhost/alice` -> `""`;
+  and the accepted over-drop
   `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`. The
   existing hidden-authority forms
   `file://alice\u001b[0@localhost/home/alice/proj/login.feature` and
-  `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` still
-  display `proj/login.feature` because their authority tokens/host do not
-  match a home marker.
+  `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` still
+  display `proj/login.feature` because the CSI consumes `@`, so no visible `@`
+  boundary applies and their authority tokens/host do not match a home marker.
 - Dot and `..` resolution protects a home root; gap-aware home markers accept
   trailing Windows dots and spaces; adjacent home segments are removed;
   `mnt`+letter removal runs after drive/file removal (for example
@@ -1810,13 +1831,23 @@ removed control or terminal escape span; a `GAP` is never emitted:
   ['proj', 'login.feature'] }`, and
   `file://alice%2Fbob%40localhost/login.feature` returns `path:
   '//alice/bob@localhost/login.feature'` with `parts: ['login.feature']`.
-  Absolute display output is never guard-stripped when relative; relative
-  output is not passed through the leading-marker guard.
+  The leading-marker guard applies only to absolute display output; relative
+  output is never passed through it.
+- The same display URI is used on every exposed surface: summary `uri`,
+  manifest failure `uri`, GitHub `file=` and generic CI locations, Markdown
+  and `--index` bodies, report display and copied-failure URIs, baseline URIs
+  (re-normalised when read), step-definition `source` and HTML
+  `definitionSource` labels, and `--details` environment de-homing. Decoded
+  display URIs may contain spaces or Unicode; GitHub's workspace `file=`
+  mapping is best-effort (see `CI.md`).
 - `ReportModel` raw URIs, attachment or log bodies (never scrubbed) and
-  compatibility sidecar raw URIs stay unchanged. Changed encoded, edge or
-  relative-canonical display URIs are different baseline identities and need
-  re-baselining with 0.9.0; there is no automatic migration. Standalone package
-  extraction of display-path is out of S9 scope.
+  compatibility sidecar raw URIs stay unchanged. Stored baseline URIs are
+  re-normalised through `displayUri` when compared, so not every old baseline
+  is a different identity: mismatches arise where the fallback feature changed
+  or the old display text differs after re-normalisation, and old baseline
+  fallbacks may still render stale user-name text until re-baselined with
+  0.9.0; there is no automatic migration. Display-path extraction is not
+  exported as a standalone package API.
 
 The legacy adapter canonicalizes and redacts a URI through
 `analyzePath` before the summary sees it, so the shared canonicalization,
@@ -1828,9 +1859,10 @@ absolute path without a `features` segment becomes its last segment
 (`file:///home/<user>/proj/login.feature` becomes `login.feature`), and a
 missing URI or a path with no remaining segment becomes
 `features/legacy-N.feature` (N is the zero-based feature index). A relative URI
-keeps the adapter's `./` removal and is otherwise unchanged. The examples above
-therefore describe Messages input and `displayUri`; legacy output is the display
-form of that normalised value. The report model keeps raw URIs for provenance
+is already canonicalized relative text from the shared analysis; the adapter
+removes a leading `./` and keeps the rest (falling back when empty). The
+examples above therefore describe Messages input and `displayUri`; legacy
+output is the display form of that normalised value. The report model keeps raw URIs for provenance
 and uses the same display URI for an unnamed feature's heading. A featureless
 Messages scenario uses `displayUri(uri)` or the stable `Feature` label when
 that is empty for both the HTML synthetic feature row and the summary `feature`
@@ -1843,7 +1875,10 @@ feature with a missing, empty or whitespace-only name resolves the shared
 baselines with `feature: ""` for featureless rows, or with `feature: ""` or
 whitespace for a real feature whose name was missing, empty or
 whitespace-only, no longer match and need re-baselining with 0.9.0; there is no
-automatic baseline migration.
+automatic baseline migration. Other stored baseline URIs are re-normalised
+through `displayUri`, so a mismatch arises only where the fallback feature
+changed or the old stored display text differs after re-normalisation; old
+baseline fallbacks may still render stale user-name text until re-baselined.
 
 ## Recommended agent workflow
 
