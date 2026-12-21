@@ -764,7 +764,7 @@ body tests (no re-pin needed), and is closed.
   clear frozen bits; residual four/five-pass percent encodings stay
   re-parse-stable from kept raw spans; PartObj variants removed; P/R
   preallocation and lazy escape bounds lowered memory/time. Added 127
-  regressions for S9 total 624/624 green (six prior hardening expectations
+  regressions for S9 total 624/624 green (five prior hardening expectations
   updated to secure outputs; all prior test cases kept). Tightened memory
   ceilings (separated 96/24/48/192, OSC-32 24/8/40/64, OSC repeats 48/16/64,
   gap 96/24/128, single 80/56/128, 144/64/192, 72/56/112, 48/8/96), retained

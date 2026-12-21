@@ -378,7 +378,7 @@ asks or a locale needs them:
   `%2F`, `%1B%2F7` and short token fuzz pieces, direct four/five-pass residual
   and separator chains, full home/escape/raw-span/leading-candidate matrices,
   edge start/middle/end/only-edge control/Cf/bidi forms, >4-pass residual
-  hosts/schemes/drives) for S9 total 624/624 green; six prior hardening
+  hosts/schemes/drives) for S9 total 624/624 green; five prior hardening
   expectations were updated to the new secure outputs (removed raw `%07`/ANSI
   spans no longer exposed; bare ESC slash+home de-homes) while all prior test
   cases stay. Perf/memory: tightened ceilings to separated 96/24/48/192,

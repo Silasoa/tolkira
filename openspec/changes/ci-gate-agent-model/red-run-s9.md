@@ -404,7 +404,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   NUL/BEL/SGR/bidi/BOM, dropped slash-gap guards, leading candidate guards for
   literal/encoded/CSI/OSC before `file://<user>@localhost/...`, `//...` and
   `file://localhost`, adjacent `%2f` recovery, and four/five-pass residual
-  host/scheme/drive/relative chains. Six prior hardening expectations were
+  host/scheme/drive/relative chains. Five prior hardening expectations were
   updated to the secure outputs (removed raw `%07`/ANSI spans no longer shown;
   `%00\u001b/home`/`%2F\u001b/home` de-home to empty) with all prior test cases
   kept.
