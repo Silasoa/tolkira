@@ -672,6 +672,57 @@ asks or a locale needs them:
   encoded home/authority residuals remain, `Z` only emits kept raw spans for any
   syntactically valid `%HH` residual, task 9.1 stays ticked and task 9.2 stays
   unchecked pending host rows 1-5 and final review sign-off.
+  Round 12 fixer `12d8428` resolved all ten R11 findings without changing ordinary
+  URI/report bytes, attachment/log bodies or compat raw URIs: `EI`'s CSI
+  alternative now matches only CSI-legal encoded bytes (`%[2-7][0-9A-F]`) and
+  excludes `0x9B` from the interior, restoring linear scans for repeated C1 CSI
+  16k/131k 4.4-6.0 ms (old quadratic 128k ~3.9 s); `dc` sanitizes immediately
+  when a decoded control splits a percent escape (`%6%078ome`, `%6%076ile:///`,
+  `C%3%07A/Users/...` with a `%25252541` decoy) while nested encoded escape
+  introducers still batch layers; a bounded 81-unit `pl` suffix resolves the
+  effective preceding ASCII letter through up to four percent layers and `E`
+  consumes a drive final after that letter for bare CSI, C1 CSI, parameterized
+  CSI and generic ESC alike (retaining named-token finals or drive finals at
+  path start); `rg` swallows complete separator/whitespace runs and trailing
+  runs after an already swallowed separator, with a pre-gap complete home
+  marker split (`Users\u0007/\u0007.alice`) so `HP` cannot cross the gap; the CSI
+  scanner stops its parameter list before a colon followed by `/` or `\`, so
+  `a\u001b[%3A/Users/...` and encoded introducers de-home; `K` returns 1 named /
+  2 drive and `eq` drops the unused depth out-parameter, keeping the legend
+  current. Docs now state OSC/DCS/APC/PM/SOS semantics for BEL vs ST/ESC-`\` terminators
+  (unterminated encoded DCS/APC/PM/SOS consumes the remainder to empty/server),
+  encoded C1 ST `%C2%9C`/`%C2%259C` rows, the CSI colon stop, the updated
+  retention matrix, B pass semantics and the documented malformed CSI-internal
+  abort residual (`lice/proj/login.feature`). Performance rows: repeated
+  `\u009b` (with and without `%GG`) fresh-child absolute 600 ms/8x linear
+  guard; mixed-undecodable rows use a same-child same-length map-cost control
+  prefix, keep the overlong ratio (`control + plain*1.6 + 100 ms`) and drop the
+  non-discriminating `%FF` ratio; explicit 4 MB literal-CSI `%25\u0007` row
+  (ceilings 96/16/48/160 MiB, measured 392-395 ms, heap +61.3, buffers +7.6,
+  external +38.2, RSS +118.6); CSI-prefixed `%E0%80%80`/`%FF` rows in the
+  mixed guard (measured 1,267-1,300/145 ms, heap +11.8/+11.7, buffers +30.5,
+  external +30.6, RSS +47.1/+42.8; ceilings 48/40/48/96); raised-ceiling
+  comments state inline envelopes, margins and what reverts/mutations each
+  ceiling catches (non-contiguous 160/64/96/272 with external=96, 13-45 MiB,
+  buffers tightest). Tests: 1237/1237 S9 green (1011 prior tests intact;
+  223 hardening + 2 perf + 1 docs contract pin added; only directed R12
+  contract-doc pins and superseded CSI/trigger wording changed). Verification
+  on this host (Node 26.15.1): `npm run check` green (159 files, 4204 passed /
+  58 skipped; coverage 95.96 % statements, 90.45 % branches, 97.27 % functions,
+  97.09 % lines; display-path 98.27 %/97.04 %/100 %/98.99 %; text
+  97.02 %/89.87 %/100 %/97.67 %), repeated including coverage; `npm run
+  test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and WebKit);
+  `npm run package:check` (100 entries, publint/attw good); `openspec validate
+  ci-gate-agent-model --strict` valid; `npm run hygiene` green; default report
+  hash `d941cd76` unchanged; ordinary fixtures/public declarations and internal
+  `dist/display-path.d.ts` pin unchanged. Bundles `dist/cli.js` 473,795 B
+  (ceiling 473,820, headroom 25), `dist/index.js` 403,860 B (ceiling 407,672,
+  headroom 3,812), compat ESM 18,463/18,715 B (headroom 252) and CJS 300/306 B
+  (headroom 6); no ceiling changed. Residual: post-home gap directly after the
+  user name over-drops the following segment (lead-approved privacy trade-off),
+  five-pass encoded home/authority residuals remain, the malformed CSI-internal
+  abort residual is documented, task 9.1 stays ticked and task 9.2 stays
+  unchecked pending host rows 1-5 and final review sign-off.
 - **B-069 Featureless Messages grouping** — resolved on 2026-12-20 in S8 of
   `ci-gate-agent-model` (Red `b8ba71f`, implementation `93c156d`, fixer
   `1eeaa5f`, second-round fixer `2173cd4`; meta-issue #38): Messages pickles

@@ -1071,4 +1071,89 @@ describe('S9 display-URI hardening documentation', () => {
     expect(resolved).toContain('non-`all` `Z` branch became one `%HH` regex');
     expect(resolved).toContain('text 96.93 %/89.1 %/100 %/97.59 %');
   });
+
+  it('pins the round-12 hardening, residual and performance contract', () => {
+    const agentText = normalized(
+      section(
+        agent,
+        'The summary does not expose absolute input paths.',
+        '## Recommended agent workflow',
+      ),
+    );
+    const limitationsText = normalized(markdownRow(limitations, 'Display URI'));
+    const architectureText = normalized(
+      section(
+        architecture,
+        '- `displayUri` shares `analyzePath`',
+        '- One comparator in `src/text`',
+      ),
+    );
+    const backlogText = normalized(backlog);
+
+    for (const text of [agentText, limitationsText, architectureText]) {
+      expect(text).toContain(
+        'named-token matches (`file:`, `Users`, `home`, `Documents and Settings`, literal, single-layer or nested percent-encoded) retain a matched letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike',
+      );
+      expect(text).toContain('the effective preceding unit');
+      expect(text).toContain(
+        'up-to-four-layer percent-decode chain (literal, single-layer, nested or adjacent `%HH`)',
+      );
+      expect(text).toContain(
+        'parameter list before a colon immediately followed by `/` or `\\`',
+      );
+      expect(text).toMatch(/[Aa] decoded control that splits a percent escape/);
+      expect(text).toContain(
+        'file:///%6%078ome/<user>/proj/login%25252541.feature',
+      );
+      expect(text).toContain(
+        'Encoded C1 ST `%C2%9C` and nested `%C2%259C` pair literal introducers',
+      );
+      expect(text).toContain(
+        'an unterminated encoded DCS/APC/PM/SOS consumes the remainder and de-homes to an empty URI (UNC shows only its server)',
+      );
+      expect(text).toContain(
+        'CSI aborted inside its parameters by a C0/C1/ESC control',
+      );
+      expect(text).toContain('following segment stays visible');
+      expect(text).toContain('separate scanner redesign');
+      expect(text).toContain(
+        'mixed-undecodable guards use a same-child same-length map-cost control prefix without `%HH`',
+      );
+      expect(text).toMatch(
+        /[Aa] whole separator\/whitespace run between removed escape\/control spans/,
+      );
+    }
+
+    const resolved = normalized(
+      section(
+        backlogText,
+        '**B-067 Display-URI hardening**',
+        '**B-069 Featureless Messages grouping**',
+      ),
+    );
+    for (const text of [resolved, normalized(redRun), normalized(tasks)]) {
+      expect(text).toContain('Round 12 fixer `12d8428`');
+      expect(text).toContain('repeated C1 CSI 16k/131k 4.4-6.0 ms');
+      expect(text).toContain(
+        '`%6%078ome`, `%6%076ile:///`, `C%3%07A/Users/...` with a `%25252541` decoy',
+      );
+      expect(text).toContain('non-contiguous 160/64/96/272');
+      expect(text).toContain('13-45 MiB');
+      expect(text).toContain('buffers tightest');
+      expect(text).toContain('1237/1237 S9 green');
+      expect(text).toContain(
+        'dist/cli.js` 473,795 B (ceiling 473,820, headroom 25',
+      );
+      expect(text).toContain(
+        'dist/index.js` 403,860 B (ceiling 407,672, headroom 3,812',
+      );
+      expect(text).toContain(
+        'task 9.1 stays ticked and task 9.2 stays unchecked pending host rows 1-5',
+      );
+      expect(text).toContain('malformed CSI-internal abort residual');
+    }
+    expect(backlogText).toContain(
+      'non-contiguous 160/64/96/272 with external=96',
+    );
+  });
 });
