@@ -482,7 +482,7 @@ asks or a locale needs them:
   the literal-control `%C3\u0007%A9` form preserves `%C3%A9`; per-unit map
   replacement preserves observable decode/resume behavior; task 9.2 stays
   unchecked pending host rows 1-5.
-  Round 9 fixer resolved all R8 findings without changing ordinary URI/report
+  Round 9 fixer `87ecd8b` resolved all R8 findings without changing ordinary URI/report
   bytes, attachment/log bodies or compat raw URIs: a post-home user token
   suppresses every contributed-separator candidate at every length and in
   every state until the region's next true kept separator (no prefix or dot

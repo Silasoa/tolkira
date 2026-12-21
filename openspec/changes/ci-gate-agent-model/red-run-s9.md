@@ -508,7 +508,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   medians: malformed `%ZZ/` 1/4 MB 3.3/11.9 ms; 250k/1M `ESC / BEL` repeats
   34.3/139.4 ms; 32 OSC spans 32k/128k 15.9/62.8 ms.
 
-### Round 9 fixer
+### Round 9 fixer `87ecd8b`
 
 - Consolidated all ten round-8 findings without changing ordinary URI/report
   bytes, attachment/log bodies or compat raw URIs:

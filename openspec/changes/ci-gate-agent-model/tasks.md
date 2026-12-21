@@ -836,7 +836,7 @@ body tests (no re-pin needed), and is closed.
   timing medians malformed 1/4 MB 3.3/11.9 ms, 250k/1M escape repeats
   34.3/139.4 ms, 32 OSC 32k/128k 15.9/62.8 ms. Task 9.1 stays ticked; task 9.2
   stays unchecked pending host rows 1-5 and final review sign-off.
-  Round 9 fixer resolved all R8 findings in `src/display-path.ts` and
+  Round 9 fixer `87ecd8b` resolved all R8 findings in `src/display-path.ts` and
   `src/text.ts` without changing ordinary URI/report bytes, attachment/log
   bodies or compat raw URIs: post-home user tokens suppress every
   contributed-separator candidate at every length and in every state until the
