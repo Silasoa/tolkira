@@ -1430,3 +1430,122 @@ body tests (no re-pin needed), and is closed.
   the final agent snippet/release notes; record gate evidence. Prepare release
   locally but **do not tag, stage or publish** until the user explicitly
   approves 0.9.0; then coordinator archives/updates specs after user approval.
+
+## 22. S9 revision — canonicalize-then-redact (supersedes 9.1/9.2 implementation and tests; old history stays above)
+
+This block follows the user's 2026-12-21 decision after fourteen failed
+fixer/review rounds to replace the four-pass raw-span-map design with
+canonicalize-then-redact. Old section 9 entries and their pinned strings remain
+historical evidence; no production, test or docs file is edited before 22.2-
+22.3 pass. One change, one implementer, separate fixers; commits reference #38.
+
+- [x] 22.1 Write the revised spec/design/tasks and test-impact plan:
+  `design.md` §5.3 canonicalize-then-redact architecture (single canonical
+  token stream with internal non-emitted gap tokens, fixed-point strict percent
+  decoding, explicit VT-style terminal/control state machine, one pass of
+  file/authority/drive/UNC/dot/home rules, gap-aware privacy rules, emission/
+  analyzePath semantics, idempotence/linearity argument, benchmarks, bundle
+  ceilings, migration note); replace stale four-pass/raw-slice/capped wording
+  in `specs/input-formats`, `specs/report-rendering`, `specs/cli-api`,
+  `proposal.md`, design slice map/risk row; add `s9-revision-plan.md` test
+  impact inventory and effort estimate. Done: this spec commit; no `src/`,
+  `test/`, `docs/` or `red-run-s9.md` change.
+- [ ] 22.2 PIR + DXR blind review over the revised `design.md`, spec deltas,
+  this block and `s9-revision-plan.md`; fold blockers back into the spec before
+  any code or test edit. Confirm privacy invariants (including hidden marker
+  gaps, authority gaps, malformed CSI abort and escape-split user fragments),
+  idempotence, clean-relative byte identity, decoded canonical absolute output,
+  migration scope, linearity/perf-row health and no new dependency/bundle
+  ceiling.
+- [ ] 22.3 User spec approval gate: present the revised contract, every changed
+  expected behavior, test-impact inventory/effort, trade-offs/risks (including
+  canonical decoded absolute display, removed raw encoding, C1 unterminated
+  consume-rest, hidden-separator whole-segment drop, bundle evidence and any
+  open questions). No production code, tests or docs edits before explicit user
+  approval of this revision.
+- [ ] 22.4 TDD-Red worker (separate from implementer): rewrite the S9 suite
+  from the approved spec without touching production code. Preserve the strong
+  adversarial privacy corpus (no silent dropping of user-name leak classes) but
+  rewrite obsolete raw-slice/four-pass/CSI-retention/cache/internal-comment
+  pins to the new canonical contract; add:
+  - canonicalization/percent tests: all-layer fixed point (5/8/16+ layers),
+    strict UTF-8 table, invalid/overlong/truncated/surrogate/out-of-range bytes
+    staying literal stable, later valid escapes decoding, control-joined bytes
+    (`%C3%07%A9` -> `é`), no normalization, no growth;
+  - terminal state machine tests: every table row for 7-bit ESC sequences,
+    CSI finals/aborts (including malformed CSI-internal abort no `lice` leak),
+    OSC BEL/ST/ESC-`\`, DCS/APC/PM/SOS ST/ESC-`\`, 8-bit C1 introducers, C0/Cf/
+    bidi/line controls, terminated/unterminated 7-bit and 8-bit strings
+    consuming rest, gaps emitted per span;
+  - redaction tests: repeated `file:` chain, authority/userinfo/localhost/
+    remote host/hidden authority gap dropped, userinfo not leaked, drive/UNC/
+    backslash/encoded colon, dot/`..` resolution with home-root protection,
+    adjacent homes, trailing Windows dots/spaces, all-dot+space skipped, home
+    marker gap wildcards/chained escapes/escape-split user fragments,
+    empty result, leading-marker guard;
+  - output/API tests: clean relative byte identity incl harmless `%20`/UTF-8/
+    invalid literals and relative home-prefixed paths; absolute/file/drive/UNC/
+    authority canonical decoded visible text (`caf%C3%A9` -> `café`, `%20` ->
+    space, `%2F`/`%5C` -> `/`, `%C3%28` -> `%C3(`, controls removed);
+    `displayUri(displayUri(x)) === displayUri(x)` on every row plus seeded
+    deterministic fuzz/property tests; `analyzePath` absolute/path/parts
+    semantics and shared decision parity; single-line/no-controls output;
+  - surfaces/migration tests: HTML/model/summary/CI (GitHub/Azure/generic/
+    Markdown)/copy metadata free of edge user names, raw model URI/logs/
+    attachment bodies/compat sidecar raw URI unchanged, legacy adapter edge
+    fallback, changed edge/encoded baseline identity needs re-baselining;
+  - perf tests (fresh coverage-free child, Node 22/24/26): malformed `%`
+    1/2/4/8 MB, nested `%25` chains/depth, repeated/terminated/unterminated
+    escapes including 4 MB escape-heavy, mixed percent/control/escape token
+    splits and many-gap segment DP linearity, markers/separators/repeated
+    `file:`, overlong/invalid UTF-8, 4 MB long-segment time/heap/arrayBuffers/
+    external/RSS/retained ceilings with headroom; absolute ceilings plus
+    generous medians, no flaky single-sample ratio guards under coverage;
+  - docs pins: public behavior/examples only across updated
+    `AGENT-INTERFACE`/`LIMITATIONS`/`ARCHITECTURE`/`BACKLOG`/tasks (no `src/`
+    comment reads or internal helper names); remove obsolete four-pass/raw
+    pins. Record the Red failures in a fresh `red-run-s9-revision.md` (do not
+    rewrite old `red-run-s9.md`).
+- [ ] 22.5 Implementer: replace `src/display-path.ts` with readable (~400-700
+  lines) canonicalize-then-redact code separated into pure percent-decoder,
+  terminal-stripper and gap-aware redactor/path-parser functions/tables; no raw
+  maps/slices, 4-pass cap, provisional separators, global state, cache,
+  recursion, new dependency or new `src/text.ts` URI logic (keep `text.ts`
+  exports/behavior for its other callers). Keep `displayUri`/`analyzePath`
+  signatures, `PathAnalysis` shape, declaration surface and callers unchanged.
+  Make all Red tests green without deleting/skipping/weakening them; add
+  missing tests. Update `docs/AGENT-INTERFACE.md`, `docs/LIMITATIONS.md`,
+  `docs/ARCHITECTURE.md`, `docs/BACKLOG.md` and S20 changelog migration note;
+  refresh public docs pins and remove stale four-pass/raw-slice/residual
+  claims. Record Node 22/24/26 perf/memory evidence, bundle sizes within
+  ceilings (`dist/cli.js` 479,500 B, `dist/index.js` 409,500 B, compat
+  18,715/306 B; rewrite must shrink; if exceeded stop and request explicit
+  approval, never edit parity ceilings), default report hash `d941cd76…`
+  unchanged, attachment/log/compat raw invariants.
+- [ ] 22.6 Reviews (blind, fresh, spec + diff only; parallel where disjoint):
+  SCR (all approved acceptance criteria exercised and failing-on-wrong),
+  CR (correctness/type/dead code), DAR (docs accurate, stale claims removed,
+  public pins), STR (module/folder logic, readable structure, test health
+  without bloat), SEC (adversarial privacy/XSS/injection/path handling; runs
+  and extends the leak corpus), PCA (complexity/linearity/memory/perf quality),
+  plus UXR/CMP as applicable for changed report/CI display text; PSA only if
+  agent-facing docs/snippet text materially changes; ILA only if catalog text
+  changes. Reviewers must not rely on implementer self-report.
+- [ ] 22.7 Fixer rounds: separate fixer for all review findings; fix in
+  production/docs/tests as appropriate (fixers never weaken tests), update the
+  revision Red record/evidence, re-run affected reviewers and gate; record any
+  rejected/deferred finding with reason+trigger in `docs/BACKLOG.md`. Repeat
+  until reviews pass; no silent drops.
+- [ ] 22.8 Host rows 1-5 on the packed tarball with recorded host pins/results
+  (URI/name-leak inspection across report/CLI/CI/baseline surfaces, viewports/
+  engines as listed in `docs/DROP-IN-VALIDATION.md`), or a written user-approved
+  exception. Keep raw log/attachment/compat invariants and default report hash
+  unchanged.
+- [ ] 22.9 Gate and commit: `npm run hygiene`, `npm run check` (typecheck/lint/
+  dead-code/unit/coverage/build), `npm run test:e2e`, `npm run package:check`,
+  `openspec validate ci-gate-agent-model --strict`; bundles within existing
+  ceilings; default report hash `d941cd76…`; compatible raw surfaces unchanged;
+  record final evidence in tasks/BACKLOG; conventional commits referencing #38
+  with explicit paths and no `Co-authored-by` trailer. Task 9.1/9.2 old history
+  stays; this revision owns final S9 sign-off pending host rows and user
+  approval; no tag/stage/publish/close/archive by workers.

@@ -138,13 +138,21 @@ and gates so each can be implemented, committed and reviewed independently.
   is a documented bug fix; old 0.8 featureless baselines with `feature: ""` and
   blank/whitespace-only real-feature-name baselines need re-baselining with
   0.9.0.
-- **S9 — B-067 display-URI de-homing edges.** Harden display-URI analysis with
-  bounded repeated decoding (linear, capped), encoded-separator handling,
-  adjacent home segments, Windows trailing dot/space canonicalisation, encoded
-  authority and dot-segment cancellation, while keeping display text stable for
-  ordinary URIs and idempotent. Attachment bodies, logs and the compat raw URI
-  sidecar are unchanged; baselines relying on changed edge display URIs need
-  re-baselining.
+- **S9 — B-067 display-URI hardening (canonicalize-then-redact revision).**
+  Reduce `displayUri`/`analyzePath` through one canonical pipeline: full
+  fixed-point percent decoding (all layers, strict UTF-8, invalid escapes
+  literal and stable), explicit VT-style terminal/control state machine
+  (7-bit ESC, CSI finals/aborts, OSC/DCS/APC/PM/SOS with BEL/ST/ESC-\
+  terminators, 8-bit C1 introducers, C0/Cf/bidi/line controls, unterminated
+  strings consume the remainder), then one home/authority/drive/dot redaction
+  pass using an internal gap token (no raw offset maps, raw slices, 4-pass
+  cap, provisional separators, global state or recursion). Clean relative URIs
+  stay byte-identical including harmless percent escapes; absolute/file/drive/
+  UNC/authority forms emit canonical decoded visible text; privacy rules for
+  multi-layer encoding, adjacent homes, trailing Windows dots/spaces, encoded
+  authority/userinfo and dot/`..` cancellation are preserved. Attachment
+  bodies, logs and the compat raw URI sidecar stay unchanged; baselines relying
+  on changed encoded/edge display URIs need re-baselining with 0.9.0.
 
 ### 3. Verification and security tooling (S10–S11 and S21; S21 before S20)
 

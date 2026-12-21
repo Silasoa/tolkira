@@ -59,7 +59,7 @@ workflows) do not collide.
 | S6 | CI polish + history revision alignment | S1, S3 | CI Markdown/GitHub/Azure/generic label bytes intentionally change; history unchanged without details/revision | SCR CR DAR STR SEC | none |
 | S7 | B-078 bounded logo read + CodeQL alert #1 SVG scanner | none | valid logo outputs unchanged; invalid/hostile logo fails cleanly exit 2 | SCR CR DAR STR SEC PCA (ReDoS/perf evidence) | record logo/report smoke on row 1/2 or written exception |
 | S8 | B-069 featureless Messages grouping | none | only featureless Messages HTML/summary change; ordinary inputs byte-identical | SCR CR DAR STR SEC UXR CMP | rows 1–5 report smoke (or row 2 + approved exception) |
-| S9 | B-067 display-URI hardening | none | ordinary URIs byte-identical; edge URIs change display text; logs/attachments/raw sidecar untouched | SCR CR DAR STR SEC PCA | rows 1–5 (URI/name-leak inspection) or approved exception |
+| S9 | B-067 display-URI hardening (canonicalize-then-redact revision) | none | clean relative URIs byte-identical; absolute/file/drive/UNC/authority display canonical decoded visible text; logs/attachments/raw sidecar untouched | SCR CR DAR STR SEC PCA UXR CMP (as applicable) | rows 1–5 (URI/name-leak inspection) or approved exception |
 | S10 | CodeQL advanced-configuration workflow (JS/TS + Actions) | none | product/package/tarball bytes unchanged; workflow files only; default setup must be disabled by admin when landing | SCR CR DAR STR SEC | none |
 | S11 | Scorecard workflow (publishes public results; no weekly cron) | S10 (shared workflow test helper; can follow) | product/package bytes unchanged; workflow files only | SCR CR DAR STR SEC | none |
 | S12 | Public docs / positioning cleanup | cores can inform wording; independent | docs/package description only; no runtime/report bytes | DAR MKT PSA; CR if package metadata edit (docs-only exemption otherwise) | none |
@@ -662,41 +662,413 @@ Fix in one shared grouping/fallback seam used by both model and summary:
   missing, empty or whitespace-only real-feature name must be regenerated with
   0.9.0).
 
-### 5.3 S9 — B-067 display-URI hardening
+### 5.3 S9 — B-067 display-URI hardening (canonicalize-then-redact revision)
 
-Only `src/display-path.ts`/`displayUri` analysis changes; `ReportModel` raw URI,
-attachment/log bodies, copy/tooltip text (except display URI substitution) and
-the compat sidecar raw URIs are untouched.
+This revision supersedes the four-pass raw-span-map design and its cleanup
+rounds recorded in earlier S9 fixer history. The old implementation is removed,
+not tuned: no raw-offset start/end maps or flags, no raw-slice re-emission for
+sanitized URIs, no provisional separators or gap-only cleanup rounds, no
+four-pass decode cap or lookahead windows/ring buffers, no global mutable state
+or caches, and no recursion. Only `src/display-path.ts` analysis changes;
+`displayUri`/`analyzePath` signatures, `PathAnalysis` shape and all callers
+(`summary`, `baseline`, renderers, `input/legacy`) stay unchanged. `ReportModel`
+raw URIs, attachment/log bodies (B-068, never scrubbed), copy/tooltip text
+except display-URI substitution, and compatibility sidecar raw URIs stay
+unchanged. `src/text.ts` keeps its current exports and behavior for renderer,
+CI, email and log callers; URI canonicalization is self-contained in
+`display-path.ts` and does not import the renderer's ANSI scanner. No runtime or
+dev dependency, package change, filesystem read or network call is added.
 
-- Replace single `decodeURIComponent` with a manual, bounded percent decoder:
-  up to `MAX_DECODE_PASSES` (4) passes; invalid `%` escapes stay literal;
-  total work is linear in the input (each code unit examined at most a small
-  constant number of times), with no regex backtracking and no allocation
-  proportional to decoded expansion beyond the bounded cap. A pathological
-  many-`%` path is fast and tested against a generous host/CI ceiling and
-  linear scaling.
-- Decode iteratively for analysis: encoded separators (`%2F`, `%5C`, including
-  nested `%252F` forms) split path segments at every pass; encoded dot
-  segments and `..` are resolved before the home rule; encoded authority in
-  `file:` URLs is decoded for localhost/remote-host classification before
-  stripping userinfo; display text keeps original encoding for surviving raw
-  chunks while separators that caused splitting are rendered as `/` so display
-  stays canonical and **idempotent**. Ordinary relative/absolute URIs keep
-  their current display bytes.
-- Home matching compares canonicalise analysis segments: lowercase/Unicode
-  matching as today, trim Windows-trailing dots/spaces (e.g. `Users.`,
-  `Users `) before comparing against `Users`, `home`, `Documents and Settings`.
-  Adjacent home segments (`home/home/user`) are handled by dropping home
-  segments repeatedly: each home segment drops all immediately following home
-  segments and the next non-home segment (the user), repeatedly; dot/`..`
-  cancellation before the home root cannot restore a dropped user segment.
-  Fixtures cover double-encoded names/separators, adjacent home pairs, trailing
-  dot/space, encoded authority, `..` cancellation and malformed `%` cost.
-- Guarantees: no local user name in display URI for tested forms; empty result
-  instead of fallback raw path; relative URIs unchanged; no change to
-  attachment/log bodies (B-068 stays separate); no new dependency. Migration
-  note: edge-form display URIs can differ from 0.8.0; old baselines whose
-  repeated-row identity used such a display URI must be regenerated with 0.9.0.
+#### 5.3.1 One pipeline, two projections
+
+```text
+uri string
+  -> canonicalize(uri): CanonicalStream = visible Unicode code points + GAP tokens
+  -> parse/redact once on that stream (scheme, authority, segments, dots, home)
+  -> emit visible text only (GAP tokens are never emitted)
+```
+
+Both exported functions call one internal analysis function and return from the
+same result: `analyzePath(uri)` returns `{ absolute, path, parts }`, and
+`displayUri(uri)` selects the display form from that same result (absolute:
+`features` marker or last three redacted parts; relative: fast-path input or
+redacted canonical text). There is no second decode, no parallel raw view and no
+display-only decision, so analysis and display cannot diverge.
+
+**Canonical stream and GAP token.** The canonical stream is a sequence of
+visible code points and internal `GAP` tokens. A `GAP` marks one removed control
+or one removed terminal escape sequence at its position; it carries no raw
+offsets, no source text and no flags. Adjacent removals produce adjacent `GAP`
+tokens (never collapsed). `GAP` is never emitted. Literal Unicode noncharacters
+(U+FDD0–U+FDEF, any code point ending U+FFFE/U+FFFF) are treated as controls
+and stripped to a `GAP`, so the internal representation is unambiguous.
+
+**Canonicalization loop.** Starting from the input code points, repeat
+`decodeToFixedPoint`, then `stripTerminal`, until the stream is unchanged:
+
+1. **Percent decoding (`decodeToFixedPoint`).** Decode every valid percent
+   escape to fixed point (all layers), scanning maximal runs of `%HH` triples
+   in the visible projection; `GAP` tokens are transparent for `%HH` adjacency
+   and gaps inside a decoded run are absorbed. Hex digits are
+   `0-9`/`a-f`/`A-F`; `+` is literal; `%ZZ`, `%2`, a trailing `%` and invalid
+   UTF-8 stay literal. Decoding never grows text and never re-encodes. A
+   maximal run of `%HH` triples decodes byte-wise with strict UTF-8:
+   - valid sequences: `00-7F` (1 byte), `C2-DF 80-BF` (2),
+     `E0 A0-BF 80-BF` or `E1-EC`/`EE-EF 80-BF 80-BF` or `ED 80-9F 80-BF` (3),
+     `F0 90-BF 80-BF 80-BF`, `F1-F3 80-BF 80-BF 80-BF`, or
+     `F4 80-8F 80-BF 80-BF` (4);
+   - any invalid byte (lone continuation, `C0/C1`, `F5-FF`, truncated or
+     non-continuation sequence, overlong, surrogate, above U+10FFFF) is emitted
+     as its original literal `%HH` spelling (original hex case preserved), then
+     decoding resumes at the next byte, so later valid escapes still decode
+     (`%C3%28` -> `%C3(`; `%FF` -> `%FF`; `%E0%80%80` -> `%E0%80%80`;
+     `%E2%82` -> `%E2%82`; `%ED%A0%80` -> `%ED%A0%80`;
+     `%F4%90%80%80` -> `%F4%90%80%80`);
+   - no Unicode normalization (NFC/NFKC) is applied.
+   Valid decoding strictly reduces visible length (`%HH` 3 ->1; multi-byte
+   `%HH...` 6/9/12 ->1), and there is no pass cap. Examples:
+   `%2525252568ome` -> `home`; `%2525252F` -> `/`;
+   `%C3%07%A9` strips the decoded BEL (a `GAP` between the bytes) and then
+   decodes `%C3%A9` -> `é`.
+2. **Terminal/control state machine (`stripTerminal`).** Scan visible code
+   points in `GROUND`; existing `GAP` tokens are preserved between states.
+   Every removed single control or complete/aborted/unterminated escape sequence
+   emits exactly one `GAP` at its position. `Cc`/`Cf`/`Zl`/`Zp` means the
+   Unicode general categories (C0 including NUL/BEL/BS/TAB/LF/CR, DEL, C1
+   0x80–0x9F, bidi controls U+061C/U+200E/U+200F/U+202A–202E/U+2066–2069,
+   BOM U+FEFF, soft hyphen U+00AD, line/paragraph separators) plus
+   noncharacters; controls are removed, not replaced by spaces:
+
+   | State | Input code point | Action | Next state |
+   | --- | --- | --- | --- |
+   | `GROUND` | ESC `0x1B` | start escape span (no gap yet) | `ESC` |
+   | `GROUND` | C1 CSI `0x9B` | start CSI span | `CSI` |
+   | `GROUND` | `0x90` DCS, `0x98` SOS, `0x9D` OSC, `0x9E` PM, `0x9F` APC | start string span (`0x9D` is OSC; others generic) | `STRING_OSC` / `STRING` |
+   | `GROUND` | other `Cc`/`Cf`/`Zl`/`Zp`/noncharacter | drop, emit `GAP` | `GROUND` |
+   | `GROUND` | any other code point | emit visible | `GROUND` |
+   | `ESC` | `[` | start CSI | `CSI` |
+   | `ESC` | `]` | start OSC | `STRING_OSC` |
+   | `ESC` | `P`, `_`, `^`, `X` | start generic string (DCS/APC/PM/SOS) | `STRING` |
+   | `ESC` | `0x20`–`0x2F` | consume intermediate | `ESC_INTERMEDIATE` |
+   | `ESC` | `0x30`–`0x7E` | complete, emit `GAP` | `GROUND` |
+   | `ESC` | anything else or EOF | abort: emit `GAP` for ESC, reprocess this code point in `GROUND` | `GROUND` |
+   | `ESC_INTERMEDIATE` | `0x20`–`0x2F` | consume intermediate | `ESC_INTERMEDIATE` |
+   | `ESC_INTERMEDIATE` | `0x30`–`0x7E` | complete, emit `GAP` | `GROUND` |
+   | `ESC_INTERMEDIATE` | anything else or EOF | abort: emit `GAP`, reprocess this code point in `GROUND` | `GROUND` |
+   | `CSI` (ESC `[` or C1 `0x9B`) | `0x20`–`0x3F` | consume parameter/intermediate | `CSI` |
+   | `CSI` | `0x40`–`0x7E` | complete, emit `GAP` | `GROUND` |
+   | `CSI` | anything else (C0/C1/ESC/DEL/non-ASCII/EOF) | abort: emit `GAP` for CSI, reprocess this code point in `GROUND` | `GROUND` |
+   | `STRING_OSC` | BEL `0x07`, C1 ST `0x9C`, or ESC `\` | consume terminator, emit `GAP` | `GROUND` |
+   | `STRING_OSC` | any other code point (including ESC not followed by `\`, controls, `%`) | consume payload | `STRING_OSC` |
+   | `STRING_OSC` | EOF | unterminated: consume rest, emit `GAP` | end |
+   | `STRING` (DCS/APC/PM/SOS) | C1 ST `0x9C` or ESC `\` | consume terminator, emit `GAP` | `GROUND` |
+   | `STRING` | any other code point (including BEL and ESC not followed by `\`) | consume payload | `STRING` |
+   | `STRING` | EOF | unterminated: consume rest, emit `GAP` | end |
+
+   Consequences: all 7-bit ESC sequences (including charset designators),
+   CSI (final `0x40`–`0x7E`; aborts on anything outside `0x20`–`0x7E` and
+   rescans the aborting code point, so ESC/C0/C1 can start a new sequence) and
+   8-bit C1 introducers are handled with one state machine. OSC terminates on
+   BEL, ST or ESC-`\`; DCS/APC/PM/SOS terminate on ST or ESC-`\` only (BEL is
+   payload). Every unterminated string sequence, including 8-bit C1
+   introducers, consumes the remainder (privacy-safe; this intentionally
+   changes the old 8-bit introducer-only behavior). Control/escape characters
+   revealed by percent decoding enter this same state machine; joins formed by
+   removal are re-examined by the next `decodeToFixedPoint` pass.
+3. **Termination, memory and linearity.** A `GAP` never becomes visible. Each
+   effective decode or strip operation strictly reduces the number of visible
+   code points (decode replaces >=3 visible code units by one; strip removes
+   >=1), so the fixed point terminates. Implementation MUST NOT run repeated
+   whole-string passes or rescan gaps: use one left-to-right stack/worklist
+   reducer with bounded pending buffers (percent/UTF-8 window at most a few
+   code points; constant terminal state) so every input token is pushed, popped,
+   reduced or emitted O(1) amortized times. Total time is O(n) in input length
+   including worst-case nested percent chains, repeated escapes, unterminated
+   strings and malformed input; memory is O(n) tokens plus O(n) strings, with no
+   global mutable state, cache, ring, recursion or backtracking regex.
+   `displayUri`/`analyzePath` are pure and share no state between calls.
+
+**Gap-aware matching.** During redaction, a pattern (protected markers, drive
+tokens, `file:` prefix, dot forms, `localhost`/authority handling) is matched
+against a token list as follows: visible code points must equal the pattern
+character (ASCII-only case folding where noted; no Unicode folding, so e.g.
+long-s/Kelvin/Turkish lookalikes do not match), a `GAP` may be skipped or match
+exactly one arbitrary code point, and for marker recognition a `GAP` may also
+serve as a boundary. For a home marker, a match may start at the first token or
+immediately after a `GAP`; it ends the segment (allowing trailing dots/spaces
+visibly or zero-length gaps) or is followed by a `GAP` and more tokens (hidden
+boundary inside the segment). Patterns are short (longest home marker is 22
+ASCII code points plus trailing dots/spaces, which are trimmed before matching);
+matching is a small DP over pattern length x tokens, O(tokens x 22) per segment
+and O(n) overall. This restores single characters swallowed as escape final
+bytes/intermediates (for example `ho<CSI>[0m e` or `h<CSI>...` chains) without
+any raw offsets or lookahead window.
+
+#### 5.3.2 Redaction rules (applied once to the canonical stream)
+
+Let `S` be the canonical token stream, `hadGap` be true iff `S` contains any
+`GAP` (i.e. canonicalization removed a control or terminal span). First
+normalize every visible backslash `\` to `/`; gaps are unaffected. Trim leading
+and trailing visible Unicode whitespace and leading/trailing `GAP` tokens from
+`S` (the `hadGap` flag is kept from before trimming).
+
+1. **Repeated leading `file:` prefixes.** Repeatedly: skip leading whitespace
+   and `GAP` tokens; if the prefix matches `file:` (ASCII case-insensitive,
+   gap-tolerant), consume the prefix, skip following whitespace and `GAP`
+   tokens, set `hasScheme = true`, and repeat. Only leading `file:` chains are
+   consumed here; `file:`-prefixed path segments are removed by segment kind
+   below.
+2. **Authority and classification.** Let `R` be the remaining tokens.
+   - If the first visible non-gap characters of `R` are `//` (gaps between them
+     allowed), consume those `/` tokens and any gaps between them; authority
+     tokens are all tokens up to the next visible `/` (or end), and path tokens
+     follow that separator. If authority
+     tokens contain any `GAP`, drop the entire authority (neither userinfo nor
+     host is emitted; this fails closed for a hidden `@`, separator or host
+     character). Otherwise let `a = vis(authority).trim()`, strip through its
+     last `@` (userinfo is never emitted), trim; if the host is non-empty and not
+     ASCII-case-insensitively `localhost`, it is prepended as the first
+     segment and takes part in the same segment classification/home/dot/file
+     rules below (so a remote host spelled `home`/`Users` acts as that marker).
+     Empty and `localhost` hosts are dropped. `absolute = true`.
+   - Else if `R` starts with a visible `/`, consume leading `/` and set
+     `absolute = true` (empty path segments are skipped).
+   - Else if `hasScheme` is true, `absolute = true` (a `file:` URI is a file
+     form even without a leading slash; e.g. `file:home/<user>/...` is
+     redacted).
+   - Else if the first path segment before a visible `/` matches
+     `[A-Za-z]:` gap-tolerantly (drive letter + colon) and a visible `/`
+     follows, `absolute = true` (drive-absolute). A bare drive-token segment
+     without a following separator does not by itself make the URI absolute.
+   - Else `absolute = false` (relative).
+3. **Segments and dots.** Split path tokens on visible `/` (empty segments are
+   skipped; visible whitespace is trimmed at both ends of each segment; a
+   segment with no visible non-whitespace character is skipped). Keep internal
+   `GAP` tokens. Resolve segments in order:
+   - If the segment matches `..` gap-tolerantly, pop the previous segment
+     unless the stack is empty or the previous segment is a home/homePrefix
+     marker; a parent segment never cancels a home root and never restores a
+     dropped user segment.
+   - Else if the segment starts with `.` (visible, after trimming) and consists
+     only of `.` and spaces (gap-tolerant; old all-dot/space class), skip it.
+   - Otherwise classify the segment kind once: **home** when a home marker
+     matches and ends the segment (trailing visible `.`/space and zero-length
+     gaps allowed; leading tokens before a gap-start also belong to the segment),
+     **homePrefix** when a marker matches at the start or after a gap and ends
+     immediately before a `GAP` with remaining tokens, **drive** when the whole
+     segment matches `[A-Za-z]:` gap-tolerantly, **file** when the segment
+     starts with a gap-tolerant ASCII-case-insensitive `file:` prefix,
+     **mnt** when the whole segment is `mnt` ASCII-case-insensitively
+     (gap-tolerant), **letter** when the whole segment is one ASCII letter, else
+     **plain**. Named home markers are exactly `Users`, `home`,
+     `Documents and Settings` (ASCII-case-insensitive; trailing dots/spaces
+     canonicalized; internal space kept), as before. Push the segment with its
+     kind.
+4. **Removal passes (fixed order).**
+   - If the first two segments are `mnt` and `letter`, remove both.
+   - Remove every `drive` and `file` segment anywhere.
+   - Home removal, iterating left to right: for each **home** segment drop it,
+     drop any immediately following consecutive home/homePrefix segments, then
+     drop the next segment (the user) if present; if that dropped user segment
+     contains any `GAP`, continue dropping immediately following segments while
+     they contain a `GAP` (rejoining escape-split user fragments such as
+     `a<gaps>/<gap>lice`). For each **homePrefix** segment drop that segment
+     only. Repeat until no home segments remain.
+   - Surviving segments are the redacted parts: each emits its visible text
+     (gaps omitted) trimmed; empty parts are dropped. `parts` in `PathAnalysis`
+     is this ordered list; for relative URIs it is always `[]`.
+5. **Emission.**
+   - **Clean relative fast path:** when `absolute` is false, `hadGap` is false,
+     and the input has no leading/trailing whitespace, `displayUri` returns the
+     input byte-for-byte (including harmless `%HH` escapes such as `%20` or
+     UTF-8 `%C3%A9`, and invalid literal escapes such as `%ZZ`/`%FF`).
+     `analyzePath` returns `{ absolute: false, path: input, parts: [] }`.
+   - **Relative without gaps but trimmed whitespace:** emit canonical visible
+     text trimmed at both ends (no home/drive/dot shortening); `analyzePath`
+     returns `{ absolute: false, path: emitted, parts: [] }`.
+   - **Relative with gaps (`hadGap`):** emit surviving redacted parts joined
+     with `/`; apply the leading-marker guard below; if no parts remain emit
+     `""`. `analyzePath` returns `{ absolute: false, path: emitted, parts: [] }`.
+   - **Absolute/scheme/drive/authority forms:** `analyzePath` returns
+     `{ absolute: true, path: parts.join('/'), parts }`. `displayUri` selects
+     the display parts: if any part equals `features` (exact ASCII, case
+     sensitive) take from the last such part; otherwise take the last three
+     parts (or all when fewer). Apply the leading-marker guard, join with `/`;
+     if none remain emit `""` instead of any raw/fallback path.
+   - **Leading-marker guard:** while the first emitted part matches
+     `^[A-Za-z][A-Za-z0-9+.-]*:$` (covers repeated schemes, drive tokens and
+     `file:`-style tokens), drop it. The emitted result therefore never starts
+     with a scheme, drive or absolute marker and is a stable relative string on
+     re-analysis. Legacy adapter behavior is unchanged in shape: it uses
+     `analyzePath(uri)`, removes a leading `./` on relative paths, uses the
+     last `features` marker for absolute parts, falls back to the last part,
+     or `features/legacy-N.feature` when empty (so an emptied edge URI now gets
+     that fallback).
+
+**Idempotence.** Emitted text contains no controls, escapes or `GAP` tokens,
+is trimmed, and either is empty or is a relative string whose first part does
+not match the scheme/drive guard; any valid percent escape present in the
+canonical stream was decoded to fixed point before emission, and remaining
+literal invalid escapes are stable. Re-running `displayUri` therefore classifies
+the output as relative with no removed characters (`hadGap` false), takes the
+clean relative fast path (or trims nothing) and returns it byte-for-byte:
+`displayUri(displayUri(x)) === displayUri(x)` for every string, including
+outputs of hostile/ambiguous gap inputs. The fast path returns clean relative
+inputs unchanged even when they contain harmless percent escapes or start with a
+home segment, and the empty string returns itself.
+
+#### 5.3.3 Preserved privacy rules, removed residuals and exact examples
+
+Preserved privacy rules (all applied once on canonical text with gap rules):
+repeated leading `file:` consumption; `//` authority parsing with userinfo
+stripping (decoded separators before `@` stay userinfo; hidden authority gaps
+drop the whole authority), empty/`localhost` host removal, remote host as
+first segment under the same de-homing rules; drive `[A-Za-z]:` plus `/` removal
+and encoded-colon/backslash handling; dot and `..` resolution before home, with
+home-root protection; trailing Windows dot/space home canonicalization;
+all-dot+space segments skipped; adjacent home segments dropping every adjacent
+home marker plus the next non-home segment; home markers recognized in
+`Users`/`home`/`Documents and Settings` forms including encoded and multi-layer
+forms; no user name in display/summary/CI/copy surfaces; empty display result
+instead of raw fallback; relative paths starting with a home segment stay
+unchanged (clean fast path); raw model URI, attachment/log bodies and compat
+sidecar raw URI untouched.
+
+Removed residuals and what replaces them:
+
+- **Four-pass cap / five-pass residuals:** gone. Fixed-point decoding resolves
+  every valid layer: `file:///%2525252568ome/<user>/proj/login.feature` now
+  de-homes to `proj/login.feature`, and five-pass encoded authority userinfo
+  (`file://<user>%2525252540localhost/home/<user>/proj/login.feature`)
+  similarly resolves to `proj/login.feature`. No residual raw encoding is
+  re-emitted for absolute URIs; valid escapes all decode (invalid UTF-8 stays
+  literal `%HH`).
+- **Malformed CSI-internal abort leak:** gap-prefix/extension rules close it;
+  `file:///home/a\u001b[%1b%30m/\u0007lice/proj/login.feature` displays
+  `proj/login.feature`, not `lice/proj/login.feature`.
+- **Post-home separator suppression / over-drop heuristics:** no contributed
+  separators or stateful suppression remain. A slash inside a removed span is a
+  gap, not a separator; the visible fragment merges into the next segment and
+  is dropped whole after home (privacy-first over-drop, e.g.
+  `file:///home/<user>%1B%2F%07proj/login.feature` displays
+  `login.feature`). This is a deterministic consequence of canonical text, not
+  a mutable-state residual; documented in `LIMITATIONS.md` with its privacy
+  rationale.
+- **Raw-span/raw-encoding residuals:** sanitized absolute/file/drive/UNC/
+  authority display text is canonical decoded visible text. Surviving
+  percent-encoded segments are no longer kept raw: `login%20x` -> `login x`,
+  `%68ello` -> `hello`, `caf%C3%A9` -> `café`, `%2F`/`%5C` -> `/` splitting;
+  invalid literal bytes stay literal (`%FF`, `%E0%80%80`). Clean relative URIs
+  keep byte identity including harmless escapes.
+- **8-bit C1 unterminated strings:** all string introducers (7-bit and 8-bit)
+  consume the remainder when unterminated (old 8-bit behavior removed only the
+  introducer). Example: `file:///home/<user>%1B%5D/proj/login.feature` -> `""`;
+  `//server/Users/<user>%1B%5D/proj/login.feature` -> `server`.
+
+Concrete input -> expected `displayUri` examples (beyond the preserved cases
+above):
+
+| Input | Expected |
+| --- | --- |
+| `features/login.feature` | `features/login.feature` (relative) |
+| `features/caf%C3%A9.feature` | `features/caf%C3%A9.feature` (clean relative fast path) |
+| `features/login%20x.feature` | `features/login%20x.feature` (fast path) |
+| `home/<user>/proj/login.feature` | unchanged (relative; not de-homed) |
+| `features/\u001b[31m\u202e\u0007login.feature` | `features/login.feature` |
+| `features/a%00b.feature` | `features/ab.feature` |
+| `features/a\tb\nc.feature` | `features/abc.feature` (controls removed, not space-collapsed) |
+| `file:///home/<user>/proj/login.feature` | `proj/login.feature` |
+| `file:///home/<user>/proj/caf%C3%A9.feature` | `proj/café.feature` |
+| `file:///home/<user>/proj/login%20x.feature` | `proj/login x.feature` |
+| `file:///home/<user>/proj/%68ello.feature` | `proj/hello.feature` |
+| `file:///home/<user>/proj/a%2Fb%5Cc.feature` | `a/b/c.feature` (after last-three; segments `proj,a,b,c` -> last three) |
+| `file:///home/<user>/proj/%2525252Flogin.feature` | `proj/login.feature` |
+| `file:///%2525252568ome/<user>/proj/login.feature` | `proj/login.feature` |
+| `file://<user>%2540server/home/<user>/proj/login.feature` | `server/proj/login.feature` |
+| `file:///home/<user>/proj/%FFlogin.feature` | `proj/%FFlogin.feature` |
+| `file:///home/<user>/proj/%C3%28.feature` | `proj/%C3(.feature` |
+| `file:///home/<user>/proj/%E0%80%80login.feature` | `proj/%E0%80%80login.feature` |
+| `file:///home/<user>/proj/%C3%07%A9/login.feature` | `proj/é/login.feature` |
+| `file:///home\u0007/<user>/proj/login.feature` | `proj/login.feature` (control inside marker joins) |
+| `file:///ho\u001b[0me/<user>/proj/login.feature` | `proj/login.feature` (gap restores swallowed `m`) |
+| `file:///h\u001b[0o\u001b[0m\u001b[0e/<user>/proj/login.feature` | `proj/login.feature` (chained gaps) |
+| `file:///home\u001b]x/y\u0007alice/proj/login.feature` | `proj/login.feature` (hidden slash gap before user drops whole merged segment) |
+| `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` | `proj/login.feature` (authority with gap dropped) |
+| `file:///home/<user>/proj/\u001b[31m\u202e\u0007login.feature` | `proj/login.feature` |
+| `file:///home/<user>%1B%5D/proj/login.feature` | `""` (unterminated OSC consumes rest) |
+| `file:///home/<user>%C2%9Dfoo/proj/login.feature` | `""` (C1 string consumes rest) |
+| `//server/Users/<user>%1B%5D/proj/login.feature` | `server` |
+| `file:///home/<user>%C2%90foo/proj/login.feature` | `""` (unterminated C1 DCS consumes rest) |
+| `file:///home/<user>/proj/\u009b31mlogin.feature` | `proj/login.feature` |
+| `file:///C:/Users./<user>/proj/login.feature` | `proj/login.feature` |
+| `file:///home/home/<user>/proj/login.feature` | `proj/login.feature` |
+| `file:///home/<user>/../../<user>/proj/login.feature` | `proj/login.feature` (parent cannot cancel home root) |
+| `file:///home/<user>/../..` | `""` (home root protected; only home remains) |
+| `file:///a/b/../home/<user>/proj/login.feature` | `a/proj/login.feature` |
+| `D%3A/data/Users/<user>/proj/login.feature` | `data/proj/login.feature` |
+| `/mnt/c/Users/<user>/proj/login.feature` | `proj/login.feature` |
+| `//server/share/Users/<user>/proj/login.feature` | `share/proj/login.feature` |
+| `file://server/share/home/<user>/proj/login.feature` | `share/proj/login.feature` |
+| `file://%6cocalhost/home/<user>/proj/login.feature` | `proj/login.feature` |
+| `file:///home/<user>` | `""` |
+
+**Migration note.** Absolute, `file:`, drive, UNC and authority display URIs
+now emit canonical decoded visible text, so baselines whose repeated-row
+identity used an encoded or edge display URI (for example `login%20x.feature`,
+a five-pass residual, a C1 string prefix or a control-split user segment) no
+longer match and must be regenerated with 0.9.0; there is no automatic
+migration. Clean relative URIs remain byte-identical; raw model URIs,
+attachment/log bodies and compatibility sidecar raw URIs are untouched. This
+also changes displayed text for hostile control-bearing URIs (controls removed
+rather than preserved) and relative tab/LF/CR (removed rather than collapsed to
+spaces), and intentionally changes unterminated 8-bit C1 string handling as
+listed above.
+
+#### 5.3.4 Performance, tests, bundles and docs
+
+- **Test impact and rewrite plan:** `s9-revision-plan.md` inventories the
+  current 136 non-perf S9 tests (110 hardening, 8 base, 4 UTF-8, 5 CLI, 9
+  docs-pin) plus 31 perf tests, classifies preserved privacy invariants versus
+  obsolete raw-slice/four-pass/cache/internal-comment assertions, and lists the
+  new test categories and effort estimate. The revision keeps a strong
+  adversarial privacy corpus (not dropping user-name leak classes) but rewrites
+  expected display outputs to canonical decoded text and replaces all internal
+  helper/source-comment pins with public behavior/example pins. Old tasks/red
+  history stay preserved; new tests record a fresh Red run.
+- **Benchmarks:** fresh coverage-free child process per row, Node 22, 24 and
+  26 evidence recorded in tasks; one warm-up + median of five for timed rows,
+  cold single-call rows for 4 MB time/memory, GC settle and heap,
+  arrayBuffers/external/RSS/retained ceilings with headroom. Cover: malformed
+  `%` repeats (1/2/4/8 MB), nested `%25` chains and depth >=8 home/authority
+  markers, escape repeats (CSI/OSC/DCS/APC/PM/SOS, BEL/ST/ESC-\ terminators,
+  terminated/unterminated, 4 MB escape-heavy), mixed percent/control/escape
+  token splits including many adjacent gaps in one segment, repeated `file:`/
+  home/drive/authority markers and separators, overlong/invalid UTF-8
+  (`%E0%80%80`, `%FF`, `%C3%28`, truncated bytes), and 4 MB single long-segment
+  memory rows. Gates use absolute ceilings with headroom (and, where used,
+  generous median-ratio scaling with a 100 ms floor), never single-sample ratio
+  guards under coverage; quadratic regressions must exceed the linear ceilings.
+- **Structure/bundle:** implementation target roughly 400–700 readable lines in
+  `src/display-path.ts` with separated pure functions/tables for percent
+  decoding, terminal state machine and gap-aware redaction/path parsing; no
+  giant single-letter legend, no raw offset maps, no new dependency or file
+  surface unless justified. Public exports/declarations stay unchanged. Bundles
+  must fit existing ceilings `dist/cli.js` 479,500 B and `dist/index.js`
+  409,500 B (rewrite must shrink from the 479,396/409,461 B R14 build); compat
+  ceilings 18,715/306 B unchanged. If either ceiling is exceeded, stop and
+  record measured sizes for explicit user approval; never edit parity ceilings
+  or `scripts/update-build-parity.mjs` silently.
+- **Docs/pins to publish in the implementation slice:** rewrite
+  `docs/AGENT-INTERFACE.md` display-URI/migration paragraphs,
+  `docs/LIMITATIONS.md` Display URI row (canonical rules, changed edge/C1
+  behavior, privacy-first hidden-separator over-drop, no four-pass residuals,
+  baseline re-baselining), `docs/ARCHITECTURE.md` display-path section,
+  `docs/BACKLOG.md` B-067 resolution/decode-cap notes, and S20 changelog
+  migration notes. Replace `test/display-uri-docs-s9.test.ts` internal
+  source/round pins with public contract/example pins (no `src/` comment
+  reads, no helper names). All other default outputs (`d941cd76…` default
+  report hash), attachment/log/compat raw surfaces and S1–S8 behavior stay
+  unchanged.
 
 ## 6. Verification and security tooling (S10–S11, S21)
 
@@ -1187,8 +1559,11 @@ open before implementation. PIR + DXR and Red tests still gate code.
   linear/backtracking-free SVG prefix scanner (CodeQL alert #1; S7 overrides the
   backlog dedicated-change note), B-069 synthetic feature rows in HTML and
   summary with feature fallback populated (old featureless `feature: ""` and
-  blank/whitespace-only real-feature-name baselines re-baselined), B-067 bounded decode layers + adjacent/trailing-dot home rules,
-  display only (old edge-display baselines re-baselined), S21 HTML-compliant CSP
+  blank/whitespace-only real-feature-name baselines re-baselined), B-067
+  canonicalize-then-redact display hardening (fixed-point decode, VT-style
+  terminal stripping, gap-aware one-pass home/authority/drive/dot rules; clean
+  relative byte identity; decoded canonical absolute display; old
+  edge/encoded-display baselines re-baselined), S21 HTML-compliant CSP
   script end-tag scanner (CodeQL alert #3; alerts #2/#4/#5 dismissed
   test-only).
 - **Why:** fixes the actual safety/correctness holes and both open code alerts,
@@ -1273,7 +1648,7 @@ open before implementation. PIR + DXR and Red tests still gate code.
 | `--fail-on` exit 3 precedence/stdout purity | Plan validation before reads; evaluate gate after successful writes using scenario-or-overall-status match; hook-only failed matches `failed` not `unknown`; 1 overrides 3; pure machine stdout tests; manifest gate block; docs/CI examples pinned |
 | Source extraction mismatch across adapters | Shared location/rule/background rules in input specs; reuse index/model helpers; no invented line 1; JUnit no line; fixtures per adapter; legacy screenshots/attachments preserved |
 | Index path encoding/cross-volume/partial writes | Relative only via path.relative + RFC 3986 encoding; pre-write planning error; POSIX/Windows tests; no cwd in bytes; atomic writer/error naming; planned manifest link documented/tested with later-failure partial-output behavior (D5) |
-| B-067 bounded decoding correctness/perf or breaking ordinary URIs | Idempotence/ordinary-URI golden tests; explicit 4-pass linear decoder cap; malformed `%` corpus time/linear test; attachment/log/compat raw invariants; host inspection; re-baseline note for changed edge display URIs |
+| B-067 canonicalize-then-redact correctness/privacy/perf or breaking clean relative URIs | Single canonical stream -> one redaction pass -> shared display/analysis result; fixed-point all-layer percent decode + explicit VT state machine + gap-aware markers/dot/home; idempotence/clean-relative golden tests; adversarial privacy corpus and fuzz; fresh-child linear/scaling/memory rows on Node 22/24/26 with absolute ceilings; attachment/log/compat raw invariants; bundle within existing ceilings; host inspection; re-baseline note for changed encoded/edge display URIs |
 | B-078 platform differences (FIFO/device/symlink) and SVG ReDoS | Non-blocking open + fstat handle checks + bounded read loop; linear/backtracking-free SVG prefix scanner with adversarial `<!--`/`-->` fixtures and bounded-time/iteration regression; POSIX tests skips on Windows; growth/symlink swap fixtures; no partial outputs; S7 override of B-078 dedicated-change note recorded |
 | B-069 subtle model/summary divergence | One shared synthetic feature key/fallback helper for model and summary; fixture asserts HTML feature/scenario + summary counts/feature; normal goldens unchanged; migration note and re-baseline old featureless/blank-named real-feature `feature: ""`/whitespace baselines |
 | S21 CSP script hash parsing | Linear HTML-compliant start/end-tag scanner; regression tests for `</script >`, `</script foo>`, `</script/>`, `</SCRIPT>`, `</scriptx>`, quoted `>` attributes, later scripts; ordinary report CSP bytes unchanged |

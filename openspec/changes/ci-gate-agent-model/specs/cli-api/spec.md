@@ -89,12 +89,28 @@ With `--details`, summary scenarios SHALL optionally include positive safe integ
 
 - **WHEN** a source URI or environment string contains absolute, prefixed,
   relative or encoded home paths, HTML, control characters or bidi marks
-- **THEN** the source fields use the display-URI or single-line rule and JSON
-  escaping
+- **THEN** the source fields use the canonical display-URI rule (fixed-point
+  percent decoding, terminal/control stripping and one de-homing pass) or the
+  single-line rule for non-URI metadata, plus JSON escaping
 - **AND** path-like metadata values are omitted
 - **AND** no raw local absolute or home path, HTML document or live script is
   emitted
 - **AND** legacy screenshots, attachments and embedding semantics are unchanged
+
+#### Scenario: Canonical display URI on summary surfaces
+
+- **WHEN** a scenario has an absolute/file/drive/UNC/authority URI with
+  encoded, multi-layer or control-bearing content, or a clean relative URI
+  with harmless percent escapes
+- **THEN** the summary `uri`, manifest `uri`, CI locations, report display URI
+  and copied failure URI all use the shared canonical display result: absolute
+  forms emit canonical decoded visible text with no controls or user name
+  (empty instead of a raw fallback), while clean relative URIs stay
+  byte-identical and idempotent
+- **AND** raw model URIs, attachment/log bodies and the compatibility sidecar
+  raw URI stay unchanged
+- **AND** a baseline whose repeated-row identity used a changed encoded/edge
+  display URI is a different identity and needs re-baselining with 0.9.0
 
 ### Requirement: Expose retries, warnings and run metadata under details
 
@@ -925,8 +941,16 @@ The CLI SHALL accept `--baseline <file>` as a read-only schema-2 summary and SHA
 - **WHEN** the baseline starts with a UTF-8 BOM or carries a `..` segment in a
   scenario URI
 - **THEN** the BOM is stripped before parsing
-- **AND** the `..` segment is passed through the display-URI rule, never
-  resolved against the file system
+- **AND** the URI is passed through the canonical display-URI rule (percent
+  fixed point, terminal stripping, in-memory dot/`..` resolution with home-root
+  protection), never resolved against the file system
+
+#### Scenario: Encoded baseline identity
+
+- **WHEN** a baseline scenario or current row has an absolute/file/drive/UNC/
+  authority URI whose canonical display text changed under the hardened rule
+- **THEN** the comparison uses the canonical decoded display URI for identity
+- **AND** pre-hardening encoded/edge baselines need re-baselining with 0.9.0
 
 #### Scenario: Help lists the option
 
