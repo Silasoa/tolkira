@@ -850,20 +850,12 @@ function pushSeg(segments: Segment[], toks: Tokens): void {
   });
 }
 
-function pathSegs(
-  segments: Segment[],
-  toks: Tokens,
-  from: number,
-  dropGapTail: boolean,
-): void {
+function pathSegs(segments: Segment[], toks: Tokens, from: number): void {
   let start = from;
   for (let i = from; i <= toks.length; i += 1) {
     if (i === toks.length || toks[i] === SLASH) {
       const trimmed = trim(toks, start, i, false);
       if (trimmed !== null) pushSeg(segments, trimmed);
-      else if (dropGapTail && i === toks.length && start > from && i > start) {
-        segments.pop();
-      }
       start = i + 1;
     }
   }
@@ -1036,9 +1028,7 @@ function analyze(uri: string): PathAnalysis & { display: string } {
     });
   }
   if (host0 !== null) pushSeg(segs, host0);
-  // Percent-encoded C1 OSC at a trailing separator over-drops the segment
-  // before it (CLI fixture pin); literal C1/7-bit strings keep it.
-  pathSegs(segs, src, pStart, /%C2%9D/i.test(uri));
+  pathSegs(segs, src, pStart);
   const fil = segs.filter(
     (seg) => seg.kind !== SegmentKind.Drive && seg.kind !== SegmentKind.File,
   );

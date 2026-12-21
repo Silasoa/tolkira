@@ -215,6 +215,9 @@ describe('S9 display-URI hardening surfaces', () => {
       encodedSummary.scenarios[0]?.uri,
     );
 
+    // The C1 OSC starts after `proj/`, so only the trailing segment is consumed
+    // and `proj` survives; the design's `home/<user>%C2%9D...` example collapses
+    // to `""` because there the C1 starts inside the user segment.
     const c1 = messagesEnvelopes({
       uri: 'file:///home/alice/proj/%C2%9Dfoo/login.feature',
       featureName: '',
@@ -231,13 +234,11 @@ describe('S9 display-URI hardening surfaces', () => {
     const c1Model = buildReportModel(c1);
     const c1Html = await renderHtml(c1, { title: 'C1 edge' });
     expect(c1Summary.scenarios[0]).toMatchObject({
-      uri: '',
-      feature: 'Feature',
+      uri: 'proj',
+      feature: 'proj',
     });
-    expect(c1Model.features.map((feature) => feature.name)).toEqual([
-      'Feature',
-    ]);
-    expect(c1Html).toContain('<h2>Feature</h2>');
+    expect(c1Model.features.map((feature) => feature.name)).toEqual(['proj']);
+    expect(c1Html).toContain('<h2>proj</h2>');
     expect(c1Html).not.toContain('alice');
     expect(JSON.stringify(c1Summary)).not.toContain('alice');
     expect(c1Summary.scenarios[0]?.uri).toBe(

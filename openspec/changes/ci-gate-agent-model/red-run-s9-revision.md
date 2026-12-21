@@ -351,3 +351,20 @@ pre-existing knip configuration hints only); `npm run hygiene` clean.
 
 Hand-trace check: every new 22.1f row is consistent with the spec rule; no
 spec inconsistency found, so no expectation was guessed.
+
+## Post-Red contradiction correction
+
+Date: 2026-12-21. The Red CLI test and the perf Red test canonicalized to the
+same stream: `file:///home/alice/proj/%C2%9Dfoo/login.feature` and
+`file:///home/alice/proj/` + literal `\u009d` + payload both leave
+`file:///home/alice/proj/` followed by a trailing `GAP` (the unterminated C1
+OSC consumes the remainder). The Red CLI expectation `""` was wrong: the
+trailing GAP-only segment is skipped, the home pair removes `home` and `alice`,
+and the surviving `proj` segment displays `proj`. The design's
+`file:///home/<user>%C2%9Dfoo/proj/login.feature` -> `""` example is a
+different stream where the C1 introducer starts inside the user segment. The
+CLI expectation was corrected to `proj` (summary `uri`/`feature`, model
+feature, HTML heading) per the spec, the perf Red expectation `proj` was kept,
+and the implementation's raw-URI `/%C2%9D/i` special case plus trailing-segment
+pop were removed so `pathSegs` skips GAP-only segments normally. No earlier Red
+sections or counts above were rewritten.
