@@ -23,6 +23,19 @@ retention with letter-only substitution and visible colon for `[A-Za-z]:`/
 `mnt`+letter, gap-transparent `%HH` recognition with absorbed GAPs
 (`%4\u00071` -> `A`, `%C3%` GAP `A9` -> `é`, `%C3` GAP `%A9` -> `é`) plus gap
 absorption across invalid percent bytes, concrete `file:home/<user>` pair,
+hidden authority home-root preservation (a gap-bearing authority region is
+dropped without emitting its tokens, but if the joined segments `0..k` tokens
+or the host tokens gap-tolerantly match a home/homePrefix marker it counts as
+a home root and the home-pair rule drops the following user segment:
+`file://Use\u0007rs/alice/proj/login.feature`,
+`file://h\u0007ome/alice/proj/login.feature`,
+`//Use\u0007rs/alice/proj/login.feature`,
+`file://Use/rs\u0007@localhost/alice/proj/login.feature` and
+`file://alice@h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`,
+with accepted over-drop
+`file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
+existing `file://alice\u001b[0@localhost/home/<user>/...` and
+`file://<user>\u001b[0@localhost/home/<user>/...` stay `proj/login.feature`),
 lone-surrogate removal, exact whitespace/dot wording, declaration/build parity
 pins, expanded integration surfaces, coverage/CHANGELOG/fixture/host/build-
 parity/bundle-checkpoint/perf-matrix/doc-scan effort, and accepted trade-offs.
@@ -157,7 +170,15 @@ Privacy/decoding property preserved; old raw-slice wording removed:
   `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature` ->
   `proj/login@x.feature`) with accepted over-drops
   (`file://server/proj/login@x.feature` -> `x.feature`,
-  `file://localhost/@scope/pkg` -> `scope/pkg`), hidden authority gaps dropped;
+  `file://localhost/@scope/pkg` -> `scope/pkg`), hidden authority gaps dropped
+  with hidden home-root preservation
+  (`file://Use\u0007rs/alice/proj/login.feature`,
+  `file://h\u0007ome/alice/proj/login.feature`,
+  `//Use\u0007rs/alice/proj/login.feature`,
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature` ->
+  `proj/login.feature`, over-drop
+  `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
+  existing `file://alice\u001b[0@localhost/home/<user>/...` unchanged);
 - CSI drive-colon guard (gap-transparent lookahead over removable
   controls/escape spans) and gap-aware drive matching with leading-GAP
   retention and letter-only substitution with visible colon
@@ -308,7 +329,14 @@ the base test drops its import so knip stays clean.
   OSC/DCS/APC/PM/SOS terminators, unterminated consume-rest, C0/Cf/Cs/bidi/line
   controls including lone surrogates, one gap per removed span).
 - Gap-aware redaction examples from the §5.3.3 table (gap-restored hidden
-  markers, chained gaps, escape-split user fragment, authority gap drop, scoped
+  markers, chained gaps, escape-split user fragment, hidden authority gap drop
+  with hidden home-root preservation for `file://Use\u0007rs/alice/proj/login.feature`,
+  `file://h\u0007ome/alice/proj/login.feature`,
+  `//Use\u0007rs/alice/proj/login.feature`,
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`,
+  over-drop `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`,
+  existing `file://alice\u001b[0@localhost/home/<user>/...` unchanged, scoped
   fail-closed authority `@` fold for `%2F%40`/`%5C%40`/multi-layer across
   segments `0..k` with home-marker discriminator and split pre-`@` repros
   `file://alice%2Fbob%40localhost/login.feature` -> `login.feature`,
@@ -338,7 +366,10 @@ the base test drops its import so knip stays clean.
   `localhost`, `features`, long repeats, including the split pre-`@` repro
   corpus (`file://alice%2Fbob%40localhost/login.feature`,
   `file://alice%2Fbob%40localhost/home/alice/proj/login.feature`,
-  `file://alice%5Cbob%5C%40localhost`) and literal gap-transparent `%HH` forms
+  `file://alice%5Cbob%5C%40localhost`), hidden authority home-root forms
+  (`file://Use\u0007rs/...`, `file://h\u0007ome/...`, `//Use\u0007rs/...`,
+  `file://Use/rs\u0007@localhost/...`, `file://alice@h\u0007ome/...`) and
+  literal gap-transparent `%HH` forms
   (`%C3%\u0007A9`, `%C3\u0007%A9`, `%C3%07%28`); assert no throw, output single-line/
   no controls/ANSI/lone surrogates, no `\uFFFF` gap sentinel leak,
   `displayUri(display) === display` (repeat twice), `analyzePath` relative
@@ -352,7 +383,14 @@ the base test drops its import so knip stays clean.
 - Property/example tests for no global state: interleaved calls with different
   URIs produce same result as isolated calls.
 - Fixture additions for scoped authority fold across segments `0..k` plus
-  ordinary path `@`/home-marker discriminator and accepted over-drops, split
+  ordinary path `@`/home-marker discriminator and accepted over-drops, hidden
+  authority home-root examples (`file://Use\u0007rs/alice/proj/login.feature`,
+  `file://h\u0007ome/alice/proj/login.feature`,
+  `//Use\u0007rs/alice/proj/login.feature`,
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome/alice/proj/login.feature`,
+  `file://Use\u0007rs/share/proj/login.feature`, existing hidden-authority gaps
+  unchanged), split
   pre-`@` repros (`file://alice%2Fbob%40localhost/login.feature` ->
   `login.feature`, `file://alice%2Fbob%40localhost/home/alice/proj/login.feature`
   -> `proj/login.feature`, `file://alice%5Cbob%5C%40localhost` -> `""`, never
@@ -391,7 +429,13 @@ the base test drops its import so knip stays clean.
   may over-drop (`file://server/proj/login@x.feature` -> `x.feature`,
   `file://localhost/@scope/pkg` -> `scope/pkg`). This is a deliberate
   privacy-first trade-off limited to malformed gap/encoded-separator inputs and
-  scoped-fold edge cases.
+  scoped-fold edge cases. Hidden authority regions containing a `GAP` are
+  dropped without emitting their tokens, but if their joined tokens or host
+  gap-tolerantly match a home/homePrefix marker they keep the home-root meaning
+  and drop the following user segment (privacy-first; e.g.
+  `file://Use\u0007rs/share/proj/login.feature` over-drops `share` to
+  `proj/login.feature`, while existing hidden-authority examples whose tokens
+  do not match a home marker stay `proj/login.feature`).
 - Relative paths are never home/drive/file/dot-redacted; valid percent escapes
   and backslashes in relative paths canonicalize (decode/normalize), so only
   relative inputs whose canonical visible text equals the input stay
@@ -402,9 +446,16 @@ the base test drops its import so knip stays clean.
   the accepted trade-offs and example table, including the round-3 examples
   (split pre-`@` userinfo repros, home-marker discriminator preserving ordinary
   path `@`, accepted over-drops, literal gap-transparent `%HH` forms and the
-  `%C3%07%28` intermediate `%C3` GAP `(` trace) and round-2 examples (relative
+  `%C3%07%28` intermediate `%C3` GAP `(` trace), round-2 examples (relative
   `a\u0007/b`, leading-GAP CSI/file, concrete `file:home/<user>` pair and
-  relative scheme-like fast path).
+  relative scheme-like fast path) and the hidden authority home-root examples
+  (`file://Use\u0007rs/alice/proj/login.feature`,
+  `file://h\u0007ome/alice/proj/login.feature`,
+  `//Use\u0007rs/alice/proj/login.feature`,
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`,
+  over-drop `file://Use\u0007rs/share/proj/login.feature` ->
+  `proj/login.feature`).
 
 ## Effort estimate (after user spec approval)
 
@@ -419,6 +470,10 @@ the base test drops its import so knip stays clean.
 | Reviews (SCR/CR/DAR/STR/SEC/PCA + applicable UXR/CMP) and one or two fixer rounds | 1.5–3 days |
 | Host rows 1–5, packed tarball checks, full gate + re-runs | 0.5–1 day |
 | **Total** | **~8.25–11.25 working days (~66–90 hours)** |
+
+The hidden-authority home-root amendment adds a handful of spec examples, test
+rows and fuzz seeds without a new harness, so the effort estimate above is
+unchanged (it fits within the existing TDD-Red/implementer estimates).
 
 Test-suite size target after rewrite: about 90–120 non-perf S9 tests (privacy
 matrix rows remain; duplicate raw-internal rows and obsolete docs tests are

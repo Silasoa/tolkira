@@ -1541,6 +1541,38 @@ historical evidence; no production, test or docs file is edited before 22.2-
   `npx vitest run test/display-uri-docs-s9.test.ts test/build-parity.test.ts
   test/render-characterization.test.ts test/summary-details.test.ts
   test/cli-details.test.ts` and `git diff --check`.
+- [x] 22.1e Fold a TDD-Red pre-implementation finding into the spec/design
+  artifacts only (no `src/`, `test/`, `docs/` or `red-run-s9.md` change):
+  preserve the home-root meaning of a gap-bearing authority region. The
+  authority-with-`GAP` branch still drops the entire region without emitting its
+  tokens, but if the authority-region tokens (segments `0..k` joined, ignoring
+  segment separators, edge visible whitespace trimmed) or the host tokens
+  gap-tolerantly match a home/homePrefix marker (`home`, `Users`,
+  `Documents and Settings`, trailing visible dots/spaces ignored, gap-tolerant
+  including the homePrefix form), it counts as a home root and the home-pair
+  rule drops immediately following home/homePrefix segments and the first
+  non-empty path segment (user), continuing over following `GAP`-containing
+  segments when that user contains a `GAP`; otherwise behavior is unchanged.
+  Add examples `file://Use\u0007rs/alice/proj/login.feature`,
+  `file://h\u0007ome/alice/proj/login.feature` and
+  `//Use\u0007rs/alice/proj/login.feature` -> `proj/login.feature`
+  (`absolute: true`, parts `['proj','login.feature']`), fold
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature` ->
+  `proj/login.feature`, host-after-`@`
+  `file://alice@h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`
+  and accepted privacy-first over-drop
+  `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
+  confirm existing hidden-authority examples
+  `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
+  `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` stay
+  `proj/login.feature` because their authority tokens/host do not match a home
+  marker. Update `design.md` §5.3 (authority step, preserved privacy rules,
+  accepted trade-offs, example table, migration note, test/docs notes),
+  `proposal.md`, `specs/{input-formats,report-rendering,cli-api}/spec.md`, this
+  block and `s9-revision-plan.md`. Done: this pre-implementation spec-fix
+  commit; verified with `npx openspec validate ci-gate-agent-model --strict`,
+  `npm run hygiene`, `npx vitest run test/display-uri-docs-s9.test.ts
+  test/build-parity.test.ts` and `git diff --check`.
 - [x] 22.2 PIR + DXR blind re-review over the revised `design.md`, spec deltas,
   this block and `s9-revision-plan.md`; fold blockers back into the spec before
   any code or test edit. Confirm privacy invariants (including hidden marker
@@ -1600,7 +1632,21 @@ historical evidence; no production, test or docs file is edited before 22.2-
     terminated/unterminated 7-bit and 8-bit strings consuming rest, gaps
     emitted per span;
   - redaction tests: repeated `file:` chain, authority/userinfo/localhost/
-    remote host/hidden authority gap dropped, scoped fail-closed authority `@`
+    remote host/hidden authority gap dropped (including hidden home-root
+    authority rows `file://Use\u0007rs/alice/proj/login.feature`,
+    `file://h\u0007ome/alice/proj/login.feature`,
+    `//Use\u0007rs/alice/proj/login.feature` -> `proj/login.feature` with
+    `absolute: true`, parts `['proj','login.feature']`; fold
+    `file://Use/rs\u0007@localhost/alice/proj/login.feature` ->
+    `proj/login.feature`; host-after-`@`
+    `file://alice@h\u0007ome/alice/proj/login.feature` ->
+    `proj/login.feature`; accepted privacy-first over-drop
+    `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
+    existing hidden-authority
+    `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
+    `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` stay
+    `proj/login.feature` because their authority tokens/host do not match a
+    home marker), scoped fail-closed authority `@`
     fold across the first later `@`-bearing segment `k >= 1`
     (`file://alice%5C%40localhost%5Chome%5Calice%5Cproj` -> `proj` with
     parts `['proj']`; `%2F%40`, `%5C%40`, multi-layer login examples ->
@@ -1695,6 +1741,18 @@ historical evidence; no production, test or docs file is edited before 22.2-
   `EXPECTED_MANIFEST_SHA256`/hashes in `test/build-parity.test.ts` in one
   commit via `scripts/update-build-parity.mjs`. Make all Red tests green
   without deleting/skipping/weakening them; add missing tests and fixtures for
+  hidden authority home-root preservation (joined authority-region tokens or
+  host matching a home/homePrefix marker drops the following user segment:
+  `file://Use\u0007rs/alice/proj/login.feature`,
+  `file://h\u0007ome/alice/proj/login.feature`,
+  `//Use\u0007rs/alice/proj/login.feature`,
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`
+  with `absolute: true`, parts `['proj','login.feature']`; over-drop
+  `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
+  existing hidden-authority
+  `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
+  `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` unchanged),
   scoped authority fold across segments `0..k` with home-marker discriminator
   preserving ordinary path `@`, split pre-`@` userinfo repros
   (`file://alice%2Fbob%40localhost/login.feature` -> `login.feature`,
@@ -1707,7 +1765,9 @@ historical evidence; no production, test or docs file is edited before 22.2-
   to
   93/86/95/95 (statements/branches/functions/lines). Update
   `docs/AGENT-INTERFACE.md` (including line ~1643 "removed or collapsed"
-  wording), `docs/LIMITATIONS.md`, `docs/ARCHITECTURE.md`, `docs/BACKLOG.md`
+  wording), `docs/LIMITATIONS.md` (including hidden authority home-root
+  preservation and its over-drop trade-off), `docs/ARCHITECTURE.md`,
+  `docs/BACKLOG.md`
   (B-067 resolution ~line 136 and decode-cap decision ~line 1638), `docs/CI.md`
   (decoded display URIs may contain spaces/Unicode; GitHub `file=` workspace
   mapping best-effort), and the S20 changelog migration note; run a whole-file

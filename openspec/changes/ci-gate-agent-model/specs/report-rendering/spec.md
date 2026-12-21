@@ -368,7 +368,15 @@ Display-URI analysis SHALL canonicalize then redact once through fixed-point str
 - **WHEN** a scenario URI is
   `file://<user>@localhost/home/<user>/proj/login.feature`, a gap-bearing
   authority/userinfo form such as
-  `file://alice\u001b[0@localhost/home/<user>/proj/login.feature`, an
+  `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` or
+  `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature`, a hidden
+  home-root authority such as
+  `file://Use\u0007rs/alice/proj/login.feature`,
+  `file://h\u0007ome/alice/proj/login.feature`,
+  `//Use\u0007rs/alice/proj/login.feature`,
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome/alice/proj/login.feature` or
+  `file://Use\u0007rs/share/proj/login.feature`, an
   encoded-separator userinfo form such as
   `file://alice%5C%40localhost%5Chome%5Calice%5Cproj`,
   `file://alice%2F%40localhost%2Fhome%2Falice%2Fproj%2Flogin.feature`,
@@ -379,13 +387,33 @@ Display-URI analysis SHALL canonicalize then redact once through fixed-point str
   `file:///home/alice/proj/@scope/pkg/login.feature` or
   `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature`
 - **THEN** literal `userinfo@host` in authority segment `0` is ignored, the
-  gap-bearing authority region is dropped, and the encoded-separator fold
+  gap-bearing authority region is dropped without emitting its tokens, and the
+  encoded-separator fold
   applies when segment `0` is non-empty and the first later segment `k >= 1`
   containing a visible `@` exists (folding segments `0..k` through the last `@`
   into userinfo and host and dropping the userinfo), unless a home/Users/
   Documents marker appears among segments `0..k-1` (then the `@` is ordinary
   path), so no credentials/user name are emitted as host or first path segment;
-  any `GAP` in the authority region drops the whole region
+  any `GAP` in the authority region drops the whole region, and if the joined
+  authority-region tokens (segments `0..k` ignoring separators, edge visible
+  whitespace trimmed) or the host tokens gap-tolerantly match a home/homePrefix
+  marker (`home`, `Users`, `Documents and Settings`, trailing visible
+  dots/spaces ignored), the hidden authority still counts as a home root and
+  the home-pair rule drops immediately following home/homePrefix segments and
+  the first non-empty path segment after it (privacy-first over-drop)
+- **AND** the hidden home-root examples display `proj/login.feature` with
+  `absolute: true` and parts `['proj','login.feature']`
+  (`file://Use\u0007rs/alice/proj/login.feature`,
+  `file://h\u0007ome/alice/proj/login.feature`,
+  `//Use\u0007rs/alice/proj/login.feature`,
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome/alice/proj/login.feature`), with privacy-first
+  over-drop `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
+  the existing hidden-authority examples
+  `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
+  `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` stay
+  `proj/login.feature` because their authority tokens/host do not match a home
+  marker
 - **AND** ordinary path `@` is preserved: the three ordinary examples display
   `proj/login@x.feature`, `@scope/pkg/login.feature` and
   `proj/login@x.feature`

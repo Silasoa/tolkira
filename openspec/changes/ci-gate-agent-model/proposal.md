@@ -162,7 +162,19 @@ and gates so each can be implemented, committed and reviewed independently.
   -> `login.feature`, `file://alice%2Fbob%40localhost/home/alice/proj/login.feature`
   -> `proj/login.feature`, `file://alice%5Cbob%5C%40localhost` -> `""`) while
   ordinary path `@` is preserved (`proj/login@x.feature`,
-  `@scope/pkg/login.feature`); privacy-first over-drops such as
+  `@scope/pkg/login.feature`); a gap-bearing authority region is dropped
+  without emitting its tokens, but if its joined tokens or host gap-tolerantly
+  match a home/homePrefix marker (`home`, `Users`, `Documents and Settings`) it
+  still counts as a home root and the following user segment is dropped
+  (`file://Use\u0007rs/alice/proj/login.feature`,
+  `file://h\u0007ome/alice/proj/login.feature`,
+  `//Use\u0007rs/alice/proj/login.feature`,
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature` ->
+  `proj/login.feature`; privacy-first over-drop
+  `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`),
+  while hidden authorities whose tokens/host do not match a home marker keep
+  the dropped-authority behavior (`file://alice\u001b[0@localhost/home/<user>/proj/login.feature`
+  -> `proj/login.feature`); privacy-first over-drops such as
   `file://server/proj/login@x.feature` -> `x.feature` and
   `file://localhost/@scope/pkg` -> `scope/pkg` are documented trade-offs.
   Relative paths (no

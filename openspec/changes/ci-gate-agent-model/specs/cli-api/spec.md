@@ -121,6 +121,26 @@ With `--details`, summary scenarios SHALL optionally include positive safe integ
   only when canonical visible text equals the input, including scheme-like
   `http://host/path` which is not guard-stripped), with idempotence on every
   surface
+- **AND** hidden authority home roots stay fail-closed: if the joined
+  authority-region tokens (segments `0..k` ignoring separators, edge visible
+  whitespace trimmed) or the host tokens of a gap-bearing authority region
+  gap-tolerantly match a home/homePrefix marker (`home`, `Users`,
+  `Documents and Settings`, trailing visible dots/spaces ignored), the
+  authority is dropped without emitting its tokens and still counts as a home
+  root, so the home-pair rule drops immediately following home/homePrefix
+  segments and the first non-empty path segment/user
+  (`file://Use\u0007rs/alice/proj/login.feature` -> `proj/login.feature`,
+  `file://h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`,
+  `//Use\u0007rs/alice/proj/login.feature` -> `proj/login.feature`, fold
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature` ->
+  `proj/login.feature`, `file://alice@h\u0007ome/alice/proj/login.feature` ->
+  `proj/login.feature`, over-drop
+  `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`);
+  existing hidden-authority
+  `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
+  `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` stay
+  `proj/login.feature` because their authority tokens/host do not match a home
+  marker
 - **AND** `analyzePath` returns `{ absolute: false, path, parts: [] }` for
   relative forms and `{ absolute: true, path, parts }` for absolute forms
   (path = canonical visible text after scheme removal/backslash normalization/
