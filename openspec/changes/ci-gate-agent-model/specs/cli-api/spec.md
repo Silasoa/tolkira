@@ -108,9 +108,14 @@ With `--details`, summary scenarios SHALL optionally include positive safe integ
   (report `definitionSource` and summary step `source`) and `--index` Markdown
   body all use the shared canonical display result: absolute forms emit
   canonical decoded visible text with no controls, lone surrogates or user name
-  (empty instead of a raw fallback), while relative paths are never
+  (empty instead of a raw fallback), including gap-transparent `%HH`
+  (`%4\u00071` -> `A`, `%C3%\u0007A9` -> `é`) and ordinary path `@` preserved
+  (`file:///home/alice/proj/login%40x.feature` -> `proj/login@x.feature`,
+  `file:///home/alice/proj/@scope/pkg/login.feature` ->
+  `@scope/pkg/login.feature`), while relative paths are never
   home/drive/file/dot-redacted and emit canonical visible text (byte-identical
-  only when canonical visible text equals the input), with idempotence on every
+  only when canonical visible text equals the input, including scheme-like
+  `http://host/path` which is not guard-stripped), with idempotence on every
   surface
 - **AND** `analyzePath` returns `{ absolute: false, path, parts: [] }` for
   relative forms and `{ absolute: true, path, parts }` for absolute forms

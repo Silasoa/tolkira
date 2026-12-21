@@ -94,7 +94,7 @@ Messages pickles without a Gherkin feature document SHALL get a deterministic sy
 
 ### Requirement: Harden display-URI de-homing edges
 
-Display-URI analysis SHALL canonicalize then redact once through fixed-point strict-UTF-8 decoding with gap absorption, a terminal/control state machine, and one scheme/authority/path and `file:`/drive/UNC/dot/home pass. It SHALL be linear, idempotent, stateless and shared by `displayUri`/`analyzePath`; relative paths are never home/drive/file/dot-redacted, absolute forms emit canonical decoded visible text, and raw log/model/compat URIs stay unchanged.
+Display-URI analysis SHALL canonicalize then redact once through fixed-point strict-UTF-8 decoding with gap transparency (`%HH` and leading-GAP retention), a terminal/control state machine, and one scheme/authority/path and `file:`/drive/UNC/dot/home pass. It SHALL be linear, idempotent, stateless and shared by `displayUri`/`analyzePath`; relative paths are never home/drive/file/dot-redacted, absolute forms emit canonical decoded visible text, and raw log/model/compat URIs stay unchanged.
 
 #### Scenario: Multi-layer encoded names, separators and authority
 
@@ -103,40 +103,42 @@ Display-URI analysis SHALL canonicalize then redact once through fixed-point str
 - **AND** the report, summary, manifest failure row, CI locations, copied failure URI, step-definition `source` labels and `--index` body agree
 - **AND** `displayUri(displayUri(uri)) === displayUri(uri)`
 
-#### Scenario: Encoded separators before authority userinfo
+#### Scenario: Encoded separators before authority userinfo and ordinary path `@`
 
-- **WHEN** a `file:` URI has an encoded separator before `@` so the canonical stream splits userinfo across segments, for example `file://alice%5C%40localhost%5Chome%5Calice%5Cproj`, `file://alice%5C%40localhost%5Chome%5Calice%5Cproj%5Clogin.feature`, `file://alice%2F%40localhost%2Fhome%2Falice%2Fproj%2Flogin.feature`, `file://alice%2525252F%25252540localhost/home/alice/proj/login.feature` or `file://alice%2525255C%25252540localhost%5Chome%5Calice%5Cproj%5Clogin.feature`
-- **THEN** the canonical stream (`file://alice/@localhost/home/alice/proj...`) folds every segment through the first `@`-bearing segment into userinfo and drops it, so `alice` is never emitted as host or first path segment
-- **AND** the first example returns `proj` with parts `['proj']`; the login examples return `proj/login.feature` with `absolute: true` and parts `['proj','login.feature']`
+- **WHEN** a `file:` URI has an encoded separator before `@` so the canonical stream splits userinfo across segments, for example `file://alice%5C%40localhost%5Chome%5Calice%5Cproj`, `file://alice%5C%40localhost%5Chome%5Calice%5Cproj%5Clogin.feature`, `file://alice%2F%40localhost%2Fhome%2Falice%2Fproj%2Flogin.feature`, `file://alice%2525252F%25252540localhost/home/alice/proj/login.feature` or `file://alice%2525255C%25252540localhost%5Chome%5Calice%5Cproj%5Clogin.feature`, or an ordinary path contains `@` such as `file:///home/alice/proj/login%40x.feature`, `file:///home/alice/proj/@scope/pkg/login.feature` or `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature`
+- **THEN** only when authority segment `0` is non-empty and the first visible non-`GAP` token of segment `1` is `@` (canonical `file://alice/@localhost/home/alice/proj...`), segments `0..1` fold into userinfo and host and the userinfo is dropped, so `alice` is never emitted as host or first path segment; a literal `userinfo@host` inside segment `0` is stripped as before
+- **AND** ordinary path `@` is not an authority delimiter: those three ordinary examples display `proj/login@x.feature`, `@scope/pkg/login.feature` and `proj/login@x.feature` (not `x.feature` or `scope/...`)
+- **AND** the first example returns `proj` with parts `['proj']`; the login fold examples return `proj/login.feature` with `absolute: true` and parts `['proj','login.feature']`
 - **AND** no surface contains `alice`
 
 #### Scenario: CSI drive-colon guard and gap-aware drive matching
 
-- **WHEN** a URI contains a CSI sequence before a decoded drive colon and `Users`/`home`, for example `a\u001b[%3A/Users/alice/proj/login.feature`, `a\u001b[%3A/home/alice/proj/login.feature`, `a\u001b[0%3A/Users/alice/proj/login.feature`, `a%1B[%3A/Users/alice/proj/login.feature`, `a%1B[%3A%5CUsers/alice/proj/login.feature`, `a\u001b[0C%3A/Users/alice/proj/login.feature`, `\u001b[0C%3A/Users/alice/proj/login.feature` or `a\u001b[%3A%5CUsers%5Calice%5Cproj%5Clogin.feature`
-- **THEN** a visible `:` inside CSI followed by `/` or `\` aborts the CSI before `:` (one `GAP` for the CSI prefix, `:` reprocessed in `GROUND`); when the CSI already completed at a letter, the remaining `a`/`GAP` plus `:` still matches a drive token gap-tolerantly
-- **AND** every example displays `proj/login.feature` with `absolute: true`, parts `['proj','login.feature']` and no `alice`
+- **WHEN** a URI contains a CSI sequence before a decoded drive colon and `Users`/`home`, for example `a\u001b[%3A/Users/alice/proj/login.feature`, `a\u001b[%3A/home/alice/proj/login.feature`, `a\u001b[0%3A/Users/alice/proj/login.feature`, `a%1B[%3A/Users/alice/proj/login.feature`, `a%1B[%3A%5CUsers/alice/proj/login.feature`, `a\u001b[0C%3A/Users/alice/proj/login.feature`, `\u001b[0C%3A/Users/alice/proj/login.feature`, `a\u001b[%3A%5CUsers%5Calice%5Cproj%5Clogin.feature`, `a\u001b[%3A\u0007/Users/alice/proj/login.feature`, `a\u001b[%3A\u001b[0m/Users/alice/proj/login.feature` or `\u001b[0f%69le:/home/<user>/proj/login.feature`
+- **THEN** a visible `:` inside CSI followed gap-transparently by `/` or `\` (skipping removable controls/escape spans between `:` and the separator) aborts the CSI before `:` (one `GAP` for the CSI prefix, `:` reprocessed in `GROUND`); when the CSI already completed at a letter, the remaining `a`/`GAP` plus `:` still matches a drive token gap-tolerantly, and a leading `GAP` is retained so it can supply the swallowed drive letter or `file:` letter
+- **AND** `GAP` substitution for `[A-Za-z]:`/`file:` is restricted to swallowed letters with a visible colon; relative `a\u0007/b` stays relative and displays `a/b` (`absolute: false`, `parts: []`), and `a\u0007/Users/alice/proj/login.feature` displays `a/Users/alice/proj/login.feature` (`absolute: false`, `parts: []`)
+- **AND** every CSI/`file:` example displays `proj/login.feature` with `absolute: true`, parts `['proj','login.feature']` and no `alice`
 
 #### Scenario: Clean relative byte identity and canonical relative emission
 
-- **WHEN** a relative URI is analyzed whose canonical visible text equals the input, such as `features/login.feature`, `./features/login.feature`, `home/<user>/proj/login.feature`, `features/%FF.feature`, `src/features/login.feature` or `""`
-- **THEN** `displayUri` returns the input byte-for-byte
+- **WHEN** a relative URI is analyzed whose canonical visible text equals the input, such as `features/login.feature`, `./features/login.feature`, `home/<user>/proj/login.feature`, `features/%FF.feature`, `src/features/login.feature`, `http://host/path` or `""`
+- **THEN** `displayUri` returns the input byte-for-byte (including scheme-like `http://host/path`, which is classified relative and not guard-stripped)
 - **AND** `analyzePath` returns `{ absolute: false, path: input, parts: [] }`
 - **AND** no user-name removal applies to relative paths
 
 #### Scenario: Relative canonicalization and never-redaction
 
-- **WHEN** a relative URI contains valid percent escapes, backslashes, controls or edge whitespace, for example `features/caf%C3%A9.feature`, `features/login%20x.feature`, `features\login.feature`, `.\features\login.feature`, `features/a%00b.feature`, `home/alice/\u0007proj/login.feature`, `home/\u0007alice/./proj/../login.feature`, `C:Users/\u0007alice/proj/login.feature` or `features/file:\u0007home/alice/proj/login.feature`
-- **THEN** `displayUri` emits canonical visible text trimmed at both ends (`features/café.feature`, `features/login x.feature`, `features/login.feature`, `./features/login.feature`, `features/ab.feature`, `home/alice/proj/login.feature`, `home/alice/./proj/../login.feature`, `C:Users/alice/proj/login.feature`, `features/file:home/alice/proj/login.feature`)
-- **AND** relative paths are never home/drive/file/dot-redacted: home, `..`, drive-relative and `file:`-looking segments stay in the relative text, and `analyzePath` returns `{ absolute: false, path: emitted, parts: [] }` (for example `features\login.feature` -> `{ absolute: false, path: 'features/login.feature', parts: [] }`)
-- **AND** a `file:` scheme form without a slash is an absolute/file form, not relative (`file:home/<user>/...` de-homes to empty)
+- **WHEN** a relative URI contains valid percent escapes, backslashes, controls or edge whitespace, for example `features/caf%C3%A9.feature`, `features/login%20x.feature`, `features\login.feature`, `.\features\login.feature`, `features/a%00b.feature`, `home/alice/\u0007proj/login.feature`, `home/\u0007alice/./proj/../login.feature`, `C:Users/\u0007alice/proj/login.feature`, `features/file:\u0007home/alice/proj/login.feature`, `a\u0007/b` or `a\u0007/Users/alice/proj/login.feature`
+- **THEN** `displayUri` emits canonical visible text trimmed at both ends (`features/café.feature`, `features/login x.feature`, `features/login.feature`, `./features/login.feature`, `features/ab.feature`, `home/alice/proj/login.feature`, `home/alice/./proj/../login.feature`, `C:Users/alice/proj/login.feature`, `features/file:home/alice/proj/login.feature`, `a/b`, `a/Users/alice/proj/login.feature`)
+- **AND** relative paths are never home/drive/file/dot-redacted: home, `..`, drive-relative and `file:`-looking segments stay in the relative text, `a\u0007/b` is not a drive token because the colon must be visible, and `analyzePath` returns `{ absolute: false, path: emitted, parts: [] }` (for example `features\login.feature` -> `{ absolute: false, path: 'features/login.feature', parts: [] }`, `a\u0007/b` -> `{ absolute: false, path: 'a/b', parts: [] }`)
+- **AND** a `file:` scheme form without a slash is an absolute/file form, not relative (`file:home/<user>` de-homes to `""`; `file:home/<user>/proj/login.feature` de-homes to `proj/login.feature`)
 
 #### Scenario: Absolute canonical decoded display
 
-- **WHEN** an absolute/file/drive/UNC/authority URI has valid percent escapes or controls (for example `file:///home/<user>/proj/caf%C3%A9.feature`, `file:///home/<user>/proj/login%20x.feature`, `file:///home/<user>/proj/%68ello.feature`, `file:///home/<user>/proj/a%2Fb.feature` or a segment with an ANSI escape)
-- **THEN** the display URI is canonical decoded visible text (`proj/café.feature`, `proj/login x.feature`, `proj/hello.feature`, `proj/a/b.feature`, controls removed)
+- **WHEN** an absolute/file/drive/UNC/authority URI has valid percent escapes or controls (for example `file:///home/<user>/proj/caf%C3%A9.feature`, `file:///home/<user>/proj/login%20x.feature`, `file:///home/<user>/proj/%68ello.feature`, `file:///home/<user>/proj/a%2Fb.feature`, `file:///home/<user>/proj/%4\u00071.feature`, `file:///home/<user>/proj/%C3%\u0007A9.feature` or a segment with an ANSI escape)
+- **THEN** the display URI is canonical decoded visible text (`proj/café.feature`, `proj/login x.feature`, `proj/hello.feature`, `proj/a/b.feature`, `proj/A.feature`, `proj/é.feature`, controls removed)
 - **AND** `analyzePath` returns `{ absolute: true, path, parts }` with redacted parts and canonical analysis path (`file:///home/<user>/proj/login.feature` -> `{ absolute: true, path: '///home/<user>/proj/login.feature', parts: ['proj','login.feature'] }`)
-- **AND** decoded separators/backslashes become `/`, no re-encoding is applied, and invalid literal percent/UTF-8 bytes remain literal (for example `%FF`, `%E0%80%80`, `%C3%28` -> `%C3(`; `%C3%07%28` -> `%C3(`; `%C3%07%A9` -> `é`)
-- **AND** the result contains no Cc/Cf/Cs/bidi/ANSI/line control, does not start with a scheme, drive or absolute marker, and is empty instead of falling back to a raw path
+- **AND** decoded separators/backslashes become `/`, no re-encoding is applied, and invalid literal percent/UTF-8 bytes remain literal (for example `%FF`, `%E0%80%80`, `%C3%28` -> `%C3(`; `%C3%07%28` -> `%C3(`; `%C3%07%A9` -> `é`; `%4\u00071` -> `A`; `%C3%\u0007A9` -> `é`)
+- **AND** the emitted absolute display result contains no Cc/Cf/Cs/bidi/ANSI/line control, does not start with a scheme, drive or absolute marker, and is empty instead of falling back to a raw path (relative emissions are not guard-stripped and may start with scheme-like text such as `http://host/path`)
 
 #### Scenario: Adjacent home segments and Windows canonicalization
 
@@ -155,14 +157,14 @@ Display-URI analysis SHALL canonicalize then redact once through fixed-point str
 
 - **WHEN** a `file:` URI has encoded authority/userinfo/separators, a hidden authority gap (`file://<user>\u001b[0@localhost/home/<user>/proj/login.feature`), controls inside a home marker (`file:///ho\u0007me/<user>/...`, `file:///ho\u001b[0me/<user>/...`, chained escape spans) or a malformed CSI aborted by a control (`file:///home/a\u001b[%1b%30m/\u0007lice/proj/login.feature`)
 - **THEN** authority userinfo is stripped, empty/`localhost` hosts are removed, remote hosts become the first redacted segment, and any authority region containing a gap is dropped without emitting its host or userinfo
-- **AND** an `@` in a later authority segment folds all preceding segments into userinfo and drops them, so pre-`@` text is never emitted
-- **AND** gap-aware token matching recognizes hidden home markers and drops merged user fragments so no `lice`/user fragment remains (the malformed CSI example displays `proj/login.feature`)
+- **AND** the authority `@` fold applies only when segment `0` is non-empty and segment `1` begins with `@`, folding segments `0..1` and dropping userinfo so pre-`@` text is never emitted; a literal `userinfo@host` inside segment `0` strips userinfo, while ordinary path `@` is preserved (`file:///home/alice/proj/login%40x.feature` -> `proj/login@x.feature`, `file:///home/alice/proj/@scope/pkg/login.feature` -> `@scope/pkg/login.feature`)
+- **AND** gap-aware token matching recognizes hidden home markers and drops merged user fragments so no `lice`/user fragment remains (the malformed CSI example displays `proj/login.feature`; `file:///ho\u001b[0me/<user>/...` and `//server/Users/<user>%1B%5D/...` follow the examples in `design.md` §5.3.3)
 - **AND** no user name appears in display or machine/CI surfaces
 
 #### Scenario: Malformed input, lone surrogates and unterminated strings
 
-- **WHEN** a URI has invalid percent escapes (`%ZZ`, `%2`, trailing `%`), invalid/overlong/truncated UTF-8 (`%FF`, `%E0%80%80`, `%C3%28`), a control joining UTF-8 bytes (`%C3%07%A9`, `%C3%07%28`), a lone UTF-16 surrogate (`Cs`), an unterminated 7-bit OSC (`%1B%5D`) or an unterminated 8-bit C1 string introducer
-- **THEN** invalid escapes/UTF-8 stay literal and stable, later valid escapes still decode, and joined bytes decode (`é` for `%C3%07%A9`; `%C3(` for `%C3%07%28`)
+- **WHEN** a URI has invalid percent escapes (`%ZZ`, `%2`, trailing `%`), invalid/overlong/truncated UTF-8 (`%FF`, `%E0%80%80`, `%C3%28`), a control joining UTF-8 bytes or a control inside `%HH` (`%C3%07%A9`, `%C3%07%28`, `%4\u00071`, `%C3%\u0007A9`), a lone UTF-16 surrogate (`Cs`), an unterminated 7-bit OSC (`%1B%5D`) or an unterminated 8-bit C1 string introducer
+- **THEN** invalid escapes/UTF-8 stay literal and stable, later valid escapes still decode, and joined/control-split escapes decode (`features/%4\u00071.feature` -> `features/A.feature`; `é` for `%C3%07%A9`, `%C3%\u0007A9`; `%C3(` for `%C3%07%28`)
 - **AND** lone surrogates are removed to a gap and never emitted (`features/a\uD800b.feature` -> `features/ab.feature`)
 - **AND** unterminated string sequences consume the remainder, yielding an empty display for the home example and `server` for the UNC example, without exposing a user name
 - **AND** every result is deterministic and idempotent

@@ -2,15 +2,23 @@
 
 Status: spec/design revision for the canonicalize-then-redact S9 contract
 (`design.md` §5.3, spec deltas, `tasks.md` §22), updated after PIR/DXR
-pre-implementation blockers: relative paths are never home/drive/file/dot
-redacted (canonicalized/trimmed only; byte identity only when canonical visible
-text equals input), fail-closed authority `@` fold, CSI drive-colon guard,
-drive/file removal before `mnt`+letter, gap absorption across invalid percent
-bytes, lone-surrogate removal, exact whitespace/dot wording, declaration/build
-parity pins, expanded integration surfaces, coverage/CHANGELOG/fixture/host/
-build-parity/bundle-checkpoint/perf-matrix/doc-scan effort, and accepted
-trade-offs. No production, test, docs or old `red-run-s9.md` file was changed
-in this step.
+pre-implementation blockers (rounds 1 and 2): relative paths are never
+home/drive/file/dot redacted (canonicalized/trimmed only; byte identity only
+when canonical visible text equals input and relative outputs bypass the
+absolute leading-marker guard, so scheme-like `http://host/path` stays
+byte-identical), scoped fail-closed authority `@` fold (literal
+`userinfo@host` in segment 0 or non-empty segment 0 plus segment 1 starting
+with `@`, preserving ordinary path `@`), CSI drive-colon guard with
+gap-transparent lookahead over removable controls/escape spans, leading `GAP`
+retention with letter-only substitution and visible colon for `[A-Za-z]:`/
+`file:` (`a\u0007/b` stays relative `a/b`), drive/file removal before
+`mnt`+letter, gap-transparent `%HH` recognition with absorbed GAPs
+(`%4\u00071` -> `A`, `%C3%` GAP `%A9` -> `é`) plus gap absorption across
+invalid percent bytes, concrete `file:home/<user>` pair, lone-surrogate
+removal, exact whitespace/dot wording, declaration/build parity pins, expanded
+integration surfaces, coverage/CHANGELOG/fixture/host/build-parity/bundle-
+checkpoint/perf-matrix/doc-scan effort, and accepted trade-offs. No production,
+test, docs or old `red-run-s9.md` file was changed in this step.
 
 ## Measured current S9 suite
 
@@ -70,7 +78,8 @@ Keep the table structure and every privacy case class; update expected values:
 - **Preserve as-is:** relative fast-path rows whose canonical visible text
   equals input (`features/login.feature`, `./features/login.feature`,
   `home/<user>/proj/login.feature`, `src/features/...`, `features/%FF.feature`,
-  empty), home-only empty results, adjacent home pairs, trailing Windows
+  scheme-like `http://host/path`, empty), home-only empty results, adjacent
+  home pairs, trailing Windows
   dot/space, encoded authority/localhost/userinfo, dot/`..` cancellation and
   home-root protection, hostile control/bidi/ANSI stripping (expected same
   canonical visible text where no percent escapes are in an absolute surviving
@@ -80,13 +89,20 @@ Keep the table structure and every privacy case class; update expected values:
   `features/café.feature`, `features/login%20x.feature` -> `features/login
   x.feature`, `features\login.feature` -> `features/login.feature`,
   `.\features\login.feature` -> `./features/login.feature`); relative-with-gaps
-  home/dot/drive/file examples stay unredacted (`home/alice/\u0007proj/...`,
-  `home/\u0007alice/./proj/../...`, `C:Users/\u0007alice/...`,
-  `features/file:\u0007home/alice/...`); four-pass/five-pass encoded rows now
-  resolve to fixed point (`five-pass encoded separator` ->
+  home/dot/drive/file examples and `a\u0007/b` -> `a/b`,
+  `a\u0007/Users/alice/proj/login.feature` ->
+  `a/Users/alice/proj/login.feature` stay unredacted
+  (`home/alice/\u0007proj/...`, `home/\u0007alice/./proj/../...`,
+  `C:Users/\u0007alice/...`, `features/file:\u0007home/alice/...`,
+  `a\u0007/b`, `a\u0007/Users/...`); scheme-like relative `http://host/path`
+  stays byte-identical (not guard-stripped); four-pass/five-pass encoded rows
+  now resolve to fixed point (`five-pass encoded separator` ->
   `proj/login.feature`, not raw residual); absolute surviving percent escapes
   decode (`login%20x.feature` -> `login x.feature`, `%68ello.feature` ->
-  `hello.feature`, added `caf%C3%A9.feature` -> `café.feature`); invalid
+  `hello.feature`, added `caf%C3%A9.feature` -> `café.feature`);
+  gap-transparent `%HH` rows decode (`features/%4\u00071.feature` ->
+  `features/A.feature`, `features/%\u000741.feature` ->
+  `features/A.feature`, `%C3%` GAP `%A9` -> `é`); invalid
   multi-byte literal changes (`%C3%28` -> `%C3(`; `%FF`/`%E0%80%80` stay
   literal); malformed `%` rows keep literal `%ZZ`/`%2`/trailing `%`.
 - **Obsolete/remove:** `caps iterative decoding at four passes` assertion and
@@ -116,24 +132,40 @@ Privacy/decoding property preserved; old raw-slice wording removed:
 **Preserve privacy invariants (re-express expected outputs):**
 
 - authority backslashes, encoded authority/userinfo, userinfo removal, remote
-  host classification, authority home prefix joins, fail-closed authority `@`
-  fold (encoded separators before `@`: `%2F%40`, `%5C%40`, multi-layer;
-  `file://alice%5C%40localhost%5Chome%5Calice%5Cproj` -> `proj`, no `alice`),
-  hidden authority gaps dropped;
-- CSI drive-colon guard and gap-aware drive matching
+  host classification, authority home prefix joins, scoped fail-closed
+  authority `@` fold (literal `userinfo@host` in segment 0, or non-empty
+  segment 0 plus segment 1 starting with `@`: `%2F%40`, `%5C%40`,
+  multi-layer; `file://alice%5C%40localhost%5Chome%5Calice%5Cproj` -> `proj`,
+  no `alice`), ordinary path `@` preserved
+  (`file:///home/alice/proj/login%40x.feature` -> `proj/login@x.feature`,
+  `file:///home/alice/proj/@scope/pkg/login.feature` ->
+  `@scope/pkg/login.feature`,
+  `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature` ->
+  `proj/login@x.feature`), hidden authority gaps dropped;
+- CSI drive-colon guard (gap-transparent lookahead over removable
+  controls/escape spans) and gap-aware drive matching with leading-GAP
+  retention and letter-only substitution with visible colon
   (`a\u001b[%3A/Users/...`, `a\u001b[%3A/home/...`,
   `a\u001b[0%3A/Users/...`, `a%1B[%3A/Users/...`,
   `a%1B[%3A%5CUsers/...`, `a\u001b[0C%3A/Users/...`,
-  `\u001b[0C%3A/Users/...` -> `proj/login.feature`, absolute true, parts
-  `['proj','login.feature']`);
+  `\u001b[0C%3A/Users/...`, `a\u001b[%3A\u0007/Users/...`,
+  `a\u001b[%3A\u001b[0m/Users/...`, `\u001b[0f%69le:/home/...` ->
+  `proj/login.feature`, absolute true, parts `['proj','login.feature']`;
+  relative `a\u0007/b` -> `a/b` and
+  `a\u0007/Users/alice/proj/login.feature` ->
+  `a/Users/alice/proj/login.feature`, absolute false, parts `[]`);
 - drive/file removal before `mnt`+letter
   (`file:///C:/mnt/c/Users/<user>/proj/login.feature`,
   `/C:/mnt/c/Users/<user>/proj/login.feature`,
   `//mnt/c/Users/<user>/proj/login.feature`,
   `file:/mnt/c/Users/<user>/proj/login.feature` -> `proj/login.feature`);
-- gap absorption across invalid percent bytes (`%C3%07%A9` -> `é`,
-  `%C3%07%28` -> `%C3(`), lone UTF-16 surrogate removal, exact visible
-  whitespace trim set and first-visible-non-GAP dot wording;
+- gap-transparent `%HH` recognition and gap absorption (`%C3%07%A9` -> `é`,
+  `%C3%07%28` -> `%C3(`, `features/%4\u00071.feature` -> `features/A.feature`,
+  `features/%\u000741.feature` -> `features/A.feature`, `%C3%` GAP `%A9` ->
+  `é`), concrete `file:` forms (`file:home/<user>` -> `""`;
+  `file:home/<user>/proj/login.feature` -> `proj/login.feature`),
+  lone UTF-16 surrogate removal, exact visible whitespace trim set and
+  first-visible-non-GAP dot wording;
 - prefix/control removal and encoded drive colon/letter/backslash analysis;
 - trailing Windows dot/space dot segments and all-dot+space skip;
 - malformed CSI abort (`file:///home/a\u001b[%1b%30m/\u0007lice/...` must now
@@ -182,17 +214,22 @@ contract tests (about 5–6 tests) reading docs only, never `src/`:
 - `AGENT-INTERFACE.md` display-URI/migration contract: relative-never-redaction
   and fast-path canonical-text condition, relative-with-gaps home/dot/drive/
   file examples, absolute canonical decoded examples, state machine summary
-  (7-bit/CSI including drive-colon guard/osc/dcs/c1/unterminated consume rest,
-  lone surrogates), fixed-point and invalid-literal behavior, privacy rules
-  including authority `@` fold, `analyzePath` exact shapes, raw surfaces
-  unchanged, re-baseline note; update the line ~1643 "removed or collapsed"
-  wording;
+  (7-bit/CSI including gap-transparent drive-colon guard over removable
+  controls/escape spans, leading-GAP retention and letter-only substitution
+  with visible colon, osc/dcs/c1/unterminated consume rest, lone surrogates),
+  fixed-point and invalid-literal behavior including gap-transparent `%HH`
+  (`%4\u00071` -> `A`, `%C3%` GAP `%A9` -> `é`), privacy rules including
+  scoped authority `@` fold with ordinary path `@` preserved, `analyzePath`
+  exact shapes, raw surfaces unchanged, re-baseline note; update the line
+  ~1643 "removed or collapsed" wording;
 - `LIMITATIONS.md` Display URI row: canonical rules, relative-never-redaction
   and canonical relative emission, changed encoded/C1 behavior, deterministic
-  hidden-separator/authority-`@` whole-segment privacy drop, accepted
-  trade-offs (internal GAP never emitted, decoded absolute re-baseline,
-  unterminated 8-bit C1 consume-rest, relative canonicalization, standalone
-  package out of scope), no four-pass residuals, baseline migration trigger;
+  hidden-separator whole-segment privacy drop and scoped authority-`@` fold
+  (ordinary path `@` preserved), accepted trade-offs (internal GAP never
+  emitted and leading GAP retained for matching, decoded absolute re-baseline,
+  unterminated 8-bit C1 consume-rest, relative canonicalization, relative
+  scheme-like outputs not guard-stripped, standalone package out of scope), no
+  four-pass residuals, baseline migration trigger;
 - `ARCHITECTURE.md` display-path section and `BACKLOG.md` B-067 resolution
   (~line 136) plus decode-cap decision (~line 1638) rewritten to the canonical
   pipeline/shared result/linearity/privacy, not internal helper names or source
@@ -244,22 +281,33 @@ the base test drops its import so knip stays clean.
 - Percent decoder truth table (valid 1–4 byte UTF-8, invalid lead/continuation,
   overlong, surrogate, >U+10FFFF, truncated, invalid hex, case preservation,
   `+` literal, no normalization, no growth, all-layer fixed point, gap
-  absorption across invalid bytes `%C3%07%A9` -> `é` and `%C3%07%28` -> `%C3(`).
+  absorption across invalid bytes `%C3%07%A9` -> `é` and `%C3%07%28` -> `%C3(`,
+  gap-transparent `%HH` recognition `features/%4\u00071.feature` ->
+  `features/A.feature`, `features/%\u000741.feature` -> `features/A.feature`,
+  `%C3%` GAP `%A9` -> `é`).
 - Terminal state machine table-driven tests for every row in `design.md`
   §5.3.1 (7-bit/8-bit introducers, CSI finals/aborts/reprocess, CSI drive-colon
-  guard, OSC/DCS/APC/PM/SOS terminators, unterminated consume-rest,
-  C0/Cf/Cs/bidi/line controls including lone surrogates, one gap per removed
-  span).
+  guard with gap-transparent lookahead over removable controls/escape spans,
+  OSC/DCS/APC/PM/SOS terminators, unterminated consume-rest, C0/Cf/Cs/bidi/line
+  controls including lone surrogates, one gap per removed span).
 - Gap-aware redaction examples from the §5.3.3 table (gap-restored hidden
-  markers, chained gaps, escape-split user fragment, authority gap drop,
-  fail-closed authority `@` fold for `%2F%40`/`%5C%40`/multi-layer, CSI guard
-  examples, drive-before-`mnt` WSL examples, hidden separator merged-segment
-  drop, malformed CSI abort, dots/home root).
+  markers, chained gaps, escape-split user fragment, authority gap drop, scoped
+  fail-closed authority `@` fold for `%2F%40`/`%5C%40`/multi-layer with ordinary
+  path `@` preserved (`proj/login@x.feature`, `@scope/pkg/login.feature`),
+  leading-GAP retention and letter-only substitution with visible colon
+  (`\u001b[0C%3A/...`, `\u001b[0f%69le:/home/...` -> `proj/login.feature`,
+  absolute true; `a\u0007/b` -> `a/b`, `a\u0007/Users/alice/...` ->
+  `a/Users/alice/...`, absolute false, parts `[]`), CSI guard examples,
+  drive-before-`mnt` WSL examples, concrete `file:home/<user>` pair, hidden
+  separator merged-segment drop, malformed CSI abort, dots/home root).
 - Relative-path contract tests: fast path only when canonical visible text
-  equals input, canonical relative emission with `analyzePath.path`
+  equals input (including scheme-like `http://host/path` byte-identical and not
+  guard-stripped), canonical relative emission with `analyzePath.path`
   assertions (`features\login.feature`, `.\features\login.feature`,
   `features/caf%C3%A9.feature`, `features/login%20x.feature`), and
-  relative-with-gaps home/dot/drive/file examples proving no redaction.
+  relative-with-gaps home/dot/drive/file examples plus `a\u0007/b` ->
+  `a/b`, `a\u0007/Users/alice/proj/login.feature` ->
+  `a/Users/alice/proj/login.feature` proving no redaction.
 - Deterministic seeded fuzz/property suite: generate strings from `%`, hex,
   `%25`, ESC, C1, controls/bidi, lone surrogates, `/`, `\`, `@`, `:`, `.`,
   `file:`, `home`, `Users`, `Documents and Settings`, drive letters,
@@ -275,9 +323,13 @@ the base test drops its import so knip stays clean.
   raw.
 - Property/example tests for no global state: interleaved calls with different
   URIs produce same result as isolated calls.
-- Fixture additions for authority fold, CSI guard, WSL/drive order,
-  relative-with-gaps, gap absorption, lone surrogates, encoded compat
-  raw-URI/display, and manifest/index/environment/step-definition surfaces.
+- Fixture additions for scoped authority fold plus ordinary path `@`, CSI
+  guard with removable-span lookahead, WSL/drive order, leading-GAP retention
+  and letter-only substitution, relative-with-gaps (`a\u0007/b`,
+  `a\u0007/Users/...`), gap absorption inside `%HH` (`%4\u00071` -> `A`,
+  `%C3%` GAP `%A9` -> `é`), concrete `file:home/<user>` pair, scheme-like
+  relative fast path, lone surrogates, encoded compat raw-URI/display, and
+  manifest/index/environment/step-definition surfaces.
 - Build-parity/declaration pins: keep `src/display-path.ts` the only source
   module and `dist/display-path.d.ts` byte-identical; confirm
   `EXPECTED_MANIFEST_SHA256`, 74 declaration hashes, 81 dist / 100 tarball
@@ -287,23 +339,31 @@ the base test drops its import so knip stays clean.
 
 ## Accepted trade-offs and open questions for re-review
 
-- Internal `GAP` token is never emitted; gaps are transparent only to
-  canonicalization/redaction matching.
+- Internal `GAP` token is never emitted; leading/trailing `GAP` tokens are
+  omitted only on emission; gaps are transparent to canonicalization/redaction
+  matching (including inside `%HH` recognition), and `GAP` substitution for
+  `[A-Za-z]:`/`file:` is restricted to swallowed letters with a visible colon.
 - Absolute display text is decoded canonical visible text; baselines using
   encoded/edge or relative-canonical display URIs need re-baselining with
   0.9.0 (no automatic migration).
 - Unterminated 8-bit C1 string introducers consume the remainder (privacy-safe;
   changes the old introducer-only behavior).
-- Hidden-separator and authority-`@` folds over-drop the merged segment or
-  pre-`@` prefix as a deliberate privacy-first trade-off limited to malformed
-  gap/encoded-separator inputs.
+- Hidden-separator fold over-drops the merged segment, and the scoped
+  encoded-separator authority-`@` fold drops pre-`@` segment 0 only when segment
+  0 is non-empty and segment 1 begins with `@` (literal `userinfo@host` in
+  segment 0 still strips userinfo); ordinary path `@` is preserved. This is a
+  deliberate privacy-first trade-off limited to malformed gap/encoded-separator
+  inputs.
 - Relative paths are never home/drive/file/dot-redacted; valid percent escapes
   and backslashes in relative paths canonicalize (decode/normalize), so only
   relative inputs whose canonical visible text equals the input stay
-  byte-identical.
+  byte-identical. Relative-form output bypasses the absolute leading-marker
+  guard, so scheme-like `http://host/path` stays byte-identical and idempotent.
 - Standalone package extraction of display-path is out of S9 scope.
 - No remaining product/scope question is open; PIR/DXR re-check should confirm
-  the accepted trade-offs and example table.
+  the accepted trade-offs and example table, including the round-2 examples
+  (ordinary path `@`, relative `a\u0007/b`, leading-GAP CSI/file, gap-inside
+  `%HH`, concrete `file:home/<user>` pair and relative scheme-like fast path).
 
 ## Effort estimate (after user spec approval)
 

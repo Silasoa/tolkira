@@ -1473,22 +1473,64 @@ historical evidence; no production, test or docs file is edited before 22.2-
   `npx openspec validate ci-gate-agent-model --strict`, `npm run hygiene`,
   `npx vitest run test/display-uri-docs-s9.test.ts test/build-parity.test.ts`
   and `git diff --check`.
+- [x] 22.1c Fold second-round PIR/DXR re-check blockers into the spec/design
+  artifacts only (no `src/`, `test/`, `docs/` or `red-run-s9.md` change):
+  retain leading `GAP` tokens for classification/pattern matching and omit them
+  only on emission, with step 1 attempting `file:` before skipping GAPs (skip
+  whitespace only; skip GAPs only after a consumed prefix) so
+  `\u001b[0C%3A/Users/alice/proj/login.feature` and
+  `\u001b[0f%69le:/home/<user>/proj/login.feature` still de-home to
+  `proj/login.feature` (`absolute: true`); scope the authority `@` fold to
+  literal `userinfo@host` in segment 0 or non-empty segment 0 plus segment 1
+  beginning with `@` so ordinary path `@` is preserved
+  (`file:///home/alice/proj/login%40x.feature` -> `proj/login@x.feature`,
+  `file:///home/alice/proj/@scope/pkg/login.feature` ->
+  `@scope/pkg/login.feature`,
+  `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature` ->
+  `proj/login@x.feature`) while `%5C%40`/`%2F%40`/multi-layer userinfo stays
+  de-homed; restrict `GAP` substitution for `[A-Za-z]:`/`file:` to swallowed
+  letters with a visible colon so `a\u0007/b` -> `a/b` and
+  `a\u0007/Users/alice/proj/login.feature` -> `a/Users/alice/proj/login.feature`
+  stay relative (`absolute: false`, `parts: []`), and make the CSI guard's
+  gap-transparent lookahead skip removable controls/escape spans between `:`
+  and `/`/`\` (`a\u001b[%3A\u0007/Users/alice/proj/login.feature` and
+  `a\u001b[%3A\u001b[0m/Users/alice/proj/login.feature` -> `proj/login.feature`,
+  `absolute: true`); replace the ambiguous `file:` home example with the
+  concrete pair `file:home/<user>` -> `""` and
+  `file:home/<user>/proj/login.feature` -> `proj/login.feature`; make `%HH`
+  recognition GAP-transparent with internal GAPs absorbed
+  (`features/%4\u00071.feature` -> `features/A.feature`,
+  `features/%\u000741.feature` -> `features/A.feature`, `%C3%` GAP `%A9` ->
+  `é`, keeping `%C3%07%A9` -> `é` and `%C3%07%28` -> `%C3(`); and tighten
+  idempotence wording so the leading-marker guard applies only to
+  absolute-form emissions while relative fast-path inputs such as
+  `http://host/path` stay byte-identical and scheme-like. Verified with
+  `npx openspec validate ci-gate-agent-model --strict`, `npm run hygiene`,
+  `npx vitest run test/display-uri-docs-s9.test.ts test/build-parity.test.ts
+  test/render-characterization.test.ts test/summary-details.test.ts
+  test/cli-details.test.ts` and `git diff --check`.
 - [ ] 22.2 PIR + DXR blind re-review over the revised `design.md`, spec deltas,
   this block and `s9-revision-plan.md`; fold blockers back into the spec before
   any code or test edit. Confirm privacy invariants (including hidden marker
-  gaps, authority gaps, malformed CSI abort, CSI drive-colon guard, authority
-  `@` fold, escape-split user fragments and lone surrogates), idempotence,
-  relative-never-redaction plus fast-path canonical-text condition, decoded
-  canonical absolute output, migration scope, linearity/perf-row health,
-  declaration/build-parity pins, integration surfaces, coverage plan and no new
-  dependency/bundle ceiling.
+  gaps, authority gaps, malformed CSI abort, CSI drive-colon guard with
+  removable controls/escape spans, scoped authority `@` fold preserving
+  ordinary path `@`, leading-GAP retention and letter-only substitution with
+  visible colon, escape-split user fragments and lone surrogates), idempotence
+  (including GAP-transparent `%HH` recognition and relative scheme-like fast
+  path), relative-never-redaction plus fast-path canonical-text condition,
+  decoded canonical absolute output, concrete `file:` forms, migration scope,
+  linearity/perf-row health, declaration/build-parity pins, integration
+  surfaces, coverage plan and no new dependency/bundle ceiling.
 - [ ] 22.3 User spec approval gate: present the revised contract, every changed
   expected behavior, test-impact inventory/effort, trade-offs/risks (including
   canonical decoded absolute display, removed raw encoding, relative canonical
-  decoding/backslash normalization, `file:` scheme forms as absolute, C1
-  unterminated consume-rest, hidden-separator and authority-`@` whole-segment
-  drop, bundle evidence and accepted open questions). No production code, tests
-  or docs edits before explicit user approval of this revision.
+  decoding/backslash normalization, `file:` scheme forms as absolute
+  (`file:home/<user>` -> `""`; `file:home/<user>/proj/login.feature` ->
+  `proj/login.feature`), C1 unterminated consume-rest, hidden-separator
+  over-drop and scoped encoded-separator authority-`@` fold with ordinary path
+  `@` preserved, leading `GAP` retained for matching, bundle evidence and
+  accepted open questions). No production code, tests or docs edits before
+  explicit user approval of this revision.
 - [ ] 22.4 TDD-Red worker (separate from implementer): rewrite the S9 suite
   from the approved spec without touching production code. Preserve the strong
   adversarial privacy corpus (no silent dropping of user-name leak classes) but
@@ -1496,25 +1538,37 @@ historical evidence; no production, test or docs file is edited before 22.2-
   pins to the new canonical contract; add:
   - canonicalization/percent tests: all-layer fixed point (5/8/16+ layers),
     strict UTF-8 table, invalid/overlong/truncated/surrogate/out-of-range bytes
-    staying literal stable, later valid escapes decoding, gap absorption across
-    invalid percent bytes (`%C3%07%A9` -> `é`, `%C3%07%28` -> `%C3(`), no
-    normalization, no growth, lone UTF-16 surrogates removed
+    staying literal stable, later valid escapes decoding, gap absorption inside
+    and across percent escapes (`%C3%07%A9` -> `é`, `%C3%07%28` -> `%C3(`,
+    `features/%4\u00071.feature` -> `features/A.feature`,
+    `features/%\u000741.feature` -> `features/A.feature`, `%C3%` GAP `%A9` ->
+    `é`), no normalization, no growth, lone UTF-16 surrogates removed
     (`features/a\uD800b.feature` -> `features/ab.feature`);
   - terminal state machine tests: every table row for 7-bit ESC sequences,
     CSI finals/aborts (including malformed CSI-internal abort no `lice` leak),
     CSI drive-colon guard (`a\u001b[%3A/Users/...`, `a\u001b[%3A/home/...`,
     `a\u001b[0%3A/Users/...`, `a%1B[%3A/Users/...`,
     `a%1B[%3A%5CUsers/...`, `a\u001b[0C%3A/Users/...`,
-    `\u001b[0C%3A/Users/...` -> `proj/login.feature`, `absolute: true`,
-    parts `['proj','login.feature']`), OSC BEL/ST/ESC-`\`, DCS/APC/PM/SOS
+    `\u001b[0C%3A/Users/...`, `a\u001b[%3A\u0007/Users/...`,
+    `a\u001b[%3A\u001b[0m/Users/...`, `\u001b[0f%69le:/home/...` ->
+    `proj/login.feature`, `absolute: true`, parts `['proj','login.feature']`;
+    relative `a\u0007/b` -> `a/b` and
+    `a\u0007/Users/alice/proj/login.feature` ->
+    `a/Users/alice/proj/login.feature` with `absolute: false`, parts `[]`;
+    `GAP` never supplies `:`), OSC BEL/ST/ESC-`\`, DCS/APC/PM/SOS
     ST/ESC-`\`, 8-bit C1 introducers, C0/Cf/Cs/bidi/line controls,
     terminated/unterminated 7-bit and 8-bit strings consuming rest, gaps
     emitted per span;
   - redaction tests: repeated `file:` chain, authority/userinfo/localhost/
-    remote host/hidden authority gap dropped, fail-closed authority `@` fold
-    (`file://alice%5C%40localhost%5Chome%5Calice%5Cproj` -> `proj` with parts
-    `['proj']`; `%2F%40`, `%5C%40`, multi-layer login examples ->
-    `proj/login.feature`), userinfo not leaked, drive/UNC/backslash/encoded
+    remote host/hidden authority gap dropped, scoped fail-closed authority `@`
+    fold (`file://alice%5C%40localhost%5Chome%5Calice%5Cproj` -> `proj` with
+    parts `['proj']`; `%2F%40`, `%5C%40`, multi-layer login examples ->
+    `proj/login.feature`) while ordinary path `@` is preserved
+    (`file:///home/alice/proj/login%40x.feature` -> `proj/login@x.feature`,
+    `file:///home/alice/proj/@scope/pkg/login.feature` ->
+    `@scope/pkg/login.feature`,
+    `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature` ->
+    `proj/login@x.feature`), userinfo not leaked, drive/UNC/backslash/encoded
     colon, dot/`..` resolution with home-root protection, adjacent homes,
     trailing Windows dots/spaces, all-dot+space skipped (first visible non-GAP
     after trimming is `.`; exact visible whitespace set), home marker gap
@@ -1526,24 +1580,29 @@ historical evidence; no production, test or docs file is edited before 22.2-
     `file:/mnt/c/Users/<user>/proj/login.feature` -> `proj/login.feature`);
   - relative tests: fast-path byte identity only when canonical visible text
     equals input (`features/login.feature`, `./features/login.feature`,
-    `home/<user>/proj/login.feature`, `features/%FF.feature`, `""`),
-    canonical relative emission with `analyzePath.path` assertions
-    (`features\login.feature` -> `features/login.feature`,
-    `.\features\login.feature` -> `./features/login.feature`,
-    `features/caf%C3%A9.feature` -> `features/café.feature`,
-    `features/login%20x.feature` -> `features/login x.feature`), and
-    relative-with-gaps home/dot/drive/file examples never redacted
-    (`home/alice/\u0007proj/login.feature`,
+    `home/<user>/proj/login.feature`, `features/%FF.feature`,
+    `http://host/path`, `""`), canonical relative emission with
+    `analyzePath.path` assertions (`features\login.feature` ->
+    `features/login.feature`, `.\features\login.feature` ->
+    `./features/login.feature`, `features/caf%C3%A9.feature` ->
+    `features/café.feature`, `features/login%20x.feature` ->
+    `features/login x.feature`), and relative-with-gaps home/dot/drive/file
+    examples never redacted (`home/alice/\u0007proj/login.feature`,
     `home/\u0007alice/./proj/../login.feature`,
     `C:Users/\u0007alice/proj/login.feature`,
-    `features/file:\u0007home/alice/proj/login.feature`), exact analyzePath
-    shapes `{ absolute: false, path, parts: [] }` and
-    `{ absolute: true, path, parts }` (path canonical analysis text, parts
-    redacted), and `file:home/<user>/...` de-homing as an absolute/file form;
+    `features/file:\u0007home/alice/proj/login.feature`, `a\u0007/b` ->
+    `a/b`, `a\u0007/Users/alice/proj/login.feature` ->
+    `a/Users/alice/proj/login.feature`), exact analyzePath shapes
+    `{ absolute: false, path, parts: [] }` and `{ absolute: true, path, parts }`
+    (path canonical analysis text, parts redacted), and concrete `file:` scheme
+    forms as absolute/file (`file:home/<user>` -> `""`;
+    `file:home/<user>/proj/login.feature` -> `proj/login.feature`);
   - output/API tests: absolute/file/drive/UNC/authority canonical decoded
     visible text (`caf%C3%A9` -> `café`, `%20` -> space, `%2F`/`%5C` -> `/`,
-    `%C3%28` -> `%C3(`, controls removed); `displayUri(displayUri(x)) ===
-    displayUri(x)` on every row plus seeded deterministic fuzz/property tests;
+    `%C3%28` -> `%C3(`, controls removed, gap-transparent `%HH` `%4\u00071` ->
+    `A` and `%C3%\u0007A9` -> `é`); `displayUri(displayUri(x)) ===
+    displayUri(x)` on every row (including scheme-like relative fast path
+    `http://host/path`) plus seeded deterministic fuzz/property tests;
     single-line/no-controls/no-lone-surrogate output;
   - surfaces/migration tests: HTML/model/summary/CI (GitHub/Azure/generic/
     Markdown)/copy metadata free of edge user names, manifest failure row
@@ -1586,8 +1645,11 @@ historical evidence; no production, test or docs file is edited before 22.2-
   `EXPECTED_MANIFEST_SHA256`/hashes in `test/build-parity.test.ts` in one
   commit via `scripts/update-build-parity.mjs`. Make all Red tests green
   without deleting/skipping/weakening them; add missing tests and fixtures for
-  authority fold, CSI guard, WSL/drive order, relative-with-gaps, gap
-  absorption, lone surrogates and integration surfaces. Close coverage to
+  scoped authority fold preserving ordinary path `@`, CSI guard with
+  removable-span lookahead, leading-GAP retention and letter-only substitution,
+  WSL/drive order, relative-with-gaps, gap absorption inside `%HH`, concrete
+  `file:home` forms, lone surrogates and integration surfaces. Close coverage
+  to
   93/86/95/95 (statements/branches/functions/lines). Update
   `docs/AGENT-INTERFACE.md` (including line ~1643 "removed or collapsed"
   wording), `docs/LIMITATIONS.md`, `docs/ARCHITECTURE.md`, `docs/BACKLOG.md`

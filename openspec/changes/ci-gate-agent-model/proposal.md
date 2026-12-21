@@ -141,25 +141,39 @@ and gates so each can be implemented, committed and reviewed independently.
 - **S9 — B-067 display-URI hardening (canonicalize-then-redact revision).**
   Reduce `displayUri`/`analyzePath` through one canonical pipeline: full
   fixed-point percent decoding (all layers, strict UTF-8, invalid escapes
-  literal and stable, gaps between percent bytes absorbed), explicit VT-style
-  terminal/control state machine (7-bit ESC, CSI finals/aborts with the drive
-  colon guard, OSC/DCS/APC/PM/SOS with BEL/ST/ESC-\ terminators, 8-bit C1
-  introducers, C0/Cf/Cs/bidi/line controls, unterminated strings consume the
-  remainder), then one home/authority/drive/dot redaction pass using an
-  internal gap token (no raw offset maps, raw slices, 4-pass cap, provisional
-  separators, global state or recursion). Relative paths (no `file:` scheme,
-  `//` authority, leading `/` or drive letter plus `/` on the canonical stream)
-  are NEVER home/drive/file/dot-redacted and are only canonicalized/trimmed
-  (controls/escapes stripped, backslashes normalized, valid percent escapes
-  decoded, edge whitespace trimmed); relative output stays byte-identical only
-  when the canonical visible text equals the input. Absolute/file/drive/UNC/
-  authority forms emit canonical decoded visible text, with fail-closed
-  authority `@` folding for decoded separators, drive removal before `mnt`
-  +letter WSL mounts, and preserved privacy rules for multi-layer encoding,
-  adjacent homes, trailing Windows dots/spaces, encoded authority/userinfo and
-  dot/`..` cancellation. Attachment bodies, logs and the compat raw URI sidecar
-  stay unchanged; baselines relying on changed encoded/edge or relative
-  canonical display URIs need re-baselining with 0.9.0.
+  literal and stable, `GAP` tokens transparent inside `%HH` and between percent
+  bytes and absorbed, so `%4\u00071` -> `A` and `%C3%\u0007A9` -> `é`), explicit
+  VT-style terminal/control state machine (7-bit ESC, CSI finals/aborts with the
+  drive colon guard whose gap-transparent lookahead skips removable
+  controls/escape spans, OSC/DCS/APC/PM/SOS with BEL/ST/ESC-\ terminators,
+  8-bit C1 introducers, C0/Cf/Cs/bidi/line controls, unterminated strings
+  consume the remainder), then one home/authority/drive/dot redaction pass using
+  an internal gap token (no raw offset maps, raw slices, 4-pass cap, provisional
+  separators, global state or recursion). Leading `GAP` tokens are retained for
+  classification/pattern matching and omitted only on emission; `GAP`
+  substitution for `[A-Za-z]:`/`file:` restores only a swallowed letter with a
+  visible colon (`a\u0007/b` stays relative `a/b`), while leading-GAP CSI/file
+  examples (`\u001b[0C%3A/Users/...`, `\u001b[0f%69le:/home/...`) still
+  de-home. The authority `@` fold is scoped to literal `userinfo@host` in
+  segment 0 or a non-empty segment 0 followed by a segment starting with `@`
+  (encoded separators before `@`), so ordinary path `@` is preserved
+  (`proj/login@x.feature`, `@scope/pkg/login.feature`). Relative paths (no
+  `file:` scheme, `//` authority, leading `/` or drive letter plus `/` on the
+  canonical stream) are NEVER home/drive/file/dot-redacted and are only
+  canonicalized/trimmed (controls/escapes stripped, backslashes normalized,
+  valid percent escapes decoded, edge whitespace trimmed); relative output
+  stays byte-identical only when the canonical visible text equals the input
+  and is not passed through the absolute leading-marker guard (so
+  `http://host/path` stays byte-identical and idempotent). Absolute/file/drive/
+  UNC/authority forms emit canonical decoded visible text, with the scoped
+  fail-closed authority fold, drive removal before `mnt`+letter WSL mounts,
+  concrete `file:` forms (`file:home/<user>` -> `""`;
+  `file:home/<user>/proj/login.feature` -> `proj/login.feature`) and preserved
+  privacy rules for multi-layer encoding, adjacent homes, trailing Windows
+  dots/spaces, encoded authority/userinfo and dot/`..` cancellation. Attachment
+  bodies, logs and the compat raw URI sidecar stay unchanged; baselines relying
+  on changed encoded/edge or relative canonical display URIs need re-baselining
+  with 0.9.0.
 
 ### 3. Verification and security tooling (S10–S11 and S21; S21 before S20)
 
