@@ -754,7 +754,7 @@ body tests (no re-pin needed), and is closed.
   arrayBuffers +2.5/+0.0 MiB, RSS +29.4 MiB; 32 long OSC spans 89.4 ms heap
   +4.2/+4.4 MiB, arrayBuffers +0.0/+0.0 MiB, RSS +4.9 MiB; multi-pass shape
   2k/4k/8k/16k/32k 10.4/9.5/16.3/19.1/33.4 ms.
-  Round 7 fixer closed all six round-6 findings in `src/display-path.ts`:
+  Round 7 fixer `a650fcb` closed all six round-6 findings in `src/display-path.ts`:
   post-home user tokens drop atomically across contributed separators; lone
   ESC/C1-CSI/malformed escape prefixes no longer consume a `file:`/drive/
   home/Users token letter; raw/display/relative slices use trimmed kept spans

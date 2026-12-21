@@ -378,7 +378,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   RSS +10.5 MiB. The 32-span 4 MB OSC row uses justified 64/48/128 MiB
   heap/buffer/RSS ceilings and observes 0 retained.
 
-### Round 7 fixer
+### Round 7 fixer `a650fcb`
 
 - Consolidated all six round-6 findings in `src/display-path.ts` without
   changing ordinary URI/report bytes, attachment/log bodies or compat raw URIs:
