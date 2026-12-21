@@ -1602,7 +1602,7 @@ historical evidence; no production, test or docs file is edited before 22.2-
   accepted open questions). No production code, tests or docs edits before
   explicit user approval of this revision.
   Done: user approved the revised spec on 2026-12-21.
-- [ ] 22.4 TDD-Red worker (separate from implementer): rewrite the S9 suite
+- [x] 22.4 TDD-Red worker (separate from implementer): rewrite the S9 suite
   from the approved spec without touching production code. Preserve the strong
   adversarial privacy corpus (no silent dropping of user-name leak classes) but
   rewrite obsolete raw-slice/four-pass/CSI-retention/cache/internal-comment
@@ -1728,6 +1728,8 @@ historical evidence; no production, test or docs file is edited before 22.2-
     trade-offs documented in `LIMITATIONS`/`AGENT-INTERFACE`; remove obsolete
     four-pass/raw pins. Record the Red failures in a fresh
     `red-run-s9-revision.md` (do not rewrite old `red-run-s9.md`).
+    Done: TDD-Red commits `b48d1d8` and `8eeb7d3` plus this 22.1e test addendum;
+    Red record `red-run-s9-revision.md` (113 failed, 385 passed non-perf).
 - [ ] 22.5 Implementer: replace `src/display-path.ts` with readable (~400-700
   lines) canonicalize-then-redact code separated into pure percent-decoder,
   terminal-stripper and gap-aware redactor/path-parser functions/tables; no raw
