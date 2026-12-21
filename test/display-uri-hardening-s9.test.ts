@@ -1,4 +1,4 @@
-﻿import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { compareBaseline, readBaseline } from '../src/baseline.js';
 import { analyzePath } from '../src/display-path.js';
 import { parseLegacyJson } from '../src/input/legacy.js';
@@ -600,14 +600,14 @@ describe('display URI decoded segment sanitization', () => {
       expected: 'proj/login.feature',
     },
     {
-      name: 'raw slice preserved for a surviving encoded control',
+      name: 'removed encoded control raw span excluded',
       uri: `file:///home/${USER}/proj/%07login.feature`,
-      expected: 'proj/%07login.feature',
+      expected: 'proj/login.feature',
     },
     {
-      name: 'raw slice preserved for a surviving encoded ANSI prefix',
+      name: 'removed encoded ANSI prefix raw span excluded',
       uri: `file:///home/${USER}/proj/%1B%5B31mlogin.feature`,
-      expected: 'proj/%1B%5B31mlogin.feature',
+      expected: 'proj/login.feature',
     },
   ])('handles $name and stays idempotent', ({ uri, expected }) => {
     const display = displayUri(uri);
@@ -1199,7 +1199,7 @@ describe('display URI decoded control adjacency recovery', () => {
     {
       name: 'invalid UTF-8 stays opaque next to a removed control',
       uri: `file:///home/${USER}/proj/%FF%07login.feature`,
-      expected: 'proj/%FF%07login.feature',
+      expected: 'proj/%FFlogin.feature',
     },
   ])('re-decodes $name and stays idempotent', ({ uri, expected }) => {
     const display = displayUri(uri);
@@ -1546,7 +1546,6 @@ describe('display URI complete kept-token separator boundaries', () => {
   });
 });
 
-// __S9_ROUND6_TESTS__
 describe('display URI percent-escape interior separator joins', () => {
   const GAP = '\u001b/\u0007';
   const ENC_GAP = '%1B%2F%07';
@@ -1644,12 +1643,12 @@ describe('display URI relative fallback and idempotence invariants', () => {
     {
       name: 'encoded NUL before slash escape',
       uri: '%00\u001b/home',
-      expected: 'ome',
+      expected: '',
     },
     {
       name: 'encoded slash before slash escape',
       uri: '%2F\u001b/home',
-      expected: 'ome',
+      expected: '',
     },
     {
       name: 'encoded NUL and slash-bearing escape before home',
@@ -1723,6 +1722,9 @@ describe('display URI relative fallback and idempotence invariants', () => {
       '%20',
       '%2E',
       '%25',
+      '%1B',
+      '%2F',
+      '%1B%2F7',
       '%1B%2F%07',
       '\u001b/\u0007',
       '\u001b[3/m',
@@ -1730,7 +1732,17 @@ describe('display URI relative fallback and idempotence invariants', () => {
       '\u001b\\',
       '//',
       'file:',
+      'fi',
+      'le:',
       '%66ile:',
+      'C',
+      ':',
+      'ho',
+      'me',
+      'Us',
+      'ers',
+      '5',
+      'e',
       ' ',
       '.',
       '..',
@@ -1969,4 +1981,406 @@ describe('display URI authority home prefix joins and file whitespace', () => {
     expect(analysis.absolute).toBe(true);
     expect(analysis.parts.join('/')).not.toContain(USER);
   });
+});
+
+describe('display URI seventh-round hardening chains', () => {
+  const G = '\u001b/\u0007';
+  const E = '%1B%2F%07';
+  const C = '\u001b[3/m';
+  const O = '\u001b]0;x/y\u0007';
+  const TARGET = 'proj/login.feature';
+  const homeGaps = [
+    C,
+    '%1B%5B3%2Fm',
+    G,
+    E,
+    O,
+    '%1B%5D0%3Bx%2Fy%07',
+    '\u001b\\',
+    '%1B%5C',
+  ];
+  const homeCases = homeGaps.flatMap((gap) => [
+    {
+      name: `home user split by ${JSON.stringify(gap)}`,
+      uri: `file:///home/a${gap}lice/proj/login.feature`,
+      expected: TARGET,
+    },
+    {
+      name: `home-only user split by ${JSON.stringify(gap)}`,
+      uri: `file:///home/a${gap}lice`,
+      expected: '',
+    },
+    {
+      name: `Users user split by ${JSON.stringify(gap)}`,
+      uri: `file:///Users/a${gap}lice/proj/login.feature`,
+      expected: TARGET,
+    },
+    {
+      name: `drive Users user split by ${JSON.stringify(gap)}`,
+      uri: `C:/Users/a${gap}lice/proj/login.feature`,
+      expected: TARGET,
+    },
+    {
+      name: `UNC Users user split by ${JSON.stringify(gap)}`,
+      uri: `//server/Users/a${gap}lice/proj/login.feature`,
+      expected: 'server/proj/login.feature',
+    },
+  ]);
+
+  it.each(homeCases)(
+    'keeps the complete post-home user token for $name',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain('lice');
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(true);
+      expect(analysis.parts).toEqual(
+        expected === '' ? [] : expected.split('/'),
+      );
+      expect(analysis.parts.join('/')).not.toContain('lice');
+    },
+  );
+
+  it.each([
+    {
+      name: 'encoded C1 CSI before home',
+      uri: 'file:///%C2%9Bhome/victim/proj/login.feature',
+    },
+    {
+      name: 'literal C1 CSI before home',
+      uri: 'file:///\u009bhome/victim/proj/login.feature',
+    },
+    {
+      name: 'encoded bare ESC before home',
+      uri: 'file:///%1Bhome/victim/proj/login.feature',
+    },
+    {
+      name: 'encoded ESC slash before home',
+      uri: '%1B/home/victim/proj/login.feature',
+    },
+    {
+      name: 'encoded bare ESC before file scheme',
+      uri: '%1Bfile:///home/victim/proj/login.feature',
+    },
+    {
+      name: 'encoded ESC CSI before file scheme',
+      uri: '%1B%5Bfile:///home/victim/proj/login.feature',
+    },
+    {
+      name: 'encoded CSI before drive letter',
+      uri: '%1B[C:/Users/victim/proj/login.feature',
+    },
+    {
+      name: 'encoded ESC CSI before home',
+      uri: 'file:///%1B%5Bhome/victim/proj/login.feature',
+    },
+    {
+      name: 'encoded C1 CSI before Users',
+      uri: 'file:///%C2%9BUsers/victim/proj/login.feature',
+    },
+  ])('keeps $name token visible for de-homing', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(TARGET);
+    expect(display).not.toContain('victim');
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts).toEqual(['proj', 'login.feature']);
+  });
+
+  it('keeps standalone escape fragments and slash-bearing chains re-parse-stable', () => {
+    expect(displayUri('/5%1B%2F7//e')).toBe('5/e');
+    expect(displayUri('5/e')).toBe('5/e');
+    expect(
+      displayUri(`file:///home/${USER}/proj/%2F%1B%2F%07login.feature`),
+    ).toBe(TARGET);
+
+    for (const uri of [
+      `/5%1B%2F7//e`,
+      `file:///home/${USER}/proj/%2F%1B%2F%07login.feature`,
+    ]) {
+      const first = displayUri(uri);
+      expect(first, uri).not.toContain(USER);
+      expect(displayUri(first), uri).toBe(first);
+    }
+  });
+
+  it.each([
+    {
+      name: 'encoded backslash ST split before login',
+      uri: `file:///home/${USER}/proj/%5C%1B%5Clogin.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+    },
+    {
+      name: 'double-encoded backslash after removed ST',
+      uri: `file:///Users/${USER}/proj%1B%5C%255C/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+    },
+    {
+      name: 'literal backslash and encoded OSC payload slash',
+      uri: `file:///C:/Users/${USER}/proj/\\%1B%5D0%3Bx%2Fy%07login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+    },
+    {
+      name: 'leading slash span and encoded ST in localhost authority',
+      uri: `${G}//localh%1B%5Cost/home/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+    },
+    {
+      name: 'encoded NUL edge raw span excluded',
+      uri: `file:///home/${USER}/proj/%00login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+    },
+    {
+      name: 'encoded NUL before literal separator raw span excluded',
+      uri: `file:///home/${USER}/proj%00/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+    },
+    {
+      name: 'relative interior encoded NUL excluded',
+      uri: 'foo%00bar',
+      expected: 'foobar',
+      parts: [],
+    },
+  ])('exposes no removed raw span for $name', ({ uri, expected, parts }) => {
+    const display = displayUri(uri);
+
+    expect(display).toBe(expected);
+    expect(display).not.toContain('%1B');
+    expect(display).not.toContain('%00');
+    expect(display).not.toContain('%5C');
+    expect(displayUri(display)).toBe(display);
+    expect(analyzePath(uri).parts).toEqual(parts);
+  });
+
+  it.each([
+    {
+      name: 'encoded NUL edge relative path',
+      uri: 'file: %00ome',
+      expected: 'ome',
+    },
+    {
+      name: 'encoded tab edge relative path',
+      uri: 'file: %09home',
+      expected: 'home',
+    },
+  ])(
+    'trims kept-character $name before both path and display',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain('%');
+      expect(displayUri(display)).toBe(display);
+      expect(analysis).toEqual({
+        absolute: false,
+        path: expected,
+        parts: [],
+      });
+    },
+  );
+
+  it.each([
+    { name: 'encoded NUL after space', uri: '/ %00foo', expected: 'foo' },
+    {
+      name: 'encoded tab after space',
+      uri: 'file:/// %09foo',
+      expected: 'foo',
+    },
+  ])(
+    'derives display edge offsets from trimmed kept characters for $name',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.parts).toEqual([expected]);
+      expect(analysis.path).not.toContain('%00');
+      expect(analysis.path).not.toContain('%09');
+    },
+  );
+
+  it.each([
+    {
+      name: 'dropped slash gap before double slash',
+      uri: '/a//%1B%2F%07b',
+    },
+    {
+      name: 'dropped OSC slash gap before double slash',
+      uri: '/a//%1B%5D0%3Bx%2Fy%07b',
+    },
+  ])('excludes raw bytes of $name and stays idempotent', ({ uri }) => {
+    const display = displayUri(uri);
+
+    expect(display).toBe('a/b');
+    expect(display).not.toContain('%1B');
+    expect(display).not.toContain('%2F');
+    expect(displayUri(display)).toBe(display);
+    expect(analyzePath(uri).parts).toEqual(['a', 'b']);
+  });
+
+  const edgeControls = [
+    ['NUL', '%00'],
+    ['BEL', '%07'],
+    ['SGR', '%1b[31m'],
+    ['bidi', '%E2%80%AE'],
+    ['BOM', '%EF%BB%BF'],
+  ] as const;
+  const edgeCases = edgeControls.flatMap(([label, control]) => [
+    {
+      name: `${label} at start of first segment`,
+      uri: `file:///home/${USER}/${control}foo/bar/baz`,
+      expected: 'foo/bar/baz',
+    },
+    {
+      name: `${label} at start of middle segment`,
+      uri: `file:///home/${USER}/a/${control}foo/login.feature`,
+      expected: 'a/foo/login.feature',
+    },
+    {
+      name: `${label} at start of last segment`,
+      uri: `file:///home/${USER}/a/b/${control}foo`,
+      expected: 'a/b/foo',
+    },
+    {
+      name: `${label} at end of last segment`,
+      uri: `file:///home/${USER}/a/b/foo${control}`,
+      expected: 'a/b/foo',
+    },
+    {
+      name: `${label} only-edge segment`,
+      uri: `file:///home/${USER}/a/${control}/login.feature`,
+      expected: 'a/login.feature',
+    },
+    {
+      name: `${label} only-edge final segment`,
+      uri: `file:///home/${USER}/a/${control}`,
+      expected: 'a',
+    },
+  ]);
+
+  it.each(edgeCases)(
+    'excludes decoded removed edge bytes for $name',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain('%');
+      expect(displayUri(display)).toBe(display);
+      expect(analyzePath(uri).parts).toEqual(expected.split('/'));
+    },
+  );
+
+  const leadingGaps = [G, E, C, O, '%1B%5B3%2Fm'];
+  const authorityTargets = [
+    `file://${USER}@localhost/home/${USER}/proj/login.feature`,
+    `//${USER}@localhost/home/${USER}/proj/login.feature`,
+    `file://localhost/home/${USER}/proj/login.feature`,
+    `%66ile://${USER}%40localhost/home/${USER}/proj/login.feature`,
+    `%66ile://localhost/home/${USER}/proj/login.feature`,
+  ];
+  const leadingCases = leadingGaps.flatMap((gap) =>
+    authorityTargets.map((target) => ({
+      name: `${JSON.stringify(gap)} before ${target.slice(0, 18)}`,
+      uri: `${gap}${target}`,
+    })),
+  );
+
+  it.each(leadingCases)('guards the leading candidate for $name', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(TARGET);
+    expect(display).not.toContain(USER);
+    expect(display).not.toContain('localhost');
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts).toEqual(['proj', 'login.feature']);
+  });
+
+  it('clears frozen flags so newly adjacent percent units decode consistently', () => {
+    expect(displayUri('//%2%66ile:')).toBe('ile:');
+    expect(displayUri('ile:')).toBe('ile:');
+    expect(displayUri('//%2%66x')).toBe('x');
+    expect(displayUri('x')).toBe('x');
+    expect(analyzePath('//%2%66ile:').parts).toEqual(['ile:']);
+    expect(analyzePath('//%2%66x').parts).toEqual(['x']);
+  });
+
+  it.each([
+    {
+      name: 'four-pass residual separator host',
+      uri: 'file://%252525252F',
+      expected: '%252525252F',
+      parts: ['%252525252F'],
+    },
+    {
+      name: 'direct residual separator input',
+      uri: '%2F',
+      expected: '',
+      parts: [],
+    },
+    {
+      name: 'more-than-four-pass residual separator host',
+      uri: 'file://%2525252525252F',
+      expected: '%2525252525252F',
+      parts: ['%2525252525252F'],
+    },
+    {
+      name: 'encoded-separator authority residual after localhost',
+      uri: 'file://localhost%5C%252525252F',
+      expected: '%252525252F',
+      parts: ['%252525252F'],
+    },
+    {
+      name: 'four-pass residual scheme host',
+      uri: 'file://%2525252566ile:',
+      expected: '%2525252566ile:',
+      parts: ['%2525252566ile:'],
+    },
+    {
+      name: 'more-than-four-pass residual scheme host',
+      uri: 'file://%2525252525252566ile:',
+      expected: '%2525252525252566ile:',
+      parts: ['%2525252525252566ile:'],
+    },
+    {
+      name: 'residual drive after encoded authority separator',
+      uri: `file://localhost%5C%2525252543%3A/Users/${USER}/proj/login.feature`,
+      expected: '%2525252543%3A/proj/login.feature',
+      parts: ['%2525252543%3A', 'proj', 'login.feature'],
+    },
+    {
+      name: 'relative four-pass residual input',
+      uri: '%252525252F',
+      expected: '%252525252F',
+      parts: [],
+    },
+  ])(
+    'keeps $name re-parse-stable across residual passes',
+    ({ uri, expected, parts }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain(USER);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.parts).toEqual(parts);
+      if (expected.includes('login.feature')) {
+        expect(display).toBe('%2525252543%3A/proj/login.feature');
+      }
+    },
+  );
 });

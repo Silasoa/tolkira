@@ -448,8 +448,8 @@ describe('bounded display URI decoding', () => {
     // with a small constant.
     const oneMb = `${HOME_PROJ}/${'%ZZ/'.repeat(250_000)}login.feature`;
     const fourMb = `${HOME_PROJ}/${'%ZZ/'.repeat(1_000_000)}login.feature`;
-    const small = measured(oneMb, 3);
-    const large = measured(fourMb, 3);
+    const small = measured(oneMb);
+    const large = measured(fourMb);
 
     expect(small.display).toBe('%ZZ/%ZZ/login.feature');
     expect(large.display).toBe('%ZZ/%ZZ/login.feature');
@@ -461,7 +461,7 @@ describe('bounded display URI decoding', () => {
 
   it('stays bounded on one long malformed percent segment', () => {
     const longSegment = `${HOME_PROJ}/${'%'.repeat(250_000)}login.feature`;
-    const { ms, display } = measured(longSegment, 3);
+    const { ms, display } = measured(longSegment);
 
     expect(display.startsWith('proj/')).toBe(true);
     expect(display.endsWith('login.feature')).toBe(true);

@@ -1698,7 +1698,8 @@ can still decode, raw slices preserve `%C3%28` after literal separators and an
 encoded-separator authority remainder can render `%C3(`) and resumes decoding
 subsequent valid `%XX` groups, so `%2F`/`%5C`/`%40` still split and
 resolve. Permanently invalid bytes or sequences (`%FF`, overlong `%E0%80%80`,
-lone continuation bytes) stay opaque and raw, while an invalid fragment can
+standalone continuation bytes that never gain a valid leading byte) stay
+opaque and raw, while an invalid fragment can
 decode on a later pass once a removed control makes its bytes adjacent valid
 `%XX` units (for example
 `file://alice%40localhost%2F%C3%07%A9/login.feature` displays
@@ -1730,15 +1731,21 @@ after all decode passes: adjacent slash-bearing removed spans preserve
 separator multiplicity, a span next to a single adjacent kept separator forms
 `//` (including a leading span before an empty-token separator) without
 extending an existing `//`, `///` or `file:/span/` run, and a leading candidate
-needed for `//` authority or a root is not suppressed. A span inside an
-authority-token home prefix (including trailing Windows dot/space) joins the
-prefix before the `@`/`localhost` authority exception, and a trailing-space
-`file:` scheme token still matches the repeated-prefix rule. Raw display
-slices exclude contributed separators (zero-width boundaries): the literal base
-raw source omits synthetic layers, relative `path` and display slices take
-final kept-character boundaries excluding dropped separator gaps and removed
-edge bytes while preserving internal surviving encoded chunks, and ordinary
-relative URIs stay byte-identical. There is no 65,536 raw code-unit decoded
+needed for `//` authority or a root is not suppressed unless it would precede a
+`file:` or drive token or an existing separator run of two or more. A span
+inside an authority-token home prefix (including trailing Windows dot/space)
+joins the prefix before the `@`/`localhost` authority exception, and a
+trailing-space `file:` scheme token still matches the repeated-prefix rule. A
+post-home user token is dropped atomically even when a removed span contributes
+a separator inside it. A lone ESC, C1 CSI or malformed escape prefix does not
+consume the first ASCII letter of a `file:` or drive or home/`Users` token.
+Contributed separators are zero-width in raw maps in both literal-base and
+decoded views. Raw display slices exclude contributed separators (zero-width
+boundaries): the literal base raw source omits synthetic layers, relative
+`path` and display slices take final kept-character boundaries excluding
+removed raw spans, dropped separator gaps and trimmed edge bytes while
+preserving internal surviving encoded chunks, and ordinary relative URIs stay
+byte-identical. There is no 65,536 raw code-unit decoded
 classification window: the former first 65,536 raw code units truncation is
 removed, and scheme, leading-root and drive-absolute status are decided across
 the full decoded and sanitized analysis text. Percent-encoded scheme characters
@@ -1802,7 +1809,11 @@ next non-home segment. Display segments are sanitized and trimmed before
 joining; segments that sanitize to empty and drive-token or `file:`-prefix
 segments are dropped before joining so an emitted result is not re-parsed as a
 drive, scheme or absolute root and `displayUri` is idempotent:
-`displayUri(displayUri(x)) === displayUri(x)`. Display text keeps its original
+`displayUri(displayUri(x)) === displayUri(x)`. Returning any decoded view
+clears frozen markers so newly adjacent `%XX` units decode on a later pass
+within the four-pass cap. Residual percent encodings after the four-pass cap
+are emitted from their kept raw spans so the output stays re-parse-stable
+instead of exposing a bare decodable `%XX`. Display text keeps its original
 encoding for surviving chunks, except separators that caused splitting are
 rendered as `/`. The display URI joins the remaining segments with `/` and
 never shows a drive prefix; when no segment remains it is empty instead of the

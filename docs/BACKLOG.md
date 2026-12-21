@@ -183,7 +183,8 @@ asks or a locale needs them:
   while `%28` can still decode, raw slices preserve `%C3%28` after literal
   separators and an encoded-separator authority remainder can render `%C3(`;
   permanently invalid bytes or sequences such as `%FF`, overlong `%E0%80%80` and
-  lone continuation bytes stay opaque, while invalid fragments can decode on a
+  standalone continuation bytes that never gain a valid leading byte stay
+  opaque, while invalid fragments can decode on a
   later pass once removal makes `%XX` bytes adjacent valid, for example
   `file://alice%40localhost%2F%C3%07%A9/login.feature` displays
   `é/login.feature`; subsequent valid escapes resume so `%2F`/`%5C`/`%40` still
@@ -208,9 +209,17 @@ asks or a locale needs them:
   separator multiplicity, a span beside one adjacent kept separator forms `//`
   without extending existing `//`, `///` or `file:/span/` runs, and authority
   home prefixes join before the `@`/`localhost` exception. Contributed
-  separators are zero-width in raw maps; relative `path` and display slices use
-  final kept-character boundaries excluding dropped separator gaps and removed
-  edge bytes while preserving internal surviving encoded chunks. Dot/`..` resolution protects the
+  separators are zero-width in raw maps in both literal-base and decoded views;
+  a post-home user token is dropped atomically even when a removed span
+  contributes a separator inside it, a lone ESC, C1 CSI or malformed escape
+  prefix does not consume the first ASCII letter of a `file:` or drive or
+  home/`Users` token, and leading candidates are suppressed before a `file:` or
+  drive token or an existing separator run of two or more. Relative `path` and
+  display slices use final kept-character boundaries excluding removed raw
+  spans, dropped separator gaps and trimmed edge bytes while preserving
+  internal surviving encoded chunks. Returning any decoded view clears frozen
+  markers, and residual percent encodings after the four-pass cap are emitted
+  from kept raw spans to stay re-parse-stable. Dot/`..` resolution protects the
   home root and canonicalizes
   trailing dot/space dot segments (all-dot+space skipped); trailing Windows
   dot/space home segments canonicalize; adjacent home segments drop every
@@ -351,6 +360,52 @@ asks or a locale needs them:
   +2.5/+0.0 MiB, RSS +29.4 MiB; 32 long OSC spans 89.4 ms heap +4.2/+4.4
   MiB, arrayBuffers +0.0/+0.0 MiB, RSS +4.9 MiB; multi-pass shape
   2k/4k/8k/16k/32k 10.4/9.5/16.3/19.1/33.4 ms.
+  Round 7 fixer closed all six round-6 findings: post-home user tokens are now
+  dropped atomically even when a removed span contributes a separator inside
+  the token (literal/encoded/CSI/OSC/ST and Users/drive/UNC variants); a lone
+  ESC, C1-CSI or malformed escape prefix no longer consumes the first ASCII
+  letter of a `file:`/drive/home/Users token (`E`/`K` guard, encoded and
+  literal); emitted raw/display/relative slices are rebuilt from trimmed kept
+  character spans, excluding removed raw spans, dropped separator gaps and
+  trimmed edge bytes while preserving surviving encoded chunks, and decoded
+  contributed separators are aligned to zero-width maps too;
+  leading candidates are suppressed before a `file:`/drive token or an
+  existing separator run of two or more; returning any decoded view clears
+  frozen markers so newly adjacent `%XX` units decode consistently; residual
+  percent encodings after the four-pass cap are emitted from kept raw spans
+  so output stays re-parse-stable; PartObj edge variants were replaced by
+  uniform kept-span slices. Tests: 127 regressions added (standalone `%1B`,
+  `%2F`, `%1B%2F7` and short token fuzz pieces, direct four/five-pass residual
+  and separator chains, full home/escape/raw-span/leading-candidate matrices,
+  edge start/middle/end/only-edge control/Cf/bidi forms, >4-pass residual
+  hosts/schemes/drives) for S9 total 624/624 green; six prior hardening
+  expectations were updated to the new secure outputs (removed raw `%07`/ANSI
+  spans no longer exposed; bare ESC slash+home de-homes) while all prior test
+  cases stay. Perf/memory: tightened ceilings to separated 96/24/48/192,
+  OSC-32 24/8/40/64, OSC repeats heap/buffer/RSS 48/16/64, gap 96/24/128,
+  single rows 80/56/128, 144/64/192, 72/56/112, 48/8/96; GC settle before
+  retained-buffer assertions, median-5 runs with *8+5 ratio ceilings while
+  keeping the *12+2 multi-pass shape guard; output-sized P/R preallocation
+  and lazy escape bounds cut the 4 MB separated row to ~345 ms with heap
+  +75.1/+4.0 MiB, arrayBuffers +15.3, external +15.3 and RSS +171-174 MiB
+  (isolated warmup); OSC32 78 ms heap +4.2, arrayBuffers 0.0, RSS +4.9; gap
+  ESC/BEL 146 ms heap +79.9, arrayBuffers +7.6, RSS +97.8; OSC repeats 137 ms
+  heap +17.2, arrayBuffers +2.5, RSS +32.4; single `%25`/`%C3%28`/`%07` heap
+  +24.1/+50.8/+30.3 MiB, arrayBuffers +30.5/+30.5/+30.5 MiB. Docs:
+  standalone-continuation qualifier (`standalone continuation bytes that never
+  gain a valid leading byte`), zero-width both-view statement, restored baseline
+  authority-split pin, BOM/marker hygiene, evidence and pins aligned.
+  Verification on this host: `npm run check` green (159/159 files, 3,591
+  passed / 58 skipped; coverage 95.96 %/90.36 %/97.23 %/97.11 %; display-path
+  98.21 %/96.45 %/100 %/99.31 %); `npm run test:e2e` green this run (572
+  passed / 10 skipped on Chromium, Firefox and WebKit); `npm run package:check`
+  (100 entries, publint/attw good); `openspec validate ci-gate-agent-model
+  --strict` valid; `npm run hygiene` green. Default report hash `d941cd76`
+  unchanged; ordinary fixtures/public declarations and internal
+  `dist/display-path.d.ts` pin unchanged (`24047463`, manifest `7df01059`).
+  Bundles `dist/cli.js` 473,768 B (ceiling 473,820, headroom 52),
+  `dist/index.js` 403,833 B (ceiling 407,672, headroom 3,839), compat ESM
+  18,463/18,715 B (headroom 252) and CJS 300/306 B (headroom 6).
   Residual: a relative path starting with a home segment stays unchanged;
   more than four nested decode passes stay raw, so a five-pass encoded home
   name is not recognized and its following user segment can remain visible, and
@@ -1155,7 +1210,8 @@ asks or a locale needs them:
   frozen markers so newly adjacent `%XX` units can decode on a later pass
   (invalid fragments can decode once removal makes valid bytes adjacent, while
   permanently invalid bytes/sequences such as `%FF`, overlong `%E0%80%80` and
-  lone continuations stay opaque). Separator insertion uses one linear
+  standalone continuations that never gain a valid leading byte stay
+  opaque). Separator insertion uses one linear
   precomputation of complete kept-token runs that joins `file:`/`drive` tokens
   and authority `localhost`, never increments an existing separator run, and
   keeps the authority-only `@` exception distinct from path context (documented

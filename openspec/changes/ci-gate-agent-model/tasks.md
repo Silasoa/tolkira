@@ -753,9 +753,43 @@ body tests (no re-pin needed), and is closed.
   +15.3/+0.0 MiB, RSS +113.1 MiB; OSC repeats 93.1 ms heap +14.6/+4.5 MiB,
   arrayBuffers +2.5/+0.0 MiB, RSS +29.4 MiB; 32 long OSC spans 89.4 ms heap
   +4.2/+4.4 MiB, arrayBuffers +0.0/+0.0 MiB, RSS +4.9 MiB; multi-pass shape
-  2k/4k/8k/16k/32k 10.4/9.5/16.3/19.1/33.4 ms. Further CLI growth needs byte
-  reduction or explicit user approval; S20 re-baselines final 0.9.0 sizes.
-  Task 9.2 remains unchecked pending host rows 1–5.
+  2k/4k/8k/16k/32k 10.4/9.5/16.3/19.1/33.4 ms.
+  Round 7 fixer closed all six round-6 findings in `src/display-path.ts`:
+  post-home user tokens drop atomically across contributed separators; lone
+  ESC/C1-CSI/malformed escape prefixes no longer consume a `file:`/drive/
+  home/Users token letter; raw/display/relative slices use trimmed kept spans
+  excluding removed raw spans, dropped gaps and trimmed edge bytes; decoded
+  contributed separators are zero-width too; leading candidates are guarded
+  before schemes/drives and existing separator runs >=2; early decode returns
+  clear frozen bits; residual four/five-pass percent encodings stay
+  re-parse-stable from kept raw spans; PartObj variants removed; P/R
+  preallocation and lazy escape bounds lowered memory/time. Added 127
+  regressions for S9 total 624/624 green (six prior hardening expectations
+  updated to secure outputs; all prior test cases kept). Tightened memory
+  ceilings (separated 96/24/48/192, OSC-32 24/8/40/64, OSC repeats 48/16/64,
+  gap 96/24/128, single 80/56/128, 144/64/192, 72/56/112, 48/8/96), retained
+  GC settle, median-5/*8+5 ratios, exact `a/a/login.feature` 4 MB results and
+  multi-pass *12+2 shape guard. Docs legend/evidence/lone-continuation and
+  zero-width qualifiers/restored baseline pin/BOM+marker hygiene updated.
+  Verification on this host: `npm run check` green (159/159 files, 3,591
+  passed / 58 skipped; coverage 95.96 %/90.36 %/97.23 %/97.11 %; display-path
+  98.21 %/96.45 %/100 %/99.31 %); `npm run test:e2e` green this run (572
+  passed / 10 skipped on Chromium, Firefox and WebKit); `npm run package:check`
+  (100 entries, publint/attw good); `openspec validate ci-gate-agent-model
+  --strict` valid; `npm run hygiene`; default report hash `d941cd76`
+  unchanged; ordinary fixtures/public declarations and internal
+  `dist/display-path.d.ts` pin unchanged (`24047463`, manifest `7df01059`).
+  Bundles `dist/cli.js` 473,768 B (ceiling 473,820, headroom 52),
+  `dist/index.js` 403,833 B (ceiling 407,672, headroom 3,839), compat ESM
+  18,463/18,715 B (headroom 252) and CJS 300/306 B (headroom 6). Isolated
+  4 MB warmup separated row ~345 ms heap +75.1/+4.0 MiB, arrayBuffers +15.3,
+  external +15.3, RSS +171-174 MiB; OSC32 78 ms heap +4.2, arrayBuffers 0.0,
+  RSS +4.9; gap ESC/BEL 146 ms heap +79.9, arrayBuffers +7.6, RSS +97.8; OSC
+  repeats 137 ms heap +17.2, arrayBuffers +2.5, RSS +32.4; single
+  `%25`/`%C3%28`/`%07` heap +24.1/+50.8/+30.3 MiB, arrayBuffers
+  +30.5/+30.5/+30.5 MiB. Further CLI growth needs byte reduction or explicit
+  user approval; S20 re-baselines final 0.9.0 sizes.
+  Task 9.2 remains unchecked pending host rows 1-5.
   Remaining for the separate host worker after reviews/fixer: browser/host rows
   1–5 (URI/name-leak inspection) or a written approved exception, and final
   review sign-off; task stays unchecked until then.

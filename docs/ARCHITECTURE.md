@@ -395,7 +395,9 @@ and is covered by real producer fixtures.
   split mid-escape. Sanitizing between passes clears frozen markers so a
   decoded control/`Cf`/ANSI sequence removed from inside a `%XX` escape lets
   newly adjacent `%XX` units decode on a later pass within the four-pass cap
-  while `%FF` and other permanently invalid bytes/sequences stay opaque; an
+  (returning any decoded view clears frozen markers), residual percent
+  encodings after the cap are emitted from kept raw spans to stay
+  re-parse-stable, while `%FF` and other permanently invalid bytes/sequences stay opaque; an
   invalid fragment can decode on a later pass once removal makes its bytes
   adjacent valid `%XX` units (for example
   `file://alice%40localhost%2F%C3%07%A9/login.feature` displays
@@ -419,9 +421,15 @@ and is covered by real producer fixtures.
   authority or a root are kept. A span inside an authority token's home prefix
   joins before the `@`/`localhost` exception, and trailing whitespace after
   `file:` does not block that token rule. Synthetic separators are zero-width
-  in raw maps; relative `path` and display raw slices follow final
-  kept-character boundaries excluding dropped separator gaps and removed edge
-  bytes while preserving internal surviving encoded chunks. For an
+  in raw maps in both literal-base and decoded views; a post-home user token is
+  dropped atomically even when a removed span contributes a separator inside
+  it, a lone ESC, C1 CSI or malformed escape prefix does not consume the first
+  ASCII letter of a `file:` or drive or home/`Users` token, and leading
+  candidates are suppressed before a `file:` or drive token or an existing
+  separator run of two or more. Relative `path` and display raw slices follow
+  final kept-character boundaries excluding removed raw spans, dropped
+  separator gaps and trimmed edge bytes while preserving internal surviving
+  encoded chunks. For an
   absolute path or file URL it consumes repeated leading `file:` prefixes (also
   encoded) with one cursor, removes an optional drive and a `/mnt/<drive>`
   mount, and removes the authority whenever the decoded sanitized leading prefix
@@ -454,7 +462,8 @@ and is covered by real producer fixtures.
   bytes (in `%C3%28` only `%C3` freezes while `%28` can still decode, raw
   slices preserve `%C3%28` after literal separators and an encoded-separator
   authority remainder can render `%C3(`; permanently invalid `%FF`, overlong
-  `%E0%80%80` and lone continuation bytes stay opaque while invalid fragments
+  `%E0%80%80` and standalone continuation bytes that never gain a valid
+  leading byte stay opaque while invalid fragments
   can decode later once removal makes valid `%XX` bytes adjacent) and resumes
   the following valid
   escapes so `%2F`/`%5C`/`%40` still resolve, `%2F`/`%5C` count as separators at every pass including a leading

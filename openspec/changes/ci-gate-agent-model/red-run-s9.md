@@ -168,7 +168,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   No production code, docs, config or generated artifacts were changed here.
 
 
-## Fixer addenda (rounds 1-6)
+## Fixer addenda (rounds 1-7)
 
 ### Round 1 fixer `1cc3878`
 
@@ -377,3 +377,59 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   +35.8 MiB; `%E0%80%80` 1,656.8 ms heap +8.6/+7.9 MiB, arrayBuffers 0,
   RSS +10.5 MiB. The 32-span 4 MB OSC row uses justified 64/48/128 MiB
   heap/buffer/RSS ceilings and observes 0 retained.
+
+### Round 7 fixer
+
+- Consolidated all six round-6 findings in `src/display-path.ts` without
+  changing ordinary URI/report bytes, attachment/log bodies or compat raw URIs:
+  home-rule suppression inside `vw` marks post-home user tokens atomic across
+  contributed separators; URL escape scanning (`E`/`K`) preserves a token
+  start letter for lone ESC/C1-CSI/malformed prefixes; emitted raw/display/
+  relative slices are built from trimmed kept-character spans via `G` and
+  `Y`, excluding removed raw spans, dropped separator gaps and trimmed edge
+  bytes while preserving surviving encoded chunks; decoded-view contributed
+  separators now map to the removed-gap zero-width offset too; leading
+  candidates are suppressed before a `file:`/drive token or existing separator
+  run >=2; early `vw` returns clear frozen bits so newly adjacent `%XX` units
+  decode next pass; residual percent encodings after four passes are emitted
+  from kept raw spans so output re-parses stably; per-segment `PartObj`
+  l/variants replaced by uniform kept-span slices; P/R output-sized
+  preallocation, lazy escape-bound getters, trimmed fast path and token-start
+  cache cut memory and loop cost.
+- Added 127 regressions for S9 total 624/624 green: standalone `%1B`, `%2F`,
+  `%1B%2F7` and short token deterministic fuzz pieces, direct
+  `/5%1B%2F7//e` and `file:///home/<user>/proj/%2F%1B%2F%07login` chains, all
+  home/Users/drive/UNC split-separator variants, bare ESC/C1-CSI/malformed
+  token cases, raw-span edge start/middle/end/only-edge matrices for
+  NUL/BEL/SGR/bidi/BOM, dropped slash-gap guards, leading candidate guards for
+  literal/encoded/CSI/OSC before `file://<user>@localhost/...`, `//...` and
+  `file://localhost`, adjacent `%2f` recovery, and four/five-pass residual
+  host/scheme/drive/relative chains. Six prior hardening expectations were
+  updated to the secure outputs (removed raw `%07`/ANSI spans no longer shown;
+  `%00\u001b/home`/`%2F\u001b/home` de-home to empty) with all prior test cases
+  kept.
+- Tightened perf/memory guards: separated 96/24/48/192, OSC-32 24/8/40/64,
+  OSC repeats 48/16/64 (buffer <=16), gap 96/24/128 (buffer <=24), single
+  rows 80/56/128, 144/64/192, 72/56/112, 48/8/96; GC settle before retained
+  checks, median-5 measured calls with *8+5 ratios while keeping the *12+2
+  multi-pass shape test; 4 MB rows assert exact `a/a/login.feature`.
+- Docs/evidence/pins updated: standalone-continuation qualifier, zero-width both
+  literal-base and decoded views, restored baseline authority-split pin,
+  source legend names/flags, BOM and round-6 marker removed, perf/docs pins
+  and this record aligned. Verification on this host: `npm run check` green
+  (159/159 files, 3,591 passed / 58 skipped; coverage 95.96 %/90.36 %/97.23 %
+  /97.11 %; display-path 98.21 %/96.45 %/100 %/99.31 %); `npm run test:e2e`
+  green this run (572 passed / 10 skipped on Chromium, Firefox and WebKit);
+  `npm run package:check` (100 entries, publint/attw good); `openspec validate
+  ci-gate-agent-model --strict` valid; `npm run hygiene`; default report hash
+  `d941cd76` unchanged; ordinary fixtures/public declarations and internal
+  `dist/display-path.d.ts` pin unchanged (`24047463`, manifest `7df01059`).
+  Bundles `dist/cli.js` 473,768 B (ceiling 473,820, headroom 52),
+  `dist/index.js` 403,833 B (ceiling 407,672, headroom 3,839), compat ESM
+  18,463/18,715 B (headroom 252) and CJS 300/306 B (headroom 6). Isolated
+  warmup 4 MB separated row ~345 ms heap +75.1/+4.0 MiB, arrayBuffers +15.3,
+  external +15.3, RSS +171-174 MiB; OSC32 78 ms heap +4.2, arrayBuffers 0.0,
+  RSS +4.9; gap ESC/BEL 146 ms heap +79.9, arrayBuffers +7.6, RSS +97.8; OSC
+  repeats 137 ms heap +17.2, arrayBuffers +2.5, RSS +32.4; single
+  `%25`/`%C3%28`/`%07` heap +24.1/+50.8/+30.3 MiB, arrayBuffers
+  +30.5/+30.5/+30.5 MiB.
