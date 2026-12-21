@@ -237,6 +237,40 @@ describe('display URI terminal and control state machine', () => {
     },
     { name: 'C1 CSI abort on C0', uri: 'a\u009b\u0007b', expected: 'ab' },
     { name: 'CSI at EOF aborts', uri: 'a\u001b[0', expected: 'a' },
+    // Final byte ranges consume their final for ESC, CSI and bare C1 CSI.
+    { name: 'ESC final lower digit bound', uri: 'a\u001b0b', expected: 'ab' },
+    { name: 'ESC final tilde bound', uri: 'a\u001b~b', expected: 'ab' },
+    { name: 'ESC final lowercase letter', uri: 'a\u001bzb', expected: 'ab' },
+    {
+      name: 'ESC intermediate final lower digit bound',
+      uri: 'a\u001b(0b',
+      expected: 'ab',
+    },
+    {
+      name: 'ESC intermediate final tilde bound',
+      uri: 'a\u001b(~b',
+      expected: 'ab',
+    },
+    {
+      name: 'ESC intermediate final lowercase letter',
+      uri: 'a\u001b(zb',
+      expected: 'ab',
+    },
+    { name: 'CSI final at-sign bound', uri: 'a\u001b[@b', expected: 'ab' },
+    { name: 'CSI final tilde bound', uri: 'a\u001b[0~b', expected: 'ab' },
+    { name: 'CSI final lowercase letter', uri: 'a\u001b[0zb', expected: 'ab' },
+    {
+      name: 'C1 CSI final at-sign bound',
+      uri: 'a\u009b0@b',
+      expected: 'ab',
+    },
+    { name: 'C1 CSI final tilde bound', uri: 'a\u009b0~b', expected: 'ab' },
+    {
+      name: 'C1 CSI final lowercase letter',
+      uri: 'a\u009b0zb',
+      expected: 'ab',
+    },
+    { name: 'C1 CSI full final alone', uri: 'a\u009b@b', expected: 'ab' },
   ])('strips $name and stays idempotent', ({ uri, expected }) => {
     expect(displayUri(uri)).toBe(expected);
     expectRelativeCanonical(uri, expected);
@@ -267,6 +301,35 @@ describe('display URI terminal and control state machine', () => {
     expect(displayUri(uri)).not.toContain('lice');
   });
 
+  const escapePrefixes = [
+    ['bare literal CSI', 'a\u001b[a'],
+    ['bare literal C1 CSI', 'a\u009ba'],
+    ['generic ESC', 'a\u001ba'],
+    ['nested drive letter and bare CSI', '%2561\u001b[a'],
+    ['nested drive letter and C1 CSI', '%2561\u009ba'],
+    ['nested drive letter and generic ESC', '%2561\u001ba'],
+  ];
+  const escapeSuffixes = [
+    `:/home/${USER}/proj/login.feature`,
+    `%3A/Users/${USER}/proj/login.feature`,
+    `:%2FUsers/${USER}/proj/login.feature`,
+    `%3A%5C/home/${USER}/proj/login.feature`,
+  ];
+  it.each(
+    escapePrefixes.flatMap(([prefixName, prefix]) =>
+      escapeSuffixes.map((suffix) => ({
+        name: `${prefixName} before ${suffix.slice(0, 14)}`,
+        uri: `${prefix}${suffix}`,
+      })),
+    ),
+  )(
+    'consumes a drive final byte after an ASCII letter for $name',
+    ({ uri }) => {
+      expect(displayUri(uri)).toBe(TARGET);
+      expectAbsolute(uri, TARGET);
+    },
+  );
+
   it('keeps GAP from supplying a colon or drive match', () => {
     expect(displayUri('a\u0007/b')).toBe('a/b');
     expectRelativeCanonical('a\u0007/b', 'a/b');
@@ -285,9 +348,9 @@ describe('display URI terminal and control state machine', () => {
   it('removes controls, bidi marks, noncharacters and lone surrogates', () => {
     expect(displayUri('features/a\u0007b.feature')).toBe('features/ab.feature');
     for (const codePoint of [
-      0x0000, 0x0007, 0x0009, 0x000a, 0x000d, 0x001b, 0x007f, 0x0085, 0x009b,
-      0x00ad, 0x061c, 0x200b, 0x200e, 0x200f, 0x202a, 0x202e, 0x2028, 0x2029,
-      0x2066, 0x2069, 0xfdd0, 0xfeff, 0xfffe, 0xffff, 0x1d173, 0xe0001,
+      0x0000, 0x0007, 0x0009, 0x000a, 0x000d, 0x007f, 0x0085, 0x00ad, 0x061c,
+      0x200b, 0x200e, 0x200f, 0x202a, 0x202e, 0x2028, 0x2029, 0x2066, 0x2069,
+      0xfdd0, 0xfeff, 0xfffe, 0xffff, 0x1d173, 0xe0001,
     ]) {
       const control = String.fromCodePoint(codePoint);
       const uri = `features/a${control}b.feature`;
@@ -550,6 +613,48 @@ describe('display URI authority, userinfo and scoped @ fold', () => {
       expected: TARGET,
       parts: ['proj', 'login.feature'],
       forbidden: ['alice', 'bob'],
+    },
+    {
+      name: 'hidden authority Users root before at-sign drops user',
+      uri: 'file://Use\u0007rs@localhost/alice/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob', '@localhost'],
+    },
+    {
+      name: 'hidden authority home root before at-sign drops user',
+      uri: 'file://h\u0007ome@localhost/alice/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob', '@localhost'],
+    },
+    {
+      name: 'hidden UNC Users root before at-sign drops user',
+      uri: '//Use\u0007rs@localhost/alice/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob', '@localhost'],
+    },
+    {
+      name: 'hidden authority home root between at-signs drops user',
+      uri: 'file://alice@h\u0007ome@localhost/alice/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob', '@localhost'],
+    },
+    {
+      name: 'hidden authority Users root before at-sign drops user-only path',
+      uri: 'file://Use\u0007rs@localhost/alice',
+      expected: '',
+      parts: [],
+      forbidden: ['alice', 'bob', '@localhost'],
+    },
+    {
+      name: 'hidden authority Users root before at-sign protects parent',
+      uri: 'file://Use\u0007rs@localhost/../alice/proj/login.feature',
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      forbidden: ['alice', 'bob', '@localhost'],
     },
     {
       name: 'hidden authority fold homePrefix drops user',
@@ -1923,6 +2028,12 @@ describe('display URI deterministic seeded fuzz corpus', () => {
       `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
       `file://Use\u0007rs/../alice/proj/login.feature`,
       `file://Use/rs\u0007@localhost/../alice/proj/login.feature`,
+      `file://Use\u0007rs@localhost/alice/proj/login.feature`,
+      `file://h\u0007ome@localhost/alice/proj/login.feature`,
+      `//Use\u0007rs@localhost/alice/proj/login.feature`,
+      `file://alice@h\u0007ome@localhost/alice/proj/login.feature`,
+      `file://Use\u0007rs@localhost/alice`,
+      `file://Use\u0007rs@localhost/../alice/proj/login.feature`,
     ];
     for (const uri of seeds) {
       const display = displayUri(uri);

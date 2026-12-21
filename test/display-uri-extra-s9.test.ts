@@ -124,13 +124,28 @@ describe('display URI S9 revision edge coverage', () => {
       `a${ESC}[%3A${ESC}Pdata${ESC}x/Users/alice/proj/login.feature`,
       'a',
     );
-    expect(
-      displayUri(`a${ESC}[%3A\u009bb/Users/alice/proj/login.feature`),
-    ).toBe('ab/Users/alice/proj/login.feature');
-    expectCanonical(
-      `a${ESC}[%3A\u009bb/Users/alice/proj/login.feature`,
-      'ab/Users/alice/proj/login.feature',
-    );
+    expectAbsolute(`a${ESC}[%3A\u009bb/Users/alice/proj/login.feature`, TARGET);
+    expectAbsolute(`a${ESC}[%3A\u001ba/Users/alice/proj/login.feature`, TARGET);
+  });
+
+  it.each([
+    ['ESC lowercase final', `a${ESC}z`, 'a'],
+    ['ESC lowercase final before text', `a${ESC}zb`, 'ab'],
+    ['ESC final b', `a${ESC}b`, 'a'],
+    ['ESC final digit', `a${ESC}0b`, 'ab'],
+    ['ESC final tilde', `a${ESC}~b`, 'ab'],
+    ['generic ESC final x', `a${ESC}xb`, 'ab'],
+    ['ESC intermediate lowercase final', `a${ESC}(bc`, 'ac'],
+    ['C1 CSI lowercase final', `a\u009bb`, 'a'],
+    ['C1 CSI lowercase final before text', `a\u009bbb`, 'ab'],
+    ['C1 CSI final at sign', `a\u009b@b`, 'ab'],
+    ['ESC CSI lowercase final', `a${ESC}[0ab`, 'ab'],
+    ['ESC CSI uppercase final', `a${ESC}[0Ab`, 'ab'],
+    ['ESC CSI final at sign', `a${ESC}[@b`, 'ab'],
+    ['ESC CSI final tilde', `a${ESC}[~b`, 'ab'],
+  ])('consumes terminal final bytes for %s', (_name, uri, expected) => {
+    expect(displayUri(uri)).toBe(expected);
+    expectCanonical(uri, expected);
   });
 
   it.each([
@@ -165,6 +180,30 @@ describe('display URI S9 revision edge coverage', () => {
       ['proj', 'login.feature'],
     ],
     [
+      'gap-split Users hidden authority before at-sign',
+      `file://Use${BEL}rs@localhost/alice/proj/login.feature`,
+      TARGET,
+      ['proj', 'login.feature'],
+    ],
+    [
+      'gap-split home hidden authority before at-sign',
+      `file://h${BEL}ome@localhost/alice/proj/login.feature`,
+      TARGET,
+      ['proj', 'login.feature'],
+    ],
+    [
+      'gap-split home between two at-signs',
+      `file://alice@h${BEL}ome@localhost/alice/proj/login.feature`,
+      TARGET,
+      ['proj', 'login.feature'],
+    ],
+    [
+      'gap-split Users hidden authority user-only',
+      `file://Use${BEL}rs@localhost/alice`,
+      '',
+      [],
+    ],
+    [
       'padded UNC remote host',
       '//  server  /share/home/alice/proj/login.feature',
       'share/proj/login.feature',
@@ -175,5 +214,32 @@ describe('display URI S9 revision edge coverage', () => {
   ])('covers authority trim/empty edge: %s', (_name, uri, expected, parts) => {
     expect(displayUri(uri)).toBe(expected);
     expectAbsolute(uri, expected, parts);
+  });
+
+  it('decodes nested and interleaved percent/control chains linearly', () => {
+    for (const layers of [0, 1, 2, 5, 20]) {
+      let nested = '%07';
+      for (let k = 0; k < layers; k += 1) nested = `%0${nested}7`;
+      expect(displayUri(nested), `${layers}:${JSON.stringify(nested)}`).toBe(
+        '',
+      );
+      expect(displayUri(displayUri(nested))).toBe('');
+    }
+    for (const count of [1, 5, 100]) {
+      const alternating = `${'%'.repeat(count)}${'07'.repeat(count)}`;
+      expect(displayUri(alternating), `alternating ${count}`).toBe('');
+      expect(displayUri(displayUri(alternating))).toBe('');
+      const gaps = `%4${BEL.repeat(count)}1`;
+      expect(displayUri(gaps), `gaps ${count}`).toBe('A');
+      expect(displayUri(displayUri(gaps))).toBe('A');
+      const interleaved = `${`%${BEL}`.repeat(count)}41`;
+      const expected = `${'%'.repeat(count - 1)}A`;
+      expect(displayUri(interleaved), `interleaved ${count}`).toBe(expected);
+      expect(displayUri(expected)).toBe(expected);
+    }
+    expect(displayUri(`%F${BEL}F`)).toBe('%FF');
+    expect(displayUri(`%C3${BEL}%A9`)).toBe('é');
+    expect(displayUri(`%C3%07%28`)).toBe('%C3(');
+    expect(displayUri('%FF\u0007%2F')).toBe('%FF/');
   });
 });

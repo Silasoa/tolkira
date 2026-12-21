@@ -8,6 +8,26 @@ const FOUR_MB = 4_000_000;
 const CHILD_TIMEOUT = 60_000;
 const ABSOLUTE_LIMIT_MS = 10_000;
 const LINEAR_FLOOR_MS = 200;
+const BEL = '\u0007';
+const ESC = '\u001b';
+
+function nestedWrap(layers: number): string {
+  let nested = '%07';
+  for (let k = 0; k < layers; k += 1) nested = `%0${nested}7`;
+  return nested;
+}
+
+function alternatingPercents(count: number): string {
+  return `${'%'.repeat(count)}${'07'.repeat(count)}`;
+}
+
+function interleavedPercents(count: number): string {
+  return `${`%${BEL}`.repeat(count)}41`;
+}
+
+function nestedColonCsi(count: number): string {
+  return `a${`${ESC}[:`.repeat(count)}/x/Users/${USER}/proj/login.feature`;
+}
 
 interface Timed {
   ms: number;
@@ -52,6 +72,10 @@ async function memoryChild(setup: string): Promise<MemoryRow> {
   );
 }
 
+// Ceilings keep >=20% headroom on the reference host (Node 26.15.1,
+// Windows): the worst measured 4 MB row was 207.6 MiB peak heap (320 MiB
+// ceiling) and 285.1 MiB peak RSS (448 MiB ceiling). The previous 256/384 MiB
+// ceilings left only 18.9% heap headroom, too tight for CI variance.
 function expectMemory(
   result: MemoryRow,
   name: string,
@@ -59,14 +83,14 @@ function expectMemory(
 ): void {
   expect(result.ok, name).toBe(true);
   expect(result.ms, name).toBeLessThan(limits.ms ?? ABSOLUTE_LIMIT_MS);
-  expect(result.ph, `${name} peak heap`).toBeLessThan(limits.peakHeap ?? 256);
+  expect(result.ph, `${name} peak heap`).toBeLessThan(limits.peakHeap ?? 320);
   expect(result.pb, `${name} peak buffers`).toBeLessThan(
     limits.peakBuffers ?? 96,
   );
   expect(result.pe, `${name} peak external`).toBeLessThan(
     limits.peakExternal ?? 128,
   );
-  expect(result.pr, `${name} peak RSS`).toBeLessThan(limits.peakRss ?? 384);
+  expect(result.pr, `${name} peak RSS`).toBeLessThan(limits.peakRss ?? 448);
   expect(result.rh, `${name} retained heap`).toBeLessThan(
     limits.retainedHeap ?? 64,
   );
@@ -227,6 +251,21 @@ __out({
       segment: '\u001b]0;title\u001b\\',
       expected: JSON.stringify(TARGET),
     },
+    {
+      name: 'literal C1 CSI lowercase-final repeats',
+      segment: '\u009ba',
+      expected: JSON.stringify(TARGET),
+    },
+    {
+      name: 'generic ESC lowercase-final repeats',
+      segment: '\u001ba',
+      expected: JSON.stringify(TARGET),
+    },
+    {
+      name: 'C1 CSI lowercase-final drive-colon repeats',
+      segment: '\u009ba%3A/',
+      expected: JSON.stringify(TARGET),
+    },
   ])(
     'keeps 4 MB $name within time and memory ceilings',
     async ({ name, segment, expected }) => {
@@ -270,6 +309,12 @@ const expected = 'proj';`,
       name: 'repeated single C1 introducers',
       setup: `const uri = ${JSON.stringify(BASE)} + '\\u009b'.repeat(${FOUR_MB});
 const expected = 'proj';`,
+    },
+    {
+      name: 'drive-final lowercase C1 CSI and encoded colon repeats',
+      setup: `const count = 800_000;
+const uri = '1\\u009ba:/'.repeat(count);
+const expected = '1:/'.repeat(count);`,
     },
   ])(
     'keeps 4 MB $name within time and memory ceilings',
@@ -552,6 +597,74 @@ __out({
       expect(result.small.ok).toBe(true);
       expect(result.large.ok).toBe(true);
       expect(result.large.ms).toBeLessThan(6000);
+      expect(result.large.ms).toBeLessThanOrEqual(
+        linearLimit(result.small.ms, 12),
+      );
+    },
+    CHILD_TIMEOUT,
+  );
+
+  it.each([
+    {
+      name: 'nested percent/control wraps',
+      smallUri: nestedWrap(2000),
+      largeUri: nestedWrap(8000),
+      expectedSmall: '',
+      expectedLarge: '',
+    },
+    {
+      name: 'alternating percent and control chains',
+      smallUri: alternatingPercents(10_000),
+      largeUri: alternatingPercents(40_000),
+      expectedSmall: '',
+      expectedLarge: '',
+    },
+    {
+      name: 'interleaved malformed percent/control chains',
+      smallUri: interleavedPercents(10_000),
+      largeUri: interleavedPercents(40_000),
+      expectedSmall: `${'%'.repeat(9_999)}A`,
+      expectedLarge: `${'%'.repeat(39_999)}A`,
+    },
+    {
+      name: 'nested colon-guarded CSI spans',
+      smallUri: nestedColonCsi(1600),
+      largeUri: nestedColonCsi(6400),
+      expectedSmall: 'x/proj/login.feature',
+      expectedLarge: 'x/proj/login.feature',
+    },
+  ])(
+    'keeps $name linear with fresh-child medians and absolute ceilings',
+    async ({ smallUri, largeUri, expectedSmall, expectedLarge }) => {
+      const result = await runPerfChild<{
+        small: Timed;
+        large: Timed;
+      }>(
+        `const smallUri = ${JSON.stringify(smallUri)};
+const largeUri = ${JSON.stringify(largeUri)};
+const small = __measured(smallUri, 5);
+const large = __measured(largeUri, 5);
+__out({
+  small: {
+    ...small,
+    ok:
+      small.display === ${JSON.stringify(expectedSmall)} &&
+      !small.display.includes('alice') &&
+      displayUri(small.display) === small.display,
+  },
+  large: {
+    ...large,
+    ok:
+      large.display === ${JSON.stringify(expectedLarge)} &&
+      !large.display.includes('alice') &&
+      displayUri(large.display) === large.display,
+  },
+});`,
+        CHILD_TIMEOUT,
+      );
+      expect(result.small.ok).toBe(true);
+      expect(result.large.ok).toBe(true);
+      expect(result.large.ms).toBeLessThan(3000);
       expect(result.large.ms).toBeLessThanOrEqual(
         linearLimit(result.small.ms, 12),
       );

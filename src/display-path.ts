@@ -17,6 +17,16 @@ const COLON = 0x3a;
 const AT = 0x40;
 const DOT = 0x2e;
 const ESC = 0x1b;
+const HOME_TOKENS = [0x68, 0x6f, 0x6d, 0x65];
+
+const ESCAPE_INTERMEDIATE_MIN = 0x20;
+const ESCAPE_INTERMEDIATE_MAX = 0x2f;
+const ESCAPE_FINAL_MIN = 0x30;
+const ESCAPE_FINAL_MAX = 0x7e;
+const CSI_PARAM_MIN = 0x20;
+const CSI_PARAM_MAX = 0x3f;
+const CSI_FINAL_MIN = 0x40;
+const CSI_FINAL_MAX = 0x7e;
 
 const enum SegmentKind {
   Plain = 0,
@@ -124,475 +134,383 @@ function decodeUtf8(bytes: number[]): number {
   );
 }
 
-interface DecodedStream {
-  toks: Tokens;
-  changed: boolean;
+// Pure percent decoding pass over raw input: strict UTF-8 fixed point,
+// invalid byte escapes keep their original spelling. Decoded output stays on
+// the stack and is re-read immediately with following input.
+function decodePercent(source: Tokens): Tokens {
+  const out: Tokens = [];
+  for (const token of source) {
+    out.push(token);
+    for (;;) {
+      const top = out.length - 1;
+      if (top < 0) break;
+      const last = out[top]!;
+      if (last === GAP || hexValue(last) < 0) break;
+      const decoded = decodeSuffixStart(out);
+      if (decoded === null) break;
+      out.length = decoded.start;
+      out.push(decoded.cp);
+    }
+  }
+  return out;
 }
 
-function strictStep(pending: number[], byte: number): boolean {
-  for (;;) {
-    if (pending.length === 0) {
-      if (byte < 0x80) return true;
-      if (utf8Length(byte) > 1) pending.push(byte);
+const enum TermState {
+  Ground = 0,
+  Escape = 1,
+  EscapeIntermediate = 2,
+  Csi = 3,
+  CsiColon = 4,
+  Osc = 5,
+  OscEscape = 6,
+  Str = 7,
+  StrEscape = 8,
+}
+
+const BEL = 0x07;
+const BACKSLASH_CP = 0x5c;
+const C1_CSI = 0x9b;
+const C1_ST = 0x9c;
+const C1_OSC = 0x9d;
+const C1_DCS = 0x90;
+const C1_SOS = 0x98;
+const C1_PM = 0x9e;
+const C1_APC = 0x9f;
+
+interface Triple {
+  start: number;
+  end: number;
+  byte: number;
+}
+
+function tripleEndingAt(toks: Tokens, end: number): Triple | null {
+  const h2 = hexValue(toks[end]!);
+  if (h2 < 0) return null;
+  let i = end - 1;
+  while (i >= 0 && toks[i] === GAP) i -= 1;
+  if (i < 0) return null;
+  const h1 = hexValue(toks[i]!);
+  if (h1 < 0) return null;
+  i -= 1;
+  while (i >= 0 && toks[i] === GAP) i -= 1;
+  if (i < 0 || toks[i] !== PERCENT) return null;
+  return { start: i, end, byte: (h1 << 4) | h2 };
+}
+
+function tripleEndingBefore(toks: Tokens, limit: number): Triple | null {
+  let i = limit - 1;
+  while (i >= 0 && toks[i] === GAP) i -= 1;
+  if (i < 0) return null;
+  return tripleEndingAt(toks, i);
+}
+
+// Returns the start index and code point of a valid strict-UTF-8 percent
+// sequence ending at the top of the stack. Single ASCII triples reduce
+// immediately; multi-byte sequences look back at most four triples across gaps.
+function decodeSuffixStart(toks: Tokens): { start: number; cp: number } | null {
+  const top = toks.length - 1;
+  if (top < 0 || toks[top] === GAP) return null;
+  const last = tripleEndingAt(toks, top);
+  if (last === null) return null;
+  if (last.byte < 0x80) return { start: last.start, cp: last.byte };
+  if (last.byte > 0xbf) return null;
+  const bytes = [last.byte];
+  let limit = last.start;
+  while (bytes.length < 4) {
+    const prev = tripleEndingBefore(toks, limit);
+    if (prev === null) return null;
+    if (prev.byte >= 0x80 && prev.byte <= 0xbf) {
+      bytes.unshift(prev.byte);
+      limit = prev.start;
+      continue;
+    }
+    const len = utf8Length(prev.byte);
+    if (len !== bytes.length + 1) return null;
+    const seq = [prev.byte, ...bytes];
+    for (let k = 1; k < len; k += 1) {
+      const range = contRange(seq[0]!, k);
+      if (seq[k]! < range[0] || seq[k]! > range[1]) return null;
+    }
+    return { start: prev.start, cp: decodeUtf8(seq) };
+  }
+  return null;
+}
+
+// Terminal stripping and gap-aware percent fixed point share one stack:
+// terminal output is appended to `out`, and a suffix percent escape is
+// decoded immediately and fed back through the terminal state machine.
+function canonicalize(uri: string): Tokens {
+  const decoded = decodePercent(tokenize(uri));
+  const out: Tokens = [];
+  const feedback: Tokens = [];
+  const frames: number[] = [];
+  let state = TermState.Ground;
+  let colonGap = 0;
+  let pos = 0;
+
+  const reduceSuffix = (): void => {
+    for (;;) {
+      const top = out.length - 1;
+      if (top < 0) return;
+      const last = out[top]!;
+      if (last === GAP || hexValue(last) < 0) return;
+      const triple = tripleEndingAt(out, top);
+      if (triple === null) return;
+      // Remove gaps inside the syntactic triple and between adjacent triples
+      // of the same percent run, even when the bytes stay invalid literals.
+      let changed = false;
+      let start = triple.start;
+      let h1idx = top - 1;
+      while (h1idx > start && out[h1idx] === GAP) h1idx -= 1;
+      if (h1idx !== start + 1 || top - 1 !== h1idx) {
+        const h1tok = out[h1idx]!;
+        const h2tok = out[top]!;
+        out.length = start;
+        out.push(PERCENT, h1tok, h2tok);
+        changed = true;
+      }
+      const prev = tripleEndingBefore(out, start);
+      if (prev !== null && start - 1 > prev.end) {
+        out.splice(prev.end + 1, start - 1 - prev.end);
+        changed = true;
+      }
+      if (changed) continue;
+      const decodedSeq = decodeSuffixStart(out);
+      if (decodedSeq === null) return;
+      out.length = decodedSeq.start;
+      feedback.push(decodedSeq.cp);
+      return;
+    }
+  };
+
+  const receive = (token: number): void => {
+    out.push(token);
+    reduceSuffix();
+  };
+
+  const emitGap = (): void => {
+    if (frames.length > 0) {
+      frames[frames.length - 1] = frames[frames.length - 1]! + 1;
+    } else {
+      receive(GAP);
+    }
+  };
+
+  const spanGap = (): void => {
+    if (frames.length > 0) {
+      const outer = frames.pop()!;
+      state = TermState.CsiColon;
+      colonGap = outer + 1;
+      return;
+    }
+    state = TermState.Ground;
+    receive(GAP);
+  };
+
+  const startSpan = (token: number): boolean => {
+    if (token === ESC) {
+      state = TermState.Escape;
+    } else if (token === C1_CSI) {
+      state = TermState.Csi;
+    } else if (token === C1_OSC) {
+      state = TermState.Osc;
+    } else if (
+      token === C1_DCS ||
+      token === C1_SOS ||
+      token === C1_PM ||
+      token === C1_APC
+    ) {
+      state = TermState.Str;
+    } else {
       return false;
     }
-    const range = contRange(pending[0]!, pending.length);
-    if (byte < range[0] || byte > range[1]) {
-      pending.length = 0;
-      continue;
-    }
-    pending.push(byte);
-    if (pending.length === utf8Length(pending[0]!)) {
-      pending.length = 0;
-      return true;
-    }
-    return false;
-  }
-}
+    return true;
+  };
 
-// Cheap first pass: unchanged streams avoid building output arrays.
-function hasPercent(toks: Tokens): boolean {
-  const pending: number[] = [];
-  for (let i = 0; i < toks.length;) {
-    if (toks[i] !== PERCENT) {
-      i += 1;
-      continue;
-    }
-    i += 1;
-    let active = true;
-    let hex = 0;
-    let h1 = 0;
-    let gaps = 0;
-    while (i < toks.length) {
-      const c = toks[i]!;
-      if (c === GAP) {
-        gaps |= active ? 1 : 2;
-        i += 1;
-        continue;
-      }
-      if (!active) {
-        if (c !== PERCENT) {
-          pending.length = 0;
-          break;
+  // Abort before the guarded colon: CSI-prefix gaps, colon visible, then
+  // intervening removable-span gaps, then the slash/backslash itself.
+  const fireGuard = (slash: number): void => {
+    const after = colonGap;
+    let before = 1;
+    for (const frame of frames) before += 1 + frame;
+    colonGap = 0;
+    frames.length = 0;
+    state = TermState.Ground;
+    for (let i = 0; i < before; i += 1) receive(GAP);
+    receive(COLON);
+    for (let i = 0; i < after; i += 1) receive(GAP);
+    receive(slash);
+  };
+
+  const step = (input: number): void => {
+    let token = input;
+    for (;;) {
+      if (state === TermState.Ground) {
+        if (startSpan(token)) return;
+        if (isCtl(token)) {
+          receive(GAP);
+          return;
         }
-        active = true;
-        hex = 0;
-        gaps &= 2;
-        i += 1;
+        receive(token);
+        return;
+      }
+      if (state === TermState.Escape) {
+        if (token === 0x5b) {
+          state = TermState.Csi;
+          return;
+        }
+        if (token === 0x5d) {
+          state = TermState.Osc;
+          return;
+        }
+        if (
+          token === 0x50 ||
+          token === 0x5f ||
+          token === 0x5e ||
+          token === 0x58
+        ) {
+          state = TermState.Str;
+          return;
+        }
+        if (
+          token >= ESCAPE_INTERMEDIATE_MIN &&
+          token <= ESCAPE_INTERMEDIATE_MAX
+        ) {
+          state = TermState.EscapeIntermediate;
+          return;
+        }
+        if (token >= ESCAPE_FINAL_MIN && token <= ESCAPE_FINAL_MAX) {
+          spanGap();
+          return;
+        }
+        spanGap();
         continue;
       }
-      const v = hexValue(c);
-      if (v < 0) {
-        pending.length = 0;
-        break;
-      }
-      i += 1;
-      if (hex === 0) {
-        h1 = v;
-        hex = 1;
+      if (state === TermState.EscapeIntermediate) {
+        if (
+          token >= ESCAPE_INTERMEDIATE_MIN &&
+          token <= ESCAPE_INTERMEDIATE_MAX
+        ) {
+          return;
+        }
+        if (token >= ESCAPE_FINAL_MIN && token <= ESCAPE_FINAL_MAX) {
+          spanGap();
+          return;
+        }
+        spanGap();
         continue;
       }
-      hex = 0;
-      active = false;
-      if (gaps !== 0) return true;
-      if (strictStep(pending, (h1 << 4) | v)) return true;
-    }
-  }
-  return false;
-}
-
-function pushSpellings(target: Tokens, pendingTok: Tokens): void {
-  for (const token of pendingTok) target.push(token);
-}
-
-function feedByte(
-  byte: number,
-  hex1Token: number,
-  hex2Token: number,
-  run: Tokens,
-  pending: number[],
-  pendingTok: Tokens,
-): boolean {
-  let produced = false;
-  for (;;) {
-    if (pending.length === 0) {
-      if (byte < 0x80) {
-        run.push(byte);
-        return true;
+      if (state === TermState.Csi) {
+        if (token === COLON) {
+          state = TermState.CsiColon;
+          colonGap = 0;
+          return;
+        }
+        if (token >= CSI_PARAM_MIN && token <= CSI_PARAM_MAX) return;
+        if (token >= CSI_FINAL_MIN && token <= CSI_FINAL_MAX) {
+          spanGap();
+          return;
+        }
+        spanGap();
+        continue;
       }
-      if (utf8Length(byte) > 1) {
-        pending.push(byte);
-        pendingTok.push(PERCENT, hex1Token, hex2Token);
-        return produced;
+      if (state === TermState.CsiColon) {
+        if (startSpan(token)) {
+          frames.push(colonGap);
+          colonGap = 0;
+          return;
+        }
+        if (isCtl(token)) {
+          colonGap += 1;
+          return;
+        }
+        if (token === SLASH || token === BACKSLASH_CP) {
+          fireGuard(token);
+          return;
+        }
+        const gaps = colonGap;
+        colonGap = 0;
+        for (let i = 0; i < gaps; i += 1) emitGap();
+        state = TermState.Csi;
+        continue;
       }
-      run.push(PERCENT, hex1Token, hex2Token);
-      return produced;
-    }
-    const lead = pending[0]!;
-    const range = contRange(lead, pending.length);
-    if (byte >= range[0] && byte <= range[1]) {
-      pending.push(byte);
-      pendingTok.push(PERCENT, hex1Token, hex2Token);
-      if (pending.length === utf8Length(lead)) {
-        run.push(decodeUtf8(pending));
-        pending.length = 0;
-        pendingTok.length = 0;
-        return true;
+      if (state === TermState.Osc) {
+        if (token === BEL || token === C1_ST) {
+          spanGap();
+          return;
+        }
+        if (token === ESC) {
+          state = TermState.OscEscape;
+          return;
+        }
+        return;
       }
-      return produced;
-    }
-    pushSpellings(run, pendingTok);
-    pending.length = 0;
-    pendingTok.length = 0;
-  }
-}
-
-/**
- * Percent-decodes gap-transparent runs to a fixed point. Runs decode
- * byte-wise with strict UTF-8; invalid bytes keep their original `%HH`
- * spelling. Decoded output and following input are rescanned through a
- * LIFO block buffer so nested layers stay linear.
- */
-function decode(source: Tokens): DecodedStream {
-  if (!hasPercent(source)) return { toks: source, changed: false };
-  const out: Tokens = [];
-  const work: Array<{ toks: Tokens; pos: number }> = [];
-  const pending: number[] = [];
-  const spellings: Tokens = [];
-  const part: Tokens = [];
-  let run: Tokens = [];
-  let kept: Tokens = [];
-  let pos = 0;
-  let pushed: number | undefined;
-  let changed = false;
-  let between = 0;
-
-  const read = (): number | undefined => {
-    if (pushed !== undefined) {
-      const token = pushed;
-      pushed = undefined;
-      return token;
-    }
-    while (work.length > 0) {
-      const block = work[work.length - 1]!;
-      if (block.pos < block.toks.length) {
-        const token = block.toks[block.pos]!;
-        block.pos += 1;
-        return token;
+      if (state === TermState.OscEscape) {
+        if (token === BACKSLASH_CP || token === BEL || token === C1_ST) {
+          spanGap();
+          return;
+        }
+        if (token === ESC) return;
+        state = TermState.Osc;
+        return;
       }
-      work.pop();
+      if (state === TermState.Str) {
+        if (token === C1_ST) {
+          spanGap();
+          return;
+        }
+        if (token === ESC) {
+          state = TermState.StrEscape;
+          return;
+        }
+        return;
+      }
+      if (state === TermState.StrEscape) {
+        if (token === BACKSLASH_CP || token === C1_ST) {
+          spanGap();
+          return;
+        }
+        if (token === ESC) return;
+        state = TermState.Str;
+        return;
+      }
+      return;
     }
-    if (pos < source.length) {
-      const token = source[pos]!;
-      pos += 1;
-      return token;
-    }
-    return undefined;
   };
 
-  const push = (toks: Tokens): void => {
-    work.push({ toks, pos: 0 });
+  const drain = (): void => {
+    for (;;) {
+      if (feedback.length > 0) {
+        step(feedback.pop()!);
+      } else if (pos < decoded.length) {
+        step(decoded[pos]!);
+        pos += 1;
+      } else {
+        return;
+      }
+    }
   };
 
-  const finish = (failing: number | undefined): void => {
-    if (pending.length > 0) {
-      pushSpellings(run, spellings);
-      pending.length = 0;
-      spellings.length = 0;
-    }
-    kept.length = 0;
-    for (let g = between; g > 0; g -= 1) kept.push(GAP);
-    for (const item of part) kept.push(item);
-    if (changed) {
-      if (failing !== undefined) kept.push(failing);
-      push(kept);
-      kept = [];
-      push(run);
-      run = [];
+  drain();
+  while (state !== TermState.Ground) {
+    if (state === TermState.CsiColon) {
+      const extra = colonGap;
+      colonGap = 0;
+      if (frames.length > 0) {
+        const outer = frames.pop()!;
+        state = TermState.CsiColon;
+        colonGap = outer + 1 + extra;
+      } else {
+        state = TermState.Ground;
+        receive(GAP);
+        for (let i = 0; i < extra; i += 1) receive(GAP);
+      }
     } else {
-      for (const item of run) out.push(item);
-      for (const item of kept) out.push(item);
-      pushed = failing;
+      spanGap();
     }
-  };
-
-  while (true) {
-    const first = read();
-    if (first === undefined) break;
-    if (first !== PERCENT) {
-      out.push(first);
-      continue;
-    }
-    run.length = 0;
-    changed = false;
-    pending.length = 0;
-    spellings.length = 0;
-    part.length = 0;
-    part.push(PERCENT);
-    between = 0;
-    let gaps = 0;
-    let hexN = 0;
-    let h1 = 0;
-    let h1tok = PERCENT;
-    let active = true;
-    while (true) {
-      const token = read();
-      if (token === undefined) {
-        finish(undefined);
-        break;
-      }
-      if (active) {
-        if (token === GAP) {
-          part.push(GAP);
-          gaps += 1;
-          continue;
-        }
-        const hex = hexValue(token);
-        if (hex < 0) {
-          finish(token);
-          break;
-        }
-        part.push(token);
-        hexN += 1;
-        if (hexN === 1) {
-          h1 = hex;
-          h1tok = token;
-        } else {
-          if (gaps > 0 || between > 0) changed = true;
-          part.length = 0;
-          gaps = 0;
-          hexN = 0;
-          between = 0;
-          active = false;
-          if (
-            feedByte((h1 << 4) | hex, h1tok, token, run, pending, spellings)
-          ) {
-            changed = true;
-          }
-        }
-      } else if (token === GAP) {
-        between += 1;
-      } else if (token === PERCENT) {
-        part.length = 0;
-        part.push(PERCENT);
-        gaps = 0;
-        hexN = 0;
-        active = true;
-      } else {
-        finish(token);
-        break;
-      }
-    }
+    drain();
   }
-  return { toks: out, changed: true };
-}
-
-const isEsc = (cp: number): boolean =>
-  cp === ESC ||
-  cp === 0x9b ||
-  cp === 0x90 ||
-  cp === 0x98 ||
-  cp === 0x9d ||
-  cp === 0x9e ||
-  cp === 0x9f;
-
-// Look-ahead for the CSI drive-colon guard. Returns the next token index,
-// -1 for an unterminated span, or -2-index when an aborting token is
-// reprocessed in GROUND.
-function skipSpan(toks: Tokens, start: number): number {
-  let state =
-    toks[start] === ESC
-      ? 1
-      : toks[start] === 0x9b
-        ? 2
-        : toks[start] === 0x9d
-          ? 4
-          : 5;
-  let bare = state === 2;
-  let i = start + 1;
-  const n = toks.length;
-  while (i < n) {
-    const t = toks[i]!;
-    if (t === GAP) {
-      i += 1;
-      continue;
-    }
-    if (state === 1) {
-      if (t === 0x5b) {
-        state = 2;
-        i += 1;
-      } else if (t === 0x5d) {
-        state = 4;
-        i += 1;
-      } else if (t === 0x50 || t === 0x5f || t === 0x5e || t === 0x58) {
-        state = 5;
-        i += 1;
-      } else if (t >= 0x20 && t <= 0x2f) {
-        state = 3;
-        i += 1;
-      } else if (t >= 0x30 && t <= 0x7e) {
-        return t >= 0x61 && t <= 0x7a ? -2 - i : i + 1;
-      } else return -2 - i;
-      continue;
-    }
-    if (state === 3) {
-      if (t >= 0x20 && t <= 0x2f) i += 1;
-      else if (t >= 0x30 && t <= 0x7e) return i + 1;
-      else return -2 - i;
-      continue;
-    }
-    if (state === 2) {
-      if (bare) {
-        if (t >= 0x61 && t <= 0x7a) return -2 - i;
-        bare = false;
-      }
-      if (t >= 0x20 && t <= 0x3f) i += 1;
-      else if (t >= 0x40 && t <= 0x7e) return i + 1;
-      else return -2 - i;
-      continue;
-    }
-    if ((state === 4 && t === 0x07) || t === 0x9c) return i + 1;
-    if (t === ESC) {
-      if (toks[i + 1] === BACKSLASH) return i + 2;
-      i += 1;
-      continue;
-    }
-    i += 1;
-  }
-  return -1;
-}
-
-function colonGuard(toks: Tokens, start: number): boolean {
-  for (let i = start; i < toks.length;) {
-    const t = toks[i]!;
-    if (t === GAP) {
-      i += 1;
-      continue;
-    }
-    if (t === SLASH || t === BACKSLASH) return true;
-    if (isEsc(t)) {
-      const r = skipSpan(toks, i);
-      if (r === -1) return false;
-      if (r < -1) {
-        const j = -2 - r;
-        const a = toks[j]!;
-        if (a === SLASH || a === BACKSLASH) return true;
-        if (isEsc(a)) {
-          i = j;
-          continue;
-        }
-        if (isCtl(a)) {
-          i = j + 1;
-          continue;
-        }
-        return false;
-      }
-      i = r;
-      continue;
-    }
-    if (isCtl(t)) {
-      i += 1;
-      continue;
-    }
-    return false;
-  }
-  return false;
-}
-
-function strip(source: Tokens): DecodedStream {
-  let state = 0;
-  let bare = false;
-  let changed = false;
-  let i = 0;
-  let o = 0;
-  const put = (t: number): void => {
-    source[o] = t;
-    o += 1;
-  };
-  const gap = (): void => {
-    put(GAP);
-    changed = true;
-  };
-  while (i < source.length) {
-    const t = source[i]!;
-    let advance = true;
-    if (t === GAP) put(GAP);
-    else if (state === 0) {
-      if (t === ESC) state = 1;
-      else if (t === 0x9b) {
-        state = 3;
-        bare = true;
-      } else if (t === 0x9d) state = 4;
-      else if (t === 0x90 || t === 0x98 || t === 0x9e || t === 0x9f) state = 5;
-      else if (isCtl(t)) gap();
-      else put(t);
-    } else if (state === 1) {
-      if (t === 0x5b) {
-        state = 3;
-        bare = false;
-      } else if (t === 0x5d) state = 4;
-      else if (t === 0x50 || t === 0x5f || t === 0x5e || t === 0x58) state = 5;
-      else if (t >= 0x20 && t <= 0x2f) state = 2;
-      else {
-        gap();
-        state = 0;
-        if (t < 0x30 || t > 0x7e || (t >= 0x61 && t <= 0x7a)) advance = false;
-      }
-    } else if (state === 2) {
-      if (t >= 0x30 && t <= 0x7e) {
-        gap();
-        state = 0;
-      } else if (t < 0x20 || t > 0x2f) {
-        gap();
-        state = 0;
-        advance = false;
-      }
-    } else if (state === 3) {
-      if (bare && t >= 0x61 && t <= 0x7a) {
-        gap();
-        state = 0;
-        bare = false;
-        advance = false;
-      } else {
-        bare = false;
-        if (t === COLON) {
-          if (colonGuard(source, i + 1)) {
-            gap();
-            put(COLON);
-            state = 0;
-          }
-        } else if (t < 0x20 || t > 0x3f) {
-          gap();
-          state = 0;
-          if (t < 0x40 || t > 0x7e) advance = false;
-        }
-      }
-    } else if ((state === 4 && t === 0x07) || t === 0x9c) {
-      gap();
-      state = 0;
-    } else if (t === ESC && source[i + 1] === BACKSLASH) {
-      gap();
-      state = 0;
-      i += 1;
-    }
-    if (advance) i += 1;
-  }
-  if (state !== 0) gap();
-  if (changed) {
-    source.length = o;
-    return { toks: source, changed: true };
-  }
-  return { toks: source, changed: false };
-}
-
-function canon(uri: string): Tokens {
-  let toks = tokenize(uri);
-  while (true) {
-    const decoded = decode(toks);
-    const stripped = strip(decoded.toks);
-    if (!decoded.changed && !stripped.changed) return stripped.toks;
-    toks = stripped.toks;
-  }
+  return out;
 }
 
 function trim(
@@ -656,13 +574,9 @@ function textOf(toks: Tokens, from = 0, to = toks.length): string {
   return pieces.join('');
 }
 
-/**
- * Matches one ASCII pat from `start`; GAP toks may be skipped or
- * match one pat code point except the colon, which must be visible.
- * Returns the index just past the match, or -1.
- */
 const MARKERS = ['home', 'users', 'documents and settings'] as const;
 
+/** Bitmask of pattern positions matching one ASCII-case-folded token. */
 function chMask(pat: string, token: number): number {
   let mask = 0;
   const lower = asciiLower(token);
@@ -728,6 +642,7 @@ function homeEnd(toks: Tokens, from: number): boolean {
 }
 
 // A GAP may match a marker letter, but a match needs a visible pattern char.
+// Returns 1 for a home segment, 2 for a homePrefix, 0 for no match.
 function scanMarker(toks: Tokens, start: number, pat: string): 0 | 1 | 2 {
   const len = pat.length;
   const positions = (1 << len) - 1;
@@ -786,6 +701,21 @@ function markerOf(toks: Tokens): 0 | 1 | 2 {
     }
   }
   return prefix ? 2 : 0;
+}
+
+// A visible @ is a marker boundary for hidden-authority home-root matching:
+// test each part as a standalone gap-tolerant marker candidate.
+function hasAuthorityMarker(toks: Tokens): boolean {
+  let start = 0;
+  for (let i = 0; i <= toks.length; i += 1) {
+    if (i !== toks.length && toks[i] !== AT) continue;
+    if (i > start) {
+      const part = trim(toks, start, i, false);
+      if (part !== null && markerOf(part) !== 0) return true;
+    }
+    start = i + 1;
+  }
+  return false;
 }
 
 function isParent(toks: Tokens): boolean {
@@ -923,11 +853,13 @@ function displayOf(parts: string[]): string {
 
 const FAST_BAD = /^(?:\/|file:|[A-Za-z]:\/)|[^\x21-\x7e]|[\\%]/i;
 
+// Gap-aware redaction over the canonical stream: scheme/authority fold,
+// dot and home resolution, then display selection.
 function analyze(uri: string): PathAnalysis & { display: string } {
   if (!FAST_BAD.test(uri)) {
     return { absolute: false, path: uri, parts: [], display: uri };
   }
-  const toks = canon(uri);
+  const toks = canonicalize(uri);
   for (let i = 0; i < toks.length; i += 1) {
     if (toks[i] === BACKSLASH) toks[i] = SLASH;
   }
@@ -993,11 +925,12 @@ function analyze(uri: string): PathAnalysis & { display: string } {
       for (let i = lo; i < hi; i += 1) if (src[i] === GAP) gap = true;
     }
     if (gap) {
+      // Hidden authority: drop all tokens, but keep hidden home-root meaning.
       const joined: Tokens = [];
       for (const [lo, hi] of region) {
         for (let i = lo; i < hi; i += 1) joined.push(src[i]!);
       }
-      synth = markerOf(host) !== 0 || markerOf(trimList(joined)) !== 0;
+      synth = hasAuthorityMarker(host) || hasAuthorityMarker(joined);
     } else if (host.length > 0 && !isLocalHost(host)) {
       host0 = host;
     }
@@ -1021,11 +954,8 @@ function analyze(uri: string): PathAnalysis & { display: string } {
   const aPath = textOf(src, cur, n);
   const segs: Segment[] = [];
   if (synth) {
-    segs.push({
-      toks: [0x68, 0x6f, 0x6d, 0x65],
-      kind: SegmentKind.Home,
-      gap: false,
-    });
+    // Synthetic home root keeps the user drop after normal path resolution.
+    segs.push({ toks: HOME_TOKENS, kind: SegmentKind.Home, gap: false });
   }
   if (host0 !== null) pushSeg(segs, host0);
   pathSegs(segs, src, pStart);
