@@ -392,12 +392,20 @@ and is covered by real producer fixtures.
   and `Cc`/`Cf`/`Zl`/`Zp` controls, including non-BMP `Cf` surrogate pairs as
   one unit, while retaining raw-start/end boundary maps; segments split only
   after ANSI/OSC removal so separators inside encoded OSC/CSI payloads cannot
-  split mid-escape. Sanitizing between passes rebuilds per-unit maps so a
+  split mid-escape. Mixed literal/encoded escape components are paired in one
+  pass when an encoded introducer or literal C1/ESC OSC introducer is present,
+  so an encoded OSC/CSI introducer with a literal slash/BEL/ST terminator and a
+  literal introducer with encoded slash/terminator stay one escape span
+  (`file:///home/a%C2%9D/\u0007lice/proj/login.feature` and
+  `file:///home/a\u009D/%2F%07lice/proj/login.feature` display
+  `proj/login.feature`). Sanitizing between passes rebuilds per-unit maps so a
   decoded control/`Cf`/ANSI sequence removed from inside a `%XX` escape lets
   newly adjacent `%XX` units decode on a later pass within the four-pass cap,
   residual percent encodings after the cap are emitted from kept raw spans to
   stay re-parse-stable (every authority-remainder segment still containing any
-  syntactically valid `%HH` also uses kept raw slicing, a residual `%3A` colon
+  syntactically valid `%HH` also uses kept raw slicing, a remote authority host
+  slice with any residual `%HH` also uses kept raw spans so
+  `file://x%2525252541y/a/b` displays `x%2525252541y/a/b`, a residual `%3A` colon
   that could complete a scheme or drive token is classification-changing and
   emits its kept raw span too),
   while `%FF` and other permanently invalid bytes/sequences stay opaque; an
@@ -437,15 +445,23 @@ and is covered by real producer fixtures.
   allocation-free percent-aware token-start guard matching `file:`,
   `[a-z](?:%3A|:)[\\/]`, `Users`, `home` and `Documents and Settings` per
   character (literal or `%HH`) so mixed forms like `h%6fme`, `f%69le:`,
-  `U%73ers`, `C%3A/` and `D%6f%63uments%20and%20Settings` keep their letter too,
-  and leading candidates are suppressed before a `file:` or drive token or an
+  `U%73ers`, `C%3A/` and `D%6f%63uments%20and%20Settings` keep their letter too, nested `%25` chains
+  are matched up to the four-pass cap, drive-token separators may be encoded
+  `%2F`/`%5C`, and case folding is ASCII-letter only so controls and UTF-8
+  characters are compared exactly, and leading candidates are suppressed before a `file:` or drive token or an
   existing separator run of two or more. The escape scanner consumes a CSI final byte
   only in `0x40`-`0x7E` (a C0/C1 control or ESC aborts the CSI and the next
   escape is scanned separately; a non-BMP astral code point at the final
   position keeps its two-unit malformed consume) and stops before a valid `%HH`
   percent escape instead of consuming `%` or a hex digit, so literal, C1 and
   malformed CSI prefixes preserve a following encoded scheme, drive, home,
-  `Users` or leading-separator token. A trailing `@` of an escape span stays as
+  `Users` or leading-separator token. A complete CSI final byte is not retained
+  for a literal or single-layer percent-encoded token match or for a drive
+  token after a parameterized CSI (a bare CSI or generic ESC may keep an
+  ambiguous literal or single-layer token letter, and a parameterized CSI
+  keeps only a nested-encoded token or a literal non-drive token), so
+  `a\u001b[0m%3A/x` displays `x` and `\u001b[0f%69le:` does not form `file:`. A
+  trailing `@` of an escape span stays as
   an authority delimiter, and a removed authority span containing `@` (for
   example an OSC payload) is tracked and emits `@` so userinfo stays a unit and
   its host split still sees the delimiter; a synthetic authority `@` selects the
@@ -520,7 +536,8 @@ and is covered by real producer fixtures.
   its single-decoded remainder, split separators render as `/`, and ordinary
   relative paths stay unchanged; `analyzePath` returns
   `{ absolute: false, path, parts: [] }` for a relative URI and `displayUri`
-  single-line-sanitizes `path`; the result is idempotent and linear. A
+  single-line-sanitizes `path`; the result is idempotent and linear; memory
+  and time ceilings are measured in fresh coverage-free child processes. A
   five-pass encoded home name stays raw under the four-pass cap and its
   following user segment can remain visible; a five-pass encoded authority home
   name or userinfo separator is likewise not recognized because authority text

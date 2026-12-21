@@ -413,7 +413,7 @@ asks or a locale needs them:
   a five-pass encoded authority home name or userinfo separator is likewise not
   recognized because authority text is not decoded twice
   (`file://alice%2525252540localhost/home/alice/proj/login.feature` displays
-  `alice%40localhost/proj/login.feature`); the former 65,536 raw code-unit
+  `alice%2525252540localhost/proj/login.feature`); the former 65,536 raw code-unit
   classification window is no longer a residual; attachment/log bodies stay
   verbatim (B-068); and browser/host rows 1–5 for URI/name-leak inspection are
   left to the separate host worker after reviews/fixer (documented in
@@ -429,10 +429,9 @@ asks or a locale needs them:
   (é for `%C3%07%A9`) instead of re-emitting a removed gap, and loose
   single-char raw slicing uses `G`; `G` falls back to decoded unit text for
   zero-width map units and concatenates only kept raw chunks; the post-home
-  suppression state drops user tokens atomically across every contributed
-  separator regardless of prefix length or dots (R9 replaced the earlier
-  short-prefix threshold with this privacy-safe suppression; all `alice` splits
-  pass); authority escape
+  suppression state in round 8 used a short-prefix (<5 code units) threshold
+  with boundary preservation after longer/dot-bearing prefixes (superseded by
+  round 9's all-length suppression; all `alice` splits pass); authority escape
   spans keep a trailing `@` and track `@` inside an authority removal span
   (emits a synthetic `@` so userinfo stays a unit and the host split works);
   residual `%3A` colon is classification-changing in `Z` for depth-5
@@ -505,7 +504,7 @@ asks or a locale needs them:
   encodings emit kept raw spans; the authority `@` position set is a Uint8Array
   bitset and decoded passes reuse existing map backing stores in place, cutting
   the 4 MB authority-`@` row and non-contiguous UTF-8 fallback buffers; `pct`
-  uses direct charCodeAt hex checks without per-byte slice/regex; CSI docs
+  uses direct codePointAt hex checks without per-byte slice/regex; CSI docs
   qualify the astral malformed-ending exception and source legend records the
   real `at0`/`AS`/`nx` names and `d` dual role. The post-home over-drop is a
   recorded lead decision: suppression covers all lengths and states and accepts
@@ -539,6 +538,59 @@ asks or a locale needs them:
   external +51.0, RSS +151.2; cold/unwarmed post-home no-dot gap shape
   100k/400k 86.1/208.5 ms (display empty); 4 MB CSI of 4M intermediate `%`
   bytes 51.3 ms (display `a`).
+  Round 10 fixer resolved all twelve R9 findings without changing ordinary
+  URI/report bytes, attachment/log bodies or compat raw URIs: the token-start
+  guard now folds only ASCII letters, matches nested `%25` chains up to the
+  four-pass cap and encoded drive separators (`%2F`/`%5C`), and a complete CSI
+  final byte is not retained for a literal or single-layer percent-encoded
+  drive/token match (a bare CSI or generic ESC still keeps an ambiguous token
+  letter, and a parameterized CSI keeps only a literal non-drive or nested
+  token), so `a\u001b[0m%3A/x` displays `x` and `\u001b[0f%69le:` does not
+  form `file:`; mixed literal/encoded escape components are paired by
+  pre-decoding when an introducer or encoded escape component is present,
+  covering C1/ESC OSC/CSI gaps across home/Users/drive/UNC; remote authority
+  host slices with any residual `%HH` emit kept raw spans
+  (`file://x%2525252541y/a/b` displays `x%2525252541y/a/b`); the
+  hex-check doc was corrected to `codePointAt` and the round-8
+  short-prefix record reworded. Performance tests now run each measurement in a
+  fresh coverage-free child process with cold ceilings: authority `@`-gap
+  96/24/56/144 MiB, non-contiguous UTF-8 fallback 144/56/240, separated escape
+  spans 144/24/48/240, timing rows generous and child-isolated (CSI
+  intermediate `%` documented as catastrophic-time smoke guard), unwarmed
+  post-home sizes in fresh children; 147 new tests (146 hardening: nested
+  mixed-token prefix/token matrix, exact-folding negative guards, encoded drive
+  separator/colon matrix, CSI final-byte regressions, mixed literal/encoded
+  OSC/CSI gap matrix across home/Users/drive/UNC, host residual raw-span
+  regressions and literal/encoded/mixed R8 parity; 1 docs pin test) for S9
+  total 918/918 green (771 prior tests intact; the five-pass authority userinfo
+  expectation now asserts the raw host span required by finding 6 and the UTF-8
+  test title drops frozen terminology, both directed; perf rows rewritten with
+  child-process isolation). Verification on this host (Node 26.15.1):
+  `npm run check` green (159 files, 3,885 passed / 58 skipped; coverage
+  95.97 % statements, 90.28 % branches, 97.25 % functions, 97.09 % lines;
+  display-path 98.4 %/95.24 %/100 %/98.98 %; text 96.93 %/89.1 %/100 %/97.59 %);
+  `npm run test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and
+  WebKit); `npm run package:check` (100 entries, publint/attw good);
+  `openspec validate ci-gate-agent-model --strict` valid; `npm run hygiene`
+  green; default report hash `d941cd76` unchanged; ordinary fixtures/public
+  declarations and internal `dist/display-path.d.ts` pin unchanged; compat
+  ESM/CJS unchanged. Bundles `dist/cli.js` 473,787 B (ceiling 473,820,
+  headroom 33), `dist/index.js` 403,852 B (ceiling 407,672, headroom 3,820),
+  compat ESM 18,463/18,715 B (headroom 252) and CJS 300/306 B (headroom 6); no
+  ceiling changed. Perf suite green sequentially and as two concurrent runs
+  (25/25 each, ~15-17 s). Fresh child-process 4 MB evidence: `%25` 149 ms heap
+  +40.8 buffers +30.5 RSS +52.2; `%C3%28` 213 ms +89.4/+30.5/+117.6; `%07`
+  145 ms +37.0/+30.5/+48.5; `%E0%80%80` 1,327 ms +8.6/+0.0/+9.8; separated
+  `ESC / BEL` 382 ms +107.2/+15.3/+207.2; OSC repeats 80 ms +17.3/+2.5/+32.1;
+  32 OSC spans 77 ms +4.2/+0.0/+4.4; authority `@`-gap 242 ms
+  +60.7/+15.7/+104.0; non-contiguous `%C3%07%A9` 533 ms +131.8/+50.9/+224.8;
+  `%FF`/`%C3` 45/57 ms +7.8/+8.6, buffers 0, RSS +7.8/+10.0. Cold post-home
+  100k/400k 58-60/198-203 ms (display empty); CSI 1M/4M 22/76-77 ms (smoke
+  guard). Residual: post-home gap directly after the user name over-drops the
+  following segment (lead-approved privacy trade-off), five-pass encoded
+  home/authority residuals remain, prealloc-only revert is not discriminated by
+  the authority 96 MiB cold row (old/Set reverts are), task 9.2 stays unchecked
+  pending host rows 1-5 and final review sign-off.
 - **B-069 Featureless Messages grouping** — resolved on 2026-12-20 in S8 of
   `ci-gate-agent-model` (Red `b8ba71f`, implementation `93c156d`, fixer
   `1eeaa5f`, second-round fixer `2173cd4`; meta-issue #38): Messages pickles

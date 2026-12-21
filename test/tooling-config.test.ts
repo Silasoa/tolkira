@@ -538,6 +538,7 @@ describe('lint suppressions', () => {
     expect(found.sort()).toEqual(
       [
         'src/compat/cucumber-html-reporter.cts eslint/no-redeclare',
+        'src/display-path.ts no-control-regex',
         'src/render/client-i18n.ts typescript/no-unnecessary-type-conversion',
         'src/render/client-i18n.ts unicorn/prefer-string-replace-all',
         'src/render/client-i18n.ts unicorn/prefer-string-replace-all',

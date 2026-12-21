@@ -36,7 +36,7 @@ describe('display URI multi-byte percent decoding', () => {
     },
   );
 
-  it('keeps frozen invalid bytes and resumes in a later pass with raw slices', () => {
+  it('keeps invalid bytes and resumes in a later pass with raw slices', () => {
     const uri = `file:///home/${USER}/proj/%FFa%25%32%35login.feature`;
     const display = displayUri(uri);
 

@@ -134,6 +134,9 @@ const DR = /[a-z]:[\\/]/iy;
 const B = /^[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]$/u;
 const N = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 const SEP = /[\\/]/g;
+const EI =
+  // oxlint-disable-next-line no-control-regex -- the escape introducers are C1/ESC controls
+  /%1b|%c2%9[08bcdef]|[\u0090\u0098\u009b\u009d-\u009f]|\u001b\]|%(?:2f|5c|07)/i;
 const WF = 0x40000000;
 const PF = 0x20000000;
 const OF = 0x1fffffff;
@@ -150,45 +153,61 @@ function hp(s: V): boolean {
 }
 function hl(t: string, a: number, b: number): boolean {
   for (let i = a; i < b; i += 1) {
-    const c = t.codePointAt(i);
+    const c = t.codePointAt(i)!;
     if (c === 47 || c === 92) return true;
   }
   return false;
 }
+const lc = (c: number): number => (c >= 65 && c <= 90 ? c | 32 : c);
+let dm = 0;
 function eq(t: string, i: number, s: string): number {
+  let m = 0;
   for (let j = 0; j < s.length; j += 1) {
     let c = t.codePointAt(i)!;
-    if (c === 37) {
-      const h = hx(t.codePointAt(i + 1)!);
-      const l = h < 0 ? -1 : hx(t.codePointAt(i + 2)!);
-      if (l < 0) return -1;
-      c = (h << 4) | l;
-      i += 3;
-    } else i += 1;
-    if ((c | 32) !== (s.codePointAt(j)! | 32)) return -1;
+    let n = 0;
+    while (c === 37) {
+      if (n === 4) return -1;
+      c = dq(t, i + 1 + 2 * n);
+      if (c < 0) return -1;
+      n += 1;
+    }
+    i += n ? 2 * n + 1 : 1;
+    if (n > m) m = n;
+    if (lc(c) !== lc(s.codePointAt(j)!)) return -1;
   }
+  dm = m;
   return i;
 }
-function K(t: string, p: number): boolean {
-  const c = t.codePointAt(p)! | 32;
-  if (
-    (c === 102 && eq(t, p, 'file:') >= 0) ||
-    (c === 117 && eq(t, p, 'Users') >= 0) ||
-    (c === 104 && eq(t, p, 'home') >= 0) ||
-    (c === 100 && eq(t, p, 'Documents and Settings') >= 0)
-  )
-    return true;
-  const j = eq(t, p + 1, ':');
-  return j >= 0 && (t[j] === '/' || t[j] === '\\');
+function K(t: string, p: number): number {
+  const c = lc(t.codePointAt(p)!);
+  let j = -1;
+  if (c === 102) j = eq(t, p, 'file:');
+  else if (c === 117) j = eq(t, p, 'Users');
+  else if (c === 104) j = eq(t, p, 'home');
+  else if (c === 100) j = eq(t, p, 'Documents and Settings');
+  if (j >= 0) return dm === 0 ? 1 : dm > 1 ? 2 : 5;
+  if (c < 97 || c > 122) return 0;
+  j = eq(t, p + 1, ':');
+  if (j < 0) return 0;
+  const m = dm;
+  if (eq(t, j, '/') < 0 && eq(t, j, '\\') < 0) return 0;
+  const d = dm > m ? dm : m;
+  return d === 0 ? 4 : d > 1 ? 3 : 6;
 }
 function E(t: string, p: number, eb: ReturnType<typeof escapeBounds>): number {
   const e = scanEscape(t, p, eb).end;
   const f = e - 1;
   if (f > p) {
     const d = t.codePointAt(f)!;
-    const c = d | 32;
     if (d === 64) return f;
-    if (c >= 97 && c <= 122 && K(t, f)) return f;
+    const c = lc(d);
+    if (c >= 97 && c <= 122) {
+      const a = t.codePointAt(p)!;
+      const cs = a === 155 ? 1 : a === 27 && t[p + 1] === '[' ? 2 : 0;
+      const csi = cs > 0 && d > 63 && d < 127 && e > p + cs;
+      const k = K(t, f);
+      if (k && (!csi || e === p + cs + 1 || k < 4)) return f;
+    }
   }
   return e;
 }
@@ -214,7 +233,7 @@ function G(v: V, r: string, a: number, b: number): string {
         st = -1;
         en = -1;
       }
-      const z = v.t.codePointAt(i)! > 0xffff ? 2 : 1;
+      const z = cw(v.t.codePointAt(i)!);
       s += v.t.slice(i, i + z);
       i += z - 1;
       continue;
@@ -231,30 +250,27 @@ function G(v: V, r: string, a: number, b: number): string {
   if (st >= 0) s += r.slice(st, en);
   return s;
 }
-const W = (t: string, i: number): boolean => {
-  const c = t.codePointAt(i)!;
-  return c <= 0x20 || (c >= 0x85 && /\s/.test(t[i]!));
-};
+const W = (t: string, i: number): boolean =>
+  t.codePointAt(i)! <= 0x20 || /\s/.test(t[i]!);
 
 function hx(c: number): number {
   const l = c | 32;
   return c >= 48 && c <= 57 ? c - 48 : l >= 97 && l <= 102 ? l - 87 : -1;
 }
+function dq(t: string, i: number): number {
+  const h = hx(t.codePointAt(i)!);
+  const l = h < 0 ? -1 : hx(t.codePointAt(i + 1)!);
+  return l < 0 ? -1 : (h << 4) | l;
+}
 function Z(x: string, all?: boolean): boolean {
   for (let i = x.indexOf('%'); i >= 0; i = x.indexOf('%', i + 1)) {
-    const h = hx(x.codePointAt(i + 1)!);
-    const l = h < 0 ? -1 : hx(x.codePointAt(i + 2)!);
-    if (l < 0) continue;
+    const b = dq(x, i + 1);
+    if (b < 0) continue;
     if (all) return true;
-    const b = (h << 4) | l;
     if (
       b < 33 ||
-      b === 37 ||
-      b === 46 ||
-      b === 47 ||
-      b === 58 ||
-      b === 92 ||
       b === 127 ||
+      '%./:\\'.includes(String.fromCodePoint(b)) ||
       (b > 193 && x.codePointAt(i + 3) === 37) ||
       (i === 0 && b > 47 && b < 123 && b !== 64)
     )
@@ -266,10 +282,7 @@ function Z(x: string, all?: boolean): boolean {
 // A valid percent byte or -1.
 function ba(s: V, at: number): number {
   const t = s.t;
-  if (at + 2 >= t.length || t[at] !== '%') return -1;
-  const h = hx(t.codePointAt(at + 1)!);
-  const l = h < 0 ? -1 : hx(t.codePointAt(at + 2)!);
-  return l < 0 ? -1 : (h << 4) | l;
+  return at + 2 >= t.length || t[at] !== '%' ? -1 : dq(t, at + 1);
 }
 
 const ul = (b: number): number =>
@@ -285,8 +298,8 @@ const ul = (b: number): number =>
 
 function bs(s: V, p: number, b: number, n: number): number[] | null {
   const r = [b];
-  while (r.length < n) {
-    const x = ba(s, p + 3 * r.length);
+  for (let i = 1; i < n; i += 1) {
+    const x = ba(s, p + 3 * i);
     if ((x & 0xc0) !== 0x80) return null;
     r.push(x);
   }
@@ -308,7 +321,7 @@ function ps(s: V): V | null {
         ok = true;
         break;
       }
-      if (n > 1 && (ba(s, f + 3) & 0xc0) === 0x80) {
+      if (n > 1) {
         const r = bs(s, f, b, n);
         if (r) {
           try {
@@ -410,15 +423,7 @@ function vw(s: V): V {
   const D: number[] = [];
   let ol = 0;
   let an = 0;
-  let bv: ReturnType<typeof escapeBounds> | undefined;
-  const eb = {
-    get st() {
-      return (bv ??= escapeBounds(t)).st;
-    },
-    get bel() {
-      return (bv ??= escapeBounds(t)).bel;
-    },
-  };
+  const eb = escapeBounds(t);
   let sn = 0;
   let re = 0;
   let k0 = false;
@@ -443,7 +448,7 @@ function vw(s: V): V {
     let x = p0;
     while (x < L) {
       const c = t.codePointAt(x)!;
-      const z = c > 0xffff ? 2 : 1;
+      const z = cw(c);
       if (s.b && s.b[x]! & PF) break;
       if (isEscapeIntroducer(c)) {
         const e = E(t, x, eb);
@@ -464,7 +469,7 @@ function vw(s: V): V {
     let sp = -1;
     while (p < L) {
       const c = t.codePointAt(p)!;
-      const z = c > 0xffff ? 2 : 1;
+      const z = cw(c);
       if (s.b && s.b[p]! & PF) {
         fl(p);
         C.push(tl);
@@ -472,9 +477,7 @@ function vw(s: V): V {
         rs = p;
         continue;
       }
-      let k = 0;
-      if (isEscapeIntroducer(c)) k = E(t, p, eb);
-      else if (ib(c)) k = p + z;
+      const k = isEscapeIntroducer(c) ? E(t, p, eb) : ib(c) ? p + z : 0;
       if (k > p) {
         fl(p);
         const at0 = p;
@@ -537,7 +540,7 @@ function vw(s: V): V {
         let x = q === 0 ? sp : sp + 1;
         while (rr < 2 && x < L) {
           const c2 = t.codePointAt(x)!;
-          const z2 = c2 > 0xffff ? 2 : 1;
+          const z2 = cw(c2);
           if (s.b && s.b[x]! & PF) break;
           if (isEscapeIntroducer(c2)) {
             x = E(t, x, eb);
@@ -678,9 +681,7 @@ function vw(s: V): V {
       rs = p;
       continue;
     }
-    let k = 0;
-    if (isEscapeIntroducer(c)) k = E(t, p, eb);
-    else if (ib(c)) k = p + z;
+    const k = isEscapeIntroducer(c) ? E(t, p, eb) : ib(c) ? p + z : 0;
     if (k > p) {
       pc(rs, p);
       const gs = p;
@@ -738,16 +739,14 @@ function dc(s: V): V {
   let v = s;
   if (/%(?:[0-9a-f]{2})/i.test(v.t)) {
     const k = v.b ? null : v.t;
-    if (k !== null) {
-      const h = Qc.get(k);
-      if (h) return h;
-    }
+    const h = k !== null && Qc.get(k);
+    if (h) return h;
     for (let n = 0; n < 4; n += 1) {
       const d = ps(v);
       if (!d) break;
       v = vw(d);
     }
-    if (k !== null && k.length <= 64 && v.b) {
+    if (k && k.length <= 64 && v.b) {
       if (Qc.size >= 256) Qc.clear();
       Qc.set(k, v);
     }
@@ -764,6 +763,7 @@ function ib(c: number): boolean {
 }
 
 const sp = (c: number): boolean => c === 47 || c === 92;
+const cw = (c: number): number => (c > 0xffff ? 2 : 1);
 
 function tr(t: string, i: number, end = t.length): number {
   while (i < end && W(t, i)) i += 1;
@@ -790,11 +790,11 @@ function ns(t: string, from: number): number {
 }
 
 function sg(a: string[], b: number[], w: string, x: string): void {
-  if (x === '') return;
+  if (!x) return;
   const c = x.codePointAt(0)!;
   if (c === 46) {
     if (x === '..') {
-      const t = b[b.length - 1];
+      const t = b.at(-1);
       if (t !== undefined && t !== 1) {
         b.pop();
         a.pop();
@@ -803,11 +803,11 @@ function sg(a: string[], b: number[], w: string, x: string): void {
     }
     if (/^[. ]+$/.test(x)) return;
   }
-  const l = c | 32;
+  const l = lc(c);
+  const al = l > 96 && l < 123;
   let k = 0;
-  if (x.length === 1) k = l >= 97 && l <= 122 ? 4 : 0;
-  else if (x.length === 2)
-    k = l >= 97 && l <= 122 && x.codePointAt(1) === 58 ? 2 : 0;
+  if (x.length === 1) k = al ? 4 : 0;
+  else if (x.length === 2) k = al && x.codePointAt(1) === 58 ? 2 : 0;
   else if (x.length === 3 && l === 109 && /^mnt$/i.test(x)) k = 3;
   else if (l === 102 && fa(x, 0)) k = 5;
   else if ((l === 117 || l === 104 || l === 100) && H.test(x)) k = 1;
@@ -822,25 +822,25 @@ function Y(v: V, r: string, t: string, pv: number, pr: number): string {
   return a < b ? G(v, r, a, b).trim() : '';
 }
 
+const tn = (v: V): V => ({ t: v.t.replaceAll('\\', '/'), b: v.b, a: v.a });
+
 function run(uri: string, pa?: boolean): PathAnalysis {
-  const A = vw({ t: uri, b: null, a: null });
-  let r: string;
-  let v: V;
-  if (A.b) {
-    r = (A.r ?? A.t).replaceAll('\\', '/');
-    const tt = A.t.trim();
-    const st = A.t.indexOf(tt);
-    const en = st + tt.length;
-    v = {
-      t: A.t.slice(st, en).replaceAll('\\', '/'),
-      b: st === 0 && en === A.t.length ? A.b : A.b.subarray(st, en),
-      a: st === 0 && en === A.t.length ? A.a : A.a!.subarray(st, en),
-    };
-  } else {
-    r = A.t.trim().replaceAll('\\', '/');
-    v = { t: r, b: null, a: null };
+  let r!: string;
+  let v: V | undefined;
+  const raw: V = { t: uri, b: null, a: null };
+  if (EI.test(uri)) {
+    v = dc(raw);
+    if (v.b) {
+      r = uri.replaceAll('\\', '/');
+      v = tn(v);
+    } else v = undefined;
   }
-  v = dc(v);
+  if (!v) {
+    const A = vw(raw);
+    v = tn(A);
+    r = A.b ? (A.r ?? A.t).replaceAll('\\', '/') : v.t;
+    v = dc(v);
+  }
   const { t } = v;
   const L = t.length;
   let cu = tr(t, 0);
@@ -857,12 +857,11 @@ function run(uri: string, pa?: boolean): PathAnalysis {
   let ss = pv;
   let dd = false;
   const c0 = t.codePointAt(cu)!;
-  const c1 = t.codePointAt(cu + 1)!;
   const ab = sp(c0) || da(t, cu);
   if (!ab) {
     return { absolute: false, path: Y(v, r, t, pv, pr), parts: [] };
   }
-  if (sp(c0) && sp(c1)) {
+  if (sp(c0) && sp(t.codePointAt(cu + 1)!)) {
     let ap = cu + 2;
     for (;;) {
       const s = ns(t, ap);
@@ -879,8 +878,8 @@ function run(uri: string, pa?: boolean): PathAnalysis {
     const at = t.lastIndexOf('@', b - 1);
     if (at >= a) a = tr(t, at + 1, b);
     const h = t.slice(a, b);
-    if (h !== '' && !/^localhost$/i.test(h))
-      sg(rs, ks, Z(h) ? G(v, r, a, b) : h, h);
+    if (h && !/^localhost$/i.test(h))
+      sg(rs, ks, Z(h, true) ? G(v, r, a, b) : h, h);
     ss = he;
     dd = true;
   }
@@ -941,7 +940,8 @@ export function analyzePath(uri: string): PathAnalysis {
 export function displayUri(uri: string): string {
   const { absolute, path, parts } = run(uri);
   if (!absolute) return sanitizeSingleLineText(path);
-  const marker = parts.lastIndexOf('features');
-  const start = marker >= 0 ? marker : Math.max(0, parts.length - 3);
-  return sanitizeSingleLineText(parts.slice(start).join('/'));
+  const i = parts.lastIndexOf('features');
+  return sanitizeSingleLineText(
+    parts.slice(i < 0 ? Math.max(0, parts.length - 3) : i).join('/'),
+  );
 }

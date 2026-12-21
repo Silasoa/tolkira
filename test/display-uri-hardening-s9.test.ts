@@ -1245,7 +1245,7 @@ describe('display URI single-decoded authority residual', () => {
       `file://${USER}%2525252540localhost/home/${USER}/proj/login.feature`,
     );
 
-    expect(display).toBe(`${USER}%40localhost/proj/login.feature`);
+    expect(display).toBe(`${USER}%2525252540localhost/proj/login.feature`);
     expect(displayUri(display)).toBe(display);
   });
 });
@@ -3211,4 +3211,449 @@ describe('display URI ninth-round hardening regressions', () => {
     );
     expect(displayUri('features/login.feature')).toBe('features/login.feature');
   });
+});
+
+describe('display URI tenth-round hardening regressions', () => {
+  const TARGET = 'proj/login.feature';
+
+  it.each([
+    {
+      name: 'literal ESC nested home rest',
+      uri: `file:///\u001bh%256fme/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded ESC nested home rest',
+      uri: `file:///%1Bh%25256fme/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'parameterized CSI nested home rest',
+      uri: `file:///\u001b[0h%256fme/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'C1 CSI nested home rest',
+      uri: `file:///\u009bh%256fme/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal ESC nested Users rest',
+      uri: `file:///\u001bU%2573ers/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal ESC nested Documents rest',
+      uri: `file:///\u001bD%256f%2563uments%2520and%2520Settings/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal ESC nested file scheme rest',
+      uri: `\u001bf%2569le://${USER}@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal ESC nested drive colon rest',
+      uri: `\u001bC%253A/Users/${USER}/proj/login.feature`,
+    },
+  ])('keeps the nested $name token intact', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(TARGET);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts).toEqual(['proj', 'login.feature']);
+    expect(analysis.parts.join('/')).not.toContain(USER);
+  });
+
+  const nestedPrefixes: [string, string][] = [
+    ['literal ESC', '\u001b'],
+    ['encoded ESC', '%1B'],
+    ['literal C1 CSI', '\u009b'],
+    ['encoded C1 CSI', '%C2%9B'],
+    ['literal malformed CSI', '\u001b['],
+    ['encoded malformed CSI', '%1B%5B'],
+  ];
+  const nestedTokens: [string, (prefix: string) => string][] = [
+    [
+      'file scheme',
+      (p) => `${p}f%2569le://${USER}@localhost/home/${USER}/proj/login.feature`,
+    ],
+    [
+      'deep file scheme',
+      (p) =>
+        `${p}f%25252569le://${USER}@localhost/home/${USER}/proj/login.feature`,
+    ],
+    ['drive colon', (p) => `${p}C%253A/Users/${USER}/proj/login.feature`],
+    [
+      'drive colon and separator',
+      (p) => `${p}C%253A%252FUsers/${USER}/proj/login.feature`,
+    ],
+    ['Users', (p) => `file:///${p}U%2573ers/${USER}/proj/login.feature`],
+    ['home', (p) => `file:///${p}h%256fme/${USER}/proj/login.feature`],
+    ['deep home', (p) => `file:///${p}h%25256fme/${USER}/proj/login.feature`],
+    [
+      'Documents and Settings',
+      (p) =>
+        `file:///${p}D%256f%2563uments%2520and%2520Settings/${USER}/proj/login.feature`,
+    ],
+  ];
+
+  it.each(
+    nestedPrefixes.flatMap(([prefixName, prefix]) =>
+      nestedTokens.map(([tokenName, build]) => ({
+        name: `${prefixName} before nested ${tokenName}`,
+        uri: build(prefix),
+      })),
+    ),
+  )('keeps the nested mixed token intact after $name', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(TARGET);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts).toEqual(['proj', 'login.feature']);
+    expect(analysis.parts.join('/')).not.toContain(USER);
+  });
+
+  it.each([
+    {
+      name: 'encoded SUB colon lookalike',
+      uri: `\u001bA%1A/Users/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal SUB colon lookalike',
+      uri: `\u001bA\u001a/Users/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'lowercase encoded SUB colon lookalike',
+      uri: `\u001bA%1a/Users/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded NUL space lookalike',
+      uri: `\u001bA%00/Users/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal NUL space lookalike',
+      uri: `\u001bA\u0000/Users/${USER}/proj/login.feature`,
+    },
+  ])('does not fold non-ASCII $name into a token', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(TARGET);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts).toEqual(['proj', 'login.feature']);
+  });
+
+  it.each([
+    {
+      name: 'literal colon and encoded backslash',
+      uri: `\u001bC:%5CUsers/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded colon and encoded slash',
+      uri: `\u001bC%3A%2FUsers/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded colon and encoded backslash',
+      uri: `\u001bC%3A%5CUsers/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'nested encoded colon and literal separator',
+      uri: `\u001bC%253A/Users/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'nested encoded colon and encoded separator',
+      uri: `\u001bC%253A%252FUsers/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'file prefix before encoded drive colon and slash',
+      uri: `file:///\u001bC%3A%2FUsers/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'file prefix before literal colon and encoded backslash',
+      uri: `file:///\u001bC:%5CUsers/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'file prefix before nested encoded drive colon',
+      uri: `file:///\u001bC%253A/Users/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'plain encoded drive colon and slash',
+      uri: `C%3A%2FUsers/${USER}/proj/login.feature`,
+    },
+  ])('recognizes the encoded drive token for $name', ({ uri }) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(TARGET);
+    expect(display).not.toContain(USER);
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts).toEqual(['proj', 'login.feature']);
+  });
+
+  it.each([
+    {
+      name: 'SGR final m before encoded drive colon and slash',
+      uri: 'a\u001b[0m%3A/x',
+      expected: 'x',
+      parts: ['x'],
+      absolute: true,
+    },
+    {
+      name: 'SGR final m before literal drive colon and slash',
+      uri: 'a\u001b[0m:/x',
+      expected: 'x',
+      parts: ['x'],
+      absolute: true,
+    },
+    {
+      name: 'SGR final m before literal drive colon and double slash',
+      uri: 'a\u001b[0m://host/path',
+      expected: 'host/path',
+      parts: ['host', 'path'],
+      absolute: true,
+    },
+    {
+      name: 'CSI final f before encoded file scheme rest',
+      uri: `\u001b[0f%69le:/home/${USER}/proj/login.feature`,
+      expected: `%69le:/home/${USER}/proj/login.feature`,
+      parts: [],
+      absolute: false,
+    },
+    {
+      name: 'CSI final f before encoded file scheme rest after file prefix',
+      uri: `file:///\u001b[0f%69le:/home/${USER}/proj/login.feature`,
+      expected: '%69le:/proj/login.feature',
+      parts: ['%69le:', 'proj', 'login.feature'],
+      absolute: true,
+    },
+    {
+      name: 'CSI final f before literal drive colon and double slash',
+      uri: 'a\u001b[0f://host/path',
+      expected: 'host/path',
+      parts: ['host', 'path'],
+      absolute: true,
+    },
+    {
+      name: 'CSI final h before encoded home rest',
+      uri: 'file:///\u001b[0h%6fme/x',
+      expected: '%6fme/x',
+      parts: ['%6fme', 'x'],
+      absolute: true,
+    },
+    {
+      name: 'CSI final h before literal drive colon and slash',
+      uri: 'a\u001b[0h:/x',
+      expected: 'x',
+      parts: ['x'],
+      absolute: true,
+    },
+    {
+      name: 'CSI final C before encoded drive colon and slash',
+      uri: `file:///\u001b[0C%3A/Users/${USER}/proj/login.feature`,
+      expected: '%3A/proj/login.feature',
+      parts: ['%3A', 'proj', 'login.feature'],
+      absolute: true,
+    },
+    {
+      name: 'CSI final C before literal drive colon and slash',
+      uri: `a\u001b[0C:/Users/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+    },
+  ])(
+    'does not retain a valid CSI final byte for $name',
+    ({ uri, expected, parts, absolute }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(absolute);
+      expect(analysis.parts).toEqual(parts);
+    },
+  );
+
+  const mixedGaps: [string, string][] = [
+    ['encoded OSC introducer, literal slash and BEL', '%C2%9D/\u0007'],
+    ['literal OSC introducer, encoded slash and BEL', '\u009D/%2F%07'],
+    [
+      'encoded OSC introducer, encoded slash and literal BEL',
+      '%C2%9D%2F\u0007',
+    ],
+    ['literal OSC introducer, literal slash and encoded BEL', '\u009D/%07'],
+    ['encoded CSI introducer, literal slash and BEL', '%C2%9B/\u0007'],
+    ['literal CSI introducer, encoded slash and BEL', '\u009B/%2F%07'],
+    [
+      'literal CSI introducer, encoded slash and literal BEL',
+      '\u009B/%2F\u0007',
+    ],
+    ['encoded ESC OSC introducer and literal BEL', '%1B%5D/\u0007'],
+    ['literal ESC OSC introducer, encoded slash and BEL', '\u001b]/%2F%07'],
+    ['encoded ESC CSI introducer and literal BEL', '%1B%5B/\u0007'],
+    ['encoded ESC CSI introducer, encoded slash and BEL', '%1B%5B/%2F%07'],
+    ['literal ESC CSI introducer, encoded slash and BEL', '\u001b[/%2F%07'],
+    [
+      'literal ESC CSI introducer, encoded slash and literal BEL',
+      '\u001b[/%2F\u0007',
+    ],
+    [
+      'literal ESC CSI introducer, literal slash and encoded BEL',
+      '\u001b[/%07',
+    ],
+  ];
+  const mixedContexts: [
+    string,
+    (gap: string, suffix: string) => string,
+    string,
+    string,
+  ][] = [
+    ['home', (gap, suffix) => `file:///home/a${gap}lice${suffix}`, '', TARGET],
+    [
+      'Users',
+      (gap, suffix) => `file:///Users/a${gap}lice${suffix}`,
+      '',
+      TARGET,
+    ],
+    ['drive', (gap, suffix) => `C:/Users/a${gap}lice${suffix}`, '', TARGET],
+    [
+      'UNC',
+      (gap, suffix) => `//server/Users/a${gap}lice${suffix}`,
+      'server',
+      'server/proj/login.feature',
+    ],
+  ];
+
+  it.each(
+    mixedGaps.flatMap(([gapName, gap]) =>
+      mixedContexts.map(([contextName, build, empty, path]) => ({
+        name: `${gapName} in ${contextName}`,
+        gap,
+        build,
+        empty,
+        path,
+      })),
+    ),
+  )(
+    'handles mixed literal/encoded escape components for $name',
+    ({ gap, build, empty, path }) => {
+      for (const [suffix, expected] of [
+        ['', empty],
+        ['/proj/login.feature', path],
+      ] as const) {
+        const uri = build(gap, suffix);
+        const display = displayUri(uri);
+        const analysis = analyzePath(uri);
+
+        expect(display, uri).toBe(expected);
+        expect(display, uri).not.toContain('lice');
+        expect(displayUri(display), uri).toBe(display);
+        expect(analysis.absolute, uri).toBe(true);
+        expect(analysis.parts, uri).toEqual(
+          expected === '' ? [] : expected.split('/'),
+        );
+        expect(analysis.parts.join('/'), uri).not.toContain('lice');
+      }
+    },
+  );
+
+  it.each([
+    {
+      name: 'non-leading host residual %41',
+      uri: 'file://x%2525252541y/a/b',
+      expected: 'x%2525252541y/a/b',
+      parts: ['x%2525252541y', 'a', 'b'],
+    },
+    {
+      name: 'non-leading host residual %FF',
+      uri: 'file://ab%25252525FFcd/a/b',
+      expected: 'ab%25252525FFcd/a/b',
+      parts: ['ab%25252525FFcd', 'a', 'b'],
+    },
+    {
+      name: 'non-leading host residual %C3',
+      uri: 'file://ab%25252525C3cd/a/b',
+      expected: 'ab%25252525C3cd/a/b',
+      parts: ['ab%25252525C3cd', 'a', 'b'],
+    },
+    {
+      name: 'multiple non-leading host residuals',
+      uri: 'file://x%2525252541y%2525252542z/a/b',
+      expected: 'x%2525252541y%2525252542z/a/b',
+      parts: ['x%2525252541y%2525252542z', 'a', 'b'],
+    },
+  ])(
+    'emits kept raw host spans for $name after the four-pass cap',
+    ({ uri, expected, parts }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain(USER);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(true);
+      expect(analysis.parts).toEqual(parts);
+    },
+  );
+
+  it.each([
+    {
+      name: 'literal OSC before authority at gap',
+      uri: `file://${USER}\u001b]0;@\u0007@localhost/x`,
+      expected: 'x',
+      parts: ['x'],
+      path: `//${USER}@@localhost/x`,
+    },
+    {
+      name: 'encoded OSC before authority at gap',
+      uri: `file://${USER}%1B%5D0%3B@%07@localhost/x`,
+      expected: 'x',
+      parts: ['x'],
+      path: `//${USER}@@localhost/x`,
+    },
+    {
+      name: 'mixed encoded ESC and literal OSC before authority at gap',
+      uri: `file://${USER}%1B\u001b]0;@\u0007@localhost/x`,
+      expected: 'x',
+      parts: ['x'],
+      path: `//${USER}@@localhost/x`,
+    },
+    {
+      name: 'literal OSC home path before authority at gap',
+      uri: `file://${USER}\u001b]0;@\u0007@localhost/home/${USER}/proj/%6Cogin.feature`,
+      expected: 'proj/%6Cogin.feature',
+      parts: ['proj', '%6Cogin.feature'],
+      path: `//${USER}@@localhost/home/${USER}/proj/%6Cogin.feature`,
+    },
+    {
+      name: 'encoded OSC home path before authority at gap',
+      uri: `file://${USER}%1B%5D0%3B@%07@localhost/home/${USER}/proj/%6Cogin.feature`,
+      expected: 'proj/%6Cogin.feature',
+      parts: ['proj', '%6Cogin.feature'],
+      path: `//${USER}@@localhost/home/${USER}/proj/%6Cogin.feature`,
+    },
+    {
+      name: 'mixed encoded ESC and literal OSC home path before authority at gap',
+      uri: `file://${USER}%1B\u001b]0;@\u0007@localhost/home/${USER}/proj/%6Cogin.feature`,
+      expected: 'proj/%6Cogin.feature',
+      parts: ['proj', '%6Cogin.feature'],
+      path: `//${USER}@@localhost/home/${USER}/proj/%6Cogin.feature`,
+    },
+  ])(
+    'keeps literal, encoded and mixed parity for $name',
+    ({ uri, expected, parts, path }) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(expected);
+      expect(display).not.toContain(USER);
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(true);
+      expect(analysis.parts).toEqual(parts);
+      expect(analysis.path).toBe(path);
+    },
+  );
 });

@@ -771,4 +771,85 @@ describe('S9 display-URI hardening documentation', () => {
     expect(decision).toContain('lead-approved privacy-first decision');
     expect(decision).toContain('invalid fragments can decode');
   });
+
+  it('pins the round-10 guard, mixed-escape, host-residual and child-process contract', () => {
+    const agentText = normalized(
+      section(
+        agent,
+        'The summary does not expose absolute input paths.',
+        '## Recommended agent workflow',
+      ),
+    );
+    const limitationsText = normalized(markdownRow(limitations, 'Display URI'));
+    const architectureText = normalized(
+      section(
+        architecture,
+        '- `displayUri` shares `analyzePath`',
+        '- One comparator in `src/text`',
+      ),
+    );
+
+    for (const text of [agentText, limitationsText, architectureText]) {
+      expect(text).toMatch(
+        /[Nn]ested `%25` chains are matched up to the four-pass cap/,
+      );
+      expect(text).toContain('encoded `%2F`/`%5C`');
+      expect(text).toContain('case folding is ASCII-letter only');
+      expect(text).toContain('A complete CSI final byte is not retained');
+      expect(text).toContain('a\\u001b[0m%3A/x');
+      expect(text).toContain('does not form `file:`');
+      expect(text).toMatch(
+        /[Mm]ixed literal\/encoded escape components are paired in one pass/,
+      );
+      expect(text).toContain(
+        'file:///home/a%C2%9D/\\u0007lice/proj/login.feature',
+      );
+      expect(text).toContain(
+        'file:///home/a\\u009D/%2F%07lice/proj/login.feature',
+      );
+      expect(text).toContain('file://x%2525252541y/a/b');
+      expect(text).toContain('x%2525252541y/a/b');
+      expect(text).toContain('fresh coverage-free child processes');
+    }
+    expect(agentText).toContain(
+      'file:///%2525252568ome/<user>/proj/login.feature',
+    );
+    expect(agentText).toContain('the unprefixed relative form stays unchanged');
+    expect(limitationsText).toContain(
+      'file:///%2525252568ome/<user>/proj/login.feature',
+    );
+    expect(limitationsText).toContain(
+      'the unprefixed relative form stays unchanged',
+    );
+    expect(agentText).toContain(
+      'file://<user>%2525252540localhost/home/<user>/proj/login.feature',
+    );
+    expect(agentText).toContain(
+      '`<user>%2525252540localhost/proj/login.feature`',
+    );
+    expect(limitationsText).toContain(
+      '`<user>%2525252540localhost/proj/login.feature`',
+    );
+    const resolved = normalized(
+      section(
+        backlog,
+        '**B-067 Display-URI hardening**',
+        '**B-069 Featureless Messages grouping**',
+      ),
+    );
+    expect(resolved).not.toContain('charCodeAt');
+    expect(resolved).toContain('codePointAt hex checks');
+    expect(resolved).toContain(
+      "short-prefix (<5 code units) threshold with boundary preservation after longer/dot-bearing prefixes (superseded by round 9's all-length suppression",
+    );
+    expect(resolved).toContain(
+      '`alice%2525252540localhost/proj/login.feature`',
+    );
+    expect(resolved).toContain('Round 10 fixer');
+    expect(resolved).toContain('918/918 green');
+    expect(resolved).toContain(
+      'dist/cli.js` 473,787 B (ceiling 473,820, headroom 33',
+    );
+    expect(resolved).toContain('3,885 passed / 58 skipped');
+  });
 });

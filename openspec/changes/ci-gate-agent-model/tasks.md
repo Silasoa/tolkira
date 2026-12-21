@@ -888,6 +888,60 @@ body tests (no re-pin needed), and is closed.
   remain, task 9.2 stays unchecked pending host rows 1-5 and final review
   sign-off.
 
+  Round 10 fixer resolved all twelve R9 findings without changing ordinary
+  URI/report bytes, attachment/log bodies or compat raw URIs: the token-start
+  guard now folds only ASCII letters, matches nested `%25` chains up to the
+  four-pass cap and encoded drive separators (`%2F`/`%5C`), and a complete CSI
+  final byte is not retained for a literal or single-layer percent-encoded
+  drive/token match (a bare CSI or generic ESC still keeps an ambiguous token
+  letter, and a parameterized CSI keeps only a literal non-drive or nested
+  token), so `a\u001b[0m%3A/x` displays `x` and `\u001b[0f%69le:` does not
+  form `file:`; mixed literal/encoded escape components are paired by
+  pre-decoding when an introducer or encoded escape component is present,
+  covering C1/ESC OSC/CSI gaps across home/Users/drive/UNC; remote authority
+  host slices with any residual `%HH` emit kept raw spans
+  (`file://x%2525252541y/a/b` displays `x%2525252541y/a/b`); the
+  hex-check doc was corrected to `codePointAt` and the round-8
+  short-prefix record reworded. Performance tests now run each measurement in a
+  fresh coverage-free child process with cold ceilings: authority `@`-gap
+  96/24/56/144 MiB, non-contiguous UTF-8 fallback 144/56/240, separated escape
+  spans 144/24/48/240, timing rows generous and child-isolated (CSI
+  intermediate `%` documented as catastrophic-time smoke guard), unwarmed
+  post-home sizes in fresh children; 147 new tests (146 hardening: nested
+  mixed-token prefix/token matrix, exact-folding negative guards, encoded drive
+  separator/colon matrix, CSI final-byte regressions, mixed literal/encoded
+  OSC/CSI gap matrix across home/Users/drive/UNC, host residual raw-span
+  regressions and literal/encoded/mixed R8 parity; 1 docs pin test) for S9
+  total 918/918 green (771 prior tests intact; the five-pass authority userinfo
+  expectation now asserts the raw host span required by finding 6 and the UTF-8
+  test title drops frozen terminology, both directed; perf rows rewritten with
+  child-process isolation). Verification on this host (Node 26.15.1):
+  `npm run check` green (159 files, 3,885 passed / 58 skipped; coverage
+  95.97 % statements, 90.28 % branches, 97.25 % functions, 97.09 % lines;
+  display-path 98.4 %/95.24 %/100 %/98.98 %; text 96.93 %/89.1 %/100 %/97.59 %);
+  `npm run test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and
+  WebKit); `npm run package:check` (100 entries, publint/attw good);
+  `openspec validate ci-gate-agent-model --strict` valid; `npm run hygiene`
+  green; default report hash `d941cd76` unchanged; ordinary fixtures/public
+  declarations and internal `dist/display-path.d.ts` pin unchanged; compat
+  ESM/CJS unchanged. Bundles `dist/cli.js` 473,787 B (ceiling 473,820,
+  headroom 33), `dist/index.js` 403,852 B (ceiling 407,672, headroom 3,820),
+  compat ESM 18,463/18,715 B (headroom 252) and CJS 300/306 B (headroom 6); no
+  ceiling changed. Perf suite green sequentially and as two concurrent runs
+  (25/25 each, ~15-17 s). Fresh child-process 4 MB evidence: `%25` 149 ms heap
+  +40.8 buffers +30.5 RSS +52.2; `%C3%28` 213 ms +89.4/+30.5/+117.6; `%07`
+  145 ms +37.0/+30.5/+48.5; `%E0%80%80` 1,327 ms +8.6/+0.0/+9.8; separated
+  `ESC / BEL` 382 ms +107.2/+15.3/+207.2; OSC repeats 80 ms +17.3/+2.5/+32.1;
+  32 OSC spans 77 ms +4.2/+0.0/+4.4; authority `@`-gap 242 ms
+  +60.7/+15.7/+104.0; non-contiguous `%C3%07%A9` 533 ms +131.8/+50.9/+224.8;
+  `%FF`/`%C3` 45/57 ms +7.8/+8.6, buffers 0, RSS +7.8/+10.0. Cold post-home
+  100k/400k 58-60/198-203 ms (display empty); CSI 1M/4M 22/76-77 ms (smoke
+  guard). Residual: post-home gap directly after the user name over-drops the
+  following segment (lead-approved privacy trade-off), five-pass encoded
+  home/authority residuals remain, prealloc-only revert is not discriminated by
+  the authority 96 MiB cold row (old/Set reverts are), task 9.2 stays unchecked
+  pending host rows 1-5 and final review sign-off.
+
 **Verification and security tooling (S10–S11, S21)**
 
 ## 10. S10 — CodeQL advanced configuration (JS/TS + Actions)

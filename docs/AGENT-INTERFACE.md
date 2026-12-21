@@ -1750,14 +1750,28 @@ drive or home/`Users` token; the token-start guard matches `file:`,
 percent-aware per character (each literal character or `%HH` escape) in a
 bounded allocation-free lookahead, so mixed literal/percent-encoded forms such
 as `h%6fme`, `f%69le:`, `U%73ers`, `C%3A/` and
-`D%6f%63uments%20and%20Settings` keep their first letter too.
+`D%6f%63uments%20and%20Settings` keep their first letter too. Nested `%25`
+chains are matched up to the four-pass cap, drive-token separators may be
+encoded `%2F`/`%5C`, and case folding is ASCII-letter only so controls and
+UTF-8 characters are compared exactly; mixed literal/encoded escape components
+are paired in one pass when an encoded introducer or literal C1/ESC OSC
+introducer is present, so
+`file:///home/a%C2%9D/\u0007lice/proj/login.feature` and
+`file:///home/a\u009D/%2F%07lice/proj/login.feature` display
+`proj/login.feature`.
 The escape scanner consumes a CSI final byte only in `0x40`-`0x7E` (a C0/C1
 control or ESC aborts the CSI and the next escape is scanned separately; a
 non-BMP astral code point at the final position keeps its two-unit malformed
 consume) and
 stops before a valid `%HH` percent escape instead of consuming `%` or a hex
 digit, so literal, C1 and malformed CSI prefixes preserve a following encoded
-scheme, drive, home, `Users` or leading-separator token. A trailing `@` of an
+scheme, drive, home, `Users` or leading-separator token. A complete CSI final
+byte is not retained for a literal or single-layer percent-encoded token match
+or for a drive token after a parameterized CSI (a bare CSI or generic ESC may
+keep an ambiguous literal or single-layer token letter, and a parameterized CSI
+keeps only a nested-encoded token or a literal non-drive token), so
+`a\u001b[0m%3A/x` displays `x`, `a\u001b[0m://host/path` displays
+`host/path` and `\u001b[0f%69le:` does not form `file:`. A trailing `@` of an
 escape span stays as an authority delimiter, and a removed authority span
 containing `@` (for example an OSC payload) is tracked and emits `@` so
 userinfo stays a unit and its host split still sees the delimiter; a synthetic
@@ -1802,7 +1816,10 @@ separators before absolute checks and splitting. Authority and path segments
 share the same single decoded representation and raw-start/end boundary map, so
 authority-derived text is not decoded a second time. An authority whose host
 separator is encoded displays that single-decoded remainder; after a literal
-separator raw slice encoding is preserved.
+separator raw slice encoding is preserved. A remote authority host slice that
+still contains any residual `%HH` after the four-pass cap is emitted from its
+kept raw spans, so `file://x%2525252541y/a/b` displays `x%2525252541y/a/b` and
+`file://ab%25252525FFcd/a/b` displays `ab%25252525FFcd/a/b`.
 
 Each decoded segment is sanitized with the same ANSI/OSC/bidi/Cf/Cc removal
 and trimmed before emptiness, dot/`..`, home, drive and `file:` checks, so a
@@ -1870,7 +1887,9 @@ scrubbed; B-068) and the compatibility sidecar raw URIs stay unchanged.
 `displayUri` is linear in the input length. Memory stays proportional to the
 input (typed-array boundary maps and bounded structures; 4 MB long-segment and
 malformed/undecodable heap, arrayBuffers/external/RSS and post-GC evidence are
-recorded in `BACKLOG.md` and `tasks.md`). Changed edge display URIs can differ
+recorded in `BACKLOG.md` and `tasks.md`; memory and time rows are measured in
+fresh coverage-free child processes so the recorded cold-process ceilings are
+reproducible). Changed edge display URIs can differ
 from 0.8.0, so old baselines whose repeated-row identity used such an edge
 display URI no longer match and need re-baselining with 0.9.0; there is no
 automatic migration. Relative URIs are single-line-sanitized (ANSI/OSC/bidi/
@@ -1880,14 +1899,15 @@ URIs stay byte-identical. A relative path that starts with a home segment is
 outside the home-removal rule. Because the decoder is capped at four passes,
 more than four nested encodings are not unwrapped: a five-pass encoded home
 name is not recognized and the following user segment can remain visible
-(`%2525252568ome/<user>/proj/login.feature` displays
-`<user>/proj/login.feature`), and a five-pass encoded authority home name or
-userinfo separator is likewise not recognized
+(`file:///%2525252568ome/<user>/proj/login.feature` displays
+`<user>/proj/login.feature`; the unprefixed relative form stays unchanged),
+and a five-pass encoded authority home name or userinfo separator is likewise
+not recognized
 (`file://%2525252568ome/<user>/proj/login.feature` displays
 `<user>/proj/login.feature`;
 `file://<user>%2525252540localhost/home/<user>/proj/login.feature` displays
-`<user>%40localhost/proj/login.feature`) because authority text is not decoded
-a second time. `LIMITATIONS.md` records this bounded residual and `BACKLOG.md`
+`<user>%2525252540localhost/proj/login.feature`) because authority text is not
+decoded a second time. `LIMITATIONS.md` records this bounded residual and `BACKLOG.md`
 records the decode-cap decision; the former 65,536 raw code-unit classification
 window is no longer a residual because classification covers the full decoded
 and sanitized analysis.
