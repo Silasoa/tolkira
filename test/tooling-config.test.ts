@@ -538,8 +538,6 @@ describe('lint suppressions', () => {
     expect(found.sort()).toEqual(
       [
         'src/compat/cucumber-html-reporter.cts eslint/no-redeclare',
-        'src/display-path.ts no-control-regex',
-        'src/display-path.ts no-control-regex',
         'src/render/client-i18n.ts typescript/no-unnecessary-type-conversion',
         'src/render/client-i18n.ts unicorn/prefer-string-replace-all',
         'src/render/client-i18n.ts unicorn/prefer-string-replace-all',
@@ -558,6 +556,7 @@ describe('lint suppressions', () => {
         'src/text.ts no-control-regex',
         'test/ansi-stripping.test.ts no-control-regex',
         'test/ci-source-annotations.test.ts no-control-regex',
+        'test/display-uri-hardening-s9.test.ts no-control-regex',
         'test/e2e/attachments.spec.ts unicorn/prefer-number-coercion',
         'test/e2e/attachments.spec.ts unicorn/prefer-number-coercion',
         'test/e2e/clipboard.spec.ts no-control-regex',
