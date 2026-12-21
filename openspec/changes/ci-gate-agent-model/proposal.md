@@ -155,9 +155,17 @@ and gates so each can be implemented, committed and reviewed independently.
   visible colon (`a\u0007/b` stays relative `a/b`), while leading-GAP CSI/file
   examples (`\u001b[0C%3A/Users/...`, `\u001b[0f%69le:/home/...`) still
   de-home. The authority `@` fold is scoped to literal `userinfo@host` in
-  segment 0 or a non-empty segment 0 followed by a segment starting with `@`
-  (encoded separators before `@`), so ordinary path `@` is preserved
-  (`proj/login@x.feature`, `@scope/pkg/login.feature`). Relative paths (no
+  segment 0 or a non-empty segment 0 plus the first later segment `k >= 1`
+  containing a visible `@` (segments `0..k` fold through the last `@`; skipped
+  when a home/Users/Documents marker appears among segments `0..k-1`), so split
+  pre-`@` userinfo is never emitted (`file://alice%2Fbob%40localhost/login.feature`
+  -> `login.feature`, `file://alice%2Fbob%40localhost/home/alice/proj/login.feature`
+  -> `proj/login.feature`, `file://alice%5Cbob%5C%40localhost` -> `""`) while
+  ordinary path `@` is preserved (`proj/login@x.feature`,
+  `@scope/pkg/login.feature`); privacy-first over-drops such as
+  `file://server/proj/login@x.feature` -> `x.feature` and
+  `file://localhost/@scope/pkg` -> `scope/pkg` are documented trade-offs.
+  Relative paths (no
   `file:` scheme, `//` authority, leading `/` or drive letter plus `/` on the
   canonical stream) are NEVER home/drive/file/dot-redacted and are only
   canonicalized/trimmed (controls/escapes stripped, backslashes normalized,

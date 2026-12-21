@@ -1500,7 +1500,7 @@ historical evidence; no production, test or docs file is edited before 22.2-
   `file:home/<user>/proj/login.feature` -> `proj/login.feature`; make `%HH`
   recognition GAP-transparent with internal GAPs absorbed
   (`features/%4\u00071.feature` -> `features/A.feature`,
-  `features/%\u000741.feature` -> `features/A.feature`, `%C3%` GAP `%A9` ->
+  `features/%\u000741.feature` -> `features/A.feature`, `%C3%\u0007A9` ->
   `é`, keeping `%C3%07%A9` -> `é` and `%C3%07%28` -> `%C3(`); and tighten
   idempotence wording so the leading-marker guard applies only to
   absolute-form emissions while relative fast-path inputs such as
@@ -1509,13 +1509,47 @@ historical evidence; no production, test or docs file is edited before 22.2-
   `npx vitest run test/display-uri-docs-s9.test.ts test/build-parity.test.ts
   test/render-characterization.test.ts test/summary-details.test.ts
   test/cli-details.test.ts` and `git diff --check`.
+- [x] 22.1d Fold third-round PIR/DXR re-check blockers into the spec/design
+  artifacts only (no `src/`, `test/`, `docs/` or `red-run-s9.md` change):
+  extend the fail-closed authority `@` fold to the first later segment
+  `k >= 1` containing a visible `@` when segment `0` is non-empty (fold segments
+  `0..k` through the last `@` in segment `k`, never emit pre-`@` userinfo, host
+  is tokens after the last `@` with existing empty/`localhost`/remote-host
+  rules, path starts after segment `k`'s terminating `/`), keeping the
+  GAP-drops-authority-region rule for segments `0..k`; skip the fold when a
+  home/Users/Documents marker appears among segments `0..k-1` (or segment `0`
+  is empty), preserving ordinary path `@`
+  (`file:///home/alice/proj/login%40x.feature` -> `proj/login@x.feature`,
+  `file:///home/alice/proj/@scope/pkg/login.feature` ->
+  `@scope/pkg/login.feature`,
+  `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature` ->
+  `proj/login@x.feature`) and documenting privacy-first over-drops
+  (`file://server/proj/login@x.feature` -> `x.feature`,
+  `file://localhost/@scope/pkg` -> `scope/pkg`); add the split pre-`@` repros
+  `file://alice%2Fbob%40localhost/login.feature` -> `login.feature`
+  (`parts: ['login.feature']`),
+  `file://alice%2Fbob%40localhost/home/alice/proj/login.feature` ->
+  `proj/login.feature` (`parts: ['proj','login.feature']`) and
+  `file://alice%5Cbob%5C%40localhost` -> `""` (`parts: []`), never
+  `alice`/`bob`/`@localhost`, to the design example table, spec deltas,
+  §22.4/22.5 and `s9-revision-plan.md`/fuzz corpus; replace the malformed
+  `%C3%` GAP `%A9` example with literally decodable `%C3%` GAP `A9`
+  (`%C3%\u0007A9`) and `%C3` GAP `%A9` forms, fix the `%C3%07%28` trace
+  intermediate to `%C3` GAP `(` (emits `%C3(`), and reconcile the effort upper
+  bound to ~11.25 days (~66–90 hours). Verified with
+  `npx openspec validate ci-gate-agent-model --strict`, `npm run hygiene`,
+  `npx vitest run test/display-uri-docs-s9.test.ts test/build-parity.test.ts
+  test/render-characterization.test.ts test/summary-details.test.ts
+  test/cli-details.test.ts` and `git diff --check`.
 - [ ] 22.2 PIR + DXR blind re-review over the revised `design.md`, spec deltas,
   this block and `s9-revision-plan.md`; fold blockers back into the spec before
   any code or test edit. Confirm privacy invariants (including hidden marker
   gaps, authority gaps, malformed CSI abort, CSI drive-colon guard with
-  removable controls/escape spans, scoped authority `@` fold preserving
-  ordinary path `@`, leading-GAP retention and letter-only substitution with
-  visible colon, escape-split user fragments and lone surrogates), idempotence
+  removable controls/escape spans, scoped authority `@` fold across segments
+  `0..k` with home-marker discriminator preserving ordinary path `@` and
+  split pre-`@` userinfo repros, leading-GAP retention and letter-only
+  substitution with visible colon, escape-split user fragments and lone
+  surrogates), idempotence
   (including GAP-transparent `%HH` recognition and relative scheme-like fast
   path), relative-never-redaction plus fast-path canonical-text condition,
   decoded canonical absolute output, concrete `file:` forms, migration scope,
@@ -1527,8 +1561,11 @@ historical evidence; no production, test or docs file is edited before 22.2-
   decoding/backslash normalization, `file:` scheme forms as absolute
   (`file:home/<user>` -> `""`; `file:home/<user>/proj/login.feature` ->
   `proj/login.feature`), C1 unterminated consume-rest, hidden-separator
-  over-drop and scoped encoded-separator authority-`@` fold with ordinary path
-  `@` preserved, leading `GAP` retained for matching, bundle evidence and
+  over-drop and scoped encoded-separator authority-`@` fold across segments
+  `0..k` with home-marker discriminator, ordinary path `@` preserved and
+  privacy-first over-drops (`file://server/proj/login@x.feature` ->
+  `x.feature`, `file://localhost/@scope/pkg` -> `scope/pkg`), leading `GAP`
+  retained for matching, bundle evidence and
   accepted open questions). No production code, tests or docs edits before
   explicit user approval of this revision.
 - [ ] 22.4 TDD-Red worker (separate from implementer): rewrite the S9 suite
@@ -1541,8 +1578,9 @@ historical evidence; no production, test or docs file is edited before 22.2-
     staying literal stable, later valid escapes decoding, gap absorption inside
     and across percent escapes (`%C3%07%A9` -> `é`, `%C3%07%28` -> `%C3(`,
     `features/%4\u00071.feature` -> `features/A.feature`,
-    `features/%\u000741.feature` -> `features/A.feature`, `%C3%` GAP `%A9` ->
-    `é`), no normalization, no growth, lone UTF-16 surrogates removed
+    `features/%\u000741.feature` -> `features/A.feature`, `%C3%\u0007A9` ->
+    `é`, `%C3` GAP `%A9` -> `é`), no normalization, no growth, lone UTF-16
+    surrogates removed
     (`features/a\uD800b.feature` -> `features/ab.feature`);
   - terminal state machine tests: every table row for 7-bit ESC sequences,
     CSI finals/aborts (including malformed CSI-internal abort no `lice` leak),
@@ -1561,14 +1599,24 @@ historical evidence; no production, test or docs file is edited before 22.2-
     emitted per span;
   - redaction tests: repeated `file:` chain, authority/userinfo/localhost/
     remote host/hidden authority gap dropped, scoped fail-closed authority `@`
-    fold (`file://alice%5C%40localhost%5Chome%5Calice%5Cproj` -> `proj` with
+    fold across the first later `@`-bearing segment `k >= 1`
+    (`file://alice%5C%40localhost%5Chome%5Calice%5Cproj` -> `proj` with
     parts `['proj']`; `%2F%40`, `%5C%40`, multi-layer login examples ->
-    `proj/login.feature`) while ordinary path `@` is preserved
+    `proj/login.feature`; split pre-`@` repros
+    `file://alice%2Fbob%40localhost/login.feature` -> `login.feature` with
+    parts `['login.feature']`,
+    `file://alice%2Fbob%40localhost/home/alice/proj/login.feature` ->
+    `proj/login.feature` with parts `['proj','login.feature']`,
+    `file://alice%5Cbob%5C%40localhost` -> `""` with parts `[]`, never
+    `alice`/`bob`/`@localhost`) while ordinary path `@` is preserved
     (`file:///home/alice/proj/login%40x.feature` -> `proj/login@x.feature`,
     `file:///home/alice/proj/@scope/pkg/login.feature` ->
     `@scope/pkg/login.feature`,
     `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature` ->
-    `proj/login@x.feature`), userinfo not leaked, drive/UNC/backslash/encoded
+    `proj/login@x.feature`, including home-marker discriminator and accepted
+    over-drop rows `file://server/proj/login@x.feature` -> `x.feature`,
+    `file://localhost/@scope/pkg` -> `scope/pkg`), userinfo not leaked,
+    drive/UNC/backslash/encoded
     colon, dot/`..` resolution with home-root protection, adjacent homes,
     trailing Windows dots/spaces, all-dot+space skipped (first visible non-GAP
     after trimming is `.`; exact visible whitespace set), home marker gap
@@ -1645,7 +1693,12 @@ historical evidence; no production, test or docs file is edited before 22.2-
   `EXPECTED_MANIFEST_SHA256`/hashes in `test/build-parity.test.ts` in one
   commit via `scripts/update-build-parity.mjs`. Make all Red tests green
   without deleting/skipping/weakening them; add missing tests and fixtures for
-  scoped authority fold preserving ordinary path `@`, CSI guard with
+  scoped authority fold across segments `0..k` with home-marker discriminator
+  preserving ordinary path `@`, split pre-`@` userinfo repros
+  (`file://alice%2Fbob%40localhost/login.feature` -> `login.feature`,
+  `file://alice%2Fbob%40localhost/home/alice/proj/login.feature` ->
+  `proj/login.feature`, `file://alice%5Cbob%5C%40localhost` -> `""`, never
+  `alice`/`bob`/`@localhost`) and accepted over-drops, CSI guard with
   removable-span lookahead, leading-GAP retention and letter-only substitution,
   WSL/drive order, relative-with-gaps, gap absorption inside `%HH`, concrete
   `file:home` forms, lone surrogates and integration surfaces. Close coverage

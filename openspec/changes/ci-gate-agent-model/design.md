@@ -736,7 +736,7 @@ representation is unambiguous and output never carries lone surrogates.
    - every `GAP` inside a `%HH` triple or between `%HH` triples in the run is
      absorbed, whether the adjacent bytes decode or remain literal invalid
      bytes; no `GAP` remains inside or between the triples of a run (`%4` GAP
-     `1` -> `A`; `%` GAP `41` -> `A`; `%C3%` GAP `%A9` -> `é`; `%C3` GAP `%A9`
+     `1` -> `A`; `%` GAP `41` -> `A`; `%C3%` GAP `A9` -> `é`; `%C3` GAP `%A9`
      -> `é`; `%C3` GAP `%28` -> `%C3(`; `%FF` GAP `%2F` -> `%FF/`), while
      `GAP` tokens before or after the run are preserved;
    - no Unicode normalization (NFC/NFKC) is applied.
@@ -748,8 +748,9 @@ representation is unambiguous and output never carries lone surrogates.
    digits is transparent, so emission never creates a fresh valid escape);
    `features/%\u000741.feature` -> `features/A.feature`; `%C3%\u0007A9` -> `é`;
    `%C3%07%A9` strips the decoded BEL (a `GAP` between the bytes) and then
-   decodes `%C3` GAP `%A9` -> `é`; `%C3%07%28` becomes `%C3` GAP `%28` and
-   then `%C3(`.
+   decodes `%C3` GAP `%A9` -> `é`; `%C3%07%28` decodes `%07` to BEL (stripped
+   to `GAP`) and `%28` to `(`, so the intermediate stream is `%C3` GAP `(`
+   and emission yields `%C3(`.
 2. **Terminal/control state machine (`stripTerminal`).** Scan visible code
    points in `GROUND`; existing `GAP` tokens are preserved between states.
    Every removed single control or complete/aborted/unterminated escape sequence
@@ -907,7 +908,7 @@ LF and CR are removed rather than trimmed or collapsed to spaces.
      allowed), consume any leading `GAP` tokens, those `/` tokens and any gaps
      between them, and set `absolute = true`. Split the tokens after `//` into
      segments on visible `/`. Parse the authority only from segment `0`
-     (possibly empty for `///`), or from segments `0..1` in the
+     (possibly empty for `///`), or from segments `0..k` in the
      encoded-separator fold case:
      - If segment `0` contains a visible `@`, it is a normal `userinfo@host`
        authority: let `last@` be the last visible `@` in segment `0`, userinfo
@@ -915,25 +916,46 @@ LF and CR are removed rather than trimmed or collapsed to spaces.
        tokens after `last@` in segment `0`, the authority region is segment
        `0`, and path tokens start after segment `0`'s terminating `/` (or at
        end).
-     - Else if segment `0` is non-empty and the first visible non-`GAP` token of
-       segment `1` (when present) is `@`, it is the encoded-separator-before-`@`
-       fold shape (canonical form `file://alice/@localhost/...`): let `last@`
-       be the last visible `@` in segment `1`, userinfo is everything through
-       `last@` across segments `0..1` (never emitted), the host is the trimmed
-       tokens after `last@` in segment `1`, the authority region is segments
-       `0..1`, and path tokens start after segment `1`'s terminating `/` (or at
-       end). This fold covers short and multi-layer `%2F%40`/`%5C%40` forms and
-       `//` without `file:`. It applies only to that segment-0-nonempty plus
-       segment-1-leading-`@` shape, so ordinary path `@` is not an authority
-       delimiter: `file:///home/alice/proj/login%40x.feature` and
+     - Else if segment `0` is non-empty (at least one token; a `GAP`-only
+       segment `0` counts and is then dropped by the authority-region gap rule
+       below) and some later segment `k >= 1`
+       contains a visible `@`, let `k` be the first such segment. It is the
+       encoded-separator-before-`@` fold shape (canonical form
+       `file://alice/@localhost/...` or `file://alice/bob@localhost/...`)
+       unless a segment among `0..k-1` matches a home marker (`home`, `Users`,
+       `Documents and Settings`; gap-tolerant, trailing-dot/space-trimmed,
+       including the homePrefix form, as in segment classification): with such
+       a home marker the `@` belongs
+       to an ordinary path (`file://localhost/home/<user>/proj/login@x.feature`
+       displays `proj/login@x.feature`, not `x.feature`) and no fold is
+       applied. Otherwise let `last@` be the last visible `@` in segment `k`,
+       userinfo is everything through `last@` across segments `0..k` (never
+       emitted), the host is the trimmed tokens after `last@` in segment `k`,
+       the authority region is segments `0..k`, and path tokens start after
+       segment `k`'s terminating `/` (or at end). This fold covers short and
+       multi-layer `%2F%40`/`%5C%40` forms, split pre-`@` userinfo such as
+       `file://alice%2Fbob%40localhost/login.feature` (canonical
+       `file://alice/bob@localhost/login.feature`, segments `0..1` fold, host
+       `localhost` dropped, display `login.feature`),
+       `file://alice%2Fbob%40localhost/home/alice/proj/login.feature`
+       (segments `0..1` fold, host `localhost` dropped, home pair removed,
+       display `proj/login.feature`) and
+       `file://alice%5Cbob%5C%40localhost` (canonical
+       `file://alice/bob/@localhost`, segments `0..2` fold, host `localhost`
+       dropped, display `""`), and `//` without `file:`. The fold requires
+       segment `0` non-empty and no home marker (including homePrefix) among
+       segments `0..k-1`, and never applies to `///` empty-authority forms, so
+       the named ordinary path `@` examples are preserved:
+       `file:///home/alice/proj/login%40x.feature`,
+       `file:///home/alice/proj/@scope/pkg/login.feature` and
        `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature` display
-       `proj/login@x.feature` (not `x.feature`), and
-       `file:///home/alice/proj/@scope/pkg/login.feature` displays
-       `@scope/pkg/login.feature` (not `scope/pkg/login.feature`).
+       `proj/login@x.feature`, `@scope/pkg/login.feature` and
+       `proj/login@x.feature` respectively (not `x.feature` or
+       `scope/pkg/login.feature`).
      - Else segment `0` is the whole authority region (possibly empty, no
        visible `@`), its trimmed tokens are the host, and path tokens start
        after segment `0`'s terminating `/` (or at end).
-     If any token in the authority region (segment `0`, or segments `0..1` in
+     If any token in the authority region (segment `0`, or segments `0..k` in
      the fold case) is a `GAP`, drop the entire authority region (neither
      userinfo nor host is emitted; this fails closed for a hidden `@`,
      separator or host character). Otherwise let the host be the trimmed tokens
@@ -943,10 +965,13 @@ LF and CR are removed rather than trimmed or collapsed to spaces.
      spelled `home`/`Users` acts as that marker). Empty and `localhost` hosts
      are dropped. Because decoded separators can split original userinfo
      (`file://alice%5C%40localhost%5Chome%5Calice%5Cproj` canonicalizes to
-     `file://alice/@localhost/home/alice/proj`), the fold drops `alice` as
-     userinfo so it is never emitted as host or first path segment
-     (`parts: ['proj']`, display `proj`; adding `/login.feature` gives
-     `proj/login.feature`). A hidden authority `GAP`
+     `file://alice/@localhost/home/alice/proj`, and
+     `file://alice%2Fbob%40localhost/login.feature` canonicalizes to
+     `file://alice/bob@localhost/login.feature`), the fold drops `alice` and
+     any split pre-`@` userinfo as userinfo so it is never emitted as host or
+     first path segment (`parts: ['proj']`, display `proj`; adding
+     `/login.feature` gives `proj/login.feature`; the `bob` repro gives
+     `login.feature` with parts `['login.feature']`). A hidden authority `GAP`
      (`file://alice\u001b[0@localhost/home/<user>/proj/login.feature` or
      `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature`) drops
      the authority region and displays `proj/login.feature`.
@@ -1104,7 +1129,11 @@ consumed prefix); `//` authority parsing with userinfo stripping (decoded
 separators before `@` stay userinfo; hidden authority gaps drop the whole
 authority), and the fail-closed authority fold scoped to a literal
 `userinfo@host` in segment 0 or the encoded-separator shape where segment 0 is
-non-empty and segment 1 begins with `@`, so pre-`@` userinfo is never emitted as
+non-empty and the first later segment `k >= 1` containing a visible `@` folds
+segments `0..k` through the last `@` in segment `k` (unless a home marker,
+including homePrefix, appears among segments `0..k-1`, so
+`file://localhost/home/<user>/proj/login@x.feature` stays
+`proj/login@x.feature`), so split pre-`@` userinfo is never emitted as
 host or first path segment while ordinary path `@` (`login@x.feature`, `@scope`)
 is preserved; empty/`localhost` host removal, remote host as first segment under
 the same de-homing rules; drive `[A-Za-z]:` plus `/` removal and
@@ -1118,7 +1147,8 @@ non-`GAP` token after trimming is `.`); adjacent home segments dropping every
 adjacent home marker plus the next non-home segment; home markers recognized in
 `Users`/`home`/`Documents and Settings` forms including encoded and multi-layer
 forms; `%HH` recognition is gap-transparent with all internal `GAP`s absorbed
-(`%4` GAP `1` -> `A`; `%C3%` GAP `%A9` -> `é`), keeping fixed-point decoding
+(`%4` GAP `1` -> `A`; `%C3%` GAP `A9` -> `é`; `%C3` GAP `%A9` -> `é`), keeping
+fixed-point decoding
 idempotent and terminating; no user name in display/summary/CI/copy surfaces;
 empty display result instead of raw fallback; relative paths (no `file:` scheme,
 no `//` authority, no leading `/`, no drive letter plus `/` on the canonical
@@ -1155,7 +1185,8 @@ Removed residuals and what replaces them:
   `%68ello` -> `hello`, `caf%C3%A9` -> `café`, `%2F`/`%5C` -> `/` splitting;
   invalid literal bytes stay literal (`%FF`, `%E0%80%80`); GAPs inside `%HH`
   are transparent and absorbed (`features/%4\u00071.feature` ->
-  `features/A.feature`, `%C3%` GAP `%A9` -> `é`). Relative URIs with
+  `features/A.feature`, `%C3%\u0007A9` -> `é`, `%C3` GAP `%A9` -> `é`).
+  Relative URIs with
   valid percent escapes, backslashes, controls or edge whitespace emit canonical
   visible text too (no home/drive/file/dot redaction); relative canonical text
   equal to the input stays byte-identical.
@@ -1169,9 +1200,13 @@ Removed residuals and what replaces them:
   display text is decoded canonical text and baselines using encoded/edge URIs
   need re-baselining with 0.9.0; unterminated 8-bit C1 strings consume the
   remainder; the hidden-separator fold over-drops the merged segment and the
-  encoded-separator authority `@` fold drops pre-`@` segment 0 (privacy-first
-  and scoped to segment-0-nonempty + segment-1-leading-`@`; ordinary path `@`
-  is preserved); relative valid escapes/backslashes canonicalize and
+  encoded-separator authority `@` fold drops pre-`@` userinfo across segments
+  `0..k` when segment `0` is non-empty and the first later segment containing a
+  visible `@` is `k` (privacy-first; over-drops ordinary path `@` without an
+  earlier home marker, e.g. `file://server/proj/login@x.feature` -> `x.feature`
+  and `file://localhost/@scope/pkg` -> `scope/pkg`; ordinary path `@` with empty
+  segment `0` or after a home/Users/Documents marker is preserved); relative
+  valid escapes/backslashes canonicalize and
   relative-form output (including scheme-like `http://host/path`) is not
   passed through the absolute leading-marker guard but remains idempotent;
   extracting `display-path` as a standalone package is out of S9 scope.
@@ -1209,9 +1244,14 @@ above):
 | `file://alice%2F%40localhost%2Fhome%2Falice%2Fproj%2Flogin.feature` | `proj/login.feature` |
 | `file://alice%2525252F%25252540localhost/home/alice/proj/login.feature` | `proj/login.feature` (multi-layer fixed point) |
 | `file://alice%2525255C%25252540localhost%5Chome%5Calice%5Cproj%5Clogin.feature` | `proj/login.feature` (multi-layer fixed point) |
+| `file://alice%2Fbob%40localhost/login.feature` | `login.feature` (split pre-`@` userinfo fold; host `localhost` dropped; `absolute: true`, parts `['login.feature']`) |
+| `file://alice%2Fbob%40localhost/home/alice/proj/login.feature` | `proj/login.feature` (split pre-`@` userinfo fold; home pair removed; `absolute: true`, parts `['proj','login.feature']`) |
+| `file://alice%5Cbob%5C%40localhost` | `""` (split pre-`@` userinfo fold across segments `0..2`; host `localhost` dropped; `absolute: true`, parts `[]`) |
 | `file:///home/alice/proj/login%40x.feature` | `proj/login@x.feature` (ordinary path `@` preserved; not an authority delimiter) |
 | `file:///home/alice/proj/@scope/pkg/login.feature` | `@scope/pkg/login.feature` (ordinary path `@scope` preserved) |
-| `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature` | `proj/login@x.feature` (ordinary path `@` preserved after localhost drop) |
+| `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature` | `proj/login@x.feature` (ordinary path `@` preserved after localhost drop; home marker before `@` skips fold) |
+| `file://server/proj/login@x.feature` | `x.feature` (accepted privacy-first over-drop; `@` without an earlier home marker folds) |
+| `file://localhost/@scope/pkg` | `scope/pkg` (accepted privacy-first over-drop) |
 | `file:home/<user>` | `""` (`file:` scheme form is absolute/file; home pair removed) |
 | `file:home/<user>/proj/login.feature` | `proj/login.feature` (`file:` scheme form is absolute/file) |
 | `features/%4\u00071.feature` | `features/A.feature` (GAP inside `%HH` recognized and absorbed) |
@@ -1286,8 +1326,11 @@ C1 string handling as listed above. Accepted trade-offs are recorded in
 `GAP` tokens are retained for matching, decoded absolute output needs
 re-baselining, unterminated 8-bit C1 strings consume the remainder, the
 hidden-separator fold over-drops the merged segment, the encoded-separator
-authority `@` fold drops pre-`@` segment 0 only for the segment-0-nonempty plus
-segment-1-leading-`@` shape (ordinary path `@` is preserved), and relative-form
+authority `@` fold drops pre-`@` userinfo across segments `0..k` when segment
+`0` is non-empty and the first later `@`-bearing segment is `k` (ordinary path
+`@` with empty segment `0` or after a home marker is preserved; `@` without an
+earlier home marker may over-drop, e.g. `file://server/proj/login@x.feature` ->
+`x.feature`, `file://localhost/@scope/pkg` -> `scope/pkg`), and relative-form
 output (including scheme-like `http://host/path`) skips the absolute
 leading-marker guard while staying idempotent; a standalone package extraction
 is out of S9 scope.
@@ -1357,7 +1400,12 @@ is out of S9 scope.
   scoped authority fold plus ordinary path `@`, CSI-guard gap-transparent
   lookahead, WSL/drive order, relative-with-gaps (`a\u0007/b`,
   `a\u0007/Users/...`), gap absorption inside `%HH` (`%4\u00071` -> `A`,
-  `%C3%` GAP `%A9` -> `é`), leading-GAP matching (`\u001b[0C%3A/...`,
+  `%C3%\u0007A9` -> `é`, `%C3` GAP `%A9` -> `é`), split pre-`@` userinfo fold
+  repros (`file://alice%2Fbob%40localhost/login.feature` -> `login.feature`,
+  `file://alice%2Fbob%40localhost/home/alice/proj/login.feature` ->
+  `proj/login.feature`, `file://alice%5Cbob%5C%40localhost` -> `""`, never
+  `alice`/`bob`/`@localhost`), home-marker discriminator plus over-drop cases,
+  leading-GAP matching (`\u001b[0C%3A/...`,
   `\u001b[0f%69le:/...`), concrete `file:home/<user>` forms, lone-surrogate,
   scheme-like relative fast path and surface cases, and close coverage to the
   configured 93/86/95/95 (statements/branches/functions/lines) thresholds.
@@ -1381,8 +1429,11 @@ is out of S9 scope.
   list the accepted trade-offs (internal `GAP` never emitted and leading `GAP`
   retained for matching, decoded absolute output plus re-baseline, unterminated
   8-bit C1 consume-rest, hidden-separator over-drop, scoped encoded-separator
-  authority-`@` fold with ordinary path `@` preserved, relative scheme-like
-  outputs not guard-stripped). Run a whole-file
+  authority-`@` fold across segments `0..k` with home-marker discriminator,
+  ordinary path `@` preserved and over-drop cases such as
+  `file://server/proj/login@x.feature` -> `x.feature` and
+  `file://localhost/@scope/pkg` -> `scope/pkg`, relative scheme-like outputs
+  not guard-stripped). Run a whole-file
   doc-pin scan for stale terms ("four-pass", "raw slices", "five-pass residual",
   "removed or collapsed", old relative-escape byte-identity claims) while
   preserving S8 doc pins; replace `test/display-uri-docs-s9.test.ts` internal

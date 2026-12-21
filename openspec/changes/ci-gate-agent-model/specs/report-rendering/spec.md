@@ -370,23 +370,30 @@ Display-URI analysis SHALL canonicalize then redact once through fixed-point str
   authority/userinfo form such as
   `file://alice\u001b[0@localhost/home/<user>/proj/login.feature`, an
   encoded-separator userinfo form such as
-  `file://alice%5C%40localhost%5Chome%5Calice%5Cproj` or
-  `file://alice%2F%40localhost%2Fhome%2Falice%2Fproj%2Flogin.feature`, or an
-  ordinary path contains `@` such as
+  `file://alice%5C%40localhost%5Chome%5Calice%5Cproj`,
+  `file://alice%2F%40localhost%2Fhome%2Falice%2Fproj%2Flogin.feature`,
+  `file://alice%2Fbob%40localhost/login.feature`,
+  `file://alice%2Fbob%40localhost/home/alice/proj/login.feature` or
+  `file://alice%5Cbob%5C%40localhost`, or an ordinary path contains `@` such as
   `file:///home/alice/proj/login%40x.feature`,
   `file:///home/alice/proj/@scope/pkg/login.feature` or
   `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature`
 - **THEN** literal `userinfo@host` in authority segment `0` is ignored, the
   gap-bearing authority region is dropped, and the encoded-separator fold
-  applies only when segment `0` is non-empty and segment `1` begins with `@`
-  (folding segments `0..1` into userinfo and dropping the userinfo), so no
-  credentials/user name are emitted as host or first path segment
+  applies when segment `0` is non-empty and the first later segment `k >= 1`
+  containing a visible `@` exists (folding segments `0..k` through the last `@`
+  into userinfo and host and dropping the userinfo), unless a home/Users/
+  Documents marker appears among segments `0..k-1` (then the `@` is ordinary
+  path), so no credentials/user name are emitted as host or first path segment;
+  any `GAP` in the authority region drops the whole region
 - **AND** ordinary path `@` is preserved: the three ordinary examples display
   `proj/login@x.feature`, `@scope/pkg/login.feature` and
   `proj/login@x.feature`
 - **AND** the authority/fold examples display `proj/login.feature` (or `proj`
-  for the shorter example) with `absolute: true` and `parts` free of the user
-  name
+  for the shorter example); the split pre-`@` repros display `login.feature`
+  (`parts: ['login.feature']`), `proj/login.feature` (`parts:
+  ['proj','login.feature']`) and `""` (`parts: []`), all with `absolute: true`
+  and no `alice`, `bob` or `@localhost`
 
 #### Scenario: CSI drive-colon guard and gap-aware drive matching
 

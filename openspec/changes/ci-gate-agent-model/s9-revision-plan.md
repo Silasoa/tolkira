@@ -2,23 +2,31 @@
 
 Status: spec/design revision for the canonicalize-then-redact S9 contract
 (`design.md` §5.3, spec deltas, `tasks.md` §22), updated after PIR/DXR
-pre-implementation blockers (rounds 1 and 2): relative paths are never
+pre-implementation blockers (rounds 1–3): relative paths are never
 home/drive/file/dot redacted (canonicalized/trimmed only; byte identity only
 when canonical visible text equals input and relative outputs bypass the
 absolute leading-marker guard, so scheme-like `http://host/path` stays
 byte-identical), scoped fail-closed authority `@` fold (literal
-`userinfo@host` in segment 0 or non-empty segment 0 plus segment 1 starting
-with `@`, preserving ordinary path `@`), CSI drive-colon guard with
+`userinfo@host` in segment 0 or non-empty segment 0 plus the first later
+segment `k >= 1` containing a visible `@`, folding segments `0..k` through the
+last `@` unless a home/Users/Documents marker appears among segments `0..k-1`;
+preserving ordinary path `@` and documenting privacy-first over-drops
+`file://server/proj/login@x.feature` -> `x.feature` and
+`file://localhost/@scope/pkg` -> `scope/pkg`; split pre-`@` repros
+`file://alice%2Fbob%40localhost/login.feature` -> `login.feature`,
+`file://alice%2Fbob%40localhost/home/alice/proj/login.feature` ->
+`proj/login.feature`, `file://alice%5Cbob%5C%40localhost` -> `""`, never
+`alice`/`bob`/`@localhost`), CSI drive-colon guard with
 gap-transparent lookahead over removable controls/escape spans, leading `GAP`
 retention with letter-only substitution and visible colon for `[A-Za-z]:`/
 `file:` (`a\u0007/b` stays relative `a/b`), drive/file removal before
 `mnt`+letter, gap-transparent `%HH` recognition with absorbed GAPs
-(`%4\u00071` -> `A`, `%C3%` GAP `%A9` -> `é`) plus gap absorption across
-invalid percent bytes, concrete `file:home/<user>` pair, lone-surrogate
-removal, exact whitespace/dot wording, declaration/build parity pins, expanded
-integration surfaces, coverage/CHANGELOG/fixture/host/build-parity/bundle-
-checkpoint/perf-matrix/doc-scan effort, and accepted trade-offs. No production,
-test, docs or old `red-run-s9.md` file was changed in this step.
+(`%4\u00071` -> `A`, `%C3%` GAP `A9` -> `é`, `%C3` GAP `%A9` -> `é`) plus gap
+absorption across invalid percent bytes, concrete `file:home/<user>` pair,
+lone-surrogate removal, exact whitespace/dot wording, declaration/build parity
+pins, expanded integration surfaces, coverage/CHANGELOG/fixture/host/build-
+parity/bundle-checkpoint/perf-matrix/doc-scan effort, and accepted trade-offs.
+No production, test, docs or old `red-run-s9.md` file was changed in this step.
 
 ## Measured current S9 suite
 
@@ -102,7 +110,7 @@ Keep the table structure and every privacy case class; update expected values:
   `hello.feature`, added `caf%C3%A9.feature` -> `café.feature`);
   gap-transparent `%HH` rows decode (`features/%4\u00071.feature` ->
   `features/A.feature`, `features/%\u000741.feature` ->
-  `features/A.feature`, `%C3%` GAP `%A9` -> `é`); invalid
+  `features/A.feature`, `%C3%` GAP `A9` -> `é`, `%C3` GAP `%A9` -> `é`); invalid
   multi-byte literal changes (`%C3%28` -> `%C3(`; `%FF`/`%E0%80%80` stay
   literal); malformed `%` rows keep literal `%ZZ`/`%2`/trailing `%`.
 - **Obsolete/remove:** `caps iterative decoding at four passes` assertion and
@@ -134,14 +142,22 @@ Privacy/decoding property preserved; old raw-slice wording removed:
 - authority backslashes, encoded authority/userinfo, userinfo removal, remote
   host classification, authority home prefix joins, scoped fail-closed
   authority `@` fold (literal `userinfo@host` in segment 0, or non-empty
-  segment 0 plus segment 1 starting with `@`: `%2F%40`, `%5C%40`,
-  multi-layer; `file://alice%5C%40localhost%5Chome%5Calice%5Cproj` -> `proj`,
-  no `alice`), ordinary path `@` preserved
+  segment 0 plus the first later segment `k >= 1` containing a visible `@`:
+  `%2F%40`, `%5C%40`, multi-layer; skipped when a home/Users/Documents marker
+  appears among segments `0..k-1`;
+  `file://alice%5C%40localhost%5Chome%5Calice%5Cproj` -> `proj`, no `alice`;
+  split pre-`@` repros
+  `file://alice%2Fbob%40localhost/login.feature` -> `login.feature`,
+  `file://alice%2Fbob%40localhost/home/alice/proj/login.feature` ->
+  `proj/login.feature`, `file://alice%5Cbob%5C%40localhost` -> `""`, never
+  `alice`/`bob`/`@localhost`), ordinary path `@` preserved
   (`file:///home/alice/proj/login%40x.feature` -> `proj/login@x.feature`,
   `file:///home/alice/proj/@scope/pkg/login.feature` ->
   `@scope/pkg/login.feature`,
   `file://localhost%5Chome%5C<user>%5Cproj/login%40x.feature` ->
-  `proj/login@x.feature`), hidden authority gaps dropped;
+  `proj/login@x.feature`) with accepted over-drops
+  (`file://server/proj/login@x.feature` -> `x.feature`,
+  `file://localhost/@scope/pkg` -> `scope/pkg`), hidden authority gaps dropped;
 - CSI drive-colon guard (gap-transparent lookahead over removable
   controls/escape spans) and gap-aware drive matching with leading-GAP
   retention and letter-only substitution with visible colon
@@ -161,8 +177,8 @@ Privacy/decoding property preserved; old raw-slice wording removed:
   `file:/mnt/c/Users/<user>/proj/login.feature` -> `proj/login.feature`);
 - gap-transparent `%HH` recognition and gap absorption (`%C3%07%A9` -> `é`,
   `%C3%07%28` -> `%C3(`, `features/%4\u00071.feature` -> `features/A.feature`,
-  `features/%\u000741.feature` -> `features/A.feature`, `%C3%` GAP `%A9` ->
-  `é`), concrete `file:` forms (`file:home/<user>` -> `""`;
+  `features/%\u000741.feature` -> `features/A.feature`, `%C3%` GAP `A9` ->
+  `é`, `%C3` GAP `%A9` -> `é`), concrete `file:` forms (`file:home/<user>` -> `""`;
   `file:home/<user>/proj/login.feature` -> `proj/login.feature`),
   lone UTF-16 surrogate removal, exact visible whitespace trim set and
   first-visible-non-GAP dot wording;
@@ -218,7 +234,8 @@ contract tests (about 5–6 tests) reading docs only, never `src/`:
   controls/escape spans, leading-GAP retention and letter-only substitution
   with visible colon, osc/dcs/c1/unterminated consume rest, lone surrogates),
   fixed-point and invalid-literal behavior including gap-transparent `%HH`
-  (`%4\u00071` -> `A`, `%C3%` GAP `%A9` -> `é`), privacy rules including
+  (`%4\u00071` -> `A`, `%C3%` GAP `A9` -> `é`, `%C3` GAP `%A9` -> `é`),
+  privacy rules including
   scoped authority `@` fold with ordinary path `@` preserved, `analyzePath`
   exact shapes, raw surfaces unchanged, re-baseline note; update the line
   ~1643 "removed or collapsed" wording;
@@ -284,7 +301,7 @@ the base test drops its import so knip stays clean.
   absorption across invalid bytes `%C3%07%A9` -> `é` and `%C3%07%28` -> `%C3(`,
   gap-transparent `%HH` recognition `features/%4\u00071.feature` ->
   `features/A.feature`, `features/%\u000741.feature` -> `features/A.feature`,
-  `%C3%` GAP `%A9` -> `é`).
+  `%C3%` GAP `A9` -> `é`, `%C3` GAP `%A9` -> `é`).
 - Terminal state machine table-driven tests for every row in `design.md`
   §5.3.1 (7-bit/8-bit introducers, CSI finals/aborts/reprocess, CSI drive-colon
   guard with gap-transparent lookahead over removable controls/escape spans,
@@ -292,8 +309,15 @@ the base test drops its import so knip stays clean.
   controls including lone surrogates, one gap per removed span).
 - Gap-aware redaction examples from the §5.3.3 table (gap-restored hidden
   markers, chained gaps, escape-split user fragment, authority gap drop, scoped
-  fail-closed authority `@` fold for `%2F%40`/`%5C%40`/multi-layer with ordinary
-  path `@` preserved (`proj/login@x.feature`, `@scope/pkg/login.feature`),
+  fail-closed authority `@` fold for `%2F%40`/`%5C%40`/multi-layer across
+  segments `0..k` with home-marker discriminator and split pre-`@` repros
+  `file://alice%2Fbob%40localhost/login.feature` -> `login.feature`,
+  `file://alice%2Fbob%40localhost/home/alice/proj/login.feature` ->
+  `proj/login.feature`, `file://alice%5Cbob%5C%40localhost` -> `""`, never
+  `alice`/`bob`/`@localhost`; ordinary path `@` preserved
+  (`proj/login@x.feature`, `@scope/pkg/login.feature`) and accepted over-drops
+  `file://server/proj/login@x.feature` -> `x.feature`,
+  `file://localhost/@scope/pkg` -> `scope/pkg`,
   leading-GAP retention and letter-only substitution with visible colon
   (`\u001b[0C%3A/...`, `\u001b[0f%69le:/home/...` -> `proj/login.feature`,
   absolute true; `a\u0007/b` -> `a/b`, `a\u0007/Users/alice/...` ->
@@ -311,11 +335,15 @@ the base test drops its import so knip stays clean.
 - Deterministic seeded fuzz/property suite: generate strings from `%`, hex,
   `%25`, ESC, C1, controls/bidi, lone surrogates, `/`, `\`, `@`, `:`, `.`,
   `file:`, `home`, `Users`, `Documents and Settings`, drive letters,
-  `localhost`, `features`, long repeats; assert no throw, output single-line/
+  `localhost`, `features`, long repeats, including the split pre-`@` repro
+  corpus (`file://alice%2Fbob%40localhost/login.feature`,
+  `file://alice%2Fbob%40localhost/home/alice/proj/login.feature`,
+  `file://alice%5Cbob%5C%40localhost`) and literal gap-transparent `%HH` forms
+  (`%C3%\u0007A9`, `%C3\u0007%A9`, `%C3%07%28`); assert no throw, output single-line/
   no controls/ANSI/lone surrogates, no `\uFFFF` gap sentinel leak,
   `displayUri(display) === display` (repeat twice), `analyzePath` relative
   parts invariant, and structured home/privacy fixtures never leak the user
-  segment.
+  segment (`alice`/`bob`/`@localhost`).
 - `analyzePath` exact-shape/parity tests for relative/clean-dirty/absolute/
   scheme/authority/drive/UNC, legacy adapter fallback, shared display decision
   parity across summary/model/CI/report/copy/manifest failure row/`--index`
@@ -323,13 +351,18 @@ the base test drops its import so knip stays clean.
   raw.
 - Property/example tests for no global state: interleaved calls with different
   URIs produce same result as isolated calls.
-- Fixture additions for scoped authority fold plus ordinary path `@`, CSI
+- Fixture additions for scoped authority fold across segments `0..k` plus
+  ordinary path `@`/home-marker discriminator and accepted over-drops, split
+  pre-`@` repros (`file://alice%2Fbob%40localhost/login.feature` ->
+  `login.feature`, `file://alice%2Fbob%40localhost/home/alice/proj/login.feature`
+  -> `proj/login.feature`, `file://alice%5Cbob%5C%40localhost` -> `""`, never
+  `alice`/`bob`/`@localhost`), CSI
   guard with removable-span lookahead, WSL/drive order, leading-GAP retention
   and letter-only substitution, relative-with-gaps (`a\u0007/b`,
   `a\u0007/Users/...`), gap absorption inside `%HH` (`%4\u00071` -> `A`,
-  `%C3%` GAP `%A9` -> `é`), concrete `file:home/<user>` pair, scheme-like
-  relative fast path, lone surrogates, encoded compat raw-URI/display, and
-  manifest/index/environment/step-definition surfaces.
+  `%C3%` GAP `A9` -> `é`, `%C3` GAP `%A9` -> `é`), concrete `file:home/<user>`
+  pair, scheme-like relative fast path, lone surrogates, encoded compat
+  raw-URI/display, and manifest/index/environment/step-definition surfaces.
 - Build-parity/declaration pins: keep `src/display-path.ts` the only source
   module and `dist/display-path.d.ts` byte-identical; confirm
   `EXPECTED_MANIFEST_SHA256`, 74 declaration hashes, 81 dist / 100 tarball
@@ -349,11 +382,16 @@ the base test drops its import so knip stays clean.
 - Unterminated 8-bit C1 string introducers consume the remainder (privacy-safe;
   changes the old introducer-only behavior).
 - Hidden-separator fold over-drops the merged segment, and the scoped
-  encoded-separator authority-`@` fold drops pre-`@` segment 0 only when segment
-  0 is non-empty and segment 1 begins with `@` (literal `userinfo@host` in
-  segment 0 still strips userinfo); ordinary path `@` is preserved. This is a
-  deliberate privacy-first trade-off limited to malformed gap/encoded-separator
-  inputs.
+  encoded-separator authority-`@` fold drops pre-`@` userinfo across segments
+  `0..k` when segment `0` is non-empty and the first later segment containing a
+  visible `@` is `k` (literal `userinfo@host` in segment `0` still strips
+  userinfo), skipping the fold when a home/Users/Documents marker appears among
+  segments `0..k-1`. Ordinary path `@` with empty segment `0` or after a home
+  marker is preserved; `@` in an ordinary path without an earlier home marker
+  may over-drop (`file://server/proj/login@x.feature` -> `x.feature`,
+  `file://localhost/@scope/pkg` -> `scope/pkg`). This is a deliberate
+  privacy-first trade-off limited to malformed gap/encoded-separator inputs and
+  scoped-fold edge cases.
 - Relative paths are never home/drive/file/dot-redacted; valid percent escapes
   and backslashes in relative paths canonicalize (decode/normalize), so only
   relative inputs whose canonical visible text equals the input stay
@@ -361,9 +399,12 @@ the base test drops its import so knip stays clean.
   guard, so scheme-like `http://host/path` stays byte-identical and idempotent.
 - Standalone package extraction of display-path is out of S9 scope.
 - No remaining product/scope question is open; PIR/DXR re-check should confirm
-  the accepted trade-offs and example table, including the round-2 examples
-  (ordinary path `@`, relative `a\u0007/b`, leading-GAP CSI/file, gap-inside
-  `%HH`, concrete `file:home/<user>` pair and relative scheme-like fast path).
+  the accepted trade-offs and example table, including the round-3 examples
+  (split pre-`@` userinfo repros, home-marker discriminator preserving ordinary
+  path `@`, accepted over-drops, literal gap-transparent `%HH` forms and the
+  `%C3%07%28` intermediate `%C3` GAP `(` trace) and round-2 examples (relative
+  `a\u0007/b`, leading-GAP CSI/file, concrete `file:home/<user>` pair and
+  relative scheme-like fast path).
 
 ## Effort estimate (after user spec approval)
 
@@ -377,7 +418,7 @@ the base test drops its import so knip stays clean.
 | Early bundle-size checkpoint/contingency (479,500/409,500 B ceilings must shrink from 479,396/409,461 B; 104/39 B headroom) | 0.25 day |
 | Reviews (SCR/CR/DAR/STR/SEC/PCA + applicable UXR/CMP) and one or two fixer rounds | 1.5–3 days |
 | Host rows 1–5, packed tarball checks, full gate + re-runs | 0.5–1 day |
-| **Total** | **~8.25–12 working days (~65–95 hours)** |
+| **Total** | **~8.25–11.25 working days (~66–90 hours)** |
 
 Test-suite size target after rewrite: about 90–120 non-perf S9 tests (privacy
 matrix rows remain; duplicate raw-internal rows and obsolete docs tests are

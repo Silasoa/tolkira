@@ -112,7 +112,11 @@ With `--details`, summary scenarios SHALL optionally include positive safe integ
   (`%4\u00071` -> `A`, `%C3%\u0007A9` -> `é`) and ordinary path `@` preserved
   (`file:///home/alice/proj/login%40x.feature` -> `proj/login@x.feature`,
   `file:///home/alice/proj/@scope/pkg/login.feature` ->
-  `@scope/pkg/login.feature`), while relative paths are never
+  `@scope/pkg/login.feature`), split pre-`@` authority userinfo de-homed
+  (`file://alice%2Fbob%40localhost/login.feature` -> `login.feature`,
+  `file://alice%2Fbob%40localhost/home/alice/proj/login.feature` ->
+  `proj/login.feature`, `file://alice%5Cbob%5C%40localhost` -> `""`, never
+  `alice`/`bob`/`@localhost`), while relative paths are never
   home/drive/file/dot-redacted and emit canonical visible text (byte-identical
   only when canonical visible text equals the input, including scheme-like
   `http://host/path` which is not guard-stripped), with idempotence on every
