@@ -628,11 +628,16 @@ asks or a locale needs them:
   hidden module-global, the unreachable non-`all` `Z` branch became one `%HH`
   regex, and the source legend describes the actual helpers, flags, trigger and
   `run` locals. Round 12 supersedes the R11 trigger byte range (now CSI-legal
-  `%[2-7][0-9A-F]` with `0x9B` excluded from the interior), per-cycle dc pass
-  semantics (immediate sanitize when a decoded control splits a `%HH`), the
-  separator-run and pre-gap home-marker split, the CSI colon stop, the
-  bare-CSI/C1-CSI/generic-ESC drive-final rule and the simplified K codes (1
-  named, 2 drive; eq depth out-param removed). Performance: fresh coverage-free child per test case/`runPerfChild`
+  `%[2-7][0-9A-F]` excluding `%7F`, with `0x9B` excluded from the interior),
+  per-cycle dc pass semantics (immediate sanitize when a decoded control splits
+  a `%HH`), the separator-run and pre-gap home-marker split, the CSI colon stop,
+  the bare-CSI/C1-CSI/generic-ESC drive-final rule and the simplified K codes (1
+  named, 2 drive; eq depth out-param removed); Round 13/14 supersede the R11
+  token matcher with the iterative effective-stream lookahead, token-boundary
+  retention, pending-candidate escape truncation, escape-span split detection,
+  adjacent-percent pre-decode trigger, compact-map gap cleanup and up to eight
+  decode iterations (four regular passes plus up to four gap-only cleanup
+  rounds). Performance: fresh coverage-free child per test case/`runPerfChild`
   call, paired small/large sharing one child with `__measured` warm-once median
   of five, cold only for single-call rows, 100 ms ratio floor under
   parallel/coverage load, timing-row idempotence checks, slash-bearing RSS
@@ -723,7 +728,7 @@ asks or a locale needs them:
   five-pass encoded home/authority residuals remain, the malformed CSI-internal
   abort residual is documented, task 9.1 stays ticked and task 9.2 stays
   unchecked pending host rows 1-5 and final review sign-off.
-  Round 13 fixer resolved all six R12 findings A-G without changing ordinary
+  Round 13 fixer resolved all seven R12 findings A-G without changing ordinary
   URI/report bytes, attachment/log
   bodies or compat raw URIs: token-start and predecessor decisions evaluate on
   the effective kept/decoded stream (`K`/`E`/81-code-point ring fast-exit skip
@@ -1554,10 +1559,11 @@ asks or a locale needs them:
   applies or a user report shows an oversized synthetic feature heading; then
   add a shared surrogate-safe cap with spec, docs and boundary tests without
   changing the grouping key (raw pickle URI or the shared fallback key).
-- **Display-URI decode cap and analysis window.** `displayUri` decodes
-  at most four nested percent passes through one single decoded/sanitized view
-  with raw boundary maps shared by classification, authority and path segments
-  (no double decoding) and keeps the raw text of surviving chunks, so
+- **Display-URI decode cap and analysis window.** - **Display-URI decode cap and analysis window.** `displayUri` runs at most four
+  bounded regular decode+sanitize passes plus up to four gap-only cleanup
+  rounds (at most eight decode iterations) through one single decoded/sanitized
+  view with raw boundary maps shared by classification, authority and path
+  segments (no double decoding) and keeps the raw text of surviving chunks, so
   a five-pass encoded separator or home name stays raw instead of splitting or
   dropping; a five-pass encoded home name or five-pass encoded authority home
   name/userinfo separator is not recognized and its following user segment can
@@ -1570,35 +1576,75 @@ asks or a locale needs them:
   pre-scan requires a syntactically valid percent escape that actually decodes
   before allocating output, so `%FF`/`%C3`/`%E0%80%80`-only inputs allocate no
   offset map; the decoder remains compact (typed-array raw-start/end boundary
-  maps with wide/provisional bits, flat segment storage), and each of at
-  most four passes sanitizes ANSI/OSC/controls before splitting and rebuilds
-  per-unit maps so newly adjacent `%XX` units decode on a later pass
-  (invalid fragments can decode once removal makes valid bytes adjacent, while
-  permanently invalid bytes/sequences such as `%FF`, overlong `%E0%80%80` and
-  standalone continuations that never gain a valid leading byte stay
-  opaque). A decoded control that splits a percent escape
+  maps with wide/provisional/gap bits, flat segment storage), and each regular
+  pass sanitizes ANSI/OSC/controls before splitting and rebuilds per-unit maps
+  so newly adjacent `%XX` units decode on a later pass (invalid fragments can
+  decode once removal makes valid bytes adjacent, while permanently invalid
+  bytes/sequences such as `%FF`, overlong `%E0%80%80` and standalone
+  continuations that never gain a valid leading byte stay opaque). A decoded
+  control that splits a percent escape
   (`file:///%6%078ome/<user>/proj/login%25252541.feature`) triggers that
   sanitize immediately so the restored `%XX` decodes within the same four-pass
   cap even when a four-layer decoy follows; nested encoded escape introducers
-  still batch their layers before the escape is paired. A whole
-  separator/whitespace run between removed escape/control spans (and a trailing
-  separator run after an already swallowed separator) stays inside the removed
-  gap, and a swallowed separator after a complete pre-gap home marker still
-  splits the marker from a following `.user`/` space+user` suffix
+  still batch their layers before the escape is paired. An escape span or
+  partial introducer splitting a `%HH` candidate triggers the same immediate
+  sanitize: a minimal generic ESC with a hex final byte keeps that final byte
+  (the introducer is removed), and a C1 escape whose leading bytes would
+  otherwise consume candidate hex digits is truncated to its introducer only
+  when removing it whole would not complete a printable token byte; complete C1
+  CSI/OSC and generic multi-byte escape spans are otherwise removed wholly. At
+  the pass cap, a sanitize that joins or removes raw pieces into a new
+  decodable `%XX` runs up to four bounded gap-only cleanup rounds tracked
+  independently of compact raw maps, so joins/removals close idempotently
+  (`%25252541%\u001bx07%07` displays `%25252541`,
+  `C:/Users/<user>/proj/%25252541%\u001bx07%07login.feature` displays
+  `proj/%25252541login.feature`). A whole separator/whitespace run between
+  removed escape/control spans (and a trailing separator run after an already
+  swallowed separator) stays inside the removed gap while whitespace-only runs
+  between removal spans are kept text (so `Documents and Settings` survives);
+  a swallowed separator after a complete pre-gap home marker still splits the
+  marker from a following `.user`/` space+user` suffix
   (`file:///Users\u0007/\u0007.alice/proj/login.feature` de-homes) so `HP`
   cannot extend past the gap. The escape scanner stops CSI parameters before a
   colon followed by `/` or `\`, so `a\u001b[%3A/Users/...` and encoded
-  introducer forms de-home instead of losing the drive colon. The CSI
-  final-byte retention matrix consumes a drive final byte for bare CSI, C1 CSI,
-  parameterized CSI and generic ESC alike when the effective preceding unit
-  (literal, single-layer, nested or adjacent `%HH` chain up to four layers) is
-  an ASCII letter, and retains named-token finals or drive finals without a
-  preceding letter. Encoded C1 ST `%C2%9C`/`%C2%259C` rows are pinned; OSC ends
-  on BEL, ST or ESC `\`, while DCS/APC/PM/SOS need ST or ESC `\`, so an
-  unterminated encoded DCS/APC/PM/SOS consumes the remainder to empty/`server`.
-  The malformed CSI-internal abort residual
+  introducer forms de-home instead of losing the drive colon. Token-start and
+  drive-predecessor decisions evaluate on the effective kept/decoded stream:
+  controls, removable escapes and consumed escapes are skipped (a consumed
+  escape never supplies a predecessor), percent chains resolve up to four
+  layers including literal, single-layer, nested, adjacent and mixed `%HH`
+  including control/escape splits, and token-start matching uses a bounded raw
+  slice (81 code units; short named tokens stop after 8 kept characters per
+  token letter) whose literal/single-`%HH` fast path is allocation-free while
+  complex suffix resolution may allocate. Named-token matches (`file:`,
+  `Users`, `home`, `Documents and Settings`) retain a matched final letter only
+  at a real token boundary (duplicate-letter forms such as `h\u001b[0home` and
+  `f\u001b[0fi\u001b[0fle:` do not duplicate letters, and retained finals of
+  inner escapes are not visible to outer token-start matching); a drive-token
+  match consumes the final byte whenever the effective preceding unit
+  (literal, single-layer, nested, adjacent or mixed `%HH`, including
+  control/escape splits) is an ASCII letter, and retains it when no preceding
+  effective ASCII letter exists. Complete C1 CSI/OSC/generic multi-byte escape
+  spans are removed wholly when pending candidate completion is available from
+  the following bytes; non-letter final bytes including `@` are consumed with
+  the escape span and authority `@` userinfo is tracked by the `AS` bitset and
+  emits a synthetic `@`. Encoded C1 ST `%C2%9C`/`%C2%259C` rows are pinned; a
+  7-bit ESC-introduced OSC ends on BEL, ST or ESC `\`, while 7-bit
+  DCS/APC/PM/SOS need ST or ESC `\`, so an unterminated encoded
+  DCS/APC/PM/SOS or 7-bit ESC OSC consumes the remainder to empty/`server`
+  (`file:///home/alice%1B%5D/proj/login.feature` displays empty and the UNC
+  form displays `server`); an 8-bit C1 introducer (`0x90`, `0x98`, `0x9B`,
+  `0x9D`-`0x9F`; literal or encoded `%C2%90`/`%C2%9D`, etc.) without a
+  terminator removes only its introducer byte and leaves the following text
+  (`file:///home/alice%C2%90foo/proj/login.feature` displays
+  `proj/login.feature`, its UNC form `server/proj/login.feature`, and the
+  unterminated `%C2%9D` OSC forms behave the same). The malformed CSI-internal
+  abort residual
   (`file:///home/a\u001b[%1b%30m/\u0007lice/proj/login.feature` displays
-  `lice/proj/login.feature`) is explicitly documented and bounded/idempotent. Separator insertion uses one linear
+  `lice/proj/login.feature`) is explicitly documented and bounded/idempotent.
+  Home state for contributed-separator suppression is derived from the final
+  split/decoded kept token pieces after repeated `file:`/drive prefix
+  stripping; decoded literal backslashes are normalized to `/` after final
+  decoding with maps preserved. Separator insertion uses one linear
   precomputation of complete kept-token runs that joins `file:`/`drive` tokens
   and authority `localhost`, never increments an existing separator run, and
   keeps the authority-only `@` exception distinct from path context (documented
@@ -1606,7 +1652,8 @@ asks or a locale needs them:
   suppresses every contributed-separator candidate at every length and state
   until the next true kept separator and over-drops the following segment when
   a malformed gap directly follows the user name (lead-approved privacy-first
-  decision limited to malformed gap inputs). Trigger: a producer fixture or
+  decision limited to malformed gap inputs).
+Trigger: a producer fixture or
   user report shows a user name or misclassified scheme surviving through five
   or more encoding layers; then raise the relevant constant deliberately with
   boundary/perf/memory tests and a migration note, or document the new layer.

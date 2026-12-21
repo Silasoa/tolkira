@@ -1076,7 +1076,7 @@ body tests (no re-pin needed), and is closed.
   residual is documented, task 9.1 stays ticked and task 9.2 stays unchecked
   pending host rows 1-5 and final review sign-off.
 
-  Round 13 fixer resolved all six R12 findings A-G without changing ordinary
+  Round 13 fixer resolved all seven R12 findings A-G without changing ordinary
   URI/report bytes, attachment/log
   bodies or compat raw URIs: token-start and predecessor decisions evaluate on
   the effective kept/decoded stream (`K`/`E`/81-code-point ring fast-exit skip

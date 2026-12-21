@@ -1685,8 +1685,9 @@ ANSI/OSC/bidi sequences and all `Cc`/line controls including tab, LF and CR
 (rather than replacing them with spaces), trims the value and normalises
 backslashes, so a whitespace, BOM, bidi, ANSI or control prefix or an embedded
 control cannot hide a `file:` scheme, absolute root, drive or home segment.
-Analysis then decodes and sanitizes in at most four bounded passes: each pass
-percent-decodes valid escapes and removes ANSI/OSC escapes and
+Analysis then decodes and sanitizes in at most four bounded decode+sanitize passes
+plus up to four gap-only cleanup rounds (at most eight decode iterations): each
+pass percent-decodes valid escapes and removes ANSI/OSC escapes and
 `Cc`/`Cf`/`Zl`/`Zp` controls including non-BMP `Cf` surrogate pairs as
 one unit while keeping raw-start/end boundary maps. Sanitizing between passes
 rebuilds the per-unit maps so a decoded control, `Cf` or ANSI sequence removed
@@ -1699,12 +1700,16 @@ introducers still batch their layers before the escape is paired. An escape
 span or partial escape introducer that splits a `%HH` candidate
 (`file:///%6%1B8ome/...`, `%6%1B[0m8ome/...`, `%6%1B]0;x%078ome/...`,
 `%6%C2%9D8ome%07/...`, `%6%C2%9B;m8ome/...`) triggers the same immediate
-sanitize and preserves the candidate hex digits: an escape span truncates to
-its introducer or generic final hex byte when it would consume them, and a
-decoded `%`/`%HH` window resolves restored bytes within the four-pass cap even
-with a four-layer `%25252541` decoy. At the pass cap, a sanitize that joins raw
-pieces into a new decodable `%XX` runs a bounded gap-only cleanup decode (up to
-four rounds), so `%25252541%\u001bx07%07` displays `%25252541` and
+sanitize and preserves the candidate hex digits: a minimal generic ESC with a
+hex final byte keeps that final byte (the introducer is removed), and a C1
+escape whose leading bytes would otherwise consume the candidate hex digits is
+truncated to its introducer only when removing it whole would not complete a
+printable token byte; complete C1 CSI/OSC and generic multi-byte escape spans
+are otherwise removed wholly. A decoded `%`/`%HH` window resolves restored
+bytes within the four-pass cap even with a four-layer `%25252541` decoy. At the
+pass cap, a sanitize that joins or removes raw pieces into a new decodable
+`%XX` runs up to four bounded gap-only cleanup rounds (tracked independently of
+compact raw offsets), so `%25252541%\u001bx07%07` displays `%25252541` and
 `C:/Users/<user>/proj/%25252541%\u001bx07%07login.feature` displays
 `proj/%25252541login.feature`, both idempotent. Invalid `%`
 escapes and invalid UTF-8 stay
@@ -1781,9 +1786,14 @@ malformed escape prefix does not consume the first ASCII letter of a `file:` or
 drive or home/`Users` token; the token-start guard matches `file:`,
 `Users`, `home` and `Documents and Settings`, and a drive-token base form
 `[A-Za-z]:[\\/]` whose letters, colon and separator may each be literal or
-percent-encoded (`%HH`; nested `%25` chains are matched up to the four-pass cap;
-drive separators encoded `%2F`/`%5C`), percent-aware per character in a bounded
-allocation-free lookahead, so mixed literal/percent-encoded forms such as
+percent-encoded (`%HH`; literal, single-layer, nested, adjacent and mixed
+percent chains are resolved up to the four-pass cap, including splits across
+controls or removable escapes; drive separators encoded `%2F`/`%5C`), matching
+per effective character in a bounded lookahead: the literal and single-`%HH`
+fast path is allocation-free, while complex suffix resolution decodes a bounded
+81-code-point window (at most 8 kept characters per named-token letter, capped
+by the 81-code-unit raw slice, in the token-start scan) and
+may allocate. Mixed literal/percent-encoded forms such as
 `h%6fme`, `f%69le:`, `U%73ers`, `C%3A/` and
 `D%6f%63uments%20and%20Settings` keep their first letter too; case folding is
 ASCII-letter only so controls and UTF-8 characters are compared exactly.
@@ -1828,12 +1838,17 @@ and SOS require ST or ESC `\` (BEL is payload), so an unterminated encoded
 DCS/APC/PM/SOS consumes the remainder and de-homes to an empty URI (UNC shows
 only its server), and an unterminated 7-bit ESC OSC (`%1B%5D`) likewise
 consumes the remainder (`file:///home/alice%1B%5D/proj/login.feature` displays
-empty). An 8-bit C1 introducer (`0x90`, `0x98`, `0x9D`-`0x9F`; literal or
-encoded `%C2%90`/`%C2%9D`, etc.) without a terminator loses only its introducer
+empty). An 8-bit C1 introducer (`0x90`, `0x98`, `0x9B`, `0x9D`-`0x9F`; literal or
+encoded `%C2%90`/`%C2%9D`, etc.) without a terminator removes only its introducer
 byte and leaves the following text, so
 `file:///home/alice%C2%90foo/proj/login.feature` displays `proj/login.feature`
 and `//server/Users/alice%C2%90foo/proj/login.feature` displays
-`server/proj/login.feature`.
+`server/proj/login.feature`; an unterminated encoded `%C2%9D` OSC likewise
+removes only its introducer (`file:///home/alice%C2%9Dfoo/proj/login.feature`
+displays `proj/login.feature` and the UNC form displays
+`server/proj/login.feature`), while an unterminated 7-bit ESC OSC `%1B%5D`
+consumes the remainder (`file:///home/alice%1B%5D/proj/login.feature` displays
+empty and its UNC form displays `server`).
 The escape scanner consumes a CSI final byte only in `0x40`-`0x7E` (a C0/C1
 control or ESC aborts the CSI and the next escape is scanned separately; a
 non-BMP astral code point at the final position keeps its two-unit malformed
@@ -1845,12 +1860,18 @@ scheme, drive, home, `Users` or leading-separator token (including
 `a\u001b[%3A/Users/...`, `a%1B%5B%3A/Users/...` and literal/encoded
 introducers before `/Users` or `/home`). The CSI final-byte retention matrix
 is explicit: named-token matches (`file:`, `Users`, `home`, `Documents and
-Settings`, literal, single-layer or nested percent-encoded) retain a matched
-letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike; a
+Settings`, literal, single-layer, nested, adjacent or mixed percent-encoded,
+including splits across controls or removable escapes) retain a matched
+letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike only
+at a real token boundary: the final is not retained when the effective
+preceding stream continues an ASCII letter/token (so duplicate-letter forms such
+as `h\u001b[0home` and `f\u001b[0fi\u001b[0fle:` do not duplicate letters), and
+retained finals of inner escapes are not visible to outer token-start matching; a
 drive-token match (`[A-Za-z]` followed by literal/encoded colon and
 literal/encoded `%2F`/`%5C`) consumes the final byte whenever the effective
 preceding unit — resolved through the same up-to-four-layer percent-decode
-chain (literal, single-layer, nested or adjacent `%HH`) — is an ASCII letter
+chain (literal, single-layer, nested, adjacent or mixed `%HH`, including
+control/escape splits) — is an ASCII letter
 (`a\u001b[0m%3A/x` displays `x` as drive `a%3A/x`, `a\u001b[0m://host/path`
 displays `host/path`, `a\u001b[a:/home/<user>/proj/login.feature`,
 `a\u009ba:/Users/...`, `a\u001ba:/Users/...` and nested
@@ -1920,7 +1941,8 @@ typed-array raw-start/end boundary maps (`b` raw starts with
 wide/provisional bits, `a` raw ends) instead of per-group unit objects, a pre-scan
 that requires a syntactically valid `%XX` escape that actually decodes before
 allocating the output map or pieces (so `%FF` or `%C3`-only inputs allocate no
-offset map), at most four decode passes, one shared fatal UTF-8 decoder
+offset map), at most four regular decode passes plus up to four gap-only
+cleanup rounds (at most eight decode iterations), one shared fatal UTF-8 decoder
 (BOM-preserving so sanitizer removal stays explicit) and a bounded 256-entry
 short raw-URI cache: invalid `%` escapes and invalid UTF-8 stay raw/literal on
 that pass, and an invalid UTF-8 sequence freezes only the invalid leading byte(s) it consumed
@@ -1945,9 +1967,10 @@ drive, scheme or absolute root and `displayUri` is idempotent:
 rebuilds its unit maps so newly adjacent `%XX` units decode on a later pass
 within the four-pass cap. Residual percent encodings after the four-pass cap
 are emitted from their kept raw spans so the output stays re-parse-stable
-instead of exposing a bare decodable `%XX`; escape-span cleanup at the cap
-runs a bounded gap-only decode when a removed gap joins raw pieces into a new
-decodable `%XX`, so `%25252541%\u001bx07%07` and
+instead of exposing a bare decodable `%XX`; at the cap up to four gap-only
+cleanup rounds detect joins and removals independently of compact raw maps and
+close newly decodable escapes, so
+`%25252541%\u001bx07%07` and
 `C:/Users/<user>/proj/%25252541%\u001bx07%07login.feature` stay idempotent;
 every authority-remainder segment
 still containing any syntactically valid `%HH` also uses kept raw slicing, and a

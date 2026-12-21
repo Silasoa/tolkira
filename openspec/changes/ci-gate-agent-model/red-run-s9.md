@@ -800,7 +800,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
 
 ### Round 13 fixer
 
-- Consolidated all six round-12 findings A-G without changing ordinary
+- Consolidated all seven round-12 findings A-G without changing ordinary
   URI/report bytes, attachment/log bodies or compat raw URIs:
   - `src/display-path.ts`: token-start and predecessor decisions evaluate on the
     effective kept/decoded stream (`K`/`E`/81-code-point ring fast-exit skip

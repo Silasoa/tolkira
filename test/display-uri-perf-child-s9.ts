@@ -32,7 +32,10 @@ function perfBundle(): Promise<string> {
 const prelude = `
 import v8 from 'node:v8';
 const __mem = () => process.memoryUsage();
-const __alloc = () => v8.getHeapStatistics().total_allocated_bytes;
+const __alloc = () => {
+  const total = v8.getHeapStatistics().total_allocated_bytes;
+  return typeof total === 'number' ? total : null;
+};
 const __settle = () => {
   let prev = __mem();
   for (let i = 0; i < 6; i += 1) {
@@ -66,9 +69,14 @@ const __runMemory = (uri, expected, forbidden = 'alice', settled = false) => {
   const started = performance.now();
   let display = displayUri(uri);
   const ms = performance.now() - started;
+  const peak = __mem();
+  const afterAlloc = __alloc();
   if (settled) __settle();
   const after = __mem();
-  const da = (__alloc() - beforeAlloc) / 1048576;
+  const da =
+    beforeAlloc !== null && afterAlloc !== null
+      ? (afterAlloc - beforeAlloc) / 1048576
+      : null;
   const ok =
     display === expected &&
     !display.includes(forbidden) &&
@@ -84,6 +92,10 @@ const __runMemory = (uri, expected, forbidden = 'alice', settled = false) => {
     db: (after.arrayBuffers - before.arrayBuffers) / 1048576,
     de: (after.external - before.external) / 1048576,
     dr: (after.rss - before.rss) / 1048576,
+    ph: (peak.heapUsed - before.heapUsed) / 1048576,
+    pb: (peak.arrayBuffers - before.arrayBuffers) / 1048576,
+    pe: (peak.external - before.external) / 1048576,
+    pr: (peak.rss - before.rss) / 1048576,
     rh: (retained.heapUsed - before.heapUsed) / 1048576,
     rb: (retained.arrayBuffers - before.arrayBuffers) / 1048576,
     da,

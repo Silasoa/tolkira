@@ -48,7 +48,9 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).not.toContain('64-raw-unit lookahead');
     expect(text).not.toContain('decodes the cleaned URI once');
     expect(text).not.toContain('sanitizes the whole decoded analysis text');
-    expect(text).toContain('in at most four bounded passes');
+    expect(text).toContain(
+      'in at most four bounded decode+sanitize passes plus up to four gap-only cleanup rounds (at most eight decode iterations)',
+    );
     expect(text).toContain(
       'each pass percent-decodes valid escapes and removes ANSI/OSC escapes',
     );
@@ -146,8 +148,8 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain(
       'A lone ESC, C1 CSI or malformed escape prefix does not consume the first ASCII letter of a `file:` or drive or home/`Users` token',
     );
-    expect(text).toContain('percent-aware');
-    expect(text).toContain('bounded allocation-free');
+    expect(text).toContain('matching per effective character');
+    expect(text).toContain('fast path is allocation-free');
     expect(text).toContain('D%6f%63uments%20and%20Settings');
     expect(text).toContain(
       'leading candidate needed for `//` authority or a root is not suppressed unless it would precede a `file:` or drive token or an existing separator run of two or more',
@@ -305,8 +307,8 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain(
       'A lone ESC, C1 CSI or malformed escape prefix does not consume the first ASCII letter of a `file:` or drive or home/`Users` token',
     );
-    expect(text).toContain('percent-aware');
-    expect(text).toContain('bounded allocation-free');
+    expect(text).toContain('matching per effective character');
+    expect(text).toContain('fast path is allocation-free');
     expect(text).toContain('D%6f%63uments%20and%20Settings');
     expect(text).toContain(
       'Leading candidates are suppressed before a `file:` or drive token or an existing separator run of two or more',
@@ -480,7 +482,9 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('five-pass encoded home name stays raw');
     expect(text).toContain('following user segment can remain visible');
     expect(text).toMatch(/re-baselining with 0\.9\.0/);
-    expect(text).toContain('at most four bounded passes');
+    expect(text).toContain(
+      'at most four bounded decode+sanitize passes plus up to four gap-only cleanup rounds (at most eight decode iterations)',
+    );
     expect(text).toContain(
       'each pass removes ANSI/OSC escapes and `Cc`/`Cf`/`Zl`/`Zp` controls',
     );
@@ -527,8 +531,8 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain(
       'a lone ESC, C1 CSI or malformed escape prefix does not consume the first ASCII letter of a `file:` or drive or home/`Users` token',
     );
-    expect(text).toContain('percent-aware');
-    expect(text).toContain('bounded allocation-free');
+    expect(text).toContain('matching per effective character');
+    expect(text).toContain('fast path is allocation-free');
     expect(text).toContain('D%6f%63uments%20and%20Settings');
     expect(text).toContain(
       'leading candidates are suppressed before a `file:` or drive token or an existing separator run of two or more',
@@ -738,7 +742,9 @@ describe('S9 display-URI hardening documentation', () => {
         '**Environment/CI metadata field caps.**',
       ),
     );
-    expect(decision).toContain('four nested percent passes');
+    expect(decision).toContain(
+      'at most four bounded regular decode+sanitize passes plus up to four gap-only cleanup rounds (at most eight decode iterations)',
+    );
     expect(decision).toContain('five-pass encoded separator or home name');
     expect(decision).toContain('following user segment can remain visible');
     expect(decision).toContain('first 65,536 raw code units');
@@ -761,7 +767,7 @@ describe('S9 display-URI hardening documentation', () => {
       'permanently invalid bytes/sequences such as `%FF`, overlong `%E0%80%80` and standalone continuations that never gain a valid leading byte stay opaque',
     );
     expect(decision).not.toMatch(/\blone continuation/);
-    expect(decision).toMatch(/wide\/provisional bits/);
+    expect(decision).toMatch(/wide\/provisional\/gap bits/);
     expect(decision).toContain(
       'rebuilds per-unit maps so newly adjacent `%XX` units decode on a later pass',
     );
@@ -793,19 +799,19 @@ describe('S9 display-URI hardening documentation', () => {
 
     for (const text of [agentText, limitationsText, architectureText]) {
       expect(text).toMatch(
-        /[Nn]ested `%25` chains are matched up to the four-pass cap/,
+        /literal, single-layer, nested, adjacent and mixed percent chains are resolved up to the four-pass cap/,
       );
       expect(text).toContain('encoded `%2F`/`%5C`');
       expect(text).toContain('case folding is ASCII-letter only');
       expect(text).toContain('CSI final-byte retention matrix is explicit');
-      expect(text).toMatch(
-        /named-token matches \(`file:`, `Users`, `home`, `Documents and Settings`, literal, single-layer or nested percent-encoded\) retain a matched letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike/,
+      expect(text).toContain(
+        'named-token matches (`file:`, `Users`, `home`, `Documents and Settings`, literal, single-layer, nested, adjacent or mixed percent-encoded, including splits across controls or removable escapes) retain a matched letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike only at a real token boundary',
       );
       expect(text).toContain(
         'a drive-token match (`[A-Za-z]` followed by literal/encoded colon and literal/encoded `%2F`/`%5C`) consumes the final byte whenever the effective preceding unit',
       );
       expect(text).toContain(
-        'up-to-four-layer percent-decode chain (literal, single-layer, nested or adjacent `%HH`)',
+        'up-to-four-layer percent-decode chain (literal, single-layer, nested, adjacent or mixed `%HH`, including control/escape splits)',
       );
       expect(text).toContain(
         'retains the final byte when no preceding effective ASCII letter exists',
@@ -844,7 +850,7 @@ describe('S9 display-URI hardening documentation', () => {
         'drive-token base form `[A-Za-z]:[\\\\/]` whose letters, colon and separator may each be literal or percent-encoded',
       );
       expect(text).toContain(
-        'nested `%25` chains are matched up to the four-pass cap',
+        'literal, single-layer, nested, adjacent and mixed percent chains are resolved up to the four-pass cap',
       );
       expect(text).toContain('drive separators encoded `%2F`/`%5C`');
       expect(text).toMatch(
@@ -952,14 +958,14 @@ describe('S9 display-URI hardening documentation', () => {
 
     for (const text of [agentText, limitationsText, architectureText]) {
       expect(text).toContain('CSI final-byte retention matrix is explicit');
-      expect(text).toMatch(
-        /named-token matches \(`file:`, `Users`, `home`, `Documents and Settings`, literal, single-layer or nested percent-encoded\) retain a matched letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike/,
+      expect(text).toContain(
+        'named-token matches (`file:`, `Users`, `home`, `Documents and Settings`, literal, single-layer, nested, adjacent or mixed percent-encoded, including splits across controls or removable escapes) retain a matched letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike only at a real token boundary',
       );
       expect(text).toContain(
         'a drive-token match (`[A-Za-z]` followed by literal/encoded colon and literal/encoded `%2F`/`%5C`) consumes the final byte whenever the effective preceding unit',
       );
       expect(text).toContain(
-        'up-to-four-layer percent-decode chain (literal, single-layer, nested or adjacent `%HH`)',
+        'up-to-four-layer percent-decode chain (literal, single-layer, nested, adjacent or mixed `%HH`, including control/escape splits)',
       );
       expect(text).toContain(
         '`a\\u001b[0m%3A/x` displays `x` as drive `a%3A/x`',
@@ -1092,11 +1098,11 @@ describe('S9 display-URI hardening documentation', () => {
 
     for (const text of [agentText, limitationsText, architectureText]) {
       expect(text).toContain(
-        'named-token matches (`file:`, `Users`, `home`, `Documents and Settings`, literal, single-layer or nested percent-encoded) retain a matched letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike',
+        'named-token matches (`file:`, `Users`, `home`, `Documents and Settings`, literal, single-layer, nested, adjacent or mixed percent-encoded, including splits across controls or removable escapes) retain a matched letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike only at a real token boundary',
       );
       expect(text).toContain('the effective preceding unit');
       expect(text).toContain(
-        'up-to-four-layer percent-decode chain (literal, single-layer, nested or adjacent `%HH`)',
+        'up-to-four-layer percent-decode chain (literal, single-layer, nested, adjacent or mixed `%HH`, including control/escape splits)',
       );
       expect(text).toContain(
         'parameter list before a colon immediately followed by `/` or `\\`',
@@ -1228,6 +1234,140 @@ describe('S9 display-URI hardening documentation', () => {
     expect(taskText).toContain('- [x] 9.1 TDD-Red');
     expect(taskText).toContain(
       '- [ ] 9.2 Implement bounded iterative percent decoder',
+    );
+  });
+
+  it('pins the round-14 iterative effective-stream, cap-cleanup, portability and wording contract', () => {
+    const agentText = normalized(
+      section(
+        agent,
+        'The summary does not expose absolute input paths.',
+        '## Recommended agent workflow',
+      ),
+    );
+    const limitationsText = normalized(markdownRow(limitations, 'Display URI'));
+    const architectureText = normalized(
+      section(
+        architecture,
+        '- `displayUri` shares `analyzePath`',
+        '- One comparator in `src/text`',
+      ),
+    );
+
+    for (const text of [agentText, limitationsText, architectureText]) {
+      expect(text).toContain(
+        'at most four bounded decode+sanitize passes plus up to four gap-only cleanup rounds (at most eight decode iterations)',
+      );
+      expect(text).toContain('tracked independently of compact raw offsets');
+      expect(text).toContain(
+        'a minimal generic ESC with a hex final byte keeps that final byte (the introducer is removed)',
+      );
+      expect(text).toContain(
+        'a C1 escape whose leading bytes would otherwise consume the candidate hex digits is truncated to its introducer only when removing it whole would not complete a printable token byte',
+      );
+      expect(text).toContain(
+        'complete C1 CSI/OSC and generic multi-byte escape spans are otherwise removed wholly',
+      );
+      expect(text).toContain(
+        'literal, single-layer, nested, adjacent and mixed percent chains are resolved up to the four-pass cap',
+      );
+      expect(text).toContain('fast path is allocation-free');
+      expect(text).toContain('may allocate');
+      expect(text).toContain('bounded 81-code-point window');
+      expect(text).toContain(
+        'only at a real token boundary: the final is not retained when the effective preceding stream continues an ASCII letter/token',
+      );
+      expect(text).toContain(
+        'retained finals of inner escapes are not visible to outer token-start matching',
+      );
+      expect(text).toContain(
+        'An 8-bit C1 introducer (`0x90`, `0x98`, `0x9B`, `0x9D`-`0x9F`; literal or encoded `%C2%90`/`%C2%9D`, etc.) without a terminator removes only its introducer byte',
+      );
+      expect(text).toContain(
+        '`file:///home/alice%C2%90foo/proj/login.feature` displays `proj/login.feature`',
+      );
+      expect(text).toContain(
+        '`//server/Users/alice%C2%90foo/proj/login.feature` displays `server/proj/login.feature`',
+      );
+      expect(text).toContain(
+        '`file:///home/alice%C2%9Dfoo/proj/login.feature` displays `proj/login.feature`',
+      );
+      expect(text).toContain(
+        '`file:///home/alice%1B%5D/proj/login.feature` displays empty and its UNC form displays `server`',
+      );
+      expect(text).not.toContain('unterminated OSC loses only its introducer');
+      expect(text).not.toContain(
+        'unterminated encoded OSC loses only its introducer',
+      );
+      expect(text).not.toContain('loses only its introducer byte');
+      expect(text).not.toContain(
+        'literal, single-layer or nested percent-encoded',
+      );
+      expect(text).not.toContain(
+        'percent-aware per character in a bounded allocation-free lookahead',
+      );
+      expect(text).not.toContain(
+        'truncating to the introducer or generic final hex byte',
+      );
+    }
+
+    const decision = normalized(
+      section(
+        normalized(backlog),
+        '**Display-URI decode cap and analysis window.**',
+        '**Environment/CI metadata field caps.**',
+      ),
+    );
+    expect(decision).toContain(
+      'at most four bounded regular decode+sanitize passes plus up to four gap-only cleanup rounds (at most eight decode iterations)',
+    );
+    expect(decision).toContain('tracked independently of compact raw maps');
+    expect(decision).toContain(
+      'whitespace-only runs between removal spans are kept text',
+    );
+    expect(decision).toContain(
+      'final split/decoded kept token pieces after repeated `file:`/drive prefix stripping',
+    );
+    expect(decision).toContain(
+      'decoded literal backslashes are normalized to `/` after final decoding with maps preserved',
+    );
+    expect(decision).toContain(
+      '8-bit C1 introducer (`0x90`, `0x98`, `0x9B`, `0x9D`-`0x9F`',
+    );
+    expect(decision).toContain('removes only its introducer byte');
+    expect(decision).toContain(
+      '`file:///home/alice%1B%5D/proj/login.feature` displays empty and the UNC form displays `server`',
+    );
+    expect(decision).not.toContain('four nested percent passes');
+    expect(decision).not.toContain('loses only its introducer');
+    expect(decision).not.toContain(
+      'unterminated encoded DCS/APC/PM/SOS consumes the remainder to empty/`server` and encoded C1',
+    );
+
+    const source = normalized(
+      readFileSync(new URL('../src/display-path.ts', import.meta.url), 'utf8'),
+    );
+    const textSource = normalized(
+      readFileSync(new URL('../src/text.ts', import.meta.url), 'utf8'),
+    );
+    expect(source).toContain('bit 28 (GF)');
+    expect(source).toContain('gap-only cleanup rounds');
+    expect(source).toContain('Nd = pending-candidate escape-end guard');
+    expect(source).toContain(
+      'complete C1 CSI/OSC and generic multi-byte escape spans are otherwise removed wholly',
+    );
+    expect(source).not.toContain('gap/j');
+    expect(source).not.toContain('function nx');
+    expect(source).not.toContain('function fillp');
+    expect(source).not.toContain('function Pp');
+    expect(textSource).toContain(
+      'Returns the index just past the CSI sequence that starts at `start`',
+    );
+    expect(textSource).toContain(
+      'start` is the `[` byte of ESC `[` or the single C1 CSI byte',
+    );
+    expect(textSource).toContain(
+      'A drive colon belongs to the path, not to a CSI parameter list',
     );
   });
 });

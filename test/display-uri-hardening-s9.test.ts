@@ -4810,8 +4810,28 @@ describe('display URI thirteenth-round hardening regressions', () => {
       TARGET,
     ],
     [
-      '8-bit C1 OSC introducer loses only its byte',
+      '8-bit C1 DCS introducer loses only its byte in UNC',
       `//server/Users/${USER}%C2%90foo/proj/login.feature`,
+      'server/proj/login.feature',
+    ],
+    [
+      'unterminated encoded 8-bit C1 OSC loses only its introducer',
+      `file:///home/${USER}%C2%9Dfoo/proj/login.feature`,
+      TARGET,
+    ],
+    [
+      'unterminated encoded 8-bit C1 OSC loses only its introducer in UNC',
+      `//server/Users/${USER}%C2%9Dfoo/proj/login.feature`,
+      'server/proj/login.feature',
+    ],
+    [
+      'unterminated literal 8-bit C1 OSC loses only its introducer',
+      `file:///home/${USER}\u009dfoo/proj/login.feature`,
+      TARGET,
+    ],
+    [
+      'unterminated literal 8-bit C1 OSC loses only its introducer in UNC',
+      `//server/Users/${USER}\u009dfoo/proj/login.feature`,
       'server/proj/login.feature',
     ],
     [
@@ -4834,4 +4854,409 @@ describe('display URI thirteenth-round hardening regressions', () => {
       expect(displayUri(display), uri).toBe(display);
     },
   );
+});
+
+describe('display URI fourteenth-round hardening regressions', () => {
+  const TARGET = 'proj/login.feature';
+
+  const dehomes = (
+    uri: string,
+    expected: string = TARGET,
+    parts: string[] = expected.split('/'),
+  ): void => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display, uri).toBe(expected);
+    expect(display, uri).not.toContain(USER);
+    expect(displayUri(display), uri).toBe(display);
+    expect(analysis.absolute, uri).toBe(true);
+    expect(analysis.parts, uri).toEqual(parts);
+  };
+
+  it.each([
+    {
+      name: 'C1 CSI between pending hex and home',
+      uri: `file:///%6\u009b0m8ome/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'ESC CSI final a between pending hex and home',
+      uri: `file:///%6\u001b[a8ome/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded C1 CSI between pending hex and home',
+      uri: `file:///%6%C2%9B0m8ome/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded C1 OSC between pending hex and home',
+      uri: `file:///%6%C2%9D0%3Bx%078ome/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded ESC CSI final a between pending hex and home',
+      uri: `file:///%6%1B%5B0a8ome/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal C1 CSI with trailing control before home rest',
+      uri: `file:///%6\u009b0;x\u00078ome/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'C1 CSI between pending hex and Users',
+      uri: `file:///%5\u009b0m5sers/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'C1 CSI between pending hex and Documents',
+      uri: `file:///%4\u009b0m4ocuments and Settings/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'C1 CSI between pending drive colon hex and A',
+      uri: `C%3\u009b0mA/Users/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'C1 CSI between pending hex and authority at-sign',
+      uri: `file://alice%4\u009b0m0@localhost/home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'ESC CSI between pending hex and Users in UNC',
+      uri: `//server/%5\u001b[0m5sers/${USER}/proj/login.feature`,
+      expected: 'server/proj/login.feature',
+    },
+  ])(
+    'removes complete escape spans for $name',
+    ({ uri, expected }: { uri: string; expected?: string }) => {
+      dehomes(uri, expected ?? TARGET);
+      expect(displayUri(uri)).not.toContain(USER);
+    },
+  );
+
+  it.each([
+    '\u001b[a',
+    '\u001b[0a',
+    '\u001b[f',
+    '\u001b[0f',
+    '\u001b[A',
+    '\u001b[0A',
+    '\u001b[F',
+    '\u001b[0F',
+    '%1B%5B0a',
+    '%1B%5B0f',
+    '%1B%5BA',
+    '%1B%5BF',
+    '\u009b0a',
+    '\u009b0f',
+    '\u009b0A',
+    '\u009b0F',
+  ])('removes CSI final variants %j between pending hex and home', (gap) => {
+    const uri = `file:///%6${gap}8ome/${USER}/proj/login.feature`;
+    dehomes(uri);
+    expect(displayUri(uri)).not.toContain(USER);
+  });
+
+  it.each([
+    {
+      name: 'duplicate scheme final letters',
+      uri: `f\u001b[0fi\u001b[0fle:///home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'duplicate home final letter',
+      uri: `file:///h\u001b[0home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'duplicate Users final letter',
+      uri: `file:///U\u001b[0Users/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'duplicate Documents final letter',
+      uri: `file:///D\u001b[0Documents and Settings/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'duplicate C1 CSI home final letter',
+      uri: `file:///h\u009bhome/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'duplicate generic ESC home final letter',
+      uri: `file:///h\u001bhome/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'duplicate encoded CSI home final letter',
+      uri: `file:///h%1B%5B0home/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'duplicate home final letter with encoded rest',
+      uri: `file:///h\u001b[0h%6fme/${USER}/proj/login.feature`,
+    },
+  ])(
+    'requires a token boundary before retained final letters for $name',
+    ({ uri }) => {
+      dehomes(uri);
+      expect(displayUri(uri)).not.toContain(USER);
+    },
+  );
+
+  it.each([
+    {
+      name: 'encoded home marker after escaped literal backslash',
+      uri: `file:///%25\u001b\\68ome/${USER}/proj/login%25252541.feature`,
+      expected: 'proj/login%25252541.feature',
+    },
+    {
+      name: 'encoded Users marker in UNC after escaped literal backslash',
+      uri: `//server/%25\u001b\\55sers/${USER}/proj/login%25252541.feature`,
+      expected: 'server/proj/login%25252541.feature',
+    },
+    {
+      name: 'encoded Documents marker after escaped literal backslash',
+      uri: `file:///%25\u001b\\64ocuments and Settings/${USER}/proj/login%25252541.feature`,
+      expected: 'proj/login%25252541.feature',
+    },
+    {
+      name: 'encoded drive colon after escaped literal backslash',
+      uri: `C%25\u001b\\3A/Users/${USER}/proj/login%25252541.feature`,
+      expected: 'proj/login%25252541.feature',
+    },
+    {
+      name: 'encoded authority separator after escaped literal backslash',
+      uri: `file://alice%25\u001b\\40server/Users/${USER}/proj/login%25252541.feature`,
+      expected: 'server/proj/login%25252541.feature',
+    },
+  ])(
+    'closes cap joins in compact literal maps for $name',
+    ({ uri, expected }) => {
+      dehomes(uri, expected);
+      expect(displayUri(uri)).not.toContain(USER);
+    },
+  );
+
+  it.each([
+    {
+      name: 'cap join forming vertical tab stays idempotent',
+      uri: '%25252541%25\u001b\\0B',
+      expected: '%25252541',
+    },
+    {
+      name: 'cap join forming control bytes stays idempotent',
+      uri: '%25\u001b\\03%25252525',
+      expected: '%25252525',
+    },
+    {
+      name: 'cap join forming escape introducer stays idempotent',
+      uri: '%25\u001b\\1b%25252541',
+      expected: '',
+    },
+  ])('keeps pass-cap cleanup idempotent for $name', ({ uri, expected }) => {
+    const display = displayUri(uri);
+
+    expect(display, uri).toBe(expected);
+    expect(display, uri).not.toContain(USER);
+    expect(displayUri(display), uri).toBe(display);
+  });
+
+  it.each([
+    {
+      name: 'literal escape between Documents and and',
+      uri: `file:///Documents\u001b[0m \u001b[0mand Settings/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'literal BEL between Documents and and',
+      uri: `file:///Documents\u0007 \u0007and Settings/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'encoded BEL between Documents and and',
+      uri: `file:///Documents%07 %07and Settings/${USER}/proj/login.feature`,
+    },
+  ])('preserves kept whitespace between removal spans for $name', ({ uri }) => {
+    dehomes(uri);
+    expect(displayUri(uri)).not.toContain(USER);
+  });
+
+  it.each([
+    {
+      name: 'literal BEL and separator run after file scheme',
+      uri: `file:\u0007/\u0007//home/a\u001b\\lice/proj/login.feature`,
+    },
+    {
+      name: 'literal SGR separators after file scheme',
+      uri: `file:\u001b[0m/\u001b[0m/home/a\u001b\\lice/proj/login.feature`,
+    },
+    {
+      name: 'literal OSC backslash spans after file scheme',
+      uri: `file:\u001b]0;x\u001b\\home/a\u001b]0;x\u001b\\lice/proj/login.feature`,
+    },
+    {
+      name: 'literal backslash escape before Users',
+      uri: `file:\u001b\\Users/a\u001b\\lice/proj/login.feature`,
+    },
+  ])('derives home state from split kept pieces for $name', ({ uri }) => {
+    dehomes(uri);
+    expect(displayUri(uri)).not.toContain(USER);
+  });
+
+  it.each([
+    {
+      name: 'decoded backslash from percent escape',
+      uri: '5%%005C',
+      expected: '5/',
+    },
+    {
+      name: 'decoded backslash after percent prefix',
+      uri: '0%255%00C',
+      expected: '0/',
+    },
+  ])(
+    'normalises decoded literal backslashes for $name',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+
+      expect(display, uri).toBe(expected);
+      expect(displayUri(display), uri).toBe(display);
+    },
+  );
+
+  it.each([
+    {
+      name: 'decoded pending percent before generic ESC hex final',
+      uri: `file:///%25\u001b68ome/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'decoded pending percent before C1 CSI',
+      uri: `file:///%25\u009b68ome/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'decoded pending percent inside retained CSI final lookahead',
+      uri: `file:///\u001b[0h%25\u001b6Fme/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'decoded pending percent H before generic ESC hex final',
+      uri: `file:///%25%36\u001b8ome/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'decoded pending percent H before C1 CSI',
+      uri: `file:///%25%36\u009b8ome/${USER}/proj/login.feature`,
+    },
+  ])(
+    'resolves pending candidates from decoded effective suffix for $name',
+    ({ uri }) => {
+      dehomes(uri);
+      expect(displayUri(uri)).not.toContain(USER);
+    },
+  );
+
+  it.each([
+    {
+      name: 'adjacent encoded ESC before drive final and encoded colon',
+      uri: `a%25%31%42@\u001b[0C%3A/Users/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'mixed encoded ESC before drive final and encoded colon',
+      uri: `a%25%31B@\u001b[0C%3A/Users/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'adjacent encoded ESC inside retained CSI final lookahead',
+      uri: `file:///\u001b[0h%25%31%42[0mome/${USER}/proj/login.feature`,
+    },
+    {
+      name: 'mixed encoded ESC inside retained CSI final lookahead',
+      uri: `file:///\u001b[0h%25%31B[0mome/${USER}/proj/login.feature`,
+    },
+  ])('resolves adjacent encoded escape introducers for $name', ({ uri }) => {
+    dehomes(uri);
+    expect(displayUri(uri)).not.toContain(USER);
+  });
+
+  it.each([
+    {
+      name: 'adjacent encoded OSC continuation with trailing split',
+      uri: `file:///\u001b%25%35%44home/${USER}/proj/login%\u000768.feature`,
+      expected: '68.feature',
+    },
+    {
+      name: 'literal encoded OSC continuation with trailing split',
+      uri: `file:///\u001b%5Dhome/${USER}/proj/login%\u000768.feature`,
+      expected: '68.feature',
+    },
+    {
+      name: 'nested encoded OSC continuation with trailing split',
+      uri: `file:///\u001b%255Dhome/${USER}/proj/login%\u000768.feature`,
+      expected: '68.feature',
+    },
+    {
+      name: 'unterminated encoded OSC consumes remainder',
+      uri: `file:///\u001b%25%35%44home/${USER}/proj/login.feature`,
+      expected: '',
+    },
+  ])(
+    'defers immediate sanitize while an introducer awaits percent continuation for $name',
+    ({ uri, expected }) => {
+      const display = displayUri(uri);
+
+      expect(display, uri).toBe(expected);
+      expect(display, uri).not.toContain(USER);
+      expect(displayUri(display), uri).toBe(display);
+    },
+  );
+
+  it.each([
+    {
+      name: 'pass-cap escape-gap escape introducer join',
+      uri: '%5%2525254%1%423',
+    },
+    {
+      name: 'pass-cap escape-gap authority percent join',
+      uri: '%5%2525254%25%31%42%33@ome%36%C2%9B',
+    },
+  ])('keeps cap cleanup idempotent for $name', ({ uri }) => {
+    const display = displayUri(uri);
+
+    expect(display, uri).not.toContain(USER);
+    expect(display, uri).not.toContain('%5C');
+    expect(displayUri(display), uri).toBe(display);
+  });
+
+  it('stays idempotent across a deterministic control, escape and percent-shape matrix', () => {
+    const gaps = [
+      '\u0007',
+      '%07',
+      '\u001b[0m',
+      '%1B%5B0m',
+      '\u001b]0;x\u0007',
+      '%1B%5D0%3Bx%07',
+      '\u009b0m',
+      '%C2%9B0m',
+      '\u009d0;x\u0007',
+      '%C2%9D0%3Bx%07',
+      '\u001b/',
+      '%1B%2F%07',
+      '\u001b\\',
+      '%25\u001b\\1b',
+      '%25%31%42',
+      '\u001b[0h',
+      '\u001b6',
+      '%C2%9B',
+      '%E2%80%AE',
+      '%C3%07%A9',
+      '%FF',
+    ];
+    const prefixes = [
+      `file:///home/${USER}/proj/login.feature`,
+      `file:///Users/${USER}/proj/login.feature`,
+      `C:/Users/${USER}/proj/login.feature`,
+      `//server/Users/${USER}/proj/login.feature`,
+      `file://alice@localhost/home/${USER}/proj/login.feature`,
+      `file:///%6%078ome/${USER}/proj/login.feature`,
+      `%25252541%25\u001b\\0B`,
+    ];
+    for (const gap of gaps) {
+      for (const base of prefixes) {
+        for (const uri of [
+          base.replace('alice', `a${gap}lice`),
+          base.replace('/home/', `/%6${gap}8ome/`),
+          `${base}${gap}`,
+          `file:///${gap}/${USER}/proj/login.feature`,
+        ]) {
+          const first = displayUri(uri);
+          expect(first, uri).not.toContain('undefined');
+          expect(displayUri(first), uri).toBe(first);
+        }
+      }
+    }
+  });
 });

@@ -25,9 +25,13 @@ interface MemoryRow {
   db: number;
   de: number;
   dr: number;
+  ph: number;
+  pb: number;
+  pe: number;
+  pr: number;
   rh: number;
   rb: number;
-  da: number;
+  da: number | null;
 }
 
 function memoryChild(
@@ -220,13 +224,12 @@ __out({ small: __measured(homeLike(32000)), large: __measured(homeLike(256000)) 
           expected: `'proj/' + segment.repeat(repetition) + 'login.feature'`,
         },
         {
-          // Fresh-child cold envelope on Node 26.15.1 (2 runs): heap
-          // +81.9 MiB, arrayBuffers +7.6, external +7.7, RSS +102.4-102.5;
-          // ceilings 96/24/56/160 leave 14.1/16.4/48.3/57.5 MiB. Catches
+          // Fresh-child cold envelope on Node 26.15.1 (4 runs):
+          // heap +54.0-70.8 MiB, arrayBuffers +10.2, external +10.3,
+          // RSS +121.8-122.0; ceilings 96/24/56/160 leave 25.2-42.0 MiB
+          // heap, 13.8 buffers, 45.7 external and 38.0-38.2 RSS. Catches
           // per-unit object maps, Set/Map rewrites or a lost linear removal
-          // scan (>16.4 MiB buffers); does not catch <=14.1 MiB heap growth,
-          // and the earlier 8-run envelope (+54.0-70.7 heap, +10.2 buffers,
-          // +121.0-126.2 RSS, coverage +143.1 RSS) leaves the same guard.
+          // scan (>13.8 MiB buffers); does not catch <=25.2 MiB heap growth.
           name: 'slash-bearing escape and control spans',
           segment: '\u001b/\u0007',
           limitMiB: 96,
@@ -291,12 +294,14 @@ const expected = ${entry.expected};`,
   it(
     'keeps 4 MB separated slash-bearing escape spans within heap and time ceilings',
     async () => {
-      // Fresh-child cold envelope (5 runs): heap +107.2 MiB, arrayBuffers
-      // +15.3 MiB, external +15.3 MiB, RSS +207.4-207.6 MiB; ceilings
-      // 144/24/48/240 leave 36.8/8.7/32.7/32.4 MiB. The 24 MiB buffers
-      // ceiling is the tightest guard: it catches a per-unit object map,
-      // Set/Map rewrite or duplicate view (>8.7 MiB buffers); the 144 MiB
-      // heap ceiling does not catch <=36.8 MiB heap growth.
+      // Fresh-child cold envelopes (3 runs each): Node 26.15.1 heap +112.4,
+      // arrayBuffers +15.3, external +15.3, RSS +224.5-224.7; Node 24.22.2
+      // heap +123.7, RSS +232.6-233.3; Node 22.23.4 heap +161.7, RSS
+      // +213.8-214.2. Ceilings 192/24/48/256 leave at least 30.3/8.7/32.7/
+      // 23.0 MiB on those hosts. The 24 MiB buffers ceiling is the tightest
+      // guard: it catches a per-unit object map, Set/Map rewrite or duplicate
+      // view (>8.7 MiB buffers); the heap ceiling does not catch smaller heap
+      // growth.
       const result = await memoryChild(
         `const uri =
   ${JSON.stringify(BASE)} + 'a\\u001b/\\u0007'.repeat(1000000) + 'login.feature';
@@ -309,10 +314,10 @@ const expected = 'a/a/login.feature';`,
         result,
         {
           ms: 5000,
-          heap: 144,
+          heap: 192,
           buffers: 24,
           external: 48,
-          rss: 240,
+          rss: 256,
         },
         'separated escape spans',
       );
@@ -416,31 +421,26 @@ const expected = 'proj';`,
   it(
     'keeps mixed literal C1/CSI and undecodable escapes bounded without double processing',
     async () => {
-      // Fresh-child single-call guard: a leading literal C1 OSC or C1 CSI
-      // must not trigger the pre-decode path for non-decoding percent payloads.
-      // Warmed median-of-3 plain and same-length control baselines (same
-      // prefix plus x's, no %HH) measure ps pre-scan and vw map cost in the
-      // same child. The overlong row asserts controlMs + plainMs * 1.3 +
-      // 100 ms so old double pre-decode (~2x plain + control) still fails
-      // while a single decode passes under parallel load. %FF has a small
-      // ps pre-scan dominated by the map cost; its ratio guard was
-      // non-discriminating (old 922c621 mirror passed), so only its absolute
-      // and memory ceilings remain. Exact fresh-child measurements (Node
-      // 26.15.1): overlong OSC/CSI 1,262-1,273 ms (plain 1,150-1,168,
-      // control 129-134), heap +4.8, buffers/external +30.5, RSS +38.8-39.0;
-      // %FF OSC/CSI 174-175 ms (plain ~40, control 129-130), heap +3.9,
-      // buffers/external +30.5, RSS +34.2-34.3. Literal CSI removal allocates
-      // vw maps (~30.5 MiB buffers/external) and is intentionally bounded by
-      // the same 48/40/48/96 ceilings instead of the no-offset-map row's
-      // 32/4/8 limits; the 40 MiB buffers ceiling still catches decode map
-      // allocation on top of vw maps.
+      // Fresh-child envelopes across supported runtimes: overlong OSC
+      // 1228 ms (plain 1133, control 136) on Node 26.15.1, 1862 ms
+      // (plain 1751, control 131) on Node 24.22.2 and 2914 ms (plain 2796,
+      // control 142) on Node 22.23.4; heap +4.2-4.8, buffers/external
+      // +30.5, RSS +35.6-39.1. %FF OSC 213 ms (Node 26), 223 ms (Node 22),
+      // heap +4.1-4.2, buffers/external +30.5, RSS +35.6-39.1. Literal CSI
+      // removal allocates vw maps (~30.5 MiB buffers/external) and is
+      // intentionally bounded by the same 48/40/48/96 ceilings instead of
+      // the no-offset-map row's 32/4/8 limits; the 40 MiB buffers ceiling
+      // still catches decode map allocation on top of vw maps. The 4000 ms
+      // overlong ceiling and the control + plain*1.3 + 100 ms ratio keep
+      // double pre-decode (~2x plain + control) failing on all three
+      // runtimes.
       for (const entry of [
         {
           name: 'OSC prefix + overlong UTF-8',
           prefix: '\u009d',
           segment: '%E0%80%80',
           repetition: 444_444,
-          ms: 2800,
+          ms: 4000,
           ratio: true,
         },
         {
@@ -448,7 +448,7 @@ const expected = 'proj';`,
           prefix: '\u009b',
           segment: '%E0%80%80',
           repetition: 444_444,
-          ms: 2800,
+          ms: 4000,
           ratio: true,
         },
         {
@@ -477,6 +477,10 @@ const expected = 'proj';`,
           db: number;
           de: number;
           dr: number;
+          ph: number;
+          pb: number;
+          pe: number;
+          pr: number;
           rh: number;
           rb: number;
           da: number;
@@ -513,6 +517,10 @@ __out({
   dr: (after.rss - before.rss) / 1048576,
   rh: (retained.heapUsed - before.heapUsed) / 1048576,
   rb: (retained.arrayBuffers - before.arrayBuffers) / 1048576,
+  ph: 0,
+  pb: 0,
+  pe: 0,
+  pr: 0,
   da: 0,
 });`,
           CHILD_TIMEOUT,
@@ -548,11 +556,15 @@ __out({
       // 3-way concurrent): 411-477 ms; the __settle() before the snapshot
       // makes dh/db/de/dr stable post-GC retained deltas (+6.9/0/0.06/+110
       // MiB), retained heap +9.78 MiB (headroom 6.22 below 16), buffers 0,
-      // and deterministic total_allocated_bytes delta da +329.6-332.3 MiB.
-      // Ceilings 2000 ms and 96/16/48/160 MiB plus da 310-360 catch per-unit
-      // object maps and losing the narrowed CSI pre-decode trigger (mutation
-      // removing the CSI alternative fails ok, da +280.4-282.7 and RSS
-      // +146.5-146.8; the old immediate mutation row showed heap +101.5-107.5,
+      // and deterministic total_allocated_bytes delta da +329.6-332.3 MiB on
+      // runtimes that expose it. Node 22/24 lack total_allocated_bytes (da
+      // null); they assert the portable pre-settle peak proxies ph/pb
+      // (measured +157/+38 MiB) against 300/64 MiB instead, while ok and the
+      // settled ceilings still catch output/mutation regressions. Ceilings
+      // 2000 ms and 96/16/48/160 MiB plus da 310-360 catch per-unit object
+      // maps and losing the narrowed CSI pre-decode trigger (mutation removing
+      // the CSI alternative fails ok, da +280.4-282.7 and RSS +146.5-146.8;
+      // the old immediate mutation row showed heap +101.5-107.5,
       // arrayBuffers +22.9, external +23.0, RSS +201.6-209.6, so the settled
       // snapshot trades peak buffers for the da proxy). Does not catch
       // <6.2 MiB retained heap variance.
@@ -569,8 +581,13 @@ const expected = 'proj/' + '%25'.repeat(repetition - 1) + 'login.feature';`,
       );
 
       expect(result.ok).toBe(true);
-      expect(result.da, 'literal CSI allocation proxy').toBeGreaterThan(310);
-      expect(result.da, 'literal CSI allocation proxy').toBeLessThan(360);
+      if (result.da !== null) {
+        expect(result.da, 'literal CSI allocation proxy').toBeGreaterThan(310);
+        expect(result.da, 'literal CSI allocation proxy').toBeLessThan(360);
+      } else {
+        expect(result.ph, 'literal CSI peak heap proxy').toBeLessThan(300);
+        expect(result.pb, 'literal CSI peak buffer proxy').toBeLessThan(64);
+      }
       expectMemory(
         result,
         {
@@ -595,9 +612,14 @@ const expected = 'proj/' + '%25'.repeat(repetition - 1) + 'login.feature';`,
       // slash-letter `1 ESC a:/` 800,000 reps 4 MB: 522-573 ms, heap +7.1,
       // RSS +56-57; `%6%076ile:///` 333,333 reps 4.3 MB: 527-590 ms, heap
       // +4.4, RSS +122-123; `%6%078ome` 400,000 reps 4 MB: 467-528 ms, heap
-      // +7.9, RSS +147-151. Settled ceilings 1800/1100/1500/1500 ms and
-      // 24/8/16/192 MiB (retained heap 16) leave 8+ MiB heap on the largest
-      // row and catch the pre-fix 5x/2.7x pl and SPLIT regressions.
+      // +7.9, RSS +147-151; literal-escape `%6 ESC[0m 8ome` 400,000 reps
+      // 4 MB on Node 26.15.1/24.22.2/22.23.4: 420/442/497 ms, heap +6.4,
+      // buffers 0, external 0.06-0.08, RSS +64-108. These ceilings bound
+      // absolute 4 MB time and memory scale; the literal-escape row also
+      // fails mutations that drop the candidate-preserving escape span or
+      // the immediate split sanitize. Settled ceilings 1800/1100/1500/1500/
+      // 1500 ms and 24/8/16/192 MiB (retained heap 16) leave >=17.6 MiB heap
+      // and >=84 MiB RSS on the literal-escape row.
       const rows = [
         {
           name: 'drive-final escape shape',
@@ -621,6 +643,12 @@ const expected = 'login.feature';`,
           name: 'SPLIT home decoys',
           setup: `const uri = '%6%078ome'.repeat(400_000);
 const expected = 'home'.repeat(400_000);`,
+          ms: 1500,
+        },
+        {
+          name: 'literal escape SPLIT decoys',
+          setup: `const uri = '%6\\u001b[0m8ome'.repeat(400_000);
+const expected = '%68ome'.repeat(400_000);`,
           ms: 1500,
         },
       ];
@@ -913,6 +941,113 @@ __out(${JSON.stringify(sizes)}.map((n) => ({ n, ...__measured(shape(n)) })));`,
       expect(large.ms).toBeLessThan(2000);
       expect(large.ms).toBeLessThanOrEqual(linearLimit(small.ms, 12, 2));
       expect(biggest.ms).toBeLessThan(2000);
+    },
+    CHILD_TIMEOUT,
+  );
+
+  it(
+    'scales linearly for repeated token-final escapes and nested fillp patterns',
+    async () => {
+      const cases: {
+        name: string;
+        seg: string;
+        small: number;
+        large: number;
+        tail: string;
+        expected: (n: number) => string;
+      }[] = [
+        {
+          name: 'repeated CSI home-final escapes',
+          seg: '\u001b[0h',
+          small: 100_000,
+          large: 400_000,
+          tail: 'x',
+          expected: () => 'x',
+        },
+        {
+          name: 'repeated CSI SGR-final escapes',
+          seg: '\u001b[0m',
+          small: 100_000,
+          large: 400_000,
+          tail: 'x',
+          expected: () => 'x',
+        },
+        {
+          name: 'repeated C1 CSI final-letter escapes',
+          seg: '\u009ba',
+          small: 100_000,
+          large: 400_000,
+          tail: 'x',
+          expected: () => 'x',
+        },
+        {
+          name: 'repeated generic ESC final-letter escapes',
+          seg: '\u001bA',
+          small: 100_000,
+          large: 400_000,
+          tail: 'x',
+          expected: () => 'x',
+        },
+        {
+          name: 'repeated percent-literal drive-final escapes',
+          seg: '%A\u001b[0m',
+          small: 100_000,
+          large: 400_000,
+          tail: 'x',
+          expected: (n) => `${'%A'.repeat(n)}x`,
+        },
+        {
+          name: 'repeated decoded-percent drive-final escapes',
+          seg: '%25\u001b[0m/',
+          small: 100_000,
+          large: 400_000,
+          tail: 'x',
+          expected: (n) => `${'%25/'.repeat(n)}x`,
+        },
+        {
+          name: 'nested fillp home-final patterns',
+          seg: '\u001b[0h%256f%256d%2565',
+          small: 5_000,
+          large: 20_000,
+          tail: 'x',
+          expected: (n) => `h${'%256f%256d%2565'.repeat(n)}x`,
+        },
+        {
+          name: 'literal escape SPLIT patterns',
+          seg: '%6\u001b[0m8ome',
+          small: 100_000,
+          large: 400_000,
+          tail: 'x',
+          expected: (n) => `${'%68ome'.repeat(n)}x`,
+        },
+      ];
+      for (const entry of cases) {
+        const { small, large } = await runPerfChild<{
+          small: Timed;
+          large: Timed;
+        }>(
+          `const seg = ${JSON.stringify(entry.seg)};
+const tail = ${JSON.stringify(entry.tail)};
+__out({
+  small: __measured(seg.repeat(${entry.small}) + tail),
+  large: __measured(seg.repeat(${entry.large}) + tail),
+});`,
+          CHILD_TIMEOUT,
+        );
+        for (const [result, count] of [
+          [small, entry.small],
+          [large, entry.large],
+        ] as const) {
+          const expected = entry.expected(count);
+          expect(result.display, entry.name).toBe(expected);
+          expect(result.display, entry.name).not.toContain(USER);
+          expect(displayUri(result.display), entry.name).toBe(result.display);
+        }
+        expect(large.ms, entry.name).toBeLessThan(2000);
+        expect(large.ms, entry.name).toBeLessThanOrEqual(
+          linearLimit(small.ms, 8, 5),
+        );
+      }
     },
     CHILD_TIMEOUT,
   );

@@ -388,7 +388,8 @@ and is covered by real producer fixtures.
   including tab, LF and CR (rather than replacing them with spaces), trims and
   normalises backslashes, so a prefixed or controlled `file:`/home/drive form
   cannot hide the scheme, root, drive or home segment. Analysis decodes and
-  sanitizes in at most four bounded passes: each pass removes ANSI/OSC escapes
+  sanitizes in at most four bounded decode+sanitize passes plus up to four
+  gap-only cleanup rounds (at most eight decode iterations): each pass removes ANSI/OSC escapes
   and `Cc`/`Cf`/`Zl`/`Zp` controls, including non-BMP `Cf` surrogate pairs as
   one unit, while retaining raw-start/end boundary maps; segments split only
   after ANSI/OSC removal so separators inside encoded OSC/CSI payloads cannot
@@ -418,12 +419,17 @@ and is covered by real producer fixtures.
   DCS/APC/PM/SOS consumes the remainder and de-homes to an empty URI (UNC shows
   only its server), and an unterminated 7-bit ESC OSC (`%1B%5D`) likewise
   consumes the remainder (`file:///home/alice%1B%5D/proj/login.feature` displays
-  empty). An 8-bit C1 introducer (`0x90`, `0x98`, `0x9D`-`0x9F`; literal or
-  encoded `%C2%90`/`%C2%9D`, etc.) without a terminator loses only its introducer
+  empty). An 8-bit C1 introducer (`0x90`, `0x98`, `0x9B`, `0x9D`-`0x9F`; literal or
+  encoded `%C2%90`/`%C2%9D`, etc.) without a terminator removes only its introducer
   byte and leaves the following text, so
   `file:///home/alice%C2%90foo/proj/login.feature` displays `proj/login.feature`
   and `//server/Users/alice%C2%90foo/proj/login.feature` displays
-  `server/proj/login.feature`. Sanitizing between passes rebuilds
+  `server/proj/login.feature`; an unterminated encoded `%C2%9D` OSC likewise
+  removes only its introducer (`file:///home/alice%C2%9Dfoo/proj/login.feature`
+  displays `proj/login.feature` and the UNC form displays
+  `server/proj/login.feature`), while an unterminated 7-bit ESC OSC `%1B%5D`
+  consumes the remainder (`file:///home/alice%1B%5D/proj/login.feature` displays
+  empty and its UNC form displays `server`). Sanitizing between passes rebuilds
   per-unit maps so a decoded control/`Cf`/ANSI sequence removed from inside a
   `%XX` escape lets newly adjacent `%XX` units decode on a later pass within
   the four-pass cap; a decoded control that splits a percent escape
@@ -433,10 +439,15 @@ and is covered by real producer fixtures.
   still batch their layers before the escape is paired; an escape span or
   partial introducer that splits a `%HH` candidate (`%6%1B8ome`,
   `%6%1B[0m8ome`, `%6%1B]0;x%078ome`, `%6%C2%9D8ome%07`, `%6%C2%9B;m8ome`)
-  triggers the same immediate sanitize and preserves candidate hex digits
-  (truncating to the introducer or generic final hex byte), and a pass-cap
-  sanitize that joins raw pieces into a new decodable `%XX` runs a bounded
-  gap-only cleanup decode so `%25252541%\u001bx07%07` displays `%25252541`
+  triggers the same immediate sanitize and preserves candidate hex digits: a
+  minimal generic ESC with a hex final byte keeps that final byte (the
+  introducer is removed), and a C1 escape whose leading bytes would otherwise
+  consume the candidate hex digits is truncated to its introducer only when
+  removing it whole would not complete a printable token byte; complete C1
+  CSI/OSC and generic multi-byte escape spans are otherwise removed wholly, and
+  a pass-cap sanitize that joins or removes raw pieces into a new decodable
+  `%XX` runs up to four bounded gap-only cleanup rounds tracked independently of
+  compact raw offsets, so `%25252541%\u001bx07%07` displays `%25252541`
   and `C:/Users/<user>/proj/%25252541%\u001bx07%07login.feature` displays
   `proj/%25252541login.feature` idempotently,
   residual percent encodings after the cap are emitted from kept raw spans to
@@ -497,11 +508,16 @@ and is covered by real producer fixtures.
   de-homes) so `HP` cannot extend past the gap; a lone ESC, C1 CSI or
   malformed escape prefix does not consume the first ASCII
   letter of a `file:` or drive or home/`Users` token, with a bounded
-  allocation-free percent-aware token-start guard classifying `file:`,
-  `Users`, `home` and `Documents and Settings`, and a drive-token base form
-  `[A-Za-z]:[\\/]` whose letters, colon and separator may each be literal or
-  percent-encoded (`%HH`; nested `%25` chains are matched up to the four-pass
-  cap; drive separators encoded `%2F`/`%5C`) per character so mixed forms like `h%6fme`,
+  percent-aware token-start guard classifying `file:`, `Users`, `home` and
+  `Documents and Settings`, and a drive-token base form `[A-Za-z]:[\\/]` whose
+  letters, colon and separator may each be literal or percent-encoded (`%HH`;
+  literal, single-layer, nested, adjacent and mixed percent chains are resolved
+  up to the four-pass cap, including splits across controls or removable
+  escapes; drive separators encoded `%2F`/`%5C`), matching per effective
+  character: its literal and single-`%HH` fast path is allocation-free, while
+  complex suffix resolution decodes a bounded 81-code-point window (at most 8
+  kept characters per named-token letter, capped by the 81-code-unit raw slice)
+  and may allocate, so mixed forms like `h%6fme`,
   `f%69le:`, `U%73ers`, `C%3A/` and
   `D%6f%63uments%20and%20Settings` keep their letter too; case folding is
   ASCII-letter only so controls and UTF-8 characters are compared exactly.
@@ -529,12 +545,18 @@ and is covered by real producer fixtures.
   `a\u001b[%3A/Users/...`, `a%1B%5B%3A/Users/...` and literal/encoded
   introducers before `/Users` or `/home`). The CSI final-byte retention matrix
   is explicit: named-token matches (`file:`, `Users`, `home`, `Documents and
-  Settings`, literal, single-layer or nested percent-encoded) retain a matched
-  letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike; a
+  Settings`, literal, single-layer, nested, adjacent or mixed percent-encoded,
+  including splits across controls or removable escapes) retain a matched
+  letter final for bare CSI, C1 CSI, parameterized CSI and generic ESC alike
+  only at a real token boundary: the final is not retained when the effective
+  preceding stream continues an ASCII letter/token (duplicate-letter forms such
+  as `h\u001b[0home` and `f\u001b[0fi\u001b[0fle:` do not duplicate letters), and
+  retained finals of inner escapes are not visible to outer token-start matching; a
   drive-token match (`[A-Za-z]` followed by literal/encoded colon and
   literal/encoded `%2F`/`%5C`) consumes the final byte whenever the effective
   preceding unit — resolved through the same up-to-four-layer percent-decode
-  chain (literal, single-layer, nested or adjacent `%HH`) — is an ASCII letter
+  chain (literal, single-layer, nested, adjacent or mixed `%HH`, including
+  control/escape splits) — is an ASCII letter
   (`a\u001b[0m%3A/x` displays `x` as drive `a%3A/x`, `a\u001b[0m://host/path`
   displays `host/path`, `a\u001b[a:/home/<user>/proj/login.feature`,
   `a\u009ba:/Users/...`, `a\u001ba:/Users/...` and nested
@@ -583,7 +605,8 @@ and is covered by real producer fixtures.
   actually decodes before allocating output (so `%FF`/`%C3`-only inputs
   allocate no offset map), one shared fatal UTF-8 decoder (BOM-preserving so
   sanitizer removal stays explicit) and a bounded 256-entry short raw-URI
-  cache, runs at most four passes for analysis: invalid `%` escapes and invalid
+  cache, runs at most four regular passes for analysis plus up to four
+  gap-only cleanup rounds (at most eight decode iterations): invalid `%` escapes and invalid
   UTF-8 stay raw/literal on that pass, an invalid UTF-8 sequence freezes only its invalid leading
   bytes (in `%C3%28` only `%C3` freezes while `%28` can still decode, raw
   slices preserve `%C3%28` after literal separators and an encoded-separator

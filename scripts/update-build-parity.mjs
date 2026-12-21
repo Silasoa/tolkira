@@ -106,11 +106,17 @@ const bundles = {};
 for (const file of distEntries) {
   if (!file.endsWith('.js') && !file.endsWith('.cjs')) continue;
   const preChangeBytes = statSync(path.join(repoRoot, file)).size;
-  // The approved 0.9.0 cli +12% / index +10% exception lives in the fixture
-  // until S20 re-baselines; compat and default bundles keep the +2% ceiling.
+  // The approved 2026-12-21 0.9.0 S9 ceilings are 479500 B for dist/cli.js
+  // and 409500 B for dist/index.js; compat and any future entries keep the
+  // +2% rule until S20 re-baselines.
   bundles[file] = {
     preChangeBytes,
-    ceilingBytes: Math.floor(preChangeBytes * 1.02),
+    ceilingBytes:
+      file === 'dist/cli.js'
+        ? 479500
+        : file === 'dist/index.js'
+          ? 409500
+          : Math.floor(preChangeBytes * 1.02),
   };
 }
 if (Object.keys(bundles).length === 0)
