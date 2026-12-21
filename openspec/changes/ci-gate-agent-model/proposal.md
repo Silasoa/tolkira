@@ -215,9 +215,12 @@ and gates so each can be implemented, committed and reviewed independently.
   `file:home/<user>/proj/login.feature` -> `proj/login.feature`) and preserved
   privacy rules for multi-layer encoding, adjacent homes, trailing Windows
   dots/spaces, encoded authority/userinfo and dot/`..` cancellation. Attachment
-  bodies, logs and the compat raw URI sidecar stay unchanged; baselines relying
-  on changed encoded/edge or relative canonical display URIs need re-baselining
-  with 0.9.0.
+  bodies, logs and the compat raw URI sidecar stay unchanged; stored baseline
+  URIs are re-normalised through `displayUri` when compared, so some old
+  encoded URIs still match while mismatches arise only where the fallback
+  feature changed or the old stored display text differs after re-normalisation;
+  old baseline fallbacks may still render stale user-name text until
+  re-baselined with 0.9.0 (no automatic migration).
 
 ### 3. Verification and security tooling (S10–S11 and S21; S21 before S20)
 
@@ -310,8 +313,11 @@ and gates so each can be implemented, committed and reviewed independently.
 
 - Prepare the 0.9.0 release locally: version bump, changelog with Added /
   Changed / Fixed / Security and migration notes (featureless baselines with
-  `feature: ""` and blank/whitespace-only real-feature-name baselines, hardened
-  edge display URIs and Playwright grouping-mode baselines need regeneration; revised history CLI semantics; B-078 override,
+  `feature: ""` and blank/whitespace-only real-feature-name baselines and
+  Playwright grouping-mode baselines need regeneration, while hardened display
+  URIs are re-normalised through `displayUri` when compared so mismatches arise
+  only where the fallback feature changed or the old stored display text differs
+  after re-normalisation; revised history CLI semantics; B-078 override,
   B-073 weekly CodeQL schedule override and Scorecard public-publishing
   decision with no new weekly cron; CodeQL default-setup admin switch),
   refreshed agent/capability/manifest examples, build-parity/declaration
@@ -335,10 +341,12 @@ retried rows, CSP script end-tag parser S21), CI label/safety corrections
 (GitHub control sanitisation and label alignment are separable changes),
 baseline-present outputs, public docs/metadata and the version bump. Migration
 notes: featureless Messages baselines with `feature: ""`, blank-named
-real-feature baselines (`feature: ""`/whitespace), baselines relying on
-changed edge-case display URIs (including decoded relative percent
-escapes/backslashes and `file:` scheme forms), and baselines created under a
-different Playwright grouping mode need regeneration with 0.9.0.
+real-feature baselines (`feature: ""`/whitespace), stored baseline display URIs
+whose text differs after re-normalisation through `displayUri` (including
+decoded relative percent escapes/backslashes and `file:` scheme forms), and
+baselines created under a different Playwright grouping mode need regeneration
+with 0.9.0; old baseline fallbacks may still render stale user-name text until
+then, with no automatic migration.
 
 ## Deferred with reason
 
@@ -466,8 +474,10 @@ are written Red first.
    note); featureless Messages fallback changes summary `feature`/
    `counts.features` (re-baseline old featureless `feature: ""` and
    blank-named real-feature `feature: ""`/whitespace baselines); display-URI
-   hardening changes edge-case display text only (re-baseline changed edge
-   URIs); S21 fixes CSP script end-tag parsing. Alerts #2/#4/#5 dismissed as
+   hardening re-normalises stored baseline URIs through `displayUri` when
+   compared, so mismatches arise only where the fallback feature changed or the
+   old stored display text differs after re-normalisation (re-baseline those
+   with 0.9.0); S21 fixes CSP script end-tag parsing. Alerts #2/#4/#5 dismissed as
    test-only.
 8. **D8 — Workflows (chosen):** CodeQL **advanced configuration** via committed
    `.github/workflows/codeql.yml` (`javascript-typescript` + `actions`,

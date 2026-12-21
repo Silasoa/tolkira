@@ -99,7 +99,10 @@ All five tests encode still-required behavior and stay as acceptance tests:
 - named real feature keeps its name while its edge source URI is de-homed;
 - CLI JSON/report/Markdown/GitHub/Azure/generic CI surfaces leak no edge user
   name;
-- pre-hardening edge baseline is a different identity from the hardened one;
+- stored baseline URIs are re-normalised through `displayUri` when compared,
+  so some old encoded URIs still match while mismatches arise only where the
+  fallback feature changed or the old stored display text differs after
+  re-normalisation;
 - compat sidecar raw URI stays unchanged while the report display URI is
   hardened.
 
@@ -521,9 +524,12 @@ the base test drops its import so knip stays clean.
   omitted only on emission; gaps are transparent to canonicalization/redaction
   matching (including inside `%HH` recognition), and `GAP` substitution for
   `[A-Za-z]:`/`file:` is restricted to swallowed letters with a visible colon.
-- Absolute display text is decoded canonical visible text; baselines using
-  encoded/edge or relative-canonical display URIs need re-baselining with
-  0.9.0 (no automatic migration).
+- Absolute display text is decoded canonical visible text; stored baseline URIs
+  are re-normalised through `displayUri` when compared, so some old encoded URIs
+  still match while mismatches arise only where the fallback feature changed or
+  the old stored display text differs after re-normalisation; old baseline
+  fallbacks may still render stale user-name text until re-baselined with 0.9.0
+  (no automatic migration).
 - Unterminated 8-bit C1 string introducers consume the remainder (privacy-safe;
   changes the old introducer-only behavior).
 - Hidden-separator fold over-drops the merged segment, and the scoped
@@ -607,6 +613,32 @@ the base test drops its import so knip stays clean.
   `file://Use\u0007rs@localhost/alice` -> `""` with parts `[]`,
   over-drop `file://Use\u0007rs/share/proj/login.feature` ->
   `proj/login.feature`).
+
+## Round-2 fixer evidence (2026-12-21)
+
+- Resolved remaining round-2 blockers: O(1) amortized gap-run lookback with
+  per-token stack metadata (monolith `meta`: previous non-GAP index for GAPs,
+  percent-triple end flag for non-GAPs) plus a plain-printable-ASCII fast path;
+  deferred CSI colon-guard abort semantics (pending control/span before a
+  non-slash visible token emits the CSI-prefix and deferred GAPs and reprocesses
+  the token in GROUND); between-triple GAP absorption across decoded and literal
+  triple units using decodePercent unit flags; calibrated 4x scaling pairs with
+  `small * 12 + 20 ms` guard; explicit relative metadata and deduplicated
+  hardening rows; accurate rule/background sanitisation wording and
+  `<user>` placeholder standardisation.
+- Fresh-child perf evidence (Windows 11, Node v26.15.1): 50 perf rows pass
+  (~70 s); calibrated small medians 26–35 ms with linear ratios 2.5–6.2;
+  malformed `%ZZ/` 1/2/4/8 MB medians 211/432/849/1,677 ms, `%`
+  103/217/401/836 ms, `%2` 112/230/434/886 ms; old quadratic `%0\u00071`
+  60k/120k repeats took 1,386/5,615 ms and fails the calibrated guard/ceiling.
+  Worst 4 MB memory: 211.7 MiB peak heap, 285.7 MiB peak RSS, 9.0 MiB retained
+  heap, 19.07 MiB peak arrayBuffers/external (ceilings 320/448/96/128 MiB).
+- Bundles: `dist/cli.js` 479,370 B (ceiling 479,500, headroom 130),
+  `dist/index.js` 409,435 B (ceiling 409,500, headroom 65), compat 18,367/300
+  B; `src/display-path.ts` 1,118 physical lines (waiver stays operative);
+  full `npm run check` green (3638 passed, 58 skipped); docs stale scan 0 hits;
+  strict OpenSpec validation valid. Node 22/24/26 Linux and Windows Node 22 CI
+  matrix evidence remains after push; 22.5 stays unticked.
 
 ## Effort estimate (after user spec approval)
 

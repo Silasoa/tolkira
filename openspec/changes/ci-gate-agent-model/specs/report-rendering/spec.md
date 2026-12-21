@@ -566,11 +566,14 @@ Display-URI analysis SHALL canonicalize then redact once through fixed-point str
 
 #### Scenario: Baseline migration
 
-- **WHEN** an existing baseline used an edge, encoded or relative-canonical
-  display URI that changed under the hardened rule
-- **THEN** the user is documented to re-baseline with 0.9.0 before relying on
-  repeated-row matching
-- **AND** there is no automatic migration
+- **WHEN** an existing baseline contains old encoded, edge or
+  relative-canonical display URIs
+- **THEN** stored baseline URIs are re-normalised through `displayUri` when
+  compared, so some old encoded URIs still match; mismatches arise only where
+  the fallback feature changed or the old stored display text differs after
+  re-normalisation
+- **AND** old baseline fallbacks may still render stale user-name text until
+  re-baselined with 0.9.0; there is no automatic migration
 
 ### Requirement: Use the display URI for the model feature name
 

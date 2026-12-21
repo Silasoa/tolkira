@@ -1646,9 +1646,12 @@ are omitted when absent; `warnings` and `flaky` are always present under
   visible text equals the input, so no raw absolute path or user name is
   added.
 - `rule` is the non-empty Rule name when the scenario is under a Rule, after
-  sanitisation (ANSI/OSC/bidi controls stripped; tabs, C0/C1 controls and line
-  breaks collapsed to single spaces) and capped at 200 code points without
-  splitting a surrogate pair. Labels that sanitise to empty are omitted.
+  sanitisation (ANSI/OSC escape sequences and bidi controls are stripped; C0/C1
+  controls other than tab and LF are deleted without a space when the escape
+  strip runs, including CR, NUL, BEL and NEL; tabs, LF, lone CR and
+  U+2028/U+2029 collapse to single spaces; edge whitespace is trimmed) and
+  capped at 200 code points without splitting a surrogate pair. Labels that
+  sanitise to empty are omitted.
   `backgrounds` lists real
   feature-then-rule background labels (their name, or the description when
   unnamed) in the same sanitised, 200-code-point form, omitting synthetic legacy
@@ -1741,7 +1744,7 @@ removed control or terminal escape span; a `GAP` is never emitted:
   `x.feature` and `file://localhost/@scope/pkg` -> `scope/pkg`. A
   hidden-separator span removes its merged segment whole after home as a
   deterministic privacy-first over-drop
-  (`file:///home/[user]%1B%2F%07proj/login.feature` -> `login.feature`).
+  (`file:///home/<user>%1B%2F%07proj/login.feature` -> `login.feature`).
 - Any authority region containing a `GAP` is dropped without emitting its
   tokens. If the joined authority-region tokens or the host tokens
   gap-tolerantly match a home, `Users` or `Documents and Settings` home marker

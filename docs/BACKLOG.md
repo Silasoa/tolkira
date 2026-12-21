@@ -172,28 +172,30 @@ asks or a locale needs them:
   Breaking migration note) and `tasks.md`. Declarations, build-parity pins,
   default report hash and raw attachment/log/compat surfaces stay unchanged;
   bundles fit existing ceilings. Measured on the fixer host (Windows 11,
-  Node v26.15.1): all 46 perf rows pass in fresh coverage-free children;
-  malformed `%ZZ/` 1/2/4/8 MB medians 177/356/676/1,396 ms (ceilings
-  3,000/4,000/6,000/12,000 ms), `%` 88/179/325/687 ms, `%2` 94/190/346/722 ms;
-  new nested/alternating/interleaved/nested-CSI quadratic shapes are linear
-  (8000-layer wrap 2.9 ms, 40,000 alternating `%`/`07` 11.8 ms, 40,000
-  interleaved `%`/BEL 5.3 ms, 6400 nested colon-CSI 1.4 ms). Worst 4 MB
-  memory rows: peak heap 207.6 MiB on lowercase C1/ESC final repeats, 177.8
-  MiB invalid two-byte `%C3%28`, 171.5 MiB control-joined UTF-8, 164 MiB C1
-  CSI repeats, 163.6 MiB overlong UTF-8, 163.0 MiB invalid `%FF`, 140.1 MiB
-  unterminated 7-bit/C1 OSC, 138.1 MiB single control `%07`, 137.8 MiB single
-  decoded `%25`, 72.7 MiB slash-bearing escapes, 127.9–128.5 MiB OSC repeats;
-  peak RSS at most 285.1 MiB, retained heap at most 11.7 MiB, peak
-  arrayBuffers 0 MiB and peak external 0.06 MiB. The memory ceilings were
-  deliberately raised to 320 MiB peak heap and 448 MiB peak RSS (from
-  256/384) because the worst measured heap row left only 18.9% headroom under
-  the old ceiling; measured worst values leave 35.1% heap and 36.4% RSS
-  headroom. Node 22/24/26 Linux and Windows Node 22 host evidence remains for
-  22.8/CI (only Node v26.15.1 is installed locally; CI run ID to be recorded
-  after push). Bundles after implementation: `dist/cli.js` 477,556 B (ceiling
-  479,500, headroom 1,944), `dist/index.js` 407,621 B (ceiling 409,500,
-  headroom 1,879), compat ESM 18,367 B (ceiling 18,715) and CJS 300 B
-  (ceiling 306). Readability/size waiver: `src/display-path.ts` is 957 lines
+  Node v26.15.1) after the round-2 fixer: all 50 perf rows pass in fresh
+  coverage-free children (~70 s); malformed `%ZZ/` 1/2/4/8 MB medians
+  211/432/849/1,677 ms (ceilings 3,000/4,000/6,000/12,000 ms), `%`
+  103/217/401/836 ms, `%2` 112/230/434/886 ms; calibrated 4x scaling pairs
+  keep small medians at 26–35 ms with a tight `small * 12 + 20 ms` guard
+  (nested percent wrap 60k/240k 28.8/100.5 ms, alternating 28.2/93.5 ms,
+  interleaved 200k/800k 35.1/145.1 ms, nested colon-CSI 150k/600k
+  30.5/139.2 ms, decoded-control `%0\u00071` gap-run 60k/240k relative
+  26.0/110.1 ms and absolute 30.8/131.8 ms; chained home decoys and nested
+  home markers likewise 4x-linear), and the old quadratic implementation took
+  1,386/5,615 ms at 60k/120k repeats (~4x per doubling), so it fails the
+  `%0\u00071` row and its 3 s ceiling. Worst 4 MB memory rows: peak heap
+  211.7 MiB on lowercase C1/ESC final repeats (320 MiB ceiling), 181.5 MiB
+  invalid `%C3%28`, 175.1 MiB control-joined UTF-8, 173.2 MiB `%0\u00071`,
+  168.0 MiB C1 CSI repeats, 144.5 MiB single control `%07`, 144.1 MiB single
+  decoded `%25`; peak RSS at most 285.7 MiB (448 MiB ceiling), retained heap
+  at most 9.0 MiB, peak arrayBuffers 19.07 MiB and peak external 19.07 MiB
+  (96/128 MiB ceilings; the per-token metadata arrays add ~5 bytes/token).
+  Node 22/24/26 Linux and Windows Node 22 host evidence remains for 22.8/CI
+  (only Node v26.15.1 is installed locally; CI run ID to be recorded after
+  push). Bundles after round-2 fixes: `dist/cli.js` 479,370 B (ceiling 479,500,
+  headroom 130), `dist/index.js` 409,435 B (ceiling 409,500, headroom 65),
+  compat ESM 18,367 B (ceiling 18,715) and CJS 300 B (ceiling 306).
+  Readability/size waiver: `src/display-path.ts` is 1,118 lines
   rather than the 400–700 line target, with pure percent decoding
   (`decodePercent`/`decodeSuffixStart`/UTF-8 helpers), one terminal stripper
   state machine (`TermState`/`step`/`spanGap`/`fireGuard`) and the gap-aware

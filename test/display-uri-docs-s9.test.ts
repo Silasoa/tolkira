@@ -72,7 +72,7 @@ describe('S9 display-URI public documentation contract', () => {
     );
 
     expect(display).toContain(requiredRelativeSentence);
-    expect(display).toContain('file:///home/[user]%1B%2F%07proj/login.feature');
+    expect(display).toContain('file:///home/<user>%1B%2F%07proj/login.feature');
     expect(display).toMatch(/hidden-separator/i);
     expect(display).toMatch(/manifest failure/i);
     expect(display).toMatch(/definitionSource/);
@@ -86,7 +86,10 @@ describe('S9 display-URI public documentation contract', () => {
       'ordinary relative URIs stay byte-identical',
     );
     expect(detailsLine).toMatch(/canonical/i);
-    expect(ruleLine).toContain('collapsed to single spaces');
+    expect(ruleLine).toContain('deleted without a space');
+    expect(ruleLine).toContain(
+      'tabs, LF, lone CR and U+2028/U+2029 collapse to single spaces',
+    );
     expect(ruleLine).not.toContain('removed or collapsed');
 
     for (const stale of [
@@ -175,7 +178,7 @@ describe('S9 display-URI public documentation contract', () => {
       'scope/pkg',
       'features/caf%C3%A9.feature',
       'features/café.feature',
-      'file:///home/[user]%1B%2F%07proj/login.feature',
+      'file:///home/<user>%1B%2F%07proj/login.feature',
       'file://<user>\\u001b[0@localhost/home/<user>/proj/login.feature',
       'features/login%20x.feature',
       'features/login x.feature',
@@ -264,7 +267,7 @@ describe('S9 display-URI public documentation contract', () => {
     expect(row).toMatch(/lone (?:UTF-16 )?surrogate/i);
     expect(row).toMatch(/hidden[- ]separator/i);
     expect(row).toMatch(/whole[- ]segment|merged segment/i);
-    expect(row).toContain('file:///home/[user]%1B%2F%07proj/login.feature');
+    expect(row).toContain('file:///home/<user>%1B%2F%07proj/login.feature');
     expect(row).toMatch(/scoped/i);
     expect(row).toMatch(/authority.*@|@.*authority/i);
     expect(row).toMatch(/home[-/]Users|home marker/i);

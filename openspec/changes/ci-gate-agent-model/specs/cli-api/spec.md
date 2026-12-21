@@ -184,9 +184,11 @@ With `--details`, summary scenarios SHALL optionally include positive safe integ
   hardened
 - **AND** raw model URIs, attachment/log bodies and the compatibility sidecar
   raw URI stay unchanged
-- **AND** a baseline whose repeated-row identity used a changed encoded/edge or
-  relative-canonical display URI is a different identity and needs
-  re-baselining with 0.9.0
+- **AND** stored baseline URIs are re-normalised through `displayUri` when
+  compared, so some old encoded URIs still match; mismatches arise only where
+  the fallback feature changed or the old stored display text differs after
+  re-normalisation, and old baseline fallbacks may still render stale user-name
+  text until re-baselined with 0.9.0 (no automatic migration)
 
 ### Requirement: Expose retries, warnings and run metadata under details
 
@@ -1030,9 +1032,13 @@ The CLI SHALL accept `--baseline <file>` as a read-only schema-2 summary and SHA
 #### Scenario: Encoded baseline identity
 
 - **WHEN** a baseline scenario or current row has an absolute/file/drive/UNC/
-  authority URI whose canonical display text changed under the hardened rule
-- **THEN** the comparison uses the canonical decoded display URI for identity
-- **AND** pre-hardening encoded/edge baselines need re-baselining with 0.9.0
+  authority or relative URI
+- **THEN** the comparison uses the canonical decoded display URI for identity,
+  re-normalising stored baseline URIs through `displayUri` when read
+- **AND** some old encoded URIs still match; mismatches arise only where the
+  fallback feature changed or the old stored display text differs after
+  re-normalisation, and old baseline fallbacks may still render stale user-name
+  text until re-baselined with 0.9.0 (no automatic migration)
 
 #### Scenario: Help lists the option
 

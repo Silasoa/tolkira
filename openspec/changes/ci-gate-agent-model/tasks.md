@@ -1406,9 +1406,9 @@ body tests (no re-pin needed), and is closed.
   feature-rich single-file report; S20 re-baselines final pre/post sizes.
 - [ ] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)
   with migration notes (no breaking schema; featureless baselines with
-  `feature: ""` and blank/whitespace-only real-feature-name baselines, changed
-  edge display URIs and different Playwright grouping
-  mode need re-baselining; S7 B-078 override, CodeQL weekly-schedule B-073
+  `feature: ""` and blank/whitespace-only real-feature-name baselines, different
+  Playwright grouping mode and stored display URIs changed after displayUri
+  re-normalisation need re-baselining; S7 B-078 override, CodeQL weekly-schedule B-073
   override and Scorecard public publishing/no-new-weekly-cron decision; list
   intentional default changes and opt-in flags); verify/update
   `THIRD-PARTY-NOTICES.md` only if bundled dependencies changed; update
@@ -1796,8 +1796,10 @@ historical evidence; no production, test or docs file is edited before 22.2-
     step-definition `source` labels (report `definitionSource` and summary
     step `source`), encoded compat raw-URI/display case (sidecar raw URI
     unchanged, report/summary display hardened), raw model URI/logs/attachment
-    bodies unchanged, legacy adapter edge fallback, changed edge/encoded and
-    relative-canonical baseline identity needs re-baselining;
+    bodies unchanged, legacy adapter edge fallback, stored baseline URIs
+    re-normalised through `displayUri` when compared (some old encoded URIs
+    still match; mismatches only where the fallback feature changed or the old
+    stored display text differs after re-normalisation);
   - perf tests (fresh coverage-free child, Node 22/24/26 Linux plus Windows
     Node 22 evidence, CI check timeout budget): malformed `%` 1/2/4/8 MB,
     nested `%25` chains/depth, repeated/terminated/unterminated escapes
@@ -1914,25 +1916,40 @@ historical evidence; no production, test or docs file is edited before 22.2-
     point; deferred CSI drive-colon guard inside the single terminal state
     machine; visible `@` marker boundary for hidden authority home roots;
     named states/home constant/comments; no new source files/deps and
-    `dist/display-path.d.ts` byte-identical). Restored/added tests for the
-    removed Red rows, lowercase finals, state-table final classes, `@`-boundary
-    examples/fuzz seeds and nested/alternating perf shapes. Local Windows Node
-    v26.15.1 evidence: 46 perf rows pass in fresh coverage-free children;
-    malformed `%ZZ/` 1/2/4/8 MB medians 177/356/676/1,396 ms, `%`
-    88/179/325/687 ms, `%2` 94/190/346/722 ms; new quadratic shapes linear
-    (8000-layer wrap 2.9 ms, 40,000 alternating 11.8 ms, 40,000 interleaved
-    5.3 ms, 6400 nested colon-CSI 1.4 ms). 4 MB memory ceilings raised to 320
-    MiB peak heap / 448 MiB peak RSS with written rationale (measured worst
-    207.6 MiB heap and 285.1 MiB RSS; old 256 MiB heap left 18.9% headroom,
-    new ceilings leave 35.1%/36.4%). Bundles 477,556 B (`dist/cli.js`, ceiling
-    479,500) and 407,621 B (`dist/index.js`, ceiling 409,500), compat
-    18,367/300 B. Readability/size waiver: `src/display-path.ts` is 957 lines
+    `dist/display-path.d.ts` byte-identical). The round-2 fixer closed the
+    remaining blockers: O(1) amortized gap-run lookback via per-token metadata
+    and a plain-ASCII canonicalize fast path; deferred CSI colon-guard abort
+    semantics when a pending control/span precedes a non-slash visible token;
+    between-triple GAP absorption across decoded and literal triple units; and
+    calibrated scaling guards. Restored/added tests for the removed Red rows,
+    lowercase finals, state-table final classes, `@`-boundary examples/fuzz
+    seeds, CSI abort repros, authority-observable triple-gap repros, label
+    control classes, deduplicated privacy rows and calibrated/nested/
+    alternating/decoded-control perf shapes. Local Windows Node v26.15.1
+    evidence: 50 perf rows pass in fresh coverage-free children (~70 s);
+    malformed `%ZZ/` 1/2/4/8 MB medians 211/432/849/1,677 ms, `%`
+    103/217/401/836 ms, `%2` 112/230/434/886 ms; calibrated small medians
+    26–35 ms and linear 4x pairs (nested wrap 60k/240k 28.8/100.5 ms,
+    alternating 28.2/93.5 ms, interleaved 200k/800k 35.1/145.1 ms, nested
+    colon-CSI 150k/600k 30.5/139.2 ms, decoded-control `%0\u00071` relative
+    26.0/110.1 ms and absolute 30.8/131.8 ms; old quadratic took 1,386/5,615
+    ms at 60k/120k repeats and fails the row). 4 MB memory ceilings stay 320
+    MiB peak heap / 448 MiB peak RSS (measured worst 211.7 MiB heap and
+    285.7 MiB RSS, headroom 33.8%/36.2%; peak arrayBuffers/external 19.07 MiB
+    under 96/128 MiB ceilings, retained heap 9.0 MiB). Bundles 479,370 B
+    (`dist/cli.js`, ceiling 479,500, headroom 130) and 409,435 B
+    (`dist/index.js`, ceiling 409,500, headroom 65), compat 18,367/300 B.
+    Readability/size waiver: `src/display-path.ts` is 1,118 lines
     (>400–700 target) with pure percent decoder, single terminal stripper and
     gap-aware redactor separated in one module; trigger: next display-path
     change or a second consumer, then split with build-parity update (recorded
-    in `docs/BACKLOG.md` B-067). Node 22/24/26 Linux and Windows Node 22 CI
-    matrix evidence must be checked and recorded after push (only Node v26.15.1
-    is installed locally); 22.5 is not ticked here.
+    in `docs/BACKLOG.md` B-067). Full `npm run check` green (160 files, 3638
+    passed, 58 skipped; coverage 95.88/90.3/97.2/96.99, display-path
+    97.61/97.16/100/98.19), product doc stale scan 0 hits, and
+    `npx openspec validate ci-gate-agent-model --strict` valid. Node
+    22/24/26 Linux and Windows Node 22 CI matrix evidence must be checked and
+    recorded after push (only Node v26.15.1 is installed locally); 22.5 is not
+    ticked here.
 - [ ] 22.6 Reviews (blind, fresh, spec + diff only; parallel where disjoint):
   SCR (all approved acceptance criteria exercised and failing-on-wrong),
   CR (correctness/type/dead code), DAR (docs accurate, stale claims removed,
