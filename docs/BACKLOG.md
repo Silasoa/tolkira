@@ -418,7 +418,7 @@ asks or a locale needs them:
   verbatim (B-068); and browser/host rows 1–5 for URI/name-leak inspection are
   left to the separate host worker after reviews/fixer (documented in
   `AGENT-INTERFACE.md` and `LIMITATIONS.md`).
-  Round 8 fixer resolved all R7 findings in `src/text.ts` and
+  Round 8 fixer `006682e` resolved all R7 findings in `src/text.ts` and
   `src/display-path.ts`: `csiEnd` accepts only a real CSI final byte
   `0x40`-`0x7E` (astral malformed endings keep their historical consume, C0/C1
   controls and ESC abort the CSI so the next escape is scanned separately);

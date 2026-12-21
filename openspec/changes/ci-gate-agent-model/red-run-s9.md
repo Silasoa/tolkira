@@ -434,7 +434,7 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   `%25`/`%C3%28`/`%07` heap +24.1/+50.8/+30.3 MiB, arrayBuffers
   +30.5/+30.5/+30.5 MiB.
 
-### Round 8 fixer
+### Round 8 fixer `006682e`
 
 - Consolidated all twelve round-7 findings without changing ordinary
   URI/report bytes, attachment/log bodies or compat raw URIs:

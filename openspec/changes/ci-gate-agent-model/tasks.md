@@ -793,7 +793,7 @@ body tests (no re-pin needed), and is closed.
   Remaining for the separate host worker after reviews/fixer: browser/host rows
   1–5 (URI/name-leak inspection) or a written approved exception, and final
   review sign-off; task stays unchecked until then.
-  Round 8 fixer resolved all R7 findings in `src/text.ts` and
+  Round 8 fixer `006682e` resolved all R7 findings in `src/text.ts` and
   `src/display-path.ts`: strict CSI final bytes (`0x40`-`0x7E`; C0/C1/ESC abort
   so the next escape is scanned), escape scanning stops before valid `%HH`
   percent escapes, per-unit raw maps replace frozen bits (behavior preserved),
