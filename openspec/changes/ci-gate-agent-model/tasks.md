@@ -1450,19 +1450,45 @@ historical evidence; no production, test or docs file is edited before 22.2-
   `proposal.md`, design slice map/risk row; add `s9-revision-plan.md` test
   impact inventory and effort estimate. Done: this spec commit; no `src/`,
   `test/`, `docs/` or `red-run-s9.md` change.
-- [ ] 22.2 PIR + DXR blind review over the revised `design.md`, spec deltas,
+- [x] 22.1b Fold PIR/DXR pre-implementation blockers into the spec/design
+  artifacts only: preserve the relative-never-redaction invariant with
+  relative-with-gaps home/dot/drive/file examples and fast-path canonical-text
+  condition (`features\login.feature` -> `features/login.feature`,
+  `.\features\login.feature` -> `./features/login.feature`); add the
+  fail-closed authority `@` fold for encoded separators before `@` with
+  `%2F%40`/`%5C%40`/multi-layer examples; add the CSI drive-colon guard and
+  gap-aware drive examples (`a\u001b[%3A/Users/...`,
+  `\u001b[0C%3A/Users/...`); reorder drive/file removal before `mnt`+letter for
+  WSL paths; add gap absorption across invalid percent bytes (`%C3%07%A9` ->
+  `é`, `%C3%07%28` -> `%C3(`), lone-surrogate removal, exact visible-whitespace
+  trim set and dot wording; state single-module/`dist/display-path.d.ts`
+  byte-identical parity pins and render/summary/cli pin confirmations; add
+  integration surfaces (manifest failure row, `--index` body, `--details`
+  environment de-homing, step-definition `source` labels, encoded compat
+  raw/display case); correct migration wording; extend effort/coverage/CHANGELOG/
+  fixture/DROP-IN-VALIDATION/build-parity/bundle-checkpoint/perf-matrix/
+  orphan-timing-file/docs-scan scope; record accepted trade-offs and keep
+  standalone package extraction out of S9. Done: this blocker-fold spec commit;
+  no `src/`, `test/`, `docs/` or `red-run-s9.md` change. Verified with
+  `npx openspec validate ci-gate-agent-model --strict`, `npm run hygiene`,
+  `npx vitest run test/display-uri-docs-s9.test.ts test/build-parity.test.ts`
+  and `git diff --check`.
+- [ ] 22.2 PIR + DXR blind re-review over the revised `design.md`, spec deltas,
   this block and `s9-revision-plan.md`; fold blockers back into the spec before
   any code or test edit. Confirm privacy invariants (including hidden marker
-  gaps, authority gaps, malformed CSI abort and escape-split user fragments),
-  idempotence, clean-relative byte identity, decoded canonical absolute output,
-  migration scope, linearity/perf-row health and no new dependency/bundle
-  ceiling.
+  gaps, authority gaps, malformed CSI abort, CSI drive-colon guard, authority
+  `@` fold, escape-split user fragments and lone surrogates), idempotence,
+  relative-never-redaction plus fast-path canonical-text condition, decoded
+  canonical absolute output, migration scope, linearity/perf-row health,
+  declaration/build-parity pins, integration surfaces, coverage plan and no new
+  dependency/bundle ceiling.
 - [ ] 22.3 User spec approval gate: present the revised contract, every changed
   expected behavior, test-impact inventory/effort, trade-offs/risks (including
-  canonical decoded absolute display, removed raw encoding, C1 unterminated
-  consume-rest, hidden-separator whole-segment drop, bundle evidence and any
-  open questions). No production code, tests or docs edits before explicit user
-  approval of this revision.
+  canonical decoded absolute display, removed raw encoding, relative canonical
+  decoding/backslash normalization, `file:` scheme forms as absolute, C1
+  unterminated consume-rest, hidden-separator and authority-`@` whole-segment
+  drop, bundle evidence and accepted open questions). No production code, tests
+  or docs edits before explicit user approval of this revision.
 - [ ] 22.4 TDD-Red worker (separate from implementer): rewrite the S9 suite
   from the approved spec without touching production code. Preserve the strong
   adversarial privacy corpus (no silent dropping of user-name leak classes) but
@@ -1470,82 +1496,151 @@ historical evidence; no production, test or docs file is edited before 22.2-
   pins to the new canonical contract; add:
   - canonicalization/percent tests: all-layer fixed point (5/8/16+ layers),
     strict UTF-8 table, invalid/overlong/truncated/surrogate/out-of-range bytes
-    staying literal stable, later valid escapes decoding, control-joined bytes
-    (`%C3%07%A9` -> `é`), no normalization, no growth;
+    staying literal stable, later valid escapes decoding, gap absorption across
+    invalid percent bytes (`%C3%07%A9` -> `é`, `%C3%07%28` -> `%C3(`), no
+    normalization, no growth, lone UTF-16 surrogates removed
+    (`features/a\uD800b.feature` -> `features/ab.feature`);
   - terminal state machine tests: every table row for 7-bit ESC sequences,
     CSI finals/aborts (including malformed CSI-internal abort no `lice` leak),
-    OSC BEL/ST/ESC-`\`, DCS/APC/PM/SOS ST/ESC-`\`, 8-bit C1 introducers, C0/Cf/
-    bidi/line controls, terminated/unterminated 7-bit and 8-bit strings
-    consuming rest, gaps emitted per span;
+    CSI drive-colon guard (`a\u001b[%3A/Users/...`, `a\u001b[%3A/home/...`,
+    `a\u001b[0%3A/Users/...`, `a%1B[%3A/Users/...`,
+    `a%1B[%3A%5CUsers/...`, `a\u001b[0C%3A/Users/...`,
+    `\u001b[0C%3A/Users/...` -> `proj/login.feature`, `absolute: true`,
+    parts `['proj','login.feature']`), OSC BEL/ST/ESC-`\`, DCS/APC/PM/SOS
+    ST/ESC-`\`, 8-bit C1 introducers, C0/Cf/Cs/bidi/line controls,
+    terminated/unterminated 7-bit and 8-bit strings consuming rest, gaps
+    emitted per span;
   - redaction tests: repeated `file:` chain, authority/userinfo/localhost/
-    remote host/hidden authority gap dropped, userinfo not leaked, drive/UNC/
-    backslash/encoded colon, dot/`..` resolution with home-root protection,
-    adjacent homes, trailing Windows dots/spaces, all-dot+space skipped, home
-    marker gap wildcards/chained escapes/escape-split user fragments,
-    empty result, leading-marker guard;
-  - output/API tests: clean relative byte identity incl harmless `%20`/UTF-8/
-    invalid literals and relative home-prefixed paths; absolute/file/drive/UNC/
-    authority canonical decoded visible text (`caf%C3%A9` -> `café`, `%20` ->
-    space, `%2F`/`%5C` -> `/`, `%C3%28` -> `%C3(`, controls removed);
-    `displayUri(displayUri(x)) === displayUri(x)` on every row plus seeded
-    deterministic fuzz/property tests; `analyzePath` absolute/path/parts
-    semantics and shared decision parity; single-line/no-controls output;
+    remote host/hidden authority gap dropped, fail-closed authority `@` fold
+    (`file://alice%5C%40localhost%5Chome%5Calice%5Cproj` -> `proj` with parts
+    `['proj']`; `%2F%40`, `%5C%40`, multi-layer login examples ->
+    `proj/login.feature`), userinfo not leaked, drive/UNC/backslash/encoded
+    colon, dot/`..` resolution with home-root protection, adjacent homes,
+    trailing Windows dots/spaces, all-dot+space skipped (first visible non-GAP
+    after trimming is `.`; exact visible whitespace set), home marker gap
+    wildcards/chained escapes/escape-split user fragments, empty result,
+    leading-marker guard, drive/file removal before `mnt`+letter
+    (`file:///C:/mnt/c/Users/<user>/proj/login.feature`,
+    `/C:/mnt/c/Users/<user>/proj/login.feature`,
+    `//mnt/c/Users/<user>/proj/login.feature`,
+    `file:/mnt/c/Users/<user>/proj/login.feature` -> `proj/login.feature`);
+  - relative tests: fast-path byte identity only when canonical visible text
+    equals input (`features/login.feature`, `./features/login.feature`,
+    `home/<user>/proj/login.feature`, `features/%FF.feature`, `""`),
+    canonical relative emission with `analyzePath.path` assertions
+    (`features\login.feature` -> `features/login.feature`,
+    `.\features\login.feature` -> `./features/login.feature`,
+    `features/caf%C3%A9.feature` -> `features/café.feature`,
+    `features/login%20x.feature` -> `features/login x.feature`), and
+    relative-with-gaps home/dot/drive/file examples never redacted
+    (`home/alice/\u0007proj/login.feature`,
+    `home/\u0007alice/./proj/../login.feature`,
+    `C:Users/\u0007alice/proj/login.feature`,
+    `features/file:\u0007home/alice/proj/login.feature`), exact analyzePath
+    shapes `{ absolute: false, path, parts: [] }` and
+    `{ absolute: true, path, parts }` (path canonical analysis text, parts
+    redacted), and `file:home/<user>/...` de-homing as an absolute/file form;
+  - output/API tests: absolute/file/drive/UNC/authority canonical decoded
+    visible text (`caf%C3%A9` -> `café`, `%20` -> space, `%2F`/`%5C` -> `/`,
+    `%C3%28` -> `%C3(`, controls removed); `displayUri(displayUri(x)) ===
+    displayUri(x)` on every row plus seeded deterministic fuzz/property tests;
+    single-line/no-controls/no-lone-surrogate output;
   - surfaces/migration tests: HTML/model/summary/CI (GitHub/Azure/generic/
-    Markdown)/copy metadata free of edge user names, raw model URI/logs/
-    attachment bodies/compat sidecar raw URI unchanged, legacy adapter edge
-    fallback, changed edge/encoded baseline identity needs re-baselining;
-  - perf tests (fresh coverage-free child, Node 22/24/26): malformed `%`
-    1/2/4/8 MB, nested `%25` chains/depth, repeated/terminated/unterminated
-    escapes including 4 MB escape-heavy, mixed percent/control/escape token
-    splits and many-gap segment DP linearity, markers/separators/repeated
-    `file:`, overlong/invalid UTF-8, 4 MB long-segment time/heap/arrayBuffers/
-    external/RSS/retained ceilings with headroom; absolute ceilings plus
-    generous medians, no flaky single-sample ratio guards under coverage;
+    Markdown)/copy metadata free of edge user names, manifest failure row
+    `uri`, `--index` Markdown body, `--details` environment de-homing,
+    step-definition `source` labels (report `definitionSource` and summary
+    step `source`), encoded compat raw-URI/display case (sidecar raw URI
+    unchanged, report/summary display hardened), raw model URI/logs/attachment
+    bodies unchanged, legacy adapter edge fallback, changed edge/encoded and
+    relative-canonical baseline identity needs re-baselining;
+  - perf tests (fresh coverage-free child, Node 22/24/26 Linux plus Windows
+    Node 22 evidence, CI check timeout budget): malformed `%` 1/2/4/8 MB,
+    nested `%25` chains/depth, repeated/terminated/unterminated escapes
+    including 4 MB escape-heavy, mixed percent/control/escape token splits and
+    many-gap segment DP linearity, markers/separators/repeated `file:`,
+    overlong/invalid UTF-8, 4 MB long-segment time/heap/arrayBuffers/external/
+    RSS/retained ceilings with headroom; report declarations versus executed
+    cases separately, give each 4 MB/memory row an explicit timeout, absolute
+    ceilings plus generous medians, no flaky single-sample ratio guards under
+    coverage; remove or reuse orphan `test/display-uri-timing-s9.ts` when its
+    timing import is dropped and keep `test/display-uri-perf-child-s9.ts`
+    imported;
   - docs pins: public behavior/examples only across updated
-    `AGENT-INTERFACE`/`LIMITATIONS`/`ARCHITECTURE`/`BACKLOG`/tasks (no `src/`
-    comment reads or internal helper names); remove obsolete four-pass/raw
-    pins. Record the Red failures in a fresh `red-run-s9-revision.md` (do not
-    rewrite old `red-run-s9.md`).
+    `AGENT-INTERFACE`/`LIMITATIONS`/`ARCHITECTURE`/`BACKLOG`/`CI`/tasks (no
+    `src/` comment reads or internal helper names), whole-file scan for stale
+    four-pass/raw-slice/five-pass-residual/"removed or collapsed"/old
+    relative-escape claims while preserving S8 doc pins, and accepted
+    trade-offs documented in `LIMITATIONS`/`AGENT-INTERFACE`; remove obsolete
+    four-pass/raw pins. Record the Red failures in a fresh
+    `red-run-s9-revision.md` (do not rewrite old `red-run-s9.md`).
 - [ ] 22.5 Implementer: replace `src/display-path.ts` with readable (~400-700
   lines) canonicalize-then-redact code separated into pure percent-decoder,
   terminal-stripper and gap-aware redactor/path-parser functions/tables; no raw
   maps/slices, 4-pass cap, provisional separators, global state, cache,
   recursion, new dependency or new `src/text.ts` URI logic (keep `text.ts`
-  exports/behavior for its other callers). Keep `displayUri`/`analyzePath`
-  signatures, `PathAnalysis` shape, declaration surface and callers unchanged.
-  Make all Red tests green without deleting/skipping/weakening them; add
-  missing tests. Update `docs/AGENT-INTERFACE.md`, `docs/LIMITATIONS.md`,
-  `docs/ARCHITECTURE.md`, `docs/BACKLOG.md` and S20 changelog migration note;
-  refresh public docs pins and remove stale four-pass/raw-slice/residual
-  claims. Record Node 22/24/26 perf/memory evidence, bundle sizes within
-  ceilings (`dist/cli.js` 479,500 B, `dist/index.js` 409,500 B, compat
-  18,715/306 B; rewrite must shrink; if exceeded stop and request explicit
-  approval, never edit parity ceilings), default report hash `d941cd76…`
-  unchanged, attachment/log/compat raw invariants.
+  exports/behavior for its other callers). Keep `src/display-path.ts` the only
+  source module touched (no new source files); keep `displayUri`/`analyzePath`
+  signatures, `PathAnalysis` shape/JSDoc and `dist/display-path.d.ts`
+  byte-identical; if a declaration change is ever intended, require explicit
+  user approval and update `test/fixtures/build/parity.json` plus
+  `EXPECTED_MANIFEST_SHA256`/hashes in `test/build-parity.test.ts` in one
+  commit via `scripts/update-build-parity.mjs`. Make all Red tests green
+  without deleting/skipping/weakening them; add missing tests and fixtures for
+  authority fold, CSI guard, WSL/drive order, relative-with-gaps, gap
+  absorption, lone surrogates and integration surfaces. Close coverage to
+  93/86/95/95 (statements/branches/functions/lines). Update
+  `docs/AGENT-INTERFACE.md` (including line ~1643 "removed or collapsed"
+  wording), `docs/LIMITATIONS.md`, `docs/ARCHITECTURE.md`, `docs/BACKLOG.md`
+  (B-067 resolution ~line 136 and decode-cap decision ~line 1638), `docs/CI.md`
+  (decoded display URIs may contain spaces/Unicode; GitHub `file=` workspace
+  mapping best-effort), and the S20 changelog migration note; run a whole-file
+  doc-pin scan and preserve S8 pins. Remove or reuse orphan
+  `test/display-uri-timing-s9.ts` (knip clean) and keep
+  `test/display-uri-perf-child-s9.ts` imported. Record Node 22/24/26 and
+  Windows Node 22 perf/memory evidence, run an early bundle-size checkpoint
+  after the core skeleton and again before review, and keep bundles shrinking
+  within ceilings (`dist/cli.js` 479,500 B, `dist/index.js` 409,500 B, compat
+  18,715/306 B; R14 is 479,396/409,461 B, headroom 104/39 B; if exceeded at
+  any checkpoint stop and request explicit approval, never edit parity ceilings
+  or `scripts/update-build-parity.mjs` silently). Confirm the nine
+  render-characterization hashes (plus outline-summary and two-run Trends
+  hashes), seven `summary-details` default summary pins, two `cli-details`
+  default JSON pins, `d941cd76…` default report hash, build-parity manifest/
+  74-declaration/81-dist/100-tarball pins, and attachment/log/compat raw
+  invariants.
 - [ ] 22.6 Reviews (blind, fresh, spec + diff only; parallel where disjoint):
   SCR (all approved acceptance criteria exercised and failing-on-wrong),
   CR (correctness/type/dead code), DAR (docs accurate, stale claims removed,
-  public pins), STR (module/folder logic, readable structure, test health
-  without bloat), SEC (adversarial privacy/XSS/injection/path handling; runs
-  and extends the leak corpus), PCA (complexity/linearity/memory/perf quality),
-  plus UXR/CMP as applicable for changed report/CI display text; PSA only if
-  agent-facing docs/snippet text materially changes; ILA only if catalog text
-  changes. Reviewers must not rely on implementer self-report.
+  whole-file scan, public pins, S8 pins preserved), STR (module/folder logic,
+  readable structure, test health without bloat, orphan timing file removed),
+  SEC (adversarial privacy/XSS/injection/path handling; runs and extends the
+  leak corpus including authority fold and CSI guard), PCA (complexity/
+  linearity/memory/perf quality, perf matrix clarity), plus UXR/CMP as
+  applicable for changed report/CI display text; PSA only if agent-facing
+  docs/snippet text materially changes; ILA only if catalog text changes.
+  Reviewers must not rely on implementer self-report.
 - [ ] 22.7 Fixer rounds: separate fixer for all review findings; fix in
   production/docs/tests as appropriate (fixers never weaken tests), update the
   revision Red record/evidence, re-run affected reviewers and gate; record any
   rejected/deferred finding with reason+trigger in `docs/BACKLOG.md`. Repeat
   until reviews pass; no silent drops.
 - [ ] 22.8 Host rows 1-5 on the packed tarball with recorded host pins/results
-  (URI/name-leak inspection across report/CLI/CI/baseline surfaces, viewports/
-  engines as listed in `docs/DROP-IN-VALIDATION.md`), or a written user-approved
-  exception. Keep raw log/attachment/compat invariants and default report hash
-  unchanged.
+  per `docs/DROP-IN-VALIDATION.md` protocol: run the pinned hosts, inspect
+  URI/name leaks across report/CLI/CI/baseline surfaces, compare content and
+  capture 1440x900 and 390x844 screenshots in temporary evidence roots (not
+  committed); the Chromium/Firefox/WebKit × viewport matrix (320/390/768/1024/
+  1440 px plus 320 px at 200 % text zoom) is the `npm run test:e2e` browser
+  gate, not a host row; record the result in `docs/DROP-IN-VALIDATION.md`, or
+  record a written user-approved exception. Keep raw log/attachment/compat
+  invariants and default report hash unchanged.
 - [ ] 22.9 Gate and commit: `npm run hygiene`, `npm run check` (typecheck/lint/
-  dead-code/unit/coverage/build), `npm run test:e2e`, `npm run package:check`,
-  `openspec validate ci-gate-agent-model --strict`; bundles within existing
-  ceilings; default report hash `d941cd76…`; compatible raw surfaces unchanged;
-  record final evidence in tasks/BACKLOG; conventional commits referencing #38
-  with explicit paths and no `Co-authored-by` trailer. Task 9.1/9.2 old history
-  stays; this revision owns final S9 sign-off pending host rows and user
-  approval; no tag/stage/publish/close/archive by workers.
+  dead-code/unit/coverage/build; coverage thresholds 93/86/95/95), `npm run
+  test:e2e`, `npm run package:check`, `openspec validate ci-gate-agent-model
+  --strict`; bundles within existing ceilings and shrinking; default report
+  hash `d941cd76…`; render-characterization/summary-details/cli-details and
+  build-parity pins confirmed; compatible raw surfaces unchanged; docs
+  whole-file scan clean and S8 pins preserved; record final evidence in
+  tasks/BACKLOG; conventional commits referencing #38 with explicit paths and
+  no `Co-authored-by` trailer. Task 9.1/9.2 old history stays; this revision
+  owns final S9 sign-off pending host rows and user approval; no
+  tag/stage/publish/close/archive by workers.

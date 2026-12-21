@@ -100,17 +100,32 @@ With `--details`, summary scenarios SHALL optionally include positive safe integ
 #### Scenario: Canonical display URI on summary surfaces
 
 - **WHEN** a scenario has an absolute/file/drive/UNC/authority URI with
-  encoded, multi-layer or control-bearing content, or a clean relative URI
-  with harmless percent escapes
-- **THEN** the summary `uri`, manifest `uri`, CI locations, report display URI
-  and copied failure URI all use the shared canonical display result: absolute
-  forms emit canonical decoded visible text with no controls or user name
-  (empty instead of a raw fallback), while clean relative URIs stay
-  byte-identical and idempotent
+  encoded, multi-layer or control-bearing content, or a relative URI (with or
+  without harmless percent escapes, backslashes, controls or gaps)
+- **THEN** the summary `uri`, manifest failure row `uri`, CI locations (GitHub
+  `file=`, generic location prefix, Markdown URI; Azure stays location-less),
+  report display URI, copied failure URI, step-definition `source` labels
+  (report `definitionSource` and summary step `source`) and `--index` Markdown
+  body all use the shared canonical display result: absolute forms emit
+  canonical decoded visible text with no controls, lone surrogates or user name
+  (empty instead of a raw fallback), while relative paths are never
+  home/drive/file/dot-redacted and emit canonical visible text (byte-identical
+  only when canonical visible text equals the input), with idempotence on every
+  surface
+- **AND** `analyzePath` returns `{ absolute: false, path, parts: [] }` for
+  relative forms and `{ absolute: true, path, parts }` for absolute forms
+  (path = canonical visible text after scheme removal/backslash normalization/
+  trimming; parts = redacted segments)
+- **AND** `--details` environment metadata (producer/runtime/os/cpu/protocol and
+  CI name/url/revision/branch/tag) de-homes or omits path-like values through
+  the same display rule with no user name, and an encoded compatibility-shim
+  case keeps the sidecar raw URI unchanged while report/summary display is
+  hardened
 - **AND** raw model URIs, attachment/log bodies and the compatibility sidecar
   raw URI stay unchanged
-- **AND** a baseline whose repeated-row identity used a changed encoded/edge
-  display URI is a different identity and needs re-baselining with 0.9.0
+- **AND** a baseline whose repeated-row identity used a changed encoded/edge or
+  relative-canonical display URI is a different identity and needs
+  re-baselining with 0.9.0
 
 ### Requirement: Expose retries, warnings and run metadata under details
 
@@ -250,13 +265,14 @@ With `--details`, `--ci github` SHALL add `file=<display uri>,line=<line>[,col=<
 #### Scenario: File property caveat and control escaping
 
 - **WHEN** a location's display URI is shortened/de-homed or contains commas,
-  colons, `%`, CR/LF, ANSI or bidi controls
+  colons, `%`, spaces, Unicode, CR/LF, ANSI or bidi controls
 - **THEN** the `file` property is the sanitized display URI, not an absolute or
   cwd path, and is escaped by the property rules
 - **AND** CR/LF/U+2028/U+2029/U+0085 in message text become `%0D`/`%0A`
   escapes while other C0/C1 controls are stripped
-- **AND** documentation states that GitHub's workspace file mapping is
-  best-effort for the display URI
+- **AND** documentation states that decoded display URIs may contain spaces or
+  Unicode and GitHub's workspace file mapping is best-effort for the display
+  URI (`docs/CI.md` note)
 
 #### Scenario: Escaping and injection
 
@@ -457,7 +473,9 @@ The CLI SHALL accept `--index <file>` as a validated atomic `0600` sole or addit
 - **WHEN** `--index` is combined with `--baseline` and/or `--details`
 - **THEN** the embedded Markdown CI body matches the same run's `--ci markdown`
   output including baseline lists/details lines
-- **AND** no-baseline/no-details behavior remains the standard CI body
+- **AND** the embedded body uses the shared canonical display URI (edge user
+  name absent, idempotent) and no-baseline/no-details behavior remains the
+  standard CI body
 
 #### Scenario: Index as sole output and baseline surface
 
@@ -679,7 +697,7 @@ warning flag without printing the stderr warning on the summary-only path.
 
 ### Requirement: Write a run manifest
 
-The CLI SHALL accept `--manifest <file>` and write a deterministic schema-1 JSON document with status, counts, attachments, skipped-attachment count, files written before it, and first 10 failed rows; under `--details` rows add optional `line`/`column`, under `--fail-on` add `gate`, under `--index` artifacts include `index`. No timestamp/input path/duplicates; atomic `0600`; write failure exits 1 with no partial file.
+The CLI SHALL accept `--manifest <file>` and write a deterministic schema-1 JSON document with status, counts, attachments, skipped-attachment count, files written before it, and first 10 failed rows (each `uri` using the shared canonical display URI); under `--details` rows add optional `line`/`column`, under `--fail-on` add `gate`, under `--index` artifacts include `index`. No timestamp/input path/duplicates; atomic `0600`; write failure exits 1 with no partial file.
 
 #### Scenario: Summary-only run
 
@@ -692,7 +710,8 @@ The CLI SHALL accept `--manifest <file>` and write a deterministic schema-1 JSON
 
 - **WHEN** 12 rows failed
 - **THEN** `failures` has 10 rows in summary order
-- **AND** `counts.scenarios.failed` is 12
+- **AND** each row `uri` is the shared canonical display URI (no user name,
+  idempotent) and `counts.scenarios.failed` is 12
 - **AND** an outline row carries its `example` coordinate
 
 #### Scenario: Detail failure locations
@@ -700,6 +719,8 @@ The CLI SHALL accept `--manifest <file>` and write a deterministic schema-1 JSON
 - **WHEN** `--manifest --details` is used with 12 failed rows
 - **THEN** `failures` has 10 rows in summary order
 - **AND** rows with source locations carry optional positive `line`/`column`
+- **AND** detail environment metadata de-homes or omits path-like values and
+  leaks no user name
 - **AND** `counts.scenarios.failed` is 12
 
 #### Scenario: Gate fields

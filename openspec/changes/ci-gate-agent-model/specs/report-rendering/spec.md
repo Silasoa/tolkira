@@ -291,7 +291,7 @@ A new history run SHALL store optional `flaky` counting executed non-skipped sce
 
 ### Requirement: Resolve encoded and dot path forms before the home rule
 
-Display-URI analysis SHALL canonicalize then redact once: fixed-point strict-UTF-8 decoding plus a terminal/control state machine (one non-emitted gap per removed span), then one scheme/authority/path parse and one `file:`/drive/UNC/dot/home pass. It SHALL be linear, idempotent, stateless and shared by `displayUri`/`analyzePath`; clean relative URIs stay byte-identical, absolute/file/drive/UNC/authority forms emit canonical decoded visible text, and raw log/model/compat URIs stay unchanged.
+Display-URI analysis SHALL canonicalize then redact once through fixed-point strict-UTF-8 decoding with gap absorption, a terminal/control state machine, and one scheme/authority/path and `file:`/drive/UNC/dot/home pass. It SHALL be linear, idempotent, stateless and shared by `displayUri`/`analyzePath`; relative paths are never home/drive/file/dot-redacted, absolute forms emit canonical decoded visible text, and raw log/model/compat URIs stay unchanged.
 
 #### Scenario: Percent-encoded separators
 
@@ -326,16 +326,65 @@ Display-URI analysis SHALL canonicalize then redact once: fixed-point strict-UTF
 - **THEN** the display URI is `proj/login.feature`
 - **AND** no surface contains the user name
 - **AND** a `..` segment cannot cancel a home root or restore a dropped user
+- **AND** an all-dot+space segment is skipped when its first visible non-gap
+  token after trimming is `.` (exact visible whitespace set in `design.md`
+  §5.3.2; tab/LF/CR are removed controls, not trim whitespace)
+
+#### Scenario: Relative paths are never redacted
+
+- **WHEN** a relative URI contains gaps, dots, home/drive/file-looking
+  segments or valid escapes, for example `home/alice/\u0007proj/login.feature`,
+  `home/\u0007alice/./proj/../login.feature`,
+  `C:Users/\u0007alice/proj/login.feature`,
+  `features/file:\u0007home/alice/proj/login.feature`,
+  `features\login.feature`, `.\features\login.feature`,
+  `features/caf%C3%A9.feature` or `features/login%20x.feature`
+- **THEN** the display URI is canonical visible text trimmed at both ends
+  (`home/alice/proj/login.feature`, `home/alice/./proj/../login.feature`,
+  `C:Users/alice/proj/login.feature`,
+  `features/file:home/alice/proj/login.feature`, `features/login.feature`,
+  `./features/login.feature`, `features/café.feature`,
+  `features/login x.feature`)
+- **AND** no home/drive/file/dot redaction is applied and `parts` is `[]`
+- **AND** `analyzePath` returns `{ absolute: false, path: emitted, parts: [] }`
+  (for example `features\login.feature` -> `{ absolute: false, path:
+  'features/login.feature', parts: [] }`)
+- **AND** a relative URI whose canonical visible text equals the input
+  (`features/login.feature`, `./features/login.feature`,
+  `home/<user>/proj/login.feature`, `features/%FF.feature`, `""`) stays
+  byte-identical with `analyzePath` `{ absolute: false, path: input, parts: [] }`
 
 #### Scenario: Authority userinfo
 
 - **WHEN** a scenario URI is
-  `file://<user>@localhost/home/<user>/proj/login.feature` or an encoded/
-  gap-bearing authority/userinfo form such as
-  `file://alice\u001b[0@localhost/home/<user>/proj/login.feature`
-- **THEN** authority userinfo is ignored or the gap-bearing authority is
-  dropped so no credentials/user name are emitted
-- **AND** the display URI is `proj/login.feature`
+  `file://<user>@localhost/home/<user>/proj/login.feature`, a gap-bearing
+  authority/userinfo form such as
+  `file://alice\u001b[0@localhost/home/<user>/proj/login.feature`, or an
+  encoded-separator userinfo form such as
+  `file://alice%5C%40localhost%5Chome%5Calice%5Cproj` or
+  `file://alice%2F%40localhost%2Fhome%2Falice%2Fproj%2Flogin.feature`
+- **THEN** authority userinfo is ignored, the gap-bearing authority is dropped,
+  or the later `@`-bearing segment folds every preceding segment into userinfo
+  and drops it, so no credentials/user name are emitted as host or first path
+  segment
+- **AND** the display URI is `proj/login.feature` (or `proj` for the shorter
+  example) with `absolute: true` and `parts` free of the user name
+
+#### Scenario: CSI drive-colon guard and gap-aware drive matching
+
+- **WHEN** a scenario URI is `a\u001b[%3A/Users/alice/proj/login.feature`,
+  `a\u001b[%3A/home/alice/proj/login.feature`,
+  `a\u001b[0%3A/Users/alice/proj/login.feature`,
+  `a%1B[%3A/Users/alice/proj/login.feature`,
+  `a%1B[%3A%5CUsers/alice/proj/login.feature`,
+  `a\u001b[0C%3A/Users/alice/proj/login.feature`,
+  `\u001b[0C%3A/Users/alice/proj/login.feature` or
+  `a\u001b[%3A%5CUsers%5Calice%5Cproj%5Clogin.feature`
+- **THEN** a visible `:` inside CSI followed by `/` or `\` aborts before `:`,
+  and a completed CSI before `:/`/`:\` leaves a gap that supplies the drive
+  letter gap-tolerantly
+- **AND** the display URI is `proj/login.feature` with `absolute: true`,
+  `parts: ['proj','login.feature']` and no `alice`
 
 #### Scenario: Multi-layer decoding and canonical decoded display
 
@@ -347,39 +396,62 @@ Display-URI analysis SHALL canonicalize then redact once: fixed-point strict-UTF
 - **THEN** all valid layers resolve to a fixed point and the display URI is
   canonical decoded visible text (`proj/login.feature`, `proj/café.feature`,
   `proj/login x.feature`)
+- **AND** `analyzePath` returns `{ absolute: true, path, parts }` with redacted
+  parts and canonical analysis path (`file:///home/<user>/proj/login.feature` ->
+  `{ absolute: true, path: '///home/<user>/proj/login.feature', parts:
+  ['proj','login.feature'] }`)
 - **AND** no user name remains and invalid literal bytes stay literal
+
+#### Scenario: Drive, mount and WSL removal order
+
+- **WHEN** a URI combines a drive token and a WSL mount, for example
+  `file:///C:/mnt/c/Users/<user>/proj/login.feature`,
+  `/C:/mnt/c/Users/<user>/proj/login.feature`,
+  `//mnt/c/Users/<user>/proj/login.feature` or
+  `file:/mnt/c/Users/<user>/proj/login.feature`
+- **THEN** drive/file segments are removed before the `mnt`+letter check, then
+  the home pair is removed
+- **AND** every example displays `proj/login.feature` with parts
+  `['proj','login.feature']` and no user name
 
 #### Scenario: Controls and unterminated terminal sequences
 
-- **WHEN** an absolute URI contains ANSI/OSC/C1/C0/Cf/bidi controls, a hidden
-  marker across escape spans (`file:///ho\u001b[0me/<user>/...`), a malformed
-  CSI aborted by a control, or an unterminated 7-bit/8-bit string introducer
-- **THEN** complete escapes/controls are removed, gap-aware matching restores
-  hidden markers and drops user fragments, and malformed abort cases do not
-  leak a suffix (`proj/login.feature`)
-- **AND** unterminated string sequences consume the remainder (`""` for the
-  home form, `server` for the UNC form)
+- **WHEN** an absolute URI contains ANSI/OSC/C1/C0/Cf/Cs/bidi controls, a
+  hidden marker across escape spans (`file:///ho\u001b[0me/<user>/...`), a
+  malformed CSI aborted by a control, a lone UTF-16 surrogate, a gap-absorbed
+  UTF-8 sequence (`%C3%07%A9`, `%C3%07%28`) or an unterminated 7-bit/8-bit
+  string introducer
+- **THEN** complete escapes/controls are removed, lone surrogates are removed,
+  gap-aware matching restores hidden markers and drops user fragments, and
+  malformed abort cases do not leak a suffix (`proj/login.feature`)
+- **AND** `%C3%07%A9` displays `é`, `%C3%07%28` displays `%C3(`, and
+  unterminated string sequences consume the remainder (`""` for the home form,
+  `server` for the UNC form)
 
 #### Scenario: Clean relative byte identity
 
-- **WHEN** a relative URI such as `features/login.feature`,
-  `features/caf%C3%A9.feature`, `features/login%20x.feature`,
-  `./features/login.feature` or `home/<user>/proj/login.feature` is analyzed
+- **WHEN** a relative URI is analyzed whose canonical visible text equals the
+  input, such as `features/login.feature`, `features/%FF.feature`,
+  `./features/login.feature` or `home/<user>/proj/login.feature`
 - **THEN** the display URI is byte-identical to the input and idempotent
 - **AND** `analyzePath` returns `{ absolute: false, path: input, parts: [] }`
+- **AND** relative URIs with valid escapes/backslashes/controls emit canonical
+  visible text without home/drive/file/dot redaction (see the relative scenario)
 
 #### Scenario: Linear cost and unchanged evidence
 
 - **WHEN** a URI of many malformed `%` segments, nested encodings or repeated
   escape spans is analyzed
 - **THEN** analysis stays within the linear-time/memory budget and deterministic
+  (pending percent/UTF-8 buffers bounded; token stack O(n) may hold long `GAP`
+  runs)
 - **AND** attachment/log bodies, raw model URIs and compatibility raw URIs
   remain unchanged
 
 #### Scenario: Baseline migration
 
-- **WHEN** an existing baseline used an edge or encoded display URI that
-  changed under the hardened rule
+- **WHEN** an existing baseline used an edge, encoded or relative-canonical
+  display URI that changed under the hardened rule
 - **THEN** the user is documented to re-baseline with 0.9.0 before relying on
   repeated-row matching
 - **AND** there is no automatic migration

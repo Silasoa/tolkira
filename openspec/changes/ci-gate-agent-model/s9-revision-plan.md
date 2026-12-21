@@ -1,8 +1,16 @@
 # S9 revision plan — test impact inventory and effort
 
 Status: spec/design revision for the canonicalize-then-redact S9 contract
-(`design.md` §5.3, spec deltas, `tasks.md` §22). No production, test, docs or
-old `red-run-s9.md` file was changed in this step.
+(`design.md` §5.3, spec deltas, `tasks.md` §22), updated after PIR/DXR
+pre-implementation blockers: relative paths are never home/drive/file/dot
+redacted (canonicalized/trimmed only; byte identity only when canonical visible
+text equals input), fail-closed authority `@` fold, CSI drive-colon guard,
+drive/file removal before `mnt`+letter, gap absorption across invalid percent
+bytes, lone-surrogate removal, exact whitespace/dot wording, declaration/build
+parity pins, expanded integration surfaces, coverage/CHANGELOG/fixture/host/
+build-parity/bundle-checkpoint/perf-matrix/doc-scan effort, and accepted
+trade-offs. No production, test, docs or old `red-run-s9.md` file was changed
+in this step.
 
 ## Measured current S9 suite
 
@@ -42,30 +50,53 @@ All five tests encode still-required behavior and stay as acceptance tests:
 Updates: refresh expected display strings only where canonical decoding changes
 them; add at least one encoded absolute fixture (`caf%C3%A9.feature` -> café)
 and a C1/undecoded edge case; add explicit idempotence assertion for each
-surface. Keep the raw log/attachment/model/sidecar assertions unchanged.
+surface. Extend surface coverage beyond HTML/summary/model/CI/compat:
+- manifest failure row `uri` (`--manifest --details` with edge fixture);
+- `--index` Markdown body matches the shared display result and has no user
+  name;
+- `--details` environment de-homing (producer/runtime/os/cpu/protocol and CI
+  name/url/revision/branch/tag path-like values de-homed or omitted);
+- step-definition `source` labels in the report (`definitionSource`) and
+  summary step `source` (ambiguous/undefined definitions with edge source URI);
+- copied failure URI plus report `data-uri`/copy metadata, baseline identity,
+  and an encoded compatibility case (raw sidecar URI unchanged while
+  report/summary display is hardened). Keep the raw log/attachment/model/
+  sidecar assertions unchanged.
 
 ### `test/display-uri-s9.test.ts` (8 expanded tests) — preserve + rewrite outputs
 
 Keep the table structure and every privacy case class; update expected values:
 
-- **Preserve as-is:** relative path unchanged rows (`features/login.feature`,
-  `./features/login.feature`, `home/<user>/...`, `src/features/...`, empty),
-  home-only empty results, adjacent home pairs, trailing Windows dot/space,
-  encoded authority/localhost/userinfo, dot/`..` cancellation and home-root
-  protection, hostile control/bidi/ANSI stripping (expected same canonical
-  visible text where no percent escapes are in an absolute surviving segment).
-- **Rewrite expected to new canonical contract:** four-pass/five-pass encoded
-  rows now resolve to fixed point (`five-pass encoded separator` ->
+- **Preserve as-is:** relative fast-path rows whose canonical visible text
+  equals input (`features/login.feature`, `./features/login.feature`,
+  `home/<user>/proj/login.feature`, `src/features/...`, `features/%FF.feature`,
+  empty), home-only empty results, adjacent home pairs, trailing Windows
+  dot/space, encoded authority/localhost/userinfo, dot/`..` cancellation and
+  home-root protection, hostile control/bidi/ANSI stripping (expected same
+  canonical visible text where no percent escapes are in an absolute surviving
+  segment).
+- **Rewrite expected to new canonical contract:** relative valid escapes and
+  backslashes decode/normalize (`features/caf%C3%A9.feature` ->
+  `features/café.feature`, `features/login%20x.feature` -> `features/login
+  x.feature`, `features\login.feature` -> `features/login.feature`,
+  `.\features\login.feature` -> `./features/login.feature`); relative-with-gaps
+  home/dot/drive/file examples stay unredacted (`home/alice/\u0007proj/...`,
+  `home/\u0007alice/./proj/../...`, `C:Users/\u0007alice/...`,
+  `features/file:\u0007home/alice/...`); four-pass/five-pass encoded rows now
+  resolve to fixed point (`five-pass encoded separator` ->
   `proj/login.feature`, not raw residual); absolute surviving percent escapes
   decode (`login%20x.feature` -> `login x.feature`, `%68ello.feature` ->
   `hello.feature`, added `caf%C3%A9.feature` -> `café.feature`); invalid
   multi-byte literal changes (`%C3%28` -> `%C3(`; `%FF`/`%E0%80%80` stay
   literal); malformed `%` rows keep literal `%ZZ`/`%2`/trailing `%`.
 - **Obsolete/remove:** `caps iterative decoding at four passes` assertion and
-  any raw-encoding-preservation expectation inside absolute sanitized URIs.
+  any raw-encoding-preservation expectation inside absolute or relative
+  canonical sanitized URIs.
 - **Timing assertions:** remove the in-process 1 MB/4 MB ratio/timing rows from
   this file; keep a small smoke ceiling or defer all performance rows to the
-  fresh-child perf file (no single-sample ratios).
+  fresh-child perf file (no single-sample ratios). Removing the
+  `test/display-uri-timing-s9.ts` import orphans that file: delete it or reuse
+  it in a new test so knip stays clean.
 
 ### `test/display-uri-utf8-s9.test.ts` (4 expanded tests) — rewrite expectations
 
@@ -85,7 +116,24 @@ Privacy/decoding property preserved; old raw-slice wording removed:
 **Preserve privacy invariants (re-express expected outputs):**
 
 - authority backslashes, encoded authority/userinfo, userinfo removal, remote
-  host classification, authority home prefix joins;
+  host classification, authority home prefix joins, fail-closed authority `@`
+  fold (encoded separators before `@`: `%2F%40`, `%5C%40`, multi-layer;
+  `file://alice%5C%40localhost%5Chome%5Calice%5Cproj` -> `proj`, no `alice`),
+  hidden authority gaps dropped;
+- CSI drive-colon guard and gap-aware drive matching
+  (`a\u001b[%3A/Users/...`, `a\u001b[%3A/home/...`,
+  `a\u001b[0%3A/Users/...`, `a%1B[%3A/Users/...`,
+  `a%1B[%3A%5CUsers/...`, `a\u001b[0C%3A/Users/...`,
+  `\u001b[0C%3A/Users/...` -> `proj/login.feature`, absolute true, parts
+  `['proj','login.feature']`);
+- drive/file removal before `mnt`+letter
+  (`file:///C:/mnt/c/Users/<user>/proj/login.feature`,
+  `/C:/mnt/c/Users/<user>/proj/login.feature`,
+  `//mnt/c/Users/<user>/proj/login.feature`,
+  `file:/mnt/c/Users/<user>/proj/login.feature` -> `proj/login.feature`);
+- gap absorption across invalid percent bytes (`%C3%07%A9` -> `é`,
+  `%C3%07%28` -> `%C3(`), lone UTF-16 surrogate removal, exact visible
+  whitespace trim set and first-visible-non-GAP dot wording;
 - prefix/control removal and encoded drive colon/letter/backslash analysis;
 - trailing Windows dot/space dot segments and all-dot+space skip;
 - malformed CSI abort (`file:///home/a\u001b[%1b%30m/\u0007lice/...` must now
@@ -131,19 +179,30 @@ The current file pins implementation comments, round histories and old
 four-pass prose; keep none of the 597 assertions as-is. Replace with public
 contract tests (about 5–6 tests) reading docs only, never `src/`:
 
-- `AGENT-INTERFACE.md` display-URI/migration contract: clean relative byte
-  identity incl harmless escapes, absolute canonical decoded examples, state
-  machine summary (7-bit/CSI/osc/dcs/c1/unterminated consume rest), fixed-point
-  and invalid-literal behavior, privacy rules, `analyzePath` shape, raw
-  surfaces unchanged, re-baseline note;
-- `LIMITATIONS.md` Display URI row: canonical rules, changed encoded/C1
-  behavior, deterministic hidden-separator whole-segment privacy drop, no
-  four-pass residuals, baseline migration trigger;
+- `AGENT-INTERFACE.md` display-URI/migration contract: relative-never-redaction
+  and fast-path canonical-text condition, relative-with-gaps home/dot/drive/
+  file examples, absolute canonical decoded examples, state machine summary
+  (7-bit/CSI including drive-colon guard/osc/dcs/c1/unterminated consume rest,
+  lone surrogates), fixed-point and invalid-literal behavior, privacy rules
+  including authority `@` fold, `analyzePath` exact shapes, raw surfaces
+  unchanged, re-baseline note; update the line ~1643 "removed or collapsed"
+  wording;
+- `LIMITATIONS.md` Display URI row: canonical rules, relative-never-redaction
+  and canonical relative emission, changed encoded/C1 behavior, deterministic
+  hidden-separator/authority-`@` whole-segment privacy drop, accepted
+  trade-offs (internal GAP never emitted, decoded absolute re-baseline,
+  unterminated 8-bit C1 consume-rest, relative canonicalization, standalone
+  package out of scope), no four-pass residuals, baseline migration trigger;
 - `ARCHITECTURE.md` display-path section and `BACKLOG.md` B-067 resolution
-  mention canonical pipeline/shared result/linearity/privacy, not internal
-  helper names or source comments;
+  (~line 136) plus decode-cap decision (~line 1638) rewritten to the canonical
+  pipeline/shared result/linearity/privacy, not internal helper names or source
+  comments;
+- `CI.md` note that decoded display URIs may contain spaces/Unicode and GitHub
+  `file=` workspace mapping is best-effort;
 - optional tasks check that the revision block exists and no stale "max four
-  passes"/"raw slices"/"five-pass residual remains" public-doc claims survive;
+  passes"/"raw slices"/"five-pass residual remains"/"removed or collapsed"/old
+  relative-escape byte-identity public-doc claims survive; run a whole-file
+  doc-pin scan while preserving S8 doc pins;
 - assert public examples only, not internal function names, source legend or
   historical round numbers.
 
@@ -171,47 +230,97 @@ strings). Replace with fresh-child absolute-ceiling rows:
    no coverage), Node 22/24/26 evidence recorded, no fragile single-sample
    ratio guards.
 
-Target roughly 12–16 perf test cases covering the matrix via `it.each` with
-per-row absolute ceilings and recorded headroom.
+Target roughly 12–16 perf test declarations covering the matrix via `it.each`
+with per-row absolute ceilings and recorded headroom; report declarations
+versus executed cases separately (for example 12–16 declarations expanding to
+20–30 executed rows). Give every 4 MB/memory row an explicit timeout; keep the
+whole perf file within the CI check budget on Linux Node 22/24/26 and record
+Windows Node 22 coverage/evidence. Keep `test/display-uri-perf-child-s9.ts`
+imported by the perf test; delete or reuse `test/display-uri-timing-s9.ts` when
+the base test drops its import so knip stays clean.
 
 ## New test categories to add (in addition to preserved corpus)
 
 - Percent decoder truth table (valid 1–4 byte UTF-8, invalid lead/continuation,
   overlong, surrogate, >U+10FFFF, truncated, invalid hex, case preservation,
-  `+` literal, no normalization, no growth, all-layer fixed point).
+  `+` literal, no normalization, no growth, all-layer fixed point, gap
+  absorption across invalid bytes `%C3%07%A9` -> `é` and `%C3%07%28` -> `%C3(`).
 - Terminal state machine table-driven tests for every row in `design.md`
-  §5.3.1 (7-bit/8-bit introducers, CSI finals/aborts/reprocess, OSC/DCS/APC/
-  PM/SOS terminators, unterminated consume-rest, C0/Cf/bidi/line controls,
-  one gap per removed span).
+  §5.3.1 (7-bit/8-bit introducers, CSI finals/aborts/reprocess, CSI drive-colon
+  guard, OSC/DCS/APC/PM/SOS terminators, unterminated consume-rest,
+  C0/Cf/Cs/bidi/line controls including lone surrogates, one gap per removed
+  span).
 - Gap-aware redaction examples from the §5.3.3 table (gap-restored hidden
   markers, chained gaps, escape-split user fragment, authority gap drop,
-  hidden separator merged-segment drop, malformed CSI abort, dots/home root).
+  fail-closed authority `@` fold for `%2F%40`/`%5C%40`/multi-layer, CSI guard
+  examples, drive-before-`mnt` WSL examples, hidden separator merged-segment
+  drop, malformed CSI abort, dots/home root).
+- Relative-path contract tests: fast path only when canonical visible text
+  equals input, canonical relative emission with `analyzePath.path`
+  assertions (`features\login.feature`, `.\features\login.feature`,
+  `features/caf%C3%A9.feature`, `features/login%20x.feature`), and
+  relative-with-gaps home/dot/drive/file examples proving no redaction.
 - Deterministic seeded fuzz/property suite: generate strings from `%`, hex,
-  `%25`, ESC, C1, controls/bidi, `/`, `\`, `@`, `:`, `.`, `file:`, `home`,
-  `Users`, `Documents and Settings`, drive letters, `localhost`, `features`,
-  long repeats; assert no throw, output single-line/no controls/ANSI, no
-  `\uFFFF` gap sentinel leak, `displayUri(display) === display` (repeat twice),
-  `analyzePath` relative parts invariant, and structured home/privacy fixtures
-  never leak the user segment.
+  `%25`, ESC, C1, controls/bidi, lone surrogates, `/`, `\`, `@`, `:`, `.`,
+  `file:`, `home`, `Users`, `Documents and Settings`, drive letters,
+  `localhost`, `features`, long repeats; assert no throw, output single-line/
+  no controls/ANSI/lone surrogates, no `\uFFFF` gap sentinel leak,
+  `displayUri(display) === display` (repeat twice), `analyzePath` relative
+  parts invariant, and structured home/privacy fixtures never leak the user
+  segment.
 - `analyzePath` exact-shape/parity tests for relative/clean-dirty/absolute/
   scheme/authority/drive/UNC, legacy adapter fallback, shared display decision
-  parity across summary/model/CI/report/copy/baseline/compat raw.
+  parity across summary/model/CI/report/copy/manifest failure row/`--index`
+  body/`--details` environment/step-definition `source` labels/baseline/compat
+  raw.
 - Property/example tests for no global state: interleaved calls with different
   URIs produce same result as isolated calls.
+- Fixture additions for authority fold, CSI guard, WSL/drive order,
+  relative-with-gaps, gap absorption, lone surrogates, encoded compat
+  raw-URI/display, and manifest/index/environment/step-definition surfaces.
+- Build-parity/declaration pins: keep `src/display-path.ts` the only source
+  module and `dist/display-path.d.ts` byte-identical; confirm
+  `EXPECTED_MANIFEST_SHA256`, 74 declaration hashes, 81 dist / 100 tarball
+  entries, the nine render-characterization fixture hashes (plus outline-summary
+  and two-run Trends hashes), seven `summary-details` default summary pins and
+  two `cli-details` default JSON pins.
+
+## Accepted trade-offs and open questions for re-review
+
+- Internal `GAP` token is never emitted; gaps are transparent only to
+  canonicalization/redaction matching.
+- Absolute display text is decoded canonical visible text; baselines using
+  encoded/edge or relative-canonical display URIs need re-baselining with
+  0.9.0 (no automatic migration).
+- Unterminated 8-bit C1 string introducers consume the remainder (privacy-safe;
+  changes the old introducer-only behavior).
+- Hidden-separator and authority-`@` folds over-drop the merged segment or
+  pre-`@` prefix as a deliberate privacy-first trade-off limited to malformed
+  gap/encoded-separator inputs.
+- Relative paths are never home/drive/file/dot-redacted; valid percent escapes
+  and backslashes in relative paths canonicalize (decode/normalize), so only
+  relative inputs whose canonical visible text equals the input stay
+  byte-identical.
+- Standalone package extraction of display-path is out of S9 scope.
+- No remaining product/scope question is open; PIR/DXR re-check should confirm
+  the accepted trade-offs and example table.
 
 ## Effort estimate (after user spec approval)
 
 | Step | Estimate |
 | --- | --- |
 | PIR + DXR blind review, blocker fold, strict validation | 0.5 day |
-| TDD-Red rewrite (6 test files, docs pins, new state-machine/percent/fuzz/perf harness) | 1.5–2 days |
-| Implementer (`src/display-path.ts` rewrite, docs/AGENT-INTERFACE/LIMITATIONS/ARCHITECTURE/BACKLOG, pins, Node 22/24/26 perf evidence) | 2–2.5 days |
+| TDD-Red rewrite (6 test files, docs pins, new state-machine/percent/relative/fuzz/perf harness, fixture additions) | 2–2.5 days |
+| Implementer (`src/display-path.ts` rewrite, docs scan/update incl AGENT-INTERFACE:1643, BACKLOG:136/:1638, LIMITATIONS/ARCHITECTURE/CI note, pins, Node 22/24/26 + Windows Node 22 perf evidence) | 2.5–3 days |
+| Coverage closure to 93/86/95/95 (statements/branches/functions/lines) and orphan `test/display-uri-timing-s9.ts` cleanup/reuse | 0.5 day |
+| CHANGELOG S20 migration note, DROP-IN-VALIDATION host record (1440x900/390x844 screenshots; e2e matrix separate), build-parity refresh decision/check | 0.5 day |
+| Early bundle-size checkpoint/contingency (479,500/409,500 B ceilings must shrink from 479,396/409,461 B; 104/39 B headroom) | 0.25 day |
 | Reviews (SCR/CR/DAR/STR/SEC/PCA + applicable UXR/CMP) and one or two fixer rounds | 1.5–3 days |
 | Host rows 1–5, packed tarball checks, full gate + re-runs | 0.5–1 day |
-| **Total** | **~6–9.5 working days (~50–75 hours)** |
+| **Total** | **~8.25–12 working days (~65–95 hours)** |
 
 Test-suite size target after rewrite: about 90–120 non-perf S9 tests (privacy
 matrix rows remain; duplicate raw-internal rows and obsolete docs tests are
-removed) and 12–16 perf cases covering the larger input matrix. No tests were
-edited in this spec task; current pins are expected to stay green until the
-TDD-Red step intentionally replaces them.
+removed) and 12–16 perf declarations covering the larger input matrix. No tests
+were edited in this spec task; current pins are expected to stay green until
+the TDD-Red step intentionally replaces them.
