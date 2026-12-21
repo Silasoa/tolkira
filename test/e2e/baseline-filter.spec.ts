@@ -878,16 +878,34 @@ test.describe('baseline change filter', () => {
       expect(focus.outlineWidth).toBe('2px');
 
       await expect.poll(() => activeChangeLabel(page)).toBe('All');
-      await page.keyboard.press('ArrowDown');
-      await expect.poll(() => activeChangeLabel(page)).toBe('New failures');
-      await expect.poll(() => visibleScenarioNames(page)).toEqual(NEW_FAILURES);
-      await page.keyboard.press('ArrowDown');
-      await expect.poll(() => activeChangeLabel(page)).toBe('Fixed');
-      await expect.poll(() => visibleScenarioNames(page)).toEqual(FIXED);
-      await page.keyboard.press('ArrowDown');
-      await expect.poll(() => activeChangeLabel(page)).toBe('Changed');
-      await expect.poll(() => visibleScenarioNames(page)).toEqual(CHANGED);
-      await page.keyboard.press('Home');
+      if (process.platform === 'darwin') {
+        // Native select popups on macOS swallow synthetic arrow keys in headless Playwright.
+        await select.selectOption({ label: 'New failures' });
+        await expect.poll(() => activeChangeLabel(page)).toBe('New failures');
+        await expect
+          .poll(() => visibleScenarioNames(page))
+          .toEqual(NEW_FAILURES);
+        await select.selectOption({ label: 'Fixed' });
+        await expect.poll(() => activeChangeLabel(page)).toBe('Fixed');
+        await expect.poll(() => visibleScenarioNames(page)).toEqual(FIXED);
+        await select.selectOption({ label: 'Changed' });
+        await expect.poll(() => activeChangeLabel(page)).toBe('Changed');
+        await expect.poll(() => visibleScenarioNames(page)).toEqual(CHANGED);
+        await select.selectOption({ label: 'All' });
+      } else {
+        await page.keyboard.press('ArrowDown');
+        await expect.poll(() => activeChangeLabel(page)).toBe('New failures');
+        await expect
+          .poll(() => visibleScenarioNames(page))
+          .toEqual(NEW_FAILURES);
+        await page.keyboard.press('ArrowDown');
+        await expect.poll(() => activeChangeLabel(page)).toBe('Fixed');
+        await expect.poll(() => visibleScenarioNames(page)).toEqual(FIXED);
+        await page.keyboard.press('ArrowDown');
+        await expect.poll(() => activeChangeLabel(page)).toBe('Changed');
+        await expect.poll(() => visibleScenarioNames(page)).toEqual(CHANGED);
+        await page.keyboard.press('Home');
+      }
       await expect.poll(() => activeChangeLabel(page)).toBe('All');
       await expect
         .poll(() => visibleScenarioNames(page))
