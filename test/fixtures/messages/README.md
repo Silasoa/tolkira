@@ -78,7 +78,11 @@ hardening. It carries a failed scenario with a double-encoded `home` segment and
 a Cucumber log attachment whose body keeps a separate producer path verbatim, a
 passed scenario with an adjacent `home/home` pair, a passed scenario with a
 Windows trailing-dot `Users.` segment, and a passed scenario whose URI is only
-a home directory and therefore displays empty (`Feature` fallback).
+a home directory and therefore displays empty (`Feature` fallback). It also
+carries a split pre-`@` userinfo fold, an ordinary path `@scope`/encoded `@`
+path, a CSI drive-colon guard with a hidden control, a gap-transparent
+percent escape in a surviving segment, and an encoded `café.feature` segment
+whose display text is decoded.
 
 The Compatibility Kit has no standalone tags sample. `tags.*` is a local copy
 of `rules.*` with a feature tag, a second rule tag and a scenario tag added to
