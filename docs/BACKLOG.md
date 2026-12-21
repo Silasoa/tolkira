@@ -175,7 +175,7 @@ asks or a locale needs them:
   143.0 MiB, single decoded `%25` 141.0 MiB, slash-bearing escapes 73.7 MiB,
   OSC repeats 22.6 MiB, unterminated 7-bit/C1 OSC 98.8 MiB; peak RSS at most
   263.2 MiB (ceiling 384 MiB), retained heap at most 7.8 MiB (ceiling
-  64 MiB), peak arrayBuffers/external 0.06-1.05 MiB. Node 22/24/26 Linux and
+  64 MiB), peak arrayBuffers 0 MiB and peak external 0.07 MiB. Node 22/24/26 Linux and
   Windows Node 22 host evidence remains for 22.8 (only Node v26.15.1 is
   installed on this host). Bundles after implementation: `dist/cli.js`
   479,260 B (ceiling 479,500, headroom 240; R14 479,396), `dist/index.js`
