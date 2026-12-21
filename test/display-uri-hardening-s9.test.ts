@@ -3400,6 +3400,10 @@ describe('display URI tenth-round hardening regressions', () => {
       expected: 'x',
       parts: ['x'],
       absolute: true,
+      userUri: `a\u001b[0m%3A/home/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
     },
     {
       name: 'SGR final m before literal drive colon and slash',
@@ -3407,6 +3411,10 @@ describe('display URI tenth-round hardening regressions', () => {
       expected: 'x',
       parts: ['x'],
       absolute: true,
+      userUri: `a\u001b[0m:/home/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
     },
     {
       name: 'SGR final m before literal drive colon and double slash',
@@ -3414,20 +3422,32 @@ describe('display URI tenth-round hardening regressions', () => {
       expected: 'host/path',
       parts: ['host', 'path'],
       absolute: true,
+      userUri: `a\u001b[0m://host/home/${USER}/proj/login.feature`,
+      userExpected: 'host/proj/login.feature',
+      userParts: ['host', 'proj', 'login.feature'],
+      userAbsolute: true,
     },
     {
       name: 'CSI final f before encoded file scheme rest',
       uri: `\u001b[0f%69le:/home/${USER}/proj/login.feature`,
-      expected: `%69le:/home/${USER}/proj/login.feature`,
-      parts: [],
-      absolute: false,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `\u001b[0f%69le:/home/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
     },
     {
       name: 'CSI final f before encoded file scheme rest after file prefix',
       uri: `file:///\u001b[0f%69le:/home/${USER}/proj/login.feature`,
-      expected: '%69le:/proj/login.feature',
-      parts: ['%69le:', 'proj', 'login.feature'],
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
       absolute: true,
+      userUri: `file:///\u001b[0f%69le:/home/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
     },
     {
       name: 'CSI final f before literal drive colon and double slash',
@@ -3435,13 +3455,21 @@ describe('display URI tenth-round hardening regressions', () => {
       expected: 'host/path',
       parts: ['host', 'path'],
       absolute: true,
+      userUri: `a\u001b[0f://host/home/${USER}/proj/login.feature`,
+      userExpected: 'host/proj/login.feature',
+      userParts: ['host', 'proj', 'login.feature'],
+      userAbsolute: true,
     },
     {
       name: 'CSI final h before encoded home rest',
       uri: 'file:///\u001b[0h%6fme/x',
-      expected: '%6fme/x',
-      parts: ['%6fme', 'x'],
+      expected: '',
+      parts: [],
       absolute: true,
+      userUri: `file:///\u001b[0h%6fme/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
     },
     {
       name: 'CSI final h before literal drive colon and slash',
@@ -3449,13 +3477,21 @@ describe('display URI tenth-round hardening regressions', () => {
       expected: 'x',
       parts: ['x'],
       absolute: true,
+      userUri: `a\u001b[0h:/home/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
     },
     {
       name: 'CSI final C before encoded drive colon and slash',
       uri: `file:///\u001b[0C%3A/Users/${USER}/proj/login.feature`,
-      expected: '%3A/proj/login.feature',
-      parts: ['%3A', 'proj', 'login.feature'],
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
       absolute: true,
+      userUri: `file:///\u001b[0C%3A/Users/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
     },
     {
       name: 'CSI final C before literal drive colon and slash',
@@ -3463,17 +3499,262 @@ describe('display URI tenth-round hardening regressions', () => {
       expected: TARGET,
       parts: ['proj', 'login.feature'],
       absolute: true,
+      userUri: `a\u001b[0C:/Users/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final U before single-layer encoded Users rest',
+      uri: `file:///\u001b[0U%73ers/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///\u001b[0U%73ers/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final D before single-layer encoded Documents rest',
+      uri: `file:///\u001b[0D%6f%63uments%20and%20Settings/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///\u001b[0D%6f%63uments%20and%20Settings/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final C before encoded drive colon at path start',
+      uri: `\u001b[0C%3A/Users/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `\u001b[0C%3A/Users/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final C before literal drive colon at path start',
+      uri: `\u001b[0C:/Users/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `\u001b[0C:/Users/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final h before literal home rest',
+      uri: `file:///\u001b[0home/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///\u001b[0home/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final U before literal Users rest',
+      uri: `file:///\u001b[0Users/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///\u001b[0Users/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final D before literal Documents rest',
+      uri: `file:///\u001b[0Documents and Settings/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///\u001b[0Documents and Settings/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final f before literal file scheme rest',
+      uri: `\u001b[0file://${USER}@localhost/home/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `\u001b[0file://${USER}@localhost/home/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final C before literal drive after file prefix',
+      uri: `file:///\u001b[0C:/Users/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///\u001b[0C:/Users/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final h before nested encoded home rest',
+      uri: `file:///\u001b[0h%256fme/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///\u001b[0h%256fme/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final U before nested encoded Users rest',
+      uri: `file:///\u001b[0U%2573ers/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///\u001b[0U%2573ers/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final D before nested encoded Documents rest',
+      uri: `file:///\u001b[0D%256f%2563uments%2520and%2520Settings/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///\u001b[0D%256f%2563uments%2520and%2520Settings/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final C before nested encoded drive colon',
+      uri: `file:///\u001b[0C%253A/Users/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///\u001b[0C%253A/Users/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final h after encoded ESC before single-layer home rest',
+      uri: `file:///%1B[0h%6fme/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///%1B[0h%6fme/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final h after encoded ESC before nested home rest',
+      uri: `file:///%1B[0h%256fme/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///%1B[0h%256fme/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final m after percent-encoded drive letter',
+      uri: '%61\u001b[0m%3A/x',
+      expected: 'x',
+      parts: ['x'],
+      absolute: true,
+      userUri: `%61\u001b[0m%3A/home/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final C after percent-encoded drive letter',
+      uri: `%61\u001b[0C:/Users/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `%61\u001b[0C:/Users/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'CSI final C before encoded drive colon after literal drive letter',
+      uri: `a\u001b[0C%3A/Users/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `a\u001b[0C%3A/Users/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'bare CSI final h before home rest',
+      uri: `file:///\u001b[h%6fme/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `file:///\u001b[h%6fme/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
+    },
+    {
+      name: 'generic ESC final C before encoded drive',
+      uri: `\u001bC%3A/Users/${USER}/proj/login.feature`,
+      expected: TARGET,
+      parts: ['proj', 'login.feature'],
+      absolute: true,
+      userUri: `\u001bC%3A/Users/${USER}/proj/login.feature`,
+      userExpected: TARGET,
+      userParts: ['proj', 'login.feature'],
+      userAbsolute: true,
     },
   ])(
-    'does not retain a valid CSI final byte for $name',
-    ({ uri, expected, parts, absolute }) => {
+    'retains a CSI final byte at token start and consumes it to preserve a drive token for $name',
+    ({
+      uri,
+      expected,
+      parts,
+      absolute,
+      userUri,
+      userExpected,
+      userParts,
+      userAbsolute,
+    }) => {
       const display = displayUri(uri);
       const analysis = analyzePath(uri);
 
       expect(display).toBe(expected);
+      expect(display).not.toContain(USER);
       expect(displayUri(display)).toBe(display);
       expect(analysis.absolute).toBe(absolute);
       expect(analysis.parts).toEqual(parts);
+      expect(analysis.parts.join('/')).not.toContain(USER);
+
+      const userDisplay = displayUri(userUri);
+      const userAnalysis = analyzePath(userUri);
+      expect(userDisplay, userUri).toBe(userExpected);
+      expect(userDisplay, userUri).not.toContain(USER);
+      expect(userDisplay, userUri).not.toContain('lice');
+      expect(displayUri(userDisplay), userUri).toBe(userDisplay);
+      expect(userAnalysis.absolute, userUri).toBe(userAbsolute);
+      expect(userAnalysis.parts, userUri).toEqual(userParts);
+      expect(userAnalysis.parts.join('/'), userUri).not.toContain(USER);
     },
   );
 
@@ -3656,4 +3937,270 @@ describe('display URI tenth-round hardening regressions', () => {
       expect(analysis.path).toBe(path);
     },
   );
+});
+
+describe('display URI eleventh-round hardening regressions', () => {
+  const TARGET = 'proj/login.feature';
+  const contexts: [
+    string,
+    (gap: string, suffix: string) => string,
+    string,
+    string,
+  ][] = [
+    ['home', (gap, suffix) => `file:///home/a${gap}lice${suffix}`, '', TARGET],
+    [
+      'Users',
+      (gap, suffix) => `file:///Users/a${gap}lice${suffix}`,
+      '',
+      TARGET,
+    ],
+    ['drive', (gap, suffix) => `C:/Users/a${gap}lice${suffix}`, '', TARGET],
+    [
+      'UNC',
+      (gap, suffix) => `//server/Users/a${gap}lice${suffix}`,
+      'server',
+      'server/proj/login.feature',
+    ],
+  ];
+  const gaps: {
+    name: string;
+    gap: string;
+    unterminated?: boolean;
+  }[] = [
+    { name: 'literal ESC + encoded OSC BEL', gap: '\u001b%5D/\u0007' },
+    {
+      name: 'literal ESC + encoded OSC backslash BEL',
+      gap: '\u001b%5D\\\u0007',
+    },
+    { name: 'literal ESC + encoded OSC ST', gap: '\u001b%5D/\u009c' },
+    {
+      name: 'literal ESC + encoded OSC ESC backslash',
+      gap: '\u001b%5D/\u001b\\',
+    },
+    { name: 'literal ESC + encoded CSI BEL', gap: '\u001b%5B/\u0007' },
+    { name: 'literal ESC + encoded CSI ST', gap: '\u001b%5B/\u009c' },
+    { name: 'literal ESC + encoded DCS ST', gap: '\u001b%50/\u009c' },
+    { name: 'literal ESC + encoded APC ST', gap: '\u001b%5F/\u009c' },
+    { name: 'literal ESC + encoded PM ST', gap: '\u001b%5E/\u009c' },
+    { name: 'literal ESC + encoded SOS ST', gap: '\u001b%58/\u009c' },
+    {
+      name: 'literal ESC + encoded DCS ESC backslash',
+      gap: '\u001b%50/\u001b\\',
+    },
+    {
+      name: 'literal ESC + encoded DCS BEL',
+      gap: '\u001b%50/\u0007',
+      unterminated: true,
+    },
+    {
+      name: 'literal ESC + encoded APC BEL',
+      gap: '\u001b%5F/\u0007',
+      unterminated: true,
+    },
+    {
+      name: 'literal ESC + encoded PM BEL',
+      gap: '\u001b%5E/\u0007',
+      unterminated: true,
+    },
+    {
+      name: 'literal ESC + encoded SOS BEL',
+      gap: '\u001b%58/\u0007',
+      unterminated: true,
+    },
+    {
+      name: 'literal ESC + encoded OSC + encoded slash',
+      gap: '\u001b%5D%2F\u0007',
+    },
+    {
+      name: 'literal ESC + encoded OSC + encoded backslash',
+      gap: '\u001b%5D%5C\u009c',
+    },
+    { name: 'nested ESC + encoded OSC BEL', gap: '\u001b%255D/\u0007' },
+    { name: 'nested ESC + encoded OSC ST', gap: '\u001b%255D\\\u009c' },
+    {
+      name: 'nested ESC + encoded OSC + encoded slash',
+      gap: '\u001b%255D%2F\u0007',
+    },
+    { name: 'nested ESC + encoded CSI BEL', gap: '\u001b%255B/\u0007' },
+    {
+      name: 'nested ESC + encoded CSI + encoded slash',
+      gap: '\u001b%255B%2F\u0007',
+    },
+    { name: 'nested ESC + encoded DCS ST', gap: '\u001b%2550/\u009c' },
+    { name: 'nested ESC + encoded APC ST', gap: '\u001b%255F/\u009c' },
+    { name: 'nested ESC + encoded PM ST', gap: '\u001b%255E/\u009c' },
+    { name: 'nested ESC + encoded SOS ST', gap: '\u001b%2558/\u009c' },
+    {
+      name: 'triple-nested ESC + encoded OSC BEL',
+      gap: '\u001b%25255D/\u0007',
+    },
+    { name: 'encoded C1 OSC BEL', gap: '%C2%9D/\u0007' },
+    { name: 'encoded C1 OSC ST', gap: '%C2%9D\\\u009c' },
+    { name: 'encoded C1 OSC + encoded slash', gap: '%C2%9D%2F\u0007' },
+    { name: 'double-encoded C1 OSC BEL', gap: '%C2%259D/\u0007' },
+    { name: 'double-encoded C1 OSC ST', gap: '%C2%259D\\\u009c' },
+    { name: 'double-encoded C1 OSC + encoded slash', gap: '%C2%259D%2F\u0007' },
+    { name: 'encoded C1 CSI BEL', gap: '%C2%9B/\u0007' },
+    { name: 'double-encoded C1 CSI BEL', gap: '%C2%259B/\u0007' },
+    { name: 'encoded C1 DCS ST', gap: '%C2%90/\u009c' },
+    { name: 'encoded C1 SOS ST', gap: '%C2%98/\u009c' },
+    { name: 'encoded C1 PM ST', gap: '%C2%9E/\u009c' },
+    { name: 'encoded C1 APC ST', gap: '%C2%9F/\u009c' },
+    { name: 'literal ESC CSI + encoded parameter', gap: '\u001b[%30m/\u0007' },
+    {
+      name: 'literal ESC CSI + encoded parameter ST',
+      gap: '\u001b[%30m/\u009c',
+    },
+    { name: 'literal ESC CSI + encoded final', gap: '\u001b[\u001b%6D/\u0007' },
+    {
+      name: 'literal ESC CSI + encoded final ST',
+      gap: '\u001b[\u001b%6D/\u009c',
+    },
+    {
+      name: 'literal ESC CSI + nested encoded parameter',
+      gap: '\u001b[%2530m/\u0007',
+    },
+    { name: 'literal C1 CSI + encoded parameter', gap: '\u009b%30m/\u0007' },
+    { name: 'literal C1 CSI + encoded parameter ST', gap: '\u009b%30m/\u009c' },
+    {
+      name: 'literal C1 CSI + nested encoded parameter',
+      gap: '\u009b%2530m/\u0007',
+    },
+    {
+      name: 'literal ESC + encoded CSI + encoded parameter',
+      gap: '\u001b%5B%30m/\u0007',
+    },
+    {
+      name: 'literal ESC + nested encoded CSI + encoded parameter',
+      gap: '\u001b%255B%30m/\u0007',
+    },
+  ];
+
+  it.each(gaps)(
+    'pairs $name around a split home user across all contexts',
+    ({ gap, unterminated }) => {
+      for (const [contextName, build, empty, path] of contexts) {
+        for (const [suffix, expected] of [
+          ['', empty],
+          ['/proj/login.feature', unterminated ? empty : path],
+        ] as const) {
+          const uri = build(gap, suffix);
+          const display = displayUri(uri);
+          const analysis = analyzePath(uri);
+
+          expect(display, `${contextName} ${uri}`).toBe(expected);
+          expect(display, uri).not.toContain('lice');
+          expect(display, uri).not.toContain('alice');
+          expect(displayUri(display), uri).toBe(display);
+          expect(analysis.absolute, uri).toBe(true);
+          expect(analysis.parts, uri).toEqual(
+            expected === '' ? [] : expected.split('/'),
+          );
+          expect(analysis.parts.join('/'), uri).not.toContain('lice');
+        }
+      }
+    },
+  );
+
+  it.each([
+    ['literal ESC + encoded OSC @ payload', '\u001b%5D@\u0007'],
+    ['literal ESC + encoded OSC slash before @', '\u001b%5D/\u0007'],
+    ['literal ESC + encoded OSC @ payload ST', '\u001b%5D@\u001b\\'],
+    ['nested ESC + encoded OSC @ payload', '\u001b%255D@\u0007'],
+    ['nested ESC + encoded OSC slash before @', '\u001b%255D/\u0007'],
+    ['encoded C1 OSC @ payload', '%C2%9D@\u0007'],
+    ['double-encoded C1 OSC @ payload', '%C2%259D@\u0007'],
+    ['double-encoded C1 OSC slash before @', '%C2%259D/\u0007'],
+    ['literal ESC CSI + encoded parameter before @', '\u001b[%30m@\u0007'],
+    ['literal ESC CSI + encoded final before @', '\u001b[\u001b%6D@\u0007'],
+    ['literal C1 CSI + encoded parameter before @', '\u009b%30m@\u0007'],
+  ])('pairs %s in an authority gap without exposing userinfo', (_name, gap) => {
+    for (const uri of [
+      `file://${USER}${gap}@localhost/home/${USER}/proj/login.feature`,
+      `//${USER}${gap}@server/Users/${USER}/proj/login.feature`,
+    ]) {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display, uri).toBe(
+        uri.startsWith('//') ? 'server/proj/login.feature' : TARGET,
+      );
+      expect(display, uri).not.toContain(USER);
+      expect(display, uri).not.toContain('lice');
+      expect(displayUri(display), uri).toBe(display);
+      expect(analysis.absolute, uri).toBe(true);
+      expect(analysis.parts.join('/'), uri).not.toContain(USER);
+    }
+  });
+
+  it.each([
+    [
+      'parameterized CSI final @',
+      `file:///\u001b[0@home/${USER}/proj/login.feature`,
+    ],
+    ['generic ESC final @', `file:///\u001b@home/${USER}/proj/login.feature`],
+    [
+      'literal C1 CSI final @',
+      `file:///\u009b@home/${USER}/proj/login.feature`,
+    ],
+    [
+      'parameterized CSI final @ before Users',
+      `file:///\u001b[0@Users/${USER}/proj/login.feature`,
+    ],
+    [
+      'parameterized CSI final @ before drive Users',
+      `C:/\u001b[0@Users/${USER}/proj/login.feature`,
+    ],
+    [
+      'parameterized CSI final @ before UNC Users',
+      `//server/\u001b[0@Users/${USER}/proj/login.feature`,
+    ],
+    [
+      'encoded ESC final @ before home',
+      `file:///%1B%40home/${USER}/proj/login.feature`,
+    ],
+  ])(
+    'consumes %s instead of retaining it as a fake home prefix',
+    (_name, uri) => {
+      const display = displayUri(uri);
+      const analysis = analyzePath(uri);
+
+      expect(display).toBe(
+        uri.startsWith('//') ? 'server/proj/login.feature' : TARGET,
+      );
+      expect(display).not.toContain(USER);
+      expect(display).not.toContain('@');
+      expect(displayUri(display)).toBe(display);
+      expect(analysis.absolute).toBe(true);
+      expect(analysis.parts.join('/')).not.toContain(USER);
+    },
+  );
+
+  it.each([
+    [
+      'parameterized CSI final @ authority userinfo',
+      `file://${USER}\u001b[0@localhost/home/${USER}/proj/login.feature`,
+      TARGET,
+    ],
+    [
+      'literal C1 CSI final @ authority userinfo',
+      `file://${USER}\u009b@localhost/home/${USER}/proj/login.feature`,
+      TARGET,
+    ],
+    [
+      'literal OSC @ payload authority userinfo',
+      `file://${USER}\u001b]0;@\u0007localhost/home/${USER}/proj/login.feature`,
+      TARGET,
+    ],
+  ])('keeps synthetic authority @ tracking for %s', (_name, uri, expected) => {
+    const display = displayUri(uri);
+    const analysis = analyzePath(uri);
+
+    expect(display).toBe(expected);
+    expect(display).not.toContain(USER);
+    expect(display).not.toContain('localhost');
+    expect(displayUri(display)).toBe(display);
+    expect(analysis.absolute).toBe(true);
+    expect(analysis.parts).toEqual(['proj', 'login.feature']);
+  });
 });

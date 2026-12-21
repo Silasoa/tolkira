@@ -589,16 +589,17 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
     `\u001a` vs `:` and `%00` vs space; `eq` matches nested `%25` chains up
     to four decode layers and reports depth; `K` accepts encoded drive
     separators (`%2F`/`%5C`) and nested encoded colons; `E` distinguishes a
-    genuine CSI final byte (C1 CSI or ESC CSI introducer, final `0x40`-`0x7E`)
-    so a complete CSI final byte is not retained for a literal or single-layer
-    token/drive match while bare CSI/generic ESC keep ambiguous token letters
-    and parameterized CSI keeps only literal non-drive or nested tokens; the
-    mixed literal/encoded escape pre-decode path triggers on encoded/literal
-    escape components (`EI`, including encoded slash/BEL/ST), pairing C1/ESC
-    OSC/CSI gaps before sanitize; `Z(h, true)` emits kept raw host spans for
-    any residual `%HH`; `tn` normalizes views without trimming (segments/edges
-    trim in analysis), eager `escapeBounds`, `hl` span loop and compact helpers
-    keep `dist/cli.js` at 473,787 B (ceiling 473,820).
+    genuine CSI final byte (C1 CSI or ESC CSI introducer, final `0x40`-`0x7E`);
+    R10 temporarily restricted retention (no final byte for a literal or
+    single-layer token/drive match; bare CSI/generic ESC kept ambiguous token
+    letters; parameterized CSI kept only literal non-drive or nested tokens),
+    superseded by round 11's explicit retention matrix below; the mixed
+    literal/encoded escape pre-decode path triggered on encoded/literal escape
+    components (`EI`, including encoded slash/BEL/ST), pairing C1/ESC OSC/CSI
+    gaps before sanitize; `Z(h, true)` emitted kept raw host spans for any
+    residual `%HH`; `tn` normalizes views without trimming (segments/edges trim
+    in analysis), eager `escapeBounds`, `hl` span loop and compact helpers keep
+    `dist/cli.js` at 473,787 B (ceiling 473,820).
   - Docs/pins: `AGENT-INTERFACE.md`, `LIMITATIONS.md`, `ARCHITECTURE.md` and
     `BACKLOG.md` document the nested/encoded/exact-fold/CSI-final guard grammar,
     mixed escape pairing, raw host residual spans and fresh child-process perf
@@ -607,12 +608,14 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
     record reworded; `display-uri-docs-s9.test.ts` pins the round-10 contract
     and `tooling-config.test.ts` pins the new `no-control-regex` suppression.
   - Perf: new `test/display-uri-perf-child-s9.ts` bundles `display-path` with
-    esbuild and runs each measurement in a fresh coverage-free child process
-    (`--expose-gc`, `VITEST_*`/`NODE_V8_COVERAGE` stripped, cold settle and
-    median-5 helpers); 4 MB rows use cold ceilings (authority 96/24/56/144,
-    non-contiguous UTF-8 fallback 144/56/240, separated escape spans
-    144/24/48/240), post-home 100k/400k each cold in fresh children, CSI row
-    documented as catastrophic-time smoke guard, timing rows generous and
+    esbuild and runs each test case or `runPerfChild` call in a fresh
+    coverage-free child process (`--expose-gc`, `VITEST_*`/`NODE_V8_COVERAGE`
+    stripped; paired small/large timing measurements share one child where
+    `__measured` warms once and reports the median of five runs; cold only for
+    single-call post-home/memory rows); 4 MB rows use cold ceilings (authority
+    96/24/56/144, non-contiguous UTF-8 fallback 144/56/240, separated escape
+    spans 144/24/48/240), post-home 100k/400k each cold in fresh children, CSI
+    row documented as catastrophic-time smoke guard, timing rows generous and
     child-isolated.
 - Tests: 147 new S9 tests (146 hardening: nested mixed-token prefix/token
   matrix, exact-folding negative guards, encoded drive separator/colon matrix,
@@ -648,3 +651,79 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   five-pass encoded home/authority residuals remain, prealloc-only revert is
   not discriminated by the authority 96 MiB cold row (old/Set reverts are),
   task 9.2 stays unchecked pending host rows 1-5 and final review sign-off.
+
+### Round 11 fixer
+
+- Consolidated all six round-10 findings without changing ordinary URI/report
+  bytes, attachment/log bodies or compat raw URIs:
+  - `src/display-path.ts`: mixed pre-decode trigger `EI` is percent- and
+    layer-aware (encoded `%07`, `%1B`, `%2F`, `%5C`, encoded C1 forms
+    `%C2%9[08BCDEF]`, nested `%25` layers of those, literal ESC followed by an
+    encoded ESC continuation `%5B`/`%5C`/`%5D`/`%5E`/`%5F`/`%50`/`%58` or
+    nested layers, and literal ESC `[` or C1 CSI `0x9B` plus an encoded CSI
+    byte before the final); literal C1/OSC introducers alone no longer trigger
+    pre-decode, fixing the 4 MB literal-C1 `%25` allocation and
+    mixed-undecodable double-process regressions. `dc` decodes up to four
+    percent layers before each sanitize; a literal `/` or `\` directly between
+    two removed escape/control spans stays inside the removed gap instead of
+    splitting a post-home user. The CSI final-byte retention matrix is exact: a
+    bare CSI (no parameters/intermediates) or generic ESC retains its final
+    byte whenever the percent-aware token-start guard `K` matches a token at
+    that byte, including literal, single-layer and nested percent-encoded named
+    (`file:`, `Users`, `home`, `Documents and Settings`) and drive tokens; a
+    parameterized CSI (introducer plus parameter/intermediate bytes, `ESC [` or
+    C1 CSI `0x9B`, final byte `0x40`-`0x7E`) likewise retains a final letter
+    for every `K` match at the token start, named or drive, literal,
+    single-layer or nested percent-encoded, and consumes the final byte only
+    when `K` matched a drive token and the character immediately before the
+    escape is a literal or `%HH`-encoded ASCII letter (`a\u001b[0m%3A/x`
+    displays `x` as drive `a%3A/x`,
+    `\u001b[0f%69le:/home/<user>/proj/login.feature` forms `file:` at token
+    start and de-homes to `proj/login.feature`). Non-letter final bytes,
+    including `@`, are consumed with the escape span; authority `@` userinfo is
+    tracked by the `AS` bitset and emits a synthetic `@` (the unconditional
+    trailing-`@` branch is removed). `eq` reports depth through an explicit
+    out-parameter instead of a hidden module-global, the unreachable non-`all`
+    `Z` branch became one `%HH` regex, and the source legend describes the
+    actual helpers, flags, trigger and `run` locals.
+  - Perf: fresh coverage-free child per test case/`runPerfChild` call, paired
+    small/large sharing one child with `__measured` warm-once median of five,
+    cold only for single-call rows, 100 ms ratio floor under parallel/coverage
+    load, timing-row idempotence checks, slash-bearing RSS ceiling 128→160 MiB
+    (fresh 8-run envelope 121.0-126.2, coverage spike 143.1), non-contiguous
+    ceilings 160/64/96/272 MiB with cold-envelope comments, separated ceilings
+    144/24/48/240 with cold-envelope comment, new 4 MB literal C1/OSC + `%25`
+    rows (ceilings 32/4/8/64 MiB, ms 2000), and mixed-undecodable time/memory
+    guards for `%E0%80%80`/`%FF` with plain-payload ratio plus explicit
+    ceilings.
+- Tests: hardening rows for split/nested introducers, literal/encoded
+  terminators, CSI-embedded encoded parameters/finals, authority `@` gaps,
+  final-`@` consumption across home/Users/drive/UNC, suffix-with-user CSI
+  matrix rows and literal/nested token/drive retention; four leaking R10 CSI
+  expectations corrected (`\u001b[0f%69le:/...`,
+  `file:///\u001b[0f%69le:/...`, `file:///\u001b[0h%6fme/x`,
+  `file:///\u001b[0C%3A/Users/...`); 2 perf tests added; docs contract pins
+  strengthened. S9 total 1011/1011 green (918 prior tests intact except the
+  directed CSI leak corrections and updated docs pins).
+- Verification on this host (Node 26.15.1): `npm run check` green (159 files,
+  3978 passed / 58 skipped; coverage 95.95 % statements, 90.46 % branches,
+  97.26 % functions, 97.09 % lines; display-path 98.26 %/97.01 %/100 %/98.98 %;
+  text 96.93 %/89.1 %/100 %/97.59 %), repeated including coverage; `npm run
+  test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and WebKit);
+  `npm run package:check` (100 entries, publint/attw good); `openspec validate
+  ci-gate-agent-model --strict` valid; `npm run hygiene` green; default report
+  hash `d941cd76` unchanged; ordinary fixtures/public declarations and internal
+  `dist/display-path.d.ts` pin unchanged. Bundles `dist/cli.js` 473,755 B
+  (ceiling 473,820, headroom 65), `dist/index.js` 403,820 B (ceiling 407,672,
+  headroom 3,852), compat ESM 18,463/18,715 B (headroom 252) and CJS 300/306 B
+  (headroom 6); no ceiling changed. Fresh child-process 4 MB evidence: slash
+  `ESC / BEL` 197-201 ms heap +54.0-70.7, buffers +10.2, RSS +121.4-126.4;
+  non-contiguous `%C3%07%A9` 548-562 ms heap +60.8-132.0, buffers +50.9, RSS
+  +182.5-228.3; separated 370-373 ms heap +107.2, buffers +15.3, RSS
+  +207.4-207.6; literal C1 OSC `%25` 100 ms heap +4.2, buffers 0, RSS +6.3;
+  mixed overlong 1,247-1,304 ms (plain baseline ~1,260 ms) heap +4.6, buffers
+  +30.5, RSS +37.1; mixed `%FF` 142-144 ms (plain ~142 ms) heap +4.1, buffers
+  +30.5, RSS +35.0. Residual: post-home gap directly after the user name
+  over-drops the following segment (lead-approved privacy trade-off), five-pass
+  encoded home/authority residuals remain, task 9.1 stays ticked and task 9.2
+  stays unchecked pending host rows 1-5 and final review sign-off.

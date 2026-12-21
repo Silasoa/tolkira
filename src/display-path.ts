@@ -36,26 +36,40 @@ interface V {
 //
 // Top-level helpers/constants: bf/af = raw start/end offset (bf masks flags);
 // wd = wide unit (WF or raw width >1); hp = provisional flag scan; hl = slash
-// or backslash scan in a span; E = URL escape-end guard so a lone ESC/C1-CSI
-// or malformed prefix cannot consume the first ASCII letter of a K token and
-// a trailing `@` stays as an authority delimiter; eq = bounded percent-aware
-// token char sequence matcher (literal or `%HH` per char, returns end index or
-// -1); K = percent-aware token-start guard for file:, [a-z](?:%3A|:)[\\/],
-// Users, home and Documents and Settings; G = kept raw slice builder
-// (skips PF gaps, merges contiguous raw spans, renders PF as `/`, falls back
-// to decoded text for non-contiguous mapped units); Z = residual decodable
-// percent test (controls, scheme/drive/home syntax incl colon, separators,
-// double-encoding, multibyte lead, non-ASCII), with the optional second argument
-// accepting any syntactically valid `%HH` pair; W = whitespace test; hx = hex
-// nibble; ba = valid percent byte; ul = UTF-8 byte length; bs = UTF-8
-// continuation list; ib = non-printable; sp = separator; tr/tb = skip leading/
+// or backslash scan in a span; lc = ASCII-letter-only lower-case fold (other
+// code points unchanged); EI = mixed literal/encoded escape pre-decode
+// trigger: matches encoded `%07`/`%1B`/`%2F`/`%5C`, encoded C1 forms
+// `%C2%9[08BCDEF]` (ST/C1 introducers), nested `%25` layers of those, literal
+// ESC followed by an encoded ESC continuation (`%5B`/`%5C`/`%5D`/`%5E`/`%5F`/
+// `%50`/`%58`, also nested), and literal ESC `[` or C1 CSI `0x9B` followed by
+// an encoded CSI byte before the literal final; literal C1/OSC introducers
+// alone do not trigger pre-decode. dq = hex-pair decode at an offset (-1 when
+// invalid); eq = bounded percent-aware token char sequence matcher (literal or
+// `%HH` per char with nested `%25` chains up to four layers, writes max layer
+// depth to out-param `o[0]`, returns end index or -1); K = percent-aware
+// token-start classifier for `file:`, `Users`, `home`, `Documents and
+// Settings`, and drive tokens `[A-Za-z]` + literal/encoded colon +
+// literal/encoded `%2F`/`%5C` separator (returns 1 literal named, 2 nested
+// named, 5 single-layer named, 4 literal drive, 3 nested drive, 6 single-layer
+// drive); E = escape-end guard: bare CSI or generic ESC retains a matched
+// token's final ASCII letter; parameterized CSI retains it for any K match
+// unless K matched a drive token and the preceding literal/`%HH`-encoded
+// letter continues that drive token when the final byte is consumed (then the
+// final byte is consumed); non-letter final bytes (including `@`) are consumed
+// with the escape span and authority `@` is synthetic via AS; G = kept raw
+// slice builder (skips PF gaps, merges contiguous raw spans, renders PF as `/`,
+// falls back to decoded text for non-contiguous mapped units); Z = any
+// syntactically valid `%HH` test; W = whitespace test; hx = hex nibble; ba =
+// valid percent byte; ul = UTF-8 byte length; bs = UTF-8 continuation list;
+// ib = non-printable; sp = separator; cw = UTF-16 width; tr/tb = skip leading/
 // trailing whitespace with bounds; fa/da = sticky file:/drive tests; ns = next
 // separator; sg = classify/push segment; Y = trimmed kept raw path slice
-// builder; U = fatal UTF-8 decoder; H = whole home token regex; HP = home
-// token prefix regex; FS = repeated file: token regex; F/DR = sticky file:/
-// drive regexes; B/N = single/search control regexes; SEP = separator search;
-// WF/PF/OF = contributed-wide/provisional/offset bits; Qc = 256-entry cache for
-// short map-less raw views (key length <= 64).
+// builder; tn = backslash-to-slash view normalizer preserving maps; U = fatal
+// UTF-8 decoder; H = whole home token regex; HP = home token prefix regex;
+// FS = repeated file: token regex; F/DR = sticky file:/drive regexes; B/N =
+// single/search control regexes; SEP = separator search; WF/PF/OF =
+// contributed-wide/provisional/offset bits; Qc = 256-entry cache for short
+// map-less raw views (key length <= 64).
 //
 // ps(s): one bounded decode pass. L/t = text length/text; f = percent scan
 // cursor; ok = whether any escape decodes; b = percent byte; n = UTF-8 byte
@@ -83,8 +97,9 @@ interface V {
 // host token; sp = region ending separator index; rs = kept slice start; ed =
 // region ended by a true separator; sl = count of slash-bearing escape spans in
 // a removal run; at0 = removal run start; AS/nx = authority at-sign gap bitset /
-// forward `@` cursor; rg = close escape/control removal run and count slash
-// spans; c/z/k = code point/width/removed end; eb = escapeBounds cache; p = scan
+// forward `@` cursor; rg = close escape/control removal run, count slash spans
+// and swallow a slash/backslash directly between two removal spans; c/z/k =
+// code point/width/removed end; eb = escapeBounds cache; p = scan
 // cursor; ah = after-home state; ih = home-token flag; sk = skipped dot/empty
 // segment flag; uh = post-home user-token suppression state; cs = current token
 // start. Decision locals: ao = authority token active; cc/ce = cached home/file/
@@ -101,19 +116,21 @@ interface V {
 // maps; rs/p = pending kept start/scan cursor; u = map copy loop index; dk =
 // reused decision; k = removed span end; PF/WF flags preserved on copied maps.
 //
-// dc(s): decode loop. v/d = current/pass view; k/h = cache key/cached view
-// (only views whose text has a `%HH` candidate are decoded; map-less raw
-// views with key length <= 64 are cached in the 256-entry Qc); n = pass
-// counter. run(uri,pa): shared analysis; pa requests absolute path slice
-// computation. A/r/v = literal view/raw slice source/decoded view;
-// tt/st/en = trimmed view/start/end; t/L = analysis text/length; cu/pv/pr =
-// post-prefix cursor/post-prefix view position/raw prefix offset; fa/da/sp/c0/
-// c1 = prefix tests; ab = absolute flag; rs/ks = display strings/kinds; hb =
-// has backslash; ss = segment scan cursor; ap/s/a/hs/he/h = authority scan
-// (s = next-separator result, hs = host ending separator); dd = decoded
-// authority remainder flag; p/q = segment scan/end; z/x/w = segment/trimmed
-// segment/raw or display slice; i/w = compact filter cursors; marker/start =
-// displayUri features marker and slice start. Raw slices are built by G.
+// dc(s): decode loop. Decodes up to four percent layers per sanitize cycle
+// (ps repeated until no change or the four-pass cap), then calls vw once;
+// after a sanitizing change, continues with remaining passes. v/d = current/
+// pass view; k/h = cache key/cached view (only views whose text has a `%HH`
+// candidate are decoded; map-less raw views with key length <= 64 are cached
+// in the 256-entry Qc); n = remaining pass counter.
+// run(uri,pa): shared analysis; pa requests absolute path slice computation.
+// raw = literal input view; A = sanitized literal view when no pre-decode;
+// v = analysis view; r = raw slice source; t/L = analysis text/length; cu/pv =
+// post-prefix cursor/view position; pr = raw prefix offset; fa/da/sp/c0 = prefix
+// tests; ab = absolute flag; rs/ks = display strings/kinds; hb = has backslash;
+// ss = segment scan cursor; ap/s/hs/he/h = authority scan (s = next-separator
+// result, hs = host ending separator); dd = decoded authority remainder flag;
+// p/q = segment scan/end; z/x/w = segment/trimmed segment/raw or display slice;
+// i/w = compact filter cursors. Raw slices are built by G.
 // Single letters are context-dependent above (for example c is a code point
 // in vw/hl but a char code in hx; e is an end index in spans and a token-match
 // end in decisions; r is a result/byte list/raw slice; k is a removed end/
@@ -136,7 +153,7 @@ const N = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 const SEP = /[\\/]/g;
 const EI =
   // oxlint-disable-next-line no-control-regex -- the escape introducers are C1/ESC controls
-  /%1b|%c2%9[08bcdef]|[\u0090\u0098\u009b\u009d-\u009f]|\u001b\]|%(?:2f|5c|07)/i;
+  /%(?:25)*(?:07|1b|2f|5c|c2%(?:25)*9[08bcdef])|\u001b%(?:25)*(?:5[0bcdef]|58)|(?:\u001b\[|\u009b)[^\x40-\x7e%]*?%[0-9a-f]{2}/i;
 const WF = 0x40000000;
 const PF = 0x20000000;
 const OF = 0x1fffffff;
@@ -145,12 +162,7 @@ const bf = (v: V, i: number): number => (v.b ? v.b[i]! & OF : i);
 const af = (v: V, i: number): number => (v.a ? v.a[i]! : i + 1);
 const wd = (v: V, i: number): boolean =>
   (v.b ? (v.b[i]! & WF) !== 0 : false) || af(v, i) - bf(v, i) > 1;
-function hp(s: V): boolean {
-  const e = s.b;
-  if (!e) return false;
-  for (let i = 0; i < e.length; i += 1) if (e[i]! & PF) return true;
-  return false;
-}
+const hp = (s: V): boolean => !!s.b && s.b.some((x) => (x & PF) !== 0);
 function hl(t: string, a: number, b: number): boolean {
   for (let i = a; i < b; i += 1) {
     const c = t.codePointAt(i)!;
@@ -159,8 +171,7 @@ function hl(t: string, a: number, b: number): boolean {
   return false;
 }
 const lc = (c: number): number => (c >= 65 && c <= 90 ? c | 32 : c);
-let dm = 0;
-function eq(t: string, i: number, s: string): number {
+function eq(t: string, i: number, s: string, o: number[]): number {
   let m = 0;
   for (let j = 0; j < s.length; j += 1) {
     let c = t.codePointAt(i)!;
@@ -175,23 +186,24 @@ function eq(t: string, i: number, s: string): number {
     if (n > m) m = n;
     if (lc(c) !== lc(s.codePointAt(j)!)) return -1;
   }
-  dm = m;
+  o[0] = m;
   return i;
 }
 function K(t: string, p: number): number {
   const c = lc(t.codePointAt(p)!);
+  const o: number[] = [0];
   let j = -1;
-  if (c === 102) j = eq(t, p, 'file:');
-  else if (c === 117) j = eq(t, p, 'Users');
-  else if (c === 104) j = eq(t, p, 'home');
-  else if (c === 100) j = eq(t, p, 'Documents and Settings');
-  if (j >= 0) return dm === 0 ? 1 : dm > 1 ? 2 : 5;
+  if (c === 102) j = eq(t, p, 'file:', o);
+  else if (c === 117) j = eq(t, p, 'Users', o);
+  else if (c === 104) j = eq(t, p, 'home', o);
+  else if (c === 100) j = eq(t, p, 'Documents and Settings', o);
+  if (j >= 0) return o[0] === 0 ? 1 : o[0]! > 1 ? 2 : 5;
   if (c < 97 || c > 122) return 0;
-  j = eq(t, p + 1, ':');
+  j = eq(t, p + 1, ':', o);
   if (j < 0) return 0;
-  const m = dm;
-  if (eq(t, j, '/') < 0 && eq(t, j, '\\') < 0) return 0;
-  const d = dm > m ? dm : m;
+  const m = o[0]!;
+  if (eq(t, j, '/', o) < 0 && eq(t, j, '\\', o) < 0) return 0;
+  const d = o[0]! > m ? o[0]! : m;
   return d === 0 ? 4 : d > 1 ? 3 : 6;
 }
 function E(t: string, p: number, eb: ReturnType<typeof escapeBounds>): number {
@@ -199,14 +211,21 @@ function E(t: string, p: number, eb: ReturnType<typeof escapeBounds>): number {
   const f = e - 1;
   if (f > p) {
     const d = t.codePointAt(f)!;
-    if (d === 64) return f;
     const c = lc(d);
     if (c >= 97 && c <= 122) {
-      const a = t.codePointAt(p)!;
-      const cs = a === 155 ? 1 : a === 27 && t[p + 1] === '[' ? 2 : 0;
-      const csi = cs > 0 && d > 63 && d < 127 && e > p + cs;
       const k = K(t, f);
-      if (k && (!csi || e === p + cs + 1 || k < 4)) return f;
+      if (k) {
+        const a = t.codePointAt(p)!;
+        const cs = a === 155 ? 1 : a === 27 && t[p + 1] === '[' ? 2 : 0;
+        if (cs && e > p + cs + 1 && k > 2 && k !== 5) {
+          const b =
+            (p >= 3 && t[p - 3] === '%'
+              ? dq(t, p - 2)
+              : (t.codePointAt(p - 1) ?? 0)) | 32;
+          if (b >= 97 && b <= 122) return e;
+        }
+        return f;
+      }
     }
   }
   return e;
@@ -262,22 +281,7 @@ function dq(t: string, i: number): number {
   const l = h < 0 ? -1 : hx(t.codePointAt(i + 1)!);
   return l < 0 ? -1 : (h << 4) | l;
 }
-function Z(x: string, all?: boolean): boolean {
-  for (let i = x.indexOf('%'); i >= 0; i = x.indexOf('%', i + 1)) {
-    const b = dq(x, i + 1);
-    if (b < 0) continue;
-    if (all) return true;
-    if (
-      b < 33 ||
-      b === 127 ||
-      '%./:\\'.includes(String.fromCodePoint(b)) ||
-      (b > 193 && x.codePointAt(i + 3) === 37) ||
-      (i === 0 && b > 47 && b < 123 && b !== 64)
-    )
-      return true;
-  }
-  return false;
-}
+const Z = (x: string): boolean => /%[0-9a-f]{2}/i.test(x);
 
 // A valid percent byte or -1.
 function ba(s: V, at: number): number {
@@ -455,7 +459,12 @@ function vw(s: V): V {
         if (hl(t, x, e)) sl += 1;
         x = e;
       } else if (ib(c)) x += z;
-      else break;
+      else if (sp(c) && x + 1 < L) {
+        const c2 = t.codePointAt(x + 1)!;
+        if (!isEscapeIntroducer(c2) && !ib(c2)) break;
+        sl += 1;
+        x += 1;
+      } else break;
     }
     return x;
   };
@@ -737,14 +746,18 @@ const Qc = new Map<string, V>();
 // chain leaves `v.b` non-null are cached in the bounded 256-entry map Qc.
 function dc(s: V): V {
   let v = s;
-  if (/%(?:[0-9a-f]{2})/i.test(v.t)) {
+  if (Z(v.t)) {
     const k = v.b ? null : v.t;
     const h = k !== null && Qc.get(k);
     if (h) return h;
-    for (let n = 0; n < 4; n += 1) {
-      const d = ps(v);
+    let n = 4;
+    while (n > 0) {
+      let d = ps(v);
       if (!d) break;
-      v = vw(d);
+      for (; d; d = --n ? ps(v) : null) v = d;
+      const w = vw(v);
+      if (w === v) break;
+      v = w;
     }
     if (k && k.length <= 64 && v.b) {
       if (Qc.size >= 256) Qc.clear();
@@ -878,8 +891,7 @@ function run(uri: string, pa?: boolean): PathAnalysis {
     const at = t.lastIndexOf('@', b - 1);
     if (at >= a) a = tr(t, at + 1, b);
     const h = t.slice(a, b);
-    if (h && !/^localhost$/i.test(h))
-      sg(rs, ks, Z(h, true) ? G(v, r, a, b) : h, h);
+    if (h && !/^localhost$/i.test(h)) sg(rs, ks, Z(h) ? G(v, r, a, b) : h, h);
     ss = he;
     dd = true;
   }
@@ -897,7 +909,7 @@ function run(uri: string, pa?: boolean): PathAnalysis {
         b = tb(t, a, q);
       }
       let w: string;
-      if (t === r || (dd && !Z(x, true))) w = x;
+      if (t === r || (dd && !Z(x))) w = x;
       else w = G(v, r, a, b);
       sg(rs, ks, w, x);
     }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { displayUri } from '../src/summary.js';
 import { runPerfChild } from './display-uri-perf-child-s9.js';
 
 const USER = 'alice';
@@ -6,6 +7,11 @@ const BASE = `file:///home/${USER}/proj/`;
 const SMALL_BYTES = 128_000;
 const LARGE_BYTES = 512_000;
 const CHILD_TIMEOUT = 60_000;
+// The floor absorbs scheduler/JIT noise when the small sample is only a few
+// milliseconds; ratio and absolute ceilings still bound super-linear growth.
+const LINEAR_FLOOR_MS = 100;
+const linearLimit = (small: number, ratio: number, slack: number): number =>
+  Math.max(small * ratio, LINEAR_FLOOR_MS) + slack;
 
 interface Timed {
   ms: number;
@@ -59,9 +65,13 @@ function expectMemory(
 }
 
 describe('display URI decoder performance and scaling', () => {
-  // Each measurement runs in a fresh, coverage-free child process so timings
-  // and memory deltas are cold-process reproducible and do not inherit V8
-  // coverage or worker warmup state.
+  // Each test case and each runPerfChild call starts a fresh, coverage-free
+  // child process, so results do not inherit V8 coverage or worker warmup
+  // state. Paired small/large measurements share one child: __measured warms
+  // once and reports the median of five timed runs. "Cold" applies only to
+  // single-call rows (post-home splits and memory rows). Timing ratios use a
+  // 100 ms floor under parallel/coverage load; absolute ceilings still bound
+  // regressions.
   it.each([
     { name: 'invalid two-byte prefix', segment: '%C3%28' },
     { name: 'decoded percent escape', segment: '%25' },
@@ -98,9 +108,10 @@ __out({ small: __measured(make(${SMALL_BYTES})), large: __measured(make(${LARGE_
       for (const result of [small, large]) {
         expect(result.display).toBe(expected);
         expect(result.display).not.toContain(USER);
+        expect(displayUri(result.display)).toBe(result.display);
       }
       expect(large.ms).toBeLessThan(4000);
-      expect(large.ms).toBeLessThanOrEqual(small.ms * 8 + 5);
+      expect(large.ms).toBeLessThanOrEqual(linearLimit(small.ms, 8, 5));
     },
     CHILD_TIMEOUT,
   );
@@ -122,8 +133,10 @@ __out({ small: __measured(make(62500)), large: __measured(make(250000)) });`,
       expect(large.display).toBe(`proj/${segment}login.feature`);
       expect(large.display).not.toContain(USER);
       expect(small.display).not.toContain(USER);
+      expect(displayUri(large.display)).toBe(large.display);
+      expect(displayUri(small.display)).toBe(small.display);
       expect(large.ms).toBeLessThan(4000);
-      expect(large.ms).toBeLessThanOrEqual(small.ms * 8 + 10);
+      expect(large.ms).toBeLessThanOrEqual(linearLimit(small.ms, 8, 10));
     },
     CHILD_TIMEOUT,
   );
@@ -148,8 +161,10 @@ __out({ small: __measured(homeLike(32000)), large: __measured(homeLike(256000)) 
       expect(small.display).toBe('proj/login.feature');
       expect(large.display).toBe('proj/login.feature');
       expect(large.display).not.toContain(USER);
+      expect(displayUri(small.display)).toBe(small.display);
+      expect(displayUri(large.display)).toBe(large.display);
       expect(large.ms).toBeLessThan(4000);
-      expect(large.ms).toBeLessThanOrEqual(small.ms * 12 + 5);
+      expect(large.ms).toBeLessThanOrEqual(linearLimit(small.ms, 12, 5));
     },
     CHILD_TIMEOUT,
   );
@@ -199,11 +214,15 @@ __out({ small: __measured(homeLike(32000)), large: __measured(homeLike(256000)) 
           expected: `'proj/' + segment.repeat(repetition) + 'login.feature'`,
         },
         {
+          // Fresh-child cold envelope on Node 26.15.1 (8 runs): heap
+          // +54.0-70.7 MiB (clusters ~54/~67), arrayBuffers +10.2 MiB, RSS
+          // +121.0-126.2 MiB; a coverage-loaded run reached +143.1 MiB, so
+          // RSS keeps a 160 MiB ceiling while heap/buffer ceilings stay tight.
           name: 'slash-bearing escape and control spans',
           segment: '\u001b/\u0007',
           limitMiB: 96,
           bufferLimitMiB: 24,
-          rssLimitMiB: 128,
+          rssLimitMiB: 160,
           expected: `'proj/login.feature'`,
         },
         {
@@ -215,11 +234,14 @@ __out({ small: __measured(homeLike(32000)), large: __measured(homeLike(256000)) 
           expected: `'proj/login.feature'`,
         },
         {
+          // Fresh-child cold envelope (5 runs): heap +60.8-132.0 MiB (bimodal
+          // GC layout), arrayBuffers +50.9 MiB, RSS +182.5-228.3 MiB; ceilings
+          // 160/64/272 leave ~28-44 MiB headroom for coverage-load spikes.
           name: 'non-contiguous UTF-8 fallback chunks',
           segment: '%C3%07%A9',
-          limitMiB: 144,
-          bufferLimitMiB: 56,
-          rssLimitMiB: 240,
+          limitMiB: 160,
+          bufferLimitMiB: 64,
+          rssLimitMiB: 272,
           expected: `'proj/' + '\\u00e9'.repeat(repetition) + 'login.feature'`,
           forbidden: USER,
         },
@@ -254,6 +276,9 @@ const expected = ${entry.expected};`,
   it(
     'keeps 4 MB separated slash-bearing escape spans within heap and time ceilings',
     async () => {
+      // Fresh-child cold envelope (5 runs): heap +107.2 MiB, arrayBuffers
+      // +15.3 MiB, external +15.3 MiB, RSS +207.4-207.6 MiB; ceilings
+      // 144/24/48/240 leave 37/8.7/32 MiB margins.
       const result = await memoryChild(
         `const uri =
   ${JSON.stringify(BASE)} + 'a\\u001b/\\u0007'.repeat(1000000) + 'login.feature';
@@ -332,6 +357,131 @@ const expected = 'x';`,
   );
 
   it(
+    'keeps 4 MB literal C1/OSC spans with encoded escapes within cold heap and time ceilings',
+    async () => {
+      // Fresh-child cold single-call row for the pre-decode fast-path guard:
+      // literal OSC introducers with harmless %25 payloads must not allocate
+      // full decode maps (observed ~100 ms, heap +4.2 MiB, buffers 0, RSS +6.3).
+      for (const entry of [
+        { name: 'literal C1 OSC', segment: '\u009d%25\u0007' },
+        { name: 'literal ESC OSC', segment: '\u001b]%25\u0007' },
+      ]) {
+        const repetition = Math.floor(4_000_000 / entry.segment.length);
+        const result = await memoryChild(
+          `const segment = ${JSON.stringify(entry.segment)};
+const repetition = ${repetition};
+const uri = ${JSON.stringify(BASE)} + segment.repeat(repetition);
+const expected = 'proj';`,
+          'expected',
+        );
+
+        expect(result.ok, entry.name).toBe(true);
+        expectMemory(
+          result,
+          {
+            ms: 2000,
+            heap: 32,
+            buffers: 4,
+            external: 8,
+            rss: 64,
+          },
+          entry.name,
+        );
+      }
+    },
+    CHILD_TIMEOUT,
+  );
+
+  it(
+    'keeps mixed literal C1 and undecodable escapes bounded without double processing',
+    async () => {
+      // Fresh-child single-call time guard: a leading literal C1 OSC must not
+      // trigger the pre-decode path for non-decoding percent payloads. Each
+      // row also measures the same payload without the C1 prefix in the same
+      // child, so the ratio stays meaningful under parallel/coverage load;
+      // explicit absolute and memory ceilings bound both.
+      for (const entry of [
+        {
+          name: 'overlong UTF-8',
+          segment: '%E0%80%80',
+          repetition: 444_444,
+          ms: 2800,
+        },
+        {
+          name: 'invalid single-byte escapes',
+          segment: '%FF',
+          repetition: 1_333_333,
+          ms: 600,
+        },
+      ]) {
+        const result = await runPerfChild<{
+          ok: boolean;
+          ms: number;
+          plainMs: number;
+          dh: number;
+          db: number;
+          de: number;
+          dr: number;
+          rh: number;
+          rb: number;
+        }>(
+          `const segment = ${JSON.stringify(entry.segment)};
+const repetition = ${entry.repetition};
+const plain = segment.repeat(repetition);
+__settle();
+let started = performance.now();
+displayUri(plain);
+const plainMs = performance.now() - started;
+const uri = '\\u009d' + plain;
+__settle();
+const before = __mem();
+started = performance.now();
+let display = displayUri(uri);
+const ms = performance.now() - started;
+const after = __mem();
+const ok =
+  display === plain &&
+  !display.includes('alice') &&
+  displayUri(display) === display;
+display = '';
+__settle();
+const retained = __mem();
+__out({
+  ok,
+  ms,
+  plainMs,
+  dh: (after.heapUsed - before.heapUsed) / 1048576,
+  db: (after.arrayBuffers - before.arrayBuffers) / 1048576,
+  de: (after.external - before.external) / 1048576,
+  dr: (after.rss - before.rss) / 1048576,
+  rh: (retained.heapUsed - before.heapUsed) / 1048576,
+  rb: (retained.arrayBuffers - before.arrayBuffers) / 1048576,
+});`,
+          CHILD_TIMEOUT,
+        );
+
+        expect(result.ok, entry.name).toBe(true);
+        expect(result.ms, entry.name).toBeLessThan(entry.ms);
+        expect(result.ms, entry.name).toBeLessThanOrEqual(
+          Math.max(result.plainMs * 1.6, LINEAR_FLOOR_MS) + LINEAR_FLOOR_MS,
+        );
+        expectMemory(
+          result,
+          {
+            ms: entry.ms,
+            heap: 48,
+            buffers: 40,
+            external: 48,
+            rss: 96,
+          },
+          entry.name,
+        );
+      }
+    },
+    CHILD_TIMEOUT,
+  );
+
+  it(
     'scales linearly for unwarmed 100k vs 400k post-home no-dot gap tokens',
     async () => {
       const time = (n: number): Promise<Timed> =>
@@ -349,9 +499,10 @@ __out({ ms: performance.now() - started, display });`,
       for (const result of [small, large]) {
         expect(result.display).toBe('');
         expect(result.display).not.toContain(USER);
+        expect(displayUri(result.display)).toBe(result.display);
       }
       expect(large.ms).toBeLessThan(2000);
-      expect(large.ms).toBeLessThanOrEqual(small.ms * 8 + 50);
+      expect(large.ms).toBeLessThanOrEqual(linearLimit(small.ms, 8, 50));
     },
     CHILD_TIMEOUT,
   );
@@ -373,8 +524,10 @@ __out({ small: __measured(make(1000000)), large: __measured(make(4000000)) });`,
 
       expect(large.display).toBe('a');
       expect(small.display).toBe('a');
+      expect(displayUri(large.display)).toBe(large.display);
+      expect(displayUri(small.display)).toBe(small.display);
       expect(large.ms).toBeLessThan(1000);
-      expect(large.ms).toBeLessThanOrEqual(small.ms * 8 + 5);
+      expect(large.ms).toBeLessThanOrEqual(linearLimit(small.ms, 8, 5));
     },
     CHILD_TIMEOUT,
   );
@@ -463,9 +616,12 @@ const expected = 'proj/' + segment.repeat(repetition) + 'login.feature';`,
       for (const item of [result.short, result.long]) {
         expect(item.display, name).toBe(expected);
         expect(item.display, name).not.toContain(USER);
+        expect(displayUri(item.display), name).toBe(item.display);
       }
       expect(result.long.ms, name).toBeLessThan(2000);
-      expect(result.long.ms, name).toBeLessThanOrEqual(result.short.ms * 8 + 5);
+      expect(result.long.ms, name).toBeLessThanOrEqual(
+        linearLimit(result.short.ms, 8, 5),
+      );
     },
     CHILD_TIMEOUT,
   );
@@ -497,15 +653,18 @@ __out({
       expect(smallEsc.display).toBe('proj/login.feature');
       expect(largeEsc.display).toBe('proj/login.feature');
       expect(largeEsc.display).not.toContain(USER);
+      expect(displayUri(smallEsc.display)).toBe(smallEsc.display);
+      expect(displayUri(largeEsc.display)).toBe(largeEsc.display);
       expect(largeEsc.ms).toBeLessThan(4000);
-      expect(largeEsc.ms).toBeLessThanOrEqual(smallEsc.ms * 8 + 5);
+      expect(largeEsc.ms).toBeLessThanOrEqual(linearLimit(smallEsc.ms, 8, 5));
 
       for (const result of [smallOsc, largeOsc]) {
         expect(result.display).toBe('a/a/login.feature');
         expect(result.display).not.toContain(USER);
+        expect(displayUri(result.display)).toBe(result.display);
       }
       expect(largeOsc.ms).toBeLessThan(4000);
-      expect(largeOsc.ms).toBeLessThanOrEqual(smallOsc.ms * 8 + 5);
+      expect(largeOsc.ms).toBeLessThanOrEqual(linearLimit(smallOsc.ms, 8, 5));
     },
     CHILD_TIMEOUT,
   );
@@ -526,12 +685,15 @@ __out(${JSON.stringify(sizes)}.map((n) => ({ n, ...__measured(shape(n)) })));`,
 
       for (const result of results) {
         expect(result.display, String(result.n)).toBe('x');
+        expect(displayUri(result.display), String(result.n)).toBe(
+          result.display,
+        );
       }
       const small = results[0]!;
       const large = results[3]!;
       const biggest = results[4]!;
       expect(large.ms).toBeLessThan(2000);
-      expect(large.ms).toBeLessThanOrEqual(small.ms * 12 + 2);
+      expect(large.ms).toBeLessThanOrEqual(linearLimit(small.ms, 12, 2));
       expect(biggest.ms).toBeLessThan(2000);
     },
     CHILD_TIMEOUT,

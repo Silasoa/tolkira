@@ -28,6 +28,8 @@ const agent = readDoc('docs/AGENT-INTERFACE.md');
 const limitations = readDoc('docs/LIMITATIONS.md');
 const architecture = readDoc('docs/ARCHITECTURE.md');
 const backlog = readDoc('docs/BACKLOG.md');
+const redRun = readDoc('openspec/changes/ci-gate-agent-model/red-run-s9.md');
+const tasks = readDoc('openspec/changes/ci-gate-agent-model/tasks.md');
 
 describe('S9 display-URI hardening documentation', () => {
   it('pins the hardened AGENT-INTERFACE display-URI contract and removes the B-067 exclusion', () => {
@@ -795,11 +797,55 @@ describe('S9 display-URI hardening documentation', () => {
       );
       expect(text).toContain('encoded `%2F`/`%5C`');
       expect(text).toContain('case folding is ASCII-letter only');
-      expect(text).toContain('A complete CSI final byte is not retained');
-      expect(text).toContain('a\\u001b[0m%3A/x');
-      expect(text).toContain('does not form `file:`');
+      expect(text).toContain('CSI final-byte retention matrix is explicit');
+      expect(text).toContain(
+        'a bare CSI (no parameters/intermediates) or generic ESC retains its final byte whenever the percent-aware token-start guard `K` matches a token at that byte',
+      );
       expect(text).toMatch(
-        /[Mm]ixed literal\/encoded escape components are paired in one pass/,
+        /[Aa] parameterized CSI \(introducer plus parameter\/intermediate bytes, `ESC \[` or C1 CSI `0x9B`, final byte `0x40`-`0x7E`\) likewise retains a final letter for every `K` match at the token start, named or drive, literal, single-layer or nested percent-encoded/,
+      );
+      expect(text).toContain(
+        'it consumes the final byte only when `K` matched a drive token and the character immediately before the escape is a literal or `%HH`-encoded ASCII letter',
+      );
+      expect(text).toContain(
+        '`a\\u001b[0m%3A/x` displays `x` as drive `a%3A/x`',
+      );
+      expect(text).toContain(
+        '`\\u001b[0f%69le:/home/<user>/proj/login.feature` forms `file:` at token start and de-homes to `proj/login.feature`',
+      );
+      expect(text).toContain(
+        'Non-letter final bytes, including `@`, are consumed with the escape span; a trailing `@` is not retained unconditionally',
+      );
+      expect(text).toContain(
+        'is tracked by the authority position bitset (`AS`) and emits a synthetic `@`',
+      );
+      expect(text).not.toContain('A complete CSI final byte is not retained');
+      expect(text).not.toContain('does not form `file:`');
+      expect(text).toMatch(
+        /[Mm]ixed literal\/encoded escape components are paired in one pass when an encoded escape\/terminator\/separator component is present/,
+      );
+      expect(text).toContain('encoded `%07`, `%1B`, `%2F` and `%5C`');
+      expect(text).toContain(
+        'encoded C1 forms `%C2%9[08BCDEF]` (ST/C1 introducers)',
+      );
+      expect(text).toContain(
+        'nested `%25` layers of those, literal ESC followed by an encoded ESC continuation',
+      );
+      expect(text).toContain(
+        'literal ESC `[` or C1 CSI `0x9B` followed by an encoded CSI byte before the final',
+      );
+      expect(text).toContain(
+        'literal C1 `0x90`, `0x98`, `0x9B`, `0x9D`-`0x9F` or `ESC ]` alone does not trigger pre-decode',
+      );
+      expect(text).toContain(
+        'drive-token base form `[A-Za-z]:[\\\\/]` whose letters, colon and separator may each be literal or percent-encoded',
+      );
+      expect(text).toContain(
+        'nested `%25` chains are matched up to the four-pass cap',
+      );
+      expect(text).toContain('drive separators encoded `%2F`/`%5C`');
+      expect(text).toMatch(
+        /[Aa] literal `\/` or `\\` directly between two removed escape\/control spans stays inside the removed gap instead of acting as a kept separator/,
       );
       expect(text).toContain(
         'file:///home/a%C2%9D/\\u0007lice/proj/login.feature',
@@ -810,6 +856,10 @@ describe('S9 display-URI hardening documentation', () => {
       expect(text).toContain('file://x%2525252541y/a/b');
       expect(text).toContain('x%2525252541y/a/b');
       expect(text).toContain('fresh coverage-free child processes');
+      expect(text).toContain(
+        'each test case or `runPerfChild` call starts a new child, paired small/large timing measurements share one child where `__measured` warms once and reports the median of five runs, and only single-call rows (post-home splits and memory rows) are cold',
+      );
+      expect(text).toContain('100 ms floor');
     }
     expect(agentText).toContain(
       'file:///%2525252568ome/<user>/proj/login.feature',
@@ -851,5 +901,118 @@ describe('S9 display-URI hardening documentation', () => {
       'dist/cli.js` 473,787 B (ceiling 473,820, headroom 33',
     );
     expect(resolved).toContain('3,885 passed / 58 skipped');
+  });
+
+  it('pins the round-11 CSI retention matrix, trigger set, separator gap and perf methodology contract', () => {
+    const agentText = normalized(
+      section(
+        agent,
+        'The summary does not expose absolute input paths.',
+        '## Recommended agent workflow',
+      ),
+    );
+    const limitationsText = normalized(markdownRow(limitations, 'Display URI'));
+    const architectureText = normalized(
+      section(
+        architecture,
+        '- `displayUri` shares `analyzePath`',
+        '- One comparator in `src/text`',
+      ),
+    );
+    const backlogText = normalized(backlog);
+    const evidence = [normalized(redRun), normalized(tasks)];
+
+    for (const text of [agentText, limitationsText, architectureText]) {
+      expect(text).toContain('CSI final-byte retention matrix is explicit');
+      expect(text).toMatch(
+        /[Aa] parameterized CSI \(introducer plus parameter\/intermediate bytes, `ESC \[` or C1 CSI `0x9B`, final byte `0x40`-`0x7E`\) likewise retains a final letter for every `K` match at the token start, named or drive, literal, single-layer or nested percent-encoded/,
+      );
+      expect(text).toContain(
+        'it consumes the final byte only when `K` matched a drive token and the character immediately before the escape is a literal or `%HH`-encoded ASCII letter',
+      );
+      expect(text).toContain(
+        '`a\\u001b[0m%3A/x` displays `x` as drive `a%3A/x`',
+      );
+      expect(text).toContain(
+        '`\\u001b[0f%69le:/home/<user>/proj/login.feature` forms `file:` at token start and de-homes to `proj/login.feature`',
+      );
+      expect(text).toContain(
+        'Non-letter final bytes, including `@`, are consumed with the escape span; a trailing `@` is not retained unconditionally',
+      );
+      expect(text).toContain(
+        'is tracked by the authority position bitset (`AS`) and emits a synthetic `@`',
+      );
+      expect(text).toContain(
+        'encoded C1 forms `%C2%9[08BCDEF]` (ST/C1 introducers)',
+      );
+      expect(text).toContain(
+        'literal C1 `0x90`, `0x98`, `0x9B`, `0x9D`-`0x9F` or `ESC ]` alone does not trigger pre-decode',
+      );
+      expect(text).toContain('nested `%25` layers of those');
+      expect(text).toContain(
+        'each test case or `runPerfChild` call starts a new child, paired small/large timing measurements share one child where `__measured` warms once and reports the median of five runs, and only single-call rows (post-home splits and memory rows) are cold',
+      );
+      expect(text).toContain('100 ms floor');
+      expect(text).toMatch(
+        /[Aa] literal `\/` or `\\` directly between two removed escape\/control spans stays inside the removed gap instead of acting as a kept separator/,
+      );
+    }
+
+    const resolved = normalized(
+      section(
+        backlogText,
+        '**B-067 Display-URI hardening**',
+        '**B-069 Featureless Messages grouping**',
+      ),
+    );
+    for (const text of [resolved, ...evidence]) {
+      expect(text).toContain('Round 11 fixer');
+      expect(text).toMatch(
+        /CSI final-byte retention matrix is exact: a bare CSI \(no parameters\/intermediates\) or generic ESC retains its final byte whenever the percent-aware token-start guard `K` matches a token at that byte/,
+      );
+      expect(text).toContain(
+        'parameterized CSI (introducer plus parameter/intermediate bytes, `ESC [` or C1 CSI `0x9B`, final byte `0x40`-`0x7E`) likewise retains a final letter for every `K` match at the token start, named or drive, literal, single-layer or nested percent-encoded',
+      );
+      expect(text).toContain(
+        'consumes the final byte only when `K` matched a drive token and the character immediately before the escape is a literal or `%HH`-encoded ASCII letter',
+      );
+      expect(text).toContain(
+        '`a\\u001b[0m%3A/x` displays `x` as drive `a%3A/x`',
+      );
+      expect(text).toContain(
+        '`\\u001b[0f%69le:/home/<user>/proj/login.feature` forms `file:` at token start',
+      );
+      expect(text).toContain(
+        'Non-letter final bytes, including `@`, are consumed with the escape span',
+      );
+      expect(text).toContain(
+        'literal C1/OSC introducers alone no longer trigger pre-decode',
+      );
+      expect(text).toContain('encoded C1 forms `%C2%9[08BCDEF]`');
+      expect(text).toContain(
+        'literal ESC `[` or C1 CSI `0x9B` plus an encoded CSI byte before the final',
+      );
+      expect(text).toContain('100 ms ratio floor');
+      expect(text).toContain('literal C1/OSC + `%25`');
+      expect(text).toContain('mixed-undecodable');
+      expect(text).toContain('1011/1011 green');
+      expect(text).toContain(
+        'dist/cli.js` 473,755 B (ceiling 473,820, headroom 65',
+      );
+      expect(text).toContain(
+        'dist/index.js` 403,820 B (ceiling 407,672, headroom 3,852',
+      );
+      expect(text).toContain('task 9.1 stays ticked');
+      expect(text).toContain('task 9.2 stays unchecked pending host rows 1-5');
+      expect(text).not.toContain('A complete CSI final byte is not retained');
+      expect(text).not.toContain(
+        'each measurement in a fresh coverage-free child process',
+      );
+    }
+    expect(resolved).toContain(
+      'explicit out-parameter instead of a hidden module-global',
+    );
+    expect(resolved).toContain('non-`all` `Z` branch became one `%HH` regex');
+    expect(resolved).toContain('text 96.93 %/89.1 %/100 %/97.59 %');
   });
 });
