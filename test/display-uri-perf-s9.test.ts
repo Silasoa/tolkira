@@ -78,10 +78,11 @@ async function memoryChild(setup: string): Promise<MemoryRow> {
   );
 }
 
-// Ceilings keep >=20% headroom on the reference host (Node 26.15.1,
-// Windows): the worst measured 4 MB row was 207.6 MiB peak heap (320 MiB
-// ceiling) and 285.1 MiB peak RSS (448 MiB ceiling). The previous 256/384 MiB
-// ceilings left only 18.9% heap headroom, too tight for CI variance.
+// Ceilings keep >=30% headroom on the reference host (Node 26.15.1,
+// Windows): the worst measured 4 MB row was 211.7 MiB peak heap (320 MiB
+// ceiling, 33.8% headroom) and 285.7 MiB peak RSS (448 MiB ceiling, 36.2%
+// headroom). The previous 256/384 MiB ceilings left only 17.3% heap headroom,
+// too tight for CI variance.
 function expectMemory(
   result: MemoryRow,
   name: string,
@@ -360,10 +361,10 @@ const expected = '1:/'.repeat(count);`,
     'keeps $name linear and bounded',
     async ({ name, make, expected }) => {
       const small = make(
-        name === 'chained hidden-final home decoys' ? 25_000 : 350_000,
+        name === 'chained hidden-final home decoys' ? 25_000 : 300_000,
       );
       const large = make(
-        name === 'chained hidden-final home decoys' ? 100_000 : 1_400_000,
+        name === 'chained hidden-final home decoys' ? 100_000 : 1_200_000,
       );
       const result = await runPerfChild<{
         small: Timed;

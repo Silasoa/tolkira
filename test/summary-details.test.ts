@@ -1488,6 +1488,61 @@ describe('environment, CI metadata and timestamps', () => {
     expect(serialized).not.toMatch(HOSTILE_CONTROLS);
   });
 
+  it('deletes internal controls from environment fields without inserting spaces', async () => {
+    const dir = await tempDir();
+    const file = await writeEnvelopes(
+      dir,
+      'internal-controls.ndjson',
+      messagesEnvelopes({
+        uri: 'features/internal-controls.feature',
+        meta: {
+          protocolVersion: '27.0.2',
+          implementation: {
+            name: 'Pro\tducer',
+            version: '1\t2',
+          },
+          runtime: { name: 'Run\nTime', version: '2\r0' },
+          os: { name: 'Li\u2028\u2029nux', version: '' },
+          cpu: { name: 'x\u000764', version: '' },
+          ci: {
+            name: 'Git\tHub\nActions\r',
+            url: 'https://ci.example.com/runs/42',
+            buildNumber: '42',
+            git: {
+              remote: 'https://github.com/acme/tolkira.git',
+              revision: 'abc\tdef\n123',
+              branch: 'ma\u2028in',
+              tag: 'v1\u00072',
+            },
+          },
+        },
+        scenarios: [
+          {
+            id: 'internal-controls',
+            name: 'internal controls scenario',
+            attempts: [{ status: 'PASSED' }],
+          },
+        ],
+      }),
+    );
+    const summary = await summarizeDetails(file);
+
+    expect(summary.environment).toEqual({
+      producer: 'Producer 12',
+      runtime: 'RunTime 20',
+      os: 'Linux',
+      cpu: 'x64',
+      protocol: '27.0.2',
+      ci: {
+        name: 'GitHubActions',
+        url: 'https://ci.example.com/runs/42',
+        revision: 'abcdef123',
+        branch: 'main',
+        tag: 'v12',
+      },
+    });
+  });
+
   it('de-homes and rejects path-like metadata strings', async () => {
     const dir = await tempDir();
     const file = await writeEnvelopes(

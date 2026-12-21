@@ -2,6 +2,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { StepDefinitionPatternType } from '@cucumber/messages';
 import { afterEach, describe, expect, it } from 'vitest';
+import { compareBaseline, readBaseline } from '../src/baseline.js';
 import { generate } from '../src/compat/cucumber-html-reporter.js';
 import { displayUri } from '../src/display-path.js';
 import { parseLegacyJson } from '../src/input/legacy.js';
@@ -486,7 +487,7 @@ describe('S9 display-URI hardening surfaces', () => {
     );
   });
 
-  it('treats pre-hardening edge and encoded display baselines as different identities and matches hardened baselines', async () => {
+  it('treats changed fallback feature names and stale stored feature text as different identities while matching re-normalised baseline URIs', async () => {
     const dir = await makeTempDir('tolkira-display-baseline-');
     const input = await writeText(
       dir,
@@ -630,6 +631,129 @@ describe('S9 display-URI hardening surfaces', () => {
     expect(matchRun.code, matchRun.stderr).toBe(0);
     expect(parsedSummary(matchRun.stdout).baseline?.counts).toMatchObject({
       other: 1,
+      notInThisRun: 0,
+      added: 0,
+    });
+  });
+
+  it('re-normalises stored baseline URIs through displayUri when read and listed', async () => {
+    const dir = await makeTempDir('tolkira-display-baseline-re-normalise-');
+    const baselinePath = await writeText(
+      dir,
+      'encoded-read.json',
+      JSON.stringify({
+        schemaVersion: 2,
+        status: 'passed',
+        scenarios: [
+          {
+            feature: 'proj/login x.feature',
+            name: 'absolute encoded URI',
+            uri: 'file:///home/alice/proj/login%20x.feature',
+            status: 'passed',
+            executed: true,
+          },
+          {
+            feature: 'proj/login x.feature',
+            name: 'relative encoded URI',
+            uri: 'proj/login%20x.feature',
+            status: 'passed',
+            executed: true,
+          },
+        ],
+      }),
+    );
+    expect((await readBaseline(baselinePath)).scenarios).toEqual([
+      expect.objectContaining({ uri: 'proj/login x.feature' }),
+      expect.objectContaining({ uri: 'proj/login x.feature' }),
+    ]);
+
+    const current = await writeText(
+      dir,
+      'current.ndjson',
+      featurelessNdjson({
+        id: 'current-row',
+        uri: 'features/current.feature',
+        name: 'current row',
+        status: 'PASSED',
+      }),
+    );
+    const run = await cli([current, '--json', '--baseline', baselinePath]);
+    expect(run.code, run.stderr).toBe(0);
+    const summary = parsedSummary(run.stdout);
+    expect(summary.baseline).toBeDefined();
+    if (!summary.baseline) return;
+    expect(summary.baseline.counts.notInThisRun).toBe(2);
+    expect(summary.baseline.notInThisRun.map((row) => row.uri)).toEqual([
+      'proj/login x.feature',
+      'proj/login x.feature',
+    ]);
+
+    const direct = compareBaseline(
+      {
+        schemaVersion: 2,
+        status: 'passed',
+        scenarios: [
+          {
+            feature: 'proj/login x.feature',
+            name: 'raw stored URI',
+            uri: 'proj/login%20x.feature',
+            status: 'passed',
+            executed: true,
+          },
+        ],
+      },
+      [],
+    );
+    expect(direct.block.counts.notInThisRun).toBe(1);
+    expect(direct.block.notInThisRun).toEqual([
+      expect.objectContaining({ uri: 'proj/login x.feature' }),
+    ]);
+  });
+
+  it('pairs repeated baseline rows after re-normalising stored and current display URIs', () => {
+    const comparison = compareBaseline(
+      {
+        schemaVersion: 2,
+        status: 'passed',
+        scenarios: [
+          {
+            feature: 'Repeated feature',
+            name: 'repeated row',
+            uri: 'proj/login%20x.feature',
+            status: 'passed',
+            executed: true,
+          },
+          {
+            feature: 'Repeated feature',
+            name: 'repeated row',
+            uri: 'proj/login%20y.feature',
+            status: 'passed',
+            executed: true,
+          },
+        ],
+      },
+      [
+        {
+          id: 'current-x',
+          feature: 'Repeated feature',
+          name: 'repeated row',
+          uri: 'file:///home/alice/proj/login%20x.feature',
+          status: 'passed',
+          executed: true,
+        },
+        {
+          id: 'current-y',
+          feature: 'Repeated feature',
+          name: 'repeated row',
+          uri: 'file:///home/alice/proj/login%20y.feature',
+          status: 'passed',
+          executed: true,
+        },
+      ],
+    );
+    expect(comparison.block.counts).toMatchObject({
+      other: 2,
+      ambiguous: 0,
       notInThisRun: 0,
       added: 0,
     });
