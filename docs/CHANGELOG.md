@@ -3,6 +3,32 @@
 All notable changes to Tolkira are recorded here. The format follows
 Keep a Changelog and the project uses semantic versioning.
 
+## [Unreleased]
+
+### Changed
+
+- Display-URI analysis now canonicalizes and then redacts once on a canonical
+  stream of visible code points plus internal GAP tokens: fixed-point strict
+  UTF-8 percent decoding with gap absorption, a terminal/control state
+  machine (including the CSI drive-colon guard, unterminated 7-bit/8-bit
+  strings consuming the remainder, and removal of controls, noncharacters and
+  lone surrogates), and one gap-aware redaction pass shared by `displayUri`
+  and `analyzePath`. Absolute, `file:`, drive, UNC and authority display
+  URIs emit canonical decoded visible text (`features/caf%C3%A9.feature` ->
+  `features/café.feature`, `file:///home/<user>/proj/login%20x.feature` ->
+  `proj/login x.feature`, invalid bytes stay literal). Relative paths are
+  never home/drive/file/dot-redacted; they emit canonical visible text trimmed
+  at both ends and return byte-identical only when the canonical visible text
+  equals the input (including scheme-like `http://host/path`). Hidden
+  authority home markers keep home-root meaning through the synthetic home
+  pipeline, and an authority `@` fold is scoped with ordinary path `@`
+  preserved where a home marker appears earlier (accepted privacy-first
+  over-drops are documented in `LIMITATIONS.md`). Baselines whose
+  repeated-row identity used an encoded, edge or relative-canonical display
+  URI are different identities and need re-baselining with 0.9.0; there is no
+  automatic migration. Raw model URIs, attachment/log bodies and compatibility
+  sidecar raw URIs stay unchanged.
+
 ## [0.8.0] - 2026-12-19
 
 ### Added

@@ -113,8 +113,9 @@ line adds source properties in fixed order
 `file=<display URI>,line=<line>[,col=<column>],title=<title>` for both errors
 and notices (`col` only when the producer supplied a positive column). The
 `file=` value is the report-relative, de-homed display URI, never an absolute or
-cwd path. GitHub's workspace file mapping from that display URI is best-effort:
-a shortened or outside path may not resolve to a file in the workspace. Scenarios
+cwd path. Decoded display URIs may contain spaces or Unicode; GitHub's
+workspace file mapping from that display URI is best-effort, and a shortened,
+spaced or outside path may not resolve to a file in the workspace. Scenarios
 without a valid positive line or with an empty URI keep the location-less bytes.
 JUnit inputs never invent a line.
 
