@@ -341,12 +341,14 @@ retried rows, CSP script end-tag parser S21), CI label/safety corrections
 (GitHub control sanitisation and label alignment are separable changes),
 baseline-present outputs, public docs/metadata and the version bump. Migration
 notes: featureless Messages baselines with `feature: ""`, blank-named
-real-feature baselines (`feature: ""`/whitespace), stored baseline display URIs
-whose text differs after re-normalisation through `displayUri` (including
-decoded relative percent escapes/backslashes and `file:` scheme forms), and
-baselines created under a different Playwright grouping mode need regeneration
-with 0.9.0; old baseline fallbacks may still render stale user-name text until
-then, with no automatic migration.
+real-feature baselines (`feature: ""`/whitespace) and baselines created under a
+different Playwright grouping mode need regeneration with 0.9.0. Other stored
+baseline URIs are re-normalised through `displayUri` when compared, so old
+encoded URIs still match where the rest of the identity agrees; mismatches
+arise only where the stored fallback `feature` text changed or the old stored
+display text, after re-normalisation, still differs from the current display
+text. Old baseline fallbacks may still render stale user-name text until
+re-baselined with 0.9.0; there is no automatic migration.
 
 ## Deferred with reason
 
@@ -475,9 +477,11 @@ are written Red first.
    `counts.features` (re-baseline old featureless `feature: ""` and
    blank-named real-feature `feature: ""`/whitespace baselines); display-URI
    hardening re-normalises stored baseline URIs through `displayUri` when
-   compared, so mismatches arise only where the fallback feature changed or the
-   old stored display text differs after re-normalisation (re-baseline those
-   with 0.9.0); S21 fixes CSP script end-tag parsing. Alerts #2/#4/#5 dismissed as
+   compared, so mismatches arise only where the stored fallback feature text
+   changed or the old stored display text, after re-normalisation, still
+   differs from the current display text; old baseline fallbacks may still
+   render stale user-name text until re-baselined with 0.9.0 (no automatic
+   migration); S21 fixes CSP script end-tag parsing. Alerts #2/#4/#5 dismissed as
    test-only.
 8. **D8 — Workflows (chosen):** CodeQL **advanced configuration** via committed
    `.github/workflows/codeql.yml` (`javascript-typescript` + `actions`,

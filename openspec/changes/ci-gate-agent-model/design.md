@@ -1320,11 +1320,12 @@ Removed residuals and what replaces them:
   `AGENT-INTERFACE.md`):** the internal `GAP` token is never emitted; leading
   `GAP` tokens are retained during matching and omitted on emission; absolute
   display text is decoded canonical text, and stored baseline URIs are
-  re-normalised through `displayUri` when compared, so some old encoded URIs
-  still match while mismatches arise only where the fallback feature changed or
-  the old stored display text differs after re-normalisation; old baseline
-  fallbacks may still render stale user-name text until re-baselined with
-  0.9.0 (no automatic migration); unterminated 8-bit C1 strings consume the
+  re-normalised through `displayUri` when compared, so old encoded baseline
+  URIs still match while mismatches arise only where the fallback feature
+  changed or the old stored display text, after re-normalisation, still differs
+  from the current display text; old baseline fallbacks may still render stale
+  user-name text until re-baselined with 0.9.0 (no automatic migration);
+  unterminated 8-bit C1 strings consume the
   remainder; the hidden-separator fold over-drops the merged segment and the
   encoded-separator authority `@` fold drops pre-`@` userinfo across segments
   `0..k` when segment `0` is non-empty and the first later segment containing a
@@ -1477,13 +1478,17 @@ above):
 
 **Migration note.** Absolute, `file:`, drive, UNC and authority display URIs
 now emit canonical decoded visible text. Stored baseline URIs are re-normalised
-through `displayUri` when compared, so some old encoded URIs still match;
-mismatches arise only where the fallback feature changed or the old stored
-display text differs after re-normalisation (for example a stored
-`proj/login%20x.feature` differs from its re-normalised `proj/login x.feature`
-identity). Old baseline fallbacks may still render stale user-name text until
-re-baselined with 0.9.0; there is no automatic migration. Relative URIs whose
-canonical visible text equals the input remain
+through `displayUri` when read and compared, so old encoded URIs still match
+when the rest of the identity agrees (a stored `uri` of
+`proj/login%20x.feature` re-normalises to `proj/login x.feature` and matches a
+current `proj/login x.feature`). Mismatches arise only where the stored
+fallback `feature` field changed (for example stored
+`proj/login%20x.feature` vs the current `proj/login x.feature`) or the old
+stored display text, after re-normalisation, still differs from the current
+display text (for example old `alice/proj/login.feature` vs current
+`proj/login.feature`). Old baseline fallbacks may still render stale user-name
+text until re-baselined with 0.9.0; there is no automatic migration.
+Relative URIs whose canonical visible text equals the input remain
 byte-identical; relative URIs with valid percent escapes, backslashes, controls
 or edge whitespace are canonicalized (`features/caf%C3%A9.feature` ->
 `features/café.feature`, `features/login%20x.feature` -> `features/login x
@@ -1498,11 +1503,12 @@ than collapsing them to spaces), and intentionally changes unterminated 8-bit
 C1 string handling as listed above. Accepted trade-offs are recorded in
 `LIMITATIONS.md`/`AGENT-INTERFACE.md`: internal `GAP` is never emitted, leading
 `GAP` tokens are retained for matching, stored baseline URIs are re-normalised
-through `displayUri` when compared so some old encoded baselines still match and
-mismatches arise only where the fallback feature changed or the old display
-text differs after re-normalisation (old baseline fallbacks may still render
-stale user-name text until re-baselined with 0.9.0; no automatic migration),
-unterminated 8-bit C1 strings consume the remainder, the
+through `displayUri` when compared so old encoded baselines still match while
+mismatches arise only where the fallback feature changed or the old stored
+display text, after re-normalisation, still differs from the current display
+text (old baseline fallbacks may still render stale user-name text until
+re-baselined with 0.9.0; no automatic migration), unterminated 8-bit C1
+strings consume the remainder, the
 hidden-separator fold over-drops the merged segment, the encoded-separator
 authority `@` fold drops pre-`@` userinfo across segments `0..k` when segment
 `0` is non-empty and the first later `@`-bearing segment is `k` (ordinary path
@@ -1526,11 +1532,13 @@ is out of S9 scope.
 #### 5.3.4 Performance, tests, bundles and docs
 
 - **Test impact and rewrite plan:** `s9-revision-plan.md` inventories the
-  current 136 non-perf S9 tests (110 hardening, 8 base, 4 UTF-8, 5 CLI, 9
-  docs-pin) plus 31 perf tests, classifies preserved privacy invariants versus
-  obsolete raw-slice/four-pass/cache/internal-comment assertions, and lists the
-  new test categories, integration surfaces, fixture additions and effort
-  estimate. The revision keeps a strong adversarial privacy corpus (not dropping
+  rewritten S9 suite (622 non-perf tests across six files: 373 hardening, 141
+  base, 33 UTF-8, 12 CLI, 7 public docs-pin and 56 edge-extra cases; 13 perf
+  declarations expanding to 50 executed rows), classifies preserved privacy
+  invariants versus obsolete raw-slice/four-pass/cache/internal-comment
+  assertions, and lists the new test categories, integration surfaces, fixture
+  additions and effort estimate. The revision keeps a strong adversarial
+  privacy corpus (not dropping
   user-name leak classes) but rewrites expected display outputs to canonical
   decoded text and replaces all internal helper/source-comment pins with public
   behavior/example pins. Integration tests must cover the shared canonical
@@ -1553,15 +1561,17 @@ is out of S9 scope.
   token splits including many adjacent gaps in one segment, repeated `file:`/
   home/drive/authority markers and separators, overlong/invalid UTF-8
   (`%E0%80%80`, `%FF`, `%C3%28`, truncated bytes), and 4 MB single long-segment
-  memory rows. Report declarations versus executed cases separately (for
-  example 12–16 `it` declarations expanding to 20–30 executed rows through
-  `it.each`), give every 4 MB/memory row an explicit timeout, and use absolute
-  ceilings with headroom (and, where used, generous median-ratio scaling with a
-  100 ms floor), never single-sample ratio guards under coverage; quadratic
-  regressions must exceed the linear ceilings. Current 4 MB memory ceilings are
-  320 MiB peak heap and 448 MiB peak RSS (raised from 256/384 after the fixer
-  measured 207.6 MiB worst peak heap/short headroom; measured worst RSS is
-  285.1 MiB). Remove or reuse the orphan
+  memory rows. Report declarations versus executed cases separately (13
+  `it`/`it.each` declarations expanding to 50 executed rows), give every 4
+  MB/memory row an explicit timeout, and use absolute ceilings with headroom
+  plus calibrated 4x median scaling pairs (small medians 26–35 ms on the
+  reference host with a `small * 12 + 20 ms` guard), never single-sample ratio
+  guards under coverage; quadratic regressions must exceed the linear
+  ceilings. Current 4 MB memory ceilings are 320 MiB peak heap and 448 MiB peak
+  RSS (raised from 256/384 after the fixer measured 211.7 MiB worst peak heap
+  and 285.7 MiB worst peak RSS; headroom 33.8%/36.2%, peak
+  arrayBuffers/external 19.07 MiB under 96/128 MiB ceilings, retained heap
+  9.0 MiB under 64 MiB). Remove or reuse the orphan
   `test/display-uri-timing-s9.ts` once `test/display-uri-s9.test.ts` drops its
   timing import (knip must stay clean) and keep `test/display-uri-perf-child-s9.ts`
   imported by the perf test.
@@ -2017,10 +2027,14 @@ S20 (after every slice including S21 is green and reviewed):
   list intentional default changes (B-078 + SVG ReDoS, B-069, B-067, B-076
   retried rows, CSP end-tag parser S21, GitHub annotation sanitisation, CI
   labels, baseline-present outputs) and all new opt-in flags; include baseline
-  re-baseline notes for featureless `feature: ""` and blank/whitespace-only
-  real-feature-name baselines, changed edge display URIs (including decoded
-  relative percent escapes/backslashes and `file:` scheme forms) and Playwright
-  grouping mode; record S7's override of B-078's dedicated-change
+  migration notes for featureless `feature: ""` and blank/whitespace-only
+  real-feature-name baselines and Playwright grouping-mode baselines; other
+  stored baseline URIs are re-normalised through `displayUri` when compared, so
+  mismatches arise only where the fallback feature changed or the old stored
+  display text, after re-normalisation, still differs from the current display
+  text; old baseline fallbacks may still render stale user-name text until
+  re-baselined with 0.9.0 (no automatic migration); record S7's override of
+  B-078's dedicated-change
   note, CodeQL weekly-schedule override of B-073 and Scorecard public
   publishing (`publish_results: true`, job-scoped `id-token: write`, no new
   weekly cron); user must approve the final 0.9.0 release before
@@ -2162,8 +2176,12 @@ open before implementation. PIR + DXR and Red tests still gate code.
   decode, VT-style terminal stripping, leading-GAP retention and letter-only
   substitution, gap-aware one-pass home/authority/drive/dot rules with scoped
   authority `@` fold preserving ordinary path `@`; clean relative byte identity
-  and scheme-like relative fast path; decoded canonical absolute display; old
-  edge/encoded-display baselines re-baselined), S21 HTML-compliant CSP
+  and scheme-like relative fast path; decoded canonical absolute display;
+  stored baseline URIs re-normalised through `displayUri` when compared, so
+  mismatches arise only where the fallback feature changed or the old stored
+  display text, after re-normalisation, still differs from the current display
+  text, and old baseline fallbacks may still render stale user-name text until
+  re-baselined with 0.9.0; no automatic migration), S21 HTML-compliant CSP
   script end-tag scanner (CodeQL alert #3; alerts #2/#4/#5 dismissed
   test-only).
 - **Why:** fixes the actual safety/correctness holes and both open code alerts,
@@ -2248,7 +2266,7 @@ open before implementation. PIR + DXR and Red tests still gate code.
 | `--fail-on` exit 3 precedence/stdout purity | Plan validation before reads; evaluate gate after successful writes using scenario-or-overall-status match; hook-only failed matches `failed` not `unknown`; 1 overrides 3; pure machine stdout tests; manifest gate block; docs/CI examples pinned |
 | Source extraction mismatch across adapters | Shared location/rule/background rules in input specs; reuse index/model helpers; no invented line 1; JUnit no line; fixtures per adapter; legacy screenshots/attachments preserved |
 | Index path encoding/cross-volume/partial writes | Relative only via path.relative + RFC 3986 encoding; pre-write planning error; POSIX/Windows tests; no cwd in bytes; atomic writer/error naming; planned manifest link documented/tested with later-failure partial-output behavior (D5) |
-| B-067 canonicalize-then-redact correctness/privacy/perf or breaking relative URIs | Single canonical stream -> one redaction pass -> shared display/analysis result; fixed-point all-layer gap-transparent percent decode + explicit VT state machine (CSI drive-colon guard skipping removable controls/escape spans, lone surrogates) + leading-GAP retention/letter-only substitution and gap-aware markers/dot/home; scoped fail-closed authority `@` fold preserving ordinary path `@`, concrete `file:home/<user>` forms and drive-before-`mnt` removal order; relative paths never home/drive/file/dot-redacted (canonicalized/trimmed only; scheme-like relative fast path preserved); idempotence/relative-fast-path golden tests; adversarial privacy corpus and fuzz; fresh-child linear/scaling/memory rows on Node 22/24/26 and Windows Node 22 with absolute ceilings; attachment/log/compat raw invariants; bundle within existing ceilings with early checkpoint; `dist/display-path.d.ts` byte-identical; host inspection; baseline re-normalisation/re-baseline note for changed encoded/edge and relative canonical display URIs |
+| B-067 canonicalize-then-redact correctness/privacy/perf or breaking relative URIs | Single canonical stream -> one redaction pass -> shared display/analysis result; fixed-point all-layer gap-transparent percent decode + explicit VT state machine (CSI drive-colon guard skipping removable controls/escape spans, lone surrogates) + leading-GAP retention/letter-only substitution and gap-aware markers/dot/home; scoped fail-closed authority `@` fold preserving ordinary path `@`, concrete `file:home/<user>` forms and drive-before-`mnt` removal order; relative paths never home/drive/file/dot-redacted (canonicalized/trimmed only; scheme-like relative fast path preserved); idempotence/relative-fast-path golden tests; adversarial privacy corpus and fuzz; fresh-child linear/scaling/memory rows on Node 22/24/26 and Windows Node 22 with absolute ceilings; attachment/log/compat raw invariants; bundle within existing ceilings with early checkpoint; `dist/display-path.d.ts` byte-identical; host inspection; baseline re-normalisation through `displayUri` when compared (mismatches only where the fallback feature changed or the old stored display text, after re-normalisation, still differs from the current display text; old baseline fallbacks may render stale user-name text until re-baselined with 0.9.0; no automatic migration) |
 | B-078 platform differences (FIFO/device/symlink) and SVG ReDoS | Non-blocking open + fstat handle checks + bounded read loop; linear/backtracking-free SVG prefix scanner with adversarial `<!--`/`-->` fixtures and bounded-time/iteration regression; POSIX tests skips on Windows; growth/symlink swap fixtures; no partial outputs; S7 override of B-078 dedicated-change note recorded |
 | B-069 subtle model/summary divergence | One shared synthetic feature key/fallback helper for model and summary; fixture asserts HTML feature/scenario + summary counts/feature; normal goldens unchanged; migration note and re-baseline old featureless/blank-named real-feature `feature: ""`/whitespace baselines |
 | S21 CSP script hash parsing | Linear HTML-compliant start/end-tag scanner; regression tests for `</script >`, `</script foo>`, `</script/>`, `</SCRIPT>`, `</scriptx>`, quoted `>` attributes, later scripts; ordinary report CSP bytes unchanged |

@@ -70,29 +70,26 @@ No production, test, docs or old `red-run-s9.md` file was changed in this step.
 
 ## Measured current S9 suite
 
-`npx vitest list` (non-perf files) and declaration/expansion counting on
-2026-12-21:
+Measured after the round-2 rewrite on 2026-12-21 (`vitest run --reporter=json`
+for non-perf files; fresh-child perf run for the perf matrix):
 
-- **136 non-perf tests** in five files: 110
-  `test/display-uri-hardening-s9.test.ts`, 8
-  `test/display-uri-s9.test.ts`, 4 `test/display-uri-utf8-s9.test.ts`, 5
-  `test/display-uri-cli-s9.test.ts`, 9 `test/display-uri-docs-s9.test.ts`.
-- **31 perf cases** in `test/display-uri-perf-s9.test.ts` (18 plain `it(...)`
-  declarations + two `it.each` groups of 8 and 5 rows; the earlier "20/31"
-  note counts 20 declarations including the two `it.each` declarations vs 31
-  executed cases). Total executed S9 cases today: **167** (if only the 20 perf
-  declarations are counted the total is 156; the 31 expanded cases are the
-  ones that run).
-- `test/display-uri-docs-s9.test.ts` currently pins **597 expectations** across
-  `docs/AGENT-INTERFACE.md`, `docs/LIMITATIONS.md`, `docs/ARCHITECTURE.md`,
-  `docs/BACKLOG.md`, `red-run-s9.md`, `tasks.md`, `src/display-path.ts` and
-  `src/text.ts` (including exact source comments/legend and round evidence).
+- **622 non-perf S9 tests** across six files: 373
+  `test/display-uri-hardening-s9.test.ts`, 141
+  `test/display-uri-s9.test.ts`, 33 `test/display-uri-utf8-s9.test.ts`, 12
+  `test/display-uri-cli-s9.test.ts`, 7
+  `test/display-uri-docs-s9.test.ts` and 56
+  `test/display-uri-extra-s9.test.ts` executed cases (including table rows).
+- **50 perf cases** in `test/display-uri-perf-s9.test.ts` (13 `it`/`it.each`
+  declarations expanding to 50 executed rows in fresh coverage-free children).
+- `test/display-uri-docs-s9.test.ts` pins public docs/examples only (7 tests;
+  no `src/` comment reads, helper names or round-history pins).
 
 ## Impact classification
 
-### `test/display-uri-cli-s9.test.ts` (5 tests) — preserve
+### `test/display-uri-cli-s9.test.ts` (pre-rewrite 5 tests; now 12) — preserve and extend
 
-All five tests encode still-required behavior and stay as acceptance tests:
+The original five tests encoded still-required behavior and stay as acceptance
+tests:
 
 - user name absent from HTML/summary/model fallback/copy metadata while log
   bodies and raw model URIs stay unchanged;
@@ -100,9 +97,10 @@ All five tests encode still-required behavior and stay as acceptance tests:
 - CLI JSON/report/Markdown/GitHub/Azure/generic CI surfaces leak no edge user
   name;
 - stored baseline URIs are re-normalised through `displayUri` when compared,
-  so some old encoded URIs still match while mismatches arise only where the
-  fallback feature changed or the old stored display text differs after
-  re-normalisation;
+  so old encoded URIs still match where the rest of the identity agrees while
+  mismatches arise only where the stored fallback feature text changed or the
+  old stored display text, after re-normalisation, still differs from the
+  current display text;
 - compat sidecar raw URI stays unchanged while the report display URI is
   hardened.
 
@@ -122,7 +120,7 @@ surface. Extend surface coverage beyond HTML/summary/model/CI/compat:
   report/summary display is hardened). Keep the raw log/attachment/model/
   sidecar assertions unchanged.
 
-### `test/display-uri-s9.test.ts` (8 expanded tests) — preserve + rewrite outputs
+### `test/display-uri-s9.test.ts` (pre-rewrite 8 declarations; now 141 executed cases) — preserve + rewrite outputs
 
 Keep the table structure and every privacy case class; update expected values:
 
@@ -165,7 +163,7 @@ Keep the table structure and every privacy case class; update expected values:
   `test/display-uri-timing-s9.ts` import orphans that file: delete it or reuse
   it in a new test so knip stays clean.
 
-### `test/display-uri-utf8-s9.test.ts` (4 expanded tests) — rewrite expectations
+### `test/display-uri-utf8-s9.test.ts` (pre-rewrite 4 declarations; now 33 executed cases) — rewrite expectations
 
 Privacy/decoding property preserved; old raw-slice wording removed:
 
@@ -178,7 +176,7 @@ Privacy/decoding property preserved; old raw-slice wording removed:
 - remove `raw slices`/resume-in-later-pass wording and fixtures that depend on
   raw span preservation.
 
-### `test/display-uri-hardening-s9.test.ts` (110 tests, 32 describe blocks)
+### `test/display-uri-hardening-s9.test.ts` (pre-rewrite 110 tests; now 15 declarations / 373 executed cases)
 
 **Preserve privacy invariants (re-express expected outputs):**
 
@@ -289,11 +287,12 @@ Privacy/decoding property preserved; old raw-slice wording removed:
   round-specific duplicate rows; consolidate into table-driven privacy,
   state-machine and idempotence tables.
 
-### `test/display-uri-docs-s9.test.ts` (9 tests, 597 expectations) — obsolete pins
+### `test/display-uri-docs-s9.test.ts` (pre-rewrite 9 tests, 597 expectations; now 7 public-contract tests) — obsolete pins replaced
 
-The current file pins implementation comments, round histories and old
-four-pass prose; keep none of the 597 assertions as-is. Replace with public
-contract tests (about 5–6 tests) reading docs only, never `src/`:
+The pre-rewrite file pinned implementation comments, round histories and old
+four-pass prose; the rewritten file keeps none of the 597 assertions and instead
+replaces them with public contract tests (7 tests) reading docs only, never
+`src/`:
 
 - `AGENT-INTERFACE.md` display-URI/migration contract: relative-never-redaction
   and fast-path canonical-text condition, relative-with-gaps home/dot/drive/
@@ -336,12 +335,13 @@ contract tests (about 5–6 tests) reading docs only, never `src/`:
 - assert public examples only, not internal function names, source legend or
   historical round numbers.
 
-### `test/display-uri-perf-s9.test.ts` (31 cases) — rewrite entirely
+### `test/display-uri-perf-s9.test.ts` (pre-rewrite 31 cases; now 13 declarations / 50 executed rows) — rewritten entirely
 
-All 31 rows target the removed raw-map/ring/cache/gap-cleanup implementation
-(offset-map allocation, 256-entry cache churn, provisional-separator shape,
-`fillp` nesting, post-home no-dot gap, C1/CSI retention, raw ceiling evidence
-strings). Replace with fresh-child absolute-ceiling rows:
+The old 31 rows targeted the removed raw-map/ring/cache/gap-cleanup
+implementation (offset-map allocation, 256-entry cache churn,
+provisional-separator shape, `fillp` nesting, post-home no-dot gap, C1/CSI
+retention, raw ceiling evidence strings). The rewritten file uses fresh-child
+absolute-ceiling rows:
 
 1. malformed percent segments (`%ZZ/`, `%`, `%2`) at 1/2/4/8 MB;
 2. nested `%25` chains and multi-layer markers (depth 5/8/16) plus deep
@@ -364,15 +364,17 @@ strings). Replace with fresh-child absolute-ceiling rows:
 
 Target roughly 12–16 perf test declarations covering the matrix via `it.each`
 with per-row absolute ceilings and recorded headroom; report declarations
-versus executed cases separately (for example 12–16 declarations expanding to
-20–30 executed rows). Current measurement is 46 executed rows in fresh
-coverage-free children. 4 MB memory ceilings are 320 MiB peak heap and 448 MiB
-peak RSS (raised from 256/384 on 2026-12-21 because the measured worst row was
-207.6 MiB peak heap = 18.9% headroom; the new ceilings leave 35.1% heap and
-36.4% RSS headroom; worst measured 285.1 MiB peak RSS, retained heap 11.7 MiB,
-peak arrayBuffers 0 MiB, peak external 0.06 MiB). Give every 4 MB/memory row
-an explicit timeout; keep the whole perf file within the CI check budget on
-Linux Node 22/24/26 and record Windows Node 22 coverage/evidence. Keep `test/display-uri-perf-child-s9.ts`
+versus executed cases separately (13 `it`/`it.each` declarations expand to 50
+executed rows). Current measurement is 50 executed rows in fresh coverage-free
+children; scaling pairs use calibrated 4× inputs with a `small * 12 + 20 ms`
+median guard and absolute ceilings. 4 MB memory ceilings are 320 MiB peak heap
+and 448 MiB peak RSS (raised from 256/384 on 2026-12-21 because the measured
+worst row was 211.7 MiB peak heap, 17.3% headroom under the old ceiling; the
+new ceilings leave 33.8% heap and 36.2% RSS headroom; worst measured 285.7 MiB
+peak RSS, retained heap 9.0 MiB, peak arrayBuffers/external 19.07 MiB). Give
+every 4 MB/memory row an explicit timeout; keep the whole perf file within the
+CI check budget on Linux Node 22/24/26 and record Windows Node 22
+coverage/evidence. Keep `test/display-uri-perf-child-s9.ts`
 imported by the perf test; delete or reuse `test/display-uri-timing-s9.ts` when
 the base test drops its import so knip stays clean.
 
@@ -525,11 +527,12 @@ the base test drops its import so knip stays clean.
   matching (including inside `%HH` recognition), and `GAP` substitution for
   `[A-Za-z]:`/`file:` is restricted to swallowed letters with a visible colon.
 - Absolute display text is decoded canonical visible text; stored baseline URIs
-  are re-normalised through `displayUri` when compared, so some old encoded URIs
-  still match while mismatches arise only where the fallback feature changed or
-  the old stored display text differs after re-normalisation; old baseline
-  fallbacks may still render stale user-name text until re-baselined with 0.9.0
-  (no automatic migration).
+  are re-normalised through `displayUri` when compared, so old encoded URIs
+  still match where the rest of the identity agrees while mismatches arise only
+  where the stored fallback feature text changed or the old stored display
+  text, after re-normalisation, still differs from the current display text;
+  old baseline fallbacks may still render stale user-name text until
+  re-baselined with 0.9.0 (no automatic migration).
 - Unterminated 8-bit C1 string introducers consume the remainder (privacy-safe;
   changes the old introducer-only behavior).
 - Hidden-separator fold over-drops the merged segment, and the scoped
@@ -636,7 +639,7 @@ the base test drops its import so knip stays clean.
 - Bundles: `dist/cli.js` 479,370 B (ceiling 479,500, headroom 130),
   `dist/index.js` 409,435 B (ceiling 409,500, headroom 65), compat 18,367/300
   B; `src/display-path.ts` 1,118 physical lines (waiver stays operative);
-  full `npm run check` green (3638 passed, 58 skipped); docs stale scan 0 hits;
+  full `npm run check` green (3641 passed, 58 skipped); docs stale scan 0 hits;
   strict OpenSpec validation valid. Node 22/24/26 Linux and Windows Node 22 CI
   matrix evidence remains after push; 22.5 stays unticked.
 
@@ -659,8 +662,7 @@ spec examples, test rows and fuzz seeds without a new harness, so the effort
 estimate above is unchanged (it fits within the existing TDD-Red/implementer
 estimates).
 
-Test-suite size target after rewrite: about 90–120 non-perf S9 tests (privacy
-matrix rows remain; duplicate raw-internal rows and obsolete docs tests are
-removed) and 12–16 perf declarations covering the larger input matrix. No tests
-were edited in this spec task; current pins are expected to stay green until
-the TDD-Red step intentionally replaces them.
+Test-suite size after rewrite: 13 perf declarations covering 50 executed rows
+and 622 non-perf executed cases (373 hardening, 141 base, 33 UTF-8, 12 CLI, 7
+docs-pin, 56 edge-extra) across six files. The spec task itself edited no tests;
+the TDD-Red step later replaced the old pins.

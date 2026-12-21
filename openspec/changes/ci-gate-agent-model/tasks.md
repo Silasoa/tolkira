@@ -1406,9 +1406,14 @@ body tests (no re-pin needed), and is closed.
   feature-rich single-file report; S20 re-baselines final pre/post sizes.
 - [ ] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)
   with migration notes (no breaking schema; featureless baselines with
-  `feature: ""` and blank/whitespace-only real-feature-name baselines, different
-  Playwright grouping mode and stored display URIs changed after displayUri
-  re-normalisation need re-baselining; S7 B-078 override, CodeQL weekly-schedule B-073
+  `feature: ""`, blank/whitespace-only real-feature-name baselines and
+  different Playwright grouping mode need re-baselining; other stored baseline
+  URIs are re-normalised through `displayUri` when compared, so mismatches
+  arise only where the stored fallback feature text changed or the old stored
+  display text, after re-normalisation, still differs from the current display
+  text; old baseline fallbacks may still render stale user-name text until
+  re-baselined with 0.9.0; no automatic migration; S7 B-078 override, CodeQL
+  weekly-schedule B-073
   override and Scorecard public publishing/no-new-weekly-cron decision; list
   intentional default changes and opt-in flags); verify/update
   `THIRD-PARTY-NOTICES.md` only if bundled dependencies changed; update
@@ -1943,7 +1948,7 @@ historical evidence; no production, test or docs file is edited before 22.2-
     (>400–700 target) with pure percent decoder, single terminal stripper and
     gap-aware redactor separated in one module; trigger: next display-path
     change or a second consumer, then split with build-parity update (recorded
-    in `docs/BACKLOG.md` B-067). Full `npm run check` green (160 files, 3638
+    in `docs/BACKLOG.md` B-067). Full `npm run check` green (160 files, 3641
     passed, 58 skipped; coverage 95.88/90.3/97.2/96.99, display-path
     97.61/97.16/100/98.19), product doc stale scan 0 hits, and
     `npx openspec validate ci-gate-agent-model --strict` valid. Node

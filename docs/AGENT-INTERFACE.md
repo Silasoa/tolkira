@@ -1616,9 +1616,12 @@ are omitted when absent; `warnings` and `flaky` are always present under
   and the first raw non-empty `meta.ci` block, in the key order `producer`,
   `runtime`, `os`, `cpu`, `protocol`, `ci`; the empty environment is omitted.
   `producer` is the implementation name/version, for example
-  `Playwright <config.version>` from the Playwright adapter. Strings are
-  trimmed and stripped of ANSI/OSC/control/bidi characters; CR/LF, tabs and
-  U+2028/U+2029 collapse to spaces. Path-like metadata, including absolute or
+  `Playwright <config.version>` from the Playwright adapter. Strings pass
+  through the display-URI sanitizer: ANSI/OSC escape sequences, bidi marks,
+  C0/C1/`Cf`/`Zl`/`Zp` controls, noncharacters and lone UTF-16 surrogates
+  (including CR, LF, tabs, NUL, BEL, NEL and U+2028/U+2029) are deleted without
+  a space, edge whitespace is trimmed, internal spaces are kept and
+  backslashes normalize to `/`. Path-like metadata, including absolute or
   prefixed paths, drive/UNC roots, relative or embedded home/user segments and
   percent-encoded separators (`%2F`/`%5C`), is de-homed through the display-URI
   rule and omitted when any path-like segment remains. `ci` keeps only present
