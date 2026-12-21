@@ -1541,7 +1541,7 @@ historical evidence; no production, test or docs file is edited before 22.2-
   `npx vitest run test/display-uri-docs-s9.test.ts test/build-parity.test.ts
   test/render-characterization.test.ts test/summary-details.test.ts
   test/cli-details.test.ts` and `git diff --check`.
-- [ ] 22.2 PIR + DXR blind re-review over the revised `design.md`, spec deltas,
+- [x] 22.2 PIR + DXR blind re-review over the revised `design.md`, spec deltas,
   this block and `s9-revision-plan.md`; fold blockers back into the spec before
   any code or test edit. Confirm privacy invariants (including hidden marker
   gaps, authority gaps, malformed CSI abort, CSI drive-colon guard with
@@ -1555,7 +1555,8 @@ historical evidence; no production, test or docs file is edited before 22.2-
   decoded canonical absolute output, concrete `file:` forms, migration scope,
   linearity/perf-row health, declaration/build-parity pins, integration
   surfaces, coverage plan and no new dependency/bundle ceiling.
-- [ ] 22.3 User spec approval gate: present the revised contract, every changed
+  Done: PIR + DXR final re-checks PASS on 2e3cab6 (2026-12-21).
+- [x] 22.3 User spec approval gate: present the revised contract, every changed
   expected behavior, test-impact inventory/effort, trade-offs/risks (including
   canonical decoded absolute display, removed raw encoding, relative canonical
   decoding/backslash normalization, `file:` scheme forms as absolute
@@ -1568,6 +1569,7 @@ historical evidence; no production, test or docs file is edited before 22.2-
   retained for matching, bundle evidence and
   accepted open questions). No production code, tests or docs edits before
   explicit user approval of this revision.
+  Done: user approved the revised spec on 2026-12-21.
 - [ ] 22.4 TDD-Red worker (separate from implementer): rewrite the S9 suite
   from the approved spec without touching production code. Preserve the strong
   adversarial privacy corpus (no silent dropping of user-name leak classes) but
