@@ -1136,6 +1136,83 @@ body tests (no re-pin needed), and is closed.
   stays ticked and task 9.2 stays unchecked pending host rows 1-5 and final
   review sign-off.
 
+  Round 14 fixer `a5c4973` consolidated all fourteen R13 findings A-N without
+  changing ordinary URI/report bytes, attachment/log bodies or compat raw URIs:
+  recursive `nx`/`fillp`/`Pp`/`Fs` lookahead was replaced with an iterative
+  effective-stream token/guard design (`ds1`/`Ds`/`Ss`/`Cs` string-canonical
+  decode+sanitize, 81-code-point ring `Fb`/`Fh`/`Fn`/`Fp`/`Fi` with
+  `Fq`/`Rs`/`Rr`/`Ne`/`Fe`/`Fl`, escape-end guard `Nd`, bounded 81-code-unit
+  raw-slice token classifier `K`, adjacent/mixed percent trigger `Dg`, and
+  `spl` deferral); `Nd` keeps a minimal generic ESC hex final, truncates a C1
+  escape to its introducer only when removing it whole would not complete a
+  printable token byte, removes complete C1 CSI/OSC and generic multi-byte
+  spans wholly, and resolves decoded `%`/`%H` suffixes (`%25`→`%`,
+  `%25%36`→`%6`); named-token finals are retained only at a real token
+  boundary (duplicate-letter forms such as `h\u001b[0home` and
+  `f\u001b[0fi\u001b[0fle:` no longer duplicate letters) and inner-escape finals
+  are not visible to outer matching; compact literal maps carry a GF
+  discontinuity bit so pass-cap cleanup detects joins/removals independently of
+  compact offsets and runs up to four gap-only cleanup rounds (at most eight
+  decode iterations), keeping the D-decoy joins idempotent (`%5%2525254%1%423`
+  displays empty and `%5%2525254%25%31%42%33@ome%36%C2%9B` displays
+  `@ome%36`, not R12's `%5%2525254`/`%5%2525254@ome%36`, because finding G's
+  backslash normalization and GF cleanup intentionally decode newly formed
+  `%5C`); whitespace-only runs between removal spans are kept text (`Documents
+  and Settings`); home state uses final split/decoded kept pieces after
+  repeated `file:`/drive prefix stripping; final `tn` normalizes decoded
+  literal backslashes; adjacent/mixed encoded introducers and continuations
+  (`%25%31%42`, `%25%35D`, encoded C1/OSC) pre-decode through `ei`/`Dg`; `spl`
+  defers immediate sanitize while a lone literal introducer awaits a valid
+  percent continuation (`\u001b%5D`, `\u001b%255D`, `\u001b%25%35%44` with
+  competing splits); C1 DCS/OSC test labels corrected and unterminated `%C2%9D`
+  OSC rows added. Docs/pins: AGENT-INTERFACE/ARCHITECTURE/LIMITATIONS/BACKLOG
+  now state four regular bounded decode+sanitize passes plus up to four
+  gap-only cleanup rounds (at most eight decode iterations), the exact
+  pending-candidate preservation and token-boundary retention rules, the 8-bit
+  C1 introducer set (`0x90`/`0x98`/`0x9B`/`0x9D`-`0x9F`), exact
+  `%1B%5D`/`%C2%90foo`/`%C2%9Dfoo` home/UNC outputs, whitespace and home-state
+  rules, and the R11/R13 supersedes notes; removed old `loses only its
+  introducer`/R12-scope/allocation-free-guard wording is pinned absent, the
+  source legend and `src/text.ts` `csi` comment are pinned,
+  `scripts/update-build-parity.mjs` matches the approved ceilings, and the C1
+  test labels are corrected. Perf: `__runMemory` feature-detects
+  `total_allocated_bytes` (Node 26 `da` 326) and records portable pre-settle
+  peak proxies `ph`/`pb`/`pe`/`pr` with Node 22/24 fallback guards (literal CSI
+  `ph`/`pb` 157/38, ceilings 300/64); slash comment recaptured (Node 26 four
+  runs heap +54.0-70.8, buffers +10.2, external +10.3, RSS +121.8-122.0);
+  separated-escape ceilings raised to 192/24/48/256 with Node 26/24/22 evidence
+  (heap +112.4/+123.7/+161.7, RSS +224.5-224.7/+232.6-233.3/+213.8-214.2);
+  mixed overlong ceiling raised to 4000 ms with Node 26/24/22 evidence
+  (1228/1862/2914 ms; plain 1133/1751/2796, control 136/131/142; `%FF` 213/223
+  ms); new literal-escape SPLIT row `%6\u001b[0m8ome` 400,000 reps measures
+  420/442/497 ms on Node 26/24/22 (heap +6.4, buffers 0, external 0.06-0.08,
+  RSS +64-108); new fresh-child scaling rows cover repeated token-final escapes
+  (`\u001b[0h`, `\u001b[0m`, `\u009ba`, `\u001bA`, `%A\u001b[0m`,
+  `%25\u001b[0m/`), nested fillp home-final patterns and literal-escape SPLIT
+  patterns. Tests: 1395/1395 S9 green (1321 prior tests intact except directed
+  docs pins and C1 label correction; 72 hardening + 1 perf + 1 docs contract pin
+  added; directed docs pins updated). Verification: `npm run check` green (159
+  files, 4,362 passed / 58 skipped including coverage and build-parity; 96.08 %
+  statements, 90.65 % branches, 97.31 % functions, 97.2 % lines; display-path
+  98.48 %/96.34 %/100 %/99.36 %; text 98.01 %/90.5 %/100 %/97.67 %);
+  `npm run test:e2e` green (572 passed / 10 skipped on Chromium, Firefox and
+  WebKit); `npm run package:check` (100 entries, publint/attw good);
+  `openspec validate ci-gate-agent-model --strict` valid; `npm run hygiene`
+  green; default report hash `d941cd76` unchanged; ordinary fixtures,
+  attachment/log bodies, public declarations and compat raw URIs unchanged.
+  Node 22.23.4, 24.22.2 and 26.15.1 each ran the full 31-test S9 perf suite green
+  and the full 1364-test non-perf S9 suite green. Bundles `dist/cli.js` 479,396 B
+  (ceiling 479,500, headroom 104), `dist/index.js` 409,461 B (ceiling 409,500,
+  headroom 39), compat ESM 18,463/18,715 B (headroom 252) and CJS 300/306 B
+  (headroom 6); ceilings unchanged. The 2026-12-21 user budget decision approved
+  ceilings 479,500 B for `dist/cli.js` and 409,500 B for `dist/index.js`; the
+  2026-12-20 market comparison found no peer with an equal feature list and
+  Tolkira remains the smallest feature-rich single-file report. Residual:
+  post-home over-drop remains (lead-approved), five-pass encoded
+  home/authority residuals remain, the malformed CSI-internal abort residual is
+  documented and scoped, task 9.1 stays ticked and task 9.2 stays unchecked
+  pending host rows 1-5 and final review sign-off.
+
 **Verification and security tooling (S10–S11, S21)**
 
 ## 10. S10 — CodeQL advanced configuration (JS/TS + Actions)
@@ -1321,8 +1398,10 @@ body tests (no re-pin needed), and is closed.
   new explicit user approval); on 2026-12-21 the user approved the S9
   round-13 budget decision raising the 0.9.0 ceilings to `dist/cli.js`
   479500 B and `dist/index.js` 409500 B (compat stays 18,715/306 B;
-  `preChangeBytes` stay 423054/370611 B), final measured 479,320 B (headroom
-  180 B) and 409,385 B (headroom 115 B); the 2026-12-20 market comparison
+  `preChangeBytes` stay 423054/370611 B), round-13 measured 479,320 B
+  (headroom 180 B) and 409,385 B (headroom 115 B); round 14 remeasured
+  479,396 B (headroom 104 B) and 409,461 B (headroom 39 B) within the same
+  ceilings; the 2026-12-20 market comparison
   found no peer with an equal feature list and Tolkira remains the smallest
   feature-rich single-file report; S20 re-baselines final pre/post sizes.
 - [ ] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)

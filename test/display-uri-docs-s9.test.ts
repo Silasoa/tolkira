@@ -1344,6 +1344,27 @@ describe('S9 display-URI hardening documentation', () => {
       'unterminated encoded DCS/APC/PM/SOS consumes the remainder to empty/`server` and encoded C1',
     );
 
+    const resolved = normalized(
+      section(
+        normalized(backlog),
+        '**B-067 Display-URI hardening**',
+        '**B-069 Featureless Messages grouping**',
+      ),
+    );
+    const evidence = [normalized(redRun), normalized(tasks)];
+    for (const text of [resolved, ...evidence]) {
+      expect(text).toContain('Round 14 fixer');
+      expect(text).toContain('findings A-N');
+      expect(text).toContain('1395/1395 S9 green');
+      expect(text).toContain('479,396 B (ceiling 479,500, headroom 104)');
+      expect(text).toContain('409,461 B (ceiling 409,500, headroom 39)');
+      expect(text).toContain('Node 22.23.4, 24.22.2 and 26.15.1');
+      expect(text).toContain('`@ome%36`');
+      expect(text).toContain(
+        'task 9.1 stays ticked and task 9.2 stays unchecked pending host rows 1-5',
+      );
+    }
+
     const source = normalized(
       readFileSync(new URL('../src/display-path.ts', import.meta.url), 'utf8'),
     );

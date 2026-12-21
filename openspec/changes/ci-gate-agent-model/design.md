@@ -1073,8 +1073,10 @@ S20 (after every slice including S21 is green and reviewed):
   explicit user approval; on 2026-12-21 the user approved the S9 round-13
   budget decision raising the 0.9.0 ceilings to `dist/cli.js` 479500 B and
   `dist/index.js` 409500 B (compat stays 18,715/306 B; `preChangeBytes` stay
-  423054/370611 B), with final measured bundles 479,320 B (headroom 180 B)
-  and 409,385 B (headroom 115 B); the 2026-12-20 market comparison found no
+  423054/370611 B), with round-13 measured bundles 479,320 B (headroom 180 B)
+  and 409,385 B (headroom 115 B); round 14 remeasured 479,396 B (headroom
+  104 B) and 409,461 B (headroom 39 B) within the same ceilings; the
+  2026-12-20 market comparison found no
   peer with an equal feature list and Tolkira remains the smallest
   feature-rich single-file report; S20 records final pre/post sizes and
   re-baselines the fixture;
