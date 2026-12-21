@@ -148,7 +148,7 @@ describe('S9 display-URI hardening documentation', () => {
       'removed raw spans, dropped separator gaps and trimmed edge bytes',
     );
     expect(text).toContain(
-      'Returning any decoded view clears frozen markers so newly adjacent `%XX` units decode on a later pass within the four-pass cap',
+      'Returning a sanitized view rebuilds its unit maps so newly adjacent `%XX` units decode on a later pass within the four-pass cap',
     );
     expect(text).toContain(
       'Residual percent encodings after the four-pass cap are emitted from their kept raw spans so the output stays re-parse-stable',
@@ -190,7 +190,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('Each decoded segment is sanitized');
     expect(text).toContain('control-only decoded segment is skipped');
     expect(text).toContain(
-      'typed-array raw-start/end boundary maps (`b` raw starts with frozen/wide/provisional bits, `a` raw ends)',
+      'typed-array raw-start/end boundary maps (`b` raw starts with wide/provisional bits, `a` raw ends)',
     );
     expect(text).toContain(
       'pre-scan that requires a syntactically valid `%XX` escape that actually decodes before allocating',
@@ -216,6 +216,19 @@ describe('S9 display-URI hardening documentation', () => {
     );
     expect(text).toContain(
       'complete-kept-token literal/percent-encoded ANSI/control separator handling',
+    );
+    expect(text).toContain('CSI final byte only in `0x40`-`0x7E`');
+    expect(text).toContain('stops before a valid `%HH` percent escape');
+    expect(text).toContain('removed authority span containing `@`');
+    expect(text).toContain('residual `%3A` colon');
+    expect(text).toContain(
+      'short prefix before a post-home gap (fewer than five code units)',
+    );
+    expect(text).toContain(
+      'all removed raw spans, including internal control spans that contributed no separator',
+    );
+    expect(text).toContain(
+      'non-contiguous raw bytes stitches only kept raw chunks or falls back to the decoded character',
     );
   });
 
@@ -282,7 +295,7 @@ describe('S9 display-URI hardening documentation', () => {
       'removed raw spans, dropped separator gaps and trimmed edge bytes',
     );
     expect(text).toContain(
-      'Returning a decoded view clears frozen markers so newly adjacent `%XX` units can decode on a later pass within the four-pass cap',
+      'Returning a sanitized view rebuilds its per-unit maps so newly adjacent `%XX` units can decode on a later pass within the four-pass cap',
     );
     expect(text).toContain(
       'Residual percent encodings after the four-pass cap are emitted from their kept raw spans so the output stays re-parse-stable',
@@ -351,7 +364,7 @@ describe('S9 display-URI hardening documentation', () => {
       'removed raw spans, dropped separator gaps and trimmed edge bytes',
     );
     expect(text).toContain(
-      'Returning a decoded view clears frozen markers so newly adjacent `%XX` units can decode on a later pass within the four-pass cap',
+      'Returning a sanitized view rebuilds its per-unit maps so newly adjacent `%XX` units can decode on a later pass within the four-pass cap',
     );
     expect(text).toContain(
       'Residual percent encodings after the four-pass cap are emitted from their kept raw spans so the output stays re-parse-stable',
@@ -362,7 +375,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('Each decoded segment is sanitized');
     expect(text).toContain('control-only decoded segment is skipped');
     expect(text).toContain(
-      'typed-array raw-start/end boundary maps (`b` raw starts with frozen/wide/provisional bits, `a` raw ends)',
+      'typed-array raw-start/end boundary maps (`b` raw starts with wide/provisional bits, `a` raw ends)',
     );
     expect(text).not.toContain('typed-array raw-end offsets');
     expect(text).toContain(
@@ -390,6 +403,15 @@ describe('S9 display-URI hardening documentation', () => {
     );
     expect(text).toContain(
       '4 MB long-segment, malformed/undecodable, escape-heavy and separator-bearing',
+    );
+    expect(text).toContain('CSI final byte only in `0x40`-`0x7E`');
+    expect(text).toContain('removed authority span containing `@`');
+    expect(text).toContain(
+      'short prefix before a post-home gap (fewer than five code units)',
+    );
+    expect(text).toContain('residual `%3A` colon');
+    expect(text).toContain(
+      'non-contiguous raw bytes stitches only kept raw chunks or falls back to the decoded character',
     );
   });
 
@@ -479,7 +501,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain(
       'removed raw spans, dropped separator gaps and trimmed edge bytes',
     );
-    expect(text).toContain('returning any decoded view clears frozen markers');
+    expect(text).toContain('Sanitizing between passes rebuilds per-unit maps');
     expect(text).toContain(
       'residual percent encodings after the cap are emitted from kept raw spans to stay re-parse-stable',
     );
@@ -513,7 +535,7 @@ describe('S9 display-URI hardening documentation', () => {
     expect(text).toContain('Each decoded segment is sanitized');
     expect(text).toContain('control-only decoded segment is skipped');
     expect(text).toContain(
-      'typed-array raw-start/end boundary maps (`b` raw starts with frozen/wide/provisional bits, `a` raw ends)',
+      'typed-array raw-start/end boundary maps (`b` raw starts with wide/provisional bits, `a` raw ends)',
     );
     expect(text).not.toContain('typed-array raw-end offsets');
     expect(text).toContain(
@@ -542,6 +564,15 @@ describe('S9 display-URI hardening documentation', () => {
     );
     expect(text).toContain(
       'raw slices preserve `%C3%28` after literal separators and an encoded-separator authority remainder can render `%C3(`',
+    );
+    expect(text).toContain('CSI final byte only in `0x40`-`0x7E`');
+    expect(text).toContain('removed authority span containing `@`');
+    expect(text).toContain(
+      'short prefix before a post-home gap (fewer than five code units)',
+    );
+    expect(text).toContain('residual `%3A` colon');
+    expect(text).toContain(
+      'non-contiguous raw bytes stitches only kept raw chunks or falls back to the decoded character',
     );
   });
 
@@ -620,6 +651,21 @@ describe('S9 display-URI hardening documentation', () => {
     );
     expect(resolved).toContain(
       'five-pass encoded authority home name or userinfo separator',
+    );
+    expect(resolved).toContain('Round 8 fixer');
+    expect(resolved).toContain('CSI final byte `0x40`-`0x7E`');
+    expect(resolved).toContain('stops before valid `%HH` percent escapes');
+    expect(resolved).toContain('track `@` inside an authority removal span');
+    expect(resolved).toContain(
+      'residual `%3A` colon is classification-changing',
+    );
+    expect(resolved).toContain('sl===0');
+    expect(resolved).toContain('S9 total 705/705 green');
+    expect(resolved).toContain(
+      'dist/cli.js` 473,743 B (ceiling 473,820, headroom 77',
+    );
+    expect(resolved).toContain(
+      'task 9.2 stays unchecked pending host rows 1-5',
     );
     expect(normalizedBacklog).not.toContain('invalid UTF-8 stays opaque');
     expect(resolved).toContain('invalid UTF-8 stay raw/literal on that pass');

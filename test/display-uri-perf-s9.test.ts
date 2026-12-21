@@ -60,10 +60,14 @@ describe('display URI decoder performance and scaling', () => {
     ({ segment }) => {
       const small = measured(corpus(segment, SMALL_BYTES));
       const large = measured(corpus(segment, LARGE_BYTES));
+      const chunk = segment.repeat(Math.ceil(66 / segment.length));
+      const expected = segment.includes('\u001b')
+        ? 'a/a/login.feature'
+        : `${chunk}/${chunk}/login.feature`;
 
       for (const result of [small, large]) {
+        expect(result.display).toBe(expected);
         expect(result.display).not.toContain(USER);
-        expect(result.display.endsWith('login.feature')).toBe(true);
         expect(displayUri(result.display)).toBe(result.display);
       }
       expect(large.ms).toBeLessThan(1500);
@@ -76,8 +80,7 @@ describe('display URI decoder performance and scaling', () => {
     const segment = '%25'.repeat(250_000);
     const { ms, display } = measured(`${BASE}${segment}login.feature`);
 
-    expect(display.startsWith('proj/')).toBe(true);
-    expect(display.endsWith('login.feature')).toBe(true);
+    expect(display).toBe(`proj/${segment}login.feature`);
     expect(display).not.toContain(USER);
     expect(displayUri(display)).toBe(display);
     expect(ms).toBeLessThan(1000);
@@ -143,6 +146,10 @@ describe('display URI decoder performance and scaling', () => {
     ]) {
       const repetition = Math.floor(4_000_000 / entry.segment.length);
       const uri = `${BASE}${entry.segment.repeat(repetition)}login.feature`;
+      let expected =
+        entry.segment === '%07' || entry.segment.includes('\u001b')
+          ? 'proj/login.feature'
+          : `proj/${entry.segment.repeat(repetition)}login.feature`;
       settle(gc);
       const before = process.memoryUsage();
       const started = performance.now();
@@ -150,8 +157,8 @@ describe('display URI decoder performance and scaling', () => {
       const ms = performance.now() - started;
       const after = process.memoryUsage();
 
+      expect(display).toBe(expected);
       expect(display).not.toContain(USER);
-      expect(display.endsWith('login.feature')).toBe(true);
       expect(displayUri(display)).toBe(display);
       expect(ms, entry.name).toBeLessThan(5000);
       expect(after.heapUsed - before.heapUsed, entry.name).toBeLessThan(
@@ -167,6 +174,7 @@ describe('display URI decoder performance and scaling', () => {
         entry.rssLimitMiB * MiB,
       );
       display = '';
+      expected = '';
       settle(gc);
       const retained = process.memoryUsage();
       expect(retained.heapUsed - before.heapUsed, entry.name).toBeLessThan(
@@ -243,6 +251,7 @@ describe('display URI decoder performance and scaling', () => {
     ]) {
       const repetition = Math.floor(4_000_000 / entry.segment.length);
       const uri = `${BASE}${entry.segment.repeat(repetition)}login.feature`;
+      let expected = `proj/${entry.segment.repeat(repetition)}login.feature`;
       settle(gc);
       const before = process.memoryUsage();
       const started = performance.now();
@@ -250,8 +259,8 @@ describe('display URI decoder performance and scaling', () => {
       const ms = performance.now() - started;
       const after = process.memoryUsage();
 
+      expect(display).toBe(expected);
       expect(display).not.toContain(USER);
-      expect(display.endsWith('login.feature')).toBe(true);
       expect(displayUri(display)).toBe(display);
       expect(ms, entry.name).toBeLessThan(entry.limitMs);
       expect(after.heapUsed - before.heapUsed, entry.name).toBeLessThan(
@@ -265,6 +274,7 @@ describe('display URI decoder performance and scaling', () => {
       );
       expect(after.rss - before.rss, entry.name).toBeLessThan(192 * MiB);
       display = '';
+      expected = '';
       settle(gc);
       const retained = process.memoryUsage();
       expect(retained.heapUsed - before.heapUsed, entry.name).toBeLessThan(
@@ -348,8 +358,8 @@ describe('display URI decoder performance and scaling', () => {
     const largeOsc = measured(osc(128_000));
 
     for (const result of [smallOsc, largeOsc]) {
+      expect(result.display).toBe('a/a/login.feature');
       expect(result.display).not.toContain(USER);
-      expect(result.display.endsWith('login.feature')).toBe(true);
       expect(displayUri(result.display)).toBe(result.display);
     }
     expect(largeOsc.ms).toBeLessThan(1500);

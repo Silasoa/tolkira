@@ -392,12 +392,13 @@ and is covered by real producer fixtures.
   and `Cc`/`Cf`/`Zl`/`Zp` controls, including non-BMP `Cf` surrogate pairs as
   one unit, while retaining raw-start/end boundary maps; segments split only
   after ANSI/OSC removal so separators inside encoded OSC/CSI payloads cannot
-  split mid-escape. Sanitizing between passes clears frozen markers so a
+  split mid-escape. Sanitizing between passes rebuilds per-unit maps so a
   decoded control/`Cf`/ANSI sequence removed from inside a `%XX` escape lets
-  newly adjacent `%XX` units decode on a later pass within the four-pass cap
-  (returning any decoded view clears frozen markers), residual percent
-  encodings after the cap are emitted from kept raw spans to stay
-  re-parse-stable, while `%FF` and other permanently invalid bytes/sequences stay opaque; an
+  newly adjacent `%XX` units decode on a later pass within the four-pass cap,
+  residual percent encodings after the cap are emitted from kept raw spans to
+  stay re-parse-stable (a residual `%3A` colon that could complete a scheme or
+  drive token is classification-changing and emits its kept raw span too),
+  while `%FF` and other permanently invalid bytes/sequences stay opaque; an
   invalid fragment can decode on a later pass once removal makes its bytes
   adjacent valid `%XX` units (for example
   `file://alice%40localhost%2F%C3%07%A9/login.feature` displays
@@ -426,10 +427,24 @@ and is covered by real producer fixtures.
   it, a lone ESC, C1 CSI or malformed escape prefix does not consume the first
   ASCII letter of a `file:` or drive or home/`Users` token, and leading
   candidates are suppressed before a `file:` or drive token or an existing
-  separator run of two or more. Relative `path` and display raw slices follow
+  separator run of two or more. A short prefix before a post-home gap (fewer
+  than five code units) is merged so no user suffix can leak, while a boundary
+  gap after a longer prefix or before a dot-bearing segment stays a path
+  separator. The escape scanner consumes a CSI final byte only in `0x40`-`0x7E`
+  (a C0/C1 control or ESC aborts the CSI and the next escape is scanned
+  separately) and stops before a valid `%HH` percent escape instead of consuming
+  `%` or a hex digit, so literal, C1 and malformed CSI prefixes preserve a
+  following encoded scheme, drive, home, `Users` or leading-separator token. A
+  trailing `@` of an escape span stays as an authority delimiter, and a removed
+  authority span containing `@` (for example an OSC payload) is tracked and
+  emits `@` so userinfo stays a unit and its host split still sees the delimiter.
+  Relative `path` and display raw slices follow
   final kept-character boundaries excluding removed raw spans, dropped
   separator gaps and trimmed edge bytes while preserving internal surviving
-  encoded chunks. For an
+  encoded chunks. Internal control spans that contributed no separator are
+  excluded from emitted raw slices too; a decoded code point formed from
+  non-contiguous raw bytes stitches only kept raw chunks or falls back to the
+  decoded character. For an
   absolute path or file URL it consumes repeated leading `file:` prefixes (also
   encoded) with one cursor, removes an optional drive and a `/mnt/<drive>`
   mount, and removes the authority whenever the decoded sanitized leading prefix
@@ -452,7 +467,7 @@ and is covered by real producer fixtures.
   display, and an encoded drive colon with a literal separator is
   drive-absolute. A compact manual, bounded, linear percent decoder uses
   typed-array raw-start/end boundary maps (`b` raw starts with
-  frozen/wide/provisional bits, `a` raw ends) instead of per-group unit
+  wide/provisional bits, `a` raw ends) instead of per-group unit
   objects, a pre-scan that requires a syntactically valid `%XX` escape that
   actually decodes before allocating output (so `%FF`/`%C3`-only inputs
   allocate no offset map), one shared fatal UTF-8 decoder (BOM-preserving so

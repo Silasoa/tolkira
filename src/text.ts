@@ -49,6 +49,9 @@ export function excerpt(value: unknown): string {
   return JSON.stringify(flat.length > 40 ? `${flat.slice(0, 40)}…` : flat);
 }
 
+const pct = (t: string, i: number): boolean =>
+  /^%[0-9a-f]{2}/i.test(t.slice(i, i + 3));
+
 // Returns the index just past the CSI sequence that starts at `start`, where
 // `start` is ESC + '[' or a single C1 CSI byte.
 function csiEnd(text: string, start: number): number {
@@ -63,12 +66,18 @@ function csiEnd(text: string, start: number): number {
   while (
     index < text.length &&
     (text.codePointAt(index) ?? 0) >= 0x20 &&
-    (text.codePointAt(index) ?? 0) <= 0x2f
+    (text.codePointAt(index) ?? 0) <= 0x2f &&
+    !pct(text, index)
   ) {
     index += 1;
   }
   if (index >= text.length) return index;
-  return (text.codePointAt(index) ?? 0) > 0xffff ? index + 2 : index + 1;
+  const final = text.codePointAt(index) ?? 0;
+  return final > 0xffff
+    ? index + 2
+    : final >= 0x40 && final <= 0x7e
+      ? index + 1
+      : index;
 }
 
 export interface EscapeBounds {
@@ -188,7 +197,8 @@ export function scanEscape(
   while (
     end < text.length &&
     (text.codePointAt(end) ?? 0) >= 0x20 &&
-    (text.codePointAt(end) ?? 0) <= 0x2f
+    (text.codePointAt(end) ?? 0) <= 0x2f &&
+    !pct(text, end)
   ) {
     end += 1;
   }

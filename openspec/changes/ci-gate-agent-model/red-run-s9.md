@@ -433,3 +433,77 @@ new Red tests pin the changed edge display URIs directly. Expected 9.2 work:
   repeats 137 ms heap +17.2, arrayBuffers +2.5, RSS +32.4; single
   `%25`/`%C3%28`/`%07` heap +24.1/+50.8/+30.3 MiB, arrayBuffers
   +30.5/+30.5/+30.5 MiB.
+
+### Round 8 fixer
+
+- Consolidated all twelve round-7 findings without changing ordinary
+  URI/report bytes, attachment/log bodies or compat raw URIs:
+  - `src/text.ts`: `csiEnd` accepts only a real CSI final byte `0x40`-`0x7E`
+    (astral malformed endings keep the historical consume; C0/C1 controls and
+    ESC abort the CSI so the next escape is scanned separately); CSI and
+    generic ESC scanning stop before valid `%HH` percent escapes via `pct`, so
+    literal/encoded escape and control prefixes cannot eat `%` or a hex digit
+    of a following scheme/drive/home/`Users`/separator token.
+  - `src/display-path.ts`: per-unit raw maps replace the frozen-bit mechanism
+    (observable decode/resume behavior preserved); failed/frozen UTF-8 slices
+    map each unit independently; multi-byte decode checks raw contiguity and a
+    non-contiguous normal code point falls back to the decoded character (� for
+    `%C3%07%A9`) instead of re-emitting a removed gap; `G` emits decoded unit
+    text for zero-width map units and concatenates only kept raw chunks;
+    loose single-char raw slicing uses `G`; `E` keeps a trailing `@` as an
+    authority delimiter; authority removal runs containing `@` (OSC payloads)
+    are recorded in a lazy position set/cursor and emitted as a synthetic `@`
+    so userinfo stays a unit; the post-home suppression state merges
+    short-prefix (<5 code units) split user tokens so no suffix leaks while
+    preserving boundary separators after longer/dot-bearing prefixes (all
+    `alice` split positions and R8 home/Users/drive/UNC/authority boundary
+    repros pass); residual `%3A` colon is classification-changing in `Z` for
+    depth-5 scheme/drive stability.
+- Decisions: R6-requested `sl===0` pins keep the corrected exclusion of every
+  removed raw span (including internal control spans that contribute no
+  separator), because re-emitting `%07`/ANSI bytes would break idempotence and
+  expose removable controls; the `%00\x1b/home` and `%2F\x1b/home` empty
+  results are consequences of the escape guard and stay documented/pinned.
+  Non-contiguous decoded normal code points use the finding-approved fallback
+  to decoded text (`proj/�login.feature`) while the literal-control
+  `%C3\u0007%A9` variant keeps `%C3%A9login.feature`; both exclude removed raw
+  gaps and are idempotent. Residual: the post-home boundary heuristic uses a
+  five-code-unit prefix threshold, so a real user name shorter than five code
+  units before a non-dot segment is over-dropped (privacy-safe); task 9.2
+  remains unchecked pending host rows 1-5.
+- Tests: added 81 regressions in `test/display-uri-hardening-s9.test.ts`
+  (malformed CSI/ESC adjacent escape tokens incl. literal/encoded/C1,
+  `%0A`/`%0D`/`%09` split chains, authority `@`/OSC payload userinfo,
+  frozen/multibyte overlap, non-contiguous UTF-8 chunk exclusions, two-gap
+  home/Users/drive/UNC/authority compositions, boundary vs internal split
+  matrices, depth-5 residual `%3A` hosts); extended deterministic fuzz pieces
+  (`%0A`, `%0D`, `%09`, lone `%`, multibyte/control/escape combinations) and
+  removed the duplicate `%2F` piece plus conditional residual duplicate; tightened
+  `test/display-uri-perf-s9.test.ts` rows to exact stable results (128 KB/512 KB
+  corpora, 250k `%25`, 4 MB rows, 32 OSC spans) with idempotence; removed the
+  duplicate `interface V`, fixed source legend/cache/early-return comments and
+  updated `test/display-uri-docs-s9.test.ts` pins for the new contract wording.
+  S9 total 705/705 green (624 prior tests intact).
+- Verification on this host: `npm run check` green (159 files, 3,672 passed /
+  58 skipped; coverage 96.05 % statements, 90.52 % branches, 97.23 % functions,
+  97.15 % lines; display-path 99.25 %/97.85 %/100 %/99.65 %; text
+  96.96 %/88.88 %/100 %/97.67 %); `npm run test:e2e` green this run (572
+  passed / 10 skipped on Chromium, Firefox and WebKit); `npm run package:check`
+  (100 entries, publint/attw good); `openspec validate ci-gate-agent-model
+  --strict` valid; `npm run hygiene` green; default report hash `d941cd76`
+  unchanged; ordinary fixtures/public declarations and internal
+  `dist/display-path.d.ts` pin unchanged (`24047463`, manifest `7df01059`).
+  Bundles `dist/cli.js` 473,743 B (ceiling 473,820, headroom 77; 25 B below the
+  prior round), `dist/index.js` 403,808 B (ceiling 407,672, headroom 3,864),
+  compat ESM 18,463/18,715 B (headroom 252) and CJS 300/306 B (headroom 6); no
+  ceiling changed. Isolated 4 MB one-call evidence (Node 26.15.1,
+  `--expose-gc`): `%25` 155.2 ms heap +40.8/+7.8 MiB post-GC, arrayBuffers
+  +30.5 MiB, RSS +55.5 MiB; `%C3%28` 204.5 ms heap +63.0/+7.7 MiB, arrayBuffers
+  +30.5, RSS +124.3; `%07` 126.4 ms heap +30.3/+3.9, arrayBuffers +30.5, RSS
+  +46.6; `%E0%80%80` 1,117.9 ms heap +31.8/+7.6, arrayBuffers +0.1, RSS +11.6;
+  `%FF`/`%C3` 41.8/53.3 ms heap +7.7/+7.7, arrayBuffers 0, RSS +3.7/+3.8;
+  4 MB separated `ESC / BEL` 414.4 ms heap +95.1/+3.9, arrayBuffers +15.3, RSS
+  +127.8; 4 MB OSC repeats 119.0 ms heap +41.2/+3.3, arrayBuffers +2.2, RSS
+  +7.8; 32x128k OSC 66.3 ms heap +4.0/+3.9, arrayBuffers 0, RSS -0.1. Timing
+  medians: malformed `%ZZ/` 1/4 MB 3.3/11.9 ms; 250k/1M `ESC / BEL` repeats
+  34.3/139.4 ms; 32 OSC spans 32k/128k 15.9/62.8 ms.

@@ -793,6 +793,47 @@ body tests (no re-pin needed), and is closed.
   Remaining for the separate host worker after reviews/fixer: browser/host rows
   1–5 (URI/name-leak inspection) or a written approved exception, and final
   review sign-off; task stays unchecked until then.
+  Round 8 fixer resolved all R7 findings in `src/text.ts` and
+  `src/display-path.ts`: strict CSI final bytes (`0x40`-`0x7E`; C0/C1/ESC abort
+  so the next escape is scanned), escape scanning stops before valid `%HH`
+  percent escapes, per-unit raw maps replace frozen bits (behavior preserved),
+  non-contiguous decoded UTF-8 chunks fall back to the decoded character
+  (`é`) instead of re-emitting removed gaps, `G` handles zero-width fallback
+  units/kept raw chunks, `E` keeps a trailing `@`, removed authority spans
+  containing `@` (OSC payloads) emit a tracked synthetic `@` so userinfo stays
+  a unit, post-home suppression merges short-prefix (<5 code units) split user
+  tokens while preserving boundaries after longer/dot-bearing prefixes, and
+  residual `%3A` colon is classification-changing in `Z`. Decision: R6 `sl===0`
+  pins keep corrected exclusion of all removed raw spans (re-emitting `%07`/
+  ANSI would break idempotence/expose controls); `%00\x1b/home`/`%2F\x1b/home`
+  empty results stay from the escape guard. Residual: post-home boundary
+  threshold over-drops a real user name shorter than five code units before a
+  non-dot segment (privacy-safe). Added 81 regressions for S9 total 705/705
+  green (624 prior tests intact), extended deterministic fuzz pieces
+  (`%0A`/`%0D`/`%09`, lone `%`, multibyte/control/escape), tightened perf rows
+  to exact stable results, removed duplicate `%2F` piece/conditional duplicate
+  and duplicate `interface V`, and refreshed source legend/cache comments.
+  Verification on this host: `npm run check` green (159 files, 3,672 passed /
+  58 skipped; coverage 96.05 %/90.52 %/97.23 %/97.15 %; display-path
+  99.25 %/97.85 %/100 %/99.65 %; text 96.96 %/88.88 %/100 %/97.67 %);
+  `npm run test:e2e` green this run (572 passed / 10 skipped on Chromium,
+  Firefox and WebKit); `npm run package:check` (100 entries), strict OpenSpec
+  validation and `npm run hygiene` green; default report hash `d941cd76`
+  unchanged, ordinary fixtures/public declarations and internal
+  `dist/display-path.d.ts` pin unchanged (`24047463`, manifest `7df01059`).
+  Bundles `dist/cli.js` 473,743 B (ceiling 473,820, headroom 77; 25 B below
+  round 7), `dist/index.js` 403,808 B (ceiling 407,672, headroom 3,864), compat
+  ESM 18,463/18,715 B (headroom 252) and CJS 300/306 B (headroom 6); no ceiling
+  changed. Docs/pins updated in `AGENT-INTERFACE.md`, `LIMITATIONS.md`,
+  `ARCHITECTURE.md`, `BACKLOG.md`, `red-run-s9.md`, this task and
+  `test/display-uri-docs-s9.test.ts`; isolated 4 MB one-call
+  `%25`/`%C3%28`/`%07`/`%E0%80%80` heap +40.8/+63.0/+30.3/+31.8 MiB,
+  arrayBuffers +30.5/+30.5/+30.5/+0.1 MiB, RSS +55.5/+124.3/+46.6/+11.6 MiB;
+  `%FF`/`%C3` 41.8/53.3 ms heap +7.7/+7.7, buffers 0, RSS +3.7/+3.8; 4 MB
+  separated `ESC / BEL` 414.4 ms, OSC repeats 119.0 ms, 32x128k OSC 66.3 ms;
+  timing medians malformed 1/4 MB 3.3/11.9 ms, 250k/1M escape repeats
+  34.3/139.4 ms, 32 OSC 32k/128k 15.9/62.8 ms. Task 9.1 stays ticked; task 9.2
+  stays unchecked pending host rows 1-5 and final review sign-off.
 
 **Verification and security tooling (S10–S11, S21)**
 

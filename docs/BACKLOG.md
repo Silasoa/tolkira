@@ -172,7 +172,7 @@ asks or a locale needs them:
   instead of absorbing the home rule; raw slices are preserved only for display
   and surviving chunks keep their raw encoding while split separators render as
   `/`. The manual decoder is compact and bounded: typed-array raw-start/end
-  boundary maps (`b` raw starts with frozen/wide/provisional bits, `a` raw ends)
+  boundary maps (`b` raw starts with wide/provisional bits, `a` raw ends)
   replace per-group unit objects, a pre-scan
   requires a syntactically valid percent escape that actually decodes before
   allocating output (so `%FF`/`%C3`-only inputs allocate no offset map), at
@@ -188,7 +188,7 @@ asks or a locale needs them:
   later pass once removal makes `%XX` bytes adjacent valid, for example
   `file://alice%40localhost%2F%C3%07%A9/login.feature` displays
   `é/login.feature`; subsequent valid escapes resume so `%2F`/`%5C`/`%40` still
-  resolve). Sanitizing between passes clears frozen markers so a decoded
+  resolve). Sanitizing between passes rebuilds per-unit maps so a decoded
   control/`Cf`/ANSI sequence removed from inside a `%XX` escape lets newly
   adjacent `%XX` units decode on a later pass within the four-pass cap while
   invalid UTF-8 stays raw/literal on that pass. Separator insertion uses one linear precomputation
@@ -217,8 +217,9 @@ asks or a locale needs them:
   drive token or an existing separator run of two or more. Relative `path` and
   display slices use final kept-character boundaries excluding removed raw
   spans, dropped separator gaps and trimmed edge bytes while preserving
-  internal surviving encoded chunks. Returning any decoded view clears frozen
-  markers, and residual percent encodings after the four-pass cap are emitted
+  internal surviving encoded chunks. Returning a sanitized view rebuilds its
+  per-unit maps so newly adjacent `%XX` units decode on a later pass within the
+  four-pass cap, and residual percent encodings after the four-pass cap are emitted
   from kept raw spans to stay re-parse-stable. Dot/`..` resolution protects the
   home root and canonicalizes
   trailing dot/space dot segments (all-dot+space skipped); trailing Windows
@@ -417,6 +418,67 @@ asks or a locale needs them:
   verbatim (B-068); and browser/host rows 1–5 for URI/name-leak inspection are
   left to the separate host worker after reviews/fixer (documented in
   `AGENT-INTERFACE.md` and `LIMITATIONS.md`).
+  Round 8 fixer resolved all R7 findings in `src/text.ts` and
+  `src/display-path.ts`: `csiEnd` accepts only a real CSI final byte
+  `0x40`-`0x7E` (astral malformed endings keep their historical consume, C0/C1
+  controls and ESC abort the CSI so the next escape is scanned separately);
+  escape scanning stops before valid `%HH` percent escapes in both CSI and
+  generic ESC branches; decoded views rebuild per-unit raw maps (frozen-bit
+  mechanism removed), frozen/failed UTF-8 groups map per unit instead of a whole
+  span, non-contiguous decoded code points fall back to the decoded character
+  (é for `%C3%07%A9`) instead of re-emitting a removed gap, and loose
+  single-char raw slicing uses `G`; `G` falls back to decoded unit text for
+  zero-width map units and concatenates only kept raw chunks; the post-home
+  suppression state merges short-prefix (<5 code units) split user tokens so no
+  suffix leaks while preserving boundary separators after longer/dot-bearing
+  prefixes (all `alice` splits and R8 boundary repros pass); authority escape
+  spans keep a trailing `@` and track `@` inside an authority removal span
+  (emits a synthetic `@` so userinfo stays a unit and the host split works);
+  residual `%3A` colon is classification-changing in `Z` for depth-5
+  scheme/drive stability; exact `proj/%FFlogin.feature` / `proj/login.feature`
+  removed-span decisions retained (R6-requested `sl===0` pins keep the corrected
+  exclusion of every removed raw span, including internal control spans, because
+  re-emitting `%07`/ANSI bytes would break idempotence and expose controls; the
+  `%00\x1b/home`/`%2F\x1b/home` empty results follow from the escape guard and
+  are documented/pinned consistently). Added 81 regressions (R8 repros,
+  literal/encoded/C1/malformed escape variants, `%0A`/`%0D`/`%09` split chains,
+  authority `@`/OSC payload userinfo, frozen/multibyte overlap, non-contiguous
+  UTF-8 chunk exclusions, two-gap home/user matrices, boundary vs internal split
+  matrices, depth-5 residual `%3A` hosts), extended deterministic fuzz pieces
+  (`%0A`/`%0D`/`%09`, lone `%`, multibyte/control/escape combos), removed the
+  duplicate `%2F` piece and conditional residual duplicate, tightened perf rows
+  to exact stable results, removed the duplicate `interface V`, and corrected
+  source legend/cache/early-return comments. S9 total 705/705 green (624 prior
+  tests intact). Verification on this host: `npm run check` green (159/159
+  files, 3,672 passed / 58 skipped; coverage 96.05 % statements, 90.52 %
+  branches, 97.23 % functions, 97.15 % lines; display-path
+  99.25 %/97.85 %/100 %/99.65 %; text 96.96 %/88.88 %/100 %/97.67 %);
+  `npm run test:e2e` green this run (572 passed / 10 skipped on Chromium,
+  Firefox and WebKit); `npm run package:check` (100 entries, publint/attw good);
+  `openspec validate ci-gate-agent-model --strict` valid; `npm run hygiene`
+  green; default report hash `d941cd76` unchanged, ordinary fixtures/public
+  declarations and internal `dist/display-path.d.ts` pin unchanged (`24047463`,
+  manifest `7df01059`). Bundles `dist/cli.js` 473,743 B (ceiling 473,820,
+  headroom 77; 25 B below the prior round), `dist/index.js` 403,808 B (ceiling
+  407,672, headroom 3,864), compat ESM 18,463/18,715 B (headroom 252) and CJS
+  300/306 B (headroom 6); no ceiling changed and further CLI growth needs byte
+  reduction or explicit approval. Isolated 4 MB one-call evidence on this host
+  (Node 26.15.1, `--expose-gc`): `%25` 155.2 ms heap +40.8/+7.8 MiB post-GC,
+  arrayBuffers +30.5 MiB, RSS +55.5 MiB; `%C3%28` 204.5 ms heap +63.0/+7.7 MiB,
+  arrayBuffers +30.5, RSS +124.3; `%07` 126.4 ms heap +30.3/+3.9, arrayBuffers
+  +30.5, RSS +46.6; `%E0%80%80` 1,117.9 ms heap +31.8/+7.6, arrayBuffers +0.1,
+  RSS +11.6; `%FF`/`%C3` 41.8/53.3 ms heap +7.7/+7.7, arrayBuffers 0, RSS
+  +3.7/+3.8; 4 MB separated `ESC / BEL` 414.4 ms heap +95.1/+3.9, arrayBuffers
+  +15.3, RSS +127.8; 4 MB OSC repeats 119.0 ms heap +41.2/+3.3, arrayBuffers
+  +2.2, RSS +7.8; 32x128k OSC 66.3 ms heap +4.0/+3.9, arrayBuffers 0, RSS -0.1.
+  Timing medians: malformed `%ZZ/` 1/4 MB 3.3/11.9 ms; 250k/1M `ESC / BEL`
+  repeats 34.3/139.4 ms; 32 OSC spans 32k/128k 15.9/62.8 ms. Residual/decision:
+  post-home boundary heuristic treats prefixes below five code units as split
+  user names (privacy-safe over-drop for shorter real user names); a
+  non-contiguous decoded normal code point emits the decoded character (é) while
+  the literal-control `%C3\u0007%A9` form preserves `%C3%A9`; frozen-bit removal
+  preserves observable decode/resume behavior via per-unit maps; task 9.2 stays
+  unchecked pending host rows 1-5.
 - **B-069 Featureless Messages grouping** — resolved on 2026-12-20 in S8 of
   `ci-gate-agent-model` (Red `b8ba71f`, implementation `93c156d`, fixer
   `1eeaa5f`, second-round fixer `2173cd4`; meta-issue #38): Messages pickles
