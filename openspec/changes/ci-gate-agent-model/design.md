@@ -967,12 +967,24 @@ LF and CR are removed rather than trimmed or collapsed to spaces.
      insensitive, trailing visible dots/spaces ignored, `GAP`s skipped or
      restoring a swallowed letter, including the homePrefix form ending
      immediately before a `GAP` with remaining tokens), it still counts as a
-     home root: the home-pair removal rule applies to the path after the
-     authority (drop immediately following home/homePrefix segments, then the
-     first non-empty path segment as the user, continuing over immediately
-     following `GAP`-containing segments when that user segment contains a
-     `GAP`), so the user segment is never emitted. Otherwise behavior is
-     unchanged. Examples: `file://Use\u0007rs/alice/proj/login.feature`,
+     home root: the authority region is dropped and a hidden home root is
+     carried into the normal path pipeline by prepending a synthetic **home**
+     segment after the dropped authority, before the path tokens. The normal
+     segment pipeline and removal passes therefore run first: empty, `GAP`-
+     only and whitespace-only segments are skipped, dot segments are skipped,
+     `..` resolution protects the home root (and can never restore a dropped
+     user segment), drive/file segments are removed, and `mnt`+letter removal
+     runs before home removal; the home-pair rule then drops the synthetic
+     home, any immediately following home/homePrefix segments, and the next
+     surviving path segment as the user (continuing over immediately following
+     `GAP`-containing segments when that user segment contains a `GAP`), so
+     the user segment is never emitted. A *surviving* path segment is one that
+     remains after segment skipping, dot/`..` resolution and the drive/file
+     and `mnt`+letter removal passes. When no path segment survives, the
+     result is empty: `file://Use\u0007rs` -> `""` and
+     `file://Use\u0007rs/alice` -> `""` (`absolute: true`, parts `[]`).
+     Otherwise behavior is unchanged. Examples:
+     `file://Use\u0007rs/alice/proj/login.feature`,
      `file://h\u0007ome/alice/proj/login.feature` and
      `//Use\u0007rs/alice/proj/login.feature` all display
      `proj/login.feature` with `absolute: true` and parts
@@ -984,7 +996,19 @@ LF and CR are removed rather than trimmed or collapsed to spaces.
      `proj/login.feature`; `file://Use\u0007rs/share/proj/login.feature`
      over-drops `share` as the user after the hidden `Users` home root
      (`proj/login.feature`, privacy-first fail-closed, same over-drop class as
-     the other accepted trade-offs). The existing hidden-authority examples
+     the other accepted trade-offs); `file://h\u0007ome/proj/login.feature`
+     drops `proj` as the next surviving user segment and displays
+     `login.feature` (`absolute: true`, parts `['login.feature']`). The
+     pipeline order protects the hidden home root from `..` and dot/empty
+     segments and removes drive tokens before the user drop:
+     `file://Use\u0007rs/../alice/proj/login.feature`,
+     `file://Use\u0007rs/./alice/proj/login.feature`,
+     `file://Use\u0007rs/C:/alice/proj/login.feature` and
+     `file://Use\u0007rs/\u0007/alice/proj/login.feature` all display
+     `proj/login.feature` with `absolute: true` and parts
+     `['proj','login.feature']` (never `alice`); the no-path and user-only
+     cases `file://Use\u0007rs` and `file://Use\u0007rs/alice` display `""`
+     with `absolute: true` and parts `[]`. The existing hidden-authority examples
      `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
      `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` are
      unchanged and display `proj/login.feature`: their authority tokens/host
@@ -1051,7 +1075,10 @@ LF and CR are removed rather than trimmed or collapsed to spaces.
 4. **Removal passes (fixed order, absolute forms only).**
    - Remove every `drive` and `file` segment anywhere first.
    - Then, if the first two remaining segments are `mnt` and `letter`, remove
-     both. This order handles drive plus WSL mount paths such as
+     both; when one or more leading `home` segments (including a synthetic
+     hidden home root) are present, apply the check to the first two segments
+     after those leading `home` segments. This order handles drive plus WSL
+     mount paths such as
      `file:///C:/mnt/c/Users/<user>/proj/login.feature`: the `C:` drive segment
      is removed first, then `mnt`/`c`, then the home pair, leaving parts
      `['proj','login.feature']` and display `proj/login.feature` (never
@@ -1062,7 +1089,10 @@ LF and CR are removed rather than trimmed or collapsed to spaces.
      contains any `GAP`, continue dropping immediately following segments while
      they contain a `GAP` (rejoining escape-split user fragments such as
      `a<gaps>/<gap>lice`). For each **homePrefix** segment drop that segment
-     only. Repeat until no home segments remain.
+     only. Repeat until no home segments remain. The synthetic home segment
+     prepended for a hidden home-root authority (authority-with-`GAP` rule in
+     step 2) is removed by this rule, after segment skipping, dot/`..`
+     resolution, drive/file removal and `mnt`+letter removal.
    - Relative paths skip every removal pass above. For absolute forms, surviving
      segments are the redacted parts: each emits its visible text (gaps omitted)
      trimmed; empty parts are dropped. `parts` in `PathAnalysis` is this ordered
@@ -1157,14 +1187,26 @@ consumed prefix); `//` authority parsing with userinfo stripping (decoded
 separators before `@` stay userinfo; hidden authority gaps drop the whole
 authority without emitting its tokens, and when the joined authority-region
 tokens or host gap-tolerantly match a home/homePrefix marker the hidden
-authority still counts as a home root and the home-pair rule drops immediately
-following home/homePrefix segments and the following user segment, e.g.
+authority still counts as a home root: a synthetic home segment is prepended
+after the dropped authority, before the path tokens, so empty/GAP-only/
+whitespace/dot segment skipping, `..` resolution with home-root protection and
+drive/file + `mnt`+letter removal run first, and the home-pair rule then drops
+the synthetic home, any immediately following home/homePrefix segments and the
+next surviving path segment as the user (surviving = after segment skipping,
+dot resolution and removal passes), e.g.
 `file://Use\u0007rs/alice/proj/login.feature`,
 `file://h\u0007ome/alice/proj/login.feature`,
 `//Use\u0007rs/alice/proj/login.feature`,
 `file://Use/rs\u0007@localhost/alice/proj/login.feature` and
 `file://alice@h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`,
-with privacy-first over-drop
+pipeline-order `file://Use\u0007rs/../alice/proj/login.feature`,
+`file://Use\u0007rs/./alice/proj/login.feature`,
+`file://Use\u0007rs/C:/alice/proj/login.feature` and
+`file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`
+(`absolute: true`, parts `['proj','login.feature']`), no-path/user-only
+`file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""` (`absolute: true`,
+parts `[]`), `file://h\u0007ome/proj/login.feature` -> `login.feature`
+(parts `['login.feature']`), with privacy-first over-drop
 `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
 `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
 `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` stay
@@ -1250,7 +1292,15 @@ Removed residuals and what replaces them:
   segment `0` or after a home/Users/Documents marker is preserved); a hidden
   authority home marker (joined authority-region tokens or host gap-tolerantly
   matching `home`/`Users`/`Documents and Settings`, including homePrefix)
-  keeps its home-root meaning and drops the following user segment, so
+  keeps its home-root meaning: a synthetic home segment is prepended after the
+  dropped authority before the path tokens so segment skipping, dot/`..`
+  resolution with home-root protection and drive/file + `mnt`+letter removal
+  run first, then the home-pair rule drops adjacent home/homePrefix segments
+  and the next surviving path segment as the user (`file://Use\u0007rs/../alice/proj/login.feature`,
+  `file://Use\u0007rs/./alice/proj/login.feature`,
+  `file://Use\u0007rs/C:/alice/proj/login.feature` and
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`;
+  `file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""`, parts `[]`), so
   `file://Use\u0007rs/share/proj/login.feature` over-drops `share` to
   `proj/login.feature` (privacy-first fail-closed, same class as the other
   over-drops); relative
@@ -1321,12 +1371,19 @@ above):
 | `file:///ho\u001b[0me/<user>/proj/login.feature` | `proj/login.feature` (gap restores swallowed `m`) |
 | `file:///h\u001b[0o\u001b[0m\u001b[0e/<user>/proj/login.feature` | `proj/login.feature` (chained gaps) |
 | `file:///home\u001b]x/y\u0007alice/proj/login.feature` | `proj/login.feature` (hidden slash gap before user drops whole merged segment) |
-| `file://Use\u0007rs/alice/proj/login.feature` | `proj/login.feature` (hidden authority `Users` home root; user dropped; `absolute: true`, parts `['proj','login.feature']`) |
-| `file://h\u0007ome/alice/proj/login.feature` | `proj/login.feature` (hidden authority `home` home root; user dropped; `absolute: true`, parts `['proj','login.feature']`) |
-| `//Use\u0007rs/alice/proj/login.feature` | `proj/login.feature` (UNC hidden authority home root; user dropped; `absolute: true`, parts `['proj','login.feature']`) |
-| `file://Use\u0007rs/share/proj/login.feature` | `proj/login.feature` (accepted privacy-first over-drop: `share` dropped as user after hidden `Users` home root) |
-| `file://Use/rs\u0007@localhost/alice/proj/login.feature` | `proj/login.feature` (fold; joined segments `0..1` match homePrefix `Users` `GAP`; user dropped; `absolute: true`, parts `['proj','login.feature']`) |
-| `file://alice@h\u0007ome/alice/proj/login.feature` | `proj/login.feature` (hidden host `home` after userinfo `@`; user dropped; `absolute: true`, parts `['proj','login.feature']`) |
+| `file://Use\u0007rs/alice/proj/login.feature` | `proj/login.feature` (hidden authority `Users` home root; synthetic home pipeline drops `alice` as next surviving user segment; `absolute: true`, parts `['proj','login.feature']`) |
+| `file://h\u0007ome/alice/proj/login.feature` | `proj/login.feature` (hidden authority `home` home root; synthetic home pipeline drops `alice` as next surviving user segment; `absolute: true`, parts `['proj','login.feature']`) |
+| `//Use\u0007rs/alice/proj/login.feature` | `proj/login.feature` (UNC hidden authority home root; synthetic home pipeline drops `alice` as next surviving user segment; `absolute: true`, parts `['proj','login.feature']`) |
+| `file://Use\u0007rs/share/proj/login.feature` | `proj/login.feature` (accepted privacy-first over-drop: `share` dropped as next surviving user segment after hidden `Users` home root; `absolute: true`, parts `['proj','login.feature']`) |
+| `file://Use/rs\u0007@localhost/alice/proj/login.feature` | `proj/login.feature` (fold; joined segments `0..1` match homePrefix `Users` `GAP`; synthetic home pipeline drops `alice`; `absolute: true`, parts `['proj','login.feature']`) |
+| `file://alice@h\u0007ome/alice/proj/login.feature` | `proj/login.feature` (hidden host `home` after userinfo `@`; synthetic home pipeline drops `alice`; `absolute: true`, parts `['proj','login.feature']`) |
+| `file://h\u0007ome/proj/login.feature` | `login.feature` (hidden authority `home` home root; `proj` dropped as next surviving user segment; `absolute: true`, parts `['login.feature']`) |
+| `file://Use\u0007rs/../alice/proj/login.feature` | `proj/login.feature` (hidden `Users` home root protected from `..`; `alice` dropped as next surviving user segment; `absolute: true`, parts `['proj','login.feature']`) |
+| `file://Use\u0007rs/./alice/proj/login.feature` | `proj/login.feature` (hidden `Users` home root; `.` skipped before user drop; `absolute: true`, parts `['proj','login.feature']`) |
+| `file://Use\u0007rs/C:/alice/proj/login.feature` | `proj/login.feature` (hidden `Users` home root; drive `C:` removed before user drop; `absolute: true`, parts `['proj','login.feature']`) |
+| `file://Use\u0007rs/\u0007/alice/proj/login.feature` | `proj/login.feature` (hidden `Users` home root; GAP-only segment skipped before user drop; `absolute: true`, parts `['proj','login.feature']`) |
+| `file://Use\u0007rs/alice` | `""` (hidden `Users` home root; `alice` dropped as next surviving user segment; `absolute: true`, parts `[]`) |
+| `file://Use\u0007rs` | `""` (hidden `Users` home root; no path tokens; `absolute: true`, parts `[]`) |
 | `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` | `proj/login.feature` (authority with gap dropped; authority tokens/host do not match a home marker; visible home pair removed) |
 | `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` | `proj/login.feature` (authority with gap dropped; authority tokens/host do not match a home marker; visible home pair removed) |
 | `a\u001b[%3A/Users/alice/proj/login.feature` | `proj/login.feature` (CSI colon guard; absolute true, parts `['proj','login.feature']`) |
@@ -1386,9 +1443,13 @@ authority `@` fold drops pre-`@` userinfo across segments `0..k` when segment
 `@` with empty segment `0` or after a home marker is preserved; `@` without an
 earlier home marker may over-drop, e.g. `file://server/proj/login@x.feature` ->
 `x.feature`, `file://localhost/@scope/pkg` -> `scope/pkg`), a hidden authority
-home marker keeps its home-root meaning and drops the following user segment
-(`file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`
-over-drops `share`), and relative-form
+home marker keeps its home-root meaning (synthetic home segment before the
+path tokens; segment skipping, dot/`..` resolution with home-root protection
+and drive/file removal run first, then the home-pair rule drops the next
+surviving user segment), so `file://Use\u0007rs/../alice/proj/login.feature` ->
+`proj/login.feature`, `file://Use\u0007rs` -> `""` and
+`file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`
+(over-drops `share`), and relative-form
 output (including scheme-like `http://host/path`) skips the absolute
 leading-marker guard while staying idempotent; a standalone package extraction
 is out of S9 scope.
@@ -1462,7 +1523,15 @@ is out of S9 scope.
   `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
   `file://alice@h\u0007ome/alice/proj/login.feature`, over-drop
   `file://Use\u0007rs/share/proj/login.feature`, existing hidden-authority
-  gaps unchanged), CSI-guard gap-transparent
+  gaps unchanged), synthetic-home pipeline order
+  (`file://Use\u0007rs/../alice/proj/login.feature`,
+  `file://Use\u0007rs/./alice/proj/login.feature`,
+  `file://Use\u0007rs/C:/alice/proj/login.feature`,
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature` ->
+  `proj/login.feature`, `absolute: true`, parts `['proj','login.feature']`;
+  `file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""`,
+  `absolute: true`, parts `[]`; `file://h\u0007ome/proj/login.feature` ->
+  `login.feature`, parts `['login.feature']`), CSI-guard gap-transparent
   lookahead, WSL/drive order, relative-with-gaps (`a\u0007/b`,
   `a\u0007/Users/...`), gap absorption inside `%HH` (`%4\u00071` -> `A`,
   `%C3%\u0007A9` -> `é`, `%C3` GAP `%A9` -> `é`), split pre-`@` userinfo fold
@@ -1498,8 +1567,12 @@ is out of S9 scope.
   ordinary path `@` preserved and over-drop cases such as
   `file://server/proj/login@x.feature` -> `x.feature` and
   `file://localhost/@scope/pkg` -> `scope/pkg`, hidden authority home-markers
-  keeping home-root meaning and dropping the following user segment with
-  over-drop `file://Use\u0007rs/share/proj/login.feature` ->
+  keeping home-root meaning via a synthetic home segment before the path tokens
+  (segment skipping, dot/`..` resolution with home-root protection and
+  drive/file removal run first, then the next surviving user segment is
+  dropped) with `file://Use\u0007rs/../alice/proj/login.feature` ->
+  `proj/login.feature`, `file://Use\u0007rs` -> `""` and
+  `file://Use\u0007rs/share/proj/login.feature` ->
   `proj/login.feature`, relative scheme-like outputs
   not guard-stripped). Run a whole-file
   doc-pin scan for stale terms ("four-pass", "raw slices", "five-pass residual",

@@ -165,12 +165,23 @@ and gates so each can be implemented, committed and reviewed independently.
   `@scope/pkg/login.feature`); a gap-bearing authority region is dropped
   without emitting its tokens, but if its joined tokens or host gap-tolerantly
   match a home/homePrefix marker (`home`, `Users`, `Documents and Settings`) it
-  still counts as a home root and the following user segment is dropped
+  still counts as a home root: a synthetic home segment is prepended after the
+  dropped authority, before the path tokens, so empty/GAP-only/whitespace/dot
+  segment skipping, `..` resolution with home-root protection and drive/file +
+  `mnt`+letter removal run first, and the home-pair rule then drops adjacent
+  home/homePrefix segments and the next surviving path segment as the user
   (`file://Use\u0007rs/alice/proj/login.feature`,
   `file://h\u0007ome/alice/proj/login.feature`,
   `//Use\u0007rs/alice/proj/login.feature`,
   `file://Use/rs\u0007@localhost/alice/proj/login.feature` ->
-  `proj/login.feature`; privacy-first over-drop
+  `proj/login.feature`, `absolute: true`, parts `['proj','login.feature']`;
+  pipeline-order `file://Use\u0007rs/../alice/proj/login.feature`,
+  `file://Use\u0007rs/./alice/proj/login.feature`,
+  `file://Use\u0007rs/C:/alice/proj/login.feature` and
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`
+  with `absolute: true`, parts `['proj','login.feature']`;
+  `file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""` with
+  `absolute: true`, parts `[]`; privacy-first over-drop
   `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`),
   while hidden authorities whose tokens/host do not match a home marker keep
   the dropped-authority behavior (`file://alice\u001b[0@localhost/home/<user>/proj/login.feature`

@@ -1550,8 +1550,8 @@ historical evidence; no production, test or docs file is edited before 22.2-
   gap-tolerantly match a home/homePrefix marker (`home`, `Users`,
   `Documents and Settings`, trailing visible dots/spaces ignored, gap-tolerant
   including the homePrefix form), it counts as a home root and the home-pair
-  rule drops immediately following home/homePrefix segments and the first
-  non-empty path segment (user), continuing over following `GAP`-containing
+  rule drops immediately following home/homePrefix segments and the next
+  surviving path segment (user), continuing over following `GAP`-containing
   segments when that user contains a `GAP`; otherwise behavior is unchanged.
   Add examples `file://Use\u0007rs/alice/proj/login.feature`,
   `file://h\u0007ome/alice/proj/login.feature` and
@@ -1573,6 +1573,40 @@ historical evidence; no production, test or docs file is edited before 22.2-
   commit; verified with `npx openspec validate ci-gate-agent-model --strict`,
   `npm run hygiene`, `npx vitest run test/display-uri-docs-s9.test.ts
   test/build-parity.test.ts` and `git diff --check`.
+- [x] 22.1f Fold a PIR recheck blocker into the spec/design artifacts only (no
+  `src/`, `test/`, `docs/` or `red-run-s9.md` change): carry the hidden
+  home-root into the normal path pipeline instead of dropping the user segment
+  before segment resolution. When the dropped
+  authority region's joined tokens or host gap-tolerantly match a
+  home/homePrefix marker, prepend a synthetic home segment after the dropped
+  authority, before the path tokens, so empty/GAP-only/whitespace/dot segment
+  skipping, `..` resolution with home-root protection and drive/file +
+  `mnt`+letter removal run first; the home-pair rule then drops the synthetic
+  home, any immediately following home/homePrefix segments and the next
+  surviving path segment as the user (surviving = after segment skipping, dot
+  resolution and removal passes). Add examples
+  `file://Use\u0007rs/../alice/proj/login.feature`,
+  `file://Use\u0007rs/./alice/proj/login.feature`,
+  `file://Use\u0007rs/C:/alice/proj/login.feature` and
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`
+  (`absolute: true`, parts `['proj','login.feature']`); no-path/user-only
+  `file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""` (`absolute: true`,
+  parts `[]`); confirm existing 22.1e examples
+  (`file://Use\u0007rs/alice/proj/login.feature`,
+  `file://h\u0007ome/alice/proj/login.feature`,
+  `//Use\u0007rs/alice/proj/login.feature`,
+  `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
+  `file://alice@h\u0007ome/alice/proj/login.feature`,
+  `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
+  `file://h\u0007ome/proj/login.feature` -> `login.feature`, parts
+  `['login.feature']`). Update `design.md` §5.3 (authority step, preserved
+  privacy rules, accepted trade-offs, example table, migration note,
+  test/docs notes), `proposal.md`,
+  `specs/{input-formats,report-rendering,cli-api}/spec.md`, this block and
+  `s9-revision-plan.md`. Done: this pre-implementation spec-fix commit;
+  verified with `npx openspec validate ci-gate-agent-model --strict`,
+  `npm run hygiene`, `npx vitest run test/build-parity.test.ts` and
+  `git diff --check`.
 - [x] 22.2 PIR + DXR blind re-review over the revised `design.md`, spec deltas,
   this block and `s9-revision-plan.md`; fold blockers back into the spec before
   any code or test edit. Confirm privacy invariants (including hidden marker
@@ -1588,6 +1622,7 @@ historical evidence; no production, test or docs file is edited before 22.2-
   linearity/perf-row health, declaration/build-parity pins, integration
   surfaces, coverage plan and no new dependency/bundle ceiling.
   Done: PIR + DXR final re-checks PASS on 2e3cab6 (2026-12-21).
+  Note: PIR + DXR re-checked the 22.1e mutation and user approval covers the canonicalize-then-redact spec including the 22.1e/22.1f clarifications.
 - [x] 22.3 User spec approval gate: present the revised contract, every changed
   expected behavior, test-impact inventory/effort, trade-offs/risks (including
   canonical decoded absolute display, removed raw encoding, relative canonical
@@ -1602,6 +1637,7 @@ historical evidence; no production, test or docs file is edited before 22.2-
   accepted open questions). No production code, tests or docs edits before
   explicit user approval of this revision.
   Done: user approved the revised spec on 2026-12-21.
+  Note: PIR + DXR re-checked the 22.1e mutation and user approval covers the canonicalize-then-redact spec including the 22.1e/22.1f clarifications.
 - [x] 22.4 TDD-Red worker (separate from implementer): rewrite the S9 suite
   from the approved spec without touching production code. Preserve the strong
   adversarial privacy corpus (no silent dropping of user-name leak classes) but
@@ -1640,9 +1676,18 @@ historical evidence; no production, test or docs file is edited before 22.2-
     `file://Use/rs\u0007@localhost/alice/proj/login.feature` ->
     `proj/login.feature`; host-after-`@`
     `file://alice@h\u0007ome/alice/proj/login.feature` ->
-    `proj/login.feature`; accepted privacy-first over-drop
+    `proj/login.feature`; `file://h\u0007ome/proj/login.feature` ->
+    `login.feature` with `absolute: true`, parts `['login.feature']`;
+    accepted privacy-first over-drop
     `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
-    existing hidden-authority
+    synthetic-home pipeline order
+    `file://Use\u0007rs/../alice/proj/login.feature`,
+    `file://Use\u0007rs/./alice/proj/login.feature`,
+    `file://Use\u0007rs/C:/alice/proj/login.feature`,
+    `file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`
+    with `absolute: true`, parts `['proj','login.feature']`; no-path/user-only
+    `file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""` with
+    `absolute: true`, parts `[]`; existing hidden-authority
     `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
     `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` stay
     `proj/login.feature` because their authority tokens/host do not match a
@@ -1744,13 +1789,26 @@ historical evidence; no production, test or docs file is edited before 22.2-
   commit via `scripts/update-build-parity.mjs`. Make all Red tests green
   without deleting/skipping/weakening them; add missing tests and fixtures for
   hidden authority home-root preservation (joined authority-region tokens or
-  host matching a home/homePrefix marker drops the following user segment:
-  `file://Use\u0007rs/alice/proj/login.feature`,
+  host matching a home/homePrefix marker prepends a synthetic home segment
+  after the dropped authority, before the path tokens, so empty/GAP-only/
+  whitespace/dot segment skipping, `..` resolution with home-root protection
+  and drive/file + `mnt`+letter removal run first, then the home-pair rule
+  drops adjacent home/homePrefix segments and the next surviving path segment
+  as the user: `file://Use\u0007rs/alice/proj/login.feature`,
   `file://h\u0007ome/alice/proj/login.feature`,
   `//Use\u0007rs/alice/proj/login.feature`,
   `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
   `file://alice@h\u0007ome/alice/proj/login.feature` -> `proj/login.feature`
-  with `absolute: true`, parts `['proj','login.feature']`; over-drop
+  with `absolute: true`, parts `['proj','login.feature']`;
+  `file://h\u0007ome/proj/login.feature` -> `login.feature` with
+  `absolute: true`, parts `['login.feature']`; pipeline-order
+  `file://Use\u0007rs/../alice/proj/login.feature`,
+  `file://Use\u0007rs/./alice/proj/login.feature`,
+  `file://Use\u0007rs/C:/alice/proj/login.feature`,
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature` -> `proj/login.feature`
+  with `absolute: true`, parts `['proj','login.feature']`; no-path/user-only
+  `file://Use\u0007rs` and `file://Use\u0007rs/alice` -> `""` with
+  `absolute: true`, parts `[]`; over-drop
   `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
   existing hidden-authority
   `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
@@ -1768,7 +1826,8 @@ historical evidence; no production, test or docs file is edited before 22.2-
   93/86/95/95 (statements/branches/functions/lines). Update
   `docs/AGENT-INTERFACE.md` (including line ~1643 "removed or collapsed"
   wording), `docs/LIMITATIONS.md` (including hidden authority home-root
-  preservation and its over-drop trade-off), `docs/ARCHITECTURE.md`,
+  preservation via the synthetic home pipeline, its pipeline-order examples and
+  its over-drop trade-off), `docs/ARCHITECTURE.md`,
   `docs/BACKLOG.md`
   (B-067 resolution ~line 136 and decode-cap decision ~line 1638), `docs/CI.md`
   (decoded display URIs may contain spaces/Unicode; GitHub `file=` workspace

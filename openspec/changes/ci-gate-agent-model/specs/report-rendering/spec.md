@@ -375,8 +375,14 @@ Display-URI analysis SHALL canonicalize then redact once through fixed-point str
   `file://h\u0007ome/alice/proj/login.feature`,
   `//Use\u0007rs/alice/proj/login.feature`,
   `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
-  `file://alice@h\u0007ome/alice/proj/login.feature` or
-  `file://Use\u0007rs/share/proj/login.feature`, an
+  `file://alice@h\u0007ome/alice/proj/login.feature`,
+  `file://h\u0007ome/proj/login.feature`,
+  `file://Use\u0007rs/share/proj/login.feature`,
+  `file://Use\u0007rs/../alice/proj/login.feature`,
+  `file://Use\u0007rs/./alice/proj/login.feature`,
+  `file://Use\u0007rs/C:/alice/proj/login.feature`,
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature`,
+  `file://Use\u0007rs` or `file://Use\u0007rs/alice`, an
   encoded-separator userinfo form such as
   `file://alice%5C%40localhost%5Chome%5Calice%5Cproj`,
   `file://alice%2F%40localhost%2Fhome%2Falice%2Fproj%2Flogin.feature`,
@@ -398,17 +404,30 @@ Display-URI analysis SHALL canonicalize then redact once through fixed-point str
   authority-region tokens (segments `0..k` ignoring separators, edge visible
   whitespace trimmed) or the host tokens gap-tolerantly match a home/homePrefix
   marker (`home`, `Users`, `Documents and Settings`, trailing visible
-  dots/spaces ignored), the hidden authority still counts as a home root and
-  the home-pair rule drops immediately following home/homePrefix segments and
-  the first non-empty path segment after it (privacy-first over-drop)
+  dots/spaces ignored), the hidden authority still counts as a home root: a
+  synthetic home segment is prepended after the dropped authority, before the
+  path tokens, so empty/GAP-only/whitespace/dot segment skipping, `..`
+  resolution with home-root protection and drive/file + `mnt`+letter removal
+  run first, and the home-pair rule then drops the synthetic home, any
+  immediately following home/homePrefix segments and the next surviving path
+  segment as the user (surviving = after segment skipping, dot/`..` resolution
+  and removal passes; privacy-first over-drop)
 - **AND** the hidden home-root examples display `proj/login.feature` with
   `absolute: true` and parts `['proj','login.feature']`
   (`file://Use\u0007rs/alice/proj/login.feature`,
   `file://h\u0007ome/alice/proj/login.feature`,
   `//Use\u0007rs/alice/proj/login.feature`,
   `file://Use/rs\u0007@localhost/alice/proj/login.feature`,
-  `file://alice@h\u0007ome/alice/proj/login.feature`), with privacy-first
-  over-drop `file://Use\u0007rs/share/proj/login.feature` -> `proj/login.feature`;
+  `file://alice@h\u0007ome/alice/proj/login.feature`,
+  pipeline-order `file://Use\u0007rs/../alice/proj/login.feature`,
+  `file://Use\u0007rs/./alice/proj/login.feature`,
+  `file://Use\u0007rs/C:/alice/proj/login.feature`,
+  `file://Use\u0007rs/\u0007/alice/proj/login.feature`), with
+  `file://h\u0007ome/proj/login.feature` -> `login.feature` (`absolute: true`,
+  parts `['login.feature']`), `file://Use\u0007rs` and
+  `file://Use\u0007rs/alice` -> `""` (`absolute: true`, parts `[]`), and
+  privacy-first over-drop `file://Use\u0007rs/share/proj/login.feature` ->
+  `proj/login.feature`;
   the existing hidden-authority examples
   `file://alice\u001b[0@localhost/home/<user>/proj/login.feature` and
   `file://<user>\u001b[0@localhost/home/<user>/proj/login.feature` stay
