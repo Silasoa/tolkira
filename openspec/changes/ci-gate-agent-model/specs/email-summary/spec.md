@@ -4,7 +4,7 @@
 
 ### Requirement: Include optional short failure snippets in the email
 
-The CLI SHALL accept `--email-errors`; `renderEmail` SHALL accept `includeErrors?: boolean` (default false); the flag requires `--email` (else exit 2 before writes). When enabled, each listed failed scenario SHALL show one escaped shared-failure snippet with controls/bidi stripped, whitespace collapsed and a 200-code-point cap under the localized `email.errorLabel`, omitting empty messages. Default email bytes stay unchanged, body stays under 100 KB, and docs state snippets are unredacted.
+The CLI SHALL accept `--email-errors`; `renderEmail` SHALL accept `includeErrors?: boolean` (default false); the flag requires `--email` (else exit 2 before writes). When enabled, each listed failed scenario SHALL show one escaped shared-failure snippet (controls/bidi stripped, whitespace collapsed, 200-code-point cap) under localized `email.errorLabel`, omitting empty messages. Default bytes stay unchanged; typical bodies stay under 100 KB, and docs state snippets are unredacted.
 
 #### Scenario: Snippets off by default
 
@@ -31,8 +31,8 @@ The CLI SHALL accept `--email-errors`; `renderEmail` SHALL accept `includeErrors
 - **WHEN** the CLI and API use the same summary, options, locale and clock with
   include errors enabled
 - **THEN** both produce identical email HTML
-- **AND** a maximal list of long names and 200-code-point snippets stays under
-  100 KB
+- **AND** a maximal list of typical long names and 200-code-point snippets
+  stays under 100 KB (escape-heavy names or messages can exceed it)
 - **AND** the email remains inline-only with no link, image, script or network
   request
 
@@ -40,7 +40,7 @@ The CLI SHALL accept `--email-errors`; `renderEmail` SHALL accept `includeErrors
 
 ### Requirement: List the failed scenarios
 
-The email SHALL list failed scenarios in summary order (default first five) with feature, scenario, status and duration, plus a localized count of further failures; long text wraps and displayed names cap at 200 characters. The CLI SHALL accept `--email-limit <n>` (1-50, default 5; requires `--email`; invalid exits 2 before writes) and `EmailOptions.maxFailed` (same range/default; invalid throws). Default bytes stay unchanged; a standard summary stays under 100 KB.
+The email SHALL list failed scenarios in summary order (default first five) with feature, scenario, status, duration and a localized further-failures count; long text wraps and names cap at 200 characters. The CLI SHALL accept `--email-limit <n>` (1-50, default 5; requires `--email`; invalid exits 2 before writes) and `EmailOptions.maxFailed` (same range/default; invalid throws). Default bytes stay unchanged; a typical summary stays under 100 KB; escape-heavy text can exceed it.
 
 #### Scenario: Default five and configurable cap
 
@@ -49,7 +49,8 @@ The email SHALL list failed scenarios in summary order (default first five) with
   scenarios
 - **WHEN** `--email-limit 3` or `maxFailed: 3` is used
 - **THEN** it lists the first 3 and states 5 more
-- **WHEN** `--email-limit 50` or `maxFailed: 50` is used on 50 failures
+- **WHEN** `--email-limit 50` or `maxFailed: 50` is used on 50 failures with
+  typical names
 - **THEN** all 50 rows are listed, no "more" sentence appears, and the file
   stays under 100 KB
 

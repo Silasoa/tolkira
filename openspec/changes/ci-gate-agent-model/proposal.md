@@ -417,7 +417,8 @@ and gates so each can be implemented, committed and reviewed independently.
 - **S15 — Email configurable failure cap (B-026).** `--email-limit <n>` /
   `EmailOptions.maxFailed` (default 5, range 1–50) changes the number of failed
   scenarios listed in the email; default email bytes stay unchanged and the
-  existing plural/rest wording and 100 KB budget hold.
+  existing plural/rest wording and typical 100 KB budget hold (escape-heavy
+  names or messages can exceed it).
 - **S16 — Email opt-in short error snippets (B-025 subset).** `--email-errors` /
   `EmailOptions.includeErrors` adds a sanitised, escaped, one-line 200-code-point
   failure snippet under each listed failed scenario. Off by default; error text

@@ -237,14 +237,15 @@ it. The gap is the combination.
   attachments and the first five failed scenarios in summary order by default.
   `--email-limit <n>` / `EmailOptions.maxFailed` configure that failed-scenario
   cap from 1 to 50 (default 5; `--email-limit` needs `--email`), with default
-  bytes unchanged and 50 long-name rows still under the 100 KB budget.
+  bytes unchanged and 50 rows with typical long names still under the 100 KB
+  budget (escape-heavy names or messages can exceed it).
   `--email-errors` / `EmailOptions.includeErrors` opt in to one short unredacted
   failure snippet per listed failed row (controls/bidi stripped, whitespace
   collapsed, 200-code-point cap, HTML-escaped; default off with unchanged
-  bytes). It follows `--locale`, names the report basename or states that no full report is
-  attached, has no image, script, link or remote asset, keeps a standard summary
-  under 100 KB and never sends mail. The full report, when generated, is
-  attached or shared separately.
+  bytes). It follows `--locale`, names the report basename or states that no
+  full report is attached, has no image, script, link or remote asset, keeps a
+  standard summary with typical names under 100 KB and never sends mail. The
+  full report, when generated, is attached or shared separately.
 
 ### Deferred and later
 

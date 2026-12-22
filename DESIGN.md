@@ -216,7 +216,8 @@ stay unchanged. `--email-errors` / `EmailOptions.includeErrors` opt in to one
 short unredacted failure snippet per listed failed row (shared failure-message
 selection, controls/bidi stripped, whitespace collapsed, 200-code-point cap
 with an ellipsis, HTML-escaped under the localized `email.errorLabel`), with
-default bytes unchanged. A standard summary stays under 100 KB.
+default bytes unchanged. A standard summary with typical names stays under
+100 KB; escape-heavy names or messages can exceed it.
 
 ## Interaction rules
 

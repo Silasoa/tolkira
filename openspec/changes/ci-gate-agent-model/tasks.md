@@ -1630,7 +1630,8 @@ body tests (no re-pin needed), and is closed.
 
 - [x] 15.1 TDD-Red: add CLI/API/email tests for `--email-limit <n>`/`maxFailed`
   default 5, boundaries 1/50, invalid/missing-email usage, extra failures plural
-  and omissions, long-name 50-row <100 KB budget, default email byte identity,
+  and omissions, typical long-name 50-row <100 KB budget (escape-heavy names or
+  messages can exceed it), default email byte identity,
   locale behavior.
   Done: Red `07fd355` (25 targeted tests; 21 failed, 4 guard passed; record
   [`red-run-s15.md`](red-run-s15.md)).
@@ -2884,8 +2885,9 @@ re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
   tiny images; en/de keys/catalogs and 21-key pin updated; `CLIENT_SCRIPT`
   16,604 B (< 17,000 B cap, hash `c13386d1…`), `REPORT_CSS` 45,956 B (+646 B
   over S24, hash `a36e72d5…`), bundles within the then-approved
-  487,500/416,800 B ceilings (compat 18,696/300 B; S15 later interleaved after
-  S25 and moved the current measured sizes to 487,391/415,483 B, see §27);
+  487,500/416,800 B ceilings (compat 18,696/300 B; S15 interleaved after S25
+  and S16 after S15, which raised only `dist/cli.js` stepwise to 489,500 B;
+  see §27 for current post-S16 sizes);
   intentional pins/docs/S25 evidence
   updated (details in `s25-evidence.md`); focused + full gate and host rows 1–5
   green. Review round 1 (SCR, DAR, CMP failed; CR/STR/UXR/ILA/SEC passed with
@@ -2902,7 +2904,7 @@ re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
   green. Final metrics/pins: `CLIENT_SCRIPT` 16,604 B / 396 B headroom under
   17,000 B (`c13386d1…`), `REPORT_CSS` 45,956 B (`a36e72d5…`), bundles within
   the then-approved 487,500/416,800 B ceilings (compat 18,696/300 B; before
-  S15 interleaving; current post-S15 sizes in §27/S15 evidence); default
+  S15/S16 interleaving; current post-S16 sizes in §27/S16 evidence); default
   report hash `df1f7203…`; static incident pin
   `f9eb01e6…` unchanged. Host rows 1–5 refreshed: 34 comparisons, 16 identical
   / 18 intended; S25 increments +627 B client / +646 B CSS; total client diff
@@ -2931,11 +2933,11 @@ change, `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md` S26 evidence). Keep S24
 and S25 semantics intact; no server markup change, no new catalog keys, no new
 script file or CSS change expected; static/no-JS report bytes and
 `renderIncident(..., staticMode=true)` bytes stay unchanged; `BASELINE_SCRIPT`
-unchanged. Fixed client cap 17,000 B with 16,604 B measured after S15 (396 B
-headroom; S15 interleaved after S25) and post-S15 bundle sizes `dist/cli.js`
-487,391/487,500 B (109 B headroom), `dist/index.js` 415,483/416,800 B
-(1,317 B headroom), compat 18,696/18,715 B and 300/306 B (19/6 B); estimate
-additions and measure early. If the 17,000 B client cap would be exceeded,
+unchanged. Fixed client cap 17,000 B with 16,604 B measured after S16 (396 B
+headroom; S15 then S16 interleaved after S25) and post-S16 bundle sizes
+`dist/cli.js` 488,794/489,500 B (706 B headroom), `dist/index.js`
+416,770/416,800 B (30 B headroom), compat 18,696/18,715 B and 300/306 B
+(19/6 B); estimate additions and measure early. If the 17,000 B client cap would be exceeded,
 stop and report options for an explicit user decision. For bundle ceilings,
 the recorded 2026-12-22 lead budget decision under user autonomy (fresh market
 comparison 2026-12-22: no equal/superset peer; qualified smallest

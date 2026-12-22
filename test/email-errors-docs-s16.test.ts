@@ -38,6 +38,23 @@ const docs = {
   agent: normalized(readText('docs/AGENT-INTERFACE.md')),
   i18n: normalized(readText('docs/I18N.md')),
   security: normalized(readText('SECURITY.md')),
+  limitations: normalized(readText('docs/LIMITATIONS.md')),
+  playwright: normalized(readText('docs/PLAYWRIGHT-JSON.md')),
+  backlog: normalized(readText('docs/BACKLOG.md')),
+  readme: normalized(readText('README.md')),
+  design: normalized(
+    readText('openspec/changes/ci-gate-agent-model/design.md'),
+  ),
+  specEmail: normalized(
+    readText(
+      'openspec/changes/ci-gate-agent-model/specs/email-summary/spec.md',
+    ),
+  ),
+  specReport: normalized(
+    readText(
+      'openspec/changes/ci-gate-agent-model/specs/report-rendering/spec.md',
+    ),
+  ),
 } as const;
 
 interface EnglishEntry {
@@ -188,6 +205,62 @@ describe('S16 email-errors help, catalogs and documentation', () => {
     expect(email).toMatch(/opt-in|off by default|only when|only with/i);
     expect(email).toMatch(
       /producer|failure message|error message|failure text/i,
+    );
+  });
+
+  it('rejects stale no-error-snippet and location-free email claims', () => {
+    expect(docs.agent).not.toMatch(
+      /scheduling, `?\.eml`? draft, logo, error snippets or redaction mode/i,
+    );
+    expect(docs.agent).not.toMatch(
+      /redaction mode; the report basename \(or the no-report note\) is the only path-like content/i,
+    );
+    expect(docs.agent).toMatch(
+      /by default the report basename \(or the no-report note\) is the only path-like content/i,
+    );
+    expect(docs.agent).toMatch(
+      /`--email-errors` \/ `includeErrors` opts in to one short unredacted failure snippet per listed failed row, which can contain paths or tokens/i,
+    );
+    for (const [name, text] of Object.entries({
+      agent: docs.agent,
+      limitations: docs.limitations,
+      playwright: docs.playwright,
+      backlog: docs.backlog,
+      design: docs.design,
+      specReport: docs.specReport,
+    })) {
+      expect(text, name).not.toMatch(/email stays location-free/i);
+      expect(text, name).toMatch(/email adds no source-location fields/i);
+    }
+    expect(docs.email).not.toMatch(/email stays location-free/i);
+    expect(docs.email).toMatch(/adds no source-location fields/i);
+    expect(docs.readme).toMatch(
+      /`--email-errors` \/ `EmailOptions\.includeErrors` opts in to one short unredacted producer failure snippet per listed failed row, which may contain paths or tokens/i,
+    );
+  });
+
+  it('documents the 100 KB email caveat for escape-heavy names or messages', () => {
+    for (const [name, text] of Object.entries({
+      email: docs.email,
+      agent: docs.agent,
+      limitations: docs.limitations,
+      design: docs.design,
+      specEmail: docs.specEmail,
+    })) {
+      expect(text, name).toMatch(/escape-heavy/i);
+      expect(text, name).toMatch(/typical/i);
+    }
+    expect(docs.email).not.toContain(
+      'even 50 rows with long names stay under the 100 KB budget',
+    );
+    expect(docs.email).not.toContain(
+      'even 50 long rows with 200-code-point snippets stay under the 100 KB',
+    );
+    expect(docs.agent).not.toContain(
+      '50 long rows with snippets stay under the 100 KB budget',
+    );
+    expect(docs.limitations).not.toContain(
+      'default off with unchanged bytes and under the 100 KB budget',
     );
   });
 });

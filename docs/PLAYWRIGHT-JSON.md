@@ -72,7 +72,9 @@ a run-level error pseudo-pickle have no line. Without `--details`, the line is
 not part of the JSON summary, manifest, CI text or email; with `--details` the
 JSON summary scenario, manifest failure rows and source-aware GitHub/generic CI
 annotations add positive `line`/`column` when the test has them, while email
-stays location-free and Azure/Markdown CI carry no source line. When a spec omits
+adds no source-location fields (by default it adds no filesystem paths; opted-in
+`--email-errors` snippets may contain producer text with paths) and
+Azure/Markdown CI carry no source line. When a spec omits
 `file`, its scenario URI uses the enclosing suite's file and, in the default
 `project` mode, so does its rule name; an explicit spec `file` still wins.
 In the default `project` mode, without a project the feature name follows that

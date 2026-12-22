@@ -134,16 +134,17 @@ asks or a locale needs them:
   per listed failed row (shared failure-message selection, ANSI/OSC/C0/C1/bidi
   stripped, whitespace collapsed, 200-code-point cap with ellipsis, HTML-escaped
   under localized `email.errorLabel` `Error`/`Fehler`, empty messages omitted,
-  unredacted producer text documented, default bytes unchanged, 50 long rows
-  under 100 KB); `--meta` in the email remains open under B-025. Details in
+  unredacted producer text documented, default bytes unchanged, 50 typical
+  long rows under 100 KB, escape-heavy names or messages can exceed it);
+  `--meta` in the email remains open under B-025. Details in
   [`s16-evidence.md`](../openspec/changes/ci-gate-agent-model/s16-evidence.md).
 - **B-026 Configurable failed-scenario cap** — resolved on 2026-12-22 in S15
   of `ci-gate-agent-model` (meta-issue #38; Red `07fd355`): `--email-limit <n>`
   (strict integer 1–50, default 5, requires `--email`, invalid exits 2 before
   reads/writes) and `EmailOptions.maxFailed` (1–50, default 5, invalid throws)
   cap the email failed list; existing localized `email.moreFailures` plural
-  covers the rest, no catalog key, default email bytes unchanged, 50 long-name
-  rows stay under 100 KB; details in
+  covers the rest, no catalog key, default email bytes unchanged, 50 typical
+  long-name rows stay under 100 KB (escape-heavy names can exceed it); details in
   [`s15-evidence.md`](../openspec/changes/ci-gate-agent-model/s15-evidence.md).
 - **B-097 CodeQL test/fixture findings** — resolved on 2026-12-22 in S23 of
   `ci-gate-agent-model` (meta-issue #38; Red `8e4cc9b`, implementation
@@ -863,7 +864,9 @@ asks or a locale needs them:
   The line is not in the default summary, `--json`, CI or email, and no locale or
   dependency changed. In 0.9.0, `--details` (partial) adds positive safe
   `line`/`column` to JSON summary scenarios and manifest failure rows; the
-  default summary and email stay location-free, and CI annotation locations
+  default summary adds no location fields and email adds no source-location
+  fields (by default it adds no filesystem paths; opted-in `--email-errors`
+  snippets may contain producer text with paths), and CI annotation locations
   are planned for a later 0.9.0 change.
 - **B-038 Synthetic adapter source lines** — fixed on 2026-11-22 in the
   `playwright-source-line` change: Playwright run-error pseudo-pickles use an

@@ -1002,7 +1002,7 @@ The report model and summary SHALL use `displayUri` for source URIs and feature-
 
 ### Requirement: Show an unambiguous source line
 
-The report SHALL carry the Pickle location line into the scenario model and show `uri:line` when it is a positive integer. The feature source label SHALL show a line only when every scenario shares that URI and positive line; otherwise it shows the URI or file count. Without `--details`, the line SHALL NOT appear in JSON summary, CI, email or manifest; with `--details`, additive summary/CI/manifest location fields are allowed per `cli-api`/`input-formats` (email stays location-free).
+The report SHALL carry the Pickle location line into the scenario model and show `uri:line` when a positive integer. The feature source label SHALL show a line only when every scenario shares that URI and positive line; otherwise it shows the URI or file count. Without `--details`, the line SHALL NOT appear in JSON summary, CI, email or manifest; with `--details`, additive summary/CI/manifest location fields are allowed per `cli-api`/`input-formats` (email adds no source-location fields).
 
 #### Scenario: Playwright project with multiple specs
 
@@ -1033,7 +1033,9 @@ The report SHALL carry the Pickle location line into the scenario model and show
   may include source location data as specified in `cli-api`
 - **AND** without `--details` the summary, manifest and CI omit all location
   fields and location properties
-- **AND** email never includes the location line or new location fields
+- **AND** email adds no source-location fields (by default it adds no
+  filesystem paths; opted-in `--email-errors` snippets may contain producer
+  text with paths) and never includes the location line or new location fields
 - **AND** a missing or non-positive location stays omitted and is never
   invented (for example JUnit)
 

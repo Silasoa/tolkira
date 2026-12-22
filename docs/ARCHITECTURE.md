@@ -509,8 +509,9 @@ and is covered by real producer fixtures.
 - A 600 px table (`width: 100%`, `max-width: 600px`) with an inline system font
   stack, inline styles and a small `<style>` block that applies below 480 px, so
   600 px keeps the 2 by 2 metric grid; no scripts, images, links, hidden
-  preheader or remote assets, so it makes no request and a standard summary stays
-  under 100 KB.
+  preheader or remote assets, so it makes no request and a standard summary
+  with typical names stays under 100 KB; escape-heavy names or messages can
+  exceed it.
 - Shows the title/status, generation time, attempted pass rate as a percentage
   with a full-sentence note that skipped scenarios are not attempts, every
   non-zero status plus unexecuted, counts, feature/step/duration totals and the

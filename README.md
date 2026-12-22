@@ -736,8 +736,11 @@ for the mapping.
   `CucumberHtmlStream` keep their current-run options.
 - The opt-in email summary contains feature and scenario names, statuses, counts,
   durations, the title (which may carry a branch or build name) and the report
-  basename. It is written only with `--email`; there is no redaction mode, no
-  network request and no sending.
+  basename. It adds no source-location fields, and by default no filesystem
+  paths; `--email-errors` / `EmailOptions.includeErrors` opts in to one short
+  unredacted producer failure snippet per listed failed row, which may contain
+  paths or tokens. It is written only with `--email`; there is no redaction
+  mode, no network request and no sending.
 - PDF export is opt-in and Chromium-only. It needs the optional `playwright-core`
   peer and the Chromium headless shell (about 13 MB of package, 286 MB unpacked
   shell and 4 MB of helpers; roughly 303 MB unpacked, download smaller; the full

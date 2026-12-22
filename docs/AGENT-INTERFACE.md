@@ -604,7 +604,8 @@ tolkira test-results/ --email email.html --locale de
   block below 480 px, no scripts, images, links, remote assets or hidden
   preheader. The heading, note and failed names wrap anywhere; displayed feature,
   scenario and report-name strings are capped at 200 characters with an ellipsis.
-  A standard summary stays under 100 KB.
+  A standard summary with typical names stays under 100 KB;
+  escape-heavy names or messages can exceed it.
 - It shows the title and status, generation time, attempted pass rate as a
   percentage with a full-sentence note that the rate counts only executed
   (non-skipped) scenarios, every non-zero scenario status plus unexecuted, the
@@ -620,8 +621,8 @@ tolkira test-results/ --email email.html --locale de
   (default 5) that needs `--email`; invalid, empty or missing values exit 2
   before reads or writes. `EmailOptions.maxFailed` accepts the same 1–50 integer
   range and default 5 and throws on invalid values. With the default 5, email
-  bytes stay unchanged (byte-identical to 0.8.0); 50 long-name rows stay under
-  100 KB.
+  bytes stay unchanged (byte-identical to 0.8.0); 50 rows with typical long
+  names stay under 100 KB (escape-heavy names can exceed it).
 - `--email-errors` adds one short failure snippet per listed failed row. It is a
   boolean flag, off by default (opt-in), and needs `--email`; using it without
   `--email` or with a value exits 2 before reads or writes.
@@ -634,7 +635,8 @@ tolkira test-results/ --email email.html --locale de
   text (not redacted), can contain paths or tokens, and exclude step bodies,
   tags and attachment content. With the flag absent or `includeErrors: false`,
   email bytes stay unchanged (byte-identical to 0.8.0); 50 long rows with
-  snippets stay under the 100 KB budget.
+  typical snippets stay under the 100 KB budget (escape-heavy names or messages
+  can exceed it).
 - `--title` sets the heading and suggested subject; `--accent` sets the top
   border even without `--out`. With `--out`, the report note names only the
   report basename and says to attach or share it separately. Without `--out`
@@ -967,7 +969,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | slowest panel | `--slowest <n>` (strict integer 1 to 50; needs `--out` or `--pdf`; invalid or missing values exit 2 before reads/writes) | `slowest?: number` on `ReportFileOptions` for `renderReport` and `GenerateReportOptions` for `generateReport`; eligible executed, non-skipped rows only; sort `durationMs` descending, ties display URI then name; cap `n`; rank/feature/label/status/duration/source; `#scenario` anchors; `{count}` = shown rows; omitted when no eligible row; server-rendered, no new script/CSS, visible in static/print/PDF; validated before input resolution; not on `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`, `CucumberHtmlStream` or the compat shim; no-flag report bytes stay unchanged |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
-| email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short unredacted failure snippet per listed failed row | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); no-option bytes unchanged; 50 long rows with snippets stay under 100 KB |
+| email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short unredacted failure snippet per listed failed row | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); no-option bytes unchanged; 50 long rows with typical names/snippets stay under 100 KB, escape-heavy text can exceed it |
 | pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline | `renderPdf(html, { timeoutMs })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
@@ -1738,8 +1740,10 @@ are omitted when absent; `warnings` and `flaky` are always present under
   same rule as `buildHistoryRun`.
 - With `--details`, manifest failure rows may add optional positive safe `line`
   and `column` after `uri`; manifest schema stays 1 and default manifest bytes
-  are unchanged. Email stays location-free and older schema-2 baseline readers
-  ignore all additive fields without changing comparison identity or output.
+  are unchanged. Email adds no source-location fields (by default it adds no
+  filesystem paths; opted-in `--email-errors` snippets may contain producer
+  text with paths), and older schema-2 baseline readers ignore all additive
+  fields without changing comparison identity or output.
 
 ## Migrating to schema version 2
 
@@ -2038,8 +2042,10 @@ baseline fallbacks may still render stale user-name text until re-baselined.
   a usage error before any write. It is not a second summary and carries no
   scenario rows beyond the first 10 failures.
 - The email summary is opt-in and file-only. It has no sending, recipients,
-  scheduling, `.eml` draft, logo, error snippets or redaction mode; the report
+  scheduling, `.eml` draft, logo or redaction mode; by default the report
   basename (or the no-report note) is the only path-like content.
+  `--email-errors` / `includeErrors` opts in to one short unredacted failure
+  snippet per listed failed row, which can contain paths or tokens.
 - PDF export is opt-in, Chromium-only and file-only. It is A4 portrait only
   (no Letter/custom paper), with no page numbers, custom header/footer, tagged
   PDF, CLI filter, forced landscape, PDF-only logo or PDF-only Trends; it needs a

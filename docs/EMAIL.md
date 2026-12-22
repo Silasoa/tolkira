@@ -60,7 +60,8 @@ invalid, missing or non-positive value exits 2 before any input is read or
 output written. Library callers use `EmailOptions.maxFailed` with the same
 1–50 integer range and default 5; an invalid value throws an error naming
 `maxFailed`. With the default 5 the email bytes are unchanged (byte-identical
-to 0.8.0), and even 50 rows with long names stay under the 100 KB budget.
+to 0.8.0); 50 rows with typical long names stay under the 100 KB budget, while
+escape-heavy names or messages can exceed it.
 
 `--email-errors` adds one short failure snippet under each listed failed
 scenario. It is a boolean flag, off by default (opt-in), and needs `--email`;
@@ -80,8 +81,8 @@ they can contain paths, tokens or other sensitive failure output, so enable
 them only when the recipient may see that text. Step bodies, tags, attachment
 content and definitions stay out. With `--email-errors` absent or
 `includeErrors` false, the email bytes stay unchanged (byte-identical to
-0.8.0); even 50 long rows with 200-code-point snippets stay under the 100 KB
-budget.
+0.8.0); 50 long rows with typical 200-code-point snippets stay under the
+100 KB budget, while escape-heavy names or failure messages can exceed it.
 
 The email path is validated like the other outputs. It must not be empty, must
 not collide with an input, the logo, `--out`, `--ci-out`, `--history`, `--pdf`,
@@ -203,12 +204,13 @@ text.
 
 The default email contains feature and scenario names, statuses, counts and
 durations, the title (which may carry a branch or build name) and, with `--out`,
-the report basename. By default it has no step bodies, tags, attachment content
-or filesystem paths. With `--email-errors` / `includeErrors: true`, it also
-contains one sanitized but unredacted producer failure snippet per listed failed
-row: sanitization strips controls and bidi marks, collapses whitespace and
-escapes HTML, but it does not redact paths, user names, tokens or other
-sensitive producer failure text. There is no redaction mode: if names or
+the report basename. It adds no source-location fields, step bodies, tags or
+attachment content, and by default it has no filesystem paths. With
+`--email-errors` / `includeErrors: true`, it also contains one sanitized but
+unredacted producer failure snippet per listed failed row, which may contain
+producer text with paths, user names or tokens: sanitization strips controls
+and bidi marks, collapses whitespace and escapes HTML, but it does not redact
+paths, user names, tokens or other sensitive producer failure text. There is no redaction mode: if names or
 failure text are sensitive, do not enable snippets or generate the email, or
 treat the file like the report. The footer states
 that the file makes no network requests and has no tracking. Tolkira adds no
@@ -236,9 +238,10 @@ catalog rules.
   styles plus a small `<style>` block that applies below 480 px. A 600 px view
   keeps the 2 by 2 metric grid; narrower views stack it. Real clients
   differ in CSS support; the table carries the layout when `<style>` is stripped.
-- Gmail clips large HTML bodies at about 102 KB. A standard summary stays under
-  100 KB because it lists at most 50 failures (default 5), not every scenario,
-  and caps long names.
+- Gmail clips large HTML bodies at about 102 KB. A standard summary with typical
+  names stays under 100 KB because it lists at most 50 failures (default 5),
+  not every scenario, and caps long names; escape-heavy names or opted-in
+  failure snippets can still exceed it.
 - Images are often blocked; the email has no image at all, so it renders
   completely without them.
 - There is no hidden preheader. A pasted or attached body often
