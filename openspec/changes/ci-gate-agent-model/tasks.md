@@ -1404,7 +1404,7 @@ body tests (no re-pin needed), and is closed.
 
 ## 12. S12 — Public docs and positioning cleanup
 
-- [ ] 12.1 Update README competitor facts/check date/stale 0.6.0 qualifiers,
+- [x] 12.1 Update README competitor facts/check date/stale 0.6.0 qualifiers,
   rename the version-pinned screenshot and update public references, add B-058
   untrusted/CI rationale to README/AGENT-SNIPPET, refresh the agent snippet with
   the complete 0.9 flag/surface summary (exit codes including gate 3, details,
@@ -1413,12 +1413,51 @@ body tests (no re-pin needed), and is closed.
   publishes results publicly; make no claim about replacing an upstream scan),
   update package.json description for cucumber-html-reporter migration, and
   update metadata pins.
-- [ ] 12.2 Remove public market-evidence download figures and preliminary
+  Done: implementation `bedd729` (README competitor facts/check date 2026-12-19,
+  removed stale 0.6.0 qualifiers, Scorecard badge, cucumber-html-reporter
+  migration link, B-058 rationale in README/AGENT-SNIPPET, refreshed agent
+  snippet for implemented 0.9 surfaces, screenshot rename
+  `docs/comparison/tolkira-report.png` R100/bytes unchanged/not packed,
+  package.json description + `playwright`/`playwright-json` keywords,
+  `test/index-docs.test.ts` pin update intentional). Fixers: `98f94b8`
+  (DAR/MKT/PSA blockers: AGENT-INTERFACE static paragraph restored, stale
+  qualifiers in GLOSSARY/ARCHITECTURE/LIMITATIONS/BACKLOG cleaned, trends.ts
+  comment recorded under B-081, design S12 slice-map row packed-bytes accuracy,
+  AGENTS.md name rule + ADR 0003 public-safe release-check line, README Four
+  built-in themes, compat warnings wording, MCHR 4.x, `--index`
+  classification, AGENT-SNIPPET `--details` clarity) and `c7b838a` (MKT round-2
+  wording: AGENT-SNIPPET `--details` explicit subject, MCHR 4.6 or newer, README
+  offline cell qualification, PRODUCT MCHR Messages since 4.6, research note
+  wording).
+- [x] 12.2 Remove public market-evidence download figures and preliminary
   name/trademark notes from `docs/PRODUCT.md` (move internal material only to
   local gitignored `research-internal/`, never tracked), scan public docs for
   residual private figures/notes, verify no invented numbers/local paths.
   Hygiene + MKT/DAR/PSA review (CR if package metadata/test pins touched);
   commit S12.
+  Done: implementation `bedd729` removed the `docs/PRODUCT.md` market-evidence
+  download figures and preliminary name/trademark notes (moved only to local
+  gitignored `research-internal/public-docs-cleanup-2026-12-22.md`, not tracked
+  or packed), keeping public-safe non-affiliation wording; fixer `98f94b8`
+  added the public-safe ADR 0003 release-check line and `c7b838a` corrected the
+  PRODUCT MCHR Messages version line. Reviews final state: CR PASS (`bedd729`),
+  DAR re-review PASS (`98f94b8`), PSA re-review PASS (`c7b838a`), MKT
+  re-review PASS (`c7b838a`). Verification at `bedd729`: `npm run check` green
+  (160 files, 3,737 passed, 58 skipped; coverage 95.88/90.3/97.2/96.99); fixer
+  rounds docs-only: focused docs/details tests 79 then 139 passed,
+  format/hygiene/package:check green; `npm run hygiene` ok (1,105 tracked
+  files, 842 commits at `c7b838a`); `npm run package:check` 100 entries;
+  openspec strict valid; tarball 840,145 -> 841,667 B (+1,522 B at `bedd729`)
+  due packed README/docs/package.json metadata bytes, screenshot not packed,
+  `docs/PRODUCT.md` not packed, no runtime/report/dist
+  bundle change; no src/dist/workflow changes. CI/CodeQL: CodeQL `51065192109`
+  and Scorecard `51065191989` on `bedd729` success, CI `51065192362` cancelled
+  (superseded); CodeQL `51067870174` and Scorecard `51067869832` on `98f94b8`
+  success, CI `51067869844` cancelled (superseded); CodeQL `51069853905` and
+  Scorecard `51069853978` on `c7b838a` success, CI `51069853877` queued at
+  check time (hygiene, check 22/24/26, workflows and package green;
+  check-windows/e2e in progress, e2e-macos queued); post-docs CI note left to
+  the coordinator if pending. No release, tag or publish is claimed.
 
 ## 13. S13 — Playwright file-level grouping option
 
