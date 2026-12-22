@@ -111,9 +111,10 @@ same fixed clock (row 1 4,929 B `6C807BA6…`; row 2 JSON/NDJSON 4,963 B
 `B6B4A9C8…`; row 3 4,699 B `8A43B7EE…`; row 4 4,697 B `24C37590…`; row 5
 4,476 B `17AE046C…`), and CLI runs with default email, `--email-limit 1` and
 `--email-limit 50` exited 0 with expected row counts and byte-identical `--json`
-stdout across the three runs. Host data has 1 failed scenario in rows 1–2 and 0
-in rows 3–5, so multi-row cap behavior is covered by the S15 unit/CLI tests and
-the email fixture browser spec rather than host inputs. `test/e2e/email.spec.ts`
+stdout across the three runs. Host data has 1 failed scenario each in rows 1
+and 2 and 0 in rows 3–5, so multi-row cap behavior is covered by the S15
+unit/CLI tests and the email fixture browser spec rather than host inputs.
+`test/e2e/email.spec.ts`
 passed 6/6 on Chromium, Firefox and WebKit (18/18), including the 50-row
 configured list at 600 px and 320 px default plus 320 px at 200 % text (all
 body elements' computed font sizes doubled once after load; the inline px email

@@ -1,29 +1,38 @@
 # S15 implementer evidence
 
 Date: 2026-12-22
-Status: implementation complete and locally verified; review round 1 fixer
-applied (SCR mixed-ownership accepted exception recorded; CR/DAR/STR/UXR
-residuals fixed); SCR re-review pending; task 15.1 ticked (Red record complete),
-task 15.2 left open until reviews pass. No release, tag, stage or publish.
+Status: implementation complete and reviews passed (CR/DAR/STR/UXR initial;
+SCR re-review PASS on `1e3af01`; mixed-ownership accepted exception recorded);
+tasks 15.1 and 15.2 ticked. No release, tag, stage or publish.
 Meta-issue: #38.
 
 ## Commits
 
-- `07fd355` test(s15): add configurable email failure cap red tests (#38) —
-  Red record [`red-run-s15.md`](red-run-s15.md): 21 failing tests across the
-  three new `email-limit-*-s15` suites plus the existing 235 targeted guard
-  tests (234 passed, 1 skipped); new synthetic legacy fixture
+Chronological order:
+
+- `07fd35591f34dcd092c2228a80b13b8aba116e9e` test(s15): add configurable
+  email failure cap red tests (#38) — Red record
+  [`red-run-s15.md`](red-run-s15.md): 21 failing tests across the three new
+  `email-limit-*-s15` suites plus the existing 235 targeted guard tests (234
+  passed, 1 skipped); new synthetic legacy fixture
   `test/fixtures/legacy/email-limit-s15.json` and provenance.
-- Implementation: `d7cee72` feat(s15): add configurable email failure cap
-  (#38) on top of `07fd355` (code, docs, help/parity pins, evidence, S15 task
-  updates). **Mixed-ownership accepted exception:** `d7cee72` also carried
-  unrelated S26/S27 `tasks.md` header/§21 hunks from the shared worktree; the
-  concurrent worker's `design.md`/`proposal.md`/spec changes landed in
-  `5fa3fbd`, not `d7cee72`. Final `tasks.md` ownership was reconciled in
-  `5fa3fbd`, which added the S26/S27 contract sections. Accepted because the
-  repo rule forbids rewriting pushed history; no history rewrite was done.
-- Review round 1 fixer (this commit, #38): real 200 % text browser check,
-  residual docs/catalog/Red-record wording, and the accepted-exception record.
+- `d7cee72f2654e5b2e83d17f4e1856e9f22cfb857` feat(s15): add configurable email
+  failure cap (#38) on top of `07fd355` (code, docs, help/parity pins,
+  evidence, S15 task updates). **Mixed-ownership accepted exception:**
+  `d7cee72` also carried unrelated S26/S27 `tasks.md` header/§21 hunks from the
+  shared worktree; the concurrent worker's `design.md`/`proposal.md`/spec
+  changes landed in `5fa3fbd`, not `d7cee72`. Accepted because the repo rule
+  forbids rewriting pushed history; no history rewrite was done.
+- `5fa3fbd2ae8d76c6d830ffe8e330891d7416b9ce` docs(ci-gate): add S26 UI audit
+  fixes and S27 visual gallery (#38) — reconciled final `tasks.md` ownership by
+  adding the S26/S27 contract sections; concurrent S26/S27 work, not S15
+  implementation.
+- `1e3af019db3a794c2617304275a839531f88a253` fix(s15): resolve review round 1
+  findings (#38) — real 200 % text browser check, residual
+  docs/catalog/Red-record wording, and the accepted-exception record.
+- `8ca46ff6823f7ad067cc427abcbc5646dc65ff1a` docs(ci-gate): fix S26/S27
+  contract blockers (#38) — concurrent S26/S27 documentation follow-up on top
+  of the S15 fixer; not S15 implementation.
 
 ## What was implemented
 
@@ -113,8 +122,9 @@ untouched; `preChangeBytes` unchanged; S20 re-baselines final 0.9.0 sizes).
   round-1 fixer reran the targeted email spec 18/18, not the full suite.
 - `npm run hygiene`: ok; `npm audit`: 0 vulnerabilities.
 - `npx openspec validate ci-gate-agent-model --strict`: valid at 21:13 in the
-  implementation tree and re-validated valid in the fixer tree after `5fa3fbd`
-  landed the S26/S27 contract sections.
+  implementation tree, re-validated valid in the fixer tree after `5fa3fbd`
+  landed the S26/S27 contract sections, and valid at final docs bookkeeping.
+- `npm run format:check`: clean (343 files).
 
 ## Host email evidence (rows 1–5)
 
@@ -135,9 +145,9 @@ row 5 Cucumber-JSON. All passed (`EMAIL ROW 1 OK` through `EMAIL ROW 5 OK`):
   on every input, wrote emails with expected failed-row counts, kept `--json`
   stdout byte-identical across the three runs and left `--email-limit 5`
   byte-identical to default where run in the CLI suite. Host data has one failed
-  scenario in rows 1 and 2 and zero in rows 3–5, so multi-row cap behavior is
-  covered by the S15 unit/CLI tests and the new fixture browser spec rather than
-  by host inputs.
+  scenario each in rows 1 and 2 and zero in rows 3–5, so multi-row cap behavior
+  is covered by the S15 unit/CLI tests and the email fixture browser spec
+  rather than by host inputs.
 - Limitations: no packed tarball (full packed matrix at S20); host suites not
   re-run; host inputs are English; multi-row host cap behavior is not
   exercised by the pinned host artifacts.
@@ -154,24 +164,45 @@ font doubles from 24 px to 48 px (changing the root font-size would have no
 effect). The full email spec passed 6/6 on Chromium, Firefox and WebKit
 (18/18).
 
-## Reviews (round 1)
+## Reviews
 
-- SCR: blocker — `d7cee72` mixed ownership of `tasks.md` (S15 task evidence plus
-  unrelated S26/S27 header/§21 hunks). Accepted exception recorded under
-  Commits; no history rewrite. SCR re-review pending.
-- CR, DAR, STR, UXR: passed with residuals addressed by the fixer commit — real
-  200 % text check replacing the ineffective root font-size change (CR/UXR),
-  `DESIGN.md`/`docs/AGENT-INTERFACE.md` default wording, `en.json`
-  `email.moreFailures` description and `red-run-s15.md` Red counts (DAR/STR).
-- Task 15.2 remains open until SCR re-review passes.
+- Final review set PASS (2026-12-22): CR, DAR, STR and UXR passed initial
+  review with residuals fixed by fixer `1e3af01`; SCR passed re-review on
+  `1e3af01`.
+- SCR round-1 blocker — `d7cee72` mixed ownership of `tasks.md` (S15 task
+  evidence plus unrelated S26/S27 header/§21 hunks). Accepted exception
+  recorded under Commits (reconciled by `5fa3fbd`; no history rewrite).
+- Residuals fixed by the fixer — real 200 % text check replacing the
+  ineffective root font-size change (CR/UXR), `DESIGN.md`/
+  `docs/AGENT-INTERFACE.md` default wording, `en.json` `email.moreFailures`
+  description and `red-run-s15.md` Red counts (DAR/STR).
+
+## CI evidence (observed 2026-12-22 at 20:51 UTC)
+
+- On `1e3af019db3a794c2617304275a839531f88a253`: CodeQL run `51164256790`
+  completed/success; Scorecard run `51164256683` completed/success; CI run
+  `51164256970` completed/cancelled because the workflow concurrency group
+  (`cancel-in-progress: true`) cancelled it when the following S26/S27 docs
+  commit `8ca46ff` was pushed. Before cancellation `workflows`, `hygiene`,
+  `check (22)`, `check (24)`, `check (26)`, `check-windows` and `package` were
+  success; `e2e` and `e2e-macos` were cancelled.
+- On `8ca46ff6823f7ad067cc427abcbc5646dc65ff1a`: CodeQL run `51166072365`
+  completed/success; Scorecard run `51166072004` completed/success; CI run
+  `51166072129` in progress (`workflows`, `hygiene`, `check (24)` and
+  `check (26)` completed/success; `check (22)` and `check-windows` in
+  progress). No pending or unobserved run is claimed as passing. The post-docs
+  bookkeeping commit on top of `8ca46ff` triggers a fresh CI run; if pending it
+  is coordinator-updated.
 
 ## Residuals
 
-- S15 SCR re-review pending; S16 (error snippets B-025) not started and not
-  ticked.
+- All S15 reviews PASS; tasks 15.1 and 15.2 are ticked. S16 (error snippets
+  B-025) is not started and tasks 16.1/16.2 remain unticked; B-026 is resolved
+  in `docs/BACKLOG.md` and B-025 remains open for S16.
 - `dist/cli.js` has 109 B headroom under the approved 487,500 B ceiling; S20
   re-baselines final 0.9.0 sizes.
-- Host rows have 0–1 failures, so the configurable multi-row cap on real host
-  data is covered by fixtures/browser tests, not host artifacts.
+- Host rows have 0–1 failures (one failed scenario each in rows 1 and 2, zero
+  in rows 3–5), so the configurable multi-row cap on real host data is covered
+  by fixtures/browser tests, not host artifacts.
 - Full packed host matrix, version bump, changelog and final parity re-baseline
-  remain S20.
+  remain S20. No release, tag, stage or publish was performed.

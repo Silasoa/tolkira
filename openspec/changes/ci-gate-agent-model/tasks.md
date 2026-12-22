@@ -1630,23 +1630,37 @@ body tests (no re-pin needed), and is closed.
   locale behavior.
   Done: Red `07fd355` (25 targeted tests; 21 failed, 4 guard passed; record
   [`red-run-s15.md`](red-run-s15.md)).
-- [ ] 15.2 Implement option validation/render cap, update help/EMAIL/
+- [x] 15.2 Implement option validation/render cap, update help/EMAIL/
   AGENT-INTERFACE and tests; run focused tests, browser/email host rows 1–5 or
   written exception. Review set: SCR, CR, DAR, STR, UXR; commit S15.
-  Implementation status (2026-12-22): implemented and locally verified (S15
-  25/25, focused suites, full `npm run check` 177 files / 3,894 passed / 63
-  skipped, package 100 entries, email e2e 18/18, full e2e 654 passed / 12
-  skipped with 6 unrelated Firefox clipboard timeouts that pass 9/9 in
-  isolation, host rows 1–5, hygiene, audit; bundles 487,391/415,483 B within
-  487,500/416,800 B; details in [`s15-evidence.md`](s15-evidence.md)). Review
-  round 1: CR, DAR, STR and UXR passed with residuals fixed by the fixer
-  (real 200 % computed-font doubling browser check, default wording in
-  DESIGN/AGENT-INTERFACE, `email.moreFailures` description, Red record counts);
-  SCR blocker: `d7cee72` also carried unrelated S26/S27 `tasks.md` header/§21
-  hunks from the shared worktree, reconciled in `5fa3fbd`, accepted exception
-  recorded in evidence because history rewrite is forbidden (no history
-  rewrite). Strict OpenSpec valid at HEAD; SCR re-review pending, task stays
-  open until reviews pass.
+  Done (2026-12-22): Red `07fd355`, implementation `d7cee72`, fixer `1e3af01`;
+  mixed-ownership accepted exception: `d7cee72` also carried unrelated S26/S27
+  `tasks.md` header/§21 hunks from the shared worktree, reconciled in `5fa3fbd`,
+  history not rewritten (repo rule forbids rewriting pushed history). Reviews
+  final PASS: CR/DAR/STR/UXR initial with residuals fixed by the fixer (real
+  200 % computed-font doubling browser check, default wording in DESIGN/
+  AGENT-INTERFACE, `email.moreFailures` description, Red record counts); SCR
+  re-review PASS on `1e3af01`. Verification: S15 targeted 25/25; full
+  `npm run check` 177 files / 3,894 passed / 63 skipped, coverage 96.47%
+  statements / 91.62% branches / 97.33% functions / 97.54% lines; email e2e
+  18/18 across 3 engines including the real 200 % computed-font test; full e2e
+  654 passed / 12 skipped with 6 unrelated Firefox clipboard timeouts that pass
+  9/9 in isolation; `npm run package:check` 100 entries; hygiene, strict
+  OpenSpec and npm audit 0 green. Final metrics/pins: bundles cli 487,391/
+  487,500 B (109 B headroom), index 415,483/416,800 B (1,317 B), compat
+  18,696/300 B; help 3,054 B pin; capabilities unchanged 1,463 B; host email
+  rows 1–5 evidence: 6 input variants OK (`EMAIL ROW 1 OK`–`EMAIL ROW 5 OK`),
+  default API emails byte-identical to 0.8.0; limitations: built CLI not packed
+  tarball, host suites/Maven/Docker not re-run, host data has 0–1 failures, S20
+  packed matrix remains. B-026 resolved; B-025 remains open for S16
+  (16.1/16.2 unticked). Observed GitHub runs on `1e3af01`: CodeQL `51164256790`
+  success, Scorecard `51164256683` success, CI `51164256970` cancelled by the
+  following S26/S27 push after `check (22/24/26)`, `check-windows`, `hygiene`,
+  `workflows` and `package` succeeded (`e2e`, `e2e-macos` cancelled). On
+  `8ca46ff`: Scorecard `51166072004` success, CodeQL `51166072365` success and
+  CI `51166072129` in progress at observation; post-docs CI run
+  coordinator-updated if pending. No release, tag, stage or publish. Details:
+  [`s15-evidence.md`](s15-evidence.md).
 
 ## 16. S16 — Email opt-in error snippets (B-025 subset)
 
