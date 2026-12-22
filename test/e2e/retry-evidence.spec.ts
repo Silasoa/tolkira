@@ -35,11 +35,20 @@ test('keeps the earlier-attempts disclosure usable at 320px and 200% zoom', asyn
 
   await page.locator('details.feature summary').first().click();
   await page.locator('details.scenario summary.scenarioButton').first().click();
+  const detailMeta = page
+    .locator('details.scenario')
+    .first()
+    .locator('.detailMeta');
+  await expect(detailMeta).toContainText('Final attempt');
+  await expect(detailMeta).not.toContainText('Attempt: 2');
   const details = page.locator('details.earlierAttempts').first();
   await expect(details).toBeVisible();
   expect(await details.getAttribute('open')).toBeNull();
   await expect(details.locator('summary')).toContainText(
     'Earlier attempts (1)',
+  );
+  await expect(details.locator('.earlierAttemptHead')).toContainText(
+    'Attempt 1',
   );
 
   await details.locator('summary').click();
@@ -87,6 +96,9 @@ test.describe('without scripting', () => {
       .locator('details.scenario summary.scenarioButton')
       .first()
       .click();
+    await expect(
+      page.locator('details.scenario').first().locator('.detailMeta'),
+    ).toContainText('Final attempt');
     const details = page.locator('details.earlierAttempts').first();
     await expect(details).toBeVisible();
     expect(await details.getAttribute('open')).toBeNull();
@@ -106,8 +118,14 @@ test('opens earlier attempts for print', async ({ page }) => {
 
   const details = page.locator('details.earlierAttempts').first();
   await expect(details).toHaveAttribute('open', '');
+  await expect(
+    page.locator('details.scenario').first().locator('.detailMeta'),
+  ).toContainText('Final attempt');
   await expect(details.locator('summary')).toContainText(
     'Earlier attempts (1)',
+  );
+  await expect(details.locator('.earlierAttemptHead')).toContainText(
+    'Attempt 1',
   );
   await expect(details.locator('.earlierAttemptMessage')).toBeVisible();
   await expect(details.locator('.shot')).toBeVisible();

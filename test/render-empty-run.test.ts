@@ -227,7 +227,8 @@ describe('empty-run rendering', () => {
     const rowTag = scenarioOpeningTag(html, 'Retried scenario');
     expect(rowTag).not.toContain('data-status');
     expect(rowTag).not.toContain(' open');
-    expect(html.slice(html.indexOf(rowTag))).toContain('Attempt: 2');
+    expect(html.slice(html.indexOf(rowTag))).toContain('Final attempt');
+    expect(html.slice(html.indexOf(rowTag))).not.toContain('Attempt: 2');
   });
 
   it('renders a started outline example and prunes the never-started one', async () => {

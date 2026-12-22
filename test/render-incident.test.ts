@@ -655,9 +655,11 @@ describe('incident evidence reuse', () => {
     expect(detail).toContain('class="earlierAttempts"');
     expect(detail).toContain('Earlier attempts (2)');
     expect(detail).toContain('Attempt 1');
+    expect(detail).toContain('Attempt 2');
     expect(detail).toContain('&lt;b&gt;first&lt;/b&gt; attempt');
     expect(detail).toContain('Feature: Retry evidence');
-    expect(detail).toContain('Attempt: 1');
+    expect(detail).toContain('Final attempt');
+    expect(detail).not.toContain('Attempt: 1');
     expect(detail).toContain('data-copy-failure');
     expect(incidentSection(html)).toContain('data-copy-scope');
   });
