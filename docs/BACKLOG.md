@@ -1169,8 +1169,8 @@ asks or a locale needs them:
   server-rendered panel. S25 (collapsible panel, default expanded, localized
   header toggle with in-memory state, static/no-JS/print/PDF expanded) is
   implemented in the 0.9.0 `ci-gate-agent-model` contract (meta-issue #38);
-  reviews are pending. Three review findings remain deferred, not
-  silently applied: the panel repeats the step error and the
+  all reviews passed on `e176e24` (tasks 26.1/26.2 closed). Three UX findings
+  remain deferred, not silently applied: the panel repeats the step error and the
   feature/attempt/started meta of the reused detail; a one-incident run shows
   the same scenario three times (panel, triage, row); the duplicate block costs
   about 70 px of the first viewport. Trigger: a user reports the panel as noisy;

@@ -1,29 +1,50 @@
 # S25 implementer evidence
 
 Date: 2026-12-22
-Status: implementation complete and review round-1 blockers fixed; round-1
-reviews were SCR/DAR/CMP FAIL and CR/STR/UXR/ILA/SEC PASS with residuals;
-re-review pending (SCR, CR, DAR, STR, UXR, ILA, SEC, CMP). PIR/DXR re-review
-PASSed on 2026-12-22 (PIR `529e357`, DXR `2beeba1`). No release, tag, stage or
-publish; S25's contract addition made no CLI/API/help/version change.
-Meta-issue: #38.
+Status: implementation complete and ALL reviews passed (CR/STR/UXR/ILA/SEC
+initial PASS; SCR/DAR/CMP re-review PASS on `e176e24`); PIR/DXR re-review
+PASSed on 2026-12-22 (PIR `529e357`, DXR `2beeba1`); tasks 26.1 and 26.2
+closed. No release, tag, stage or publish; S25's contract addition made no
+CLI/API/help/version change. Meta-issue: #38.
 
 ## Commits
 
-- `890a630` test(s25): add collapsible incident panel red tests (#38) — Red
-  record [`red-run-s25.md`](red-run-s25.md); 8 new unit/render/catalog/docs
-  tests (7 failed, 1 passed) and 10 new Playwright incident tests (10 failed,
-  13 existing passed) on Chromium; static `renderIncident(..., staticMode=true)`
-  pin green (`f9eb01e6…`).
-- `9c566a0` feat(s25): add collapsible incident panel (#38) — initial
-  markup/client/CSS/i18n, generated assets, intentional pins, docs and
-  evidence.
-- S25 review round-1 fixer (this commit, on top of `9c566a0`) — removes the
-  uncontracted live-count load initializer, fixes the Red assertion to test
-  live-region invariance and adds print/PDF no-count assertions, fixes
-  collapsed-summary padding and header/toggle layout CSS, reuses the
-  module-level incident panel, updates docs/pins and re-runs the gate and host
-  rows.
+- `529e3579edced316098bf99f5f1199d265165a78` chore(ci-gate): fix S24/S25
+  contract blockers and raise client budget (#38) — contract/approval commit:
+  fixes the S24/S25 contract blockers and records the user-approved 17,000 B
+  client cap and 487,500/416,800 B bundle ceilings.
+- `2beeba114ba8250fd2ee1244e9b436eb97d97ce9` docs(s24-s25): narrow incident
+  panel filter contract (#38) — contract/approval commit: excludes the
+  baseline change filter from the S24/S25 incident-visibility requirement
+  (backlog follow-up).
+- `890a630154e185d5825417f3be82e2d8eabe7364` test(s25): add collapsible
+  incident panel red tests (#38) — Red record [`red-run-s25.md`](red-run-s25.md);
+  8 new unit/render/catalog/docs tests (7 failed, 1 passed) and 10 new
+  Playwright incident tests (10 failed, 13 existing passed) on Chromium;
+  static `renderIncident(..., staticMode=true)` pin green (`f9eb01e6…`).
+- `9c566a08b076a746af1fcc3e3c134ec33d2742b4` feat(s25): add collapsible
+  incident panel (#38) — initial markup/client/CSS/i18n, generated assets,
+  intentional pins, docs and evidence.
+- `e176e246bf33ab96647c5ab54fbd0a4fb14c03de` fix(s25): resolve review round 1
+  findings (#38) — review round-1 fixer: removes the uncontracted live-count
+  load initializer, fixes the Red assertion to test live-region invariance and
+  adds print/PDF no-count assertions, fixes collapsed-summary padding and
+  header/toggle layout CSS, reuses the module-level incident panel, updates
+  docs/pins, and re-runs the gate and host rows.
+
+Order: contract/approval (`529e357` → `2beeba1`) → Red (`890a630`) →
+implementation (`9c566a0`) → fixer (`e176e24`); the S25 commits are not
+contiguous because S24 commits interleave (`890a630`'s parent is `5a46f08`,
+`9c566a0`'s parent is `b45583e`, `e176e24`'s parent is `9c566a0`).
+
+## Reviews and pre-implementation gates
+
+- PIR and DXR blind re-review of the S25 contract addition PASSed on
+  2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
+- Round 1 (on `9c566a0`): SCR, DAR, CMP FAIL; CR, STR, UXR, ILA, SEC PASS with
+  residuals. The separate fixer `e176e24` addressed every blocker and residual.
+- Final result: ALL PASS — CR, STR, UXR, ILA, SEC initial PASS; SCR, DAR, CMP
+  re-review PASS on `e176e24`.
 
 ## What was implemented
 
@@ -95,9 +116,9 @@ Meta-issue: #38.
   toggle layout added; dark, print and 320 px/200 % coverage remains green in
   the e2e suite.
 - **Residuals:** module-level `incidentPanel` reuse; `scripts/build-search.mjs`
-  comment records the landed numbers; PIR/DXR pending claims in the contract
-  and evidence now record PASS (PIR `529e357`, DXR `2beeba1`); 26.2 stays open
-  until the post-fix reviews pass.
+  comment records the landed numbers; PIR/DXR claims in the contract and
+  evidence record PASS (PIR `529e357`, DXR `2beeba1`); 26.2 closed after all
+  reviews passed on `e176e24`.
 
 ## Intentional byte changes and pins
 
@@ -136,8 +157,9 @@ Meta-issue: #38.
   - `test/display-uri-hardening-s9.test.ts` (report hash prefix `df1f7203` and
     unchanged declaration manifest prefix `e5c0bc04`).
 - Unchanged: `renderIncident(..., staticMode=true)` static markup bytes
-  (`f9eb01e6…`), summary, CI, email, history, manifest, capabilities, help and
-  version bytes; the embedded static report markup has no toggle, detail id,
+  (`f9eb01e64bda17bb2d4a28fe962399ce4e39a79488a5abe99bb02326dc72c99f`),
+  summary, CI, email, history, manifest, capabilities, help and version bytes;
+  the embedded static report markup has no toggle, detail id,
   new attributes or script (static full-report bytes changed only by the shared
   `REPORT_CSS` bytes and derived report-size digits, as allowed by the S25
   design). `BASELINE_SCRIPT`/`BASELINE_CSS` and `PRINT_SCRIPT` are unchanged.
@@ -164,8 +186,10 @@ Meta-issue: #38.
 
 ## Verification
 
-- Focused S25 unit/render/catalog/docs tests: `test/incident-collapse-s25.test.ts`
-  8/8; existing S24/incident/print/client/i18n/style/dom-contract guards green.
+- S25 tests: new Red tests 18/18 green (8 unit/render/catalog/docs, including
+  `test/incident-collapse-s25.test.ts` 8/8, plus 10 e2e; 17 failed in Red, 1
+  docs pin passed as a Red guard); existing S24/incident/print/client/i18n/
+  style/dom-contract guards green.
 - S25 fixture browser spec (`test/e2e/incident.spec.ts`): Chromium 23/23,
   Firefox 21 passed + 2 skipped (Chromium-only PDF tests), WebKit 21 passed +
   2 skipped. S24 `incident-filters.spec.ts` remains green.
@@ -196,15 +220,23 @@ Meta-issue: #38.
   baseline HTML sizes: row 1 104,996 B, row 2 86,208 B, row 3 297,156 B, row 4
   299,603 B, row 5 109,128 B). Host suites/Maven/Docker were not re-invoked and
   no packed tarball was used; full packed matrix remains at S20.
+- GitHub runs observed for `e176e246bf33ab96647c5ab54fbd0a4fb14c03de` on
+  2026-12-22 at 20:03 UTC: CodeQL run `51155071057` completed/success;
+  Scorecard run `51155071148` completed/success; CI run `51155071161`
+  observed in progress/queued with `check (22)`, `check (24)`, `check (26)`,
+  `check-windows`, `hygiene`, `workflows` and `package` jobs completed/success,
+  `e2e` in progress and `e2e-macos` queued. The post-docs bookkeeping commit on
+  top of `e176e24` starts a fresh CI run; if pending it is coordinator-updated.
 
 ## Residuals and gates
 
-- Review round 1 was SCR/DAR/CMP FAIL and CR/STR/UXR/ILA/SEC PASS with
-  residuals; all blockers are fixed in this round and re-review is pending; no
-  PASS claim is made here.
-- The S25 PIR/DXR re-review PASSed on 2026-12-22 (PIR `529e357`, DXR
-  `2beeba1`).
-- Baseline change-filter combined case (row hidden while panel visible) and
-  baseline-filter awareness of the S25 toggle state stay out of scope and are
-  recorded in `docs/BACKLOG.md` with their trigger.
+- All reviews PASS: CR/STR/UXR/ILA/SEC (initial) and SCR/DAR/CMP (re-review on
+  `e176e24`); PIR/DXR re-review PASSed earlier (PIR `529e357`, DXR `2beeba1`).
+  Round-1 blockers and residuals were fixed in `e176e24`; tasks 26.1 and 26.2
+  are ticked.
+- Deferred non-blocking incident UX follow-ups remain recorded in
+  `docs/BACKLOG.md` with their trigger: the repeated error/meta block and
+  triple one-incident presentation, and the baseline change-filter combined
+  case (row hidden while panel visible, `BASELINE_SCRIPT`; out of S24/S25
+  scope and S25 adds no baseline-filter awareness to the toggle state).
 - No issue closure, merge, archive, tag, stage or publish was performed.

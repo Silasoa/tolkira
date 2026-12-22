@@ -2742,7 +2742,7 @@ re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
   Done: Red `890a630` (8 new unit/render/catalog/docs tests: 7 failed, 1
   passed; 10 new Playwright tests failed, 13 existing incident tests passed;
   record `red-run-s25.md`).
-- [ ] 26.2 Implementer: add the server-rendered incident header toggle
+- [x] 26.2 Implementer: add the server-rendered incident header toggle
   (emitted `hidden` in interactive markup until the client reveals it; omitted
   with wrapper attributes, detail-region id and any other new attributes in
   `staticMode` so `renderIncident(..., staticMode=true)` stays byte-identical
@@ -2788,6 +2788,26 @@ re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
   487,500/416,800 B (compat 18,696/300 B); intentional pins/docs/S25 evidence
   updated (details in `s25-evidence.md`); focused + full gate and host rows 1–5
   green. Review round 1 (SCR, DAR, CMP failed; CR/STR/UXR/ILA/SEC passed with
-  residuals) fixed by a separate fixer on top of `9c566a0`; re-review pending
-  (SCR, CR, DAR, STR, UXR, ILA, SEC, CMP). PIR/DXR re-review PASSed (PIR
-  `529e357`, DXR `2beeba1`). 26.2 remains open until reviews pass.
+  residuals) was fixed by a separate fixer `e176e24` on top of `9c566a0`;
+  final reviews PASS (CR/STR/UXR/ILA/SEC initial; SCR/DAR/CMP re-review on
+  `e176e24`); PIR/DXR re-review PASSed (PIR `529e357`, DXR `2beeba1`).
+  Done (2026-12-22): contract/approval commits `529e357`/`2beeba1`, Red
+  `890a630`, implementation `9c566a0`, fixer `e176e24`. Verification: new Red
+  tests 18/18 green (8 unit/render/catalog/docs + 10 e2e; 17 failed in Red, 1
+  docs guard passed); full `npm run check` 174 files / 3,869 passed / 63 skipped
+  with coverage 96.46% statements / 91.58% branches / 97.33% functions / 97.54%
+  lines; full `npm run test:e2e` 657 passed / 12 skipped across 3 engines;
+  `npm run package:check` 100 entries; hygiene, strict OpenSpec and npm audit 0
+  green. Final metrics/pins: `CLIENT_SCRIPT` 16,604 B / 396 B headroom under
+  17,000 B (`c13386d1…`), `REPORT_CSS` 45,956 B (`a36e72d5…`), bundles cli
+  486,778/487,500 B (722 B headroom), index 415,260/416,800 B (1,540 B),
+  compat 18,696/300 B; default report hash `df1f7203…`; static incident pin
+  `f9eb01e6…` unchanged. Host rows 1–5 refreshed: 34 comparisons, 16 identical
+  / 18 intended; S25 increments +627 B client / +646 B CSS; total client diff
+  vs reused 0.8.0 refs +792 B including S24 +165 B; limitations: built CLI not
+  packed tarball, host suites/Maven/Docker not re-run, S20 matrix remains.
+  Observed GitHub runs on `e176e24`: CodeQL `51155071057` success, Scorecard
+  `51155071148` success, CI `51155071161` in progress/queued at observation
+  (`check (22/24/26)`, `check-windows`, `hygiene`, `workflows`, `package`
+  success; `e2e` in progress; `e2e-macos` queued); post-docs CI run
+  coordinator-updated if pending. No release, tag, stage or publish.
