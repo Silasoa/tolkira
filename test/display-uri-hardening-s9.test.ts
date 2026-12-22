@@ -1934,8 +1934,8 @@ describe('display URI build, declaration and characterization pins', () => {
       '988401b257165d425031d6507562c7166cb0615906569b1ce834f2908db4d800',
     );
     expect(parity.report.sha256).toMatch(/^d941cd76/);
-    expect(parity.bundles['dist/cli.js']?.ceilingBytes).toBe(479_500);
-    expect(parity.bundles['dist/index.js']?.ceilingBytes).toBe(409_500);
+    expect(parity.bundles['dist/cli.js']?.ceilingBytes).toBe(481_500);
+    expect(parity.bundles['dist/index.js']?.ceilingBytes).toBe(411_000);
     expect(
       parity.bundles['dist/compat/cucumber-html-reporter.js']?.ceilingBytes,
     ).toBe(18_715);

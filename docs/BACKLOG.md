@@ -1259,8 +1259,16 @@ asks or a locale needs them:
   104 B) and 409,461 B (headroom 39 B) within the same ceilings; the
   2026-12-20 market comparison found no peer
   with an equal feature list and Tolkira remains the smallest feature-rich
-  single-file report. Trigger: S20 final re-baseline or the next release; S20
-  re-pins final 0.9.0 sizes.
+  single-file report on the tested fixtures. On 2026-12-22 the user approved a
+  new explicit S21 budget decision for the readable pre-S21 renderer/scanner
+  restoration: the readable scanner measured 480,752 B for `dist/cli.js` and
+  410,807 B for `dist/index.js` before the S22 parser fixes, over the old
+  479,500/409,500 B ceilings, so the ceilings are raised to 481,500 B for
+  `dist/cli.js` and 411,000 B for `dist/index.js` (compat stays 18,715/306 B;
+  `preChangeBytes` stay 423,054/370,611 B). The resulting build measures
+  `dist/cli.js` 480,847 B (headroom 653 B), `dist/index.js` 410,902 B
+  (headroom 98 B), compat 18,696/300 B (headroom 19/6 B). Trigger: S20 final
+  re-baseline or the next release; S20 re-pins final 0.9.0 sizes.
 - **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**
   The linear DOCTYPE scanner tracks quotes and `[...]` depth but does not skip
   XML comments or processing instructions inside an internal subset, so a rare

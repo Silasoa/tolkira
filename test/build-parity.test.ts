@@ -202,16 +202,19 @@ describe('build parity fixture', () => {
     expect(fixture.declarationManifest.algorithm).toMatch(/POSIX/);
     expect(fixture.publicDeclarationHashes).toEqual(EXPECTED_PUBLIC_HASHES);
     expect(Object.keys(fixture.bundles).sort()).toEqual(EXPECTED_JS_BUNDLES);
-    // 2026-12-21 user-approved 0.9.0 S9 round-13 budget decision (superseding
-    // the 2026-12-20 B-088 +10% exception and its later +12% S9 cli step):
-    // dist/cli.js ceiling 479500 B and dist/index.js ceiling 409500 B, with
-    // preChangeBytes kept at the 0.8.0 values; the 2026-12-20 market
-    // comparison found no peer with an equal feature list and Tolkira remains
-    // the smallest feature-rich single-file report. Compat bundles and any
-    // future entries keep the +2% rule; S20 re-baselines final sizes.
+    // 2026-12-22 user-approved S21 readable-scanner budget decision
+    // (superseding the 2026-12-21 S9 round-13 decision): restoring the readable
+    // pre-S21 renderer/scanner measured 480752 B for dist/cli.js and 410807 B
+    // for dist/index.js before the S22 fixes, over the old 479500/409500 B
+    // ceilings; the ceilings are raised to 481500 B and 411000 B with
+    // preChangeBytes kept at the 0.8.0 values. Compat bundles stay at
+    // 18715/306 B and any future entries keep the +2% rule; the 2026-12-20
+    // market comparison found no peer with an equal feature list and Tolkira
+    // remains the smallest feature-rich single-file report on the tested
+    // fixtures. S20 re-baselines final sizes.
     const approvedCeilings: Record<string, number> = {
-      'dist/cli.js': 479500,
-      'dist/index.js': 409500,
+      'dist/cli.js': 481500,
+      'dist/index.js': 411000,
     };
     for (const [file, budget] of Object.entries(fixture.bundles)) {
       const ceilingBytes =

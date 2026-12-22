@@ -102,21 +102,29 @@ for (const publicPath of publicPaths) {
   );
 }
 
+// The 0.8.0 pre-change baselines (commit 4248020) stay pinned while the
+// 2026-12-22 user-approved S21 ceilings apply to dist/cli.js (481500 B) and
+// dist/index.js (411000 B); compat and any future entries keep the +2% rule
+// until S20 re-baselines.
+const pinnedPreChangeBytes = {
+  'dist/cli.js': 423054,
+  'dist/index.js': 370611,
+  'dist/compat/cucumber-html-reporter.js': 18349,
+  'dist/compat/cucumber-html-reporter.cjs': 300,
+};
+const approvedCeilingBytes = {
+  'dist/cli.js': 481500,
+  'dist/index.js': 411000,
+};
 const bundles = {};
 for (const file of distEntries) {
   if (!file.endsWith('.js') && !file.endsWith('.cjs')) continue;
-  const preChangeBytes = statSync(path.join(repoRoot, file)).size;
-  // The approved 2026-12-21 0.9.0 S9 ceilings are 479500 B for dist/cli.js
-  // and 409500 B for dist/index.js; compat and any future entries keep the
-  // +2% rule until S20 re-baselines.
+  const measuredBytes = statSync(path.join(repoRoot, file)).size;
+  const preChangeBytes = pinnedPreChangeBytes[file] ?? measuredBytes;
   bundles[file] = {
     preChangeBytes,
     ceilingBytes:
-      file === 'dist/cli.js'
-        ? 479500
-        : file === 'dist/index.js'
-          ? 409500
-          : Math.floor(preChangeBytes * 1.02),
+      approvedCeilingBytes[file] ?? Math.floor(preChangeBytes * 1.02),
   };
 }
 if (Object.keys(bundles).length === 0)

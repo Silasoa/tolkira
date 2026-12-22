@@ -1959,6 +1959,17 @@ with a linear-time, backtracking-free tag scanner that matches HTML parsing:
 - S21 is a small slice executed before S20 release prep; review set SCR CR DAR
   STR SEC; no host-row requirement (pure internal hash helper, no rendered
   output change for valid reports).
+- Implementation note (2026-12-22): the readable candidate restores the
+  pre-S21 renderer/helpers/names/comments and replaces only
+  `inlineScriptHashes` with the linear ASCII-whitespace scanner (`SPACE =
+  /[\t\n\f\r ]/`, `BOUNDARY = /[\t\n\f\r />]/`); the 2026-12-22 user-approved
+  S21 budget decision raised the 0.9.0 ceilings to `dist/cli.js` 481,500 B and
+  `dist/index.js` 411,000 B (the readable scanner measured 480,752/410,807 B
+  before the S22 fixes against the old 479,500/409,500 B ceilings; compat
+  stays 18,715/306 B; `preChangeBytes` stay 423,054/370,611 B); the built
+  headroom is 653/98 B and the 2026-12-20 market comparison found no peer with
+  an equal feature list and Tolkira remains the smallest feature-rich
+  single-file report on the tested fixtures; S20 re-baselines final sizes.
 
 ### 6.5 S22 — Parser property/fuzz tests with fast-check (before S20)
 
@@ -2502,11 +2513,15 @@ S20 (after every slice including S21, S22 and S23 is green and reviewed):
   `dist/index.js` 409500 B (compat stays 18,715/306 B; `preChangeBytes` stay
   423054/370611 B), with round-13 measured bundles 479,320 B (headroom 180 B)
   and 409,385 B (headroom 115 B); round 14 remeasured 479,396 B (headroom
-  104 B) and 409,461 B (headroom 39 B) within the same ceilings; the
-  2026-12-20 market comparison found no
-  peer with an equal feature list and Tolkira remains the smallest
-  feature-rich single-file report; S20 records final pre/post sizes and
-  re-baselines the fixture;
+  104 B) and 409,461 B (headroom 39 B) within the same ceilings; on
+  2026-12-22 the user approved the S21 readable-scanner budget decision
+  raising the 0.9.0 ceilings to `dist/cli.js` 481500 B and `dist/index.js`
+  411000 B (the readable scanner measured 480,752/410,807 B before S22 fixes
+  against the old 479,500/409,500 B ceilings; compat stays 18,715/306 B;
+  `preChangeBytes` stay 423054/370611 B; built headroom 653/98 B); the
+  2026-12-20 market comparison found no peer with an equal feature list and
+  Tolkira remains the smallest feature-rich single-file report on the tested
+  fixtures; S20 records final pre/post sizes and re-baselines the fixture;
 - update `docs/BACKLOG.md`: resolve B-050, B-067, B-069, B-077, B-078 (record
   S7 Focus-Bundle override of the dedicated-change note), B-073 (CodeQL
   advanced workflow README, weekly-schedule override recorded, Scorecard

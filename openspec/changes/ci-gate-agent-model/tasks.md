@@ -1580,17 +1580,32 @@ body tests (no re-pin needed), and is closed.
 
 ## 20. S21 — CSP inline-script end-tag parser (CodeQL alert #3) — before S20
 
-- [ ] 20.1 TDD-Red: add unit/render tests for `inlineScriptHashes` start/end tag
+- [x] 20.1 TDD-Red: add unit/render tests for `inlineScriptHashes` start/end tag
   scanning: `</script >`, `</script foo>`, `</script/>`, `</SCRIPT>`, `</scriptx>`
   near-miss, quoted `>` attributes, script content containing `<script>`/later
   real end tag, non-JS type skip, dedupe/order, linear/bounded scanning and
   unchanged CSP hashes/meta/static `script-src 'none'` for existing reports;
   note alerts #2/#4/#5 dismissed test-only (no code change), #6 test-only and
   scheduled for fix in S23's test helper (not fixed by S21's `src` change), and
-  advanced-run #7–#36 scheduled in S23.
-- [ ] 20.2 Implement the HTML-compliant linear scanner replacing the regex;
+  advanced-run #7–#36 scheduled in S23. Done: Red `fc7729e`, 25 tests in
+  `test/csp-inline-script-s21.test.ts`, 16 failed / 9 passed guard tests
+  recorded in `red-run-s21.md`.
+- [x] 20.2 Implement the HTML-compliant linear scanner replacing the regex;
   update any helper docs/tests; run focused render/static/report tests and
-  hygiene. Review set: SCR, CR, DAR, STR, SEC; commit S21.
+  hygiene. Review set: SCR, CR, DAR, STR, SEC; commit S21. Done (2026-12-22):
+  original implementation `a00988e`; readable restorer keeps the pre-S21
+  renderer/helpers/names/comments and replaces only `inlineScriptHashes` with
+  the linear ASCII-whitespace scanner (diff vs `8e4cc9b` is scanner-only).
+  25/25 S21 tests and the render/chunks/golden/static/baseline-filter/
+  build-parity suites green; parity fixture regenerated via
+  `parity:update -- --baseline="0.8.0 release tree at 4248020 with version
+  literal 0.8.0"` (74 declarations / 81 dist entries / 100 tarball entries;
+  declaration manifest `ad8f3b07…` and report hash `d941cd76…` unchanged;
+  `preChangeBytes` stay 423,054/370,611/18,349/300 B). Bundles under the
+  2026-12-22 user-approved S21 ceilings: `dist/cli.js` 480,847 B (ceiling
+  481,500, headroom 653), `dist/index.js` 410,902 B (ceiling 411,000, headroom
+  98), compat 18,696/300 B (ceilings 18,715/306); S20 re-baselines final
+  sizes.
 
 ## 21. S20 — Release preparation — only after all slices including S21, S22 and S23 are reviewed and green
 
@@ -1624,9 +1639,15 @@ verified on 2026-12-22).
   `preChangeBytes` stay 423054/370611 B), round-13 measured 479,320 B
   (headroom 180 B) and 409,385 B (headroom 115 B); round 14 remeasured
   479,396 B (headroom 104 B) and 409,461 B (headroom 39 B) within the same
-  ceilings; the 2026-12-20 market comparison
-  found no peer with an equal feature list and Tolkira remains the smallest
-  feature-rich single-file report; S20 re-baselines final pre/post sizes.
+  ceilings; on 2026-12-22 the user approved the S21 readable-scanner budget
+  decision raising the 0.9.0 ceilings to `dist/cli.js` 481500 B and
+  `dist/index.js` 411000 B after the readable scanner measured 480,752 B and
+  410,807 B before the S22 fixes against the old 479500/409500 B ceilings
+  (compat stays 18,715/306 B; `preChangeBytes` stay 423054/370611 B; built
+  headroom 653/98 B, compat 19/6 B); the 2026-12-20 market comparison found no
+  peer with an equal feature list and Tolkira remains the smallest
+  feature-rich single-file report on the tested fixtures; S20 re-baselines
+  final pre/post sizes.
 - [ ] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)
   with migration notes (no breaking schema; featureless baselines with
   `feature: ""`, blank/whitespace-only real-feature-name baselines and
