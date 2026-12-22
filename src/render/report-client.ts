@@ -177,6 +177,11 @@ function apply(): void {
     scenario.hidden = !match;
     if (match) visible += 1;
   }
+  const incidentRow = document
+    .querySelector(`[${SCENARIO_ATTRIBUTE}] a[href="#incident"]`)
+    ?.closest<HTMLElement>(`[${SCENARIO_ATTRIBUTE}]`);
+  const incident = document.getElementById('incident');
+  if (incidentRow && incident) incident.hidden = incidentRow.hidden;
   for (const feature of features) {
     const any = [
       ...feature.querySelectorAll<HTMLDetailsElement>(
@@ -692,7 +697,7 @@ function revealHash(): void {
     return;
   }
   const target = document.getElementById(id);
-  if (!target) return;
+  if (!target || target.closest('[hidden]')) return;
   let node: HTMLElement | null = target;
   while (node) {
     if (node.tagName === 'DETAILS') {

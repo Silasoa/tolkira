@@ -188,9 +188,11 @@ the baseline and triage for the first executed scenario in the ordered list
 whose final status is `failed`, `undefined`, `ambiguous` or `pending`. It names
 the feature, scenario, status, first failing step or diagnostic lead, the first
 error line, tags, source, attempt, start and baseline badge, then reuses the
-existing scenario detail. It is server-rendered, stays visible under every
-toolbar filter and has no call to action into the filtered index. `skipped` and
-`unknown` alone do not trigger it.
+existing scenario detail. It is server-rendered, follows its incident row under
+the shared toolbar filters (search, tag, status chips, failed-only preset and
+URL-restored state: hidden while the row is hidden and restored when visible) and
+has no call to action into the filtered index; static, print and no-JavaScript
+reports keep it visible. `skipped` and `unknown` alone do not trigger it.
 
 **Incident row link** — the index row of the scenario resolved by the incident
 panel. It keeps its status, name, tags, thumbnail, duration and `scenarioId`

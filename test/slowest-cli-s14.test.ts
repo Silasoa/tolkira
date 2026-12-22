@@ -10,7 +10,7 @@ import { legacyFixture } from './fixtures.js';
 
 const fixture = legacyFixture('slowest-s14.json');
 const PLAIN_CLI_REPORT_SHA256 =
-  '2950381f7b0ae6a9108f7f54fc15708e1bf8f1eb0fab1020506f1843a226f2ca';
+  'a0c781446581947459ff5ffc2ee9f8a71cc7646b3c9030c9ca164884967f0e3d';
 const tempDirs: string[] = [];
 
 afterEach(async () => {
@@ -247,7 +247,7 @@ describe('S14 CLI --slowest', () => {
     );
   });
 
-  it('keeps default CLI report bytes unchanged and adds only the report panel with --slowest', async () => {
+  it('keeps default CLI report bytes at the pinned default and adds only the report panel with --slowest', async () => {
     const dir = await tempDir();
     const plain = path.join(dir, 'plain.html');
     const flagged = path.join(dir, 'flagged.html');

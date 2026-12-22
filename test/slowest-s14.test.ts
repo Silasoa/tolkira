@@ -30,11 +30,11 @@ const skippedOnly = messagesFixture('skipped-only.ndjson');
 const secondFixture = messagesFixture('second.ndjson');
 const outlineFixture = messagesFixture('examples-tables.ndjson');
 
-// Pre-S14 default render bytes for the new legacy fixture (same tree as 0.8.0).
+// S24 default render bytes for the new legacy fixture (S14 adds no slowest markup/CSS).
 const PLAIN_REPORT_SHA256 =
-  '2950381f7b0ae6a9108f7f54fc15708e1bf8f1eb0fab1020506f1843a226f2ca';
+  'a0c781446581947459ff5ffc2ee9f8a71cc7646b3c9030c9ca164884967f0e3d';
 const CLIENT_SCRIPT_SHA256 =
-  '3dbc7eba926ebb4201d1953ad050be8afa6ca9f50ee3eec8377411ee3020e75b';
+  'f214d1d745adbee536adf1caabe2bc267688fc5df89229924bd6abaf57191e50';
 const REPORT_CSS_SHA256 =
   '576d69fcac62a669bdacefddca8ac6dec974098d907a7d04254b8429e411cea0';
 const SLOWEST_CSS_CEILING = 4_000;
@@ -664,7 +664,7 @@ describe('S14 slowest panel rendering', () => {
     expect(rowHrefs(rows[0] ?? '')).toHaveLength(1);
   });
 
-  it('keeps no-flag report bytes equal to 0.8.0 and emits no slowest markup or CSS', async () => {
+  it('keeps no-flag report bytes at the pinned default and emits no slowest markup or CSS', async () => {
     const plain = await renderReport(slowestFixture, {
       title: 'Tolkira report',
     });

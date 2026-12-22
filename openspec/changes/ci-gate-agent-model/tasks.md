@@ -2638,6 +2638,8 @@ requires PIR + DXR re-review before code (pending; no PASS claim).
   focusable hidden content; existing triage/sources/live-count/empty-state
   behavior unchanged. Record Red failures in `red-run-s24.md`; do not implement
   production code.
+  Done: Red `24ac445` (23 targeted Chromium Playwright tests: 10 failed, 13
+  passed; static `renderIncident` pin green; record `red-run-s24.md`).
 - [ ] 25.2 Implementer: in `src/render/report-client.ts` `apply()` locate
   `#incident` and the incident scenario row via the existing
   `a[href="#incident"]` link inside `[data-scenario]` (no server markup
@@ -2671,6 +2673,12 @@ requires PIR + DXR re-review before code (pending; no PASS claim).
   `test:e2e`, `package:check`, strict OpenSpec), report-shell host rows 1–5 or
   written approved exception. Review set: SCR, CR, DAR, STR, UXR, SEC; commit
   S24 referencing #38.
+  Implementer done (2026-12-22): `report-client.ts` toggles `#incident.hidden`
+  from the `a[href="#incident"]` incident row and `revealHash()` skips hidden
+  targets; no server markup change (`renderIncident(..., staticMode=true)` pin
+  green); `CLIENT_SCRIPT` 15,977 B (< 17,000 B cap); intentional pins/docs/S24
+  evidence updated; focused + full gate and host rows 1–5 green (details in
+  `s24-evidence.md`); reviews pending (SCR, CR, DAR, STR, UXR, SEC).
 
 ## 26. S25 — Collapsible "What happened" incident panel (after S24, before S20)
 

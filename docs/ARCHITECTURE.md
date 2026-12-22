@@ -328,7 +328,15 @@ and is covered by real producer fixtures.
   helpers; `src/render/report-client.ts` is the browser script. Its incident
   change resolves the nearest `data-copy-scope` only for the failure text; the
   log copy keeps its attachment `details`. Expand/collapse scopes to scenario
-  rows.
+  rows. The incident panel follows its scenario row under shared search, tag,
+  status-chip, failed-only preset and URL-restored filters: `apply()` locates the
+  row through the existing `a[href="#incident"]` link inside `[data-scenario]`
+  and toggles `#incident.hidden` after the scenario loop (no server markup
+  change; no-op when panel or row is absent), and `revealHash()` skips hidden
+  targets so a filtered-out panel stays hidden and unfocusable. Static, print
+  and no-JS markup stay server-rendered and visible; `BASELINE_SCRIPT` is
+  unchanged, and the combined baseline-filter case is recorded in
+  `docs/BACKLOG.md`.
   `src/render/print-script.ts` is the static print lifecycle, imported only by
   `src/render/chunks.ts` and embedded as a CSP-hashed inline script after the
   client and conditional baseline script.

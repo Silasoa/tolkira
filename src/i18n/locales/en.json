@@ -161,7 +161,7 @@
   },
   "client.empty": {
     "message": "No scenarios in the list match the current search or filters.",
-    "description": "Empty result message in the browser report; the incident panel stays visible"
+    "description": "Empty result message in the browser report when no scenario rows match the current search or filters"
   },
   "client.emptyPreset": {
     "message": "No failed scenarios in the list match the current search or filters. Unexecuted rows are hidden by Failed only.",
@@ -645,7 +645,7 @@
   },
   "report.noMatches": {
     "message": "No scenarios in the list match the current search or filters.",
-    "description": "Empty result message for the feature index; the incident panel stays visible"
+    "description": "Empty result message for the feature index when no scenario rows match the current search or filters"
   },
   "report.noScenarios": {
     "message": "No scenarios in this report.",

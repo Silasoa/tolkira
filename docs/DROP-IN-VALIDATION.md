@@ -96,6 +96,27 @@ Tolkira view carries, record that functional gap.
 | Cucumber-JVM examples | 2026-12-21 | Pass (S9 pre-release build, `0.8.0` literal) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
 | `cucumber-html-reporter@7.2.0` reference | 2026-11-20 | Content PASS | Same fixture; screenshots at 1440/390; no visual parity; old install 144 packages / 7 vulnerabilities. The 0.5 shell was not compared to CHR. |
 
+**`S24` (incident panel follows active filters) host-row check (2026-12-22,
+S24 implementation tree; pre-release `0.8.0` literal).** All five required rows
+were re-run with the pinned host inputs and reference outputs reused from the
+0.8.0 evidence roots (`%TEMP%\tolkira-0.8.0-host-row1` through
+`%TEMP%\tolkira-0.8.0-host-row5`; host suites, Maven and Docker were not
+re-invoked; evidence root `%TEMP%\tolkira-s24-hosts`, outputs and `results.json`
+not committed). The built `dist/cli.js` was used directly (no packed tarball;
+full packed matrix at S20). All five rows passed (`ROW 1 OK` through
+`ROW 5 OK`): of 34 no-baseline comparisons, 22 were byte-identical (static
+reports, summaries, CI output and the shim sidecar) and 12 non-static HTML
+reports differed only by the intended shared client-script update
+(`CLIENT_SCRIPT` 15,812 B -> 15,977 B, +165 B), its matching CSP hash and the
+embedded report-size digits (+165 B); no other diff was found. All baselines
+passed content, count, CSP and baseline-HTML checks; no-flag reports contained
+no new markup beyond the shared driver script.
+S24 fixture browser specs: Chromium 23/23; Firefox 22/22 and WebKit 22/22 (the
+Chromium-only PDF test is skipped on those two engines); 67 passed, 2 skipped.
+Limitations: host suites/Maven/Docker were not re-run and no packed tarball was
+used; S24 filter-hide/show interactions are covered by the fixture browser
+specs rather than host browsers.
+
 **`S14` (slowest scenarios opt-in panel) host-row check (2026-12-22, S14
 implementation tree on `6cae4a5`; pre-release `0.8.0` literal).** All five
 required rows were re-run with the pinned host inputs and reference outputs
