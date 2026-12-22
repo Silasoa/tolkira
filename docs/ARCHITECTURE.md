@@ -1115,6 +1115,25 @@ Test names, metadata, file names and attachments are untrusted input.
   `test/workflow-config.test.ts` scans every workflow for
   pins, checkout credentials, permissions and approved secret/token scopes; the
   CI `workflows` job runs actionlint 1.7.12 and zizmor 1.33.1.
+- OpenSSF Scorecard: `.github/workflows/scorecard.yml` runs on push to `main`
+  and `workflow_dispatch` only (upstream-experimental for publishing; dispatch
+  on `main`, enforced by the default-branch job guard) with no weekly cron
+  (B-073 kept). `publish_results: true` publishes public results to the
+  OpenSSF Scorecard API
+  (`https://api.scorecard.dev/projects/github.com/Silasoa/tolkira`), viewer
+  (`https://scorecard.dev/viewer/?uri=github.com/Silasoa/tolkira`) and badge
+  (`https://api.scorecard.dev/projects/github.com/Silasoa/tolkira/badge`).
+  Top-level permissions are `contents: read`; the single `ubuntu-latest`
+  analysis job has `contents: read`, `security-events: write` and
+  `id-token: write` (publishing OIDC only; no `actions: read` for this public
+  repository), no secrets, env, defaults, containers, services or run steps,
+  and uses only the approved verified pins (`actions/checkout` v7.0.1 with
+  `persist-credentials: false`, `ossf/scorecard-action` v2.6.0 and
+  `github/codeql-action/upload-sarif` v4.39.7) to upload `results.sarif` to code
+  scanning. `fail_on_publish_error: false` keeps publish failures as warnings
+  and Scorecard findings alone do not fail CI. Branch-Protection is expected to
+  be reported while `main` is unprotected; no ruleset or branch-protection
+  setting is changed.
 - The package surface is checked from the packed tarball: `npm run
   package:check` builds, packs once, validates the required, unexpected and
   forbidden paths, then runs `publint --strict` and `attw` with the node16

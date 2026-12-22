@@ -100,6 +100,26 @@ before relying on the workflow. Alerts appear under **Security > Code
 scanning**. The weekly schedule intentionally overrides B-073's
 no-new-weekly-job preference; see `SECURITY.md` and `docs/BACKLOG.md`.
 
+OpenSSF Scorecard runs from `.github/workflows/scorecard.yml` on pushes to
+`main` and manual `workflow_dispatch` only (`workflow_dispatch` publishing is
+upstream-experimental, so dispatch on `main`; the analysis job guards the
+default branch). No weekly cron is added, so B-073's preference is kept apart
+from the CodeQL weekly override. `publish_results: true` makes the results
+public through the OpenSSF Scorecard API
+(`https://api.scorecard.dev/projects/github.com/Silasoa/tolkira`), viewer
+(`https://scorecard.dev/viewer/?uri=github.com/Silasoa/tolkira`) and badge
+(`https://api.scorecard.dev/projects/github.com/Silasoa/tolkira/badge`). The
+workflow has top-level `contents: read`, one `ubuntu-latest` analysis job with
+`contents: read`/`security-events: write`/`id-token: write` (OIDC publishing
+only; no `actions: read`, no secrets), pinned approved actions
+(`actions/checkout` v7.0.1, `ossf/scorecard-action` v2.6.0,
+`github/codeql-action/upload-sarif` v4.39.7), no run steps, a timeout and
+concurrency, and uploads `results.sarif` to code scanning.
+`fail_on_publish_error: false` keeps publish failures as warnings so Scorecard
+findings do not fail CI. Branch-Protection is expected to report the currently
+unprotected `main` branch; the `release-tags` ruleset is unchanged.
+actionlint 1.7.12 and zizmor 1.33.1 lint the workflow with the rest.
+
 ## Pull requests
 
 - Keep the change focused; one change per PR.

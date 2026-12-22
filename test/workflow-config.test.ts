@@ -353,6 +353,7 @@ describe('workflow contract across all workflow files', () => {
       'ci.yml',
       'codeql.yml',
       'release.yml',
+      'scorecard.yml',
     ]);
     for (const source of sources) {
       expect(source.text.trim(), source.name).not.toBe('');
@@ -1021,6 +1022,7 @@ describe('workflow contract scanner', () => {
       'ci.yml',
       'codeql.yml',
       'release.yml',
+      'scorecard.yml',
     ]);
     for (const source of sources) {
       expect(

@@ -185,3 +185,42 @@ Code-scanning alert state (GitHub API, 2026-12-22; 32 open total):
     `attachments-presentation.html:43` (#36). These are open test/fixture
     findings tracked as B-097, candidates for dismiss-as-used-in-tests or fix
     alongside the next maintenance/security pass; no API dismissals were made.
+
+## OpenSSF Scorecard
+
+`.github/workflows/scorecard.yml` runs OpenSSF Scorecard on pushes to `main`
+and manual `workflow_dispatch` only; `workflow_dispatch` publishing is
+upstream-experimental, so dispatch it on `main` (the analysis job also asserts
+`github.event.repository.default_branch == github.ref_name`). No weekly cron is
+added; the CodeQL weekly schedule above is the only B-073 override.
+
+With `publish_results: true`, results are published publicly to the OpenSSF
+Scorecard API and enable the public badge and viewer. The published score is
+Tolkira's own result; the viewer is
+<https://scorecard.dev/viewer/?uri=github.com/Silasoa/tolkira>, the project API
+endpoint is
+<https://api.scorecard.dev/projects/github.com/Silasoa/tolkira> and the badge
+is <https://api.scorecard.dev/projects/github.com/Silasoa/tolkira/badge>.
+
+Top-level permissions are `contents: read`. The single `ubuntu-latest`
+`analysis` job has `contents: read`, `security-events: write` and
+`id-token: write` (OIDC for publishing only), with no `actions: read` (not
+required for a public repository). It has no env, defaults, containers,
+services or run steps, sets a timeout and concurrency, and uses only approved
+SHA-pinned actions: `actions/checkout` v7.0.1 with
+`persist-credentials: false`, `ossf/scorecard-action` v2.6.0 writing
+`results.sarif`, and `github/codeql-action/upload-sarif` v4.39.7 uploading that
+SARIF to code scanning. The workflow uses no secrets and omits `cache-mode`
+(actionlint 1.7.12 rejects that key). actionlint 1.7.12 and zizmor 1.33.1 lint
+every workflow.
+
+Publish failures are non-fatal (`fail_on_publish_error: false`): a rejected
+publish is a warning annotation and the step succeeds, and network errors and
+HTTP 408, 429 and 5xx are retried and warned. Scorecard findings alone do not
+fail CI; only an action or scan error fails the job. `results.sarif` is written
+before publishing, so a publish failure does not lose the SARIF upload.
+
+Branch-Protection is expected to be reported while `main` remains unprotected:
+the only ruleset here is `release-tags`, and this workflow changes no
+branch-protection or ruleset setting. That is a repository-setting observation,
+not a code defect, and it is not suppressed.
