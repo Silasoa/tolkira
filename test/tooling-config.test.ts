@@ -689,9 +689,9 @@ describe('dev dependency pins', () => {
     const devDependencies =
       readJson<PackageJson>('package.json').devDependencies ?? {};
     const pins = [
-      ['oxlint', '1.98.0'],
+      ['oxlint', '1.99.0'],
       ['oxlint-tsgolint', '7.1.2000'],
-      ['oxfmt', '0.83.0'],
+      ['oxfmt', '0.84.0'],
       ['@vitest/coverage-v8', '5.1.2'],
       ['knip', '6.57.0'],
       ['publint', '0.3.25'],
