@@ -238,12 +238,12 @@ const MIME = {
 };
 
 async function readStatic(file) {
-  let handle = await open(file, 'r');
+  let handle = await open(file, 'r', 0o600);
   try {
     if ((await handle.stat()).isDirectory()) {
       await handle.close();
       file = path.join(file, 'index.html');
-      handle = await open(file, 'r');
+      handle = await open(file, 'r', 0o600);
     }
     return { file, body: await handle.readFile() };
   } finally {

@@ -61,6 +61,7 @@ import {
   writeRunners,
 } from '../scripts/bench-compare-contract.mjs';
 import { symlinkSupported } from './fs-probes.js';
+import { snapshotFile } from './fs-snapshot.js';
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>();
@@ -1268,10 +1269,10 @@ describe('bench-compare secure setup and handle reads', () => {
     const result = await ensureFixtures(20, { fixturesRoot });
 
     await expect(readFile(victim, 'utf8')).resolves.toBe('keep me');
-    expect((await stat(result.messagesFile)).isFile()).toBe(true);
     const data = buildFixtureData(20, currentFixtureHost());
-    const written = await readFile(result.messagesFile);
-    expect(createHash('sha256').update(written).digest('hex')).toBe(
+    const written = await snapshotFile(result.messagesFile);
+    expect(written.size).toBe(data.messagesBytes);
+    expect(createHash('sha256').update(written.bytes).digest('hex')).toBe(
       data.sha256.messages,
     );
   });
