@@ -516,7 +516,7 @@ Trade-offs are deliberate; pick the tool that fits the job.
 
 | Tool | Offline | Legacy JSON | Messages | JUnit | Playwright JSON | JSON summary | History / baseline | Themes | ESM/CJS | Node | Maintenance | Choose it if… |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [cucumber-html-reporter](https://github.com/gkushang/cucumber-html-reporter) | No, CDN assets | Yes | No | No | No | No | No / No | Four built-in themes (bootstrap, hierarchy, foundation, simple) | CJS | Old, no engine pin | Dormant Oct 2024–Nov 2026; 7.2.1 patch 2026-11-25; 91 open issues verified 2026-12-19 | You need its exact themes and offline use is not a requirement. |
+| [cucumber-html-reporter](https://github.com/gkushang/cucumber-html-reporter) | No by default (bootstrap, hierarchy and foundation load CDNs; `simple` is inline) | Yes | No | No | No | No | No / No | Four built-in themes (bootstrap, hierarchy, foundation, simple) | CJS | Old, no engine pin | Dormant Oct 2024–Nov 2026; 7.2.1 patch 2026-11-25; 91 open issues verified 2026-12-19 | You need its exact themes and offline use is not a requirement. |
 | [multiple-cucumber-html-reporter](https://github.com/WasiqB/multiple-cucumber-html-reporter) | Yes, report folder (CDN optional) | Yes | Yes | No | No | Saved JSON (`saveCollectedJSON`) | Saved JSON dashboard / No | Dark mode, custom CSS | ESM (v4) | 22+ | Active | You want a dashboard, multi-run grouping, build-time UI languages (en/es/fr/pt/ar, no German) and a report folder. |
 | [Official Cucumber HTML formatter](https://github.com/cucumber/html-formatter) | Yes, one file | No | Yes | No | No | No | No / No | Custom CSS/JS only | ESM | Modern Node | Official Cucumber project | You use Cucumber Messages only and want the official look. The single file needs JavaScript. |
 | **Tolkira** | **Yes, one file** | **Yes** | **Yes** | **Basic** | **Yes** | **Versioned summary (`--json`)** | **Opt-in aggregate history / Opt-in `--baseline`** | **Branding, dark mode; no theme gallery** | **ESM; CJS compat shim** | **22+** | **Active** | **You need one offline file from legacy JSON, Messages, JUnit or Playwright JSON, plus a stable summary for CI and agents.** |
@@ -663,13 +663,14 @@ npx tolkira path/to/jsonDir --out reports/index.html --title "My report"
 
 Map `jsonDir` to the input directory, `reportPath`/`reportName` to `--out`,
 `metadata` to repeated `--meta key=value`, `brandLogo` to `--logo`, and
-`language`/`--language`/`--lang` to `--locale`. MCHR 4.x chooses one UI language
-at build time from en, es, fr, pt and ar (including RTL Arabic; German is not in
-that set); Tolkira supports en and de per report. Neither has an in-report
-switcher; Tolkira's one file carries one locale, while MCHR writes its report
-folder. MCHR localizes its default report titles; Tolkira keeps `Tolkira report`
-unless `--title` overrides it. An unknown MCHR language warns and falls back to
-English on the API/config path, while its `--language`/`--lang` CLI throws.
+`language`/`--language`/`--lang` to `--locale`. MCHR 4.6 or newer chooses one
+UI language at build time from en, es, fr, pt and ar (including RTL Arabic;
+German is not in that set); Tolkira supports en and de per report. Neither has
+an in-report switcher; Tolkira's one file carries one locale, while MCHR writes
+its report folder. MCHR localizes its default report titles; Tolkira keeps
+`Tolkira report` unless `--title` overrides it. An unknown MCHR language warns
+and falls back to English on the API/config path, while its
+`--language`/`--lang` CLI throws.
 Tolkira rejects it too: the CLI exits 2 and the API throws. MCHR's `--email` is a
 boolean that writes `reportPath/email-report.html`; Tolkira's `--email` takes a
 required file path, so a copied bare flag exits 2. MCHR shows per-feature cards

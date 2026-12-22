@@ -43,8 +43,8 @@ optional schema-2 summary fields (environment and safe CI subset, timestamps,
 `line`/`column`/`rule`/`backgrounds`/`retries`/`flaky`), GitHub and generic CI
 source locations and Markdown `Warnings:`/`Retries:` lines, plus optional
 failure-row `line`/`column` in the manifest. The report HTML is unchanged with
-or without `--details`; it never adds earlier-attempt evidence, attachment
-content or local paths, and without `--details` no detail fields are added.
+or without `--details`; `--details` never adds earlier-attempt evidence,
+attachment content or local paths, and without it no detail fields are added.
 
 `--manifest <file>` writes a schema-1 run manifest with status, counts,
 attachments, `warnings.skippedAttachments`, the artifacts written before it and

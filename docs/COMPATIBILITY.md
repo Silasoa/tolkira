@@ -145,7 +145,7 @@ text.
 - **The old rendered HTML.** The shim consumes the input JSON and options, not
   the generated HTML. If you only have the old HTML, export the JSON again.
 - **Custom CSS/JS, MCHR's UI language set, CDN mode and browser launch.** MCHR
-  4.x chooses one UI language at build time (`language` or
+  4.6 or newer chooses one UI language at build time (`language` or
   `--language`/`--lang`) from en, es, fr, pt and ar, including RTL Arabic;
   German is not in that set, and MCHR has no in-report switcher. Tolkira
   supports en and de per report and maps the MCHR option to `--locale`. Custom
@@ -232,14 +232,15 @@ tolkira path/to/jsonDir --out reports/index.html --title "My report"
 ```
 
 Map `jsonDir` to the input directory, `reportPath`/`reportName` to `--out`,
-`metadata` to `--meta key=value` and `brandLogo` to `--logo`. MCHR 4.x selects
-its UI language at build time with `language` or `--language`/`--lang` from en,
-es, fr, pt and ar (including RTL Arabic; no German); map it to Tolkira's
-`--locale en|de`. Neither has an in-report switcher; Tolkira's one file carries
-one locale, while MCHR chooses its language at build time and writes its report
-folder. MCHR localizes its default report titles; Tolkira keeps `Tolkira report`
-unless `--title` overrides it. An unknown MCHR language warns and falls back to
-English on the API/config path, while its `--language`/`--lang` CLI throws.
+`metadata` to `--meta key=value` and `brandLogo` to `--logo`. MCHR 4.6 or newer
+selects its UI language at build time with `language` or `--language`/`--lang`
+from en, es, fr, pt and ar (including RTL Arabic; no German); map it to
+Tolkira's `--locale en|de`. Neither has an in-report switcher; Tolkira's one
+file carries one locale, while MCHR chooses its language at build time and
+writes its report folder. MCHR localizes its default report titles; Tolkira
+keeps `Tolkira report` unless `--title` overrides it. An unknown MCHR language
+warns and falls back to English on the API/config path, while its
+`--language`/`--lang` CLI throws.
 Tolkira rejects it too: the CLI exits 2 and the API throws.
 MCHR's `--email`/`emailReport` is a boolean and writes
 `reportPath/email-report.html`; Tolkira's `--email` takes a required file path, so

@@ -38,7 +38,7 @@ The alternatives each solve one part:
   good attachments/search/filter, but no legacy JSON, dashboard, metadata,
   history or branding.
 - **multiple-cucumber-html-reporter** - active, dashboard, metadata, trends,
-  i18n, multi-run; reads Messages in 4.x, but still folder-based, with
+  i18n, multi-run; reads Messages since 4.6, but still folder-based, with
   single-file support only planned.
 - **Allure 3** - powerful history/trends/retries/quality gates; can produce a
   single file through the Awesome plugin, but the default workflow is a heavier

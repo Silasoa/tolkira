@@ -35,8 +35,8 @@ Caveats:
 - The Allure live demo footer reports **3.16.0** while npm lists 3.22.1. Claims
   below are limited to elements visible in the demo and described in the
   current docs.
-- MCHR's public README screenshots are used as-is; the version is the current
-  4.x line.
+- MCHR's public README screenshots are used as-is; 4.5.0 was the current
+  release at review time.
 - "First screen" means the view at report open, before any row is clicked.
 - No performance benchmark was run. Scale notes are based on documented
   behaviour, source structure, and published issue reports.
