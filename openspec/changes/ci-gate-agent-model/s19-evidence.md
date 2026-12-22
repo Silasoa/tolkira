@@ -9,12 +9,12 @@ Red `7bd3c24`. No release, tag, stage or publish. Meta-issue: #38.
 
 - `7bd3c24` test(s19): add final attempt label red tests (#38) — Red record
   [`red-run-s19.md`](red-run-s19.md): 2 new test files, 16 failing S19 Vitest
-  tests plus the updated existing retry assertions, and 3 failing Chromium
-  retry-evidence e2e tests.
-- Implementation commit on top of `7bd3c24`: conditional final-attempt label,
-  `report.finalAttemptMeta` catalog key, generated catalogs, docs and
-  deliberate pins/parity update, the one Red test-defect correction below and
-  host/UXR/ILA evidence.
+  tests (14 new plus 2 updated existing retry assertions), and 3 failing
+  Chromium retry-evidence e2e tests.
+- `6eb8c86` feat(s19): label final retry attempt (#38): conditional
+  final-attempt label, `report.finalAttemptMeta` catalog key, generated
+  catalogs, docs and deliberate pins/parity update, the one Red test-defect
+  correction below and host/UXR/ILA evidence.
 
 ## What was implemented
 

@@ -1213,11 +1213,10 @@ asks or a locale needs them:
   is exposed in any output; then guard it like `startedAt`.
 - **`Attempt: 1` label.** The report prints `Attempt: 1` for single-attempt
   Messages runs while the summary stores 0 and the official formatter prints no
-  attempt. Because the final result is the last array element on a missing or
-  equal `retry`, a synthetic Playwright input that repeats `retry` 0 shows the
-  earlier row and the scenario meta as `Attempt 1` / `Attempt: 1`. Trigger: the
-  0.7 parity bundle, a user reports the label, or a real report with duplicate
-  retry values appears; then hide the label for a single attempt.
+  attempt. After S19, a synthetic Playwright input that repeats `retry` 0 shows
+  the scenario meta as `Final attempt` while the earlier row keeps `Attempt 1`.
+  Trigger: the 0.7 parity bundle or a user reports the remaining single-attempt
+  `Attempt: 1` label; then hide the label for a single attempt.
 - **Incident panel UX follow-ups.** The contract keeps the panel above the
   triage and reuses the scenario detail (error box and metadata included) and
   keeps the triage for a single incident. The S24 filter-visibility finding is
