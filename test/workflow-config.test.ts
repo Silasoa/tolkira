@@ -107,40 +107,105 @@ interface WorkflowJob {
   startIndex: number;
   endIndex: number;
   startLine: number;
+  propertyIndent: number;
   block: string;
 }
 
-function parseJobs(workflow: string): WorkflowJob[] {
+interface JobParseProblem {
+  line: number;
+  detail: string;
+}
+
+const jobKeyPattern =
+  /^(\s*)(?:'([^']+)'|"([^"]+)"|([A-Za-z0-9_-]+)):\s*(?:#.*)?$/;
+
+function parseJobsDetailed(workflow: string): {
+  jobs: WorkflowJob[];
+  problems: JobParseProblem[];
+} {
   const lines = workflow.split(/\r?\n/);
+  const problems: JobParseProblem[] = [];
   const jobsLine = lines.findIndex((line) => /^jobs:\s*(?:#.*)?$/.test(line));
-  if (jobsLine === -1) return [];
+  if (jobsLine === -1) {
+    const anyJobsLine = lines.findIndex(
+      (line) => !isCommentOrBlank(line) && /^\s*jobs\s*:/.test(line),
+    );
+    problems.push({
+      line: anyJobsLine === -1 ? 1 : anyJobsLine + 1,
+      detail:
+        anyJobsLine === -1
+          ? 'missing jobs block'
+          : 'unparsed jobs declaration (flow style or unexpected indentation)',
+    });
+    return { jobs: [], problems };
+  }
   let jobsEnd = lines.length;
   for (let index = jobsLine + 1; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
-    if (/^\S/.test(line) && !line.trimStart().startsWith('#')) {
+    if (!isCommentOrBlank(line) && indentOf(line) === 0) {
       jobsEnd = index;
       break;
     }
   }
-  const starts: number[] = [];
+  let jobIndent: number | null = null;
+  const starts: { index: number; id: string; indent: number }[] = [];
   for (let index = jobsLine + 1; index < jobsEnd; index += 1) {
-    if (/^ {2}[A-Za-z0-9_-]+:\s*(?:#.*)?$/.test(lines[index] ?? '')) {
-      starts.push(index);
+    const line = lines[index] ?? '';
+    if (isCommentOrBlank(line)) continue;
+    const indent = indentOf(line);
+    if (jobIndent === null) jobIndent = indent;
+    if (indent < jobIndent) {
+      problems.push({
+        line: index + 1,
+        detail: `unexpected indentation in jobs block: ${line.trim()}`,
+      });
+      continue;
     }
+    if (indent > jobIndent) continue;
+    const match = jobKeyPattern.exec(line);
+    if (!match) {
+      problems.push({
+        line: index + 1,
+        detail: `unparsed job mapping: ${line.trim()}`,
+      });
+      continue;
+    }
+    starts.push({
+      index,
+      id: match[2] ?? match[3] ?? match[4] ?? '',
+      indent,
+    });
   }
-  return starts.map((start, position) => {
+  if (starts.length === 0) {
+    problems.push({
+      line: jobsLine + 1,
+      detail: 'jobs block declares no parseable jobs',
+    });
+  }
+  const jobs = starts.map((start, position) => {
     const next = starts[position + 1];
-    const end = next === undefined ? jobsEnd : next;
-    const header = lines[start] ?? '';
-    const id = /^ {2}([A-Za-z0-9_-]+):/.exec(header)?.[1] ?? '';
+    const end = next === undefined ? jobsEnd : next.index;
+    let propertyIndent = start.indent + 2;
+    for (let index = start.index + 1; index < end; index += 1) {
+      const line = lines[index] ?? '';
+      if (isCommentOrBlank(line)) continue;
+      propertyIndent = indentOf(line);
+      break;
+    }
     return {
-      id,
-      startIndex: start,
+      id: start.id,
+      startIndex: start.index,
       endIndex: end,
-      startLine: start + 1,
-      block: lines.slice(start, end).join('\n'),
+      startLine: start.index + 1,
+      propertyIndent,
+      block: lines.slice(start.index, end).join('\n'),
     };
   });
+  return { jobs, problems };
+}
+
+function parseJobs(workflow: string): WorkflowJob[] {
+  return parseJobsDetailed(workflow).jobs;
 }
 
 interface PermissionEntry {
@@ -182,13 +247,15 @@ function parsePermissionBlock(
     .trim();
   const entries: PermissionEntry[] = [];
   const malformed: PermissionMalformed[] = [];
+  let entryIndent: number | null = null;
   for (let index = headerIndex + 1; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
     if (isCommentOrBlank(line)) continue;
     const childIndent = indentOf(line);
     if (childIndent <= indent) break;
+    if (entryIndent === null) entryIndent = childIndent;
     const match = /^\s*([A-Za-z0-9_-]+):\s*([^\s#]+)\s*(?:#.*)?$/.exec(line);
-    if (match && childIndent === indent + 2) {
+    if (match && childIndent === entryIndent) {
       entries.push({
         key: match[1] ?? '',
         value: match[2] ?? '',
@@ -218,7 +285,11 @@ function jobPermissionBlock(
 ): PermissionBlock | null {
   const lines = workflow.split(/\r?\n/);
   for (let index = job.startIndex + 1; index < job.endIndex; index += 1) {
-    if (/^ {4}permissions:/.test(lines[index] ?? '')) {
+    const line = lines[index] ?? '';
+    if (
+      indentOf(line) === job.propertyIndent &&
+      line.trimStart().startsWith('permissions:')
+    ) {
       return parsePermissionBlock(lines, index);
     }
   }
@@ -382,7 +453,8 @@ type WorkflowRule =
   | 'secret-scope'
   | 'pull-request-target'
   | 'timeout'
-  | 'concurrency';
+  | 'concurrency'
+  | 'unparsed';
 
 interface WorkflowViolation {
   file: string;
@@ -412,20 +484,41 @@ function stepAroundIndex(
   return { start, end };
 }
 
+function nonCommentActionUses(block: string): string[] {
+  return stripComments(block)
+    .split(/\r?\n/)
+    .flatMap((line) => {
+      const match = /^\s*(?:-\s*)?uses:\s+([^\s#]+)/.exec(line);
+      return match ? [match[1] ?? ''] : [];
+    });
+}
+
+function hasPinnedAction(job: WorkflowJob, action: string): boolean {
+  return nonCommentActionUses(job.block).some((reference) => {
+    const [name, sha, ...rest] = reference.split('@');
+    return (
+      name === action && /^[0-9a-f]{40}$/.test(sha ?? '') && rest.length === 0
+    );
+  });
+}
+
 function isApprovedWrite(file: string, job: WorkflowJob, key: string): boolean {
   const name = fileNameOf(file);
   if (key === 'id-token') {
     if (name === 'release.yml' && job.id === 'publish') return true;
     return (
-      name === 'scorecard.yml' && job.block.includes('ossf/scorecard-action')
+      name === 'scorecard.yml' && hasPinnedAction(job, 'ossf/scorecard-action')
     );
   }
   if (key === 'security-events') {
     if (name === 'codeql.yml') {
-      return job.block.includes('github/codeql-action/analyze');
+      return (
+        job.id === 'analyze' &&
+        hasPinnedAction(job, 'github/codeql-action/analyze')
+      );
     }
     if (name === 'scorecard.yml') {
-      return job.block.includes('ossf/scorecard-action');
+      return hasPinnedAction(job, 'ossf/scorecard-action');
     }
   }
   return false;
@@ -434,12 +527,21 @@ function isApprovedWrite(file: string, job: WorkflowJob, key: string): boolean {
 function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
   const violations: WorkflowViolation[] = [];
   const lines = workflow.split(/\r?\n/);
-  const jobs = parseJobs(workflow);
+  const { jobs, problems } = parseJobsDetailed(workflow);
+  for (const problem of problems) {
+    violations.push({
+      file,
+      line: problem.line,
+      rule: 'unparsed',
+      detail: problem.detail,
+    });
+  }
 
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
+    const blockUses = /^\s*(?:-\s*)?uses:\s+/.test(line);
     if (
-      /^\s*(?:-\s*)?uses:\s+/.test(line) &&
+      blockUses &&
       !/^\s*(?:-\s*)?uses:\s+\.\//.test(line) &&
       !pinnedUse.test(line)
     ) {
@@ -453,6 +555,19 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
 
     if (!isCommentOrBlank(line)) {
       const code = line.replace(/\s+#.*$/, '');
+      if (!blockUses) {
+        const flowStep = /^\s*-\s*\{/.test(code);
+        const flowUses = /^\s*\{.*\buses\s*:/.test(code);
+        const quotedUsesKey = /^\s*(?:-\s*)?["']uses["']\s*:/.test(code);
+        if (flowStep || flowUses || quotedUsesKey) {
+          violations.push({
+            file,
+            line: index + 1,
+            rule: 'unparsed',
+            detail: `unparsed step or action mapping: ${line.trim()}`,
+          });
+        }
+      }
       if (/\bpull_request_target\b/.test(code)) {
         violations.push({
           file,
@@ -556,15 +671,8 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
   }
 
   for (const job of jobs) {
-    let permissionHeader = -1;
-    for (let index = job.startIndex + 1; index < job.endIndex; index += 1) {
-      if (/^ {4}permissions:/.test(lines[index] ?? '')) {
-        permissionHeader = index;
-        break;
-      }
-    }
-    if (permissionHeader !== -1) {
-      const block = parsePermissionBlock(lines, permissionHeader);
+    const block = jobPermissionBlock(workflow, job);
+    if (block) {
       if (block.inline !== '') {
         violations.push({
           file,
@@ -603,7 +711,11 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
       }
     }
 
-    if (!/^ {4}timeout-minutes:\s*[1-9]\d*\s*(?:#.*)?$/m.test(job.block)) {
+    const timeoutPattern = new RegExp(
+      `^ {${job.propertyIndent}}timeout-minutes:\\s*[1-9]\\d*\\s*(?:#.*)?$`,
+      'm',
+    );
+    if (!timeoutPattern.test(job.block)) {
       violations.push({
         file,
         line: job.startLine,
@@ -867,12 +979,24 @@ describe('workflow contract across all workflow files', () => {
     const onDisk = readdirSync(workflowsDir)
       .filter((name) => /\.ya?ml$/.test(name))
       .sort();
-    expect(workflowSources().map((source) => source.name)).toEqual(onDisk);
-    expect(onDisk).toEqual(expect.arrayContaining(['ci.yml', 'release.yml']));
+    const sources = workflowSources();
+    expect(sources.map((source) => source.name)).toEqual(onDisk);
+    expect(sources.map((source) => source.name)).toEqual([
+      'ci.yml',
+      'codeql.yml',
+      'release.yml',
+    ]);
+    for (const source of sources) {
+      expect(source.text.trim(), source.name).not.toBe('');
+    }
   });
 
   it('keeps top-level permissions at contents read only', () => {
     expect(violationsFor('top-level-permissions')).toEqual([]);
+  });
+
+  it('parses every workflow job and action structure', () => {
+    expect(violationsFor('unparsed')).toEqual([]);
   });
 
   it('never uses pull_request_target', () => {
@@ -892,23 +1016,29 @@ describe('workflow contract across all workflow files', () => {
     expect(violationsFor('timeout')).toEqual([]);
   });
 
-  it('grants id-token write only to the release publish job and future Scorecard analysis jobs', () => {
+  it('grants id-token write only to the release publish job and approved Scorecard jobs', () => {
     const scopes = workflowSources().flatMap((source) =>
       parseJobs(source.text).flatMap((job) => {
         const block = jobPermissionBlock(source.text, job);
         const hasIdToken = block?.entries.some(
           (entry) => entry.key === 'id-token' && entry.value === 'write',
         );
-        return hasIdToken ? [`${source.name}#${job.id}`] : [];
+        return hasIdToken
+          ? [
+              {
+                source,
+                job,
+                scope: `${source.name}#${job.id}`,
+              },
+            ]
+          : [];
       }),
     );
-    expect(scopes).toContain('release.yml#publish');
-    for (const scope of scopes) {
-      const [file = '', jobId = ''] = scope.split('#');
-      const approved =
-        (file === 'release.yml' && jobId === 'publish') ||
-        file === 'scorecard.yml';
-      expect(approved, scope).toBe(true);
+    expect(scopes.map((entry) => entry.scope)).toContain('release.yml#publish');
+    for (const { source, job, scope } of scopes) {
+      expect(isApprovedWrite(source.relativePath, job, 'id-token'), scope).toBe(
+        true,
+      );
     }
     expect(violationsFor('permission-write')).toEqual([]);
   });
@@ -1074,6 +1204,74 @@ describe('workflow contract scanner', () => {
     ).toEqual([]);
   });
 
+  it('rejects id-token write outside the approved release publish and Scorecard action shapes', () => {
+    const releaseOtherJob = [
+      'name: Release',
+      '',
+      'on:',
+      '  push:',
+      '',
+      'permissions:',
+      '  contents: read',
+      '',
+      'concurrency:',
+      '  group: release-${{ github.ref }}',
+      '  cancel-in-progress: false',
+      '',
+      'jobs:',
+      '  package:',
+      '    runs-on: ubuntu-latest',
+      '    timeout-minutes: 5',
+      '    permissions:',
+      '      contents: read',
+      '      id-token: write',
+      '    steps:',
+      '      - run: echo package',
+    ].join('\n');
+    expect(
+      scanWorkflow('.github/workflows/release.yml', releaseOtherJob).map(
+        (violation) => formatViolation(violation),
+      ),
+    ).toEqual([
+      '.github/workflows/release.yml:19: [permission-write] unexpected write permission id-token: write in job package',
+    ]);
+
+    const scorecardWithoutAction = [
+      'name: Scorecard',
+      '',
+      'on:',
+      '  workflow_dispatch:',
+      '',
+      'permissions:',
+      '  contents: read',
+      '',
+      'concurrency:',
+      '  group: scorecard-${{ github.ref }}',
+      '  cancel-in-progress: true',
+      '',
+      'jobs:',
+      '  analysis:',
+      '    runs-on: ubuntu-latest',
+      '    timeout-minutes: 5',
+      '    permissions:',
+      '      contents: read',
+      '      security-events: write',
+      '      id-token: write',
+      '    steps:',
+      '      # uses: ossf/scorecard-action@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa # v2.4.0',
+      '      - run: echo "ossf/scorecard-action"',
+    ].join('\n');
+    expect(
+      scanWorkflow(
+        '.github/workflows/scorecard.yml',
+        scorecardWithoutAction,
+      ).map((violation) => formatViolation(violation)),
+    ).toEqual([
+      '.github/workflows/scorecard.yml:19: [permission-write] unexpected write permission security-events: write in job analysis',
+      '.github/workflows/scorecard.yml:20: [permission-write] unexpected write permission id-token: write in job analysis',
+    ]);
+  });
+
   it('rejects secrets outside the release publish job', () => {
     const leaked = compliantWorkflow.replace(
       '    timeout-minutes: 5',
@@ -1114,6 +1312,99 @@ describe('workflow contract scanner', () => {
       'timeout',
     ]);
   });
+
+  it('parses quoted job ids and arbitrary child indentation', () => {
+    const quoted = compliantWorkflow.replace('  build:', "  'build':");
+    expect(scanWorkflow(fixtureFile, quoted)).toEqual([]);
+    const quotedNoTimeout = quoted.replace('    timeout-minutes: 5\n', '');
+    expect(
+      scanWorkflow(fixtureFile, quotedNoTimeout).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:14: [timeout] job build is missing a positive timeout-minutes`,
+    ]);
+
+    const lines = compliantWorkflow.split('\n');
+    const fourSpace = [
+      ...lines.slice(0, 13),
+      ...lines.slice(13).map((line) => `  ${line}`),
+    ].join('\n');
+    expect(scanWorkflow(fixtureFile, fourSpace)).toEqual([]);
+    const fourSpaceWrite = fourSpace.replace(
+      '      timeout-minutes: 5',
+      '      timeout-minutes: 5\n      permissions:\n        contents: write',
+    );
+    expect(
+      scanWorkflow(fixtureFile, fourSpaceWrite).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:18: [permission-write] unexpected write permission contents: write in job build`,
+    ]);
+  });
+
+  it('fails closed on flow-style steps, flow-style job mappings and missing jobs', () => {
+    const flowStep = compliantWorkflow.replace(
+      '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false',
+      '      - { uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 }',
+    );
+    expect(flowStep).not.toBe(compliantWorkflow);
+    expect(
+      scanWorkflow(fixtureFile, flowStep).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /^\.github\/workflows\/fixture\.yml:18: \[unparsed\] unparsed step or action mapping: /,
+      ),
+    ]);
+
+    const flowJob = [
+      'name: Fixture',
+      '',
+      'on:',
+      '  pull_request:',
+      '',
+      'permissions:',
+      '  contents: read',
+      '',
+      'concurrency:',
+      '  group: fixture-${{ github.ref }}',
+      '  cancel-in-progress: true',
+      '',
+      'jobs:',
+      '  build: { runs-on: ubuntu-latest, timeout-minutes: 5, steps: [] }',
+    ].join('\n');
+    expect(
+      scanWorkflow(fixtureFile, flowJob).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        `${fixtureFile}:13: [unparsed] jobs block declares no parseable jobs`,
+        `${fixtureFile}:14: [unparsed] unparsed job mapping: build: { runs-on: ubuntu-latest, timeout-minutes: 5, steps: [] }`,
+      ]),
+    );
+
+    const missingJobs = compliantWorkflow.slice(
+      0,
+      compliantWorkflow.indexOf('\njobs:'),
+    );
+    expect(
+      scanWorkflow(fixtureFile, missingJobs).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([`${fixtureFile}:1: [unparsed] missing jobs block`]);
+    const emptyJobs = `${missingJobs}\njobs:\n`;
+    expect(
+      scanWorkflow(fixtureFile, emptyJobs).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:13: [unparsed] jobs block declares no parseable jobs`,
+    ]);
+  });
 });
 
 describe('CodeQL advanced configuration', () => {
@@ -1129,9 +1420,32 @@ describe('CodeQL advanced configuration', () => {
       jobs,
       'codeql.yml must declare exactly one analyze job',
     ).toHaveLength(1);
+    expect(jobs[0]?.id, 'codeql.yml analysis job id').toBe('analyze');
     const job = jobs[0];
     if (!job) throw new Error('codeql.yml has no analyze job');
     return job;
+  }
+
+  function buildModeProblems(workflow: string): string[] {
+    return stepAround(workflow, 'github/codeql-action/init').flatMap((step) => {
+      const inputs = stepWithInputs(step);
+      const buildMode = inputs['build-mode'];
+      if (buildMode === undefined) return [];
+      const problems: string[] = [];
+      if (buildMode !== 'none') {
+        problems.push(`non-none build-mode ${buildMode}`);
+      }
+      const languageCount = (inputs.languages ?? '')
+        .split(',')
+        .map((language) => language.trim())
+        .filter((language) => language !== '').length;
+      if (languageCount > 1) {
+        problems.push(
+          'explicit build-mode is only allowed on single-language jobs',
+        );
+      }
+      return problems;
+    });
   }
 
   it('is named CodeQL and declares the required trigger set', () => {
@@ -1173,7 +1487,7 @@ describe('CodeQL advanced configuration', () => {
     expect(fields).toHaveLength(5);
     expect(fields[2]).toBe('*');
     expect(fields[3]).toBe('*');
-    expect(fields[4]).toMatch(/^(?:[0-7]|SUN|MON|TUE|WED|THU|FRI|SAT)$/i);
+    expect(fields[4]).toMatch(/^(?:1|MON)$/i);
   });
 
   it('contains no pull_request_target trigger', () => {
@@ -1238,19 +1552,52 @@ describe('CodeQL advanced configuration', () => {
     expect(languages).toEqual(['actions', 'javascript-typescript']);
   });
 
-  it('selects security-and-quality or the security-extended fallback suite', () => {
+  it('selects security-and-quality', () => {
     const workflow = codeqlWorkflow();
     const init = stepAround(workflow, 'github/codeql-action/init')[0] ?? '';
     const inputs = stepWithInputs(init);
-    expect(['security-and-quality', 'security-extended']).toContain(
-      inputs.queries,
-    );
+    expect(inputs.queries).toBe('security-and-quality');
   });
 
-  it('uses build-mode none for the analyzed languages', () => {
+  it('uses buildless extraction without a non-none build-mode override', () => {
     const workflow = codeqlWorkflow();
     const init = stepAround(workflow, 'github/codeql-action/init')[0] ?? '';
-    expect(stepWithInputs(init)['build-mode']).toBe('none');
+    const inputs = stepWithInputs(init);
+    expect(
+      inputs['build-mode'] === undefined || inputs['build-mode'] === 'none',
+    ).toBe(true);
+    expect(buildModeProblems(workflow)).toEqual([]);
+  });
+
+  it('rejects a non-none build-mode and an explicit build-mode on the multi-language job', () => {
+    const workflow = codeqlWorkflow();
+    const nonNone = workflow.replace(
+      '          queries: security-and-quality',
+      '          queries: security-and-quality\n          build-mode: autobuild',
+    );
+    expect(nonNone).not.toBe(workflow);
+    expect(buildModeProblems(nonNone)).toEqual([
+      'non-none build-mode autobuild',
+      'explicit build-mode is only allowed on single-language jobs',
+    ]);
+    const explicitNone = workflow.replace(
+      '          queries: security-and-quality',
+      '          queries: security-and-quality\n          build-mode: none',
+    );
+    expect(explicitNone).not.toBe(workflow);
+    expect(buildModeProblems(explicitNone)).toEqual([
+      'explicit build-mode is only allowed on single-language jobs',
+    ]);
+    const singleLanguage = workflow
+      .replace(
+        'languages: javascript-typescript, actions',
+        'languages: javascript-typescript',
+      )
+      .replace(
+        '          queries: security-and-quality',
+        '          queries: security-and-quality\n          build-mode: none',
+      );
+    expect(buildModeProblems(singleLanguage)).toEqual([]);
   });
 
   it('runs init and analyze once each in order', () => {
