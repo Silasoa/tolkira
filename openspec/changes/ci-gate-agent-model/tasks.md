@@ -95,7 +95,7 @@ user clarification then asked for the incident panel to be collapsible
 (default expanded, toggle button, static/no-JS/print expanded). S24 (§25) and
 S25 (§26) are small client/report slices added to this contract with actual
 sequence S14 (`be8ae5c`) -> S24 -> S25 (no parallel S24/S25); both run before
-§21 (S20), and §21 waits for S21, S22, S23, S24 and S25. They share sequential
+§21 (S20), and §21 waits for S21, S22, S23, S24, S25 and S26. They share sequential
 ownership of `src/render/report-client.ts`, generated
 `src/render/client-bundle.ts`, `test/e2e/incident.spec.ts`, i18n locales/
 catalogs (`src/i18n/locales/en.json`, `de.json`, generated
@@ -2832,3 +2832,144 @@ re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
   (`check (22/24/26)`, `check-windows`, `hygiene`, `workflows`, `package`
   success; `e2e` in progress; `e2e-macos` queued); post-docs CI run
   coordinator-updated if pending. No release, tag, stage or publish.
+
+## 27. S26 — UI audit bug-fix pass (client-only report shell; after S25, before S20)
+
+Task-ID note: added 2026-12-22 from the user request after the internal
+2026-12-22 UI audit (`research-internal/ui-audit-2026-12-22.md`, gitignored).
+S26 runs sequentially after S25 (landed `e176e24`; tasks closed at `3a191e0`)
+and before §21 (S20); §21 waits for S26. S26 owns
+`src/render/report-client.ts`, `src/render/search.ts` when pure helpers need
+direct tests, generated `src/render/client-bundle.ts`, the e2e/unit test files
+affected (`test/e2e/search.spec.ts`, `search-state.spec.ts`,
+`incident.spec.ts`, `incident-filters.spec.ts`, `slowest.spec.ts`,
+`test/search.test.ts` and focused new tests), intentional third
+client-script/default-report/golden pin updates, docs (`DESIGN.md`,
+`GLOSSARY.md`, `docs/ARCHITECTURE.md`, `docs/I18N.md` only if copy/descriptions
+change, `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md` S26 evidence). Keep S24
+and S25 semantics intact; no server markup change, no new catalog keys, no new
+script file or CSS change expected; static/no-JS report bytes and
+`renderIncident(..., staticMode=true)` bytes stay unchanged; `BASELINE_SCRIPT`
+unchanged. Client cap 17,000 B with 16,604 B at S25 (396 B headroom) and
+approved bundle ceilings 487,500/416,800 B (compat 18,715/306 B; S25
+486,778/415,260 B, compat 18,696/300 B): estimate additions and measure early;
+if the cap/ceilings would be exceeded, stop and report options for an explicit
+user decision — never raise silently. Contract addition requires focused
+PIR + DXR review before Red/code. Review set: SCR, CR, DAR, STR, UXR, ILA,
+SEC; PCA when bundle/CSS change is material or headroom is tight.
+
+- [ ] 27.1 TDD-Red: add failing Playwright e2e and Vitest unit acceptance/edge
+  tests from the report-rendering spec delta and design §6.9:
+  UI-2 whitespace-only search (`' '`, `'   '`, tabs/newlines including a row
+  whose `data-search` lacks three spaces) and `?query=%20%20`/`?query=+`
+  behave exactly like empty (all rows/triage/sources visible, full live count,
+  no `?query`, note/highlight absent), trimmed text/tag-expression matching and
+  URL/highlight agreement; UI-3 incident row + >20 details opens 20 real
+  details, excludes non-DETAILS row from rowsToOpen/open/cap/note, partly-open
+  4+20=24 and 9+20=29 expectations, helper zero/negative boundaries;
+  deliberately update the wrong expectations in `test/e2e/search.spec.ts:240`
+  and `test/e2e/search-state.spec.ts:202` (plus note outcome); UI-4 note
+  derived from current open/closed visible details, recomputed after Expand
+  all/Collapse all/manual `<details>` toggle, hidden when no closed detail
+  remains, never stale; UI-5 fresh-load `#scenario-*` deep links keep focus on
+  target summary across Chromium/Firefox/WebKit (closed passed, open failed,
+  baseline), `#incident` focus/expand preserved, S24 hidden targets stay hidden
+  and unfocused for `?hide=`/`?query=`/`?change=`, no auto-unhide (UI-6), hash
+  changes/in-page links/static unchanged; UI-7 canonical URL cleanup of
+  invalid/empty/duplicate/irrelevant `hide`/`tag`/`query`, valid state,
+  unrelated params/hash, sentinel and `?change=` behavior, replaceState throw;
+  slowest panel hidden under search/tag/status/preset/combination/URL state and
+  restored when cleared with static/no-JS/print/unfiltered unchanged and
+  baseline `?change=` caveat noted; S24/S25 interaction regressions and
+  320 px/200 % text/dark where layout changes. Record Red failures in
+  `red-run-s26.md`; do not implement production code.
+- [ ] 27.2 Implementer: normalize query once (trim, whitespace-only = empty)
+  across input/URL/matching/tag/highlight/live/empty/triage/sources/note; split
+  all scenario rows for visibility from real `details[data-scenario]` rows for
+  open/cap/searchOpened/hiddenOpen/note; derive note from current visible
+  open/closed detail rows and recompute on apply, Expand all, Collapse all and
+  manual toggle (hide/clear when query empty or no closed visible detail);
+  defer initial `revealHash()` to DOMContentLoaded only while document is
+  loading while keeping hashchange/S25/hidden-target skipping; sync canonical
+  URL state via `syncUrl` on restore preserving unrelated params/hash; hide the
+  slowest section (locate via existing `#slowest-heading`) under shared filter
+  state like triage/sources and restore when cleared; keep static/server
+  markup, catalogs, CSS and `BASELINE_SCRIPT` unchanged. Regenerate
+  `src/render/client-bundle.ts` via `npm run assets`; estimate additions and
+  measure `CLIENT_SCRIPT`/bundles immediately; stop/report options if 17,000 B
+  or approved ceilings would be exceeded. Intentionally re-pin the third
+  default non-static report/client-script/golden pin set (characterization,
+  goldens, render-incident-html client pin, render-baseline-filter,
+  build-parity/parity.json, chunk tests/fixtures, display-uri prefix, S14
+  client pins, logo/third-party/cli-attachment if affected) while static
+  markup/summary/CI/email/history/manifest/capabilities/help/version stay
+  identical. Update `DESIGN.md`, `GLOSSARY.md`, `docs/ARCHITECTURE.md`,
+  `docs/I18N.md` (only if applicable), `docs/BACKLOG.md` (resolve S14 slowest
+  shared-filter residual; record UI-6 hidden-target conflict cleanup, baseline
+  combined incident/toggle/slowest awareness, incident noise/open-attachments
+  brainstorm, tabs roving tabindex, Expand-all filtered-out rows and
+  incident-row focus triggers; update client-script budget note with measured
+  S26 size/headroom), and `docs/DROP-IN-VALIDATION.md` new S26 evidence entry
+  (historical entries stay). Run focused tests and full gate (`hygiene`,
+  `check`, `test:e2e`, `package:check`, strict OpenSpec), report-shell host
+  rows 1–5 or written approved exception; record verification/metrics in
+  `s26-evidence.md`. Review set: SCR, CR, DAR, STR, UXR, ILA, SEC (PCA when
+  bundle/CSS change material or budget tight); commit S26 referencing #38.
+
+## 28. S27 — Lightweight visual gallery / visual history dev tooling (local-first; not an S20 dependency)
+
+Task-ID note: added 2026-12-22 from the user request and audit proposal for a
+lightweight local visual gallery; not a product feature, no new dependency, no
+CI gate, no host rows and not an S20 dependency. S27 runs independently and may
+run in parallel with S26 on disjoint files (sequence if a shared pin/file
+collides). S27 owns `scripts/visual-gallery.mjs`, the `visual:gallery` entry in
+`package.json` (`node scripts/visual-gallery.mjs`), unit tests (e.g.
+`test/visual-gallery.test.ts`) and tooling/package-pin updates if needed,
+`docs/agents/visual-history.md` plus links in `CONTRIBUTING.md` and
+`docs/README.md`, and `s27-evidence.md`/`red-run-s27.md`. Keep `knip.json`
+`scripts/*.mjs`/test coverage intact; no generated images/manifests/reports
+tracked (output only in gitignored `.tmp/visual-history/` or OS temp). Review
+set: SCR, CR, DAR, STR, SEC (script file output/temp handling), PSA (agent
+workflow doc); PCA advisory for dev-tool runtime cost. Contract addition
+requires focused PIR + DXR review before Red/code.
+
+- [ ] 28.1 TDD-Red: add failing Vitest unit tests (no browser launch in default
+  `npm test`/`npm run check`) for exported pure helpers/matrix/manifest/gallery/
+  compare guards: deterministic matrix covers demo combo, empty-statuses, tag,
+  baseline new-failure/fixed, failed-log and static fixtures plus states
+  default, failed-off, preset, search hit, search no-match, baseline fixed,
+  dark, 1440×900, 390×844, 320×700 + 200 % text, Details, lightbox, print;
+  output path `.tmp/visual-history/<YYYY-MM-DD>-<sha7>/` naming/sha7/date/tag
+  sanitization and same-run replacement; `latest.json` previous same-engine/OS
+  selection/no-previous fallback; manifest required keys/types/report hashes/
+  capture/selector/action fields; self-contained `index.html` escaping/no
+  network/relative PNG links; `--compare` argument validation and same-engine/
+  OS mismatch rejection plus diff statistics helper; missing `dist/cli.js`
+  clear error and no auto-build; no runtime/dependency/bundle/check/CI change
+  and packed entries stay 100. Record Red failures in `red-run-s27.md`; do not
+  implement production/dev script code.
+- [ ] 28.2 Implementer: add `scripts/visual-gallery.mjs` using existing
+  Playwright (Chromium default, recorded in manifest) and built `dist/cli.js`
+  (clear non-zero error if missing; no auto-build), fixed deterministic
+  fixture/state/viewport/color-scheme matrix, temp report/input generation and
+  cleanup, gitignored `.tmp/visual-history/<YYYY-MM-DD>-<sha7>/` output with
+  `manifest.json` (git SHA/sha7/branch/dirty, tag, date, engine, OS/platform,
+  Node/Playwright versions, matrix, report hashes/args, captures with state,
+  viewport, color scheme, media, selectors/actions, PNG path/hash),
+  self-contained local `index.html` latest-vs-previous same-engine/OS side by
+  side (relative PNGs, inline CSS, no network/external resources, escaped
+  text), root `latest.json` pointer updated only after success, and optional
+  explicit `--compare <prev>` canvas pixel diff in Playwright Chromium (same
+  engine/OS only, clear mismatch error, `diff.json` count/percentage/bbox +
+  highlighted `diff.png`, report only/no threshold, never in check/CI); add npm
+  script `visual:gallery`, keep no new dependency and no product/dist/runtime/
+  default-report change; update tooling/package pins only as required. Add
+  `docs/agents/visual-history.md` workflow (build then
+  `npm run visual:gallery -- --tag <change>`, inspect manifest/index, optional
+  `--compare <prev>`, e2e for interaction contracts, never commit generated
+  history) linked from `CONTRIBUTING.md` and `docs/README.md`. Run unit tests,
+  full gate (`hygiene`, `check`, `build`, `package:check`, strict OpenSpec) and
+  one bounded manual smoke invocation on the dev host (record ignored run
+  directory, manifest keys, PNG count/width, clean `git status` in
+  `s27-evidence.md`); generated artifacts stay ignored/untracked. Review set:
+  SCR, CR, DAR, STR, SEC, PSA (PCA advisory); commit S27 referencing #38.

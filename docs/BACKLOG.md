@@ -1176,21 +1176,52 @@ asks or a locale needs them:
   server-rendered panel. S25 (collapsible panel, default expanded, localized
   header toggle with in-memory state, static/no-JS/print/PDF expanded) is
   implemented in the 0.9.0 `ci-gate-agent-model` contract (meta-issue #38);
-  all reviews passed on `e176e24` (tasks 26.1/26.2 closed). Three UX findings
-  remain deferred, not silently applied: the panel repeats the step error and the
-  feature/attempt/started meta of the reused detail; a one-incident run shows
-  the same scenario three times (panel, triage, row); the duplicate block costs
-  about 70 px of the first viewport. Trigger: a user reports the panel as noisy;
-  then decide the three together in one report-rendering change.
+  all reviews passed on `e176e24` (tasks 26.1/26.2 closed). The 2026-12-22
+  UI-audit contract addition S26 (meta-issue #38, pending implementation)
+  fixes the incident-panel-adjacent UI defects (whitespace query, detail-row
+  search cap/note, fresh-load deep-link focus, URL hygiene) and hides the S14
+  slowest panel under shared filters. Three UX findings plus the open-attachments
+  overload remain deferred, not silently applied: the panel repeats the step
+  error and the feature/attempt/started meta of the reused detail; a
+  one-incident run shows the same scenario three times (panel, triage, row);
+  the duplicate block costs about 70 px of the first viewport; and when the
+  failed scenario carries text/JSON attachments the incident opens them all in
+  the first viewport (over-framed, evidence-dense research UI). Trigger: a user
+  reports the panel as noisy or the open-attachments view as overloaded; then
+  decide them together in one report-rendering change (keep S24 filter and S25
+  collapse behavior).
   Baseline change filter combined-case follow-up: `BASELINE_SCRIPT` overlays
-  after `CLIENT_SCRIPT` and stays out of S24/S25 scope; if the baseline change
-  filter (alone or combined with shared search/status/tag filters) leaves the
-  incident row hidden while the `#incident` panel is visible, the panel still
-  shows. S25 does not change that exclusion or add baseline-filter awareness to
-  the incident toggle state. Trigger: the next `scripts/baseline-client.ts`/`BASELINE_SCRIPT`
-  change or a user report of that combined case (row hidden while panel
-  visible); then hide/show `#incident` in the baseline script or a shared path
-  and re-pin baseline assets/client bytes.
+  after `CLIENT_SCRIPT` and stays out of S24/S25/S26 scope; if the baseline
+  change filter (alone or combined with shared search/status/tag filters)
+  leaves the incident row hidden while the `#incident` panel is visible, or
+  leaves the S14 slowest panel visible under `?change=`, the panels still show.
+  S25/S26 do not change that exclusion or add baseline-filter awareness to the
+  incident toggle state or slowest panel. Trigger: the next
+  `scripts/baseline-client.ts`/`BASELINE_SCRIPT` change or a user report of
+  that combined case (row hidden while panel visible, or slowest panel under
+  `?change=`); then hide/show `#incident` and slowest panel in the baseline
+  script or a shared path and re-pin baseline assets/client bytes.
+- **UI-6 hidden-target deep links (2026-12-22 audit, S26 contract).** A
+  deep-link target hidden by URL filter state (`?hide=`, `?query=`, `?tag=`,
+  `?change=`) is skipped by `revealHash()` and never auto-revealed or focused;
+  S26 preserves this and adds fresh-load focus tests only for visible targets.
+  No conflicting URL state is auto-cleared and no visible notice exists. Trigger:
+  a user report asking for conflict cleanup or the next anchor/deep-link
+  contract change; then decide clearing conflicting `query`/`hide`/`tag`/
+  `change` when a scenario hash is present, or show a visible notice, document
+  the rule and extend tests (preserve S24 hidden-target safety).
+- **Tabs roving tabindex (2026-12-22 audit).** Both `[role="tab"]` buttons are
+  in the tab order; Left/Right arrows and Home/End work. Trigger: the next
+  keyboard/tablist change or an accessibility report; then apply roving
+  `tabindex="0"`/`"-1"` with tests and docs (no report-byte change expected
+  except client script if done client-side).
+- **Expand all opens filtered-out rows (2026-12-22 audit).** With Failed
+  hidden, `Expand all scenarios` sets `open` on hidden filtered-out details
+  (visible when the filter is cleared); `Collapse all` while a search is active
+  is undone by the next status-chip/apply auto-open. Trigger: the next
+  toolbar/expand-collapse change or a user report; then scope Expand/Collapse
+  all to visible rows (or preserve manual collapse state across apply) and
+  re-pin client-script bytes/tests.
 - **Incident copy and helper nits.** The source-grep test that pinned the copy
   scope was replaced by the row-copy e2e; a negative "copy log ignores the
   scope" check returns with the next copy change. `firstLine` exists in
@@ -1310,8 +1341,15 @@ asks or a locale needs them:
   initializer and reused the module-level incident panel). S25 measured
   bundles: `dist/cli.js` 486,778 B (headroom 722 B), `dist/index.js` 415,260 B
   (headroom 1,540 B), compat 18,696/300 B (headroom 19/6 B); `REPORT_CSS`
-  45,956 B (+646 B over S24, SHA-256 `a36e72d5…`). S20 records final measured
-  sizes.
+  45,956 B (+646 B over S24, SHA-256 `a36e72d5…`). The 2026-12-22 UI-audit
+  contract addition S26 is the third intentional default non-static report /
+  client-script byte change in 0.9.0 (after S24/S25), with only 396 B client
+  headroom (16,604/17,000 B) and 722/1,540 B bundle headroom: the contract
+  requires estimating additions and measuring early, keeping static markup/CSS
+  unchanged unless argued, and stopping to report options for an explicit user
+  decision if the 17,000 B cap or approved 487,500/416,800 B ceilings would be
+  exceeded (never raise silently). S27 visual gallery dev tooling adds no
+  product bundle/dependency change. S20 records final measured sizes.
 - **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**
   The linear DOCTYPE scanner tracks quotes and `[...]` depth but does not skip
   XML comments or processing instructions inside an internal subset, so a rare
@@ -1445,16 +1483,22 @@ asks or a locale needs them:
   `triageMore` class instead of baseline-only `.baselineFeature`, `--slowest`
   help names non-skipped rows, and dash-prefixed values normalize before
   `parseArgs`. Remaining follow-ups are recorded with triggers:
-  - **Slowest panel ignores client filters.** The server-rendered list keeps
-    all top rows while client search/status/tag filters hide scenario rows.
-    Trigger: the next report-filter/UX slice (candidate S26 after S25) or a user
-    report of filtered slowest rows; then sync/hide slowest rows client-side
-    (or label the panel unfiltered) and re-pin assets.
+  - **Slowest panel ignores client filters — resolved by S26 contract
+    (2026-12-22, pending implementation).** The S14 residual was picked up by
+    S26 (meta-issue #38): the shared client hides the whole slowest panel
+    (located through `#slowest-heading`) like triage/sources while any shared
+    search/tag/status/preset state is active and restores it when cleared; no
+    row-level filtering, static/no-JS unchanged. Baseline `?change=` alone or
+    combined remains excluded (see "Incident panel UX follow-ups" combined-case
+    trigger).
   - **Incident row focus target.** The incident scenario row is a `<div>`
     without `tabindex`, so `revealHash` scrolls to it but `focus()` is a no-op;
-    the row is still reachable by its `Shown above` link. Trigger: the next
-    incident/anchor-focus or keyboard-report change; then add `tabindex="-1"` or
-    focus the row heading/link and cover it in e2e.
+    the row is still reachable by its `Shown above` link. S26 fixes fresh-load
+    focus for `<details>` summary targets and keeps `#incident` focus, but does
+    not change server markup or add a row `tabindex`; the minor `div` row case
+    stays deferred. Trigger: the next incident markup/focus change or user
+    report; then add `tabindex="-1"` or focus the row heading/link and cover it
+    in e2e (re-pin markup/golden pins).
   - **Slowest row print breaks.** Slowest rows reuse `.triageItem`, which is
     not in the print `break-inside: avoid` list; a row can split across printed
     pages. Trigger: the next print CSS change or a user report of split slowest

@@ -223,7 +223,7 @@ combination or URL state) hides the incident row, the report SHALL hide
 `#incident` with that row and restore it when visible. Server markup,
 static/print/no-JS and `renderIncident` static bytes unchanged;
 triage/sources/empty-state/live-count/anchors consistent. No new catalog
-keys/scripts; S24 is first of two 0.9.0 byte changes. The baseline change filter
+keys/scripts; S24 is first of three 0.9.0 byte changes. The baseline change filter
 (`BASELINE_SCRIPT`) is excluded (`docs/BACKLOG.md`).
 
 #### Scenario: Failed status filter hides and restores the panel
@@ -306,8 +306,8 @@ keys/scripts; S24 is first of two 0.9.0 byte changes. The baseline change filter
   stays under its 17,000-byte budget (2026-12-22 user-approved cap raised from
   16,000 B; 15,812 B at S14; S24 landed at 15,977 B, +165 B)
 - **AND** default report/client-script byte pins and embedded golden HTML copies
-  are updated intentionally; this is the first of two intentional default report
-  byte changes in 0.9.0 (S24, then S25)
+  are updated intentionally; this is the first of three intentional default report
+  byte changes in 0.9.0 (S24, then S25, then S26)
 - **AND** static report, summary, CI, email, history, manifest, capabilities,
   help and version bytes stay unchanged
 - **AND** the 2026-12-22 user-approved 0.9.0 bundle ceilings 487,500 B
@@ -423,12 +423,161 @@ interactive mode emits them.
   (487,500 B cli, 416,800 B index; compat unchanged)
 - **AND** `renderIncident(..., staticMode=true)` static markup bytes stay
   byte-identical to HEAD, and default non-static report/client-script/golden
-  pins are intentionally re-pinned after S24 as the second of two intentional
-  default report byte changes in 0.9.0; static reports carry no toggle or new
+  pins are intentionally re-pinned after S24 as the second of three intentional
+  default report byte changes in 0.9.0 (followed by S26); static reports carry no toggle or new
   attributes (shared `REPORT_CSS`/`styles.ts` and chunk/golden pins are
   re-pinned only for intentional incident CSS)
 - **AND** summary, CI, email, history, manifest, capabilities, help and version
   bytes stay unchanged
+
+### Requirement: Normalize report search queries consistently
+
+The report client SHALL trim the search query once at the input and URL boundaries and use that normalized value for matching, tag-expression evaluation, highlighting, URL state, live count, empty state, search note, and triage/source-strip visibility. An all-whitespace query SHALL behave exactly like an empty query: no `?query` parameter, all rows visible, triage and sources visible, no note or highlights. Static/no-JS markup stays unchanged.
+
+#### Scenario: Whitespace-only input behaves like empty
+
+- **WHEN** the user enters `" "`, `"   "` or a tab/newline-only query in the search box on a report containing a row whose `data-search` lacks three consecutive spaces
+- **THEN** all scenario rows remain visible and the live count reports all scenarios
+- **AND** triage and sources remain visible, `#tolkira-search-note` is hidden and no search highlight remains
+- **AND** the URL has no `query` parameter after the input event
+
+#### Scenario: Whitespace-only URL is normalized on load
+
+- **WHEN** the report opens with `?query=%20%20` or `?query=+`
+- **THEN** the search input and state are normalized to empty, all rows/triage/sources are visible, the live count reports all scenarios, the note/highlights are absent
+- **AND** URL synchronization removes the `query` parameter while preserving unrelated parameters and the hash
+
+#### Scenario: Trimming preserves text and tag-expression matching
+
+- **WHEN** the query is `"  alpha  "` or `"  @a and not @b  "`
+- **THEN** it matches like the trimmed query, internal whitespace is preserved, highlighting and URL state use the same trimmed value
+- **AND** an all-whitespace value never triggers tag-expression or highlight behavior
+
+### Requirement: Count only detail rows for search auto-open
+
+The search auto-open cap of 20 SHALL consider only real `details[data-scenario]` rows. Non-DETAILS scenario rows such as the incident `div.scenario` remain filterable and count as visible matches, but SHALL NOT be opened, tracked as search-opened, counted against the cap, or included in `#tolkira-search-note` expanded counts. At most 20 closed visible detail rows open automatically; already-open detail rows are not counted. Update existing expectations that encoded the off-by-one.
+
+#### Scenario: Incident row plus more than 20 matches
+
+- **WHEN** a report has one non-DETAILS incident row and 24 closed detail rows all matching the query
+- **THEN** exactly 20 visible detail rows open and 4 remain closed
+- **AND** the incident row gets no open state and is not counted against the cap
+- **AND** `#tolkira-search-note` reports `20 of 25 matches expanded` with the existing copy
+
+#### Scenario: Partly open rows and the cap
+
+- **WHEN** 4 detail rows are already open and 25 matching detail rows are closed (with one non-DETAILS incident row among 30 matches)
+- **THEN** the search opens 20 closed detail rows, giving 24 open details and 5 closed details
+- **AND** the note reflects the current open/visible counts (`24 of 30`)
+- **AND** an all-passed 30-row report without an incident row still caps at 20 open details (`20 of 30`)
+
+#### Scenario: All real details already open
+
+- **WHEN** 9 details are pre-opened and 20 newly opened details reach the cap on a 30-scenario report whose other row is the incident `div`
+- **THEN** 29 real detail rows are open and no visible detail row remains closed
+- **AND** the search note is hidden instead of claiming a remaining-rest instruction
+
+#### Scenario: Open helper boundaries
+
+- **WHEN** the open-row helper runs with default, zero or negative caps
+- **THEN** it filters to expandable detail rows and returns only closed visible details up to the cap, or nothing for non-positive caps
+
+### Requirement: Keep the search cap note current
+
+While a normalized query is active, the client SHALL derive `#tolkira-search-note` from current DOM state: show existing `client.searchNote` copy only when a visible detail row is closed, with `{expanded}` = currently open visible detail rows and `{visible}` = visible scenario rows (including non-expandable rows). Hide/clear when the query is empty or no closed visible detail remains. Recompute after apply, Expand all, Collapse all and manual `<details>` toggles; never show stale counts.
+
+#### Scenario: Expand all and Collapse all recompute the note
+
+- **WHEN** a search over 25 matches (one incident row and 24 details) opens 20 details and shows `20 of 25 matches expanded`
+- **THEN** clicking Expand all opens 24 details and hides the note
+- **AND** clicking Collapse all leaves 0 details open and updates the note to `0 of 25 matches expanded` with no stale `20` count
+
+#### Scenario: Manual expansion changes update the note
+
+- **WHEN** the user manually opens or closes a scenario `<details>` while a query is active
+- **THEN** the note count and visibility are recomputed from the current open/closed detail rows (hidden when none remain closed)
+- **AND** clearing the query hides and clears the note
+
+### Requirement: Focus fresh-load deep-link targets after load
+
+The report client SHALL defer its initial `revealHash()` until `DOMContentLoaded` when the document is still loading (run immediately otherwise), so fresh-load `#scenario-*` deep links open, scroll under the sticky bar and leave focus on the target summary in Chromium, Firefox and WebKit. `hashchange`, in-page links, S25 incident expansion and S24 hidden-target skipping SHALL keep existing behavior; hidden targets are never focused or forced visible; static/no-JS unchanged.
+
+#### Scenario: Fresh-load scenario deep links keep focus
+
+- **WHEN** a new page opens a report URL with `#scenario-*` for a closed passed scenario, an open failed scenario or a baseline scenario
+- **THEN** the target opens if needed, scrolls below the sticky bar and `document.activeElement` is the target `<summary>`
+- **AND** the behavior is consistent with in-page links in Chromium, Firefox and WebKit
+
+#### Scenario: Incident and hidden targets preserve S24/S25 behavior
+
+- **WHEN** a fresh page opens `#incident` while the panel is visible (expanded or collapsed)
+- **THEN** the panel is focused/expanded per S25 rules
+- **AND** when URL filters hide the target (`?hide=failed#scenario-*`, `?query=...#scenario-*`, `?change=fixed#scenario-*`) or hide `#incident`, the target stays hidden, is not focused and no conflicting state is cleared (UI-6 deferred)
+
+#### Scenario: Hash changes and static reports stay unchanged
+
+- **WHEN** the hash changes after load, an in-page link is clicked or the report is static/no-JS
+- **THEN** `hashchange`/in-page focus and scrolling keep existing behavior
+- **AND** static/no-JS reports remain script-free with unchanged server markup
+
+### Requirement: Keep shared filter URL state canonical
+
+After restoring shared filter state on load, the report client SHALL synchronize the URL with `syncUrl` so it represents the normalized state: remove invalid, empty, duplicate or irrelevant `hide`, `tag` and `query` values (unknown statuses/tags, uppercase or empty keys, whitespace-only query), keep valid values canonical and preserve unrelated parameters and the hash. `replaceState` failures stay non-fatal; `?change=` cleanup stays in `BASELINE_SCRIPT`; static/no-JS unchanged.
+
+#### Scenario: Invalid and irrelevant parameters are cleaned
+
+- **WHEN** the report opens with `?hide=unknown&tag=@missing&query=%20%20`
+- **THEN** the URL has no `hide`, `tag` or `query` filter parameters after load
+- **AND** the controls and filter state stay empty, all rows remain visible and unrelated parameters/hash are preserved
+
+#### Scenario: Valid state stays canonical and duplicates collapse
+
+- **WHEN** the URL contains `?hide=passed&hide=unknown&hide=passed&tag=@a&query=%20alpha%20&utm=mail#scenario-1-1`
+- **THEN** the canonical URL keeps one `hide=passed`, `tag=@a`, `query=alpha`, `utm=mail` and the hash
+- **AND** the failed-only sentinel is kept only for the exact preset state and unknown `change` cleanup still belongs to the baseline script
+
+#### Scenario: Blocked replaceState and no-JS stay safe
+
+- **WHEN** `history.replaceState` throws or JavaScript is disabled
+- **THEN** filtering and URL cleanup failures stay non-fatal and no-JS behavior is unchanged
+
+### Requirement: Hide the slowest panel under shared filters
+
+While any shared client filter state is active (non-empty normalized query, tag filter or hidden status/preset state), the client SHALL hide the opt-in S14 slowest-scenarios panel (located through its existing `#slowest-heading` section) like triage and sources, and restore it when that state clears. Static, no-JS and unfiltered print reports stay visible/unchanged; no new server markup/CSS is required. `BASELINE_SCRIPT` `?change=` alone/combined stays excluded with a backlog trigger.
+
+#### Scenario: Active shared filters hide and clearing restores
+
+- **WHEN** any shared filter state is active by search hit/no-match, tag filter, status chip, failed-only preset, combination or URL-restored state
+- **THEN** the slowest panel section is hidden like triage and sources while scenario rows/live count keep their existing behavior
+- **AND** clearing the shared filter state shows the slowest panel again
+
+#### Scenario: Static, no-JS, print and unfiltered stay visible
+
+- **WHEN** the report is static, opened without JavaScript, printed unfiltered or opened with no shared filter active
+- **THEN** the server-rendered slowest panel stays visible with unchanged markup
+- **AND** reports without `--slowest` emit no slowest markup; baseline change-filter cases remain excluded per `docs/BACKLOG.md`
+
+### Requirement: Preserve S26 static bytes and update client pins
+
+S26 fixes SHALL be client-first: `renderIncident(..., staticMode=true)` markup, catalogs, summary, CI, email, history, manifest, capabilities, help and version bytes stay unchanged; no new script; `REPORT_CSS` is expected unchanged (any justified change re-pins static reports). `CLIENT_SCRIPT` intentionally changes (third default non-static report byte change in 0.9.0 after S24/S25), stays under 17,000 B/approved bundle ceilings, and pins are re-pinned once; if exceeded, stop/report options.
+
+#### Scenario: Static markup and non-client bytes stay identical
+
+- **WHEN** S26 is implemented
+- **THEN** `renderIncident(..., staticMode=true)`, static/no-JS report bytes (with `REPORT_CSS` unchanged; any unavoidable CSS change is justified and intentionally re-pinned), catalogs (21 `client.*` keys), summary, CI, email, history, manifest, capabilities, help and version bytes stay unchanged
+- **AND** no new script file is added and `BASELINE_SCRIPT` stays unchanged
+
+#### Scenario: Intentional client-script and golden pins
+
+- **WHEN** `CLIENT_SCRIPT` is rebuilt with `npm run assets`
+- **THEN** default non-static report/client-script/hash/golden/parity/display-URI/chunk/S14 pins are intentionally re-pinned once as the third default report byte change in 0.9.0
+- **AND** `CLIENT_SCRIPT` stays under 17,000 B (16,604 B at S25), with measured cli/index/compat sizes within approved 487,500/416,800 B (compat 18,715/306 B) ceilings
+
+#### Scenario: Budget overrun stops for explicit decision
+
+- **WHEN** the S26 client bundle would exceed 17,000 B or approved bundle ceilings
+- **THEN** the implementer stops and reports measured sizes and options for an explicit user decision
+- **AND** the cap or ceilings are never raised silently
 
 ## MODIFIED Requirements
 

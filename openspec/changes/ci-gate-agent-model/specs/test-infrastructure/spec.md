@@ -130,3 +130,69 @@ product bundle or runtime dependency changes.
   or buffer rather than a `stat` followed by a separate path read
 - **AND** targeted tests and smoke probes pass without changing product
   bundles or runtime dependencies
+
+### Requirement: Provide a local visual-history gallery script
+
+The repository SHALL provide `scripts/visual-gallery.mjs` and npm script `visual:gallery` using the existing Playwright devDependency and built `dist/cli.js`, with no new dependency, product bundle change, CI gate or default-test browser launch. Missing `dist/cli.js` fails clearly without auto-building. Outputs and history stay under gitignored `.tmp/visual-history/` (or OS temp for transient reports) and generated artifacts are never tracked.
+
+#### Scenario: Invocation and artifact isolation
+
+- **WHEN** `npm run visual:gallery -- --tag s27` runs after `npm run build`
+- **THEN** it writes captures, manifest and gallery only under gitignored `.tmp/visual-history/<YYYY-MM-DD>-<sha7>/` plus the root `latest.json` pointer
+- **AND** the tracked working tree stays clean and temporary report/input files are cleaned from OS temp
+- **AND** when `dist/cli.js` is missing the script exits non-zero with a clear build-first message and no partial run
+
+#### Scenario: No product or gate change
+
+- **WHEN** the script, npm entry and tests land
+- **THEN** no dependency, runtime, dist bundle or report bytes change and packed entries stay 100
+- **AND** `npm run check`, `npm test`, `npm run test:e2e` and CI do not invoke the gallery or launch its browser
+
+### Requirement: Capture a deterministic visual fixture matrix
+
+The gallery SHALL capture a deterministic matrix covering demo combo, empty-statuses, tag, baseline new-failure/fixed, failed-log and static; states default, failed-off, preset, search hit, search no-match, baseline fixed, dark, 1440×900, 390×844, 320×700 + 200 % text, Details, lightbox and print. `manifest.json` SHALL record git SHA/sha7/dirty, tag, date, engine, OS, Node/Playwright versions, report hashes/args and capture state, viewport, color scheme, selectors/actions and PNG path/hash.
+
+#### Scenario: Matrix coverage and determinism
+
+- **WHEN** the gallery matrix is built
+- **THEN** it contains at least one capture for every required fixture category and state, with fixed viewports, color schemes and action/selector reproduction steps
+- **AND** repeated runs produce the same capture ids, arguments, selectors and report hashes with no random/time-dependent report content or network access
+
+#### Scenario: Manifest records reproducible facts
+
+- **WHEN** a run completes
+- **THEN** `manifest.json` carries git SHA/sha7/dirty state, tag, date, engine, OS/platform, Node/Playwright versions, each report's fixture/args/SHA-256/bytes and each capture's state, viewport, color scheme, selectors/actions and PNG path/hash
+- **AND** PNGs and manifest stay under the ignored run directory; generated reports/inputs are not kept in the repository
+
+### Requirement: Compare visual history locally and explicitly
+
+The gallery SHALL write self-contained `index.html` (inline CSS, relative PNGs, no network/CDN) comparing latest and previous same-engine/OS captures via `.tmp/visual-history/latest.json`, degrading without a previous run. Optional explicit `--compare <prev>` SHALL canvas-diff matching-engine/OS PNGs via Playwright Chromium, write `diff.json`/`diff.png` with changed-pixel count/percentage/bbox and report without a pass/fail threshold; mismatches fail clearly and diffs never run in check/CI.
+
+#### Scenario: Latest and previous gallery
+
+- **WHEN** a run has a previous same-engine/OS run pointer or none
+- **THEN** `index.html` shows latest captures and, when present, previous captures side by side per capture id with state/viewport/color-scheme/tag/report metadata
+- **AND** missing previous or captures degrade cleanly, manifest/tag text is HTML-escaped, image links are relative and no external URL, font, script or CDN is present
+
+#### Scenario: Explicit same-engine/OS pixel diff
+
+- **WHEN** `--compare <prev>` names a run with the same engine and OS/platform
+- **THEN** the script diffs matching PNGs on a Playwright Chromium canvas, writes `diff.json` with changed-pixel count/percentage/bounding box and `diff.png`, and reports results without failing on pixel count
+- **AND** a mismatched engine/OS/platform exits non-zero with a clear message and writes no diff
+- **AND** without `--compare` no diff is produced, and no dependency is added for diffing
+
+### Requirement: Test and document visual-history workflow
+
+Pure helpers, matrix, manifest, gallery escaping and `--compare` guards SHALL have fast unit tests without browser launches or tracked artifacts in default `npm test`. `docs/agents/visual-history.md` (linked from `CONTRIBUTING.md` and `docs/README.md`) SHALL document build, `visual:gallery -- --tag <change>`, inspecting manifest/index, optional `--compare`, e2e for interactions, and never committing `.tmp/visual-history/`. S27 records a bounded manual smoke run and evidence.
+
+#### Scenario: Unit tests stay fast and browser-free
+
+- **WHEN** default Vitest suites run
+- **THEN** tests cover matrix completeness/determinism, path/date/sha7/tag sanitization, manifest shape/hashes, gallery HTML escaping and previous-selection, `--compare` argument/same-engine/OS guards and diff statistics
+- **AND** the gallery main/browser launch does not run and no tracked artifacts appear
+
+#### Scenario: Workflow doc and bounded smoke evidence
+
+- **WHEN** S27 completes
+- **THEN** `docs/agents/visual-history.md` is linked from `CONTRIBUTING.md` and `docs/README.md` and tells agents to build, run `visual:gallery -- --tag <change>`, inspect `.tmp/visual-history/<...>/manifest.json` and `index.html`, optionally use `--compare <prev>`, keep e2e for interaction contracts and never commit generated history
+- **AND** `s27-evidence.md` records a bounded real-run smoke check (manifest keys, PNG count/width, ignored dir, clean tracked tree), the gate results and PSA/DAR review status
