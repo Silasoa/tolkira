@@ -1,0 +1,182 @@
+[
+  {
+    "uri": "features/beta.feature",
+    "name": "Beta",
+    "keyword": "Feature",
+    "elements": [
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "alpha tie",
+        "line": 3,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "a 50 ms step",
+            "result": {
+              "status": "passed",
+              "duration": 50000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "charlie forty",
+        "line": 4,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "a 40 ms step",
+            "result": {
+              "status": "passed",
+              "duration": 40000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "delta forty",
+        "line": 5,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "a 40 ms step",
+            "result": {
+              "status": "passed",
+              "duration": 40000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "thirty ms",
+        "line": 6,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "a 30 ms step",
+            "result": {
+              "status": "passed",
+              "duration": 30000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "zero ms",
+        "line": 7,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "a zero ms step",
+            "result": {
+              "status": "passed",
+              "duration": 0
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "unexecuted row",
+        "line": 8,
+        "steps": []
+      }
+    ]
+  },
+  {
+    "uri": "features/alpha.feature",
+    "name": "Alpha",
+    "keyword": "Feature",
+    "elements": [
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "ten ms",
+        "line": 3,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "a 10 ms step",
+            "result": {
+              "status": "passed",
+              "duration": 10000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "zulu tie",
+        "line": 8,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "a failing 50 ms step",
+            "result": {
+              "status": "failed",
+              "duration": 50000000,
+              "error_message": "boom"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "uri": "features/hostile.feature",
+    "name": "Hostile <script>alert(1)</script>",
+    "keyword": "Feature",
+    "elements": [
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "scenario \"><img src=x onerror=alert(1)>\u202e",
+        "line": 3,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "a 2 ms step",
+            "result": {
+              "status": "passed",
+              "duration": 2000000
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "uri": "features/skipped.feature",
+    "name": "Skipped",
+    "keyword": "Feature",
+    "elements": [
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "skipped slow",
+        "line": 3,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "a slow skipped step",
+            "result": {
+              "status": "skipped",
+              "duration": 90000000
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
