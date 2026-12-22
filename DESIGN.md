@@ -205,10 +205,11 @@ still shows a readable summary. The content is the title and status, generation
 time, attempted pass rate as a percentage with a full-sentence note that skipped
 scenarios are not attempts, every non-zero status plus unexecuted,
 feature/step/duration totals, the inline-attachment count
-labelled `Attachments in the run`, and the first five failed scenarios in summary
-order; the full report is referenced by basename, or the note says that no full
-report is attached. The empty and all-unexecuted states are distinct. English
-email digits are grouped (`8,509 bytes`) and durations use a human form
+labelled `Attachments in the run`, and by default the first five failed
+scenarios in summary order (`--email-limit <n>` / `EmailOptions.maxFailed` set
+1 to 50); the full report is referenced by basename, or the note says that no
+full report is attached. The empty and all-unexecuted states are distinct.
+English email digits are grouped (`8,509 bytes`) and durations use a human form
 (`12 ms`, `12.3 s`, `1 min 5 s`, `1 h 2 min`) through email-local helpers; German
 counts and dates reuse the report translator, and the report helpers
 stay unchanged. A standard summary stays under 100 KB.
@@ -344,7 +345,8 @@ Direction A is implemented in production:
   optional Playwright Chromium, A4 portrait/12 mm with no header/footer or page
   numbers, composed with the report, email, history, JSON and CI outputs;
 - an opt-in 600 px HTML email summary from the same status and counts, with the
-  first five failed scenarios in summary order and the report basename (or a
+  first five failed scenarios in summary order by default (1 to 50 via
+  `--email-limit`/`EmailOptions.maxFailed`) and the report basename (or a
   no-report note), but no image or script.
 
 CSS lives in `src/render/report.css`; `scripts/build-styles.mjs` generates

@@ -1622,10 +1622,15 @@ body tests (no re-pin needed), and is closed.
   skipped, package 100 entries, email e2e 18/18, full e2e 654 passed / 12
   skipped with 6 unrelated Firefox clipboard timeouts that pass 9/9 in
   isolation, host rows 1–5, hygiene, audit; bundles 487,391/415,483 B within
-  487,500/416,800 B; strict OpenSpec valid in an isolated S15 tree (the
-  concurrent S26/S27 uncommitted contract edit was not touched/staged); details
-  in [`s15-evidence.md`](s15-evidence.md)); reviews pending (SCR, CR, DAR, STR,
-  UXR), task stays open until reviews pass.
+  487,500/416,800 B; details in [`s15-evidence.md`](s15-evidence.md)). Review
+  round 1: CR, DAR, STR and UXR passed with residuals fixed by the fixer
+  (real 200 % computed-font doubling browser check, default wording in
+  DESIGN/AGENT-INTERFACE, `email.moreFailures` description, Red record counts);
+  SCR blocker: `d7cee72` also carried unrelated S26/S27 `tasks.md` header/§21
+  hunks from the shared worktree, reconciled in `5fa3fbd`, accepted exception
+  recorded in evidence because history rewrite is forbidden (no history
+  rewrite). Strict OpenSpec valid at HEAD; SCR re-review pending, task stays
+  open until reviews pass.
 
 ## 16. S16 — Email opt-in error snippets (B-025 subset)
 

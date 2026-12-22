@@ -189,11 +189,11 @@ Passing API guards (2):
 
 ## Passing guards in the Red run
 
-- All 235 existing tests in the nine existing targeted files pass (1 existing
-  Windows-only skip in `test/cli-email.test.ts`), including the existing email
-  rendering/localization/hostile-name/size suite, email catalog validation,
-  CLI email parity/write/error suite, plan/execute option tests and the
-  capabilities document suite.
+- All 235 tests in the seven existing targeted files are green: 234 passed plus
+  1 existing Windows-only skip in `test/cli-email.test.ts`, including the
+  existing email rendering/localization/hostile-name/size suite, email catalog
+  validation, CLI email parity/write/error suite, plan/execute option tests and
+  the capabilities document suite.
 - The new default-email byte pins, catalog-key guard and capabilities guard pass
   on the pre-S15 tree; implementation must keep them green.
 

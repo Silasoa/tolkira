@@ -1,21 +1,29 @@
 # S15 implementer evidence
 
 Date: 2026-12-22
-Status: implementation complete and locally verified; reviews pending (SCR, CR,
-DAR, STR, UXR); task 15.1 ticked (Red record complete), task 15.2 left open
-until reviews pass. No release, tag, stage or publish. Meta-issue: #38.
+Status: implementation complete and locally verified; review round 1 fixer
+applied (SCR mixed-ownership accepted exception recorded; CR/DAR/STR/UXR
+residuals fixed); SCR re-review pending; task 15.1 ticked (Red record complete),
+task 15.2 left open until reviews pass. No release, tag, stage or publish.
+Meta-issue: #38.
 
 ## Commits
 
 - `07fd355` test(s15): add configurable email failure cap red tests (#38) —
   Red record [`red-run-s15.md`](red-run-s15.md): 21 failing tests across the
   three new `email-limit-*-s15` suites plus the existing 235 targeted guard
-  tests green; new synthetic legacy fixture
+  tests (234 passed, 1 skipped); new synthetic legacy fixture
   `test/fixtures/legacy/email-limit-s15.json` and provenance.
-- Implementation: this S15 commit on top of `07fd355` (code, docs, help/parity
-  pins, evidence); no S15 contract/spec edit. The concurrent S26/S27 contract
-  worker's uncommitted `design.md`/`proposal.md` changes were not touched or
-  staged.
+- Implementation: `d7cee72` feat(s15): add configurable email failure cap
+  (#38) on top of `07fd355` (code, docs, help/parity pins, evidence, S15 task
+  updates). **Mixed-ownership accepted exception:** `d7cee72` also carried
+  unrelated S26/S27 `tasks.md` header/§21 hunks from the shared worktree; the
+  concurrent worker's `design.md`/`proposal.md`/spec changes landed in
+  `5fa3fbd`, not `d7cee72`. Final `tasks.md` ownership was reconciled in
+  `5fa3fbd`, which added the S26/S27 contract sections. Accepted because the
+  repo rule forbids rewriting pushed history; no history rewrite was done.
+- Review round 1 fixer (this commit, #38): real 200 % text browser check,
+  residual docs/catalog/Red-record wording, and the accepted-exception record.
 
 ## What was implemented
 
@@ -91,22 +99,22 @@ untouched; `preChangeBytes` unchanged; S20 re-baselines final 0.9.0 sizes).
   assets, typecheck, lint, knip, format check and build green.
 - `npm run package:check`: 100 tarball entries, publint and attw green.
 - `npm run test:e2e`: the targeted `test/e2e/email.spec.ts` passed 18/18 — 6
-  tests on each of Chromium, Firefox and WebKit, including the new 50-row
-  configured-list test at 600 px, 320 px and 320 px at 200% text zoom with
-  <100 KB file, all 50 rows, 100 wrapping cells, no more note, no horizontal
-  overflow, no scripts and no links. The full parallel suite ran 672 tests:
-  654 passed, 12 skipped and 6 failed — all 6 were Firefox
+  tests on each of Chromium, Firefox and WebKit. After the round-1 fixer, the
+  new 50-row configured-list test covers 600 px and 320 px default plus 320 px
+  at 200 % text: every body element's computed font size is doubled once after
+  load (the email uses inline px fonts, so the root font-size has no effect)
+  and the 24 px heading is asserted at 48 px; it asserts <100 KB file, all 50
+  rows, at least 100 computed wrapping cells, no more note, no horizontal
+  overflow, no scripts and no links. The implementation-time full parallel
+  suite ran 672 tests: 654 passed, 12 skipped and 6 failed — all 6 were Firefox
   `clipboard.spec.ts` timeouts/browser-closed/EBUSY under parallel load, a spec
   and code path untouched by S15; rerunning `test/e2e/clipboard.spec.ts
-  --project=firefox` in isolation passed 9/9. No S15 or email test failed.
-- `npm run hygiene`: ok (1,144 tracked files, 879 commits before this commit);
-  `npm audit`: 0 vulnerabilities.
-- `npx openspec validate ci-gate-agent-model --strict`: valid at 21:13 and
-  re-validated `Change 'ci-gate-agent-model' is valid` in an isolated temporary
-  worktree at `07fd355` with only S15 files applied. The current shared worktree
-  also contains the concurrent S26/S27 contract worker's uncommitted
-  `specs/report-rendering/spec.md` addition, whose unrelated >500-character
-  requirement warning was not touched or staged by S15.
+  --project=firefox` in isolation passed 9/9. No S15 or email test failed. The
+  round-1 fixer reran the targeted email spec 18/18, not the full suite.
+- `npm run hygiene`: ok; `npm audit`: 0 vulnerabilities.
+- `npx openspec validate ci-gate-agent-model --strict`: valid at 21:13 in the
+  implementation tree and re-validated valid in the fixer tree after `5fa3fbd`
+  landed the S26/S27 contract sections.
 
 ## Host email evidence (rows 1–5)
 
@@ -139,18 +147,28 @@ row 5 Cucumber-JSON. All passed (`EMAIL ROW 1 OK` through `EMAIL ROW 5 OK`):
 `test/e2e/email.spec.ts` adds a 50-failure run rendered with `--email-limit 50`
 and asserts the file stays under 100 KB, all 50 failed rows appear with no more
 note, names stay capped with an ellipsis and wrap anywhere, and there is no
-horizontal overflow, script or link at 600 px, 320 px and 320 px at 200 % text
-zoom. The full email spec passed 6/6 on Chromium, Firefox and WebKit (18/18).
+horizontal overflow, script or link at 600 px and 320 px default plus 320 px
+at 200 % text. Because the email uses inline px fonts, the 200 % pass doubles
+every body element's computed font size once after load and asserts the heading
+font doubles from 24 px to 48 px (changing the root font-size would have no
+effect). The full email spec passed 6/6 on Chromium, Firefox and WebKit
+(18/18).
 
-## Reviews (pending)
+## Reviews (round 1)
 
-- Pending: SCR, CR, DAR, STR, UXR over the S15 implementation commit. No review
-  is claimed as passing until independent reviewers run and the coordinator
-  records the result; task 15.2 remains open.
+- SCR: blocker — `d7cee72` mixed ownership of `tasks.md` (S15 task evidence plus
+  unrelated S26/S27 header/§21 hunks). Accepted exception recorded under
+  Commits; no history rewrite. SCR re-review pending.
+- CR, DAR, STR, UXR: passed with residuals addressed by the fixer commit — real
+  200 % text check replacing the ineffective root font-size change (CR/UXR),
+  `DESIGN.md`/`docs/AGENT-INTERFACE.md` default wording, `en.json`
+  `email.moreFailures` description and `red-run-s15.md` Red counts (DAR/STR).
+- Task 15.2 remains open until SCR re-review passes.
 
 ## Residuals
 
-- S15 reviews pending; S16 (error snippets B-025) not started and not ticked.
+- S15 SCR re-review pending; S16 (error snippets B-025) not started and not
+  ticked.
 - `dist/cli.js` has 109 B headroom under the approved 487,500 B ceiling; S20
   re-baselines final 0.9.0 sizes.
 - Host rows have 0–1 failures, so the configurable multi-row cap on real host

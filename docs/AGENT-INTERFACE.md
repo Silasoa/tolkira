@@ -608,8 +608,8 @@ tolkira test-results/ --email email.html --locale de
 - It shows the title and status, generation time, attempted pass rate as a
   percentage with a full-sentence note that the rate counts only executed
   (non-skipped) scenarios, every non-zero scenario status plus unexecuted, the
-  total as scenarios with results, feature/step/duration/attachment totals and
-  the first five failed scenarios in summary order
+  total as scenarios with results, feature/step/duration/attachment totals and,
+  by default, the first five failed scenarios in summary order
   (feature, name, status, duration; no steps or errors). The attachment count is
   labelled `Attachments in the run`. English digits are grouped (`8,509 bytes`)
   and durations are human (`12 ms`, `12.3 s`, `1 min 5 s`, `1 h 2 min`). An

@@ -234,7 +234,7 @@ test('caps and wraps long names at 320 px', async ({ page }) => {
   expect(await page.locator('script').count(), 'scripts').toBe(0);
 });
 
-test('wraps a 50-row configured failed list at 320 px and 200% text', async ({
+test('wraps a 50-row configured failed list at 600/320 px and 320 px at 200% text', async ({
   page,
 }) => {
   const scenarios = Array.from({ length: 50 }, (_, index) => {
@@ -278,42 +278,62 @@ test('wraps a 50-row configured failed list at 320 px and 200% text', async ({
     expect(Buffer.byteLength(html, 'utf8')).toBeLessThan(100 * 1024);
     expect(html).not.toMatch(/more failed scenario/i);
 
-    for (const width of [600, 320]) {
+    for (const { width, zoomed } of [
+      { width: 600, zoomed: false },
+      { width: 320, zoomed: false },
+      { width: 320, zoomed: true },
+    ]) {
+      // The email uses inline px fonts, so double every element's computed
+      // size once instead of the root font-size.
       await page.setViewportSize({ width, height: 900 });
       await page.goto(reportUrl(file.email));
-      if (width === 320) {
+      if (zoomed) {
+        const heading = page.locator('h1');
+        const before = await heading.evaluate((element) =>
+          Number(getComputedStyle(element).fontSize.replace(/px$/, '')),
+        );
         await page.evaluate(() => {
-          document.documentElement.style.fontSize = '32px';
+          const elements = [
+            document.body,
+            ...document.body.querySelectorAll<HTMLElement>('*'),
+          ];
+          const sizes = elements.map((element) =>
+            Number(getComputedStyle(element).fontSize.replace(/px$/, '')),
+          );
+          for (const [index, element] of elements.entries()) {
+            element.style.fontSize = `${(sizes[index] ?? 0) * 2}px`;
+          }
         });
+        const after = await heading.evaluate((element) =>
+          Number(getComputedStyle(element).fontSize.replace(/px$/, '')),
+        );
+        expect(after, `${width}px 200% heading font`).toBeCloseTo(
+          before * 2,
+          5,
+        );
       }
-      expect(
-        await pageOverflow(page),
-        `${width}px overflow`,
-      ).toBeLessThanOrEqual(1);
+      const state = `${width}px${zoomed ? ' at 200% text' : ''}`;
+      expect(await pageOverflow(page), `${state} overflow`).toBeLessThanOrEqual(
+        1,
+      );
       const text = await page.locator('body').innerText();
       for (let number = 1; number <= 50; number += 1) {
         expect(text, `Failure ${String(number).padStart(2, '0')}`).toContain(
           `Failure ${String(number).padStart(2, '0')} `,
         );
       }
-      expect(text.match(/Failed ·/g), `${width}px failed rows`).toHaveLength(
-        50,
-      );
+      expect(text.match(/Failed ·/g), `${state} failed rows`).toHaveLength(50);
       expect(text).not.toMatch(/more failed scenario/i);
       expect(text).toContain('…');
 
-      const wrapped = await page
-        .locator('div[style*="overflow-wrap:anywhere"]')
-        .evaluateAll((elements) =>
-          elements.map((element) => getComputedStyle(element).overflowWrap),
-        );
-      expect(
-        wrapped.length,
-        `${width}px wrapping cells`,
-      ).toBeGreaterThanOrEqual(100);
-      expect(
-        wrapped.every((value) => ['anywhere', 'break-word'].includes(value)),
-      ).toBe(true);
+      const wrapped = await page.locator('div').evaluateAll(
+        (elements) =>
+          elements.filter((element) => {
+            const value = getComputedStyle(element).overflowWrap;
+            return value === 'anywhere' || value === 'break-word';
+          }).length,
+      );
+      expect(wrapped, `${state} wrapping cells`).toBeGreaterThanOrEqual(100);
       expect(await page.locator('script').count(), 'scripts').toBe(0);
       expect(await page.locator('a[href]').count(), 'links').toBe(0);
     }

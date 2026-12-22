@@ -115,8 +115,11 @@ stdout across the three runs. Host data has 1 failed scenario in rows 1–2 and 
 in rows 3–5, so multi-row cap behavior is covered by the S15 unit/CLI tests and
 the email fixture browser spec rather than host inputs. `test/e2e/email.spec.ts`
 passed 6/6 on Chromium, Firefox and WebKit (18/18), including the 50-row
-configured list at 600 px, 320 px and 320 px at 200 % text zoom with a <100 KB
-file, all 50 rows, wrapping names, no more note, no script and no link. Host
+configured list at 600 px and 320 px default plus 320 px at 200 % text (all
+body elements' computed font sizes doubled once after load; the inline px email
+fonts are not affected by the root font-size, and the heading is asserted at
+48 px) with a <100 KB file, all 50 rows, at least 100 computed wrapping
+cells, no more note, no horizontal overflow, no script and no link. Host
 browser checks of the 50-row email and a packed host matrix remain S20.
 
 **`S24` (incident panel follows active filters) host-row check (2026-12-22,

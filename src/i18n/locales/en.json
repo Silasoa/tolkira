@@ -389,7 +389,7 @@
   },
   "email.moreFailures": {
     "message": "{count, plural, one {# more failed scenario} other {# more failed scenarios}}",
-    "description": "Email count of failed scenarios beyond the five listed"
+    "description": "Email count of failed scenarios beyond the configured list length"
   },
   "email.noFailures": {
     "message": "No failed scenarios.",
