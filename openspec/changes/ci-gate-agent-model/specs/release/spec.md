@@ -46,9 +46,10 @@ The repository SHALL commit `.github/workflows/codeql.yml` as its advanced confi
 
 ### Requirement: Document the open code-scanning alert inventory
 
-Documentation SHALL separate 32 open CodeQL alerts (2026-12-22 snapshot:
-inherited default-setup #1/#3/#6 and advanced-run #7–#36) from 11 open
-Scorecard code-scanning alerts #37–#47 created by Scorecard SARIF uploads
+Documentation SHALL separate the 32 open CodeQL alerts (2026-12-22 snapshot:
+open inherited default-setup #3/#6 and advanced-run #7–#36; inherited #1 is
+fixed by S7 and verified fixed 2026-12-20) from 11 open Scorecard
+code-scanning alerts #37–#47 created by Scorecard SARIF uploads
 (2026-12-22T12:17:23Z), which are not CodeQL or B-097 findings. It SHALL
 record group dispositions without claiming unfixed alerts are resolved.
 
@@ -57,8 +58,9 @@ record group dispositions without claiming unfixed alerts are resolved.
 - **WHEN** the CodeQL documentation is reviewed after advanced run
   `50934069483` on `3e815ed`
 - **THEN** inherited default-setup alerts #1/#3/#6 are separated from
-  advanced-run alerts #7–#36, and the separate 11 Scorecard code-scanning
-  alerts #37–#47 are listed as Scorecard findings, not CodeQL/B-097 findings
+  advanced-run alerts #7–#36, with the 32 open alerts being #3/#6 and #7–#36,
+  and the separate 11 Scorecard code-scanning alerts #37–#47 are listed as
+  Scorecard findings, not CodeQL/B-097 findings
 - **AND** inherited #1 (logo ReDoS) is fixed by S7 (verified fixed 2026-12-20);
   #3 (CSP script end-tag parser, `src/render/chunks.ts:32`) is open until S21;
   #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`) is open test-only
@@ -135,12 +137,11 @@ the Branch-Protection finding is documented.
 ### Requirement: Attest release assets with a pinned action
 
 Every approved release SHALL create SLSA build provenance attestations for the
-checked tarball and CycloneDX SBOM with a pinned `actions/attest` action in a
-separate non-build `attest` job using job-scoped `id-token: write` and
-`attestations: write` (plus `artifact-metadata: write` only if
-upstream-verified required). The job SHALL verify the tarball digest, produce
-Sigstore bundle files and upload them for Release attachment after maintainer
-approval.
+checked tarball and CycloneDX SBOM with a pinned upstream-verified
+`actions/attest` action in a separate non-build `attest` job using job-scoped
+`id-token: write` and `attestations: write` (plus `artifact-metadata: write`
+only if verified required). `publish` SHALL wait on `attest` so no package is
+staged unless attestation succeeds.
 
 #### Scenario: Tag release run attests tarball and SBOM
 
@@ -148,8 +149,14 @@ approval.
 - **THEN** the `attest` job waits on `package` and downloads `tolkira-release`
   and `tolkira-sbom` from the same run
 - **AND** it verifies the tarball SHA-256 against the package job output
-- **AND** it runs pinned `actions/attest` for both the tarball and SBOM and
-  uploads the resulting Sigstore bundle file(s) as `tolkira-provenance`
+- **AND** it runs pinned upstream-verified `actions/attest` for both the
+  tarball and SBOM and uploads the resulting Sigstore bundle file(s) as
+  `tolkira-provenance` for Release attachment after maintainer approval
+- **AND** the action's upstream metadata/peeled SHA and version comment were
+  verified before pinning; if upstream verification fails, the contract is
+  updated and approved before any fallback (such as cosign/Sigstore `sign-blob
+  --bundle`), with no silent fallback
+- **AND** the `publish` job waits on `attest` as well as `package`
 - **AND** the job has no checkout, `npm ci`, build, pack, `NPM_TOKEN` or
   secrets, and only the verified minimal permissions
 - **AND** the workflow does not create/tag/publish a GitHub Release or npm
@@ -301,6 +308,8 @@ SHALL reference the `release` environment.
 - **AND** it holds job-scoped `id-token: write` and `attestations: write` (plus
   `artifact-metadata: write` only if upstream-verified required)
 - **AND** it does not create a GitHub Release or publish a package
+- **AND** `publish` needs both `package` and `attest`, so no package is staged
+  unless attestation succeeds
 
 #### Scenario: The Scorecard job has no npm token or secrets
 

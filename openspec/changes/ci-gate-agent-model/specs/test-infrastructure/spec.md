@@ -36,11 +36,13 @@ SHALL NOT be deleted, skipped or weakened.
 
 ### Requirement: Preserve default outputs for parser property tests
 
-Property tests SHALL NOT change default output bytes, fixtures or bundles; the
-packed tarball SHALL keep 100 entries with only `package.json` metadata changed.
-Real parser bugs discovered SHALL be fixed in the same or next cycle with a
-narrowed deterministic regression, and any valid-input behavior change SHALL be
-documented with affected host rows or an approved exception.
+Property tests SHALL NOT change default output bytes, fixtures or bundles on
+the no-bug path; on that path the packed tarball SHALL keep 100 entries with
+only `package.json` metadata changed. Real parser bugs discovered SHALL be
+fixed in the same or next cycle with a narrowed deterministic regression;
+where a fix changes parser outputs or bundles, affected tests/outputs SHALL be
+explicitly re-pinned and any affected input-adapter host rows documented or an
+approved exception recorded.
 
 #### Scenario: No product/runtime change for valid inputs
 
@@ -49,18 +51,19 @@ documented with affected host rows or an approved exception.
 - **THEN** no `src/` file changes, bundles are byte-identical, `THIRD-PARTY-
   NOTICES.md` is unchanged and existing fixture/report/summary/CI bytes stay
   unchanged
-- **AND** if a real parser bug is fixed, its behavior change and re-pinned
-  tests are documented in the same/next cycle and the input-adapter host rows
-  are scheduled or an approved written exception is recorded
+- **AND** if a real parser bug is fixed, its behavior change, re-pinned
+  outputs/bundles and tests are documented in the same/next cycle and the
+  input-adapter host rows are scheduled or an approved written exception is
+  recorded
 
 ### Requirement: Keep test filesystem probes shared
 
 Filesystem capability probes and silent skip guards SHALL be hoisted into one
 shared test helper without weakening skip conditions. `isContained` SHALL have
-a scoped `node:fs` spy test pinning zero filesystem calls without mocking the
-module under test. The history reader's accepted at-cap boundary SHALL remain
-pinned by the existing `test/history-window.test.ts:486-503` row without
-adding a duplicate.
+a scoped `node:fs`/`node:fs/promises` passthrough wrapper test pinning zero
+filesystem calls without mocking the module under test. The history reader's
+accepted at-cap boundary SHALL remain pinned by the existing
+`test/history-window.test.ts:486-503` row without adding a duplicate.
 
 #### Scenario: Shared probes preserve skip guards
 
@@ -71,10 +74,11 @@ adding a duplicate.
 
 #### Scenario: `isContained` performs zero filesystem I/O
 
-- **WHEN** the scoped `node:fs` and `node:fs/promises` spies wrap the actual
-  functions around an `isContained` call
-- **THEN** `realpathSync`, `stat` and `realpath` are not invoked by
-  `isContained`
+- **WHEN** the scoped `node:fs` and `node:fs/promises` passthrough test
+  wrappers (actual functions preserved, including `realpathSync.native`) wrap
+  an `isContained` call
+- **THEN** `realpathSync`, `realpathSync.native`, `stat` and `realpath` are not
+  invoked by `isContained`
 - **AND** the module under test is not mocked and all existing table rows stay
   intact
 

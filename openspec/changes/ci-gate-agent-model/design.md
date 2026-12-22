@@ -99,8 +99,8 @@ workflows) do not collide.
 | S19 | B-076 final attempt label | S8, S14 (report shell sequence) | non-retried reports byte-identical; retried scenario meta label changes | SCR CR DAR STR UXR ILA | rows 1–5 report check or row 3/2 + approved exception |
 | S21 | CSP inline-script end-tag parser (CodeQL alert #3) | none (execute before S20 release) | existing CSP hashes/report bytes unchanged; edge script markup hashing fixed | SCR CR DAR STR SEC | none |
 | S22 | Parser property/fuzz tests with fast-check (B-073) | none (after S12; parallel-friendly with S13–S19/S21 on disjoint files) | dev-only dependency metadata change (`package.json`/`package-lock.json`, packed tarball metadata; 100 entries stay); no runtime dep, bundle or default-byte change unless a real parser bug fix is documented | SCR CR DAR STR SEC PCA (advisory; required if a parser hot-path bug is fixed) | none unless a parser fix changes adapter behavior (then affected input-adapter rows or approved exception) |
-| S23 | CodeQL security pass + test hygiene (B-095, B-096, B-085/086/087/090, B-097 test code) | none functionally (after S12, before S20; parallel-friendly with S13–S19/S21 on disjoint files) | default bytes unchanged except B-085 explicit flattened history read-error detail; no runtime dependency; scripts/tests dev-only; bundle headroom tight (cli/index/compat 130/65/348 B) | SCR CR DAR STR SEC PCA (source read path/bundle) | input-adapter rows 1–5 for loader/compat behavior or written approved exception |
-| S20 | 0.9.0 release preparation + release asset attestation/provenance | all above including S21, S22 and S23; release immutability and B-097 fixture dismissals require explicit user approval; tag/release/stage/publish require per-version user approval | version bump changes version strings intentionally; workflow/tests/docs add release `attest` job, token-scope update and Sigstore bundle attachment docs; no runtime/product bundle change; full gate/host matrix | final review, DAR, MKT, PSA (snippet/release notes), PCA evidence | full five-row matrix on packed tarball; DROP-IN record |
+| S23 | CodeQL security pass + test hygiene (B-095, B-096, B-085/086/087/090, B-097 test code) | none functionally (after S12, before S20; parallel-friendly with S13–S19/S21 on disjoint files) | default bytes unchanged except B-085 explicit flattened history read/write-peek I/O error details; no runtime dependency; scripts/tests dev-only; bundle headroom tight (cli/index/compat 130/65/348 B) | SCR CR DAR STR SEC PCA (source read path/bundle) | input-adapter rows 1–5 for loader/compat behavior or written approved exception |
+| S20 | 0.9.0 release preparation + release asset attestation/provenance | all above including S21, S22 and S23; release immutability and B-097 fixture dismissals require explicit user approval; tag/release/stage/publish require per-version user approval | version bump changes version strings intentionally; workflow/tests/docs add release `attest` job (publish waits on attest), token-scope/ordering update and Sigstore bundle attachment docs; no runtime/product bundle change; full gate/host matrix | final review, DAR, MKT, PSA (snippet/release notes), PCA evidence | full five-row matrix on packed tarball; DROP-IN record |
 
 Execution order: **S1 → S2 → S3 → S4 → S6 → S5**, then **S7 → S8 → S9**,
 **S10 → S11**, **S21** (small, can run beside S10/S11 after S1 if needed),
@@ -110,7 +110,10 @@ S21, S22 and S23 are green and reviewed). S7, S8, S9, S10, S11, S21, S22, S23,
 S15 and S17 can run in parallel once the core summary/CLI contracts are
 approved, provided each worker owns disjoint files; the order above is the
 default serial fallback. File ownership for the parallel additions: S22 owns
-`package.json`/`package-lock.json` and its new parser property test file; S23
+`package.json`/`package-lock.json` and its new parser property test file (if
+property tests find a Playwright parser bug in `src/input/playwright.ts`,
+shared with S13, coordinate/sequence the fix with S13 instead of editing
+concurrently); S23
 owns `src/input/load.ts`, `src/compat/options.ts`, `scripts/*` and the listed
 test files; S21 owns `src/render/chunks.ts`; S23's #6 fix in
 `test/baseline-s4-helpers.ts` is independent of S21's `src` change. Slice IDs
@@ -1998,7 +2001,10 @@ with a linear-time, backtracking-free tag scanner that matches HTML parsing:
   TDD-Red/implement cycle, adds a narrowed deterministic regression/fixture
   (for example `test/fixtures/...` or parser test), and re-runs the property.
   Never lower `numRuns`, skip a generator class or delete a failing property to
-  make CI green. If a fix changes valid-input behavior or default bytes, record
+  make CI green. If the bug is in `src/input/playwright.ts` (shared with S13),
+  coordinate and sequence the fix with S13 rather than editing the file
+  concurrently; S22 owns the property test file, not the shared parser file.
+  If a fix changes valid-input behavior or default bytes, record
   it explicitly (spec/design/changelog in S20) and run/record the affected
   input-adapter host rows or an approved exception.
 - **Verification and review.** Run focused property suite, `npm run check`
@@ -2022,7 +2028,7 @@ of scope):**
 
 | Alert(s) | Rule / severity | File:line | Disposition |
 | --- | --- | --- | --- |
-| #12, #13 | `js/file-system-race` (high) | `src/compat/options.ts:183`, `src/input/load.ts:152` | **Fix in S23** (B-095): one non-blocking open, `handle.stat()`, bounded handle read, close in finally; preserve bytes/errors/tests. |
+| #12, #13 | `js/file-system-race` (high) | `src/compat/options.ts:183`, `src/input/load.ts:152` | **Fix in S23** (B-095): one non-blocking open, `handle.stat()`, bounded handle read, close in finally; preserve bytes, error prefixes/`Unsupported input`/cap/warning behavior and tests. |
 | #7–#9 | `js/insecure-temporary-file` (high) | `scripts/bench-compare-contract.mjs:601,602,722` | **Fix in S23** (B-096): exclusive creation (`wx`, mode `0o600`) after symlink-safe cleanup, or `mkdtemp`; keep fixture/runner paths deterministic and rerunnable; add tests. |
 | #10 | `js/file-system-race` (high) | `scripts/bench-compare.mjs:249` | **Fix in S23**: serve files through one opened handle (`handle.stat()` directory check/index open, handle read, close); no module `stat` → `readFile` pair. |
 | #11 | `js/file-system-race` (high) | `scripts/stress.mjs:328` | **Fix in S23**: read output once through a handle/buffer and derive `htmlBytes` from it; remove the `stat` before `readFile`; probe `node scripts/stress.mjs 100` after build. |
@@ -2069,7 +2075,10 @@ Notes:
      `finally`;
   4. keep the existing order: hash content, duplicate-content explicit
      validation branch, `detectInput`, skip before `addInputBytes`, parse,
-     `bytes: info.size`, total cap; existing errors/CLI outputs unchanged.
+     `bytes: info.size`, total cap; preserve existing error
+     prefixes/`Unsupported input`/cap behavior and CLI outputs. Raw Node
+     syscall wording is not pinned: an open failure detail may say `open`
+     instead of `stat` for a vanished resolved path.
   - Use `open` not path `stat`/`readFile`; a handle-based read cannot be
     flagged by the path check/use rule. For non-blocking FIFO/device safety,
     verify POSIX FIFO skip/probe on Windows.
@@ -2099,7 +2108,10 @@ Notes:
   directory/FIFO/device non-regular rejection (POSIX FIFO test skip on Windows),
   bounded growth behavior, duplicate content/BOM/CLI errors unchanged; compat
   valid/malformed/non-feature/oversized/non-regular/total-cap cases and exact
-  warning strings; optional spy asserting no module `readFile` path call. Note
+  warning strings; optional spy asserting no module `readFile` path call. Error
+  assertions pin prefixes, `Unsupported input`, cap and warning behavior, not
+  raw Node syscall wording (open failure detail may change `stat` to `open` for
+  a vanished resolved path). Note
   `test/input-resolve-scan.test.ts` mocks `node:fs/promises` `readFile` and
   asserts not called; keep/update tests to the handle behavior rather than
   weakening them.
@@ -2136,9 +2148,10 @@ Notes:
 - **B-085:** `readError` (`src/history.ts`) uses
   `new Error(\`Cannot read history file ${oneLine(file)}: ${oneLine(detail)}\`)`;
   add a regression with control characters/newline in the path showing
-  flattened spaces; check the `storedSchema` catch detail (same class of I/O
-  detail in `Cannot write history file ...`) and flatten it too if reachable,
-  or record a residual trigger in BACKLOG; do not change other messages.
+  flattened spaces; the `storedSchema` catch I/O detail (same class in
+  `Cannot write history file ...`, reachable on open failure) is also flattened
+  via `oneLine(detail)`, with a write-peek regression; do not change other
+  messages or validation reasons.
 - **B-086 (reconciled):** the existing
   `test/history-window.test.ts:486-503` row already pins the accepted exact
   `HISTORY_MAX_BYTES` (1,048,576) side and the rejected +1 side. Reconcile
@@ -2156,11 +2169,15 @@ Notes:
   probes), plus the sixth duplicate in `test/logo-bounded-read-s7.test.ts:87`.
   Preserve each suite's skip condition (no weakening; same hosts skipped).
   Record remaining unrelated probe copies as a backlog trigger if not hoisted.
-- **B-090:** in `test/path-identity.test.ts`, mock/spy `node:fs` `realpathSync`
-  and `node:fs/promises` `realpath`/`stat` as wrapped actual functions (not
-  the `../src/path-identity.js` module under test); clear the spies around an
-  `isContained` call and assert zero calls, while keeping all existing table
-  rows and structure tests.
+- **B-090:** in `test/path-identity.test.ts`, use the repo's passthrough
+  `vi.mock(..., async (importOriginal) => ...)` wrapper (not `vi.spyOn` on an
+  ESM namespace, which fails under Vitest 5.1.2) around actual `node:fs`
+  `realpathSync` (preserve and spy `realpathSync.native` because path-identity
+  tests exercise `existingRealPath`) and `node:fs/promises` `realpath`/`stat`
+  (not the `../src/path-identity.js` module under test); clear the call counts
+  around an `isContained` call and assert zero calls (including
+  `realpathSync.native`), while keeping all existing table rows and structure
+  tests.
 - **B-097 test fixes:** add a handle-based read snapshot helper
   (`open` → `handle.stat()` + `handle.readFile()` / read buffer, close) for
   #14–#23; #16/#17 can read once and use `Buffer.byteLength`/string source;
@@ -2385,8 +2402,9 @@ S20 (after every slice including S21, S22 and S23 is green and reviewed):
   Security with migration notes: no breaking schema; summary schema 2 additive,
   history schema 1/2 additive revision, manifest/capabilities schema 1 additive;
   list intentional default changes (B-078 + SVG ReDoS, B-069, B-067, B-076
-  retried rows, CSP end-tag parser S21, B-085 flattened history read error,
-  GitHub annotation sanitisation, CI labels, baseline-present outputs) and all
+  retried rows, CSP end-tag parser S21, B-085 flattened history I/O error
+  details, GitHub annotation sanitisation, CI labels, baseline-present outputs)
+  and all
   new opt-in flags; include the S22 property-test outcome and S23
   CodeQL/test-hygiene outcomes; include baseline
   migration notes for featureless `feature: ""` and blank/whitespace-only
@@ -2402,7 +2420,9 @@ S20 (after every slice including S21, S22 and S23 is green and reviewed):
   weekly cron) and the S20 release attestation/immutability decisions; user
   must approve the final 0.9.0 release before tag/stage/publish per AGENTS;
 - **Release asset attestation/provenance (S20/D11):** add a separate non-build
-  `attest` job after `package` (needs `package`) in the release workflow:
+  `attest` job after `package` (needs `package`) in the release workflow, and
+  make `publish` need both `package` and `attest` so publishing waits on
+  attestation:
   - no checkout, no `npm ci`, no build/pack, no `NPM_TOKEN`, no secrets;
     downloads the same-run `tolkira-release` and `tolkira-sbom` artifacts and
     verifies the tarball digest against the `package` job output;
@@ -2410,11 +2430,13 @@ S20 (after every slice including S21, S22 and S23 is green and reviewed):
     `attestations: write`, plus `artifact-metadata: write` only if
     upstream-verified required for file subjects at implementation (record
     upstream evidence before pins/tests; do not guess);
-  - runs pinned `actions/attest` (verify upstream action metadata, peeled SHA
-    and version comment at implementation; `actions/attest-build-provenance` is
-    the legacy wrapper and not used for new code; cosign/Sigstore
-    `sign-blob --bundle` is the fallback only if upstream verification fails)
-    for the tarball and CycloneDX SBOM (per-asset provenance attestations for
+  - runs pinned upstream-verified `actions/attest` (verify upstream action
+    metadata, peeled SHA and version comment at implementation; no guessed
+    pins; `actions/attest-build-provenance` is the legacy wrapper and not used
+    for new code; if upstream verification fails, update and approve this
+    contract before any fallback such as cosign/Sigstore `sign-blob --bundle`;
+    no silent fallback) for the tarball and CycloneDX SBOM (per-asset provenance
+    attestations for
     per-asset bundle files or one multi-subject attestation; choose one and pin
     with tests); deterministic bundle names such as
     `tolkira-<version>.tgz.sigstore.json` and
@@ -2422,11 +2444,12 @@ S20 (after every slice including S21, S22 and S23 is green and reviewed):
     naming); uploads `tolkira-provenance` (`if-no-files-found: error`, 14-day
     retention), timeout and no `continue-on-error`;
   - keep `package` at `contents: read` only and `publish` with no
-    checkout/build/pack/package check/smoke/SBOM and only `NPM_TOKEN`; `attest`
-    is the only new token-bearing job; update the workflow token-scope contract
-    and tests (`test/release-workflow.test.ts`, `test/workflow-config.test.ts`
-    and shared helpers) and fold the Scorecard suite into
-    `test/scorecard-workflow.test.ts` per the S11 test-file trigger;
+    checkout/build/pack/package check/smoke/SBOM and only `NPM_TOKEN`; `publish`
+    SHALL need `[package, attest]` so no package is staged unless attestation
+    succeeds; `attest` is the only new token-bearing job; update the workflow
+    token-scope/ordering contract and tests (`test/release-workflow.test.ts`,
+    `test/workflow-config.test.ts` and shared helpers) and fold the Scorecard
+    suite into `test/scorecard-workflow.test.ts` per the S11 test-file trigger;
     actionlint/zizmor must accept the new action and permissions without
     unreasoned suppression;
   - update `CONTRIBUTING.md` release steps: after approval/staging, the
@@ -2712,8 +2735,10 @@ releases (S20). PIR + DXR and Red tests still gate code.
   and test hygiene (B-095 handle-based input/compat reads, B-096 secure
   scripts, B-085/B-086/B-087/B-090, B-097 test-code fixes with B-086 reconciled
   against the existing `test/history-window.test.ts:486-503` row); add S20
-  GitHub Release asset attestation/provenance via pinned `actions/attest` in a
-  separate non-build `attest` job, token-scope update (`id-token: write` also
+  GitHub Release asset attestation/provenance via pinned upstream-verified
+  `actions/attest` (contract update before any fallback; no silent fallback) in
+  a separate non-build `attest` job, `publish` waits on `attest` as well as
+  `package`, token-scope update (`id-token: write` also
   in release attest; `attestations: write` and upstream-verified optional
   `artifact-metadata: write` only in release attest), Sigstore bundle artifact
   attached to the Release after explicit per-version approval, online/offline
@@ -2733,8 +2758,9 @@ releases (S20). PIR + DXR and Red tests still gate code.
   authority.
 - **Effects:** S22 dev-only dependency/lock and tarball metadata change; S23
   input/compat handle reads (tight bundle headroom), script/test changes and
-  B-085 explicit flattened error detail; S20 release workflow `attest` job,
-  token-scope contract/tests update (Scorecard suite split per S11 trigger),
+  B-085 explicit flattened I/O error details (read + write-peek); S20 release
+  workflow `attest` job (publish waits on attest), token-scope/ordering
+  contract/tests update (Scorecard suite split per S11 trigger),
   docs/backlog and post-approval live verification; no retroactive signing, no
   unapproved settings or API dismissals.
 
@@ -2759,7 +2785,7 @@ releases (S20). PIR + DXR and Red tests still gate code.
 | S22 fast-check supply-chain/dev-only drift, CI cost or discovered real parser bugs | Exact devDependency pins and lock review; no runtime import/bundle change; `npm audit` and `package:check` (100 entries, tarball metadata only); fixed seeds, bounded numRuns/sizes/depth and explicit timeouts with measured ≤10 s budget; real bugs fixed in same/next cycle with narrowed deterministic regression; properties never deleted, skipped or weakened |
 | S23 tight bundle headroom (cli/index/compat 130/65/348 B) and B-095 read-path behavior | Measure bundles early; reuse/compact existing sidecar helpers first; do not add a new `src` module; focused cap/±1/non-regular/growth/compat-warning tests and `input-resolve-scan` mock alignment; host rows 1–5 or written approved exception; stop for explicit user approval if a ceiling is exceeded and never edit ceilings/parity silently |
 | B-097 CodeQL dismissals/settings drift | Golden HTML fixtures never edited; #14–#23/#34 and #6 fixed in test code; 12 fixture alerts #24–#33/#35–#36 dismissed as `used in tests` only after explicit user approval with per-alert disposition recorded; no CodeQL settings/`paths-ignore` changes; verify alert states via read-only API after push before closing B-095/B-096/B-097 |
-| Release attestation/immutability/Scorecard drift | Verify upstream `actions/attest` metadata/peeled SHA before pinning (no guessed pins); separate non-build `attest` job with no checkout/build/secrets; minimal permissions verified (`artifact-metadata: write` only if required); bundle artifact attached manually after explicit per-version approval; live verification post-approval only, never by early tag/release; immutable-release enablement only with explicit user approval and new releases only; no retroactive signing; Scorecard Signed-Releases documented as gradual over last five releases |
+| Release attestation/immutability/Scorecard drift | Verify upstream `actions/attest` metadata/peeled SHA before pinning (no guessed pins); if upstream verification fails, update/approve the contract before any fallback (no silent fallback); separate non-build `attest` job with no checkout/build/secrets; `publish` needs both `package` and `attest`; minimal permissions verified (`artifact-metadata: write` only if required); bundle artifact attached manually after explicit per-version approval; live verification post-approval only, never by early tag/release; immutable-release enablement only with explicit user approval and new releases only; no retroactive signing; Scorecard Signed-Releases documented as gradual over last five releases |
 | History/manifest/capability contract drift | Shared history entry builder parity (`buildHistoryRun`/`generateReport`), empty-after-sanitize omission and reader-reject `""`; capabilities additive schema 1; manifest additive optional fields only under flags; docs examples pinned |
 | Product wins privacy/accessibility/PDF/email rendering | Opt-in flags, localized catalogs/key parity, escaped snippets/templates, 100 KB email budget, 320/200% e2e, PDF/email host rows, SEC/UXR/ILA reviews; `.eml`/logo/tagged PDF deferred |
 | Release coupling and user authority | S20 only after S21/S22/S23 and all slices green/reviewed; version/changelog/NOTICE/parity/host matrix/audit; explicit user approval gates for B-097 fixture dismissals and immutable-release enablement; explicit per-version approval before tag/stage/publish; workers never publish/close |

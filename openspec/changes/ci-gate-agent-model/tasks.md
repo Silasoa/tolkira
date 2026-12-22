@@ -1617,8 +1617,8 @@ approval.
   override, Scorecard public publishing/no-new-weekly-cron decision and S20
   release attestation/immutability decisions; list
   intentional default changes and opt-in flags including B-085 flattened
-  history read error and the S22 property-test/S23 CodeQL-test-hygiene
-  outcomes); verify/update
+  history I/O error details (read + stored-schema write-peek) and the S22
+  property-test/S23 CodeQL-test-hygiene outcomes); verify/update
   `THIRD-PARTY-NOTICES.md` only if bundled dependencies changed; update
   `docs/BACKLOG.md` resolutions, partials and deferred-with-trigger entries
   (including the S1 partial updates for B-035 summary/manifest locations,
@@ -1655,31 +1655,34 @@ approval.
   `npm ci`, build, pack, `NPM_TOKEN` or secrets; downloads same-run
   `tolkira-release` and `tolkira-sbom`; verifies tarball digest; job-scoped
   `id-token: write` and `attestations: write`, plus `artifact-metadata: write`
-  only if upstream-verified required); verify upstream `actions/attest`
+  only if upstream-verified required); require `publish` to wait on both
+  `package` and `attest` (`needs: [package, attest]`) so no package is staged
+  unless attestation succeeds; verify upstream `actions/attest`
   metadata/peeled SHA/version comment before pinning (no guessed pins; not the
-  legacy `actions/attest-build-provenance`; cosign fallback only if upstream
-  verification fails); run it for tarball and CycloneDX SBOM producing Sigstore
-  bundle files uploaded as `tolkira-provenance`; update workflow token-scope
-  contract/tests (`test/release-workflow.test.ts`, `test/workflow-config.test.ts`
-  and shared helpers) and fold the Scorecard suite into
-  `test/scorecard-workflow.test.ts` per the S11 trigger; actionlint/zizmor must
-  accept the new action/permissions without unreasoned suppression; document
-  maintainer attachment of tarball, `.sha256`, SBOM and `.sigstore.json`
-  bundle(s) to the GitHub Release after explicit approval and online/offline
-  `gh attestation verify` commands; update `CONTRIBUTING.md`/`SECURITY.md`/
-  `docs/ARCHITECTURE.md`/changelog/backlog; read back and record the
-  immutable-release setting (`enabled: false`, `enforced_by_owner: false` on
-  2026-12-22), request explicit user approval before any enablement, record the
-  decision, state it applies only to new releases; no retroactive signing of
-  v0.7/v0.8; no tag/stage/publish/release without explicit 0.9.0 approval.
+  legacy `actions/attest-build-provenance`; if upstream verification fails,
+  update/approve the contract before any fallback; no silent fallback); run it
+  for tarball and CycloneDX SBOM producing Sigstore
+  bundle files uploaded as `tolkira-provenance`; update workflow token-scope/
+  ordering contract/tests (`test/release-workflow.test.ts`,
+  `test/workflow-config.test.ts` and shared helpers) and fold the Scorecard
+  suite into `test/scorecard-workflow.test.ts` per the S11 trigger;
+  actionlint/zizmor must accept the new action/permissions without unreasoned
+  suppression; document maintainer attachment of tarball, `.sha256`, SBOM and
+  `.sigstore.json` bundle(s) to the GitHub Release after explicit approval and
+  online/offline `gh attestation verify` commands; update `CONTRIBUTING.md`/
+  `SECURITY.md`/`docs/ARCHITECTURE.md`/changelog/backlog; read back and record
+  the immutable-release setting (`enabled: false`, `enforced_by_owner: false`
+  on 2026-12-22), request explicit user approval before any enablement, record
+  the decision, state it applies only to new releases; no retroactive signing
+  of v0.7/v0.8; no tag/stage/publish/release without explicit 0.9.0 approval.
 - [ ] 21.5 Post-approval live attestation verification: only after the user
   explicitly approves the 0.9.0 tag/stage/release, observe the release workflow
-  run on the approved `v0.9.0` tag, confirm the `attest` job succeeded, the
-  Sigstore bundle artifact is attached to the GitHub Release with the tarball,
-  `.sha256` and SBOM, and run/report `gh attestation verify` online and
-  `--bundle` offline for both tarball and SBOM; record the result in
-  tasks/BACKLOG and release notes. Never create a tag or release early to test
-  this.
+  run on the approved `v0.9.0` tag, confirm the `attest` job succeeded,
+  `publish` waited on it before staging, the Sigstore bundle artifact is
+  attached to the GitHub Release with the tarball, `.sha256` and SBOM, and
+  run/report `gh attestation verify` online and `--bundle` offline for both
+  tarball and SBOM; record the result in tasks/BACKLOG and release notes. Never
+  create a tag or release early to test this.
 
 ## 22. S9 revision — canonicalize-then-redact (supersedes 9.1/9.2 implementation and tests; old history stays above)
 
@@ -2302,7 +2305,9 @@ historical evidence; no production, test or docs file is edited before 22.2-
 
 Task-ID note: executed after S12 and before §21 (S20); can run in parallel with
 S13–S19 and S21 on disjoint files. S22 owns `package.json`,
-`package-lock.json` and its new parser property test file.
+`package-lock.json` and its new parser property test file. If property tests
+find a Playwright parser bug in `src/input/playwright.ts` (shared with S13),
+coordinate/sequence the fix with S13 rather than editing concurrently.
 
 - [ ] 23.1 TDD-Red: pin exact devDependencies `fast-check` `4.11.1` and
   `@fast-check/vitest` `0.6.2` (verified real/current 2026-12-22; dev-only;
@@ -2316,9 +2321,11 @@ S13–S19 and S21 on disjoint files. S22 owns `package.json`,
   `red-run-s22.md` (no production fix yet unless the Red step is only
   dependency/test-config setup).
 - [ ] 23.2 Implementer: fix every discovered real bug without weakening any
-  property; add narrowed deterministic regression/fixture for each; keep
-  property seeds/runs bounded and record measured suite time against the CI
-  budget (target added wall-clock ≤10 s under coverage); update B-073 and S20
+  property; add narrowed deterministic regression/fixture for each; if a bug
+  is in `src/input/playwright.ts` (shared with S13), coordinate/sequence the
+  fix with S13 rather than editing concurrently; keep property seeds/runs
+  bounded and record measured suite time against the CI budget (target added
+  wall-clock ≤10 s under coverage); update B-073 and S20
   notes; run focused/full gate, `package:check` (metadata-only tarball change,
   100 entries), `hygiene` and strict OpenSpec validation; confirm no runtime
   dep, bundle or default-byte change (or record the intentional parser change
@@ -2342,18 +2349,26 @@ approval: golden-fixture CodeQL alerts #24–#33/#35–#36 (12) may be dismissed
 - [ ] 24.1 TDD-Red: add focused tests for B-095 handle reads (load exact cap
   ±1, non-regular/POSIX FIFO/device, bounded growth, duplicate/BOM/CLI errors;
   compat `ignoreBadJsonFile` valid/malformed/non-feature/oversized/non-regular/
-  total-cap warnings), B-096 exclusive fixture/runner creation and static/stress
-  read probes, B-085 flattened history error detail, B-086 history accepted
+  total-cap warnings; error assertions pin prefixes/`Unsupported input`/cap/
+  warning behavior, not raw Node syscall wording: open-failure detail may say
+  `open` instead of `stat` for a vanished resolved path), B-096 exclusive
+  fixture/runner creation and static/stress read probes, B-085 flattened
+  history read and stored-schema write-peek I/O details, B-086 history accepted
   at-cap row (confirm existing `test/history-window.test.ts:486-503` row, no
-  duplicate), B-090 zero-fs `isContained` spy, and #6/#14–#23/#34 test-code
+  duplicate), B-090 zero-fs `isContained` passthrough wrapper (Vitest 5.1.2:
+  no `vi.spyOn` on the `node:fs` ESM namespace; preserve/spy
+  `realpathSync.native` for `existingRealPath`), and #6/#14–#23/#34 test-code
   fixes; record Red failures in `red-run-s23.md`.
 - [ ] 24.2 Implement B-095 handle-based bounded reads in `src/input/load.ts`
   and `src/compat/options.ts` (non-blocking open, fstat, cap before read,
-  bounded handle read, close in finally; preserve bytes, errors,
-  duplicates/BOM, warnings and cap order). Measure bundles early and before
+  bounded handle read, close in finally; preserve bytes, error
+  prefixes/`Unsupported input`/cap/warning behavior, duplicates/BOM and cap
+  order; raw syscall wording may change `stat`→`open` for a vanished resolved
+  path). Measure bundles early and before
   review (cli/index/compat headroom 130/65/348 B; reuse/compaction first; stop
   for user approval if ceilings are exceeded, never edit ceilings/parity
-  silently). Add focused tests; update `input-resolve-scan` mocks if needed.
+  silently). Add focused tests (assert prefixes/behavior, not raw syscall
+  wording); update `input-resolve-scan` mocks if needed.
   Review set: SCR, CR, DAR, STR, SEC, PCA.
 - [ ] 24.3 Implement B-096 in `scripts/bench-compare-contract.mjs`
   (`ensureFixtures`/`writeRunners` exclusive mode-0600 creates),
@@ -2361,11 +2376,13 @@ approval: golden-fixture CodeQL alerts #24–#33/#35–#36 (12) may be dismissed
   `scripts/stress.mjs` (single read/handle, bytes from buffer); add
   `test/bench-compare.test.ts` tests and run stress/static probes; record
   results.
-- [ ] 24.4 Implement B-085 `oneLine(detail)` history read error (and check
-  write-peek detail), B-086 reconciled against the existing
-  `test/history-window.test.ts:486-503` row (confirm exact 1,048,576 accepted
-  and +1 rejected; no duplicate row), B-087 shared fs probe helper across
-  listed suites + S7 copy, B-090 scoped fs spy zero-I/O test; keep skip guards
+- [ ] 24.4 Implement B-085 `oneLine(detail)` history read error and
+  stored-schema write-peek I/O detail flattening, B-086 reconciled against the
+  existing `test/history-window.test.ts:486-503` row (confirm exact 1,048,576
+  accepted and +1 rejected; no duplicate row), B-087 shared fs probe helper
+  across listed suites + S7 copy, B-090 scoped fs passthrough wrapper zero-I/O
+  test (Vitest 5.1.2: no `vi.spyOn` on the `node:fs` ESM namespace;
+  preserve/spy `realpathSync.native` for `existingRealPath`); keep skip guards
   and existing table rows; add/adjust tests.
 - [ ] 24.5 Fix B-097 test-code alerts (#14–#23 handle snapshots, #34
   conditional fillStyle, #6 HTML-compliant test scanner) without touching

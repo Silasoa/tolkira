@@ -2,12 +2,13 @@
 
 ## Why
 
-Tolkira 0.8.0 is released. **No remote tracking issue exists for this change
-yet**; this OpenSpec change is the local tracking contract until an issue is
-filed. The user approved (2026-12-19, D10b) filing one GitHub meta-issue with
-the slice checklist before code starts, after an independent IR review per
-`docs/agents/review.md`; only the IR-reviewed public-safe body is posted and
-referenced in slice commits.
+Tolkira 0.8.0 is released. The user approved (2026-12-19, D10b) filing one
+GitHub meta-issue with the slice checklist before code starts, after an
+independent IR review per `docs/agents/review.md`; only the IR-reviewed
+public-safe body was posted. It was filed as
+[#38](https://github.com/Silasoa/tolkira/issues/38) after IR PASS
+(2026-12-19), and slice commits reference #38; this OpenSpec change remains
+the local tracking contract.
 
 The user chose the **Focus Bundle for release 0.9.0**: the CI-Gate + Agent-Modell
 direction plus the acute hardening, verification, public-hygiene and selected
@@ -318,10 +319,11 @@ and gates so each can be implemented, committed and reviewed independently.
   creation and handle-based static/stress reads in
   `scripts/bench-compare-contract.mjs`, `scripts/bench-compare.mjs` and
   `scripts/stress.mjs` with tests/probes; test hygiene B-085 (`oneLine(detail)`
-  flattened history read error), B-086 (reconciled: existing
-  `test/history-window.test.ts:486-503` already pins exact 1,048,576 bytes
-  accepted and +1 rejected, no duplicate row), B-087 shared filesystem probe
-  helper (including the S7 copy), B-090 scoped `isContained` zero-I/O spy; and
+  flattened history I/O error details for read and write-peek), B-086
+  (reconciled: existing `test/history-window.test.ts:486-503` already pins
+  exact 1,048,576 bytes accepted and +1 rejected, no duplicate row), B-087
+  shared filesystem probe helper (including the S7 copy), B-090 scoped
+  `isContained` zero-I/O spy; and
   B-097 test-code fixes (#14–#23 handle snapshots, #34 conditional fillStyle,
   #6 HTML-compliant test scanner; golden fixtures untouched). Golden-fixture
   alerts #24–#33/#35–#36 require explicit user approval before any `used in
@@ -430,8 +432,8 @@ API/schema proposal must be flagged as Breaking in its slice's design and
 release notes with a migration section and updated docs/tests before
 implementation. Intentional non-breaking behaviour changes in 0.9.0 are
 limited to the bug/security fixes (B-078 + SVG ReDoS, B-069, B-067, B-076 on
-retried rows, CSP script end-tag parser S21, B-085 flattened history read-error
-detail), CI label/safety corrections
+retried rows, CSP script end-tag parser S21, B-085 flattened history I/O error
+details), CI label/safety corrections
 (GitHub control sanitisation and label alignment are separable changes),
 baseline-present outputs, public docs/metadata and the version bump. Migration
 notes: featureless Messages baselines with `feature: ""`, blank-named
@@ -492,8 +494,8 @@ re-baselined with 0.9.0; there is no automatic migration.
 - `cli-api`: extended summary option and API, `--fail-on` gate/exit 3,
   source-aware GitHub/generic CI annotations, Markdown details and label
   alignment, baseline summary/CI lists, `--index` contract, capabilities/
-  manifest/history alignment, bounded logo read, flattened history read-error
-  detail (B-085), and `--slowest`/Playwright option validation.
+  manifest/history alignment, bounded logo read, flattened history I/O error
+  details (B-085), and `--slowest`/Playwright option validation.
 - `input-formats`: source/rule/background extraction rules, opt-in aggregate
   warnings/retries, featureless Messages grouping fix, display-URI hardening,
   Playwright file-level grouping option, and bounded one-handle input/compat
@@ -544,7 +546,7 @@ None.
 - Default output expectations: core new features are opt-in; existing default
   report, summary, email, history and manifest outputs stay byte-identical
   without the new flags/baseline, except the explicitly documented fixes
-  (including B-085's flattened history read error) and CI/GitHub
+  (including B-085's flattened history I/O error details) and CI/GitHub
   safety/label corrections. `--help`, `--capabilities`, public declarations,
   baseline-present outputs and retried-scenario HTML are intentionally
   re-pinned once per touching slice with gate evidence.

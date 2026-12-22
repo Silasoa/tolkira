@@ -217,12 +217,11 @@ The CLI SHALL accept `--playwright-group-by project|file` (default `project`, ex
 
 ### Requirement: Read inputs and compat scans through one bounded handle
 
-The input loader and compatibility `ignoreBadJsonFile` scan SHALL each open a
+The input loader and compat `ignoreBadJsonFile` scan SHALL each open a
 resolved file once read-only/non-blocking, check the opened descriptor with
 `fstat` for a regular file, enforce the 100 MB guard before reading, read at
-most the descriptor size from that handle and close it on every path. Existing
-bytes, duplicate/BOM handling, warnings, total-cap order and errors SHALL stay
-unchanged.
+most the descriptor size and close on every path. Existing bytes, duplicate/BOM
+handling, warnings, cap order and error/cap behavior SHALL stay unchanged.
 
 #### Scenario: Loader reads the checked file
 
@@ -240,6 +239,8 @@ unchanged.
 - **THEN** the existing `Unsupported input: <file>`, cap error or normal
   success behavior applies with bounded memory/time and no path re-open between
   check and read
+- **AND** raw Node syscall wording is not pinned: an open failure detail may
+  say `open` instead of `stat` for a vanished resolved path
 
 #### Scenario: Compat scan parity
 
