@@ -215,6 +215,182 @@ The HTML report SHALL use the localized `report.unnamedScenario` label (`(unname
 - **AND** the JSON summary and CLI `name` keep the raw empty or whitespace-only
   scenario name unchanged
 
+### Requirement: Incident panel follows active filters
+
+When a client-side report filter (search query, tag filter, status chips,
+failed-only preset or their combination) hides the incident scenario's row, the
+report SHALL hide the server-rendered `#incident` panel and show it again when
+that row is visible. Server markup and static/print/no-JS behavior stay
+unchanged; triage/sources/empty-state/live-count/anchors stay consistent. No
+new script file; intentional client-script/report/golden pins update.
+
+#### Scenario: Failed status filter hides and restores the panel
+
+- **WHEN** the user deselects the `Failed` status chip on a report whose
+  incident scenario has status `failed`
+- **THEN** the failed scenario row is hidden and the `#incident` panel is hidden
+- **AND** the live count, triage/source-strip hiding and empty state keep their
+  existing behavior
+- **WHEN** the user selects the `Failed` status chip again
+- **THEN** the failed scenario row and the `#incident` panel are visible again
+- **AND** no layout gap, overlap or horizontal overflow is introduced
+
+#### Scenario: Failed-only preset and status combinations
+
+- **WHEN** the failed-only preset is active and the incident scenario is
+  `failed`
+- **THEN** the incident row and the `#incident` panel stay visible
+- **WHEN** the failed-only preset hides the incident scenario's status (for
+  example an `undefined`, `ambiguous` or `pending` incident)
+- **THEN** the incident row and the `#incident` panel are hidden
+- **WHEN** the preset is turned off or status chips are combined so the
+  incident row becomes visible or hidden again
+- **THEN** the `#incident` panel follows the incident row visibility each time
+- **AND** status chips for other statuses do not hide the panel while the
+  incident row remains visible
+
+#### Scenario: Search and tag filters follow the incident row
+
+- **WHEN** a text search query, tag-expression search or tag filter matches the
+  incident scenario row (directly or through feature/rule/background group
+  search)
+- **THEN** the incident row and the `#incident` panel stay visible
+- **WHEN** the query matches other rows but not the incident row, or the tag
+  filter excludes its tags
+- **THEN** the incident row and the `#incident` panel are hidden
+- **WHEN** the query or tag filter is cleared
+- **THEN** the `#incident` panel is visible again when its row is visible
+- **WHEN** `?query=`, `?tag=` or `?hide=` URL state hides the incident row on
+  load
+- **THEN** the `#incident` panel is hidden after state restoration and restored
+  when the filter state is cleared
+
+#### Scenario: Empty results, anchors and existing controls stay consistent
+
+- **WHEN** active filters hide every scenario row including the incident row
+- **THEN** the `#incident` panel is hidden, the existing empty-results message is
+  visible and the live count reports zero
+- **WHEN** active filters hide the incident row but leave other rows visible
+- **THEN** the `#incident` panel is hidden while the remaining rows, live count,
+  search note and empty state keep their existing behavior
+- **AND** triage and source-strip hiding, search highlighting, expand/collapse
+  and `#incident` anchor/hash reveal do not force a hidden panel visible or
+  point at a hidden panel
+- **AND** when the panel is visible, its anchors, links and controls behave as
+  before
+
+#### Scenario: Static, no-JS and unfiltered reports
+
+- **WHEN** the report is static, opened without JavaScript or opened with no
+  active filter
+- **THEN** the server-rendered `#incident` panel stays visible with unchanged
+  markup
+- **AND** no new script file is added beyond the existing shared client bundle
+- **AND** static, print and no-JavaScript behavior is unchanged
+
+#### Scenario: Narrow viewport, text zoom and dark mode
+
+- **WHEN** the `#incident` panel is hidden and restored at 320 px, at 200 % text
+  zoom and in dark mode
+- **THEN** the page does not overflow horizontally, no empty panel gap or layout
+  collapse remains and hidden content is not focusable
+- **AND** the restored panel keeps its existing dark-mode styles and contrast
+
+#### Scenario: Intentional client bundle and byte pin update
+
+- **WHEN** the fix is implemented and the shared client bundle is rebuilt
+- **THEN** no server markup or new script file is added and the client bundle
+  stays under its 16 KB budget
+- **AND** default report/client-script byte pins and embedded golden HTML copies
+  are updated intentionally; this is the only intentional default report byte
+  change in 0.9.0
+- **AND** static report, summary, CI, email, history, manifest, capabilities,
+  help and version bytes stay unchanged
+- **AND** the 2026-12-22 user-approved 0.9.0 bundle ceilings 487,500 B
+  (`dist/cli.js`) and 416,800 B (`dist/index.js`), compat unchanged at
+  18,715/306 B, apply to S24/S14; measure and record sizes without inventing
+  other ceilings
+
+### Requirement: Collapse and expand the incident panel
+
+The incident panel SHALL open expanded by default and offer a localized header
+toggle (`aria-expanded`, `aria-controls`, accessible label) that collapses it
+to a compact header/status line and expands it again by pointer and keyboard.
+Static/no-JS/print/PDF SHALL show full expanded content; visible `#incident`
+deep/row/triage links expand it; S24 filter hiding and user toggle state
+persist. No new script file; intentional pins update.
+
+#### Scenario: Default expanded and toggle semantics
+
+- **WHEN** the report opens with JavaScript enabled and no filter hiding the
+  incident row
+- **THEN** the incident panel is expanded with its detail visible and the
+  toggle button has the localized visible label and `aria-label`,
+  `aria-expanded="true"` and `aria-controls` pointing at the detail region
+- **WHEN** the user activates the toggle by click, Enter or Space
+- **THEN** the panel collapses to a compact header/status line, the detail is
+  hidden and not focusable, `aria-expanded="false"` and the localized label
+  update, and focus stays on the toggle
+- **WHEN** the user activates the toggle again
+- **THEN** the detail is visible and `aria-expanded="true"` with the expanded
+  label restored
+
+#### Scenario: Localized labels, keyboard and narrow viewport
+
+- **WHEN** the report locale is English or German
+- **THEN** the toggle's visible label and `aria-label` come from the active
+  catalog with key parity and descriptions, and no untranslated fallback
+  appears
+- **AND** the toggle is reachable and operable by keyboard with visible focus
+  at 320 px and 200 % text zoom without horizontal overflow or a layout
+  collapse
+
+#### Scenario: Static, no-JS, print and PDF stay expanded
+
+- **WHEN** the report is static or opened without JavaScript
+- **THEN** the incident panel shows its full detail expanded with no dead
+  toggle control and no script required
+- **WHEN** the panel is collapsed on screen and the report is printed or
+  exported to PDF
+- **THEN** the printed/PDF incident shows the expanded content and no toggle,
+  and the screen state is unchanged afterwards
+
+#### Scenario: Deep links and existing controls
+
+- **WHEN** a `#incident` hash is opened or changed, or the incident row
+  `Shown above` link or triage `#incident` link is activated while the panel is
+  visible and collapsed
+- **THEN** the panel expands and the existing focus/scroll behavior is
+  preserved
+- **WHEN** S24 filters hide the incident row
+- **THEN** the panel stays hidden and a `#incident` hash does not force it
+  visible
+- **AND** when expanded, triage links, clipboard copy, lightbox, scenario
+  expand/collapse and search behavior are unchanged; collapsed detail controls
+  are not reachable or focusable
+
+#### Scenario: Filter interaction and layout
+
+- **WHEN** S24 filters hide and restore the incident row while the panel is
+  expanded or collapsed
+- **THEN** the panel follows S24 visibility and keeps the user's toggle state
+  on restore
+- **AND** toggling the panel does not change row visibility, filter state,
+  live count or empty state
+- **AND** collapsed and restored panels have no overlap, gap, horizontal
+  overflow or dark-mode contrast regression
+
+#### Scenario: Intentional markup, client bundle and byte pins
+
+- **WHEN** S25 is implemented
+- **THEN** no new script file is added, the shared client bundle stays under
+  its 16 KB budget and the client/markup change stays within the 2026-12-22
+  user-approved ceilings (487,500 B cli, 416,800 B index; compat unchanged)
+- **AND** static report bytes stay unchanged and default non-static
+  report/client-script/golden pins are intentionally re-pinned after S24
+- **AND** summary, CI, email, history, manifest, capabilities, help and version
+  bytes stay unchanged
+
 ## MODIFIED Requirements
 
 ### Requirement: Keep the offline and count contracts
@@ -665,3 +841,104 @@ The report SHALL carry the Pickle location line into the scenario model and show
 - **AND** email never includes the location line or new location fields
 - **AND** a missing or non-positive location stays omitted and is never
   invented (for example JUnit)
+
+### Requirement: Lead the Report view with the first incident
+
+The Report view SHALL render an incident panel when at least one executed
+scenario has final status `failed`, `undefined`, `ambiguous` or `pending`. The
+panel SHALL resolve the first such scenario in the ordered feature/scenario
+list used by the triage and the index. It SHALL be absent when no scenario is
+in that set.
+
+#### Scenario: One failed scenario
+
+- **WHEN** one executed scenario has final status `failed`
+- **THEN** the panel renders below the toolbar and above the baseline panel and
+  the triage block
+- **AND** it names the feature and scenario, shows the `Failed` status and the
+  first failing step or hook with the first line of its message
+- **AND** the triage block and the feature index still render
+
+#### Scenario: All passed
+
+- **WHEN** every executed scenario has final status `passed`
+- **THEN** the panel is absent
+- **AND** no empty panel or placeholder is rendered
+
+#### Scenario: Skipped or unknown only
+
+- **WHEN** the only non-passing scenarios are `skipped` or `unknown`
+- **THEN** the panel is absent
+- **AND** the triage keeps its existing attention list
+
+#### Scenario: Undefined or ambiguous
+
+- **WHEN** the first incident has status `undefined` or `ambiguous`
+- **THEN** the panel shows the diagnostic lead in the summary
+- **AND** the full detail renders the existing diagnostics
+
+#### Scenario: Several incidents
+
+- **WHEN** three executed scenarios are in the incident set
+- **THEN** the panel resolves the first
+- **AND** a localized plural line states that two more are in the incident set
+  and in the list
+- **AND** the triage's first-incident link points at the panel and the rest at
+  their rows; the triage may list additional skipped rows beyond the incident
+  set
+- **AND** the others stay reachable through the triage block and the index
+- **AND** no selector and no new script are added; the client changes are the
+  failure copy scope, scenario-scoped expand/collapse, the list-scoped empty
+  copy and the row highlight guard (behaviour preserved: the incident row is no
+  longer an open `<details>`, so the guard follows the markup)
+
+#### Scenario: Mixed skipped and failed rows
+
+- **WHEN** the run contains failed, skipped and unknown rows
+- **THEN** the panel selects the first incident in the set and the remaining
+  count covers the incident set only
+- **AND** the triage keeps its broader attention list, including skipped
+
+#### Scenario: Incident row is a link
+
+- **WHEN** the panel resolves a scenario
+- **THEN** that scenario's row in the index keeps its status, name, tags,
+  thumbnail, duration and `scenarioId` anchor
+- **AND** its disclosure is replaced by a link to the panel labelled
+  `Shown above`, wherever the grouping places it (standalone, under a rule or a
+  nested outline/example row)
+- **AND** its detail is not rendered a second time
+- **AND** other rows keep their existing disclosure
+
+#### Scenario: Filters
+
+- **WHEN** a toolbar search, tag filter, status filter or failed-only preset
+  hides the incident scenario's row
+- **THEN** the client-side report hides the incident panel until its row is
+  visible again
+- **AND** the panel keeps rendering the incident when the active filters keep
+  its row visible or when no filter is active
+- **AND** the triage and source strip keep their existing client hiding
+- **AND** the filtered empty state is scoped to the feature index and says no
+  scenarios in the list match
+- **AND** server markup and static/no-JavaScript behavior are unchanged
+
+#### Scenario: Expand and collapse controls
+
+- **WHEN** the visitor uses the toolbar's expand or collapse control
+- **THEN** it scopes to the scenario rows
+- **AND** the incident panel stays open
+- **AND** the controls' copy names the scenario rows, not the panel
+
+#### Scenario: Static and print
+
+- **WHEN** the report renders in static, print or PDF form
+- **THEN** the panel renders with the same content and no controls
+- **AND** the row link prints as text
+
+#### Scenario: Run-level hook failure
+
+- **WHEN** a BeforeAll or AfterAll hook fails without a scenario in the
+  incident set
+- **THEN** no incident panel renders
+- **AND** the existing run hooks section shows the error

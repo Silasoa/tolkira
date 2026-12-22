@@ -71,7 +71,16 @@ product shape is:
   only after release-workflow asset-before-publish ordering/read-back
   verification (not yet enabled; no immutable-release API calls made). PIR and
   DXR blind reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22
-  (contract 4d53117, clarifications aad9f9d).
+  (contract 4d53117, clarifications aad9f9d). On 2026-12-22 a user report
+  identified that deselecting the `Failed` status filter hides failed scenario
+  rows but leaves the server-rendered `#incident` panel visible; the same root
+  cause in `report-client.ts` `apply()` can leave the panel visible under
+  search, tag, status and failed-only preset filters. S24 (see §6.7) is added
+  as a small client-only bug-fix slice: it runs after/parallel with S14 on
+  disjoint files and before S20, and S20 waits for S24. S25 (collapsible
+  "What happened" incident panel, user clarification 2026-12-22) runs after
+  S24 and before S20; S20 waits for S24 and S25. The S24/S25 contract
+  additions require their own PIR + DXR pass before code (not yet run).
 
 The bundle in this change is intentionally sliced. Each slice below can be one
 or more small commits with its own Red tests, implementation, docs and
@@ -105,26 +114,38 @@ workflows) do not collide.
 | S21 | CSP inline-script end-tag parser (CodeQL alert #3) | none (execute before S20 release) | existing CSP hashes/report bytes unchanged; edge script markup hashing fixed | SCR CR DAR STR SEC | none |
 | S22 | Parser property/fuzz tests with fast-check (B-073) | none (after S12; parallel-friendly with S13–S19/S21 on disjoint files) | dev-only dependency metadata change (`package.json`/`package-lock.json`, packed tarball metadata; 100 entries stay); no runtime dep, bundle or default-byte change unless a real parser bug fix is documented | SCR CR DAR STR SEC PCA (advisory; required if a parser hot-path bug is fixed) | none unless a parser fix changes adapter behavior (then affected input-adapter rows or approved exception) |
 | S23 | CodeQL security pass + test hygiene (B-095, B-096, B-085/086/087/090, B-097 test code) | none functionally (after S12, before S20; parallel-friendly with S13–S19/S21 on disjoint files) | default bytes unchanged except B-085 explicit flattened history read/write-peek I/O error details; no runtime dependency; scripts/tests dev-only; bundle headroom tight (cli/index/compat 130/65/348 B) | SCR CR DAR STR SEC PCA (source read path/bundle) | input-adapter rows 1–5 for loader/compat behavior or written approved exception |
-| S20 | 0.9.0 release preparation + release asset attestation/provenance | all above including S21, S22 and S23; B-097 fixture dismissals (approved 2026-12-22; executed in S23 on 2026-12-22 after post-push test-code fixes/verification) and immutable-release enablement (approved 2026-12-22; pending in S20 after release-workflow asset-before-publish ordering/read-back verification) are recorded action gates, not open approvals; tag/release/stage/publish require per-version user approval | version bump changes version strings intentionally; workflow/tests/docs add release `attest` job (publish waits on attest), token-scope/ordering update and Sigstore bundle attachment docs; no runtime/product bundle change; full gate/host matrix | final review, DAR, MKT, PSA (snippet/release notes), PCA evidence | full five-row matrix on packed tarball; DROP-IN record |
+| S24 | Incident panel follows active filters (user-reported 2026-12-22) | none functionally (after/parallel with S14 on disjoint files; before S20; S20 waits for S24) | server markup and static/no-JS output unchanged; shared client bundle update changes default non-static report/client-script bytes and embedded golden copies intentionally (pins updated); no new script file; 2026-12-22 user-approved ceilings 487,500 B (cli) / 416,800 B (index), compat unchanged 18,715/306 B, give headroom for S24+S14; measure and record sizes | SCR CR DAR STR UXR SEC | report-shell rows 1–5 check or written approved exception |
+| S25 | Collapsible "What happened" incident panel (user clarification 2026-12-22) | S24 (same client/report files and byte pins; sequence after S24; before S20; S20 waits for S25) | default expanded screen view unchanged; server markup/toggle + client bundle change default non-static report/client-script bytes and golden pins intentionally after S24; static/no-JS expanded unchanged; print/PDF expanded; no new script file; same 2026-12-22 ceilings 487,500/416,800 B (compat 18,715/306 B) shared with S14/S24 | SCR CR DAR STR UXR ILA SEC CMP (report-shell visual change) | report-shell rows 1–5 check or written approved exception |
+| S20 | 0.9.0 release preparation + release asset attestation/provenance | all above including S21, S22, S23, S24 and S25; B-097 fixture dismissals (approved 2026-12-22; executed in S23 on 2026-12-22 after post-push test-code fixes/verification) and immutable-release enablement (approved 2026-12-22; pending in S20 after release-workflow asset-before-publish ordering/read-back verification) are recorded action gates, not open approvals; tag/release/stage/publish require per-version user approval | version bump changes version strings intentionally; workflow/tests/docs add release `attest` job (publish waits on attest), token-scope/ordering update and Sigstore bundle attachment docs; no runtime/product bundle change beyond S24/S25's already-landed client/markup changes; full gate/host matrix | final review, DAR, MKT, PSA (snippet/release notes), PCA evidence | full five-row matrix on packed tarball; DROP-IN record |
 
 Execution order: **S1 → S2 → S3 → S4 → S6 → S5**, then **S7 → S8 → S9**,
 **S10 → S11**, **S21** (small, can run beside S10/S11 after S1 if needed),
 **S12** when wording is stable, **S22** and **S23** after S12 and before S20,
-**S13 → S14 → S19**, **S15 → S16**, **S17 → S18**, and **S20** last (after
-S21, S22 and S23 are green and reviewed). S7, S8, S9, S10, S11, S21, S22, S23,
-S15 and S17 can run in parallel once the core summary/CLI contracts are
-approved, provided each worker owns disjoint files; the order above is the
-default serial fallback. File ownership for the parallel additions: S22 owns
+**S13 → S14 → S19**, **S15 → S16**, **S17 → S18**, **S24** after/parallel with
+S14 on disjoint files and before S20, **S25** after S24 (same client/report
+files and pins) and before S20, and **S20** last (after S21, S22, S23, S24 and
+S25 are green and reviewed). S7, S8, S9, S10, S11, S21, S22, S23, S24, S15 and
+S17 can run in parallel once the core summary/CLI contracts are approved,
+provided each worker owns disjoint files; the order above is the default serial
+fallback. File ownership for the parallel additions: S22 owns
 `package.json`/`package-lock.json` and its new parser property test file (if
 property tests find a Playwright parser bug in `src/input/playwright.ts`,
 shared with S13, coordinate/sequence the fix with S13 instead of editing
 concurrently); S23
 owns `src/input/load.ts`, `src/compat/options.ts`, `scripts/*` and the listed
 test files; S21 owns `src/render/chunks.ts`; S23's #6 fix in
-`test/baseline-s4-helpers.ts` is independent of S21's `src` change. Slice IDs
-are labels; S21, S22 and S23 are intentionally executed before S20 release prep
-because alert #3 must be fixed, parser properties added, and the CodeQL/test
-hygiene pass completed before release.
+`test/baseline-s4-helpers.ts` is independent of S21's `src` change; S24 owns
+`src/render/report-client.ts`, generated `src/render/client-bundle.ts`, its
+e2e test file(s) and the intentional client-script/default-report byte pin
+updates (coordinate S14's Red pin files and the 2026-12-22 approved bundle
+ceilings 487,500/416,800 B with S14 if S14 has not landed); S25 owns
+`src/render/incident.ts`, `src/render/report-client.ts` (sequenced after S24),
+incident CSS/catalog/docs, its e2e/unit test files and the second intentional
+pin update. Slice IDs are
+labels; S21, S22, S23, S24 and S25 are intentionally executed before S20 release
+prep because alert #3 must be fixed, parser properties added, the CodeQL/test
+hygiene pass completed and the incident-panel filter/collapse fixes completed
+before release.
 
 Execution-order note (lead decision 2026-12-20): S5 landed after S3/S4 and
 before its documented S6 prerequisite. S6 then ran after S5 and closed without
@@ -1721,7 +1742,7 @@ is out of S9 scope.
   (`d941cd76…` default report hash), attachment/log/compat raw surfaces and
   S1–S8 behavior stay unchanged.
 
-## 6. Verification and security tooling (S10–S11, S21–S23)
+## 6. Verification, security tooling and client bug fix (S10–S11, S21–S24)
 
 Workflow policy from `openspec/specs/release`: every external action is a
 40-hex commit with a matching `# vX.Y.Z` comment; Dependabot keeps pins
@@ -2225,6 +2246,166 @@ PCA (source read path/bundle); commit S23 sub-commits referencing #38. Verify
 CodeQL alerts post-push before marking B-095/B-096/B-097 resolved; workers do
 not close issues.
 
+### 6.7 S24 — Incident panel follows active filters (client-only bug fix, before S20)
+
+**Source and root cause (user report, 2026-12-22):** deselecting the `Failed`
+status filter hides failed scenario rows, but the server-rendered "What
+happened" incident panel (`#incident`) stays visible. Root cause verified in
+`src/render/report-client.ts`: `apply()` hides `[data-triage]` and
+`[data-sources]` when query/tag/hidden filters are active but never hides
+`#incident`; search, tag, status-chip and failed-only preset filters can
+likewise leave `#incident` visible when its scenario row is hidden.
+
+**Scope and behavior:**
+
+- Small client-only fix in `report-client.ts` `apply()`. No server markup
+  change: locate the incident scenario row through its existing
+  `a[href="#incident"]` row link inside `[data-scenario]` (rendered by
+  `scenarios.ts` only for the incident row; the triage link is outside scenario
+  rows) and toggle `#incident.hidden` from whether that row is visible after
+  the scenario loop. A minimal data attribute is a fallback only if link lookup
+  proves ambiguous; none is expected, so no new selector/constant is needed.
+  If the panel or row is absent (all passed, run-level hook failure, static),
+  the code is a no-op.
+- Hide `#incident` whenever its scenario row is hidden by a search query (text
+  or tag-expression), tag filter, status chip(s), failed-only preset, combined
+  filters or URL-restored state; show it again when the row is visible. No
+  filter active leaves the server-rendered panel visible (and `apply()` is not
+  called on an unfiltered load). Static reports emit no client script/toolbar
+  and no-JS default reports keep the server-rendered panel visible; both are
+  unchanged.
+- Keep triage/source-strip hiding, empty-state text/visibility, live count,
+  search note, search highlighting, expand/collapse, anchors and hash reveal
+  consistent. `revealHash` must not force a filtered-out panel visible or focus
+  hidden content; when the panel is visible its anchors/links behave as today.
+  Use the native `hidden` property; no CSS or catalog-message change is
+  expected (update stale English descriptions for `client.empty` and
+  `report.noMatches` per `docs/I18N.md`; messages/catalogs unchanged). Verify
+  320 px/200 % text zoom and dark mode: no horizontal overflow, empty panel
+  gap, layout collapse or focusable hidden content.
+- **Scope boundary:** the baseline change filter lives in the separate
+  conditional `scripts/baseline-client.ts` (`BASELINE_SCRIPT`) and overlays
+  after `CLIENT_SCRIPT`; S24 does not change it or its bytes. If it hides the
+  incident row, hiding the panel there is not part of S24; record a backlog
+  follow-up/trigger if it should follow. No new script file, no server markup
+  change, no new catalog keys.
+
+**Intentional byte pins and bundle decision:**
+
+- `CLIENT_SCRIPT` is regenerated via `npm run assets` and embedded in every
+  non-static report; S24 therefore intentionally changes default report and
+  client-script bytes and both embedded golden HTML copies. This is the only
+  intentional default report byte change in 0.9.0; S14's no-flag behavior still
+  adds no slowest markup/CSS, and its no-flag Red pins move to the S24 default.
+  Update pins deliberately in `test/render-characterization.test.ts` (report
+  hashes; summary hash stays), `test/fixtures/render-golden/*.html`,
+  `test/render-incident-html.test.ts`, `test/render-baseline-filter.test.ts`,
+  `test/build-parity.test.ts`/`test/fixtures/build/parity.json`,
+  `test/report-chunks-cli.test.ts`/`test/render-chunks.test.ts`/
+  `test/chunk-fixtures.ts`, `test/display-uri-hardening-s9.test.ts` prefix,
+  report pins in `test/logo-bounded-read-s7.test.ts`,
+  `test/third-party-notice.test.ts`, `test/cli-attachment-roots.test.ts` if
+  affected, and S14 Red pins `test/slowest-s14.test.ts`
+  (`PLAIN_REPORT_SHA256`, `CLIENT_SCRIPT_SHA256`) and
+  `test/slowest-cli-s14.test.ts` (`PLAIN_CLI_REPORT_SHA256`). Static reports,
+  summary, CI, email, history, manifest, capabilities, help and version bytes
+  stay unchanged; this S24 requirement is the documented exception to the
+  archived tsdown byte-identity requirement. `docs/DROP-IN-VALIDATION.md` gets
+  a new S24 evidence entry (historical entries stay as recorded).
+- **Bundle headroom:** at HEAD (S13 final) `dist/cli.js` is 481,455 B
+  (ceiling 481,500; 45 B), `dist/index.js` 410,986 B (ceiling 411,000; 14 B),
+  compat 18,696/300 B (ceiling 18,715/306); the minified client string is
+  embedded in cli and index. On 2026-12-22 the user approved raising the 0.9.0
+  ceilings to `dist/cli.js` 487,500 B and `dist/index.js` 416,800 B (compat
+  stays 18,715/306 B; `preChangeBytes` stay 423,054/370,611 B), covering S24
+  and the pending S14 budget; update the parity fixture/ceilings intentionally
+  with the approved values and record measured sizes (do not invent other
+  ceilings). Keep the client bundle under 16 KB (15,812 B at HEAD); keep the
+  fix minimal and reuse existing helpers.
+
+**Tests and review:** TDD-Red Playwright e2e in `test/e2e/failed-only.spec.ts`
+(or one focused spec) for Failed chip off/on, failed-only preset on/off (failed
+and non-failed incidents), search match/mismatch (including tag-expression and
+group search), tag match/mismatch, status-chip combinations, URL-restored
+state, empty results, static/no-JS, unfiltered visibility, anchors/hash reveal,
+expand/collapse, 320 px/200 % text zoom and dark mode; record Red failures in
+`red-run-s24.md`. Implementer updates docs (`DESIGN.md`, `GLOSSARY.md`,
+`docs/ARCHITECTURE.md`, `docs/BACKLOG.md` incident-panel UX entry, I18N English
+descriptions), runs focused tests and full gate (`hygiene`, `check`,
+`test:e2e`, `package:check`, strict OpenSpec), report-shell host rows 1–5 or
+written approved exception in `docs/DROP-IN-VALIDATION.md`; review set SCR, CR,
+DAR, STR, UXR, SEC; commit S24 referencing #38.
+
+### 6.8 S25 — Collapsible "What happened" incident panel (before S20)
+
+**Source (user clarification 2026-12-22):** the incident panel feels rigid and
+immovable because it cannot be collapsed. Add a small opt-in interaction while
+preserving the failure-first default: the panel opens expanded and can be
+collapsed to a compact header/status line and expanded again. S25 runs after
+S24 (same client/report files and pins) and before S20; S20 waits for S25.
+
+**Scope and behavior:**
+
+- Default expanded: server-rendered `#incident` remains expanded with its full
+  reused scenario detail; existing initial view, tests, S24 filter behavior and
+  failure-first promise are unchanged. No filter active = panel visible and
+  expanded.
+- Add a toggle button in the incident header (localized visible label and
+  `aria-label`; `aria-expanded`; `aria-controls` pointing at the detail
+  region; keyboard operable with Enter/Space, visible focus; button remains
+  keyboard-reachable and usable at 320 px/200 % text). Collapsed state hides
+  the detail body and shows a compact header/status line (heading, status
+  badge, feature/scenario and cause summary as appropriate) without collapsing
+  the page or overflowing. Prefer native button semantics; no new script file
+  and no CSS framework. Render the button `hidden` in server markup and reveal
+  it from the client (like `data-copy-log`) or omit it in static mode so
+  static/no-JS reports show the full expanded panel with no dead control; no-JS
+  default reports keep the panel fully visible/expanded.
+- Print/PDF always show the expanded content even when collapsed on screen
+  (print CSS forces the detail visible and hides the toggle, or the existing
+  print lifecycle expands it without a new script file); screen state after
+  print stays consistent. `#incident` deep links/hash change, the incident row
+  `Shown above` link and the triage `#incident` link SHALL expand a visible
+  panel and preserve existing focus/scroll behavior; they SHALL NOT override
+  S24 filter hiding (hidden row/panel stays hidden).
+- Existing triage, clipboard copy, lightbox, scenario expand/collapse, search
+  and source-strip behavior stay unchanged when expanded; collapsed detail
+  controls are not reachable/focusable. Toggle state survives S24 filter
+  hide/show (expanded by default; a user collapse persists until expanded
+  again, while filters still hide the panel per S24).
+- Catalog: add English/German keys with descriptions for the toggle label and
+  aria-label (for example `report.incidentToggleCollapse` `Hide details` /
+  `Details ausblenden`, `report.incidentToggleExpand` `Show details` /
+  `Details einblenden`, `report.incidentToggleAria` `Toggle What happened
+  details` / `Details zu „Was ist passiert“ umschalten`); update
+  `docs/I18N.md` and catalog pins; messages/catalogs parity tests stay green.
+- Server markup changes in `incident.ts` (toggle button, detail id/region,
+  optional compact wrapper); static report markup/bytes stay unchanged if the
+  toggle and any wrapper are omitted in static mode. Default non-static report
+  bytes, `CLIENT_SCRIPT` and golden HTML pins intentionally change again after
+  S24; update the same pin list as S24 (characterization, goldens, incident-html,
+  baseline-filter, build-parity/parity.json, chunk matrix, display-uri prefix,
+  S14 Red pins, docs evidence). Keep the shared client bundle under 16 KB and
+  within the 2026-12-22 user-approved ceilings (`dist/cli.js` 487,500 B,
+  `dist/index.js` 416,800 B; compat 18,715/306 B) shared with S14/S24; measure
+  and record sizes. No new script file; summary, CI, email, history, manifest,
+  capabilities, help and version bytes stay unchanged.
+
+**Tests and review:** TDD-Red Playwright e2e plus unit render/catalog/docs
+tests for default expanded state, click/Enter/Space toggle, aria-expanded/
+aria-controls/localized labels, collapsed compact header, keyboard focus,
+static/no-JS expanded, print/PDF expanded from collapsed screen, deep link/row/
+triage link expansion, S24 filter interaction and persistence, clipboard/
+lightbox/triage regressions, 320 px/200 % text zoom, dark mode, layout/overflow;
+record Red failures in `red-run-s25.md`. Implementer updates
+`incident.ts`/`report-client.ts`/styles/catalogs and docs (`DESIGN.md`,
+`GLOSSARY.md`, `docs/ARCHITECTURE.md`, `docs/I18N.md`, `docs/BACKLOG.md` if
+needed), runs focused tests and full gate (`hygiene`, `check`, `test:e2e`,
+`package:check`, strict OpenSpec), report-shell host rows 1–5 or written
+approved exception in `docs/DROP-IN-VALIDATION.md`; review set SCR, CR, DAR,
+STR, UXR, ILA, SEC, CMP (report-shell visual change); commit S25 referencing
+#38.
+
 ## 7. Public docs and positioning cleanup (S12)
 
 No product code changes; these are public-facing edits and must not invent
@@ -2410,7 +2591,7 @@ updated in S17/S18 rather than only adding new tests.
 
 ## 9. Release preparation (S20) and scope boundaries
 
-S20 (after every slice including S21, S22 and S23 is green and reviewed):
+S20 (after every slice including S21, S22, S23, S24 and S25 is green and reviewed):
 
 - bump package version to `0.9.0` (package.json and lockfile), update README
   current release links/screenshot references if needed, update
@@ -2421,10 +2602,12 @@ S20 (after every slice including S21, S22 and S23 is green and reviewed):
   history schema 1/2 additive revision, manifest/capabilities schema 1 additive;
   list intentional default changes (B-078 + SVG ReDoS, B-069, B-067, B-076
   retried rows, CSP end-tag parser S21, B-085 flattened history I/O error
-  details, GitHub annotation sanitisation, CI labels, baseline-present outputs)
+  details, GitHub annotation sanitisation, CI labels, baseline-present outputs,
+  S24 client-script incident-panel filter visibility fix, S25 collapsible
+  incident panel)
   and all
-  new opt-in flags; include the S22 property-test outcome and S23
-  CodeQL/test-hygiene outcomes; include baseline
+  new opt-in flags; include the S22 property-test outcome, S23
+  CodeQL/test-hygiene outcomes and S24/S25 bug-fix outcomes; include baseline
   migration notes for featureless `feature: ""` and blank/whitespace-only
   real-feature-name baselines and Playwright grouping-mode baselines; other
   stored baseline URIs are re-normalised through `displayUri` when compared, so
@@ -2533,7 +2716,11 @@ S20 (after every slice including S21, S22 and S23 is green and reviewed):
   resolved only after fixes verified and S23 dismissals executed following the
   2026-12-22 approval; immutable releases enabled in S20 following the
   2026-12-22 approval after release-workflow asset-before-publish
-  ordering/read-back verification); mark
+  ordering/read-back verification) and S24/S25 outcomes (incident panel
+  follows active filters; collapsible incident panel default expanded; update
+  the "Incident panel UX follow-ups" local-backlog entry to record the S24
+  filter-visibility finding resolved and keep the remaining deferred findings
+  with their trigger); mark
   B-025 partial; record deferred entries/reasons (B-023,
   B-024, B-025 remainder, B-027, B-028, B-029, B-020, dependency-review,
   Playwright remaining triggers, JUnit file extraction, etc.) with triggers per
@@ -2834,6 +3021,7 @@ new weekly cron; expected branch-protection finding recorded |
 | S22 fast-check supply-chain/dev-only drift, CI cost or discovered real parser bugs | Exact devDependency pins and lock review; no runtime import/bundle change; `npm audit` and `package:check` (100 entries, tarball metadata only); fixed seeds, bounded numRuns/sizes/depth and explicit timeouts with measured ≤10 s budget; real bugs fixed in same/next cycle with narrowed deterministic regression; properties never deleted, skipped or weakened |
 | S23 tight bundle headroom (cli/index/compat 130/65/348 B) and B-095 read-path behavior | Measure bundles early; reuse/compact existing sidecar helpers first; do not add a new `src` module; focused cap/±1/non-regular/growth/compat-warning tests and `input-resolve-scan` mock alignment; host rows 1–5 or written approved exception; stop for explicit user approval if a ceiling is exceeded and never edit ceilings/parity silently |
 | B-097 CodeQL dismissals/settings drift | Golden HTML fixtures never edited; #14–#23/#34 and #6 fixed in test code and verified post-push; 12 fixture alerts #24–#33/#35–#36 user-approved 2026-12-22, dismissed as `used in tests` in S23 on 2026-12-22 after post-push test-code fixes/verification, with per-alert dispositions recorded and each alert read back; follow-up #48–#50 fixed; no CodeQL settings/`paths-ignore` changes |
+| S24/S25 incident panel visibility/collapse and tight bundle headroom | S24 toggles `#incident.hidden` in `report-client.ts` `apply()` from the existing incident-row link (no server markup change); S25 adds a default-expanded localized header toggle with `aria-expanded`/`aria-controls`, static/no-JS/print/PDF expanded, deep links expand visible panel, S24 filter hiding preserved, existing clipboard/lightbox/triage behavior unchanged; intentional client-script/report/golden pin updates only; 2026-12-22 user-approved ceilings 487,500/416,800 B (compat unchanged) shared with S14, measure early and never invent ceilings; UXR/ILA/CMP and 320/200%/dark checks |
 | Release attestation/immutability/Scorecard drift | Verify upstream `actions/attest` metadata/peeled SHA before pinning (no guessed pins); if upstream verification fails, update/approve the contract before any fallback (no silent fallback); separate non-build `attest` job with no checkout/build/secrets; `publish` needs both `package` and `attest`; minimal permissions verified (`artifact-metadata: write` only if required); bundle artifact attached manually after explicit per-version approval; live verification post-approval only, never by early tag/release; immutable-release enablement (user-approved 2026-12-22) executed in S20 only after release-workflow asset-before-publish ordering/read-back verification and applies to new releases only; no immutable-release API calls yet; no retroactive signing; Scorecard Signed-Releases documented as gradual over last five releases |
 | History/manifest/capability contract drift | Shared history entry builder parity (`buildHistoryRun`/`generateReport`), empty-after-sanitize omission and reader-reject `""`; capabilities additive schema 1; manifest additive optional fields only under flags; docs examples pinned |
 | Product wins privacy/accessibility/PDF/email rendering | Opt-in flags, localized catalogs/key parity, escaped snippets/templates, 100 KB email budget, 320/200% e2e, PDF/email host rows, SEC/UXR/ILA reviews; `.eml`/logo/tagged PDF deferred |
@@ -2859,7 +3047,8 @@ new weekly cron; expected branch-protection finding recorded |
   verification (12 alerts dismissed and read back); immutable-release
   enablement remains pending in S20 (no immutable-release API calls made). Fold
   blockers before code. Each slice may run a focused PIR/DXR check if its scope
-  changes.
+  changes. The S24/S25 contract additions require their own PIR + DXR pass
+  before code (not yet run as of the contract edit).
 - **Post-implementation reviews:** standard SCR, CR, DAR, STR per code slice;
   SEC for input/output/path/HTML/CI/PDF/email/workflow changes; UXR for report
   shell/email/PDF UI/layout; ILA for new en/de catalog text; CMP for
@@ -2871,6 +3060,10 @@ new weekly cron; expected branch-protection finding recorded |
   agent-facing guidance or the agent snippet is materially changed (S2
   exit-code/gate snippet update, S12 full snippet/docs refresh, S20 release
   snippet; any other slice touching the snippet);
+  S24 uses SCR, CR, DAR, STR, UXR, SEC (client-only bug fix; no catalog text,
+  parity feature or PCA checkpoint; bundle sizes measured against the approved
+  ceilings); S25 uses SCR, CR, DAR, STR, UXR, ILA, SEC and CMP (report-shell
+  visual change with new catalog copy).
   MKT before release (and docs cleanup). Reviewers are blind (spec + diff only);
   a failing review spawns a separate fixer, then re-run gate and affected
   reviewers; no finding is silently dropped (fix, issue, or backlog decision
