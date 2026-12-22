@@ -124,6 +124,7 @@ function parseJobsDetailed(workflow: string): {
   problems: JobParseProblem[];
 } {
   const lines = workflow.split(/\r?\n/);
+  const scalarMask = blockScalarMask(lines);
   const problems: JobParseProblem[] = [];
   const jobsLine = lines.findIndex((line) => /^jobs:\s*(?:#.*)?$/.test(line));
   if (jobsLine === -1) {
@@ -142,7 +143,7 @@ function parseJobsDetailed(workflow: string): {
   let jobsEnd = lines.length;
   for (let index = jobsLine + 1; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
-    if (!isCommentOrBlank(line) && indentOf(line) === 0) {
+    if (!isCommentOrBlank(line) && !scalarMask[index] && indentOf(line) === 0) {
       jobsEnd = index;
       break;
     }
@@ -151,7 +152,7 @@ function parseJobsDetailed(workflow: string): {
   const starts: { index: number; id: string; indent: number }[] = [];
   for (let index = jobsLine + 1; index < jobsEnd; index += 1) {
     const line = lines[index] ?? '';
-    if (isCommentOrBlank(line)) continue;
+    if (isCommentOrBlank(line) || scalarMask[index]) continue;
     const indent = indentOf(line);
     if (jobIndent === null) jobIndent = indent;
     if (indent < jobIndent) {
@@ -188,7 +189,7 @@ function parseJobsDetailed(workflow: string): {
     let propertyIndent = start.indent + 2;
     for (let index = start.index + 1; index < end; index += 1) {
       const line = lines[index] ?? '';
-      if (isCommentOrBlank(line)) continue;
+      if (isCommentOrBlank(line) || scalarMask[index]) continue;
       propertyIndent = indentOf(line);
       break;
     }
@@ -235,30 +236,143 @@ function isCommentOrBlank(line: string): boolean {
   return trimmed === '' || trimmed.startsWith('#');
 }
 
+const mappingKeyPattern =
+  /^(\s*)(-\s+)?(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_-]+))\s*:(.*)$/;
+
+interface MappingKey {
+  indent: number;
+  key: string;
+  rest: string;
+}
+
+function mappingKeyOf(line: string): MappingKey | null {
+  const match = mappingKeyPattern.exec(line);
+  if (!match) return null;
+  return {
+    indent: (match[1]?.length ?? 0) + (match[2]?.length ?? 0),
+    key: match[3] ?? match[4] ?? match[5] ?? '',
+    rest: match[6] ?? '',
+  };
+}
+
+interface BlockScalar {
+  keyIndent: number;
+  contentIndent: number | null;
+}
+
+function blockScalarHeader(line: string): BlockScalar | null {
+  const keyed =
+    /^(\s*)(-\s+)?(?:"[^"]*"|'[^']*'|[A-Za-z0-9_.-]+)\s*:\s*([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$/.exec(
+      line,
+    );
+  const item = /^(\s*)-\s+([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$/.exec(line);
+  if (!keyed && !item) return null;
+  const keyIndent = keyed
+    ? (keyed[1]?.length ?? 0) + (keyed[2]?.length ?? 0)
+    : (item?.[1]?.length ?? 0);
+  const indicator = (keyed ? keyed[3] : item?.[2]) ?? '';
+  const digit = /\d/.exec(indicator)?.[0];
+  return {
+    keyIndent,
+    contentIndent: digit === undefined ? null : keyIndent + Number(digit),
+  };
+}
+
+// Mark block-scalar bodies so indented script text is never parsed as YAML.
+function blockScalarMask(lines: string[]): boolean[] {
+  const mask = lines.map(() => false);
+  let active: BlockScalar | null = null;
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
+    if (active) {
+      if (line.trim() === '') {
+        mask[index] = true;
+        continue;
+      }
+      const indent = indentOf(line);
+      if (active.contentIndent === null) {
+        if (indent <= active.keyIndent) {
+          active = null;
+        } else {
+          active.contentIndent = indent;
+          mask[index] = true;
+          continue;
+        }
+      } else if (indent >= active.contentIndent) {
+        mask[index] = true;
+        continue;
+      } else {
+        active = null;
+      }
+    }
+    if (isCommentOrBlank(line)) continue;
+    const header = blockScalarHeader(line);
+    if (header) active = header;
+  }
+  return mask;
+}
+
+function parseFlowPermissionEntries(
+  inline: string,
+  line: number,
+): Pick<PermissionBlock, 'entries' | 'malformed'> {
+  const entries: PermissionEntry[] = [];
+  const malformed: PermissionMalformed[] = [];
+  if (!inline.startsWith('{') || !inline.endsWith('}')) {
+    return { entries, malformed };
+  }
+  for (const item of inline.slice(1, -1).split(',')) {
+    const text = item.trim();
+    if (text === '') continue;
+    const match =
+      /^(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_-]+))\s*:\s*([^\s,}]+)$/.exec(text);
+    if (match) {
+      entries.push({
+        key: match[1] ?? match[2] ?? match[3] ?? '',
+        value: match[4] ?? '',
+        line,
+      });
+    } else {
+      malformed.push({ line, text });
+    }
+  }
+  return { entries, malformed };
+}
+
 function parsePermissionBlock(
   lines: string[],
   headerIndex: number,
+  scalarMask = blockScalarMask(lines),
 ): PermissionBlock {
   const header = lines[headerIndex] ?? '';
-  const indent = indentOf(header);
-  const inline = header
-    .replace(/^\s*permissions:\s*/, '')
-    .replace(/#.*$/, '')
-    .trim();
+  const headerKey = mappingKeyOf(header);
+  const indent = headerKey?.indent ?? indentOf(header);
+  const inline = (headerKey?.rest ?? '').replace(/\s+#.*$/, '').trim();
   const entries: PermissionEntry[] = [];
   const malformed: PermissionMalformed[] = [];
+  if (inline.startsWith('{')) {
+    const flow = parseFlowPermissionEntries(inline, headerIndex + 1);
+    entries.push(...flow.entries);
+    malformed.push(...flow.malformed);
+  }
   let entryIndent: number | null = null;
   for (let index = headerIndex + 1; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
-    if (isCommentOrBlank(line)) continue;
+    if (isCommentOrBlank(line) || scalarMask[index]) continue;
     const childIndent = indentOf(line);
     if (childIndent <= indent) break;
     if (entryIndent === null) entryIndent = childIndent;
-    const match = /^\s*([A-Za-z0-9_-]+):\s*([^\s#]+)\s*(?:#.*)?$/.exec(line);
-    if (match && childIndent === entryIndent) {
+    const key = mappingKeyOf(line);
+    const value = (key?.rest ?? '').replace(/\s+#.*$/, '').trim();
+    if (
+      key &&
+      key.indent === entryIndent &&
+      value !== '' &&
+      !/\s/.test(value)
+    ) {
       entries.push({
-        key: match[1] ?? '',
-        value: match[2] ?? '',
+        key: key.key,
+        value,
         line: index + 1,
       });
     } else {
@@ -268,15 +382,46 @@ function parsePermissionBlock(
   return { headerLine: headerIndex + 1, inline, entries, malformed };
 }
 
-function topPermissionBlock(workflow: string): PermissionBlock | null {
-  const lines = workflow.split(/\r?\n/);
+function topPermissionHeaderIndices(
+  lines: string[],
+  scalarMask: boolean[],
+): number[] {
   const headers: number[] = [];
   for (let index = 0; index < lines.length; index += 1) {
-    if ((lines[index] ?? '').startsWith('permissions:')) headers.push(index);
+    const line = lines[index] ?? '';
+    if (isCommentOrBlank(line) || scalarMask[index]) continue;
+    const key = mappingKeyOf(line);
+    if (key && key.indent === 0 && key.key === 'permissions') {
+      headers.push(index);
+    }
   }
+  return headers;
+}
+
+function topPermissionBlock(workflow: string): PermissionBlock | null {
+  const lines = workflow.split(/\r?\n/);
+  const scalarMask = blockScalarMask(lines);
+  const headers = topPermissionHeaderIndices(lines, scalarMask);
   const header = headers[0];
   if (headers.length !== 1 || header === undefined) return null;
-  return parsePermissionBlock(lines, header);
+  return parsePermissionBlock(lines, header, scalarMask);
+}
+
+function jobPermissionHeaderIndices(
+  lines: string[],
+  scalarMask: boolean[],
+  job: WorkflowJob,
+): number[] {
+  const headers: number[] = [];
+  for (let index = job.startIndex + 1; index < job.endIndex; index += 1) {
+    const line = lines[index] ?? '';
+    if (isCommentOrBlank(line) || scalarMask[index]) continue;
+    const key = mappingKeyOf(line);
+    if (key && key.indent === job.propertyIndent && key.key === 'permissions') {
+      headers.push(index);
+    }
+  }
+  return headers;
 }
 
 function jobPermissionBlock(
@@ -284,16 +429,107 @@ function jobPermissionBlock(
   job: WorkflowJob,
 ): PermissionBlock | null {
   const lines = workflow.split(/\r?\n/);
-  for (let index = job.startIndex + 1; index < job.endIndex; index += 1) {
+  const scalarMask = blockScalarMask(lines);
+  const header = jobPermissionHeaderIndices(lines, scalarMask, job)[0];
+  if (header === undefined) return null;
+  return parsePermissionBlock(lines, header, scalarMask);
+}
+
+interface StepInfo {
+  start: number;
+  end: number;
+  usesLine: number | null;
+  uses: string | null;
+  persistCredentialsFalse: boolean;
+}
+
+function parseJobSteps(
+  lines: string[],
+  scalarMask: boolean[],
+  propertyIndent: number,
+): StepInfo[] {
+  const stepsIndex = lines.findIndex((line, index) => {
+    if (isCommentOrBlank(line) || scalarMask[index]) return false;
+    const key = mappingKeyOf(line);
+    return key !== null && key.indent === propertyIndent && key.key === 'steps';
+  });
+  if (stepsIndex === -1) return [];
+  const stepsKey = mappingKeyOf(lines[stepsIndex] ?? '');
+  const stepsRest = (stepsKey?.rest ?? '').replace(/\s+#.*$/, '').trim();
+  if (stepsRest !== '') return [];
+  let stepsEnd = lines.length;
+  for (let index = stepsIndex + 1; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
-    if (
-      indentOf(line) === job.propertyIndent &&
-      line.trimStart().startsWith('permissions:')
-    ) {
-      return parsePermissionBlock(lines, index);
+    if (isCommentOrBlank(line) || scalarMask[index]) continue;
+    if (indentOf(line) <= propertyIndent) {
+      stepsEnd = index;
+      break;
     }
   }
-  return null;
+  const starts: { index: number; propertyIndent: number }[] = [];
+  for (let index = stepsIndex + 1; index < stepsEnd; index += 1) {
+    const line = lines[index] ?? '';
+    if (scalarMask[index] || isCommentOrBlank(line)) continue;
+    const match = /^(\s*)-\s+/.exec(line);
+    if (!match) continue;
+    const dashIndent = (match[1] ?? '').length;
+    if (dashIndent <= propertyIndent) continue;
+    starts.push({ index, propertyIndent: match[0].length });
+  }
+  return starts.map((start, position) => {
+    const next = starts[position + 1];
+    const end = next === undefined ? stepsEnd : next.index;
+    let usesLine: number | null = null;
+    let uses: string | null = null;
+    let persistCredentialsFalse = false;
+    let withIndent: number | null = null;
+    let withEntryIndent: number | null = null;
+    for (let index = start.index; index < end; index += 1) {
+      if (scalarMask[index]) continue;
+      const line = lines[index] ?? '';
+      if (isCommentOrBlank(line)) continue;
+      const key = mappingKeyOf(line);
+      if (!key) continue;
+      const isFirst = index === start.index;
+      if (!isFirst && key.indent !== start.propertyIndent) {
+        if (withIndent !== null && key.indent > withIndent) {
+          if (withEntryIndent === null) withEntryIndent = key.indent;
+          if (
+            key.key === 'persist-credentials' &&
+            key.indent === withEntryIndent
+          ) {
+            const value = key.rest.replace(/\s+#.*$/, '').trim();
+            if (value === 'false') persistCredentialsFalse = true;
+          }
+        }
+        continue;
+      }
+      if (!isFirst && key.indent === start.propertyIndent) {
+        withIndent = null;
+        withEntryIndent = null;
+      }
+      if (key.key === 'uses') {
+        const raw = key.rest.replace(/\s+#.*$/, '').trim();
+        const reference =
+          raw.split(/\s+/)[0]?.replaceAll(/^['"]|['"]$/g, '') ?? '';
+        usesLine = index;
+        uses = reference === '' || raw.startsWith('{') ? null : reference;
+      } else if (
+        key.key === 'with' &&
+        key.rest.replace(/\s+#.*$/, '').trim() === ''
+      ) {
+        withIndent = key.indent;
+        withEntryIndent = null;
+      }
+    }
+    return {
+      start: start.index,
+      end,
+      usesLine,
+      uses,
+      persistCredentialsFalse,
+    };
+  });
 }
 
 function permissionMap(block: PermissionBlock | null): Record<string, string> {
@@ -473,29 +709,12 @@ function fileNameOf(relativePath: string): string {
   return last ?? relativePath;
 }
 
-function stepAroundIndex(
-  lines: string[],
-  index: number,
-): { start: number; end: number } {
-  let start = index;
-  while (start > 0 && !/^\s*-\s/.test(lines[start] ?? '')) start -= 1;
-  let end = index + 1;
-  while (end < lines.length && !/^\s*-\s/.test(lines[end] ?? '')) end += 1;
-  return { start, end };
-}
-
-function nonCommentActionUses(block: string): string[] {
-  return stripComments(block)
-    .split(/\r?\n/)
-    .flatMap((line) => {
-      const match = /^\s*(?:-\s*)?uses:\s+([^\s#]+)/.exec(line);
-      return match ? [match[1] ?? ''] : [];
-    });
-}
-
 function hasPinnedAction(job: WorkflowJob, action: string): boolean {
-  return nonCommentActionUses(job.block).some((reference) => {
-    const [name, sha, ...rest] = reference.split('@');
+  const lines = job.block.split(/\r?\n/);
+  const scalarMask = blockScalarMask(lines);
+  return parseJobSteps(lines, scalarMask, job.propertyIndent).some((step) => {
+    if (!step.uses) return false;
+    const [name, sha, ...rest] = step.uses.split('@');
     return (
       name === action && /^[0-9a-f]{40}$/.test(sha ?? '') && rest.length === 0
     );
@@ -527,6 +746,7 @@ function isApprovedWrite(file: string, job: WorkflowJob, key: string): boolean {
 function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
   const violations: WorkflowViolation[] = [];
   const lines = workflow.split(/\r?\n/);
+  const scalarMask = blockScalarMask(lines);
   const { jobs, problems } = parseJobsDetailed(workflow);
   for (const problem of problems) {
     violations.push({
@@ -539,8 +759,10 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
 
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
-    const blockUses = /^\s*(?:-\s*)?uses:\s+/.test(line);
+    const masked = scalarMask[index] ?? false;
+    const blockUses = !masked && /^\s*(?:-\s*)?uses:\s+/.test(line);
     if (
+      !masked &&
       blockUses &&
       !/^\s*(?:-\s*)?uses:\s+\.\//.test(line) &&
       !pinnedUse.test(line)
@@ -555,11 +777,60 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
 
     if (!isCommentOrBlank(line)) {
       const code = line.replace(/\s+#.*$/, '');
-      if (!blockUses) {
+      if (masked) {
+        if (/^\s*(?:-\s*)?["']?uses["']?\s*:/.test(line)) {
+          violations.push({
+            file,
+            line: index + 1,
+            rule: 'unparsed',
+            detail: `action mapping inside a block scalar is not a step: ${line.trim()}`,
+          });
+          if (
+            /^\s*(?:-\s*)?uses:\s+/.test(line) &&
+            !/^\s*(?:-\s*)?uses:\s+\.\//.test(line) &&
+            !pinnedUse.test(line)
+          ) {
+            violations.push({
+              file,
+              line: index + 1,
+              rule: 'action-pin',
+              detail: `action is not a 40-hex pin with a version comment: ${line.trim()}`,
+            });
+          }
+          if (/^\s*(?:-\s*)?uses:\s+actions\/checkout@/.test(line)) {
+            violations.push({
+              file,
+              line: index + 1,
+              rule: 'checkout-credentials',
+              detail:
+                'actions/checkout must be a real step setting persist-credentials: false',
+            });
+          }
+        }
+        if (/^\s*(?:-\s*)?["']?permissions["']?\s*:/.test(line)) {
+          violations.push({
+            file,
+            line: index + 1,
+            rule: 'unparsed',
+            detail: `permission mapping inside a block scalar is not YAML: ${line.trim()}`,
+          });
+        }
+      } else {
+        const flowSteps =
+          /^\s*(?:-\s*)?(?:"steps"|'steps'|steps)\s*:\s*[[{]/.test(code);
         const flowStep = /^\s*-\s*\{/.test(code);
-        const flowUses = /^\s*\{.*\buses\s*:/.test(code);
+        const flowUses = /^\s*\{.*\buses\b["']?\s*:/.test(code);
+        const flowUsesValue = /^\s*(?:-\s*)?["']?uses["']?\s*:\s*[[{]/.test(
+          code,
+        );
         const quotedUsesKey = /^\s*(?:-\s*)?["']uses["']\s*:/.test(code);
-        if (flowStep || flowUses || quotedUsesKey) {
+        if (
+          flowSteps ||
+          flowStep ||
+          flowUses ||
+          flowUsesValue ||
+          quotedUsesKey
+        ) {
           violations.push({
             file,
             line: index + 1,
@@ -594,14 +865,19 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
         }
       }
     }
+  }
 
-    if (/^\s*(?:-\s*)?uses:\s+actions\/checkout@/.test(line)) {
-      const { start, end } = stepAroundIndex(lines, index);
-      const step = lines.slice(start, end).join('\n');
-      if (!/^\s*persist-credentials:\s+false\s*$/m.test(step)) {
+  for (const job of jobs) {
+    for (const step of parseJobSteps(lines, scalarMask, job.propertyIndent)) {
+      if (
+        step.usesLine !== null &&
+        step.uses !== null &&
+        step.uses.startsWith('actions/checkout@') &&
+        !step.persistCredentialsFalse
+      ) {
         violations.push({
           file,
-          line: index + 1,
+          line: step.usesLine + 1,
           rule: 'checkout-credentials',
           detail: 'actions/checkout must set persist-credentials: false',
         });
@@ -609,10 +885,7 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
     }
   }
 
-  const topHeaders: number[] = [];
-  for (let index = 0; index < lines.length; index += 1) {
-    if ((lines[index] ?? '').startsWith('permissions:')) topHeaders.push(index);
-  }
+  const topHeaders = topPermissionHeaderIndices(lines, scalarMask);
   if (topHeaders.length === 0) {
     violations.push({
       file,
@@ -631,7 +904,7 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
       });
       continue;
     }
-    const block = parsePermissionBlock(lines, headerIndex);
+    const block = parsePermissionBlock(lines, headerIndex, scalarMask);
     if (block.inline !== '') {
       violations.push({
         file,
@@ -671,8 +944,21 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
   }
 
   for (const job of jobs) {
-    const block = jobPermissionBlock(workflow, job);
-    if (block) {
+    const permissionHeaders = jobPermissionHeaderIndices(
+      lines,
+      scalarMask,
+      job,
+    );
+    if (permissionHeaders.length > 1) {
+      violations.push({
+        file,
+        line: (permissionHeaders[1] ?? 0) + 1,
+        rule: 'permission-write',
+        detail: `job ${job.id} has duplicate permissions blocks`,
+      });
+    }
+    for (const headerIndex of permissionHeaders) {
+      const block = parsePermissionBlock(lines, headerIndex, scalarMask);
       if (block.inline !== '') {
         violations.push({
           file,
@@ -711,11 +997,16 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
       }
     }
 
+    const jobLines = job.block.split(/\r?\n/);
+    const jobMask = blockScalarMask(jobLines);
+    const jobVisible = jobLines
+      .filter((_, index) => !jobMask[index])
+      .join('\n');
     const timeoutPattern = new RegExp(
       `^ {${job.propertyIndent}}timeout-minutes:\\s*[1-9]\\d*\\s*(?:#.*)?$`,
       'm',
     );
-    if (!timeoutPattern.test(job.block)) {
+    if (!timeoutPattern.test(jobVisible)) {
       violations.push({
         file,
         line: job.startLine,
@@ -1405,6 +1696,238 @@ describe('workflow contract scanner', () => {
       `${fixtureFile}:13: [unparsed] jobs block declares no parseable jobs`,
     ]);
   });
+
+  it('rejects flow-style steps collections and inline flow uses mappings', () => {
+    const checkoutStep =
+      '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false';
+    for (const flow of [
+      '    steps: [{ uses: evil/action@v1 }]',
+      '    steps: [{ uses: actions/checkout@v7, with: { persist-credentials: true } }]',
+      '    steps: [{ uses: actions/checkout@v7, with: { persist-credentials: false } }]',
+    ]) {
+      const flowSteps = compliantWorkflow.replace(
+        `    steps:\n${checkoutStep}`,
+        flow,
+      );
+      expect(flowSteps, flow).not.toBe(compliantWorkflow);
+      expect(
+        scanWorkflow(fixtureFile, flowSteps).map((violation) =>
+          formatViolation(violation),
+        ),
+        flow,
+      ).toEqual([
+        expect.stringMatching(
+          /^\.github\/workflows\/fixture\.yml:17: \[unparsed\] unparsed step or action mapping: .*steps: \[/,
+        ),
+      ]);
+    }
+
+    const quotedUses = compliantWorkflow.replace(
+      '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+      '      - "uses": actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+    );
+    expect(quotedUses).not.toBe(compliantWorkflow);
+    expect(
+      scanWorkflow(fixtureFile, quotedUses).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /^\.github\/workflows\/fixture\.yml:18: \[unparsed\] unparsed step or action mapping: .*"uses": actions\/checkout@/,
+      ),
+    ]);
+
+    const flowUses = compliantWorkflow.replace(
+      checkoutStep,
+      '      { uses: evil/action@v1 }',
+    );
+    expect(flowUses).not.toBe(compliantWorkflow);
+    expect(
+      scanWorkflow(fixtureFile, flowUses).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /^\.github\/workflows\/fixture\.yml:18: \[unparsed\] unparsed step or action mapping: .*\{ uses: evil\/action@v1 \}/,
+      ),
+    ]);
+
+    const flowUsesValue = compliantWorkflow.replace(
+      '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+      '      - uses: { evil/action@v1 }',
+    );
+    expect(flowUsesValue).not.toBe(compliantWorkflow);
+    expect(
+      scanWorkflow(fixtureFile, flowUsesValue).map(
+        (violation) => violation.rule,
+      ),
+    ).toEqual(['action-pin', 'unparsed']);
+  });
+
+  it('rejects quoted or spaced permissions headers at job and top level', () => {
+    const headers = ['"permissions":', "'permissions':", 'permissions :'];
+    for (const header of headers) {
+      const jobWrite = compliantWorkflow.replace(
+        '    timeout-minutes: 5',
+        `    timeout-minutes: 5\n    ${header}\n      contents: write`,
+      );
+      expect(jobWrite, header).not.toBe(compliantWorkflow);
+      expect(
+        scanWorkflow(fixtureFile, jobWrite).map((violation) =>
+          formatViolation(violation),
+        ),
+        header,
+      ).toEqual([
+        `${fixtureFile}:18: [permission-write] unexpected write permission contents: write in job build`,
+      ]);
+
+      const idTokenWrite = compliantWorkflow.replace(
+        '    timeout-minutes: 5',
+        `    timeout-minutes: 5\n    ${header}\n      contents: read\n      id-token: write`,
+      );
+      expect(
+        scanWorkflow(fixtureFile, idTokenWrite).map((violation) =>
+          formatViolation(violation),
+        ),
+        header,
+      ).toEqual([
+        `${fixtureFile}:19: [permission-write] unexpected write permission id-token: write in job build`,
+      ]);
+
+      const flowWrite = compliantWorkflow.replace(
+        '    timeout-minutes: 5',
+        `    timeout-minutes: 5\n    ${header} { contents: write, id-token: write }`,
+      );
+      const flowViolations = scanWorkflow(fixtureFile, flowWrite);
+      expect(
+        flowViolations.map((violation) => violation.rule),
+        header,
+      ).toEqual(['permission-write', 'permission-write', 'permission-write']);
+      expect(
+        flowViolations.map((violation) => violation.line),
+        header,
+      ).toEqual([17, 17, 17]);
+      expect(
+        flowViolations.map((violation) => violation.detail),
+        header,
+      ).toEqual([
+        `job build has inline permissions "{ contents: write, id-token: write }"`,
+        'unexpected write permission contents: write in job build',
+        'unexpected write permission id-token: write in job build',
+      ]);
+
+      const topWrite = compliantWorkflow.replace(
+        'permissions:\n  contents: read',
+        `${header}\n  contents: write`,
+      );
+      expect(
+        scanWorkflow(fixtureFile, topWrite).map((violation) =>
+          formatViolation(violation),
+        ),
+        header,
+      ).toEqual([
+        `${fixtureFile}:7: [top-level-permissions] top-level permission must be contents: read only, got contents: write`,
+      ]);
+
+      const topRead = compliantWorkflow.replace(
+        'permissions:\n  contents: read',
+        `${header}\n  contents: read`,
+      );
+      expect(scanWorkflow(fixtureFile, topRead), header).toEqual([]);
+    }
+
+    const topFlow = compliantWorkflow.replace(
+      'permissions:\n  contents: read',
+      '"permissions": { contents: read }',
+    );
+    expect(
+      scanWorkflow(fixtureFile, topFlow).map((violation) => violation.rule),
+    ).toEqual(['top-level-permissions']);
+  });
+
+  it('rejects fake pinned actions and checkout text hidden in run block scalars', () => {
+    const styles = ['|', '|-', '|+', '>', '>-', '>+'];
+    const scorecardWithRun = (style: string): string =>
+      [
+        'name: Scorecard',
+        '',
+        'on:',
+        '  workflow_dispatch:',
+        '',
+        'permissions:',
+        '  contents: read',
+        '',
+        'concurrency:',
+        '  group: scorecard-${{ github.ref }}',
+        '  cancel-in-progress: true',
+        '',
+        'jobs:',
+        '  analysis:',
+        '    runs-on: ubuntu-latest',
+        '    timeout-minutes: 5',
+        '    permissions:',
+        '      contents: read',
+        '      security-events: write',
+        '      id-token: write',
+        '    steps:',
+        `      - run: ${style}`,
+        `          uses: ossf/scorecard-action@${'a'.repeat(40)} # v2.4.0`,
+      ].join('\n');
+    for (const style of styles) {
+      expect(
+        scanWorkflow(
+          '.github/workflows/scorecard.yml',
+          scorecardWithRun(style),
+        ).map((violation) => formatViolation(violation)),
+        style,
+      ).toEqual([
+        `.github/workflows/scorecard.yml:23: [unparsed] action mapping inside a block scalar is not a step: uses: ossf/scorecard-action@${'a'.repeat(40)} # v2.4.0`,
+        '.github/workflows/scorecard.yml:19: [permission-write] unexpected write permission security-events: write in job analysis',
+        '.github/workflows/scorecard.yml:20: [permission-write] unexpected write permission id-token: write in job analysis',
+      ]);
+    }
+
+    const checkoutStep =
+      '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false';
+    const runBlockCheckout = (style: string, usesLine: string): string =>
+      compliantWorkflow.replace(
+        checkoutStep,
+        `      - run: ${style}\n          ${usesLine}\n          persist-credentials: false`,
+      );
+    for (const style of styles) {
+      const unpinned = runBlockCheckout(style, 'uses: actions/checkout@v7');
+      expect(unpinned, style).not.toBe(compliantWorkflow);
+      expect(
+        scanWorkflow(fixtureFile, unpinned).map((violation) => violation.rule),
+        style,
+      ).toEqual(['unparsed', 'action-pin', 'checkout-credentials']);
+
+      const pinned = runBlockCheckout(
+        style,
+        'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+      );
+      expect(
+        scanWorkflow(fixtureFile, pinned).map((violation) => violation.rule),
+        style,
+      ).toEqual(['unparsed', 'checkout-credentials']);
+    }
+
+    for (const style of styles) {
+      const hiddenPersist = compliantWorkflow.replace(
+        '        with:\n          persist-credentials: false',
+        `        run: ${style}\n          persist-credentials: false`,
+      );
+      expect(hiddenPersist, style).not.toBe(compliantWorkflow);
+      expect(
+        scanWorkflow(fixtureFile, hiddenPersist).map((violation) =>
+          formatViolation(violation),
+        ),
+        style,
+      ).toEqual([
+        `${fixtureFile}:18: [checkout-credentials] actions/checkout must set persist-credentials: false`,
+      ]);
+    }
+  });
 });
 
 describe('CodeQL advanced configuration', () => {
@@ -1597,6 +2120,7 @@ describe('CodeQL advanced configuration', () => {
         '          queries: security-and-quality',
         '          queries: security-and-quality\n          build-mode: none',
       );
+    expect(singleLanguage).not.toBe(workflow);
     expect(buildModeProblems(singleLanguage)).toEqual([]);
   });
 
