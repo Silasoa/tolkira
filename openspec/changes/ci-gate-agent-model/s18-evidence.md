@@ -1,11 +1,9 @@
 # S18 implementer evidence
 
 Date: 2026-12-22
-Status: implementation complete; SCR/CR/STR/SEC/UXR PASSed initially, DAR
-blockers (stale post-S17 S26 budget references and the B-019 resolved-entry
-claim) plus residual cleanups were fixed by the separate S18 review fixer commit
-on top of `a1e461b`; DAR re-review is pending, so task 18.2 remains unticked and
-no review PASS is claimed for the fixer commit. Task 18.1 is ticked from Red
+Status: complete; SCR/CR/STR/SEC/UXR PASSed initially, DAR blockers fixed by
+the separate review fixer `b815832` plus docs-only `75d71e1`; DAR re-review
+PASS on `75d71e1`. Task 18.2 is ticked; task 18.1 is ticked from Red
 `e8511ad`. No release, tag, stage or publish. Meta-issue: #38.
 
 ## Commits
@@ -19,7 +17,7 @@ no review PASS is claimed for the fixer commit. Task 18.1 is ticked from Red
   options, validation, templates, docs/help, deliberate pins/parity fixture,
   budget decision, host/UXR evidence and the one Red test-defect correction
   below.
-- S18 review fixer commit on top of `a1e461b` (currently after concurrent S19
+- S18 review fixer commit `b815832` on top of `a1e461b` (after concurrent S19
   Red `7bd3c24`): resolved the DAR blockers by refreshing all forward-looking
   S26 budget references to post-S18
   measured values (`dist/cli.js` 491,892/493,000 B, 1,108 B headroom;
@@ -33,8 +31,12 @@ no review PASS is claimed for the fixer commit. Task 18.1 is ticked from Red
   Red-tree cast helpers/stale comments from the S18 unit/CLI/e2e tests (kept
   casts needed for invalid-value inputs), and added a why-comment for the
   `onerror` rewrite in `src/pdf.ts` (line comment stripped from bundles;
-  measured sizes unchanged). Task 18.2 remains unticked pending DAR re-review;
+  measured sizes unchanged). DAR re-review PASS on `75d71e1`; task 18.2 ticked;
   no release, tag, stage or publish.
+- Docs-only `75d71e1` (`docs(s18): refresh S26 slice-row interleave note (#38)`)
+  refreshed the S26 row in `design.md` (client 16,604/17,000 B unchanged since
+  S16; S15, S16, S17 then S18 interleaved after S25) with no metric or code
+  change.
 
 ## What was implemented
 
@@ -157,13 +159,15 @@ parity fixture. S20 re-baselines final 0.9.0 sizes.
   API parity, API hostile title inert with page numbers and no URL/date).
 - Full `npm run test:e2e`: 690 tests, 670 passed, 20 skipped, 0 failed (3.0 min;
   PDF tests skip on Firefox/WebKit by the existing Chromium-only guard).
-- Full `npm run check` green: 186 files, 3,959 passed, 63 skipped; coverage
-  96.49% statements / 91.76% branches / 97.34% functions / 97.56% lines; i18n
-  check, assets, typecheck, lint, knip, format check and build green.
+- Full `npm run check` green at `a1e461b`: 186 files, 3,959 passed, 63 skipped;
+  coverage 96.49% statements / 91.76% branches / 97.34% functions / 97.56%
+  lines; i18n check, assets, typecheck, lint, knip, format check and build
+  green.
 - `npm run package:check`: 100 tarball entries, publint and attw green.
 - `npm run hygiene`: ok; `npx openspec validate ci-gate-agent-model --strict`:
   valid; `npm audit`: 0 vulnerabilities; `npm run format:check`: clean.
-- Fixer re-verification (this fixer commit): S18/PDF/docs/parity focused run
+- Fixer re-verification (`b815832`; unchanged by docs-only `75d71e1`):
+  S18/PDF/docs/parity focused run
   12 files, 464 passed, 10 skipped (Windows-only skips); Chromium
   `test/e2e/pdf.spec.ts` 7/7 passed; `npm run package:check` 100 tarball entries
   with publint/attw green; `npm run hygiene` ok; strict OpenSpec valid;
@@ -176,6 +180,23 @@ parity fixture. S20 re-baselines final 0.9.0 sizes.
   (`test/final-attempt-docs-s19.test.ts`, `test/final-attempt-s19.test.ts`,
   `test/render-empty-run.test.ts`, `test/render-incident.test.ts`), with no
   S18/PDF failure.
+- Final docs-only bookkeeping commit: `npm run hygiene` ok; strict OpenSpec
+  valid; `npm run format:check` clean.
+
+## CI runs (observed)
+
+- `a1e461b`: CI `51184514947` cancelled in `e2e`/`e2e-macos` after `workflows`,
+  `check` (22/24/26), `check-windows`, `hygiene` and `package` succeeded (next
+  push); CodeQL `51184515317` success; Scorecard `51184515020` success.
+- `b815832`: CI `51187777255` cancelled (next push; `hygiene` success, other
+  jobs cancelled); CodeQL `51187777156` cancelled; Scorecard `51187777257`
+  success.
+- `75d71e1`: CI `51187893726` failure only from S19 Red tests in parent
+  `7bd3c24` (`check` jobs and `check-windows`, 16 failed / 184 passed across
+  188 test files; no S18/PDF failure; `hygiene`/`workflows` success;
+  `package`/`e2e`/`e2e-macos` skipped); CodeQL `51187893769` success;
+  Scorecard `51187893788` success.
+- Post-docs CI run pending at commit time; coordinator updates it.
 
 ## Host PDF/print evidence (rows 1–5)
 
@@ -195,9 +216,9 @@ Playwright JSON, row 4 Surefire directory and row 5 Cucumber-JSON. All passed
   MediaBox 595.91998x842.88 pt, Letter (`--pdf-format letter`) produced
   612x792 pt, both with 12 mm insets, the escaped title text and `N/M` page
   numbers on every page, preserved screenshots (row 1: 2, row 2: 1, rows 3–5:
-  0), no `about:blank`, no `Page N of M` browser footer, no output-path leak and
-  no temporary files. A `--locale de` A4 variant passed the same checks plus
-  the German `Laufdetails` label.
+  0), no `about:blank` URL, no `Page N of M` browser footer, no output-path leak
+  and no temporary files. A `--locale de` A4 variant passed the same checks
+  plus the German `Laufdetails` label.
 - Sizes: row 1 A4 5 pages/166,450 B, Letter 5/166,240 B, de 5/172,702 B; row 2
   `out.json` A4 4/157,748 B, Letter 4/158,875 B, de 4/162,380 B; row 2
   `out.ndjson` A4 4/158,563 B, Letter 4/159,621 B, de 4/163,566 B; row 3 A4
@@ -229,14 +250,15 @@ Playwright JSON, row 4 Surefire directory and row 5 Cucumber-JSON. All passed
 - Review outcome: initial SCR/CR/STR/SEC/UXR PASS; DAR failed with two blockers
   (forward-looking S26 budget references still showed post-S17 values; the
   B-019 resolved entry still claimed B-021/B-022 open). The separate S18 review
-  fixer commit on top of `a1e461b` resolved both blockers and the residual
-  cleanups (`docs/PDF.md` custom-footer B-022 open limit, obsolete Red-tree cast
-  helpers in the S18 unit/CLI/e2e tests, `onerror` rewrite why-comment in
-  `src/pdf.ts`), with no bundle/pin change. DAR re-review is pending; task 18.2
-  remains unticked until review PASS.
-- Custom print footer text remains unscheduled under B-022; tagged
-  PDF/accessibility B-027, size cap B-028, OS sandbox B-029, custom paper B-030
-  and landscape remain open/unscheduled.
+  fixer `b815832` resolved both blockers and the residual cleanups
+  (`docs/PDF.md` custom-footer B-022 open limit, obsolete Red-tree cast helpers
+  in the S18 unit/CLI/e2e tests, `onerror` rewrite why-comment in `src/pdf.ts`),
+  with no bundle/pin change; docs-only `75d71e1` refreshed the S26 slice-row
+  interleave note. DAR re-review PASS on `75d71e1`; task 18.2 ticked.
+- B-019/B-022 wording: page header/page numbers resolved in S18; fixed
+  page-number limits and custom print footer text remain unscheduled under
+  B-022. Tagged PDF/accessibility B-027, size cap B-028, OS sandbox B-029,
+  custom paper B-030 and landscape remain open/unscheduled.
 - Bundle headroom is 1,108 B (`dist/cli.js`) and 921 B (`dist/index.js`) under
   the raised ceilings; S20 re-baselines final 0.9.0 sizes and runs the packed
   host matrix.

@@ -1812,10 +1812,15 @@ body tests (no re-pin needed), and is closed.
   existing help/default print-state pins and e2e helpers/3 Chromium smoke tests;
   targeted Red run 18 failed / 186 passed; Chromium PDF e2e 3 new failed; record
   [`red-run-s18.md`](red-run-s18.md)).
-- [ ] 18.2 Implement header/footer templates and title threading; update
+- [x] 18.2 Implement header/footer templates and title threading; update
   PDF/AGENT-INTERFACE/help docs and limits; record PDF/print host rows 1–5 or
   written exception. Review set: SCR, CR, DAR, STR, SEC, UXR; commit S18.
-  Implementation done (2026-12-22), reviews pending (not yet PASS):
+  Done (2026-12-22): Red `e8511ad`, implementation `a1e461b`, separate review
+  fixer `b815832` plus docs-only `75d71e1` (S26 slice-row interleave note; full
+  SHAs in [`s18-evidence.md`](s18-evidence.md)). Reviews PASS: initial
+  SCR/CR/STR/SEC/UXR PASS; DAR blockers (stale post-S17 S26 budget references
+  and the B-019 resolved-entry claim) plus residual cleanups fixed by the
+  fixer; DAR re-review PASS on `75d71e1`.
   `PdfOptions.header?`/`pageNumbers?`/`title?` validated before engine launch
   (`header`/`pageNumbers` booleans, `title` string even when header off),
   title default `Tolkira report`/ignored without header, sanitized (controls/
@@ -1838,19 +1843,45 @@ body tests (no re-pin needed), and is closed.
   `df1f7203…` unchanged, `dist/index.d.ts` unchanged). Budget: initial
   491,908/418,095 B, reuse/compaction 491,892/418,079 B; under the recorded
   2026-12-22 lead budget decision both ceilings raised stepwise to
-  493,000/419,000 B (headroom 1,108/921 B; compat 18,696/300 B and client
-  16,604/17,000 B unchanged) with the fresh 2026-12-22 market comparison (no
+  493,000/419,000 B (headroom 1,108/921 B; compat 18,696/300 B under unchanged
+  18,715/306 B ceilings, 19/6 B; client 16,604/17,000 B, 396 B) with the fresh
+  2026-12-22 market comparison (no
   equal/superset peer; qualified smallest feature-rich single-file offline
   report on tested fixtures; peers can lead on specific axes; bundle ceiling is
   an engineering budget). One Red e2e test-defect correction recorded in
   `red-run-s18.md`/evidence: the whitespace-normalized PDF text was compared to
   a non-normalized expected title; expected normalized identically, no assertion
-  weakened. Verification: S18 targeted 21/21; Chromium `test/e2e/pdf.spec.ts`
-  7/7 including A4/Letter CLI+API header/page-number and hostile API title;
+  weakened. Verification: S18 targeted 21/21; fixer focused 12-file run 464
+  passed/10 skipped (initial 14-file run 496 passed/1 skipped); full
+  `npm run check` green at `a1e461b` (186 files, 3,959 passed, 63 skipped;
+  coverage 96.49% statements / 91.76% branches / 97.34% functions / 97.56%
+  lines), and the fixer full check reached `test:coverage` with all pre-test
+  steps green and only 16 failures in concurrent S19 Red tests (no S18/PDF
+  failure); Chromium `test/e2e/pdf.spec.ts` 7/7 including A4/Letter CLI+API
+  header/page-number and hostile API title; full `npm run test:e2e` 670
+  passed/20 skipped/0 failed; `npm run package:check` 100 tarball entries with
+  publint/attw green; `npm run hygiene` ok; strict OpenSpec valid; `npm audit`
+  0; format:check clean.
   PDF/print host rows 1–5 (six input variants, A4/Letter/German header+page
-  numbers, default report/shape parity) passed on built `dist/cli.js` with
-  pinned 0.8.0 host inputs; details in [`s18-evidence.md`](s18-evidence.md).
-  Reviews SCR/CR/DAR/STR/SEC/UXR pending; final tick waits for review PASS.
+  numbers, 12 mm insets, default report/shape parity, no `about:blank` URL,
+  no output-path leak or temporary files) passed on built `dist/cli.js` with
+  pinned 0.8.0 host inputs (built CLI not packed tarball; host suites/Maven/
+  Docker not re-run; full packed matrix at S20); details in
+  [`s18-evidence.md`](s18-evidence.md).
+  B-019/B-022 wording corrected: page header/page numbers resolved in S18;
+  fixed page-number limits and custom footer text remain under B-022; tagged
+  PDF/accessibility B-027, size cap B-028, OS sandbox B-029, custom paper B-030
+  and landscape remain open/unscheduled. S26 baseline updated post-S18 (top
+  budget note/§27). GitHub runs: `a1e461b` CI `51184514947` cancelled in
+  e2e/e2e-macos after workflows/check (22/24/26)/check-windows/hygiene/package
+  success (next push), CodeQL `51184515317` success, Scorecard `51184515020`
+  success; `b815832` CI `51187777255` cancelled (next push; hygiene success,
+  other jobs cancelled), CodeQL `51187777156` cancelled, Scorecard
+  `51187777257` success; `75d71e1` CI `51187893726` failure only from S19 Red
+  tests in parent `7bd3c24` (check jobs and check-windows, 16 failed; hygiene/
+  workflows success; package/e2e/e2e-macos skipped), CodeQL `51187893769`
+  success, Scorecard `51187893788` success. Post-docs CI run pending at commit
+  time; coordinator updates it. No release, tag, stage or publish.
 
 ## 19. S19 — B-076 final attempt label
 
