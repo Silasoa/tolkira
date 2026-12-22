@@ -351,26 +351,34 @@ and gates so each can be implemented, committed and reviewed independently.
   input-adapter host rows 1–5 or record a written approved exception; review
   set SCR CR DAR STR SEC PCA.
 - **S27 — Lightweight local visual gallery / visual history (dev tooling).**
-  Add `scripts/visual-gallery.mjs` plus npm script `visual:gallery`, using the
-  existing Playwright devDependency and the built `dist/cli.js` (no new
-  dependency, no product bundle change, no default-test browser launch, no CI
-  gate). Capture a deterministic fixture/state/viewport/color-scheme matrix from
-  the 2026-12-22 audit (demo combination, empty-statuses, tag, baseline
-  new-failure/fixed, failed-log, static; default, failed-off, preset, search
-  hit/no-match, baseline fixed, dark, 1440×900, 390×844, 320×700 + 200 % text,
-  Details, lightbox, print/static) into gitignored
-  `.tmp/visual-history/<YYYY-MM-DD>-<sha7>/` with `manifest.json` (git SHA and
-  dirty state, tag, Node/Playwright versions, engine/OS, report hashes,
-  captures with state/viewport/color-scheme/selectors/actions), a self-contained
-  local `index.html` comparing latest vs previous same-engine/OS run (relative
-  images, no network), a `latest.json` pointer and optional explicit
-  `--compare <prev>` canvas pixel-diff (`diff.png`/`diff.json`, same engine/OS
-  only, manual threshold, never in `npm run check` or CI). Unit tests cover
-  pure helpers/matrix/manifest/guard logic without heavy browser work; add a
-  workflow doc for agents (`docs/agents/visual-history.md`, linked from
-  `CONTRIBUTING.md`/`docs/README.md`). Generated screenshots/manifests stay
-  ignored and untracked; workspace `package.json` gains only the script entry
-  (packed metadata changes, 100 entries stay; no dist/runtime change).
+  Add `scripts/visual-gallery.mjs`, strict TypeScript/NodeNext declarations
+  `scripts/visual-gallery.d.mts` for test imports of exported helpers, and npm
+  script `visual:gallery`, using the existing Playwright devDependency and the
+  built `dist/cli.js` (no new dependency, no product bundle change, no
+  default-test browser launch, no CI gate). Capture a deterministic
+  fixture/state/viewport/color-scheme matrix from the 2026-12-22 audit (demo
+  combination, empty-statuses, tag, baseline new-failure/fixed, failed-log,
+  static; default, failed-off, preset, search hit/no-match, baseline fixed,
+  dark, 1440×900, 390×844, 320×700 + 200 % text, Details, lightbox,
+  print/static) into gitignored `.tmp/visual-history/<YYYY-MM-DD>-<sha7>/` base
+  run directories: when the base exists (same-day/same-sha iterations), append
+  a unique suffix and never overwrite a prior run. Each run has `manifest.json`
+  (git SHA and dirty state, tag, unique run dir/suffix, Node/Playwright
+  versions, engine/OS, report hashes, captures with
+  state/viewport/color-scheme/selectors/actions), a self-contained local
+  `index.html` comparing latest vs the previous distinct same-engine/OS run
+  found from history (relative images, no network; same-sha before/after
+  iterations work), a `latest.json` pointer updated only after success, and
+  optional explicit `--compare <prev>` canvas pixel-diff (`diff.png`/`diff.json`,
+  same engine/OS only including same-sha previous dirs, manual threshold, never
+  in `npm run check` or CI). Unit tests cover pure helpers/matrix/manifest/guard
+  logic without heavy browser work, including non-clobbering run dirs and
+  previous distinct same-engine/OS selection; add a workflow doc for agents
+  (`docs/agents/visual-history.md`, linked from
+  `CONTRIBUTING.md`/`docs/README.md`) covering same-sha before/after
+  iterations. Generated screenshots/manifests stay ignored and untracked;
+  workspace `package.json` gains only the script entry (packed metadata
+  changes, 100 entries stay; no dist/runtime change).
 - **Dependency-review-action decision:** deferred for 0.9.0 because no licence
   or dependency-diff policy has been approved; see Deferred below.
 
@@ -440,29 +448,48 @@ and gates so each can be implemented, committed and reviewed independently.
   PIR + DXR re-review PASSed on 2026-12-22 (PIR `529e357`, DXR `2beeba1`).
 - **S26 — UI audit bug-fix pass (client-side report shell; after S25, before
   S20).** From the 2026-12-22 user report/audit: normalize search queries
-  consistently so whitespace-only input/URL behaves exactly like an empty query
-  (no `?query`, all rows visible, triage/sources visible, live count and
-  highlighting agree); exclude non-DETAILS incident rows (`div.scenario`) from
-  the 20-row search auto-open cap and expanded/note counts so only real detail
-  rows count; keep `#tolkira-search-note` current after Expand all, Collapse
-  all and manual `<details>` toggles (no stale "20 of N expanded" or "open the
-  rest" when no closed visible detail remains); defer fresh-load `revealHash()`
-  until DOMContentLoaded when the document is still loading so initial
-  `#scenario-*` deep links keep focus on the target summary in Chromium, Firefox
-  and WebKit (hidden targets stay skipped per S24, `#incident` behavior
-  preserved); clean invalid/empty/duplicate/irrelevant `hide`, `tag` and
-  `query` URL params via `syncUrl` like `?change=`; hide the S14 slowest panel
-  while any shared search/tag/status/preset filter state is active (same whole-
-  panel rule as triage/sources) and restore it when cleared, with static/no-JS
-  unchanged. Keep S24/S25 semantics, static incident/server markup, summary/CI/
-  email/history/manifest/capabilities/help/version and
-  `renderIncident(..., staticMode=true)` bytes intact; no new catalog keys,
-  script file or CSS change expected. This is the third intentional default
-  non-static report/client-script byte change in 0.9.0 (via `CLIENT_SCRIPT`
-  after S24/S25; current 16,604 B / 17,000 B cap, 396 B headroom; measure early
-  and stop/report options for explicit user decision if the cap or approved
-  bundle ceilings 487,500/416,800 B would be exceeded — never raise silently).
-  Baseline change filter (`BASELINE_SCRIPT`) combined cases, UI-6 hidden-target
+  consistently so whitespace-only input normalizes to empty (no `?query`, all
+  rows visible, triage/sources visible, no note/highlights; input event runs
+  `apply()` and updates the full live count) and fresh-load `?query=%20%20`/
+  `?query=+` behaves like a normal unfiltered load (live region stays empty on
+  fresh load until an input/filter event runs `apply()`, full count after);
+  exclude non-DETAILS incident rows (`div.scenario`) from the 20-row search
+  auto-open cap and expanded/note counts so only real `details[data-scenario]`
+  rows count (helper takes only real detail rows or an explicit detail flag);
+  keep `#tolkira-search-note` current after Expand all, Collapse all and manual
+  `<details>` toggles (no stale "20 of N expanded" or "open the rest" when no
+  closed visible detail remains); defer fresh-load `revealHash()` until the
+  window `load` event when `document.readyState !== 'complete'` using
+  `window.addEventListener('load', revealHash)` (run immediately when
+  `document.readyState === 'complete'`) so initial `#scenario-*` deep links keep focus on the target
+  summary in Chromium, Firefox and WebKit (hidden targets stay skipped per S24
+  because restored URL state and baseline script apply before `load`;
+  `#incident` behavior preserved); clean recognized lowercase `hide`, `tag`
+  and `query` URL params via `syncUrl` when their effective state is empty
+  after parsing (unknown/empty values, whitespace-only query; duplicates
+  collapse) while preserving case-variant `HIDE`/`TAG`/`QUERY` keys and
+  unrelated params/hash untouched; hide the S14 slowest panel while any shared
+  search/tag/status/preset filter state is active (same whole-panel rule as
+  triage/sources; `?change=` alone leaves it visible, combined shared filter
+  hides it) and restore it when cleared, with static/no-JS unchanged. Keep
+  S24/S25 semantics, static incident/server markup, summary/CI/email/history/
+  manifest/capabilities/help/version and `renderIncident(..., staticMode=true)`
+  bytes intact; no new catalog keys, script file or CSS change expected. This is
+  the third intentional default non-static report/client-script byte change in
+  0.9.0 (via `CLIENT_SCRIPT` after S24/S25; current post-S15 16,604 B / 17,000 B
+  cap, 396 B headroom; S15 interleaved after S25 so measured bundles are
+  cli 487,391/487,500 B (109 B), index 415,483/416,800 B (1,317 B), compat
+  18,696/300 B (19/6 B)). The fixed 17,000 B client cap and compat ceilings
+  still stop/report options for explicit user decision if exceeded; per the
+  recorded 2026-12-22 lead budget decision under user autonomy, after
+  reuse/compaction the implementer may raise the `dist/cli.js` ceiling stepwise
+  (index only on measured overrun) within sensible measured bounds with the
+  fresh 2026-12-22 market comparison (no equal/superset peer; qualified
+  smallest feature-rich single-file report on tested fixtures) documented in
+  `docs/BACKLOG.md`/design/tasks and the parity fixture updated explicitly;
+  no separate user approval is needed there, but ceilings are never changed
+  silently. Baseline change filter (`BASELINE_SCRIPT`) combined cases,
+  independent slowest awareness under `?change=` alone, UI-6 hidden-target
   deep-link auto-unhide, Expand-all opening filtered-out rows, tabs roving
   tabindex and the incident-panel noise/open-attachments brainstorm remain out
   of scope with recorded backlog triggers. Full contract in design §6.9 and
@@ -558,8 +585,9 @@ re-baselined with 0.9.0; there is no automatic migration.
   in S26; trigger a user report asking for conflict cleanup or the next
   anchor/deep-link contract change, then decide clearing conflicting
   `query`/`hide`/`tag`/`change` or a visible notice with tests/docs);
-  baseline change filter combined incident-panel/toggle awareness and slowest
-  panel under `?change=` (excluded from S26; trigger next
+  baseline change filter combined incident-panel/toggle awareness and
+  independent slowest-panel awareness under `?change=` alone (a combined active
+  shared filter still hides the slowest panel; excluded from S26; trigger next
   `scripts/baseline-client.ts`/`BASELINE_SCRIPT` change or user report of row
   hidden while panel remains visible); incident-panel noise/open-attachments
   brainstorm (deferred findings: duplicated error/meta, single-incident
@@ -657,14 +685,22 @@ None.
   approval if a ceiling is exceeded); S20 adds the release `attest` workflow
   job and tests/docs without runtime/product change. S26 changes the shared
   client bundle/default non-static report bytes a third time (after S24/S25)
-  with no new dependency or server markup change, under the 17,000 B client cap
-  (16,604 B at S25; 396 B headroom) and approved bundle ceilings
-  (487,500/416,800 B; compat 18,715/306 B); if the cap or ceilings would be
-  exceeded, stop and report options for explicit user decision. S27 adds only a
-  dev script, npm script entry, unit tests and workflow docs: no new dependency,
-  no runtime/bundle change, workspace `package.json` metadata changes while
-  packed entries stay 100, and generated screenshots/manifests stay in ignored
-  `.tmp/visual-history/`. `THIRD-PARTY-NOTICES.md`
+  with no new dependency or server markup change, under the fixed 17,000 B
+  client cap (post-S15 16,604 B; 396 B headroom; S15 interleaved after S25) and
+  2026-12-22 bundle ceilings (487,500/416,800 B; compat 18,715/306 B) with
+  post-S15 measured sizes cli 487,391 B/109 B, index 415,483 B/1,317 B, compat
+  18,696/300 B (19/6 B). If the 17,000 B client cap would be exceeded, stop and
+  report options for explicit user decision; for bundle ceilings the recorded
+  2026-12-22 lead budget decision under user autonomy allows stepwise
+  `dist/cli.js` raise (index only on measured overrun) after reuse/compaction
+  with the fresh 2026-12-22 market comparison (no equal/superset peer;
+  qualified smallest feature-rich single-file report on tested fixtures)
+  documented in `BACKLOG`/design/tasks/parity, never silently. S27 adds a dev
+  script, `scripts/visual-gallery.d.mts` declarations, npm script entry, unit
+  tests and workflow docs: no new dependency, no runtime/bundle change,
+  workspace `package.json` metadata changes while packed entries stay 100, and
+  generated screenshots/manifests stay in ignored unique `.tmp/visual-history/`
+  run directories. `THIRD-PARTY-NOTICES.md`
   is expected unchanged unless a bundled dependency version changes; verify in
   S20. Changelog gets one 0.9.0 entry in S20; version literals change only in
   S20 after separate user approval for the release.
@@ -681,9 +717,11 @@ None.
   and 487,500/416,800 B ceilings (compat unchanged 18,715/306 B);
   `renderIncident(..., staticMode=true)` static markup and static report bytes
   stay byte-identical to HEAD (unless S26 records an approved CSS change);
-  S26 measures early because S25 leaves 396 B client headroom and 722/1,540 B
-  bundle headroom. S27 has no product bytes; only workspace `package.json`
-  metadata changes (100 packed entries stay).
+  S26 measures early against the post-S15 baseline (S15 interleaved after S25):
+  396 B client headroom (16,604/17,000 B) and 109/1,317 B bundle headroom
+  (487,391/487,500 B cli, 415,483/416,800 B index; compat 19/6 B). S27 has no
+  product bytes; only workspace `package.json` metadata changes (100 packed
+  entries stay).
 - Host validation: report-shell/input/email/PDF slices run the relevant
   `docs/DROP-IN-VALIDATION.md` rows (or record a written user-approved
   exception) and record host pins/results; S23 runs input-adapter rows 1–5 for
@@ -696,7 +734,7 @@ None.
   before implementation; CMP for report features; MKT before release. S26 uses
   SCR CR DAR STR UXR ILA SEC (PCA when bundle/CSS change is material, stop
   before exceeding budget); S27 uses SCR CR DAR STR SEC PSA (PCA advisory for
-  dev-tool cost).
+  dev-tool runtime cost).
 
 ## Decisions (D1–D10, D10b, D11 and D12) — D1–D10/D10b decided 2026-12-19, D11 and D12 decided 2026-12-22
 
@@ -830,26 +868,50 @@ PIR + DXR review passes, and each slice's tests are written Red first.
     after S25 and before S20) and S27 (local-first deterministic visual gallery
     and history dev tooling, not a product feature, no new dependency, no CI
     gate, not an S20 dependency). S26 scope: whitespace-only query equals empty
-    query; non-DETAILS incident rows excluded from the 20-row auto-open cap and
-    note; search note recomputed/hidden after manual expansion changes; initial
-    fresh-load deep-link focus deferred until DOMContentLoaded; canonical URL
-    cleanup for invalid/irrelevant `hide`/`tag`/`query` params; hide the S14
-    slowest panel while any shared filter state is active, restoring when
-    cleared. S26 is the third intentional default non-static report/client-
-    script byte change in 0.9.0; keep S24/S25 semantics, static/server markup
-    and static report bytes unchanged, no new catalog keys or CSS expected;
-    client cap 17,000 B with 396 B headroom (16,604 B at S25) and approved
-    bundle ceilings 487,500/416,800 B must be measured early; if exceeded, stop
-    and report options for explicit user decision. Out of scope with triggers
-    in `docs/BACKLOG.md`: UI-6 hidden-target deep-link auto-unhide/conflict
-    clearing, baseline change-filter combined incident/toggle awareness (and
-    slowest panel under `?change=`), Expand-all opening filtered-out rows,
-    tabs roving tabindex, incident-row `div.scenario` focus, and the incident
-    noise/open-attachments brainstorm. S27 scope: `scripts/visual-gallery.mjs`
-    + `npm run visual:gallery`, deterministic fixture/state/viewport matrix,
-    gitignored `.tmp/visual-history/<YYYY-MM-DD>-<sha7>/` output with
-    `manifest.json`, self-contained local `index.html`, `latest.json` pointer,
-    optional explicit `--compare <prev>` canvas pixel diff (same engine/OS
-    only), unit tests for helpers and a workflow doc for agents; generated
-    artifacts never tracked. S26/S27 contract additions require PIR + DXR review
-    before implementation.
+    query for input/URL (fresh-load whitespace URL behaves like normal
+    unfiltered load with live region empty until `apply()` runs, full count
+    after input/filter events); non-DETAILS incident rows excluded from the
+    20-row auto-open cap and note (open-row helper accepts only real details
+    rows or explicit detail flag); search note recomputed/hidden after manual
+    expansion changes; initial fresh-load deep-link focus deferred until the
+    window `load` event when `document.readyState !== 'complete'` using
+    `window.addEventListener('load', revealHash)` (run immediately when
+    `document.readyState === 'complete'`; hidden targets stay skipped because
+    restored URL state and baseline script apply before load); canonical URL cleanup via `syncUrl` for
+    recognized lowercase `hide`/`tag`/`query` params whose effective state is
+    empty (unknown/empty values, whitespace-only query; duplicates collapse)
+    while preserving case-variant `HIDE`/`TAG`/`QUERY` and unrelated params/hash
+    untouched; hide the S14 slowest panel while any shared filter state is
+    active, restoring when cleared (`?change=` alone leaves it visible; a
+    combined shared filter hides it; independent baseline awareness excluded).
+    S26 is the third intentional default non-static report/client-script byte
+    change in 0.9.0; keep S24/S25 semantics, static/server markup and static
+    report bytes unchanged, no new catalog keys or CSS expected; client cap
+    17,000 B with 396 B headroom (16,604 B measured after S15) and bundle
+    ceilings 487,500/416,800 B must be measured early (S15 interleaved after
+    S25: current measured cli 487,391/487,500 B (109 B), index
+    415,483/416,800 B (1,317 B), compat 18,696/300 B (19/6 B)); stop and report
+    options if the 17,000 B client cap would be exceeded, while bundle ceilings
+    follow the recorded 2026-12-22 lead budget decision under user autonomy
+    (reuse/compact first, stepwise `dist/cli.js` raise, index only on measured
+    overrun, fresh 2026-12-22 market comparison: no equal/superset peer,
+    qualified smallest feature-rich single-file report on tested fixtures;
+    documented in BACKLOG/design/tasks/parity; never silent, no separate user
+    approval within sensible measured bounds). Out of scope with triggers in
+    `docs/BACKLOG.md`: UI-6 hidden-target deep-link auto-unhide/conflict
+    clearing, baseline change-filter combined incident/toggle awareness and
+    independent slowest awareness under `?change=` alone, Expand-all opening
+    filtered-out rows, tabs roving tabindex, incident-row `div.scenario` focus,
+    and the incident noise/open-attachments brainstorm. S27 scope:
+    `scripts/visual-gallery.mjs` + `scripts/visual-gallery.d.mts` (strict
+    TS/NodeNext test import declarations) + `npm run visual:gallery`,
+    deterministic fixture/state/viewport matrix, gitignored non-clobbering
+    unique `.tmp/visual-history/<YYYY-MM-DD>-<sha7>[-suffix]/` run dirs with
+    `manifest.json` (unique run dir/suffix), self-contained local `index.html`,
+    `latest.json` pointer updated only after success, previous distinct
+    same-engine/OS selection from history (same-date/same-sha before/after
+    iterations work), optional explicit `--compare <prev>` canvas pixel diff
+    (same engine/OS only including same-sha previous dirs), unit tests for
+    helpers/non-clobbering/previous selection and a workflow doc for agents;
+    generated artifacts never tracked. S26/S27 contract additions require
+    PIR + DXR review before implementation.

@@ -1193,14 +1193,16 @@ asks or a locale needs them:
   Baseline change filter combined-case follow-up: `BASELINE_SCRIPT` overlays
   after `CLIENT_SCRIPT` and stays out of S24/S25/S26 scope; if the baseline
   change filter (alone or combined with shared search/status/tag filters)
-  leaves the incident row hidden while the `#incident` panel is visible, or
-  leaves the S14 slowest panel visible under `?change=`, the panels still show.
-  S25/S26 do not change that exclusion or add baseline-filter awareness to the
-  incident toggle state or slowest panel. Trigger: the next
+  leaves the incident row hidden while the `#incident` panel is visible, the
+  panels still show. `?change=` alone leaves the S14 slowest panel visible (a
+  combined active shared search/status/tag filter still hides it via the
+  shared client); independent `?change=` awareness is excluded. S25/S26 do not
+  change that exclusion or add baseline-filter awareness to the incident
+  toggle state or slowest panel. Trigger: the next
   `scripts/baseline-client.ts`/`BASELINE_SCRIPT` change or a user report of
   that combined case (row hidden while panel visible, or slowest panel under
-  `?change=`); then hide/show `#incident` and slowest panel in the baseline
-  script or a shared path and re-pin baseline assets/client bytes.
+  `?change=` alone); then hide/show `#incident` and slowest panel in the
+  baseline script or a shared path and re-pin baseline assets/client bytes.
 - **UI-6 hidden-target deep links (2026-12-22 audit, S26 contract).** A
   deep-link target hidden by URL filter state (`?hide=`, `?query=`, `?tag=`,
   `?change=`) is skipped by `revealHash()` and never auto-revealed or focused;
@@ -1338,18 +1340,30 @@ asks or a locale needs them:
   (`be8ae5c`); S24 landed at 15,977 B (+165 B, hash `f214d1d7…`); S25 landed
   at 16,604 B (+627 B over S24, hash `c13386d1…`; +38 B over the 16,566 B
   S24+S25 candidate after review round 1 removed the uncontracted live-count
-  initializer and reused the module-level incident panel). S25 measured
-  bundles: `dist/cli.js` 486,778 B (headroom 722 B), `dist/index.js` 415,260 B
-  (headroom 1,540 B), compat 18,696/300 B (headroom 19/6 B); `REPORT_CSS`
-  45,956 B (+646 B over S24, SHA-256 `a36e72d5…`). The 2026-12-22 UI-audit
+  initializer and reused the module-level incident panel). `REPORT_CSS`
+  45,956 B (+646 B over S24, SHA-256 `a36e72d5…`). S15 then interleaved after
+  S25 (email cap landed `d7cee72`/`1e3af01`), so the current post-S15 S26
+  baseline measured sizes are: `dist/cli.js` 487,391/487,500 B (109 B
+  headroom), `dist/index.js` 415,483/416,800 B (1,317 B headroom), compat
+  18,696/18,715 B and 300/306 B (19/6 B headroom). The 2026-12-22 UI-audit
   contract addition S26 is the third intentional default non-static report /
   client-script byte change in 0.9.0 (after S24/S25), with only 396 B client
-  headroom (16,604/17,000 B) and 722/1,540 B bundle headroom: the contract
-  requires estimating additions and measuring early, keeping static markup/CSS
-  unchanged unless argued, and stopping to report options for an explicit user
-  decision if the 17,000 B cap or approved 487,500/416,800 B ceilings would be
-  exceeded (never raise silently). S27 visual gallery dev tooling adds no
-  product bundle/dependency change. S20 records final measured sizes.
+  headroom (16,604/17,000 B) and 109/1,317 B bundle headroom. The fixed
+  17,000 B client cap and compat ceilings still stop/report options for an
+  explicit user decision if exceeded. Recorded lead budget decision under user
+  autonomy (2026-12-22, with the fresh 2026-12-22 public-safe market
+  comparison: no peer matching or exceeding Tolkira across all tested axes;
+  peers can lead on specific axes; qualified smallest feature-rich single-file
+  offline report on the tested shared fixtures): after reuse/compaction when
+  implementation measures need, S26 may raise the `dist/cli.js` ceiling
+  stepwise (and `dist/index.js` only on measured overrun) within sensible
+  measured bounds without separate user approval, documenting measured
+  before/after sizes and the comparison in this backlog/design/tasks/evidence
+  and updating the parity fixture/ceilings explicitly; ceilings are never
+  changed silently, compat ceilings stay unchanged, static markup/CSS stays
+  unchanged unless argued, and S20 re-baselines final 0.9.0 sizes. S27 visual
+  gallery dev tooling adds no product bundle/dependency change. S20 records
+  final measured sizes.
 - **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**
   The linear DOCTYPE scanner tracks quotes and `[...]` depth but does not skip
   XML comments or processing instructions inside an internal subset, so a rare
@@ -1488,9 +1502,10 @@ asks or a locale needs them:
     S26 (meta-issue #38): the shared client hides the whole slowest panel
     (located through `#slowest-heading`) like triage/sources while any shared
     search/tag/status/preset state is active and restores it when cleared; no
-    row-level filtering, static/no-JS unchanged. Baseline `?change=` alone or
-    combined remains excluded (see "Incident panel UX follow-ups" combined-case
-    trigger).
+    row-level filtering, static/no-JS unchanged. `?change=` alone leaves the
+    slowest panel visible; combined with an active shared filter, that shared
+    filter hides it; independent baseline `?change=` awareness remains excluded
+    (see "Incident panel UX follow-ups" combined-case trigger).
   - **Incident row focus target.** The incident scenario row is a `<div>`
     without `tabindex`, so `revealHash` scrolls to it but `focus()` is a no-op;
     the row is still reachable by its `Shown above` link. S26 fixes fresh-load
