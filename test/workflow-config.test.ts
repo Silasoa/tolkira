@@ -359,6 +359,15 @@ function scanYamlLine(
         index += 1;
         continue;
       }
+      if (char === '&' || char === '*' || char === '!') {
+        // Node-property prefixes are rejected fail-closed and skipped here so a
+        // following quoted scalar is still scanned for escapes and # content.
+        index += 1;
+        while (index < line.length && !/[\s,[\]{}]/.test(line[index] ?? '')) {
+          index += 1;
+        }
+        continue;
+      }
       if (char === '{' || char === '[' || char === ',') {
         index += 1;
         continue;
@@ -369,7 +378,7 @@ function scanYamlLine(
     }
     if (
       char === ':' &&
-      (index + 1 === line.length || /\s/.test(line[index + 1] ?? ''))
+      (index + 1 === line.length || /[\s"'[{&*!\]]/.test(line[index + 1] ?? ''))
     ) {
       atScalarStart = true;
       index += 1;
@@ -420,6 +429,139 @@ function analyzeYamlLines(
     state = scanned.next;
     return scanned.lex;
   });
+}
+
+// Simple canonical flow sequences only (e.g. `[main]`, `[22, 24, 26]`).
+const simpleFlowSequenceItemPattern = /^[A-Za-z0-9_.-]+$/;
+
+function isSimpleFlowSequence(inner: string): boolean {
+  if (inner === '') return true;
+  return inner
+    .split(', ')
+    .every((item) => simpleFlowSequenceItemPattern.test(item));
+}
+
+interface YamlStructureIssues {
+  flowMapping: boolean;
+  unsupportedFlowSequence: boolean;
+  nodeProperty: boolean;
+}
+
+// Fail closed on flow mappings and unsupported flow sequences outside GitHub
+// expressions and quoted scalars; flag node properties at scalar starts.
+function inspectYamlStructure(code: string): YamlStructureIssues {
+  const issues: YamlStructureIssues = {
+    flowMapping: false,
+    unsupportedFlowSequence: false,
+    nodeProperty: false,
+  };
+  let quote: QuoteKind | null = null;
+  let atScalarStart = true;
+  let index = 0;
+  while (index < code.length) {
+    const char = code[index] ?? '';
+    if (quote === 'single') {
+      if (char === "'") {
+        if (code[index + 1] === "'") {
+          index += 2;
+          continue;
+        }
+        quote = null;
+        atScalarStart = false;
+      }
+      index += 1;
+      continue;
+    }
+    if (quote === 'double') {
+      if (char === '\\') {
+        index += 2;
+        continue;
+      }
+      if (char === '"') {
+        quote = null;
+        atScalarStart = false;
+      }
+      index += 1;
+      continue;
+    }
+    if (char === '#' && (index === 0 || /\s/.test(code[index - 1] ?? ''))) {
+      break;
+    }
+    if (char === '$' && code[index + 1] === '{' && code[index + 2] === '{') {
+      const close = code.indexOf('}}', index + 3);
+      if (close === -1) break;
+      index = close + 2;
+      atScalarStart = false;
+      continue;
+    }
+    if (char === '{' || char === '}') {
+      issues.flowMapping = true;
+      atScalarStart = char === '{';
+      index += 1;
+      continue;
+    }
+    if (char === '[') {
+      const close = code.indexOf(']', index + 1);
+      if (close === -1) {
+        issues.unsupportedFlowSequence = true;
+        atScalarStart = true;
+        index += 1;
+        continue;
+      }
+      if (!isSimpleFlowSequence(code.slice(index + 1, close))) {
+        issues.unsupportedFlowSequence = true;
+      }
+      if (code.slice(close + 1).trim() !== '') {
+        issues.unsupportedFlowSequence = true;
+      }
+      atScalarStart = false;
+      index = close + 1;
+      continue;
+    }
+    if (char === ']') {
+      issues.unsupportedFlowSequence = true;
+      atScalarStart = false;
+      index += 1;
+      continue;
+    }
+    if (atScalarStart) {
+      if (/\s/.test(char)) {
+        index += 1;
+        continue;
+      }
+      if (
+        char === '-' &&
+        (index + 1 === code.length || /\s/.test(code[index + 1] ?? ''))
+      ) {
+        index += 1;
+        continue;
+      }
+      if (char === "'" || char === '"') {
+        quote = char === "'" ? 'single' : 'double';
+        index += 1;
+        continue;
+      }
+      if (char === '&' || char === '*' || char === '!') {
+        issues.nodeProperty = true;
+        index += 1;
+        while (index < code.length && !/[\s,[\]{}]/.test(code[index] ?? '')) {
+          index += 1;
+        }
+        continue;
+      }
+      atScalarStart = false;
+      index += 1;
+      continue;
+    }
+    if (char === ':' || char === ',') {
+      atScalarStart = true;
+      index += 1;
+      continue;
+    }
+    atScalarStart = false;
+    index += 1;
+  }
+  return issues;
 }
 
 const mappingKeyPattern =
@@ -477,15 +619,27 @@ interface BlockScalar {
   contentIndent: number | null;
 }
 
+const blockScalarKeyPattern = String.raw`(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s#:'"][^\n]*?)`;
+const blockScalarHeaderPattern = new RegExp(
+  String.raw`^(\s*)(-\s+)?${blockScalarKeyPattern}\s*:\s*(?:(?:&[^\s#]+|![^\s#]+)\s+)*([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$`,
+);
+const blockScalarItemPattern =
+  /^(\s*)-\s+(?:(?:&[^\s#]+|![^\s#]+)\s+)*([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$/;
+const blockScalarIndicatorOnlyPattern =
+  /^(\s*)(?:(?:&[^\s#]+|![^\s#]+)\s+)*([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$/;
+const emptyValueKeyPattern = new RegExp(
+  String.raw`^(\s*)(-\s+)?${blockScalarKeyPattern}\s*:\s*(?:(?:&[^\s#]+|![^\s#]+)\s*)*(?:#.*)?$`,
+);
+const emptyValueItemPattern = /^(\s*)-\s*(?:#.*)?$/;
+const looseBlockScalarHeaderPattern = new RegExp(
+  String.raw`^\s*(?:-\s+)?${blockScalarKeyPattern}\s*:\s*(?:(?:&[^\s#]+|![^\s#]+)\s+)*[|>]`,
+);
+const looseBlockScalarItemPattern = /^\s*-\s+(?:(?:&[^\s#]+|![^\s#]+)\s+)*[|>]/;
+const looseBareIndicatorPattern = /^\s*(?:(?:&[^\s#]+|![^\s#]+)\s+)*[|>]/;
+
 function blockScalarHeader(line: string): BlockScalar | null {
-  const keyed =
-    /^(\s*)(-\s+)?(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[A-Za-z0-9_.-]+)\s*:\s*(?:(?:&[^\s#]+|![^\s#]+)\s+)*([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$/.exec(
-      line,
-    );
-  const item =
-    /^(\s*)-\s+(?:(?:&[^\s#]+|![^\s#]+)\s+)*([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$/.exec(
-      line,
-    );
+  const keyed = blockScalarHeaderPattern.exec(line);
+  const item = blockScalarItemPattern.exec(line);
   if (!keyed && !item) return null;
   const keyIndent = keyed
     ? (keyed[1]?.length ?? 0) + (keyed[2]?.length ?? 0)
@@ -498,10 +652,56 @@ function blockScalarHeader(line: string): BlockScalar | null {
   };
 }
 
+function blockScalarIndicatorOnly(
+  line: string,
+): { indent: number; digit: number | undefined } | null {
+  const match = blockScalarIndicatorOnlyPattern.exec(line);
+  if (!match) return null;
+  const indicator = match[2] ?? '';
+  const digit = /\d/.exec(indicator)?.[0];
+  return {
+    indent: match[1]?.length ?? 0,
+    digit: digit === undefined ? undefined : Number(digit),
+  };
+}
+
+// Indentation of a key/item that expects its node on following lines.
+function emptyValueNodeIndent(line: string): number | null {
+  const keyed = emptyValueKeyPattern.exec(line);
+  if (keyed) {
+    return (keyed[1]?.length ?? 0) + (keyed[2]?.length ?? 0);
+  }
+  const item = emptyValueItemPattern.exec(line);
+  return item ? (item[1]?.length ?? 0) : null;
+}
+
+function looksLikeBlockScalarHeader(line: string): boolean {
+  return (
+    looseBlockScalarHeaderPattern.test(line) ||
+    looseBlockScalarItemPattern.test(line) ||
+    looseBareIndicatorPattern.test(line)
+  );
+}
+
+function previousEmptyValueNodeIndent(
+  lines: string[],
+  scalarMask: boolean[],
+  index: number,
+): number | null {
+  for (let previous = index - 1; previous >= 0; previous -= 1) {
+    if (scalarMask[previous]) return null;
+    const line = lines[previous] ?? '';
+    if (isCommentOrBlank(line)) continue;
+    return emptyValueNodeIndent(line);
+  }
+  return null;
+}
+
 // Mark block-scalar bodies so indented script text is never parsed as YAML.
 function blockScalarMask(lines: string[]): boolean[] {
   const mask = lines.map(() => false);
   let active: BlockScalar | null = null;
+  let pendingKeyIndent: number | null = null;
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
     if (active) {
@@ -527,7 +727,28 @@ function blockScalarMask(lines: string[]): boolean[] {
     }
     if (isCommentOrBlank(line)) continue;
     const header = blockScalarHeader(line);
-    if (header) active = header;
+    if (header) {
+      active = header;
+      pendingKeyIndent = null;
+      continue;
+    }
+    const indicator = blockScalarIndicatorOnly(line);
+    if (
+      indicator !== null &&
+      pendingKeyIndent !== null &&
+      indicator.indent > pendingKeyIndent
+    ) {
+      active = {
+        keyIndent: pendingKeyIndent,
+        contentIndent:
+          indicator.digit === undefined
+            ? null
+            : pendingKeyIndent + indicator.digit,
+      };
+      pendingKeyIndent = null;
+      continue;
+    }
+    pendingKeyIndent = emptyValueNodeIndent(line);
   }
   return mask;
 }
@@ -1183,6 +1404,47 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
             index + 1,
             `flow-style collection is not supported: ${line.trim()}`,
           );
+        }
+        if (!continuation) {
+          const structure = inspectYamlStructure(code);
+          if (structure.flowMapping) {
+            addUnparsed(
+              index + 1,
+              `flow-style mapping is not supported: ${line.trim()}`,
+            );
+          }
+          if (structure.unsupportedFlowSequence) {
+            addUnparsed(
+              index + 1,
+              `flow-style sequence is not a simple scalar list: ${line.trim()}`,
+            );
+          }
+          if (structure.nodeProperty) {
+            addUnparsed(
+              index + 1,
+              `YAML anchor, alias or tag is not supported: ${line.trim()}`,
+            );
+          }
+          const indicatorOnly = blockScalarIndicatorOnly(line);
+          const pendingIndent =
+            indicatorOnly === null
+              ? null
+              : previousEmptyValueNodeIndent(lines, scalarMask, index);
+          const recognizedNextLineIndicator =
+            indicatorOnly !== null &&
+            pendingIndent !== null &&
+            indicatorOnly.indent > pendingIndent;
+          if (
+            !isCommentOrBlank(line) &&
+            blockScalarHeader(line) === null &&
+            !recognizedNextLineIndicator &&
+            looksLikeBlockScalarHeader(line)
+          ) {
+            addUnparsed(
+              index + 1,
+              `unrecognized block scalar header: ${line.trim()}`,
+            );
+          }
         }
         const key = mappingKeyOf(line);
         if (key) {
@@ -2191,15 +2453,21 @@ describe('workflow contract scanner', () => {
       expect(
         flowViolations.map((violation) => violation.rule),
         header,
-      ).toEqual(['permission-write', 'permission-write', 'permission-write']);
+      ).toEqual([
+        'unparsed',
+        'permission-write',
+        'permission-write',
+        'permission-write',
+      ]);
       expect(
         flowViolations.map((violation) => violation.line),
         header,
-      ).toEqual([17, 17, 17]);
+      ).toEqual([17, 17, 17, 17]);
       expect(
         flowViolations.map((violation) => violation.detail),
         header,
       ).toEqual([
+        `flow-style mapping is not supported: ${header} { contents: write, id-token: write }`,
         `job build has inline permissions "{ contents: write, id-token: write }"`,
         'unexpected write permission contents: write in job build',
         'unexpected write permission id-token: write in job build',
@@ -2231,7 +2499,7 @@ describe('workflow contract scanner', () => {
     );
     expect(
       scanWorkflow(fixtureFile, topFlow).map((violation) => violation.rule),
-    ).toEqual(['top-level-permissions']);
+    ).toEqual(['unparsed', 'top-level-permissions']);
   });
 
   it('rejects fake pinned actions and checkout text hidden in run block scalars', () => {
@@ -3101,6 +3369,19 @@ describe('workflow contract scanner', () => {
     );
   const withEnvLines = (entries: string[]): string =>
     withJobLines('    env:', ...entries.map((entry) => `      ${entry}`));
+  const withEnvBlock = (header: string, indicator?: string): string =>
+    indicator === undefined
+      ? withJobLines(
+          '    env:',
+          `      ${header}`,
+          '        # ${{ secrets.OTHER }}',
+        )
+      : withJobLines(
+          '    env:',
+          `      ${header}`,
+          `        ${indicator}`,
+          '        # ${{ secrets.OTHER }}',
+        );
 
   it('rejects whole-context, bare and inherited secrets outside release publish', () => {
     for (const value of [
@@ -3222,6 +3503,220 @@ describe('workflow contract scanner', () => {
 
     const plainApostrophe = withEnvLines(["TOKEN: it's fine"]);
     expect(scanWorkflow(fixtureFile, plainApostrophe)).toEqual([]);
+  });
+
+  it('rejects flow mappings with JSON colons, quoted values and node properties', () => {
+    const flowLine = (line: string): string => withJobLines(`    ${line}`);
+    const failures: [string, string[]][] = [
+      [
+        'env: {"TOKEN":" # ${{ secrets.OTHER }}"}',
+        ['17:unparsed', '17:secret-scope'],
+      ],
+      ['env: {"TOKEN":"${{ secre\\u0074s.OTHER }}"}', ['17:unparsed']],
+      [
+        "env: {'TOKEN':' # ${{ secrets.OTHER }}'}",
+        ['17:unparsed', '17:secret-scope'],
+      ],
+      [
+        'env: {TOKEN: &a " # ${{ secrets.OTHER }}", OTHER: *a}',
+        ['17:unparsed', '17:secret-scope'],
+      ],
+      [
+        'env: {TOKEN: !str " # ${{ secrets.OTHER }}"}',
+        ['17:unparsed', '17:secret-scope'],
+      ],
+      ['env: {TOKEN: !!str "${{ secre\\u0074s.OTHER }}"}', ['17:unparsed']],
+      ['env: { X: [ !!str "${{ secre\\u0074s.OTHER }}" ] }', ['17:unparsed']],
+      [
+        'env: {"TOKEN":&a " # ${{ secrets.OTHER }}"}',
+        ['17:unparsed', '17:secret-scope'],
+      ],
+      ['env: {TOKEN: value}', ['17:unparsed']],
+    ];
+    for (const [line, expected] of failures) {
+      const workflow = flowLine(line);
+      expect(workflow, line).not.toBe(compliantWorkflow);
+      expect(
+        scanWorkflow(fixtureFile, workflow).map(
+          (violation) => `${violation.line}:${violation.rule}`,
+        ),
+        line,
+      ).toEqual(expected);
+    }
+
+    const escapedDetail = scanWorkflow(
+      fixtureFile,
+      flowLine('env: {"TOKEN":"${{ secre\\u0074s.OTHER }}"}'),
+    )[0]?.detail;
+    expect(escapedDetail).toContain(
+      'escaped double-quoted scalar is not supported',
+    );
+
+    const nestedValueFlow = withEnvLines(['TOKEN: prefix { a: b } suffix']);
+    expect(scanWorkflow(fixtureFile, nestedValueFlow)).toEqual([
+      expect.objectContaining({
+        line: 18,
+        rule: 'unparsed',
+        detail:
+          'flow-style mapping is not supported: TOKEN: prefix { a: b } suffix',
+      }),
+    ]);
+
+    for (const entry of [
+      'TOKEN: plain, &a value',
+      'TOKEN: nested: !str value',
+      'TOKEN: nested: *alias',
+    ]) {
+      expect(
+        scanWorkflow(fixtureFile, withEnvLines([entry])).map(
+          (violation) => `${violation.line}:${violation.rule}`,
+        ),
+        entry,
+      ).toEqual(['18:unparsed']);
+    }
+  });
+
+  it('accepts only simple canonical flow scalar sequences', () => {
+    const simple = withEnvLines([
+      'TOKEN: [main]',
+      'NEXT: [22, 24, 26]',
+      'THIRD: [gate-linux, gate-macos]',
+      'EMPTY: []',
+      'COMMENTED: [main] # note',
+    ]);
+    expect(scanWorkflow(fixtureFile, simple)).toEqual([]);
+
+    for (const entry of [
+      'TOKEN: ["main"]',
+      "TOKEN: ['main']",
+      'TOKEN: [ main ]',
+      'TOKEN: [main,dev]',
+      'TOKEN: [main,  dev]',
+      'TOKEN: [main, ]',
+      'TOKEN: [a:b]',
+      'TOKEN: [&a main]',
+      'TOKEN: [*a]',
+      'TOKEN: [!str main]',
+      'TOKEN: [!!str "main"]',
+      'TOKEN: [[main]]',
+      'TOKEN: [{ a: b }]',
+      'TOKEN: [main] trailing',
+      'TOKEN: [main\\u0064]',
+    ]) {
+      const workflow = withEnvLines([entry]);
+      expect(workflow, entry).not.toBe(compliantWorkflow);
+      const violations = scanWorkflow(fixtureFile, workflow);
+      expect(
+        violations.map((violation) => `${violation.line}:${violation.rule}`),
+        entry,
+      ).toEqual(['18:unparsed']);
+      expect(violations[0]?.detail, entry).toContain(
+        'flow-style sequence is not a simple scalar list',
+      );
+    }
+  });
+
+  it('masks next-line block scalar indicators and scans raw bodies for secrets', () => {
+    for (const style of ['|', '|-', '|+', '>', '>-', '>+', '|2', '>2-']) {
+      const workflow = withEnvBlock('TOKEN:', style);
+      expect(workflow, style).not.toBe(compliantWorkflow);
+      expect(
+        scanWorkflow(fixtureFile, workflow).map(
+          (violation) => `${violation.line}:${violation.rule}`,
+        ),
+        style,
+      ).toEqual(['20:secret-scope']);
+    }
+    const plainBody = withJobLines(
+      '    env:',
+      '      TOKEN:',
+      '        |',
+      '        echo ${{ secrets.OTHER }}',
+    );
+    expect(
+      scanWorkflow(fixtureFile, plainBody).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['20:secret-scope']);
+
+    const legitimate = withEnvLines([
+      'TOKEN: |',
+      '  # ordinary comment',
+      '  echo ok',
+    ]);
+    expect(scanWorkflow(fixtureFile, legitimate)).toEqual([]);
+  });
+
+  it('broadens block scalar headers to spaced and quoted keys and fails closed on unrecognized indicators', () => {
+    for (const header of [
+      'MY KEY: |',
+      "'MY KEY': |",
+      '"MY KEY": |',
+      '"MY:KEY": >-',
+      'KEY/WITH: |',
+      'KEY#WITH: |',
+      'KEY:WITH: |',
+    ]) {
+      const workflow = withEnvBlock(header);
+      expect(workflow, header).not.toBe(compliantWorkflow);
+      expect(
+        scanWorkflow(fixtureFile, workflow).map(
+          (violation) => `${violation.line}:${violation.rule}`,
+        ),
+        header,
+      ).toEqual(['19:secret-scope']);
+    }
+    for (const header of ['MY KEY:', "'MY KEY':", '"MY:KEY":']) {
+      const workflow = withEnvBlock(header, '|');
+      expect(
+        scanWorkflow(fixtureFile, workflow).map(
+          (violation) => `${violation.line}:${violation.rule}`,
+        ),
+        header,
+      ).toEqual(['20:secret-scope']);
+    }
+
+    const invalidSameLine = scanWorkflow(
+      fixtureFile,
+      withEnvBlock('TOKEN: |bad'),
+    );
+    expect(
+      invalidSameLine.map((violation) => `${violation.line}:${violation.rule}`),
+    ).toEqual(['18:unparsed']);
+    expect(invalidSameLine[0]?.detail).toContain(
+      'unrecognized block scalar header',
+    );
+
+    const invalidNextLine = withJobLines(
+      '    env:',
+      '      TOKEN:',
+      '        |bad',
+      '        # ${{ secrets.OTHER }}',
+    );
+    expect(
+      scanWorkflow(fixtureFile, invalidNextLine).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['19:unparsed']);
+
+    const sameIndentIndicator = withJobLines(
+      '    env:',
+      '      TOKEN:',
+      '      |',
+      '      # ${{ secrets.OTHER }}',
+    );
+    expect(
+      scanWorkflow(fixtureFile, sameIndentIndicator).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['19:unparsed']);
+
+    const bareIndicator = withJobLines('    |', '      # ${{ secrets.OTHER }}');
+    expect(
+      scanWorkflow(fixtureFile, bareIndicator).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['17:unparsed']);
   });
 });
 
