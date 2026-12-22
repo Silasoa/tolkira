@@ -1319,7 +1319,7 @@ body tests (no re-pin needed), and is closed.
 
 ## 11. S11 — OpenSSF Scorecard workflow (publishes public results)
 
-- [ ] 11.1 Before pinning tests or action SHAs, verify exact upstream Scorecard
+- [x] 11.1 Before pinning tests or action SHAs, verify exact upstream Scorecard
   publishing permissions/restrictions from official docs/action metadata and
   record evidence: required top-level read-only permissions/restrictions (no
   write permissions or env/defaults), required job permissions including
@@ -1337,7 +1337,25 @@ body tests (no re-pin needed), and is closed.
   `publish_results: true`, results/upload-sarif wiring, timeout, no
   secrets/`pull_request_target`, and the recorded upstream publishing
   restrictions; keep workflow scan tests green.
-- [ ] 11.2 Add `.github/workflows/scorecard.yml` with upstream-verified
+  Done: upstream evidence recorded in `163f4f7`
+  (`s11-upstream-evidence.md`, retrieved 2026-12-22 from official docs/action
+  metadata/source): pins `ossf/scorecard-action` v2.6.0
+  `23f22cd43608bae7a1f1fa2603d7314dee9538a5`, `actions/checkout` v7.0.1
+  `3d3c42e5aac5ba805825da76410c181273ba90b1`, `github/codeql-action/upload-sarif`
+  v4.39.7 `536ab0cf61cdc964bbc218ac93b5274e7c297b2c`; top-level `contents: read`
+  only with no top-level write/env/defaults; job `contents: read`,
+  `security-events: write` and job-scoped `id-token: write`; `actions: read`
+  not required and omitted for this public repository; no job
+  env/defaults/containers/services/run steps, one Ubuntu hosted runner,
+  approved action allowlist (checkout, scorecard-action, upload-sarif);
+  `workflow_dispatch` upstream-experimental (dispatch on `main`);
+  `fail_on_publish_error: false` keeps publish failures non-fatal and findings
+  alone do not fail CI; `cache-mode` omitted (actionlint 1.7.12 rejects it);
+  public API/badge/viewer endpoints recorded; expected Branch-Protection finding
+  for unprotected `main` documented with no branch-protection/ruleset change.
+  TDD-Red `bb06e20` added 24 new Scorecard tests failing for the missing
+  workflow while 87 existing tests passed (`red-run-s11.md`).
+- [x] 11.2 Add `.github/workflows/scorecard.yml` with upstream-verified
   SHAs/comments and `publish_results: true` + job-scoped `id-token: write`,
   based on the recorded 11.1 evidence; verify public Scorecard API/badge
   publication and experimental `workflow_dispatch` behavior, recording any
@@ -1349,6 +1367,38 @@ body tests (no re-pin needed), and is closed.
   SECURITY/ARCHITECTURE/CONTRIBUTING docs and S20 backlog (B-073 notes
   Scorecard public publishing, no new weekly cron). Review set: SCR, CR, DAR,
   STR, SEC; commit S11.
+  Done: implementation `9bb103a` (workflow + SECURITY/CONTRIBUTING/ARCHITECTURE/
+  BACKLOG docs + workflow-list pins), permissions docs `8538523`, fixer
+  `43162bb` (design slice-map row, generic pin contract per "Pins stay current"
+  plus Dependabot-style regression, default-branch guard/push-filter hardening,
+  top-level concurrency wording, S12 badge note, split test-file trigger note;
+  112 workflow tests). Verification at `43162bb` (2026-12-22):
+  `npx vitest run test/workflow-config.test.ts` 112 passed; `npm run check`
+  160 files / 3,737 passed / 58 skipped, coverage 95.88/90.3/97.2/96.99;
+  `npm run hygiene` ok (1,105 tracked files / 838 commits at `43162bb`);
+  `npm run package:check` 100 entries; `openspec validate ci-gate-agent-model
+  --strict` valid; `npm audit` 0 vulnerabilities; actionlint 1.7.12 exit 0;
+  zizmor 1.33.1 `--offline --persona=regular` no findings (6 ignored, 13
+  suppressed). Scorecard public evidence: runs `51055217983` (push `9bb103a`),
+  `51055476533` (`workflow_dispatch` `9bb103a`, experimental publishing
+  verified on `main`), `51056139271` (push `8538523`), `51059841905` (push
+  `43162bb`) all success; public API
+  `https://api.scorecard.dev/projects/github.com/Silasoa/tolkira` HTTP 200
+  score 5.9 at commit `43162bb` (2026-12-22T12:40:41Z; earlier `8538523`
+  publication 12:22:06Z), badge and viewer HTTP 200, Scorecard SARIF/code-
+  scanning analyses present (local, online-scm, branch-protection categories;
+  expected Branch-Protection warning for unprotected `main`). Reviews final
+  state: STR PASS (`8538523`), SEC PASS (`8538523`; re-review PASS `43162bb`),
+  SCR/CR/DAR initial blockers fixed in `43162bb` and re-reviews PASS on
+  `43162bb`. CI: run `51056139316` on `8538523` had an unrelated transient
+  Node-22 failure in `test/display-uri-perf-s9.test.ts:522` (heap 342.4 vs
+  <320 MiB); `check (22)` passed on `43162bb` (CI `51059841826`), where as
+  observed hygiene, workflows, check (22/24/26), check-windows and package jobs
+  succeeded, the e2e job succeeded (completed 12:48:50Z), and e2e-macos was
+  still queued with the overall run queued at check time; CodeQL
+  `51059841862` and Scorecard `51059841905` on `43162bb` succeeded. The
+  post-docs CI run/evidence is appended by the coordinator if pending. No
+  release, tag, stage or publish is claimed.
 
 **Product wins, docs cleanup and release**
 

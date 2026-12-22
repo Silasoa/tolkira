@@ -1868,7 +1868,7 @@ Add `.github/workflows/scorecard.yml`:
   `s11-upstream-evidence.md`); actionlint/zizmor must pass on the publishing
   workflow without unreasoned suppressions; verify their handling of
   `publish_results`/OIDC permissions during implementation.
-- **Test-file trigger:** the Scorecard contract suite adds ~1,800 lines to
+- **Test-file trigger:** the Scorecard contract suite adds ~1,950 lines to
   `test/workflow-config.test.ts`. The next workflow-test addition splits the
   Scorecard suite into its own test file (for example
   `test/scorecard-workflow.test.ts`) and keeps shared scanner helpers in

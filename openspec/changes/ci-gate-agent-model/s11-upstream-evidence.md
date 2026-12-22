@@ -389,9 +389,11 @@ rulesets, and the finding is documented rather than suppressed.
 
 - Triggers: `push: branches: [main]`, `workflow_dispatch`; no `schedule`, no
   `pull_request`/`pull_request_target`.
-- Top-level permissions: `contents: read` only; no top-level env/defaults.
-- Job: one Ubuntu job (`runs-on: ubuntu-latest`), `timeout-minutes`,
-  `concurrency`, no job env/defaults/container/services, no `run:` steps.
+- Top-level permissions: `contents: read` only; top-level `concurrency`; no
+  top-level env/defaults.
+- Job: one Ubuntu job (`runs-on: ubuntu-latest`), job-level `timeout-minutes`,
+  no job env/defaults/container/services, no `run:` steps (concurrency stays
+  workflow-level, not job-level).
 - Job permissions: `contents: read`, `security-events: write`,
   `id-token: write`; no `actions: read`; no other job with `id-token: write`;
   no secrets/`NPM_TOKEN`.
