@@ -8,7 +8,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
-import { mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, open, readFile, readdir, rm, stat } from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -237,21 +237,34 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-function serve(root) {
+async function readStatic(file) {
+  let handle = await open(file, 'r');
+  try {
+    if ((await handle.stat()).isDirectory()) {
+      await handle.close();
+      file = path.join(file, 'index.html');
+      handle = await open(file, 'r');
+    }
+    return { file, body: await handle.readFile() };
+  } finally {
+    await handle.close().catch(() => undefined);
+  }
+}
+
+export function serve(root) {
   const server = http.createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://127.0.0.1');
       let file = path.join(root, decodeURIComponent(url.pathname));
       if (!path.resolve(file).startsWith(path.resolve(root)))
         throw new Error('outside root');
-      if ((await stat(file)).isDirectory())
-        file = path.join(file, 'index.html');
-      const body = await readFile(file);
+      const served = await readStatic(file);
+      file = served.file;
       response.writeHead(200, {
         'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream',
         'Cache-Control': 'no-store',
       });
-      response.end(body);
+      response.end(served.body);
     } catch {
       response.writeHead(404, { 'Content-Type': 'text/plain' });
       response.end('not found');

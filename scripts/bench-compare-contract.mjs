@@ -2,7 +2,7 @@
 // Kept separate from measurement so fast tests import this without Playwright.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -588,6 +588,18 @@ export function buildFixtureData(total, host = currentFixtureHost()) {
   };
 }
 
+// Removes a stale target (including a symlink or hard link) without touching
+// its target, then creates exclusively with owner-only mode.
+async function writeExclusive(file, body) {
+  await rm(file, { force: true });
+  const handle = await open(file, 'wx', 0o600);
+  try {
+    await handle.writeFile(body);
+  } finally {
+    await handle.close();
+  }
+}
+
 export async function ensureFixtures(
   total,
   { fixturesRoot, host = currentFixtureHost() },
@@ -598,8 +610,8 @@ export async function ensureFixtures(
   const data = buildFixtureData(total, host);
   const messagesFile = path.join(dir, 'messages.ndjson');
   const legacyFile = path.join(legacyDir, 'legacy.json');
-  await writeFile(messagesFile, data.messagesText);
-  await writeFile(legacyFile, data.legacyText);
+  await writeExclusive(messagesFile, data.messagesText);
+  await writeExclusive(legacyFile, data.legacyText);
   return {
     total,
     messagesFile,
@@ -670,7 +682,6 @@ export async function writeRunners(
   deps = {},
 ) {
   const mkdirFn = deps.mkdirFn ?? mkdir;
-  const writeFileFn = deps.writeFileFn ?? writeFile;
   const pkg = (name) =>
     pathToFileURL(path.join(workdir, 'node_modules', name)).href;
   const all = {
@@ -719,7 +730,7 @@ await generate({ jsonDir, reportPath, reportName: 'Benchmark', openReportInBrows
   if (files.length === 0) return;
   await mkdirFn(runnersDir, { recursive: true });
   for (const { name, body } of files) {
-    await writeFileFn(path.join(runnersDir, name), body);
+    await writeExclusive(path.join(runnersDir, name), body);
   }
 }
 

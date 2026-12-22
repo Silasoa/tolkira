@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, open, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -310,7 +310,14 @@ try {
   );
   const elapsedMs = Math.round(performance.now() - started);
   const summary = JSON.parse(stdout);
-  const htmlBytes = (await stat(output)).size;
+  const outputHandle = await open(output, 'r');
+  let htmlBuffer;
+  try {
+    htmlBuffer = await outputHandle.readFile();
+  } finally {
+    await outputHandle.close();
+  }
+  const htmlBytes = htmlBuffer.byteLength;
   const maxMs = count <= 1000 ? 1000 : 3000;
   const maxBytes = count <= 1000 ? 5 * 1024 * 1024 : 20 * 1024 * 1024;
 
@@ -325,7 +332,7 @@ try {
       `Expected ${expectedSteps} steps, got ${summary.counts.steps.total}`,
     );
   }
-  const html = await readFile(output, 'utf8');
+  const html = htmlBuffer.toString('utf8');
   const openScenarios = (
     html.match(/<details class="scenario"[^>]* open>/g) ?? []
   ).length;
