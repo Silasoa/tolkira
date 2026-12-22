@@ -1,5 +1,5 @@
-import { readFile, stat } from 'node:fs/promises';
-import type { Stats } from 'node:fs';
+import { constants } from 'node:fs';
+import { open, type FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import type { ReportSummary } from '../summary.js';
 import { isFeatureLike } from '../input/detect.js';
@@ -138,13 +138,9 @@ export async function resolveInputs(
   warnings: string[],
 ): Promise<string[]> {
   const jsonFile =
-    typeof options.jsonFile === 'string' && options.jsonFile.trim()
-      ? options.jsonFile.trim()
-      : undefined;
+    typeof options.jsonFile === 'string' ? options.jsonFile.trim() : '';
   const jsonDir =
-    typeof options.jsonDir === 'string' && options.jsonDir.trim()
-      ? options.jsonDir.trim()
-      : undefined;
+    typeof options.jsonDir === 'string' ? options.jsonDir.trim() : '';
 
   if (jsonFile && jsonDir) {
     warnings.push('jsonFile and jsonDir are both set; using jsonFile');
@@ -154,7 +150,7 @@ export async function resolveInputs(
   }
   if (jsonFile) return [jsonFile];
 
-  const files = (await collectReportFiles(jsonDir!)).filter(
+  const files = (await collectReportFiles(jsonDir)).filter(
     (file) => path.extname(file).toLowerCase() === '.json',
   );
   if (files.length === 0) {
@@ -164,34 +160,51 @@ export async function resolveInputs(
 
   const valid: string[] = [];
   let totalBytes = 0;
-  for (const file of files) {
-    let info: Stats;
+  const bad = (file: string, error: unknown) =>
+    warnings.push(
+      `skipped invalid JSON file ${file}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  for (const f of files) {
+    let handle: FileHandle | undefined,
+      size = 0;
     try {
-      info = await stat(file);
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      warnings.push(`skipped invalid JSON file ${file}: ${detail}`);
-      continue;
-    }
-    if (info.size > MAX_TOTAL_INPUT_BYTES) {
-      warnings.push(`skipped oversized JSON file ${file}: over 100 MB`);
-      continue;
-    }
-    totalBytes = addInputBytes(totalBytes, info.size);
-    try {
-      const parsed: unknown = JSON.parse(
-        stripBom(await readFile(file, 'utf8')),
-      );
-      if (
-        !Array.isArray(parsed) ||
-        !parsed.every((entry) => isFeatureLike(entry))
-      ) {
-        throw new Error('not a feature array');
+      try {
+        handle = await open(f, constants.O_RDONLY | constants.O_NONBLOCK);
+        const info = await handle.stat();
+        if (!info.isFile()) throw new Error('not a regular file');
+        size = info.size;
+      } catch (error) {
+        bad(f, error);
+        continue;
       }
-      valid.push(file);
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      warnings.push(`skipped invalid JSON file ${file}: ${detail}`);
+      if (size > MAX_TOTAL_INPUT_BYTES) {
+        warnings.push(`skipped oversized JSON file ${f}: over 100 MB`);
+        continue;
+      }
+      totalBytes = addInputBytes(totalBytes, size);
+      try {
+        const buffer = Buffer.alloc(size);
+        let pos = 0;
+        while (pos < size) {
+          const { bytesRead } = await handle.read(buffer, pos, size - pos, pos);
+          if (!bytesRead) break;
+          pos += bytesRead;
+        }
+        const parsed: unknown = JSON.parse(
+          stripBom(buffer.toString('utf8', 0, pos)),
+        );
+        if (
+          !Array.isArray(parsed) ||
+          !parsed.every((entry) => isFeatureLike(entry))
+        ) {
+          throw new Error('not a feature array');
+        }
+        valid.push(f);
+      } catch (error) {
+        bad(f, error);
+      }
+    } finally {
+      if (handle) await handle.close().catch(() => undefined);
     }
   }
   if (valid.length === 0) {

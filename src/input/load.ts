@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { readFile, stat } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { Envelope } from '@cucumber/messages';
 import { realPathOf } from '../path-identity.js';
+import { readCappedText } from '../sidecar.js';
 import { compareText } from '../text.js';
 import { detectInput } from './detect.js';
 import { parseLegacyJson, parseLegacyValue } from './legacy.js';
@@ -139,17 +140,23 @@ export async function loadResolvedInputs(
   let totalBytes = 0;
 
   for (const [index, input] of ordered.entries()) {
-    const info = await stat(input.file);
-    // Re-check after stat so a path swapped since resolution cannot be read.
-    if (!info.isFile()) {
-      throw new Error(`Unsupported input: ${input.file}`);
-    }
-    // Per-file DoS guard before the read; the total cap applies later to
-    // unique loaded content only.
-    if (info.size > MAX_TOTAL_INPUT_BYTES) {
-      throw new Error(INPUT_CAP_ERROR);
-    }
-    const content = await readFile(input.file, 'utf8');
+    let size = 0;
+    const content = await readCappedText(input.file, {
+      reject: (reason) => {
+        throw new Error(
+          reason === 'not a regular file'
+            ? `Unsupported input: ${input.file}`
+            : INPUT_CAP_ERROR,
+        );
+      },
+      cap: MAX_TOTAL_INPUT_BYTES,
+      capReason: INPUT_CAP_ERROR,
+      decoding: 'lossy',
+      stripBom: false,
+      onSize: (value) => {
+        size = value;
+      },
+    });
     const hash = createHash('sha256').update(content).digest('hex');
     if (seenContent.has(hash)) {
       // A scanned copy may already have seen the content. An explicitly named
@@ -183,7 +190,7 @@ export async function loadResolvedInputs(
     // A skip creates no group, so a skipped or empty-shard file counts in
     // neither inputFiles nor the total cap.
     if (decision.kind === 'skip') continue;
-    totalBytes = addInputBytes(totalBytes, info.size);
+    totalBytes = addInputBytes(totalBytes, size);
     let parsed: Envelope[] = [];
     let skippedAttachments = 0;
 
@@ -236,7 +243,7 @@ export async function loadResolvedInputs(
 
     groups.push({
       file: input.file,
-      bytes: info.size,
+      bytes: size,
       envelopes: parsed,
       skippedAttachments,
     });

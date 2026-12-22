@@ -16,14 +16,15 @@ export interface ReadCappedTextOptions {
   capReason: string;
   /** How the read bytes become text; the two sidecar policies differ. */
   decoding: SidecarDecoding;
+  /** Keep one leading U+FEFF instead of stripping it. */
+  stripBom?: boolean;
+  /** Receives the descriptor size after shape/cap checks and before reading. */
+  onSize?: (size: number) => void;
 }
 
 /**
- * Opens a sidecar read-only and non-blocking, requires a regular file at
- * or below the cap, reads at most the descriptor's size and strips
- * exactly one leading U+FEFF. I/O failures — including ENOENT — are
- * thrown raw for the caller to wrap with its own prefix; shape and byte
- * rejections go through `reject`.
+ * Opens non-blocking, checks regular/cap, reads at most descriptor size and
+ * strips one leading BOM unless `stripBom` is false; I/O errors throw raw.
  */
 export async function readCappedText(
   file: string,
@@ -36,6 +37,7 @@ export async function readCappedText(
     const info = await handle.stat();
     if (!info.isFile()) options.reject('not a regular file');
     if (info.size > options.cap) options.reject(options.capReason);
+    options.onSize?.(info.size);
     const size = info.size;
     const buffer = Buffer.alloc(size);
     let offset = 0;
@@ -61,6 +63,7 @@ export async function readCappedText(
     } else {
       text = buffer.toString('utf8', 0, offset);
     }
+    if (options.stripBom === false) return text;
     // Exactly one leading UTF-8 BOM.
     return text.codePointAt(0) === 0xfeff ? text.slice(1) : text;
   } finally {
