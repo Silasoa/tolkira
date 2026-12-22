@@ -16,9 +16,9 @@ are green and the slice has failing tests written by the TDD-Red worker. The
 implementer
 makes those tests green without deleting, skipping or loosening them and adds
 missing tests. Task IDs are labels: execution order runs §23 (S22) and §24
-(S23) after S12 and before §21 (S20), §25 (S24) after/parallel with S14 on
-disjoint files and before §21 (S20), §26 (S25) after S24 and before §21 (S20),
-and §21 waits for S21, S22, S23, S24 and S25. Historical 2026-12-19 token-scope records in §0/§10/§11 remain as recorded;
+(S23) after S12 and before §21 (S20), §25 (S24) after S14 (`be8ae5c`) and
+before §21 (S20), §26 (S25) after S24 (shared files/pins; no parallel S24/S25)
+and before §21 (S20), and §21 waits for S21, S22, S23, S24 and S25. Historical 2026-12-19 token-scope records in §0/§10/§11 remain as recorded;
 D11/S20 task 21.4 updates the current contract to allow job-scoped
 `id-token: write` additionally in the release `attest` job and
 `attestations: write` (plus upstream-verified optional `artifact-metadata:
@@ -86,14 +86,26 @@ status filter hides failed scenario rows but leaves the server-rendered
 `#incident` panel visible (same root cause for search/tag/status/preset); a
 user clarification then asked for the incident panel to be collapsible
 (default expanded, toggle button, static/no-JS/print expanded). S24 (§25) and
-S25 (§26) are small client/report slices added to this contract: S24 runs
-after/parallel with S14 on disjoint files, S25 runs after S24 (same files and
-pins), both run before §21 (S20), and §21 waits for S21, S22, S23, S24 and
-S25. The 2026-12-22 user-approved 0.9.0 bundle ceilings are `dist/cli.js`
-487,500 B and `dist/index.js` 416,800 B (compat unchanged 18,715/306 B),
-covering S14/S24/S25; update the parity fixture/ceilings intentionally with
-those values and record measured sizes. S24/S25 contract additions require
-PIR + DXR before code (not yet run).
+S25 (§26) are small client/report slices added to this contract with actual
+sequence S14 (`be8ae5c`) -> S24 -> S25 (no parallel S24/S25); both run before
+§21 (S20), and §21 waits for S21, S22, S23, S24 and S25. They share sequential
+ownership of `src/render/report-client.ts`, generated
+`src/render/client-bundle.ts`, `test/e2e/incident.spec.ts`, i18n locales/
+catalogs (`src/i18n/locales/en.json`, `de.json`, generated
+`src/i18n/catalogs.ts`), docs (`DESIGN.md`, `GLOSSARY.md`,
+`docs/ARCHITECTURE.md`, `docs/I18N.md`, `docs/BACKLOG.md`,
+`docs/DROP-IN-VALIDATION.md`), parity fixtures/tests and S25's `report.css`/
+generated `styles.ts`; S24 runs first, S25 extends the same files/pins next.
+On 2026-12-22 the user approved raising the client-script budget from 16,000 B
+to 17,000 B (`scripts/build-search.mjs` `MAX_BYTES` and deliberate `< 17_000`
+pins in `test/client-bundle.test.ts`, `test/render-print.test.ts`,
+`test/render-baseline-filter.test.ts`; current `CLIENT_SCRIPT` 15,812 B, S24
++166 B -> 15,978 B, S24+S25 +754 B -> 16,566 B). The 2026-12-22 user-approved
+0.9.0 bundle ceilings are `dist/cli.js` 487,500 B and `dist/index.js`
+416,800 B (compat unchanged 18,715/306 B), covering S14/S24/S25; update the
+parity fixture/ceilings intentionally with those values and record measured
+sizes. S24/S25 contract additions require PIR + DXR re-review before code
+(pending; no PASS claim).
 
 **Core CI-Gate + Agent-Modell (S1–S6)**
 
@@ -1653,12 +1665,12 @@ body tests (no re-pin needed), and is closed.
 ## 21. S20 — Release preparation — only after all slices including S21, S22, S23, S24 and S25 are reviewed and green
 
 Task-ID note: execution order runs §23 (S22), §24 (S23), §25 (S24) and §26
-(S25) before this §21 (S20); S24 runs after/parallel with S14 on disjoint
-files, S25 runs after S24, and §21 waits for S21, S22, S23, S24 and S25 green
-and reviewed. PIR and DXR blind
+(S25) before this §21 (S20); S14 landed at `be8ae5c`, S24 runs after S14 and
+S25 runs sequentially after S24 (shared files/pins; no parallel S24/S25), and
+§21 waits for S21, S22, S23, S24 and S25 green and reviewed. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
-4d53117, clarifications aad9f9d); the S24/S25 contract additions require their
-own PIR + DXR pass before code (not yet run). The 2026-12-22 user approvals allowed B-097
+4d53117, clarifications aad9f9d); the S24/S25 contract additions require PIR +
+DXR re-review before code (pending; no PASS claim). The 2026-12-22 user approvals allowed B-097
 golden-fixture dismissals in S23 only after test-code fixes and verification
 (executed on 2026-12-22 in S23: 12 alerts dismissed and read back), and
 enable GitHub immutable releases in S20 only after release-workflow
@@ -2543,43 +2555,67 @@ default-setup instances #3/#6 remain open; bundles within ceilings).
   sub-commits referencing #38. Verify CodeQL alerts post-push via read-only API
   before marking B-095/B-096/B-097 resolved; workers do not close issues.
 
-## 25. S24 — Incident panel follows active filters (client-only bug fix, before S20)
+## 25. S24 — Incident panel follows active filters (client-only bug fix, after S14, before S20)
 
 Task-ID note: added 2026-12-22 from a user report: deselecting the Failed
 status filter hides failed scenario rows but the server-rendered "What
 happened" incident panel (`#incident`) stays visible; root cause verified in
 `src/render/report-client.ts` `apply()`, which never hides `#incident`, so
 search/tag/status/preset filters can likewise leave it visible when its row is
-hidden. S24 is a small client-only bug fix: it runs after/parallel with S14 on
-disjoint files and before §21 (S20); §21 waits for S24. S24 owns
-`src/render/report-client.ts`, generated `src/render/client-bundle.ts`, its e2e
-test file(s) and the intentional client-script/default-report byte pin updates
-below. If S14 has not landed, coordinate S14's Red pin updates
-(`test/slowest-s14.test.ts`, `test/slowest-cli-s14.test.ts`) and the
-2026-12-22 user-approved bundle ceilings 487,500 B (`dist/cli.js`) / 416,800 B
-(`dist/index.js`) (compat unchanged 18,715/306 B) with S14; update the parity
-fixture/ceilings intentionally with those approved values and record measured
-sizes. S24's contract addition requires PIR + DXR before code (not yet run).
-Baseline change filter (`scripts/baseline-client.ts`/`BASELINE_SCRIPT`) is out
-of scope; record a backlog follow-up trigger if it should also hide the panel.
-No new catalog keys, no server markup change, no new script file.
+hidden. S14 landed at `be8ae5c`; S24 runs after S14 and before §21 (S20), S25
+runs after S24 (shared files/pins; no parallel S24/S25), and §21 waits for S24
+and S25. S24 owns `src/render/report-client.ts`, generated
+`src/render/client-bundle.ts`, `test/e2e/incident.spec.ts` (rewriting its two
+old filter tests below), its e2e/unit test files, stale English catalog
+descriptions in `src/i18n/locales/en.json` for
+`client.empty`/`report.noMatches` (messages/catalogs unchanged), docs
+(`DESIGN.md`, `GLOSSARY.md`, `docs/ARCHITECTURE.md`, `docs/I18N.md`,
+`docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`) and the intentional
+client-script/default-report byte pin updates below. Shared sequential S24/S25
+files include i18n locales/catalogs, `docs/I18N.md`, `docs/ARCHITECTURE.md`,
+parity fixtures/tests, `test/e2e/incident.spec.ts` and S25's generated
+`src/render/styles.ts`; S25 starts only after S24 lands. Client-script budget
+(user-approved 2026-12-22): 17,000 B cap (raised from 16,000 B;
+`scripts/build-search.mjs` `MAX_BYTES` and deliberate `< 17_000` test pins
+updated with this contract); current `CLIENT_SCRIPT` is 15,812 B, S24 measured
++166 B -> 15,978 B, S24+S25 +754 B -> 16,566 B. The 2026-12-22 user-approved
+bundle ceilings are 487,500 B (`dist/cli.js`) / 416,800 B (`dist/index.js`)
+(compat unchanged 18,715/306 B); update the parity fixture/ceilings
+intentionally with those approved values and record measured sizes. Baseline
+change filter (`scripts/baseline-client.ts`/`BASELINE_SCRIPT`) is out of scope:
+if the baseline change filter (alone or combined with shared filters) hides
+the incident row while the `#incident` panel is visible, record the backlog
+follow-up trigger wording (row hidden while panel visible) in
+`docs/BACKLOG.md`/design; do not edit the baseline script here. No new catalog
+keys, no server markup change, no new script file; `renderIncident(...,
+staticMode=true)` stays byte-identical to HEAD. S24's contract addition
+requires PIR + DXR re-review before code (pending; no PASS claim).
 
-- [ ] 25.1 TDD-Red: add failing Playwright e2e tests (extend
-  `test/e2e/failed-only.spec.ts` or one focused spec) for: Failed status chip
-  off hides the failed incident row and `#incident` and on restores both;
-  failed-only preset keeps a failed incident panel visible and hides a
-  non-failed incident panel while its row is hidden, restoring on preset off;
-  search query matching/mismatching the incident (text, tag-expression and
-  group search) hides/shows the panel and clearing restores; tag filter
-  match/mismatch; status-chip combinations and URL-restored `?query=`, `?tag=`,
-  `?hide=` state; empty-results state (panel hidden, empty copy visible, live
-  count zero) and incident-hidden-while-other-rows-visible; static and no-JS
-  reports keep the server-rendered panel visible and unchanged; no-filter
-  visibility, expand/collapse and anchors/hash reveal (hidden panel not forced
-  visible); 320 px/200 % text zoom and dark mode with no overflow, layout gap
-  or focusable hidden content; existing triage/sources/live-count/empty-state
-  behavior unchanged. Record Red failures in `red-run-s24.md`; do not
-  implement production code.
+- [ ] 25.1 TDD-Red: add failing Playwright e2e tests in
+  `test/e2e/incident.spec.ts` (owned by S24) and rewrite its two old tests:
+  `keeps the panel and its triage link under an active filter` -> search
+  no-match hides the incident row and `#incident`, empty-results copy stays
+  visible with live count zero, clearing restores row and panel, triage stays
+  hidden while filtered; `keeps the panel under the failed-only and tag
+  filters` -> failed-only keeps the failed incident row/panel visible, a
+  non-failed incident panel hides when its row is hidden, a matching tag keeps
+  the panel visible and a tag mismatch hides the incident row and panel,
+  restoring on clear. Add failing coverage for: Failed status chip off hides
+  the failed incident row and `#incident` and on restores both; failed-only
+  preset keeps a failed incident panel visible and hides a non-failed incident
+  panel while its row is hidden, restoring on preset off; search query
+  matching/mismatching the incident (text, tag-expression and group search)
+  hides/shows the panel and clearing restores; tag filter match/mismatch;
+  status-chip combinations and URL-restored `?query=`, `?tag=`, `?hide=`
+  state; empty-results state (panel hidden, empty copy visible, live count
+  zero) and incident-hidden-while-other-rows-visible; static and no-JS reports
+  keep the server-rendered panel visible and unchanged (`renderIncident(...,
+  staticMode=true)` byte-identical to HEAD); no-filter visibility,
+  expand/collapse and anchors/hash reveal (hidden panel not forced visible);
+  320 px/200 % text zoom and dark mode with no overflow, layout gap or
+  focusable hidden content; existing triage/sources/live-count/empty-state
+  behavior unchanged. Record Red failures in `red-run-s24.md`; do not implement
+  production code.
 - [ ] 25.2 Implementer: in `src/render/report-client.ts` `apply()` locate
   `#incident` and the incident scenario row via the existing
   `a[href="#incident"]` link inside `[data-scenario]` (no server markup
@@ -2597,65 +2633,108 @@ No new catalog keys, no server markup change, no new script file.
   pins in `test/logo-bounded-read-s7.test.ts`/`test/third-party-notice.test.ts`/
   `test/cli-attachment-roots.test.ts` if affected, and S14 Red pins
   `test/slowest-s14.test.ts`/`test/slowest-cli-s14.test.ts`); keep static
-  report, summary, CI, email, history, manifest, capabilities, help and
-  version bytes unchanged; keep the client bundle under 16 KB and measure
-  cli/index/compat bundles against the 2026-12-22 approved ceilings
-  487,500/416,800 B (compat 18,715/306 B), never inventing ceilings. Update
-  stale English descriptions for `client.empty`/`report.noMatches` (messages
-  unchanged; `i18n:check`), `DESIGN.md` (incident panel follows filters),
-  `GLOSSARY.md`, `docs/ARCHITECTURE.md`, `docs/BACKLOG.md` incident-panel UX
-  entry (first finding resolved; keep remaining deferred findings) and
-  `docs/DROP-IN-VALIDATION.md` new S24 evidence (historical entries stay).
-  Run focused tests and full gate (`hygiene`, `check`, `test:e2e`,
-  `package:check`, strict OpenSpec), report-shell host rows 1–5 or written
-  approved exception. Review set: SCR, CR, DAR, STR, UXR, SEC; commit S24
-  referencing #38.
+  report markup (including `renderIncident(..., staticMode=true)`), summary,
+  CI, email, history, manifest, capabilities, help and version bytes unchanged;
+  keep the client bundle under the 17,000 B cap and measure cli/index/compat
+  bundles against the 2026-12-22 approved ceilings 487,500/416,800 B (compat
+  18,715/306 B), never inventing ceilings. Update stale English descriptions
+  for `client.empty`/`report.noMatches` (messages/catalogs unchanged;
+  `i18n:check`), `DESIGN.md` (incident panel follows active filters; remove
+  "no filter effect"), `GLOSSARY.md`, `docs/ARCHITECTURE.md`, `docs/I18N.md`,
+  `docs/BACKLOG.md` "Incident panel UX follow-ups" entry (S24 filter-visibility
+  finding resolved; keep remaining deferred findings; add baseline change
+  filter combined-case follow-up trigger wording "row hidden while panel
+  visible") and `docs/DROP-IN-VALIDATION.md` new S24 evidence (historical
+  entries stay). Run focused tests and full gate (`hygiene`, `check`,
+  `test:e2e`, `package:check`, strict OpenSpec), report-shell host rows 1–5 or
+  written approved exception. Review set: SCR, CR, DAR, STR, UXR, SEC; commit
+  S24 referencing #38.
 
-## 26. S25 — Collapsible "What happened" incident panel (before S20)
+## 26. S25 — Collapsible "What happened" incident panel (after S24, before S20)
 
 Task-ID note: added 2026-12-22 from the user clarification that the incident
-panel feels rigid/immovable because it is not collapsible. S25 runs after S24
-(same client/report files and byte pins) and before §21 (S20); §21 waits for
-S25. S25 owns `src/render/incident.ts`, `src/render/report-client.ts`
-(sequenced after S24), incident CSS/catalog/docs, its e2e/unit test files and
-the second intentional pin update. Default expanded preserves failure-first
-and existing initial view/tests; no new script file; client bundle under 16 KB
-and within the 2026-12-22 approved ceilings 487,500/416,800 B (compat
-unchanged 18,715/306 B). S25's contract addition requires PIR + DXR before
-code (not yet run).
+panel feels rigid/immovable because it is not collapsible. S25 runs
+sequentially after S24 (never in parallel: same client/report/i18n/docs/parity
+files and byte pins) and before §21 (S20); §21 waits for S25. S25 owns
+`src/render/incident.ts`, `src/render/report-client.ts` and generated
+`src/render/client-bundle.ts` (sequenced after S24), `src/render/report.css`
+and generated `src/render/styles.ts`, `src/i18n/locales/en.json`/`de.json` and
+generated `src/i18n/catalogs.ts`, its e2e/unit test files
+(`test/e2e/incident.spec.ts` extended after S24; `test/render-print.test.ts`
+client key count pin 19→21), the second intentional pin update and docs
+(`DESIGN.md`, `GLOSSARY.md`, `docs/ARCHITECTURE.md`, `docs/I18N.md`,
+`docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`). Shared sequential files
+include i18n locales/catalogs, `docs/I18N.md`, `docs/ARCHITECTURE.md`, parity
+fixtures/tests and generated `styles.ts`. Default expanded preserves
+failure-first and existing initial view/tests; toggle state is in-memory only
+(reload/deep-link starts expanded; no URL/localStorage persistence); keys are
+`client.incidentToggleCollapse` (`Hide details` / `Details ausblenden`) and
+`client.incidentToggleExpand` (`Show details` / `Details einblenden`), embedded
+automatically by `clientMessages()`; the state-dependent visible label is the
+accessible name (Label in Name), with `aria-expanded` and `aria-controls` and no
+conflicting static `aria-label`. In `staticMode` the toggle, wrapper attributes,
+detail-region id and any other new attributes are omitted so
+`renderIncident(..., staticMode=true)` bytes remain byte-identical to HEAD;
+interactive mode emits the server-hidden toggle and detail-region id. Toolbar
+Expand/Collapse all excludes the incident panel state (collapsed panel stays
+collapsed; aria/label unchanged). Same-hash clicks on `a[href="#incident"]`
+expand a visible collapsed panel. No new script file; client bundle under the
+17,000 B cap (user-approved 2026-12-22, raised from 16,000 B; S24+S25 measured
++754 B -> 16,566 B) and within the 2026-12-22 approved ceilings 487,500/416,800
+B (compat unchanged 18,715/306 B). S25's contract addition requires PIR + DXR
+re-review before code (pending; no PASS claim).
 
-- [ ] 26.1 TDD-Red: add failing Playwright e2e and unit/render/catalog/docs
-  tests for: default expanded panel and visible detail; header toggle button
-  with localized visible label/`aria-label`, `aria-expanded`,
-  `aria-controls`; click, Enter and Space collapse to compact header/status
-  line and expand again with focus retained and hidden detail not focusable;
-  English/German catalog key parity, descriptions and no untranslated fallback;
-  static and no-JS reports fully expanded with no dead toggle; print and PDF
-  show expanded content when collapsed on screen and screen state stays
-  consistent; `#incident` deep link/hash change, incident row `Shown above`
-  link and triage link expand a visible panel while S24-hidden panels stay
-  hidden; S24 filter hide/show and toggle-state persistence; existing triage,
-  clipboard, lightbox, expand/collapse and search behavior unchanged when
-  expanded; 320 px/200 % text zoom, dark mode and no overflow/overlap/layout
-  collapse. Record Red failures in `red-run-s25.md`; do not implement
-  production code.
+- [ ] 26.1 TDD-Red: add failing Playwright e2e (in `test/e2e/incident.spec.ts`,
+  extended after S24) and unit/render/catalog/docs tests for: default expanded
+  panel and visible detail; header toggle button with state-dependent visible
+  label/accessible name containing the visible label (assert in both states and
+  both en/de locales), `aria-expanded`, `aria-controls`; click, Enter and Space
+  collapse to compact header/status line and expand again with focus retained
+  and hidden detail not focusable; English/German catalog key parity for
+  `client.incidentToggleCollapse`/`client.incidentToggleExpand`, descriptions
+  and no untranslated fallback; static and no-JS reports fully expanded with no
+  visible dead toggle; `renderIncident(..., staticMode=true)` unit output
+  byte-identical to HEAD (no toggle/wrapper attributes/detail id/other new
+  attributes) while interactive mode emits toggle/id; print and PDF show
+  expanded content when collapsed on screen and screen state stays consistent;
+  `#incident` deep link/hash change, incident row `Shown above` link, triage
+  link and same-hash click on `a[href="#incident"]` expand a visible collapsed
+  panel while S24-hidden panels stay hidden; reload/deep-link starts expanded
+  (in-memory only, no URL/localStorage); S24 filter hide/show and in-memory
+  toggle-state persistence; toolbar Expand/Collapse all leaves panel state,
+  `aria-expanded` and label unchanged; existing triage, clipboard, lightbox,
+  expand/collapse and search behavior unchanged when expanded; 320 px/200 %
+  text zoom, dark mode and no overflow/overlap/layout collapse. Record Red
+  failures in `red-run-s25.md`; do not implement production code.
 - [ ] 26.2 Implementer: add the server-rendered incident header toggle
-  (hidden in markup until the client reveals it, or omitted in static mode)
-  with detail region id/`aria-controls`, compact collapsed header/status line
-  and print CSS that forces expanded detail and hides the toggle; wire the
-  toggle in `report-client.ts` (default expanded, click/Enter/Space,
-  `aria-expanded`/labels, expand on visible `#incident` hash/row/triage link,
-  preserve S24 filter hiding and user toggle state across hide/show, no new
-  script file); add en/de catalog keys with descriptions and update
-  `docs/I18N.md`/catalog pins; keep client bundle under 16 KB and measure
-  cli/index/compat bundles within the approved 487,500/416,800 B ceilings
-  (compat 18,715/306 B). Update intentional pins after S24 (characterization,
-  golden HTML, incident-html, baseline-filter, build-parity/parity.json, chunk
-  matrix, display-uri prefix, S14 pins, docs evidence); keep static report,
-  summary, CI, email, history, manifest, capabilities, help and version bytes
-  unchanged. Update `DESIGN.md`, `GLOSSARY.md`, `docs/ARCHITECTURE.md`,
-  `docs/I18N.md`, `docs/BACKLOG.md` if needed and `docs/DROP-IN-VALIDATION.md`
-  S25 evidence. Run focused tests and full gate (`hygiene`, `check`,
-  `test:e2e`, `package:check`, strict OpenSpec), report-shell host rows 1–5 or
-  written approved exception. Review set: SCR, CR, DAR, STR, UXR, ILA, SEC,
-  CMP (report-shell visual change); commit S25 referencing #38.
+  (emitted `hidden` in interactive markup until the client reveals it; omitted
+  with wrapper attributes, detail-region id and any other new attributes in
+  `staticMode` so `renderIncident(..., staticMode=true)` stays byte-identical
+  to HEAD) using `client.incidentToggleCollapse`/`client.incidentToggleExpand`
+  with English descriptions and German parity; state-dependent visible label is
+  the accessible name (`aria-label` omitted or only containing the visible
+  label), plus `aria-expanded`/`aria-controls`. Add compact collapsed
+  header/status line and print CSS that forces expanded detail and hides the
+  toggle; wire the toggle in `report-client.ts` (default expanded,
+  click/Enter/Space, label/aria updates, expand on visible `#incident`
+  hash/row/triage link and same-hash `a[href="#incident"]` click, in-memory
+  toggle state surviving S24 filter hide/show, reload/deep-link starts
+  expanded with no URL/localStorage persistence, Expand/Collapse all controls
+  leave panel state/aria/label unchanged, relative `report.css` rules
+  regenerate `styles.ts`, no new script file); keep S24 filter hiding
+  authoritative and static/no-JS/print/PDF expanded. Update `docs/I18N.md`,
+  catalog pins and move `test/render-print.test.ts` `client.*` count pin 19 -> 21;
+  keep client bundle under the 17,000 B cap and measure cli/index/compat
+  bundles within the approved 487,500/416,800 B ceilings (compat 18,715/306 B).
+  Update intentional pins after S24 (characterization, golden HTML,
+  incident-html, baseline-filter, build-parity/parity.json, chunk matrix,
+  display-uri prefix, S14 pins, docs evidence; re-pin shared `REPORT_CSS` CSS
+  pins only if incident CSS changes); keep `renderIncident(...,
+  staticMode=true)` static markup bytes unchanged, and summary, CI, email,
+  history, manifest, capabilities, help and version bytes unchanged. Update
+  `DESIGN.md`, `GLOSSARY.md`, `docs/ARCHITECTURE.md`, `docs/I18N.md`,
+  `docs/BACKLOG.md` if needed and `docs/DROP-IN-VALIDATION.md` S25 evidence.
+  Run focused tests and full gate (`hygiene`, `check`, `test:e2e`,
+  `package:check`, strict OpenSpec), report-shell host rows 1–5 or written
+  approved exception. Review set: SCR, CR, DAR, STR, UXR, ILA, SEC, CMP
+  (report-shell visual change); commit S25 referencing #38.

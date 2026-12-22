@@ -276,7 +276,7 @@ describe('print stylesheet', () => {
 
 describe('print script', () => {
   it('keeps the print lifecycle out of the interactive client bundle', () => {
-    expect(CLIENT_SCRIPT.length).toBeLessThan(16_000);
+    expect(CLIENT_SCRIPT.length).toBeLessThan(17_000);
     expect(CLIENT_SCRIPT).not.toMatch(
       /addEventListener\(["'](?:beforeprint|afterprint)["']/,
     );

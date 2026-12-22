@@ -218,12 +218,12 @@ The HTML report SHALL use the localized `report.unnamedScenario` label (`(unname
 
 ### Requirement: Incident panel follows active filters
 
-When a client-side report filter (search query, tag filter, status chips,
-failed-only preset or their combination) hides the incident scenario's row, the
-report SHALL hide the server-rendered `#incident` panel and show it again when
-that row is visible. Server markup and static/print/no-JS behavior stay
-unchanged; triage/sources/empty-state/live-count/anchors stay consistent. No
-new script file; intentional client-script/report/golden pins update.
+When a client-side filter hides the incident scenario's row, the report SHALL
+hide the server-rendered `#incident` panel and show it again when that row is
+visible. Server markup, static/print/no-JS behavior and `renderIncident(...,
+staticMode=true)` bytes stay unchanged; triage/sources/empty-state/live-count/
+anchors stay consistent. No new catalog keys or script file; S24 is the first
+of two intentional default report byte changes in 0.9.0.
 
 #### Scenario: Failed status filter hides and restores the panel
 
@@ -285,7 +285,8 @@ new script file; intentional client-script/report/golden pins update.
 - **WHEN** the report is static, opened without JavaScript or opened with no
   active filter
 - **THEN** the server-rendered `#incident` panel stays visible with unchanged
-  markup
+  markup and `renderIncident(..., staticMode=true)` output stays byte-identical
+  to HEAD
 - **AND** no new script file is added beyond the existing shared client bundle
 - **AND** static, print and no-JavaScript behavior is unchanged
 
@@ -301,10 +302,11 @@ new script file; intentional client-script/report/golden pins update.
 
 - **WHEN** the fix is implemented and the shared client bundle is rebuilt
 - **THEN** no server markup or new script file is added and the client bundle
-  stays under its 16 KB budget
+  stays under its 17,000-byte budget (2026-12-22 user-approved cap raised from
+  16,000 B; 15,812 B at HEAD; S24 measured +166 B, 15,978 B)
 - **AND** default report/client-script byte pins and embedded golden HTML copies
-  are updated intentionally; this is the only intentional default report byte
-  change in 0.9.0
+  are updated intentionally; this is the first of two intentional default report
+  byte changes in 0.9.0 (S24, then S25)
 - **AND** static report, summary, CI, email, history, manifest, capabilities,
   help and version bytes stay unchanged
 - **AND** the 2026-12-22 user-approved 0.9.0 bundle ceilings 487,500 B
@@ -315,33 +317,44 @@ new script file; intentional client-script/report/golden pins update.
 ### Requirement: Collapse and expand the incident panel
 
 The incident panel SHALL open expanded by default and offer a localized header
-toggle (`aria-expanded`, `aria-controls`, accessible label) that collapses it
-to a compact header/status line and expands it again by pointer and keyboard.
-Static/no-JS/print/PDF SHALL show full expanded content; visible `#incident`
-deep/row/triage links expand it; S24 filter hiding and user toggle state
-persist. No new script file; intentional pins update.
+toggle (`aria-expanded`, `aria-controls`, accessible name containing the visible
+label) that collapses it to a compact header/status line and expands it again.
+Static/no-JS/print/PDF stay expanded; toggle state is in-memory only. In
+`staticMode` the toggle, wrapper attributes, detail-region id and other new
+attributes are omitted (`renderIncident(..., staticMode=true)` bytes unchanged);
+interactive mode emits them.
 
 #### Scenario: Default expanded and toggle semantics
 
 - **WHEN** the report opens with JavaScript enabled and no filter hiding the
   incident row
 - **THEN** the incident panel is expanded with its detail visible and the
-  toggle button has the localized visible label and `aria-label`,
-  `aria-expanded="true"` and `aria-controls` pointing at the detail region
+  server-hidden toggle is revealed with the localized visible label
+  `client.incidentToggleCollapse` (`Hide details` / `Details ausblenden`),
+  `aria-expanded="true"` and `aria-controls` pointing at the detail-region id
+- **AND** the accessible name contains the visible label (Label in Name): the
+  state-dependent visible label is the accessible name with `aria-expanded`,
+  not a static `aria-label` that omits the visible text
 - **WHEN** the user activates the toggle by click, Enter or Space
 - **THEN** the panel collapses to a compact header/status line, the detail is
-  hidden and not focusable, `aria-expanded="false"` and the localized label
-  update, and focus stays on the toggle
+  hidden and not focusable, `aria-expanded="false"` and the visible/accessible
+  label becomes `client.incidentToggleExpand` (`Show details` / `Details
+  einblenden`) containing the visible label, and focus stays on the toggle
 - **WHEN** the user activates the toggle again
 - **THEN** the detail is visible and `aria-expanded="true"` with the expanded
   label restored
+- **AND** the test asserts the accessible name contains the visible label in
+  both states
 
 #### Scenario: Localized labels, keyboard and narrow viewport
 
 - **WHEN** the report locale is English or German
-- **THEN** the toggle's visible label and `aria-label` come from the active
-  catalog with key parity and descriptions, and no untranslated fallback
-  appears
+- **THEN** the toggle's visible label and accessible name come from the active
+  catalog keys `client.incidentToggleCollapse` and `client.incidentToggleExpand`
+  with key parity and descriptions, embedded by `clientMessages()` because they
+  are `client.*` keys, and no untranslated fallback appears
+- **AND** the `client.*` count pin in `test/render-print.test.ts` is updated
+  from 19 to 21
 - **AND** the toggle is reachable and operable by keyboard with visible focus
   at 320 px and 200 % text zoom without horizontal overflow or a layout
   collapse
@@ -349,33 +362,51 @@ persist. No new script file; intentional pins update.
 #### Scenario: Static, no-JS, print and PDF stay expanded
 
 - **WHEN** the report is static or opened without JavaScript
-- **THEN** the incident panel shows its full detail expanded with no dead
-  toggle control and no script required
+- **THEN** the incident panel shows its full detail expanded with no visible
+  dead toggle control and no script required
+- **AND** in `staticMode` the toggle, wrapper attributes, detail-region id and
+  any other new attributes are omitted so `renderIncident(..., staticMode=true)`
+  output remains byte-identical to HEAD, while interactive mode emits the
+  server-hidden toggle and the detail-region id
 - **WHEN** the panel is collapsed on screen and the report is printed or
   exported to PDF
-- **THEN** the printed/PDF incident shows the expanded content and no toggle,
-  and the screen state is unchanged afterwards
+- **THEN** the printed/PDF incident shows the expanded content and no visible
+  toggle, and the screen state is unchanged afterwards
 
-#### Scenario: Deep links and existing controls
+#### Scenario: Deep links, same-hash clicks and in-memory state
 
 - **WHEN** a `#incident` hash is opened or changed, or the incident row
   `Shown above` link or triage `#incident` link is activated while the panel is
   visible and collapsed
 - **THEN** the panel expands and the existing focus/scroll behavior is
   preserved
+- **WHEN** an `a[href="#incident"]` link is activated while the URL hash is
+  already `#incident` (so no `hashchange` fires) and the visible panel is
+  collapsed
+- **THEN** the panel still expands and preserves the existing focus/scroll
+  behavior
 - **WHEN** S24 filters hide the incident row
-- **THEN** the panel stays hidden and a `#incident` hash does not force it
-  visible
+- **THEN** the panel stays hidden and a `#incident` hash or same-hash click does
+  not force it visible
+- **WHEN** the user reloads or opens a deep link
+- **THEN** the panel starts expanded (`aria-expanded="true"`, expanded label);
+  the toggle state is in-memory only and no URL or localStorage persistence is
+  added
 - **AND** when expanded, triage links, clipboard copy, lightbox, scenario
   expand/collapse and search behavior are unchanged; collapsed detail controls
   are not reachable or focusable
 
-#### Scenario: Filter interaction and layout
+#### Scenario: Filter interaction, Expand/Collapse all and layout
 
 - **WHEN** S24 filters hide and restore the incident row while the panel is
   expanded or collapsed
-- **THEN** the panel follows S24 visibility and keeps the user's toggle state
-  on restore
+- **THEN** the panel follows S24 visibility and keeps the in-memory user toggle
+  state on restore
+- **WHEN** the user activates the toolbar Expand all scenarios or Collapse all
+  scenarios control while the incident panel is expanded or collapsed
+- **THEN** only scenario rows change; a collapsed panel stays collapsed, an
+  expanded panel stays expanded, and its `aria-expanded` and label stay
+  unchanged (covered by an explicit e2e check)
 - **AND** toggling the panel does not change row visibility, filter state,
   live count or empty state
 - **AND** collapsed and restored panels have no overlap, gap, horizontal
@@ -385,10 +416,16 @@ persist. No new script file; intentional pins update.
 
 - **WHEN** S25 is implemented
 - **THEN** no new script file is added, the shared client bundle stays under
-  its 16 KB budget and the client/markup change stays within the 2026-12-22
-  user-approved ceilings (487,500 B cli, 416,800 B index; compat unchanged)
-- **AND** static report bytes stay unchanged and default non-static
-  report/client-script/golden pins are intentionally re-pinned after S24
+  its 17,000-byte budget (2026-12-22 user-approved cap raised from 16,000 B;
+  15,812 B at HEAD; S24+S25 measured +754 B, 16,566 B) and the client/markup
+  change stays within the 2026-12-22 user-approved ceilings (487,500 B cli,
+  416,800 B index; compat unchanged)
+- **AND** `renderIncident(..., staticMode=true)` static markup bytes stay
+  byte-identical to HEAD, and default non-static report/client-script/golden
+  pins are intentionally re-pinned after S24 as the second of two intentional
+  default report byte changes in 0.9.0; static reports carry no toggle or new
+  attributes (shared `REPORT_CSS`/`styles.ts` and chunk/golden pins are
+  re-pinned only for intentional incident CSS)
 - **AND** summary, CI, email, history, manifest, capabilities, help and version
   bytes stay unchanged
 
@@ -888,10 +925,13 @@ in that set.
   their rows; the triage may list additional skipped rows beyond the incident
   set
 - **AND** the others stay reachable through the triage block and the index
-- **AND** no selector and no new script are added; the client changes are the
-  failure copy scope, scenario-scoped expand/collapse, the list-scoped empty
-  copy and the row highlight guard (behaviour preserved: the incident row is no
-  longer an open `<details>`, so the guard follows the markup)
+- **AND** no new server selector attribute and no new script are added; the
+  shared client changes are the failure copy scope, scenario-scoped
+  expand/collapse, the list-scoped empty copy, the row highlight guard and the
+  incident-panel visibility follow (S24 locates the incident row through the
+  existing `a[href="#incident"]` link), followed by S25's collapsible panel
+  (behaviour preserved: the incident row is no longer an open `<details>`, so
+  the guard follows the markup)
 
 #### Scenario: Mixed skipped and failed rows
 
@@ -928,7 +968,9 @@ in that set.
 
 - **WHEN** the visitor uses the toolbar's expand or collapse control
 - **THEN** it scopes to the scenario rows
-- **AND** the incident panel stays open
+- **AND** the incident panel's own state is unchanged: a default-open panel
+  stays open, a user-collapsed panel stays collapsed, and its `aria-expanded`
+  and label do not change (covered by an explicit e2e check)
 - **AND** the controls' copy names the scenario rows, not the panel
 
 #### Scenario: Static and print

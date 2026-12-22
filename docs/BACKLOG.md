@@ -1161,16 +1161,26 @@ asks or a locale needs them:
   0.7 parity bundle, a user reports the label, or a real report with duplicate
   retry values appears; then hide the label for a single attempt.
 - **Incident panel UX follow-ups.** The contract keeps the panel above the
-  triage and through toolbar filters, reuses the scenario detail (error box and
-  metadata included) and keeps the triage for a single incident. Four review
-  findings would change that behaviour and are deferred, not silently applied:
-  a no-match filter leaves the panel and its "N more incidents" line on screen
-  while the empty copy lands below the fold; the panel repeats the step error
-  and the feature/attempt/started meta of the reused detail; a one-incident run
-  shows the same scenario three times (panel, triage, row); the duplicate block
-  costs about 70 px of the first viewport. Trigger: 0.7.1, or a user reports the
-  panel as noisy or the empty state as missing; then decide the four together
-  in one report-rendering change, with the empty-state placement first.
+  triage and reuses the scenario detail (error box and metadata included) and
+  keeps the triage for a single incident. The 0.9.0 `ci-gate-agent-model`
+  contract (meta-issue #38) resolves the filter/no-match finding in S24/S25:
+  S24 makes the panel follow the active filters and hide whenever its incident
+  row is hidden (including search/tag/status/preset and URL-restored state);
+  S25 makes the panel collapsible (default expanded, static/no-JS/print/PDF
+  expanded). Three review findings remain deferred, not silently applied: the
+  panel repeats the step error and the feature/attempt/started meta of the
+  reused detail; a one-incident run shows the same scenario three times (panel,
+  triage, row); the duplicate block costs about 70 px of the first viewport.
+  Trigger: a user reports the panel as noisy; then decide the three together
+  in one report-rendering change with the S24/S25 outcomes.
+  Baseline change filter combined-case follow-up: `BASELINE_SCRIPT` overlays
+  after `CLIENT_SCRIPT` and stays out of S24/S25 scope; if the baseline change
+  filter (alone or combined with shared search/status/tag filters) hides the
+  incident row while the `#incident` panel is visible, the panel still shows.
+  Trigger: the next `scripts/baseline-client.ts`/`BASELINE_SCRIPT` change or a
+  user report of that combined case (incident row hidden while the panel is
+  visible); then hide/show `#incident` in the baseline script or a shared path
+  and re-pin baseline assets/client bytes.
 - **Incident copy and helper nits.** The source-grep test that pinned the copy
   scope was replaced by the row-copy e2e; a negative "copy log ignores the
   scope" check returns with the next copy change. `firstLine` exists in
@@ -1278,7 +1288,13 @@ asks or a locale needs them:
   shared fixtures (qualified tested-fixtures claim, not an unqualified
   equal-feature claim; the bundle ceiling is an engineering budget, not a
   market-relative requirement). Trigger: S20 final re-baseline or the next
-  release; S20 re-pins final 0.9.0 sizes.
+  release; S20 re-pins final 0.9.0 sizes. On 2026-12-22 the user also approved
+  raising the client-script budget from 16,000 B to 17,000 B
+  (`scripts/build-search.mjs` `MAX_BYTES` and deliberate `< 17_000` pins in
+  `test/client-bundle.test.ts`, `test/render-print.test.ts` and
+  `test/render-baseline-filter.test.ts`): `CLIENT_SCRIPT` is 15,812 B at HEAD
+  (`be8ae5c`), with the S24 candidate +166 B (15,978 B) and S24+S25 +754 B
+  (16,566 B) measured against the cap. S20 records final measured sizes.
 - **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**
   The linear DOCTYPE scanner tracks quotes and `[...]` depth but does not skip
   XML comments or processing instructions inside an internal subset, so a rare

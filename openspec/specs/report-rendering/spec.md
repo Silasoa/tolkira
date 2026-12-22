@@ -2431,12 +2431,12 @@ SHALL print in full; the triage index stays hidden while a filter is active.
 
 The print view SHALL add no dependency, network request, catalog string or
 delivery format. The report SHALL stay one self-contained file and the client
-bundle SHALL stay under its 16 KB budget.
+bundle SHALL stay under its 17 KB budget.
 
 #### Scenario: Budget and offline
 
 - **WHEN** the print change ships
-- **THEN** the client bundle is under 16 KB and contains no new catalog
+- **THEN** the client bundle is under 17 KB and contains no new catalog
 - **AND** the report makes no request when opened offline and printed
 
 ### Requirement: Show an unambiguous source line
@@ -3114,7 +3114,7 @@ plus 8 px before it scrolls an anchored target into view. The static CSS
 `scroll-padding-top` values SHALL stay as the no-JS fallback. The measured
 offset SHALL hold at every gate viewport and at 200 % text zoom, including a
 three-row bar with wider fallback fonts, and SHALL keep the client bundle under
-its 16 KB budget.
+its 17 KB budget.
 
 #### Scenario: Wrapped three-row bar
 
@@ -3137,7 +3137,7 @@ its 16 KB budget.
 #### Scenario: Budget
 
 - **WHEN** the client bundle is built
-- **THEN** it stays under 16,000 B
+- **THEN** it stays under 17,000 B
 
 ### Requirement: Render one main landmark around the report views
 
@@ -3270,7 +3270,7 @@ viewports the existing two-column, right-aligned layout SHALL remain unchanged.
 ### Requirement: Keep the default report budgets and no-JS behaviour
 
 Without the flag, a default report SHALL keep its no-JS behaviour, its client
-bundle under 16 KB and its no-network baseline, except for the one-main wrapper
+bundle under 17 KB and its no-network baseline, except for the one-main wrapper
 and the narrow metadata rule owned by this change. The committed
 characterization hashes and golden HTML SHALL be re-pinned to the one-main
 document. No runtime dependency SHALL be added.
@@ -3280,7 +3280,7 @@ document. No runtime dependency SHALL be added.
 - **WHEN** the standard fixtures are rendered without `--static`
 - **THEN** the committed characterization hashes and golden HTML match the
   one-main document
-- **AND** the client bundle stays under 16 KB
+- **AND** the client bundle stays under 17 KB
 
 #### Scenario: Default no-JS
 

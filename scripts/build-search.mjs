@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 // imports. BASELINE_SCRIPT is embedded after CLIENT_SCRIPT; keep the target
 // explicit so the shipped script does not drift with the build environment.
 const TARGET = ['chrome100', 'firefox100', 'safari15'];
-const MAX_BYTES = 16_000;
+// User-approved 2026-12-22 cap (raised from 16,000 B); HEAD is 15,812 B,
+// S24 measured +166 B (15,978 B) and S24+S25 +754 B (16,566 B).
+const MAX_BYTES = 17_000;
 const MAX_BASELINE_BYTES = 6_000;
 
 async function bundle(entry) {

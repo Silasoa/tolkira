@@ -56,9 +56,12 @@ fixes/verification; 12 dismissed and read back) and immutable-release
 enablement (pending in S20 after release-workflow asset-before-publish
 ordering/read-back verification; no immutable-release API calls yet), so no
 pending user approval remains open. S23 completed and verified on 2026-12-22
-(Red `8e4cc9b`, implementation `28144e1`–`d5908ac`); S22 and S20 remain
-unimplemented. PIR and DXR blind reviews of the S22/S23/S20 contract additions
-PASSed on 2026-12-22 (contract 4d53117, clarifications aad9f9d).
+(Red `8e4cc9b`, implementation `28144e1`–`d5908ac`); S22 completed and
+verified on 2026-12-22 (Red `d817a34`; evidence in `red-run-s22.md`); S20
+remains unimplemented. PIR and DXR blind reviews of the S22/S23/S20 contract
+additions PASSed on 2026-12-22 (contract 4d53117, clarifications aad9f9d).
+PIR and DXR re-review of the S24/S25 contract additions is pending (no PASS
+claim).
 
 The 0.8.0 machine and CI surface is deliberately stable: default reports,
 summary, CI, email, history and manifest bytes are pinned, JSON summary is
@@ -395,8 +398,20 @@ and gates so each can be implemented, committed and reviewed independently.
   “Final attempt” label next to Earlier attempts instead of the raw attempt
   index; single-attempt report output stays byte-identical. Summary `attempt`
   stays the raw attempt index.
+- **S24 — Incident panel follows active filters (bug fix).** Client-side filter
+  hiding the incident scenario's row also hides `#incident` and restores it
+  when the row is visible, including search/tag/status/preset and URL state;
+  static/no-JS behavior unchanged; the first of two intentional default report
+  byte changes (shared client bundle/pins), S14 → S24 → S25 sequential.
+- **S25 — Collapsible "What happened" incident panel.** Default expanded
+  localized toggle (`client.incidentToggleCollapse`/`client.incidentToggleExpand`,
+  `aria-expanded`/`aria-controls`, accessible name contains visible label),
+  in-memory toggle state, static/no-JS/print/PDF expanded, `renderIncident(...,
+  staticMode=true)` bytes unchanged; second intentional default report byte
+  change after S24. Full contract in design §6.7–§6.8 and report-rendering spec;
+  PIR + DXR re-review pending (no PASS claim).
 
-### 6. Release preparation (slice S20; after all slices, including S21, S22 and S23, are green and reviewed)
+### 6. Release preparation (slice S20; after all slices, including S21, S22, S23, S24 and S25, are green and reviewed)
 
 - Prepare the 0.9.0 release locally: version bump, changelog with Added /
   Changed / Fixed / Security and migration notes (featureless baselines with
@@ -566,7 +581,12 @@ None.
   (including B-085's flattened history I/O error details) and CI/GitHub
   safety/label corrections. `--help`, `--capabilities`, public declarations,
   baseline-present outputs and retried-scenario HTML are intentionally
-  re-pinned once per touching slice with gate evidence.
+  re-pinned once per touching slice with gate evidence. S24/S25 intentionally
+  change the shared client bundle and default non-static report/golden bytes
+  twice (first S24, then S25) under the 2026-12-22 user-approved 17,000 B
+  client-script cap (raised from 16,000 B) and 487,500/416,800 B ceilings
+  (compat unchanged 18,715/306 B); `renderIncident(..., staticMode=true)` static
+  markup bytes stay byte-identical to HEAD.
 - Host validation: report-shell/input/email/PDF slices run the relevant
   `docs/DROP-IN-VALIDATION.md` rows (or record a written user-approved
   exception) and record host pins/results; S23 runs input-adapter rows 1–5 for
@@ -695,6 +715,9 @@ PIR + DXR review passes, and each slice's tests are written Red first.
     blind reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22
     (contract 4d53117, clarifications aad9f9d). S23 completed and verified on
     2026-12-22 (Red `8e4cc9b`, implementation `28144e1`–`d5908ac`; evidence in
-    `s23-evidence.md`); S22 remains unimplemented and runs after S12 before
-    S20, parallel-friendly with S13–S19/S21 on disjoint files; S20 waits for
-    S21, S22 and S23 green/reviewed.
+    `s23-evidence.md`); S22 completed and verified on 2026-12-22 (Red
+    `d817a34`; evidence in `red-run-s22.md`); S20 remains unimplemented.
+    S14 landed at `be8ae5c`; S24 runs after S14 and S25 runs sequentially
+    after S24 (shared files/pins, no parallel S24/S25), both before S20. PIR
+    and DXR re-review of the S24/S25 contract additions is pending (no PASS
+    claim). S20 waits for S21, S22, S23, S24 and S25 green/reviewed.

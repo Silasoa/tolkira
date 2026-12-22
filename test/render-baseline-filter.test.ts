@@ -176,7 +176,7 @@ describe('baseline change filter control', () => {
 
 describe('conditional baseline assets', () => {
   it('keeps the shared default client bundle and stylesheet byte-identical', () => {
-    expect(CLIENT_SCRIPT.length).toBeLessThan(16_000);
+    expect(CLIENT_SCRIPT.length).toBeLessThan(17_000);
     expect(sha256(CLIENT_SCRIPT)).toBe(CLIENT_SCRIPT_SHA256);
     expect(sha256(REPORT_CSS)).toBe(REPORT_CSS_SHA256);
   });
