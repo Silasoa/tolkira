@@ -44,13 +44,13 @@ const release = readText('.github/workflows/release.yml');
 const dependabot = readText('.github/dependabot.yml');
 
 const pinnedUse =
-  /^\s*(?:-\s*)?uses:\s+[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}\s+#\s+v\d+\.\d+\.\d+\s*$/;
+  /^\s*(?:-\s*)?uses\s*:\s+[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}\s+#\s+v\d+\.\d+\.\d+\s*$/;
 
 function actionUses(workflow: string): string[] {
   return workflow
     .split(/\r?\n/)
-    .filter((line) => /^\s*(?:-\s*)?uses:\s+/.test(line))
-    .filter((line) => !/^\s*(?:-\s*)?uses:\s+\.\//.test(line));
+    .filter((line) => /^\s*(?:-\s*)?uses\s*:\s+/.test(line))
+    .filter((line) => !/^\s*(?:-\s*)?uses\s*:\s+\.\//.test(line));
 }
 
 function isPinnedUse(line: string): boolean {
@@ -148,6 +148,19 @@ function parseJobsDetailed(workflow: string): {
       break;
     }
   }
+  for (let index = jobsLine + 1; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
+    if (isCommentOrBlank(line) || scalarMask[index] || indentOf(line) !== 0) {
+      continue;
+    }
+    const key = mappingKeyOf(line);
+    if (key?.key === 'jobs') {
+      problems.push({
+        line: index + 1,
+        detail: 'duplicate top-level jobs declaration',
+      });
+    }
+  }
   let jobIndent: number | null = null;
   const starts: { index: number; id: string; indent: number }[] = [];
   for (let index = jobsLine + 1; index < jobsEnd; index += 1) {
@@ -237,7 +250,7 @@ function isCommentOrBlank(line: string): boolean {
 }
 
 const mappingKeyPattern =
-  /^(\s*)(-\s+)?(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_-]+))\s*:(.*)$/;
+  /^(\s*)(-\s+)?(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_-]+|<<))\s*:(.*)$/;
 
 interface MappingKey {
   indent: number;
@@ -255,6 +268,37 @@ function mappingKeyOf(line: string): MappingKey | null {
   };
 }
 
+// Fail closed on YAML escapes in double-quoted mapping keys instead of
+// decoding them, because decoded keys can alias `uses` or `permissions`.
+function quotedMappingKeyHasEscape(line: string): boolean {
+  const prefix = /^(\s*)(?:-\s+)?/.exec(line)?.[0].length ?? 0;
+  if (line[prefix] !== '"') return false;
+  let escaped = false;
+  for (let index = prefix + 1; index < line.length; index += 1) {
+    const char = line[index];
+    if (char === '\\') {
+      escaped = true;
+      index += 1;
+      continue;
+    }
+    if (char === '"') {
+      return escaped && /^\s*:/.test(line.slice(index + 1));
+    }
+  }
+  return escaped;
+}
+
+// Anchors, aliases and tags can alias or hide step/action nodes.
+function hasStructuralNodeProperty(line: string): boolean {
+  const trimmed = line.trimStart();
+  if (/^[&*!]/.test(trimmed)) return true;
+  const valueOf = (text: string): string => text.replace(/\s+#.*$/, '').trim();
+  const key = mappingKeyOf(line);
+  if (key && /^[&*!]/.test(valueOf(key.rest))) return true;
+  const item = /^\s*-\s+(.*)$/.exec(line);
+  return item !== null && /^[&*!]/.test(valueOf(item[1] ?? ''));
+}
+
 interface BlockScalar {
   keyIndent: number;
   contentIndent: number | null;
@@ -262,10 +306,13 @@ interface BlockScalar {
 
 function blockScalarHeader(line: string): BlockScalar | null {
   const keyed =
-    /^(\s*)(-\s+)?(?:"[^"]*"|'[^']*'|[A-Za-z0-9_.-]+)\s*:\s*([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$/.exec(
+    /^(\s*)(-\s+)?(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[A-Za-z0-9_.-]+)\s*:\s*(?:(?:&[^\s#]+|![^\s#]+)\s+)*([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$/.exec(
       line,
     );
-  const item = /^(\s*)-\s+([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$/.exec(line);
+  const item =
+    /^(\s*)-\s+(?:(?:&[^\s#]+|![^\s#]+)\s+)*([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$/.exec(
+      line,
+    );
   if (!keyed && !item) return null;
   const keyIndent = keyed
     ? (keyed[1]?.length ?? 0) + (keyed[2]?.length ?? 0)
@@ -435,6 +482,23 @@ function jobPermissionBlock(
   return parsePermissionBlock(lines, header, scalarMask);
 }
 
+function jobStepHeaderIndices(
+  lines: string[],
+  scalarMask: boolean[],
+  job: WorkflowJob,
+): number[] {
+  const headers: number[] = [];
+  for (let index = job.startIndex + 1; index < job.endIndex; index += 1) {
+    const line = lines[index] ?? '';
+    if (isCommentOrBlank(line) || scalarMask[index]) continue;
+    const key = mappingKeyOf(line);
+    if (key && key.indent === job.propertyIndent && key.key === 'steps') {
+      headers.push(index);
+    }
+  }
+  return headers;
+}
+
 interface StepInfo {
   start: number;
   end: number;
@@ -443,22 +507,34 @@ interface StepInfo {
   persistCredentialsFalse: boolean;
 }
 
+interface JobStepScope {
+  startIndex: number;
+  endIndex: number;
+  propertyIndent: number;
+}
+
 function parseJobSteps(
   lines: string[],
   scalarMask: boolean[],
-  propertyIndent: number,
+  scope: JobStepScope,
 ): StepInfo[] {
-  const stepsIndex = lines.findIndex((line, index) => {
-    if (isCommentOrBlank(line) || scalarMask[index]) return false;
+  const { startIndex, endIndex, propertyIndent } = scope;
+  let stepsIndex = -1;
+  for (let index = startIndex + 1; index < endIndex; index += 1) {
+    const line = lines[index] ?? '';
+    if (isCommentOrBlank(line) || scalarMask[index]) continue;
     const key = mappingKeyOf(line);
-    return key !== null && key.indent === propertyIndent && key.key === 'steps';
-  });
+    if (key !== null && key.indent === propertyIndent && key.key === 'steps') {
+      stepsIndex = index;
+      break;
+    }
+  }
   if (stepsIndex === -1) return [];
   const stepsKey = mappingKeyOf(lines[stepsIndex] ?? '');
   const stepsRest = (stepsKey?.rest ?? '').replace(/\s+#.*$/, '').trim();
   if (stepsRest !== '') return [];
-  let stepsEnd = lines.length;
-  for (let index = stepsIndex + 1; index < lines.length; index += 1) {
+  let stepsEnd = endIndex;
+  for (let index = stepsIndex + 1; index < endIndex; index += 1) {
     const line = lines[index] ?? '';
     if (isCommentOrBlank(line) || scalarMask[index]) continue;
     if (indentOf(line) <= propertyIndent) {
@@ -640,7 +716,7 @@ function stepWithInputs(step: string): Record<string, string> {
 
 function actionNames(workflow: string): string[] {
   return workflow.split(/\r?\n/).flatMap((line) => {
-    const match = /^\s*(?:-\s*)?uses:\s+([^\s#]+)/.exec(line);
+    const match = /^\s*(?:-\s*)?uses\s*:\s+([^\s#]+)/.exec(line);
     if (!match) return [];
     const reference = match[1] ?? '';
     if (reference.startsWith('./')) return [];
@@ -712,7 +788,11 @@ function fileNameOf(relativePath: string): string {
 function hasPinnedAction(job: WorkflowJob, action: string): boolean {
   const lines = job.block.split(/\r?\n/);
   const scalarMask = blockScalarMask(lines);
-  return parseJobSteps(lines, scalarMask, job.propertyIndent).some((step) => {
+  return parseJobSteps(lines, scalarMask, {
+    startIndex: 0,
+    endIndex: lines.length,
+    propertyIndent: job.propertyIndent,
+  }).some((step) => {
     if (!step.uses) return false;
     const [name, sha, ...rest] = step.uses.split('@');
     return (
@@ -748,7 +828,9 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
   const lines = workflow.split(/\r?\n/);
   const scalarMask = blockScalarMask(lines);
   const { jobs, problems } = parseJobsDetailed(workflow);
+  const unparsedLines = new Set<number>();
   for (const problem of problems) {
+    unparsedLines.add(problem.line);
     violations.push({
       file,
       line: problem.line,
@@ -756,15 +838,20 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
       detail: problem.detail,
     });
   }
+  const addUnparsed = (line: number, detail: string): void => {
+    if (unparsedLines.has(line)) return;
+    unparsedLines.add(line);
+    violations.push({ file, line, rule: 'unparsed', detail });
+  };
 
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
     const masked = scalarMask[index] ?? false;
-    const blockUses = !masked && /^\s*(?:-\s*)?uses:\s+/.test(line);
+    const blockUses = !masked && /^\s*(?:-\s*)?uses\s*:\s+/.test(line);
     if (
       !masked &&
       blockUses &&
-      !/^\s*(?:-\s*)?uses:\s+\.\//.test(line) &&
+      !/^\s*(?:-\s*)?uses\s*:\s+\.\//.test(line) &&
       !pinnedUse.test(line)
     ) {
       violations.push({
@@ -779,15 +866,13 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
       const code = line.replace(/\s+#.*$/, '');
       if (masked) {
         if (/^\s*(?:-\s*)?["']?uses["']?\s*:/.test(line)) {
-          violations.push({
-            file,
-            line: index + 1,
-            rule: 'unparsed',
-            detail: `action mapping inside a block scalar is not a step: ${line.trim()}`,
-          });
+          addUnparsed(
+            index + 1,
+            `action mapping inside a block scalar is not a step: ${line.trim()}`,
+          );
           if (
-            /^\s*(?:-\s*)?uses:\s+/.test(line) &&
-            !/^\s*(?:-\s*)?uses:\s+\.\//.test(line) &&
+            /^\s*(?:-\s*)?uses\s*:\s+/.test(line) &&
+            !/^\s*(?:-\s*)?uses\s*:\s+\.\//.test(line) &&
             !pinnedUse.test(line)
           ) {
             violations.push({
@@ -797,7 +882,7 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
               detail: `action is not a 40-hex pin with a version comment: ${line.trim()}`,
             });
           }
-          if (/^\s*(?:-\s*)?uses:\s+actions\/checkout@/.test(line)) {
+          if (/^\s*(?:-\s*)?uses\s*:\s+actions\/checkout@/.test(line)) {
             violations.push({
               file,
               line: index + 1,
@@ -808,12 +893,10 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
           }
         }
         if (/^\s*(?:-\s*)?["']?permissions["']?\s*:/.test(line)) {
-          violations.push({
-            file,
-            line: index + 1,
-            rule: 'unparsed',
-            detail: `permission mapping inside a block scalar is not YAML: ${line.trim()}`,
-          });
+          addUnparsed(
+            index + 1,
+            `permission mapping inside a block scalar is not YAML: ${line.trim()}`,
+          );
         }
       } else {
         const flowSteps =
@@ -831,12 +914,57 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
           flowUsesValue ||
           quotedUsesKey
         ) {
-          violations.push({
-            file,
-            line: index + 1,
-            rule: 'unparsed',
-            detail: `unparsed step or action mapping: ${line.trim()}`,
-          });
+          addUnparsed(
+            index + 1,
+            `unparsed step or action mapping: ${line.trim()}`,
+          );
+        }
+        if (quotedMappingKeyHasEscape(line)) {
+          addUnparsed(
+            index + 1,
+            `escaped quoted mapping key is not supported: ${line.trim()}`,
+          );
+        }
+        if (/^(?:---|\.\.\.)(?:\s|$)/.test(line)) {
+          addUnparsed(
+            index + 1,
+            `multi-document YAML is not supported: ${line.trim()}`,
+          );
+        }
+        if (/^\s*(?:-\s+)?[?:](?:\s|$)/.test(line)) {
+          addUnparsed(
+            index + 1,
+            `explicit YAML mapping key is not supported: ${line.trim()}`,
+          );
+        }
+        if (hasStructuralNodeProperty(line)) {
+          addUnparsed(
+            index + 1,
+            `YAML anchor, alias or tag is not supported: ${line.trim()}`,
+          );
+        }
+        const trimmed = line.trimStart();
+        if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+          addUnparsed(
+            index + 1,
+            `flow-style collection is not supported: ${line.trim()}`,
+          );
+        }
+        const key = mappingKeyOf(line);
+        if (key) {
+          const value = key.rest.replace(/\s+#.*$/, '').trim();
+          if (key.key === 'uses' && (value === '' || /^[|>]/.test(value))) {
+            addUnparsed(
+              index + 1,
+              `uses must be an inline scalar: ${line.trim()}`,
+            );
+          }
+          if (key.key === 'steps' && value !== '') {
+            addUnparsed(
+              index + 1,
+              `steps must be a block sequence: ${line.trim()}`,
+            );
+          }
         }
       }
       if (/\bpull_request_target\b/.test(code)) {
@@ -868,7 +996,11 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
   }
 
   for (const job of jobs) {
-    for (const step of parseJobSteps(lines, scalarMask, job.propertyIndent)) {
+    for (const step of parseJobSteps(lines, scalarMask, {
+      startIndex: job.startIndex,
+      endIndex: job.endIndex,
+      propertyIndent: job.propertyIndent,
+    })) {
       if (
         step.usesLine !== null &&
         step.uses !== null &&
@@ -896,6 +1028,7 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
   }
   for (const [position, headerIndex] of topHeaders.entries()) {
     if (position > 0) {
+      addUnparsed(headerIndex + 1, 'duplicate top-level permissions block');
       violations.push({
         file,
         line: headerIndex + 1,
@@ -944,11 +1077,21 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
   }
 
   for (const job of jobs) {
+    const stepHeaders = jobStepHeaderIndices(lines, scalarMask, job);
+    for (const duplicate of stepHeaders.slice(1)) {
+      addUnparsed(duplicate + 1, `job ${job.id} has duplicate steps keys`);
+    }
     const permissionHeaders = jobPermissionHeaderIndices(
       lines,
       scalarMask,
       job,
     );
+    for (const duplicate of permissionHeaders.slice(1)) {
+      addUnparsed(
+        duplicate + 1,
+        `job ${job.id} has duplicate permissions blocks`,
+      );
+    }
     if (permissionHeaders.length > 1) {
       violations.push({
         file,
@@ -1926,6 +2069,509 @@ describe('workflow contract scanner', () => {
       ).toEqual([
         `${fixtureFile}:18: [checkout-credentials] actions/checkout must set persist-credentials: false`,
       ]);
+    }
+  });
+
+  it('accepts canonical repository workflows and compliant fixtures without violations', () => {
+    const sources = workflowSources();
+    expect(sources.map((source) => source.name)).toEqual([
+      'ci.yml',
+      'codeql.yml',
+      'release.yml',
+    ]);
+    for (const source of sources) {
+      expect(
+        scanWorkflow(source.relativePath, source.text),
+        source.name,
+      ).toEqual([]);
+    }
+    expect(scanWorkflow(fixtureFile, compliantWorkflow)).toEqual([]);
+  });
+
+  it('scopes checkout credential checks to the job that owns each steps block', () => {
+    const sha = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+    const multiJob = [
+      'name: Multi',
+      '',
+      'on:',
+      '  pull_request:',
+      '',
+      'permissions:',
+      '  contents: read',
+      '',
+      'concurrency:',
+      '  group: multi-${{ github.ref }}',
+      '  cancel-in-progress: true',
+      '',
+      'jobs:',
+      '  first:',
+      '    runs-on: ubuntu-latest',
+      '    timeout-minutes: 5',
+      '    steps:',
+      `      - uses: actions/checkout@${sha} # v7.0.1`,
+      '        with:',
+      '          persist-credentials: false',
+      '  second:',
+      '    runs-on: ubuntu-latest',
+      '    timeout-minutes: 5',
+      '    steps:',
+      `      - uses: actions/checkout@${sha} # v7.0.1`,
+    ].join('\n');
+    expect(
+      scanWorkflow(fixtureFile, multiJob).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:25: [checkout-credentials] actions/checkout must set persist-credentials: false`,
+    ]);
+  });
+
+  it('sees uses keys with whitespace before the colon for pins, checkouts and approved writes', () => {
+    const sha = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+    const spacedCheckout = compliantWorkflow.replace(
+      `      - uses: actions/checkout@${sha} # v7.0.1`,
+      `      - uses : actions/checkout@${sha} # v7.0.1`,
+    );
+    expect(spacedCheckout).not.toBe(compliantWorkflow);
+    expect(scanWorkflow(fixtureFile, spacedCheckout)).toEqual([]);
+
+    const spacedCheckoutNoPersist = compliantWorkflow.replace(
+      `      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false`,
+      `      - uses : actions/checkout@${sha} # v7.0.1`,
+    );
+    expect(
+      scanWorkflow(fixtureFile, spacedCheckoutNoPersist).map(
+        (violation) => violation.rule,
+      ),
+    ).toEqual(['checkout-credentials']);
+
+    const spacedUnpinned = compliantWorkflow.replace(
+      `      - uses: actions/checkout@${sha} # v7.0.1`,
+      '      - uses : evil/action@v1',
+    );
+    expect(
+      scanWorkflow(fixtureFile, spacedUnpinned).map(
+        (violation) => violation.rule,
+      ),
+    ).toEqual(['action-pin']);
+
+    const scorecardWorkflow = (actionLine: string): string =>
+      [
+        'name: Scorecard',
+        '',
+        'on:',
+        '  workflow_dispatch:',
+        '',
+        'permissions:',
+        '  contents: read',
+        '',
+        'concurrency:',
+        '  group: scorecard-${{ github.ref }}',
+        '  cancel-in-progress: true',
+        '',
+        'jobs:',
+        '  analysis:',
+        '    runs-on: ubuntu-latest',
+        '    timeout-minutes: 5',
+        '    permissions:',
+        '      contents: read',
+        '      security-events: write',
+        '      id-token: write',
+        '    steps:',
+        actionLine,
+      ].join('\n');
+    expect(
+      scanWorkflow(
+        '.github/workflows/scorecard.yml',
+        scorecardWorkflow(
+          `      - uses : ossf/scorecard-action@${'a'.repeat(40)} # v2.4.0`,
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      scanWorkflow(
+        '.github/workflows/scorecard.yml',
+        scorecardWorkflow('      - uses : ossf/scorecard-action@v2.4.0'),
+      ).map((violation) => violation.rule),
+    ).toEqual(['action-pin', 'permission-write', 'permission-write']);
+
+    const hiddenSpacedCheckout = compliantWorkflow.replace(
+      `      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false`,
+      `      - run: |\n          uses : actions/checkout@${sha} # v7.0.1`,
+    );
+    expect(
+      scanWorkflow(fixtureFile, hiddenSpacedCheckout).map(
+        (violation) => violation.rule,
+      ),
+    ).toEqual(['unparsed', 'checkout-credentials']);
+  });
+
+  it('rejects uses values that are not inline scalars', () => {
+    const sha = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+    const continuation = compliantWorkflow.replace(
+      `      - uses: actions/checkout@${sha} # v7.0.1`,
+      '      - uses:\n          evil/action@v1',
+    );
+    expect(continuation).not.toBe(compliantWorkflow);
+    expect(
+      scanWorkflow(fixtureFile, continuation).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:18: [unparsed] uses must be an inline scalar: - uses:`,
+    ]);
+
+    for (const header of ['uses: |', 'uses: >-']) {
+      const blockValue = compliantWorkflow.replace(
+        `      - uses: actions/checkout@${sha} # v7.0.1`,
+        `      - ${header}\n          evil/action@v1`,
+      );
+      expect(blockValue, header).not.toBe(compliantWorkflow);
+      expect(
+        scanWorkflow(fixtureFile, blockValue).map((violation) =>
+          formatViolation(violation),
+        ),
+        header,
+      ).toEqual([
+        `${fixtureFile}:18: [action-pin] action is not a 40-hex pin with a version comment: - ${header}`,
+        `${fixtureFile}:18: [unparsed] uses must be an inline scalar: - ${header}`,
+      ]);
+    }
+  });
+
+  it('rejects flow-style step collections and non-empty steps values', () => {
+    const sha = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+    const checkoutStep = `      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false`;
+    const continuationFlow = compliantWorkflow.replace(
+      `    steps:\n${checkoutStep}`,
+      '    steps:\n      [ { uses: evil/action@v1 } ]',
+    );
+    expect(continuationFlow).not.toBe(compliantWorkflow);
+    expect(
+      scanWorkflow(fixtureFile, continuationFlow).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:18: [unparsed] flow-style collection is not supported: [ { uses: evil/action@v1 } ]`,
+    ]);
+
+    const anchoredSteps = compliantWorkflow.replace(
+      `    steps:\n${checkoutStep}`,
+      `    steps: &steps\n      - uses: actions/checkout@${sha} # v7.0.1`,
+    );
+    expect(
+      scanWorkflow(fixtureFile, anchoredSteps).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:17: [unparsed] YAML anchor, alias or tag is not supported: steps: &steps`,
+    ]);
+
+    const inlineSteps = compliantWorkflow.replace(
+      `    steps:\n${checkoutStep}`,
+      '    steps: null',
+    );
+    expect(
+      scanWorkflow(fixtureFile, inlineSteps).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:17: [unparsed] steps must be a block sequence: steps: null`,
+    ]);
+  });
+
+  it('rejects YAML anchors, aliases and tags on steps and structural lines', () => {
+    const sha = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+    const checkoutStep = `      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false`;
+    for (const stepLine of [
+      '      - &step { uses: evil/action@v1 }',
+      '      - !!map { uses: evil/action@v1 }',
+      '      - !map { uses: evil/action@v1 }',
+    ]) {
+      const workflow = compliantWorkflow.replace(checkoutStep, stepLine);
+      expect(workflow, stepLine).not.toBe(compliantWorkflow);
+      expect(
+        scanWorkflow(fixtureFile, workflow).map((violation) =>
+          formatViolation(violation),
+        ),
+        stepLine,
+      ).toEqual([
+        `${fixtureFile}:18: [unparsed] YAML anchor, alias or tag is not supported: ${stepLine.trim()}`,
+      ]);
+    }
+
+    const aliasSteps = [
+      'name: Fixture',
+      '',
+      'on:',
+      '  pull_request:',
+      '',
+      'permissions:',
+      '  contents: read',
+      '',
+      'concurrency:',
+      '  group: fixture-${{ github.ref }}',
+      '  cancel-in-progress: true',
+      '',
+      `x-step: &step { uses: actions/checkout@${sha} # v7.0.1 }`,
+      '',
+      'jobs:',
+      '  build:',
+      '    runs-on: ubuntu-latest',
+      '    timeout-minutes: 5',
+      '    steps:',
+      '      - *step',
+    ].join('\n');
+    expect(
+      scanWorkflow(fixtureFile, aliasSteps).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['13:unparsed', '20:unparsed']);
+
+    const mergeAlias = compliantWorkflow.replace(
+      '    runs-on: ubuntu-latest',
+      '    <<: *base\n    runs-on: ubuntu-latest',
+    );
+    expect(
+      scanWorkflow(fixtureFile, mergeAlias).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:15: [unparsed] YAML anchor, alias or tag is not supported: <<: *base`,
+    ]);
+  });
+
+  it('rejects multi-document YAML and duplicate steps or permissions keys', () => {
+    const sha = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+    const checkoutStep = `      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false`;
+
+    expect(
+      scanWorkflow(fixtureFile, `${compliantWorkflow}\n---\nname: Second`).map(
+        (violation) => formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:21: [unparsed] multi-document YAML is not supported: ---`,
+    ]);
+    expect(
+      scanWorkflow(fixtureFile, `${compliantWorkflow}\n...`).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:21: [unparsed] multi-document YAML is not supported: ...`,
+    ]);
+
+    const duplicateSteps = compliantWorkflow.replace(
+      checkoutStep,
+      `${checkoutStep}\n    steps:\n      - uses: actions/checkout@${sha} # v7.0.1`,
+    );
+    expect(duplicateSteps).not.toBe(compliantWorkflow);
+    expect(
+      scanWorkflow(fixtureFile, duplicateSteps).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:21: [unparsed] job build has duplicate steps keys`,
+    ]);
+
+    const duplicateTopPermissions = compliantWorkflow.replace(
+      'permissions:\n  contents: read',
+      'permissions:\n  contents: read\n\npermissions:\n  contents: read',
+    );
+    expect(
+      scanWorkflow(fixtureFile, duplicateTopPermissions).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:9: [unparsed] duplicate top-level permissions block`,
+      `${fixtureFile}:9: [top-level-permissions] duplicate top-level permissions block`,
+    ]);
+
+    const duplicateJobPermissions = compliantWorkflow.replace(
+      '    timeout-minutes: 5',
+      '    timeout-minutes: 5\n    permissions:\n      contents: read\n    permissions:\n      contents: write',
+    );
+    expect(
+      scanWorkflow(fixtureFile, duplicateJobPermissions).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:19: [unparsed] job build has duplicate permissions blocks`,
+      `${fixtureFile}:19: [permission-write] job build has duplicate permissions blocks`,
+      `${fixtureFile}:20: [permission-write] unexpected write permission contents: write in job build`,
+    ]);
+
+    const explicitKey = compliantWorkflow.replace(
+      `      - uses: actions/checkout@${sha} # v7.0.1`,
+      '      - ? uses\n        : evil/action@v1',
+    );
+    expect(explicitKey).not.toBe(compliantWorkflow);
+    expect(
+      scanWorkflow(fixtureFile, explicitKey).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:18: [unparsed] explicit YAML mapping key is not supported: - ? uses`,
+      `${fixtureFile}:19: [unparsed] explicit YAML mapping key is not supported: : evil/action@v1`,
+    ]);
+
+    const duplicateJobs = `${compliantWorkflow}\n\njobs:\n  other:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - uses: actions/checkout@${sha} # v7.0.1`;
+    expect(
+      scanWorkflow(fixtureFile, duplicateJobs).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:22: [unparsed] duplicate top-level jobs declaration`,
+    ]);
+  });
+
+  it('rejects double-quoted mapping keys containing YAML escapes', () => {
+    const sha = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+    const escapedJobPermissions = compliantWorkflow.replace(
+      '    timeout-minutes: 5',
+      '    timeout-minutes: 5\n    "permiss\\u0069ons":\n      contents: write',
+    );
+    expect(
+      scanWorkflow(fixtureFile, escapedJobPermissions).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:17: [unparsed] escaped quoted mapping key is not supported: "permiss\\u0069ons":`,
+    ]);
+
+    const escapedTopPermissions = compliantWorkflow.replace(
+      'permissions:\n  contents: read',
+      '"permiss\\u0069ons":\n  contents: read',
+    );
+    expect(
+      scanWorkflow(fixtureFile, escapedTopPermissions).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:6: [unparsed] escaped quoted mapping key is not supported: "permiss\\u0069ons":`,
+      `${fixtureFile}:1: [top-level-permissions] missing top-level permissions: contents: read`,
+    ]);
+
+    const escapedUses = compliantWorkflow.replace(
+      `      - uses: actions/checkout@${sha} # v7.0.1`,
+      '      - "us\\u0065s": evil/action@v1',
+    );
+    expect(escapedUses).not.toBe(compliantWorkflow);
+    expect(
+      scanWorkflow(fixtureFile, escapedUses).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:18: [unparsed] escaped quoted mapping key is not supported: - "us\\u0065s": evil/action@v1`,
+    ]);
+  });
+
+  it('masks anchored and tagged block scalar headers so hidden actions cannot approve writes', () => {
+    const sha = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+    const scorecardWorkflow = (stepLine: string, bodyLine: string): string =>
+      [
+        'name: Scorecard',
+        '',
+        'on:',
+        '  workflow_dispatch:',
+        '',
+        'permissions:',
+        '  contents: read',
+        '',
+        'concurrency:',
+        '  group: scorecard-${{ github.ref }}',
+        '  cancel-in-progress: true',
+        '',
+        'jobs:',
+        '  analysis:',
+        '    runs-on: ubuntu-latest',
+        '    timeout-minutes: 5',
+        '    permissions:',
+        '      contents: read',
+        '      security-events: write',
+        '      id-token: write',
+        '    steps:',
+        stepLine,
+        bodyLine,
+      ].join('\n');
+    const keyedHeaders = [
+      '&a |',
+      '!!str |',
+      '!x |',
+      '&a |-',
+      '&a |2',
+      '!!str >+2',
+      '!x >-',
+    ];
+    const itemHeaders = [
+      '&a |',
+      '!!str |',
+      '!x |',
+      '&a |2-',
+      '!!str >-',
+      '!x |+',
+    ];
+    const fakeScorecard = `          - uses: ossf/scorecard-action@${'a'.repeat(40)} # v2.4.0`;
+    for (const header of keyedHeaders) {
+      const violations = scanWorkflow(
+        '.github/workflows/scorecard.yml',
+        scorecardWorkflow(`      - run: ${header}`, fakeScorecard),
+      ).map((violation) => formatViolation(violation));
+      expect(violations, header).toEqual([
+        expect.stringMatching(
+          /^\.github\/workflows\/scorecard\.yml:22: \[unparsed\] /,
+        ),
+        expect.stringMatching(
+          /^\.github\/workflows\/scorecard\.yml:23: \[unparsed\] /,
+        ),
+        '.github/workflows/scorecard.yml:19: [permission-write] unexpected write permission security-events: write in job analysis',
+        '.github/workflows/scorecard.yml:20: [permission-write] unexpected write permission id-token: write in job analysis',
+      ]);
+    }
+    for (const header of itemHeaders) {
+      const violations = scanWorkflow(
+        '.github/workflows/scorecard.yml',
+        scorecardWorkflow(`      - ${header}`, fakeScorecard),
+      ).map((violation) => formatViolation(violation));
+      expect(violations, header).toEqual([
+        expect.stringMatching(
+          /^\.github\/workflows\/scorecard\.yml:22: \[unparsed\] /,
+        ),
+        expect.stringMatching(
+          /^\.github\/workflows\/scorecard\.yml:23: \[unparsed\] /,
+        ),
+        '.github/workflows/scorecard.yml:19: [permission-write] unexpected write permission security-events: write in job analysis',
+        '.github/workflows/scorecard.yml:20: [permission-write] unexpected write permission id-token: write in job analysis',
+      ]);
+    }
+
+    const checkoutStep = `      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false`;
+    const fakeCheckout = `          uses: actions/checkout@${sha} # v7.0.1`;
+    const headerGroups = [
+      {
+        headers: keyedHeaders,
+        line: (header: string) => `      - run: ${header}`,
+      },
+      { headers: itemHeaders, line: (header: string) => `      - ${header}` },
+    ];
+    for (const group of headerGroups) {
+      for (const header of group.headers) {
+        const workflow = compliantWorkflow.replace(
+          checkoutStep,
+          `${group.line(header)}\n${fakeCheckout}\n          persist-credentials: false`,
+        );
+        expect(
+          scanWorkflow(fixtureFile, workflow).map((violation) =>
+            formatViolation(violation),
+          ),
+          header,
+        ).toEqual([
+          expect.stringMatching(
+            /^\.github\/workflows\/fixture\.yml:18: \[unparsed\] /,
+          ),
+          `${fixtureFile}:19: [unparsed] action mapping inside a block scalar is not a step: uses: actions/checkout@${sha} # v7.0.1`,
+          `${fixtureFile}:19: [checkout-credentials] actions/checkout must be a real step setting persist-credentials: false`,
+        ]);
+      }
     }
   });
 });
