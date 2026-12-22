@@ -708,7 +708,7 @@ Keep a Changelog and the project uses semantic versioning.
   and external in the bundle, so the default install and runtime dependency
   surface, report, JSON, CI and email bytes are unchanged; the package gains
   `docs/PDF.md`. Chromium-only, no CLI filter state, no video/audio, no
-  Letter/custom paper, page numbers or tagged PDF in this slice. See
+  Letter/custom paper, page numbers or tagged PDF. See
   [`docs/PDF.md`](PDF.md) and [ADR 0007](adr/0007-optional-pdf-engine.md).
 - Print and Save as PDF. A `@media print` stylesheet hides the interactive
   chrome, repeats the light palette from dark mode, fits the report tables to the

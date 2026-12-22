@@ -12,11 +12,12 @@ every `<details>`, stacks Report, Details and Trends as visible sections and
 omits the search/status/tag filters, the baseline change filter and copy
 controls. It keeps the `report-view`, `analysis-view` and `trends-view` IDs and
 exactly one `<main>`; the default report without a Trends section gains no
-static or Trends markup, and the release-wide 170 B measured scroll-offset
-script is separate; a default report with two or more history runs gains the
-Trends shell CSS. Bookmarked `?query=`/`?hide=`/`?tag=`/`?change=` URLs show the
-full report because no script restores them, and it does not repair CSS or
-`data:` images blocked by a host CSP.
+static or Trends markup, and its scroll padding lives in the shared inline
+client script rather than a separate script; a default report with two or more
+history runs gains the Trends shell CSS. Bookmarked
+`?query=`/`?hide=`/`?tag=`/`?change=` URLs show the full report because no
+script restores them, and it does not repair CSS or `data:` images blocked by a
+host CSP.
 
 **Early input warning** — the advisory CLI stderr line written before parsing
 when the resolved input files total at least 50 MiB (52,428,800 bytes). The CLI

@@ -494,7 +494,7 @@ and is covered by real producer fixtures.
   `PdfOptions.timeoutMs`), because `page.pdf` has no timeout option. The browser
   is closed in `finally` with a short close deadline.
 - A fresh page has no CLI filter state; the browser print remains the filtered
-  and landscape route. Chromium-only, A4 portrait in this slice. The accepted
+  and landscape route. Chromium-only, A4 portrait. The accepted
   `--no-sandbox` risk is documented in `docs/PDF.md`; B-029 tracks the OS
   sandbox. See `docs/PDF.md`.
 

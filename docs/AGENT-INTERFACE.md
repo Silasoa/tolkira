@@ -1156,6 +1156,8 @@ The package exports `HistoryRun`, `HISTORY_SCHEMA_VERSION`,
 the report. It needs `--out` or `--pdf`; a `--static` run with only `--json`,
 `--ci`, `--email`, `--manifest` or `--index` exits 2 and writes nothing. Without a Trends section the
 default report gains no static or Trends markup and remains the opt-in-free
+form; a default report with two or more history runs gains the Trends shell CSS.
+
 The static document contains no `<script>` (including the conditional baseline
 filter script), no client-message JSON block and no print script. Its CSP is `script-src 'none'` with `connect-src 'none'` and no
 allowed source; `default-src 'none'`, `img-src data: blob:`, `media-src data:

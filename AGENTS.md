@@ -140,8 +140,10 @@ and result. A red host blocks or needs a written, approved exception.
   chat, use the private secret card. The staged publish consumes the checked
   tarball; see `CONTRIBUTING.md`.
 - No release without a green gate, updated changelog and a final review.
-- Never publish a name or package without the name/trademark check recorded in
-  the ADR.
+- Never publish a name or package before confirming the accepted-name and
+  non-affiliation decision in ADR 0003 and the pre-publication name-availability
+  check recorded in the local gitignored `research-internal/` workspace; if a
+  conflict appears, rename before release.
 
 ### Pre-release audit
 

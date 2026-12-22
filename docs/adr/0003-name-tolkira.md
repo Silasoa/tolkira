@@ -22,3 +22,6 @@ and bridges raw test events and the people who need to understand them.
 - The name is easy to say (approx. TOL-kee-rah) and not framework-specific.
 - We do not build a brand moat; the goal is to avoid confusion.
 - The README records the name origin and the non-affiliation with Cucumber.
+- Before a public release, confirm the pre-publication name-availability check
+  recorded in the local gitignored `research-internal/` workspace; if a conflict
+  appears, rename before release.

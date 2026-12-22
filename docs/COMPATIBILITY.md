@@ -62,8 +62,8 @@ main().catch((error) => {
 ```
 
 The wrapper exposes only the named `generate` function; there is no default
-export. `theme` is ignored with a warning; everything else maps to Tolkira. The
-callback form still works:
+export. `theme` is ignored and reported in the returned `CompatResult.warnings`
+list; everything else maps to Tolkira. The callback form still works:
 
 ```js
 generate(options, (error) => {
@@ -85,13 +85,13 @@ legacy string. If the callback itself throws, handle that error yourself.
 | `output` | Exact HTML path; missing parent directories are created. |
 | `brandTitle` / `name` | Report title. `brandTitle` wins if both differ. |
 | `metadata` | Flat string/number/boolean values become report metadata; absolute http(s) values become links in the Report header and Details, with a normalized `href` and a trimmed, bidi-control-stripped label. |
-| `ignoreBadJsonFile` | With `jsonDir`, invalid JSON, non-array JSON or an array with a non-feature object is skipped with a warning. |
-| `theme` | Warned, ignored. Tolkira uses its own theme. |
-| `reportSuiteAsScenarios`, `scenarioTimestamp`, `columnLayout`, `failedSummaryReport` | Warned, ignored. |
-| `storeScreenshots`, `screenshotsDirectory`, `noInlineScreenshots` | Warned, ignored; attachments stay inline. |
-| `launchReport` | Warned, ignored; Tolkira never opens a browser. |
+| `ignoreBadJsonFile` | With `jsonDir`, invalid JSON, non-array JSON or an array with a non-feature object is skipped and reported in `CompatResult.warnings`. |
+| `theme` | Ignored; reported in the returned `CompatResult.warnings` list. Tolkira uses its own theme. |
+| `reportSuiteAsScenarios`, `scenarioTimestamp`, `columnLayout`, `failedSummaryReport` | Reported in `CompatResult.warnings`, ignored. |
+| `storeScreenshots`, `screenshotsDirectory`, `noInlineScreenshots` | Reported in `CompatResult.warnings`, ignored; attachments stay inline. |
+| `launchReport` | Reported in `CompatResult.warnings`, ignored; Tolkira never opens a browser. |
 | `attachmentRoots` | Security bound for Playwright path attachments loaded through `jsonFile`: an array of existing directories that replaces the default roots; `[]` denies all path attachments. Validated fail-closed at the start of generation; invalid values reject with an error naming `attachmentRoots` instead of warning or falling back. |
-| Unknown keys | Warned once, ignored. |
+| Unknown keys | Reported once in `CompatResult.warnings`, ignored. |
 
 `jsonFile` wins when both `jsonFile` and `jsonDir` are set. If both are missing,
 generation fails with a usage error.
@@ -145,7 +145,7 @@ text.
 - **The old rendered HTML.** The shim consumes the input JSON and options, not
   the generated HTML. If you only have the old HTML, export the JSON again.
 - **Custom CSS/JS, MCHR's UI language set, CDN mode and browser launch.** MCHR
-  4.6 chooses one UI language at build time (`language` or
+  4.x chooses one UI language at build time (`language` or
   `--language`/`--lang`) from en, es, fr, pt and ar, including RTL Arabic;
   German is not in that set, and MCHR has no in-report switcher. Tolkira
   supports en and de per report and maps the MCHR option to `--locale`. Custom
@@ -208,7 +208,8 @@ the sidecar afterwards.
   sections) and the report change filter from 0.9.0 are not exposed. `jsonDir`
   group mode and its merged sidecar are supported. The legacy
   `reportSuiteAsScenarios`, `scenarioTimestamp`, `columnLayout` and
-  `failedSummaryReport` options are warned and ignored.
+  `failedSummaryReport` options are reported in `CompatResult.warnings` and
+  ignored.
 - Printing is the browser's print/Save as PDF, not a shim option: with
   JavaScript the complete report prints by default (an active filter still
   narrows the Report view), without it the active Report only. Video/audio do not
@@ -231,7 +232,7 @@ tolkira path/to/jsonDir --out reports/index.html --title "My report"
 ```
 
 Map `jsonDir` to the input directory, `reportPath`/`reportName` to `--out`,
-`metadata` to `--meta key=value` and `brandLogo` to `--logo`. MCHR 4.6 selects
+`metadata` to `--meta key=value` and `brandLogo` to `--logo`. MCHR 4.x selects
 its UI language at build time with `language` or `--language`/`--lang` from en,
 es, fr, pt and ar (including RTL Arabic; no German); map it to Tolkira's
 `--locale en|de`. Neither has an in-report switcher; Tolkira's one file carries

@@ -516,7 +516,7 @@ Trade-offs are deliberate; pick the tool that fits the job.
 
 | Tool | Offline | Legacy JSON | Messages | JUnit | Playwright JSON | JSON summary | History / baseline | Themes | ESM/CJS | Node | Maintenance | Choose it if… |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [cucumber-html-reporter](https://github.com/gkushang/cucumber-html-reporter) | No, CDN assets | Yes | No | No | No | No | No / No | Three built-in themes | CJS | Old, no engine pin | Dormant Oct 2024–Nov 2026; 7.2.1 patch 2026-11-25; 91 open issues verified 2026-12-19 | You need its exact themes and offline use is not a requirement. |
+| [cucumber-html-reporter](https://github.com/gkushang/cucumber-html-reporter) | No, CDN assets | Yes | No | No | No | No | No / No | Four built-in themes (bootstrap, hierarchy, foundation, simple) | CJS | Old, no engine pin | Dormant Oct 2024–Nov 2026; 7.2.1 patch 2026-11-25; 91 open issues verified 2026-12-19 | You need its exact themes and offline use is not a requirement. |
 | [multiple-cucumber-html-reporter](https://github.com/WasiqB/multiple-cucumber-html-reporter) | Yes, report folder (CDN optional) | Yes | Yes | No | No | Saved JSON (`saveCollectedJSON`) | Saved JSON dashboard / No | Dark mode, custom CSS | ESM (v4) | 22+ | Active | You want a dashboard, multi-run grouping, build-time UI languages (en/es/fr/pt/ar, no German) and a report folder. |
 | [Official Cucumber HTML formatter](https://github.com/cucumber/html-formatter) | Yes, one file | No | Yes | No | No | No | No / No | Custom CSS/JS only | ESM | Modern Node | Official Cucumber project | You use Cucumber Messages only and want the official look. The single file needs JavaScript. |
 | **Tolkira** | **Yes, one file** | **Yes** | **Yes** | **Basic** | **Yes** | **Versioned summary (`--json`)** | **Opt-in aggregate history / Opt-in `--baseline`** | **Branding, dark mode; no theme gallery** | **ESM; CJS compat shim** | **22+** | **Active** | **You need one offline file from legacy JSON, Messages, JUnit or Playwright JSON, plus a stable summary for CI and agents.** |
@@ -637,14 +637,15 @@ Tolkira marks that ignored promise handled so it does not crash the process;
 awaiting the same call still throws. Errors are `Error` objects, not the
 legacy strings. If the callback itself throws, handle that error yourself.
 
-`theme` is ignored with a warning. Themes, charts, external screenshots and
-browser launch are not reproduced. The shim consumes the same input JSON,
-never the old rendered HTML. `reportSuiteAsScenarios`, `scenarioTimestamp`,
-`columnLayout` and `failedSummaryReport` are warned and ignored; the `jsonDir`
-group mode and its merged sidecar are supported. The shim has no equivalent of
-the core flags (`--static`, `--history`/`--history-limit`, `--baseline`,
-`--capabilities`, `--details`, `--fail-on` or `--index` from 0.9.0) or the core
-outputs (`--json`, `--ci`, `--email`, `--pdf` or `--manifest`).
+`theme` is ignored and reported in the returned `CompatResult.warnings` list.
+Themes, charts, external screenshots and browser launch are not reproduced. The
+shim consumes the same input JSON, never the old rendered HTML.
+`reportSuiteAsScenarios`, `scenarioTimestamp`, `columnLayout` and
+`failedSummaryReport` are also reported in `CompatResult.warnings` and ignored;
+the `jsonDir` group mode and its merged sidecar are supported. The shim has no
+equivalent of the core flags (`--static`, `--history`/`--history-limit`,
+`--baseline`, `--capabilities`, `--details` or `--fail-on`) or the core outputs
+(`--json`, `--ci`, `--email`, `--pdf`, `--manifest` or `--index` from 0.9.0).
 See [`docs/COMPATIBILITY.md`](https://github.com/Silasoa/tolkira/blob/main/docs/COMPATIBILITY.md)
 for the full mapping and caveats.
 
@@ -662,7 +663,7 @@ npx tolkira path/to/jsonDir --out reports/index.html --title "My report"
 
 Map `jsonDir` to the input directory, `reportPath`/`reportName` to `--out`,
 `metadata` to repeated `--meta key=value`, `brandLogo` to `--logo`, and
-`language`/`--language`/`--lang` to `--locale`. MCHR 4.6 chooses one UI language
+`language`/`--language`/`--lang` to `--locale`. MCHR 4.x chooses one UI language
 at build time from en, es, fr, pt and ar (including RTL Arabic; German is not in
 that set); Tolkira supports en and de per report. Neither has an in-report
 switcher; Tolkira's one file carries one locale, while MCHR writes its report
