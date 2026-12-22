@@ -248,7 +248,7 @@ function scenarioBody({
     ? `<span>${t.t('report.ruleMeta', { name: escapeHtml(scenario.ruleName) })}</span>`
     : '';
   const attachmentNotice = skippedAttachmentNotice(scenario, t);
-  return `<div class="${detailClass}">${description}<div class="stepsHead"><p class="detailLabel">${t.t('report.steps')}</p>${copyFailure}</div><ol class="steps" aria-label="${t.t('report.stepsAndHooks')}">${inlineItems}</ol>${passedHooksGroup}${earlierAttempts}${attachmentNotice}${extraAttachments}<div class="detailMeta">${scenarioMeta}<span>${t.t('report.featureMeta', { name: escapeHtml(scenario.featureName) })}</span><span>${t.t('report.attemptMeta', { count: scenario.attempt + 1 })}</span>${started}${rule}</div></div>`;
+  return `<div class="${detailClass}">${description}<div class="stepsHead"><p class="detailLabel">${t.t('report.steps')}</p>${copyFailure}</div><ol class="steps" aria-label="${t.t('report.stepsAndHooks')}">${inlineItems}</ol>${passedHooksGroup}${earlierAttempts}${attachmentNotice}${extraAttachments}<div class="detailMeta">${scenarioMeta}<span>${t.t('report.featureMeta', { name: escapeHtml(scenario.featureName) })}</span><span>${t.t((scenario.earlierAttempts?.length ?? 0) > 0 ? 'report.finalAttemptMeta' : 'report.attemptMeta', { count: scenario.attempt + 1 })}</span>${started}${rule}</div></div>`;
 }
 
 export function renderScenarioDetail(

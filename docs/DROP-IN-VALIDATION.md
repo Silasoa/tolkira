@@ -96,6 +96,28 @@ Tolkira view carries, record that functional gap.
 | Cucumber-JVM examples | 2026-12-21 | Pass (S9 pre-release build, `0.8.0` literal) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
 | `cucumber-html-reporter@7.2.0` reference | 2026-11-20 | Content PASS | Same fixture; screenshots at 1440/390; no visual parity; old install 144 packages / 7 vulnerabilities. The 0.5 shell was not compared to CHR. |
 
+**`S19` (B-076 final attempt label) host-row check (2026-12-22, S19
+implementation tree; pre-release `0.8.0` literal).** All five required rows were
+checked on the built `dist/cli.js` with the pinned 0.8.0 host inputs reused from
+`%TEMP%\tolkira-0.8.0-host-row1` through `%TEMP%\tolkira-0.8.0-host-row5`
+(host suites, Maven and Docker were not re-invoked; evidence root
+`%TEMP%\tolkira-s19-hosts`, outputs and `results.json` not committed; no packed
+tarball, full packed matrix at S20). Six input variants were checked: row 1
+story JSON, row 2 `out.json` and `out.ndjson`, row 3 Playwright JSON, row 4
+Surefire directory and row 5 Cucumber-JSON. All passed (`ROW 1 OK` through
+`ROW 5 OK`): every default report (`--title "Host PDF"`) was byte-identical to
+the S18 host reference report (row 1 99,151 B, row 2 JSON 80,977 B, row 2 NDJSON
+81,295 B, row 3 291,163 B, row 4 286,265 B, row 5 103,384 B), and every
+`--json` summary kept its scenario list with no `Final attempt`, `Letzter
+Versuch` or `earlierAttempt` token. The row 3 host Playwright artifact has only
+`retry: 0` results, so host rows confirm non-retried byte parity; the retried
+`Final attempt`/`Letzter Versuch` label is covered by the Chromium
+`test/e2e/retry-evidence.spec.ts` (3/3 at 320 px/200 %, no-script and print),
+the German 320 px/200 % browser check and the S19 unit tests. Limitations: built
+CLI, not a packed tarball; host suites/Maven/Docker were not re-run; host inputs
+have no retries; no packed host matrix until S20. Evidence details in
+`openspec/changes/ci-gate-agent-model/s19-evidence.md`.
+
 **`S15` (configurable email failed-scenario cap) host-row check (2026-12-22,
 S15 implementation tree; pre-release `0.8.0` literal).** All five required rows
 were checked on the built `dist/cli.js` with the pinned 0.8.0 host inputs reused

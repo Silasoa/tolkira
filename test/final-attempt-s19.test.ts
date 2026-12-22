@@ -372,10 +372,10 @@ describe('S19 final attempt label', () => {
       expect(summary).not.toMatch(
         new RegExp(`${label.replaceAll(' ', '\\s+')}\\s*[:#]?\\s*\\d+`),
       );
-      expect(metas).toHaveLength(2);
+      expect(metas).toHaveLength(1);
       expectFinalLabel(metas, label, raw);
       expect(html).not.toMatch(raw);
-      expect(blocks).toHaveLength(2);
+      expect(blocks).toHaveLength(1);
       for (const block of blocks) {
         expect(block).toContain(summaryLabel);
         const items = earlierListItems(block);

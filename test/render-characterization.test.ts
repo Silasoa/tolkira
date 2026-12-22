@@ -43,7 +43,7 @@ const fixtures = [
   {
     name: 'playwright real run',
     fixture: 'playwright/real-run.json',
-    sha256: 'b12a51c20472cb4943c5ad20686d426b268eb38ac7c8e0a0be82c88fb9a5e0e4',
+    sha256: '30b6015ab70c0c3519b9dd463e85bda3949de048a5b5e5988b925affc6df018c',
   },
   {
     name: 'playwright two files',

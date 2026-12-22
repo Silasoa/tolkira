@@ -46,7 +46,7 @@ unsupported input and never with a partial report.
 | spec title (minus trailing `@tags`) | scenario name |
 | one spec test in one project | one scenario |
 | each result | one attempt, and every earlier result an earlier-attempts entry; the last result in array order is the final result when `retry` is missing or equal, otherwise the highest `retry` is final |
-| `result.retry` | attempt index (the HTML shows `Attempt: retry + 1`) |
+| `result.retry` | raw attempt index (zero-based); the HTML shows `Final attempt` for a retried scenario with earlier attempts and `Attempt: retry + 1` (for example `Attempt: 2`) for a single-attempt scenario without earlier attempts |
 | nested result steps | flat steps in order, deeper levels prefixed with `›` |
 | `result.error` / `errors` | failed step message, snippet and relative location |
 | spec tags and known annotations | `@tag`, `@skip`, `@fixme`, `@fail`, `@slow` |
@@ -286,7 +286,10 @@ scenario, summary and history result. A retried scenario renders a collapsed
 `Earlier attempts` block with up to three executed earlier starts in input
 order, each with status, duration and its first failure message. The summary
 reads `3 of 5` when more exist. The block is native `<details>`, escaped,
-printed with the other details and needs no client JavaScript.
+printed with the other details and needs no client JavaScript. A retried
+scenario's scenario detail and incident metadata show `Final attempt` instead
+of `Attempt: <n>`; scenarios without earlier attempts keep `Attempt: <n>` and
+earlier attempts keep their positional labels and order.
 
 Earlier images are deliberately bounded:
 

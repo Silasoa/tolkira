@@ -859,7 +859,11 @@ never changes this number.
 Earlier attempts are report-only. The HTML adds a collapsed `Earlier attempts`
 block for a retried scenario with up to three executed earlier starts (status,
 duration, first failure message and, for a single-input Playwright report, at
-most one marked image under a 10 MB budget). Without `--details`,
+most one marked image under a 10 MB budget). For such a retried scenario, the
+scenario detail and incident metadata show the localized `Final attempt` label
+(`report.finalAttemptMeta`; German `Letzter Versuch`) instead of `Attempt: <n>`;
+scenarios without earlier attempts keep `Attempt: <n>`. The summary `attempt`
+field stays the raw producer attempt index. Without `--details`,
 `ReportSummary` (schema 2), `--json`, CI text, the email summary, the history
 sidecar (schema 1 or 2) and `ReportScenario` attachment counts/bytes stay
 final-attempt-only; with `--details` the summary may add the aggregate

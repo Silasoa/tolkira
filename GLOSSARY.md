@@ -187,7 +187,8 @@ points at the incident panel; the rest point at their scenario rows.
 the baseline and triage for the first executed scenario in the ordered list
 whose final status is `failed`, `undefined`, `ambiguous` or `pending`. It names
 the feature, scenario, status, first failing step or diagnostic lead, the first
-error line, tags, source, attempt, start and baseline badge, then reuses the
+error line, tags, source, attempt (`Final attempt` when earlier attempts exist,
+otherwise `Attempt: <n>`), start and baseline badge, then reuses the
 existing scenario detail. It is server-rendered, follows its incident row under
 the shared toolbar filters (search, tag, status chips, failed-only preset and
 URL-restored state: hidden while the row is hidden and restored when visible) and

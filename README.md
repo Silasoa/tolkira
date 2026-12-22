@@ -373,7 +373,9 @@ and the unredacted-message warning.
   scenario), and the run-level count includes outside-root, missing, unreadable,
   non-regular and non-local paths. Only final-attempt paths are inspected for
   that notice. Retried scenarios also get a collapsed `Earlier attempts` block
-  with the earlier status, duration and first failure message; a single-input
+  with the earlier status, duration and first failure message; their scenario
+  detail and incident metadata show the localized `Final attempt` label instead
+  of `Attempt: <n>` (single-attempt scenarios keep `Attempt: <n>`). A single-input
   Playwright report adds at most one earlier screenshot under a 10 MB budget,
   and multi-input reports keep the text evidence without an earlier image.
 - **Search and filters.** Search scenarios, features, steps and tags; filter by

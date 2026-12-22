@@ -154,6 +154,7 @@
   "report.featureCountsZero": "{passed} von 0 bestanden",
   "report.featureCountsZeroAttention": "{passed} von 0 bestanden · {attention}",
   "report.featureMeta": "Feature: {name}",
+  "report.finalAttemptMeta": "Letzter Versuch",
   "report.flakyBadge": "flaky",
   "report.flakySummary": "{count} mit @flaky markiert",
   "report.footer": "Erstellt von Tolkira. Eine Datei. Keine Netzwerkanfragen. Anhänge sind eingebettet, wenn verfügbar.",
