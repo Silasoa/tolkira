@@ -97,8 +97,10 @@ Tolkira view carries, record that functional gap.
 | `cucumber-html-reporter@7.2.0` reference | 2026-11-20 | Content PASS | Same fixture; screenshots at 1440/390; no visual parity; old install 144 packages / 7 vulnerabilities. The 0.5 shell was not compared to CHR. |
 
 **`S23` (B-095 bounded input/compat handle reads) host-row check (2026-12-22,
-production code commit `6118d55`; later `d5908ac` changed a dev script and test
-only).** S23 changes the input loader and compat `ignoreBadJsonFile` read path,
+build commit `6118d55`; production code last changed in
+`28144e1`/`2599899`; `b1f6589`/`6118d55` scripts/tests only; later `d5908ac`
+changed a dev script and test only).** S23 changes the input loader and compat
+`ignoreBadJsonFile` read path,
 so all five required rows were re-run on the current build using the pinned
 host inputs and reference outputs reused from the S9/0.8.0 evidence roots
 (`tolkira-0.8.0-host-row1` through `tolkira-0.8.0-host-row5` under `%TEMP%`;

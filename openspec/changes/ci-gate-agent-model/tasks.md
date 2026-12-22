@@ -4,11 +4,12 @@ Each task is a small vertical slice (about 2 hours or less). D1–D10 and D10b
 were decided by the user on 2026-12-19 and D11 on 2026-12-22 (no design
 decision remains open). On 2026-12-22 the user also approved the two formerly
 pending action gates: B-097 golden-fixture CodeQL alert dismissals (#24–#33/
-#35–#36) may be dismissed as `used in tests` later in S23 only after S23 fixes
-and verifies the test-code alerts (not yet executed; no API calls made), and
-GitHub immutable releases may be enabled in S20 only after release-workflow
-asset-before-publish ordering and read-back verification (not yet enabled; no
-API calls made). No pending user approval remains open. PIR and DXR blind
+#35–#36) as `used in tests` after S23 test-code fixes were verified post-push
+(done: S23 completed and verified 2026-12-22; 12 alerts dismissed and read
+back; alerts fixed/dismissed verified), and GitHub immutable releases in S20
+only after release-workflow asset-before-publish ordering and read-back
+verification (pending: S22/S20 remain unimplemented; no immutable-release API
+calls made yet). No pending user approval remains open. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
 4d53117, clarifications aad9f9d). No production code starts before PIR + DXR
 are green and the slice has failing tests written by the TDD-Red worker. The
@@ -72,10 +73,12 @@ S22/S23/S20 contract additions PASSed on 2026-12-22 (contract 4d53117,
 clarifications aad9f9d). Historical 0.1/0.2/10.x/11.x records stay as recorded,
 with the alert inventory narrowed below to CodeQL 32 vs separate Scorecard
 code-scanning #37–#47. The 2026-12-22 user approvals for B-097 dismissals
-(executed in S23 after test-code fixes/verification) and immutable-release
-enablement (executed in S20 after release-workflow asset-before-publish
-ordering/read-back verification) close the former pending-approval gates; no
-API calls have been made for either and S22/S23/S20 remain unimplemented.
+(executed in S23 on 2026-12-22 after test-code fixes/verification; 12 alerts
+dismissed and read back) and immutable-release enablement (pending in S20
+after release-workflow asset-before-publish ordering/read-back verification)
+close the former pending-approval gates; no immutable-release API calls have
+been made yet, and S22/S20 remain unimplemented (S23 completed and verified
+2026-12-22).
 
 **Core CI-Gate + Agent-Modell (S1–S6)**
 
@@ -1299,7 +1302,7 @@ body tests (no re-pin needed), and is closed.
   B-097 (#14–#23/#34 test-code fixes, #6 test-helper fix, #24–#33/#35–#36
   dismissed as used-in-tests later in S23 after test-code fixes/verification
   and read-only alert-state checks, user-approved 2026-12-22; no API calls
-  yet, no API dismissals in S10). Review set: SCR, CR, DAR, STR,
+  or dismissals in S10). Review set: SCR, CR, DAR, STR,
   SEC; commit S10.
   - 10.2 Done note (2026-12-22): implementation `65791bb`; docs `d712cdc`;
     follow-up docs/state corrections `3e815ed` and `805d6ba`; round-2 fixer
@@ -1594,12 +1597,14 @@ body tests (no re-pin needed), and is closed.
 Task-ID note: execution order runs §23 (S22) and §24 (S23) before this §21
 (S20); §21 waits for S21, S22 and S23 green and reviewed. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
-4d53117, clarifications aad9f9d). The 2026-12-22 user approvals allow B-097
-golden-fixture dismissals later in S23 only after test-code fixes and
-verification, and enabling GitHub immutable releases in S20 only after
-release-workflow asset-before-publish ordering/read-back verification; neither
-is executed yet and no API calls have been made. Tag/stage/publish still
-require explicit per-version approval; S22/S23/S20 are not implemented yet.
+4d53117, clarifications aad9f9d). The 2026-12-22 user approvals allowed B-097
+golden-fixture dismissals in S23 only after test-code fixes and verification
+(executed on 2026-12-22 in S23: 12 alerts dismissed and read back), and
+enable GitHub immutable releases in S20 only after release-workflow
+asset-before-publish ordering/read-back verification (not yet enabled; no
+immutable-release API calls made). Tag/stage/publish still require explicit
+per-version approval; S22/S20 are not implemented yet (S23 completed and
+verified on 2026-12-22).
 
 - [ ] 21.1 Bump version to `0.9.0` in package metadata/lockfile; update
   README/release links, AGENT-INTERFACE capabilities/manifest examples, doc
@@ -1697,9 +1702,10 @@ require explicit per-version approval; S22/S23/S20 are not implemented yet.
   `SECURITY.md`/`docs/ARCHITECTURE.md`/changelog/backlog; read back and record
   the current immutable-release setting (`enabled: false`,
   `enforced_by_owner: false` on 2026-12-22), then enable GitHub immutable
-  releases (user-approved 2026-12-22; not yet enabled and no API call made)
-  only after the release-workflow asset-before-publish ordering check and
-  read-back verification, record the result, and state it applies only to new
+  releases (user-approved 2026-12-22; not yet enabled and no immutable-release
+  API call made) only after the release-workflow asset-before-publish ordering
+  check and read-back verification, record the result, and state it applies
+  only to new
   releases; no retroactive signing of v0.7/v0.8; no tag/stage/publish/release
   without explicit 0.9.0 approval.
 - [ ] 21.5 Post-approval live attestation verification: only after the user
@@ -2374,14 +2380,14 @@ measure early, reuse/compaction first, stop for explicit user approval if a
 ceiling is exceeded, never edit ceilings/parity silently. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
 4d53117, clarifications aad9f9d). On 2026-12-22 the user approved dismissing
-the 12 golden-fixture CodeQL alerts #24–#33/#35–#36 as `used in tests`, to be
-executed later in S23 (not now; no API calls yet) only after S23 fixes and
-verifies the test-code alerts (#14–#23/#34, #6) post-push, with per-alert
-dispositions recorded and alert states verified via read-only API. S23 was
-implemented and verified on 2026-12-22 (commits `28144e1`–`d5908ac`, evidence
-in `s23-evidence.md`, alert dispositions recorded in `docs/BACKLOG.md`; 21 S23
-alerts fixed, 12 golden-fixture alerts dismissed as `used in tests`, only
-stale default-setup instances #3/#6 remain open; bundles within ceilings).
+the 12 golden-fixture CodeQL alerts #24–#33/#35–#36 as `used in tests` only
+after S23 fixed and verified the test-code alerts (#14–#23/#34, #6) post-push,
+with per-alert dispositions recorded and alert states verified via read-only
+API. S23 was implemented and verified on 2026-12-22 (Red `8e4cc9b`,
+implementation `28144e1`–`d5908ac`, evidence in `s23-evidence.md`, alert
+dispositions recorded in `docs/BACKLOG.md`; 21 S23 alerts fixed, 12
+golden-fixture alerts dismissed and read back as `used in tests`, only stale
+default-setup instances #3/#6 remain open; bundles within ceilings).
 
 - [x] 24.1 TDD-Red: add focused tests for B-095 handle reads (load exact cap
   ±1, non-regular/POSIX FIFO/device, bounded growth, duplicate/BOM/CLI errors;
@@ -2426,10 +2432,10 @@ stale default-setup instances #3/#6 remain open; bundles within ceilings).
   golden fixtures. After those test-code fixes are verified post-push, dismiss
   the 12 golden-fixture alerts #24–#33/#35–#36 with reason `used in tests` and
   comment `Static render-golden HTML fixture containing the report's embedded
-  client script; not shipped product code.` (user-approved 2026-12-22; execute
-  later in S23, not now; no API calls yet); verify each alert state via
-  read-only API and record per-alert dispositions. No settings/paths-ignore
-  changes.
+  client script; not shipped product code.` (user-approved 2026-12-22; executed
+  in S23 on 2026-12-22 after post-push verification, with each alert read
+  back); verify each alert state via read-only API and record per-alert
+  dispositions. No settings/paths-ignore changes.
 - [x] 24.6 Update docs/backlog (`B-095`, `B-096`, `B-097`, `B-085`, `B-086`,
   `B-087`, `B-090`, `B-073`, SECURITY/CONTRIBUTING/ARCHITECTURE alert inventory
   including the CodeQL-vs-Scorecard distinction); run full gate (`hygiene`,

@@ -1,32 +1,36 @@
 # S23 implementer evidence — CodeQL security pass and test hygiene
 
 Date: 2026-12-22
-Scope: tasks 24.2–24.6 of `ci-gate-agent-model` (meta-issue #38).
+Scope: tasks 24.1–24.6 of `ci-gate-agent-model` (meta-issue #38).
 
 ## Commits
 
+- `8e4cc9b` test(security): add S23 Red tests and test hygiene fixes (#38)
+  (Red record `red-run-s23.md`; carried B-097 test-code fixes)
 - `28144e1` fix(security): read inputs through bounded handles (#38)
 - `2599899` fix(history): flatten history I/O error details (#38)
 - `b1f6589` fix(scripts): use secure creation and handle-based reads (#38)
 - `6118d55` test(security): use code points in baseline script scanner (#38)
 - `d5908ac` fix(security): close S23 CodeQL follow-up findings (#38)
-- Docs/backlog/alert-disposition commit follows this evidence file.
+- `28f3f92` docs(change): record S23 security pass and alert dispositions (#38)
+- This docs-only fixer commit updates status text and residual records.
 
 ## Implementation summary
 
 - **B-095:** `readCappedText` in `src/sidecar.ts` gained optional `stripBom`
   and `onSize` options (the design-sanctioned intentional declaration re-pin
   for `dist/sidecar.d.ts`, manifest `ad8f3b07…`; only `dist/sidecar.d.ts`
-  changed among declarations). `src/input/load.ts` and
-  `src/compat/options.ts` read through the shared non-blocking single-handle
-  path: `open` (read-only/non-blocking) → `handle.stat()` regular/cap checks →
-  bounded `handle.read()` loop bounded by descriptor size → close in `finally`.
-  Loader keeps raw bytes/BOM, duplicate hashing, cap order, parser/CLI error
-  prefixes; compat keeps exact warnings, valid selection, warning order and
-  total-cap rejection before a later file is read. No declaration manifests or
-  bundle ceilings were raised; the intentional `sidecar.d.ts` hash was
-  re-pinned in `test/fixtures/build/parity.json`, `test/build-parity.test.ts`
-  and `test/display-uri-hardening-s9.test.ts`.
+  changed among declarations). `src/input/load.ts` reads through the shared
+  `readCappedText` non-blocking single-handle path; `src/compat/options.ts`
+  keeps the same pattern module-locally (`open` read-only/non-blocking →
+  `handle.stat()` regular/cap checks → bounded `handle.read()` loop → close in
+  `finally`). Loader keeps raw bytes/BOM, duplicate hashing, cap order,
+  parser/CLI error prefixes; compat keeps exact warnings, valid selection,
+  warning order and total-cap rejection before a later file is read. No
+  declaration manifests or bundle ceilings were
+  raised; the intentional `sidecar.d.ts` hash was re-pinned in
+  `test/fixtures/build/parity.json`, `test/build-parity.test.ts` and
+  `test/display-uri-hardening-s9.test.ts`.
 - **B-096:** `scripts/bench-compare-contract.mjs` creates fixtures and runners
   through a helper that removes stale links and uses `open(file, 'wx', 0o600)`
   with a handle write and `finally` close. `scripts/bench-compare.mjs` exports
@@ -117,3 +121,42 @@ No ceiling or pre-change size was edited.
   `paths-ignore` change was made for them (not in the approved dismissal
   list). Scorecard code-scanning alerts #37–#47 remain separate 11 open
   findings from the Scorecard SARIF uploads and are not CodeQL/B-097 findings.
+
+## Non-blocking review residuals (recorded 2026-12-22)
+
+No code changes in this fixer pass; each carries a trigger:
+
+- **Dead `writeFileFn` test seam:** `test/bench-compare.test.ts` still passes
+  `writeFileFn` in the `deps` object to `ensureCompetitors`/`writeRunners`,
+  but `scripts/bench-compare-contract.mjs` no longer reads it. Trigger: the
+  next change to `scripts/bench-compare-contract.mjs` or its tests; remove the
+  seam from the test deps.
+- **Duplicated handle test harness:** `test/input-handle-read-s23.test.ts` and
+  `test/compat-ignore-bad-handle-s23.test.ts` duplicate about 140 lines of
+  `TrackedOpen`/`fakeHandle` harness. Trigger: the next change to either suite
+  or another handle-based test; extract a shared test helper without
+  weakening assertions.
+- **`stripBom` option JSDoc inverted:** `src/sidecar.ts:19` says `stripBom`
+  keeps a leading U+FEFF instead of stripping it, while the implementation
+  strips it unless `stripBom` is `false` (matching the function comment).
+  Trigger: the next change to `src/sidecar.ts` or its declaration docs; fix
+  the option JSDoc (no behavior change).
+- **B-087 residual unhoisted probes:** `test/playwright-attachment-roots.test.ts`
+  (`makeFileLink`) and the inline junction/symlink try/catch copies listed in
+  `red-run-s23.md` stay module-local. Trigger: the next change touching any
+  listed file or adding another probe copy; hoist into `test/fs-probes.ts`
+  preserving skip guards.
+- **Stress source probe allows one path read:** the source guard in
+  `test/bench-compare.test.ts:1389-1397` checks no `stat(output)`, no `stat`
+  import and at most one path `readFile(output)`, while `scripts/stress.mjs`
+  reads only through an opened handle. Trigger: the next edit to
+  `scripts/stress.mjs` or its source guard; require zero path reads and pin
+  the handle open/read/close.
+- **POSIX-only tests skipped on Windows:** 3 B-095 loader tests
+  (FIFO/device/symlink-swap) and 2 bench tests (POSIX `0600` mode, stale
+  symlinks) skip on Windows; Ubuntu CI covers them. Trigger: only revisit if
+  Ubuntu CI stops running these test files.
+- **Compat bundle headroom 19 B:** `dist/compat/cucumber-html-reporter.js`
+  is 18,696 B against the 18,715 B ceiling (no ceiling raised). Trigger: the
+  next compat bundle change; measure and trim first, or stop for explicit user
+  approval before changing a ceiling.

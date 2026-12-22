@@ -69,8 +69,10 @@ Existing test files changed:
   outputs for generated reports. The new scanner tests were first observed
   RED against the old regex (4 failures listed below), then the helper fix
   made them green. Golden fixtures (`test/fixtures/render-golden/*.html`)
-  were not touched; the 12 fixture alerts #24–#33/#35–#36 remain untouched
-  pending explicit dismissal API approval.
+  were not touched; the 12 fixture alerts #24–#33/#35–#36 remain untouched.
+  Dismissals were user-approved 2026-12-22 (recorded in `134f914` before this
+  Red commit); dismissal API calls wait until the test-code fixes are verified
+  post-push (no API calls in this Red slice).
 
 ## Command and result
 
@@ -238,7 +240,9 @@ many-near-miss scan. The dependent baseline/render baseline suites
   `cli-output-scan`, `compat`, `cli-plan-paths` and `logo-bounded-read-s7`
   now share `test/fs-probes.ts`; each suite's skip condition is preserved and
   all suites are green (Windows skips unchanged).
-  Remaining out-of-scope probe copies (not hoisted, backlog trigger):
+  Remaining out-of-scope probe copies (not hoisted; revisit trigger: the next
+  change touching any listed file or adding another probe copy, then hoist into
+  `test/fs-probes.ts` preserving skip guards):
   `test/playwright-attachment-roots.test.ts` (`makeFileLink`), plus inline
   junction/symlink try-catch copies in `test/input-resolve-scan.test.ts`,
   `test/cli-pdf.test.ts`, `test/cli-ci.test.ts`, `test/cli-email.test.ts`,
@@ -249,8 +253,10 @@ many-near-miss scan. The dependent baseline/render baseline suites
   verified for `samePath`; all path-identity table rows pass.
 - B-097 #14–#23: snapshot refactors keep `mtime`, byte equality, mode `0600`
   and bundle source-pin assertions and are green across all five suites.
-- B-097 #24–#33/#35–#36: golden HTML fixtures untouched; dismissal list still
-  pending explicit user approval before any API call.
+- B-097 #24–#33/#35–#36: golden HTML fixtures untouched; dismissals
+  user-approved 2026-12-22 (recorded in `134f914` before this Red commit);
+  dismissal API calls wait until the test-code fixes are verified post-push
+  (no API calls in this Red slice).
 
 ## Intentional implementer handoff notes
 
