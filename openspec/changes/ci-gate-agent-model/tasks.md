@@ -1286,6 +1286,36 @@ body tests (no re-pin needed), and is closed.
     round-1 blockers fixed in `f68c4c4`/`3e815ed`/`805d6ba`; round-2 scanner
     blocker fixed in `6f1f94c` and alert-inventory/docs blockers fixed in this
     commit; blind re-review follows this commit (no final PASS claimed here).
+  - S10 final evidence (2026-12-22, `7775787`): TDD-Red `9b7ae5b`;
+    implementation `65791bb`; docs `d712cdc`, `3e815ed`, `805d6ba`, `e88b8d2`,
+    `b99752d`; hand-scanner fixer rounds `f68c4c4`, `6f1f94c`, `152ece8`,
+    `80f8146`, `9494beb`, `baf188b`, `0ff02ea`, `27576bb` (all superseded by
+    `c10e887`). Parser rewrite `c10e887` replaces the heuristic scanner with
+    `yaml@2.9.1` (exact devDependency) and AST helpers in
+    `test/workflow-config-helpers.ts` (dev-only:
+    `package.json`/`package-lock.json` and packed tarball metadata bytes/hash
+    change; no runtime or bundle change;
+    S10 slice-wide also updates packed `SECURITY.md` as a documented docs
+    change, so no other packed file content changes beyond the `package.json`
+    metadata and S10 docs). Final fixer `7775787` adds structural explicit-key
+    rejection via `keepSourceTokens`/CST, hardened `uses`/checkout extraction
+    and the design tarball wording. Verification at `7775787`:
+    `npx vitest run test/workflow-config.test.ts` 87 passed; `npm run check`
+    green (160 files, 3,712 passed, 58 skipped; coverage 95.88/90.3/97.2/96.99);
+    `npm run hygiene` ok (1,102 tracked files / 832 commits at `7775787`);
+    `npm run package:check` green (100 entries, publint/attw good under
+    existing ignores); `npx openspec validate ci-gate-agent-model --strict`
+    valid; `npm audit` 0 vulnerabilities; actionlint 1.7.12 exit 0; zizmor
+    1.33.1 `--offline --persona=regular` no findings (6 ignored, 13
+    suppressed). Reviews on final state: SCR PASS (`c10e887`), STR PASS
+    (`c10e887`), CR PASS (`c10e887`; re-review 9 PASS at `7775787`), SEC PASS
+    (`7775787`), DAR PASS (`7775787`); prior-round SCR/CR/SEC blockers fixed
+    across the listed commits. CI/CodeQL: CodeQL `51039232919` and CI
+    `51039233192` on `c10e887` green (run IDs verified via GitHub API);
+    CodeQL `51044565366` on `7775787` success; CI `51044565519` on `7775787`
+    in progress when checked (2026-12-22; final post-docs CI run can be noted
+    by the coordinator). Tasks 10.1/10.2 remain implementation-complete only;
+    no release, tag, stage or publish is claimed.
 
 ## 11. S11 — OpenSSF Scorecard workflow (publishes public results)
 
