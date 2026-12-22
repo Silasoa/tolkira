@@ -1237,7 +1237,21 @@ body tests (no re-pin needed), and is closed.
     action keys, plus the single-language mutation guard. Targeted
     `npx vitest run test/workflow-config.test.ts`: 54 passed; mutation probes
     (remove flow-step detection, bypass quoted/spaced permission keys, disable
-    block-scalar masking) each fail the new tests.
+    block-scalar masking) each fail the new tests. Round-3 fixer `152ece8`
+    scopes `parseJobSteps` to each job (multi-job checkout-credentials
+    regression), matches `uses\s*:` for pins/checkouts/approved writes, and
+    fails closed as `[unparsed]` on non-inline `uses` values, flow collections,
+    anchors/aliases/tags/merge aliases, multi-document markers, explicit
+    mapping keys, escaped double-quoted mapping keys, duplicate
+    steps/permissions/jobs keys, and keyed/item block scalars with node
+    properties (hidden Scorecard/checkout fixtures prove writes are not
+    approved). Targeted `npx vitest run test/workflow-config.test.ts`: 63
+    passed; 15 mutation probes each fail the new tests; `npm run check` green
+    (160 files / 3,688 passed / 58 skipped; coverage 95.88/90.3/97.2/96.99;
+    typecheck/lint/knip/format/build), `npm run hygiene`, `npm run
+    package:check`, strict OpenSpec validation, actionlint 1.7.12 exit 0 and
+    zizmor 1.33.1 `--offline --persona=regular` no findings (6 ignored, 13
+    suppressed).
 - [x] 10.2 Add `.github/workflows/codeql.yml` with upstream-verified SHAs/
   version comments and chosen literals; run actionlint + zizmor and workflow
   tests; document GitHub default-setup admin switch (default setup disabled
