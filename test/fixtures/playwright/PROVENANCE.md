@@ -29,6 +29,7 @@ JSON shape. They contain no recorded CI run, real path, token or personal data.
 | `error-locations.json` | Playwright JSON shape | error locations at the end, mid-sentence and with backslashes; two errors with different locations; no-column and line-prefix locations; column in the text for a no-column location |
 | `skipped-no-steps.json` | Playwright JSON shape | pass, fail and a statically skipped test without results, for executed-skip counts |
 | `two-files.json` | Playwright JSON shape | one project feature spanning `sample-a.spec.ts` and `sample-b.spec.ts`, for the `2 spec files` label |
+| `file-grouping.json` | Playwright JSON shape | file-level grouping fixture: one project across two files, the same file in two projects, inherited suite files, nested describes, a no-project file, tags/lines and a run-level error |
 | `retry-evidence.json` | Playwright JSON shape | failed-then-passed retry with an inline PNG and an error message, for earlier-attempt evidence |
 | `empty.json` | Playwright JSON shape | no suites and no errors |
 | `no-retry.json` | Playwright JSON shape | failed-then-passed results without `retry` values, for the last-array-result rule |

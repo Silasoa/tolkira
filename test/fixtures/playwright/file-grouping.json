@@ -1,0 +1,295 @@
+{
+  "config": {
+    "version": "1.65.0",
+    "configFile": "playwright.config.ts",
+    "rootDir": "tests",
+    "projects": [
+      { "id": "chromium", "name": "chromium", "retries": 0 },
+      { "id": "firefox", "name": "firefox", "retries": 0 }
+    ]
+  },
+  "suites": [
+    {
+      "title": "sample-a.spec.ts",
+      "file": "sample-a.spec.ts",
+      "line": 0,
+      "column": 0,
+      "specs": [
+        {
+          "title": "pays in a @smoke",
+          "ok": true,
+          "tags": ["smoke"],
+          "id": "file-grouping-a-pays",
+          "file": "sample-a.spec.ts",
+          "line": 3,
+          "column": 1,
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "status": "expected",
+              "results": [
+                {
+                  "status": "passed",
+                  "duration": 4,
+                  "retry": 0,
+                  "startTime": "2026-12-22T09:00:00.000Z",
+                  "stdout": [],
+                  "stderr": [],
+                  "annotations": [],
+                  "attachments": []
+                }
+              ]
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "firefox",
+              "projectName": "firefox",
+              "status": "expected",
+              "results": [
+                {
+                  "status": "passed",
+                  "duration": 5,
+                  "retry": 0,
+                  "startTime": "2026-12-22T09:00:01.000Z",
+                  "stdout": [],
+                  "stderr": [],
+                  "annotations": [],
+                  "attachments": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "fails in a",
+          "ok": false,
+          "tags": [],
+          "id": "file-grouping-a-fails",
+          "file": "sample-a.spec.ts",
+          "line": 7,
+          "column": 1,
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "status": "unexpected",
+              "results": [
+                {
+                  "status": "failed",
+                  "duration": 2,
+                  "retry": 0,
+                  "startTime": "2026-12-22T09:00:02.000Z",
+                  "stdout": [],
+                  "stderr": [],
+                  "annotations": [],
+                  "attachments": [],
+                  "error": {
+                    "message": "Expected a to pass",
+                    "location": {
+                      "file": "sample-a.spec.ts",
+                      "line": 9,
+                      "column": 5
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "sample-b.spec.ts",
+      "file": "sample-b.spec.ts",
+      "line": 0,
+      "column": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "cart @cart",
+          "file": "sample-b.spec.ts",
+          "line": 2,
+          "column": 1,
+          "specs": [],
+          "suites": [
+            {
+              "title": "payment @slow",
+              "file": "sample-b.spec.ts",
+              "line": 4,
+              "column": 3,
+              "specs": [
+                {
+                  "title": "pays in b @smoke",
+                  "ok": true,
+                  "tags": ["cart", "slow", "smoke"],
+                  "id": "file-grouping-b-pays",
+                  "file": "sample-b.spec.ts",
+                  "line": 6,
+                  "column": 5,
+                  "tests": [
+                    {
+                      "timeout": 30000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "chromium",
+                      "projectName": "chromium",
+                      "status": "expected",
+                      "results": [
+                        {
+                          "status": "passed",
+                          "duration": 6,
+                          "retry": 0,
+                          "startTime": "2026-12-22T09:00:03.000Z",
+                          "stdout": [],
+                          "stderr": [],
+                          "annotations": [],
+                          "attachments": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "inherited.spec.ts",
+      "file": "inherited.spec.ts",
+      "line": 0,
+      "column": 0,
+      "specs": [
+        {
+          "title": "inherits suite file",
+          "ok": true,
+          "tags": [],
+          "id": "file-grouping-inherited-root",
+          "line": 3,
+          "column": 1,
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "status": "expected",
+              "results": [
+                {
+                  "status": "passed",
+                  "duration": 1,
+                  "retry": 0,
+                  "startTime": "2026-12-22T09:00:04.000Z",
+                  "stdout": [],
+                  "stderr": [],
+                  "annotations": [],
+                  "attachments": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "suites": [
+        {
+          "title": "nested describe",
+          "line": 0,
+          "column": 0,
+          "specs": [
+            {
+              "title": "inherits nested file",
+              "ok": true,
+              "tags": [],
+              "id": "file-grouping-inherited-nested",
+              "line": 5,
+              "column": 1,
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "status": "expected",
+                  "results": [
+                    {
+                      "status": "passed",
+                      "duration": 1,
+                      "retry": 0,
+                      "startTime": "2026-12-22T09:00:05.000Z",
+                      "stdout": [],
+                      "stderr": [],
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "noproject.spec.ts",
+      "file": "noproject.spec.ts",
+      "line": 0,
+      "column": 0,
+      "specs": [
+        {
+          "title": "runs without project",
+          "ok": true,
+          "tags": [],
+          "id": "file-grouping-noproject",
+          "line": 2,
+          "column": 1,
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "status": "expected",
+              "results": [
+                {
+                  "status": "passed",
+                  "duration": 3,
+                  "retry": 0,
+                  "startTime": "2026-12-22T09:00:06.000Z",
+                  "stdout": [],
+                  "stderr": [],
+                  "annotations": [],
+                  "attachments": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "message": "global setup failed",
+      "location": { "file": "global-setup.ts", "line": 2, "column": 1 }
+    }
+  ],
+  "stats": {
+    "startTime": "2026-12-22T09:00:00.000Z",
+    "duration": 20,
+    "expected": 6,
+    "unexpected": 1,
+    "flaky": 0,
+    "skipped": 0
+  }
+}
