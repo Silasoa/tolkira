@@ -27,7 +27,7 @@ The de-facto open-source report for Cucumber JSON,
 `cucumber-html-reporter`, was dormant for about two years:
 
 - no release between October 2024 and the 7.2.1 patch on 2026-11-25;
-- 91 open issues;
+- 91 open issues (verified 2026-12-19);
 - old runtime dependencies, including a second copy of Cucumber 9;
 - Bootstrap 3/jQuery/Google Charts loaded from CDNs;
 - legacy JSON only.
@@ -96,13 +96,13 @@ it. The gap is the combination.
 - Source strip for multi-file runs with real provenance.
 - Batched CLI edge fixes from the 0.1.2 audit.
 
-### v0.4 — Playwright input (in main)
+### v0.4 — Playwright input
 
 - Native Playwright JSON adapter: projects, file/describe rules, retries with
   the final attempt visible, nested steps, expected/unexpected outcomes,
   attachments and run-level errors.
 
-### CI output (in main)
+### CI output
 
 - `--ci github` annotations, `--ci azure` Azure DevOps logging commands,
   `--ci generic` plain-text annotation lines and `--ci markdown` summary text
@@ -110,7 +110,7 @@ it. The gap is the combination.
   [`CI.md`](CI.md) also documents Jenkins HTML Publisher and
   sharded-report recipes (not live-tested).
 
-### Size warnings (in main)
+### Size warnings
 
 - An early input warning on stderr when the resolved input files total at least
   50 MiB, plus the existing post-render `--max-size` warning. Both are advisory,
@@ -118,14 +118,17 @@ it. The gap is the combination.
   each resolved path once; identical content under two paths counts twice, so it
   can differ from the report-size warning's content-deduped `input` value.
 
-### History and trends (in main)
+### History and trends
 
 - Opt-in `--history <file>` sidecar with a configurable window of 1 to 365
   aggregate runs (`--history-limit <n>`, default 30) and a Trends tab from the
   second run; aggregate-only data, one CLI writer, no server and no
   scenario-level history. Lowering the window drops older runs on the next write.
+  With `--details`, entries may add the optional sanitized `revision` (1 to 200
+  code points, omitted when empty); `--details` with `--history` requires
+  `--json`, `--ci`, `--manifest` or `--index`.
 
-### Tag overview (in main)
+### Tag overview
 
 - Details panel with executed scenario, failed and skipped counts per tag,
   failing tags first, then scenario count and fixed code-unit order, capped at
@@ -134,8 +137,14 @@ it. The gap is the combination.
 - Server-rendered and independent of the toolbar filter; the tag filter still
   offers tags that only appear on unexecuted rows.
 
-### Agent surface (in main)
+### Agent surface
 
+- `--details` (requires `--json`, `--ci`, `--manifest` or `--index`) adds
+  optional detail fields to the schema-2 summary, source locations to GitHub
+  and generic annotations and `Warnings:`/`Retries:` lines to Markdown CI.
+- CLI-only `--fail-on <statuses>` writes all non-manifest outputs and machine
+  stdout unchanged, adds only the manifest's optional `gate` block and exits 3
+  when a listed status matches an executed scenario or the overall run status.
 - `tolkira --capabilities` prints one deterministic schema-1 JSON document with
   the installed facts, without an input.
 - Opt-in `--manifest <file>` writes a schema-1 run trail after the other files:
@@ -149,7 +158,7 @@ it. The gap is the combination.
   writes.
 - A copy-paste agent block ships as `docs/AGENT-SNIPPET.md` and in the package.
 
-### Baseline comparison (in main)
+### Baseline comparison
 
 - Opt-in `--baseline <file>` compares the current run with an earlier schema-2
   `--json` summary: a server-rendered "Compared with baseline" panel with
@@ -167,7 +176,7 @@ it. The gap is the combination.
   compare the merged run. The report becomes a two-run artifact (baseline +
   current).
 
-### Localisation (in main)
+### Localisation
 
 - `--locale en|de` localizes the report shell, labels and accessibility text;
   English is the default. Test data, Gherkin keywords, attachment content and
@@ -175,7 +184,7 @@ it. The gap is the combination.
   and CI text stay English. `de-AT` uses the German catalog and keeps its `lang`
   tag. One report is one locale: no detection, switcher or RTL layout.
 
-### Print (in main)
+### Print
 
 - Browser print/Save as PDF for the complete text and screenshot archive: all
   present views and every detail with JavaScript, a light palette from dark
@@ -187,7 +196,7 @@ it. The gap is the combination.
   user-controlled; video/audio do not print and unusually wide matrices may need
   landscape. No print button or custom page numbers.
 
-### Static no-JS report (in main)
+### Static no-JS report
 
 - Opt-in `--static` (API `static: true`) writes one script-free, all-expanded
   archive: every feature, scenario, hook group, earlier attempt, text attachment
@@ -197,16 +206,15 @@ it. The gap is the combination.
   and image buttons are removed instead of left inert, and images render inline.
   The CSP is `script-src 'none'` with `connect-src 'none'`. The mode needs
   `--out` or `--pdf`; the default report without a Trends section gains no
-  static or Trends markup, and the release-wide 170 B measured scroll-offset
-  script is separate; a default report with two or more history runs gains the
-  Trends shell CSS. A bookmarked
+  static or Trends markup; a default report with two or more history runs
+  gains the Trends shell CSS. A bookmarked
   `?query=`/`?hide=`/`?tag=`/`?change=` URL shows the full report because no
   script restores it. Print/PDF include every present section and open detail. It is for hosts
   that block scripts and for archival copies; it does not repair CSS or `data:`
   images blocked by a host CSP and does not restore scripts. See
   [`CI.md`](CI.md#jenkins-html-publisher) for Jenkins.
 
-### PDF export (in main)
+### PDF export
 
 - Opt-in `--pdf <file>` prints the same complete archive through optional
   Playwright Chromium: A4 portrait, 12 mm print CSS margins, light palette,
@@ -221,7 +229,7 @@ it. The gap is the combination.
   dependency surface are unchanged; the package gains the PDF documentation. See
   [`PDF.md`](PDF.md).
 
-### Email summary (in main)
+### Email summary
 
 - Opt-in `--email <file>` writes one self-contained HTML mail body from the
   summary: title/status, attempted pass rate (percentage with a full-sentence
@@ -231,7 +239,7 @@ it. The gap is the combination.
   script, link or remote asset, keeps a standard summary under 100 KB and never
   sends mail. The full report, when generated, is attached or shared separately.
 
-### v0.3 and later
+### Deferred and later
 
 - External attachments / split-assets mode: rejected for now (ADR 0006);
   revisit only when a user cannot share a report because of media size, and
@@ -239,7 +247,7 @@ it. The gap is the combination.
 - PDF page numbers and custom headers (B-021/B-022), tagged PDF/accessibility
   (B-027), a size cap (B-028), the Chromium OS sandbox (B-029) and Letter/custom
   paper (B-030); landscape is unscheduled. The Chromium engine and the A4 archive
-  ship in main.
+  are available.
 - An `.eml` draft with a real subject (B-023), a capped logo (B-024), optional
   metadata or error snippets (B-025) and a configurable failed-scenario cap
   (B-026).
@@ -268,19 +276,6 @@ it. The gap is the combination.
 - **Spec first, tests first, small vertical slices.**
 - **MIT; no telemetry; no lock-in.**
 
-## Market evidence
-
-- `cucumber-html-reporter`: ~2.1M downloads/month despite being effectively
-  unmaintained. Demand for single-file reports with screenshots is real.
-- `multiple-cucumber-html-reporter`: ~815k downloads/month and active. Demand
-  for dashboards, metadata, multi-run and branding is real.
-- `@cucumber/html-formatter`: ~10.8M downloads/month, bundled into official
-  Cucumber implementations. Messages and standalone HTML are the standard.
-- Playwright and pytest-html set the UX bar: self-contained reports,
-  environment metadata, filters, retries, attachments and CSP awareness.
-- Godog (official Cucumber for Go) points users to the old reporter for HTML —
-  evidence that the gap is not limited to JavaScript.
-
 ## Success signals
 
 - A user can generate a report from a real legacy JSON file in one command.
@@ -298,8 +293,5 @@ it. The gap is the combination.
 (interpreter). A report interprets what happened; it bridges raw test events
 and the people who need to understand them.
 
-Preliminary checks (not legal advice): npm name free, GitHub user/repo not
-found, domains not resolving, no trademark search results. Formal EUIPO/DPMA/
-USPTO/WIPO clearance and an attorney review have not been completed. Do not
-treat the name as trademark-cleared. Tolkira is not affiliated with Cucumber or
-SmartBear.
+Tolkira is an independent project, not affiliated with Cucumber, SmartBear or
+Seed-Test. Cucumber and Gherkin are used descriptively.

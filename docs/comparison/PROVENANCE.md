@@ -1,6 +1,6 @@
 # Comparison raster provenance
 
-All `new-shell-*.png` images and `tolkira-0.7-report.png` were captured on
+All `new-shell-*.png` images and `tolkira-report.png` were captured on
 2026-11-27 from the 0.7 Incident review development snapshot at HEAD after the
 row-link and status-token fixes.
 
@@ -19,7 +19,7 @@ row-link and status-token fixes.
 - `new-shell-failed*` and `new-shell-dark.png`: `failed.json`, title
   `Seed-Test failed`. `failed.json` carries the only real failed step in these
   fixtures.
-- `new-shell-screenshot*` and `tolkira-0.7-report.png`:
+- `new-shell-screenshot*` and `tolkira-report.png`:
   `test/fixtures/messages/screenshot.ndjson`, title `Tolkira report`, with its
   inline PNG moved from the passing scenario's step to the failing scenario's
   failed step so the incident panel shows the screenshot as evidence. The base
@@ -30,7 +30,7 @@ row-link and status-token fixes.
   node -e 'const fs=require("node:fs");const lines=fs.readFileSync("test/fixtures/messages/screenshot.ndjson","utf8").trim().split(/\r?\n/).map((line)=>JSON.parse(line));const failed=lines.find((line)=>line.testStepFinished?.testStepResult?.status==="FAILED").testStepFinished;const attachment=lines.find((line)=>line.attachment).attachment;attachment.testCaseStartedId=failed.testCaseStartedId;attachment.testStepId=failed.testStepId;fs.writeFileSync("screenshot-failed.ndjson",lines.map((line)=>JSON.stringify(line)).join("\n")+"\n")'
   node dist/cli.js screenshot-failed.ndjson --out report.html --title "Tolkira report"
   ```
-- `tolkira-0.7-report.png` is the byte-identical viewport capture of
+- `tolkira-report.png` is the byte-identical viewport capture of
   `new-shell-screenshot.png`; it is a development snapshot, not a release hero.
 - `overview.png` is the 0.6-era composite from 2026-11-04. It predates the
   incident panel and is not part of the 0.7 comparison.

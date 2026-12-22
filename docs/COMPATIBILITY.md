@@ -201,13 +201,12 @@ the sidecar afterwards.
   never warned-and-ignored or reset to the default roots. Legacy JSON has no
   path attachments, so a valid list changes no legacy output byte.
 - The shim has no equivalent of the core flags (`--static`,
-  `--history`/`--history-limit` and `--baseline` from 0.6.0, with baseline
-  named lists (HTML panel, JSON and Markdown sections) and the report change
-  filter from 0.9.0;
-  `--capabilities` from 0.7.0; `--details` and CLI-only `--fail-on` from
-  0.9.0) or the core outputs (`--json`, `--ci`, `--email` and `--pdf` from
-  0.6.0; `--manifest` from 0.7.0; `--index` from 0.9.0); use the core CLI/API for those. `jsonDir` group
-  mode and its merged sidecar are supported. The legacy
+  `--history`/`--history-limit`, `--baseline`, `--capabilities`, `--details`
+  and the CLI-only `--fail-on`) or the core outputs (`--json`, `--ci`,
+  `--email`, `--pdf` and `--manifest`; `--index` from 0.9.0); use the core
+  CLI/API for those. Baseline named lists (HTML panel, JSON and Markdown
+  sections) and the report change filter from 0.9.0 are not exposed. `jsonDir`
+  group mode and its merged sidecar are supported. The legacy
   `reportSuiteAsScenarios`, `scenarioTimestamp`, `columnLayout` and
   `failedSummaryReport` options are warned and ignored.
 - Printing is the browser's print/Save as PDF, not a shim option: with

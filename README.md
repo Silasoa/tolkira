@@ -8,9 +8,13 @@ are embedded where available; the report names any it had to skip. There is no
 server, no CDN and no telemetry. An opt-in PDF export reuses the same print view
 when the optional Playwright Chromium engine is installed.
 
-![Tolkira report showing the incident panel with the failed scenario, its error and an inline screenshot](docs/comparison/tolkira-0.7-report.png)
+![Tolkira report showing the incident panel with the failed scenario, its error and an inline screenshot](docs/comparison/tolkira-report.png)
 
 Current release: **v0.8.0** - [npm](https://www.npmjs.com/package/tolkira) - [Changelog](https://github.com/Silasoa/tolkira/blob/main/docs/CHANGELOG.md)
+
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Silasoa/tolkira/badge)](https://scorecard.dev/viewer/?uri=github.com/Silasoa/tolkira)
+
+Migrating from `cucumber-html-reporter`? [Keep your existing JSON and follow the migration section](#migrating-from-cucumber-html-reporter).
 
 > **How this is built:** Tolkira is human-directed and largely AI-generated.
 > The maintainer sets the product direction and approves releases. Most code,
@@ -475,7 +479,8 @@ tested producer matrix,
 
 [`cucumber-html-reporter`](https://github.com/gkushang/cucumber-html-reporter)
 was dormant from October 2024 to November 2026, when it shipped one merged bug
-fix and the 7.2.1 patch; 91 issues remain open. It still has a large user base,
+fix and the 7.2.1 patch on 2026-11-25; 91 issues remain open (verified
+2026-12-19). It still has a large user base,
 but it loads Bootstrap, jQuery and Google Charts from CDNs, only reads legacy
 JSON, and carries old runtime dependencies. Reports that should
 work offline lose their layout and charts.
@@ -506,12 +511,12 @@ claim is credible Messages report parity, not full formatter parity.
 
 ### How it compares
 
-Last checked 2026-11-24 against the current package docs and the 0.6.0 release.
+Last checked 2026-12-19 against the current package docs and the 0.8.0 release.
 Trade-offs are deliberate; pick the tool that fits the job.
 
 | Tool | Offline | Legacy JSON | Messages | JUnit | Playwright JSON | JSON summary | History / baseline | Themes | ESM/CJS | Node | Maintenance | Choose it if… |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [cucumber-html-reporter](https://github.com/gkushang/cucumber-html-reporter) | No, CDN assets | Yes | No | No | No | No | No / No | Three built-in themes | CJS | Old, no engine pin | Unmaintained since Oct 2024 | You need its exact themes and offline use is not a requirement. |
+| [cucumber-html-reporter](https://github.com/gkushang/cucumber-html-reporter) | No, CDN assets | Yes | No | No | No | No | No / No | Three built-in themes | CJS | Old, no engine pin | Dormant Oct 2024–Nov 2026; 7.2.1 patch 2026-11-25; 91 open issues verified 2026-12-19 | You need its exact themes and offline use is not a requirement. |
 | [multiple-cucumber-html-reporter](https://github.com/WasiqB/multiple-cucumber-html-reporter) | Yes, report folder (CDN optional) | Yes | Yes | No | No | Saved JSON (`saveCollectedJSON`) | Saved JSON dashboard / No | Dark mode, custom CSS | ESM (v4) | 22+ | Active | You want a dashboard, multi-run grouping, build-time UI languages (en/es/fr/pt/ar, no German) and a report folder. |
 | [Official Cucumber HTML formatter](https://github.com/cucumber/html-formatter) | Yes, one file | No | Yes | No | No | No | No / No | Custom CSS/JS only | ESM | Modern Node | Official Cucumber project | You use Cucumber Messages only and want the official look. The single file needs JavaScript. |
 | **Tolkira** | **Yes, one file** | **Yes** | **Yes** | **Basic** | **Yes** | **Versioned summary (`--json`)** | **Opt-in aggregate history / Opt-in `--baseline`** | **Branding, dark mode; no theme gallery** | **ESM; CJS compat shim** | **22+** | **Active** | **You need one offline file from legacy JSON, Messages, JUnit or Playwright JSON, plus a stable summary for CI and agents.** |
@@ -637,10 +642,9 @@ browser launch are not reproduced. The shim consumes the same input JSON,
 never the old rendered HTML. `reportSuiteAsScenarios`, `scenarioTimestamp`,
 `columnLayout` and `failedSummaryReport` are warned and ignored; the `jsonDir`
 group mode and its merged sidecar are supported. The shim has no equivalent of
-the core flags (`--static`, `--history`/`--history-limit` and `--baseline` from
-0.6.0; `--capabilities` from 0.7.0; `--details` and the CLI-only `--fail-on` from
-0.9.0) or the core outputs (`--json`, `--ci`, `--email` and `--pdf` from 0.6.0;
-`--manifest` from 0.7.0; `--index` from 0.9.0).
+the core flags (`--static`, `--history`/`--history-limit`, `--baseline`,
+`--capabilities`, `--details`, `--fail-on` or `--index` from 0.9.0) or the core
+outputs (`--json`, `--ci`, `--email`, `--pdf` or `--manifest`).
 See [`docs/COMPATIBILITY.md`](https://github.com/Silasoa/tolkira/blob/main/docs/COMPATIBILITY.md)
 for the full mapping and caveats.
 
@@ -679,9 +683,13 @@ for the mapping.
 
 ## Privacy and limits
 
+- Test results and inline attachments are untrusted CI/fork data. Keep inputs
+  and assets trusted, or run untrusted inputs in a container or VM; Tolkira is
+  not a full sandbox. Machine outputs (JSON summary, manifest, CI text, email
+  and index) are not redacted: producer text stays evidence, and display URIs
+  are de-homed/shortened rather than a secrecy boundary.
 - No network requests, no telemetry, no remote fonts and no CDN.
 - A restrictive Content Security Policy is embedded in every report.
-- Test names, metadata and attachments are treated as untrusted input.
 - Playwright path-attachment reads default to the input file's folder and the
   working directory. `--attachment-root <dir>` (repeatable) or API/compat
   `attachmentRoots` replaces those roots with existing directories (an empty

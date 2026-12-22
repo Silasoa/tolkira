@@ -129,8 +129,7 @@ and mail clients clip or strip it.
 The **top-five rule** keeps the body small and stable: the report carries the
 detail when it is attached, so five rows are enough to decide what to open first.
 The rows are the first five failed scenarios in summary order, not the five
-slowest and not a per-feature table. The cap is fixed in this slice; it is not a
-CLI option.
+slowest and not a per-feature table. The cap is fixed; it is not a CLI option.
 
 Allure 3's `mail` plugin takes a different trade-off: it links the hosted report,
 lists up to 20 failed or broken scenarios and adds short errors. Tolkira has no
@@ -192,13 +191,13 @@ catalog rules.
 - Gmail clips large HTML bodies at about 102 KB. A standard summary stays well
   under 100 KB because it lists five failures, not every scenario, and caps long
   names.
-- Images are often blocked; this slice has no image at all, so the email renders
+- Images are often blocked; the email has no image at all, so it renders
   completely without them.
-- There is no hidden preheader in this slice. A pasted or attached body often
+- There is no hidden preheader. A pasted or attached body often
   drops one, so it is deferred to a sending or `.eml` follow-up rather than ruled
   out. The first visible line is the `Tolkira` eyebrow, then the heading and
   status.
-- There is no automatic subject and no `.eml` draft in this slice.
+- There is no automatic subject and no `.eml` draft.
 - Very old clients may not support the media query, forced-colours fallback or
   system font stack; the content remains readable, the heading and note wrap
   anywhere, and names are capped at 200 characters.
@@ -266,7 +265,7 @@ generic SMTP step and attach the same files.
 - **Sending and SMTP:** never part of Tolkira. Use a CI mail step or your mail
   client.
 - **`.eml`:** a real subject and a directly openable draft are a local follow-up
-  (B-023); the first slice is an HTML body because that is what CI mail steps
+  (B-023); the shipped format is an HTML body because that is what CI mail steps
   consume.
 - **Logo or any image:** omitted; a small capped variant is B-024.
 - **`--meta` in the email:** not included; build/branch/PR metadata or short

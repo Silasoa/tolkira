@@ -7,7 +7,7 @@ Start here for product, architecture, compatibility and agent-facing docs.
 - [Design](../DESIGN.md) — report design system, components and renderer modules.
 - [Compatibility](COMPATIBILITY.md) — migration from `cucumber-html-reporter`.
 - [Comparison](COMPARISON.md) — dated report-shell comparison with the old
-  reporter; the 0.6.0 flags are out of scope.
+  reporter; later report outputs are out of scope.
 - [Localisation](I18N.md) — report locales, catalogs, German glossary and the
   translation checklist.
 - [Cucumber compatibility](CUCUMBER-COMPATIBILITY.md) — tested producers and versions.

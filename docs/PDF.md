@@ -73,9 +73,9 @@ from the print CSS `@page { margin: 12mm }`. `preferCSSPageSize` only lets a
 declared CSS `size` take priority; the report declares none today, so A4
 applies. Background colours print (`printBackground`), and there is no browser
 header, footer, URL or page number (`displayHeaderFooter: false`). The layout
-engine is Chromium only in this slice; Firefox and WebKit are not PDF engines
-here. Letter and custom paper are not exposed; use browser print for those or
-follow B-030.
+engine is Chromium only; Firefox and WebKit are not PDF engines here. Letter
+and custom paper are not exposed; use browser print for those or follow
+B-030.
 
 The PDF is generated from a fresh page. The CLI search and filter state is not
 applied, so the PDF always archives the whole run. Use the browser print if you
@@ -244,7 +244,7 @@ packages is a normal network step.
 
 - Chromium only; one engine, one print layout.
 - A4 portrait only: 12 mm margins, no header/footer/URL/page numbers and no
-  Letter or custom paper in this slice. Landscape is not exposed.
+  Letter or custom paper. Landscape is not exposed.
 - Tagged PDF/accessibility is B-027, page identity is B-021, page numbers are
   B-022, a PDF size cap is B-028, the Chromium OS sandbox is B-029 and
   Letter/custom paper is B-030.

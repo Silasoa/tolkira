@@ -1152,19 +1152,22 @@ asks or a locale needs them:
   selection or input dedupe, or 0.7 retry parity; then add the
   later-timestamp-first case rather than a separate change.
 - **0.8.0 pre-release MKT positioning review (2026-12-19).** Advisory findings
-  recorded, not release blockers: the README competitor table still says
-  "Unmaintained since Oct 2024" while the paragraph above records the Nov 2026
-  7.2.1 patch ("91 issues" verified open on 2026-12-19) and the check date
-  names the 0.6.0 release; `docs/PRODUCT.md` still carries a "Market evidence"
-  download-figure section and name/trademark preliminary-check notes; README
-  and `docs/AGENT-INTERFACE.md` keep 0.6.0-era qualifiers (baseline on
+  recorded, not release blockers: the README competitor table carried a stale
+  "Unmaintained" cell while the paragraph above records the Nov 2026 7.2.1
+  patch ("91 issues" verified open on 2026-12-19), and the check date named an
+  older release; `docs/PRODUCT.md` carried a download-figure section and
+  initial name-check notes; README and
+  `docs/AGENT-INTERFACE.md` kept 0.6.0-era qualifiers (baseline on
   `renderHtml`/`CucumberHtmlStream`, scroll-offset script) and the README
-  screenshot is named `tolkira-0.7-report.png`; B-058's untrusted/CI-supplied
-  rationale is implicit in README/changelog and missing from
-  `docs/AGENT-SNIPPET.md`; the npm description does not name the
+  screenshot had a version-pinned name (now
+  `docs/comparison/tolkira-report.png`); B-058's untrusted/CI-supplied
+  rationale was implicit in README/changelog and missing from
+  `docs/AGENT-SNIPPET.md`; the npm description did not name the
   cucumber-html-reporter migration. Trigger: the user's 0.8.0 handover
   decision (pre-tag fix), the next README/positioning edit, or the next
-  public-hygiene pass.
+  public-hygiene pass. Resolved in S12 on 2026-12-22: README facts/date and
+  stale qualifiers, screenshot rename, B-058 rationale, package description
+  and PRODUCT cleanup applied.
 - **Playwright 1.65.1 pin (2026-12-19).** The dependency refresh (`6c8b8ab`)
   kept `playwright`, `@playwright/test` and `playwright-core` at 1.65.1
   instead of 1.66.1. On 1.66.1's WebKit rev 2413, the two attachment

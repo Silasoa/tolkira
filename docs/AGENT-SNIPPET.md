@@ -1,43 +1,110 @@
 # Agent snippet
 
 Copy the block below into an `AGENTS.md`, a skill or a tool description. It
-requires Tolkira 0.9 or newer for `--capabilities`, `--manifest`, `--fail-on`,
-`--ci generic`, `--details` CI source locations/detail lines, exit code 3,
-baseline named lists (HTML panel, JSON and Markdown sections), the report
-change filter, the 0.9 aligned CI labels and the optional sanitized history
-`revision` (`--details` with `--history` requires `--json`, `--ci`, `--manifest`
-or `--index`); run `tolkira --capabilities` alone for the installed surface.
+requires Tolkira 0.9 or newer for `--details`, `--fail-on`, `--index`,
+`--ci generic`, exit code 3, baseline named lists (HTML panel, JSON and Markdown
+sections), the report change filter, the aligned CI labels (`Test time`,
+`scenarios with results`) and the optional sanitized history `revision`
+(`--details` with `--history` requires `--json`, `--ci`, `--manifest` or
+`--index`). `--capabilities` and `--manifest` are also installed surfaces; run
+`tolkira --capabilities` alone for the installed facts.
 
 ```text
 Use Tolkira (npm: `tolkira`, version 0.9 or newer, installed in the project) for
-test results: `npx tolkira <inputs> --out reports/report.html --json --manifest
-.tolkira/run.json`. Create the output directory first and write only to an
+test results. It reads Cucumber legacy JSON, Cucumber Messages (NDJSON), JUnit
+XML and Playwright JSON, and writes one self-contained offline HTML report
+(CSS/JS and attachments inline where available; no CDN, server or telemetry).
+Run `npx tolkira <inputs> --out reports/report.html --json --manifest
+.tolkira/run.json`; create the output directory first and write only to an
 untracked path outside the scanned input directories, never over an input or a
-tracked file. Parse stdout as the JSON
-summary; read the manifest file instead when you run `--manifest` alone. Exit
-code 0 means the requested output was generated, even when tests failed (the
-default without `--fail-on`); 1 means generation or a write failed (including a
-missing PDF engine or a bad baseline/history file); 2 means invalid usage; 3
-means all outputs were written but the optional `--fail-on <statuses>` gate
-matched an executed scenario or the run status (for example `--fail-on failed`
-exits 3 on a failed run, with every non-manifest output and stdout unchanged
-and only the manifest adding the optional `gate` block). On exit 3, any JSON/CI
+tracked file. Parse stdout as the JSON summary; read the manifest file instead
+when you run `--manifest` alone. Run `tolkira --capabilities` alone (no input or
+other option) for one schema-1 JSON document listing the installed inputs,
+outputs, limits, defaults and exit codes.
+
+Exit code 0 means the requested output was generated, even when tests failed
+(the default without `--fail-on`); 1 means input parsing/rendering or a
+requested output/read failed, including a missing PDF engine or invalid
+baseline/history; 2 means invalid usage; 3 means all outputs were written with
+every non-manifest output and machine stdout unchanged and only the manifest
+adding the optional `gate` block, but the optional `--fail-on <statuses>` gate
+matched an executed scenario or the overall run status. On exit 3, any JSON/CI
 output on stdout stays complete; only the unlocalized gate line goes to stderr.
-Read `status` and `counts`, and check
+`--fail-on` takes a comma-separated, duplicate-free subset of `failed`,
+`undefined`, `ambiguous`, `pending`, `skipped`, `unknown` (`passed`, empty,
+whitespace, uppercase and duplicates exit 2); unexecuted rows never match by
+their individual `unknown` status. Read `status` and `counts`, and check
 `scenarios[].executed` before treating a status as an outcome; an unexecuted
-scenario's `unknown` status is never a failure signal. Run `tolkira --capabilities` alone for the installed inputs, outputs, limits and
-exit codes as JSON. `--manifest` writes a small schema-1 run manifest: status,
-counts, attachments, the files written before it and the first 10 failures
-(`counts.scenarios.failed` is complete; a failed run hook can leave `failures`
-empty; artifact paths are relative to the manifest except the absolute
-cross-drive fallback); `--fail-on` adds the optional `gate` block with `failOn`
-and `triggered`. Use `--static` together
-with `--out` or `--pdf` for a script-free report. For CI output use
-`--ci github`, `--ci azure` or `--ci generic` instead of `--json`, or
-`--ci markdown --ci-out summary.md`; with `--details`, GitHub and generic
-annotations add source locations and Markdown adds `Warnings:`/`Retries:`
-lines. Tolkira 0.9 aligns CI labels (`Test time`, `scenarios with results`);
-with `--details` and `--history`, entries add a sanitized `revision` and the
-command needs `--json`, `--ci`, `--manifest` or `--index`. Tolkira is offline:
-one self-contained file, no CDN, no server, no telemetry.
+scenario's `unknown` status is never a failure signal.
+
+`--details` requires `--json`, `--ci`, `--manifest` or `--index`; it adds
+optional schema-2 summary fields (environment and safe CI subset, timestamps,
+`warnings.skippedAttachments`, run-level `flaky`, and per-scenario
+`line`/`column`/`rule`/`backgrounds`/`retries`/`flaky`), GitHub and generic CI
+source locations and Markdown `Warnings:`/`Retries:` lines, plus optional
+failure-row `line`/`column` in the manifest. It never adds earlier-attempt
+evidence, attachment content or local paths; without `--details`, no detail
+fields are added and the report HTML is unchanged.
+
+`--manifest <file>` writes a schema-1 run manifest with status, counts,
+attachments, `warnings.skippedAttachments`, the artifacts written before it and
+the first 10 failures (`counts.scenarios.failed` is complete; a failed run hook
+can leave `failures` empty). It can be the only output, is written last,
+atomically with mode `0600`, carries no timestamp or input path and keeps
+artifact paths relative to the manifest except the absolute cross-drive
+fallback; `--fail-on` adds the optional `gate` (`failOn`, `triggered`) block.
+`--index <file>` writes a deterministic Markdown artifact index with the exact
+Markdown CI body, `## Artifacts` relative RFC 3986 links to outputs written
+before it and a planned link to a requested manifest; it can be the only output
+and a baseline/details surface, is atomic `0600`, and rejects cross-volume
+links before writing. It never lists itself or `--json` stdout.
+
+CI output: `--ci github` prints GitHub workflow commands, `--ci azure` Azure
+DevOps logging commands and `--ci generic` plain-text `tolkira: error:` /
+`warning:` / `summary:` lines to stdout; `--ci markdown` prints Markdown or
+writes it with `--ci-out <file>`. GitHub, Azure and generic own stdout and
+reject `--ci-out`; `--ci markdown` shares stdout with `--json` only with
+`--ci-out`. Messages are not redacted. Tolkira 0.9 aligns CI labels
+(`Test time` in Markdown, `scenarios with results` in GitHub, Azure and
+generic); `--details` adds source locations to GitHub/generic annotations and
+Markdown `Warnings:`/`Retries:` lines. Annotation and Markdown names, locations
+and messages are capped and escaped; no provider API or network call is made.
+
+History and baseline: `--history <file>` requires `--out`; it stores aggregate
+run data (counts, status, title, duration, attachment totals, optional flaky
+count) for up to `--history-limit <n>` runs (1 to 365, default 30) and renders
+Trends from the second run. With `--details` entries add the optional sanitized
+`revision` (1 to 200 code points, omitted when empty);
+`--details` with `--history` requires `--json`, `--ci`, `--manifest` or
+`--index` (`--out --history --details` alone exits 2). `--baseline <file>`
+compares a read-only earlier schema-2 `--json` summary (10 MiB cap) and needs
+`--out`, `--pdf`, `--json`, `--ci markdown` or `--index`; named lists (HTML
+panel, JSON and Markdown sections) and the report change filter (`All`, `New
+failures`, `Fixed`, `Changed`; `?change=` URL state; omitted in `--static`)
+require Tolkira 0.9. Without `--baseline` there is no baseline block or
+`change` field and the report/shared client bytes stay unchanged; email stays
+current-run only. Use one history sidecar and one baseline per suite and
+variant; write a new summary instead of redirecting onto the baseline path.
+
+Email and PDF: `--email <file>` writes a self-contained HTML mail summary (first
+five failed scenarios in summary order, no sending, no images/scripts/links,
+under 100 KB, follows `--locale en|de`); `--pdf <file>` writes the complete A4
+portrait print archive through optional Playwright Chromium, needs
+`playwright-core@^1.65.0` and the Chromium headless shell installed in the
+project, and `--pdf-timeout <ms>` overrides the five-minute render deadline.
+The PDF is Chromium-only, has no CLI filter state, header/footer, page numbers,
+video/audio or PDF-only logo/Trends; `--logo`/`--history` require `--out`. Write
+order is report -> PDF -> email -> history -> `--ci-out` -> index -> manifest ->
+stdout; a failure exits 1 and keeps earlier outputs while skipping later ones.
+`--static` writes a script-free all-expanded report and needs `--out` or `--pdf`;
+bookmarked filter URLs show the full static report.
+
+Untrusted input: test results and inline attachments are untrusted CI/fork
+data. Keep results and assets trusted, or run untrusted inputs in a container
+or VM; Tolkira is not a full sandbox. For Playwright path attachments bound
+reads with repeatable `--attachment-root <dir>` (API/compat `attachmentRoots`;
+`attachmentRoots: []` denies path reads). Machine outputs (JSON summary,
+manifest, CI text, email and index) are not redacted: producer text stays
+evidence and display URIs are de-homed/shortened, not a secrecy boundary. Keep
+credentials out of test data.
 ```

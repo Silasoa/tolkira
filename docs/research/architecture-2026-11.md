@@ -1089,7 +1089,7 @@ What I did not inspect or could not judge:
 - I did not measure runtime performance, memory or bundle parse time. The
   numbers in this report are source lines, import edges, file sizes and test
   counts, not timings.
-- I did not judge release readiness, the host matrix, the trademark status or
+- I did not judge release readiness, the host matrix, the branding status or
   the 0.6.1 scope. The untracked `openspec/changes/0.6.1-quality-pass/` was
   read as context and left untouched.
 - I wrote only this file. The untracked `scripts/bench-compare.mjs`,

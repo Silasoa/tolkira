@@ -661,7 +661,7 @@ redirection before parsing the JSON.
   shell are needed; the `playwright` package and full Chromium are not.
 - The PDF is A4 portrait (`format: 'A4'`) with 12 mm `@page` print CSS margins,
   the light print palette and no browser header, footer, URL or page number.
-  Chromium only in this slice; Letter/custom paper and landscape are not exposed.
+  Chromium only; Letter/custom paper and landscape are not exposed.
 - It is the complete archive (all views and details, screenshots, fitted tables)
   from a fresh page: the CLI search/filter does not apply. The email is the
   concise summary; video/audio do not print. HTTP(S) images in caller HTML are
@@ -1156,9 +1156,6 @@ The package exports `HistoryRun`, `HISTORY_SCHEMA_VERSION`,
 the report. It needs `--out` or `--pdf`; a `--static` run with only `--json`,
 `--ci`, `--email`, `--manifest` or `--index` exits 2 and writes nothing. Without a Trends section the
 default report gains no static or Trends markup and remains the opt-in-free
-form; a default report with two or more history runs gains the Trends shell CSS.
-Every default report also carries the 170 B measured scroll-offset script.
-
 The static document contains no `<script>` (including the conditional baseline
 filter script), no client-message JSON block and no print script. Its CSP is `script-src 'none'` with `connect-src 'none'` and no
 allowed source; `default-src 'none'`, `img-src data: blob:`, `media-src data:
@@ -1323,10 +1320,10 @@ abridged; the schema version stays 2:
 }
 ```
 
-Without `--baseline` there is no `baseline` or `change` key; the Markdown CI
-text stays byte-identical, the HTML changes only by the 170 B measured
-scroll-offset script, and the only unconditional summary delta is the outline
-`example` field described below.
+Without `--baseline` there is no `baseline` or `change` key; the report,
+Markdown CI text, email and shared default client bundle are unchanged by the
+comparison, and the outline `example` field described below is part of the
+summary schema.
 
 Undefined and ambiguous Messages steps add optional diagnostic fields:
 

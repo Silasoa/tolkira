@@ -498,21 +498,13 @@ describe('S5 index documentation and machine surfaces', () => {
     expect(compatibilitySection).toContain('`--index` from 0.9.0');
 
     const productAgent = normalized(
-      section(
-        product,
-        '### Agent surface (in main)',
-        '### Baseline comparison (in main)',
-      ),
+      section(product, '### Agent surface', '### Baseline comparison'),
     );
     expect(productAgent).toContain(
       'Opt-in `--index <file>` writes a deterministic Markdown artifact index',
     );
     const productPdf = normalized(
-      section(
-        product,
-        '### PDF export (in main)',
-        '### Email summary (in main)',
-      ),
+      section(product, '### PDF export', '### Email summary'),
     );
     expect(productPdf).toContain(
       'report, email, history, JSON, CI, index and manifest outputs',

@@ -47,8 +47,7 @@ context: |
   - tsdown for package JS bundles, esbuild retained for style/search assets,
     the ANSI bench and tests, Vitest, oxlint, Playwright.
   - npm trusted publishing with provenance.
-  - Name: Tolkira (coined from Scandinavian "tolk", interpreter). Preliminary
-    name checks are in docs/adr/0003; formal trademark clearance is pending.
+  - Name: Tolkira (coined from Scandinavian "tolk", interpreter).
   - User communication: German. Code, docs, commits and issues: English.
   - No OKF, no giant swarm, no codebase-memory by default; Open Design optional.
 

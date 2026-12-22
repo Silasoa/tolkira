@@ -227,8 +227,8 @@ and is covered by real producer fixtures.
   and a ratio-correct sparkline) ship in `TRENDS_SHELL_CSS`, appended only when
   Trends renders. The no-history default HTML therefore gains no Trends CSS;
   the fixes apply to every report that has a Trends section, default or static.
-  The separate measured scroll-offset script adds 170 B to every non-static
-  report.
+  The default non-static report carries the shared inline client script; the
+  static form omits every inline script.
 - Renderer module map (top to bottom; a module imports only lower layers, and
   same-layer modules never import each other — `report.ts`, `details.ts` and
   `trends.ts` are peers, as are `incident.ts`, `triage.ts`, `matrix.ts`,
@@ -1173,8 +1173,7 @@ Test names, metadata, file names and attachments are untrusted input.
   components, build adapters and shell; superseded for rendering by ADR 0005.
 - [ADR 0002](adr/0002-single-package-esm-node22.md) — one package, ESM,
   Node 22+.
-- [ADR 0003](adr/0003-name-tolkira.md) — name origin and preliminary
-  clearance.
+- [ADR 0003](adr/0003-name-tolkira.md) — name origin and non-affiliation.
 - [ADR 0004](adr/0004-normalize-to-messages.md) — normalise legacy JSON to
   Messages instead of maintaining two renderers.
 - [ADR 0005](adr/0005-server-rendered-shell.md) — own the report shell; render
