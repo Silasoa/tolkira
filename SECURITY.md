@@ -132,22 +132,22 @@ decision 2026-12-19); S20 records the update. Results appear under
 **Security > Code scanning**.
 
 GitHub CodeQL default setup and the committed advanced workflow cannot coexist.
-Default setup is a repository setting outside version control: at the S10
-landing (2026-12-22) `GET /repos/Silasoa/tolkira/code-scanning/default-setup`
-reported `state: configured` (`languages: actions, javascript,
-javascript-typescript, typescript`, `query_suite: default`, `schedule: weekly`,
-`updated_at: 2026-12-19T17:13:36Z`). A repository owner must disable default
-setup before relying on the workflow: in repository **Settings > Security and
-quality > Advanced Security > CodeQL analysis**, choose **Switch to advanced**
-then **Disable CodeQL**, or call `PATCH
+Default setup is a repository setting outside version control. It was disabled
+for this repository via the admin API: `PATCH
 /repos/Silasoa/tolkira/code-scanning/default-setup` with
-`{"state":"not-configured"}` using an admin-scoped token. The workflow does
-not change that setting automatically, and merging the workflow does not
-confirm the switch. Until the owner confirms default setup is disabled,
-default setup remains the active scan and advanced workflow runs fail SARIF
-processing.
+`{"state":"not-configured"}` was executed with the repository owner's approval,
+and a `GET` on 2026-12-22 confirmed `state: not-configured` (`updated_at: null`;
+the previous language/action fields are retained in the response). The workflow
+does not change that setting automatically; if default setup is re-enabled, a
+repository owner must disable it again in **Settings > Security and quality >
+Advanced Security > CodeQL analysis** (**Switch to advanced** then **Disable
+CodeQL**) or with the same `PATCH` request before relying on the workflow. The
+advanced workflow run `50934069483` on commit `3e815ed` succeeded (Analyze job
+2m24s, Initialize CodeQL, Perform CodeQL Analysis and SARIF upload green); the
+earlier run `50931169267` on `d712cdc` had failed SARIF processing while
+default setup was still enabled.
 
-Current alert state (2026-12-22): default-setup alert #1 (SVG logo ReDoS) is
+Current code-scanning alert state (2026-12-22): alert #1 (SVG logo ReDoS) is
 fixed, verified fixed on 2026-12-20 by S7; alert #3 (`js/bad-tag-filter`,
 `inlineScriptHashes` end-tag regex in `src/render/chunks.ts`) is open until
 S21; alert #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`,

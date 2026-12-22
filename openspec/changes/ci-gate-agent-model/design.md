@@ -31,15 +31,21 @@ product shape is:
 - Workflows live in `.github/workflows/ci.yml` and `release.yml`; action pins,
   checkout credential handling, token isolation and lint jobs are pinned by
   `test/workflow-config.test.ts` and `test/release-workflow.test.ts`.
-- GitHub CodeQL **default setup** is already enabled by the user (actions +
+- GitHub CodeQL **default setup** was enabled by the user (actions +
   javascript-typescript/typescript, configured 2026-12-19, default query suite,
   weekly schedule managed by GitHub outside repo workflows). The user chose a
   stronger custom **advanced configuration** workflow for 0.9.0 (S10); default
-  setup and advanced config cannot coexist, so landing it requires the
-  documented admin switch to disable default setup. Existing CodeQL alerts #1
-  (SVG regex ReDoS in `src/cli/logo.ts`, fixed by S7) and #3 (`inlineScriptHashes`
-  end-tag regex in `src/render/chunks.ts`, fixed by S21) persist until those
-  slices; alerts #2/#4/#5 were dismissed as test-only findings (no code change).
+  setup and advanced config cannot coexist, so default setup was disabled via
+  the admin API (`state: not-configured`, verified 2026-12-22) and advanced
+  run `50934069483` on `3e815ed` succeeded with SARIF uploaded (earlier run
+  `50931169267` on `d712cdc` failed SARIF processing while default setup was
+  enabled). CodeQL alert #1 (SVG regex ReDoS in `src/cli/logo.ts`) is fixed by
+  S7 (verified fixed 2026-12-20); #3 (`inlineScriptHashes` end-tag regex in
+  `src/render/chunks.ts`) remains open until S21; #6 (`js/bad-tag-filter` at
+  `test/baseline-s4-helpers.ts:52`, created 2026-12-19) is an open test-only
+  finding to dismiss as used-in-tests or fix alongside S21 (not fixed by S21's
+  `src` change); alerts #2/#4/#5 were dismissed as test-only findings (no code
+  change).
 
 The bundle in this change is intentionally sliced. Each slice below can be one
 or more small commits with its own Red tests, implementation, docs and
@@ -60,7 +66,7 @@ workflows) do not collide.
 | S7 | B-078 bounded logo read + CodeQL alert #1 SVG scanner | none | valid logo outputs unchanged; invalid/hostile logo fails cleanly exit 2 | SCR CR DAR STR SEC PCA (ReDoS/perf evidence) | record logo/report smoke on row 1/2 or written exception |
 | S8 | B-069 featureless Messages grouping | none | only featureless Messages HTML/summary change; ordinary inputs byte-identical | SCR CR DAR STR SEC UXR CMP | rows 1–5 report smoke (or row 2 + approved exception) |
 | S9 | B-067 display-URI hardening (canonicalize-then-redact revision) | none | clean relative URIs whose canonical visible text equals the input stay byte-identical; relative paths are never home/drive/file/dot-redacted but are canonicalized/trimmed; absolute/file/drive/UNC/authority display canonical decoded visible text; logs/attachments/raw sidecar untouched | SCR CR DAR STR SEC PCA UXR CMP (as applicable) | rows 1–5 (URI/name-leak inspection) or approved exception |
-| S10 | CodeQL advanced-configuration workflow (JS/TS + Actions) | none | product/package/tarball bytes unchanged; workflow files only; default setup must be disabled by admin when landing | SCR CR DAR STR SEC | none |
+| S10 | CodeQL advanced-configuration workflow (JS/TS + Actions) | none | product/package/tarball bytes unchanged; workflow files only; default setup disabled via admin API (`not-configured`, verified 2026-12-22), advanced run `50934069483` on `3e815ed` green | SCR CR DAR STR SEC | none |
 | S11 | Scorecard workflow (publishes public results; no weekly cron) | S10 (shared workflow test helper; can follow) | product/package bytes unchanged; workflow files only | SCR CR DAR STR SEC | none |
 | S12 | Public docs / positioning cleanup | cores can inform wording; independent | docs/package description only; no runtime/report bytes | DAR MKT PSA; CR if package metadata edit (docs-only exemption otherwise) | none |
 | S13 | Playwright file-level grouping option | S8 (sequence after model grouping) | default project grouping byte-identical; opt-in file grouping changes grouping only with flag; baseline needs same grouping mode | SCR CR DAR STR UXR CMP SEC | row 3 Playwright before/after (input adapter/report); full matrix at S20 |
@@ -1691,16 +1697,23 @@ workflow tests extend the scan to every `.github/workflows/*.yml`, not only
 
 ### 6.1 S10 — CodeQL advanced configuration (JS/TS + Actions)
 
-**User decision and GitHub state.** GitHub CodeQL **default setup** is already
-enabled by the user (actions + javascript-typescript/typescript, configured
-2026-12-19, default query suite, weekly schedule managed by GitHub outside the
-repository workflows). The user chose a custom **advanced configuration**
-workflow as strong as possible for 0.9.0. Default setup and advanced
-configuration cannot coexist: when the committed workflow lands, an admin must
-disable default setup via GitHub settings/API; this admin switch and evidence
-are documented in the slice/release record. Existing open default-setup alerts
-#1 (SVG logo regex ReDoS, fixed by S7) and #3 (`inlineScriptHashes` end-tag
-regex, fixed by S21) persist until those slices land. No upstream action SHA or
+**User decision and GitHub state.** GitHub CodeQL **default setup** was enabled
+by the user (actions + javascript-typescript/typescript, configured 2026-12-19,
+default query suite, weekly schedule managed by GitHub outside the repository
+workflows). The user chose a custom **advanced configuration** workflow as
+strong as possible for 0.9.0. Default setup and advanced configuration cannot
+coexist: the user approved the admin API switch, `PATCH
+/repos/Silasoa/tolkira/code-scanning/default-setup` with
+`{"state":"not-configured"}` was executed, and `GET` verified `state:
+not-configured` on 2026-12-22 (`updated_at: null`; previous language/action
+fields retained). Advanced workflow run `50934069483` on `3e815ed` succeeded
+(Analyze job 2m24s, SARIF uploaded); the prior run `50931169267` on `d712cdc`
+failed SARIF processing while default setup was enabled. CodeQL alert #1 (SVG
+logo regex ReDoS) is fixed by S7 (verified fixed 2026-12-20), #3
+(`inlineScriptHashes` end-tag regex in `src/render/chunks.ts`) remains open
+until S21, and #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`,
+created 2026-12-19) is an open test-only finding to dismiss as used-in-tests or
+fix alongside S21 (not fixed by S21's `src` change). No upstream action SHA or
 version is invented here; exact SHAs and version comments are verified against
 upstream releases at implementation time.
 
@@ -1718,9 +1731,11 @@ Add `.github/workflows/codeql.yml` (name `CodeQL`):
   explicit timeout and concurrency (group by workflow/ref, cancel);
 - languages `javascript-typescript` and `actions`; strongest supported built-in
   query suite: `security-and-quality` when supported by the verified CodeQL
-  action version for those languages, otherwise `security-extended`; JS/TS uses
-  `build-mode: none` (Actions analysis reads workflows; verify CodeQL inputs at
-  implementation);
+  action version for those languages, otherwise `security-extended`; both
+  languages use buildless extraction (the default `none`), and the
+  combined-language job omits the explicit `build-mode` input because upstream
+  `codeql-action` only supports that input for single-language-per-job
+  workflows (verified at implementation);
 - steps: pinned `actions/checkout` with `persist-credentials: false`; pinned
   `github/codeql-action/init` with the chosen languages/queries; pinned
   `github/codeql-action/analyze`; timeout. Exact SHAs/version comments verified
@@ -1733,10 +1748,13 @@ Add `.github/workflows/codeql.yml` (name `CodeQL`):
   `pull_request_target`, no secrets, timeout/concurrency, init/analyze
   languages/queries/actions; existing actionlint/zizmor CI job lints it. Docs:
   `CONTRIBUTING.md`/`docs/ARCHITECTURE.md`/`SECURITY.md` describe advanced
-  configuration, the default-setup admin switch, the B-073 schedule override
-  and where alerts appear.
-- CodeQL alert disposition: #1 fixed in S7, #3 fixed in S21; alerts #2/#4/#5
-  were dismissed as test-only findings and need no code change.
+  configuration, the default-setup disable switch and verified disabled state,
+  the B-073 schedule override and where alerts appear.
+- CodeQL alert disposition: #1 fixed in S7 (verified fixed 2026-12-20), #3 open
+  until S21, and #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`,
+  created 2026-12-19) open test-only to dismiss as used-in-tests or fix
+  alongside S21 (not fixed by S21's `src` change); alerts #2/#4/#5 were
+  dismissed as test-only findings and need no code change.
 
 ### 6.2 S11 - OpenSSF Scorecard workflow (publishes results; no weekly cron)
 
@@ -1828,7 +1846,9 @@ with a linear-time, backtracking-free tag scanner that matches HTML parsing:
   hashes/meta bytes stay byte-identical; static reports remain `script-src
   'none'`. Regression tests cover the end-tag forms, near-miss `</scriptx>`,
   quoted `>` attributes, later script after content, non-JS type skipping and
-  linear/bounded scanning; alerts #2/#4/#5 remain dismissed test-only findings.
+  linear/bounded scanning; alert #6 (`test/baseline-s4-helpers.ts:52`) is
+  test-only and is not fixed by S21's `src` change (dismiss as used-in-tests or
+  fix alongside S21); alerts #2/#4/#5 remain dismissed test-only findings.
 - S21 is a small slice executed before S20 release prep; review set SCR CR DAR
   STR SEC; no host-row requirement (pure internal hash helper, no rendered
   output change for valid reports).
@@ -2073,9 +2093,13 @@ S20 (after every slice including S21 is green and reviewed):
   0.8.0 MKT review; mark B-025 partial; record deferred entries/reasons (B-023,
   B-024, B-025 remainder, B-027, B-028, B-029, B-020, dependency-review,
   Playwright remaining triggers, JUnit file extraction, etc.) with triggers per
-  project rules; record CodeQL default-setup disabled admin-switch evidence,
-  Scorecard public-results/badge docs, and that alerts #2/#4/#5 were dismissed
-  as test-only while #1/#3 are fixed by S7/S21;
+  project rules; record CodeQL default-setup disabled admin-switch evidence
+  (`state: not-configured`, verified 2026-12-22; advanced run `50934069483` on
+  `3e815ed` green with SARIF uploaded), Scorecard public-results/badge docs,
+  and that alerts #2/#4/#5 were dismissed as test-only while #1 is fixed by S7
+  (verified fixed 2026-12-20), #3 is open until S21, and #6 is open test-only
+  (dismiss as used-in-tests or fix alongside S21, not fixed by S21's `src`
+  change);
 - run `docs/DROP-IN-VALIDATION.md` full five-row matrix on the packed 0.9.0
   tarball with pinned hosts, record results/exception rules; run pre-release
   audit checks from AGENTS (identities, secret scan categories, `gh api`
@@ -2182,12 +2206,14 @@ open before implementation. PIR + DXR and Red tests still gate code.
   display text, after re-normalisation, still differs from the current display
   text, and old baseline fallbacks may still render stale user-name text until
   re-baselined with 0.9.0; no automatic migration), S21 HTML-compliant CSP
-  script end-tag scanner (CodeQL alert #3; alerts #2/#4/#5 dismissed
-  test-only).
-- **Why:** fixes the actual safety/correctness holes and both open code alerts,
-  keeps HTML and summary consistent for baseline identity, and respects the
-  B-068 scope boundary. B-078 override is recorded because the user approved
-  the Focus Bundle containing it.
+  script end-tag scanner (CodeQL alert #3, open until S21; alert #6 is
+  test-only at `test/baseline-s4-helpers.ts:52`, not fixed by S21's `src`
+  change, to dismiss as used-in-tests or fix alongside S21; alerts #2/#4/#5
+  dismissed test-only).
+- **Why:** fixes the actual safety/correctness holes and the open source code
+  alerts (#1, #3), keeps HTML and summary consistent for baseline identity, and
+  respects the B-068 scope boundary. B-078 override is recorded because the user
+  approved the Focus Bundle containing it.
 - **Effects:** targeted tests/fixtures and docs; B-078 errors exit 2 and SVG
   ReDoS fixture/regression test; B-069/B-067 migration notes; S21 CSP tests;
   B-067 conformance/perf tests and host rows.
@@ -2198,10 +2224,14 @@ open before implementation. PIR + DXR and Red tests still gate code.
     `.github/workflows/codeql.yml` (strongest custom setup:
     `javascript-typescript` + `actions`, `security-and-quality` if supported
     else `security-extended`, push/PR/weekly schedule/dispatch, least privilege
-    with actions read as needed, SHA pins verified upstream, admin switch to
-    disable currently enabled GitHub default setup when it lands; weekly
-    schedule explicitly overrides B-073's no-new-weekly-job preference and S20
-    updates B-073; alerts #1/#3 persist until S7/S21).
+    with actions read as needed, SHA pins verified upstream, admin API switch to
+    disable the then-enabled GitHub default setup; weekly schedule explicitly
+    overrides B-073's no-new-weekly-job preference and S20 updates B-073).
+    Final state (2026-12-22): default setup disabled (`state: not-configured`,
+    verified by GET), advanced run `50934069483` on `3e815ed` succeeded with
+    SARIF uploaded; alert #1 fixed by S7 (verified fixed 2026-12-20), #3 open
+    until S21, #6 open test-only (dismiss as used-in-tests or fix alongside
+    S21, not fixed by S21's `src` change).
   - **Scorecard:** publish results publicly (`publish_results: true`) with
     `id-token: write` scoped to the Scorecard analysis job for the OpenSSF
     Scorecard API/badge; push to main + `workflow_dispatch` only (no new weekly
@@ -2215,11 +2245,13 @@ open before implementation. PIR + DXR and Red tests still gate code.
   `NPM_TOKEN` exclusively), no new weekly repository cron beyond the recorded
   CodeQL override, and no arbitrary dependency policy.
 - **Effects:** two new workflows and workflow tests scanning all workflows;
-  GitHub default setup must be disabled via admin switch with evidence;
-  `id-token: write` only in the release publish job and Scorecard analysis job;
-  Scorecard publishes public results/badge and its expected branch-protection
-  finding remains a repo-setting observation; actionlint/zizmor and tests
-  cover publishing restrictions; B-073 updated in S20.
+  GitHub default setup disabled via admin API switch with evidence (`state:
+  not-configured`, verified 2026-12-22; advanced run `50934069483` on `3e815ed`
+  green with SARIF uploaded); `id-token: write` only in the release publish job
+  and Scorecard analysis job; Scorecard publishes public results/badge and its
+  expected branch-protection finding remains a repo-setting observation;
+  actionlint/zizmor and tests cover publishing restrictions; B-073 updated in
+  S20.
 
 ### D9 — Product win subset
 - **Decision (user, 2026-12-19):** (a) Playwright file grouping (same grouping
@@ -2271,7 +2303,7 @@ open before implementation. PIR + DXR and Red tests still gate code.
 | B-069 subtle model/summary divergence | One shared synthetic feature key/fallback helper for model and summary; fixture asserts HTML feature/scenario + summary counts/feature; normal goldens unchanged; migration note and re-baseline old featureless/blank-named real-feature `feature: ""`/whitespace baselines |
 | S21 CSP script hash parsing | Linear HTML-compliant start/end-tag scanner; regression tests for `</script >`, `</script foo>`, `</script/>`, `</SCRIPT>`, `</scriptx>`, quoted `>` attributes, later scripts; ordinary report CSP bytes unchanged |
 | PDF S17/S18 conflict with existing requirements | `pdf-export`/`cli-api` MODIFIED requirements preserve default A4/header-free/no-page-numbers and small API options; opt-in Letter/header/page numbers/title validated in tests/host rows |
-| Workflow security/action pin mistakes, default-setup coexistence, token scope creep | Verify exact upstream SHAs/version comments at implementation; tests scan all workflows for pins/checkouts/permissions/secrets; actionlint/zizmor; CodeQL advanced configuration documents admin switch to disable default setup + existing #1/#3 alerts; B-073 weekly override recorded/updated; Scorecard publish_results true with job-scoped id-token write/public badge/upstream workflow restrictions and no new weekly cron; expected branch-protection finding recorded |
+| Workflow security/action pin mistakes, default-setup coexistence, token scope creep | Verify exact upstream SHAs/version comments at implementation; tests scan all workflows for pins/checkouts/permissions/secrets; actionlint/zizmor; CodeQL advanced configuration documents disabled default setup (`state: not-configured`, verified 2026-12-22) + advanced run `50934069483` on `3e815ed` green with SARIF uploaded + alert state (#1 fixed S7, #3 open until S21, #6 test-only); B-073 weekly override recorded/updated; Scorecard publish_results true with job-scoped id-token write/public badge/upstream workflow restrictions and no new weekly cron; expected branch-protection finding recorded |
 | History/manifest/capability contract drift | Shared history entry builder parity (`buildHistoryRun`/`generateReport`), empty-after-sanitize omission and reader-reject `""`; capabilities additive schema 1; manifest additive optional fields only under flags; docs examples pinned |
 | Product wins privacy/accessibility/PDF/email rendering | Opt-in flags, localized catalogs/key parity, escaped snippets/templates, 100 KB email budget, 320/200% e2e, PDF/email host rows, SEC/UXR/ILA reviews; `.eml`/logo/tagged PDF deferred |
 | Release coupling and user authority | S20 only after all slices; version/changelog/NOTICE/parity/host matrix/audit; explicit per-version approval before tag/stage/publish; workers never publish/close |

@@ -1086,12 +1086,14 @@ Test names, metadata, file names and attachments are untrusted input.
   schedule is the recorded B-073 override (S20 updates B-073); alerts appear
   under **Security > Code scanning**. GitHub default setup is a repository
   setting outside version control and cannot coexist with the advanced
-  workflow, so an owner must disable it before relying on the workflow (see
-  `SECURITY.md`); at the S10 landing it remained configured, and advanced
-  workflow runs fail SARIF processing until it is disabled. Current alerts:
-  #1 (SVG logo ReDoS) is fixed (S7, verified fixed 2026-12-20); #3
-  (`js/bad-tag-filter`, `src/render/chunks.ts`) is open until S21; #6
-  (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`, created
+  workflow; it is disabled for this repository (`state: not-configured`,
+  verified by `GET /repos/Silasoa/tolkira/code-scanning/default-setup` on
+  2026-12-22; see `SECURITY.md`), and the advanced workflow run `50934069483`
+  on `3e815ed` succeeded with SARIF uploaded (an earlier run, `50931169267` on
+  `d712cdc`, had failed SARIF processing while default setup was enabled).
+  Current alerts: #1 (SVG logo ReDoS) is fixed (S7, verified fixed
+  2026-12-20); #3 (`js/bad-tag-filter`, `src/render/chunks.ts`) is open until
+  S21; #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`, created
   2026-12-19) is an open test-only finding, to be dismissed as used-in-tests or
   fixed alongside S21 (not fixed by S21's `src` change).
   `test/workflow-config.test.ts` scans every workflow for

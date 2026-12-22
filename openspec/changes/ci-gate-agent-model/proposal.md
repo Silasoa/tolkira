@@ -23,10 +23,14 @@ attempt numbering). B-070 is deferred (see below). The user also chose the
 strongest CodeQL setup: a committed advanced-configuration workflow with
 JavaScript/TypeScript and Actions, the strongest supported query suite and a
 weekly schedule; this explicitly overrides B-073's no-new-weekly-job preference
-for CodeQL and requires disabling the currently enabled GitHub default setup
-when the workflow lands (recorded in D8 and S20). CodeQL alerts #1 (logo SVG
-ReDoS) and #3 (inline-script CSP end-tag parser) are folded into S7 and S21;
-alerts #2/#4/#5 were dismissed as test-only and need no code change. The user
+for CodeQL. GitHub default setup is disabled (`state: not-configured`, verified
+2026-12-22) and advanced workflow run `50934069483` on `3e815ed` succeeded with
+SARIF uploaded (recorded in D8 and S20). CodeQL alert #1 (logo SVG ReDoS) is
+fixed by S7 (verified fixed 2026-12-20), #3 (inline-script CSP end-tag parser)
+remains open until S21, and #6 (`js/bad-tag-filter` at
+`test/baseline-s4-helpers.ts:52`) is an open test-only finding to dismiss as
+used-in-tests or fix alongside S21 (not fixed by S21's `src` change); alerts
+#2/#4/#5 were dismissed as test-only and need no code change. The user
 finalized D1–D10 and D10b on 2026-12-19 (see Decisions below): Scorecard
 publishes results publicly, the index links the requested manifest, and filing
 the IR-reviewed meta-issue before code is approved.
@@ -231,11 +235,15 @@ and gates so each can be implemented, committed and reviewed independently.
   push to main, pull request, weekly schedule and manual dispatch, with
   least-privilege permissions, SHA-pinned actions (verified at implementation
   time; no guessed pins), workflow tests and actionlint/zizmor. GitHub default
-  setup is currently enabled by the user and cannot coexist with advanced
-  configuration: document the admin switch to disable it when the workflow
-  lands; existing alerts #1/#3 persist until S7/S21. The weekly schedule is an
-  explicit override of B-073's no-new-weekly-job preference and S20 updates
-  B-073.
+  setup and advanced configuration cannot coexist; the admin switch disabled
+  default setup via the API (`state: not-configured`, verified 2026-12-22), and
+  advanced workflow run `50934069483` on `3e815ed` succeeded with SARIF
+  uploaded. Alert #1 (logo SVG ReDoS) is fixed by S7 (verified fixed
+  2026-12-20), #3 (`js/bad-tag-filter`, `src/render/chunks.ts`) remains open
+  until S21, and #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`)
+  is an open test-only finding to dismiss as used-in-tests or fix alongside S21
+  (not fixed by S21's `src` change). The weekly schedule is an explicit
+  override of B-073's no-new-weekly-job preference and S20 updates B-073.
 - **S11 — OpenSSF Scorecard workflow (publishes results publicly).** Add a
   least-privilege Scorecard workflow on main push and `workflow_dispatch` only
   (no new repository weekly cron; B-073 preference kept), with
@@ -252,8 +260,10 @@ and gates so each can be implemented, committed and reviewed independently.
   `inlineScriptHashes` to parse HTML-compliant `</script` end tags (whitespace,
   attributes and appended `/`, case-insensitive) and not match `</scriptx>` or
   over-capture into a later script, with regression tests and unchanged CSP
-  bytes for existing reports. Alerts #2/#4/#5 were dismissed as test-only and
-  need no code change.
+  bytes for existing reports. Alert #6 (`js/bad-tag-filter` at
+  `test/baseline-s4-helpers.ts:52`) is an open test-only finding to dismiss as
+  used-in-tests or fix alongside S21; S21's `src` change does not fix it.
+  Alerts #2/#4/#5 were dismissed as test-only and need no code change.
 - **Dependency-review-action decision:** deferred for 0.9.0 because no licence
   or dependency-diff policy has been approved; see Deferred below.
 
@@ -319,7 +329,7 @@ and gates so each can be implemented, committed and reviewed independently.
   only where the fallback feature changed or the old stored display text differs
   after re-normalisation; revised history CLI semantics; B-078 override,
   B-073 weekly CodeQL schedule override and Scorecard public-publishing
-  decision with no new weekly cron; CodeQL default-setup admin switch),
+  decision with no new weekly cron; CodeQL default-setup disabled evidence),
   refreshed agent/capability/manifest examples, build-parity/declaration
   re-pins, NOTICE verification, backlog resolution and deferred entries
   (including B-073 update, Scorecard public results/badge and disabled
@@ -407,7 +417,8 @@ re-baselined with 0.9.0; there is no automatic migration.
   unchanged.
 - `release`: CodeQL advanced-configuration workflow contract (JS/TS + Actions,
   strongest query suite, weekly schedule with recorded B-073 override,
-  default-setup admin switch), Scorecard public-publishing workflow contract
+  default-setup disable switch and verified disabled state), Scorecard
+  public-publishing workflow contract
   (`publish_results: true`, job-scoped `id-token: write`, public results/badge,
   no new weekly cron), workflow-pin/lint coverage across all workflows,
   least-privilege permissions.
@@ -486,10 +497,13 @@ are written Red first.
 8. **D8 — Workflows (chosen):** CodeQL **advanced configuration** via committed
    `.github/workflows/codeql.yml` (`javascript-typescript` + `actions`,
    `security-and-quality` if supported else `security-extended`, push/PR/weekly
-   schedule/dispatch, least privilege, verified SHA pins; disable currently
-   enabled GitHub default setup via admin switch when it lands; weekly schedule
-   explicitly overrides B-073 and S20 updates B-073; alerts #1/#3 persist until
-   S7/S21). **Scorecard publishes results publicly**: `publish_results: true`
+   schedule/dispatch, least privilege, verified SHA pins; GitHub default setup
+   disabled via admin API switch, `state: not-configured` verified 2026-12-22,
+   and advanced run `50934069483` on `3e815ed` succeeded with SARIF uploaded;
+   weekly schedule explicitly overrides B-073 and S20 updates B-073; alert #1
+   fixed by S7 (verified fixed 2026-12-20), #3 open until S21, #6 open test-only
+   to dismiss as used-in-tests or fix alongside S21, not fixed by S21's `src`
+   change). **Scorecard publishes results publicly**: `publish_results: true`
    and job-scoped `id-token: write` for the OpenSSF Scorecard API/badge, on
    push to main + `workflow_dispatch` only (no new weekly repo cron, honouring
    B-073; upstream `workflow_dispatch` experimental behavior verified and

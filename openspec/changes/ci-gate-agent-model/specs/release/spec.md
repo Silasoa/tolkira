@@ -4,7 +4,7 @@
 
 ### Requirement: Use CodeQL advanced configuration for JavaScript/TypeScript and Actions
 
-The repository SHALL use a committed `.github/workflows/codeql.yml` CodeQL advanced configuration (not default setup) for `javascript-typescript` and `actions`, with the strongest supported built-in query suite, push/PR/weekly/dispatch triggers, least-privilege permissions, verified SHA pins and documented admin switch to disable default setup. The weekly schedule overrides B-073 and S20 updates it; existing alerts #1/#3 persist until S7/S21.
+The repository SHALL use a committed `.github/workflows/codeql.yml` CodeQL advanced configuration (not default setup) for `javascript-typescript` and `actions`, with the strongest supported built-in query suite, buildless extraction (the default `none`, omitting the single-language-only explicit `build-mode` input on the combined-language job), push/PR/weekly/dispatch triggers, least-privilege permissions, verified SHA pins and documented admin switch to disable default setup. Default setup SHALL be disabled and verified (`state: not-configured`, verified 2026-12-22) and an advanced workflow run SHALL succeed with SARIF uploaded. The weekly schedule overrides B-073 and S20 updates it; alert #1 is fixed by S7 (verified fixed 2026-12-20), alert #3 remains open until S21, and alert #6 is an open test-only finding to dismiss as used-in-tests or fix alongside S21 (not fixed by S21's `src` change).
 
 #### Scenario: Advanced CodeQL workflow triggers, languages and permissions
 
@@ -12,6 +12,8 @@ The repository SHALL use a committed `.github/workflows/codeql.yml` CodeQL advan
 - **THEN** it runs on `push` to `main`, `pull_request` to `main`, a weekly
   `schedule` and `workflow_dispatch`
 - **AND** it analyzes `javascript-typescript` and `actions`
+- **AND** both languages use buildless extraction (the default `none`) without
+  an explicit `build-mode` input on the combined-language job
 - **AND** it selects `security-and-quality` if supported, otherwise
   `security-extended`, at the verified upstream action version
 - **AND** top-level permissions contain only `contents: read`
@@ -20,14 +22,19 @@ The repository SHALL use a committed `.github/workflows/codeql.yml` CodeQL advan
 - **AND** it contains no `pull_request_target`, secret reference or
   `id-token: write`
 
-#### Scenario: Default setup coexistence and existing alerts
+#### Scenario: Default setup disabled and alert state
 
-- **WHEN** the advanced workflow is added while GitHub default setup is enabled
+- **WHEN** the advanced workflow lands and the default-setup admin switch is
+  recorded
 - **THEN** documentation states the admin switch to disable default setup via
-  GitHub settings/API before relying on the workflow
-- **AND** existing open alerts #1 (logo ReDoS, fixed by S7) and #3 (CSP script
-  end-tag parser, fixed by S21) are documented as persisting until those slices
-  land
+  GitHub settings/API and records the verified disabled state (`state:
+  not-configured`, verified 2026-12-22) and the green advanced workflow run
+  with SARIF uploaded (`50934069483` on `3e815ed`)
+- **AND** alert #1 (logo ReDoS) is documented as fixed by S7 (verified fixed
+  2026-12-20), alert #3 (CSP script end-tag parser) as open until S21, and
+  alert #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`) as open
+  test-only to dismiss as used-in-tests or fix alongside S21 (not fixed by
+  S21's `src` change)
 - **AND** no upstream action SHA/version is guessed; pins are verified at
   implementation time
 
