@@ -98,15 +98,6 @@ async function planFailure(argv: string[]): Promise<string> {
   return result.message;
 }
 
-// Keep the Red tree typechecking until CliPlan declares the S18 fields.
-function planPdfHeader(plan: CliPlan): unknown {
-  return (plan as unknown as Record<string, unknown>).pdfHeader;
-}
-
-function planPdfPageNumbers(plan: CliPlan): unknown {
-  return (plan as unknown as Record<string, unknown>).pdfPageNumbers;
-}
-
 function sha256(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
@@ -119,12 +110,12 @@ describe('S18 CLI --pdf-header and --pdf-page-numbers', () => {
     const absent = await runPlan([fixture, '--pdf', output]);
     expect(Object.hasOwn(absent, 'pdfHeader')).toBe(false);
     expect(Object.hasOwn(absent, 'pdfPageNumbers')).toBe(false);
-    expect(planPdfHeader(absent)).toBeUndefined();
-    expect(planPdfPageNumbers(absent)).toBeUndefined();
+    expect(absent.pdfHeader).toBeUndefined();
+    expect(absent.pdfPageNumbers).toBeUndefined();
 
     const header = await runPlan([fixture, '--pdf', output, '--pdf-header']);
     expect(Object.hasOwn(header, 'pdfHeader')).toBe(true);
-    expect(planPdfHeader(header)).toBe(true);
+    expect(header.pdfHeader).toBe(true);
     expect(Object.hasOwn(header, 'pdfPageNumbers')).toBe(false);
 
     const pages = await runPlan([
@@ -134,7 +125,7 @@ describe('S18 CLI --pdf-header and --pdf-page-numbers', () => {
       '--pdf-page-numbers',
     ]);
     expect(Object.hasOwn(pages, 'pdfPageNumbers')).toBe(true);
-    expect(planPdfPageNumbers(pages)).toBe(true);
+    expect(pages.pdfPageNumbers).toBe(true);
     expect(Object.hasOwn(pages, 'pdfHeader')).toBe(false);
 
     const both = await runPlan([
@@ -148,8 +139,8 @@ describe('S18 CLI --pdf-header and --pdf-page-numbers', () => {
       '--pdf-timeout',
       '1000',
     ]);
-    expect(planPdfHeader(both)).toBe(true);
-    expect(planPdfPageNumbers(both)).toBe(true);
+    expect(both.pdfHeader).toBe(true);
+    expect(both.pdfPageNumbers).toBe(true);
     expect(both.pdfFormat).toBe('letter');
     expect(both.pdfTimeout).toBe(1000);
   });

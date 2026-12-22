@@ -477,10 +477,10 @@ and gates so each can be implemented, committed and reviewed independently.
   manifest/capabilities/help/version and `renderIncident(..., staticMode=true)`
   bytes intact; no new catalog keys, script file or CSS change expected. This is
   the third intentional default non-static report/client-script byte change in
-  0.9.0 (via `CLIENT_SCRIPT` after S24/S25; current post-S17 client 16,604 B /
-  17,000 B cap, 396 B headroom; S15, S16 then S17 interleaved after S25 so
-  measured bundles are cli 489,823/490,500 B (677 B), index 416,989/417,500 B
-  (511 B), compat 18,696/300 B under 18,715/306 B ceilings (19/6 B)). The fixed 17,000 B client cap and compat ceilings
+  0.9.0 (via `CLIENT_SCRIPT` after S24/S25; current post-S18 client 16,604 B /
+  17,000 B cap, 396 B headroom; S15, S16, S17 then S18 interleaved after S25 so
+  measured bundles are cli 491,892/493,000 B (1,108 B), index 418,079/419,000 B
+  (921 B), compat 18,696/300 B under 18,715/306 B ceilings (19/6 B)). The fixed 17,000 B client cap and compat ceilings
   still stop/report options for explicit user decision if exceeded; per the
   recorded 2026-12-22 lead budget decision under user autonomy, after
   reuse/compaction the implementer may raise the `dist/cli.js` ceiling stepwise
@@ -687,11 +687,12 @@ None.
   job and tests/docs without runtime/product change. S26 changes the shared
   client bundle/default non-static report bytes a third time (after S24/S25)
   with no new dependency or server markup change, under the fixed 17,000 B
-  client cap (post-S17 client 16,604 B; 396 B headroom; S15, S16 then S17
+  client cap (post-S18 client 16,604 B; 396 B headroom; S15, S16, S17 then S18
   interleaved after S25) and 2026-12-22 bundle ceilings (S16 raised only
-  `dist/cli.js` stepwise to 489,500 B and S17 raised both stepwise to
-  490,500/417,500 B; compat 18,715/306 B) with post-S17 measured sizes
-  cli 489,823 B/677 B, index 416,989 B/511 B, compat 18,696/300 B (19/6 B). If the 17,000 B client cap would be exceeded, stop and
+  `dist/cli.js` stepwise to 489,500 B, S17 raised both stepwise to the
+  historical 490,500/417,500 B and S18 raised both stepwise to the current
+  493,000/419,000 B; compat 18,715/306 B) with post-S18 measured sizes
+  cli 491,892 B/1,108 B, index 418,079 B/921 B, compat 18,696/300 B (19/6 B). If the 17,000 B client cap would be exceeded, stop and
   report options for explicit user decision; for bundle ceilings the recorded
   2026-12-22 lead budget decision under user autonomy allows stepwise
   `dist/cli.js` raise (index only on measured overrun) after reuse/compaction
@@ -716,14 +717,15 @@ None.
   intentionally change the shared client bundle and default non-static
   report/golden bytes three times (first S24, then S25, then S26) under the
   2026-12-22 user-approved 17,000 B client-script cap (raised from 16,000 B)
-  and 490,500/417,500 B ceilings (S16 raised only cli stepwise to 489,500 B
-  and S17 raised both stepwise to 490,500/417,500 B under the recorded lead
-  budget decision; compat unchanged 18,715/306 B);
+  and current 493,000/419,000 B ceilings (S16 raised only cli stepwise to
+  489,500 B, S17 raised both stepwise to the historical 490,500/417,500 B and
+  S18 raised both stepwise to the current 493,000/419,000 B under the recorded
+  lead budget decision; compat unchanged 18,715/306 B);
   `renderIncident(..., staticMode=true)` static markup and static report bytes
   stay byte-identical to HEAD (unless S26 records an approved CSS change);
-  S26 measures early against the post-S17 baseline (S15, S16 then S17
-  interleaved after S25): 396 B client headroom (16,604/17,000 B) and 677/511 B
-  bundle headroom (489,823/490,500 B cli, 416,989/417,500 B index; compat
+  S26 measures early against the post-S18 baseline (S15, S16, S17 then S18
+  interleaved after S25): 396 B client headroom (16,604/17,000 B) and 1,108/921 B
+  bundle headroom (491,892/493,000 B cli, 418,079/419,000 B index; compat
   18,696/300 B under 18,715/306 B ceilings, 19/6 B). S27 has no
   product bytes; only workspace `package.json` metadata changes (100 packed
   entries stay).
@@ -893,9 +895,9 @@ PIR + DXR review passes, and each slice's tests are written Red first.
     change in 0.9.0; keep S24/S25 semantics, static/server markup and static
     report bytes unchanged, no new catalog keys or CSS expected; client cap
     17,000 B with 396 B headroom (16,604 B measured after S16) and bundle
-    ceilings 490,500/417,500 B must be measured early (S15, S16 then S17
-    interleaved after S25: current measured cli 489,823/490,500 B (677 B),
-    index 416,989/417,500 B (511 B), compat 18,696/300 B under 18,715/306 B
+    ceilings 493,000/419,000 B must be measured early (S15, S16, S17 then S18
+    interleaved after S25: current measured cli 491,892/493,000 B (1,108 B),
+    index 418,079/419,000 B (921 B), compat 18,696/300 B under 18,715/306 B
     ceilings (19/6 B)); stop and report
     options if the 17,000 B client cap would be exceeded, while bundle ceilings
     follow the recorded 2026-12-22 lead budget decision under user autonomy

@@ -2701,7 +2701,7 @@ render-golden/*.html`, `test/render-incident-html.test.ts` client-script pin,
 `test/fixtures/build/parity.json`, chunk tests/fixtures, `display-uri-hardening-
 s9.test.ts` prefix, S14 client-script pins in `test/slowest-s14.test.ts`/
 `slowest-cli-s14.test.ts`, and any logo/third-party/cli-attachment pins that
-embed the report; static markup pins stay green). **Budget decision (post-S17
+embed the report; static markup pins stay green). **Budget decision (post-S18
 baseline, 2026-12-22 lead decision under user autonomy):** S15 interleaved after
 S25 (email cap landed `d7cee72`/`1e3af01`), S16 after S15 (email error
 snippets), S17 after S16 (PDF paper format, which raised both bundle
@@ -3630,10 +3630,11 @@ PIR and DXR blind reviews of the S22/S23/S20 contract additions PASSed on
   dirs work), unit tests for pure helpers, and a workflow doc in
   `docs/agents/visual-history.md`.
 - **Effects and limits:** S26 client script must stay under the fixed 17,000 B
-  cap (post-S16 measured 16,604 B, 396 B headroom); S15, S16 then S17
-  interleaved after S25, so bundle baselines are post-S17 `dist/cli.js`
-  489,823/490,500 B (677 B) and `dist/index.js` 416,989/417,500 B (511 B),
-  compat 18,696/300 B (ceilings 18,715/306 B, 19/6 B). Under the recorded
+  cap (client 16,604/17,000 B, 396 B headroom, unchanged since S16); S15, S16,
+  S17 then S18 interleaved after S25, so bundle baselines are post-S18
+  `dist/cli.js` 491,892/493,000 B (1,108 B) and `dist/index.js`
+  418,079/419,000 B (921 B), compat 18,696/300 B (ceilings 18,715/306 B,
+  19/6 B). Under the recorded
   2026-12-22 lead budget decision under user autonomy, after reuse/compaction the implementer may
   raise `dist/cli.js` stepwise (index only on measured overrun) with the fresh
   2026-12-22 market comparison (no equal/superset peer; qualified smallest
@@ -3726,8 +3727,8 @@ new weekly cron; expected branch-protection finding recorded |
   visual change with new catalog copy); S26 uses SCR, CR, DAR, STR, UXR, ILA
   and SEC (add PCA when bundle/CSS delta is material or budget headroom is
   tight; no new catalog copy or server markup/CSS expected; client cap
-  17,000 B with 396 B headroom measured early; post-S17 bundle sizes
-  489,823/416,989 B with 677/511 B headroom under 490,500/417,500 B ceilings; stop/report if the client cap
+  17,000 B with 396 B headroom measured early; post-S18 bundle sizes
+  491,892/418,079 B with 1,108/921 B headroom under 493,000/419,000 B ceilings; stop/report if the client cap
   is exceeded, while bundle ceilings follow the recorded 2026-12-22 lead budget
   decision: reuse/compact first, then stepwise cli raise/index only on measured
   overrun, documented, never silent); S27 uses SCR, CR, DAR, STR, SEC (script

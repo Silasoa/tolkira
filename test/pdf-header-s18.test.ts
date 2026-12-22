@@ -79,11 +79,6 @@ async function loadRenderPdf() {
   return module.renderPdf;
 }
 
-// Keep the Red tree typechecking until PdfOptions declares the S18 fields.
-function pdfOptions(options: unknown): PdfOptions {
-  return options as PdfOptions;
-}
-
 function printOptions(call = 0): Record<string, unknown> {
   const options = engine.page.pdf.mock.calls[call]?.[0];
   expect(options, `page.pdf call ${call}`).toBeDefined();
@@ -148,14 +143,11 @@ describe('S18 PDF header and page numbers API', () => {
   it('sets displayHeaderFooter with escaped centered 8px header and pageNumber/totalPages footer templates', async () => {
     const renderPdf = await loadRenderPdf();
 
-    const pdf = await renderPdf(
-      HTML,
-      pdfOptions({
-        header: true,
-        pageNumbers: true,
-        title: 'Nightly <Checkout>',
-      }),
-    );
+    const pdf = await renderPdf(HTML, {
+      header: true,
+      pageNumbers: true,
+      title: 'Nightly <Checkout>',
+    });
 
     expect(Buffer.from(pdf)).toEqual(PDF_BYTES);
     expect(engine.page.pdf).toHaveBeenCalledTimes(1);
@@ -216,17 +208,20 @@ describe('S18 PDF header and page numbers API', () => {
   it('defaults the header title to Tolkira report and ignores title without header', async () => {
     const renderPdf = await loadRenderPdf();
 
-    await renderPdf(HTML, pdfOptions({ header: true }));
+    await renderPdf(HTML, { header: true });
     expect(templateText(printOptions(0).headerTemplate)).toBe('Tolkira report');
     expectEmptyTemplate(printOptions(0).footerTemplate, 'footer');
 
-    await renderPdf(HTML, pdfOptions({ header: true, title: undefined }));
+    await renderPdf(HTML, {
+      header: true,
+      title: undefined,
+    } as unknown as PdfOptions);
     expect(templateText(printOptions(1).headerTemplate)).toBe('Tolkira report');
 
-    await renderPdf(
-      HTML,
-      pdfOptions({ pageNumbers: true, title: 'Ignored without header' }),
-    );
+    await renderPdf(HTML, {
+      pageNumbers: true,
+      title: 'Ignored without header',
+    });
     const options = printOptions(2);
     expect(options.displayHeaderFooter).toBe(true);
     expectEmptyTemplate(options.headerTemplate, 'header without header option');
@@ -241,20 +236,17 @@ describe('S18 PDF header and page numbers API', () => {
   it('enables header and page numbers independently and leaves the disabled template empty', async () => {
     const renderPdf = await loadRenderPdf();
 
-    await renderPdf(HTML, pdfOptions({ header: true, title: 'Only header' }));
+    await renderPdf(HTML, { header: true, title: 'Only header' });
     expect(printOptions(0).displayHeaderFooter).toBe(true);
     expect(templateText(printOptions(0).headerTemplate)).toBe('Only header');
     expectEmptyTemplate(printOptions(0).footerTemplate, 'header-only footer');
 
-    await renderPdf(HTML, pdfOptions({ pageNumbers: true }));
+    await renderPdf(HTML, { pageNumbers: true });
     expect(printOptions(1).displayHeaderFooter).toBe(true);
     expectEmptyTemplate(printOptions(1).headerTemplate, 'pages-only header');
     expect(templateText(printOptions(1).footerTemplate)).toBe('/');
 
-    await renderPdf(
-      HTML,
-      pdfOptions({ header: true, pageNumbers: true, title: 'Both' }),
-    );
+    await renderPdf(HTML, { header: true, pageNumbers: true, title: 'Both' });
     expect(printOptions(2).displayHeaderFooter).toBe(true);
     expect(templateText(printOptions(2).headerTemplate)).toBe('Both');
     expect(templateText(printOptions(2).footerTemplate)).toBe('/');
@@ -262,7 +254,7 @@ describe('S18 PDF header and page numbers API', () => {
 
   it('keeps default A4 print options and bytes unchanged when header and page numbers are absent or false', async () => {
     const renderPdf = await loadRenderPdf();
-    const cases: Array<[string, Record<string, unknown> | undefined]> = [
+    const cases: Array<[string, PdfOptions | undefined]> = [
       ['no options', undefined],
       ['empty options', {}],
       ['header false', { header: false }],
@@ -278,9 +270,7 @@ describe('S18 PDF header and page numbers API', () => {
     for (const [label, raw] of cases) {
       engine.page.pdf.mockClear();
       const pdf =
-        raw === undefined
-          ? await renderPdf(HTML)
-          : await renderPdf(HTML, pdfOptions(raw));
+        raw === undefined ? await renderPdf(HTML) : await renderPdf(HTML, raw);
 
       expect(Buffer.from(pdf), label).toEqual(PDF_BYTES);
       // The result is a view over the engine bytes, not a second full copy.
@@ -301,26 +291,24 @@ describe('S18 PDF header and page numbers API', () => {
     }
 
     engine.page.pdf.mockClear();
-    await renderPdf(
-      HTML,
-      pdfOptions({ format: 'letter', header: false, pageNumbers: false }),
-    );
+    await renderPdf(HTML, {
+      format: 'letter',
+      header: false,
+      pageNumbers: false,
+    });
     expect(engine.page.pdf).toHaveBeenCalledWith(LETTER_PRINT_OPTIONS);
   });
 
   it('composes header and page numbers with Letter format and timeoutMs without changing margins', async () => {
     const renderPdf = await loadRenderPdf();
 
-    await renderPdf(
-      HTML,
-      pdfOptions({
-        format: 'letter',
-        timeoutMs: 120_000,
-        header: true,
-        pageNumbers: true,
-        title: 'Letter title',
-      }),
-    );
+    await renderPdf(HTML, {
+      format: 'letter',
+      timeoutMs: 120_000,
+      header: true,
+      pageNumbers: true,
+      title: 'Letter title',
+    });
 
     expect(engine.page.setContent).toHaveBeenCalledWith(
       HTML,
@@ -347,10 +335,7 @@ describe('S18 PDF header and page numbers API', () => {
     }
 
     engine.page.pdf.mockClear();
-    await renderPdf(
-      HTML,
-      pdfOptions({ format: 'a4', header: true, title: 'A4 title' }),
-    );
+    await renderPdf(HTML, { format: 'a4', header: true, title: 'A4 title' });
     const a4 = printOptions();
     expect(a4).toMatchObject({
       ...DEFAULT_PRINT_OPTIONS,
@@ -371,7 +356,7 @@ describe('S18 PDF header and page numbers API', () => {
       '</span><img src=x onerror="alert(1)"><script>alert(2)</script> ' +
       '& "q" \'s\' \u2028sep\u2029para';
 
-    await renderPdf(HTML, pdfOptions({ header: true, title: hostile }));
+    await renderPdf(HTML, { header: true, title: hostile });
 
     const header = asTemplate(printOptions().headerTemplate);
     expect(hasHostileControls(header)).toBe(false);
@@ -408,37 +393,28 @@ describe('S18 PDF header and page numbers API', () => {
   it('caps header titles at 200 code points with an ellipsis without splitting surrogate pairs', async () => {
     const renderPdf = await loadRenderPdf();
 
-    await renderPdf(
-      HTML,
-      pdfOptions({ header: true, title: `${'a'.repeat(250)}TAIL` }),
-    );
+    await renderPdf(HTML, { header: true, title: `${'a'.repeat(250)}TAIL` });
     const ascii = templateText(printOptions(0).headerTemplate);
     expect(ascii).toMatch(/^a{199,200}…$/);
     expect(ascii).not.toContain('TAIL');
 
-    await renderPdf(HTML, pdfOptions({ header: true, title: 'b'.repeat(200) }));
+    await renderPdf(HTML, { header: true, title: 'b'.repeat(200) });
     const exact = templateText(printOptions(1).headerTemplate);
     expect(exact).toBe('b'.repeat(200));
     expect(exact).not.toContain('…');
 
-    await renderPdf(
-      HTML,
-      pdfOptions({ header: true, title: `${'😀'.repeat(205)}TAIL` }),
-    );
+    await renderPdf(HTML, { header: true, title: `${'😀'.repeat(205)}TAIL` });
     const emoji = templateText(printOptions(2).headerTemplate);
     expect(emoji).toMatch(/^😀{199,200}…$/u);
     expect(emoji).not.toContain('TAIL');
     expect(emoji).not.toContain('\ufffd');
 
-    await renderPdf(
-      HTML,
-      pdfOptions({ header: true, title: '😀'.repeat(200) }),
-    );
+    await renderPdf(HTML, { header: true, title: '😀'.repeat(200) });
     const exactEmoji = templateText(printOptions(3).headerTemplate);
     expect(exactEmoji).toBe('😀'.repeat(200));
     expect(exactEmoji).not.toContain('…');
 
-    await renderPdf(HTML, pdfOptions({ header: true, title: '<'.repeat(250) }));
+    await renderPdf(HTML, { header: true, title: '<'.repeat(250) });
     const markup = templateText(printOptions(4).headerTemplate);
     expect(markup).toMatch(/^(?:&lt;){199,200}…$/);
     expect(markup).not.toContain('<');
@@ -463,7 +439,7 @@ describe('S18 PDF header and page numbers API', () => {
     for (const value of invalidTypes) {
       for (const key of ['header', 'pageNumbers'] as const) {
         const label = `${key} ${JSON.stringify(value)}`;
-        const error = await renderPdf(HTML, pdfOptions({ [key]: value })).catch(
+        const error = await renderPdf(HTML, { [key]: value }).catch(
           (reason: unknown) => reason,
         );
 
@@ -492,10 +468,10 @@ describe('S18 PDF header and page numbers API', () => {
     for (const value of invalidTitles) {
       for (const base of [{}, { header: true }, { pageNumbers: true }]) {
         const label = `title ${JSON.stringify(value)} with ${JSON.stringify(base)}`;
-        const error = await renderPdf(
-          HTML,
-          pdfOptions({ ...base, title: value }),
-        ).catch((reason: unknown) => reason);
+        const error = await renderPdf(HTML, {
+          ...base,
+          title: value,
+        } as unknown as PdfOptions).catch((reason: unknown) => reason);
 
         expect(error, label).toBeInstanceOf(Error);
         const message = (error as Error).message;
@@ -511,14 +487,11 @@ describe('S18 PDF header and page numbers API', () => {
   it('keeps package-root renderPdf header behavior and validation parity', async () => {
     const { renderPdf } = await import('../src/index.js');
 
-    const pdf = await renderPdf(
-      HTML,
-      pdfOptions({
-        header: true,
-        pageNumbers: true,
-        title: 'Root title',
-      }),
-    );
+    const pdf = await renderPdf(HTML, {
+      header: true,
+      pageNumbers: true,
+      title: 'Root title',
+    });
     expect(Buffer.from(pdf)).toEqual(PDF_BYTES);
     const options = printOptions();
     expect(options.displayHeaderFooter).toBe(true);
@@ -527,11 +500,11 @@ describe('S18 PDF header and page numbers API', () => {
 
     engine.chromium.launch.mockClear();
     await expect(
-      renderPdf(HTML, pdfOptions({ header: 'yes' })),
+      renderPdf(HTML, { header: 'yes' } as unknown as PdfOptions),
     ).rejects.toThrow(/header/i);
-    await expect(renderPdf(HTML, pdfOptions({ title: 42 }))).rejects.toThrow(
-      /title/i,
-    );
+    await expect(
+      renderPdf(HTML, { title: 42 } as unknown as PdfOptions),
+    ).rejects.toThrow(/title/i);
     expect(engine.chromium.launch).not.toHaveBeenCalled();
   });
 });

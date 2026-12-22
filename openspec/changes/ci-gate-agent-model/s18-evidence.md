@@ -1,9 +1,12 @@
 # S18 implementer evidence
 
 Date: 2026-12-22
-Status: implementation complete; review set SCR/CR/DAR/STR/SEC/UXR is pending,
-so task 18.2 remains unticked and no review PASS is claimed. Task 18.1 is ticked
-from Red `e8511ad`. No release, tag, stage or publish. Meta-issue: #38.
+Status: implementation complete; SCR/CR/STR/SEC/UXR PASSed initially, DAR
+blockers (stale post-S17 S26 budget references and the B-019 resolved-entry
+claim) plus residual cleanups were fixed by the separate S18 review fixer commit
+on top of `a1e461b`; DAR re-review is pending, so task 18.2 remains unticked and
+no review PASS is claimed for the fixer commit. Task 18.1 is ticked from Red
+`e8511ad`. No release, tag, stage or publish. Meta-issue: #38.
 
 ## Commits
 
@@ -12,10 +15,26 @@ from Red `e8511ad`. No release, tag, stage or publish. Meta-issue: #38.
   updated existing help/default print-state pins and e2e helpers/3 Chromium
   smoke tests; targeted Red run 18 failed / 186 passed; Chromium PDF e2e 3 new
   failed.
-- S18 implementation commit on top of `e8511ad` (this commit): API/CLI
+- S18 implementation commit on top of `e8511ad` (`a1e461b`): API/CLI
   options, validation, templates, docs/help, deliberate pins/parity fixture,
   budget decision, host/UXR evidence and the one Red test-defect correction
   below.
+- S18 review fixer commit on top of `a1e461b` (currently after concurrent S19
+  Red `7bd3c24`): resolved the DAR blockers by refreshing all forward-looking
+  S26 budget references to post-S18
+  measured values (`dist/cli.js` 491,892/493,000 B, 1,108 B headroom;
+  `dist/index.js` 418,079/419,000 B, 921 B; compat 18,696/300 B under
+  18,715/306 B ceilings; `CLIENT_SCRIPT` 16,604/17,000 B, 396 B) across
+  `docs/BACKLOG.md`, design, proposal, tasks and the report-rendering spec
+  (S16/S17 values remain only as labelled history), and corrected the B-019
+  resolved entry (page header/page numbers resolved in S18; fixed page-number
+  limits and custom footer text remain under B-022). Residual cleanups: added
+  the custom-footer B-022 open limit to `docs/PDF.md`, removed the obsolete
+  Red-tree cast helpers/stale comments from the S18 unit/CLI/e2e tests (kept
+  casts needed for invalid-value inputs), and added a why-comment for the
+  `onerror` rewrite in `src/pdf.ts` (line comment stripped from bundles;
+  measured sizes unchanged). Task 18.2 remains unticked pending DAR re-review;
+  no release, tag, stage or publish.
 
 ## What was implemented
 
@@ -144,6 +163,19 @@ parity fixture. S20 re-baselines final 0.9.0 sizes.
 - `npm run package:check`: 100 tarball entries, publint and attw green.
 - `npm run hygiene`: ok; `npx openspec validate ci-gate-agent-model --strict`:
   valid; `npm audit`: 0 vulnerabilities; `npm run format:check`: clean.
+- Fixer re-verification (this fixer commit): S18/PDF/docs/parity focused run
+  12 files, 464 passed, 10 skipped (Windows-only skips); Chromium
+  `test/e2e/pdf.spec.ts` 7/7 passed; `npm run package:check` 100 tarball entries
+  with publint/attw green; `npm run hygiene` ok; strict OpenSpec valid;
+  `npm run format:check` clean; typecheck/lint/knip/build green. Bundle sizes and
+  pins are unchanged (`dist/cli.js` 491,892 B, `dist/index.js` 418,079 B,
+  compat 18,696/300 B, `CLIENT_SCRIPT` 16,604 B; parity fixture unchanged; the
+  `src/pdf.ts` line comment is stripped from the bundles). Full `npm run check`
+  reached `test:coverage` with all pre-test steps green: 3,959 passed, 63
+  skipped and 16 failed only in the concurrent S19 Red tests
+  (`test/final-attempt-docs-s19.test.ts`, `test/final-attempt-s19.test.ts`,
+  `test/render-empty-run.test.ts`, `test/render-incident.test.ts`), with no
+  S18/PDF failure.
 
 ## Host PDF/print evidence (rows 1–5)
 
@@ -194,8 +226,14 @@ Playwright JSON, row 4 Surefire directory and row 5 Cucumber-JSON. All passed
 
 ## Reviews and residuals
 
-- Review set SCR/CR/DAR/STR/SEC/UXR pending; task 18.2 remains unticked until
-  review PASS.
+- Review outcome: initial SCR/CR/STR/SEC/UXR PASS; DAR failed with two blockers
+  (forward-looking S26 budget references still showed post-S17 values; the
+  B-019 resolved entry still claimed B-021/B-022 open). The separate S18 review
+  fixer commit on top of `a1e461b` resolved both blockers and the residual
+  cleanups (`docs/PDF.md` custom-footer B-022 open limit, obsolete Red-tree cast
+  helpers in the S18 unit/CLI/e2e tests, `onerror` rewrite why-comment in
+  `src/pdf.ts`), with no bundle/pin change. DAR re-review is pending; task 18.2
+  remains unticked until review PASS.
 - Custom print footer text remains unscheduled under B-022; tagged
   PDF/accessibility B-027, size cap B-028, OS sandbox B-029, custom paper B-030
   and landscape remain open/unscheduled.

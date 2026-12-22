@@ -302,6 +302,8 @@ packages is a normal network step.
   `--pdf-header`/`--pdf-page-numbers` opt in to the escaped/capped title header
   and language-neutral pageNumber/totalPages footer. Custom paper and landscape
   are not exposed; use browser print for those.
+- Custom footer text is not exposed and remains open under B-022; fixed
+  language-neutral page numbers are available via `--pdf-page-numbers`.
 - Tagged PDF/accessibility is B-027, a PDF size cap is B-028, the Chromium OS
   sandbox is B-029 and custom paper is B-030.
 - No CLI search/filter state; the browser print is the filtered and landscape

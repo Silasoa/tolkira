@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
-import { renderPdf, type PdfOptions } from '../../src/pdf.js';
+import { renderPdf } from '../../src/pdf.js';
 import { messagesFixture } from '../fixtures.js';
 import {
   readPdf,
@@ -162,11 +162,6 @@ function expectA4Pdf(file: PdfFile, bytes: Uint8Array) {
   expect(text).not.toMatch(/Page\d+of\d+/i);
 
   return info;
-}
-
-// Keep the Red tree typechecking until PdfOptions declares format.
-function pdfOptions(options: unknown): PdfOptions {
-  return options as PdfOptions;
 }
 
 function expectLetterPdf(info: PdfInfo, file?: PdfFile): PdfInfo {
@@ -360,16 +355,13 @@ test.describe('CLI --pdf', () => {
       expect(cliInfo.text.replaceAll(/\s+/g, '')).toContain('Letterheader');
 
       const reportHtml = await readFile(file.report as string, 'utf8');
-      const apiBytes = await renderPdf(
-        reportHtml,
-        pdfOptions({
-          format: 'letter',
-          header: true,
-          pageNumbers: true,
-          title: 'Letter header',
-          timeoutMs: 120_000,
-        }),
-      );
+      const apiBytes = await renderPdf(reportHtml, {
+        format: 'letter',
+        header: true,
+        pageNumbers: true,
+        title: 'Letter header',
+        timeoutMs: 120_000,
+      });
       expect(Buffer.from(apiBytes.subarray(0, 4)).toString('latin1')).toBe(
         '%PDF',
       );
@@ -396,15 +388,12 @@ test.describe('CLI --pdf', () => {
       'Nightly <Checkout> </span><img src=x onerror=alert(1)>';
     const html =
       '<!doctype html>\n<html lang="en" dir="ltr"><head><meta charset="utf-8"><title>Header smoke</title></head><body><main><h1>Inhalt</h1><p>Seite eins</p><div style="page-break-before: always">Seite zwei</div></main></body></html>';
-    const bytes = await renderPdf(
-      html,
-      pdfOptions({
-        header: true,
-        pageNumbers: true,
-        title: hostileTitle,
-        timeoutMs: 120_000,
-      }),
-    );
+    const bytes = await renderPdf(html, {
+      header: true,
+      pageNumbers: true,
+      title: hostileTitle,
+      timeoutMs: 120_000,
+    });
 
     expect(Buffer.from(bytes.subarray(0, 4)).toString('latin1')).toBe('%PDF');
     const info = readPdf(bytes);
@@ -449,10 +438,10 @@ test.describe('CLI --pdf', () => {
       const cliInfo = expectLetterPdf(readPdf(cliBytes), file);
 
       const reportHtml = await readFile(file.report as string, 'utf8');
-      const apiBytes = await renderPdf(
-        reportHtml,
-        pdfOptions({ format: 'letter', timeoutMs: 120_000 }),
-      );
+      const apiBytes = await renderPdf(reportHtml, {
+        format: 'letter',
+        timeoutMs: 120_000,
+      });
       expect(Buffer.from(apiBytes.subarray(0, 4)).toString('latin1')).toBe(
         '%PDF',
       );

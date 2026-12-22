@@ -101,6 +101,8 @@ function templateSpan(content: string): string {
 function headerText(title: string): string {
   const safe = sanitizeSingleLineText(title).replaceAll(/\s+/g, ' ');
   const capped = truncateCodePoints(safe, 200);
+  // The escaped text is already inert; break any literal ` onerror=` in the
+  // raw template with an empty span that renders nothing.
   return escapeHtml(capped === safe ? safe : `${capped}…`).replaceAll(
     /(\s)(onerror)(\s*=)/gi,
     '$1<span></span>$2$3',

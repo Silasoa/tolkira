@@ -934,10 +934,13 @@ asks or a locale needs them:
   report → PDF → email → history → `--ci-out` → stdout order, path validation,
   missing-engine exit 1 and the Chromium-only limits. The default install and
   runtime dependency surface, report, JSON, CI and email bytes are unchanged; the
-  package gains the PDF docs. Page identity/page numbers, tagged PDF, a size cap,
-  the Chromium OS sandbox and custom paper are B-021/B-022, B-027, B-028,
-  B-029 and B-030 (US Letter was resolved in S17); landscape is unscheduled. The #13a–#13c slices are complete;
-  #13 is closed and these remain trigger-based backlog entries.
+  package gains the PDF docs. Page header and page numbers were resolved in S18
+  via opt-in `--pdf-header`/`--pdf-page-numbers` (fixed page numbers and their
+  limits remain tracked under B-022); custom footer text remains open under
+  B-022. Tagged PDF, a size cap, the Chromium OS sandbox and custom paper are
+  B-027, B-028, B-029 and B-030 (US Letter was resolved in S17); landscape is
+  unscheduled. The #13a–#13c slices are complete; #13 is closed and these
+  remain trigger-based backlog entries.
 - **B-009 German UI and localisation** — implemented on 2026-11-20 in the
   `add-report-localisation` change: `--locale en|de` (default `en`, `de-AT` uses
   `de` and keeps its tag), ICU JSON catalogs with a generated typed module,
@@ -1381,15 +1384,17 @@ asks or a locale needs them:
   initializer and reused the module-level incident panel). `REPORT_CSS`
   45,956 B (+646 B over S24, SHA-256 `a36e72d5…`). S15 then interleaved after
   S25 (email cap landed `d7cee72`/`1e3af01`), S16 after S15 (email error
-  snippets), and S17 after S16 (PDF paper format, which raised both bundle
+  snippets), S17 after S16 (PDF paper format, which raised both bundle
   ceilings stepwise; the older post-S16 488,794/489,500 B cli and
-  416,770/416,800 B index numbers are historical); the current post-S17 S26
-  baseline measured sizes are: `dist/cli.js` 489,823/490,500 B (677 B
-  headroom), `dist/index.js` 416,989/417,500 B (511 B headroom), compat
-  18,696/18,715 B and 300/306 B (19/6 B headroom). The 2026-12-22 UI-audit
-  contract addition S26 is the third intentional default non-static report /
-  client-script byte change in 0.9.0 (after S24/S25), with only 396 B client
-  headroom (16,604/17,000 B) and 677/511 B bundle headroom. The fixed
+  416,770/416,800 B index numbers are historical) and S18 after S17 (PDF
+  header/page numbers, which raised both bundle ceilings stepwise to the
+  current 493,000/419,000 B); the current post-S18 S26 baseline measured sizes
+  are: `dist/cli.js` 491,892/493,000 B (1,108 B headroom), `dist/index.js`
+  418,079/419,000 B (921 B headroom), compat 18,696/18,715 B and 300/306 B
+  (19/6 B headroom), client 16,604/17,000 B (396 B headroom). The 2026-12-22
+  UI-audit contract addition S26 is the third intentional default non-static
+  report / client-script byte change in 0.9.0 (after S24/S25), with only 396 B
+  client headroom (16,604/17,000 B) and 1,108/921 B bundle headroom. The fixed
   17,000 B client cap and compat ceilings still stop/report options for an
   explicit user decision if exceeded. Recorded lead budget decision under user
   autonomy (2026-12-22, with the fresh 2026-12-22 public-safe market
