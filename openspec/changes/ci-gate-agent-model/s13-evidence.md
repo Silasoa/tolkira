@@ -13,6 +13,13 @@ Scope: tasks 13.1–13.2 of `ci-gate-agent-model` (meta-issue #38).
   residual UX suggestions, completes public docs surfaces, and documents the
   Playwright grouping identity path. No behavior, test, ceiling or package
   boundary changed.
+- This docs-only round-2 fixer commit resolves the S13 DAR re-review blocker by
+  qualifying the inherited suite-file wording in `docs/PLAYWRIGHT-JSON.md` and
+  `docs/LIMITATIONS.md`: an omitted spec `file` supplies the scenario URI in
+  both grouping modes, but supplies the rule name only in the default `project`
+  mode; `file`-mode rules are the describe path joined by ` › `, falling back to
+  the file when there is no describe. No code, test, ceiling or package boundary
+  changed.
 
 ## Implementation summary
 
@@ -36,10 +43,10 @@ Scope: tasks 13.1–13.2 of `ci-gate-agent-model` (meta-issue #38).
   file part is stored explicitly in `f` for the file-mode URI, and the URI base
   is inlined so both bundles stay under their existing ceilings.
 - Docs: updated `docs/PLAYWRIGHT-JSON.md`, `docs/AGENT-INTERFACE.md`,
-  `docs/ARCHITECTURE.md`, `docs/LIMITATIONS.md` (default-mode qualification and
-  new Playwright grouping row), `README.md`, `docs/AGENT-SNIPPET.md` and
-  `docs/COMPATIBILITY.md`. Packed docs bytes changed as intended; tarball
-  entries stay at 100.
+  `docs/ARCHITECTURE.md`, `docs/LIMITATIONS.md` (default-`project` qualification
+  for the inherited suite-file rule name and new Playwright grouping row),
+  `README.md`, `docs/AGENT-SNIPPET.md` and `docs/COMPATIBILITY.md`. Packed docs
+  bytes changed as intended; tarball entries stay at 100.
 - Host row 3 evidence and limitations are recorded in
   `docs/DROP-IN-VALIDATION.md` (pinned Playwright movies-app input reused;
   default/explicit project byte-identical; file split 3 → 40 features, same
@@ -72,6 +79,9 @@ No ceiling, pre-change byte or compat budget was edited.
 - `openspec validate ci-gate-agent-model --strict`: valid.
 - `npm audit`: 0 vulnerabilities.
 - Default report parity hash unchanged; declaration and build parity green.
+- Round-2 docs-only fixer: `npm run format:check`, `npm run hygiene`,
+  `test/playwright-grouping-docs-s13.test.ts` and `npm run package:check`
+  (100 tarball entries) passed.
 
 ## Non-blocking review residuals (recorded 2026-12-22)
 

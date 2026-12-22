@@ -73,8 +73,8 @@ not part of the JSON summary, manifest, CI text or email; with `--details` the
 JSON summary scenario, manifest failure rows and source-aware GitHub/generic CI
 annotations add positive `line`/`column` when the test has them, while email
 stays location-free and Azure/Markdown CI carry no source line. When a spec omits
-`file`, its scenario URI and rule name use the enclosing suite's file; an
-explicit spec `file` still wins.
+`file`, its scenario URI uses the enclosing suite's file and, in the default
+`project` mode, so does its rule name; an explicit spec `file` still wins.
 In the default `project` mode, without a project the feature name follows that
 inherited file and with a project the project is the feature grouping; `file`
 mode is described under Grouping below.
@@ -95,14 +95,14 @@ With `file`, each project+file pair becomes its own feature named
 `project › file` (or just the file when there is no project), with a
 deterministic feature URI keyed by both project and file. Rules use the describe
 path joined by ` › ` (`cart › payment`), falling back to the file when there is
-no describe. Specs without `file` inherit the enclosing suite file as today, an
-explicit spec `file` still wins, a spec run in several projects yields one
-feature per project+file, and run-level errors stay the Playwright errors
-feature. Scenario URI, file, line, tags and summary order stay unchanged;
-summary `feature`, HTML feature grouping and baseline identity reflect the
-chosen mode. Switching `--playwright-group-by`/`playwrightGrouping` changes
-feature names and identity, so a baseline needs the same grouping mode on both
-sides; re-baseline (regenerate the summary) when switching modes. Default
+no describe. Specs without `file` inherit the enclosing suite file for the
+feature name and scenario URI, an explicit spec `file` still wins, a spec run in
+several projects yields one feature per project+file, and run-level errors stay
+the Playwright errors feature. Scenario URI, file, line, tags and summary order
+stay unchanged; summary `feature`, HTML feature grouping and baseline identity
+reflect the chosen mode. Switching `--playwright-group-by`/`playwrightGrouping`
+changes feature names and identity, so a baseline needs the same grouping mode
+on both sides; re-baseline (regenerate the summary) when switching modes. Default
 `project` mode output stays byte-identical.
 
 ### Status
