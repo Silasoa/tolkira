@@ -192,6 +192,7 @@ export async function writePdf(
     withReport?: boolean;
     history?: string;
     timeoutMs?: number;
+    format?: 'a4' | 'letter';
   } = {},
 ): Promise<PdfFile> {
   if (options.history !== undefined && !options.withReport) {
@@ -209,6 +210,9 @@ export async function writePdf(
   if (options.locale) args.push('--locale', options.locale);
   if (options.timeoutMs !== undefined) {
     args.push('--pdf-timeout', String(options.timeoutMs));
+  }
+  if (options.format !== undefined) {
+    args.push('--pdf-format', options.format);
   }
   let stderr = '';
   try {
@@ -404,7 +408,7 @@ function pdfPageText(pdf: Uint8Array, latin: string, page: string): string {
 }
 
 /**
- * Reads the PDF facts the Chromium e2e asserts: page count, A4 MediaBox,
+ * Reads the PDF facts the Chromium e2e asserts: page count, page MediaBox,
  * embedded images, extractable text and the print-CSS page inset.
  */
 export function readPdf(pdf: Uint8Array): PdfInfo {

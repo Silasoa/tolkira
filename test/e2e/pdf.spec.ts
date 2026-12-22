@@ -11,8 +11,15 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
+import { renderPdf, type PdfOptions } from '../../src/pdf.js';
 import { messagesFixture } from '../fixtures.js';
-import { readPdf, removeReport, writePdf, type PdfFile } from './helpers.js';
+import {
+  readPdf,
+  removeReport,
+  writePdf,
+  type PdfFile,
+  type PdfInfo,
+} from './helpers.js';
 
 // 12 mm in PDF points.
 const PAGE_INSET = (12 / 25.4) * 72;
@@ -157,6 +164,34 @@ function expectA4Pdf(file: PdfFile, bytes: Uint8Array) {
   return info;
 }
 
+// Keep the Red tree typechecking until PdfOptions declares format.
+function pdfOptions(options: unknown): PdfOptions {
+  return options as PdfOptions;
+}
+
+function expectLetterPdf(info: PdfInfo, file?: PdfFile): PdfInfo {
+  expect(info.pages, 'Report and Details pages').toBeGreaterThanOrEqual(3);
+  // Chromium's Letter MediaBox is 612 x 792 pt; allow a small engine drift.
+  expect(info.width, 'Letter width').toBeGreaterThan(606);
+  expect(info.width, 'Letter width').toBeLessThan(618);
+  expect(info.height, 'Letter height').toBeGreaterThan(786);
+  expect(info.height, 'Letter height').toBeLessThan(798);
+  for (const [side, inset] of Object.entries(info.insets)) {
+    expect(inset, `${side} 12 mm inset`).toBeGreaterThan(PAGE_INSET - 2);
+    expect(inset, `${side} 12 mm inset`).toBeLessThan(PAGE_INSET + 2);
+  }
+  expect(info.images, 'embedded screenshots').toBeGreaterThan(0);
+
+  const text = info.text.replaceAll(/\s+/g, '');
+  expect(text).toContain('Fehlgeschlagen');
+  expect(text).toContain('ÜberweisungohneDeckung');
+  expect(text).not.toContain('about:blank');
+  if (file) expect(text).not.toContain(file.dir);
+  // Chrome's default footer renders the page as `N/M`.
+  expect(text).not.toMatch(/Page\d+of\d+/i);
+  return info;
+}
+
 test.describe('CLI --pdf', () => {
   test('writes a German A4 PDF with the complete archive next to the report', async ({
     browserName,
@@ -251,6 +286,47 @@ test.describe('CLI --pdf', () => {
     } finally {
       if (file) await removeReport(file.dir);
       await rm(inputDir, { recursive: true, force: true });
+    }
+  });
+
+  test('writes a Letter PDF and matches the API format for the same HTML', async ({
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'the PDF engine is Chromium');
+    test.setTimeout(180_000);
+
+    let file: PdfFile | undefined;
+    try {
+      file = await writePdf([germanInput, presentation], {
+        title: 'Letter report',
+        locale: 'de',
+        withReport: true,
+        prefix: 'tolkira-pdf-letter-',
+        format: 'letter',
+      });
+
+      const cliBytes = await readFile(file.pdf);
+      expect(Buffer.from(cliBytes.subarray(0, 4)).toString('latin1')).toBe(
+        '%PDF',
+      );
+      const cliInfo = expectLetterPdf(readPdf(cliBytes), file);
+
+      const reportHtml = await readFile(file.report as string, 'utf8');
+      const apiBytes = await renderPdf(
+        reportHtml,
+        pdfOptions({ format: 'letter', timeoutMs: 120_000 }),
+      );
+      expect(Buffer.from(apiBytes.subarray(0, 4)).toString('latin1')).toBe(
+        '%PDF',
+      );
+      const apiInfo = expectLetterPdf(readPdf(apiBytes));
+      expect(apiInfo.pages, 'API page count parity').toBe(cliInfo.pages);
+      expect((await readdir(file.dir)).sort()).toEqual([
+        'report.html',
+        'run.pdf',
+      ]);
+    } finally {
+      if (file) await removeReport(file.dir);
     }
   });
 });

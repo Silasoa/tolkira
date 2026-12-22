@@ -20,7 +20,7 @@ const engine = vi.hoisted(() => {
         ) => Promise<void>
       >(),
     evaluate: vi.fn<(task: () => Promise<void>) => Promise<void>>(),
-    pdf: vi.fn<() => Promise<Uint8Array>>(),
+    pdf: vi.fn<(options: Record<string, unknown>) => Promise<Uint8Array>>(),
   };
   const browser = {
     newPage: vi.fn<() => Promise<typeof page>>(),
@@ -98,7 +98,9 @@ describe('renderPdf', () => {
     expect(engine.browser.close).toHaveBeenCalledTimes(1);
   });
 
-  it('prints A4 with the print CSS, background and no header/footer', async () => {
+  // MODIFIED requirement (S17): without the format option the default stays
+  // exactly this A4/header-free print state with unchanged bytes.
+  it('prints the default A4 state with the print CSS, background and no header/footer unchanged', async () => {
     const renderPdf = await loadRenderPdf();
 
     await renderPdf(HTML);

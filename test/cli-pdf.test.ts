@@ -755,12 +755,19 @@ describe('CLI --pdf', () => {
     expect(result.stderr).not.toContain('chrome.exe');
   });
 
-  it('documents --pdf and --pdf-timeout in the help and the output requirement', async () => {
+  it('documents --pdf, --pdf-timeout and --pdf-format in the help and the output requirement', async () => {
     const result = await run(['--help']);
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('--pdf <file>');
     expect(result.stdout).toContain('--pdf-timeout <ms>');
+    const formatLine = result.stdout
+      .split('\n')
+      .find((line) => line.includes('--pdf-format'));
+    expect(formatLine, 'help line for --pdf-format').toBeDefined();
+    expect(formatLine).toMatch(/\ba4\b/);
+    expect(formatLine).toMatch(/\bletter\b/);
+    expect(formatLine).toMatch(/--pdf(?!-format)/);
     expect(result.stdout).toMatch(
       /At least one of --out, --pdf, --json, --ci, --email, --manifest or --index is required/,
     );
