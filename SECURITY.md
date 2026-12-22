@@ -202,12 +202,12 @@ endpoint is
 <https://api.scorecard.dev/projects/github.com/Silasoa/tolkira> and the badge
 is <https://api.scorecard.dev/projects/github.com/Silasoa/tolkira/badge>.
 
-Top-level permissions are `contents: read`. The single `ubuntu-latest`
-`analysis` job has `contents: read`, `security-events: write` and
-`id-token: write` (OIDC for publishing only), with no `actions: read` (not
-required for a public repository). It has no env, defaults, containers,
-services or run steps, sets a timeout and concurrency, and uses only approved
-SHA-pinned actions: `actions/checkout` v7.0.1 with
+Top-level permissions are `contents: read` and the workflow sets top-level
+concurrency. The single `ubuntu-latest` `analysis` job has `contents: read`,
+`security-events: write` and `id-token: write` (OIDC for publishing only),
+with no `actions: read` (not required for a public repository). It has no env,
+defaults, containers, services or run steps, sets a timeout, and its steps use
+only approved SHA-pinned actions: `actions/checkout` v7.0.1 with
 `persist-credentials: false`, `ossf/scorecard-action` v2.6.0 writing
 `results.sarif`, and `github/codeql-action/upload-sarif` v4.39.7 uploading that
 SARIF to code scanning. The workflow uses no secrets and omits `cache-mode`

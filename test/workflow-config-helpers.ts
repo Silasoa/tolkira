@@ -73,6 +73,7 @@ export interface TriggerInfo {
   name: string;
   branches: string[];
   crons: string[];
+  filterKeys: string[];
 }
 
 const pinnedUse =
@@ -1197,14 +1198,16 @@ export function parseTriggers(workflow: string): TriggerInfo[] {
   const value = onPair.value;
   if (isScalar(value)) {
     const name = scalarText(value);
-    return name ? [{ name, branches: [], crons: [] }] : [];
+    return name ? [{ name, branches: [], crons: [], filterKeys: [] }] : [];
   }
   const triggers: TriggerInfo[] = [];
   if (isSeq(value)) {
     for (const item of value.items) {
       if (isScalar(item)) {
         const name = scalarText(item);
-        if (name) triggers.push({ name, branches: [], crons: [] });
+        if (name) {
+          triggers.push({ name, branches: [], crons: [], filterKeys: [] });
+        }
       }
     }
     return triggers;
@@ -1215,10 +1218,12 @@ export function parseTriggers(workflow: string): TriggerInfo[] {
     if (name === null || name === '') continue;
     const branches: string[] = [];
     const crons: string[] = [];
+    const filterKeys: string[] = [];
     const triggerValue = pair.value;
     if (isMap(triggerValue)) {
       for (const triggerPair of triggerValue.items) {
         const triggerKey = keyTextOf(triggerPair.key);
+        if (triggerKey !== null) filterKeys.push(triggerKey);
         if (triggerKey === 'branches') {
           const branchValue = triggerPair.value;
           if (isScalar(branchValue)) {
@@ -1245,7 +1250,7 @@ export function parseTriggers(workflow: string): TriggerInfo[] {
         }
       }
     }
-    triggers.push({ name, branches, crons });
+    triggers.push({ name, branches, crons, filterKeys });
   }
   return triggers;
 }

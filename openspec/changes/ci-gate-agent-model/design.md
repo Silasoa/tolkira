@@ -78,7 +78,7 @@ workflows) do not collide.
 | S8 | B-069 featureless Messages grouping | none | only featureless Messages HTML/summary change; ordinary inputs byte-identical | SCR CR DAR STR SEC UXR CMP | rows 1–5 report smoke (or row 2 + approved exception) |
 | S9 | B-067 display-URI hardening (canonicalize-then-redact revision) | none | clean relative URIs whose canonical visible text equals the input stay byte-identical; relative paths are never home/drive/file/dot-redacted but are canonicalized/trimmed; absolute/file/drive/UNC/authority display canonical decoded visible text; logs/attachments/raw sidecar untouched | SCR CR DAR STR SEC PCA UXR CMP (as applicable) | rows 1–5 (URI/name-leak inspection) or approved exception |
 | S10 | CodeQL advanced-configuration workflow (JS/TS + Actions) | none | workflow, docs and test/devDependency changes; devDependency-only metadata change (`package.json`/`package-lock.json`; no runtime or bundle change); packed tarball `package.json` metadata and `SECURITY.md` bytes change; default setup disabled via admin API (`not-configured`, verified 2026-12-22), advanced run `50934069483` on `3e815ed` green | SCR CR DAR STR SEC | none |
-| S11 | Scorecard workflow (publishes public results; no weekly cron) | S10 (shared workflow test helper; can follow) | product/package bytes unchanged; workflow files only | SCR CR DAR STR SEC | none |
+| S11 | Scorecard workflow (publishes public results; no weekly cron) | S10 (shared workflow test helper; can follow) | workflow + docs + test/helper changes; no `dist`/runtime/product bundle change; packed tarball `SECURITY.md` metadata bytes/hash change (entry count stays 100); no `package.json`/lock change | SCR CR DAR STR SEC | none |
 | S12 | Public docs / positioning cleanup | cores can inform wording; independent | docs/package description only; no runtime/report bytes | DAR MKT PSA; CR if package metadata edit (docs-only exemption otherwise) | none |
 | S13 | Playwright file-level grouping option | S8 (sequence after model grouping) | default project grouping byte-identical; opt-in file grouping changes grouping only with flag; baseline needs same grouping mode | SCR CR DAR STR UXR CMP SEC | row 3 Playwright before/after (input adapter/report); full matrix at S20 |
 | S14 | Slowest scenarios opt-in panel | S4, S8 (report shell order) | default report bytes unchanged; flag adds server-rendered panel | SCR CR DAR STR SEC UXR ILA CMP PCA (checkpoint) | rows 1–5 report shell or approved exception |
@@ -1862,9 +1862,17 @@ Add `.github/workflows/scorecard.yml`:
   upload-sarif wiring, no secrets, and the upstream publishing workflow
   restrictions as verified and recorded (top-level read-only/no env/defaults,
   Ubuntu runner, approved actions, no job env/defaults/containers/services);
-  actionlint/zizmor must pass on the publishing workflow without unreasoned
-  suppressions; verify their handling of `publish_results`/OIDC permissions
-  during implementation.
+  contract tests enforce the approved action-name allowlist, 40-hex SHA pins
+  and `# vX.Y.Z` version comments generically (Dependabot-style SHA/comment
+  updates keep passing; verified current pins stay in the workflow and
+  `s11-upstream-evidence.md`); actionlint/zizmor must pass on the publishing
+  workflow without unreasoned suppressions; verify their handling of
+  `publish_results`/OIDC permissions during implementation.
+- **Test-file trigger:** the Scorecard contract suite adds ~1,800 lines to
+  `test/workflow-config.test.ts`. The next workflow-test addition splits the
+  Scorecard suite into its own test file (for example
+  `test/scorecard-workflow.test.ts`) and keeps shared scanner helpers in
+  `test/workflow-config-helpers.ts`; do not grow the shared test file further.
 
 ### 6.3 Dependency-review-action
 
@@ -1919,7 +1927,10 @@ market numbers.
   (`--baseline` on `renderHtml`/`CucumberHtmlStream`, scroll-offset script,
   compat shim option lists, PDF limits) and replace with the current contract
   wording without changing behaviour claims. Keep comparison neutral and
-  factual.
+  factual. Add the public OpenSSF Scorecard badge/link deferred from S11 §6.2:
+  `[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Silasoa/tolkira/badge)](https://scorecard.dev/viewer/?uri=github.com/Silasoa/tolkira)`
+  (`publish_results: true` publishes results publicly; make no claim about
+  replacing an upstream scan).
 - Rename the screenshot `docs/comparison/tolkira-0.7-report.png` to a neutral
   `docs/comparison/tolkira-report.png` (update README and all public references
   with `git mv` in implementation; check screenshot still represents the shell

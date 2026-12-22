@@ -1358,8 +1358,11 @@ body tests (no re-pin needed), and is closed.
   rename the version-pinned screenshot and update public references, add B-058
   untrusted/CI rationale to README/AGENT-SNIPPET, refresh the agent snippet with
   the complete 0.9 flag/surface summary (exit codes including gate 3, details,
-  index, generic, email/PDF options as applicable), update package.json
-  description for cucumber-html-reporter migration, and update metadata pins.
+  index, generic, email/PDF options as applicable), add the README OpenSSF
+  Scorecard public badge/link deferred from S11 §6.2 (`publish_results: true`
+  publishes results publicly; make no claim about replacing an upstream scan),
+  update package.json description for cucumber-html-reporter migration, and
+  update metadata pins.
 - [ ] 12.2 Remove public market-evidence download figures and preliminary
   name/trademark notes from `docs/PRODUCT.md` (move internal material only to
   local gitignored `research-internal/`, never tracked), scan public docs for

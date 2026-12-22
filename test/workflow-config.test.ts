@@ -3143,24 +3143,11 @@ describe('CodeQL advanced configuration', () => {
 
 describe('OpenSSF Scorecard workflow', () => {
   const scorecardFile = '.github/workflows/scorecard.yml';
-  const approvedActions: { name: string; sha: string; version: string }[] = [
-    {
-      name: 'actions/checkout',
-      sha: '3d3c42e5aac5ba805825da76410c181273ba90b1',
-      version: 'v7.0.1',
-    },
-    {
-      name: 'ossf/scorecard-action',
-      sha: '23f22cd43608bae7a1f1fa2603d7314dee9538a5',
-      version: 'v2.6.0',
-    },
-    {
-      name: 'github/codeql-action/upload-sarif',
-      sha: '536ab0cf61cdc964bbc218ac93b5274e7c297b2c',
-      version: 'v4.39.7',
-    },
+  const allowedActionNames = [
+    'actions/checkout',
+    'ossf/scorecard-action',
+    'github/codeql-action/upload-sarif',
   ];
-  const allowedActionNames = approvedActions.map((action) => action.name);
   const allowedRunners = [
     'ubuntu-latest',
     'ubuntu-22.04',
@@ -3297,6 +3284,14 @@ describe('OpenSSF Scorecard workflow', () => {
     return workflow.replace(
       /^ {4}branches:[ \t]*(?:\[main\]|main)[ \t]*(?:#.*)?\n/m,
       '',
+    );
+  }
+
+  function addPushFilter(workflow: string, lines: string[]): string {
+    return workflow.replace(
+      /^([ \t]*)branches:[^\n]*$/m,
+      (line, indent: string) =>
+        [line, ...lines.map((extra) => `${indent}${extra}`)].join('\n'),
     );
   }
 
@@ -3526,8 +3521,8 @@ describe('OpenSSF Scorecard workflow', () => {
       );
     } else {
       const push = triggers.find((trigger) => trigger.name === 'push');
+      const pushLine = lineNumber(workflow, /^ {2}push:[ \t]*(?:#.*)?$/);
       if (!push || push.branches.length !== 1 || push.branches[0] !== 'main') {
-        const pushLine = lineNumber(workflow, /^ {2}push:[ \t]*(?:#.*)?$/);
         const branchesLine = lineNumber(workflow, /^ {4}branches:/, pushLine);
         const got =
           push && push.branches.length > 0
@@ -3538,6 +3533,22 @@ describe('OpenSSF Scorecard workflow', () => {
             'scorecard-trigger',
             branchesLine > 1 ? branchesLine : pushLine,
             `push trigger must target main only, got ${got}`,
+          ),
+        );
+      }
+      for (const filter of push?.filterKeys ?? []) {
+        if (filter === 'branches') continue;
+        const escaped = filter.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const line = lineNumber(
+          workflow,
+          new RegExp(`^ {4}${escaped}:[ \\t]*`),
+          pushLine,
+        );
+        violations.push(
+          scorecardViolation(
+            'scorecard-trigger',
+            line,
+            `push trigger must target main only, got ${filter} filter`,
           ),
         );
       }
@@ -3722,9 +3733,6 @@ describe('OpenSSF Scorecard workflow', () => {
 
   function actionContractViolations(workflow: string): string[] {
     const violations: string[] = [];
-    const allowed = new Map(
-      approvedActions.map((action) => [action.name, action] as const),
-    );
     const lines = splitLines(workflow);
     let searchFrom = 0;
     for (const raw of actionUses(workflow)) {
@@ -3737,16 +3745,12 @@ describe('OpenSSF Scorecard workflow', () => {
       }
       const line = index === -1 ? 1 : index + 1;
       if (index !== -1) searchFrom = index + 1;
-      const match =
-        /^[ \t]*(?:-[ \t]+)?uses[ \t]*:[ \t]+(\S+)(?:[ \t]+#[ \t]*(v\d+\.\d+\.\d+))?[ \t]*$/.exec(
-          raw,
-        );
+      const match = /^[ \t]*(?:-[ \t]+)?uses[ \t]*:[ \t]+(\S+)(.*)$/.exec(raw);
       if (!match) continue;
       const reference = match[1] ?? '';
-      const version = match[2] ?? null;
+      const tail = (match[2] ?? '').trimEnd();
       const [name = '', sha = '', ...rest] = reference.split('@');
-      const approved = allowed.get(name);
-      if (!approved) {
+      if (!allowedActionNames.includes(name)) {
         violations.push(
           scorecardViolation(
             'scorecard-action',
@@ -3756,17 +3760,31 @@ describe('OpenSSF Scorecard workflow', () => {
         );
         continue;
       }
-      if (
-        sha !== approved.sha ||
-        rest.length > 0 ||
-        version !== approved.version
-      ) {
-        const got = version ? `${reference} # ${version}` : reference;
+      if (rest.length > 0 || !/^[0-9a-f]{40}$/.test(sha)) {
         violations.push(
           scorecardViolation(
             'scorecard-action',
             line,
-            `${name} must pin ${approved.sha} # ${approved.version}, got ${got}`,
+            `${name} must pin a 40-hex commit SHA, got ${reference}`,
+          ),
+        );
+      }
+      if (tail === '') {
+        violations.push(
+          scorecardViolation(
+            'scorecard-action',
+            line,
+            `${name} must include a # vX.Y.Z version comment`,
+          ),
+        );
+        continue;
+      }
+      if (!/^[ \t]+#[ \t]+v\d+\.\d+\.\d+$/.test(tail)) {
+        violations.push(
+          scorecardViolation(
+            'scorecard-action',
+            line,
+            `${name} version comment must be # vX.Y.Z, got ${tail.trim()}`,
           ),
         );
       }
@@ -3964,11 +3982,15 @@ describe('OpenSSF Scorecard workflow', () => {
         scorecardViolation('scorecard-guard', 1, 'missing Scorecard job'),
       ];
     }
-    const condition = (job.if ?? '').replaceAll(/\s+/g, ' ');
+    const condition = (job.if ?? '').trim();
+    const expression =
+      condition.startsWith('${{') && condition.endsWith('}}')
+        ? condition.slice(3, -2).trim()
+        : condition;
     if (
-      condition.includes('github.event.repository.default_branch') &&
-      condition.includes('github.ref_name') &&
-      condition.includes('==')
+      /^(?:github\.event\.repository\.default_branch\s*==\s*github\.ref_name|github\.ref_name\s*==\s*github\.event\.repository\.default_branch)$/.test(
+        expression,
+      )
     ) {
       return [];
     }
@@ -4097,6 +4119,25 @@ describe('OpenSSF Scorecard workflow', () => {
         'push trigger must target main only, got all branches',
       ),
     ]);
+
+    for (const [filter, line] of [
+      ['branches-ignore', 'branches-ignore: [dev]'],
+      ['tags', "tags: ['v*']"],
+    ] as const) {
+      const mutated = addPushFilter(workflow, [line]);
+      expect(mutated, filter).not.toBe(workflow);
+      const filterLine = lineNumber(
+        mutated,
+        new RegExp(`^ {4}${filter}:[ \\t]*`),
+      );
+      expect(triggerViolations(mutated), filter).toEqual([
+        scorecardViolation(
+          'scorecard-trigger',
+          filterLine,
+          `push trigger must target main only, got ${filter} filter`,
+        ),
+      ]);
+    }
   });
 
   it('documents the experimental workflow_dispatch limitation without a weekly cron', () => {
@@ -4360,6 +4401,22 @@ describe('OpenSSF Scorecard workflow', () => {
     expect(defaultBranchGuardViolations(altered)).toEqual([
       scorecardViolation('scorecard-guard', guardLine, detail),
     ]);
+
+    const orTrue = replaceLineAt(
+      workflow,
+      guardLine,
+      `${indent}if: \${{ github.event.repository.default_branch == github.ref_name || true }}`,
+    );
+    expect(defaultBranchGuardViolations(orTrue)).toEqual([
+      scorecardViolation('scorecard-guard', guardLine, detail),
+    ]);
+
+    const bare = replaceLineAt(
+      workflow,
+      guardLine,
+      `${indent}if: github.event.repository.default_branch == github.ref_name`,
+    );
+    expect(defaultBranchGuardViolations(bare)).toEqual([]);
   });
 
   it('grants the analysis job exactly contents read, security-events write and id-token write', () => {
@@ -4509,9 +4566,7 @@ describe('OpenSSF Scorecard workflow', () => {
       workflow,
       secondJob(
         ['security-events: write', 'id-token: write'],
-        [
-          `      - uses: ossf/scorecard-action@${approvedActions[1]?.sha ?? ''} # ${approvedActions[1]?.version ?? ''}`,
-        ],
+        [`      - uses: ossf/scorecard-action@${'a'.repeat(40)} # v2.4.0`],
       ),
     );
     expect(duplicateScorecardJob).not.toBe(workflow);
@@ -4526,7 +4581,7 @@ describe('OpenSSF Scorecard workflow', () => {
     ]);
   });
 
-  it('uses only the three approved pinned actions with exact SHAs and version comments', () => {
+  it('uses only the three approved actions with 40-hex pins and version comments', () => {
     const workflow = scorecardWorkflow();
     const job = scorecardJob(workflow);
     const uses = actionUses(workflow);
@@ -4542,24 +4597,51 @@ describe('OpenSSF Scorecard workflow', () => {
           line.trim(),
         );
       expect(match, line).not.toBeNull();
+      expect(match?.[1] ?? '').toMatch(
+        new RegExp(`^(${allowedActionNames.join('|')})@[0-9a-f]{40}$`),
+      );
       return `${match?.[1] ?? ''} # ${match?.[2] ?? ''}`;
     });
-    expect(parsed.sort()).toEqual(
-      approvedActions
-        .map((action) => `${action.name}@${action.sha} # ${action.version}`)
-        .sort(),
-    );
+    expect(parsed).toHaveLength(allowedActionNames.length);
     expect(
       job.steps
         .map((step) => step.uses)
         .filter((candidate) => candidate !== null)
+        .map((candidate) => candidate.split('@')[0] ?? '')
         .sort(),
-    ).toEqual(
-      approvedActions.map((action) => `${action.name}@${action.sha}`).sort(),
-    );
+    ).toEqual([...allowedActionNames].sort());
   });
 
-  it('rejects unpinned actions, version comment drift and unapproved actions with file and line context', () => {
+  it('accepts Dependabot-style updated 40-hex pins and version comments', () => {
+    const workflow = scorecardWorkflow();
+    const updated = workflow.replaceAll(
+      /(uses:[ \t]+(?:actions\/checkout|ossf\/scorecard-action|github\/codeql-action\/upload-sarif)@)([0-9a-f]{40})( # )(v\d+\.\d+\.\d+)/g,
+      (
+        _match,
+        prefix: string,
+        sha: string,
+        separator: string,
+        version: string,
+      ) => {
+        const nextSha =
+          sha === 'f'.repeat(40) ? 'e'.repeat(40) : 'f'.repeat(40);
+        const nextVersion = version.replace(
+          /^v(\d+)\.(\d+)\.(\d+)$/,
+          (_v, major: string) => `v${Number(major) + 1}.0.0`,
+        );
+        return `${prefix}${nextSha}${separator}${nextVersion}`;
+      },
+    );
+    expect(updated).not.toBe(workflow);
+    expect(actionContractViolations(updated)).toEqual([]);
+    expect(
+      scanWorkflow(scorecardFile, updated).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([]);
+  });
+
+  it('rejects unpinned actions, bad pin/comment formats and unapproved actions with file and line context', () => {
     const workflow = scorecardWorkflow();
 
     const unpinned = workflow.replace(
@@ -4576,16 +4658,43 @@ describe('OpenSSF Scorecard workflow', () => {
     ).toEqual([
       `${scorecardFile}:${unpinnedLine}: [action-pin] action is not a 40-hex pin with a version comment: ${unpinnedRaw}`,
     ]);
-    expect(actionContractViolations(unpinned)).toContain(
+    expect(actionContractViolations(unpinned)).toEqual([
       scorecardViolation(
         'scorecard-action',
         unpinnedLine,
-        'actions/checkout must pin 3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, got actions/checkout@v7',
+        'actions/checkout must pin a 40-hex commit SHA, got actions/checkout@v7',
       ),
+      scorecardViolation(
+        'scorecard-action',
+        unpinnedLine,
+        'actions/checkout must include a # vX.Y.Z version comment',
+      ),
+    ]);
+
+    const shortPin = workflow.replace(
+      /actions\/checkout@[0-9a-f]{40}(?= # v\d+\.\d+\.\d+)/,
+      `actions/checkout@${'a'.repeat(39)}`,
     );
+    expect(shortPin).not.toBe(workflow);
+    const shortPinLine = lineNumber(shortPin, /uses:.*actions\/checkout/);
+    const shortPinRaw = splitLines(shortPin)[shortPinLine - 1]?.trim() ?? '';
+    expect(
+      scanWorkflow(scorecardFile, shortPin)
+        .filter((violation) => violation.rule === 'action-pin')
+        .map((violation) => formatViolation(violation)),
+    ).toEqual([
+      `${scorecardFile}:${shortPinLine}: [action-pin] action is not a 40-hex pin with a version comment: ${shortPinRaw}`,
+    ]);
+    expect(actionContractViolations(shortPin)).toEqual([
+      scorecardViolation(
+        'scorecard-action',
+        shortPinLine,
+        `actions/checkout must pin a 40-hex commit SHA, got actions/checkout@${'a'.repeat(39)}`,
+      ),
+    ]);
 
     const noComment = workflow.replace(
-      /(ossf\/scorecard-action@[0-9a-f]{40}) # v2\.6\.0/,
+      /(ossf\/scorecard-action@[0-9a-f]{40}) # v\d+\.\d+\.\d+/,
       '$1',
     );
     expect(noComment).not.toBe(workflow);
@@ -4601,23 +4710,38 @@ describe('OpenSSF Scorecard workflow', () => {
     ).toEqual([
       `${scorecardFile}:${noCommentLine}: [action-pin] action is not a 40-hex pin with a version comment: ${noCommentRaw}`,
     ]);
-
-    const drifted = workflow.replace(
-      /(ossf\/scorecard-action@[0-9a-f]{40}) # v2\.6\.0/,
-      '$1 # v2.5.0',
-    );
-    expect(drifted).not.toBe(workflow);
-    const driftedLine = lineNumber(drifted, /uses:.*ossf\/scorecard-action/);
-    expect(actionContractViolations(drifted)).toEqual([
+    expect(actionContractViolations(noComment)).toEqual([
       scorecardViolation(
         'scorecard-action',
-        driftedLine,
-        'ossf/scorecard-action must pin 23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0, got ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.5.0',
+        noCommentLine,
+        'ossf/scorecard-action must include a # vX.Y.Z version comment',
+      ),
+    ]);
+
+    const badComment = workflow.replace(
+      /(ossf\/scorecard-action@[0-9a-f]{40}) # v\d+\.\d+\.\d+/,
+      '$1 # latest',
+    );
+    expect(badComment).not.toBe(workflow);
+    const badCommentLine = lineNumber(
+      badComment,
+      /uses:.*ossf\/scorecard-action/,
+    );
+    expect(
+      scanWorkflow(scorecardFile, badComment)
+        .filter((violation) => violation.rule === 'action-pin')
+        .map((violation) => formatViolation(violation)),
+    ).toHaveLength(1);
+    expect(actionContractViolations(badComment)).toEqual([
+      scorecardViolation(
+        'scorecard-action',
+        badCommentLine,
+        'ossf/scorecard-action version comment must be # vX.Y.Z, got # latest',
       ),
     ]);
 
     const unapproved = workflow.replace(
-      /github\/codeql-action\/upload-sarif@[0-9a-f]{40} # v4\.39\.7/,
+      /github\/codeql-action\/upload-sarif@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
       'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0',
     );
     expect(unapproved).not.toBe(workflow);
@@ -4817,8 +4941,8 @@ describe('OpenSSF Scorecard workflow', () => {
     ]);
 
     const noUpload = workflow.replace(
-      /github\/codeql-action\/upload-sarif@[0-9a-f]{40} # v4\.39\.7/,
-      'github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7',
+      /github\/codeql-action\/upload-sarif@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
+      `github/codeql-action/analyze@${'a'.repeat(40)} # v4.39.7`,
     );
     expect(noUpload).not.toBe(workflow);
     const noUploadJob = parseJobs(noUpload)[0];
