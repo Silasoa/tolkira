@@ -44,7 +44,7 @@ const release = readText('.github/workflows/release.yml');
 const dependabot = readText('.github/dependabot.yml');
 
 const pinnedUse =
-  /^\s*(?:-\s*)?uses\s*:\s+[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}\s+#\s+v\d+\.\d+\.\d+\s*$/;
+  /^[ \t]*(?:-[ \t]+)?uses[ \t]*:[ \t]+[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*@[0-9a-f]{40}[ \t]+#[ \t]+v\d+\.\d+\.\d+[ \t]*$/;
 
 function actionUses(workflow: string): string[] {
   return workflow
@@ -117,7 +117,7 @@ interface JobParseProblem {
 }
 
 const jobKeyPattern =
-  /^(\s*)(?:'([^']+)'|"([^"]+)"|([A-Za-z0-9_-]+)):\s*(?:#.*)?$/;
+  /^([ \t]*)(?:'([^']+)'|"([^"]+)"|([A-Za-z0-9_-]+)):(?:[ \t]+#.*)?[ \t]*$/;
 
 function parseJobsDetailed(workflow: string): {
   jobs: WorkflowJob[];
@@ -126,10 +126,12 @@ function parseJobsDetailed(workflow: string): {
   const lines = workflow.split(/\r?\n/);
   const scalarMask = blockScalarMask(lines);
   const problems: JobParseProblem[] = [];
-  const jobsLine = lines.findIndex((line) => /^jobs:\s*(?:#.*)?$/.test(line));
+  const jobsLine = lines.findIndex((line) =>
+    /^jobs:(?:[ \t]+#.*)?[ \t]*$/.test(line),
+  );
   if (jobsLine === -1) {
     const anyJobsLine = lines.findIndex(
-      (line) => !isCommentOrBlank(line) && /^\s*jobs\s*:/.test(line),
+      (line) => !isCommentOrBlank(line) && /^[ \t]*jobs[ \t]*:/.test(line),
     );
     problems.push({
       line: anyJobsLine === -1 ? 1 : anyJobsLine + 1,
@@ -171,7 +173,7 @@ function parseJobsDetailed(workflow: string): {
     if (indent < jobIndent) {
       problems.push({
         line: index + 1,
-        detail: `unexpected indentation in jobs block: ${line.trim()}`,
+        detail: `unexpected indentation in jobs block: ${yamlTrim(line)}`,
       });
       continue;
     }
@@ -180,7 +182,7 @@ function parseJobsDetailed(workflow: string): {
     if (!match) {
       problems.push({
         line: index + 1,
-        detail: `unparsed job mapping: ${line.trim()}`,
+        detail: `unparsed job mapping: ${yamlTrim(line)}`,
       });
       continue;
     }
@@ -240,12 +242,26 @@ interface PermissionBlock {
   malformed: PermissionMalformed[];
 }
 
+function isYamlSpace(char: string | undefined): boolean {
+  return char === ' ' || char === '\t';
+}
+
+function yamlTrimStart(text: string): string {
+  return text.replace(/^[ \t]+/, '');
+}
+
+function yamlTrim(text: string): string {
+  return text.replaceAll(/^[ \t]+|[ \t]+$/g, '');
+}
+
 function indentOf(line: string): number {
-  return line.length - line.trimStart().length;
+  let index = 0;
+  while (index < line.length && isYamlSpace(line[index])) index += 1;
+  return index;
 }
 
 function isCommentOrBlank(line: string): boolean {
-  const trimmed = line.trimStart();
+  const trimmed = yamlTrimStart(line);
   return trimmed === '' || trimmed.startsWith('#');
 }
 
@@ -336,19 +352,19 @@ function scanYamlLine(
     if (
       !rawContinuation &&
       char === '#' &&
-      (index === 0 || /\s/.test(line[index - 1] ?? ''))
+      (index === 0 || isYamlSpace(line[index - 1]))
     ) {
       codeEnd = index;
       break;
     }
     if (atScalarStart) {
-      if (/\s/.test(char)) {
+      if (isYamlSpace(char)) {
         index += 1;
         continue;
       }
       if (
         char === '-' &&
-        (index + 1 === line.length || /\s/.test(line[index + 1] ?? ''))
+        (index + 1 === line.length || isYamlSpace(line[index + 1]))
       ) {
         index += 1;
         continue;
@@ -363,7 +379,11 @@ function scanYamlLine(
         // Node-property prefixes are rejected fail-closed and skipped here so a
         // following quoted scalar is still scanned for escapes and # content.
         index += 1;
-        while (index < line.length && !/[\s,[\]{}]/.test(line[index] ?? '')) {
+        while (
+          index < line.length &&
+          !isYamlSpace(line[index]) &&
+          !/[,[\]{}]/.test(line[index] ?? '')
+        ) {
           index += 1;
         }
         continue;
@@ -378,7 +398,9 @@ function scanYamlLine(
     }
     if (
       char === ':' &&
-      (index + 1 === line.length || /[\s"'[{&*!\]]/.test(line[index + 1] ?? ''))
+      (index + 1 === line.length ||
+        isYamlSpace(line[index + 1]) ||
+        /["'[{&*!\]]/.test(line[index + 1] ?? ''))
     ) {
       atScalarStart = true;
       index += 1;
@@ -484,7 +506,7 @@ function inspectYamlStructure(code: string): YamlStructureIssues {
       index += 1;
       continue;
     }
-    if (char === '#' && (index === 0 || /\s/.test(code[index - 1] ?? ''))) {
+    if (char === '#' && (index === 0 || isYamlSpace(code[index - 1]))) {
       break;
     }
     if (char === '$' && code[index + 1] === '{' && code[index + 2] === '{') {
@@ -511,7 +533,7 @@ function inspectYamlStructure(code: string): YamlStructureIssues {
       if (!isSimpleFlowSequence(code.slice(index + 1, close))) {
         issues.unsupportedFlowSequence = true;
       }
-      if (code.slice(close + 1).trim() !== '') {
+      if (yamlTrim(code.slice(close + 1)) !== '') {
         issues.unsupportedFlowSequence = true;
       }
       atScalarStart = false;
@@ -525,13 +547,13 @@ function inspectYamlStructure(code: string): YamlStructureIssues {
       continue;
     }
     if (atScalarStart) {
-      if (/\s/.test(char)) {
+      if (isYamlSpace(char)) {
         index += 1;
         continue;
       }
       if (
         char === '-' &&
-        (index + 1 === code.length || /\s/.test(code[index + 1] ?? ''))
+        (index + 1 === code.length || isYamlSpace(code[index + 1]))
       ) {
         index += 1;
         continue;
@@ -544,7 +566,11 @@ function inspectYamlStructure(code: string): YamlStructureIssues {
       if (char === '&' || char === '*' || char === '!') {
         issues.nodeProperty = true;
         index += 1;
-        while (index < code.length && !/[\s,[\]{}]/.test(code[index] ?? '')) {
+        while (
+          index < code.length &&
+          !isYamlSpace(code[index]) &&
+          !/[,[\]{}]/.test(code[index] ?? '')
+        ) {
           index += 1;
         }
         continue;
@@ -565,7 +591,7 @@ function inspectYamlStructure(code: string): YamlStructureIssues {
 }
 
 const mappingKeyPattern =
-  /^(\s*)(-\s+)?(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_-]+|<<))\s*:(.*)$/;
+  /^([ \t]*)((?:-[ \t]+)*)(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_-]+|<<))[ \t]*:(.*)$/;
 
 interface MappingKey {
   indent: number;
@@ -586,7 +612,7 @@ function mappingKeyOf(line: string): MappingKey | null {
 // Fail closed on YAML escapes in double-quoted mapping keys instead of
 // decoding them, because decoded keys can alias `uses` or `permissions`.
 function quotedMappingKeyHasEscape(line: string): boolean {
-  const prefix = /^(\s*)(?:-\s+)?/.exec(line)?.[0].length ?? 0;
+  const prefix = /^[ \t]*(?:-[ \t]+)?/.exec(line)?.[0].length ?? 0;
   if (line[prefix] !== '"') return false;
   let escaped = false;
   for (let index = prefix + 1; index < line.length; index += 1) {
@@ -597,7 +623,7 @@ function quotedMappingKeyHasEscape(line: string): boolean {
       continue;
     }
     if (char === '"') {
-      return escaped && /^\s*:/.test(line.slice(index + 1));
+      return escaped && /^[ \t]*:/.test(line.slice(index + 1));
     }
   }
   return escaped;
@@ -605,12 +631,12 @@ function quotedMappingKeyHasEscape(line: string): boolean {
 
 // Anchors, aliases and tags can alias or hide step/action nodes.
 function hasStructuralNodeProperty(line: string): boolean {
-  const trimmed = line.trimStart();
+  const trimmed = yamlTrimStart(line);
   if (/^[&*!]/.test(trimmed)) return true;
-  const valueOf = (text: string): string => stripYamlComment(text).trim();
+  const valueOf = (text: string): string => yamlTrim(stripYamlComment(text));
   const key = mappingKeyOf(line);
   if (key && /^[&*!]/.test(valueOf(key.rest))) return true;
-  const item = /^\s*-\s+(.*)$/.exec(line);
+  const item = /^[ \t]*-[ \t]+(.*)$/.exec(line);
   return item !== null && /^[&*!]/.test(valueOf(item[1] ?? ''));
 }
 
@@ -619,32 +645,43 @@ interface BlockScalar {
   contentIndent: number | null;
 }
 
-const blockScalarKeyPattern = String.raw`(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s#:'"][^\n]*?)`;
+const yamlNodePropertiesPattern = String.raw`(?:(?:&[^ \t#]+|![^ \t#]+)[ \t]+)*`;
+const yamlSequencePrefixPattern = String.raw`(?:-[ \t]+)*`;
+const yamlSequenceItemPrefixPattern = String.raw`(?:-[ \t]+)+`;
+const blockScalarKeyPattern = String.raw`(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|(?::(?![ \t\n]|$)|[^ \t#:'"\n,\[\]{}&*!|>%@\x60])(?:(?::(?![ \t\n]|$))|[^:\n])*)`;
+const blockScalarIndicatorPattern = String.raw`([|>](?:[+-]\d?|\d[+-]?)?)`;
 const blockScalarHeaderPattern = new RegExp(
-  String.raw`^(\s*)(-\s+)?${blockScalarKeyPattern}\s*:\s*(?:(?:&[^\s#]+|![^\s#]+)\s+)*([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$`,
+  String.raw`^([ \t]*)(${yamlSequencePrefixPattern})${blockScalarKeyPattern}[ \t]*:(?=[ \t]|$)[ \t]*${yamlNodePropertiesPattern}${blockScalarIndicatorPattern}[ \t]*$`,
 );
-const blockScalarItemPattern =
-  /^(\s*)-\s+(?:(?:&[^\s#]+|![^\s#]+)\s+)*([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$/;
-const blockScalarIndicatorOnlyPattern =
-  /^(\s*)(?:(?:&[^\s#]+|![^\s#]+)\s+)*([|>](?:[+-]\d?|\d[+-]?)?)\s*(?:#.*)?$/;
+const blockScalarItemPattern = new RegExp(
+  String.raw`^([ \t]*)(${yamlSequenceItemPrefixPattern})${yamlNodePropertiesPattern}${blockScalarIndicatorPattern}[ \t]*$`,
+);
+const blockScalarIndicatorOnlyPattern = new RegExp(
+  String.raw`^([ \t]*)${yamlNodePropertiesPattern}${blockScalarIndicatorPattern}[ \t]*$`,
+);
 const emptyValueKeyPattern = new RegExp(
-  String.raw`^(\s*)(-\s+)?${blockScalarKeyPattern}\s*:\s*(?:(?:&[^\s#]+|![^\s#]+)\s*)*(?:#.*)?$`,
+  String.raw`^([ \t]*)(${yamlSequencePrefixPattern})${blockScalarKeyPattern}[ \t]*:(?=[ \t]|$)[ \t]*${yamlNodePropertiesPattern}[ \t]*$`,
 );
-const emptyValueItemPattern = /^(\s*)-\s*(?:#.*)?$/;
+const emptyValueItemPattern = /^([ \t]*)((?:-[ \t]+)*)-(?:[ \t]*)$/;
 const looseBlockScalarHeaderPattern = new RegExp(
-  String.raw`^\s*(?:-\s+)?${blockScalarKeyPattern}\s*:\s*(?:(?:&[^\s#]+|![^\s#]+)\s+)*[|>]`,
+  String.raw`^[ \t]*${yamlSequencePrefixPattern}${blockScalarKeyPattern}[ \t]*:(?=[ \t]|$)[ \t]*${yamlNodePropertiesPattern}[|>]`,
 );
-const looseBlockScalarItemPattern = /^\s*-\s+(?:(?:&[^\s#]+|![^\s#]+)\s+)*[|>]/;
-const looseBareIndicatorPattern = /^\s*(?:(?:&[^\s#]+|![^\s#]+)\s+)*[|>]/;
+const looseBlockScalarItemPattern = new RegExp(
+  String.raw`^[ \t]*${yamlSequenceItemPrefixPattern}${yamlNodePropertiesPattern}[|>]`,
+);
+const looseBareIndicatorPattern = new RegExp(
+  String.raw`^[ \t]*${yamlNodePropertiesPattern}[|>]`,
+);
 
 function blockScalarHeader(line: string): BlockScalar | null {
-  const keyed = blockScalarHeaderPattern.exec(line);
-  const item = blockScalarItemPattern.exec(line);
+  const code = stripYamlComment(line);
+  const keyed = blockScalarHeaderPattern.exec(code);
+  const item = blockScalarItemPattern.exec(code);
   if (!keyed && !item) return null;
   const keyIndent = keyed
     ? (keyed[1]?.length ?? 0) + (keyed[2]?.length ?? 0)
-    : (item?.[1]?.length ?? 0);
-  const indicator = (keyed ? keyed[3] : item?.[2]) ?? '';
+    : (item?.[1]?.length ?? 0) + (item?.[2] ?? '').lastIndexOf('-');
+  const indicator = (keyed ? keyed[3] : item?.[3]) ?? '';
   const digit = /\d/.exec(indicator)?.[0];
   return {
     keyIndent,
@@ -655,7 +692,7 @@ function blockScalarHeader(line: string): BlockScalar | null {
 function blockScalarIndicatorOnly(
   line: string,
 ): { indent: number; digit: number | undefined } | null {
-  const match = blockScalarIndicatorOnlyPattern.exec(line);
+  const match = blockScalarIndicatorOnlyPattern.exec(stripYamlComment(line));
   if (!match) return null;
   const indicator = match[2] ?? '';
   const digit = /\d/.exec(indicator)?.[0];
@@ -667,19 +704,21 @@ function blockScalarIndicatorOnly(
 
 // Indentation of a key/item that expects its node on following lines.
 function emptyValueNodeIndent(line: string): number | null {
-  const keyed = emptyValueKeyPattern.exec(line);
+  const code = stripYamlComment(line);
+  const keyed = emptyValueKeyPattern.exec(code);
   if (keyed) {
     return (keyed[1]?.length ?? 0) + (keyed[2]?.length ?? 0);
   }
-  const item = emptyValueItemPattern.exec(line);
-  return item ? (item[1]?.length ?? 0) : null;
+  const item = emptyValueItemPattern.exec(code);
+  return item ? (item[1]?.length ?? 0) + (item[2]?.length ?? 0) : null;
 }
 
 function looksLikeBlockScalarHeader(line: string): boolean {
+  const code = stripYamlComment(line);
   return (
-    looseBlockScalarHeaderPattern.test(line) ||
-    looseBlockScalarItemPattern.test(line) ||
-    looseBareIndicatorPattern.test(line)
+    looseBlockScalarHeaderPattern.test(code) ||
+    looseBlockScalarItemPattern.test(code) ||
+    looseBareIndicatorPattern.test(code)
   );
 }
 
@@ -705,7 +744,7 @@ function blockScalarMask(lines: string[]): boolean[] {
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
     if (active) {
-      if (line.trim() === '') {
+      if (yamlTrim(line) === '') {
         mask[index] = true;
         continue;
       }
@@ -763,10 +802,12 @@ function parseFlowPermissionEntries(
     return { entries, malformed };
   }
   for (const item of inline.slice(1, -1).split(',')) {
-    const text = item.trim();
+    const text = yamlTrim(item);
     if (text === '') continue;
     const match =
-      /^(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_-]+))\s*:\s*([^\s,}]+)$/.exec(text);
+      /^(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_-]+))[ \t]*:[ \t]*([^ \t,}]+)$/.exec(
+        text,
+      );
     if (match) {
       entries.push({
         key: match[1] ?? match[2] ?? match[3] ?? '',
@@ -788,7 +829,7 @@ function parsePermissionBlock(
   const header = lines[headerIndex] ?? '';
   const headerKey = mappingKeyOf(header);
   const indent = headerKey?.indent ?? indentOf(header);
-  const inline = stripYamlComment(headerKey?.rest ?? '').trim();
+  const inline = yamlTrim(stripYamlComment(headerKey?.rest ?? ''));
   const entries: PermissionEntry[] = [];
   const malformed: PermissionMalformed[] = [];
   if (inline.startsWith('{')) {
@@ -804,12 +845,12 @@ function parsePermissionBlock(
     if (childIndent <= indent) break;
     if (entryIndent === null) entryIndent = childIndent;
     const key = mappingKeyOf(line);
-    const value = stripYamlComment(key?.rest ?? '').trim();
+    const value = yamlTrim(stripYamlComment(key?.rest ?? ''));
     if (
       key &&
       key.indent === entryIndent &&
       value !== '' &&
-      !/\s/.test(value)
+      !/[ \t]/.test(value)
     ) {
       entries.push({
         key: key.key,
@@ -817,7 +858,7 @@ function parsePermissionBlock(
         line: index + 1,
       });
     } else {
-      malformed.push({ line: index + 1, text: line.trim() });
+      malformed.push({ line: index + 1, text: yamlTrim(line) });
     }
   }
   return { headerLine: headerIndex + 1, inline, entries, malformed };
@@ -925,7 +966,7 @@ function parseJobSteps(
   }
   if (stepsIndex === -1) return [];
   const stepsKey = mappingKeyOf(lines[stepsIndex] ?? '');
-  const stepsRest = stripYamlComment(stepsKey?.rest ?? '').trim();
+  const stepsRest = yamlTrim(stripYamlComment(stepsKey?.rest ?? ''));
   if (stepsRest !== '') return [];
   let stepsEnd = endIndex;
   for (let index = stepsIndex + 1; index < endIndex; index += 1) {
@@ -934,7 +975,7 @@ function parseJobSteps(
     const indent = indentOf(line);
     if (
       indent < propertyIndent ||
-      (indent === propertyIndent && !/^\s*-(?:\s+|$)/.test(line))
+      (indent === propertyIndent && !/^[ \t]*-(?:[ \t]+|$)/.test(line))
     ) {
       stepsEnd = index;
       break;
@@ -944,7 +985,7 @@ function parseJobSteps(
   for (let index = stepsIndex + 1; index < stepsEnd; index += 1) {
     const line = lines[index] ?? '';
     if (isCommentOrBlank(line) || scalarMask[index]) continue;
-    const match = /^(\s*)-(?:\s+|$)/.exec(line);
+    const match = /^([ \t]*)-(?:[ \t]+|$)/.exec(line);
     stepDashIndent = match ? (match[1] ?? '').length : -1;
     break;
   }
@@ -958,11 +999,11 @@ function parseJobSteps(
   for (let index = stepsIndex + 1; index < stepsEnd; index += 1) {
     const line = lines[index] ?? '';
     if (scalarMask[index] || isCommentOrBlank(line)) continue;
-    const match = /^(\s*)-(?:\s+|$)/.exec(line);
+    const match = /^([ \t]*)-(?:[ \t]+|$)/.exec(line);
     if (!match) continue;
     const dashIndent = (match[1] ?? '').length;
     if (dashIndent !== stepDashIndent) continue;
-    const afterDash = line.slice(match[0].length).trimStart();
+    const afterDash = yamlTrimStart(line.slice(match[0].length));
     const bare = afterDash === '' || afterDash.startsWith('#');
     starts.push({
       index,
@@ -1001,14 +1042,14 @@ function parseJobSteps(
           withIndent = null;
           withEntryIndent = null;
           if (key.key === 'uses') {
-            const raw = stripYamlComment(key.rest).trim();
+            const raw = yamlTrim(stripYamlComment(key.rest));
             const reference =
-              raw.split(/\s+/)[0]?.replaceAll(/^['"]|['"]$/g, '') ?? '';
+              raw.split(/[ \t]+/)[0]?.replaceAll(/^['"]|['"]$/g, '') ?? '';
             usesLine = index;
             uses = reference === '' || raw.startsWith('{') ? null : reference;
           } else if (
             key.key === 'with' &&
-            stripYamlComment(key.rest).trim() === ''
+            yamlTrim(stripYamlComment(key.rest)) === ''
           ) {
             withIndent = key.indent;
             withEntryIndent = null;
@@ -1019,7 +1060,7 @@ function parseJobSteps(
             key.key === 'persist-credentials' &&
             key.indent === withEntryIndent
           ) {
-            const value = stripYamlComment(key.rest).trim();
+            const value = yamlTrim(stripYamlComment(key.rest));
             if (value === 'false') persistCredentialsFalse = true;
           }
         }
@@ -1047,19 +1088,21 @@ function parseTriggers(workflow: string): {
   block: string;
 }[] {
   const lines = workflow.split(/\r?\n/);
-  const onLine = lines.findIndex((line) => /^on:\s*(?:#.*)?$/.test(line));
+  const onLine = lines.findIndex((line) =>
+    /^on:(?:[ \t]+#.*)?[ \t]*$/.test(line),
+  );
   if (onLine === -1) return [];
   let end = lines.length;
   for (let index = onLine + 1; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
-    if (/^\S/.test(line) && !line.trimStart().startsWith('#')) {
+    if (/^[^ \t]/.test(line) && !yamlTrimStart(line).startsWith('#')) {
       end = index;
       break;
     }
   }
   const starts: { name: string; index: number }[] = [];
   for (let index = onLine + 1; index < end; index += 1) {
-    const match = /^ {2}([A-Za-z0-9_-]+):\s*(?:\{\}\s*)?(?:#.*)?$/.exec(
+    const match = /^ {2}([A-Za-z0-9_-]+):[ \t]*(?:\{\}[ \t]*)?(?:#.*)?$/.exec(
       lines[index] ?? '',
     );
     if (match) starts.push({ name: match[1] ?? '', index });
@@ -1077,14 +1120,14 @@ function parseTriggers(workflow: string): {
 function branchList(triggerBlock: string): string[] {
   const lines = triggerBlock.split(/\r?\n/);
   for (let index = 0; index < lines.length; index += 1) {
-    const match = /^ {4}branches:\s*(.*)$/.exec(lines[index] ?? '');
+    const match = /^ {4}branches:[ \t]*(.*)$/.exec(lines[index] ?? '');
     if (!match) continue;
-    const raw = stripYamlComment(match[1] ?? '').trim();
+    const raw = yamlTrim(stripYamlComment(match[1] ?? ''));
     if (raw.startsWith('[') && raw.endsWith(']')) {
       return raw
         .slice(1, -1)
         .split(',')
-        .map((item) => item.trim().replaceAll(/^['"]|['"]$/g, ''))
+        .map((item) => yamlTrim(item).replaceAll(/^['"]|['"]$/g, ''))
         .filter((item) => item !== '');
     }
     if (raw !== '') return [raw.replaceAll(/^['"]|['"]$/g, '')];
@@ -1093,12 +1136,13 @@ function branchList(triggerBlock: string): string[] {
       const line = lines[child] ?? '';
       if (isCommentOrBlank(line)) continue;
       if (indentOf(line) <= 4) break;
-      const item = /^\s*-\s*(.+?)\s*$/.exec(line);
+      const item = /^[ \t]*-[ \t]*(.+?)[ \t]*$/.exec(line);
       if (item) {
         result.push(
-          stripYamlComment(item[1] ?? '')
-            .trim()
-            .replaceAll(/^['"]|['"]$/g, ''),
+          yamlTrim(stripYamlComment(item[1] ?? '')).replaceAll(
+            /^['"]|['"]$/g,
+            '',
+          ),
         );
       }
     }
@@ -1109,19 +1153,17 @@ function branchList(triggerBlock: string): string[] {
 
 function cronEntries(triggerBlock: string): string[] {
   return triggerBlock.split(/\r?\n/).flatMap((line) => {
-    const match = /^\s*-\s*cron:\s*(.+?)\s*$/.exec(line);
+    const match = /^[ \t]*-[ \t]*cron:[ \t]*(.+?)[ \t]*$/.exec(line);
     if (!match) return [];
     return [
-      stripYamlComment(match[1] ?? '')
-        .trim()
-        .replaceAll(/^['"]|['"]$/g, ''),
+      yamlTrim(stripYamlComment(match[1] ?? '')).replaceAll(/^['"]|['"]$/g, ''),
     ];
   });
 }
 
 function stepWithInputs(step: string): Record<string, string> {
   const lines = step.split(/\r?\n/);
-  const withIndex = lines.findIndex((line) => /^\s*with:\s*$/.test(line));
+  const withIndex = lines.findIndex((line) => /^[ \t]*with:[ \t]*$/.test(line));
   if (withIndex === -1) return {};
   const withIndent = indentOf(lines[withIndex] ?? '');
   const inputs: Record<string, string> = {};
@@ -1129,18 +1171,18 @@ function stepWithInputs(step: string): Record<string, string> {
     const line = lines[index] ?? '';
     if (isCommentOrBlank(line)) continue;
     if (indentOf(line) <= withIndent) break;
-    const match = /^\s*([A-Za-z0-9_-]+):\s*(.*?)\s*$/.exec(line);
+    const match = /^[ \t]*([A-Za-z0-9_-]+):[ \t]*(.*?)[ \t]*$/.exec(line);
     if (!match) continue;
-    inputs[match[1] ?? ''] = stripYamlComment(match[2] ?? '')
-      .trim()
-      .replaceAll(/^['"]|['"]$/g, '');
+    inputs[match[1] ?? ''] = yamlTrim(
+      stripYamlComment(match[2] ?? ''),
+    ).replaceAll(/^['"]|['"]$/g, '');
   }
   return inputs;
 }
 
 function actionNames(workflow: string): string[] {
   return workflow.split(/\r?\n/).flatMap((line) => {
-    const match = /^\s*(?:-\s*)?uses\s*:\s+([^\s#]+)/.exec(line);
+    const match = /^[ \t]*(?:-[ \t]+)?uses[ \t]*:[ \t]+([^ \t#]+)/.exec(line);
     if (!match) return [];
     const reference = match[1] ?? '';
     if (reference.startsWith('./')) return [];
@@ -1153,20 +1195,24 @@ function parseConcurrency(
 ): { group: string; cancel: string } | null {
   const lines = workflow.split(/\r?\n/);
   for (let index = 0; index < lines.length; index += 1) {
-    if (!/^concurrency:\s*(?:#.*)?$/.test(lines[index] ?? '')) continue;
+    if (!/^concurrency:(?:[ \t]+#.*)?[ \t]*$/.test(lines[index] ?? '')) {
+      continue;
+    }
     let group = '';
     let cancel = '';
     for (let child = index + 1; child < lines.length; child += 1) {
       const line = lines[child] ?? '';
       if (isCommentOrBlank(line)) continue;
       if (indentOf(line) <= 0) break;
-      const groupMatch = /^\s+group:\s*(.*?)\s*$/.exec(line);
+      const groupMatch = /^[ \t]+group:[ \t]*(.*?)[ \t]*$/.exec(line);
       if (groupMatch) {
-        group = stripYamlComment(groupMatch[1] ?? '').trim();
+        group = yamlTrim(stripYamlComment(groupMatch[1] ?? ''));
       }
-      const cancelMatch = /^\s+cancel-in-progress:\s*(.*?)\s*$/.exec(line);
+      const cancelMatch = /^[ \t]+cancel-in-progress:[ \t]*(.*?)[ \t]*$/.exec(
+        line,
+      );
       if (cancelMatch) {
-        cancel = stripYamlComment(cancelMatch[1] ?? '').trim();
+        cancel = yamlTrim(stripYamlComment(cancelMatch[1] ?? ''));
       }
     }
     return { group, cancel };
@@ -1280,41 +1326,44 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
     const actionable = masked
       ? !isCommentOrBlank(line)
       : continuation || !isCommentOrBlank(line);
-    const blockUses = !masked && /^\s*(?:-\s*)?uses\s*:\s+/.test(line);
+    const blockUses =
+      !masked && /^[ \t]*(?:-[ \t]+)?uses[ \t]*:[ \t]+/.test(line);
     if (
       !masked &&
       blockUses &&
-      !/^\s*(?:-\s*)?uses\s*:\s+\.\//.test(line) &&
+      !/^[ \t]*(?:-[ \t]+)?uses[ \t]*:[ \t]+\.\//.test(line) &&
       !pinnedUse.test(line)
     ) {
       violations.push({
         file,
         line: index + 1,
         rule: 'action-pin',
-        detail: `action is not a 40-hex pin with a version comment: ${line.trim()}`,
+        detail: `action is not a 40-hex pin with a version comment: ${yamlTrim(line)}`,
       });
     }
 
     if (actionable) {
       if (masked) {
-        if (/^\s*(?:-\s*)?["']?uses["']?\s*:/.test(line)) {
+        if (/^[ \t]*(?:-[ \t]+)?["']?uses["']?[ \t]*:/.test(line)) {
           addUnparsed(
             index + 1,
-            `action mapping inside a block scalar is not a step: ${line.trim()}`,
+            `action mapping inside a block scalar is not a step: ${yamlTrim(line)}`,
           );
           if (
-            /^\s*(?:-\s*)?uses\s*:\s+/.test(line) &&
-            !/^\s*(?:-\s*)?uses\s*:\s+\.\//.test(line) &&
+            /^[ \t]*(?:-[ \t]+)?uses[ \t]*:[ \t]+/.test(line) &&
+            !/^[ \t]*(?:-[ \t]+)?uses[ \t]*:[ \t]+\.\//.test(line) &&
             !pinnedUse.test(line)
           ) {
             violations.push({
               file,
               line: index + 1,
               rule: 'action-pin',
-              detail: `action is not a 40-hex pin with a version comment: ${line.trim()}`,
+              detail: `action is not a 40-hex pin with a version comment: ${yamlTrim(line)}`,
             });
           }
-          if (/^\s*(?:-\s*)?uses\s*:\s+actions\/checkout@/i.test(line)) {
+          if (
+            /^[ \t]*(?:-[ \t]+)?uses[ \t]*:[ \t]+actions\/checkout@/i.test(line)
+          ) {
             violations.push({
               file,
               line: index + 1,
@@ -1324,49 +1373,53 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
             });
           }
         }
-        if (/^\s*(?:-\s*)?["']?permissions["']?\s*:/.test(line)) {
+        if (/^[ \t]*(?:-[ \t]+)?["']?permissions["']?[ \t]*:/.test(line)) {
           addUnparsed(
             index + 1,
-            `permission mapping inside a block scalar is not YAML: ${line.trim()}`,
+            `permission mapping inside a block scalar is not YAML: ${yamlTrim(line)}`,
           );
         }
       } else {
         if (quotedMappingKeyHasEscape(line)) {
           addUnparsed(
             index + 1,
-            `escaped quoted mapping key is not supported: ${line.trim()}`,
+            `escaped quoted mapping key is not supported: ${yamlTrim(line)}`,
           );
         } else if (lexical?.escapedDoubleQuoted) {
           addUnparsed(
             index + 1,
-            `escaped double-quoted scalar is not supported: ${line.trim()}`,
+            `escaped double-quoted scalar is not supported: ${yamlTrim(line)}`,
           );
         }
         if (lexical?.unclosedQuote) {
           addUnparsed(
             index + 1,
-            `unterminated quoted scalar is not supported: ${line.trim()}`,
+            `unterminated quoted scalar is not supported: ${yamlTrim(line)}`,
           );
         }
         if (lexical?.unclosedExpression) {
           addUnparsed(
             index + 1,
-            `unclosed expression is not supported: ${line.trim()}`,
+            `unclosed expression is not supported: ${yamlTrim(line)}`,
           );
         }
-        const flowOn = /^\s*(?:-\s*)?(?:"on"|'on'|on)\s*:\s*[[{]/.test(code);
+        const flowOn =
+          /^[ \t]*(?:-[ \t]+)?(?:"on"|'on'|on)[ \t]*:[ \t]*[[{]/.test(code);
         const flowSteps =
-          /^\s*(?:-\s*)?(?:"steps"|'steps'|steps)\s*:\s*[[{]/.test(code);
-        const flowStep = /^\s*-\s*\{/.test(code);
-        const flowUses = /^\s*\{.*\buses\b["']?\s*:/.test(code);
-        const flowUsesValue = /^\s*(?:-\s*)?["']?uses["']?\s*:\s*[[{]/.test(
+          /^[ \t]*(?:-[ \t]+)?(?:"steps"|'steps'|steps)[ \t]*:[ \t]*[[{]/.test(
+            code,
+          );
+        const flowStep = /^[ \t]*-[ \t]+\{/.test(code);
+        const flowUses = /^[ \t]*\{.*\buses\b["']?[ \t]*:/.test(code);
+        const flowUsesValue =
+          /^[ \t]*(?:-[ \t]+)?["']?uses["']?[ \t]*:[ \t]*[[{]/.test(code);
+        const quotedUsesKey = /^[ \t]*(?:-[ \t]+)?["']uses["'][ \t]*:/.test(
           code,
         );
-        const quotedUsesKey = /^\s*(?:-\s*)?["']uses["']\s*:/.test(code);
         if (flowOn) {
           addUnparsed(
             index + 1,
-            `flow-style on mapping is not supported: ${line.trim()}`,
+            `flow-style on mapping is not supported: ${yamlTrim(line)}`,
           );
         } else if (
           flowSteps ||
@@ -1377,32 +1430,32 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
         ) {
           addUnparsed(
             index + 1,
-            `unparsed step or action mapping: ${line.trim()}`,
+            `unparsed step or action mapping: ${yamlTrim(line)}`,
           );
         }
-        if (/^(?:---|\.\.\.)(?:\s|$)/.test(line)) {
+        if (/^(?:---|\.\.\.)(?:[ \t]|$)/.test(line)) {
           addUnparsed(
             index + 1,
-            `multi-document YAML is not supported: ${line.trim()}`,
+            `multi-document YAML is not supported: ${yamlTrim(line)}`,
           );
         }
-        if (/^\s*(?:-\s+)?[?:](?:\s|$)/.test(line)) {
+        if (/^[ \t]*(?:-[ \t]+)?[?:](?:[ \t]|$)/.test(line)) {
           addUnparsed(
             index + 1,
-            `explicit YAML mapping key is not supported: ${line.trim()}`,
+            `explicit YAML mapping key is not supported: ${yamlTrim(line)}`,
           );
         }
         if (hasStructuralNodeProperty(line)) {
           addUnparsed(
             index + 1,
-            `YAML anchor, alias or tag is not supported: ${line.trim()}`,
+            `YAML anchor, alias or tag is not supported: ${yamlTrim(line)}`,
           );
         }
-        const trimmed = line.trimStart();
+        const trimmed = yamlTrimStart(line);
         if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
           addUnparsed(
             index + 1,
-            `flow-style collection is not supported: ${line.trim()}`,
+            `flow-style collection is not supported: ${yamlTrim(line)}`,
           );
         }
         if (!continuation) {
@@ -1410,19 +1463,19 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
           if (structure.flowMapping) {
             addUnparsed(
               index + 1,
-              `flow-style mapping is not supported: ${line.trim()}`,
+              `flow-style mapping is not supported: ${yamlTrim(line)}`,
             );
           }
           if (structure.unsupportedFlowSequence) {
             addUnparsed(
               index + 1,
-              `flow-style sequence is not a simple scalar list: ${line.trim()}`,
+              `flow-style sequence is not a simple scalar list: ${yamlTrim(line)}`,
             );
           }
           if (structure.nodeProperty) {
             addUnparsed(
               index + 1,
-              `YAML anchor, alias or tag is not supported: ${line.trim()}`,
+              `YAML anchor, alias or tag is not supported: ${yamlTrim(line)}`,
             );
           }
           const indicatorOnly = blockScalarIndicatorOnly(line);
@@ -1442,23 +1495,23 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
           ) {
             addUnparsed(
               index + 1,
-              `unrecognized block scalar header: ${line.trim()}`,
+              `unrecognized block scalar header: ${yamlTrim(line)}`,
             );
           }
         }
         const key = mappingKeyOf(line);
         if (key) {
-          const value = stripYamlComment(key.rest).trim();
+          const value = yamlTrim(stripYamlComment(key.rest));
           if (key.key === 'uses' && (value === '' || /^[|>]/.test(value))) {
             addUnparsed(
               index + 1,
-              `uses must be an inline scalar: ${line.trim()}`,
+              `uses must be an inline scalar: ${yamlTrim(line)}`,
             );
           }
           if (key.key === 'steps' && value !== '') {
             addUnparsed(
               index + 1,
-              `steps must be a block sequence: ${line.trim()}`,
+              `steps must be a block sequence: ${yamlTrim(line)}`,
             );
           }
         }
@@ -1472,10 +1525,7 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
         });
       }
     }
-    if (
-      (masked || continuation || !isCommentOrBlank(line)) &&
-      /\bsecrets\b/i.test(code)
-    ) {
+    if (/\bsecrets\b/i.test(code)) {
       const job = jobs.find(
         (candidate) =>
           index >= candidate.startIndex && index < candidate.endIndex,
@@ -1645,7 +1695,7 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
       .filter((_, index) => !jobMask[index])
       .join('\n');
     const timeoutPattern = new RegExp(
-      `^ {${job.propertyIndent}}timeout-minutes:\\s*[1-9]\\d*\\s*(?:#.*)?$`,
+      `^ {${job.propertyIndent}}timeout-minutes:[ \\t]*[1-9]\\d*(?:[ \\t]+#.*)?[ \\t]*$`,
       'm',
     );
     if (!timeoutPattern.test(jobVisible)) {
@@ -3717,6 +3767,247 @@ describe('workflow contract scanner', () => {
         (violation) => `${violation.line}:${violation.rule}`,
       ),
     ).toEqual(['17:unparsed']);
+  });
+
+  it('does not consume YAML comments as block-scalar header keys', () => {
+    expect(blockScalarHeader('permissions: # comment: |')).toBeNull();
+    expect(blockScalarHeader('steps: # comment: |')).toBeNull();
+    expect(blockScalarHeader('TOKEN: value # comment: |')).toBeNull();
+    expect(blockScalarHeader('TOKEN: | # note: |')).toEqual({
+      keyIndent: 0,
+      contentIndent: null,
+    });
+    expect(
+      blockScalarMask([
+        '    permissions: # comment: |',
+        '      contents: write',
+        '      id-token: write',
+      ]),
+    ).toEqual([false, false, false]);
+    expect(
+      blockScalarMask([
+        '    steps: # comment: |',
+        '      - { uses: evil/action@v1 }',
+      ]),
+    ).toEqual([false, false]);
+    expect(
+      blockScalarMask([
+        '    env:',
+        '      TOKEN: value # comment: |',
+        '        echo ${{ secrets.OTHER }}',
+      ]),
+    ).toEqual([false, false, false]);
+
+    const commentedHeader = withEnvBlock('TOKEN: | # note: |');
+    expect(
+      scanWorkflow(fixtureFile, commentedHeader).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['19:secret-scope']);
+
+    for (const header of ['"MY#KEY": |', "'MY#KEY': |"]) {
+      const workflow = withEnvBlock(header);
+      expect(
+        scanWorkflow(fixtureFile, workflow).map(
+          (violation) => `${violation.line}:${violation.rule}`,
+        ),
+        header,
+      ).toEqual(['19:secret-scope']);
+    }
+
+    const jobPermissionsComment = compliantWorkflow.replace(
+      '    timeout-minutes: 5',
+      [
+        '    timeout-minutes: 5',
+        '    permissions: # comment: |',
+        '      contents: write',
+        '      id-token: write',
+      ].join('\n'),
+    );
+    expect(
+      scanWorkflow(fixtureFile, jobPermissionsComment).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['18:permission-write', '19:permission-write']);
+
+    const topPermissionsComment = compliantWorkflow.replace(
+      'permissions:\n  contents: read',
+      'permissions: # comment: |\n  contents: write',
+    );
+    expect(
+      scanWorkflow(fixtureFile, topPermissionsComment).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['7:top-level-permissions']);
+
+    const checkoutStep = `      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false`;
+    const stepsTarget = `    steps:\n${checkoutStep}`;
+    const stepsFlow = compliantWorkflow.replace(
+      stepsTarget,
+      '    steps: # comment: |\n      - { uses: actions/checkout@v7 }',
+    );
+    expect(
+      scanWorkflow(fixtureFile, stepsFlow).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['18:unparsed']);
+
+    const stepsHidden = compliantWorkflow.replace(
+      stepsTarget,
+      '    steps: # comment: |\n      - uses: actions/checkout@v7',
+    );
+    expect(
+      scanWorkflow(fixtureFile, stepsHidden).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['18:action-pin', '18:checkout-credentials']);
+  });
+
+  it('masks nested sequence block-scalar headers and scans their raw bodies', () => {
+    for (const [header, expected] of [
+      ['- - |', ['19:secret-scope']],
+      ['- - - |', ['19:secret-scope']],
+      ['- - &a |', ['18:unparsed', '19:secret-scope']],
+      ['- - |2', ['19:secret-scope']],
+    ] as const) {
+      const workflow = withJobLines(
+        '    env:',
+        `      ${header}`,
+        '            # ${{ secrets.OTHER }}',
+      );
+      expect(
+        scanWorkflow(fixtureFile, workflow).map(
+          (violation) => `${violation.line}:${violation.rule}`,
+        ),
+        header,
+      ).toEqual([...expected]);
+    }
+
+    const keyedNested = withJobLines(
+      '    env:',
+      '      - - KEY: |',
+      '            # ${{ secrets.OTHER }}',
+    );
+    expect(
+      scanWorkflow(fixtureFile, keyedNested).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['19:secret-scope']);
+
+    const nextLineNested = withJobLines(
+      '    env:',
+      '      TOKEN:',
+      '        - - |',
+      '            # ${{ secrets.OTHER }}',
+    );
+    expect(
+      scanWorkflow(fixtureFile, nextLineNested).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['20:secret-scope']);
+
+    const invalidNested = withJobLines(
+      '    env:',
+      '      - - |bad',
+      '          # ${{ secrets.OTHER }}',
+    );
+    const invalidViolations = scanWorkflow(fixtureFile, invalidNested);
+    expect(
+      invalidViolations.map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['18:unparsed']);
+    expect(invalidViolations[0]?.detail).toContain(
+      'unrecognized block scalar header',
+    );
+  });
+
+  it('masks block-scalar keys that start with a colon and fails closed on bare colon headers', () => {
+    const sameLine = withEnvLines([':TOKEN: |', '  # ${{ secrets.OTHER }}']);
+    expect(
+      scanWorkflow(fixtureFile, sameLine).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['19:secret-scope']);
+
+    const nextLine = withEnvBlock(':TOKEN:', '|');
+    expect(
+      scanWorkflow(fixtureFile, nextLine).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['20:secret-scope']);
+
+    const bareSameLine = withEnvBlock(': |');
+    const bareViolations = scanWorkflow(fixtureFile, bareSameLine);
+    expect(
+      bareViolations.map((violation) => `${violation.line}:${violation.rule}`),
+    ).toEqual(['18:unparsed']);
+    expect(bareViolations[0]?.detail).toContain(
+      'explicit YAML mapping key is not supported',
+    );
+
+    const bareNextLine = withJobLines(
+      '    env:',
+      '      :',
+      '        |',
+      '        # ${{ secrets.OTHER }}',
+    );
+    expect(
+      scanWorkflow(fixtureFile, bareNextLine).map(
+        (violation) => `${violation.line}:${violation.rule}`,
+      ),
+    ).toEqual(['18:unparsed', '19:unparsed']);
+  });
+
+  it('treats only YAML space and tab as separation whitespace before comments', () => {
+    expect(isCommentOrBlank('\u00a0# comment')).toBe(false);
+    expect(isCommentOrBlank(' \t# comment')).toBe(true);
+    expect(indentOf('\u00a0KEY')).toBe(0);
+    expect(stripYamlComment('TOKEN: foo\u00a0# x')).toBe('TOKEN: foo\u00a0# x');
+    expect(stripYamlComment('TOKEN: foo # x')).toBe('TOKEN: foo ');
+    expect(blockScalarMask(['KEY: |', '  body', '\u00a0'])).toEqual([
+      false,
+      true,
+      false,
+    ]);
+
+    for (const space of ['\u00a0', '\u3000', '\u2003', '\u2028']) {
+      const plain = withEnvLines([`TOKEN: foo${space}# \${{ secrets.OTHER }}`]);
+      expect(
+        scanWorkflow(fixtureFile, plain).map(
+          (violation) => `${violation.line}:${violation.rule}`,
+        ),
+        `plain U+${space.codePointAt(0)?.toString(16).toUpperCase()}`,
+      ).toEqual(['18:secret-scope']);
+
+      const continuation = withEnvLines([
+        'TOKEN: plain',
+        `  ${space}# \${{ secrets.OTHER }}`,
+      ]);
+      expect(
+        scanWorkflow(fixtureFile, continuation).map(
+          (violation) => `${violation.line}:${violation.rule}`,
+        ),
+        `continuation U+${space.codePointAt(0)?.toString(16).toUpperCase()}`,
+      ).toEqual(['19:secret-scope']);
+    }
+
+    for (const space of ['\u00a0', '\u3000']) {
+      const nbspKey = withJobLines(
+        '    env:',
+        `      ${space}KEY: |`,
+        '       # ${{ secrets.OTHER }}',
+      );
+      expect(
+        scanWorkflow(fixtureFile, nbspKey).map(
+          (violation) => `${violation.line}:${violation.rule}`,
+        ),
+        `key U+${space.codePointAt(0)?.toString(16).toUpperCase()}`,
+      ).toEqual(['19:secret-scope']);
+    }
+
+    const realComment = withEnvLines(['TOKEN: ok # ${{ secrets.OTHER }}']);
+    expect(scanWorkflow(fixtureFile, realComment)).toEqual([]);
   });
 });
 
