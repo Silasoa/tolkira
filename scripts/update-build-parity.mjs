@@ -114,8 +114,10 @@ for (const publicPath of publicPaths) {
 // 416996 B index before compaction and 489813 B / 416979 B after, so under the
 // same recorded 2026-12-22 lead budget decision both ceilings were raised
 // stepwise to 490500 B cli (headroom 687 B) and 417500 B index (headroom
-// 521 B). Compat stays at +2% (18715/306 B) and S20 re-baselines final 0.9.0
-// sizes.
+// 521 B). The S17 review fixer updated the renderPdf JSDoc (+10 B in the
+// preserved comment), giving 489823 B cli (headroom 677 B) and 416989 B index
+// (headroom 511 B). Compat stays at +2% (18715/306 B) and S20 re-baselines
+// final 0.9.0 sizes.
 const pinnedPreChangeBytes = {
   'dist/cli.js': 423054,
   'dist/index.js': 370611,

@@ -59,11 +59,6 @@ async function loadRenderPdf() {
   return module.renderPdf;
 }
 
-// Keep the Red tree typechecking until PdfOptions declares format.
-function pdfOptions(options: unknown): PdfOptions {
-  return options as PdfOptions;
-}
-
 beforeEach(() => {
   vi.resetModules();
   vi.doMock('playwright-core', () => ({ chromium: engine.chromium }));
@@ -118,9 +113,9 @@ describe('S17 PDF paper format API', () => {
 
     for (const value of invalid) {
       const label = `format ${JSON.stringify(value)}`;
-      const error = await renderPdf(HTML, pdfOptions({ format: value })).catch(
-        (reason: unknown) => reason,
-      );
+      const error = await renderPdf(HTML, {
+        format: value,
+      } as unknown as PdfOptions).catch((reason: unknown) => reason);
 
       expect(error, label).toBeInstanceOf(Error);
       const message = (error as Error).message;
@@ -156,8 +151,8 @@ describe('S17 PDF paper format API', () => {
     const renderPdf = await loadRenderPdf();
 
     await renderPdf(HTML, {});
-    await renderPdf(HTML, pdfOptions({ format: undefined }));
-    const pdf = await renderPdf(HTML, pdfOptions({ format: 'a4' }));
+    await renderPdf(HTML, { format: undefined } as unknown as PdfOptions);
+    const pdf = await renderPdf(HTML, { format: 'a4' });
 
     expect(Buffer.from(pdf)).toEqual(PDF_BYTES);
     expect(engine.page.pdf).toHaveBeenCalledTimes(3);
@@ -169,7 +164,7 @@ describe('S17 PDF paper format API', () => {
   it("maps format letter to Chromium format 'Letter' and keeps every other print option", async () => {
     const renderPdf = await loadRenderPdf();
 
-    const pdf = await renderPdf(HTML, pdfOptions({ format: 'letter' }));
+    const pdf = await renderPdf(HTML, { format: 'letter' });
 
     expect(Buffer.from(pdf)).toEqual(PDF_BYTES);
     expect(engine.chromium.launch).toHaveBeenCalledWith({ headless: true });
@@ -185,7 +180,7 @@ describe('S17 PDF paper format API', () => {
   it('accepts letter together with timeoutMs without changing other print options', async () => {
     const renderPdf = await loadRenderPdf();
 
-    await renderPdf(HTML, pdfOptions({ format: 'letter', timeoutMs: 120_000 }));
+    await renderPdf(HTML, { format: 'letter', timeoutMs: 120_000 });
 
     expect(engine.page.setContent).toHaveBeenCalledWith(
       HTML,
@@ -197,14 +192,14 @@ describe('S17 PDF paper format API', () => {
   it('keeps package-root renderPdf behavior for letter and invalid formats', async () => {
     const { renderPdf } = await import('../src/index.js');
 
-    const pdf = await renderPdf(HTML, pdfOptions({ format: 'letter' }));
+    const pdf = await renderPdf(HTML, { format: 'letter' });
     expect(Buffer.from(pdf)).toEqual(PDF_BYTES);
     expect(engine.page.pdf).toHaveBeenCalledWith(LETTER_PRINT_OPTIONS);
 
     engine.chromium.launch.mockClear();
-    await expect(renderPdf(HTML, pdfOptions({ format: 'A4' }))).rejects.toThrow(
-      /format/i,
-    );
+    await expect(
+      renderPdf(HTML, { format: 'A4' } as unknown as PdfOptions),
+    ).rejects.toThrow(/format/i);
     expect(engine.chromium.launch).not.toHaveBeenCalled();
   });
 });

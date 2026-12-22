@@ -119,8 +119,8 @@ recorded 2026-12-22 lead budget decision S16 measured 488,957/416,901 B,
 compacted to 488,794/416,770 B, and raised only `dist/cli.js` stepwise to
 489,500 B while keeping `dist/index.js` at 416,800 B, compat 18,715/306 B and
 the 17,000 B client cap. The current post-S17 measured sizes for S26 are
-`dist/cli.js` 489,813/490,500 B (687 B headroom), `dist/index.js`
-416,979/417,500 B (521 B headroom), compat 18,696/18,715 B and 300/306 B
+`dist/cli.js` 489,823/490,500 B (677 B headroom), `dist/index.js`
+416,989/417,500 B (511 B headroom), compat 18,696/18,715 B and 300/306 B
 (19/6 B), with `CLIENT_SCRIPT` 16,604/17,000 B (396 B); the S17 ceilings were
 raised stepwise from 489,500/416,800 B under the recorded 2026-12-22 lead
 budget decision after reuse/compaction (before 489,830/416,996 B). Under the recorded
@@ -1755,13 +1755,15 @@ body tests (no re-pin needed), and is closed.
   ARCHITECTURE/AGENT-SNIPPET/DESIGN/BACKLOG/llms docs updated; capabilities and
   default report/summary bytes unchanged; help pin 3,239 B
   (`e9ed3973.`); parity fixture regenerated explicitly (manifest
-  `c90950d2.`, 74 declarations / 81 dist entries / 100 tarball entries;
+  `8248701a.`, 74 declarations / 81 dist entries / 100 tarball entries;
   `dist/pdf.d.ts`/`dist/cli/plan.d.ts`/`dist/cli/args.d.ts` changed, public
   hashes and report hash `df1f7203.` unchanged). Budget: initial
-  489,830/416,996 B, compacted 489,813/416,979 B; under the recorded 2026-12-22
-  lead budget decision both ceilings raised stepwise to 490,500/417,500 B
-  (headroom 687/521 B; compat 18,696/300 B and client 16,604/17,000 B
-  unchanged) with the fresh 2026-12-22 market comparison (no equal/superset
+  489,830/416,996 B, compacted 489,813/416,979 B (historical pre-review-fixer);
+  the S17 review fixer JSDoc update added 10 B to each bundle, giving
+  489,823/416,989 B; under the recorded 2026-12-22 lead budget decision both
+  ceilings raised stepwise to 490,500/417,500 B (headroom 677/511 B; compat
+  18,696/300 B and client 16,604/17,000 B unchanged) with the fresh 2026-12-22
+  market comparison (no equal/superset
   peer; qualified smallest feature-rich single-file offline report on tested
   fixtures; peers can lead on specific axes; bundle ceiling is an engineering
   budget). One Red test-defect correction recorded in `red-run-s17.md`/evidence:
@@ -2944,7 +2946,7 @@ re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
   over S24, hash `a36e72d5…`), bundles within the then-approved
   487,500/416,800 B ceilings (compat 18,696/300 B; S15 interleaved after S25
   and S16 after S15, which raised only `dist/cli.js` stepwise to 489,500 B;
-  see §27 for current post-S16 sizes);
+  see §27 for current post-S17 sizes);
   intentional pins/docs/S25 evidence
   updated (details in `s25-evidence.md`); focused + full gate and host rows 1–5
   green. Review round 1 (SCR, DAR, CMP failed; CR/STR/UXR/ILA/SEC passed with
@@ -2961,7 +2963,8 @@ re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
   green. Final metrics/pins: `CLIENT_SCRIPT` 16,604 B / 396 B headroom under
   17,000 B (`c13386d1…`), `REPORT_CSS` 45,956 B (`a36e72d5…`), bundles within
   the then-approved 487,500/416,800 B ceilings (compat 18,696/300 B; before
-  S15/S16 interleaving; current post-S16 sizes in §27/S16 evidence); default
+  S15/S16 interleaving; post-S16 sizes historical, current post-S17 sizes in
+  §27/S17 evidence); default
   report hash `df1f7203…`; static incident pin
   `f9eb01e6…` unchanged. Host rows 1–5 refreshed: 34 comparisons, 16 identical
   / 18 intended; S25 increments +627 B client / +646 B CSS; total client diff
@@ -2991,9 +2994,9 @@ and S25 semantics intact; no server markup change, no new catalog keys, no new
 script file or CSS change expected; static/no-JS report bytes and
 `renderIncident(..., staticMode=true)` bytes stay unchanged; `BASELINE_SCRIPT`
 unchanged. Fixed client cap 17,000 B with 16,604 B measured after S16 (396 B
-headroom; S15 then S16 interleaved after S25) and post-S16 bundle sizes
-`dist/cli.js` 488,794/489,500 B (706 B headroom), `dist/index.js`
-416,770/416,800 B (30 B headroom), compat 18,696/18,715 B and 300/306 B
+headroom; S15, S16 then S17 interleaved after S25) and post-S17 bundle sizes
+`dist/cli.js` 489,823/490,500 B (677 B headroom), `dist/index.js`
+416,989/417,500 B (511 B headroom), compat 18,696/18,715 B and 300/306 B
 (19/6 B); estimate additions and measure early. If the 17,000 B client cap would be exceeded,
 stop and report options for an explicit user decision. For bundle ceilings,
 the recorded 2026-12-22 lead budget decision under user autonomy (fresh market

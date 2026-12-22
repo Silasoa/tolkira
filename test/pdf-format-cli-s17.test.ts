@@ -101,11 +101,6 @@ async function planFailure(argv: string[]): Promise<string> {
   return result.message;
 }
 
-// Keep the Red tree typechecking until CliPlan declares pdfFormat.
-function planPdfFormat(plan: CliPlan): unknown {
-  return (plan as unknown as Record<string, unknown>).pdfFormat;
-}
-
 function sha256(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
@@ -117,11 +112,11 @@ describe('S17 CLI --pdf-format', () => {
 
     const absent = await runPlan([fixture, '--pdf', output]);
     expect(Object.hasOwn(absent, 'pdfFormat')).toBe(false);
-    expect(planPdfFormat(absent)).toBeUndefined();
+    expect(absent.pdfFormat).toBeUndefined();
 
     const a4 = await runPlan([fixture, '--pdf', output, '--pdf-format', 'a4']);
     expect(Object.hasOwn(a4, 'pdfFormat')).toBe(true);
-    expect(planPdfFormat(a4)).toBe('a4');
+    expect(a4.pdfFormat).toBe('a4');
 
     const letter = await runPlan([
       fixture,
@@ -130,7 +125,7 @@ describe('S17 CLI --pdf-format', () => {
       '--pdf-format',
       'letter',
     ]);
-    expect(planPdfFormat(letter)).toBe('letter');
+    expect(letter.pdfFormat).toBe('letter');
 
     const equals = await runPlan([
       fixture,
@@ -138,7 +133,7 @@ describe('S17 CLI --pdf-format', () => {
       output,
       '--pdf-format=letter',
     ]);
-    expect(planPdfFormat(equals)).toBe('letter');
+    expect(equals.pdfFormat).toBe('letter');
 
     const composed = await runPlan([
       fixture,
@@ -149,7 +144,7 @@ describe('S17 CLI --pdf-format', () => {
       '--pdf-format',
       'letter',
     ]);
-    expect(planPdfFormat(composed)).toBe('letter');
+    expect(composed.pdfFormat).toBe('letter');
     expect(composed.pdfTimeout).toBe(1000);
   });
 

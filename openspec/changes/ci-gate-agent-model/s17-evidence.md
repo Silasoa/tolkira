@@ -63,10 +63,12 @@ from Red `bf206df`. No release, tag, stage or publish. Meta-issue: #38.
   tree at 4248020 with version literal 0.8.0; S15 adds EmailOptions.maxFailed;
   S16 adds EmailOptions.includeErrors; S17 adds PdfOptions.format and
   CliPlan.pdfFormat` (74 declarations, 81 dist entries, 100 tarball entries;
-  manifest `c90950d2529a38bd3cbb1fc5de56e8e08a8eb109e104c67727357d8fae126706`;
+  manifest `8248701a3e60684a4e7959746a4b1b3c36201f2e3f36d711909884bda74d6d4f`;
   `dist/pdf.d.ts`, `dist/cli/plan.d.ts` and `dist/cli/args.d.ts` changed
-  additively; public declaration hashes and default report hash `df1f7203…`
-  unchanged). `test/build-parity.test.ts`, `test/display-uri-hardening-s9.test.ts`
+  additively; the S17 review fixer updated the `renderPdf` JSDoc to mention A4
+  or Letter, changing `dist/pdf.d.ts` and the declaration manifest while leaving
+  public declaration hashes and default report hash `df1f7203…` unchanged).
+  `test/build-parity.test.ts`, `test/display-uri-hardening-s9.test.ts`
   and `test/cli-equivalence.test.ts` pins updated deliberately.
 
 ## Red test-defect correction
@@ -85,14 +87,18 @@ Recorded in `red-run-s17.md` as well; no assertion was loosened:
 Initial S17 build measured `dist/cli.js` 489,830 B and `dist/index.js` 416,996 B
 (both over the then-current ceilings 489,500/416,800 B). Reuse/compaction of
 the format validation/options construction brought the build to
-`dist/cli.js` 489,813 B and `dist/index.js` 416,979 B. Under the recorded
+`dist/cli.js` 489,813 B and `dist/index.js` 416,979 B (historical
+pre-review-fixer). Under the recorded
 2026-12-22 lead budget decision under user autonomy (fresh public-safe market
 comparison: no peer with an equal or superset feature list; Tolkira remains the
 qualified smallest feature-rich single-file offline report on the tested shared
 fixtures, peers can lead on specific axes, and the bundle ceiling is an
 engineering budget rather than a market-relative requirement), both ceilings
-were raised stepwise to `dist/cli.js` 490,500 B (headroom 687 B) and
-`dist/index.js` 417,500 B (headroom 521 B). Compat stayed 18,696/18,715 B and
+were raised stepwise to `dist/cli.js` 490,500 B and
+`dist/index.js` 417,500 B. The S17 review fixer updated the `renderPdf` JSDoc
+(+10 B in the preserved bundle comment), so current measured sizes are
+`dist/cli.js` 489,823 B (headroom 677 B) and `dist/index.js` 416,989 B
+(headroom 511 B). Compat stayed 18,696/18,715 B and
 300/306 B; `CLIENT_SCRIPT` stayed 16,604/17,000 B. The decision and measured
 before/after sizes are recorded in `docs/BACKLOG.md`, design §8.5/S26 rows,
 `tasks.md`, `scripts/update-build-parity.mjs`, `test/build-parity.test.ts`,
@@ -101,8 +107,8 @@ final 0.9.0 sizes.
 
 | Bundle | Measured | Ceiling | Headroom |
 | --- | ---: | ---: | ---: |
-| `dist/cli.js` | 489,813 B | 490,500 B | 687 B |
-| `dist/index.js` | 416,979 B | 417,500 B | 521 B |
+| `dist/cli.js` | 489,823 B | 490,500 B | 677 B |
+| `dist/index.js` | 416,989 B | 417,500 B | 511 B |
 | `dist/compat/cucumber-html-reporter.js` | 18,696 B | 18,715 B | 19 B |
 | `dist/compat/cucumber-html-reporter.cjs` | 300 B | 306 B | 6 B |
 | `CLIENT_SCRIPT` | 16,604 B | 17,000 B | 396 B |
@@ -178,11 +184,18 @@ Letter MediaBox 612x792 pt with 12 mm insets and preserved screenshots:
 
 ## Reviews and residuals
 
-- Pending review set: SCR, CR, DAR, STR, UXR. No PASS is claimed; task 17.2
-  stays unticked until reviews complete and a fixer (if needed) lands.
-- Custom paper and landscape remain unsupported; browser print remains their
-  route. S18 adds opt-in header/page numbers next.
-- Bundle headroom is 687 B (`dist/cli.js`) and 521 B (`dist/index.js`) under the
+- Review outcome: SCR, CR, STR and UXR PASS; DAR blocker (stale forward-looking
+  S26 baseline/ceiling numbers) and CR/SCR/UXR doc/comment/cast residuals were
+  fixed by a separate S17 review fixer (current sizes/hash recorded above; task
+  17.2 stays unticked until coordinator re-review/tick). The fixer removed the
+  obsolete Red-tree cast helpers from the S17 unit/CLI tests, updated the
+  ARCHITECTURE CLI synopsis/PDF contract, docs/README, docs/CI and the
+  `renderPdf` JSDoc (regenerating parity pins) and refreshed the S26
+  baseline/ceiling references to post-S17 measured values. The obsolete
+  Red-tree cast in `test/e2e/pdf.spec.ts` was left untouched because S18 owns
+  that file; custom paper and landscape remain unsupported; browser print
+  remains their route. S18 adds opt-in header/page numbers next.
+- Bundle headroom is 677 B (`dist/cli.js`) and 511 B (`dist/index.js`) under the
   raised ceilings; S20 re-baselines final 0.9.0 sizes and runs the packed host
   matrix.
 - No release, tag, stage or publish was performed.

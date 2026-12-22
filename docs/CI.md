@@ -529,8 +529,9 @@ bytes. Their own confirmations appear only when stdout is free; `--json
 --ci-out` suppresses the PDF line too. The PDF is written after the report and
 before the email, history, CI file, index and manifest, so a PDF failure keeps
 the report and skips the later outputs; `PDF written to` appears between the
-report and email lines. `--pdf-timeout` overrides the PDF render deadline
-without changing any CI output.
+report and email lines. `--pdf-format a4|letter` selects A4 (default) or Letter
+and requires `--pdf`; `--pdf-timeout` overrides the PDF render deadline without
+changing any CI output.
 
 `--history-limit <n>` is orthogonal to the stdout rows: it needs `--history`,
 accepts 1 to 365 (default 30) and changes only how many aggregate runs are read,

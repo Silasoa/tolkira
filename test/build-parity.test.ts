@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  'c90950d2529a38bd3cbb1fc5de56e8e08a8eb109e104c67727357d8fae126706';
+  '8248701a3e60684a4e7959746a4b1b3c36201f2e3f36d711909884bda74d6d4f';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
@@ -216,9 +216,11 @@ describe('build parity fixture', () => {
     // (headroom 30 B). S17 measured 489830 B cli / 416996 B index before
     // compaction and 489813 B / 416979 B after, so under the same recorded
     // 2026-12-22 lead budget decision both ceilings were raised stepwise to
-    // 490500 B cli (headroom 687 B) and 417500 B index (headroom 521 B).
-    // Compat bundles stay at 18715/306 B and any future entries keep the +2%
-    // rule. S20 re-baselines final sizes.
+    // 490500 B cli and 417500 B index. The S17 review fixer updated the
+    // renderPdf JSDoc (+10 B in the preserved comment) to 489823 B cli
+    // (headroom 677 B) and 416989 B index (headroom 511 B). Compat bundles stay
+    // at 18715/306 B and any future entries keep the +2% rule. S20 re-baselines
+    // final sizes.
     const approvedCeilings: Record<string, number> = {
       'dist/cli.js': 490500,
       'dist/index.js': 417500,

@@ -1364,14 +1364,16 @@ asks or a locale needs them:
   S24+S25 candidate after review round 1 removed the uncontracted live-count
   initializer and reused the module-level incident panel). `REPORT_CSS`
   45,956 B (+646 B over S24, SHA-256 `a36e72d5…`). S15 then interleaved after
-  S25 (email cap landed `d7cee72`/`1e3af01`), and S16 after S15 (email error
-  snippets); the current post-S16 S26 baseline measured sizes are:
-  `dist/cli.js` 488,794/489,500 B (706 B headroom), `dist/index.js`
-  416,770/416,800 B (30 B headroom), compat 18,696/18,715 B and 300/306 B
-  (19/6 B headroom). The 2026-12-22 UI-audit
+  S25 (email cap landed `d7cee72`/`1e3af01`), S16 after S15 (email error
+  snippets), and S17 after S16 (PDF paper format, which raised both bundle
+  ceilings stepwise; the older post-S16 488,794/489,500 B cli and
+  416,770/416,800 B index numbers are historical); the current post-S17 S26
+  baseline measured sizes are: `dist/cli.js` 489,823/490,500 B (677 B
+  headroom), `dist/index.js` 416,989/417,500 B (511 B headroom), compat
+  18,696/18,715 B and 300/306 B (19/6 B headroom). The 2026-12-22 UI-audit
   contract addition S26 is the third intentional default non-static report /
   client-script byte change in 0.9.0 (after S24/S25), with only 396 B client
-  headroom (16,604/17,000 B) and 706/30 B bundle headroom. The fixed
+  headroom (16,604/17,000 B) and 677/511 B bundle headroom. The fixed
   17,000 B client cap and compat ceilings still stop/report options for an
   explicit user decision if exceeded. Recorded lead budget decision under user
   autonomy (2026-12-22, with the fresh 2026-12-22 public-safe market
@@ -1397,10 +1399,13 @@ asks or a locale needs them:
   offline report (peers can lead on specific axes; the bundle ceiling is an
   engineering budget, not a market-relative requirement). S17 (PDF paper format)
   then measured before ceiling decision `dist/cli.js` 489,830 B and `dist/index.js`
-  416,996 B; reuse/compaction brought it to 489,813 B / 416,979 B, still over the
-  then-current 489,500/416,800 B ceilings, so under the recorded 2026-12-22 lead
+  416,996 B; reuse/compaction brought it to 489,813 B / 416,979 B (historical
+  pre-review-fixer), then under the recorded 2026-12-22 lead
   budget decision both ceilings were raised stepwise to `dist/cli.js` 490,500 B
-  (headroom 687 B) and `dist/index.js` 417,500 B (headroom 521 B); compat stayed
+  and `dist/index.js` 417,500 B; the S17 review fixer updated the `renderPdf`
+  JSDoc (+10 B in the preserved bundle comment), giving measured
+  `dist/cli.js` 489,823 B (headroom 677 B) and `dist/index.js` 416,989 B
+  (headroom 511 B); compat stayed
   18,696/300 B under unchanged 18,715/306 B ceilings and `CLIENT_SCRIPT` stayed
   16,604/17,000 B. The fresh 2026-12-22 public-safe market comparison found no
   peer with an equal or superset feature list and keeps the qualified

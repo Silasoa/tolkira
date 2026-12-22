@@ -87,8 +87,8 @@ async function closeBrowser(
 }
 
 /**
- * Prints report HTML to A4 PDF bytes with Chromium. Writes no file and starts
- * no server; the native print lifecycle supplies `beforeprint`.
+ * Prints report HTML to A4 or Letter PDF bytes with Chromium. Writes no file
+ * and starts no server; the native print lifecycle supplies `beforeprint`.
  */
 export async function renderPdf(
   html: string,

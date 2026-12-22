@@ -729,7 +729,7 @@ and is covered by real producer fixtures.
 ### `src/cli`
 
 - `tolkira <input...> [--out <file>] [--static] [--pdf <file>]`
-  `[--pdf-timeout <ms>] [--email <file>] [--email-limit <n>] [--email-errors] [--json] [--details]`
+  `[--pdf-format a4|letter] [--pdf-timeout <ms>] [--email <file>] [--email-limit <n>] [--email-errors] [--json] [--details]`
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
@@ -790,11 +790,14 @@ and is covered by real producer fixtures.
   the report and skips later outputs; no temporary file remains.
 - `--pdf <file>` is an output and can be the only one; the report HTML is then
   generated in memory. It composes with `--out`, `--email`, `--json`,
-  `--ci`/`--ci-out`, `--history`, `--manifest` and `--index`. `--pdf-timeout <ms>`
-  requires `--pdf` and accepts a positive integer up to 2,147,483,647; the value
-  is passed to `renderPdf` as `timeoutMs`. The PDF is written atomically after
-  the report and before the email, history, CI file, index and manifest; the
-  path is validated against inputs, the logo, `--out`, `--ci-out`, `--history`,
+  `--ci`/`--ci-out`, `--history`, `--manifest` and `--index`. `--pdf-format
+  a4|letter` selects the paper format (exact lowercase, default `a4`) and
+  requires `--pdf`; invalid or missing values exit 2 before reads or writes.
+  `--pdf-timeout <ms>` requires `--pdf` and accepts a positive integer up to
+  2,147,483,647; the value is passed to `renderPdf` as `timeoutMs`. The PDF is
+  written atomically after the report and before the email, history, CI file,
+  index and manifest; the path is validated against inputs, the logo, `--out`,
+  `--ci-out`, `--history`,
   `--email`, `--manifest`, `--index` and input directories. A
   render or write failure exits 1, names the PDF path, keeps the report and
   skips later outputs; no partial PDF remains and a raw engine error is capped at
