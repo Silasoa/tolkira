@@ -615,6 +615,12 @@ tolkira test-results/ --email email.html --locale de
   and durations are human (`12 ms`, `12.3 s`, `1 min 5 s`, `1 h 2 min`). An
   empty run and an all-unexecuted run are distinct; further failures are a
   count.
+- `--email-limit <n>` sets the failed list length: a strict integer from 1 to 50
+  (default 5) that needs `--email`; invalid, empty or missing values exit 2
+  before reads or writes. `EmailOptions.maxFailed` accepts the same 1–50 integer
+  range and default 5 and throws on invalid values. With the default 5, email
+  bytes stay unchanged (byte-identical to 0.8.0); 50 long-name rows stay under
+  100 KB.
 - `--title` sets the heading and suggested subject; `--accent` sets the top
   border even without `--out`. With `--out`, the report note names only the
   report basename and says to attach or share it separately. Without `--out`
@@ -761,18 +767,22 @@ const email = renderEmail(summary, {
   reportName: 'report.html',
   accent: '#1b5e20',
   now: new Date('2026-11-20T09:30:00.000Z'),
+  maxFailed: 10,
 });
 const pdf = await renderPdf(html, { timeoutMs: 300_000 });
 ```
 
 `renderEmail(summary, options)` is synchronous and returns the same HTML the CLI
 writes for the same summary, options and clock. `EmailOptions` has `title`,
-`locale`, `reportName`, `accent` and `now`; there is no logo option. It writes
-nothing and sends nothing. Invalid accents are ignored, an unrecognised summary
-status falls back to the `Unknown` label and colour, and an invalid `now` omits
-the generated date. The title, test names and report name are escaped; the report
-note keeps only the basename. The CLI strips control characters from its
-`Email written to` confirmation.
+`locale`, `reportName`, `accent`, `now` and `maxFailed`; there is no logo
+option. `maxFailed` is an integer from 1 to 50 (default 5, same as
+`--email-limit`); invalid values throw an error naming `maxFailed` and the
+range, and default bytes stay unchanged. It writes nothing and sends nothing.
+Invalid accents are ignored, an unrecognised summary status falls back to the
+`Unknown` label and colour, and an invalid `now` omits the generated date. The
+title, test names and report name are escaped; the report note keeps only the
+basename. The CLI strips control characters from its `Email written to`
+confirmation.
 
 `renderPdf(html, options)` returns the PDF bytes for already rendered report
 HTML. `PdfOptions` has only the optional `timeoutMs` (default five minutes). It
@@ -938,7 +948,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | slowest panel | `--slowest <n>` (strict integer 1 to 50; needs `--out` or `--pdf`; invalid or missing values exit 2 before reads/writes) | `slowest?: number` on `ReportFileOptions` for `renderReport` and `GenerateReportOptions` for `generateReport`; eligible executed, non-skipped rows only; sort `durationMs` descending, ties display URI then name; cap `n`; rank/feature/label/status/duration/source; `#scenario` anchors; `{count}` = shown rows; omitted when no eligible row; server-rendered, no new script/CSS, visible in static/print/PDF; validated before input resolution; not on `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`, `CucumberHtmlStream` or the compat shim; no-flag report bytes stay unchanged |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
-| email | `--email <file>` writes an HTML summary | `renderEmail(summary, options)` |
+| email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); no-option bytes unchanged |
 | pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline | `renderPdf(html, { timeoutMs })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |

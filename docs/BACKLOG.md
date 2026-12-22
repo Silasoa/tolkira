@@ -47,7 +47,6 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | B-023 | Email | P3 | `.eml` draft with a real subject | A user needs a ready-to-open draft or a subject that travels with the file; the HTML body cannot set one. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-024 | Email | P3 | Small capped CID or inline logo in the email | A brand requirement shows the text header is not enough and the added bytes stay inside the 100 KB budget and client limits. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-025 | Email | P3 | Build/branch/PR metadata or error snippets in the email | Recipients need triage context in the body itself, or the mail is the only artifact; `--meta` and short errors are the candidates. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
-| B-026 | Email | P3 | Configurable failed-scenario cap | Five rows are too few because the email is sent without the report, or a team asks for an Allure-style cap. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-027 | Report | P3 | Tagged PDF/accessibility | A user has an accessibility or compliance requirement for a tagged PDF or reading order; start with Chromium's `tagged` option and verify the text order with a screen reader. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-028 | Report | P3 | PDF size cap, warning or streaming | A large suite produces a PDF that exceeds a CI artifact, mail or memory limit; the five-minute deadline and print volume limits apply first. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-029 | Report | P3 | Chromium OS sandbox for PDF renders | A CI runner or container supports the Chromium OS sandbox and the PDF path processes untrusted attachments; until then the accepted `--no-sandbox` risk is documented in PDF.md. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
@@ -129,6 +128,14 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **B-026 Configurable failed-scenario cap** — resolved on 2026-12-22 in S15
+  of `ci-gate-agent-model` (meta-issue #38; Red `07fd355`): `--email-limit <n>`
+  (strict integer 1–50, default 5, requires `--email`, invalid exits 2 before
+  reads/writes) and `EmailOptions.maxFailed` (1–50, default 5, invalid throws)
+  cap the email failed list; existing localized `email.moreFailures` plural
+  covers the rest, no catalog key, default email bytes unchanged, 50 long-name
+  rows stay under 100 KB; details in
+  [`s15-evidence.md`](../openspec/changes/ci-gate-agent-model/s15-evidence.md).
 - **B-097 CodeQL test/fixture findings** — resolved on 2026-12-22 in S23 of
   `ci-gate-agent-model` (meta-issue #38; Red `8e4cc9b`, implementation
   `28144e1`/`2599899`/`b1f6589`/`6118d55`, follow-up `d5908ac`; evidence in

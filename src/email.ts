@@ -20,10 +20,11 @@ export interface EmailOptions {
   accent?: string;
   /** Generation time, labelled Generated; defaults to now. */
   now?: Date;
+  /** Failed scenarios listed; integer 1-50, defaults to 5. */
+  maxFailed?: number;
 }
 
 const DEFAULT_TITLE = 'Tolkira report';
-const MAX_FAILED = 5;
 const MAX_TEXT = 200;
 const FONT_FAMILY =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -130,7 +131,11 @@ function metricSection(summary: ReportSummary, t: Translator): string {
   return `<tr><td style="padding:0 24px 8px"><div style="padding:12px 0;border-top:1px solid #e5e7eb"><div style="font-size:13px;line-height:1.4;color:#6b7280">${escapeHtml(t.t('email.passRate'))}</div><div style="font-size:24px;line-height:1.3;font-weight:700;color:#111827">${escapeHtml(rateValue)}</div>${passRateNote}</div><div style="padding:4px 0 2px">${pills}</div><p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:#111827">${escapeHtml(countText('report.scenarioWithResults', counts.total, t, format))}</p>${emptyNote}<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;margin-top:8px"><tr>${metricCell(escapeHtml(t.t('email.features')), escapeHtml(countText('report.featureCount', summary.counts.features, t, format)))}${metricCell(escapeHtml(t.t('email.steps')), escapeHtml(countText('report.stepCount', summary.counts.steps.total, t, format)))}</tr><tr>${metricCell(escapeHtml(t.t('email.duration')), escapeHtml(humanDuration(summary.durationMs, format)))}${metricCell(escapeHtml(t.t('email.attachments')), `${escapeHtml(countText('report.attachmentCount', summary.attachments.total, t, format))}<div style="font-size:12px;line-height:1.4;color:#6b7280">${escapeHtml(countText('format.bytes', summary.attachments.bytes, t, format))}</div>`)}</tr></table></td></tr>`;
 }
 
-function failedSection(summary: ReportSummary, t: Translator): string {
+function failedSection(
+  summary: ReportSummary,
+  t: Translator,
+  maxFailed: number,
+): string {
   if (summary.scenarios.length === 0) return '';
 
   const failed = summary.scenarios.filter(
@@ -147,13 +152,13 @@ function failedSection(summary: ReportSummary, t: Translator): string {
     body = `<p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:#111827">${escapeHtml(copy)}</p>`;
   } else {
     const rows = failed
-      .slice(0, MAX_FAILED)
+      .slice(0, maxFailed)
       .map(
         (scenario) =>
           `<div style="padding:10px 0;border-top:1px solid #e5e7eb"><div style="font-size:12px;line-height:1.4;color:#6b7280;overflow-wrap:anywhere">${escapeHtml(clampText(scenario.feature))}</div><div style="font-size:14px;line-height:1.5;font-weight:600;color:#111827;overflow-wrap:anywhere">${escapeHtml(clampText(scenario.name))}</div><div style="font-size:12px;line-height:1.4;color:#6b7280">${escapeHtml(statusLabel(knownStatus(scenario.status), t))} &middot; ${escapeHtml(humanDuration(scenario.durationMs, format))}</div></div>`,
       )
       .join('');
-    const rest = failed.length - MAX_FAILED;
+    const rest = failed.length - maxFailed;
     const more =
       rest > 0
         ? `<p style="margin:8px 0 0;font-size:13px;line-height:1.5;color:#111827">${escapeHtml(countText('email.moreFailures', rest, t, format))}</p>`
@@ -182,6 +187,12 @@ export function renderEmail(
   summary: ReportSummary,
   options: EmailOptions = {},
 ): string {
+  const maxFailed = options.maxFailed === undefined ? 5 : options.maxFailed;
+  if (!Number.isInteger(maxFailed) || maxFailed < 1 || maxFailed > 50) {
+    throw new Error(
+      `Invalid maxFailed ${String(options.maxFailed)}: integer 1-50.`,
+    );
+  }
   const t = createTranslator(options.locale);
   const title = options.title ?? DEFAULT_TITLE;
   const overall = knownStatus(summary.status);
@@ -225,7 +236,7 @@ table{border-collapse:collapse}
 ${generated}
 </td></tr>
 ${metricSection(summary, t)}
-${failedSection(summary, t)}
+${failedSection(summary, t, maxFailed)}
 <tr><td style="padding:16px 24px"><p style="margin:0;font-size:13px;line-height:1.5;color:#111827;overflow-wrap:anywhere">${escapeHtml(note)}</p></td></tr>
 <tr><td style="padding:16px 24px 24px;border-top:1px solid #e5e7eb"><p style="margin:0;font-size:12px;line-height:1.5;color:#6b7280">${escapeHtml(t.t('email.footer'))}</p></td></tr>
 </table>

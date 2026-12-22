@@ -118,6 +118,7 @@ export async function writeEmail(
   prefix = 'tolkira-email-e2e-',
   locale = '',
   withReport = false,
+  extraArgs: string[] = [],
 ): Promise<EmailFile> {
   const dir = await mkdtemp(path.join(tmpdir(), prefix));
   const email = path.join(dir, 'email.html');
@@ -126,6 +127,7 @@ export async function writeEmail(
   if (report) args.push('--out', report);
   if (title) args.push('--title', title);
   if (locale) args.push('--locale', locale);
+  args.push(...extraArgs);
   let stderr = '';
   try {
     const code = await runCli(args, {

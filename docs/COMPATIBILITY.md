@@ -249,9 +249,10 @@ MCHR's `--email`/`emailReport` is a boolean and writes
 copying MCHR's bare flag exits 2. MCHR renders a 960 px Tailwind/CDN page with
 per-feature statistic cards, metadata/logo and the five **slowest** scenarios.
 Tolkira writes a 600 px inline, offline mail body with aggregate counts and the
-first five **failed** scenarios in summary order, with no per-feature cards,
-metadata or logo. MCHR and Allure 3's `mail` plugin both only generate the file
-and leave delivery to a mail step: no sending is shared, not a Tolkira
+first five **failed** scenarios in summary order by default (`--email-limit`
+1–50), with no per-feature cards, metadata or logo. MCHR and Allure 3's `mail`
+plugin both only generate the file and leave delivery to a mail step: no
+sending is shared, not a Tolkira
 difference. Attach the report separately.
 The dashboard, scenario-level history and the old folder report are not
 reproduced; history is available only as the opt-in aggregate `--history`

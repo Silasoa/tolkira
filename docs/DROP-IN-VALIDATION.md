@@ -96,6 +96,29 @@ Tolkira view carries, record that functional gap.
 | Cucumber-JVM examples | 2026-12-21 | Pass (S9 pre-release build, `0.8.0` literal) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
 | `cucumber-html-reporter@7.2.0` reference | 2026-11-20 | Content PASS | Same fixture; screenshots at 1440/390; no visual parity; old install 144 packages / 7 vulnerabilities. The 0.5 shell was not compared to CHR. |
 
+**`S15` (configurable email failed-scenario cap) host-row check (2026-12-22,
+S15 implementation tree; pre-release `0.8.0` literal).** All five required rows
+were checked on the built `dist/cli.js` with the pinned 0.8.0 host inputs reused
+from `%TEMP%\tolkira-0.8.0-host-row1` through
+`%TEMP%\tolkira-0.8.0-host-row5` (host suites, Maven and Docker were not
+re-invoked; evidence root `%TEMP%\tolkira-s15-hosts`, outputs and `results.json`
+not committed; no packed tarball, full packed matrix at S20). Six input variants
+were checked: row 1 story JSON, row 2 `out.json` and `out.ndjson`, row 3
+Playwright JSON, row 4 Surefire directory, row 5 Cucumber-JSON. All passed
+(`EMAIL ROW 1 OK` through `EMAIL ROW 5 OK`): the default API email for every
+host summary was byte-identical to the installed 0.8.0 `renderEmail` with the
+same fixed clock (row 1 4,929 B `6C807BA6…`; row 2 JSON/NDJSON 4,963 B
+`B6B4A9C8…`; row 3 4,699 B `8A43B7EE…`; row 4 4,697 B `24C37590…`; row 5
+4,476 B `17AE046C…`), and CLI runs with default email, `--email-limit 1` and
+`--email-limit 50` exited 0 with expected row counts and byte-identical `--json`
+stdout across the three runs. Host data has 1 failed scenario in rows 1–2 and 0
+in rows 3–5, so multi-row cap behavior is covered by the S15 unit/CLI tests and
+the email fixture browser spec rather than host inputs. `test/e2e/email.spec.ts`
+passed 6/6 on Chromium, Firefox and WebKit (18/18), including the 50-row
+configured list at 600 px, 320 px and 320 px at 200 % text zoom with a <100 KB
+file, all 50 rows, wrapping names, no more note, no script and no link. Host
+browser checks of the 50-row email and a packed host matrix remain S20.
+
 **`S24` (incident panel follows active filters) host-row check (2026-12-22,
 S24 implementation tree; pre-release `0.8.0` literal).** All five required rows
 were re-run with the pinned host inputs and reference outputs reused from the

@@ -514,9 +514,11 @@ and is covered by real producer fixtures.
 - Shows the title/status, generation time, attempted pass rate as a percentage
   with a full-sentence note that skipped scenarios are not attempts, every
   non-zero status plus unexecuted, counts, feature/step/duration totals and the
-  inline-attachment count labelled `Attachments in the run`, then the first five
-  failed scenarios in summary order. The empty and all-unexecuted states are
-  distinct. The heading, note and failed names wrap
+  inline-attachment count labelled `Attachments in the run`, then the first
+  `EmailOptions.maxFailed` failed scenarios in summary order (default 5, strict
+  integer 1–50, validated before rendering; invalid values throw naming
+  `maxFailed`, and the default 5 bytes stay unchanged). The empty and
+  all-unexecuted states are distinct. The heading, note and failed names wrap
   anywhere, and displayed names are capped at 200 characters with an ellipsis.
   The report note keeps only the basename, or states that no full report is
   attached.
@@ -719,7 +721,7 @@ and is covered by real producer fixtures.
 ### `src/cli`
 
 - `tolkira <input...> [--out <file>] [--static] [--pdf <file>]`
-  `[--pdf-timeout <ms>] [--email <file>] [--json] [--details]`
+  `[--pdf-timeout <ms>] [--email <file>] [--email-limit <n>] [--json] [--details]`
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
@@ -768,7 +770,11 @@ and is covered by real producer fixtures.
   path and must not collide with an input, the logo, `--out`, `--ci-out`,
   `--history`, `--pdf`, `--manifest` or `--index`, and must not be written inside an input
   directory. `--title` sets the heading/suggested subject and `--accent` the top
-  border, even standalone. The order is report, PDF, email, history, `--ci-out`,
+  border, even standalone. `--email-limit <n>` accepts a strict integer from 1 to
+  50 (default 5), requires `--email`, and invalid or missing values exit 2 before
+  reads or writes; the plan carries `emailLimit` only when supplied, and
+  `executePlan` passes `maxFailed` only when defined in both summary and
+  generate modes. The order is report, PDF, email, history, `--ci-out`,
   index, manifest, stdout. An email write failure exits 1, names the email path, keeps
   the report and skips later outputs; no temporary file remains.
 - `--pdf <file>` is an output and can be the only one; the report HTML is then

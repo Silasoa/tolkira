@@ -384,6 +384,12 @@ export async function withoutWrittenOutputs(
 }
 
 export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
+  const emailOptions = {
+    ...(plan.title === undefined ? {} : { title: plan.title }),
+    ...(plan.locale === undefined ? {} : { locale: plan.locale }),
+    ...(plan.accent === undefined ? {} : { accent: plan.accent }),
+    ...(plan.emailLimit === undefined ? {} : { maxFailed: plan.emailLimit }),
+  };
   try {
     const resolvedInputs = await withoutWrittenOutputs(
       await resolveInputFiles(plan.inputs),
@@ -420,9 +426,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
       const gate = gateState(plan, summary);
       if (plan.email !== undefined) {
         await writeEmailSummary(plan.email, summary, {
-          ...(plan.title === undefined ? {} : { title: plan.title }),
-          ...(plan.locale === undefined ? {} : { locale: plan.locale }),
-          ...(plan.accent === undefined ? {} : { accent: plan.accent }),
+          ...emailOptions,
           now: new Date(),
         });
       }
@@ -515,10 +519,8 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
     }
     if (plan.email !== undefined) {
       await writeEmailSummary(plan.email, summary, {
-        ...(plan.title === undefined ? {} : { title: plan.title }),
-        ...(plan.locale === undefined ? {} : { locale: plan.locale }),
+        ...emailOptions,
         reportName: path.basename(plan.report ?? plan.pdf ?? ''),
-        ...(plan.accent === undefined ? {} : { accent: plan.accent }),
         now: new Date(),
       });
     }

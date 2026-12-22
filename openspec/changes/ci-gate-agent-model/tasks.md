@@ -12,7 +12,10 @@ verification (S22 completed 2026-12-22; S20 remains unimplemented; no immutable-
 calls made yet). No pending user approval remains open. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
 4d53117, clarifications aad9f9d); the S24/S25 contract additions PASSed PIR +
-DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). No production
+DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). The
+S26/S27 contract additions (user 2026-12-22 audit trigger, D12) require focused
+PIR + DXR review before implementation; record the passing review commits before
+Red/code. No production
 code starts before PIR + DXR
 are green and the slice has failing tests written by the TDD-Red worker. The
 implementer
@@ -20,7 +23,9 @@ makes those tests green without deleting, skipping or loosening them and adds
 missing tests. Task IDs are labels: execution order runs §23 (S22) and §24
 (S23) after S12 and before §21 (S20), §25 (S24) after S14 (`be8ae5c`) and
 before §21 (S20), §26 (S25) after S24 (shared files/pins; no parallel S24/S25)
-and before §21 (S20), and §21 waits for S21, S22, S23, S24 and S25. Historical 2026-12-19 token-scope records in §0/§10/§11 remain as recorded;
+and before §21 (S20), §27 (S26) sequentially after S25 and before §21 (S20),
+and §28 (S27, local dev tooling, not an S20 dependency) independently/parallel
+with S26 on disjoint files; §21 waits for S21, S22, S23, S24, S25 and S26. Historical 2026-12-19 token-scope records in §0/§10/§11 remain as recorded;
 D11/S20 task 21.4 updates the current contract to allow job-scoped
 `id-token: write` additionally in the release `attest` job and
 `attestations: write` (plus upstream-verified optional `artifact-metadata:
@@ -1603,13 +1608,24 @@ body tests (no re-pin needed), and is closed.
 
 ## 15. S15 — Email configurable failure cap (B-026)
 
-- [ ] 15.1 TDD-Red: add CLI/API/email tests for `--email-limit <n>`/`maxFailed`
+- [x] 15.1 TDD-Red: add CLI/API/email tests for `--email-limit <n>`/`maxFailed`
   default 5, boundaries 1/50, invalid/missing-email usage, extra failures plural
   and omissions, long-name 50-row <100 KB budget, default email byte identity,
   locale behavior.
+  Done: Red `07fd355` (25 targeted tests; 21 failed, 4 guard passed; record
+  [`red-run-s15.md`](red-run-s15.md)).
 - [ ] 15.2 Implement option validation/render cap, update help/EMAIL/
   AGENT-INTERFACE and tests; run focused tests, browser/email host rows 1–5 or
   written exception. Review set: SCR, CR, DAR, STR, UXR; commit S15.
+  Implementation status (2026-12-22): implemented and locally verified (S15
+  25/25, focused suites, full `npm run check` 177 files / 3,894 passed / 63
+  skipped, package 100 entries, email e2e 18/18, full e2e 654 passed / 12
+  skipped with 6 unrelated Firefox clipboard timeouts that pass 9/9 in
+  isolation, host rows 1–5, hygiene, audit; bundles 487,391/415,483 B within
+  487,500/416,800 B; strict OpenSpec valid in an isolated S15 tree (the
+  concurrent S26/S27 uncommitted contract edit was not touched/staged); details
+  in [`s15-evidence.md`](s15-evidence.md)); reviews pending (SCR, CR, DAR, STR,
+  UXR), task stays open until reviews pass.
 
 ## 16. S16 — Email opt-in error snippets (B-025 subset)
 
@@ -1685,15 +1701,19 @@ body tests (no re-pin needed), and is closed.
   98), compat 18,696/300 B (ceilings 18,715/306); S20 re-baselines final
   sizes.
 
-## 21. S20 — Release preparation — only after all slices including S21, S22, S23, S24 and S25 are reviewed and green
+## 21. S20 — Release preparation — only after all slices including S21, S22, S23, S24, S25 and S26 are reviewed and green
 
-Task-ID note: execution order runs §23 (S22), §24 (S23), §25 (S24) and §26
-(S25) before this §21 (S20); S14 landed at `be8ae5c`, S24 runs after S14 and
-S25 runs sequentially after S24 (shared files/pins; no parallel S24/S25), and
-§21 waits for S21, S22, S23, S24 and S25 green and reviewed. PIR and DXR blind
+Task-ID note: execution order runs §23 (S22), §24 (S23), §25 (S24), §26
+(S25) and §27 (S26) before this §21 (S20); S27 is independent local dev
+tooling in §28 and is **not** an S20 dependency (note availability if landed);
+S14 landed at `be8ae5c`, S24 runs after S14, S25 runs sequentially after S24
+and S26 runs sequentially after S25 (shared files/pins; no parallel S24/S25 or
+S25/S26), and §21 waits for S21, S22, S23, S24, S25 and S26 green and
+reviewed. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
 4d53117, clarifications aad9f9d); the S24/S25 contract additions PASSed PIR +
-DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). The 2026-12-22 user approvals allowed B-097
+DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). The S26/S27
+contract additions require their own PIR + DXR review before code. The 2026-12-22 user approvals allowed B-097
 golden-fixture dismissals in S23 only after test-code fixes and verification
 (executed on 2026-12-22 in S23: 12 alerts dismissed and read back), and
 enable GitHub immutable releases in S20 only after release-workflow
@@ -1753,7 +1773,8 @@ verified on 2026-12-22).
   intentional default changes and opt-in flags including B-085 flattened
   history I/O error details (read + stored-schema write-peek) and the S22
   property-test/S23 CodeQL-test-hygiene/S24 incident-filter/S25 collapsible
-  incident-panel outcomes); verify/update
+  incident-panel/S26 client UI bug-fix outcomes; mention S27 dev tooling
+  availability if landed, not in changelog); verify/update
   `THIRD-PARTY-NOTICES.md` only if bundled dependencies changed; update
   `docs/BACKLOG.md` resolutions, partials and deferred-with-trigger entries
   (including the "Incident panel UX follow-ups" entry: record the S24

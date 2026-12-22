@@ -11,10 +11,10 @@ import {
   parseCliArgs,
   parseFailOn,
   parseHistoryLimit,
+  parseLimit,
   parseMaxSize,
   parseMetadata,
   parsePdfTimeout,
-  parseSlowest,
   type FailOnStatus,
 } from './args.js';
 import { readLogo } from './logo.js';
@@ -43,6 +43,7 @@ interface CliOptions {
   static: boolean;
   pdfTimeout?: number;
   historyLimit?: number;
+  emailLimit?: number;
   meta?: string[];
   maxSize?: string;
   accent?: string;
@@ -103,6 +104,8 @@ export interface CliPlan {
   maxSizeMb: number;
   pdfTimeout?: number;
   historyLimit?: number;
+  /** Email failed-scenario cap; absent when the flag is absent. */
+  emailLimit?: number;
   /** Declared file order, stdout excluded. */
   writes: readonly CliOutputKind[];
   /** Who owns stdout, and which confirmations print when it is free. */
@@ -189,8 +192,10 @@ export function planOptions(argv: string[]): CliOptionsResult {
   }
 
   let slowest: number | undefined;
+  let emailLimit: number | undefined;
   try {
-    slowest = parseSlowest(parsed.values.slowest);
+    slowest = parseLimit(parsed.values.slowest, '--slowest');
+    emailLimit = parseLimit(parsed.values['email-limit'], '--email-limit');
   } catch (error) {
     return fromError(error);
   }
@@ -199,6 +204,9 @@ export function planOptions(argv: string[]): CliOptionsResult {
   }
 
   if (email === '') return fail('--email requires a file path');
+  if (emailLimit !== undefined && email === undefined) {
+    return fail('--email-limit requires --email');
+  }
 
   let locale: string | undefined;
   if (parsed.values.locale !== undefined) {
@@ -321,6 +329,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (locale !== undefined) options.locale = locale;
   if (pdfTimeout !== undefined) options.pdfTimeout = pdfTimeout;
   if (historyLimit !== undefined) options.historyLimit = historyLimit;
+  if (emailLimit !== undefined) options.emailLimit = emailLimit;
   if (parsed.values.meta !== undefined) options.meta = parsed.values.meta;
   if (parsed.values['max-size'] !== undefined) {
     options.maxSize = parsed.values['max-size'];
@@ -558,6 +567,9 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (options.pdfTimeout !== undefined) plan.pdfTimeout = options.pdfTimeout;
   if (options.historyLimit !== undefined) {
     plan.historyLimit = options.historyLimit;
+  }
+  if (options.emailLimit !== undefined) {
+    plan.emailLimit = options.emailLimit;
   }
   return { ok: true, action: { kind: 'run', plan } };
 }

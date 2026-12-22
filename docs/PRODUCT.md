@@ -234,10 +234,14 @@ it. The gap is the combination.
 - Opt-in `--email <file>` writes one self-contained HTML mail body from the
   summary: title/status, attempted pass rate (percentage with a full-sentence
   note), every non-zero status plus unexecuted, counts, duration, inline
-  attachments and the first five failed scenarios in summary order. It follows
-  `--locale`, names the report basename or states that no full report is attached, has no image,
-  script, link or remote asset, keeps a standard summary under 100 KB and never
-  sends mail. The full report, when generated, is attached or shared separately.
+  attachments and the first five failed scenarios in summary order by default.
+  `--email-limit <n>` / `EmailOptions.maxFailed` configure that failed-scenario
+  cap from 1 to 50 (default 5; `--email-limit` needs `--email`), with default
+  bytes unchanged and 50 long-name rows still under the 100 KB budget. It
+  follows `--locale`, names the report basename or states that no full report is
+  attached, has no image, script, link or remote asset, keeps a standard summary
+  under 100 KB and never sends mail. The full report, when generated, is
+  attached or shared separately.
 
 ### Deferred and later
 
@@ -249,8 +253,7 @@ it. The gap is the combination.
   paper (B-030); landscape is unscheduled. The Chromium engine and the A4 archive
   are available.
 - An `.eml` draft with a real subject (B-023), a capped logo (B-024), optional
-  metadata or error snippets (B-025) and a configurable failed-scenario cap
-  (B-026).
+  metadata or error snippets (B-025).
 - Deeper dashboard and custom themes.
 
 ### Non-goals

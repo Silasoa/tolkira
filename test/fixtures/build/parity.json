@@ -1,5 +1,5 @@
 {
-  "baseline": "0.8.0 release tree at 4248020 with version literal 0.8.0",
+  "baseline": "0.8.0 release tree at 4248020 with version literal 0.8.0; S15 adds EmailOptions.maxFailed",
   "tarballEntries": [
     "DESIGN.md",
     "GLOSSARY.md",
@@ -188,7 +188,7 @@
   "declarationCount": 74,
   "declarationManifest": {
     "algorithm": "POSIX-normalized dist-relative paths, sorted \"<path> <sha256>\" lines joined by newline, no trailing newline, UTF-8 SHA-256",
-    "sha256": "e5c0bc04b449810e6dfe2ac2d6bc3da4b8a5704e85946bca53933049dccb0e78"
+    "sha256": "7a3edaecc04cc948cf5b86cd941874120b382c12b76a589685ed528ee7ed25c2"
   },
   "declarationHashes": {
     "dist/artifacts.d.ts": "5ba24f8d583c8b5238c453b36d3102cdb3b51a46bf9580d3060d7c9c6a29ca5f",
@@ -198,16 +198,16 @@
     "dist/capabilities.d.ts": "e6831350421f12238dafc73cc06c349f53d387cdeda5ca914af70ecaa31f81a4",
     "dist/ci.d.ts": "6f08c01b0eeb3357c7d688353a73a3d9d7bcfdfcbcdabb0e894f7ea74df6b4f3",
     "dist/cli.d.ts": "39d03902f3d8d90a6f062ffc7baf8814699b465be3aae4ffe282ee60291b2667",
-    "dist/cli/args.d.ts": "be1feff12ea46d9b11d3dc55b7fb4863f212ad593fd0cb9907d3c03667a8db75",
+    "dist/cli/args.d.ts": "662d35b4c6ff209081b05e55f43c21a31d375513863c681c955b30c57c2209bd",
     "dist/cli/execute.d.ts": "6b5e1189fdcff9c220a010444c4f212800e1715a9e5f0fe821533d4675517de0",
     "dist/cli/logo.d.ts": "82b78db6f5ef453ddf271529bbdd82b9c7a780c9c1a3936170c72db2bf7c9ed4",
     "dist/cli/paths.d.ts": "48cc5382414d0a2d9e880758ced9ddf4ebc2a042ea2153d564e10d94ae103933",
-    "dist/cli/plan.d.ts": "ffdbf50ce8605a4183bc0ce8b5ff18bc4bc7a1901f2e066eb27ed6fafa25b3e1",
+    "dist/cli/plan.d.ts": "21596e8069b2390475e2ecdd6b1876d65c0079d5b94a7fd468016f8e889bdf30",
     "dist/compat/cucumber-html-reporter.d.cts": "eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd",
     "dist/compat/cucumber-html-reporter.d.ts": "cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723",
     "dist/compat/options.d.ts": "44dc226314353a3cbb75ab18e32f34d44052f95e7ab4cf35483afacc323b6384",
     "dist/display-path.d.ts": "24047463be712d275c17290b1ee76208dca6a4f72ce38707289e4c88f23e87ed",
-    "dist/email.d.ts": "bee7fadf4a8330f31a4395e94059225f74a6a14d869b18eb0b0a54a25a2934f8",
+    "dist/email.d.ts": "abe77a55507be88d6fe53c4e15628bf129d019a088dd6971e928c4f97e9532f3",
     "dist/history.d.ts": "919014a36e1a609d1521cedc20e6d810b7277abf7a5959fcfc53d8e7c0de2c8c",
     "dist/i18n/catalogs.d.ts": "aaeec50a56fa15b12fb3dae96d2c7b06cfb2bf2ec0d27b9c23fb86481cc2cac1",
     "dist/index.d.ts": "1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d",

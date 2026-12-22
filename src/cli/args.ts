@@ -24,15 +24,18 @@ const FAIL_ON_STATUS_SET: ReadonlySet<string> = new Set<string>(
 );
 
 // parseArgs refuses a dash-prefixed value for a following string option as
-// ambiguous; keep --slowest validation in one place by using the equals form.
-function normalizeSlowestValue(argv: string[]): string[] {
+// ambiguous; normalize those values to the equals form so validation names them.
+function normalizeDashValues(argv: string[]): string[] {
   const normalized: string[] = [];
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === undefined) continue;
     const next = argv[index + 1];
-    if (arg === '--slowest' && next !== undefined && next.startsWith('-')) {
-      normalized.push(`--slowest=${next}`);
+    if (
+      (arg === '--slowest' || arg === '--email-limit') &&
+      next?.startsWith('-')
+    ) {
+      normalized.push(`${arg}=${next}`);
       index += 1;
     } else {
       normalized.push(arg);
@@ -43,7 +46,7 @@ function normalizeSlowestValue(argv: string[]): string[] {
 
 export function parseCliArgs(argv: string[]) {
   return parseArgs({
-    args: normalizeSlowestValue(argv),
+    args: normalizeDashValues(argv),
     allowPositionals: true,
     options: {
       out: { type: 'string', short: 'o' },
@@ -51,6 +54,7 @@ export function parseCliArgs(argv: string[]) {
       pdf: { type: 'string' },
       'pdf-timeout': { type: 'string' },
       email: { type: 'string' },
+      'email-limit': { type: 'string' },
       title: { type: 'string' },
       locale: { type: 'string' },
       meta: { type: 'string', multiple: true },
@@ -126,13 +130,14 @@ export function parseHistoryLimit(
   return Number(value);
 }
 
-export function parseSlowest(value: string | undefined): number | undefined {
+export function parseLimit(
+  value: string | undefined,
+  flag: '--slowest' | '--email-limit',
+): number | undefined {
   if (value === undefined) return undefined;
   // Leading zeros, signs, fractions, whitespace and exponents are usage errors.
   if (!/^[1-9]\d*$/.test(value) || Number(value) > 50) {
-    throw new Error(
-      `Invalid --slowest "${oneLine(value)}". Use an integer from 1 to 50.`,
-    );
+    throw new Error(`Invalid ${flag} "${oneLine(value)}". Use integer 1-50.`);
   }
   return Number(value);
 }

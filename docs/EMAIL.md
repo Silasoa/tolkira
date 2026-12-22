@@ -16,6 +16,9 @@ tolkira test-results/ --out report.html --email email.html
 # Email as the only output; it states that no full report is attached
 tolkira test-results/ --email email.html
 
+# List up to ten failed scenarios instead of the default five
+tolkira test-results/ --email email.html --email-limit 10
+
 # Email plus machine output; stdout stays JSON only
 tolkira test-results/ --out report.html --email email.html --json > summary.json
 
@@ -47,6 +50,14 @@ build name therefore carries it into the email.
 `--email` even without `--out`; `--pdf` is the other report-like output that
 accepts `--locale`. With only `--json` or `--ci`, it remains a usage
 error, and the CLI, JSON and CI text stay English.
+
+`--email-limit <n>` sets how many failed scenarios the email lists. It accepts
+only a strict decimal integer from 1 to 50 (default 5), needs `--email`, and an
+invalid, missing or non-positive value exits 2 before any input is read or
+output written. Library callers use `EmailOptions.maxFailed` with the same
+1–50 integer range and default 5; an invalid value throws an error naming
+`maxFailed`. With the default 5 the email bytes are unchanged (byte-identical
+to 0.8.0), and even 50 rows with long names stay under the 100 KB budget.
 
 The email path is validated like the other outputs. It must not be empty, must
 not collide with an input, the logo, `--out`, `--ci-out`, `--history`, `--pdf`,
@@ -87,6 +98,7 @@ const html = renderEmail(summary, {
 | `reportName` | Full report name; only the basename reaches the note |
 | `accent` | Hex colour validated with the report rule; invalid values are ignored |
 | `now` | Generation time, labelled `Generated`; default current time |
+| `maxFailed` | Failed scenarios listed; integer 1 to 50, default 5 |
 
 `renderEmail` writes nothing, sends nothing and makes no request. An unrecognised
 summary status falls back to the localized `Unknown` label and colour, an invalid
@@ -114,7 +126,8 @@ and mail clients clip or strip it.
   run`. English digits are grouped (`8,509 bytes`) and durations are human
   (`12 ms`, `12.3 s`, `1 min 5 s`, `1 h 2 min`); the report helpers and the JSON
   summary keep their existing numbers.
-- The first five failed scenarios in summary order, with feature, scenario name,
+- The first five failed scenarios in summary order by default (or the first
+  `--email-limit <n>` / `maxFailed` from 1 to 50), with feature, scenario name,
   status and duration. The heading, note and failed names wrap anywhere, and
   displayed feature, scenario and report-name strings are capped at 200
   characters with an ellipsis, so one hostile name cannot break the layout or the
@@ -126,16 +139,17 @@ and mail clients clip or strip it.
   `No scenarios in this run.`
 - A report note and the footer.
 
-The **top-five rule** keeps the body small and stable: the report carries the
+The **top-five default** keeps the body small and stable: the report carries the
 detail when it is attached, so five rows are enough to decide what to open first.
-The rows are the first five failed scenarios in summary order, not the five
-slowest and not a per-feature table. The cap is fixed; it is not a CLI option.
+The rows are the first failed scenarios in summary order, not the slowest and
+not a per-feature table. `--email-limit <n>` / `maxFailed` raises or lowers the
+cap from 1 to 50; the default 5 is unchanged.
 
 Allure 3's `mail` plugin takes a different trade-off: it links the hosted report,
 lists up to 20 failed or broken scenarios and adds short errors. Tolkira has no
-link (the email is offline and carries no URL), caps the list at five to keep the
-mail small, and keeps error text out to avoid leaking failure messages and
-secret material. A configurable cap and short snippets are B-026 and B-025.
+link (the email is offline and carries no URL), keeps the default list at five
+to keep the mail small, and keeps error text out to avoid leaking failure
+messages and secret material. Short error snippets remain B-025.
 
 With `--out`, the report note names only the basename (`report.html`) and asks
 the recipient to attach or share it separately. No directory, absolute path or
@@ -188,9 +202,9 @@ catalog rules.
   styles plus a small `<style>` block that applies below 480 px. A 600 px view
   keeps the 2 by 2 metric grid; narrower views stack it. Real clients
   differ in CSS support; the table carries the layout when `<style>` is stripped.
-- Gmail clips large HTML bodies at about 102 KB. A standard summary stays well
-  under 100 KB because it lists five failures, not every scenario, and caps long
-  names.
+- Gmail clips large HTML bodies at about 102 KB. A standard summary stays under
+  100 KB because it lists at most 50 failures (default 5), not every scenario,
+  and caps long names.
 - Images are often blocked; the email has no image at all, so it renders
   completely without them.
 - There is no hidden preheader. A pasted or attached body often
@@ -271,5 +285,5 @@ generic SMTP step and attach the same files.
 - **`--meta` in the email:** not included; build/branch/PR metadata or short
   error snippets are B-025.
 - **Hidden preheader:** deferred with `.eml` or a sending path, not impossible.
-- **Error snippets or a configurable failed-scenario cap:** B-026; the report has
-  the detail.
+- **Error snippets:** B-025; the report has the detail. The failed-scenario cap
+  is configurable with `--email-limit <n>` / `maxFailed` (1 to 50, default 5).

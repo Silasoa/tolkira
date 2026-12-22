@@ -677,7 +677,8 @@ Tolkira rejects it too: the CLI exits 2 and the API throws. MCHR's `--email` is 
 boolean that writes `reportPath/email-report.html`; Tolkira's `--email` takes a
 required file path, so a copied bare flag exits 2. MCHR shows per-feature cards
 and the five slowest scenarios; Tolkira shows aggregate counts and the first five
-failed scenarios in summary order, with no per-feature table, metadata or logo.
+failed scenarios in summary order by default (`--email-limit` 1–50), with no
+per-feature table, metadata or logo.
 Both MCHR and Allure's mail plugin only generate a file and never send, so the
 no-sending boundary is shared. MCHR's dashboard and folder report are not
 reproduced. History is only the opt-in aggregate sidecar described above; there

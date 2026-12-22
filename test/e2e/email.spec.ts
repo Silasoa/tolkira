@@ -233,3 +233,92 @@ test('caps and wraps long names at 320 px', async ({ page }) => {
   expect(['anywhere', 'break-word']).toContain(wrap);
   expect(await page.locator('script').count(), 'scripts').toBe(0);
 });
+
+test('wraps a 50-row configured failed list at 320 px and 200% text', async ({
+  page,
+}) => {
+  const scenarios = Array.from({ length: 50 }, (_, index) => {
+    const number = String(index + 1).padStart(2, '0');
+    return {
+      keyword: 'Scenario',
+      type: 'scenario',
+      name: `Failure ${number} ${'S'.repeat(240)}`,
+      line: index + 3,
+      steps: [
+        {
+          keyword: 'Given ',
+          name: 'failing step',
+          result: { status: 'failed', duration: 1_000_000_000 },
+        },
+      ],
+    };
+  });
+  const input = await writeInput(
+    'email-limit-50.json',
+    JSON.stringify([
+      {
+        uri: 'features/email-limit-50.feature',
+        name: `Email limit feature ${'F'.repeat(240)}`,
+        keyword: 'Feature',
+        elements: scenarios,
+      },
+    ]),
+  );
+  let file: EmailFile | undefined;
+  try {
+    file = await writeEmail(
+      [input.file],
+      '50 failed rows',
+      'tolkira-email-limit-50-',
+      '',
+      false,
+      ['--email-limit', '50'],
+    );
+    const html = await readFile(file.email, 'utf8');
+    expect(Buffer.byteLength(html, 'utf8')).toBeLessThan(100 * 1024);
+    expect(html).not.toMatch(/more failed scenario/i);
+
+    for (const width of [600, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(reportUrl(file.email));
+      if (width === 320) {
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '32px';
+        });
+      }
+      expect(
+        await pageOverflow(page),
+        `${width}px overflow`,
+      ).toBeLessThanOrEqual(1);
+      const text = await page.locator('body').innerText();
+      for (let number = 1; number <= 50; number += 1) {
+        expect(text, `Failure ${String(number).padStart(2, '0')}`).toContain(
+          `Failure ${String(number).padStart(2, '0')} `,
+        );
+      }
+      expect(text.match(/Failed ·/g), `${width}px failed rows`).toHaveLength(
+        50,
+      );
+      expect(text).not.toMatch(/more failed scenario/i);
+      expect(text).toContain('…');
+
+      const wrapped = await page
+        .locator('div[style*="overflow-wrap:anywhere"]')
+        .evaluateAll((elements) =>
+          elements.map((element) => getComputedStyle(element).overflowWrap),
+        );
+      expect(
+        wrapped.length,
+        `${width}px wrapping cells`,
+      ).toBeGreaterThanOrEqual(100);
+      expect(
+        wrapped.every((value) => ['anywhere', 'break-word'].includes(value)),
+      ).toBe(true);
+      expect(await page.locator('script').count(), 'scripts').toBe(0);
+      expect(await page.locator('a[href]').count(), 'links').toBe(0);
+    }
+  } finally {
+    if (file) await removeReport(file.dir);
+    await removeReport(input.dir);
+  }
+});
