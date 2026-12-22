@@ -111,3 +111,36 @@ a report before it leaves the machine or workspace that produced it.
 
 Tolkira does not send telemetry and does not make network requests. A report
 should remain fully offline.
+
+## Code scanning
+
+`.github/workflows/codeql.yml` is the committed CodeQL advanced configuration
+(workflow name `CodeQL`). It analyzes `javascript-typescript` and `actions`
+with the `security-and-quality` query suite and `build-mode: none` on pushes
+and pull requests to `main`, a weekly Monday schedule and manual dispatch.
+Top-level permissions are `contents: read`; the single analysis job receives
+`contents: read`, `security-events: write` and `actions: read`, and the
+workflow has no secret references, `NPM_TOKEN` or `id-token: write`. Actions
+are SHA-pinned (`actions/checkout` v7.0.1, `github/codeql-action` v4.39.7),
+checkouts set `persist-credentials: false`, and the CI `workflows` job runs
+actionlint and zizmor over every workflow. The weekly schedule intentionally
+overrides the no-new-weekly-job preference in `docs/BACKLOG.md` B-073 (user
+decision 2026-12-19); S20 records the update. Results appear under
+**Security > Code scanning**.
+
+GitHub CodeQL default setup and the committed advanced workflow cannot coexist.
+Default setup is a repository setting outside version control: at the S10
+landing (2026-12-22) `GET /repos/Silasoa/tolkira/code-scanning/default-setup`
+reported `state: configured` (`languages: actions, javascript,
+javascript-typescript, typescript`, `query_suite: default`, `schedule: weekly`,
+`updated_at: 2026-12-19T17:13:36Z`). A repository owner must disable default
+setup before relying on the workflow: in repository **Settings > Security and
+quality > Advanced Security > CodeQL analysis**, choose **Switch to advanced**
+then **Disable CodeQL**, or call `PATCH
+/repos/Silasoa/tolkira/code-scanning/default-setup` with
+`{"state":"not-configured"}` using an admin-scoped token. The workflow does
+not change that setting automatically, and merging the workflow does not
+confirm the switch. Until the owner confirms default setup is disabled,
+default setup remains the active scan and existing default-setup alerts #1
+(SVG logo ReDoS, fixed by S7) and #3 (`inlineScriptHashes` end-tag regex,
+fixed by S21) persist until those slices land.

@@ -67,6 +67,22 @@ job is the authoritative proof. `npm run bench:ansi`
 measures `stripAnsi` on fixed message corpora and fails on the 500 ms production
 budget.
 
+Code scanning uses the committed CodeQL advanced configuration in
+`.github/workflows/codeql.yml` (`javascript-typescript` and `actions`,
+`security-and-quality`, `build-mode: none`, push/pull request to `main`, a
+weekly Monday schedule and `workflow_dispatch`).
+`test/workflow-config.test.ts` scans every YAML workflow for 40-hex action pins
+with version comments, checkout `persist-credentials: false`, least-privilege
+permissions and approved secret/token scopes. If GitHub default setup is
+configured for the repository, a repository owner must disable it in
+**Settings > Security and quality > Advanced Security > CodeQL analysis**
+(**Switch to advanced** then **Disable CodeQL**) or with `PATCH
+/repos/Silasoa/tolkira/code-scanning/default-setup` (`{"state":"not-configured"}`)
+before relying on the workflow; default setup and advanced configuration cannot
+coexist. Alerts appear under **Security > Code scanning**. The weekly schedule
+intentionally overrides B-073's no-new-weekly-job preference; see `SECURITY.md`
+and `docs/BACKLOG.md`.
+
 ## Pull requests
 
 - Keep the change focused; one change per PR.

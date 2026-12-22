@@ -1074,6 +1074,21 @@ Test names, metadata, file names and attachments are untrusted input.
 - `npm run check` runs i18n:check, assets, typecheck, lint, lint:dead,
   format:check, build and the coverage suite, in that order; CI and the release
   workflow call it unchanged.
+- CI security tooling: `.github/workflows/codeql.yml` is the committed CodeQL
+  advanced configuration (`javascript-typescript` and `actions`,
+  `security-and-quality`, `build-mode: none`) on push and pull requests to
+  `main`, a weekly Monday schedule and `workflow_dispatch`; top-level
+  `contents: read`, job `contents: read`/`security-events: write`/`actions:
+  read`, no secrets or `id-token`, and verified SHA pins (`actions/checkout`
+  v7.0.1, `github/codeql-action` v4.39.7). The weekly schedule is the recorded
+  B-073 override (S20 updates B-073); alerts appear under **Security > Code
+  scanning**. GitHub default setup is a repository setting outside version
+  control and cannot coexist with the advanced workflow, so an owner must
+  disable it before relying on the workflow (see `SECURITY.md`); existing
+  default-setup alerts #1 (fixed by S7) and #3 (fixed by S21) persist until
+  those slices land. `test/workflow-config.test.ts` scans every workflow for
+  pins, checkout credentials, permissions and approved secret/token scopes; the
+  CI `workflows` job runs actionlint 1.7.12 and zizmor 1.33.1.
 - The package surface is checked from the packed tarball: `npm run
   package:check` builds, packs once, validates the required, unexpected and
   forbidden paths, then runs `publint --strict` and `attw` with the node16
