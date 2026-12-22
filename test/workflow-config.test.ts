@@ -249,71 +249,177 @@ function isCommentOrBlank(line: string): boolean {
   return trimmed === '' || trimmed.startsWith('#');
 }
 
-// Strip a YAML comment without touching '#' inside quoted scalars.
-function stripYamlComment(line: string): string {
-  let single = false;
-  let double = false;
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index] ?? '';
-    if (single) {
-      if (char === "'") {
-        if (line[index + 1] === "'") index += 1;
-        else single = false;
-      }
-      continue;
-    }
-    if (double) {
-      if (char === '\\') index += 1;
-      else if (char === '"') double = false;
-      continue;
-    }
-    if (char === "'") {
-      single = true;
-      continue;
-    }
-    if (char === '"') {
-      double = true;
-      continue;
-    }
-    if (char === '#' && (index === 0 || /\s/.test(line[index - 1] ?? ''))) {
-      return line.slice(0, index).replace(/\s+$/, '');
-    }
-  }
-  return line;
+type QuoteKind = 'single' | 'double';
+
+interface YamlLexState {
+  quote: QuoteKind | null;
+  expressionOpen: boolean;
 }
 
-// Double-quoted YAML scalars decode backslash escapes; fail closed instead of
-// decoding, because escaped text can hide guarded keywords and action refs.
-function hasEscapedDoubleQuotedScalar(text: string): boolean {
-  let single = false;
-  let double = false;
-  let escaped = false;
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index] ?? '';
-    if (single) {
-      if (char === "'") {
-        if (text[index + 1] === "'") index += 1;
-        else single = false;
-      }
+interface YamlLineLex {
+  code: string;
+  continuation: boolean;
+  escapedDoubleQuoted: boolean;
+  unclosedQuote: boolean;
+  unclosedExpression: boolean;
+}
+
+function scanExpressions(
+  code: string,
+  openAtStart: boolean,
+): { openAtEnd: boolean; unclosed: boolean } {
+  let open = openAtStart;
+  let index = 0;
+  while (index < code.length) {
+    if (open) {
+      const close = code.indexOf('}}', index);
+      if (close === -1) return { openAtEnd: true, unclosed: false };
+      open = false;
+      index = close + 2;
       continue;
     }
-    if (double) {
-      if (char === '\\') {
-        escaped = true;
-        index += 1;
-      } else if (char === '"') {
-        double = false;
-        if (escaped) return true;
-      }
-      continue;
-    }
-    if (char === "'") single = true;
-    else if (char === '"') {
-      double = true;
-      escaped = false;
-    }
+    const start = code.indexOf('${{', index);
+    if (start === -1) return { openAtEnd: false, unclosed: false };
+    const close = code.indexOf('}}', start + 3);
+    if (close === -1) return { openAtEnd: true, unclosed: true };
+    index = close + 2;
   }
-  return double && escaped;
+  return { openAtEnd: open, unclosed: false };
+}
+
+// Track YAML quote and ${{ expression state across lines. Quotes only open at
+// scalar-start boundaries so apostrophes and quotes inside plain scalars stay
+// literal. Multiline quotes/expressions are carried for scanning and rejected
+// fail-closed by the caller.
+function scanYamlLine(
+  line: string,
+  state: YamlLexState,
+): { lex: YamlLineLex; next: YamlLexState } {
+  const startedInQuote = state.quote !== null;
+  const startedInExpression = state.expressionOpen;
+  const continuation = startedInQuote || startedInExpression;
+  // Plain continuation of an unclosed expression is raw content, not YAML comments.
+  const rawContinuation = startedInExpression && !startedInQuote;
+  let quote = state.quote;
+  let atScalarStart = !continuation;
+  let openedQuoteOnLine = false;
+  let escapedDoubleQuoted = false;
+  let codeEnd = line.length;
+  let index = 0;
+  while (index < line.length) {
+    const char = line[index] ?? '';
+    if (quote === 'single') {
+      if (char === "'") {
+        if (line[index + 1] === "'") {
+          index += 2;
+          continue;
+        }
+        quote = null;
+        atScalarStart = false;
+      }
+      index += 1;
+      continue;
+    }
+    if (quote === 'double') {
+      if (char === '\\') {
+        escapedDoubleQuoted = true;
+        index += 2;
+        continue;
+      }
+      if (char === '"') {
+        quote = null;
+        atScalarStart = false;
+      }
+      index += 1;
+      continue;
+    }
+    if (
+      !rawContinuation &&
+      char === '#' &&
+      (index === 0 || /\s/.test(line[index - 1] ?? ''))
+    ) {
+      codeEnd = index;
+      break;
+    }
+    if (atScalarStart) {
+      if (/\s/.test(char)) {
+        index += 1;
+        continue;
+      }
+      if (
+        char === '-' &&
+        (index + 1 === line.length || /\s/.test(line[index + 1] ?? ''))
+      ) {
+        index += 1;
+        continue;
+      }
+      if (char === "'" || char === '"') {
+        quote = char === "'" ? 'single' : 'double';
+        openedQuoteOnLine = true;
+        index += 1;
+        continue;
+      }
+      if (char === '{' || char === '[' || char === ',') {
+        index += 1;
+        continue;
+      }
+      atScalarStart = false;
+      index += 1;
+      continue;
+    }
+    if (
+      char === ':' &&
+      (index + 1 === line.length || /\s/.test(line[index + 1] ?? ''))
+    ) {
+      atScalarStart = true;
+      index += 1;
+      continue;
+    }
+    if (char === '{' || char === '[' || char === ',') {
+      atScalarStart = true;
+      index += 1;
+      continue;
+    }
+    index += 1;
+  }
+  const code = line.slice(0, codeEnd);
+  const expression = scanExpressions(code, startedInExpression);
+  return {
+    lex: {
+      code,
+      continuation,
+      escapedDoubleQuoted,
+      unclosedQuote: quote !== null && openedQuoteOnLine,
+      unclosedExpression: expression.unclosed,
+    },
+    next: { quote, expressionOpen: expression.openAtEnd },
+  };
+}
+
+// Strip a YAML comment without touching '#' inside quoted scalars.
+function stripYamlComment(line: string): string {
+  return scanYamlLine(line, { quote: null, expressionOpen: false }).lex.code;
+}
+
+function analyzeYamlLines(
+  lines: string[],
+  scalarMask: boolean[],
+): YamlLineLex[] {
+  let state: YamlLexState = { quote: null, expressionOpen: false };
+  return lines.map((line, index) => {
+    if (scalarMask[index]) {
+      return {
+        code: line,
+        continuation: false,
+        escapedDoubleQuoted: false,
+        unclosedQuote: false,
+        unclosedExpression: false,
+      };
+    }
+    const scanned = scanYamlLine(line, state);
+    state = scanned.next;
+    return scanned.lex;
+  });
 }
 
 const mappingKeyPattern =
@@ -926,6 +1032,7 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
   const violations: WorkflowViolation[] = [];
   const lines = workflow.split(/\r?\n/);
   const scalarMask = blockScalarMask(lines);
+  const lineLex = analyzeYamlLines(lines, scalarMask);
   const { jobs, problems } = parseJobsDetailed(workflow);
   const unparsedLines = new Set<number>();
   for (const problem of problems) {
@@ -946,7 +1053,12 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
     const masked = scalarMask[index] ?? false;
-    const code = masked ? line : stripYamlComment(line);
+    const lexical = lineLex[index];
+    const code = masked ? line : (lexical?.code ?? line);
+    const continuation = !masked && (lexical?.continuation ?? false);
+    const actionable = masked
+      ? !isCommentOrBlank(line)
+      : continuation || !isCommentOrBlank(line);
     const blockUses = !masked && /^\s*(?:-\s*)?uses\s*:\s+/.test(line);
     if (
       !masked &&
@@ -962,7 +1074,7 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
       });
     }
 
-    if (!isCommentOrBlank(line)) {
+    if (actionable) {
       if (masked) {
         if (/^\s*(?:-\s*)?["']?uses["']?\s*:/.test(line)) {
           addUnparsed(
@@ -1003,10 +1115,22 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
             index + 1,
             `escaped quoted mapping key is not supported: ${line.trim()}`,
           );
-        } else if (hasEscapedDoubleQuotedScalar(code)) {
+        } else if (lexical?.escapedDoubleQuoted) {
           addUnparsed(
             index + 1,
             `escaped double-quoted scalar is not supported: ${line.trim()}`,
+          );
+        }
+        if (lexical?.unclosedQuote) {
+          addUnparsed(
+            index + 1,
+            `unterminated quoted scalar is not supported: ${line.trim()}`,
+          );
+        }
+        if (lexical?.unclosedExpression) {
+          addUnparsed(
+            index + 1,
+            `unclosed expression is not supported: ${line.trim()}`,
           );
         }
         const flowOn = /^\s*(?:-\s*)?(?:"on"|'on'|on)\s*:\s*[[{]/.test(code);
@@ -1087,8 +1211,8 @@ function scanWorkflow(file: string, workflow: string): WorkflowViolation[] {
       }
     }
     if (
-      (masked || !isCommentOrBlank(line)) &&
-      /\bsecrets\s*(?:\.|\[|:)/i.test(code)
+      (masked || continuation || !isCommentOrBlank(line)) &&
+      /\bsecrets\b/i.test(code)
     ) {
       const job = jobs.find(
         (candidate) =>
@@ -2968,6 +3092,136 @@ describe('workflow contract scanner', () => {
       );
     expect(ignoredEscapes).not.toBe(compliantWorkflow);
     expect(scanWorkflow(fixtureFile, ignoredEscapes)).toEqual([]);
+  });
+
+  const withJobLines = (...jobLines: string[]): string =>
+    compliantWorkflow.replace(
+      '    timeout-minutes: 5',
+      ['    timeout-minutes: 5', ...jobLines].join('\n'),
+    );
+  const withEnvLines = (entries: string[]): string =>
+    withJobLines('    env:', ...entries.map((entry) => `      ${entry}`));
+
+  it('rejects whole-context, bare and inherited secrets outside release publish', () => {
+    for (const value of [
+      '${{ toJSON(secrets) }}',
+      '${{ toJson(secrets) }}',
+      '${{ secrets }}',
+      'secrets',
+      '${{ SECRETS.NPM_TOKEN }}',
+    ]) {
+      const workflow = withEnvLines([`TOKEN: ${value}`]);
+      expect(
+        scanWorkflow(fixtureFile, workflow).map((v) => `${v.line}:${v.rule}`),
+        value,
+      ).toEqual(['18:secret-scope']);
+    }
+    const inherited = withJobLines('    secrets: inherit');
+    expect(
+      scanWorkflow(fixtureFile, inherited).map((v) => `${v.line}:${v.rule}`),
+    ).toEqual(['17:secret-scope']);
+    expect(scanWorkflow('.github/workflows/release.yml', release)).toEqual([]);
+  });
+
+  it('fails closed on multiline quoted scalars and comment continuations', () => {
+    const escapedDouble = withEnvLines([
+      'TOKEN: "prefix',
+      '  secre\\',
+      '  \\u0074s.OTHER"',
+    ]);
+    expect(
+      scanWorkflow(fixtureFile, escapedDouble).map(
+        (v) => `${v.line}:${v.rule}`,
+      ),
+    ).toEqual(['18:unparsed', '19:unparsed', '20:unparsed']);
+
+    const escapedExpression = withEnvLines([
+      'TOKEN: "${{',
+      '  \\u0073ecrets.NPM_TOKEN }}"',
+    ]);
+    expect(
+      scanWorkflow(fixtureFile, escapedExpression).map(
+        (v) => `${v.line}:${v.rule}`,
+      ),
+    ).toEqual(['18:unparsed', '19:unparsed']);
+
+    for (const opener of ['echo', 'prefix']) {
+      const doubleQuoted = withEnvLines([
+        `TOKEN: "${opener}`,
+        '  # ${{ secrets.OTHER }}"',
+      ]);
+      expect(
+        scanWorkflow(fixtureFile, doubleQuoted).map(
+          (v) => `${v.line}:${v.rule}`,
+        ),
+        opener,
+      ).toEqual(['18:unparsed', '19:secret-scope']);
+    }
+
+    const singleQuoted = withEnvLines([
+      "TOKEN: 'echo",
+      "  # ${{ secrets.OTHER }}'",
+    ]);
+    expect(
+      scanWorkflow(fixtureFile, singleQuoted).map((v) => `${v.line}:${v.rule}`),
+    ).toEqual(['18:unparsed', '19:secret-scope']);
+
+    const hashEscape = withEnvLines([
+      'TOKEN: "prefix',
+      '  # secre\\u0074s.OTHER"',
+    ]);
+    expect(
+      scanWorkflow(fixtureFile, hashEscape).map((v) => `${v.line}:${v.rule}`),
+    ).toEqual(['18:unparsed', '19:unparsed']);
+  });
+
+  it('fails closed on folded plain scalars and unclosed expressions', () => {
+    const foldedSecret = withEnvLines([
+      'TOKEN: ${{ secrets',
+      '  .NPM_TOKEN }}',
+    ]);
+    expect(
+      scanWorkflow(fixtureFile, foldedSecret).map((v) => `${v.line}:${v.rule}`),
+    ).toEqual(['18:unparsed', '18:secret-scope']);
+
+    const foldedQuoted = withEnvLines(['TOKEN: "${{ secrets', '  . OTHER }}"']);
+    expect(
+      scanWorkflow(fixtureFile, foldedQuoted).map((v) => `${v.line}:${v.rule}`),
+    ).toEqual(['18:unparsed', '18:secret-scope']);
+
+    for (const lines of [
+      ['TOKEN: ${{ github.ref', '  }}'],
+      ['TOKEN: ${{ secr', '  ets.OTHER }}'],
+    ]) {
+      const workflow = withEnvLines(lines);
+      expect(
+        scanWorkflow(fixtureFile, workflow).map((v) => `${v.line}:${v.rule}`),
+        lines[0] ?? '',
+      ).toEqual(['18:unparsed']);
+    }
+  });
+
+  it('treats quotes inside plain scalars as literal while guarding escaped values', () => {
+    const flowApostrophe = withJobLines(
+      '    env: { x: it\'s, TOKEN: "${{ secre\\u0074s.OTHER }}" }',
+    );
+    const flowViolations = scanWorkflow(fixtureFile, flowApostrophe);
+    expect(flowViolations.map((v) => `${v.line}:${v.rule}`)).toEqual([
+      '17:unparsed',
+    ]);
+    expect(flowViolations[0]?.detail).toBe(
+      'escaped double-quoted scalar is not supported: env: { x: it\'s, TOKEN: "${{ secre\\u0074s.OTHER }}" }',
+    );
+
+    const keyApostrophe = withEnvLines(['it\'s: "${{ secre\\u0074s.OTHER }}"']);
+    expect(
+      scanWorkflow(fixtureFile, keyApostrophe).map(
+        (v) => `${v.line}:${v.rule}`,
+      ),
+    ).toEqual(['18:unparsed']);
+
+    const plainApostrophe = withEnvLines(["TOKEN: it's fine"]);
+    expect(scanWorkflow(fixtureFile, plainApostrophe)).toEqual([]);
   });
 });
 
