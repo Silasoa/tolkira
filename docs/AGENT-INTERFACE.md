@@ -896,8 +896,8 @@ deterministically by project+file. `CucumberHtmlStream` and the compat shim do
 not accept the option (the compat shim warns that an unknown
 `playwrightGrouping` option is ignored). Summary feature names, HTML feature
 grouping and baseline identity reflect the chosen mode; a baseline needs the
-same/matching grouping mode on both sides, so re-baseline (regenerate the
-summary) when switching modes. Default `project` mode bytes are unchanged.
+same grouping mode on both sides, so re-baseline (regenerate the summary) when
+switching modes. Default `project` mode bytes are unchanged.
 
 The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 

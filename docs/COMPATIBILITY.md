@@ -201,7 +201,8 @@ the sidecar afterwards.
   never warned-and-ignored or reset to the default roots. Legacy JSON has no
   path attachments, so a valid list changes no legacy output byte.
 - The shim has no equivalent of the core flags (`--static`,
-  `--history`/`--history-limit`, `--baseline`, `--capabilities`, `--details`
+  `--history`/`--history-limit`, `--baseline`,
+  `--playwright-group-by`/`playwrightGrouping`, `--capabilities`, `--details`
   and the CLI-only `--fail-on`) or the core outputs (`--json`, `--ci`,
   `--email`, `--pdf` and `--manifest`; `--index` from 0.9.0); use the core
   CLI/API for those. Baseline named lists (HTML panel, JSON and Markdown

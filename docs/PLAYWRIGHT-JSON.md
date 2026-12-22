@@ -41,8 +41,8 @@ unsupported input and never with a partial report.
 
 | Playwright | Report |
 | --- | --- |
-| project name | feature; falls back to `projectId`, then the file path when the report has no project |
-| file + describe path | rule, for example `checkout.spec.ts › cart › payment` |
+| project name | feature in the default `project` mode; falls back to `projectId`, then the file path when the report has no project |
+| file + describe path | rule in the default `project` mode, for example `checkout.spec.ts › cart › payment`; in `file` mode rules are the describe path, falling back to the file |
 | spec title (minus trailing `@tags`) | scenario name |
 | one spec test in one project | one scenario |
 | each result | one attempt, and every earlier result an earlier-attempts entry; the last result in array order is the final result when `retry` is missing or equal, otherwise the highest `retry` is final |
@@ -54,9 +54,11 @@ unsupported input and never with a partial report.
 | `stdout` / `stderr` | `text/plain` and `application/octet-stream` attachments |
 | run-level `errors` | one failed `Playwright` feature, one scenario per error |
 
-Features use `playwright://<idPrefix>/<project>`; a report with neither a
-project name nor a project id uses
-`playwright://<idPrefix>/file/<normalised-file>`. Playwright always creates
+In the default `project` mode, features use `playwright://<idPrefix>/<project>`
+and a report with neither a project name nor a project id uses
+`playwright://<idPrefix>/file/<normalised-file>`; `file` mode uses
+`playwright://<idPrefix>/<project › file>/<file>` with a project and keeps the
+`file/` route without one (see Grouping below). Playwright always creates
 these real feature identities, so it is not affected by the featureless
 Messages synthetic-feature fallback (Tolkira 0.9.0 or newer). Each scenario keeps the spec
 file as its URI, so directory merging and provenance stay per file. The spec
@@ -73,8 +75,9 @@ annotations add positive `line`/`column` when the test has them, while email
 stays location-free and Azure/Markdown CI carry no source line. When a spec omits
 `file`, its scenario URI and rule name use the enclosing suite's file; an
 explicit spec `file` still wins.
-Without a project the feature name follows that inherited file; with a project
-the project stays the feature grouping.
+In the default `project` mode, without a project the feature name follows that
+inherited file and with a project the project is the feature grouping; `file`
+mode is described under Grouping below.
 
 ### Grouping (`--playwright-group-by` / `playwrightGrouping`)
 

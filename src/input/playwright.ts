@@ -190,6 +190,8 @@ interface PlanContext {
   nextId: (kind: string) => string;
   totalAttachmentBytes: number;
   allowRetryImages: boolean;
+  // File grouping mode (--playwright-group-by file); false is the default
+  // project grouping. The short name keeps the bundled object under budget.
   g: boolean;
   retryEvidenceBytes: number;
   retryEvidenceImageUsed: boolean;
@@ -1215,6 +1217,17 @@ async function planRetryEvidence(context: PlanContext): Promise<void> {
   }
 }
 
+// Resolve or create the feature for one spec's project/file pair. Feature URI
+// shapes (encoded name segments keep the URI safe and unique):
+// - project mode: `playwright://<id>/<project>`, else
+//   `playwright://<id>/file/<file>`;
+// - file mode: `playwright://<id>/<project › file>/<file>`, else
+//   `playwright://<id>/file/<file>`. The extra file segment keeps project `a`
+//   with `b/c.spec.ts` distinct from project `a/b` with `c.spec.ts`.
+// Locals stay compact for the bundle ceiling: g is the file-mode flag, p the
+// file path (normalized in file mode), n the sanitized feature name, f the
+// sanitized file part, e encodeURIComponent, u the URI key and x the cached or
+// newly created feature.
 function group(
   context: PlanContext,
   project: string | undefined,
@@ -1222,16 +1235,21 @@ function group(
 ): FeaturePlan {
   const g = context.g;
   const p = g ? fileUri(file, context.inputDir) : file;
+  // Each lone UTF-16 surrogate becomes one U+FFFD. Replacement preserves
+  // UTF-16 length, and the ` › ` separator keeps project and file surrogates
+  // from pairing across the boundary, so `n` still ends with `p.length` code
+  // units of sanitized file text.
   const n = (g && project ? `${project} › ${p}` : project || p).replaceAll(
     /[\uD800-\uDFFF]/gu,
     '\uFFFD',
   );
+  // Suffix invariant above: the last p.length code units of n are the
+  // sanitized file part used as the second URI segment in file mode.
+  const f = n.slice(n.length - p.length);
   const e = encodeURIComponent;
-  const b = `playwright://${context.idPrefix}`;
-  const u =
-    g && project
-      ? `${b}/${e(n)}/${e(n.slice(n.length - p.length))}`
-      : `${b}/${g || !project ? 'file/' : ''}${e(n)}`;
+  const u = `playwright://${context.idPrefix}/${
+    g && project ? `${e(n)}/${e(f)}` : `${g || !project ? 'file/' : ''}${e(n)}`
+  }`;
   let x = context.features.get(u);
   if (x) return x;
   x = { name: n, uri: u, rules: new Map(), order: [] };
@@ -1266,6 +1284,9 @@ async function scenarioPlan(
   inheritedFile: string | undefined,
 ): Promise<ScenarioPlan> {
   const file = fileUri(inheritedFile, context.inputDir);
+  // File mode already names each feature by its file, so rules are the
+  // describe path alone (falling back to the file); project mode prefixes the
+  // file to the describe path.
   const rule = ruleFor(
     context,
     feature,

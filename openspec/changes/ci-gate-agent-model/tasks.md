@@ -1520,11 +1520,13 @@ body tests (no re-pin needed), and is closed.
   updated. Verification: S13 22/22 and browser spec 2/2 Chromium; host row 3
   option evidence in `docs/DROP-IN-VALIDATION.md` (default/project bytes
   unchanged; file split 3 → 40 features, same 123 scenarios; same-mode baseline
-  clean, cross-mode mismatched); bundles `dist/cli.js` 481,464 B (ceiling
-  481,500, headroom 36) and `dist/index.js` 410,987 B (ceiling 411,000,
-  headroom 13), compat 18,696/300 B unchanged; ceilings untouched. Full
-  gate/package/hygiene/OpenSpec/audit evidence recorded in the S13 commit
-  report.
+  clean, cross-mode mismatched); bundles after the docs/readability fixer clean
+  build: `dist/cli.js` 481,455 B (ceiling 481,500, headroom 45) and
+  `dist/index.js` 410,986 B (ceiling 411,000, headroom 14), compat 18,696/300 B
+  unchanged; ceilings untouched. `npm run check` 169 files, 3,835 passed,
+  63 skipped (coverage 96.45/91.51/97.31/97.52); `npm run package:check` 100
+  entries; `npm run hygiene` ok; strict OpenSpec valid; `npm audit` 0; details
+  and residuals in `s13-evidence.md`.
 
 ## 14. S14 — Slowest scenarios opt-in panel
 

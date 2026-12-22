@@ -784,10 +784,11 @@ and is covered by real producer fixtures.
 - `--playwright-group-by project|file` accepts exact lowercase values; an
   invalid, empty or missing value exits 2 before any input read or output write.
   The value is validated with option parsing, stored on
-  `CliPlan.playwrightGrouping` only when supplied, and attached to the resolved
-  inputs for Playwright inputs only. Default `project` mode bytes stay
-  unchanged; file mode changes feature grouping, and baselines need the same
-  grouping mode or re-baselining.
+  `CliPlan.playwrightGrouping` only when supplied, set on
+  `ResolvedInputs.grouping` on the resolved inputs, and forwarded only to
+  `parsePlaywrightJson`. Default `project` mode bytes stay unchanged; file mode
+  changes feature grouping, and baselines need the same grouping mode or
+  re-baselining.
 - `--locale <tag>` requires `--out`, `--pdf` or `--email`, defaults to `en` and
   validates exact then primary-subtag matches (`de-AT` -> `de`) before
   generation. Unknown or empty tags exit 2 with `en, de`. The requested canonical

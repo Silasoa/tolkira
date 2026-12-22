@@ -4,7 +4,9 @@ Copy the block below into an `AGENTS.md`, a skill or a tool description. It
 requires Tolkira 0.9 or newer for `--details`, `--fail-on`, `--index`,
 `--ci generic`, exit code 3, baseline named lists (HTML panel, JSON and Markdown
 sections), the report change filter, the aligned CI labels (`Test time`,
-`scenarios with results`) and the optional sanitized history `revision`
+`scenarios with results`), `--playwright-group-by project|file` (file-level
+Playwright grouping; default `project`; baselines need the same grouping mode)
+and the optional sanitized history `revision`
 (`--details` with `--history` requires `--json`, `--ci`, `--manifest` or
 `--index`). `--capabilities` and `--manifest` are also installed surfaces; run
 `tolkira --capabilities` alone for the installed facts.
