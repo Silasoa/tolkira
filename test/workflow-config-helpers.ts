@@ -52,6 +52,8 @@ interface StepInfo {
   line: number;
   usesLine: number | null;
   uses: string | null;
+  if: string | null;
+  run: string | null;
   persistCredentialsFalse: boolean;
   inputs: Record<string, string>;
 }
@@ -62,6 +64,9 @@ export interface WorkflowJob {
   block: string;
   permissions: PermissionBlock | null;
   steps: StepInfo[];
+  keys: string[];
+  if: string | null;
+  runsOn: string[];
 }
 
 export interface TriggerInfo {
@@ -903,8 +908,20 @@ function stepInfoFromMap(parsed: ParsedWorkflow, stepMap: YAMLMap): StepInfo {
   const line = lineOfNode(parsed, stepMap);
   let usesLine: number | null = null;
   let uses: string | null = null;
+  let stepIf: string | null = null;
+  let stepRun: string | null = null;
   for (const pair of stepMap.items) {
-    if (keyTextOf(pair.key) !== 'uses') continue;
+    const key = keyTextOf(pair.key);
+    if (key === 'if' && isScalar(pair.value)) {
+      stepIf = scalarText(pair.value);
+    }
+    if (key === 'run') {
+      stepRun =
+        pair.value !== null && pair.value !== undefined && isScalar(pair.value)
+          ? scalarText(pair.value)
+          : '';
+    }
+    if (key !== 'uses' || usesLine !== null) continue;
     usesLine = lineOfNode(parsed, pair.key);
     const value = pair.value;
     if (isScalar(value) && !isBlockScalar(value)) {
@@ -915,13 +932,14 @@ function stepInfoFromMap(parsed: ParsedWorkflow, stepMap: YAMLMap): StepInfo {
           .split(/[ \t]+/)[0] ?? '';
       if (token !== '' && !token.startsWith('{')) uses = token;
     }
-    break;
   }
   const { persistCredentialsFalse, inputs } = collectWithInputs(stepMap);
   return {
     line,
     usesLine,
     uses,
+    if: stepIf,
+    run: stepRun,
     persistCredentialsFalse,
     inputs,
   };
@@ -1016,12 +1034,38 @@ function extractJobs(parsed: ParsedWorkflow, state: ScanState): ExtractedJob[] {
     const endRange = value.range;
     const blockEnd = endRange?.[2] ?? endRange?.[1] ?? keyLineStart;
     const block = parsed.source.slice(keyLineStart, blockEnd).trimEnd();
+    const keys: string[] = [];
+    for (const item of value.items) {
+      const keyName = keyTextOf(item.key);
+      if (keyName !== null) keys.push(keyName);
+    }
+    const ifPair = value.items.find((item) => keyTextOf(item.key) === 'if');
+    const jobIf =
+      ifPair && isScalar(ifPair.value) ? scalarText(ifPair.value) : null;
+    const runsOnPair = value.items.find(
+      (item) => keyTextOf(item.key) === 'runs-on',
+    );
+    const runsOn: string[] = [];
+    if (runsOnPair) {
+      const runsValue = runsOnPair.value;
+      if (isScalar(runsValue)) {
+        const text = scalarText(runsValue);
+        if (text !== '') runsOn.push(text);
+      } else if (isSeq(runsValue)) {
+        for (const item of runsValue.items) {
+          if (isScalar(item)) runsOn.push(scalarText(item));
+        }
+      }
+    }
     const job: WorkflowJob = {
       id,
       startLine: keyLine,
       block,
       permissions: buildPermissionBlock(parsed, permissionsPair),
       steps: extractSteps(parsed, value),
+      keys,
+      if: jobIf,
+      runsOn,
     };
     jobs.push({
       job,
@@ -1106,6 +1150,17 @@ export function parseJobs(workflow: string): WorkflowJob[] {
     actionPinLines: new Set(),
   };
   return extractJobs(parsed, state).map((entry) => entry.job);
+}
+
+export function workflowKeys(workflow: string): string[] {
+  const parsed = parseWorkflow(workflow);
+  if (!parsed.root) return [];
+  const keys: string[] = [];
+  for (const pair of parsed.root.items) {
+    const key = keyTextOf(pair.key);
+    if (key !== null) keys.push(key);
+  }
+  return keys;
 }
 
 export function topPermissionBlock(workflow: string): PermissionBlock | null {
