@@ -1557,17 +1557,35 @@ body tests (no re-pin needed), and is closed.
 
 ## 14. S14 — Slowest scenarios opt-in panel
 
-- [ ] 14.1 TDD-Red: add unit/render tests for `--slowest <n>` validation
+- [x] 14.1 TDD-Red: add unit/render tests for `--slowest <n>` validation
   (range 1–50, strict integer, requires out/pdf), API option error and type
   narrowing (`slowest` absent from summarizeReport/stream types), ordering/ties/
   cap/executed non-skipped rows only/labels/links/escaping/localized en/de with
   note `{count}` = shown rows/static/print/no-flag byte identity; pin conditional CSS/asset-size
   evidence; e2e at 320 px/200%, no-JS, print.
-- [ ] 14.2 Implement server-rendered panel, CSS reuse/conditional styling,
+  Done: Red `a694aa7` (25 targeted tests: 22 failed, 3 guard tests passed;
+  Chromium browser Red 6/6 failed in `beforeAll`; deliberate `Second scenario`
+  Red correction recorded in `red-run-s14.md`).
+- [x] 14.2 Implement server-rendered panel, CSS reuse/conditional styling,
   catalog keys and help/docs (`AGENT-INTERFACE`, `I18N`, `ARCHITECTURE`,
   `LIMITATIONS`); run focused tests, browser e2e, report-shell host rows 1–5 or
   written exception. Review set: SCR, CR, DAR, STR, SEC, UXR, ILA, CMP, PCA
   (checkpoint asset-size evidence); commit S14.
+  Done (2026-12-22): implementation `be8ae5c`; `6cae4a5` (parent) added the
+  S24/S25 contract and `529e357` fixed its blockers and raised the client cap
+  to 17,000 B; fixer `e773bfc` resolved round-1 STR/UXR/DAR blockers. Final
+  reviews PASS: SCR, CR, SEC, ILA, CMP, PCA (initial) and STR, UXR, DAR
+  (re-review on `e773bfc`). Verification: S14 targeted Vitest 25/25; browser
+  spec 7/7 on Chromium, Firefox and WebKit (21/21); `npm run check` 172 files,
+  3,860 passed, 63 skipped (coverage 96.46/91.58/97.33/97.54);
+  `npm run package:check` 100 entries; `npm run hygiene` ok; strict OpenSpec
+  valid; `npm run format:check` clean; `npm audit` 0; host rows 1–5 refreshed
+  in `docs/DROP-IN-VALIDATION.md` (34/34 no-baseline outputs byte-identical;
+  opt-in `--slowest 3` sizes/hashes recorded); bundles `dist/cli.js` 484,802 B
+  (ceiling 487,500, headroom 2,698) and `dist/index.js` 413,284 B (ceiling
+  416,800, headroom 3,516), compat 18,696/300 B unchanged (ceilings
+  18,715/306); no release/tag/publish. Residual triggers in `docs/BACKLOG.md`;
+  details and CI runs in `s14-evidence.md`.
   Budget note (2026-12-22): the S14 slowest-panel candidate measured
   `dist/cli.js` 484,868 B and `dist/index.js` 413,617 B, over the earlier
   481,500/411,000 B ceilings. The user approved raising the 0.9.0 ceilings to

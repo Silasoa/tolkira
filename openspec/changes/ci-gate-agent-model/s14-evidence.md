@@ -1,7 +1,9 @@
 # S14 implementer evidence
 
 Date: 2026-12-22
-Status: implementation integrated, round-1 review blockers fixed and re-verified; re-review pending (not a final PASS).
+Status: complete; final reviews PASS (SCR/CR/SEC/ILA/CMP/PCA initial,
+STR/UXR/DAR re-review on `e773bfc`); tasks 14.1/14.2 ticked; no
+release/tag/publish.
 Meta-issue: #38.
 
 ## Commits
@@ -9,24 +11,32 @@ Meta-issue: #38.
 - `a694aa7` test(s14): add failing slowest panel tests (#38) (Red record
   [`red-run-s14.md`](red-run-s14.md); 22 failed / 3 guard passed in 25 unit
   tests; Chromium browser Red 6/6 failed before page load; later deliberately
-  corrected the `sourceName` Red assertion to the actual contract).
-- `be8ae5c` feat(s14): add slowest scenarios panel (#38).
-- `6cae4a5` docs(ci-gate): add S24/S25 incident panel slices (#38) and
-  `529e357` chore(ci-gate): fix S24/S25 contract blockers and raise client
-  budget (#38) added/synchronized the shared S24/S25/S20 budget paragraphs
-  (ceilings 487,500/416,800 B, 17,000 B client cap, market wording) after the
-  S14 implementation; the S14 evidence acknowledges that shared budget sync
-  rather than claiming the S24/S25 contract stayed untouched.
-- Review round-1 fixer follow-up (this commit references #38; final SHA
-  recorded by the coordinator): removes the unspecced `ReportScenario.sourceName`
-  workaround and corrects the mistaken Red assertion to the actual contract
-  (`red-run-s14.md` deliberate Red correction); uses the always-available muted
-  `triageMore` class for the feature name so it is distinct without baseline
-  CSS; precomputes display-URI sort keys and derives rows/anchors from ordered
-  features without the `scenarioId(0, index)` fallback; names non-skipped rows
-  in `--slowest` help; normalizes dash-prefixed `--slowest` values before
-  `parseArgs`; completes the docs/evidence/residuals and re-runs parity, gate,
-  browser and host rows.
+  corrected the `sourceName` Red assertion to the actual contract; after the
+  fixer the targeted S14 Vitest suite is 25/25 and the expanded browser spec is
+  7/7 per engine).
+- `6cae4a5` docs(ci-gate): add S24/S25 incident panel slices (#38) is the parent
+  of the S14 implementation and added the S24/S25 contract sections after the
+  Red commit.
+- `be8ae5c` feat(s14): add slowest scenarios panel (#38) implemented S14 on
+  `6cae4a5`, with the S14 clarification (executed, non-skipped rows only; shown
+  `{count}`) in the contract and tasks.
+- `529e357` chore(ci-gate): fix S24/S25 contract blockers and raise client
+  budget (#38) came after `be8ae5c` and synchronized the shared S24/S25/S20
+  contract/budget text, including the user-approved client bundle cap raised
+  from 16,000 B to 17,000 B (`scripts/build-search.mjs` `MAX_BYTES` and test
+  pins); ceilings stay 487,500/416,800 B (compat 18,715/306 B). This evidence
+  acknowledges the shared contract/budget sync rather than claiming the
+  S24/S25 contract stayed untouched.
+- `e773bfc` fix(s14): resolve round-1 review blockers (#38) — the review fixer
+  (not the implementer of record) removes the unspecced
+  `ReportScenario.sourceName` workaround and corrects the mistaken Red
+  assertion to the actual contract (`red-run-s14.md` deliberate Red
+  correction); uses the always-available muted `triageMore` class for the
+  feature name so it is distinct without baseline CSS; precomputes display-URI
+  sort keys and derives rows/anchors from ordered features without the
+  `scenarioId(0, index)` fallback; names non-skipped rows in `--slowest` help;
+  normalizes dash-prefixed `--slowest` values before `parseArgs`; completes the
+  docs/evidence/residuals and re-runs parity, gate, browser and host rows.
 
 ## What was implemented
 
@@ -67,9 +77,10 @@ Meta-issue: #38.
 - Integration note: candidate patch applied cleanly on `6cae4a5` with no
   conflicts; the S24/S25 contract sections added after `a694aa7` were
   preserved, and the S14 clarification was merged into the S14 spec/design/
-  tasks sections. Shared S24/S25/S20 budget notes were later synchronized in
-  `529e357` (ceilings and 17,000 B client cap); this evidence records the
-  current final sizes and market wording. `oxfmt` adjusted import formatting in
+  tasks sections. Shared S24/S25/S20 contract and budget text was later
+  synchronized in `529e357` (client bundle cap raised to 17,000 B; ceilings
+  487,500/416,800 B, compat 18,715/306 B); this evidence records the current
+  final sizes and market wording. `oxfmt` adjusted import formatting in
   `src/index.ts` and `src/run.ts`; the help byte pin now holds 2,982 B for the
   non-skipped help wording.
 
@@ -78,6 +89,9 @@ Meta-issue: #38.
 - 2026-12-22 user-approved 0.9.0 ceilings: `dist/cli.js` 487,500 B,
   `dist/index.js` 416,800 B; compat unchanged 18,715/306 B;
   `preChangeBytes` stay 423,054/370,611 B; S20 re-baselines final 0.9.0 sizes.
+- Client bundle cap: user-approved 2026-12-22 raise from 16,000 B to 17,000 B
+  (`scripts/build-search.mjs` `MAX_BYTES` and deliberate `< 17_000` pins) for
+  S14/S24/S25; S14 adds no client script (`CLIENT_SCRIPT` remains 15,812 B).
 - S14 candidate need measured before the raise: 484,868 B (`cli`) and
   413,617 B (`index`).
 - S14 review-fixer final measured bundles (after `npm run package:check`
@@ -129,9 +143,12 @@ Meta-issue: #38.
   coverage 96.46% statements / 91.58% branches / 97.33% functions / 97.54%
   lines; typecheck, lint, knip, format check and build green.
 - `npm run package:check`: 100 entries, publint/attw green.
-- Pre-commit `npm run hygiene`: ok (1,132 tracked files, 868 commits; this
-  fixer commit is the next commit).
+- Pre-commit `npm run hygiene` at fixer `e773bfc`: ok (1,132 tracked files,
+  868 commits; `e773bfc` was then the next commit). Pre-commit
+  `npm run hygiene` at this final docs commit (after `2beeba1`): ok (1,132
+  tracked files, 870 commits; this docs commit is the next commit).
 - `npx openspec validate ci-gate-agent-model --strict`: valid.
+  `npm run format:check`: clean (334 files).
 - `npm audit`: 0 vulnerabilities.
 - Host rows 1–5 (report shell): all five re-run on the built `dist/cli.js`
   with the pinned 0.8.0 host inputs/references; `ROW 1 OK` through `ROW 5 OK`,
@@ -148,21 +165,44 @@ Meta-issue: #38.
   PDF host row was run (German/visual/print coverage is the fixture browser
   spec).
 
+## Reviews
+
+- Final review set PASS on 2026-12-22: SCR, CR, SEC, ILA, CMP and PCA passed
+  the initial review; STR, UXR and DAR found round-1 blockers that fixer
+  `e773bfc` resolved and their re-review PASSed on `e773bfc`.
+
+## CI evidence (observed 2026-12-22)
+
+- Fixer `e773bfc`: CodeQL run `51133581210` success; Scorecard run
+  `51133581276` success; CI run `51133581205` completed as cancelled — the
+  workflow concurrency group (`ci-${{ github.ref }}`, `cancel-in-progress:
+  true`) cancelled it when the following S24/S25 docs commit `2beeba1` was
+  pushed. Before cancellation hygiene, check (22), check (24), check (26) and
+  workflows were success; check-windows, package, e2e and e2e-macos were
+  cancelled.
+- Following S24/S25 docs commit `2beeba1`: CodeQL run `51134172475` success;
+  Scorecard run `51134172370` success; CI run `51134172467` was still running
+  at observation (hygiene, check-windows, check 22/24/26, workflows and package
+  success; e2e in progress; e2e-macos queued). CI for this final docs commit
+  triggers on push; if still pending, the coordinator records the post-docs
+  run. No pending or unobserved run is claimed as passing.
+
 ## Residuals
 
-- Independent review round 1 found STR, UXR and DAR blockers plus residuals;
-  this fixer commit addresses them. Re-review is pending; S14 tasks remain
-  unticked until reviews complete.
+- Review round-1 STR, UXR and DAR blockers were fixed in `e773bfc`; re-review
+  PASSed on `e773bfc` and S14 tasks 14.1/14.2 are ticked. Remaining follow-ups
+  below are non-blocking and recorded with triggers; no release/tag/publish was
+  performed.
 - S24/S25 contract/tasks remain unticked and their implementation and pin
-  updates are separate slices; their shared budget paragraphs were synchronized
-  in `529e357` and are acknowledged above rather than counted as S14
-  implementation.
+  updates are separate slices; `6cae4a5` (parent of `be8ae5c`), `529e357`
+  (client cap sync) and later docs-only `2beeba1` touch shared contract/budget
+  text and are acknowledged above rather than counted as S14 implementation.
 - Recorded with triggers in `docs/BACKLOG.md`: slowest panel does not follow
   client search/status/tag filters (next report-filter slice, candidate S26, or
-  user report); incident row focus target lacks `tabindex` (next incident/
-  anchor-focus change); slowest `.triageItem` rows are not print
-  `break-inside: avoid` (next print CSS change); German singular slowest note
-  (next German copy/pluralisation change); global C0/C1 control escaping in
-  `escapeHtml` (next report escaping change).
+  user report); incident row focus target lacks `tabindex` (next
+  incident/anchor-focus or keyboard-report change); slowest `.triageItem` rows
+  are not print `break-inside: avoid` (next print CSS change); German singular
+  slowest note (next German copy/pluralisation change); global C0/C1 control
+  escaping in `escapeHtml` (next report escaping change).
 - Full packed host matrix, release version bump, changelog and final parity
   re-baseline remain S20.
