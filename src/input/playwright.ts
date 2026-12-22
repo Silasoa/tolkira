@@ -125,6 +125,8 @@ export interface PlaywrightJsonOptions {
   allowRetryImages?: boolean;
   /** Explicit real roots; absent computes the default input-folder and cwd roots. */
   allowedRoots?: string[];
+  /** Feature grouping: project (default) or file. */
+  playwrightGrouping?: 'project' | 'file' | undefined;
 }
 
 export interface PlaywrightParseResult {
@@ -188,6 +190,7 @@ interface PlanContext {
   nextId: (kind: string) => string;
   totalAttachmentBytes: number;
   allowRetryImages: boolean;
+  g: boolean;
   retryEvidenceBytes: number;
   retryEvidenceImageUsed: boolean;
   features: Map<string, FeaturePlan>;
@@ -1212,26 +1215,29 @@ async function planRetryEvidence(context: PlanContext): Promise<void> {
   }
 }
 
-function featureFor(
+function group(
   context: PlanContext,
   project: string | undefined,
   file: string,
 ): FeaturePlan {
-  const name = (project || file).replaceAll(/[\uD800-\uDFFF]/gu, '\uFFFD');
-  const key = project ? `project:${name}` : `file:${file}`;
-  const existing = context.features.get(key);
-  if (existing) return existing;
-  const feature: FeaturePlan = {
-    name,
-    uri: project
-      ? `playwright://${context.idPrefix}/${encodeURIComponent(name)}`
-      : `playwright://${context.idPrefix}/file/${encodeURIComponent(name)}`,
-    rules: new Map(),
-    order: [],
-  };
-  context.features.set(key, feature);
-  context.featureOrder.push(feature);
-  return feature;
+  const g = context.g;
+  const p = g ? fileUri(file, context.inputDir) : file;
+  const n = (g && project ? `${project} › ${p}` : project || p).replaceAll(
+    /[\uD800-\uDFFF]/gu,
+    '\uFFFD',
+  );
+  const e = encodeURIComponent;
+  const b = `playwright://${context.idPrefix}`;
+  const u =
+    g && project
+      ? `${b}/${e(n)}/${e(n.slice(n.length - p.length))}`
+      : `${b}/${g || !project ? 'file/' : ''}${e(n)}`;
+  let x = context.features.get(u);
+  if (x) return x;
+  x = { name: n, uri: u, rules: new Map(), order: [] };
+  context.features.set(u, x);
+  context.featureOrder.push(x);
+  return x;
 }
 
 function ruleFor(
@@ -1260,10 +1266,13 @@ async function scenarioPlan(
   inheritedFile: string | undefined,
 ): Promise<ScenarioPlan> {
   const file = fileUri(inheritedFile, context.inputDir);
-  const ruleName = [stripTrailingTags(file), ...describes]
-    .filter(Boolean)
-    .join(' › ');
-  const rule = ruleFor(context, feature, ruleName || file);
+  const rule = ruleFor(
+    context,
+    feature,
+    [context.g ? '' : stripTrailingTags(file), ...describes]
+      .filter(Boolean)
+      .join(' › ') || file,
+  );
   const name =
     stripTrailingTags(spec.title) || `Test ${rule.scenarios.length + 1}`;
   const results = test.results;
@@ -1458,7 +1467,7 @@ function collectScenarios(
       jobs.push(() =>
         scenarioPlan(
           context,
-          featureFor(context, project, specFile),
+          group(context, project, specFile),
           spec,
           test,
           describes,
@@ -1666,6 +1675,7 @@ export async function parsePlaywrightJson(
     nextId,
     totalAttachmentBytes: 0,
     allowRetryImages: options.allowRetryImages ?? true,
+    g: options.playwrightGrouping === 'file',
     retryEvidenceBytes: 0,
     retryEvidenceImageUsed: false,
     features: new Map(),

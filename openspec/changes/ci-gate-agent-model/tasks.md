@@ -1498,16 +1498,33 @@ body tests (no re-pin needed), and is closed.
 
 ## 13. S13 — Playwright file-level grouping option
 
-- [ ] 13.1 TDD-Red: add adapter/summary/HTML/baseline tests for `--playwright-
+- [x] 13.1 TDD-Red: add adapter/summary/HTML/baseline tests for `--playwright-
   group-by project|file` / `playwrightGrouping` (multi-file project split,
   multi-project same file, inherited file, no project, rules, run errors,
   invalid values exit 2, default project mode byte-identity, stream/compat
   exclusion, grouping-mode baseline identity), plus browser fixture coverage.
-- [ ] 13.2 Implement option threading/grouping/naming; update help,
+  Done: Red `a2c47ea` (22 tests: 20 failed, 2 guards passed; browser 2 failed in
+  `beforeAll`; evidence in `red-run-s13.md`).
+- [x] 13.2 Implement option threading/grouping/naming; update help,
   `PLAYWRIGHT-JSON.md`, `AGENT-INTERFACE.md`, `ARCHITECTURE.md` and migration
   note that baselines need the same grouping mode/re-baseline; run focused
   tests, browser e2e, host row 3 with option evidence (or written exception).
   Review set: SCR, CR, DAR, STR, UXR, CMP, SEC; commit S13.
+  Done (2026-12-22): `BaselineRenderOptions.playwrightGrouping` validated
+  before input resolution on file APIs; grouping travels on
+  `ResolvedInputs.grouping` to the Playwright parser only; file mode splits
+  project › file features with deterministic collision-safe URIs, describe-path
+  rules, inherited/explicit files, no-project fallback, unchanged scenario
+  identity and run-level errors; CLI exact lowercase `--playwright-group-by`,
+  plan/execute/help wiring; docs and deliberate declaration/parity/help pins
+  updated. Verification: S13 22/22 and browser spec 2/2 Chromium; host row 3
+  option evidence in `docs/DROP-IN-VALIDATION.md` (default/project bytes
+  unchanged; file split 3 → 40 features, same 123 scenarios; same-mode baseline
+  clean, cross-mode mismatched); bundles `dist/cli.js` 481,464 B (ceiling
+  481,500, headroom 36) and `dist/index.js` 410,987 B (ceiling 411,000,
+  headroom 13), compat 18,696/300 B unchanged; ceilings untouched. Full
+  gate/package/hygiene/OpenSpec/audit evidence recorded in the S13 commit
+  report.
 
 ## 14. S14 — Slowest scenarios opt-in panel
 

@@ -49,47 +49,53 @@ export { renderPdf } from './pdf.js';
 export { CucumberHtmlStream } from './stream.js';
 export type { GeneratedReport, GenerateReportOptions } from './run.js';
 
-export async function generateReport(
+async function prepare<T>(
+  input: Parameters<typeof resolveInputFiles>[0],
+  opts: SummaryOptions,
+  run: (
+    res: Awaited<ReturnType<typeof resolveInputFiles>>,
+    opts: SummaryOptions,
+  ) => Promise<T>,
+): Promise<T> {
+  const g = opts.playwrightGrouping;
+  if (g !== undefined && g !== 'project' && g !== 'file') {
+    throw new Error('Invalid playwrightGrouping. Use project or file.');
+  }
+  const roots = await normalizeAttachmentRoots(opts.attachmentRoots);
+  const res = await resolveInputFiles(input);
+  res.grouping = g;
+  return run(
+    res,
+    roots === undefined ? opts : { ...opts, attachmentRoots: roots },
+  );
+}
+
+export function generateReport(
   inputs: string | string[],
   options: GenerateReportOptions = {},
 ): Promise<GeneratedReport> {
-  const attachmentRoots = await normalizeAttachmentRoots(
-    options.attachmentRoots,
-  );
-  const resolved = await resolveInputFiles(inputs);
-  return generateReportFromResolved(resolved, {
-    ...options,
-    ...(attachmentRoots === undefined ? {} : { attachmentRoots }),
-  });
+  return prepare(inputs, options, generateReportFromResolved);
 }
 
 /** Renders the HTML with the given history; records nothing. */
-export async function renderReport(
+export function renderReport(
   inputs: string | string[],
   options: BaselineRenderOptions = {},
 ): Promise<string> {
-  const attachmentRoots = await normalizeAttachmentRoots(
-    options.attachmentRoots,
-  );
-  const resolved = await resolveInputFiles(inputs);
-  return renderReportFromResolved(resolved, {
-    ...options,
-    ...(attachmentRoots === undefined ? {} : { attachmentRoots }),
-  });
+  return prepare(inputs, options, renderReportFromResolved);
 }
 
 /** Builds the stable JSON summary, optionally with a baseline comparison. */
-export async function summarizeReport(
+export function summarizeReport(
   inputs: string | string[],
   options: SummaryOptions = {},
 ): Promise<ReportSummary> {
-  const attachmentRoots = await normalizeAttachmentRoots(
-    options.attachmentRoots,
-  );
-  return summarizeReportFromResolved(
-    await resolveInputFiles(inputs),
-    options.baseline,
-    attachmentRoots,
-    options.details === true,
+  return prepare(inputs, options, (res, opts) =>
+    summarizeReportFromResolved(
+      res,
+      opts.baseline,
+      opts.attachmentRoots,
+      opts.details === true,
+    ),
   );
 }

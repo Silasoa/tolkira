@@ -29,6 +29,7 @@ Options:
       --manifest <file> Write a JSON manifest of the run
       --index <file>   Write a Markdown artifact index linking the run's outputs
       --attachment-root <dir> Restrict Playwright attachment reads to this directory (repeatable)
+      --playwright-group-by <project|file> Playwright grouping
       --title <text>   Report title, email subject/heading and Markdown CI heading
       --locale <tag>   Report, PDF and email language: en or de (default en); needs --out, --pdf or --email
       --meta key=value Add metadata (repeatable)

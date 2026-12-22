@@ -883,6 +883,22 @@ schema 1, history schema 1/2 and capabilities schema 1 stay unchanged, and the
 option bounds attachment reads only (not inputs, logo, baseline, history or
 output paths).
 
+`BaselineRenderOptions` also carries `playwrightGrouping?: 'project' | 'file'`
+(default `project`) for Playwright feature grouping. The CLI equivalent is
+`--playwright-group-by project|file` (exact lowercase; empty, missing or invalid
+values exit 2 before reads or writes). The file APIs validate the option before
+input resolution and reject an invalid value with an error naming
+`playwrightGrouping`; it only changes Playwright inputs. `file` splits each
+project+file into a feature named `project › file` (or the file without a
+project), uses describe-path rules, keeps inherited and explicit files, scenario
+URI/line/tags and run-level errors unchanged, and keys the feature URI
+deterministically by project+file. `CucumberHtmlStream` and the compat shim do
+not accept the option (the compat shim warns that an unknown
+`playwrightGrouping` option is ignored). Summary feature names, HTML feature
+grouping and baseline identity reflect the chosen mode; a baseline needs the
+same/matching grouping mode on both sides, so re-baseline (regenerate the
+summary) when switching modes. Default `project` mode bytes are unchanged.
+
 The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 
 | Option | CLI | API |
@@ -894,6 +910,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | history | `--history <file>` reads and appends a sidecar; needs `--out`; `--details` with `--history` also needs `--json`, `--ci`, `--manifest` or `--index`. `--history-limit <n>` sets the window (default 30, range 1 to 365) and needs `--history`; entries carry optional sanitized `revision` from a detail summary | `history` array and `historyLimit`; `generateReport` appends the current run and bounds the list, `renderReport` and the stream render it as given |
 | baseline | `--baseline <file>` reads a read-only schema-2 summary and compares; needs `--out`, `--pdf`, `--json`, `--ci markdown` or `--index` | `baseline: BaselineSummary` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; not on `renderHtml` or the stream |
 | attachment roots | `--attachment-root <dir>` (repeatable) bounds Playwright path-attachment reads to existing directories; replaces the default input-folder and cwd roots; invalid root entries or an empty `--attachment-root` value exit 2 before conflict checks; bounds attachment reads only | `attachmentRoots: string[]` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; `[]` denies all path attachments; validated before input resolution; not on `RenderReportOptions` or `CucumberHtmlStream` |
+| Playwright grouping | `--playwright-group-by project\|file` (exact lowercase; invalid, empty or missing values exit 2 before reads/writes; affects Playwright inputs only) | `playwrightGrouping?: 'project' \| 'file'` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; validated before input resolution; not on `RenderReportOptions`, `CucumberHtmlStream` or the compat shim; baselines need the same grouping mode/re-baseline |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
 | email | `--email <file>` writes an HTML summary | `renderEmail(summary, options)` |

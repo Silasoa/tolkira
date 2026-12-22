@@ -48,6 +48,7 @@ interface CliOptions {
   logo?: string;
   /** Raw --attachment-root values; validated by planCli. */
   attachmentRoots?: string[];
+  playwrightGrouping?: 'project' | 'file';
 }
 
 export type CliOptionsResult =
@@ -82,6 +83,7 @@ export interface CliPlan {
   index?: string;
   /** Validated real attachment root directories; absent keeps defaults. */
   attachmentRoots?: string[];
+  playwrightGrouping?: 'project' | 'file';
   json: boolean;
   details?: boolean;
   /** Canonical-order --fail-on statuses; absent when the gate is off. */
@@ -157,6 +159,11 @@ export function planOptions(argv: string[]): CliOptionsResult {
   const baseline = parsed.values.baseline;
   const manifest = parsed.values.manifest;
   const index = parsed.values.index;
+
+  const g = parsed.values['playwright-group-by'];
+  if (g !== undefined && g !== 'project' && g !== 'file') {
+    return fail(`Invalid --playwright-group-by "${g}". Use project or file.`);
+  }
 
   if (report === '') return fail('--out requires a file path');
   if (pdf === '') return fail('--pdf requires a file path');
@@ -309,6 +316,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (parsed.values['attachment-root'] !== undefined) {
     options.attachmentRoots = parsed.values['attachment-root'];
   }
+  if (g) options.playwrightGrouping = g;
   return { ok: true, options };
 }
 
@@ -523,6 +531,9 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (baseline !== undefined) plan.baseline = baseline;
   if (index !== undefined) plan.index = index;
   if (attachmentRoots !== undefined) plan.attachmentRoots = attachmentRoots;
+  if (options.playwrightGrouping) {
+    plan.playwrightGrouping = options.playwrightGrouping;
+  }
   if (options.ci !== undefined) plan.ci = options.ci;
   if (options.title !== undefined) plan.title = options.title;
   if (options.locale !== undefined) plan.locale = options.locale;

@@ -32,6 +32,8 @@ export interface BaselineRenderOptions extends RenderReportOptions {
   baseline?: BaselineSummary;
   /** Explicit Playwright attachment roots; replaces the default roots. */
   attachmentRoots?: string[];
+  /** Playwright feature grouping: project (default) or file. */
+  playwrightGrouping?: 'project' | 'file';
 }
 
 /** Summary options: additive detail fields are opt-in. */

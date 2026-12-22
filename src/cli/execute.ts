@@ -389,6 +389,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
       await resolveInputFiles(plan.inputs),
       explicitOutputs(plan),
     );
+    resolvedInputs.grouping = plan.playwrightGrouping;
     let scannedBytes: number | undefined;
     try {
       scannedBytes = (await scanInputBytes(resolvedInputs.files)).bytes;

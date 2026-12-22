@@ -41,6 +41,7 @@ export interface ResolvedInputFile {
 /** The ordered list produced once by `resolveInputFiles` and shared by callers. */
 export interface ResolvedInputs {
   files: ResolvedInputFile[];
+  grouping?: 'project' | 'file' | undefined;
 }
 
 export type InputSource = string | string[];
@@ -231,6 +232,7 @@ export async function loadResolvedInputs(
             idPrefix: `playwright-${index}`,
             // One earlier image only fits a single-input report's byte budget.
             allowRetryImages: ordered.length === 1,
+            playwrightGrouping: resolved.grouping,
             ...(attachmentRoots === undefined
               ? {}
               : { allowedRoots: attachmentRoots }),

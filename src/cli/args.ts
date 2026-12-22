@@ -49,6 +49,7 @@ export function parseCliArgs(argv: string[]) {
       baseline: { type: 'string' },
       manifest: { type: 'string' },
       index: { type: 'string' },
+      'playwright-group-by': { type: 'string' },
       'attachment-root': { type: 'string', multiple: true },
       capabilities: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },

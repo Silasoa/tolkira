@@ -76,6 +76,32 @@ explicit spec `file` still wins.
 Without a project the feature name follows that inherited file; with a project
 the project stays the feature grouping.
 
+### Grouping (`--playwright-group-by` / `playwrightGrouping`)
+
+By default (`project`) one feature groups each Playwright project, or each file
+when a test has no project; rules keep the `file › describe path` shape. The CLI
+accepts `--playwright-group-by project|file` (exact lowercase; an invalid, empty
+or missing value exits 2 before reading inputs or writing output). The file APIs
+(`generateReport`, `renderReport`, `summarizeReport`) accept
+`playwrightGrouping?: 'project' | 'file'` on `BaselineRenderOptions`;
+`CucumberHtmlStream` and the compat shim do not accept it (the compat shim warns
+that the unknown `playwrightGrouping` option is ignored). An invalid API value
+rejects before inputs are read, and the option only affects Playwright inputs.
+
+With `file`, each project+file pair becomes its own feature named
+`project › file` (or just the file when there is no project), with a
+deterministic feature URI keyed by both project and file. Rules use the describe
+path joined by ` › ` (`cart › payment`), falling back to the file when there is
+no describe. Specs without `file` inherit the enclosing suite file as today, an
+explicit spec `file` still wins, a spec run in several projects yields one
+feature per project+file, and run-level errors stay the Playwright errors
+feature. Scenario URI, file, line, tags and summary order stay unchanged;
+summary `feature`, HTML feature grouping and baseline identity reflect the
+chosen mode. Switching `--playwright-group-by`/`playwrightGrouping` changes
+feature names and identity, so a baseline needs the same grouping mode on both
+sides; re-baseline (regenerate the summary) when switching modes. Default
+`project` mode output stays byte-identical.
+
 ### Status
 
 The final result, together with `test.status` and `test.expectedStatus`, drives

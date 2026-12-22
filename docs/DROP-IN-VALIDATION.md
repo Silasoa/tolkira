@@ -96,6 +96,34 @@ Tolkira view carries, record that functional gap.
 | Cucumber-JVM examples | 2026-12-21 | Pass (S9 pre-release build, `0.8.0` literal) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
 | `cucumber-html-reporter@7.2.0` reference | 2026-11-20 | Content PASS | Same fixture; screenshots at 1440/390; no visual parity; old install 144 packages / 7 vulnerabilities. The 0.5 shell was not compared to CHR. |
 
+**`S13` (Playwright file-level grouping option) host-row check (2026-12-22,
+S13 implementation tree based on `2af0a3a`; pre-release `0.8.0` literal).**
+Row 3 was re-run with the pinned Playwright movies-app input reused from
+`%TEMP%\tolkira-0.8.0-host-row3\report-check\playwright.json` (host suite and
+Next.js app not re-invoked; evidence root `%TEMP%\tolkira-s13-host-row3`,
+outputs and `evidence.json` not committed). The built `dist/cli.js` was used
+directly (no packed tarball; full packed matrix at S20). Default and explicit
+`--playwright-group-by project` were byte-identical to the pinned 0.8.0 row-3
+outputs: report 289,651 B
+(`BE45D85895CC97A3C6A45FCFE67870118C4394E832EB185FA3B2758A0094AD77`), summary
+73,582 B
+(`FFCF5697E8B6FD8B86F09ECD18EE1BEE22A8A0C0B6F9299F0C4BFB292E419623`), 3
+features / 123 scenarios (121 passed, 2 skipped) / 236 step rows. With
+`--playwright-group-by file`, the run splits into 40 project › file features
+with the same 123 scenarios (121 passed, 2 skipped), 236 step rows and
+unchanged scenario identity (URI/name/status/order equal after stripping
+`feature`): report 324,433 B
+(`C04B9F84D2D5EA1DE9055D52092A77D0AFA0326EBE3B68A3F4B73860B65D5482`), summary
+78,145 B
+(`990DEAA8D8FDD5E44A6E126600838D970686376A7CDBD00D3D975AD054627C33`).
+Same-mode file baseline comparison was clean (`newFailures: 0, fixed: 0,
+stillFailing: 0, notInThisRun: 0, added: 0, other: 119, ambiguous: 2`); the
+default-mode baseline compared against the file-mode run mismatched all rows
+(`added: 123, notInThisRun: 123`), confirming grouping-mode baseline identity.
+The S13 fixture browser spec passed 2/2 on Chromium (default and file
+grouping); the report shell is unchanged, so no additional host browser smoke
+was run for this row.
+
 **`S23` (B-095 bounded input/compat handle reads) host-row check (2026-12-22,
 build commit `6118d55`; production code last changed in
 `28144e1`/`2599899`; `b1f6589`/`6118d55` scripts/tests only; later `d5908ac`

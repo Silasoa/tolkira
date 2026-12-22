@@ -127,6 +127,13 @@ and is covered by real producer fixtures.
   total-cap rejection before reading a later file.
 - The early input warning is advisory: it can overcount identical content that
   the loader later dedupes and never replaces the loader's real error.
+- Playwright grouping (`playwrightGrouping` / `--playwright-group-by project|file`)
+  travels on `ResolvedInputs.grouping` and is forwarded only to
+  `parsePlaywrightJson`. `project` (default) keeps today's project grouping;
+  `file` groups each project+file into its own feature, keys the feature URI by
+  both, uses describe-path rules and leaves scenario identity unchanged. Summary
+  feature names, HTML grouping and baseline identity follow the chosen mode; a
+  baseline needs the same grouping mode, otherwise re-baseline.
 
 ### `src/attachment`
 
@@ -594,7 +601,10 @@ and is covered by real producer fixtures.
   path-based and resolve first; the resolved list is not a package type. The
   public path APIs validate and normalize `attachmentRoots` before
   `resolveInputFiles`, so invalid values reject before any input content is
-  read; the resolved seam receives already normalized roots.
+  read; the resolved seam receives already normalized roots. The Playwright
+  grouping mode is validated before resolution and carried on
+  `ResolvedInputs.grouping`; switching `project`/`file` grouping changes feature
+  and baseline identity, so baselines require the same mode or re-baselining.
 
 ### `src/render/chunks` and `src/output`
 
@@ -671,7 +681,7 @@ and is covered by real producer fixtures.
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
-  `[--attachment-root <dir>] [--capabilities] [--locale <tag>] [--title <title>]`
+  `[--attachment-root <dir>] [--playwright-group-by project|file] [--capabilities] [--locale <tag>] [--title <title>]`
   `[--meta key=value] [--logo <file>] [--accent <hex>] [--max-size <mb>]`.
 - Auto-detects Messages and legacy JSON by content, not by file extension.
 - Directories are scanned for `.json`, `.jsonl`, `.ndjson` and `.xml`, then
@@ -771,6 +781,13 @@ and is covered by real producer fixtures.
 - `--capabilities` prints the schema-1 capabilities document and exits 0. It is
   handled after `--help`/`--version` and before every input or output check; an
   input or any other option exits 2 with the usage text and writes nothing.
+- `--playwright-group-by project|file` accepts exact lowercase values; an
+  invalid, empty or missing value exits 2 before any input read or output write.
+  The value is validated with option parsing, stored on
+  `CliPlan.playwrightGrouping` only when supplied, and attached to the resolved
+  inputs for Playwright inputs only. Default `project` mode bytes stay
+  unchanged; file mode changes feature grouping, and baselines need the same
+  grouping mode or re-baselining.
 - `--locale <tag>` requires `--out`, `--pdf` or `--email`, defaults to `en` and
   validates exact then primary-subtag matches (`de-AT` -> `de`) before
   generation. Unknown or empty tags exit 2 with `en, de`. The requested canonical
