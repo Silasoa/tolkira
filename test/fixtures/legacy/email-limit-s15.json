@@ -1,0 +1,137 @@
+[
+  {
+    "uri": "features/email-limit.feature",
+    "name": "Email limit feature",
+    "keyword": "Feature",
+    "elements": [
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 01",
+        "line": 3,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "failing step 01",
+            "result": {
+              "status": "failed",
+              "duration": 5000000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 02",
+        "line": 4,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "failing step 02",
+            "result": {
+              "status": "failed",
+              "duration": 1000000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 03",
+        "line": 5,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "failing step 03",
+            "result": {
+              "status": "failed",
+              "duration": 8000000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 04",
+        "line": 6,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "failing step 04",
+            "result": {
+              "status": "failed",
+              "duration": 2000000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 05",
+        "line": 7,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "failing step 05",
+            "result": {
+              "status": "failed",
+              "duration": 7000000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 06",
+        "line": 8,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "failing step 06",
+            "result": {
+              "status": "failed",
+              "duration": 3000000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 07",
+        "line": 9,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "failing step 07",
+            "result": {
+              "status": "failed",
+              "duration": 6000000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 08",
+        "line": 10,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "failing step 08",
+            "result": {
+              "status": "failed",
+              "duration": 4000000000
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
