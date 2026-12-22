@@ -1,21 +1,31 @@
 # S17 implementer evidence
 
 Date: 2026-12-22
-Status: implementation complete; review set SCR/CR/DAR/STR/UXR is pending, so
-task 17.2 remains unticked and no review PASS is claimed. Task 17.1 is ticked
-from Red `bf206df`. No release, tag, stage or publish. Meta-issue: #38.
+Status: complete. Reviews PASS: initial SCR, CR, STR and UXR PASS; DAR blocker
+(stale forward-looking S26 baseline/ceiling numbers) plus CR/SCR/UXR
+doc/comment/cast residuals were fixed by the separate review fixer `5f15859`,
+and DAR re-review PASSed on `5f15859`. Tasks 17.1 and 17.2 are ticked. No
+release, tag, stage or publish. Meta-issue: #38.
 
 ## Commits
 
-- `bf206df` test(s17): add PDF paper format red tests (#38) — Red record
-  [`red-run-s17.md`](red-run-s17.md): 18 new S17 tests (7 API/engine-mock,
-  7 CLI, 4 docs/help) plus updated existing help and default print-state pins;
-  targeted Red run 15 failed / 168 passed, Chromium Letter e2e failed at
-  `Unknown option '--pdf-format'`.
-- S17 implementation commit on top of `bf206df` (this commit): format
-  option/validation/mapping, CLI option/plan/execute/help, docs and stale copy,
-  deliberate pins/parity fixture, budget decision, host/UXR evidence and one
-  Red test-defect correction below.
+- `bf206dfff3112a9dc10c404854306cf8fdca391b` test(s17): add PDF paper format
+  red tests (#38) — Red record [`red-run-s17.md`](red-run-s17.md): 18 new S17
+  tests (7 API/engine-mock, 7 CLI, 4 docs/help) plus updated existing help and
+  default print-state pins; targeted Red run 15 failed / 168 passed, Chromium
+  Letter e2e failed at `Unknown option '--pdf-format'`.
+- `aa6756ac053d0183e73e98eb20b2f1597f1d91ba` feat(s17): add PDF paper format
+  a4/letter (#38) — format option/validation/mapping, CLI option/plan/execute/
+  help, docs and stale copy, deliberate pins/parity fixture, budget decision,
+  host/UXR evidence and one Red test-defect correction below.
+- `5f15859f11d5929b5e8e2d858e3c920bc927e3b9` fix(s17): resolve DAR blocker and
+  review residuals (#38) — separate review fixer: removed obsolete Red-tree
+  cast helpers from the S17 unit/CLI tests, updated ARCHITECTURE CLI
+  synopsis/PDF contract, docs/README, docs/CI and the `renderPdf` JSDoc
+  (regenerating parity pins), and refreshed the S26 baseline/ceiling references
+  to post-S17 measured values. The fixer commit sits on S18 Red `e8511ad`
+  (S18 test additions are in its tree; see CI below); the S17 fixer diff itself
+  is the 16 files in `5f15859`.
 
 ## What was implemented
 
@@ -54,7 +64,8 @@ from Red `bf206df`. No release, tag, stage or publish. Meta-issue: #38.
   host rows. Capabilities bytes unchanged (no `pdf-format`/`pdfFormat` field).
 - Help/pins: help and bare usage are now 3,239 B, SHA-256
   `e9ed3973505321a2dd8650681772d3899fd753988f829565228d223fd729ee73`
-  (intentional update from 3,139 B/`5ba4a42a…`); capabilities stays 1,463 B,
+  (intentional update from 3,139 B/`5ba4a42a…`; unchanged by the fixer);
+  capabilities stays 1,463 B,
   SHA-256 `846c2768fbe78f4ea31b26a433d3cd7e7769da52aca26bfbfacb9d3d7a10040e`;
   default report/summary byte pins stay
   `fa54b095cd451eafd8401f0db7aaff4da30a32e9258e47138a6564c52a1ea352` and
@@ -69,7 +80,9 @@ from Red `bf206df`. No release, tag, stage or publish. Meta-issue: #38.
   or Letter, changing `dist/pdf.d.ts` and the declaration manifest while leaving
   public declaration hashes and default report hash `df1f7203…` unchanged).
   `test/build-parity.test.ts`, `test/display-uri-hardening-s9.test.ts`
-  and `test/cli-equivalence.test.ts` pins updated deliberately.
+  and `test/cli-equivalence.test.ts` pins updated deliberately. These are the
+  S17 pins; S18 later regenerated the fixture/help at `a1e461b` (manifest
+  `0768b0f3…`, help 3,467 B) without changing the S17 history above.
 
 ## Red test-defect correction
 
@@ -102,8 +115,10 @@ were raised stepwise to `dist/cli.js` 490,500 B and
 300/306 B; `CLIENT_SCRIPT` stayed 16,604/17,000 B. The decision and measured
 before/after sizes are recorded in `docs/BACKLOG.md`, design §8.5/S26 rows,
 `tasks.md`, `scripts/update-build-parity.mjs`, `test/build-parity.test.ts`,
-`test/display-uri-hardening-s9.test.ts` and the parity fixture. S20 re-baselines
-final 0.9.0 sizes.
+`test/display-uri-hardening-s9.test.ts` and the parity fixture. S18 later
+measured 491,908/418,095 B, compacted to 491,892/418,079 B and raised both
+ceilings stepwise to the current 493,000/419,000 B (headroom 1,108/921 B;
+`s18-evidence.md`, S18 reviews pending); S20 re-baselines final 0.9.0 sizes.
 
 | Bundle | Measured | Ceiling | Headroom |
 | --- | ---: | ---: | ---: |
@@ -117,24 +132,49 @@ final 0.9.0 sizes.
 
 - S17 targeted: 18/18 passed (`test/pdf-format-s17.test.ts` 7,
   `test/pdf-format-cli-s17.test.ts` 7, `test/pdf-format-docs-s17.test.ts` 4).
-- PDF/CLI/parity/docs focused run: 14 files, 603 passed, 1 Windows-only skipped
-  (including `test/pdf.test.ts`, `test/cli-pdf.test.ts`, `test/cli-plan.test.ts`,
-  `test/cli-plan-options.test.ts`, `test/capabilities.test.ts`,
-  `test/agent-interface-docs.test.ts`, `test/cli-equivalence.test.ts`,
-  `test/build-parity.test.ts`, `test/display-uri-hardening-s9.test.ts`,
-  `test/report-surfaces.test.ts`, `test/package-manifest.test.ts`).
+- PDF/CLI/parity/docs focused run at `aa6756a`: 14 files, 603 passed,
+  1 Windows-only skipped (including `test/pdf.test.ts`, `test/cli-pdf.test.ts`,
+  `test/cli-plan.test.ts`, `test/cli-plan-options.test.ts`,
+  `test/capabilities.test.ts`, `test/agent-interface-docs.test.ts`,
+  `test/cli-equivalence.test.ts`, `test/build-parity.test.ts`,
+  `test/display-uri-hardening-s9.test.ts`, `test/report-surfaces.test.ts`,
+  `test/package-manifest.test.ts`). Fixer focused re-run on `5f15859`: 13
+  files (the same set without `test/cli-pdf.test.ts`), 578 passed,
+  1 Windows-only skipped; `test/cli-pdf.test.ts` (25 tests) stayed green in the
+  earlier run and in the `aa6756a` CI checks.
 - Chromium PDF e2e: `test/e2e/pdf.spec.ts` 4/4 passed, including the new Letter
   test (Letter MediaBox ~612x792 pt, 12 mm inset, German archive text and
   screenshots, no browser URL/footer, API/CLI equal page count) and the existing
   A4 guards.
 - Full `npm run test:e2e`: 667 passed, 14 skipped, 0 failed (3.2 min; PDF tests
   skip on Firefox/WebKit by the Chromium-only guard).
-- Full `npm run check` green: 183 files, 3,938 passed, 63 skipped; coverage
-  96.48% statements / 91.69% branches / 97.33% functions / 97.55% lines; i18n
-  check, assets, typecheck, lint, knip, format check and build green.
+- Full `npm run check` green at `aa6756a` (pre-fixer; not re-run on the fixer
+  tree because its parent `e8511ad` carries the S18 Red tests): 183 files,
+  3,938 passed, 63 skipped; coverage 96.48% statements / 91.69% branches /
+  97.33% functions / 97.55% lines; i18n check, assets, typecheck, lint, knip,
+  format check and build green.
 - `npm run package:check`: 100 tarball entries, publint and attw green.
 - `npm run hygiene`: ok; `npx openspec validate ci-gate-agent-model --strict`:
   valid; `npm audit`: 0 vulnerabilities; `npm run format:check`: clean.
+
+## GitHub CI, CodeQL and Scorecard
+
+- `bf206dfff3112a9dc10c404854306cf8fdca391b` (S17 Red): CI run `51172704478`
+  failure (expected: the new S17 tests fail); CodeQL `51172704231` success;
+  Scorecard `51172704322` success.
+- `aa6756ac053d0183e73e98eb20b2f1597f1d91ba` (implementation): CI run
+  `51178030389` cancelled during `e2e`/`e2e-macos` after check (22/24/26),
+  `check-windows`, `hygiene`, `workflows` and `package` all succeeded (cancelled
+  by the next push, no failure); CodeQL `51178029971` success; Scorecard
+  `51178030304` success.
+- `5f15859f11d5929b5e8e2d858e3c920bc927e3b9` (fixer; parent `e8511ad` is S18
+  Red): CI run `51181470084` failure in the check jobs from the S18 Red tests
+  in its tree (`test/pdf-header-s18.test.ts` and updated S18 help pins fail
+  until S18 implementation `a1e461b`; `hygiene`/`workflows` passed,
+  `package`/`e2e` skipped), not an S17 failure; CodeQL `51181470077` success;
+  Scorecard `51181470204` success.
+- Post-docs CI run for this tick commit: pending at commit time; coordinator
+  updates it if still pending.
 
 ## Host PDF/print evidence (rows 1–5)
 
@@ -184,18 +224,25 @@ Letter MediaBox 612x792 pt with 12 mm insets and preserved screenshots:
 
 ## Reviews and residuals
 
-- Review outcome: SCR, CR, STR and UXR PASS; DAR blocker (stale forward-looking
-  S26 baseline/ceiling numbers) and CR/SCR/UXR doc/comment/cast residuals were
-  fixed by a separate S17 review fixer (current sizes/hash recorded above; task
-  17.2 stays unticked until coordinator re-review/tick). The fixer removed the
-  obsolete Red-tree cast helpers from the S17 unit/CLI tests, updated the
+- Review outcome: ALL PASS. Initial SCR, CR, STR and UXR PASS; the separate S17
+  review fixer `5f15859` resolved the DAR blocker (stale forward-looking S26
+  baseline/ceiling numbers) and CR/SCR/UXR doc/comment/cast residuals (removed
+  obsolete Red-tree cast helpers from the S17 unit/CLI tests, updated
   ARCHITECTURE CLI synopsis/PDF contract, docs/README, docs/CI and the
-  `renderPdf` JSDoc (regenerating parity pins) and refreshed the S26
-  baseline/ceiling references to post-S17 measured values. The obsolete
-  Red-tree cast in `test/e2e/pdf.spec.ts` was left untouched because S18 owns
-  that file; custom paper and landscape remain unsupported; browser print
-  remains their route. S18 adds opt-in header/page numbers next.
+  `renderPdf` JSDoc, regenerated parity pins and refreshed S26 baseline/ceiling
+  references to post-S17 measured values); DAR re-review PASSed on `5f15859`.
+  The obsolete Red-tree cast in `test/e2e/pdf.spec.ts` was left by S17 because
+  S18 owns that file; S18 later updated it in `a1e461b`.
+- S26 baseline: refreshed post-fixer in `5f15859` to post-S17 measured values
+  (489,823/490,500 B cli, 416,989/417,500 B index, 16,604/17,000 B client);
+  S18 later refreshed the current S26 baseline/ceilings to post-S18 values
+  (491,892/493,000 B cli, 418,079/419,000 B index per `s18-evidence.md`).
+- B-021/B-022 resolution state: B-021 page header and B-022 page numbers are
+  handled by S18 (`a1e461b`, opt-in `--pdf-header`/`--pdf-page-numbers`,
+  default unchanged; S18 reviews pending); S17/S18 split: S17
+  resolves the B-030 Letter subset (`--pdf-format a4|letter`) and leaves custom
+  paper and landscape unsupported under B-030 (browser print route).
 - Bundle headroom is 677 B (`dist/cli.js`) and 511 B (`dist/index.js`) under the
-  raised ceilings; S20 re-baselines final 0.9.0 sizes and runs the packed host
-  matrix.
+  S17 ceilings (S18 raised both ceilings to 493,000/419,000 B); S20
+  re-baselines final 0.9.0 sizes and runs the packed host matrix.
 - No release, tag, stage or publish was performed.

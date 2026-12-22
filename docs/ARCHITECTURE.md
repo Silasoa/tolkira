@@ -951,7 +951,8 @@ same way and selects the script-free stacked form; `--static` needs `--out` or
 synchronous email renderer; it takes a `ReportSummary` and validated options,
 writes nothing and shares the translator. `renderPdf` takes rendered
 report HTML, returns PDF bytes and launches the optional engine only when
-called; it accepts `PdfOptions` (`timeoutMs`) and writes no file. The CLI
+called; it accepts `PdfOptions` (`timeoutMs`, `format`, `header`,
+`pageNumbers`, `title`) and writes no file. The CLI
 resolves inputs once and drives the internal resolved entry points
 (`generateReportChunksFromResolved`, `generateReportFromResolved` and
 `summarizeRunFromResolved`) instead of re-resolving through the path-based

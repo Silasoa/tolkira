@@ -3065,7 +3065,8 @@ updated in S17/S18 rather than only adding new tests.
   checks page dimensions/host record without adding a dependency. Docs/PDF/
   AGENT-INTERFACE/help; host print/PDF rows; UXR.
 
-  Implementation (2026-12-22, reviews pending): `PdfOptions.format?: 'a4' |
+  Implementation (2026-12-22; reviews PASS: initial SCR/CR/STR/UXR PASS, DAR
+  blocker fixed and DAR re-review PASS on `5f15859`): `PdfOptions.format?: 'a4' |
   'letter'` defaults to A4, rejects invalid values before `loadChromium`, and
   maps `'letter'` to Chromium `format: 'Letter'`; `--pdf-format a4|letter`
   (exact lowercase, needs `--pdf`, invalid/empty/missing exits 2 before
@@ -3278,8 +3279,14 @@ S20 (after every slice including S21, S22, S23, S24, S25 and S26 is green and re
   compacted to 488,794/416,770 B, and under the recorded lead budget decision
   raised only `dist/cli.js` stepwise to 489,500 B (headroom 706 B) while
   `dist/index.js` stays 416,800 B (headroom 30 B; compat 18,715/306 B; client
-  cap 17,000 B unchanged); S20 records final pre/post sizes and re-baselines
-  the fixture;
+  cap 17,000 B unchanged); S17 then measured 489,830/416,996 B, compacted to
+  489,813/416,979 B, and under the recorded 2026-12-22 lead budget decision
+  raised both ceilings stepwise to the historical 490,500/417,500 B (post-fixer
+  measured 489,823/416,989 B, headroom 677/511 B; compat 18,696/300 B under
+  unchanged 18,715/306 B ceilings; client 16,604/17,000 B); S18 then measured
+  491,908/418,095 B, compacted to 491,892/418,079 B, and raised both ceilings
+  stepwise to the current 493,000/419,000 B (headroom 1,108/921 B; S18
+  evidence); S20 records final pre/post sizes and re-baselines the fixture;
 - update `docs/BACKLOG.md`: resolve B-050, B-067, B-069, B-077, B-078 (record
   S7 Focus-Bundle override of the dedicated-change note), B-073 (CodeQL
   advanced workflow README, weekly-schedule override recorded, Scorecard

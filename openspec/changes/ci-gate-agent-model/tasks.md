@@ -118,12 +118,16 @@ values and record measured sizes. S15 interleaved after S25 (email cap landed
 recorded 2026-12-22 lead budget decision S16 measured 488,957/416,901 B,
 compacted to 488,794/416,770 B, and raised only `dist/cli.js` stepwise to
 489,500 B while keeping `dist/index.js` at 416,800 B, compat 18,715/306 B and
-the 17,000 B client cap. The current post-S17 measured sizes for S26 are
+the 17,000 B client cap. The post-S17 measured sizes for S26 were
 `dist/cli.js` 489,823/490,500 B (677 B headroom), `dist/index.js`
 416,989/417,500 B (511 B headroom), compat 18,696/18,715 B and 300/306 B
 (19/6 B), with `CLIENT_SCRIPT` 16,604/17,000 B (396 B); the S17 ceilings were
 raised stepwise from 489,500/416,800 B under the recorded 2026-12-22 lead
-budget decision after reuse/compaction (before 489,830/416,996 B). Under the recorded
+budget decision after reuse/compaction (before 489,830/416,996 B). S18 later
+measured 491,908/418,095 B (compacted 491,892/418,079 B) and raised both
+ceilings stepwise to the current `dist/cli.js` 493,000 B and `dist/index.js`
+419,000 B (headroom 1,108/921 B; post-S18 S26 baseline in §27 and
+`s18-evidence.md`; compat and client caps unchanged). Under the recorded
 2026-12-22 lead budget decision under user autonomy (fresh market comparison
 2026-12-22: no equal/superset peer; qualified smallest feature-rich single-file
 report on tested fixtures), S26 may after reuse/compaction raise the
@@ -1740,11 +1744,15 @@ body tests (no re-pin needed), and is closed.
   Done: Red `bf206df` (3 new test files, 18 S17 tests plus updated existing
   help pin; 15 failed / 168 passed in the 9-file Red run; record
   [`red-run-s17.md`](red-run-s17.md)).
-- [ ] 17.2 Implement format option/mapping and docs/help/PDF/AGENT-INTERFACE;
+- [x] 17.2 Implement format option/mapping and docs/help/PDF/AGENT-INTERFACE;
   unit mock pins options, PDF integration smoke verifies page dimensions;
   record PDF/print host rows 1–5 or written exception. Review set: SCR, CR, DAR,
   STR, UXR; commit S17.
-  Implementation done (2026-12-22), reviews pending (not yet PASS):
+  Done (2026-12-22): Red `bf206df`, implementation `aa6756a`, separate review
+  fixer `5f15859` (full SHAs in [`s17-evidence.md`](s17-evidence.md)). Reviews
+  PASS: initial SCR, CR, STR and UXR PASS; DAR blocker (stale forward-looking
+  S26 baseline/ceiling numbers) plus CR/SCR/UXR doc/comment/cast residuals fixed
+  by the fixer; DAR re-review PASS on `5f15859`.
   `PdfOptions.format?: 'a4' | 'letter'` validated before engine launch and
   mapped to Chromium `format: 'A4'`/`'Letter'` with unchanged margins/print
   options/offline behavior; CLI `--pdf-format a4|letter` (exact lowercase,
@@ -1754,26 +1762,42 @@ body tests (no re-pin needed), and is closed.
   outputs); help/PDF/AGENT-INTERFACE/README/LIMITATIONS/PRODUCT/COMPATIBILITY/
   ARCHITECTURE/AGENT-SNIPPET/DESIGN/BACKLOG/llms docs updated; capabilities and
   default report/summary bytes unchanged; help pin 3,239 B
-  (`e9ed3973.`); parity fixture regenerated explicitly (manifest
-  `8248701a.`, 74 declarations / 81 dist entries / 100 tarball entries;
-  `dist/pdf.d.ts`/`dist/cli/plan.d.ts`/`dist/cli/args.d.ts` changed, public
-  hashes and report hash `df1f7203.` unchanged). Budget: initial
+  (`e9ed3973…`, unchanged by fixer); parity fixture regenerated explicitly
+  (manifest `8248701a…`, 74 declarations / 81 dist entries / 100 tarball
+  entries; `dist/pdf.d.ts`/`dist/cli/plan.d.ts`/`dist/cli/args.d.ts` changed,
+  public hashes and report hash `df1f7203…` unchanged). Budget: initial
   489,830/416,996 B, compacted 489,813/416,979 B (historical pre-review-fixer);
-  the S17 review fixer JSDoc update added 10 B to each bundle, giving
+  the S17 review fixer JSDoc update added 10 B to each bundle, giving final
   489,823/416,989 B; under the recorded 2026-12-22 lead budget decision both
   ceilings raised stepwise to 490,500/417,500 B (headroom 677/511 B; compat
   18,696/300 B and client 16,604/17,000 B unchanged) with the fresh 2026-12-22
-  market comparison (no equal/superset
-  peer; qualified smallest feature-rich single-file offline report on tested
-  fixtures; peers can lead on specific axes; bundle ceiling is an engineering
-  budget). One Red test-defect correction recorded in `red-run-s17.md`/evidence:
-  the S17 CLI mock lacked `DEFAULT_TIMEOUT_MS`, needed once the capabilities
-  check ran; no assertion weakened. Verification: S17 targeted 18/18; Chromium
+  market comparison (no equal/superset peer; qualified smallest feature-rich
+  single-file offline report on tested fixtures; peers can lead on specific
+  axes; bundle ceiling is an engineering budget). One Red test-defect
+  correction recorded in `red-run-s17.md`/evidence: the S17 CLI mock lacked
+  `DEFAULT_TIMEOUT_MS`, needed once the capabilities check ran; no assertion
+  weakened. Verification: S17 targeted 18/18; focused 14-file run at `aa6756a`
+  603 passed/1 Windows-only skipped; fixer focused re-run 578 passed/1 skipped
+  (13 files without `test/cli-pdf.test.ts`); full `npm run check` green at
+  `aa6756a` (183 files, 3,938 passed, 63 skipped; coverage 96.48% statements /
+  91.69% branches / 97.33% functions / 97.55% lines); Chromium
   `test/e2e/pdf.spec.ts` 4/4 including Letter CLI/API MediaBox/inset/text/
-  screenshot parity; PDF/print host rows 1–5 (six input variants) passed on
-  built `dist/cli.js` with pinned 0.8.0 host inputs; details in
-  [`s17-evidence.md`](s17-evidence.md). Reviews SCR/CR/DAR/STR/UXR pending;
-  final tick waits for review PASS.
+  screenshot parity; full `npm run test:e2e` 667 passed/14 skipped/0 failed;
+  PDF/print host rows 1–5 (six input variants, A4 595.91998x842.88 pt and
+  Letter 612x792 pt, 12 mm insets, preserved screenshots) passed on built
+  `dist/cli.js` with pinned 0.8.0 host inputs (built CLI not packed tarball;
+  host suites/Maven/Docker not re-run; English inputs; full packed matrix at
+  S20); details in [`s17-evidence.md`](s17-evidence.md). GitHub runs:
+  `bf206df` CI `51172704478` failure (expected Red), CodeQL `51172704231`
+  success, Scorecard `51172704322` success; `aa6756a` CI `51178030389`
+  cancelled in e2e/e2e-macos after check/package success (next push), CodeQL
+  `51178029971` success, Scorecard `51178030304` success; `5f15859` CI
+  `51181470084` failure only from S18 Red tests in parent `e8511ad` (check
+  jobs), CodeQL `51181470077` success, Scorecard `51181470204` success.
+  Post-docs CI run pending at commit time; coordinator updates it. B-021/B-022
+  header/page numbers are handled by S18 (`a1e461b`); S17 resolves the B-030
+  Letter subset and leaves custom paper/landscape open. No release, tag, stage
+  or publish.
 
 ## 18. S18 — PDF header and page numbers (B-021/B-022)
 
@@ -1929,7 +1953,14 @@ verified on 2026-12-22).
   public-safe market check found no peer matching or exceeding Tolkira across
   all tested axes (peers can lead on specific axes); Tolkira remains the
   smallest feature-rich single-file offline report on the tested shared
-  fixtures (qualified tested-fixtures claim). The recorded 2026-12-22 lead
+  fixtures (qualified tested-fixtures claim). S17 then measured 489,830/416,996 B,
+  compacted 489,813/416,979 B, and under the recorded 2026-12-22 lead budget
+  decision raised both ceilings stepwise to the historical 490,500/417,500 B
+  (post-fixer measured 489,823/416,989 B, headroom 677/511 B; compat
+  18,696/300 B under unchanged 18,715/306 B ceilings; client 16,604/17,000 B);
+  S18 then measured 491,908/418,095 B, compacted 491,892/418,079 B, and raised
+  both ceilings stepwise to the current 493,000/419,000 B (headroom 1,108/921 B;
+  S18 evidence). The recorded 2026-12-22 lead
   budget decision under user autonomy allows S26, after reuse/compaction and
   measured need, to raise `dist/cli.js` stepwise (index only on measured
   overrun) with the same fresh 2026-12-22 market comparison documented in
