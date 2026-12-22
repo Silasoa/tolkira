@@ -267,14 +267,20 @@ default bytes unchanged. A standard summary with typical names stays under
   palette including all 16 ANSI foreground slots for dark-mode screens, fits
   every `.tableWrap` table including the German Trends case, and starts each
   present view on a new page. Without JavaScript the active Report prints with
-  its closed state; a print button, repeated print title and custom page numbers
-  are deliberately absent.
+  its closed state; a print button and custom browser-print headers/page numbers
+  are deliberately absent. The PDF export can add opt-in header/page numbers
+  without browser chrome.
 - The opt-in PDF export prints that exact print state through Playwright
   Chromium: `page.setContent` with the report HTML, lazy images set eager, HTTP(S)
   subresources aborted, fonts and images awaited, A4 portrait by default via
   `format: 'A4'` (or Letter via `format: 'letter'`/`--pdf-format letter`) with
   the print CSS 12 mm margins, `printBackground` and
-  `preferCSSPageSize`, no header/footer. The font/image wait and print use an
+  `preferCSSPageSize`, no header/footer by default. Opt-in `--pdf-header`/
+  `header` adds an escaped, sanitized title header (default `Tolkira report`,
+  200-code-point cap with ellipsis) and `--pdf-page-numbers`/`pageNumbers` adds
+  a language-neutral `pageNumber`/`totalPages` footer; either sets
+  `displayHeaderFooter: true`, the disabled template stays empty, and no
+  URL/date/path is exposed. The font/image wait and print use an
   explicit five-minute deadline (`--pdf-timeout`/`PdfOptions.timeoutMs`), because
   `page.pdf` has no timeout option. It is a fresh page, so the CLI filter does not
   apply; the browser print stays the filtered and landscape route. The
@@ -347,9 +353,12 @@ Direction A is implemented in production:
   view), light palette, fitted tables and page breaks, with the screen state
   restored where `afterprint` fires and a no-JavaScript fallback for the active
   Report;
-- opt-in `--pdf`/`--pdf-format`/`--pdf-timeout` export of that complete print state through
-  optional Playwright Chromium, A4 portrait/12 mm by default or Letter, with no
-  header/footer or page numbers, composed with the report, email, history, JSON
+- opt-in `--pdf`/`--pdf-format`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`
+  export of that complete print state through
+  optional Playwright Chromium, A4 portrait/12 mm by default or Letter, with
+  opt-in escaped/capped title header and language-neutral `pageNumber`/`totalPages`
+  footer (default no header/footer/page numbers, unchanged default options/bytes),
+  composed with the report, email, history, JSON
   and CI outputs;
 - an opt-in 600 px HTML email summary from the same status and counts, with the
   first five failed scenarios in summary order by default (1 to 50 via

@@ -18,6 +18,8 @@ Options:
       --pdf <file>     Write a PDF through the optional Playwright engine (default A4)
       --pdf-format <a4|letter> PDF paper format, exact lowercase (default a4); needs --pdf
       --pdf-timeout <ms> PDF render deadline in milliseconds (default 300000); needs --pdf
+      --pdf-header     Print the report title in the PDF header (default Tolkira report); off by default, needs --pdf
+      --pdf-page-numbers Print page numbers in the PDF footer (language-neutral); off by default, needs --pdf
       --email <file>   Write an HTML email summary
       --email-limit <n> Failed rows (1 to 50, default 5); needs --email
       --email-errors   Opt-in short failure snippets (off by default); needs --email

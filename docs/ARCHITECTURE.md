@@ -537,8 +537,11 @@ and is covered by real producer fixtures.
 
 ### `src/pdf`
 
-- Opt-in PDF export: `renderPdf(html, { timeoutMs? })` returns the PDF bytes for
-  already rendered report HTML; it writes no file and starts no server.
+- Opt-in PDF export: `renderPdf(html, { timeoutMs?, format?, header?, pageNumbers?, title? })`
+  returns the PDF bytes for already rendered report HTML; it writes no file and
+  starts no server. `header`/`pageNumbers` are booleans (default off), `title`
+  is a string (default `Tolkira report`, ignored without header) and invalid
+  types reject before engine launch.
 - `playwright-core` is imported dynamically inside the call, with a
   `createRequire(cwd/package.json)` fallback for globally installed or npx-cached
   Tolkira, launched headless, and marked external in the shared tsdown config.
@@ -552,8 +555,15 @@ and is covered by real producer fixtures.
   native `page.pdf` lifecycle fires `beforeprint`, so the print script opens
   every detail without a manual dispatch. Print options use `format: 'A4'` by
   default or `format: 'Letter'` with `--pdf-format letter`/`format: 'letter'`,
-  plus `printBackground`, `preferCSSPageSize` and `displayHeaderFooter: false`. The
-  load uses the `setContent` timeout; the font/image wait and the print are each
+  plus `printBackground`, `preferCSSPageSize` and `displayHeaderFooter: false`
+  by default. Opt-in `--pdf-header`/`header` (default title `Tolkira report`,
+  controls/bidi stripped, whitespace collapsed, 200-code-point cap with
+  ellipsis, HTML-escaped) and `--pdf-page-numbers`/`pageNumbers`
+  (language-neutral `pageNumber`/`totalPages` spans) set
+  `displayHeaderFooter: true` and `headerTemplate`/`footerTemplate` with the
+  disabled template empty and no URL/date/path; default options/bytes stay
+  unchanged. The load uses the `setContent` timeout; the font/image wait and
+  the print are each
   bounded by an explicit five-minute deadline (`--pdf-timeout`/
   `PdfOptions.timeoutMs`), because `page.pdf` has no timeout option. The browser
   is closed in `finally` with a short close deadline.
@@ -729,7 +739,7 @@ and is covered by real producer fixtures.
 ### `src/cli`
 
 - `tolkira <input...> [--out <file>] [--static] [--pdf <file>]`
-  `[--pdf-format a4|letter] [--pdf-timeout <ms>] [--email <file>] [--email-limit <n>] [--email-errors] [--json] [--details]`
+  `[--pdf-format a4|letter] [--pdf-timeout <ms>] [--pdf-header] [--pdf-page-numbers] [--email <file>] [--email-limit <n>] [--email-errors] [--json] [--details]`
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
@@ -794,7 +804,12 @@ and is covered by real producer fixtures.
   a4|letter` selects the paper format (exact lowercase, default `a4`) and
   requires `--pdf`; invalid or missing values exit 2 before reads or writes.
   `--pdf-timeout <ms>` requires `--pdf` and accepts a positive integer up to
-  2,147,483,647; the value is passed to `renderPdf` as `timeoutMs`. The PDF is
+  2,147,483,647; the value is passed to `renderPdf` as `timeoutMs`. `--pdf-header`
+  and `--pdf-page-numbers` are booleans requiring `--pdf`; invalid/value forms or
+  missing `--pdf` exit 2 before reads/writes, the plan carries `pdfHeader`/
+  `pdfPageNumbers` only when enabled, header forwards `{ header: true, title }`
+  with the resolved `--title` or `Tolkira report`, page numbers forward
+  `{ pageNumbers: true }`, and no flags pass no new option keys. The PDF is
   written atomically after the report and before the email, history, CI file,
   index and manifest; the path is validated against inputs, the logo, `--out`,
   `--ci-out`, `--history`,
@@ -1109,15 +1124,18 @@ Test names, metadata, file names and attachments are untrusted input.
   conditional assets, change filter and the two-run browser flows. `test/email.test.ts`,
   `test/cli-email.test.ts`, `test/email-catalog.test.ts` and
   `test/e2e/email.spec.ts` pin the email template, metrics, escaping, locale,
-  size, CLI composition and 600/320 px rendering. `test/pdf.test.ts` mocks
-  `playwright-core` and pins the print options, deadline, eager lazy images,
-  HTTP(S) abort, cwd fallback, fonts/images, browser close and install errors
-  without launching a browser; `test/cli-pdf.test.ts` pins `--pdf`/
-  `--pdf-format`/`--pdf-timeout`, order, paths, atomic binary write and failure; the
+  size, CLI composition and 600/320 px rendering. `test/pdf.test.ts` and
+  `test/pdf-header-s18.test.ts` mock `playwright-core` and pin the print
+  options, header/footer templates, title escaping/sanitization/cap,
+  validation, deadline, eager lazy images, HTTP(S) abort, cwd fallback,
+  fonts/images, browser close and install errors without launching a browser;
+  `test/cli-pdf.test.ts` and `test/pdf-header-cli-s18.test.ts` pin `--pdf`/
+  `--pdf-format`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`, order,
+  paths, atomic binary write, option forwarding and failure; the
   Chromium-only `test/e2e/pdf.spec.ts` asserts the real `%PDF`, page count, A4
   MediaBox, 12 mm
-  inset, German text and embedded screenshots, plus the opt-in Letter MediaBox
-  and API/CLI parity.
+  inset, German text and embedded screenshots, plus the opt-in Letter MediaBox,
+  header/page-number footer and API/CLI parity.
 - `test/path-identity.test.ts` pins the file-identity leaf directly: symlink,
   junction, case, dot-dot, alias-leaf, out-link and missing-tail rows on Windows
   and Linux, plus a structural pin that each of the four declarations exists

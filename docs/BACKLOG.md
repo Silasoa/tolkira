@@ -42,8 +42,7 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | --- | --- | --- | --- | --- | --- |
 | B-018 | Input | P3 | CR-only text keeps CR (fast-path probe ignores CR; pre-existing) | A producer fixture or user report carries CR-only text. | — |
 | B-020 | Report | P3 | Print button: the browser print command needs no in-report UI or catalog key | A measured usability failure shows users cannot find the browser print command; it then needs a catalog key. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
-| B-021 | Report | P3 | Repeated print title/page header on pages after the first | A shared multi-page PDF or browser print needs page identity with browser headers/footers off; the PDF engine now exists, so this is a page-layout change; pair with B-022. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
-| B-022 | Report | P3 | Custom print page numbers or footer text | A shared PDF needs page numbers while the browser footer stays off (it can expose local paths); pair with B-021. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
+| B-022 | Report | P3 | Custom print footer text (language-neutral page numbers resolved in S18 via `--pdf-page-numbers`/`pageNumbers`) | A user needs custom footer text beyond the fixed page numbers; the browser footer stays off because it can expose local paths. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-023 | Email | P3 | `.eml` draft with a real subject | A user needs a ready-to-open draft or a subject that travels with the file; the HTML body cannot set one. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-024 | Email | P3 | Small capped CID or inline logo in the email | A brand requirement shows the text header is not enough and the added bytes stay inside the 100 KB budget and client limits. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-025 | Email | P3 | Build/branch/PR metadata in the email (short error snippets resolved in S16 via `--email-errors` / `EmailOptions.includeErrors`) | Recipients need build/branch/PR metadata in the body itself, or the mail is the only artifact; `--meta` in the email is the remaining candidate. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
@@ -76,7 +75,11 @@ open issue work. The remaining rows are trigger-based backlog items.
 archive, the report → PDF → email order, path validation and the install error.
 The default install and runtime dependency surface, report, JSON, CI and email
 bytes are unchanged; the package gains the PDF docs. Page identity and page
-numbers are B-021/B-022, tagged PDF/accessibility is B-027, a size
+numbers (B-021/B-022) are resolved in S18 via opt-in
+`--pdf-header`/`--pdf-page-numbers` (escaped/capped title header default
+`Tolkira report` and language-neutral `pageNumber`/`totalPages` footer, browser
+chrome off, defaults unchanged); custom footer text remains open under B-022.
+Tagged PDF/accessibility is B-027, a size
 cap/streaming is B-028, the Chromium OS sandbox is B-029 and custom paper
 is B-030; US Letter is available via `--pdf-format letter`/`format: 'letter'`
 (S17), and landscape is unscheduled. See [`PDF.md`](PDF.md) and
@@ -129,6 +132,19 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **B-021/B-022 page header and page numbers** — resolved on 2026-12-22 in S18
+  of `ci-gate-agent-model` (meta-issue #38; Red `e8511ad`): opt-in CLI
+  `--pdf-header`/`--pdf-page-numbers` (booleans requiring `--pdf`, invalid or
+  `=value` forms exit 2 before reads/writes) and API `PdfOptions.header?`,
+  `pageNumbers?`, `title?` (validated before engine launch; title default
+  `Tolkira report`, ignored without header). Enabled options set
+  `displayHeaderFooter: true` with a centered 8 px escaped/capped/sanitized
+  title header and a language-neutral `pageNumber`/`totalPages` footer; the
+  disabled template stays empty and neither exposes URL/date/path. Default
+  A4/Letter print options and bytes, capabilities, default report/summary bytes
+  and catalogs stay unchanged. Custom footer text remains open under B-022.
+  Details in
+  [`s18-evidence.md`](../openspec/changes/ci-gate-agent-model/s18-evidence.md).
 - **B-030 Letter paper subset** — resolved on 2026-12-22 in S17 of
   `ci-gate-agent-model` (meta-issue #38; Red `bf206df`): `--pdf-format a4|letter`
   (exact lowercase, default `a4`, requires `--pdf`, invalid/empty/missing exits 2
@@ -1407,6 +1423,17 @@ asks or a locale needs them:
   `dist/cli.js` 489,823 B (headroom 677 B) and `dist/index.js` 416,989 B
   (headroom 511 B); compat stayed
   18,696/300 B under unchanged 18,715/306 B ceilings and `CLIENT_SCRIPT` stayed
+  16,604/17,000 B. The fresh 2026-12-22 public-safe market comparison found no
+  peer with an equal or superset feature list and keeps the qualified
+  tested-fixtures claim (peers can lead on specific axes; the bundle ceiling is
+  an engineering budget, not a market-relative requirement). S18 (PDF header and
+  page numbers) measured before ceiling decision `dist/cli.js` 491,908 B and
+  `dist/index.js` 418,095 B; reuse of the existing sanitizer/escaping helpers
+  and compaction brought it to 491,892 B / 418,079 B, still over the S17
+  ceilings, so under the same recorded 2026-12-22 lead budget decision both
+  ceilings were raised stepwise to `dist/cli.js` 493,000 B (headroom 1,108 B)
+  and `dist/index.js` 419,000 B (headroom 921 B); compat stayed 18,696/300 B
+  under unchanged 18,715/306 B ceilings and `CLIENT_SCRIPT` stayed
   16,604/17,000 B. The fresh 2026-12-22 public-safe market comparison found no
   peer with an equal or superset feature list and keeps the qualified
   tested-fixtures claim (peers can lead on specific axes; the bundle ceiling is

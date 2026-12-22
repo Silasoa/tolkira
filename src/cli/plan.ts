@@ -44,6 +44,8 @@ interface CliOptions {
   static: boolean;
   pdfFormat?: 'a4' | 'letter';
   pdfTimeout?: number;
+  pdfHeader?: boolean;
+  pdfPageNumbers?: boolean;
   historyLimit?: number;
   emailLimit?: number;
   emailErrors?: boolean;
@@ -107,6 +109,10 @@ export interface CliPlan {
   maxSizeMb: number;
   pdfFormat?: 'a4' | 'letter';
   pdfTimeout?: number;
+  /** Opt-in report title in the PDF header; absent unless enabled. */
+  pdfHeader?: boolean;
+  /** Opt-in page numbers in the PDF footer; absent unless enabled. */
+  pdfPageNumbers?: boolean;
   historyLimit?: number;
   /** Email failed-scenario cap; absent when the flag is absent. */
   emailLimit?: number;
@@ -191,6 +197,12 @@ export function planOptions(argv: string[]): CliOptionsResult {
   }
   if (parsed.values['pdf-format'] !== undefined && pdf === undefined) {
     return fail('--pdf-format requires --pdf');
+  }
+  if (parsed.values['pdf-header'] && pdf === undefined) {
+    return fail('--pdf-header requires --pdf');
+  }
+  if (parsed.values['pdf-page-numbers'] && pdf === undefined) {
+    return fail('--pdf-page-numbers requires --pdf');
   }
 
   let pdfFormat: 'a4' | 'letter' | undefined;
@@ -343,6 +355,8 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (locale !== undefined) options.locale = locale;
   if (pdfFormat !== undefined) options.pdfFormat = pdfFormat;
   if (pdfTimeout !== undefined) options.pdfTimeout = pdfTimeout;
+  if (parsed.values['pdf-header']) options.pdfHeader = true;
+  if (parsed.values['pdf-page-numbers']) options.pdfPageNumbers = true;
   if (historyLimit !== undefined) options.historyLimit = historyLimit;
   if (emailLimit !== undefined) options.emailLimit = emailLimit;
   if (parsed.values['email-errors']) options.emailErrors = true;
@@ -582,6 +596,8 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (logoDataUri !== undefined) plan.logoDataUri = logoDataUri;
   if (options.pdfFormat !== undefined) plan.pdfFormat = options.pdfFormat;
   if (options.pdfTimeout !== undefined) plan.pdfTimeout = options.pdfTimeout;
+  if (options.pdfHeader) plan.pdfHeader = true;
+  if (options.pdfPageNumbers) plan.pdfPageNumbers = true;
   if (options.historyLimit !== undefined) {
     plan.historyLimit = options.historyLimit;
   }

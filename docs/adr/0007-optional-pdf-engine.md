@@ -57,7 +57,9 @@ is Letter-only by default and puts the local `file://` URL in its footer.
 - The first slice is Chromium-only, A4, without page numbers, custom headers, a
   CLI filter or a forced landscape; unusually wide runs may use the browser
   print's landscape. Video/audio are not printable. These are documented limits,
-  not silent behaviour.
+  not silent behaviour. Later opt-in slices added Letter (`--pdf-format`), the
+  escaped/capped title header (`--pdf-header`) and language-neutral page numbers
+  (`--pdf-page-numbers`), with browser chrome off and defaults unchanged.
 - Update the package peer metadata, docs (`docs/PDF.md`), README,
   AGENT-INTERFACE, ARCHITECTURE, LIMITATIONS, COMPATIBILITY, PRODUCT, CHANGELOG
   and BACKLOG.
@@ -76,12 +78,12 @@ is Letter-only by default and puts the local `file://` URL in its footer.
   CLI filter; the docs state it.
 - The browser engine keeps the print view and the report locale in one place;
   there is no second report layout to maintain.
-- Chromium-only output; page numbers/headers, a CLI filter, a forced landscape,
-  Letter/custom paper, tagged PDF/accessibility and a pure-JS/hosted route are
-  out of slice 1. The browser print remains the filtered/landscape route. Page
-  identity and numbers are B-021/B-022, tagged PDF is B-027, a size
-  cap/streaming is B-028 and Letter/custom paper is B-030; landscape is
-  unscheduled.
+- Chromium-only output; a CLI filter, a forced landscape, custom paper,
+  custom footer text, tagged PDF/accessibility and a pure-JS/hosted route remain
+  out of slice 1. The browser print remains the filtered/landscape route. The
+  header/page-number items B-021/B-022 are resolved in 0.9.0 S18 (custom footer
+  text remains under B-022), tagged PDF is B-027, a size cap/streaming is B-028
+  and custom paper is B-030; landscape is unscheduled.
 - Playwright's default `chromiumSandbox: false` (`--no-sandbox`) is kept so
   root/container CI works. The CSP and escaped attachment content are the
   boundary; untrusted attachments belong in a container or VM. B-029 tracks the

@@ -32,9 +32,10 @@ License: MIT
   opt-in HTML mail body with `--email`, 600 px inline template, report note and
   CI mail-step example; no sending, no SMTP and no network.
 - [PDF export](https://github.com/Silasoa/tolkira/blob/main/docs/PDF.md):
-  opt-in `--pdf`, `--pdf-format a4|letter`, `--pdf-timeout` and `renderPdf`,
-  optional Playwright Chromium install in the project, A4 default or Letter
-  print archive, write order and limits.
+  opt-in `--pdf`, `--pdf-format a4|letter`, `--pdf-header`, `--pdf-page-numbers`,
+  `--pdf-timeout` and `renderPdf`, optional Playwright Chromium install in the
+  project, A4 default or Letter print archive, escaped title header and
+  language-neutral page numbers, write order and limits.
 - [Drop-in host validation](https://github.com/Silasoa/tolkira/blob/main/docs/DROP-IN-VALIDATION.md):
   real host projects run before releases and major adapter/report changes.
 - [Limitations](https://github.com/Silasoa/tolkira/blob/main/docs/LIMITATIONS.md):
@@ -98,8 +99,11 @@ License: MIT
   Letter with `--pdf-format letter`) only when the
   optional Playwright Chromium engine is installed in the project where Tolkira
   runs (`npm i -D playwright-core@^1.65.0`, then
-  `npx playwright-core install chromium-headless-shell`). The PDF is
-  Chromium-only, has no CLI filter, custom paper or page numbers, and is
+  `npx playwright-core install chromium-headless-shell`). Opt-in
+  `--pdf-header` adds the escaped/capped title header (default `Tolkira report`)
+  and `--pdf-page-numbers` adds language-neutral `pageNumber`/`totalPages`
+  footer numbers; both need `--pdf` and are off by default. The PDF is
+  Chromium-only, has no CLI filter, custom paper or custom footer text, and is
   written before the email;
   a missing engine exits 1. `--pdf-timeout <ms>` overrides the five-minute
   render deadline.

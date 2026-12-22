@@ -143,9 +143,10 @@ the screen is dark, and the tables are sized to the printable width.
   choose **Landscape** in the print dialog.
 - **Browser headers and footers:** the browser's own header/footer, page numbers
   and URL are not part of the report. Turn them off for a shared PDF, because
-  the footer can reveal a local file path or URL; with them off, pages after the
-  first carry no report title or page number, because a repeated print title is
-  not implemented (see [Limitations](docs/LIMITATIONS.md)).
+  the footer can reveal a local file path or URL; browser print then carries no
+  report title or page number. The opt-in PDF export can add only the requested
+  escaped title header and language-neutral page numbers with browser chrome
+  off (`--pdf-header`/`--pdf-page-numbers`; see below).
 - **Video and audio** attachments cannot print, so the print is a text and
   screenshot archive, not a full attachment copy; screenshots, text attachments
   and the skipped-attachment notice do print.
@@ -170,7 +171,11 @@ The PDF is the full rendered archive, not a one-page executive summary; use
 `--email` for the concise summary. It is A4 portrait by default with 12 mm
 margins, no browser header/footer or page numbers, and it follows the report
 locale. `--pdf-format a4|letter` selects A4 (default) or US Letter (exact
-lowercase, needs `--pdf`); custom paper is not exposed. It is Chromium-only, has
+lowercase, needs `--pdf`); custom paper is not exposed. `--pdf-header` adds an
+opt-in header with the title (`--title` or default `Tolkira report`, escaped,
+sanitized and capped at 200 code points) and `--pdf-page-numbers` adds
+language-neutral `pageNumber`/`totalPages` footer numbers; both need `--pdf` and
+are off by default. It is Chromium-only, has
 no CLI filter state, does not print video/audio, and `--logo`/`--history` still
 require `--out`. `--pdf-timeout <ms>` overrides the five-minute render deadline.
 The optional
@@ -747,9 +752,11 @@ for the mapping.
   peer and the Chromium headless shell (about 13 MB of package, 286 MB unpacked
   shell and 4 MB of helpers; roughly 303 MB unpacked, download smaller; the full
   Chromium build is not required) in the project where Tolkira runs. It prints A4
-  by default or Letter with `--pdf-format letter`, with no header/footer or page
-  numbers and has no CLI filter state, custom paper, landscape or PDF-only
-  logo/Trends. The default Chromium
+  by default or Letter with `--pdf-format letter`; `--pdf-header` and
+  `--pdf-page-numbers` opt in to the escaped/capped title header (default
+  `Tolkira report`) and language-neutral page numbers, while browser chrome stays
+  off. It has no CLI filter state, custom paper, custom footer text, landscape
+  or PDF-only logo/Trends. The default Chromium
   launch is not OS-sandboxed; the report CSP and escaped attachments are the
   boundary, so run untrusted attachments in a container or VM. The PDF is not
   byte-identical across engine or font updates.

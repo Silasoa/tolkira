@@ -116,7 +116,11 @@ for (const publicPath of publicPaths) {
 // stepwise to 490500 B cli (headroom 687 B) and 417500 B index (headroom
 // 521 B). The S17 review fixer updated the renderPdf JSDoc (+10 B in the
 // preserved comment), giving 489823 B cli (headroom 677 B) and 416989 B index
-// (headroom 511 B). Compat stays at +2% (18715/306 B) and S20 re-baselines
+// (headroom 511 B). S18 (PDF header/page numbers) measured 491908 B cli /
+// 418095 B index before compaction and 491892 B / 418079 B after reuse and
+// compaction, so under the same recorded 2026-12-22 lead budget decision both
+// ceilings were raised stepwise to 493000 B cli (headroom 1108 B) and 419000 B
+// index (headroom 921 B). Compat stays at +2% (18715/306 B) and S20 re-baselines
 // final 0.9.0 sizes.
 const pinnedPreChangeBytes = {
   'dist/cli.js': 423054,
@@ -125,8 +129,8 @@ const pinnedPreChangeBytes = {
   'dist/compat/cucumber-html-reporter.cjs': 300,
 };
 const approvedCeilingBytes = {
-  'dist/cli.js': 490500,
-  'dist/index.js': 417500,
+  'dist/cli.js': 493000,
+  'dist/index.js': 419000,
 };
 const bundles = {};
 for (const file of distEntries) {

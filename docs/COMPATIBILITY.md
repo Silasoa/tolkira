@@ -218,7 +218,10 @@ the sidecar afterwards.
   print, very wide matrices may need landscape, and browser headers/footers and
   page numbers stay user-controlled. The core CLI/API also adds the opt-in
   `--pdf <file>`/`renderPdf` Playwright Chromium export (A4 default or Letter via
-  `--pdf-format a4|letter`, `--pdf-timeout`; no custom paper or landscape); it is not exposed as a
+  `--pdf-format a4|letter`, opt-in `--pdf-header` escaped/capped title header and
+  `--pdf-page-numbers` language-neutral `pageNumber`/`totalPages` footer,
+  `--pdf-timeout`; no custom paper, custom footer text or landscape); it is not
+  exposed as a
   cucumber-html-reporter option. The shim itself has no email option either; the
   core CLI/API adds the opt-in `--email` summary. See [`PDF.md`](PDF.md) and
   [`EMAIL.md`](EMAIL.md).

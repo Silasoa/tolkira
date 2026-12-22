@@ -98,7 +98,10 @@ archive (A4 portrait by default, or Letter with `--pdf-format letter`) through
 optional Playwright Chromium, needs
 `playwright-core@^1.65.0` and the Chromium headless shell installed in the
 project, and `--pdf-timeout <ms>` overrides the five-minute render deadline.
-The PDF is Chromium-only, has no CLI filter state, header/footer, page numbers,
+Opt-in `--pdf-header` adds the escaped/capped title header (default `Tolkira
+report`) and `--pdf-page-numbers` adds language-neutral `pageNumber`/`totalPages`
+footer numbers; both need `--pdf` and are off by default. The PDF is
+Chromium-only, has no CLI filter state, custom paper, custom footer text,
 video/audio or PDF-only logo/Trends; `--logo`/`--history` require `--out`. Write
 order is report -> PDF -> email -> history -> `--ci-out` -> index -> manifest ->
 stdout; a failure exits 1 and keeps earlier outputs while skipping later ones.

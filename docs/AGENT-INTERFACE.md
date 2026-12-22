@@ -674,6 +674,7 @@ tolkira test-results/ --pdf report.pdf --json > summary.json
 tolkira test-results/ --pdf report.pdf --locale de
 tolkira test-results/ --pdf report.pdf --pdf-format letter
 tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
+tolkira test-results/ --pdf report.pdf --title "Nightly <Checkout>" --pdf-header --pdf-page-numbers
 ```
 
 On Windows PowerShell 5.1, `>` writes UTF-16; use PowerShell 7 or `cmd /c`
@@ -693,6 +694,21 @@ redirection before parsing the JSON.
   `format: 'A4'` and `letter` to `format: 'Letter'`; without the flag the default
   A4 print options and bytes are unchanged. It composes with `--pdf-timeout` and
   the other outputs.
+- `--pdf-header` is an opt-in boolean (off by default) that needs `--pdf`;
+  invalid values or use without `--pdf` exit 2 with a usage error before
+  reads/writes. It prints the title (`--title` or default `Tolkira report`) in
+  the PDF header; ANSI/OSC, control and bidi characters and newlines are
+  stripped or collapsed, the text is HTML-escaped and capped at 200 code points
+  with an ellipsis. Without the flag the header template stays empty.
+- `--pdf-page-numbers` is an opt-in boolean (off by default) that needs `--pdf`;
+  invalid values or use without `--pdf` exit 2 with a usage error before
+  reads/writes. It prints language-neutral page numbers in the PDF footer using
+  the `pageNumber` and `totalPages` spans, with no catalog key and no URL, date
+  or local path. Without the flag the footer template stays empty.
+- Enabling either flag sets `displayHeaderFooter: true` with
+  `headerTemplate`/`footerTemplate`; enabling neither keeps
+  `displayHeaderFooter: false`, the default options and the default PDF bytes
+  unchanged (identical).
 - It is the complete archive (all views and details, screenshots, fitted tables)
   from a fresh page: the CLI search/filter does not apply. The email is the
   concise summary; video/audio do not print. HTTP(S) images in caller HTML are
@@ -814,11 +830,16 @@ basename. The CLI strips control characters from its `Email written to`
 confirmation.
 
 `renderPdf(html, options)` returns the PDF bytes for already rendered report
-HTML. `PdfOptions` has optional `timeoutMs` (default five minutes) and
-`format?: 'a4' | 'letter'` (default `'a4'`). `'a4'` maps to Chromium
-`format: 'A4'` and `'letter'` to `format: 'Letter'`, keeping the other print
-options unchanged; invalid `format` values reject with a clear error naming
-`format` before the engine launches. It
+HTML. `PdfOptions` has optional `timeoutMs` (default five minutes),
+`format?: 'a4' | 'letter'` (default `'a4'`), boolean `header` and `pageNumbers`
+(both default off) and string `title` (default `Tolkira report`, ignored
+without header). `'a4'` maps to Chromium `format: 'A4'` and `'letter'` to
+`format: 'Letter'`, keeping the other print options unchanged; invalid `format`,
+`header`, `pageNumbers` or `title` values reject with a clear error naming the
+option before the engine launches. Enabling `header` or `pageNumbers` sets
+`displayHeaderFooter: true` with the escaped/capped header and/or
+`pageNumber`/`totalPages` footer template; otherwise the default options stay
+unchanged. It
 writes no file, starts no server, aborts HTTP(S) subresources and uses the same
 optional Chromium engine as the CLI; a missing engine throws an install error.
 The CLI and API produce equivalent PDFs for the same HTML and engine.
@@ -982,7 +1003,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
 | email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short unredacted failure snippet per listed failed row | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); no-option bytes unchanged; 50 long rows with typical names/snippets stay under 100 KB, escape-heavy text can exceed it |
-| pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-format <a4\|letter>` selects the paper (default `a4`, needs `--pdf`); `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline | `renderPdf(html, { timeoutMs, format })` |
+| pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-format <a4\|letter>` selects the paper (default `a4`, needs `--pdf`); `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline; `--pdf-header` and `--pdf-page-numbers` opt in to the escaped/capped title header (default `Tolkira report`) and language-neutral page numbers (needs `--pdf`) | `renderPdf(html, { timeoutMs, format, header, pageNumbers, title })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
 | details | `--details` adds optional detail fields to the schema-2 summary, source locations to GitHub/generic annotations and `Warnings:`/`Retries:` lines to Markdown CI; needs `--json`, `--ci`, `--manifest` or `--index`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
@@ -2059,8 +2080,10 @@ baseline fallbacks may still render stale user-name text until re-baselined.
   `--email-errors` / `includeErrors` opts in to one short unredacted failure
   snippet per listed failed row, which can contain paths or tokens.
 - PDF export is opt-in, Chromium-only and file-only. It is A4 portrait by
-  default or Letter via `--pdf-format letter`/`format: 'letter'`, with no custom
-  paper, page numbers, custom header/footer, tagged
+  default or Letter via `--pdf-format letter`/`format: 'letter'`, with opt-in
+  `--pdf-header`/`header` (escaped/capped title, default `Tolkira report`) and
+  `--pdf-page-numbers`/`pageNumbers` (language-neutral `pageNumber`/`totalPages`
+  footer), no custom paper, custom footer text, tagged
   PDF, CLI filter, forced landscape, PDF-only logo or PDF-only Trends; it needs a
   separate project-local engine and browser install. The default Chromium launch
   is not OS-sandboxed; see [`PDF.md`](PDF.md).

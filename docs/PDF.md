@@ -73,10 +73,21 @@ inset comes from the print CSS `@page { margin: 12mm }`. `preferCSSPageSize`
 only lets a declared CSS `size` take priority; the report declares none today,
 so the selected paper applies. `--pdf-format letter` (API `format: 'letter'`)
 selects US Letter and maps to Chromium `format: 'Letter'`. Background colours
-print (`printBackground`), and there is no browser header, footer, URL or page
-number (`displayHeaderFooter: false`). The layout engine is Chromium only;
-Firefox and WebKit are not PDF engines here. Custom paper and landscape are not
-exposed; use browser print for those.
+print (`printBackground`), and by default there is no browser header, footer,
+URL or page number (`displayHeaderFooter: false`). The layout engine is Chromium
+only; Firefox and WebKit are not PDF engines here. Custom paper and landscape
+are not exposed; use browser print for those.
+
+Optional headers and page numbers are opt-in and off by default. With either
+enabled, Chromium receives `displayHeaderFooter: true` and only the requested
+`headerTemplate`/`footerTemplate`; the other template stays empty. The header
+shows the report title (`--title` or API `title`, default `Tolkira report`)
+escaped for HTML and capped at 200 code points with an ellipsis; ANSI/OSC,
+control and bidi characters and newlines are stripped or collapsed to spaces
+first. The footer shows language-neutral page numbers through the
+`pageNumber` and `totalPages` spans. Neither template contains a URL, date or
+local path. Without the options the default A4/Letter print options and PDF
+bytes are unchanged.
 
 The PDF is generated from a fresh page. The CLI search and filter state is not
 applied, so the PDF always archives the whole run. Use the browser print if you
@@ -99,6 +110,7 @@ tolkira test-results/ --pdf report.pdf --email email.html
 tolkira test-results/ --out report.html --pdf report.pdf --locale de
 tolkira test-results/ --pdf report.pdf --pdf-format letter
 tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
+tolkira test-results/ --pdf report.pdf --title "Nightly <Checkout>" --pdf-header --pdf-page-numbers
 ```
 
 - At least one of `--out`, `--pdf`, `--json`, `--ci`, `--email`, `--manifest` or
@@ -117,6 +129,22 @@ tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
 - `--pdf-timeout <ms>` overrides the render deadline. It requires `--pdf`,
   accepts a positive integer up to `2147483647` and rejects `0`, negative,
   fractional, non-numeric and leading-zero values with exit 2.
+- `--pdf-header` prints the report title in the PDF header; it requires `--pdf`
+  and is off by default (opt-in). The title is `--title` or the default
+  `Tolkira report`; ANSI/OSC, control and bidi characters and newlines are
+  stripped or collapsed, the text is HTML-escaped and capped at 200 code points
+  with an ellipsis (never splitting a surrogate pair). Without the flag the
+  header template stays empty.
+- `--pdf-page-numbers` prints language-neutral page numbers in the PDF footer;
+  it requires `--pdf` and is off by default (opt-in). The footer uses the
+  `pageNumber` and `totalPages` spans, with no catalog key and no URL, date or
+  local path; without the flag the footer template stays empty.
+- Both flags are booleans: `=value` forms and combinations without `--pdf`
+  exit 2 with a usage error before reads or writes. Enabling either sets
+  `displayHeaderFooter: true` and `headerTemplate`/`footerTemplate`; enabling
+  neither keeps `displayHeaderFooter: false`, the default options and the
+  default PDF bytes unchanged (identical). They compose with `--title`,
+  `--pdf-format` and `--pdf-timeout`.
 - The write order is **report → PDF → email → history → `--ci-out` → index →
   manifest → stdout**. The PDF is written before the email that names it, so a
   PDF failure exits 1, names the PDF path, keeps an already written report and
@@ -162,10 +190,19 @@ await writeFile('report.pdf', pdf);
 | --- | --- |
 | `timeoutMs` | Render deadline in milliseconds; default `300000` (five minutes) |
 | `format` | Optional paper format: `a4` or `letter` (default `a4`); maps to Chromium `format: 'A4'` or `format: 'Letter'` |
+| `header` | Optional boolean (default `false`); prints the title header when `true` |
+| `pageNumbers` | Optional boolean (default `false`); prints the language-neutral `pageNumber`/`totalPages` footer when `true` |
+| `title` | Optional string for the header label; default `Tolkira report`; ignored without header |
 
-`PdfOptions` declares `format?: 'a4' | 'letter'` (default `'a4'`). The other
-print options and the default A4 bytes stay unchanged; invalid `format` values
-reject with a clear error naming `format` before the browser launches.
+`PdfOptions` declares `format?: 'a4' | 'letter'` (default `'a4'`), `header?: boolean`
+and `pageNumbers?: boolean` (both default off) and `title?: string` (default
+`Tolkira report`, ignored without header). The other print options and the
+default A4/Letter bytes stay unchanged. Invalid `format`, `header`, `pageNumbers`
+or `title` values (wrong type) reject with a clear error naming the option before
+the browser launches; `header` and `pageNumbers` must be booleans and `title`
+must be a string. With either flag enabled, `displayHeaderFooter: true` and the
+escaped/capped header and/or pageNumber/totalPages footer templates are set; the
+disabled template stays empty and no URL, date or path is exposed.
 
 The CLI and `renderPdf` produce equivalent PDFs for the same HTML and engine.
 The API returns a `Uint8Array` view over the engine bytes; it never writes an
@@ -203,7 +240,11 @@ with `chromiumSandbox: false` (`--no-sandbox`) by default, and Tolkira keeps tha
 default so root/container CI keeps working. The renderer is therefore not
 OS-sandboxed. The security boundary is the report's Content Security Policy plus
 escaped attachment content; run untrusted attachments in a container or VM.
-Revisit the sandbox when the CI runner supports it (B-029).
+Revisit the sandbox when the CI runner supports it (B-029). The optional header
+title is sanitized (ANSI/OSC, control and bidi characters stripped, whitespace
+collapsed, 200-code-point cap) and HTML-escaped before it enters Chromium's
+header template; page numbers use only Chromium's fixed `pageNumber` and
+`totalPages` classes, never the page URL, date or local path.
 
 ## Missing engine
 
@@ -257,11 +298,12 @@ packages is a normal network step.
 
 - Chromium only; one engine, one print layout.
 - A4 portrait by default with 12 mm margins, no header/footer/URL/page numbers;
-  `--pdf-format letter` (API `format: 'letter'`) selects Letter. Custom paper
-  and landscape are not exposed; use browser print for those.
-- Tagged PDF/accessibility is B-027, page identity is B-021, page numbers are
-  B-022, a PDF size cap is B-028, the Chromium OS sandbox is B-029 and custom
-  paper is B-030.
+  `--pdf-format letter` (API `format: 'letter'`) selects Letter, and
+  `--pdf-header`/`--pdf-page-numbers` opt in to the escaped/capped title header
+  and language-neutral pageNumber/totalPages footer. Custom paper and landscape
+  are not exposed; use browser print for those.
+- Tagged PDF/accessibility is B-027, a PDF size cap is B-028, the Chromium OS
+  sandbox is B-029 and custom paper is B-030.
 - No CLI search/filter state; the browser print is the filtered and landscape
   route.
 - Video/audio do not print. An unusually wide matrix may need browser landscape.

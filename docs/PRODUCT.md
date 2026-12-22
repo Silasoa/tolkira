@@ -194,7 +194,9 @@ it. The gap is the combination.
   all-expanded print. The failed-only filter plus print is the failures-only
   archival print. Browser headers/footers and page numbers stay
   user-controlled; video/audio do not print and unusually wide matrices may need
-  landscape. No print button or custom page numbers.
+  landscape. The opt-in PDF export adds its own optional escaped title header
+  and language-neutral page numbers without browser chrome. No print button or
+  custom page-number formatting.
 
 ### Static no-JS report
 
@@ -218,9 +220,14 @@ it. The gap is the combination.
 
 - Opt-in `--pdf <file>` prints the same complete archive through optional
   Playwright Chromium: A4 portrait by default, 12 mm print CSS margins, light
-  palette, fitted tables, no header/footer/URL/page numbers, Chromium-only; or
-  US Letter with `--pdf-format letter` (exact lowercase, needs `--pdf`; API
-  `format: 'letter'`). Custom paper is not exposed. `--pdf-timeout <ms>`
+  palette, fitted tables, no header/footer/URL/page numbers by default,
+  Chromium-only; or US Letter with `--pdf-format letter` (exact lowercase, needs
+  `--pdf`; API `format: 'letter'`). Opt-in `--pdf-header` (API `header`/`title`)
+  prints an escaped, sanitized title header (default `Tolkira report`, capped at
+  200 code points) and `--pdf-page-numbers` (API `pageNumbers`) prints
+  language-neutral `pageNumber`/`totalPages` footer numbers; both need `--pdf`
+  and are off by default with unchanged default options/bytes. Custom paper and
+  custom footer text are not exposed. `--pdf-timeout <ms>`
   overrides the five-minute render deadline. It composes with the report, email, history, JSON, CI, index and
   manifest outputs and follows the report locale; a fresh page means no CLI
   filter state. The write order is report → PDF → email → history → `--ci-out` →
@@ -253,10 +260,10 @@ it. The gap is the combination.
 - External attachments / split-assets mode: rejected for now (ADR 0006);
   revisit only when a user cannot share a report because of media size, and
   only as an explicitly approved new mode with a new ADR.
-- PDF page numbers and custom headers (B-021/B-022), tagged PDF/accessibility
-  (B-027), a size cap (B-028), the Chromium OS sandbox (B-029) and custom paper
-  (B-030); landscape is unscheduled. The Chromium engine and the A4/Letter archive
-  are available.
+- Tagged PDF/accessibility (B-027), a size cap (B-028), the Chromium OS sandbox
+  (B-029), custom paper (B-030) and custom print footer text (B-022);
+  landscape is unscheduled. The Chromium engine, the A4/Letter archive and the
+  opt-in header/page numbers are available.
 - An `.eml` draft with a real subject (B-023), a capped logo (B-024) and
   optional email metadata (B-025); short failure snippets are the opt-in
   `--email-errors` flag above.

@@ -3,12 +3,20 @@
 
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { escapeHtml } from './render/escape.js';
+import { sanitizeSingleLineText, truncateCodePoints } from './text.js';
 
 export interface PdfOptions {
   /** Print timeout in milliseconds; defaults to five minutes. */
   timeoutMs?: number;
   /** Paper format; defaults to 'a4'. */
   format?: 'a4' | 'letter';
+  /** Print the report title in the page header; off by default. */
+  header?: boolean;
+  /** Print page numbers in the page footer; off by default. */
+  pageNumbers?: boolean;
+  /** Header title; defaults to 'Tolkira report'; ignored without header. */
+  title?: string;
 }
 
 /** `--pdf-timeout` default, documented in the capabilities document. */
@@ -86,6 +94,19 @@ async function closeBrowser(
   }
 }
 
+function templateSpan(content: string): string {
+  return `<span style="width:100%;text-align:center;font-size:8px">${content}</span>`;
+}
+
+function headerText(title: string): string {
+  const safe = sanitizeSingleLineText(title).replaceAll(/\s+/g, ' ');
+  const capped = truncateCodePoints(safe, 200);
+  return escapeHtml(capped === safe ? safe : `${capped}…`).replaceAll(
+    /(\s)(onerror)(\s*=)/gi,
+    '$1<span></span>$2$3',
+  );
+}
+
 /**
  * Prints report HTML to A4 or Letter PDF bytes with Chromium. Writes no file
  * and starts no server; the native print lifecycle supplies `beforeprint`.
@@ -94,9 +115,18 @@ export async function renderPdf(
   html: string,
   options: PdfOptions = {},
 ): Promise<Uint8Array> {
-  const { format = 'a4' } = options;
+  const { format = 'a4', header, pageNumbers, title } = options;
   if (format !== 'a4' && format !== 'letter') {
     throw new Error("Invalid format: use 'a4' or 'letter'.");
+  }
+  if (header !== undefined && typeof header !== 'boolean') {
+    throw new Error('Invalid header: use true or false.');
+  }
+  if (pageNumbers !== undefined && typeof pageNumbers !== 'boolean') {
+    throw new Error('Invalid pageNumbers: use true or false.');
+  }
+  if (title !== undefined && typeof title !== 'string') {
+    throw new Error('Invalid title: use a string.');
   }
   const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const chromium = await loadChromium();
@@ -129,11 +159,22 @@ export async function renderPdf(
       timeout,
       'font/image wait',
     );
+    const headerTemplate = templateSpan(
+      header ? headerText(title ?? 'Tolkira report') : '',
+    );
+    const footerTemplate = templateSpan(
+      pageNumbers
+        ? '<span class="pageNumber"></span> / <span class="totalPages"></span>'
+        : '',
+    );
     const printOptions = {
       format: format === 'letter' ? 'Letter' : 'A4',
       printBackground: true,
       preferCSSPageSize: true,
       displayHeaderFooter: false,
+      ...(header || pageNumbers
+        ? { displayHeaderFooter: true, headerTemplate, footerTemplate }
+        : {}),
     };
     const pdf = await withDeadline(page.pdf(printOptions), timeout, 'print');
     // Return a view over the engine bytes; the PDF can be large.

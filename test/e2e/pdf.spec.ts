@@ -417,7 +417,8 @@ test.describe('CLI --pdf', () => {
     expectPageNumberFooter(info);
 
     const text = info.text.replaceAll(/\s+/g, '');
-    const escaped = 'Nightly<Checkout></span><img src=x onerror=alert(1)>';
+    // `text` is whitespace-normalized above, so compare the same form.
+    const escaped = 'Nightly<Checkout></span><imgsrc=xonerror=alert(1)>';
     expect(text).toContain(escaped);
     // The title prints as escaped header text once per page, never as markup.
     expect(text.split(escaped).length - 1).toBe(info.pages);

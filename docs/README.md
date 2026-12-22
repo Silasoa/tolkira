@@ -14,7 +14,7 @@ Start here for product, architecture, compatibility and agent-facing docs.
 - [JUnit XML](JUNIT-XML.md) — basic-mode mapping and limits.
 - [Playwright JSON](PLAYWRIGHT-JSON.md) — native adapter mapping, path roots and limits.
 - [Email summary](EMAIL.md) — opt-in HTML mail body, CLI/API, privacy and CI mail steps.
-- [PDF export](PDF.md) - opt-in Playwright Chromium PDF, install, `--pdf-format`, `--pdf-timeout`, CLI/API and limits.
+- [PDF export](PDF.md) - opt-in Playwright Chromium PDF, install, `--pdf-format`, `--pdf-header`, `--pdf-page-numbers`, `--pdf-timeout`, CLI/API and limits.
 - [Drop-in host validation](DROP-IN-VALIDATION.md) — real host projects for releases and major adapter/report changes.
 - [Agent interface](AGENT-INTERFACE.md) — JSON summary schema, capabilities,
   manifest, artifact index and CLI contract.

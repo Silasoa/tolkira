@@ -1777,15 +1777,54 @@ body tests (no re-pin needed), and is closed.
 
 ## 18. S18 — PDF header and page numbers (B-021/B-022)
 
-- [ ] 18.1 TDD-Red: add CLI/API/PDF-engine mock tests for `--pdf-header`/
+- [x] 18.1 TDD-Red: add CLI/API/PDF-engine mock tests for `--pdf-header`/
   `--pdf-page-numbers`, default unchanged (MODIFIED A4/header-free/API-state
   requirements), require `--pdf`, `displayHeaderFooter` templates (title
   escaped/capped/sanitized, pageNumber/totalPages, no URL/date), hostile title
   injection, API title default, CLI validation and docs pins; PDF e2e smoke with
-  both flags.
+  both flags. Done: Red `e8511ad` (3 new test files, 21 S18 tests plus updated
+  existing help/default print-state pins and e2e helpers/3 Chromium smoke tests;
+  targeted Red run 18 failed / 186 passed; Chromium PDF e2e 3 new failed; record
+  [`red-run-s18.md`](red-run-s18.md)).
 - [ ] 18.2 Implement header/footer templates and title threading; update
   PDF/AGENT-INTERFACE/help docs and limits; record PDF/print host rows 1–5 or
   written exception. Review set: SCR, CR, DAR, STR, SEC, UXR; commit S18.
+  Implementation done (2026-12-22), reviews pending (not yet PASS):
+  `PdfOptions.header?`/`pageNumbers?`/`title?` validated before engine launch
+  (`header`/`pageNumbers` booleans, `title` string even when header off),
+  title default `Tolkira report`/ignored without header, sanitized (controls/
+  bidi stripped, whitespace collapsed, 200-code-point cap with ellipsis, no
+  split surrogate) and HTML-escaped with attribute-like `onerror=` neutralized;
+  enabled options set `displayHeaderFooter: true` with centered 8 px header/
+  footer templates (`pageNumber`/`totalPages`, no URL/date/path), disabled
+  template empty, default A4/Letter print object/bytes/timeout/engine view
+  unchanged. CLI `--pdf-header`/`--pdf-page-numbers` booleans require `--pdf`
+  before reads/writes, value forms exit 2 naming the option, plan properties
+  `pdfHeader`/`pdfPageNumbers` absent by default, header forwards
+  `{ header: true, title }`, page-numbers-only forwards `{ pageNumbers: true }`,
+  no flags pass no new option keys; help/PDF/AGENT-INTERFACE/README/LIMITATIONS/
+  PRODUCT/COMPATIBILITY/ARCHITECTURE/AGENT-SNIPPET/DESIGN/BACKLOG/CI/llms/ADR
+  updated; capabilities 1,463 B (`846c2768…`), default report/summary bytes and
+  catalogs unchanged. Intentional pins: help/bare usage 3,467 B (`8920a6bf…`);
+  parity fixture regenerated explicitly (manifest `0768b0f3…`, 74 declarations /
+  81 dist entries / 100 tarball entries; `dist/pdf.d.ts`, `dist/cli/plan.d.ts`,
+  `dist/cli/args.d.ts` changed; public declaration hashes and report hash
+  `df1f7203…` unchanged, `dist/index.d.ts` unchanged). Budget: initial
+  491,908/418,095 B, reuse/compaction 491,892/418,079 B; under the recorded
+  2026-12-22 lead budget decision both ceilings raised stepwise to
+  493,000/419,000 B (headroom 1,108/921 B; compat 18,696/300 B and client
+  16,604/17,000 B unchanged) with the fresh 2026-12-22 market comparison (no
+  equal/superset peer; qualified smallest feature-rich single-file offline
+  report on tested fixtures; peers can lead on specific axes; bundle ceiling is
+  an engineering budget). One Red e2e test-defect correction recorded in
+  `red-run-s18.md`/evidence: the whitespace-normalized PDF text was compared to
+  a non-normalized expected title; expected normalized identically, no assertion
+  weakened. Verification: S18 targeted 21/21; Chromium `test/e2e/pdf.spec.ts`
+  7/7 including A4/Letter CLI+API header/page-number and hostile API title;
+  PDF/print host rows 1–5 (six input variants, A4/Letter/German header+page
+  numbers, default report/shape parity) passed on built `dist/cli.js` with
+  pinned 0.8.0 host inputs; details in [`s18-evidence.md`](s18-evidence.md).
+  Reviews SCR/CR/DAR/STR/SEC/UXR pending; final tick waits for review PASS.
 
 ## 19. S19 — B-076 final attempt label
 
