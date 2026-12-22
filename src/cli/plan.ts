@@ -44,6 +44,7 @@ interface CliOptions {
   pdfTimeout?: number;
   historyLimit?: number;
   emailLimit?: number;
+  emailErrors?: boolean;
   meta?: string[];
   maxSize?: string;
   accent?: string;
@@ -106,6 +107,8 @@ export interface CliPlan {
   historyLimit?: number;
   /** Email failed-scenario cap; absent when the flag is absent. */
   emailLimit?: number;
+  /** Include short failure snippets in the email; absent unless enabled. */
+  emailErrors?: boolean;
   /** Declared file order, stdout excluded. */
   writes: readonly CliOutputKind[];
   /** Who owns stdout, and which confirmations print when it is free. */
@@ -204,6 +207,9 @@ export function planOptions(argv: string[]): CliOptionsResult {
   }
 
   if (email === '') return fail('--email requires a file path');
+  if (parsed.values['email-errors'] && email === undefined) {
+    return fail('--email-errors requires --email');
+  }
   if (emailLimit !== undefined && email === undefined) {
     return fail('--email-limit requires --email');
   }
@@ -330,6 +336,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (pdfTimeout !== undefined) options.pdfTimeout = pdfTimeout;
   if (historyLimit !== undefined) options.historyLimit = historyLimit;
   if (emailLimit !== undefined) options.emailLimit = emailLimit;
+  if (parsed.values['email-errors']) options.emailErrors = true;
   if (parsed.values.meta !== undefined) options.meta = parsed.values.meta;
   if (parsed.values['max-size'] !== undefined) {
     options.maxSize = parsed.values['max-size'];
@@ -571,5 +578,6 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (options.emailLimit !== undefined) {
     plan.emailLimit = options.emailLimit;
   }
+  if (options.emailErrors) plan.emailErrors = true;
   return { ok: true, action: { kind: 'run', plan } };
 }

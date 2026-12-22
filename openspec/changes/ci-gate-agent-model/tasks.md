@@ -110,13 +110,17 @@ to 17,000 B (`scripts/build-search.mjs` `MAX_BYTES` and deliberate `< 17_000`
 pins in `test/client-bundle.test.ts`, `test/render-print.test.ts`,
 `test/render-baseline-filter.test.ts`; `CLIENT_SCRIPT` was 15,812 B at S14, S24
 landed at 15,977 B (+165 B), S24+S25 candidate +754 B -> 16,566 B). The
-2026-12-22 user-approved 0.9.0 bundle ceilings are `dist/cli.js` 487,500 B and
+2026-12-22 user-approved 0.9.0 bundle ceilings were `dist/cli.js` 487,500 B and
 `dist/index.js` 416,800 B (compat unchanged 18,715/306 B), covering
 S14/S24/S25; update the parity fixture/ceilings intentionally with those
 values and record measured sizes. S15 interleaved after S25 (email cap landed
-`d7cee72`/`1e3af01`), so the current post-S15 measured sizes for S26 are
-`dist/cli.js` 487,391/487,500 B (109 B headroom), `dist/index.js`
-415,483/416,800 B (1,317 B headroom), compat 18,696/18,715 B and 300/306 B
+`d7cee72`/`1e3af01`), and S16 after S15 (email error snippets); under the
+recorded 2026-12-22 lead budget decision S16 measured 488,957/416,901 B,
+compacted to 488,794/416,770 B, and raised only `dist/cli.js` stepwise to
+489,500 B while keeping `dist/index.js` at 416,800 B, compat 18,715/306 B and
+the 17,000 B client cap. The current post-S16 measured sizes for S26 are
+`dist/cli.js` 488,794/489,500 B (706 B headroom), `dist/index.js`
+416,770/416,800 B (30 B headroom), compat 18,696/18,715 B and 300/306 B
 (19/6 B), with `CLIENT_SCRIPT` 16,604/17,000 B (396 B). Under the recorded
 2026-12-22 lead budget decision under user autonomy (fresh market comparison
 2026-12-22: no equal/superset peer; qualified smallest feature-rich single-file
@@ -1664,15 +1668,41 @@ body tests (no re-pin needed), and is closed.
 
 ## 16. S16 — Email opt-in error snippets (B-025 subset)
 
-- [ ] 16.1 TDD-Red: add CLI/API/email tests for `--email-errors`/`includeErrors`
+- [x] 16.1 TDD-Red: add CLI/API/email tests for `--email-errors`/`includeErrors`
   off-by-default byte identity, snippet selection/sanitisation/newline collapse/
   200-code-point cap/HTML escaping/hostile ANSI+bidi+surrogates, missing message
   omission, German label, privacy/docs text, size budget.
+  Done: Red `e7c816f` (24 targeted tests: 12 API/rendering, 6 CLI, 6
+  docs/help/catalog; 22 failed, 2 default-off byte guards passed; record
+  [`red-run-s16.md`](red-run-s16.md)).
 - [ ] 16.2 Implement shared failure-message helper if needed, catalog key
   `email.errorLabel`, snippet rendering and option validation; update EMAIL/
   I18N/AGENT-INTERFACE/SECURITY privacy notes. Run focused tests, email host
   rows 1–5 or written exception. Review set: SCR, CR, DAR, STR, SEC, UXR, ILA;
   commit S16.
+  Implementation done (2026-12-22), reviews pending (not yet PASS):
+  shared `selectFailureMessage`/`ERROR_STATUSES` in `src/summary.ts` used by CI
+  and email; `EmailOptions.includeErrors` strict boolean validation; sanitized,
+  collapsed, 200-code-point capped, escaped snippet under localized
+  `email.errorLabel`; CLI `--email-errors` boolean with `--email` requirement,
+  plan `emailErrors`, execute threading, help line; catalog 18 `email.*` keys
+  and generated assets; EMAIL/I18N/AGENT-INTERFACE/SECURITY/LIMITATIONS/
+  PRODUCT/ARCHITECTURE/DESIGN/AGENT-SNIPPET docs updated. Three Red test
+  defects corrected without loosening assertions (documented in
+  `red-run-s16.md` and `s16-evidence.md`): CLI before-read case uses `--out`
+  instead of `--email` for the missing-email check; emoji regex adds `u` flag;
+  German scenario name avoids the `Fehler` label word. Budget: initial
+  488,957/416,901 B, compacted 488,794/416,770 B; cli ceiling raised stepwise
+  to 489,500 B under the recorded 2026-12-22 lead budget decision (index
+  416,800 B unchanged, compat unchanged, client cap 17,000 B), parity fixture
+  updated explicitly with fresh market comparison summary. Verification:
+  S16 targeted 24/24; full `npm run check` 180 files / 3,918 passed / 63
+  skipped, coverage 96.47/91.65/97.33/97.55; email e2e 24/24 across 3 engines;
+  full e2e 666 passed / 12 skipped; `npm run package:check` 100 entries;
+  hygiene, strict OpenSpec and `npm audit` 0 green; help pin 3,139 B
+  (`5ba4a42a…`); capabilities unchanged 1,463 B; host email rows 1–5 and
+  ILA/UXR checks recorded in [`s16-evidence.md`](s16-evidence.md). Reviews
+  SCR/CR/DAR/STR/SEC/UXR/ILA pending; final tick waits for review PASS.
 
 ## 17. S17 — PDF paper format (B-030)
 
@@ -1791,14 +1821,19 @@ verified on 2026-12-22).
   after S25 (email cap landed `d7cee72`/`1e3af01`), moving the measured sizes
   to `dist/cli.js` 487,391/487,500 B (109 B headroom), `dist/index.js`
   415,483/416,800 B (1,317 B headroom), compat 18,696/300 B (19/6 B) with
-  `CLIENT_SCRIPT` 16,604/17,000 B (396 B); the 2026-12-22 fresh public-safe
-  market check found no peer matching or exceeding Tolkira across all tested
-  axes (peers can lead on specific axes); Tolkira remains the smallest
-  feature-rich single-file offline report on the tested shared fixtures
-  (qualified tested-fixtures claim). The recorded 2026-12-22 lead budget
-  decision under user autonomy allows S26, after reuse/compaction and measured
-  need, to raise `dist/cli.js` stepwise (index only on measured overrun) with
-  the same fresh 2026-12-22 market comparison documented in
+  `CLIENT_SCRIPT` 16,604/17,000 B (396 B); S16 then interleaved after S15
+  (email error snippets), measured 488,957/416,901 B before compaction and
+  488,794/416,770 B after reuse/compaction, and under the recorded 2026-12-22
+  lead budget decision raised only `dist/cli.js` stepwise to 489,500 B
+  (headroom 706 B) while keeping `dist/index.js` at 416,800 B (headroom 30 B),
+  compat 18,715/306 B and the 17,000 B client cap; the 2026-12-22 fresh
+  public-safe market check found no peer matching or exceeding Tolkira across
+  all tested axes (peers can lead on specific axes); Tolkira remains the
+  smallest feature-rich single-file offline report on the tested shared
+  fixtures (qualified tested-fixtures claim). The recorded 2026-12-22 lead
+  budget decision under user autonomy allows S26, after reuse/compaction and
+  measured need, to raise `dist/cli.js` stepwise (index only on measured
+  overrun) with the same fresh 2026-12-22 market comparison documented in
   BACKLOG/design/tasks/parity, never silently; S20 records measured final
   pre/post sizes and re-baselines the fixture.
 - [ ] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)

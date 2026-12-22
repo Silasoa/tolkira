@@ -235,3 +235,22 @@ retain stale “no errors” statements.
   AGENT-INTERFACE `no steps or errors` wording; keep metadata-in-email and
   redaction-mode statements accurate while documenting the opt-in unredacted
   producer snippets.
+
+## Implementer test-defect corrections (2026-12-22)
+
+Three Red-test defects were corrected by the S16 implementer without weakening
+any assertion; all three are recorded in `s16-evidence.md`:
+
+1. `test/email-errors-cli-s16.test.ts` "requires `--email` ... before reads":
+   the broken-input case passed `--email existing` while expecting the
+   missing-`--email` usage error. It now passes `--out existing` with
+   `--email-errors` (no `--email`), preserving every assertion (exit 2, both
+   option names in stderr, no `Invalid JSON`, target untouched, same directory
+   listing) and matching the S15 before-read pattern.
+2. `test/email-errors-s16.test.ts` emoji cap: `/😀+…/` lacked the `u` flag, so
+   `+` repeated only the low surrogate and matched one emoji plus ellipsis.
+   Added `u`; the assertions now exercise the 200-code-point run as intended.
+3. `test/email-errors-s16.test.ts` German label: the scenario name
+   `Deutscher Fehler` itself contributed a second `Fehler` to
+   `labelCount(text, 'Fehler')` (expected 1). Renamed the scenario to
+   `Deutscher Bericht`; the strict label-count assertion is unchanged.

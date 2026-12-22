@@ -1,10 +1,12 @@
 import type { BaselineBlock } from './baseline.js';
 import { REPORT_STATUSES } from './report/status.js';
-import type {
-  ReportSummary,
-  StatusCounts,
-  SummaryScenario,
-  SummaryStatus,
+import {
+  ERROR_STATUSES,
+  selectFailureMessage,
+  type ReportSummary,
+  type StatusCounts,
+  type SummaryScenario,
+  type SummaryStatus,
 } from './summary.js';
 import {
   escapeBounds,
@@ -28,11 +30,6 @@ export interface CiFormatOptions {
   details?: boolean;
 }
 
-const ERROR_STATUSES = new Set<SummaryStatus>([
-  'failed',
-  'undefined',
-  'ambiguous',
-]);
 const NOTICE_STATUSES = new Set<SummaryStatus>([
   'skipped',
   'pending',
@@ -181,14 +178,7 @@ function scenarioIdentity(scenario: SummaryScenario): string {
 }
 
 function failureMessage(scenario: SummaryScenario): string {
-  const messages = scenario.steps.filter((entry) => entry.message);
-  // A skipped step's message is never the failure.
-  const step =
-    messages.find((entry) => ERROR_STATUSES.has(entry.status)) ??
-    messages.find(
-      (entry) => entry.status !== 'passed' && entry.status !== 'skipped',
-    );
-  return step?.message ?? 'Scenario failed';
+  return selectFailureMessage(scenario) ?? 'Scenario failed';
 }
 
 function unexecutedCount(summary: ReportSummary): number {

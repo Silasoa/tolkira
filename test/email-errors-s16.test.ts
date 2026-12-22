@@ -580,7 +580,9 @@ describe('S16 email opt-in error snippets API', () => {
       }),
     ]);
     const emojiText = longSnippet(emojiSummary);
-    const emojiRun = /😀+…/.exec(emojiText)?.[0] ?? '';
+    // The pattern needs the u flag so + repeats the emoji code point rather
+    // than only its low surrogate (test-defect correction, S16 implementer).
+    const emojiRun = /😀+…/u.exec(emojiText)?.[0] ?? '';
     const emojiPoints = Array.from(emojiRun);
     expect(emojiRun.endsWith('…')).toBe(true);
     expect(emojiPoints.length).toBeGreaterThanOrEqual(200);
@@ -608,7 +610,10 @@ describe('S16 email opt-in error snippets API', () => {
     const html = render(
       summaryFrom([
         buildScenario({
-          name: 'Deutscher Fehler',
+          // Avoid the label word Fehler in the scenario name; the assertion
+          // below counts the localized label itself (test-defect correction,
+          // S16 implementer).
+          name: 'Deutscher Bericht',
           steps: [
             step('failed', 'Kontostand reicht nicht aus.\nBitte prüfen.'),
           ],

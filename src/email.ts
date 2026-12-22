@@ -7,6 +7,8 @@ import {
   type Translator,
 } from './render/i18n.js';
 import type { ReportSummary, SummaryStatus } from './summary.js';
+import { selectFailureMessage } from './summary.js';
+import { sanitizeSingleLineText, truncateCodePoints } from './text.js';
 import { isValidAccent } from './validation.js';
 
 export interface EmailOptions {
@@ -22,6 +24,8 @@ export interface EmailOptions {
   now?: Date;
   /** Failed scenarios listed; integer 1-50, defaults to 5. */
   maxFailed?: number;
+  /** Include one short unredacted failure snippet per listed failed row; default false. */
+  includeErrors?: boolean;
 }
 
 const DEFAULT_TITLE = 'Tolkira report';
@@ -46,6 +50,12 @@ function knownStatus(status: SummaryStatus): SummaryStatus {
 
 function clampText(value: string): string {
   return value.length > MAX_TEXT ? `${value.slice(0, MAX_TEXT - 1)}…` : value;
+}
+
+function failureSnippet(message: string | undefined): string {
+  const clean = sanitizeSingleLineText(message ?? '').replaceAll(/\s+/g, ' ');
+  const cut = truncateCodePoints(clean, MAX_TEXT);
+  return cut === clean ? cut : `${cut}…`;
 }
 
 /**
@@ -135,6 +145,7 @@ function failedSection(
   summary: ReportSummary,
   t: Translator,
   maxFailed: number,
+  includeErrors: boolean,
 ): string {
   if (summary.scenarios.length === 0) return '';
 
@@ -153,10 +164,15 @@ function failedSection(
   } else {
     const rows = failed
       .slice(0, maxFailed)
-      .map(
-        (scenario) =>
-          `<div style="padding:10px 0;border-top:1px solid #e5e7eb"><div style="font-size:12px;line-height:1.4;color:#6b7280;overflow-wrap:anywhere">${escapeHtml(clampText(scenario.feature))}</div><div style="font-size:14px;line-height:1.5;font-weight:600;color:#111827;overflow-wrap:anywhere">${escapeHtml(clampText(scenario.name))}</div><div style="font-size:12px;line-height:1.4;color:#6b7280">${escapeHtml(statusLabel(knownStatus(scenario.status), t))} &middot; ${escapeHtml(humanDuration(scenario.durationMs, format))}</div></div>`,
-      )
+      .map((scenario) => {
+        const snippet = includeErrors
+          ? failureSnippet(selectFailureMessage(scenario))
+          : '';
+        const error = snippet
+          ? `<div style="font-size:12px;line-height:1.4;color:#b3261e;overflow-wrap:anywhere">${escapeHtml(t.t('email.errorLabel'))}: ${escapeHtml(snippet)}</div>`
+          : '';
+        return `<div style="padding:10px 0;border-top:1px solid #e5e7eb"><div style="font-size:12px;line-height:1.4;color:#6b7280;overflow-wrap:anywhere">${escapeHtml(clampText(scenario.feature))}</div><div style="font-size:14px;line-height:1.5;font-weight:600;color:#111827;overflow-wrap:anywhere">${escapeHtml(clampText(scenario.name))}</div><div style="font-size:12px;line-height:1.4;color:#6b7280">${escapeHtml(statusLabel(knownStatus(scenario.status), t))} &middot; ${escapeHtml(humanDuration(scenario.durationMs, format))}</div>${error}</div>`;
+      })
       .join('');
     const rest = failed.length - maxFailed;
     const more =
@@ -192,6 +208,13 @@ export function renderEmail(
     throw new Error(
       `Invalid maxFailed ${String(options.maxFailed)}: integer 1-50.`,
     );
+  }
+  const includeErrors = options.includeErrors === true;
+  if (
+    options.includeErrors !== undefined &&
+    typeof options.includeErrors !== 'boolean'
+  ) {
+    throw new Error('Invalid includeErrors: use true or false.');
   }
   const t = createTranslator(options.locale);
   const title = options.title ?? DEFAULT_TITLE;
@@ -236,7 +259,7 @@ table{border-collapse:collapse}
 ${generated}
 </td></tr>
 ${metricSection(summary, t)}
-${failedSection(summary, t, maxFailed)}
+${failedSection(summary, t, maxFailed, includeErrors)}
 <tr><td style="padding:16px 24px"><p style="margin:0;font-size:13px;line-height:1.5;color:#111827;overflow-wrap:anywhere">${escapeHtml(note)}</p></td></tr>
 <tr><td style="padding:16px 24px 24px;border-top:1px solid #e5e7eb"><p style="margin:0;font-size:12px;line-height:1.5;color:#6b7280">${escapeHtml(t.t('email.footer'))}</p></td></tr>
 </table>

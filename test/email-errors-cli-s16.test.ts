@@ -198,12 +198,10 @@ describe('S16 CLI --email-errors', () => {
     const existing = path.join(dir, 'existing.html');
     await writeFile(broken, '{"config":', 'utf8');
     await writeFile(existing, 'keep me', 'utf8');
-    const beforeRead = await cli([
-      broken,
-      '--email',
-      existing,
-      '--email-errors',
-    ]);
+    // Test-defect correction (S16 implementer): this case checks that a
+    // missing --email fails before the broken input is read; the target is an
+    // unrelated output (--out), not the email path.
+    const beforeRead = await cli([broken, '--out', existing, '--email-errors']);
     expect(beforeRead.code).toBe(2);
     expect(beforeRead.stdout).toBe('');
     expect(beforeRead.stderr).toContain('--email-errors');

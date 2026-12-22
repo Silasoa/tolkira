@@ -46,7 +46,7 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | B-022 | Report | P3 | Custom print page numbers or footer text | A shared PDF needs page numbers while the browser footer stays off (it can expose local paths); pair with B-021. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-023 | Email | P3 | `.eml` draft with a real subject | A user needs a ready-to-open draft or a subject that travels with the file; the HTML body cannot set one. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-024 | Email | P3 | Small capped CID or inline logo in the email | A brand requirement shows the text header is not enough and the added bytes stay inside the 100 KB budget and client limits. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
-| B-025 | Email | P3 | Build/branch/PR metadata or error snippets in the email | Recipients need triage context in the body itself, or the mail is the only artifact; `--meta` and short errors are the candidates. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
+| B-025 | Email | P3 | Build/branch/PR metadata in the email (short error snippets resolved in S16 via `--email-errors` / `EmailOptions.includeErrors`) | Recipients need build/branch/PR metadata in the body itself, or the mail is the only artifact; `--meta` in the email is the remaining candidate. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-027 | Report | P3 | Tagged PDF/accessibility | A user has an accessibility or compliance requirement for a tagged PDF or reading order; start with Chromium's `tagged` option and verify the text order with a screen reader. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-028 | Report | P3 | PDF size cap, warning or streaming | A large suite produces a PDF that exceeds a CI artifact, mail or memory limit; the five-minute deadline and print volume limits apply first. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-029 | Report | P3 | Chromium OS sandbox for PDF renders | A CI runner or container supports the Chromium OS sandbox and the PDF path processes untrusted attachments; until then the accepted `--no-sandbox` risk is documented in PDF.md. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
@@ -128,6 +128,15 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **B-025 error-snippets subset** — resolved on 2026-12-22 in S16 of
+  `ci-gate-agent-model` (meta-issue #38; Red `e7c816f`): opt-in
+  `--email-errors` / `EmailOptions.includeErrors` adds one short failure snippet
+  per listed failed row (shared failure-message selection, ANSI/OSC/C0/C1/bidi
+  stripped, whitespace collapsed, 200-code-point cap with ellipsis, HTML-escaped
+  under localized `email.errorLabel` `Error`/`Fehler`, empty messages omitted,
+  unredacted producer text documented, default bytes unchanged, 50 long rows
+  under 100 KB); `--meta` in the email remains open under B-025. Details in
+  [`s16-evidence.md`](../openspec/changes/ci-gate-agent-model/s16-evidence.md).
 - **B-026 Configurable failed-scenario cap** — resolved on 2026-12-22 in S15
   of `ci-gate-agent-model` (meta-issue #38; Red `07fd355`): `--email-limit <n>`
   (strict integer 1–50, default 5, requires `--email`, invalid exits 2 before
@@ -1342,13 +1351,14 @@ asks or a locale needs them:
   S24+S25 candidate after review round 1 removed the uncontracted live-count
   initializer and reused the module-level incident panel). `REPORT_CSS`
   45,956 B (+646 B over S24, SHA-256 `a36e72d5…`). S15 then interleaved after
-  S25 (email cap landed `d7cee72`/`1e3af01`), so the current post-S15 S26
-  baseline measured sizes are: `dist/cli.js` 487,391/487,500 B (109 B
-  headroom), `dist/index.js` 415,483/416,800 B (1,317 B headroom), compat
-  18,696/18,715 B and 300/306 B (19/6 B headroom). The 2026-12-22 UI-audit
+  S25 (email cap landed `d7cee72`/`1e3af01`), and S16 after S15 (email error
+  snippets); the current post-S16 S26 baseline measured sizes are:
+  `dist/cli.js` 488,794/489,500 B (706 B headroom), `dist/index.js`
+  416,770/416,800 B (30 B headroom), compat 18,696/18,715 B and 300/306 B
+  (19/6 B headroom). The 2026-12-22 UI-audit
   contract addition S26 is the third intentional default non-static report /
   client-script byte change in 0.9.0 (after S24/S25), with only 396 B client
-  headroom (16,604/17,000 B) and 109/1,317 B bundle headroom. The fixed
+  headroom (16,604/17,000 B) and 706/30 B bundle headroom. The fixed
   17,000 B client cap and compat ceilings still stop/report options for an
   explicit user decision if exceeded. Recorded lead budget decision under user
   autonomy (2026-12-22, with the fresh 2026-12-22 public-safe market
@@ -1361,9 +1371,20 @@ asks or a locale needs them:
   before/after sizes and the comparison in this backlog/design/tasks/evidence
   and updating the parity fixture/ceilings explicitly; ceilings are never
   changed silently, compat ceilings stay unchanged, static markup/CSS stays
-  unchanged unless argued, and S20 re-baselines final 0.9.0 sizes. S27 visual
-  gallery dev tooling adds no product bundle/dependency change. S20 records
-  final measured sizes.
+  unchanged unless argued, and S20 re-baselines final 0.9.0 sizes. S16 then
+  interleaved after S15 (email error snippets landed on 2026-12-22): measured
+  before ceiling decision `dist/cli.js` 488,957 B and `dist/index.js` 416,901 B,
+  compacted to 488,794 B / 416,770 B, then under the recorded 2026-12-22 lead
+  budget decision raised only `dist/cli.js` stepwise from 487,500 B to
+  489,500 B (headroom 706 B) and kept `dist/index.js` at 416,800 B (headroom
+  30 B), compat 18,696/300 B (ceilings 18,715/306 B), `CLIENT_SCRIPT`
+  16,604/17,000 B untouched. The fresh 2026-12-22 public-safe market comparison
+  found no peer with an equal or superset feature list and keeps the qualified
+  tested-fixtures claim that Tolkira is the smallest feature-rich single-file
+  offline report (peers can lead on specific axes; the bundle ceiling is an
+  engineering budget, not a market-relative requirement). S27 visual gallery
+  dev tooling adds no product bundle/dependency change. S20 records final
+  measured sizes.
 - **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**
   The linear DOCTYPE scanner tracks quotes and `[...]` depth but does not skip
   XML comments or processing instructions inside an internal subset, so a rare

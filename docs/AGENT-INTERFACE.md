@@ -610,7 +610,8 @@ tolkira test-results/ --email email.html --locale de
   (non-skipped) scenarios, every non-zero scenario status plus unexecuted, the
   total as scenarios with results, feature/step/duration/attachment totals and,
   by default, the first five failed scenarios in summary order
-  (feature, name, status, duration; no steps or errors). The attachment count is
+  (feature, name, status, duration; no steps or error snippets by default). The
+  attachment count is
   labelled `Attachments in the run`. English digits are grouped (`8,509 bytes`)
   and durations are human (`12 ms`, `12.3 s`, `1 min 5 s`, `1 h 2 min`). An
   empty run and an all-unexecuted run are distinct; further failures are a
@@ -621,6 +622,19 @@ tolkira test-results/ --email email.html --locale de
   range and default 5 and throws on invalid values. With the default 5, email
   bytes stay unchanged (byte-identical to 0.8.0); 50 long-name rows stay under
   100 KB.
+- `--email-errors` adds one short failure snippet per listed failed row. It is a
+  boolean flag, off by default (opt-in), and needs `--email`; using it without
+  `--email` or with a value exits 2 before reads or writes.
+  `EmailOptions.includeErrors` is a boolean (default false); a non-boolean value
+  throws an error naming `includeErrors` before rendering. Snippets use the
+  shared failure-message selection, strip ANSI/OSC/C0/C1 controls and bidi
+  marks, collapse whitespace, cap at 200 content code points with an ellipsis
+  when truncated without splitting surrogate pairs, and HTML-escape under the localized
+  `email.errorLabel` (`Error` / `Fehler`). They are unredacted producer failure
+  text (not redacted), can contain paths or tokens, and exclude step bodies,
+  tags and attachment content. With the flag absent or `includeErrors: false`,
+  email bytes stay unchanged (byte-identical to 0.8.0); 50 long rows with
+  snippets stay under the 100 KB budget.
 - `--title` sets the heading and suggested subject; `--accent` sets the top
   border even without `--out`. With `--out`, the report note names only the
   report basename and says to attach or share it separately. Without `--out`
@@ -640,7 +654,8 @@ tolkira test-results/ --email email.html --locale de
 - Tolkira writes the file only. There is no SMTP, sending, scheduling or
   network access. Feature and scenario names, the title (which may carry a
   branch or build name) and the report basename are included and not redacted.
-  See [`EMAIL.md`](EMAIL.md).
+  With `--email-errors`, the failure snippets are unredacted producer failure
+  text too. See [`EMAIL.md`](EMAIL.md).
 
 ## PDF export
 
@@ -768,16 +783,20 @@ const email = renderEmail(summary, {
   accent: '#1b5e20',
   now: new Date('2026-11-20T09:30:00.000Z'),
   maxFailed: 10,
+  includeErrors: true,
 });
 const pdf = await renderPdf(html, { timeoutMs: 300_000 });
 ```
 
 `renderEmail(summary, options)` is synchronous and returns the same HTML the CLI
 writes for the same summary, options and clock. `EmailOptions` has `title`,
-`locale`, `reportName`, `accent`, `now` and `maxFailed`; there is no logo
-option. `maxFailed` is an integer from 1 to 50 (default 5, same as
+`locale`, `reportName`, `accent`, `now`, `maxFailed` and `includeErrors`; there
+is no logo option. `maxFailed` is an integer from 1 to 50 (default 5, same as
 `--email-limit`); invalid values throw an error naming `maxFailed` and the
-range, and default bytes stay unchanged. It writes nothing and sends nothing.
+range, and default bytes stay unchanged. `includeErrors` is a boolean (default
+false, same as `--email-errors`); any non-boolean throws naming `includeErrors`,
+and `false` or `undefined` leaves the default bytes unchanged. It writes
+nothing and sends nothing.
 Invalid accents are ignored, an unrecognised summary status falls back to the
 `Unknown` label and colour, and an invalid `now` omits the generated date. The
 title, test names and report name are escaped; the report note keeps only the
@@ -948,7 +967,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | slowest panel | `--slowest <n>` (strict integer 1 to 50; needs `--out` or `--pdf`; invalid or missing values exit 2 before reads/writes) | `slowest?: number` on `ReportFileOptions` for `renderReport` and `GenerateReportOptions` for `generateReport`; eligible executed, non-skipped rows only; sort `durationMs` descending, ties display URI then name; cap `n`; rank/feature/label/status/duration/source; `#scenario` anchors; `{count}` = shown rows; omitted when no eligible row; server-rendered, no new script/CSS, visible in static/print/PDF; validated before input resolution; not on `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`, `CucumberHtmlStream` or the compat shim; no-flag report bytes stay unchanged |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
-| email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); no-option bytes unchanged |
+| email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short unredacted failure snippet per listed failed row | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); no-option bytes unchanged; 50 long rows with snippets stay under 100 KB |
 | pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline | `renderPdf(html, { timeoutMs })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |

@@ -106,6 +106,26 @@ export interface SummaryScenario {
   steps: SummaryStep[];
 }
 
+/** Statuses whose step message is the failure evidence for CI and email. */
+export const ERROR_STATUSES: ReadonlySet<SummaryStatus> =
+  new Set<SummaryStatus>(['failed', 'undefined', 'ambiguous']);
+
+/** Shared failure message selection; undefined when no step has one. */
+export function selectFailureMessage(
+  scenario: SummaryScenario,
+): string | undefined {
+  // A skipped step's message is never the failure.
+  return (
+    scenario.steps.find(
+      (step) => step.message && ERROR_STATUSES.has(step.status),
+    ) ??
+    scenario.steps.find(
+      (step) =>
+        step.message && step.status !== 'passed' && step.status !== 'skipped',
+    )
+  )?.message;
+}
+
 export interface SummaryCi {
   name?: string;
   url?: string;

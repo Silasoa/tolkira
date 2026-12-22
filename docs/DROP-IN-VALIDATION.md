@@ -123,6 +123,38 @@ fonts are not affected by the root font-size, and the heading is asserted at
 cells, no more note, no horizontal overflow, no script and no link. Host
 browser checks of the 50-row email and a packed host matrix remain S20.
 
+**`S16` (email opt-in failure snippets) host-row check (2026-12-22, S16
+implementation tree; pre-release `0.8.0` literal).** All five required rows
+were checked on the built `dist/cli.js` with the pinned 0.8.0 host inputs reused
+from `%TEMP%\tolkira-0.8.0-host-row1` through `%TEMP%\tolkira-0.8.0-host-row5`
+(host suites, Maven and Docker were not re-invoked; evidence root
+`%TEMP%\tolkira-s16-hosts`, outputs and `results.json` not committed; no packed
+tarball, full packed matrix at S20). Six input variants were checked: row 1
+story JSON, row 2 `out.json` and `out.ndjson`, row 3 Playwright JSON, row 4
+Surefire directory and row 5 Cucumber-JSON. All passed (`EMAIL S16 ROW 1 OK`
+through `EMAIL S16 ROW 5 OK`): default API emails matched installed 0.8.0
+byte-for-byte (row 1 4,929 B `6C807BA6…`; row 2 JSON/NDJSON 4,963 B
+`B6B4A9C8…`; row 3 4,699 B `8A43B7EE…`; row 4 4,697 B `24C37590…`; row 5
+4,476 B `17AE046C…`), and CLI default/`--email-errors` runs exited 0 with
+identical `--json` stdout and report bytes. Rows 1–2 have one failed scenario
+each: `includeErrors` added one `Error` label and one snippet (CLI bytes 4,929 →
+5,076 B row 1; 4,963 → 5,242 B row 2), and the German CLI run used the `Fehler`
+label prefix (row 2's producer message itself contains the word `Error` and a
+local path, shown unredacted as documented). Rows 3–5 have zero failed
+scenarios: `includeErrors` added no label or snippet and API bytes stayed
+identical to default. Limitations: host data has 0–1 failures per row, so
+multi-row/multi-snippet and hostile fixture behavior are covered by the S16
+unit/CLI tests and the email browser spec rather than host artifacts; host
+inputs are English (German CLI was also checked on rows 1–2); no packed tarball
+until S20. `test/e2e/email.spec.ts` passed 8/8 per engine (24/24 across
+Chromium, Firefox and WebKit), including new opt-in snippet tests in English
+and German at 600/320 px and a 50-row hostile-snippet run under 100 KB at
+600/320 px plus 320 px at 200% text (all body computed font sizes doubled once
+after load; no overflow, script or link). ILA check: 18 `email.*` keys in both
+catalogs with `email.errorLabel` `Error`/`Fehler`, German email shows `Fehler`
+and no English label prefix, producer text stays verbatim. Host browser checks
+of the 50-row snippet email and a packed host matrix remain S20.
+
 **`S24` (incident panel follows active filters) host-row check (2026-12-22,
 S24 implementation tree; pre-release `0.8.0` literal).** All five required rows
 were re-run with the pinned host inputs and reference outputs reused from the

@@ -92,6 +92,7 @@
   "email.attachments": "Anhänge im Lauf",
   "email.duration": "Dauer",
   "email.empty": "Keine Szenarien in diesem Lauf.",
+  "email.errorLabel": "Fehler",
   "email.failedTitle": "Fehlgeschlagene Szenarien",
   "email.features": "Features",
   "email.footer": "Erstellt von Tolkira. Eine Datei. Keine Netzwerkanfragen. Kein Tracking.",

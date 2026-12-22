@@ -212,7 +212,11 @@ full report is attached. The empty and all-unexecuted states are distinct.
 English email digits are grouped (`8,509 bytes`) and durations use a human form
 (`12 ms`, `12.3 s`, `1 min 5 s`, `1 h 2 min`) through email-local helpers; German
 counts and dates reuse the report translator, and the report helpers
-stay unchanged. A standard summary stays under 100 KB.
+stay unchanged. `--email-errors` / `EmailOptions.includeErrors` opt in to one
+short unredacted failure snippet per listed failed row (shared failure-message
+selection, controls/bidi stripped, whitespace collapsed, 200-code-point cap
+with an ellipsis, HTML-escaped under the localized `email.errorLabel`), with
+default bytes unchanged. A standard summary stays under 100 KB.
 
 ## Interaction rules
 
@@ -346,7 +350,8 @@ Direction A is implemented in production:
   numbers, composed with the report, email, history, JSON and CI outputs;
 - an opt-in 600 px HTML email summary from the same status and counts, with the
   first five failed scenarios in summary order by default (1 to 50 via
-  `--email-limit`/`EmailOptions.maxFailed`) and the report basename (or a
+  `--email-limit`/`EmailOptions.maxFailed`), opt-in short failure snippets via
+  `--email-errors`/`EmailOptions.includeErrors` and the report basename (or a
   no-report note), but no image or script.
 
 CSS lives in `src/render/report.css`; `scripts/build-styles.mjs` generates

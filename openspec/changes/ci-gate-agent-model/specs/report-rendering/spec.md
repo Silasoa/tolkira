@@ -313,7 +313,9 @@ keys/scripts; S24 is first of three 0.9.0 byte changes. The baseline change filt
 - **AND** the 2026-12-22 user-approved 0.9.0 bundle ceilings 487,500 B
   (`dist/cli.js`) and 416,800 B (`dist/index.js`), compat unchanged at
   18,715/306 B, apply to S24/S14; measure and record sizes without inventing
-  other ceilings
+  other ceilings (S16 later raised only `dist/cli.js` stepwise to 489,500 B
+  under the recorded 2026-12-22 lead budget decision; `dist/index.js` stays
+  416,800 B)
 
 ### Requirement: Collapse and expand the incident panel
 
@@ -420,7 +422,8 @@ interactive mode emits them.
   its 17,000-byte budget (2026-12-22 user-approved cap raised from 16,000 B;
   15,812 B at S14, 15,977 B at S24; S24+S25 candidate +754 B, 16,566 B) and
   the client/markup change stays within the 2026-12-22 user-approved ceilings
-  (487,500 B cli, 416,800 B index; compat unchanged)
+  (487,500 B cli, 416,800 B index; compat unchanged; S16 later raised only
+  `dist/cli.js` stepwise to 489,500 B under the recorded lead budget decision)
 - **AND** `renderIncident(..., staticMode=true)` static markup bytes stay
   byte-identical to HEAD, and default non-static report/client-script/golden
   pins are intentionally re-pinned after S24 as the second of three intentional
@@ -573,7 +576,7 @@ S26 fixes SHALL be client-first: static incident markup, catalogs, summary, CI, 
 
 - **WHEN** `CLIENT_SCRIPT` is rebuilt with `npm run assets`
 - **THEN** default non-static report/client-script/hash/golden/parity/display-URI/chunk/S14 pins are intentionally re-pinned once as the third default report byte change in 0.9.0
-- **AND** `CLIENT_SCRIPT` stays under 17,000 B (16,604 B measured after S15), with measured cli/index/compat sizes recorded against the current ceilings (S15 interleaved after S25: `CLIENT_SCRIPT` 16,604/17,000 B, 396 B; `dist/cli.js` 487,391/487,500 B, 109 B; `dist/index.js` 415,483/416,800 B, 1,317 B; compat 18,696/18,715 B and 300/306 B, 19/6 B)
+- **AND** `CLIENT_SCRIPT` stays under 17,000 B (16,604 B measured after S16), with measured cli/index/compat sizes recorded against the current ceilings (S15 then S16 interleaved after S25: `CLIENT_SCRIPT` 16,604/17,000 B, 396 B; `dist/cli.js` 488,794/489,500 B, 706 B; `dist/index.js` 416,770/416,800 B, 30 B; compat 18,696/18,715 B and 300/306 B, 19/6 B)
 
 #### Scenario: Budget overrun stops or follows recorded lead decision
 

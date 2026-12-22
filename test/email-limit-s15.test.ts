@@ -470,6 +470,7 @@ describe('S15 email failure cap API and rendering', () => {
       'email.attachments',
       'email.duration',
       'email.empty',
+      'email.errorLabel',
       'email.failedTitle',
       'email.features',
       'email.footer',

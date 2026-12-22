@@ -120,6 +120,14 @@ body and its copy button. The attachment body and its copy button are not in
 the `--json` summary or CI Markdown, which carry attachment counts only. Review
 a report before it leaves the machine or workspace that produced it.
 
+Email failure snippets are opt-in only: without `--email-errors` /
+`EmailOptions.includeErrors: true`, the email contains no failure text. When the
+flag is enabled, each listed failed row adds one short snippet of unredacted
+producer failure text (the shared failure message). Controls, bidi marks and
+line breaks are stripped or collapsed and the text is HTML-escaped and capped
+at 200 code points, but paths, user names, tokens and other sensitive text are
+not redacted; enable snippets only when the recipient may see that text.
+
 Tolkira does not send telemetry and does not make network requests. A report
 should remain fully offline.
 

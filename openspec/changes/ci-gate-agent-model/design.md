@@ -3030,6 +3030,16 @@ Opt-in report panel:
   and that body size stays under the 100 KB budget. Tests: hostile HTML/ANSI/
   bidi/surrogate/long message/locale/off-by-default byte identity/size budget.
   Docs EMAIL/I18N/AGENT-INTERFACE; host email rows; ILA/UXR/SEC/DAR.
+- Budget (2026-12-22): S16 initially measured `dist/cli.js` 488,957 B and
+  `dist/index.js` 416,901 B; after reuse/compaction the build measured
+  488,794 B / 416,770 B. Under the recorded 2026-12-22 lead budget decision
+  (fresh public-safe market comparison: no peer with an equal or superset
+  feature list; qualified smallest feature-rich single-file report on the
+  tested fixtures; the ceiling is an engineering budget), only `dist/cli.js`
+  was raised stepwise from 487,500 B to 489,500 B (706 B headroom);
+  `dist/index.js` stays 416,800 B (30 B headroom), compat stays 18,715/306 B,
+  client stays 17,000 B. Parity fixture/ceilings updated explicitly; S20
+  re-baselines final 0.9.0 sizes.
 
 ### 8.5 S17 — PDF paper format (B-030)
 
@@ -3208,8 +3218,13 @@ S20 (after every slice including S21, S22, S23, S24, S25 and S26 is green and re
   2,698/3,516 B); the 2026-12-22 fresh public-safe market check found no peer
   matching or exceeding Tolkira across all tested axes (peers can lead on
   specific axes); Tolkira remains the smallest feature-rich single-file offline
-  report on the tested shared fixtures (qualified tested-fixtures claim); S20
-  records final pre/post sizes and re-baselines the fixture;
+  report on the tested shared fixtures (qualified tested-fixtures claim); S15
+  interleaved after S25 and S16 after S15: S16 measured 488,957/416,901 B,
+  compacted to 488,794/416,770 B, and under the recorded lead budget decision
+  raised only `dist/cli.js` stepwise to 489,500 B (headroom 706 B) while
+  `dist/index.js` stays 416,800 B (headroom 30 B; compat 18,715/306 B; client
+  cap 17,000 B unchanged); S20 records final pre/post sizes and re-baselines
+  the fixture;
 - update `docs/BACKLOG.md`: resolve B-050, B-067, B-069, B-077, B-078 (record
   S7 Focus-Bundle override of the dedicated-change note), B-073 (CodeQL
   advanced workflow README, weekly-schedule override recorded, Scorecard
@@ -3553,11 +3568,11 @@ PIR and DXR blind reviews of the S22/S23/S20 contract additions PASSed on
   dirs work), unit tests for pure helpers, and a workflow doc in
   `docs/agents/visual-history.md`.
 - **Effects and limits:** S26 client script must stay under the fixed 17,000 B
-  cap (post-S15 measured 16,604 B, 396 B headroom); S15 interleaved after S25,
-  so bundle baselines are post-S15 `dist/cli.js` 487,391/487,500 B (109 B) and
-  `dist/index.js` 415,483/416,800 B (1,317 B), compat 18,696/300 B
-  (ceilings 18,715/306 B, 19/6 B). Under the recorded 2026-12-22 lead budget
-  decision under user autonomy, after reuse/compaction the implementer may
+  cap (post-S16 measured 16,604 B, 396 B headroom); S15 interleaved after S25
+  and S16 after S15, so bundle baselines are post-S16 `dist/cli.js`
+  488,794/489,500 B (706 B) and `dist/index.js` 416,770/416,800 B (30 B),
+  compat 18,696/300 B (ceilings 18,715/306 B, 19/6 B). Under the recorded
+  2026-12-22 lead budget decision under user autonomy, after reuse/compaction the implementer may
   raise `dist/cli.js` stepwise (index only on measured overrun) with the fresh
   2026-12-22 market comparison (no equal/superset peer; qualified smallest
   feature-rich single-file report on tested fixtures) and parity fixture

@@ -7,7 +7,7 @@ import {
   writeInput,
   type EmailFile,
 } from './helpers.js';
-import { fixturePath, messagesFixture } from '../fixtures.js';
+import { fixturePath, legacyFixture, messagesFixture } from '../fixtures.js';
 
 const screenshotInput = messagesFixture('screenshot.ndjson');
 const germanInput = fixturePath('i18n', 'german-testdata.json');
@@ -29,6 +29,21 @@ function pageOverflow(page: Page): Promise<number> {
   return page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
+}
+
+async function doubleComputedFontSizes(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const elements = [
+      document.body,
+      ...document.body.querySelectorAll<HTMLElement>('*'),
+    ];
+    const sizes = elements.map((element) =>
+      Number(getComputedStyle(element).fontSize.replace(/px$/, '')),
+    );
+    for (const [index, element] of elements.entries()) {
+      element.style.fontSize = `${(sizes[index] ?? 0) * 2}px`;
+    }
+  });
 }
 
 test.beforeAll(async () => {
@@ -232,6 +247,154 @@ test('caps and wraps long names at 320 px', async ({ page }) => {
     .evaluate((element) => getComputedStyle(element).overflowWrap);
   expect(['anywhere', 'break-word']).toContain(wrap);
   expect(await page.locator('script').count(), 'scripts').toBe(0);
+});
+
+test('renders opt-in failure snippets in English and German without overflow', async ({
+  page,
+}) => {
+  const input = legacyFixture('email-errors-s16.json');
+  let englishErrors: EmailFile | undefined;
+  let germanErrors: EmailFile | undefined;
+  try {
+    englishErrors = await writeEmail(
+      [input],
+      'Email errors',
+      'tolkira-email-errors-en-',
+      '',
+      false,
+      ['--email-errors'],
+    );
+    germanErrors = await writeEmail(
+      [input],
+      'Email errors',
+      'tolkira-email-errors-de-',
+      'de',
+      false,
+      ['--email-errors'],
+    );
+    const html = await readFile(englishErrors.email, 'utf8');
+    expect(html).toContain(
+      '&lt;b&gt;msg-02&lt;/b&gt; &amp; &quot;quoted&quot;',
+    );
+    expect(html).not.toContain('[31m');
+    expect(html).not.toMatch(
+      /<(?:script|img|a|link|iframe|object|embed|svg)\b/i,
+    );
+
+    for (const [width, file, label] of [
+      [600, englishErrors, 'Error'],
+      [320, englishErrors, 'Error'],
+      [600, germanErrors, 'Fehler'],
+      [320, germanErrors, 'Fehler'],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(reportUrl(file.email));
+      expect(
+        await pageOverflow(page),
+        `${width}px overflow`,
+      ).toBeLessThanOrEqual(1);
+      const text = await page.locator('body').innerText();
+      expect(text.match(new RegExp(`\\b${label}\\b`, 'g')), label).toHaveLength(
+        4,
+      );
+      expect(text).toContain('msg-01 line one line two');
+      expect(text).toContain('msg-03 red');
+      expect(text).toContain('<b>msg-02</b> & "quoted"');
+      expect(text).not.toContain('msg-05');
+      if (label === 'Fehler') expect(text).not.toContain('Error:');
+      expect(await page.locator('script').count(), 'scripts').toBe(0);
+      expect(await page.locator('a[href]').count(), 'links').toBe(0);
+    }
+  } finally {
+    if (englishErrors) await removeReport(englishErrors.dir);
+    if (germanErrors) await removeReport(germanErrors.dir);
+  }
+});
+
+test('keeps 50 long failure snippets under 100 KB and wraps at 600/320 px and 200% text', async ({
+  page,
+}) => {
+  const scenarios = Array.from({ length: 50 }, (_, index) => {
+    const number = String(index + 1).padStart(2, '0');
+    return {
+      keyword: 'Scenario',
+      type: 'scenario',
+      name: `Failure ${number} ${'S'.repeat(240)}`,
+      line: index + 3,
+      steps: [
+        {
+          keyword: 'Given ',
+          name: 'failing step',
+          result: {
+            status: 'failed',
+            duration: 1_000_000_000,
+            error_message: `msg ${number} <img src=x onerror=alert(1)> & "quote" ${'m'.repeat(260)}`,
+          },
+        },
+      ],
+    };
+  });
+  const input = await writeInput(
+    'email-errors-50.json',
+    JSON.stringify([
+      {
+        uri: 'features/email-errors-50.feature',
+        name: `Email errors feature ${'F'.repeat(240)}`,
+        keyword: 'Feature',
+        elements: scenarios,
+      },
+    ]),
+  );
+  let file: EmailFile | undefined;
+  try {
+    file = await writeEmail(
+      [input.file],
+      '50 failure snippets',
+      'tolkira-email-errors-50-',
+      '',
+      false,
+      ['--email-limit', '50', '--email-errors'],
+    );
+    const html = await readFile(file.email, 'utf8');
+    expect(Buffer.byteLength(html, 'utf8')).toBeLessThan(100 * 1024);
+    expect(html).not.toMatch(/more failed scenario/i);
+
+    for (const { width, zoomed } of [
+      { width: 600, zoomed: false },
+      { width: 320, zoomed: false },
+      { width: 320, zoomed: true },
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(reportUrl(file.email));
+      if (zoomed) {
+        const heading = page.locator('h1');
+        const before = await heading.evaluate((element) =>
+          Number(getComputedStyle(element).fontSize.replace(/px$/, '')),
+        );
+        await doubleComputedFontSizes(page);
+        const after = await heading.evaluate((element) =>
+          Number(getComputedStyle(element).fontSize.replace(/px$/, '')),
+        );
+        expect(after, `${width}px 200% heading font`).toBeCloseTo(
+          before * 2,
+          5,
+        );
+      }
+      const state = `${width}px${zoomed ? ' at 200% text' : ''}`;
+      expect(await pageOverflow(page), `${state} overflow`).toBeLessThanOrEqual(
+        1,
+      );
+      const text = await page.locator('body').innerText();
+      expect(text.match(/\bError\b/g), `${state} labels`).toHaveLength(50);
+      expect(text).toContain('…');
+      expect(text).not.toContain('m'.repeat(250));
+      expect(await page.locator('script').count(), 'scripts').toBe(0);
+      expect(await page.locator('a[href]').count(), 'links').toBe(0);
+    }
+  } finally {
+    if (file) await removeReport(file.dir);
+    await removeReport(input.dir);
+  }
 });
 
 test('wraps a 50-row configured failed list at 600/320 px and 320 px at 200% text', async ({

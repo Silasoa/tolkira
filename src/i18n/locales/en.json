@@ -371,6 +371,10 @@
     "message": "No scenarios in this run.",
     "description": "Email empty state when the run has no scenarios"
   },
+  "email.errorLabel": {
+    "message": "Error",
+    "description": "Label before the optional short failure snippet in the email"
+  },
   "email.failedTitle": {
     "message": "Failed scenarios",
     "description": "Heading of the email failed-scenario list"

@@ -389,6 +389,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
     ...(plan.locale === undefined ? {} : { locale: plan.locale }),
     ...(plan.accent === undefined ? {} : { accent: plan.accent }),
     ...(plan.emailLimit === undefined ? {} : { maxFailed: plan.emailLimit }),
+    ...(plan.emailErrors ? { includeErrors: true } : {}),
   };
   try {
     const resolvedInputs = await withoutWrittenOutputs(

@@ -19,6 +19,7 @@ Options:
       --pdf-timeout <ms> PDF render deadline in milliseconds (default 300000); needs --pdf
       --email <file>   Write an HTML email summary
       --email-limit <n> Failed rows (1 to 50, default 5); needs --email
+      --email-errors   Opt-in short failure snippets (off by default); needs --email
       --json           Print a stable JSON summary to stdout
       --details        Add JSON summary details, GitHub/generic source locations and Markdown detail lines; needs --json, --ci, --manifest or --index
       --fail-on <list> Exit 3 when a listed status matches; see below

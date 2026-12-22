@@ -19,6 +19,9 @@ tolkira test-results/ --email email.html
 # List up to ten failed scenarios instead of the default five
 tolkira test-results/ --email email.html --email-limit 10
 
+# Add one short failure snippet per listed failed row
+tolkira test-results/ --email email.html --email-errors
+
 # Email plus machine output; stdout stays JSON only
 tolkira test-results/ --out report.html --email email.html --json > summary.json
 
@@ -58,6 +61,27 @@ output written. Library callers use `EmailOptions.maxFailed` with the same
 1–50 integer range and default 5; an invalid value throws an error naming
 `maxFailed`. With the default 5 the email bytes are unchanged (byte-identical
 to 0.8.0), and even 50 rows with long names stay under the 100 KB budget.
+
+`--email-errors` adds one short failure snippet under each listed failed
+scenario. It is a boolean flag, off by default (opt-in), and needs `--email`;
+using it without `--email` or with a value such as `--email-errors=false` exits
+2 before any input is read or output is written. Library callers use
+`EmailOptions.includeErrors` (boolean, default false); any non-boolean value
+throws an error naming `includeErrors` before rendering. With snippets enabled,
+each listed failed row selects the shared failure message (first error-status
+step message, then the first non-passed/non-skipped step message; no message
+omits the snippet), strips ANSI/OSC and C0/C1 control characters and bidi
+marks, collapses newlines and whitespace to single spaces, caps the snippet at
+200 content code points and appends an ellipsis when truncated without
+splitting surrogate pairs, and
+HTML-escapes it under the localized `email.errorLabel` label. The snippets are
+unredacted producer failure text (not redacted; see [`../SECURITY.md`](../SECURITY.md)):
+they can contain paths, tokens or other sensitive failure output, so enable
+them only when the recipient may see that text. Step bodies, tags, attachment
+content and definitions stay out. With `--email-errors` absent or
+`includeErrors` false, the email bytes stay unchanged (byte-identical to
+0.8.0); even 50 long rows with 200-code-point snippets stay under the 100 KB
+budget.
 
 The email path is validated like the other outputs. It must not be empty, must
 not collide with an input, the logo, `--out`, `--ci-out`, `--history`, `--pdf`,
@@ -99,6 +123,7 @@ const html = renderEmail(summary, {
 | `accent` | Hex colour validated with the report rule; invalid values are ignored |
 | `now` | Generation time, labelled `Generated`; default current time |
 | `maxFailed` | Failed scenarios listed; integer 1 to 50, default 5 |
+| `includeErrors` | Include one short unredacted failure snippet per listed failed row; boolean, default false |
 
 `renderEmail` writes nothing, sends nothing and makes no request. An unrecognised
 summary status falls back to the localized `Unknown` label and colour, an invalid
@@ -131,8 +156,11 @@ and mail clients clip or strip it.
   status and duration. The heading, note and failed names wrap anywhere, and
   displayed feature, scenario and report-name strings are capped at 200
   characters with an ellipsis, so one hostile name cannot break the layout or the
-  size budget. The report has the steps, errors, tags and attachments, so the
-  email omits them. More failures are a count such as `3 more failed scenarios`.
+  size budget. By default the email has no step bodies, failure text, tags or
+  attachments; with `--email-errors` / `includeErrors: true` each listed failed
+  row also shows one escaped failure snippet labelled with the localized
+  `email.errorLabel` (`Error` / `Fehler`), as described above. More failures are
+  a count such as `3 more failed scenarios`.
 - A no-failure line keyed off the overall status: a passed run says
   `No failed scenarios.`, while a pending, undefined or unknown run names its
   status and is never called successful. An empty run shows
@@ -148,8 +176,9 @@ cap from 1 to 50; the default 5 is unchanged.
 Allure 3's `mail` plugin takes a different trade-off: it links the hosted report,
 lists up to 20 failed or broken scenarios and adds short errors. Tolkira has no
 link (the email is offline and carries no URL), keeps the default list at five
-to keep the mail small, and keeps error text out to avoid leaking failure
-messages and secret material. Short error snippets remain B-025.
+to keep the mail small, and leaves failure text out by default; the opt-in
+`--email-errors` flag adds one sanitized, unredacted failure snippet per listed
+row instead.
 
 With `--out`, the report note names only the basename (`report.html`) and asks
 the recipient to attach or share it separately. No directory, absolute path or
@@ -172,11 +201,16 @@ text.
 
 ## Privacy and test data
 
-The email contains feature and scenario names, statuses, counts and durations,
-the title (which may carry a branch or build name) and, with `--out`, the report
-basename. It does not contain step bodies, error messages, tags, attachment
-content or filesystem paths. There is no redaction mode: if names are sensitive,
-do not generate the email, or treat the file like the report. The footer states
+The default email contains feature and scenario names, statuses, counts and
+durations, the title (which may carry a branch or build name) and, with `--out`,
+the report basename. By default it has no step bodies, tags, attachment content
+or filesystem paths. With `--email-errors` / `includeErrors: true`, it also
+contains one sanitized but unredacted producer failure snippet per listed failed
+row: sanitization strips controls and bidi marks, collapses whitespace and
+escapes HTML, but it does not redact paths, user names, tokens or other
+sensitive producer failure text. There is no redaction mode: if names or
+failure text are sensitive, do not enable snippets or generate the email, or
+treat the file like the report. The footer states
 that the file makes no network requests and has no tracking. Tolkira adds no
 tracking pixel, remote image, font or stylesheet.
 
@@ -282,8 +316,10 @@ generic SMTP step and attach the same files.
   (B-023); the shipped format is an HTML body because that is what CI mail steps
   consume.
 - **Logo or any image:** omitted; a small capped variant is B-024.
-- **`--meta` in the email:** not included; build/branch/PR metadata or short
-  error snippets are B-025.
+- **`--meta` in the email:** not included; build/branch/PR metadata is B-025
+  (short failure snippets are the opt-in `--email-errors` flag above).
 - **Hidden preheader:** deferred with `.eml` or a sending path, not impossible.
-- **Error snippets:** B-025; the report has the detail. The failed-scenario cap
-  is configurable with `--email-limit <n>` / `maxFailed` (1 to 50, default 5).
+- **Error snippets:** opt-in via `--email-errors` / `EmailOptions.includeErrors`
+  (unredacted producer failure text, default off; the report has the full
+  detail). The failed-scenario cap is configurable with `--email-limit <n>` /
+  `maxFailed` (1 to 50, default 5).

@@ -8,6 +8,7 @@ const REQUIRED_EMAIL_KEYS = [
   'email.attachments',
   'email.duration',
   'email.empty',
+  'email.errorLabel',
   'email.failedTitle',
   'email.features',
   'email.footer',

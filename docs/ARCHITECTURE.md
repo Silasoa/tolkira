@@ -517,9 +517,14 @@ and is covered by real producer fixtures.
   inline-attachment count labelled `Attachments in the run`, then the first
   `EmailOptions.maxFailed` failed scenarios in summary order (default 5, strict
   integer 1–50, validated before rendering; invalid values throw naming
-  `maxFailed`, and the default 5 bytes stay unchanged). The empty and
-  all-unexecuted states are distinct. The heading, note and failed names wrap
-  anywhere, and displayed names are capped at 200 characters with an ellipsis.
+  `maxFailed`, and the default 5 bytes stay unchanged). `--email-errors` /
+  `EmailOptions.includeErrors` (boolean, default false, validated before
+  rendering) adds one short unredacted failure snippet per listed failed row:
+  shared failure-message selection, ANSI/OSC/C0/C1/bidi stripped, whitespace
+  collapsed, 200-code-point cap with an ellipsis, HTML-escaped under the
+  localized `email.errorLabel`, no attachment content or step bodies; default
+  bytes stay unchanged. The empty and all-unexecuted states are distinct. The
+  heading, note and failed names wrap anywhere, and displayed names are capped at 200 characters with an ellipsis.
   The report note keeps only the basename, or states that no full report is
   attached.
 - Uses the report translator for labels, percentages, dates and locale number
@@ -721,7 +726,7 @@ and is covered by real producer fixtures.
 ### `src/cli`
 
 - `tolkira <input...> [--out <file>] [--static] [--pdf <file>]`
-  `[--pdf-timeout <ms>] [--email <file>] [--email-limit <n>] [--json] [--details]`
+  `[--pdf-timeout <ms>] [--email <file>] [--email-limit <n>] [--email-errors] [--json] [--details]`
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
@@ -774,7 +779,10 @@ and is covered by real producer fixtures.
   50 (default 5), requires `--email`, and invalid or missing values exit 2 before
   reads or writes; the plan carries `emailLimit` only when supplied, and
   `executePlan` passes `maxFailed` only when defined in both summary and
-  generate modes. The order is report, PDF, email, history, `--ci-out`,
+  generate modes. `--email-errors` is a boolean flag that requires `--email`
+  and invalid usage exits 2 before reads or writes; the plan carries
+  `emailErrors: true` only when enabled, and `executePlan` passes
+  `includeErrors` only when enabled. The order is report, PDF, email, history, `--ci-out`,
   index, manifest, stdout. An email write failure exits 1, names the email path, keeps
   the report and skips later outputs; no temporary file remains.
 - `--pdf <file>` is an output and can be the only one; the report HTML is then
