@@ -42,6 +42,12 @@ export interface SummaryOptions extends BaselineRenderOptions {
   details?: boolean;
 }
 
+/** File report options include the opt-in slowest-scenarios panel. */
+export interface ReportFileOptions extends BaselineRenderOptions {
+  /** Show at most this many executed, non-skipped scenarios by duration (1 to 50). */
+  slowest?: number;
+}
+
 export function renderOptions(options: RenderReportOptions) {
   return {
     title: options.title ?? 'Tolkira report',

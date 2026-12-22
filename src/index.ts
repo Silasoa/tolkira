@@ -1,5 +1,5 @@
 import { resolveInputFiles } from './input/load.js';
-import type { BaselineRenderOptions, SummaryOptions } from './options.js';
+import type { ReportFileOptions, SummaryOptions } from './options.js';
 import { normalizeAttachmentRoots } from './path-identity.js';
 import {
   generateReportFromResolved,
@@ -40,6 +40,7 @@ export {
 export type {
   BaselineRenderOptions,
   RenderReportOptions,
+  ReportFileOptions,
   SummaryOptions,
 } from './options.js';
 export type { EmailOptions } from './email.js';
@@ -49,6 +50,18 @@ export { renderPdf } from './pdf.js';
 export { CucumberHtmlStream } from './stream.js';
 export type { GeneratedReport, GenerateReportOptions } from './run.js';
 
+function validateSlowest(value: unknown): void {
+  if (
+    value !== undefined &&
+    (typeof value !== 'number' ||
+      !Number.isInteger(value) ||
+      value < 1 ||
+      value > 50)
+  ) {
+    throw new Error('Invalid slowest option. Use an integer from 1 to 50.');
+  }
+}
+
 async function prepare<T>(
   input: Parameters<typeof resolveInputFiles>[0],
   opts: SummaryOptions,
@@ -56,7 +69,9 @@ async function prepare<T>(
     res: Awaited<ReturnType<typeof resolveInputFiles>>,
     opts: SummaryOptions,
   ) => Promise<T>,
+  fileReport = false,
 ): Promise<T> {
+  if (fileReport) validateSlowest((opts as ReportFileOptions).slowest);
   const g = opts.playwrightGrouping;
   if (g !== undefined && g !== 'project' && g !== 'file') {
     throw new Error('Invalid playwrightGrouping. Use project or file.');
@@ -74,15 +89,15 @@ export function generateReport(
   inputs: string | string[],
   options: GenerateReportOptions = {},
 ): Promise<GeneratedReport> {
-  return prepare(inputs, options, generateReportFromResolved);
+  return prepare(inputs, options, generateReportFromResolved, true);
 }
 
 /** Renders the HTML with the given history; records nothing. */
 export function renderReport(
   inputs: string | string[],
-  options: BaselineRenderOptions = {},
+  options: ReportFileOptions = {},
 ): Promise<string> {
-  return prepare(inputs, options, renderReportFromResolved);
+  return prepare(inputs, options, renderReportFromResolved, true);
 }
 
 /** Builds the stable JSON summary, optionally with a baseline comparison. */

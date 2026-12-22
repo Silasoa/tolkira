@@ -695,6 +695,18 @@
     "message": "Search scenario, feature or tag",
     "description": "Placeholder text in the search input"
   },
+  "report.slowestHeading": {
+    "message": "Slowest scenarios",
+    "description": "Heading of the opt-in slowest scenarios panel"
+  },
+  "report.slowestList": {
+    "message": "Slowest scenarios",
+    "description": "Accessible label for the slowest scenarios list"
+  },
+  "report.slowestNote": {
+    "message": "Top {count} by scenario duration.",
+    "description": "Note above the slowest list; count is the number of shown rows"
+  },
   "report.sourceFrom": {
     "message": "from {file}",
     "description": "Prefix before the source file of a feature"

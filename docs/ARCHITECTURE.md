@@ -309,6 +309,13 @@ and is covered by real producer fixtures.
   appended only when a comparison is supplied, so adding it does not change
   `report.css` or a report without a baseline; the 0.6.1 shell rules are
   separate.
+- The opt-in slowest-scenarios panel (`--slowest <n>` / `slowest`) is
+  server-rendered in the Report view after the incident and baseline panels and
+  before triage, only when the option is set and at least one executed,
+  non-skipped scenario exists. It reuses the existing triage/list styles and
+  anchors, adds no new client script, stylesheet or client state, and appends
+  no markup or CSS when the option is absent, so no-flag report bytes stay
+  unchanged.
 - `src/render/search.ts` carries the tag-expression, URL-state and open-state
   helpers; `src/render/report-client.ts` is the browser script. Its incident
   change resolves the nearest `data-copy-scope` only for the failure text; the

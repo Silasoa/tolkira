@@ -11,12 +11,8 @@ import {
   type ResolvedInputs,
 } from './input/load.js';
 import { buildLoadedRun, type LoadedRun } from './loaded-run.js';
-import {
-  renderOptions,
-  type BaselineRenderOptions,
-  type RenderReportOptions,
-} from './options.js';
-import { renderRun, renderRunChunks } from './render/html.js';
+import { renderOptions, type ReportFileOptions } from './options.js';
+import { renderRunChunks } from './render/chunks.js';
 import type { ReportSummary } from './summary.js';
 
 export interface GeneratedReport {
@@ -42,7 +38,7 @@ export interface GeneratedReportChunks {
 }
 
 /** Generate-only options: the history window never reaches the renderer. */
-export interface GenerateReportOptions extends BaselineRenderOptions {
+export interface GenerateReportOptions extends ReportFileOptions {
   /** Runs kept in the history; defaults to 30, range 1 to 365. */
   historyLimit?: number;
   /** Add optional detail fields to the returned summary; default false. */
@@ -73,17 +69,6 @@ async function loadRun(
   );
 }
 
-function render(
-  run: LoadedRun,
-  options: RenderReportOptions,
-  history: HistoryRun[] | undefined,
-): Promise<string> {
-  return renderRun(run, {
-    ...options,
-    ...(history === undefined ? {} : { history }),
-  });
-}
-
 /** Internal: generates buffered report chunks from a resolved list. */
 export async function generateReportChunksFromResolved(
   resolved: ResolvedInputs,
@@ -104,10 +89,14 @@ export async function generateReportChunksFromResolved(
           buildHistoryRun(run.summary, renderOptions(options).title),
           historyLimit,
         );
-  const rendered = renderRunChunks(run, {
-    ...options,
-    ...(history === undefined ? {} : { history }),
-  });
+  const rendered = renderRunChunks(
+    run,
+    {
+      ...options,
+      ...(history === undefined ? {} : { history }),
+    },
+    options.slowest,
+  );
   return {
     chunks: rendered.chunks,
     bytes: rendered.bytes,
@@ -138,13 +127,16 @@ export async function generateReportFromResolved(
 /** Internal: renders the HTML for a list the caller already resolved. */
 export async function renderReportFromResolved(
   resolved: ResolvedInputs,
-  options: BaselineRenderOptions = {},
+  options: ReportFileOptions = {},
 ): Promise<string> {
-  return render(
+  return renderRunChunks(
     await loadRun(resolved, options.baseline, options.attachmentRoots),
-    options,
-    options.history,
-  );
+    {
+      ...options,
+      ...(options.history === undefined ? {} : { history: options.history }),
+    },
+    options.slowest,
+  ).chunks.join('');
 }
 
 interface SummarizedRun {

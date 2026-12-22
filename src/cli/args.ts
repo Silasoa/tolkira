@@ -50,6 +50,7 @@ export function parseCliArgs(argv: string[]) {
       manifest: { type: 'string' },
       index: { type: 'string' },
       'playwright-group-by': { type: 'string' },
+      slowest: { type: 'string' },
       'attachment-root': { type: 'string', multiple: true },
       capabilities: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -102,6 +103,17 @@ export function parseHistoryLimit(
   if (!/^[1-9]\d*$/.test(value) || Number(value) > HISTORY_LIMIT_MAX) {
     throw new Error(
       `Invalid --history-limit "${oneLine(value)}". Use an integer from 1 to ${HISTORY_LIMIT_MAX}.`,
+    );
+  }
+  return Number(value);
+}
+
+export function parseSlowest(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  // Leading zeros, signs, fractions, whitespace and exponents are usage errors.
+  if (!/^[1-9]\d*$/.test(value) || Number(value) > 50) {
+    throw new Error(
+      `Invalid --slowest "${oneLine(value)}". Use an integer from 1 to 50.`,
     );
   }
   return Number(value);

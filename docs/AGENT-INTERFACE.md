@@ -899,6 +899,17 @@ grouping and baseline identity reflect the chosen mode; a baseline needs the
 same grouping mode on both sides, so re-baseline (regenerate the summary) when
 switching modes. Default `project` mode bytes are unchanged.
 
+`ReportFileOptions` extends `BaselineRenderOptions` with `slowest?: number`
+for the opt-in slowest-scenarios panel. The CLI equivalent is
+`--slowest <n>` (strict decimal integer from 1 to 50; requires `--out` or
+`--pdf`; invalid, empty or missing values exit 2 before reads or writes). The
+file APIs validate `slowest` before input resolution and reject invalid values
+with an error naming `slowest`; it is exported for `renderReport` and accepted
+by `GenerateReportOptions` for `generateReport`, and is not on
+`RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`,
+`CucumberHtmlStream` or the compat shim (the shim warns that an unknown
+`slowest` option is ignored). Without the option report bytes stay unchanged.
+
 The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 
 | Option | CLI | API |
@@ -911,6 +922,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | baseline | `--baseline <file>` reads a read-only schema-2 summary and compares; needs `--out`, `--pdf`, `--json`, `--ci markdown` or `--index` | `baseline: BaselineSummary` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; not on `renderHtml` or the stream |
 | attachment roots | `--attachment-root <dir>` (repeatable) bounds Playwright path-attachment reads to existing directories; replaces the default input-folder and cwd roots; invalid root entries or an empty `--attachment-root` value exit 2 before conflict checks; bounds attachment reads only | `attachmentRoots: string[]` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; `[]` denies all path attachments; validated before input resolution; not on `RenderReportOptions` or `CucumberHtmlStream` |
 | Playwright grouping | `--playwright-group-by project\|file` (exact lowercase; invalid, empty or missing values exit 2 before reads/writes; affects Playwright inputs only) | `playwrightGrouping?: 'project' \| 'file'` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; validated before input resolution; not on `RenderReportOptions`, `CucumberHtmlStream` or the compat shim; baselines need the same grouping mode/re-baseline |
+| slowest panel | `--slowest <n>` (strict integer 1 to 50; needs `--out` or `--pdf`; invalid or missing values exit 2 before reads/writes) | `slowest?: number` on `ReportFileOptions` for `renderReport` and `GenerateReportOptions` for `generateReport`; validated before input resolution; not on `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`, `CucumberHtmlStream` or the compat shim; no-flag report bytes stay unchanged |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
 | email | `--email <file>` writes an HTML summary | `renderEmail(summary, options)` |

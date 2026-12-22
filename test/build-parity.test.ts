@@ -18,10 +18,10 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  'f737a386c4126cfa50e71f481a9385a6390ad9f679b803577787545ec5d3e3e3';
+  '046474923e66040b1666afe040b1dc13c4fe689ef1fe50e6f48ba7edf3208a24';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
-    '988401b257165d425031d6507562c7166cb0615906569b1ce834f2908db4d800',
+    '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
   'dist/compat/cucumber-html-reporter.d.ts':
     'cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723',
   'dist/compat/cucumber-html-reporter.d.cts':
@@ -202,19 +202,19 @@ describe('build parity fixture', () => {
     expect(fixture.declarationManifest.algorithm).toMatch(/POSIX/);
     expect(fixture.publicDeclarationHashes).toEqual(EXPECTED_PUBLIC_HASHES);
     expect(Object.keys(fixture.bundles).sort()).toEqual(EXPECTED_JS_BUNDLES);
-    // 2026-12-22 user-approved S21 readable-scanner budget decision
-    // (superseding the 2026-12-21 S9 round-13 decision): restoring the readable
-    // pre-S21 renderer/scanner measured 480752 B for dist/cli.js and 410807 B
-    // for dist/index.js before the S22 fixes, over the old 479500/409500 B
-    // ceilings; the ceilings are raised to 481500 B and 411000 B with
-    // preChangeBytes kept at the 0.8.0 values. Compat bundles stay at
-    // 18715/306 B and any future entries keep the +2% rule; the 2026-12-20
-    // market comparison found no peer with an equal feature list and Tolkira
-    // remains the smallest feature-rich single-file report on the tested
-    // fixtures. S20 re-baselines final sizes.
+    // 2026-12-22 user-approved S14/S24/S25 budget decision (superseding the
+    // S21 readable-scanner decision): the S14 slowest-panel candidate measured
+    // 484868 B for dist/cli.js and 413617 B for dist/index.js over the old
+    // 481500/411000 B ceilings; the ceilings are raised to 487500 B and
+    // 416800 B with preChangeBytes kept at the 0.8.0 values. Compat bundles
+    // stay at 18715/306 B and any future entries keep the +2% rule; the
+    // 2026-12-22 fresh market check found no peer with an equal or superset
+    // feature list and Tolkira remains the smallest feature-rich single-file
+    // report on the tested fixtures (qualified claim). S20 re-baselines final
+    // sizes.
     const approvedCeilings: Record<string, number> = {
-      'dist/cli.js': 481500,
-      'dist/index.js': 411000,
+      'dist/cli.js': 487500,
+      'dist/index.js': 416800,
     };
     for (const [file, budget] of Object.entries(fixture.bundles)) {
       const ceilingBytes =

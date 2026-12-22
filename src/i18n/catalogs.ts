@@ -174,6 +174,9 @@ export type MessageKey =
   | "report.scenarioWithResults"
   | "report.searchLabel"
   | "report.searchPlaceholder"
+  | "report.slowestHeading"
+  | "report.slowestList"
+  | "report.slowestNote"
   | "report.sourceFrom"
   | "report.startedMeta"
   | "report.stepCount"
@@ -400,6 +403,9 @@ export const en: Record<MessageKey, string> = {
   "report.scenarioWithResults": "{count, plural, one {# scenario with results} other {# scenarios with results}}",
   "report.searchLabel": "Search scenarios",
   "report.searchPlaceholder": "Search scenario, feature or tag",
+  "report.slowestHeading": "Slowest scenarios",
+  "report.slowestList": "Slowest scenarios",
+  "report.slowestNote": "Top {count} by scenario duration.",
   "report.sourceFrom": "from {file}",
   "report.startedMeta": "Started: {date}",
   "report.stepCount": "{count, plural, one {# step} other {# steps}}",
@@ -627,6 +633,9 @@ export const de: Record<MessageKey, string> = {
   "report.scenarioWithResults": "{count, plural, one {# Szenario mit Ergebnissen} other {# Szenarien mit Ergebnissen}}",
   "report.searchLabel": "Szenarien durchsuchen",
   "report.searchPlaceholder": "Szenario, Feature oder Tag suchen",
+  "report.slowestHeading": "Langsamste Szenarien",
+  "report.slowestList": "Langsamste Szenarien",
+  "report.slowestNote": "Die {count} langsamsten nach Szenariodauer.",
   "report.sourceFrom": "aus {file}",
   "report.startedMeta": "Gestartet: {date}",
   "report.stepCount": "{count, plural, one {# Schritt} other {# Schritte}}",

@@ -146,6 +146,8 @@ interface ReportEarlierAttempt {
 export interface ReportScenario {
   id: string;
   name: string;
+  /** Gherkin scenario name when it differs from the pickle name; report-only. */
+  sourceName?: string;
   keyword: string;
   description: string;
   uri: string;
@@ -755,9 +757,13 @@ export function buildReportModel(
     const skippedAttachmentEntries = skippedAttachmentEntriesOf(latest);
     const earlier = earlierAttemptsFor(pickle.id, latest);
     const scenarioStartedAt = timestampIso(latest.timestamp);
+    const sourceName = astEntry?.scenario.name;
     const row: ReportScenario = {
       id: pickle.id,
       name: pickle.name,
+      ...(!outlineExample && sourceName && sourceName !== pickle.name
+        ? { sourceName }
+        : {}),
       keyword: tree?.scenario.keyword ?? 'Scenario',
       description: normalizeText(tree?.scenario.description),
       // Raw URI: provenance keys by the raw URI. Every render site applies

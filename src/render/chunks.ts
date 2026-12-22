@@ -140,8 +140,10 @@ function applyReportSizeToChunks(
 export function renderRunChunks(
   run: LoadedRun,
   options: RenderCallOptions = {},
+  slowest?: number,
 ): RunChunksResult {
   const viewOptions = runRenderOptions(run, options);
+  if (slowest !== undefined) viewOptions.slowest = slowest;
   const t = createTranslator(viewOptions.locale);
   const model = buildReportModel(run.envelopes, run.provenance, run.index);
   const history = Array.isArray(viewOptions.history) ? viewOptions.history : [];

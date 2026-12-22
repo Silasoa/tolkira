@@ -1267,8 +1267,18 @@ asks or a locale needs them:
   `dist/cli.js` and 411,000 B for `dist/index.js` (compat stays 18,715/306 B;
   `preChangeBytes` stay 423,054/370,611 B). The resulting build measures
   `dist/cli.js` 480,847 B (headroom 653 B), `dist/index.js` 410,902 B
-  (headroom 98 B), compat 18,696/300 B (headroom 19/6 B). Trigger: S20 final
-  re-baseline or the next release; S20 re-pins final 0.9.0 sizes.
+  (headroom 98 B), compat 18,696/300 B (headroom 19/6 B). On 2026-12-22 the
+  user approved raising the 0.9.0 ceilings to `dist/cli.js` 487,500 B and
+  `dist/index.js` 416,800 B (compat stays 18,715/306 B; `preChangeBytes` stay
+  423,054/370,611 B) for S14/S24/S25 after the S14 slowest-panel candidate
+  measured 484,868 B and 413,617 B (headroom 2,632/3,183 B; compat 18,696/300
+  B, headroom 19/6 B). The 2026-12-22 fresh public-safe market check found no
+  peer with a feature list equal to or a superset of Tolkira's and Tolkira
+  remains the smallest feature-rich single-file offline report on the tested
+  shared fixtures (qualified tested-fixtures claim, not an unqualified
+  equal-feature claim; the bundle ceiling is an engineering budget, not a
+  market-relative requirement). Trigger: S20 final re-baseline or the next
+  release; S20 re-pins final 0.9.0 sizes.
 - **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**
   The linear DOCTYPE scanner tracks quotes and `[...]` depth but does not skip
   XML comments or processing instructions inside an internal subset, so a rare

@@ -188,7 +188,7 @@
   "declarationCount": 74,
   "declarationManifest": {
     "algorithm": "POSIX-normalized dist-relative paths, sorted \"<path> <sha256>\" lines joined by newline, no trailing newline, UTF-8 SHA-256",
-    "sha256": "f737a386c4126cfa50e71f481a9385a6390ad9f679b803577787545ec5d3e3e3"
+    "sha256": "046474923e66040b1666afe040b1dc13c4fe689ef1fe50e6f48ba7edf3208a24"
   },
   "declarationHashes": {
     "dist/artifacts.d.ts": "5ba24f8d583c8b5238c453b36d3102cdb3b51a46bf9580d3060d7c9c6a29ca5f",
@@ -198,19 +198,19 @@
     "dist/capabilities.d.ts": "e6831350421f12238dafc73cc06c349f53d387cdeda5ca914af70ecaa31f81a4",
     "dist/ci.d.ts": "6f08c01b0eeb3357c7d688353a73a3d9d7bcfdfcbcdabb0e894f7ea74df6b4f3",
     "dist/cli.d.ts": "39d03902f3d8d90a6f062ffc7baf8814699b465be3aae4ffe282ee60291b2667",
-    "dist/cli/args.d.ts": "142b009e4fd5bbb67789e076c3f606fafe68e0f88edcf637648337e6f9637254",
+    "dist/cli/args.d.ts": "be1feff12ea46d9b11d3dc55b7fb4863f212ad593fd0cb9907d3c03667a8db75",
     "dist/cli/execute.d.ts": "6b5e1189fdcff9c220a010444c4f212800e1715a9e5f0fe821533d4675517de0",
     "dist/cli/logo.d.ts": "82b78db6f5ef453ddf271529bbdd82b9c7a780c9c1a3936170c72db2bf7c9ed4",
     "dist/cli/paths.d.ts": "48cc5382414d0a2d9e880758ced9ddf4ebc2a042ea2153d564e10d94ae103933",
-    "dist/cli/plan.d.ts": "68734117322af80eabdad478b23f2cb20669044540675c5ea6e83c14c1194bbe",
+    "dist/cli/plan.d.ts": "ffdbf50ce8605a4183bc0ce8b5ff18bc4bc7a1901f2e066eb27ed6fafa25b3e1",
     "dist/compat/cucumber-html-reporter.d.cts": "eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd",
     "dist/compat/cucumber-html-reporter.d.ts": "cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723",
     "dist/compat/options.d.ts": "44dc226314353a3cbb75ab18e32f34d44052f95e7ab4cf35483afacc323b6384",
     "dist/display-path.d.ts": "24047463be712d275c17290b1ee76208dca6a4f72ce38707289e4c88f23e87ed",
     "dist/email.d.ts": "bee7fadf4a8330f31a4395e94059225f74a6a14d869b18eb0b0a54a25a2934f8",
     "dist/history.d.ts": "919014a36e1a609d1521cedc20e6d810b7277abf7a5959fcfc53d8e7c0de2c8c",
-    "dist/i18n/catalogs.d.ts": "034026e705fbc25af3afa7ede1f5cc3692dedaebd59e6e273b39ac0b556cede6",
-    "dist/index.d.ts": "988401b257165d425031d6507562c7166cb0615906569b1ce834f2908db4d800",
+    "dist/i18n/catalogs.d.ts": "48f84d3000af64f38f102e88dc8805b416057bdfe28715b377fdf11788b101a6",
+    "dist/index.d.ts": "1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d",
     "dist/input/background.d.ts": "5dfc5f3e8bcbbc827e3ce6444ee3c8308374be5ce0b9f578cee18dd7339c951f",
     "dist/input/detect.d.ts": "05a7272238503fddc360a4a49900a442e47928174d5a7bdf6c1c949501f6465b",
     "dist/input/files.d.ts": "aa745bac5d031964f3bd3ffc1bb42110abe67c13455decd1c4f03f5724cefba4",
@@ -221,14 +221,14 @@
     "dist/input/playwright.d.ts": "29b399aa769ac9bdc11274f1c5cc2815157f9e39ed3bd3787b862269d41c4cbe",
     "dist/input/sanitize.d.ts": "f9dc2fea3eb1e08aa93040de01ee5d431ad48f1f1cbea7f900db8ebd95b1b2e5",
     "dist/loaded-run.d.ts": "447c149de21d834edbc97b87267952344c50744bee33f23ea5fe19beb5ad0b8e",
-    "dist/options.d.ts": "f2a4f856cf919c102ce890a071b9d18010a7ff6e18fda30d272a9aaa8a013f37",
+    "dist/options.d.ts": "f6da46f221dee029b17713b526ca645efd7a43f2e90da74d08095fbf79893d88",
     "dist/output.d.ts": "32b89f562eae9dba395f801248042339dad70448c6f07ecfea1502011a2cc8bd",
     "dist/path-identity.d.ts": "7aaca305fc6f5744955ebe62368a917f4ba383592ee1c5270a0902127e527019",
     "dist/pdf.d.ts": "5cc8ef74c5ab3433838b064ef46a9ea6e2d93b601e9531567f0fd4e86dea4571",
     "dist/render/ansi.d.ts": "944035008b74b5825440250b43f760711d4fd7ecdec6688a2994583f9fd7c545",
     "dist/render/attachments.d.ts": "bf96b0dc13d2ba7707b73e36540454d5c7d8572bf22b1909435bd989bf67d542",
     "dist/render/baseline.d.ts": "100d7f34648c6a9b3a297b21694844a0cc50a3416488fb2b60c3c78aec5f4c01",
-    "dist/render/chunks.d.ts": "0958a62d8c916278a4f2ea8e8fb0c55fc39c3ff090f3f88c841634ea6e077003",
+    "dist/render/chunks.d.ts": "28dcbda6694bb8cbd45a8274b7a7ebb2db1c1dc57313e4acfc6b7667e145dc29",
     "dist/render/ci.d.ts": "e4bc6cd6bf9f71d5536a33b08eb9c1b17a8a5d9e6a95217b1992e30c77985d99",
     "dist/render/client-bundle.d.ts": "6628b334d8b7519907955d67cba28381c2a8796edc0b6a86c38986ebd0bb0d51",
     "dist/render/client-i18n.d.ts": "6e00faaac21ae37d1b5f89a17a20161f12023ac4c146f6ffd59ac9e9d7f51b1b",
@@ -252,12 +252,12 @@
     "dist/render/third-party-notice.d.ts": "c8d49d8720c0f879637ee1e68e937287e282083f941ebd0bd560c3831099c468",
     "dist/render/trends.d.ts": "1ce54b7c2ffd828becb5f666c238aa6865fb22d29d703478f471c357000da481",
     "dist/render/triage.d.ts": "224de8c9f2c27d9cdcd12d2476a9d87d3fd01388335038905b32167d7e32dc85",
-    "dist/render/types.d.ts": "87c5d8d659f9306356cc63d8240f426fd3a1b0a66a0c1e65e62c1a12ce5357e1",
+    "dist/render/types.d.ts": "f401b8ae9c319ad5c6ac056dc6e310407eb2082dd2e042796230c0ed9744e074",
     "dist/report/index-run.d.ts": "f3c1e8f2327918145f2b4a1795e7f4dc46c55a238c33a82f918717133035cb77",
-    "dist/report/model.d.ts": "797c5fbb384586111f7e787611981d905b9d147be048d7d71feb53ef292bcee2",
+    "dist/report/model.d.ts": "c6a93601b55c23ce81a7ef03c714932be0ce0700d5d949013e34dec459501e2e",
     "dist/report/status.d.ts": "ad6aadc844ddf83661fad1f7c2949eb1405cac76ba9de0a9fa5517b452a5abc5",
     "dist/result-message.d.ts": "159965b6b15b1c0f4d4aadfbb24b8cb3cd8ccda678921470bf6391793cea0c26",
-    "dist/run.d.ts": "dbc56d27249c4d7326708b0bbaab6c81a5704bc088804d2709b79c912d50e0dd",
+    "dist/run.d.ts": "34b0bd7b805397932d83991323c9eb9e852b0991cb8bc37b4e1d4a20deee1bb8",
     "dist/sidecar.d.ts": "be49e78dc00b356a300061155f24f8a930a3d28a16718ca553d208194e28b3d0",
     "dist/stream.d.ts": "a33c4bf90cb58d6d2b0c4c8a984fdfe2858639865b166c2846c15e679fc7ac95",
     "dist/summary.d.ts": "10b1d64d4669599ae7c15d599f8eca8e762520c5dc14bd16f107da0315b7d722",
@@ -267,14 +267,14 @@
     "dist/warnings.d.ts": "fad237f008f399f963d8107b4123baf2af9fe0b574723267319a6a617171cb90"
   },
   "publicDeclarationHashes": {
-    "dist/index.d.ts": "988401b257165d425031d6507562c7166cb0615906569b1ce834f2908db4d800",
+    "dist/index.d.ts": "1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d",
     "dist/compat/cucumber-html-reporter.d.ts": "cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723",
     "dist/compat/cucumber-html-reporter.d.cts": "eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd"
   },
   "bundles": {
     "dist/cli.js": {
       "preChangeBytes": 423054,
-      "ceilingBytes": 481500
+      "ceilingBytes": 487500
     },
     "dist/compat/cucumber-html-reporter.cjs": {
       "preChangeBytes": 300,
@@ -286,7 +286,7 @@
     },
     "dist/index.js": {
       "preChangeBytes": 370611,
-      "ceilingBytes": 411000
+      "ceilingBytes": 416800
     }
   },
   "sourceMaps": [

@@ -14,6 +14,7 @@ import {
   parseMaxSize,
   parseMetadata,
   parsePdfTimeout,
+  parseSlowest,
   type FailOnStatus,
 } from './args.js';
 import { readLogo } from './logo.js';
@@ -49,6 +50,7 @@ interface CliOptions {
   /** Raw --attachment-root values; validated by planCli. */
   attachmentRoots?: string[];
   playwrightGrouping?: 'project' | 'file';
+  slowest?: number;
 }
 
 export type CliOptionsResult =
@@ -84,6 +86,8 @@ export interface CliPlan {
   /** Validated real attachment root directories; absent keeps defaults. */
   attachmentRoots?: string[];
   playwrightGrouping?: 'project' | 'file';
+  /** Opt-in slowest-scenarios panel size; absent when the flag is absent. */
+  slowest?: number;
   json: boolean;
   details?: boolean;
   /** Canonical-order --fail-on statuses; absent when the gate is off. */
@@ -132,6 +136,12 @@ export function planOptions(argv: string[]): CliOptionsResult {
   try {
     parsed = parseCliArgs(argv);
   } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.includes("'--slowest' argument is ambiguous")
+    ) {
+      return fail('Invalid --slowest value. Use an integer from 1 to 50.');
+    }
     return fromError(error);
   }
   if (parsed.values.help) return { ok: true, action: 'help' };
@@ -182,6 +192,16 @@ export function planOptions(argv: string[]): CliOptionsResult {
     pdfTimeout = parsePdfTimeout(parsed.values['pdf-timeout']);
   } catch (error) {
     return fromError(error);
+  }
+
+  let slowest: number | undefined;
+  try {
+    slowest = parseSlowest(parsed.values.slowest);
+  } catch (error) {
+    return fromError(error);
+  }
+  if (slowest !== undefined && !report && pdf === undefined) {
+    return fail('--slowest requires --out or --pdf');
   }
 
   if (email === '') return fail('--email requires a file path');
@@ -317,6 +337,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
     options.attachmentRoots = parsed.values['attachment-root'];
   }
   if (g) options.playwrightGrouping = g;
+  if (slowest !== undefined) options.slowest = slowest;
   return { ok: true, options };
 }
 
@@ -534,6 +555,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (options.playwrightGrouping) {
     plan.playwrightGrouping = options.playwrightGrouping;
   }
+  if (options.slowest !== undefined) plan.slowest = options.slowest;
   if (options.ci !== undefined) plan.ci = options.ci;
   if (options.title !== undefined) plan.title = options.title;
   if (options.locale !== undefined) plan.locale = options.locale;

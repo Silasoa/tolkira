@@ -92,7 +92,7 @@ When a baseline is supplied, the Report toolbar SHALL offer a localized change f
 
 ### Requirement: Show slowest scenarios when requested
 
-When `--slowest <n>` (or API `slowest: n`) is supplied and a scenario executed, the Report view SHALL render a server-rendered localized section listing at most `n` executed scenarios by `durationMs` descending (ties by summary URI/name) with rank, feature, scenario label, status, duration, source and anchor links. It SHALL exclude unexecuted rows, escape text, need no new script and work in static/print/320 px; `{count}` is rows shown. Without the option bytes SHALL stay unchanged.
+When `--slowest <n>` (or API `slowest: n`) is supplied, the Report view SHALL render a server-rendered localized section of at most `n` executed, non-skipped scenarios ordered by `durationMs` descending (ties by summary URI/name), with rank, feature, scenario label, status, duration, source and anchor links; `{count}` is rows shown. It SHALL escape text, need no new script and work in static/print/320 px. Without the option, bytes SHALL stay unchanged.
 
 #### Scenario: Top slowest ordering
 
@@ -100,7 +100,7 @@ When `--slowest <n>` (or API `slowest: n`) is supplied and a scenario executed, 
   `--slowest 3` is used
 - **THEN** the section lists the 50 ms rows (in summary order for the tie),
   then the 30 ms row
-- **AND** the 10 ms and unexecuted rows are absent
+- **AND** the 10 ms, unexecuted and skipped-status rows are absent
 - **AND** each entry links to its existing scenario anchor and shows feature,
   scenario label, status, duration and source
 
@@ -121,7 +121,8 @@ When `--slowest <n>` (or API `slowest: n`) is supplied and a scenario executed, 
 
 - **WHEN** `--slowest` is absent
 - **THEN** no slowest section or CSS is emitted and report bytes equal 0.8.0
-- **WHEN** `--slowest 5` is used on a run with no executed scenarios
+- **WHEN** `--slowest 5` is used on a run with no executed scenarios or only
+  skipped-status scenarios
 - **THEN** the section is omitted rather than rendering an empty list
 - **WHEN** `--slowest 5` is used on a run with two executed scenarios
 - **THEN** the localized note reports `{count}` = 2 (shown rows), not 5

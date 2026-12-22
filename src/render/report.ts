@@ -1,3 +1,4 @@
+import { displayUri } from '../display-path.js';
 import type { ReportModel } from '../report/model.js';
 import { compareText } from '../text.js';
 import { applyBaselineChanges, renderBaselinePanel } from './baseline.js';
@@ -6,6 +7,7 @@ import {
   DOM_IDS,
   FILTER_PRESET_ATTRIBUTE,
   FILTER_STATUS_ATTRIBUTE,
+  scenarioId,
 } from './dom-contract.js';
 import { escapeHtml } from './escape.js';
 import {
@@ -18,7 +20,10 @@ import {
   metadataText,
   metadataValueHtml,
   orderFeatures,
+  scenarioLabel,
+  scenarioSourceLabel,
   statusBar,
+  statusClass,
   statusLabel,
 } from './format.js';
 import type { MessageKey, Translator } from './i18n.js';
@@ -107,6 +112,49 @@ function toolbar(
     )}${preset}</div><div class="expand"><button type="button" data-expand="all">${t.t('report.expandAll')}</button><button type="button" data-expand="none">${t.t('report.collapseAll')}</button></div></div>`;
 }
 
+function renderSlowestPanel(
+  model: ReportModel,
+  options: RenderOptions,
+  t: Translator,
+  ordered: ReturnType<typeof orderFeatures>,
+): string {
+  const cap = options.slowest;
+  if (cap === undefined) return '';
+  const ids = new Map<string, string>();
+  for (const [featureIndex, entry] of ordered.entries()) {
+    for (const [scenarioIndex, scenario] of entry.scenarios.entries()) {
+      ids.set(scenario.id, scenarioId(featureIndex, scenarioIndex));
+    }
+  }
+  const rows = model.scenarios
+    .filter((scenario) => scenario.executed && scenario.status !== 'skipped')
+    .sort(
+      (a, b) =>
+        b.durationMs - a.durationMs ||
+        compareText(displayUri(a.uri), displayUri(b.uri)) ||
+        compareText(a.name, b.name),
+    )
+    .slice(0, cap);
+  if (rows.length === 0) return '';
+  const items = rows
+    .map((scenario, index) => {
+      const href = `#${ids.get(scenario.id) ?? scenarioId(0, index)}`;
+      const feature = escapeHtml(scenario.featureName);
+      const baseLabel = scenarioLabel(scenario, t);
+      const label = escapeHtml(
+        scenario.sourceName
+          ? `${scenario.sourceName} · ${baseLabel}`
+          : baseLabel,
+      );
+      const status = escapeHtml(statusLabel(scenario.status, t));
+      const duration = escapeHtml(durationLabel(scenario.durationMs, t));
+      const source = escapeHtml(scenarioSourceLabel(scenario));
+      return `<li class="triageItem"><a class="triageFeature" href="${href}"><span>#${index + 1}</span> <span>${label}</span> <span class="baselineFeature">${feature}</span></a> <div class="triageCounts"><span class="triageStatus ${statusClass(scenario.status)}">${status}</span> · <span>${duration}</span></div> <span class="scenarioSource">${source}</span></li>`;
+    })
+    .join('');
+  return `<section class="triage" aria-labelledby="slowest-heading"><h2 id="slowest-heading">${escapeHtml(t.t('report.slowestHeading'))}</h2><p class="triageLead">${escapeHtml(t.t('report.slowestNote', { count: rows.length }))}</p><ol class="triageList" aria-label="${escapeHtml(t.t('report.slowestList'))}">${items}</ol></section>`;
+}
+
 export function renderReportChunks(
   model: ReportModel,
   options: RenderOptions,
@@ -132,6 +180,8 @@ export function renderReportChunks(
   if (options.comparison) {
     chunks.push(renderBaselinePanel(options.comparison, t));
   }
+  const slowest = renderSlowestPanel(model, options, t, ordered);
+  if (slowest) chunks.push(slowest);
   const triage = renderTriage(ordered, t, staticMode, incidentId);
   if (triage) chunks.push(triage);
   const sources = renderSourceStrip(model, t);

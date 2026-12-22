@@ -96,6 +96,26 @@ Tolkira view carries, record that functional gap.
 | Cucumber-JVM examples | 2026-12-21 | Pass (S9 pre-release build, `0.8.0` literal) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
 | `cucumber-html-reporter@7.2.0` reference | 2026-11-20 | Content PASS | Same fixture; screenshots at 1440/390; no visual parity; old install 144 packages / 7 vulnerabilities. The 0.5 shell was not compared to CHR. |
 
+**`S14` (slowest scenarios opt-in panel) host-row check (2026-12-22, S14
+implementation tree on `6cae4a5`; pre-release `0.8.0` literal).** All five
+required rows were re-run with the pinned host inputs and reference outputs
+reused from the 0.8.0 evidence roots (`%TEMP%\tolkira-0.8.0-host-row1`
+through `%TEMP%\tolkira-0.8.0-host-row5`; host suites, Maven and Docker were
+not re-invoked; evidence root `%TEMP%\tolkira-s14-hosts`, outputs and
+`results.json` not committed). The built `dist/cli.js` was used directly (no
+packed tarball; full packed matrix at S20). All five rows passed (`ROW 1 OK`
+through `ROW 5 OK`): all compared no-baseline outputs (default, static,
+German, localised, row 1 shim story/group/sidecar and row 4/5 static/JSON
+reports and summaries) were byte-identical to the pinned 0.8.0 references,
+and the baselines passed content, count, CSP and baseline-HTML checks. With
+the opt-in `--slowest 3` flag on every row input (row 1 story, row 2
+`out.json`/`out.ndjson`, row 3 Playwright JSON, row 4 Surefire directory,
+row 5 Cucumber-JSON), each report contained the localized slowest panel
+heading, shown-row note and list while its `--json` summary stayed
+byte-identical to the no-flag run; no-flag reports contained no slowest
+markup. The S14 fixture browser spec passed 6/6 on each of Chromium, Firefox
+and WebKit (18/18).
+
 **`S13` (Playwright file-level grouping option) host-row check (2026-12-22,
 S13 implementation tree based on `2af0a3a`; pre-release `0.8.0` literal).**
 Row 3 was re-run with the pinned Playwright movies-app input reused from

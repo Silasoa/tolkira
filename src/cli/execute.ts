@@ -476,6 +476,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
       ...(plan.attachmentRoots === undefined
         ? {}
         : { attachmentRoots: plan.attachmentRoots }),
+      ...(plan.slowest === undefined ? {} : { slowest: plan.slowest }),
     };
     const chunkedReport = plan.report !== undefined && plan.pdf === undefined;
     let summary: ReportSummary;
