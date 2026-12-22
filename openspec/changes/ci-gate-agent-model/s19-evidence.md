@@ -1,20 +1,25 @@
 # S19 implementer evidence
 
-Date: 2026-12-22
-Status: implementation complete; SCR/CR/DAR/STR/UXR/ILA reviews pending, so
-task 19.2 remains open and no review PASS is claimed. Task 19.1 is ticked from
-Red `7bd3c24`. No release, tag, stage or publish. Meta-issue: #38.
+Date: 2026-12-22 (finalized 2026-12-23)
+Status: complete; reviews PASS (initial SCR/CR/STR/UXR/ILA PASS; DAR blocker
+fixed in `41862d6`, DAR re-review PASS); task 19.2 ticked. Task 19.1 is ticked
+from Red `7bd3c24`. No release, tag, stage or publish. Meta-issue: #38.
 
 ## Commits
 
-- `7bd3c24` test(s19): add final attempt label red tests (#38) — Red record
-  [`red-run-s19.md`](red-run-s19.md): 2 new test files, 16 failing S19 Vitest
-  tests (14 new plus 2 updated existing retry assertions), and 3 failing
-  Chromium retry-evidence e2e tests.
-- `6eb8c86` feat(s19): label final retry attempt (#38): conditional
-  final-attempt label, `report.finalAttemptMeta` catalog key, generated
-  catalogs, docs and deliberate pins/parity update, the one Red test-defect
-  correction below and host/UXR/ILA evidence.
+- `7bd3c24c89b584d3404bb95497d6421ac269cc9c` test(s19): add final attempt
+  label red tests (#38) — Red record [`red-run-s19.md`](red-run-s19.md): 2 new
+  test files, 16 failing S19 Vitest tests (14 new plus 2 updated existing retry
+  assertions), and 3 failing Chromium retry-evidence e2e tests.
+- `6eb8c869e3ce7c4e98439759bdd305ea3a56a3a5` feat(s19): label final retry
+  attempt (#38): conditional final-attempt label, `report.finalAttemptMeta`
+  catalog key, generated catalogs, docs and deliberate pins/parity update, the
+  one Red test-defect correction below and host/UXR/ILA evidence.
+- `41862d628f811ba2f3d7674501f84bd1eae51cba` fix(s19): resolve DAR blocker and
+  review residuals (#38): docs-only fixer commit (`docs/BACKLOG.md` deferred
+  single-attempt label trigger wording, byte-delta note in `red-run-s19.md`,
+  implementation commit SHA in `s19-evidence.md`); no code, catalog, test, pin
+  or parity file changed.
 
 ## What was implemented
 
@@ -58,13 +63,15 @@ Recorded in [`red-run-s19.md`](red-run-s19.md); no assertion was loosened:
 - `test/fixtures/build/parity.json` regenerated explicitly via
   `npm run parity:update -- --baseline=...` (baseline note adds S19): 74
   declarations / 81 dist entries / 100 tarball entries; only
-  `dist/i18n/catalogs.d.ts` changed (`140f733f...` -> `dfba0cac...`); manifest
+  `dist/i18n/catalogs.d.ts` changed (`140f733f...` ->
+  `dfba0cacfd113add1786ab788f7be964fa1413b6cb32bf1f286a96b51261821c`); manifest
   `c6706877dee0b66d9e85bb3479303bf6626a5803205e8f35a0aa49a354c724f6`
   (updated in `test/build-parity.test.ts` and the prefix pin in
   `test/display-uri-hardening-s9.test.ts`); public declaration hashes
   (`dist/index.d.ts` `1a222efa...`, compat declarations unchanged) and report
   hash `df1f7203e14fc4609b158bb4974e80b5365875c345a0e8249a7ddd6f2f10c088`
-  (`legacy/happy.json`, title `Characterization`) are unchanged.
+  (`legacy/happy.json`, title `Characterization`) are unchanged. The fixer
+  `41862d6` did not change any pin, parity or report hash.
 - `test/render-characterization.test.ts`: 8 of 9 hashes are unchanged; the
   retried `playwright/real-run.json` fixture changed intentionally
   `b12a51c2...` -> `30b6015a...` (only the final-attempt meta labels for its
@@ -142,7 +149,27 @@ retries; no packed host matrix until S20.
 
 ## Reviews and residuals
 
-- Review set pending: SCR, CR, DAR, STR, UXR, ILA. Task 19.2 remains open until
-  review PASS.
-- B-076 is resolved in `docs/BACKLOG.md`; no release, tag, stage or publish was
-  performed. S20 re-baselines final 0.9.0 sizes and runs the packed host matrix.
+- Reviews PASS: initial SCR/CR/STR/UXR/ILA PASS. DAR blocker (stale deferred
+  single-attempt label trigger wording in `docs/BACKLOG.md`) and residuals were
+  fixed in docs-only `41862d6`; DAR re-review PASS on `41862d6`.
+- B-076 is resolved in `docs/BACKLOG.md`; the deferred single-attempt label
+  trigger wording is updated (synthetic repeated `retry: 0` now shows
+  `Final attempt` in scenario meta while the earlier row keeps `Attempt 1`).
+  No release, tag, stage or publish was performed.
+- Residual limitations: host rows used the built CLI, not a packed tarball;
+  host inputs have no retries (retried label covered by Chromium e2e and unit
+  tests); host suites/Maven/Docker were not rerun; full packed host matrix and
+  final 0.9.0 size re-baseline remain for S20.
+
+## CI evidence
+
+- `7bd3c24` (Red): CI `51187602774` cancelled, CodeQL `51187602873` cancelled,
+  Scorecard `51187602748` success.
+- `6eb8c86` (implementation): CI `51190274427` cancelled with
+  hygiene/workflows/check (22/24/26)/check-windows success and
+  package/e2e/e2e-macos cancelled (next push); CodeQL `51190274478` success;
+  Scorecard `51190274315` success.
+- `41862d6` (fixer): Scorecard `51192496258` success; CodeQL `51192496278`
+  success; at docs time CI `51192496268` in progress (hygiene/workflows
+  success, check (22/24/26)/check-windows running).
+- Post-docs CI pending at commit time; coordinator updates it.

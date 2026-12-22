@@ -1891,30 +1891,46 @@ body tests (no re-pin needed), and is closed.
   update retry-evidence e2e. Done: Red `7bd3c24`, 16 failing S19 Vitest tests
   (10 rendering, 4 catalog/docs, 2 updated existing retry assertions) and 3
   failing Chromium retry-e2e tests; record [`red-run-s19.md`](red-run-s19.md).
-- [ ] 19.2 Implement conditional label, catalog key and docs/I18N/PLAYWRIGHT/
+- [x] 19.2 Implement conditional label, catalog key and docs/I18N/PLAYWRIGHT/
   AGENT-INTERFACE; run focused/browser tests and report-shell host rows or
   written exception. Review set: SCR, CR, DAR, STR, UXR, ILA; commit S19.
-  Implementation done (2026-12-22), reviews pending (not yet PASS):
-  `report.finalAttemptMeta` (`Final attempt`/`Letzter Versuch`, 231 keys each)
-  conditionally replaces `report.attemptMeta` in scenario detail and incident
-  metadata when `earlierAttempts.length > 0`; earlier attempts/order/cap,
-  single-attempt `Attempt: <n>` bytes, summary raw `attempt`, client script and
-  machine surfaces unchanged. Docs I18N/PLAYWRIGHT-JSON/AGENT-INTERFACE plus
-  LIMITATIONS/README/GLOSSARY/DESIGN/BACKLOG (B-076 resolved) updated. Pins:
+  Done (2026-12-23): Red `7bd3c24`, implementation `6eb8c86`, separate review
+  fixer `41862d6` (full SHAs in [`s19-evidence.md`](s19-evidence.md)). Reviews
+  PASS: initial SCR/CR/STR/UXR/ILA PASS; DAR blocker (stale deferred
+  single-attempt label trigger wording in `docs/BACKLOG.md`) fixed by the fixer,
+  DAR re-review PASS on `41862d6`. `report.finalAttemptMeta` (`Final attempt`/
+  `Letzter Versuch`, 231 keys each, parity) conditionally replaces
+  `report.attemptMeta` in scenario detail and incident metadata when
+  `earlierAttempts.length > 0`; earlier attempts/order/cap, single-attempt
+  `Attempt: <n>` bytes, summary raw `attempt`, client script and machine
+  surfaces unchanged. Docs I18N/PLAYWRIGHT-JSON/AGENT-INTERFACE plus
+  LIMITATIONS/README/GLOSSARY/DESIGN/BACKLOG updated; B-076 resolved and the
+  deferred single-attempt label trigger wording updated. Intentional pins:
   parity fixture regenerated explicitly (manifest `c6706877…`, only
-  `dist/i18n/catalogs.d.ts` changed, report hash `df1f7203…` and public
-  declarations unchanged); retried `playwright/real-run.json` characterization
-  hash updated intentionally `b12a51c2…` → `30b6015a…`. Bundles under existing
-  ceilings: cli 492,132/493,000 B, index 418,319/419,000 B, compat 18,696/300 B,
-  client 16,604/17,000 B. One Red test-defect correction recorded: incident
-  fixture has one detail/earlier block (incident row is a link), counts
-  corrected 2 → 1 with all label/order assertions kept. Verification: S19
-  targeted 144/144; Chromium retry e2e 3/3; full e2e 670 passed/20 skipped;
-  `npm run check` 188 files/3,975 passed/63 skipped; `package:check` 100
-  entries; hygiene, strict OpenSpec and audit green; report-shell host rows 1–5
-  (six variants byte-identical to S18, built CLI) plus German 320 px/200 %
-  browser check passed; details in [`s19-evidence.md`](s19-evidence.md).
-  Reviews SCR/CR/DAR/STR/UXR/ILA pending; final tick waits for review PASS.
+  `dist/i18n/catalogs.d.ts` changed to `dfba0cac…`, report hash `df1f7203…` and
+  public declarations unchanged; unchanged by fixer); characterization only
+  retried `playwright/real-run.json` changed `b12a51c2…` → `30b6015a…`;
+  retried report deltas +3/+5 B (English/German) measured. Bundles under
+  existing ceilings: cli 492,132/493,000 B (868 B), index 418,319/419,000 B
+  (681 B), compat 18,696/300 B under 18,715/306 B, client 16,604/17,000 B. One
+  Red test-defect correction documented: incident fixture has one
+  detail/earlier block (incident row is a link), counts corrected 2 → 1 with
+  all label/order assertions kept. Verification: S19 targeted 144/144; Chromium
+  retry e2e 3/3; full e2e 670 passed/20 skipped/0 failed; `npm run check` 188
+  files/3,975 passed/63 skipped, coverage 96.49/91.77/97.34/97.56;
+  `package:check` 100 entries; hygiene, strict OpenSpec and audit 0 green;
+  report-shell host rows 1–5 (six variants byte-identical to S18, no retries in
+  host inputs, built CLI not tarball, host suites not rerun, full packed matrix
+  S20) plus German 320 px/200 % browser check passed; details in
+  [`s19-evidence.md`](s19-evidence.md). GitHub runs: `6eb8c86` CI
+  `51190274427` cancelled with hygiene/workflows/check (22/24/26)/check-windows
+  success and package/e2e/e2e-macos cancelled (next push), CodeQL `51190274478`
+  success, Scorecard `51190274315` success; `41862d6` Scorecard `51192496258`
+  success, CodeQL `51192496278` success, CI `51192496268` in progress at docs
+  time (hygiene/workflows success, checks running; coordinator updates).
+  Post-docs CI
+  run pending at commit time; coordinator updates it. No release, tag, stage or
+  publish.
 
 ## 20. S21 — CSP inline-script end-tag parser (CodeQL alert #3) — before S20
 
