@@ -290,14 +290,12 @@ export function appendHistory(
 
 function readError(file: string, error: unknown): Error {
   const detail = error instanceof Error ? error.message : String(error);
-  return new Error(`Cannot read history file ${oneLine(file)}: ${detail}`);
+  return new Error(
+    `Cannot read history file ${oneLine(file)}: ${oneLine(detail)}`,
+  );
 }
 
-/**
- * Opens and reads a sidecar with the shared non-blocking, regular-file and size
- * checks. A missing file returns undefined; a rejected or unreadable file
- * throws. `reject` supplies the caller's `Invalid`/`Cannot write` prefix.
- */
+/** Reads a bounded sidecar; ENOENT returns undefined, `reject` prefixes errors. */
 async function readSidecar(
   file: string,
   reject: Reject,
@@ -383,7 +381,7 @@ async function storedSchema(file: string): Promise<number> {
   } catch (error) {
     if (error instanceof HistoryValidationError) throw error;
     const detail = error instanceof Error ? error.message : String(error);
-    return cannotWrite(file, detail);
+    return cannotWrite(file, oneLine(detail));
   }
   if (text === undefined) return HISTORY_SCHEMA_VERSION;
 
