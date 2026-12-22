@@ -1,13 +1,5 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -21,26 +13,9 @@ import {
   validBaseline,
   writeText,
 } from './baseline-helpers.js';
+import { symlinkSupported } from './fs-probes.js';
 
 afterEach(cleanupTempDirs);
-
-// Symlinks are the only hostile shape Windows may refuse without Developer
-// Mode or an elevated token. Probe the capability once and skip only that
-// case, never the reader behaviour it guards.
-function symlinkSupported(type: 'file' | 'dir'): boolean {
-  const root = mkdtempSync(path.join(tmpdir(), 'tolkira-symlink-probe-'));
-  try {
-    const target = path.join(root, type === 'file' ? 'target.txt' : 'target');
-    if (type === 'file') writeFileSync(target, 'x');
-    else mkdirSync(target);
-    symlinkSync(target, path.join(root, 'link'), type);
-    return true;
-  } catch {
-    return false;
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-}
 
 const FILE_SYMLINKS = symlinkSupported('file');
 const DIR_SYMLINKS = symlinkSupported('dir');

@@ -1,10 +1,11 @@
 import { exec as execShell, execFile } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { snapshotFile } from './fs-snapshot.js';
 
 // Harness assumption: `npm run build` has produced dist/ before this file runs.
 // `check` must build before the unit tests so the CJS fixture resolves the
@@ -292,18 +293,18 @@ describe('compat subpath from ESM', () => {
 
 describe('compat package build', () => {
   it('keeps the tsdown bundles in dist', async () => {
-    expect(statSync(distIndex).size).toBeGreaterThan(50_000);
-    expect(statSync(distShim).size).toBeGreaterThan(3_000);
+    const indexSnapshot = await snapshotFile(distIndex);
+    const shimSnapshot = await snapshotFile(distShim);
+    expect(indexSnapshot.size).toBeGreaterThan(50_000);
+    expect(shimSnapshot.size).toBeGreaterThan(3_000);
 
-    const indexSource = await readFile(distIndex, 'utf8');
-    expect(indexSource).not.toContain("from './summary.js'");
-    expect(indexSource).not.toContain('from "./summary.js"');
-    expect(indexSource).not.toContain("from './input/load.js'");
-    expect(indexSource).not.toContain('from "./input/load.js"');
+    expect(indexSnapshot.text).not.toContain("from './summary.js'");
+    expect(indexSnapshot.text).not.toContain('from "./summary.js"');
+    expect(indexSnapshot.text).not.toContain("from './input/load.js'");
+    expect(indexSnapshot.text).not.toContain('from "./input/load.js"');
 
-    const shimSource = await readFile(distShim, 'utf8');
-    expect(shimSource).not.toContain("from './options.js'");
-    expect(shimSource).not.toContain('from "./options.js"');
+    expect(shimSnapshot.text).not.toContain("from './options.js'");
+    expect(shimSnapshot.text).not.toContain('from "./options.js"');
   });
 
   it('normalizes npm 10 array and npm 12 object-keyed pack output', () => {

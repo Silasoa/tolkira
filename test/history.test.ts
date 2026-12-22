@@ -1,12 +1,5 @@
 import { execFile } from 'node:child_process';
-import {
-  mkdtemp,
-  readFile,
-  readdir,
-  rm,
-  stat,
-  writeFile,
-} from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +18,7 @@ import {
 } from '../src/history.js';
 import { summarizeReport } from '../src/index.js';
 import type { ReportSummary, StatusCounts } from '../src/summary.js';
+import { snapshotFile } from './fs-snapshot.js';
 
 const execFileAsync = promisify(execFile);
 const fixtures = fileURLToPath(new URL('./fixtures/history/', import.meta.url));
@@ -523,15 +517,15 @@ describe('ISO 8601 history timestamps', () => {
     async (_name, recordedAt) => {
       const run = makeRun(0, { recordedAt });
       const file = await writeRaw('iso.json', sidecar([run]));
-      const before = await readFile(file, 'utf8');
-      const beforeStat = await stat(file);
+      const before = await snapshotFile(file);
 
       const runs = await readHistory(file);
 
       expect(runs).toStrictEqual([run]);
       expect(runs[0]?.recordedAt).toBe(recordedAt);
-      await expect(readFile(file, 'utf8')).resolves.toBe(before);
-      expect((await stat(file)).mtimeMs).toBe(beforeStat.mtimeMs);
+      const after = await snapshotFile(file);
+      expect(after.text).toBe(before.text);
+      expect(after.mtimeMs).toBe(before.mtimeMs);
     },
   );
 
@@ -582,13 +576,13 @@ describe('reading a BOM-prefixed history sidecar', () => {
     const runs = [makeRun(0), makeRun(1)];
     const plain = await writeRaw('plain.json', sidecar(runs));
     const bom = await writeBom('bom.json', sidecar(runs));
-    const before = await readFile(bom, 'utf8');
-    const beforeStat = await stat(bom);
+    const before = await snapshotFile(bom);
 
     await expect(readHistory(bom)).resolves.toStrictEqual(runs);
     await expect(readHistory(plain)).resolves.toStrictEqual(runs);
-    await expect(readFile(bom, 'utf8')).resolves.toBe(before);
-    expect((await stat(bom)).mtimeMs).toBe(beforeStat.mtimeMs);
+    const after = await snapshotFile(bom);
+    expect(after.text).toBe(before.text);
+    expect(after.mtimeMs).toBe(before.mtimeMs);
   });
 
   it('rejects a BOM-only file with the existing not-valid-JSON error', async () => {
@@ -626,14 +620,14 @@ describe('reading a BOM-prefixed history sidecar', () => {
 
   it('rejects a BOM followed by invalid JSON in the write peek without touching it', async () => {
     const file = await writeBom('bom-write-invalid.json', '{not json');
-    const before = await readFile(file, 'utf8');
-    const beforeStat = await stat(file);
+    const before = await snapshotFile(file);
 
     await expect(writeHistory(file, [makeRun(0)])).rejects.toThrow(
       `Cannot write history file ${file}: not valid JSON`,
     );
-    await expect(readFile(file, 'utf8')).resolves.toBe(before);
-    expect((await stat(file)).mtimeMs).toBe(beforeStat.mtimeMs);
+    const after = await snapshotFile(file);
+    expect(after.text).toBe(before.text);
+    expect(after.mtimeMs).toBe(before.mtimeMs);
   });
 
   it('accepts a BOM-prefixed target in the schema peek and writes BOM-free bytes', async () => {
@@ -844,13 +838,13 @@ describe('validating the history target before writing', () => {
     prefix: string,
   ): Promise<void> {
     const dir = path.dirname(file);
-    const before = await readFile(file, 'utf8');
-    const beforeStat = await stat(file);
+    const before = await snapshotFile(file);
 
     await expect(writeHistory(file, [makeRun(9)])).rejects.toThrow(prefix);
 
-    await expect(readFile(file, 'utf8')).resolves.toBe(before);
-    expect((await stat(file)).mtimeMs).toBe(beforeStat.mtimeMs);
+    const after = await snapshotFile(file);
+    expect(after.text).toBe(before.text);
+    expect(after.mtimeMs).toBe(before.mtimeMs);
     expect(
       (await readdir(dir)).filter((name) => name.endsWith('.tmp')),
     ).toEqual([]);

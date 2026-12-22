@@ -21,6 +21,7 @@ vi.mock('../src/pdf.js', () => ({ renderPdf: pdf.renderPdf }));
 
 import { runCli } from '../src/cli.js';
 import { writeAttachmentReport } from './attachments.js';
+import { snapshotFile } from './fs-snapshot.js';
 import {
   cleanupTempDirs,
   makeTempDir,
@@ -922,8 +923,9 @@ describe('CLI --index content and artifact links', () => {
       const run = await cli([input, '--index', index]);
 
       expect(run.code, run.stderr).toBe(0);
-      expect((await stat(index)).mode & 0o777).toBe(0o600);
-      expect(await readFile(index, 'utf8')).not.toBe('old');
+      const snapshot = await snapshotFile(index);
+      expect(snapshot.mode & 0o777).toBe(0o600);
+      expect(snapshot.text).not.toBe('old');
     },
   );
 

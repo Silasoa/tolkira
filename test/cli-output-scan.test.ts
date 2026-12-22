@@ -1,6 +1,5 @@
 // Contract for 2026-11-30-output-scan-exclusion (B-065) and the
 // 2026-11-30-output-dotdot-identity follow-up (B-089).
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import {
   copyFile,
   mkdir,
@@ -19,6 +18,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runCli } from '../src/cli.js';
 import { generateReport, type ReportSummary } from '../src/index.js';
 import { resolveInputFiles, type ResolvedInputs } from '../src/input/load.js';
+import { directoryLinksSupported } from './fs-probes.js';
 
 const screenshot = fileURLToPath(
   new URL('./fixtures/messages/screenshot.ndjson', import.meta.url),
@@ -76,23 +76,6 @@ async function exists(file: string): Promise<boolean> {
     return true;
   } catch {
     return false;
-  }
-}
-
-// Symlinks are the only hostile shape Windows may refuse without Developer
-// Mode or an elevated token. Probe the capability once and skip only that
-// case, never the exclusion behaviour it guards.
-function directoryLinksSupported(): boolean {
-  const root = mkdtempSync(path.join(tmpdir(), 'tolkira-output-scan-probe-'));
-  try {
-    const target = path.join(root, 'target');
-    mkdirSync(target);
-    symlinkSync(target, path.join(root, 'link'), DIRECTORY_LINK_TYPE);
-    return true;
-  } catch {
-    return false;
-  } finally {
-    rmSync(root, { recursive: true, force: true });
   }
 }
 

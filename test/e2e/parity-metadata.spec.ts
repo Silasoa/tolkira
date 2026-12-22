@@ -206,7 +206,7 @@ test('keeps ANSI colours readable in light and dark themes', async ({
         const rgba = (value: string): [number, number, number, number] => {
           context.clearRect(0, 0, 1, 1);
           context.fillStyle = '#010203';
-          context.fillStyle = value;
+          if (value !== '#010203') context.fillStyle = value;
           context.fillRect(0, 0, 1, 1);
           const data = context.getImageData(0, 0, 1, 1).data;
           return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, data[3] ?? 0];

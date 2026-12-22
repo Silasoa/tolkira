@@ -4,7 +4,6 @@ import {
   mkdtemp,
   rm,
   stat,
-  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -12,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { planCli, type CliPlan } from '../src/cli/plan.js';
+import { tryDirectorySymlink } from './fs-probes.js';
 
 const fixture = fileURLToPath(
   new URL('./fixtures/messages/screenshot.ndjson', import.meta.url),
@@ -133,17 +133,7 @@ describe('planCli path identity', () => {
     const dir = await tempDir();
     const inputDir = await inputDirectory(dir);
     const link = path.join(dir, 'linked-results');
-    try {
-      await symlink(
-        inputDir,
-        link,
-        process.platform === 'win32' ? 'junction' : 'dir',
-      );
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code === 'EPERM' || code === 'EACCES') return;
-      throw error;
-    }
+    if (!(await tryDirectorySymlink(inputDir, link))) return;
 
     expect(
       await failure([
@@ -948,17 +938,7 @@ describe('planCli input-directory identity through a symlink', () => {
     const dir = await tempDir();
     const inputDir = await inputDirectory(dir);
     const link = path.join(dir, 'alias-results');
-    try {
-      await symlink(
-        inputDir,
-        link,
-        process.platform === 'win32' ? 'junction' : 'dir',
-      );
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code === 'EPERM' || code === 'EACCES') return;
-      throw error;
-    }
+    if (!(await tryDirectorySymlink(inputDir, link))) return;
 
     expect(
       await failure([

@@ -1,4 +1,3 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import {
   copyFile,
   mkdir,
@@ -14,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { generate } from '../src/compat/cucumber-html-reporter.js';
+import { directoryLinksSupported } from './fs-probes.js';
 
 const legacy = fileURLToPath(
   new URL('./fixtures/legacy/happy.json', import.meta.url),
@@ -27,20 +27,6 @@ const DIRECTORY_LINK_TYPE = process.platform === 'win32' ? 'junction' : 'dir';
 
 // Probe the host capability once; the Windows split is pinned by the CLI and
 // path-identity rows, so this row skips visibly there and when links fail.
-function directoryLinksSupported(): boolean {
-  const root = mkdtempSync(path.join(tmpdir(), 'tolkira-compat-probe-'));
-  try {
-    const target = path.join(root, 'target');
-    mkdirSync(target);
-    symlinkSync(target, path.join(root, 'link'), DIRECTORY_LINK_TYPE);
-    return true;
-  } catch {
-    return false;
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-}
-
 const DIRECTORY_LINKS = directoryLinksSupported();
 
 const tempDirs: string[] = [];

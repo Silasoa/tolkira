@@ -1,10 +1,29 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import {
+  link,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import os, { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import * as fsp from 'node:fs/promises';
 import type {
   BaselineDocument,
   BrowserEntry,
@@ -23,6 +42,7 @@ import {
   currentFixtureHost,
   deriveTargets,
   ensureCompetitors,
+  ensureFixtures,
   evaluateTargets,
   exitCodeForEvaluation,
   generationEntry,
@@ -40,9 +60,23 @@ import {
   writeResultsJson,
   writeRunners,
 } from '../scripts/bench-compare-contract.mjs';
+import { symlinkSupported } from './fs-probes.js';
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    open: vi.fn<typeof actual.open>(actual.open),
+    readFile: vi.fn<typeof actual.readFile>(actual.readFile),
+    stat: vi.fn<typeof actual.stat>(actual.stat),
+  };
+});
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const benchScript = path.join(repoRoot, 'scripts', 'bench-compare.mjs');
+const stressScript = path.join(repoRoot, 'scripts', 'stress.mjs');
+const FILE_SYMLINKS = symlinkSupported('file');
+let actualFs: typeof import('node:fs/promises');
 const MIB = 2 ** 20;
 const SIZES = [5000, 10000] as const satisfies readonly FixtureSize[];
 const TIMEOUT_MS = 20_000;
@@ -80,6 +114,15 @@ const EXPECTED_RSS_MIB: Record<string, number> = {
 let tempRoot = '';
 beforeAll(async () => {
   tempRoot = await mkdtemp(path.join(tmpdir(), 'tolkira-bench-fast-'));
+});
+beforeEach(async () => {
+  actualFs =
+    await vi.importActual<typeof import('node:fs/promises')>(
+      'node:fs/promises',
+    );
+  vi.mocked(fsp.open).mockReset().mockImplementation(actualFs.open);
+  vi.mocked(fsp.readFile).mockReset().mockImplementation(actualFs.readFile);
+  vi.mocked(fsp.stat).mockReset().mockImplementation(actualFs.stat);
 });
 afterAll(async () => {
   if (tempRoot.length > 0) {
@@ -1107,5 +1150,249 @@ describe('bench-compare results directory', () => {
     expect(existsSync(path.dirname(results))).toBe(true);
     expect(JSON.parse(readFileSync(results, 'utf8'))).toEqual(report);
     expect(readFileSync(results, 'utf8').endsWith('\n')).toBe(true);
+  });
+});
+
+interface StaticServer {
+  address(): { port: number } | null;
+  close(callback?: (error?: Error) => void): void;
+}
+
+interface BenchScriptModule {
+  serve?: (root: string) => Promise<StaticServer>;
+}
+
+describe('bench-compare secure setup and handle reads', () => {
+  it('writes deterministic fixtures with matching hashes and identical rerun bytes', async () => {
+    const fixturesRoot = uniqueDir('fixtures-s23');
+    const first = await ensureFixtures(20, { fixturesRoot });
+    const data = buildFixtureData(20, currentFixtureHost());
+    expect(first.sha256).toEqual(data.sha256);
+    const messages = await readFile(first.messagesFile);
+    const legacy = await readFile(first.legacyFile);
+    expect(createHash('sha256').update(messages).digest('hex')).toBe(
+      data.sha256.messages,
+    );
+    expect(createHash('sha256').update(legacy).digest('hex')).toBe(
+      data.sha256.legacy,
+    );
+
+    const second = await ensureFixtures(20, { fixturesRoot });
+    expect(second.sha256).toEqual(first.sha256);
+    await expect(readFile(second.messagesFile)).resolves.toEqual(messages);
+    await expect(readFile(second.legacyFile)).resolves.toEqual(legacy);
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    'creates fixtures and runners with owner-only 0600 mode',
+    async () => {
+      const fixturesRoot = uniqueDir('mode-fixtures-s23');
+      const fixtures = await ensureFixtures(20, { fixturesRoot });
+      expect((await stat(fixtures.messagesFile)).mode & 0o777).toBe(0o600);
+      expect((await stat(fixtures.legacyFile)).mode & 0o777).toBe(0o600);
+
+      const workdir = uniqueDir('mode-work-s23');
+      const runnersDir = path.join(workdir, 'runners');
+      await writeRunners(['ochf', 'chr', 'mchr'], { workdir, runnersDir });
+      for (const name of ['formatter.mjs', 'reporter.cjs', 'multiple.mjs']) {
+        expect(
+          (await stat(path.join(runnersDir, name))).mode & 0o777,
+          name,
+        ).toBe(0o600);
+      }
+    },
+  );
+
+  it('fails closed when a fixture target appears before exclusive creation', async () => {
+    const fixturesRoot = uniqueDir('race-fixtures-s23');
+    const fixtureDir = path.join(fixturesRoot, '20');
+    await mkdir(fixtureDir, { recursive: true });
+    let createdTarget = '';
+    vi.mocked(fsp.open).mockImplementation(async (file, flags, mode) => {
+      const target = String(file);
+      if (target.startsWith(fixtureDir)) {
+        createdTarget = target;
+        await writeFile(target, 'attacker', 'utf8');
+      }
+      return (
+        actualFs.open as (
+          ...args: readonly unknown[]
+        ) => ReturnType<typeof actualFs.open>
+      )(file, flags, mode);
+    });
+
+    await expect(ensureFixtures(20, { fixturesRoot })).rejects.toMatchObject({
+      code: 'EEXIST',
+    });
+
+    expect(createdTarget).not.toBe('');
+    await expect(readFile(createdTarget, 'utf8')).resolves.toBe('attacker');
+  });
+
+  it('fails closed when a runner target appears before exclusive creation', async () => {
+    const workdir = uniqueDir('race-work-s23');
+    const runnersDir = path.join(workdir, 'runners');
+    await mkdir(runnersDir, { recursive: true });
+    let createdTarget = '';
+    vi.mocked(fsp.open).mockImplementation(async (file, flags, mode) => {
+      const target = String(file);
+      if (target.startsWith(runnersDir)) {
+        createdTarget = target;
+        await writeFile(target, 'attacker', 'utf8');
+      }
+      return (
+        actualFs.open as (
+          ...args: readonly unknown[]
+        ) => ReturnType<typeof actualFs.open>
+      )(file, flags, mode);
+    });
+
+    await expect(
+      writeRunners(['ochf', 'chr', 'mchr'], { workdir, runnersDir }),
+    ).rejects.toMatchObject({ code: 'EEXIST' });
+
+    expect(createdTarget).not.toBe('');
+    await expect(readFile(createdTarget, 'utf8')).resolves.toBe('attacker');
+  });
+
+  it('replaces stale hard-linked fixtures without overwriting the victim', async () => {
+    const victimDir = uniqueDir('victim-fixtures-s23');
+    await mkdir(victimDir);
+    const victim = path.join(victimDir, 'victim.txt');
+    await writeFile(victim, 'keep me', 'utf8');
+    const fixturesRoot = uniqueDir('hardlink-fixtures-s23');
+    const target = path.join(fixturesRoot, '20', 'messages.ndjson');
+    await mkdir(path.dirname(target), { recursive: true });
+    await link(victim, target);
+
+    const result = await ensureFixtures(20, { fixturesRoot });
+
+    await expect(readFile(victim, 'utf8')).resolves.toBe('keep me');
+    expect((await stat(result.messagesFile)).isFile()).toBe(true);
+    const data = buildFixtureData(20, currentFixtureHost());
+    const written = await readFile(result.messagesFile);
+    expect(createHash('sha256').update(written).digest('hex')).toBe(
+      data.sha256.messages,
+    );
+  });
+
+  it('replaces stale hard-linked runners without overwriting the victim', async () => {
+    const victimDir = uniqueDir('victim-runners-s23');
+    await mkdir(victimDir);
+    const victim = path.join(victimDir, 'victim.txt');
+    await writeFile(victim, 'keep me', 'utf8');
+    const workdir = uniqueDir('hardlink-work-s23');
+    const runnersDir = path.join(workdir, 'runners');
+    await mkdir(runnersDir, { recursive: true });
+    const target = path.join(runnersDir, 'formatter.mjs');
+    await link(victim, target);
+
+    await writeRunners(['ochf', 'chr', 'mchr'], { workdir, runnersDir });
+
+    await expect(readFile(victim, 'utf8')).resolves.toBe('keep me');
+    await expect(readFile(target, 'utf8')).resolves.toContain(
+      'CucumberHtmlStream',
+    );
+    await expect(
+      readFile(path.join(runnersDir, 'reporter.cjs'), 'utf8'),
+    ).resolves.toContain('cucumber-html-reporter');
+    await expect(
+      readFile(path.join(runnersDir, 'multiple.mjs'), 'utf8'),
+    ).resolves.toContain('multiple-cucumber-html-reporter');
+  });
+
+  it.skipIf(!FILE_SYMLINKS)(
+    'replaces stale fixture and runner symlinks without touching their targets',
+    async () => {
+      const victimDir = uniqueDir('victim-symlinks-s23');
+      await mkdir(victimDir);
+      const victim = path.join(victimDir, 'victim.txt');
+      await writeFile(victim, 'keep me', 'utf8');
+
+      const fixturesRoot = uniqueDir('symlink-fixtures-s23');
+      const fixtureTarget = path.join(fixturesRoot, '20', 'messages.ndjson');
+      await mkdir(path.dirname(fixtureTarget), { recursive: true });
+      await symlink(victim, fixtureTarget, 'file');
+      const fixture = await ensureFixtures(20, { fixturesRoot });
+      await expect(readFile(victim, 'utf8')).resolves.toBe('keep me');
+      expect((await stat(fixture.messagesFile)).isFile()).toBe(true);
+
+      const workdir = uniqueDir('symlink-work-s23');
+      const runnersDir = path.join(workdir, 'runners');
+      await mkdir(runnersDir, { recursive: true });
+      const runnerTarget = path.join(runnersDir, 'formatter.mjs');
+      await symlink(victim, runnerTarget, 'file');
+      await writeRunners(['ochf'], { workdir, runnersDir });
+      await expect(readFile(victim, 'utf8')).resolves.toBe('keep me');
+      expect((await stat(runnerTarget)).isFile()).toBe(true);
+    },
+  );
+
+  it('serves static files through opened handles with the existing headers and 404 behavior', async () => {
+    const module = (await import(
+      pathToFileURL(benchScript).href
+    )) as BenchScriptModule;
+    expect(typeof module.serve).toBe('function');
+    const serve = module.serve;
+    if (serve === undefined) return;
+
+    const root = uniqueDir('serve-s23');
+    await mkdir(path.join(root, 'nested'), { recursive: true });
+    await writeFile(path.join(root, 'index.html'), '<h1>home</h1>', 'utf8');
+    await writeFile(
+      path.join(root, 'nested', 'index.html'),
+      '<h1>nested</h1>',
+      'utf8',
+    );
+    await writeFile(path.join(root, 'data.json'), '{"ok":true}', 'utf8');
+    const server = await serve(root);
+    try {
+      const port = server.address()?.port;
+      expect(port).toBeDefined();
+      if (port === undefined) return;
+      vi.mocked(fsp.open).mockClear();
+      vi.mocked(fsp.stat).mockClear();
+      vi.mocked(fsp.readFile).mockClear();
+
+      const home = await fetch(`http://127.0.0.1:${port}/`);
+      expect(home.status).toBe(200);
+      expect(home.headers.get('content-type')).toBe('text/html; charset=utf-8');
+      expect(home.headers.get('cache-control')).toBe('no-store');
+      expect(await home.text()).toBe('<h1>home</h1>');
+
+      const nested = await fetch(`http://127.0.0.1:${port}/nested/`);
+      expect(nested.status).toBe(200);
+      expect(await nested.text()).toBe('<h1>nested</h1>');
+
+      const data = await fetch(`http://127.0.0.1:${port}/data.json`);
+      expect(data.status).toBe(200);
+      expect(data.headers.get('content-type')).toBe('application/json');
+      expect(await data.text()).toBe('{"ok":true}');
+
+      const missing = await fetch(`http://127.0.0.1:${port}/missing.html`);
+      expect(missing.status).toBe(404);
+      expect(await missing.text()).toBe('not found');
+
+      expect(vi.mocked(fsp.open).mock.calls.length).toBeGreaterThanOrEqual(4);
+      expect(vi.mocked(fsp.stat)).not.toHaveBeenCalled();
+      expect(vi.mocked(fsp.readFile)).not.toHaveBeenCalled();
+    } finally {
+      await new Promise<void>((resolve) => {
+        server.close(() => {
+          resolve();
+        });
+      });
+    }
+  });
+
+  it('reads the stress output without a path stat before the read', () => {
+    const source = readFileSync(stressScript, 'utf8');
+    expect(source).not.toMatch(/\bstat\(\s*output\s*\)/);
+    expect(source).not.toMatch(
+      /import\s*\{[^}]*\bstat\b[^}]*\}\s*from\s*['"]node:fs\/promises['"]/,
+    );
+    expect(
+      (source.match(/\breadFile\(\s*output\b/g) ?? []).length,
+    ).toBeLessThanOrEqual(1);
   });
 });

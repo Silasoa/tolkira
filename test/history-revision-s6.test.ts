@@ -25,6 +25,7 @@ import {
   messagesEnvelopes,
   writeEnvelopes,
 } from './details-fixtures.js';
+import { snapshotFile } from './fs-snapshot.js';
 
 const dirs: string[] = [];
 const NOW = new Date('2026-12-20T00:00:00.000Z');
@@ -373,13 +374,13 @@ describe('S6 history revision builder and schema', () => {
         sidecar([{ ...makeEntry(0), revision }], 1),
         'utf8',
       );
-      const before = await readFile(file, 'utf8');
-      const beforeStat = await stat(file);
+      const before = await snapshotFile(file);
 
       await expect(readHistory(file)).rejects.toThrow(/Invalid history file/);
       await expect(readHistory(file)).rejects.toThrow(/revision/);
-      await expect(readFile(file, 'utf8')).resolves.toBe(before);
-      expect((await stat(file)).mtimeMs).toBe(beforeStat.mtimeMs);
+      const after = await snapshotFile(file);
+      expect(after.text).toBe(before.text);
+      expect(after.mtimeMs).toBe(before.mtimeMs);
     },
   );
 
@@ -389,8 +390,7 @@ describe('S6 history revision builder and schema', () => {
       const dir = await tempDir();
       const file = path.join(dir, 'history.json');
       await writeFile(file, sidecar([makeEntry(0)]), 'utf8');
-      const before = await readFile(file, 'utf8');
-      const beforeStat = await stat(file);
+      const before = await snapshotFile(file);
 
       await expect(
         writeHistory(file, [{ ...makeEntry(1), revision } as Entry]),
@@ -398,8 +398,9 @@ describe('S6 history revision builder and schema', () => {
       await expect(
         writeHistory(file, [{ ...makeEntry(1), revision } as Entry]),
       ).rejects.toThrow(/revision/);
-      await expect(readFile(file, 'utf8')).resolves.toBe(before);
-      expect((await stat(file)).mtimeMs).toBe(beforeStat.mtimeMs);
+      const after = await snapshotFile(file);
+      expect(after.text).toBe(before.text);
+      expect(after.mtimeMs).toBe(before.mtimeMs);
       expect(
         (await readdir(dir)).filter((name) => name.endsWith('.tmp')),
       ).toEqual([]);

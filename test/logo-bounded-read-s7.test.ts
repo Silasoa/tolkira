@@ -1,13 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
-import {
   chmod,
   mkdir,
   mkdtemp,
@@ -25,6 +18,7 @@ import { runCli } from '../src/cli.js';
 import { readLogo } from '../src/cli/logo.js';
 import { renderReport } from '../src/index.js';
 import { legacyFixture } from './fixtures.js';
+import { symlinkSupported } from './fs-probes.js';
 import { runReadLogoInChild } from './logo-child.js';
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
@@ -82,21 +76,6 @@ function paddedPng(size: number): Buffer {
   const bytes = Buffer.alloc(size);
   PNG.copy(bytes);
   return bytes;
-}
-
-function symlinkSupported(type: 'file' | 'dir'): boolean {
-  const root = mkdtempSync(path.join(tmpdir(), 'tolkira-logo-probe-'));
-  try {
-    const target = path.join(root, type === 'file' ? 'target.png' : 'target');
-    if (type === 'file') writeFileSync(target, 'x');
-    else mkdirSync(target);
-    symlinkSync(target, path.join(root, 'link'), type);
-    return true;
-  } catch {
-    return false;
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
 }
 
 const FILE_SYMLINKS = symlinkSupported('file');

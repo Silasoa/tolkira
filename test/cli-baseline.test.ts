@@ -3,7 +3,6 @@ import {
   mkdir,
   readFile,
   readdir,
-  stat,
   writeFile,
 } from 'node:fs/promises';
 import { Readable } from 'node:stream';
@@ -11,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { legacyFixture, messagesFixture } from './fixtures.js';
+import { snapshotFile } from './fs-snapshot.js';
 import {
   baselineBlock,
   cleanupTempDirs,
@@ -92,8 +92,7 @@ describe('CLI --baseline', () => {
   it('writes a report with the panel and leaves the baseline untouched', async () => {
     const dir = await makeTempDir();
     const baseline = await baselineFor(dir, input);
-    const bytes = await readFile(baseline);
-    const before = await stat(baseline);
+    const before = await snapshotFile(baseline);
     const report = path.join(dir, 'report.html');
 
     const result = await cli([input, '--baseline', baseline, '--out', report]);
@@ -107,9 +106,9 @@ describe('CLI --baseline', () => {
     expect(html).not.toContain(dir);
     expect(html).not.toContain('Unknown option');
 
-    const after = await stat(baseline);
+    const after = await snapshotFile(baseline);
     expect(after.mtimeMs).toBe(before.mtimeMs);
-    expect((await readFile(baseline)).equals(bytes)).toBe(true);
+    expect(after.bytes.equals(before.bytes)).toBe(true);
     expect((await readdir(dir)).sort()).toEqual([
       'baseline.json',
       'report.html',

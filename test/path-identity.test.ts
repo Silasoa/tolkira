@@ -1,22 +1,53 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
   realpath,
   rm,
+  stat,
   symlink,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   isContained,
   isInside,
   realPathOf,
   samePath,
 } from '../src/path-identity.js';
+import { tryFileSymlink } from './fs-probes.js';
+
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>();
+  const actualRealpath = actual.realpathSync as (
+    ...args: readonly unknown[]
+  ) => string;
+  const actualNative = actual.realpathSync.native as (
+    ...args: readonly unknown[]
+  ) => string;
+  const realpathSyncMock = vi.fn<(...args: readonly unknown[]) => string>(
+    (...args) => actualRealpath(...args),
+  );
+  (realpathSyncMock as unknown as { native: unknown }).native = vi.fn<
+    (...args: readonly unknown[]) => string
+  >((...args) => actualNative(...args));
+  return {
+    ...actual,
+    realpathSync: realpathSyncMock as unknown as typeof actual.realpathSync,
+  };
+});
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    realpath: vi.fn<typeof actual.realpath>(actual.realpath),
+    stat: vi.fn<typeof actual.stat>(actual.stat),
+  };
+});
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const srcDir = path.join(repoRoot, 'src');
@@ -151,17 +182,6 @@ interface Fixture {
   fileLinks: boolean;
 }
 
-async function makeFileLink(target: string, link: string): Promise<boolean> {
-  try {
-    await symlink(target, link, 'file');
-    return true;
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code === 'EPERM' || code === 'EACCES') return false;
-    throw error;
-  }
-}
-
 async function makeFixture(): Promise<Fixture> {
   // Canonical root: Windows `mkdtemp` may return an 8.3 short name while
   // `realpath` returns the long form, and the isContained alias row mixes both.
@@ -198,8 +218,8 @@ async function makeFixture(): Promise<Fixture> {
 
   // The alias row must run even when the host refuses file symlinks (win32).
   const fileLinks =
-    (await makeFileLink(x, filelink)) &&
-    (await makeFileLink(path.join(root, 'missing.txt'), dangling));
+    (await tryFileSymlink(x, filelink)) &&
+    (await tryFileSymlink(path.join(root, 'missing.txt'), dangling));
 
   return {
     root,
@@ -501,6 +521,29 @@ describe('isContained', () => {
         ] as const,
     },
   ]);
+
+  it('performs zero filesystem calls and keeps realpathSync.native wired', async () => {
+    const fixture = await makeFixture();
+    vi.mocked(realpathSync).mockClear();
+    vi.mocked(realpathSync.native).mockClear();
+    vi.mocked(realpath).mockClear();
+    vi.mocked(stat).mockClear();
+
+    expect(isContained(fixture.real, fixture.x)).toBe(true);
+    expect(isContained(fixture.real, fixture.root)).toBe(false);
+    expect(
+      isContained(fixture.real, path.join(fixture.root, 'real2', 'x.txt')),
+    ).toBe(false);
+
+    expect(realpathSync).not.toHaveBeenCalled();
+    expect(realpathSync.native).not.toHaveBeenCalled();
+    expect(realpath).not.toHaveBeenCalled();
+    expect(stat).not.toHaveBeenCalled();
+
+    vi.mocked(realpathSync.native).mockClear();
+    expect(samePath(fixture.x, fixture.x)).toBe(true);
+    expect(realpathSync.native).toHaveBeenCalled();
+  });
 });
 
 describe('realPathOf', () => {
