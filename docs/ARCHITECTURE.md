@@ -1091,26 +1091,32 @@ Test names, metadata, file names and attachments are untrusted input.
   2026-12-22; see `SECURITY.md`), and the advanced workflow run `50934069483`
   on `3e815ed` succeeded with SARIF uploaded (an earlier run, `50931169267` on
   `d712cdc`, had failed SARIF processing while default setup was enabled).
-  Open alert inventory (GitHub API, 2026-12-22; 32 open total): inherited
+  Open CodeQL alert inventory (GitHub API, 2026-12-22 snapshot; 32 open CodeQL
+  alerts): inherited
   default-setup alerts #1/#3/#6 are separate from advanced-run alerts #7–#36
   (created 2026-12-22T00:23:08Z by run `50934069483` on `3e815ed`,
-  `security-and-quality` suite). Inherited: #1 (SVG logo ReDoS) fixed (S7,
+  `security-and-quality` suite). Separately, Scorecard SARIF uploads added 11
+  open Scorecard code-scanning alerts #37–#47 (created 2026-12-22T12:17:23Z:
+  BranchProtection, PinnedDependencies ×6, Fuzzing, Maintained, CodeReview,
+  CIIBestPractices); they are not CodeQL/B-097 findings. Inherited: #1 (SVG
+  logo ReDoS) fixed (S7,
   verified fixed 2026-12-20); #3 (`js/bad-tag-filter`, security severity high,
   `src/render/chunks.ts:32`) open until S21; #6 (`js/bad-tag-filter`,
-  `test/baseline-s4-helpers.ts:52`, created 2026-12-19) open test-only, to
-  dismiss as used-in-tests or fix alongside S21 (not fixed by S21's `src`
-  change); #2/#4/#5 dismissed test-only. Advanced run: source #12/#13
+  `test/baseline-s4-helpers.ts:52`, created 2026-12-19) open test-only
+  scheduled for fix in S23's test helper (not fixed by S21's `src` change);
+  #2/#4/#5 dismissed test-only. Advanced run: source #12/#13
   (`js/file-system-race`, security severity high, `src/compat/options.ts:183`,
   `src/input/load.ts:152`) and scripts #7–#11 (`js/insecure-temporary-file`
   #7–#9 at `scripts/bench-compare-contract.mjs:601/602/722`,
   `js/file-system-race` #10–#11 at `scripts/bench-compare.mjs:249` and
-  `scripts/stress.mjs:328`) are open trigger-gated follow-ups B-095/B-096 (not
-  fixed); tests/fixtures #14–#36 (23 findings: `js/file-system-race` #14–#23 in
+  `scripts/stress.mjs:328`) are scheduled in S23 as B-095/B-096; tests/fixtures
+  #14–#36 (23 findings: `js/file-system-race` #14–#23 in
   test files, `js/use-before-declaration` #24–#27,
   `js/useless-assignment-to-local` #28–#33, `js/useless-assignment-to-property`
   #34, `js/automatic-semicolon-insertion` #35–#36 in golden fixtures/tests) are
-  open test/fixture findings in B-097, candidates for dismiss-as-used-in-tests
-  or the next maintenance/security pass; no API dismissals made. Full paths and
+  scheduled in S23 as B-097 (#14–#23/#34 test-code fixes, #6 test-helper fix,
+  #24–#33/#35–#36 pending explicit user approval before any `used in tests` API
+  dismissal; none fixed or dismissed yet). Full paths and
   lines are in `SECURITY.md` and `docs/BACKLOG.md`.
   `test/workflow-config.test.ts` scans every workflow for
   pins, checkout credentials, permissions and approved secret/token scopes; the

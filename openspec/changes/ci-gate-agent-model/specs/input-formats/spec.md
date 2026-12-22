@@ -215,6 +215,40 @@ The CLI SHALL accept `--playwright-group-by project|file` (default `project`, ex
 - **WHEN** an API caller passes an invalid `playwrightGrouping`
 - **THEN** it rejects with a clear error naming the option
 
+### Requirement: Read inputs and compat scans through one bounded handle
+
+The input loader and compatibility `ignoreBadJsonFile` scan SHALL each open a
+resolved file once read-only/non-blocking, check the opened descriptor with
+`fstat` for a regular file, enforce the 100 MB guard before reading, read at
+most the descriptor size from that handle and close it on every path. Existing
+bytes, duplicate/BOM handling, warnings, total-cap order and errors SHALL stay
+unchanged.
+
+#### Scenario: Loader reads the checked file
+
+- **WHEN** a resolved regular input is loaded
+- **THEN** one open/fstat/read handle is used, the per-file cap is checked
+  before reading, bytes/duplicate hashing/parse results equal the previous
+  `readFile` path, and the handle closes on success, parse error, cap error or
+  non-regular file
+
+#### Scenario: Hostile shapes and caps
+
+- **WHEN** a resolved path is a directory, FIFO or device (POSIX skip on
+  unsupported hosts), unreadable or missing, exactly 100 MB or one byte over,
+  or grows after open
+- **THEN** the existing `Unsupported input: <file>`, cap error or normal
+  success behavior applies with bounded memory/time and no path re-open between
+  check and read
+
+#### Scenario: Compat scan parity
+
+- **WHEN** `ignoreBadJsonFile` scans `jsonDir` with valid, malformed,
+  non-feature, oversized, non-regular and total-cap-exceeding files
+- **THEN** the same warnings (`skipped invalid JSON file ...`,
+  `skipped oversized JSON file ...: over 100 MB`), cap rejection, valid file
+  list and generated report bytes match the current contract
+
 ## MODIFIED Requirements
 
 ### Requirement: Keep skipped attachments out of the summary

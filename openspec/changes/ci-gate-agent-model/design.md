@@ -28,9 +28,11 @@ product shape is:
   `docs/ARCHITECTURE.md`, `docs/I18N.md`, `docs/EMAIL.md`, `docs/PDF.md`,
   `docs/PLAYWRIGHT-JSON.md`, `docs/BACKLOG.md`, `README.md`, `docs/PRODUCT.md`
   and the packed docs are the contract surfaces.
-- Workflows live in `.github/workflows/ci.yml` and `release.yml`; action pins,
-  checkout credential handling, token isolation and lint jobs are pinned by
-  `test/workflow-config.test.ts` and `test/release-workflow.test.ts`.
+- Workflows live in `.github/workflows/ci.yml`, `codeql.yml`, `scorecard.yml`
+  and `release.yml`; action pins, checkout credential handling, token isolation
+  and lint jobs are pinned by `test/workflow-config.test.ts` and
+  `test/release-workflow.test.ts` (S20 folds the Scorecard workflow suite into
+  `test/scorecard-workflow.test.ts` per the S11 split trigger).
 - GitHub CodeQL **default setup** was enabled by the user (actions +
   javascript-typescript/typescript, configured 2026-12-19, default query suite,
   weekly schedule managed by GitHub outside repo workflows). The user chose a
@@ -39,24 +41,32 @@ product shape is:
   the admin API (`state: not-configured`, verified 2026-12-22) and advanced
   run `50934069483` on `3e815ed` succeeded with SARIF uploaded (earlier run
   `50931169267` on `d712cdc` failed SARIF processing while default setup was
-  enabled). Open CodeQL alert inventory (GitHub API, 2026-12-22; 32 open total)
-  separates inherited default-setup alerts #1/#3/#6 from advanced-run alerts
-  #7–#36 (created 2026-12-22T00:23:08Z by run `50934069483` on `3e815ed`,
-  `security-and-quality` suite). Inherited: #1 (SVG regex ReDoS in
-  `src/cli/logo.ts`) is fixed by S7 (verified fixed 2026-12-20); #3
-  (`js/bad-tag-filter`, security severity high, `inlineScriptHashes` end-tag
-  regex in `src/render/chunks.ts:32`) remains open until S21; #6
-  (`js/bad-tag-filter`, `test/baseline-s4-helpers.ts:52`, created 2026-12-19) is
-  an open test-only finding to dismiss as used-in-tests or fix alongside S21
-  (not fixed by S21's `src` change); #2/#4/#5 were dismissed as test-only
-  findings (no code change). Advanced run: source #12/#13
-  (`js/file-system-race`, high, `src/compat/options.ts:183`,
-  `src/input/load.ts:152`) and scripts #7–#11 (`js/insecure-temporary-file`
-  #7–#9 in `scripts/bench-compare-contract.mjs`, `js/file-system-race` #10–#11
-  in `scripts/bench-compare.mjs`/`scripts/stress.mjs`) are open trigger-gated
-  B-095/B-096 (not fixed); tests/fixtures #14–#36 (23 findings) are open
-  test/fixture findings in B-097, candidates for dismiss-as-used-in-tests or the
-  next maintenance/security pass; no API dismissals made.
+  enabled). Open CodeQL alert inventory (GitHub API, 2026-12-22 snapshot; 32
+  open CodeQL alerts) separates inherited default-setup alerts #1/#3/#6 from
+  advanced-run alerts #7–#36 (created 2026-12-22T00:23:08Z by run
+  `50934069483` on `3e815ed`, `security-and-quality` suite). Separately,
+  Scorecard SARIF uploads added 11 open Scorecard code-scanning alerts
+  #37–#47 (created 2026-12-22T12:17:23Z: BranchProtection, PinnedDependencies
+  ×6, Fuzzing, Maintained, CodeReview, CIIBestPractices); they are not
+  CodeQL/B-097 findings. Inherited: #1 (SVG regex ReDoS in `src/cli/logo.ts`)
+  is fixed by S7 (verified fixed 2026-12-20); #3 (`js/bad-tag-filter`, security
+  severity high, `inlineScriptHashes` end-tag regex in
+  `src/render/chunks.ts:32`) remains open until S21; #6 (`js/bad-tag-filter`,
+  `test/baseline-s4-helpers.ts:52`, created 2026-12-19) is an open test-only
+  finding scheduled for fix in S23's test helper (not fixed by S21's `src`
+  change); #2/#4/#5 were dismissed as test-only findings (no code change).
+  Advanced run: source #12/#13 (`js/file-system-race`, high,
+  `src/compat/options.ts:183`, `src/input/load.ts:152`) is scheduled in S23
+  (B-095); scripts #7–#11 (`js/insecure-temporary-file` #7–#9 in
+  `scripts/bench-compare-contract.mjs`, `js/file-system-race` #10–#11 in
+  `scripts/bench-compare.mjs`/`scripts/stress.mjs`) is scheduled in S23
+  (B-096); tests/fixtures #14–#36 (23 findings) are scheduled in S23 (B-097:
+  #14–#23/#34 test-code fixes, #6 test-helper fix, and golden-fixture
+  #24–#33/#35–#36 pending explicit user approval before any `used in tests`
+  API dismissal; none fixed or dismissed yet). S22 (parser property tests) and
+  S23 run after S12 and before S20; S20 adds release asset attestation and
+  records the immutable-release setting (`enabled: false`) behind explicit
+  user approval.
 
 The bundle in this change is intentionally sliced. Each slice below can be one
 or more small commits with its own Red tests, implementation, docs and
@@ -88,16 +98,25 @@ workflows) do not collide.
 | S18 | PDF header + page numbers (B-021/B-022) | S17 | default PDF unchanged; opt-in templates only | SCR CR DAR STR SEC UXR | rows 1–5 print/PDF check or approved exception |
 | S19 | B-076 final attempt label | S8, S14 (report shell sequence) | non-retried reports byte-identical; retried scenario meta label changes | SCR CR DAR STR UXR ILA | rows 1–5 report check or row 3/2 + approved exception |
 | S21 | CSP inline-script end-tag parser (CodeQL alert #3) | none (execute before S20 release) | existing CSP hashes/report bytes unchanged; edge script markup hashing fixed | SCR CR DAR STR SEC | none |
-| S20 | 0.9.0 release preparation | all above including S21 | version bump changes version strings intentionally; full gate/host matrix | final review, DAR, MKT, PSA (snippet/release notes), PCA evidence | full five-row matrix on packed tarball; DROP-IN record |
+| S22 | Parser property/fuzz tests with fast-check (B-073) | none (after S12; parallel-friendly with S13–S19/S21 on disjoint files) | dev-only dependency metadata change (`package.json`/`package-lock.json`, packed tarball metadata; 100 entries stay); no runtime dep, bundle or default-byte change unless a real parser bug fix is documented | SCR CR DAR STR SEC PCA (advisory; required if a parser hot-path bug is fixed) | none unless a parser fix changes adapter behavior (then affected input-adapter rows or approved exception) |
+| S23 | CodeQL security pass + test hygiene (B-095, B-096, B-085/086/087/090, B-097 test code) | none functionally (after S12, before S20; parallel-friendly with S13–S19/S21 on disjoint files) | default bytes unchanged except B-085 explicit flattened history read-error detail; no runtime dependency; scripts/tests dev-only; bundle headroom tight (cli/index/compat 130/65/348 B) | SCR CR DAR STR SEC PCA (source read path/bundle) | input-adapter rows 1–5 for loader/compat behavior or written approved exception |
+| S20 | 0.9.0 release preparation + release asset attestation/provenance | all above including S21, S22 and S23; release immutability and B-097 fixture dismissals require explicit user approval; tag/release/stage/publish require per-version user approval | version bump changes version strings intentionally; workflow/tests/docs add release `attest` job, token-scope update and Sigstore bundle attachment docs; no runtime/product bundle change; full gate/host matrix | final review, DAR, MKT, PSA (snippet/release notes), PCA evidence | full five-row matrix on packed tarball; DROP-IN record |
 
 Execution order: **S1 → S2 → S3 → S4 → S6 → S5**, then **S7 → S8 → S9**,
 **S10 → S11**, **S21** (small, can run beside S10/S11 after S1 if needed),
-**S12** when wording is stable, **S13 → S14 → S19**, **S15 → S16**, **S17 →
-S18**, and **S20** last (after S21). S7, S8, S9, S10, S11, S21, S15, S17 can
-run in parallel once the core summary/CLI contracts are approved, provided each
-worker owns disjoint files; the order above is the default serial fallback.
-Slice IDs are labels; S21 is intentionally executed before S20 release prep
-because alert #3 must be fixed before release.
+**S12** when wording is stable, **S22** and **S23** after S12 and before S20,
+**S13 → S14 → S19**, **S15 → S16**, **S17 → S18**, and **S20** last (after
+S21, S22 and S23 are green and reviewed). S7, S8, S9, S10, S11, S21, S22, S23,
+S15 and S17 can run in parallel once the core summary/CLI contracts are
+approved, provided each worker owns disjoint files; the order above is the
+default serial fallback. File ownership for the parallel additions: S22 owns
+`package.json`/`package-lock.json` and its new parser property test file; S23
+owns `src/input/load.ts`, `src/compat/options.ts`, `scripts/*` and the listed
+test files; S21 owns `src/render/chunks.ts`; S23's #6 fix in
+`test/baseline-s4-helpers.ts` is independent of S21's `src` change. Slice IDs
+are labels; S21, S22 and S23 are intentionally executed before S20 release prep
+because alert #3 must be fixed, parser properties added, and the CodeQL/test
+hygiene pass completed before release.
 
 Execution-order note (lead decision 2026-12-20): S5 landed after S3/S4 and
 before its documented S6 prerequisite. S6 then ran after S5 and closed without
@@ -1694,16 +1713,19 @@ is out of S9 scope.
   (`d941cd76…` default report hash), attachment/log/compat raw surfaces and
   S1–S8 behavior stay unchanged.
 
-## 6. Verification and security tooling (S10–S11, S21)
+## 6. Verification and security tooling (S10–S11, S21–S23)
 
 Workflow policy from `openspec/specs/release`: every external action is a
 40-hex commit with a matching `# vX.Y.Z` comment; Dependabot keeps pins
 current; CI runs actionlint/zizmor with no unreasoned suppressions; checkouts
 use `persist-credentials: false`; top-level permissions stay `contents: read`
 (no workflow-level write permissions). `id-token: write` is scoped only to the
-release publish job and the Scorecard analysis job (D8 public publishing); no
-`NPM_TOKEN` outside the release publish job and no secrets in Scorecard. New
-workflow tests extend the scan to every `.github/workflows/*.yml`, not only
+release publish job, the release attest job (S20/D11) and the Scorecard
+analysis job (D8 public publishing); `attestations: write` (plus
+`artifact-metadata: write` only if upstream-verified required for file
+subjects) appears only in the release attest job; no `NPM_TOKEN` outside the
+release publish job and no secrets in Scorecard or attest. New workflow tests
+extend the scan to every `.github/workflows/*.yml`, not only
 `ci.yml`/`release.yml`.
 
 ### 6.1 S10 — CodeQL advanced configuration (JS/TS + Actions)
@@ -1720,25 +1742,29 @@ not-configured` on 2026-12-22 (`updated_at: null`; previous language/action
 fields retained). Advanced workflow run `50934069483` on `3e815ed` succeeded
 (Analyze job 2m24s, SARIF uploaded); the prior run `50931169267` on `d712cdc`
 failed SARIF processing while default setup was enabled. Open CodeQL alert
-inventory (GitHub API, 2026-12-22; 32 open total) separates inherited
-default-setup alerts #1/#3/#6 from advanced-run alerts #7–#36 (created
-2026-12-22T00:23:08Z by run `50934069483` on `3e815ed`, `security-and-quality`
-suite). Inherited: #1 (SVG logo regex ReDoS) is fixed by S7 (verified fixed
-2026-12-20); #3 (`js/bad-tag-filter`, security severity high,
-`inlineScriptHashes` end-tag regex in `src/render/chunks.ts:32`) remains open
-until S21; #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`,
-created 2026-12-19) is an open test-only finding to dismiss as used-in-tests or
-fix alongside S21 (not fixed by S21's `src` change); #2/#4/#5 dismissed
-test-only. Advanced run: source #12/#13 (`js/file-system-race`, high,
-`src/compat/options.ts:183`, `src/input/load.ts:152`) and scripts #7–#11
-(`js/insecure-temporary-file` #7–#9 `scripts/bench-compare-contract.mjs:601/602/722`,
+inventory (GitHub API, 2026-12-22 snapshot; 32 open CodeQL alerts) separates
+inherited default-setup alerts #1/#3/#6 from advanced-run alerts #7–#36
+(created 2026-12-22T00:23:08Z by run `50934069483` on `3e815ed`,
+`security-and-quality` suite). Separately, Scorecard SARIF uploads added 11
+open Scorecard code-scanning alerts #37–#47 (created 2026-12-22T12:17:23Z:
+BranchProtection, PinnedDependencies ×6, Fuzzing, Maintained, CodeReview,
+CIIBestPractices); they are not CodeQL/B-097 findings. Inherited: #1 (SVG logo
+regex ReDoS) is fixed by S7 (verified fixed 2026-12-20); #3 (`js/bad-tag-filter`,
+security severity high, `inlineScriptHashes` end-tag regex in
+`src/render/chunks.ts:32`) remains open until S21; #6 (`js/bad-tag-filter` at
+`test/baseline-s4-helpers.ts:52`, created 2026-12-19) is an open test-only
+finding scheduled for fix in S23's test helper (not fixed by S21's `src`
+change); #2/#4/#5 dismissed test-only. Advanced run: source #12/#13
+(`js/file-system-race`, high, `src/compat/options.ts:183`,
+`src/input/load.ts:152`) and scripts #7–#11 (`js/insecure-temporary-file`
+#7–#9 `scripts/bench-compare-contract.mjs:601/602/722`,
 `js/file-system-race` #10–#11 `scripts/bench-compare.mjs:249`/`scripts/stress.mjs:328`)
-are open trigger-gated B-095/B-096 (not fixed); tests/fixtures #14–#36 (23
-findings) are open test/fixture findings in B-097, candidates for
-dismiss-as-used-in-tests or the next maintenance/security pass; no API
-dismissals made. No upstream action SHA or version is invented here; exact SHAs
-and version comments are verified against upstream releases at implementation
-time.
+are scheduled in S23 (B-095/B-096); tests/fixtures #14–#36 (23 findings) are
+scheduled in S23 (B-097: #14–#23/#34 test-code fixes, #6 test-helper fix,
+#24–#33/#35–#36 pending explicit user approval before any `used in tests` API
+dismissal; none fixed or dismissed yet). No upstream action SHA or version is
+invented here; exact SHAs and version comments are verified against upstream
+releases at implementation time.
 
 Add `.github/workflows/codeql.yml` (name `CodeQL`):
 
@@ -1773,18 +1799,20 @@ Add `.github/workflows/codeql.yml` (name `CodeQL`):
   `CONTRIBUTING.md`/`docs/ARCHITECTURE.md`/`SECURITY.md` describe advanced
   configuration, the default-setup disable switch and verified disabled state,
   the B-073 schedule override and where alerts appear.
-- CodeQL alert disposition (open inventory 2026-12-22; 32 open total):
+- CodeQL alert disposition (open inventory 2026-12-22 snapshot; 32 open CodeQL
+  alerts, plus 11 separate Scorecard code-scanning alerts #37–#47):
   inherited default-setup #1 fixed in S7 (verified fixed 2026-12-20), #3 open
   until S21, #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`,
-  created 2026-12-19) open test-only to dismiss as used-in-tests or fix
-  alongside S21 (not fixed by S21's `src` change), #2/#4/#5 dismissed test-only;
-  advanced-run #7–#36 (run `50934069483` on `3e815ed`, `security-and-quality`)
-  source #12/#13 (`src/compat/options.ts:183`, `src/input/load.ts:152`) triaged
-  to open trigger-gated B-095 and scripts #7–#11
-  (`scripts/bench-compare-contract.mjs`, `scripts/bench-compare.mjs`,
-  `scripts/stress.mjs`) to B-096 (not fixed), tests/fixtures #14–#36 (23
-  findings) to B-097 as open candidates for dismiss-as-used-in-tests or the
-  next maintenance/security pass; no API dismissals made in S10.
+  created 2026-12-19) open test-only scheduled for fix in S23 (not fixed by
+  S21's `src` change), #2/#4/#5 dismissed test-only; advanced-run #7–#36 (run
+  `50934069483` on `3e815ed`, `security-and-quality`) source #12/#13
+  (`src/compat/options.ts:183`, `src/input/load.ts:152`) scheduled in S23
+  (B-095), scripts #7–#11 (`scripts/bench-compare-contract.mjs`,
+  `scripts/bench-compare.mjs`, `scripts/stress.mjs`) scheduled in S23 (B-096),
+  tests/fixtures #14–#36 (23 findings) scheduled in S23 (B-097: #14–#23/#34
+  test-code fixes, #6 test-helper fix, #24–#33/#35–#36 pending explicit user
+  approval before any `used in tests` API dismissal); no API dismissals made in
+  S10 and none now.
 
 **Dependency and parser-based workflow tests.** Review rounds found YAML
 bypasses in the hand-rolled line/regex workflow scanner, so the contract tests
@@ -1873,6 +1901,15 @@ Add `.github/workflows/scorecard.yml`:
   Scorecard suite into its own test file (for example
   `test/scorecard-workflow.test.ts`) and keeps shared scanner helpers in
   `test/workflow-config-helpers.ts`; do not grow the shared test file further.
+  S20's release-attestation workflow tests trigger this split.
+- **Scorecard code-scanning alerts:** Scorecard SARIF uploads added 11 open
+  Scorecard code-scanning alerts #37–#47 (created 2026-12-22T12:17:23Z:
+  BranchProtection, PinnedDependencies ×6, Fuzzing, Maintained, CodeReview,
+  CIIBestPractices); they are Scorecard findings, not CodeQL/B-097 findings and
+  not addressed by S23. S20 documents Signed-Releases improvement as gradual
+  over the last five releases (older releases remain unsigned; `.sigstore.json`
+  matches the signed-asset extension list while Scorecard's provenance probe
+  looks for `.intoto.jsonl`).
 
 ### 6.3 Dependency-review-action
 
@@ -1907,12 +1944,251 @@ with a linear-time, backtracking-free tag scanner that matches HTML parsing:
   quoted `>` attributes, later script after content, non-JS type skipping and
   linear/bounded scanning; inherited default-setup alert #6
   (`test/baseline-s4-helpers.ts:52`) is test-only and is not fixed by S21's
-  `src` change (dismiss as used-in-tests or fix alongside S21; tracked with the
-  open tests/fixtures findings in B-097); #2/#4/#5 remain dismissed test-only
-  findings; advanced-run alerts #7–#36 are tracked separately in B-095–B-097.
+  `src` change (scheduled for fix in S23's test helper; tracked in B-097);
+  #2/#4/#5 remain dismissed test-only findings; advanced-run alerts #7–#36 are
+  scheduled in S23 (B-095–B-097).
 - S21 is a small slice executed before S20 release prep; review set SCR CR DAR
   STR SEC; no host-row requirement (pure internal hash helper, no rendered
   output change for valid reports).
+
+### 6.5 S22 — Parser property/fuzz tests with fast-check (before S20)
+
+- **Dependencies and lock impact.** Exact devDependencies
+  `fast-check: "4.11.1"` and `@fast-check/vitest: "0.6.2"` (verified
+  2026-12-22: both versions exist; `@fast-check/vitest` 0.6.2 peers
+  `vitest: "^4.1.0 || ^5.0.0"`, compatible with the pinned `vitest` 5.1.2, and
+  accepts `fast-check ^4.10.3`; `fast-check` 4.11.1 depends on
+  `pure-rand ^8.0.0` and declares Node `>=12.17.0`. npm latest `fast-check` is
+  5.0.1, but the recorded B-073 4.11 line is kept; do not switch majors
+  silently). Dev-only: no runtime dependency, no bundle change, no
+  export/declaration change; `package-lock.json` and packed tarball metadata
+  change (100 entries unchanged); `THIRD-PARTY-NOTICES.md` covers bundled
+  runtime components only and stays unchanged (verify in `package:check`).
+  Verify `npm audit` and `package:check`.
+- **Scope of parsers.** Test the four advertised input parsers directly:
+  `parseLegacyJson`/`parseLegacyValue` (`src/input/legacy.ts`), `parseMessages`
+  (`src/input/messages.ts`), `parseJUnitXml` (`src/input/junit.ts`) and
+  `parsePlaywrightJson` (`src/input/playwright.ts`). Detection (`detectInput`)
+  can be covered indirectly or as a small pure add-on; no new parser or
+  production dependency is introduced.
+- **Test shape.** One focused test file (for example
+  `test/parser-properties-s22.test.ts`) using `@fast-check/vitest` `test.prop`
+  or `fc.assert(fc.property(...))`; optionally one bounded test helper in the
+  same file. Generators are bounded (`maxDepth`/`maxLength`, small collections);
+  strings include Unicode, controls, lone surrogates and BOM; XML includes
+  entities/CDATA/comments/PI/DOCTYPE; Playwright objects include config/stats/
+  suites/specs/tests/results/steps/errors/attachments with inline bodies only
+  (no `path` attachment reads) and fixed `source`/`idPrefix`/`allowedRoots: []`.
+  Properties assert: returns documented array/object shape or throws ordinary
+  `Error` with the adapter prefix (including existing intentional `TypeError`
+  cases); never hangs/crashes; output shape minimal validity; determinism
+  (deep-equal repeated result) for pure inputs; `parseLegacyValue` /
+  `parsePlaywrightJson` do not mutate a supplied plain object (optional check
+  if generator makes it useful).
+- **Determinism and CI budget.** Fix a seed per property (for example
+  `20261222`), explicit `numRuns` (estimate: legacy 150, Messages 100, JUnit
+  80, Playwright 60; trim `numRuns`/generator bounds if needed, never remove
+  property classes), and per-test timeout (for example 15–20 s). Target added
+  wall-clock ≤10 s for the whole property file under local coverage and CI's
+  `npm run check` (Linux Node 22/24/26 + Windows Node 22); measure and record
+  in `red-run-s22.md`/tasks. Use no child processes, network, real fixture
+  writes or unbounded random loops in properties.
+- **Real-bug loop.** A failing property is kept as the Red signal; the
+  implementer fixes the production parser bug in that cycle or the next
+  TDD-Red/implement cycle, adds a narrowed deterministic regression/fixture
+  (for example `test/fixtures/...` or parser test), and re-runs the property.
+  Never lower `numRuns`, skip a generator class or delete a failing property to
+  make CI green. If a fix changes valid-input behavior or default bytes, record
+  it explicitly (spec/design/changelog in S20) and run/record the affected
+  input-adapter host rows or an approved exception.
+- **Verification and review.** Run focused property suite, `npm run check`
+  (including coverage/lint/typecheck/knip/format/build), `npm run package:check`
+  (100 entries; tarball metadata changed), `npm run hygiene`,
+  `openspec validate ci-gate-agent-model --strict`; confirm bundles and default
+  report hash unchanged. Review set: SCR, CR, DAR, STR, SEC (new devDependency
+  + input parsing); PCA advisory (bounded CI cost; required if a bug fix
+  changes parser hot-path code). No host rows for test-only changes.
+- **Docs/backlog.** Update `docs/BACKLOG.md` B-073 (property tests now in 0.9.0
+  S22, four parsers including Playwright; not post-release/separate change),
+  `CONTRIBUTING.md`/`docs/ARCHITECTURE.md` only if a command or test-map note
+  is needed, and S20 changelog test-section mention. Record evidence in
+  `openspec/changes/ci-gate-agent-model/red-run-s22.md`.
+
+### 6.6 S23 — CodeQL security pass and test hygiene (before S20)
+
+**Alert triage and dispositions (GitHub API, 2026-12-22 snapshot; 32 open
+CodeQL alerts; separate 11 open Scorecard code-scanning alerts #37–#47 are out
+of scope):**
+
+| Alert(s) | Rule / severity | File:line | Disposition |
+| --- | --- | --- | --- |
+| #12, #13 | `js/file-system-race` (high) | `src/compat/options.ts:183`, `src/input/load.ts:152` | **Fix in S23** (B-095): one non-blocking open, `handle.stat()`, bounded handle read, close in finally; preserve bytes/errors/tests. |
+| #7–#9 | `js/insecure-temporary-file` (high) | `scripts/bench-compare-contract.mjs:601,602,722` | **Fix in S23** (B-096): exclusive creation (`wx`, mode `0o600`) after symlink-safe cleanup, or `mkdtemp`; keep fixture/runner paths deterministic and rerunnable; add tests. |
+| #10 | `js/file-system-race` (high) | `scripts/bench-compare.mjs:249` | **Fix in S23**: serve files through one opened handle (`handle.stat()` directory check/index open, handle read, close); no module `stat` → `readFile` pair. |
+| #11 | `js/file-system-race` (high) | `scripts/stress.mjs:328` | **Fix in S23**: read output once through a handle/buffer and derive `htmlBytes` from it; remove the `stat` before `readFile`; probe `node scripts/stress.mjs 100` after build. |
+| #14–#23 | `js/file-system-race` (high) | `test/cli-baseline.test.ts:112`, `test/cli-index.test.ts:926`, `test/compat-cjs.test.ts:298,304`, `test/history-revision-s6.test.ts:381,401`, `test/history.test.ts:533,590,635,852` | **Fix in S23** (test-only): read bytes/stat through one handle-based snapshot helper (or one read for #16/#17); no fixture/output changes; keep assertions (`mtime`, bytes, mode `0600`, bundle source pins). |
+| #34 | `js/useless-assignment-to-property` (warning) | `test/e2e/parity-metadata.spec.ts:208` | **Fix in S23**: keep the `#010203` fallback without an always-overwritten write (`context.fillStyle = '#010203'; if (value !== '#010203') context.fillStyle = value;`) or equivalent; same canvas semantics. |
+| #6 | `js/bad-tag-filter` (high) | `test/baseline-s4-helpers.ts:52` | **Fix in S23**: replace the test helper regex with the same HTML-compliant linear script/end-tag scanner class as S21 (`</script >`, `</script foo>`, `</script/>`, `</SCRIPT>`, `</scriptx>` near-miss) plus tests; not dismissed. |
+| #24–#33, #35–#36 | `js/use-before-declaration` (#24–#27), `js/useless-assignment-to-local` (#28–#33), `js/automatic-semicolon-insertion` (#35–#36) | `test/fixtures/render-golden/minimal.html:10,12`, `attachments-presentation.html:41,43` | **Pending explicit user approval**: dismiss the 12 golden-fixture alerts as `used in tests` only after the user approves the list, reason and comment; do not edit golden HTML (byte-identity contract); no API dismissal now; no CodeQL settings/paths-ignore changes. |
+
+Notes:
+
+- `#3` is S21 (`src/render/chunks.ts`), not S23; `#2/#4/#5` were already
+  dismissed test-only. `#34` falls in the `#24`–`#36` number range but is the
+  only test-code warning outside fixtures; fix it rather than dismiss it.
+- **API dismissal gate:** the 12 golden-fixture dismissals (#24–#33/#35–#36)
+  MUST NOT be posted until the user explicitly approves the list and reason
+  (`used in tests`). Proposed comment: `Static render-golden HTML fixture
+  containing the report's embedded client script; not shipped product code.`
+  Execute only after approval, then verify each alert state via read-only API;
+  no repository settings or `paths-ignore` changes. Record every disposition in
+  `docs/BACKLOG.md` B-097 and S23 evidence. Do not close B-097 until fixes are
+  verified and approved dismissals are done. (#6 is fixed in the helper rather
+  than dismissed; if the user prefers dismissal, that also needs explicit
+  approval.)
+- Expect source/script/test fixes to resolve alerts automatically only after
+  the S23 commits are pushed and CodeQL runs on `main`; verify with read-only
+  alert queries before marking B-095/B-096/B-097 resolved. Do not claim fixed
+  from local tests alone. Scorecard alerts #37–#47 are out of B-097 scope.
+
+**B-095 concrete handle approach (consistent with S7/sidecar):**
+
+- `src/input/load.ts` (`loadResolvedInputs`): replace `stat(input.file)` +
+  `readFile(input.file, 'utf8')` with a module-local helper (or shared
+  existing leaf if it avoids bundle growth):
+  1. `open(input.file, constants.O_RDONLY | constants.O_NONBLOCK)` (undefined
+     `O_NONBLOCK` on Windows behaves as `O_RDONLY`; Node bitwise coerce);
+  2. `const info = await handle.stat()`; if `!info.isFile()` throw existing
+     `Unsupported input: ${input.file}` (directory/FIFO/device after open);
+     if `info.size > MAX_TOTAL_INPUT_BYTES` throw existing `INPUT_CAP_ERROR`;
+  3. allocate bounded `Buffer` for `info.size` bytes (at most 100 MB) and loop
+     `handle.read(buffer, offset, size - offset, offset)` until `size` bytes or
+     EOF (same bounded read shape as `readCappedText`); decode
+     `buffer.toString('utf8', 0, offset)` (lossy UTF-8 matches `readFile`);
+     do not strip BOM here (detect/parsers keep their BOM behavior); close in
+     `finally`;
+  4. keep the existing order: hash content, duplicate-content explicit
+     validation branch, `detectInput`, skip before `addInputBytes`, parse,
+     `bytes: info.size`, total cap; existing errors/CLI outputs unchanged.
+  - Use `open` not path `stat`/`readFile`; a handle-based read cannot be
+    flagged by the path check/use rule. For non-blocking FIFO/device safety,
+    verify POSIX FIFO skip/probe on Windows.
+- `src/compat/options.ts` (`resolveInputs` with `ignoreBadJsonFile`): same
+  module-local handle helper: open non-blocking, `handle.stat()`; non-regular or
+  open failure → existing `skipped invalid JSON file ${file}: ${detail}`
+  warning; `info.size > MAX_TOTAL_INPUT_BYTES` → existing oversized warning;
+  `addInputBytes` before read/parse in the same position (total-cap throw
+  propagates, accounting of invalid files stays the same); bounded handle read
+  + `stripBom` + `JSON.parse`; parse/type failure → existing warning; close in
+  `finally`. Preserve exact warning format and valid file selection.
+- **Option to reduce bundle growth:** `src/sidecar.ts` `readCappedText` is
+  already in both cli/index bundles and has the open/fstat/bounded-read/close
+  logic. Extending it with a no-BOM/decode option and a size sink would avoid
+  duplicating logic, but changes `dist/sidecar.d.ts` + the declaration manifest
+  pin (intentional re-pin) and must be checked for compat-bundle size; choose
+  the smallest safe diff after measuring both. Do not add a new `src` module
+  (would change dist/tarball entries). Do not silently change bundle ceilings.
+- **Bundle risk note:** at HEAD the current builds are `dist/cli.js` 479,370 B
+  (ceiling 479,500 B; headroom 130 B), `dist/index.js` 409,435 B (ceiling
+  409,500 B; headroom 65 B) and `dist/compat/cucumber-html-reporter.js` 18,367 B
+  (ceiling 18,715 B; headroom 348 B). B-095 touches code bundled in cli, index
+  and compat; measure early, prefer reuse/compaction first, and stop for
+  explicit user approval if a ceiling is exceeded. Never edit ceilings/parity
+  silently.
+- **Focused tests:** normal files/bytes, exact 100 MB accepted and +1 rejected,
+  directory/FIFO/device non-regular rejection (POSIX FIFO test skip on Windows),
+  bounded growth behavior, duplicate content/BOM/CLI errors unchanged; compat
+  valid/malformed/non-feature/oversized/non-regular/total-cap cases and exact
+  warning strings; optional spy asserting no module `readFile` path call. Note
+  `test/input-resolve-scan.test.ts` mocks `node:fs/promises` `readFile` and
+  asserts not called; keep/update tests to the handle behavior rather than
+  weakening them.
+- **Review/PCA:** input loader and compat scan touch large-input/path handling;
+  run PCA (memory/bounds/bundle-size evidence) plus SCR/CR/DAR/STR/SEC.
+
+**B-096 script approach:**
+
+- `scripts/bench-compare-contract.mjs`: add a small injectable exclusive-write
+  helper: remove an existing target (`rm(file, { force: true })` removes a
+  stale symlink itself, not its target), then `open(file, 'wx', 0o600)` and
+  write through the handle, close in `finally`. Use it for the two fixtures
+  (`messages.ndjson`, `legacy.json`) and runner scripts (`formatter.mjs`,
+  `reporter.cjs`, `multiple.mjs`). Keeps deterministic paths and rerun behavior;
+  no predictable write/no-follow; query-safe secure mode. Alternative:
+  `mkdtemp` unique subdirectories (must thread returned paths through
+  `bench-compare.mjs` and dispose old files); exclusive helper is smaller.
+  Keep injectable deps/tests and add `test/bench-compare.test.ts` checks for
+  deterministic bytes/hashes, rerun overwrite, symlink target untouched (guarded
+  on hosts without symlinks), POSIX mode `0600`.
+- `scripts/bench-compare.mjs` (`serve`): replace `stat(file)` → `readFile(file)`
+  with one `open` handle: `handle.stat()`; if directory, close and open
+  `index.html`; read via `handle.readFile()` and close in `finally`; existing
+  containment/MIME/404 behavior stays. Probe with a local report/static server
+  request.
+- `scripts/stress.mjs`: read `output` once via one handle/buffer after the CLI
+  succeeds; derive `htmlBytes` from buffer byte length (or `handle.stat` on the
+  same handle) and remove the separate `stat(output)` before `readFile`; keep
+  budgets/output exact; smoke probe `node scripts/stress.mjs 100` after build.
+- No published/runtime change; no host rows for scripts alone.
+
+**Test hygiene (B-085/086/087/090) and test alerts:**
+
+- **B-085:** `readError` (`src/history.ts`) uses
+  `new Error(\`Cannot read history file ${oneLine(file)}: ${oneLine(detail)}\`)`;
+  add a regression with control characters/newline in the path showing
+  flattened spaces; check the `storedSchema` catch detail (same class of I/O
+  detail in `Cannot write history file ...`) and flatten it too if reachable,
+  or record a residual trigger in BACKLOG; do not change other messages.
+- **B-086 (reconciled):** the existing
+  `test/history-window.test.ts:486-503` row already pins the accepted exact
+  `HISTORY_MAX_BYTES` (1,048,576) side and the rejected +1 side. Reconcile
+  B-086 against that existing row in S23 (verify it stays intact and record the
+  disposition); do not add a duplicate accepted-at-cap row to
+  `test/history.test.ts` (STR decides only if a real gap is found).
+- **B-087:** new test-only helper (for example `test/fs-probes.ts`) exports
+  `symlinkSupported(type: 'file' | 'dir')` (sync, exact existing semantics),
+  `directoryLinksSupported()` (junction on win32, dir elsewhere, exact existing
+  semantics), `tryFileSymlink`/`tryDirectorySymlink` (async, catches only
+  `EPERM`/`EACCES` and returns false; rethrows other errors). Hoist:
+  `test/baseline-reader.test.ts`, `test/sidecar-reader.test.ts`,
+  `test/path-identity.test.ts` (makeFileLink), `test/cli-output-scan.test.ts`,
+  `test/compat.test.ts`, `test/cli-plan-paths.test.ts` (two inline silent
+  probes), plus the sixth duplicate in `test/logo-bounded-read-s7.test.ts:87`.
+  Preserve each suite's skip condition (no weakening; same hosts skipped).
+  Record remaining unrelated probe copies as a backlog trigger if not hoisted.
+- **B-090:** in `test/path-identity.test.ts`, mock/spy `node:fs` `realpathSync`
+  and `node:fs/promises` `realpath`/`stat` as wrapped actual functions (not
+  the `../src/path-identity.js` module under test); clear the spies around an
+  `isContained` call and assert zero calls, while keeping all existing table
+  rows and structure tests.
+- **B-097 test fixes:** add a handle-based read snapshot helper
+  (`open` → `handle.stat()` + `handle.readFile()` / read buffer, close) for
+  #14–#23; #16/#17 can read once and use `Buffer.byteLength`/string source;
+  #15 can use one open handle for mode + bytes; #34 conditional `fillStyle`;
+  #6 replace regex with a linear HTML-compliant script end-tag scanner and
+  tests (`</script >`, attributes, `/`, case, `</scriptx>` near-miss, quoted
+  `>`), keeping `scriptBlocks`/`javascriptScripts` outputs identical for
+  generated reports. Never modify `test/fixtures/render-golden/*.html`.
+  API dismissal list: #24–#33 and #35–#36 (12 fixture alerts) only after
+  explicit user approval; #34 fixed; no settings changes.
+
+**One slice with sub-commits vs split:** keep **one S23 slice with
+sub-commits** (recommended): the pieces are small, share the "CodeQL/security
++ test hygiene before S20" contract, and can be reviewed with one blind review
+batch; sub-commits keep logic separate: (1) Red tests/evidence
+(`red-run-s23.md`), (2) B-095 source handle reads + bundle evidence, (3) B-096
+scripts + tests/probes, (4) B-085/086/087/090 test hygiene + B-097 test-code
+fixes, (5) docs/backlog/alert dispositions after approval. Split only if the
+B-095 bundle ceiling needs a user decision or dismissal approval stalls;
+scripts/test-only sub-commits can land independently.
+
+**Verification and review:** focused tests, full gate (`hygiene`, `check`,
+`package:check`, `test:e2e` where applicable), strict OpenSpec validation, host
+rows 1–5 for input-loader/compat behavior (or written approved exception)
+recorded in `docs/DROP-IN-VALIDATION.md`; review set SCR, CR, DAR, STR, SEC,
+PCA (source read path/bundle); commit S23 sub-commits referencing #38. Verify
+CodeQL alerts post-push before marking B-095/B-096/B-097 resolved; workers do
+not close issues.
 
 ## 7. Public docs and positioning cleanup (S12)
 
@@ -2099,7 +2375,7 @@ updated in S17/S18 rather than only adding new tests.
 
 ## 9. Release preparation (S20) and scope boundaries
 
-S20 (after every slice including S21 is green and reviewed):
+S20 (after every slice including S21, S22 and S23 is green and reviewed):
 
 - bump package version to `0.9.0` (package.json and lockfile), update README
   current release links/screenshot references if needed, update
@@ -2109,8 +2385,10 @@ S20 (after every slice including S21 is green and reviewed):
   Security with migration notes: no breaking schema; summary schema 2 additive,
   history schema 1/2 additive revision, manifest/capabilities schema 1 additive;
   list intentional default changes (B-078 + SVG ReDoS, B-069, B-067, B-076
-  retried rows, CSP end-tag parser S21, GitHub annotation sanitisation, CI
-  labels, baseline-present outputs) and all new opt-in flags; include baseline
+  retried rows, CSP end-tag parser S21, B-085 flattened history read error,
+  GitHub annotation sanitisation, CI labels, baseline-present outputs) and all
+  new opt-in flags; include the S22 property-test outcome and S23
+  CodeQL/test-hygiene outcomes; include baseline
   migration notes for featureless `feature: ""` and blank/whitespace-only
   real-feature-name baselines and Playwright grouping-mode baselines; other
   stored baseline URIs are re-normalised through `displayUri` when compared, so
@@ -2119,10 +2397,59 @@ S20 (after every slice including S21 is green and reviewed):
   text; old baseline fallbacks may still render stale user-name text until
   re-baselined with 0.9.0 (no automatic migration); record S7's override of
   B-078's dedicated-change
-  note, CodeQL weekly-schedule override of B-073 and Scorecard public
+  note, CodeQL weekly-schedule override of B-073, Scorecard public
   publishing (`publish_results: true`, job-scoped `id-token: write`, no new
-  weekly cron); user must approve the final 0.9.0 release before
-  tag/stage/publish per AGENTS;
+  weekly cron) and the S20 release attestation/immutability decisions; user
+  must approve the final 0.9.0 release before tag/stage/publish per AGENTS;
+- **Release asset attestation/provenance (S20/D11):** add a separate non-build
+  `attest` job after `package` (needs `package`) in the release workflow:
+  - no checkout, no `npm ci`, no build/pack, no `NPM_TOKEN`, no secrets;
+    downloads the same-run `tolkira-release` and `tolkira-sbom` artifacts and
+    verifies the tarball digest against the `package` job output;
+  - permissions: `contents: read`, job-scoped `id-token: write`,
+    `attestations: write`, plus `artifact-metadata: write` only if
+    upstream-verified required for file subjects at implementation (record
+    upstream evidence before pins/tests; do not guess);
+  - runs pinned `actions/attest` (verify upstream action metadata, peeled SHA
+    and version comment at implementation; `actions/attest-build-provenance` is
+    the legacy wrapper and not used for new code; cosign/Sigstore
+    `sign-blob --bundle` is the fallback only if upstream verification fails)
+    for the tarball and CycloneDX SBOM (per-asset provenance attestations for
+    per-asset bundle files or one multi-subject attestation; choose one and pin
+    with tests); deterministic bundle names such as
+    `tolkira-<version>.tgz.sigstore.json` and
+    `tolkira-sbom.cdx.json.sigstore.json` (verify content format before
+    naming); uploads `tolkira-provenance` (`if-no-files-found: error`, 14-day
+    retention), timeout and no `continue-on-error`;
+  - keep `package` at `contents: read` only and `publish` with no
+    checkout/build/pack/package check/smoke/SBOM and only `NPM_TOKEN`; `attest`
+    is the only new token-bearing job; update the workflow token-scope contract
+    and tests (`test/release-workflow.test.ts`, `test/workflow-config.test.ts`
+    and shared helpers) and fold the Scorecard suite into
+    `test/scorecard-workflow.test.ts` per the S11 test-file trigger;
+    actionlint/zizmor must accept the new action and permissions without
+    unreasoned suppression;
+  - update `CONTRIBUTING.md` release steps: after approval/staging, the
+    maintainer downloads `tolkira-provenance` from the release run and attaches
+    the checked tarball, `.sha256`, SBOM and `.sigstore.json` bundle(s) to the
+    GitHub Release (no workflow-created release); document
+    `gh attestation verify tolkira-<version>.tgz --repo Silasoa/tolkira` and
+    the `--bundle <file>` offline variant for both assets; update `SECURITY.md`,
+    `docs/ARCHITECTURE.md`, changelog and backlog; live attestation
+    verification is a post-approval step and must be reported, never by
+    creating a tag or release early;
+  - **Immutable releases:** read back and record
+    `GET /repos/Silasoa/tolkira/immutable-releases` (`enabled: false`,
+    `enforced_by_owner: false` on 2026-12-22); enabling it requires explicit
+    user approval and is a repository setting/API change executed only after
+    that approval; state that enablement applies only to new releases published
+    after enabling (verify exact GitHub behavior at implementation and record
+    it); no retroactive mutation/signing of older releases; do not enable it
+    silently in the workflow or tests;
+  - **Scorecard:** `.sigstore.json` matches the signed-asset extension list;
+    Scorecard's provenance probe looks for `.intoto.jsonl` (a different
+    format); Signed-Releases improvement is gradual over the last five releases
+    because older releases stay unsigned; no retroactive signing/backfill;
 - verify `THIRD-PARTY-NOTICES.md` matches bundled components (expected
   unchanged unless dependency updates from outside this bundle); update only if
   the bundled version/license changed; `package:check` confirms packed entries;
@@ -2154,31 +2481,44 @@ S20 (after every slice including S21 is green and reviewed):
   publishes public results with `publish_results: true`/`id-token: write` on
   its job and keeps no new weekly cron; dependency-review still deferred),
   B-030, B-021/B-022, B-026, B-076, B-070 (explicitly deferred) and the
-  0.8.0 MKT review; mark B-025 partial; record deferred entries/reasons (B-023,
+  0.8.0 MKT review; record S22/S23 outcomes (B-073 property tests in 0.9.0 S22
+  for four parsers; B-085/B-086/B-087/B-090 resolved; B-095/B-096/B-097
+  resolved only after fixes verified and approved dismissals executed); mark
+  B-025 partial; record deferred entries/reasons (B-023,
   B-024, B-025 remainder, B-027, B-028, B-029, B-020, dependency-review,
   Playwright remaining triggers, JUnit file extraction, etc.) with triggers per
   project rules; record CodeQL default-setup disabled admin-switch evidence
   (`state: not-configured`, verified 2026-12-22; advanced run `50934069483` on
   `3e815ed` green with SARIF uploaded), Scorecard public-results/badge docs,
-  and the complete open alert inventory (32 open total on 2026-12-22): inherited
-  default-setup #1 fixed by S7 (verified fixed 2026-12-20), #3 open until S21,
-  #6 open test-only (dismiss as used-in-tests or fix alongside S21, not fixed
-  by S21's `src` change), #2/#4/#5 dismissed test-only; advanced-run #7–#36
-  (run `50934069483` on `3e815ed`) source #12/#13 triaged to B-095, scripts
-  #7–#11 to B-096 and tests/fixtures #14–#36 (23 findings) to B-097 as open
-  trigger-gated follow-ups (not fixed; no API dismissals);
+  and the complete open CodeQL alert inventory (32 open CodeQL alerts, 2026-12-22
+  snapshot; plus 11 separate open Scorecard code-scanning alerts #37–#47 created
+  2026-12-22T12:17:23Z, not CodeQL/B-097 findings): inherited default-setup #1
+  fixed by S7 (verified fixed 2026-12-20), #3 open until S21, #6 fixed in S23's
+  test helper (not fixed by S21's `src` change), #2/#4/#5 dismissed test-only;
+  advanced-run #7–#36 (run `50934069483` on `3e815ed`) source #12/#13 fixed in
+  S23 (B-095), scripts #7–#11 fixed in S23 (B-096), tests/fixtures #14–#36
+  fixed in S23 (B-097: #14–#23/#34 test-code fixes, #6 helper fix, #24–#33/
+  #35–#36 dismissed only after explicit user approval; no unapproved API
+  dismissals); record the release attestation/provenance/immutability/gradual
+  Scorecard notes and post-approval live verification;
 - run `docs/DROP-IN-VALIDATION.md` full five-row matrix on the packed 0.9.0
   tarball with pinned hosts, record results/exception rules; run pre-release
   audit checks from AGENTS (identities, secret scan categories, `gh api`
   alert check, `gh secret list`, `npm view maintainers`, committed screenshots
   /release notes check); `npm run hygiene`, `npm run check`,
   `npm run package:check`, `npm run test:e2e` all green; final review including
-  MKT; **no tag, stage or publish without explicit user approval for 0.9.0**.
+  MKT; post-approval live attestation/verification (`gh attestation verify`
+  online and `--bundle` offline) is recorded after the user approves the 0.9.0
+  tag/release, never by creating a tag or release early; **no tag, stage or
+  publish without explicit user approval for 0.9.0**.
 
-## 10. Decisions D1–D10 and D10b — decided by user on 2026-12-19
+## 10. Decisions D1–D10, D10b and D11
 
-All decisions below were made by the user on 2026-12-19; no decision remains
-open before implementation. PIR + DXR and Red tests still gate code.
+D1–D10 and D10b were decided by the user on 2026-12-19; D11 was decided on
+2026-12-22. No design decision remains open before implementation. Pending
+explicit user approvals are action gates, not open design choices: golden
+CodeQL-fixture alert dismissals (S23/B-097) and enabling GitHub immutable
+releases (S20). PIR + DXR and Red tests still gate code.
 
 ### D1 — Summary schema evolution
 - **Decision (user, 2026-12-19):** (a) additive optional fields under schema 2
@@ -2275,14 +2615,14 @@ open before implementation. PIR + DXR and Red tests still gate code.
   re-baselined with 0.9.0; no automatic migration), S21 HTML-compliant CSP
   script end-tag scanner (inherited CodeQL alert #3, open until S21; inherited
   alert #6 is test-only at `test/baseline-s4-helpers.ts:52`, not fixed by S21's
-  `src` change, to dismiss as used-in-tests or fix alongside S21; #2/#4/#5
-  dismissed test-only; advanced-run alerts #7–#36 are separate and tracked as
-  B-095–B-097, none fixed or dismissed).
+  `src` change, scheduled for fix in S23's test helper; #2/#4/#5 dismissed
+  test-only; advanced-run alerts #7–#36 are scheduled in S23 (B-095–B-097),
+  none fixed or dismissed yet).
 - **Why:** fixes the actual safety/correctness holes and the open inherited
   source alert (#3), keeps HTML and summary consistent for baseline identity,
   and respects the B-068 scope boundary. Advanced-run source findings #12/#13
-  are tracked in B-095 rather than silently fixed. B-078 override is recorded
-  because the user approved the Focus Bundle containing it.
+  are scheduled in S23 B-095 rather than silently fixed. B-078 override is
+  recorded because the user approved the Focus Bundle containing it.
 - **Effects:** targeted tests/fixtures and docs; B-078 errors exit 2 and SVG
   ReDoS fixture/regression test; B-069/B-067 migration notes; S21 CSP tests;
   B-067 conformance/perf tests and host rows.
@@ -2298,13 +2638,15 @@ open before implementation. PIR + DXR and Red tests still gate code.
     overrides B-073's no-new-weekly-job preference and S20 updates B-073).
     Final state (2026-12-22): default setup disabled (`state: not-configured`,
     verified by GET), advanced run `50934069483` on `3e815ed` succeeded with
-    SARIF uploaded; open alert inventory 32 total, split into inherited
-    default-setup #1 fixed by S7 (verified fixed 2026-12-20), #3 open until S21,
-    #6 open test-only (dismiss as used-in-tests or fix alongside S21, not fixed
-    by S21's `src` change), #2/#4/#5 dismissed test-only, and advanced-run
-    #7–#36 source #12/#13 (B-095), scripts #7–#11 (B-096), tests/fixtures
-    #14–#36 (23 findings, B-097) all open trigger-gated follow-ups, none fixed
-    or dismissed.
+    SARIF uploaded; open CodeQL alert inventory 32 open CodeQL alerts
+    (2026-12-22 snapshot), split into inherited default-setup #1 fixed by S7
+    (verified fixed 2026-12-20), #3 open until S21, #6 open test-only
+    (scheduled for fix in S23's test helper, not fixed by S21's `src` change),
+    #2/#4/#5 dismissed test-only, and advanced-run #7–#36 source #12/#13
+    (B-095), scripts #7–#11 (B-096), tests/fixtures #14–#36 (23 findings,
+    B-097) scheduled in S23, none fixed or dismissed yet. Separately, Scorecard
+    SARIF uploads added 11 open Scorecard code-scanning alerts #37–#47
+    (created 2026-12-22T12:17:23Z; not CodeQL/B-097 findings).
   - **Scorecard:** publish results publicly (`publish_results: true`) with
     `id-token: write` scoped to the Scorecard analysis job for the OpenSSF
     Scorecard API/badge; push to main + `workflow_dispatch` only (no new weekly
@@ -2321,10 +2663,12 @@ open before implementation. PIR + DXR and Red tests still gate code.
   GitHub default setup disabled via admin API switch with evidence (`state:
   not-configured`, verified 2026-12-22; advanced run `50934069483` on `3e815ed`
   green with SARIF uploaded); `id-token: write` only in the release publish job
-  and Scorecard analysis job; Scorecard publishes public results/badge and its
-  expected branch-protection finding remains a repo-setting observation;
-  actionlint/zizmor and tests cover publishing restrictions; B-073 updated in
-  S20.
+  and Scorecard analysis job per D8 (D11/S20 additionally allows it in the
+  release attest job and allows `attestations: write`, plus upstream-verified
+  optional `artifact-metadata: write`, only in release attest); Scorecard
+  publishes public results/badge and its expected branch-protection finding
+  remains a repo-setting observation; actionlint/zizmor and tests cover
+  publishing restrictions; B-073 updated in S20.
 
 ### D9 — Product win subset
 - **Decision (user, 2026-12-19):** (a) Playwright file grouping (same grouping
@@ -2359,6 +2703,41 @@ open before implementation. PIR + DXR and Red tests still gate code.
   post an unreviewed or internal-only body. This OpenSpec edit does not itself
   post an issue.
 
+### D11 — S22/S23 and S20 release provenance
+- **Decision (user, 2026-12-22):** add S22 parser property/fuzz tests with exact
+  devDependencies `fast-check` `4.11.1` and `@fast-check/vitest` `0.6.2`
+  (verified real/current 2026-12-22; latest `fast-check` 5.0.1 is not chosen
+  because the recorded B-073 4.11 line is kept; dev-only) for legacy JSON,
+  Messages NDJSON, JUnit XML and Playwright JSON; add S23 CodeQL security pass
+  and test hygiene (B-095 handle-based input/compat reads, B-096 secure
+  scripts, B-085/B-086/B-087/B-090, B-097 test-code fixes with B-086 reconciled
+  against the existing `test/history-window.test.ts:486-503` row); add S20
+  GitHub Release asset attestation/provenance via pinned `actions/attest` in a
+  separate non-build `attest` job, token-scope update (`id-token: write` also
+  in release attest; `attestations: write` and upstream-verified optional
+  `artifact-metadata: write` only in release attest), Sigstore bundle artifact
+  attached to the Release after explicit per-version approval, online/offline
+  `gh attestation verify` docs, no retroactive signing of older releases, and
+  gradual Scorecard Signed-Releases improvement. Pending explicit user
+  approvals: dismissing golden-fixture CodeQL alerts #24–#33/#35–#36 as
+  `used in tests` (no API dismissal now; #6 fixed in the test helper), and
+  enabling GitHub immutable releases (`enabled: false`,
+  `enforced_by_owner: false` on 2026-12-22; applies only to new releases;
+  read-back recorded). S22/S23 run after S12 before S20, parallel-friendly with
+  S13–S19/S21 on disjoint files; S20 waits for S21, S22 and S23 green/reviewed.
+- **Why:** property tests harden all four parser boundaries; the S23 pass closes
+  the remaining source/script/test CodeQL findings and pre-existing test debt
+  before release; GitHub-native attestations plus documented offline
+  verification give release provenance without retroactive claims or new
+  runtime/product surface; settings and dismissals stay under explicit user
+  authority.
+- **Effects:** S22 dev-only dependency/lock and tarball metadata change; S23
+  input/compat handle reads (tight bundle headroom), script/test changes and
+  B-085 explicit flattened error detail; S20 release workflow `attest` job,
+  token-scope contract/tests update (Scorecard suite split per S11 trigger),
+  docs/backlog and post-approval live verification; no retroactive signing, no
+  unapproved settings or API dismissals.
+
 ## 11. Hard parts, risks and mitigations
 
 | Risk / hard part | Mitigation |
@@ -2376,10 +2755,14 @@ open before implementation. PIR + DXR and Red tests still gate code.
 | B-069 subtle model/summary divergence | One shared synthetic feature key/fallback helper for model and summary; fixture asserts HTML feature/scenario + summary counts/feature; normal goldens unchanged; migration note and re-baseline old featureless/blank-named real-feature `feature: ""`/whitespace baselines |
 | S21 CSP script hash parsing | Linear HTML-compliant start/end-tag scanner; regression tests for `</script >`, `</script foo>`, `</script/>`, `</SCRIPT>`, `</scriptx>`, quoted `>` attributes, later scripts; ordinary report CSP bytes unchanged |
 | PDF S17/S18 conflict with existing requirements | `pdf-export`/`cli-api` MODIFIED requirements preserve default A4/header-free/no-page-numbers and small API options; opt-in Letter/header/page numbers/title validated in tests/host rows |
-| Workflow security/action pin mistakes, default-setup coexistence, token scope creep | Verify exact upstream SHAs/version comments at implementation; tests scan all workflows for pins/checkouts/permissions/secrets via strict `yaml` AST parsing (`yaml@2.9.1`, fail-closed on anchors/aliases/tags/merge keys/directives/multi-document/flow collections/explicit mapping keys/duplicate keys and hidden scalar text); actionlint/zizmor; CodeQL advanced configuration documents disabled default setup (`state: not-configured`, verified 2026-12-22) + advanced run `50934069483` on `3e815ed` green with SARIF uploaded + full open alert inventory (32 open on 2026-12-22: inherited #1 fixed S7, #3 open until S21, #6 test-only, #2/#4/#5 dismissed; advanced-run #7–#36 source #12/#13 B-095, scripts #7–#11 B-096, tests/fixtures #14–#36 B-097 all open, not fixed/dismissed); B-073 weekly override recorded/updated; Scorecard publish_results true with job-scoped id-token write/public badge/upstream workflow restrictions and no new weekly cron; expected branch-protection finding recorded |
+| Workflow security/action pin mistakes, default-setup coexistence, token scope creep | Verify exact upstream SHAs/version comments at implementation; tests scan all workflows for pins/checkouts/permissions/secrets via strict `yaml` AST parsing (`yaml@2.9.1`, fail-closed on anchors/aliases/tags/merge keys/directives/multi-document/flow collections/explicit mapping keys/duplicate keys and hidden scalar text); actionlint/zizmor; CodeQL advanced configuration documents disabled default setup (`state: not-configured`, verified 2026-12-22) + advanced run `50934069483` on `3e815ed` green with SARIF uploaded + open CodeQL alert inventory (32 open CodeQL alerts, 2026-12-22 snapshot; plus 11 separate Scorecard code-scanning alerts #37–#47: inherited #1 fixed S7, #3 open until S21, #6 scheduled fix S23, #2/#4/#5 dismissed; advanced-run #7–#36 source #12/#13 B-095, scripts #7–#11 B-096, tests/fixtures #14–#36 B-097 scheduled S23, #24–#33/#35–#36 pending explicit user approval before dismissal; none fixed/dismissed yet); B-073 weekly override recorded/updated; Scorecard publish_results true with job-scoped id-token write/public badge/upstream workflow restrictions and no new weekly cron; expected branch-protection finding recorded |
+| S22 fast-check supply-chain/dev-only drift, CI cost or discovered real parser bugs | Exact devDependency pins and lock review; no runtime import/bundle change; `npm audit` and `package:check` (100 entries, tarball metadata only); fixed seeds, bounded numRuns/sizes/depth and explicit timeouts with measured ≤10 s budget; real bugs fixed in same/next cycle with narrowed deterministic regression; properties never deleted, skipped or weakened |
+| S23 tight bundle headroom (cli/index/compat 130/65/348 B) and B-095 read-path behavior | Measure bundles early; reuse/compact existing sidecar helpers first; do not add a new `src` module; focused cap/±1/non-regular/growth/compat-warning tests and `input-resolve-scan` mock alignment; host rows 1–5 or written approved exception; stop for explicit user approval if a ceiling is exceeded and never edit ceilings/parity silently |
+| B-097 CodeQL dismissals/settings drift | Golden HTML fixtures never edited; #14–#23/#34 and #6 fixed in test code; 12 fixture alerts #24–#33/#35–#36 dismissed as `used in tests` only after explicit user approval with per-alert disposition recorded; no CodeQL settings/`paths-ignore` changes; verify alert states via read-only API after push before closing B-095/B-096/B-097 |
+| Release attestation/immutability/Scorecard drift | Verify upstream `actions/attest` metadata/peeled SHA before pinning (no guessed pins); separate non-build `attest` job with no checkout/build/secrets; minimal permissions verified (`artifact-metadata: write` only if required); bundle artifact attached manually after explicit per-version approval; live verification post-approval only, never by early tag/release; immutable-release enablement only with explicit user approval and new releases only; no retroactive signing; Scorecard Signed-Releases documented as gradual over last five releases |
 | History/manifest/capability contract drift | Shared history entry builder parity (`buildHistoryRun`/`generateReport`), empty-after-sanitize omission and reader-reject `""`; capabilities additive schema 1; manifest additive optional fields only under flags; docs examples pinned |
 | Product wins privacy/accessibility/PDF/email rendering | Opt-in flags, localized catalogs/key parity, escaped snippets/templates, 100 KB email budget, 320/200% e2e, PDF/email host rows, SEC/UXR/ILA reviews; `.eml`/logo/tagged PDF deferred |
-| Release coupling and user authority | S20 only after all slices; version/changelog/NOTICE/parity/host matrix/audit; explicit per-version approval before tag/stage/publish; workers never publish/close |
+| Release coupling and user authority | S20 only after S21/S22/S23 and all slices green/reviewed; version/changelog/NOTICE/parity/host matrix/audit; explicit user approval gates for B-097 fixture dismissals and immutable-release enablement; explicit per-version approval before tag/stage/publish; workers never publish/close |
 | Public-hygiene removal without losing internal knowledge | Move market/trademark notes only to gitignored `research-internal/`; no public figures; hygiene scan; MKT/DAR review; no invented numbers |
 
 ## 12. Validation and reviews
@@ -2394,21 +2777,26 @@ open before implementation. PIR + DXR and Red tests still gate code.
   Baseline/URI/Playwright migration changes include re-baseline notes in slice
   docs and S20 changelog.
 - **Pre-implementation:** PIR + DXR over proposal/specs/design/tasks; D1–D10
-  and D10b were decided by the user on 2026-12-19 and recorded; fold blockers
-  before code. Each slice may run a focused PIR/DXR check if its scope changes.
+  and D10b were decided by the user on 2026-12-19 and D11 on 2026-12-22 and
+  recorded; fold blockers before code. Each slice may run a focused PIR/DXR
+  check if its scope changes.
 - **Post-implementation reviews:** standard SCR, CR, DAR, STR per code slice;
   SEC for input/output/path/HTML/CI/PDF/email/workflow changes; UXR for report
   shell/email/PDF UI/layout; ILA for new en/de catalog text; CMP for
-  user-facing report features; PCA for the display-URI hot path and periodic
-  large-report/report-bundle checkpoints (S1/S4/S9/S14, plus the repo counter
-  every third merged code change; slices between checkpoints record why PCA is
-  not required); PSA whenever agent-facing guidance or the agent snippet is
-  materially changed (S2 exit-code/gate snippet update, S12 full snippet/docs
-  refresh, S20 release snippet; any other slice touching the snippet);
+  user-facing report features; PCA for the display-URI hot path, S23 source
+  read path/bundle and periodic large-report/report-bundle checkpoints
+  (S1/S4/S9/S14/S23, plus the repo counter every third merged code change;
+  S22 PCA advisory and required if a parser hot-path bug is fixed; slices
+  between checkpoints record why PCA is not required); PSA whenever
+  agent-facing guidance or the agent snippet is materially changed (S2
+  exit-code/gate snippet update, S12 full snippet/docs refresh, S20 release
+  snippet; any other slice touching the snippet);
   MKT before release (and docs cleanup). Reviewers are blind (spec + diff only);
   a failing review spawns a separate fixer, then re-run gate and affected
   reviewers; no finding is silently dropped (fix, issue, or backlog decision
-  with trigger).
+  with trigger). S23 additionally verifies CodeQL alert states via read-only
+  API after push before closing findings; S20 records live attestation
+  verification only after explicit per-version release approval.
 - **Docs/contracts:** update `AGENT-INTERFACE.md`, `AGENT-SNIPPET.md`, `CI.md`,
   `ARCHITECTURE.md`, `LIMITATIONS.md`, `I18N.md`, `EMAIL.md`, `PDF.md`,
   `PLAYWRIGHT-JSON.md`, `SECURITY.md`, `README.md`, `llms.txt`/`docs/README.md`
@@ -2418,7 +2806,8 @@ open before implementation. PIR + DXR and Red tests still gate code.
   capabilities pins, report-surface/parity pins) are updated intentionally in
   the slice that changes them.
 - **Gate before handover/merge:** `npm run hygiene`, `npm run check`,
-  `npm run test:e2e`, `npm run package:check`; packed tarball smoke; host rows;
-  no generated artifacts/local paths/secrets; every slice committed with
-  conventional reference to this change; no worker tags, stages, publishes,
-  closes issues or archives; coordinator archives after user approval.
+  `npm run test:e2e`, `npm run package:check`, strict OpenSpec validation;
+  packed tarball smoke; host rows; no generated artifacts/local paths/secrets;
+  every slice committed with conventional reference to this change; no worker
+  tags, stages, publishes, closes issues or archives; coordinator archives after
+  user approval.

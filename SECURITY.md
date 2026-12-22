@@ -147,28 +147,29 @@ advanced workflow run `50934069483` on commit `3e815ed` succeeded (Analyze job
 earlier run `50931169267` on `d712cdc` had failed SARIF processing while
 default setup was still enabled.
 
-Code-scanning alert state (GitHub API, 2026-12-22; 32 open total):
+CodeQL alert state (GitHub API, 2026-12-22 snapshot; 32 open CodeQL alerts):
 
 - **Inherited default-setup alerts (#1/#3/#6).** #1 (SVG logo ReDoS) is fixed,
   verified fixed on 2026-12-20 by S7. #3 (`js/bad-tag-filter`, warning, security
   severity high; `inlineScriptHashes` end-tag regex in `src/render/chunks.ts:32`)
   is open until S21. #6 (`js/bad-tag-filter`, warning, security severity high,
   at `test/baseline-s4-helpers.ts:52`, created 2026-12-19) is an open test-only
-  finding, to be dismissed as used-in-tests or fixed alongside S21 (S21's `src`
-  change does not fix it). #2/#4/#5 were dismissed as test-only.
+  finding scheduled for fix in S23's test helper (S21's `src` change does not
+  fix it). #2/#4/#5 were dismissed as test-only.
 - **Advanced-run alerts (#7–#36).** Created 2026-12-22T00:23:08Z by the first
   successful advanced run `50934069483` on `3e815ed`
   (`analysis_key: .github/workflows/codeql.yml:analyze`, `security-and-quality`
-  suite). All are open; none are fixed or dismissed yet.
+  suite). All are open; S23 schedules the fixes below and golden-fixture
+  dismissals only after explicit user approval; none are fixed or dismissed yet.
   - **Source #12–#13:** `js/file-system-race` (warning, security severity high,
     CWE-367) at `src/compat/options.ts:183` (#12) and `src/input/load.ts:152`
-    (#13); triaged as open trigger-gated follow-up B-095 in `docs/BACKLOG.md`.
+    (#13); scheduled in S23 as B-095 in `docs/BACKLOG.md`.
   - **Scripts #7–#11:** `js/insecure-temporary-file` (warning, security severity
     high, CWE-377/378) at `scripts/bench-compare-contract.mjs:601` (#7), `:602`
     (#8) and `:722` (#9); `js/file-system-race` (warning, security severity
     high, CWE-367) at `scripts/bench-compare.mjs:249` (#10) and
-    `scripts/stress.mjs:328` (#11); triaged as open trigger-gated follow-up
-    B-096 in `docs/BACKLOG.md`.
+    `scripts/stress.mjs:328` (#11); scheduled in S23 as B-096 in
+    `docs/BACKLOG.md`.
   - **Tests/fixtures #14–#36 (23 open):** #14–#23 `js/file-system-race`
     (warning, security severity high) in `test/cli-baseline.test.ts:112`,
     `test/cli-index.test.ts:926`, `test/compat-cjs.test.ts:298`, `:304`,
@@ -183,8 +184,15 @@ Code-scanning alert state (GitHub API, 2026-12-22; 32 open total):
     `test/e2e/parity-metadata.spec.ts:208`; #35–#36
     `js/automatic-semicolon-insertion` (note) in `minimal.html:12` (#35) and
     `attachments-presentation.html:43` (#36). These are open test/fixture
-    findings tracked as B-097, candidates for dismiss-as-used-in-tests or fix
-    alongside the next maintenance/security pass; no API dismissals were made.
+    findings tracked as B-097 and scheduled in S23: #14–#23/#34 are fixed in
+    test code, #6 is fixed in the test helper, and the 12 golden-fixture alerts
+    #24–#33/#35–#36 are dismissed as `used in tests` only after explicit user
+    approval; golden fixtures are not edited and no API dismissals were made.
+
+Separately, Scorecard SARIF uploads added 11 open Scorecard code-scanning
+alerts #37–#47 (created 2026-12-22T12:17:23Z: BranchProtection,
+PinnedDependencies ×6, Fuzzing, Maintained, CodeReview, CIIBestPractices).
+They are Scorecard findings, not CodeQL or B-097 findings.
 
 ## OpenSSF Scorecard
 

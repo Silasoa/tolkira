@@ -1,0 +1,125 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Property-test input parsers with bounded deterministic runs
+
+The repository SHALL use exact devDependencies `fast-check` `4.11.1` and
+`@fast-check/vitest` `0.6.2` (dev-only; no runtime/bundle change) to
+property-test the legacy JSON, Messages NDJSON, JUnit XML and Playwright JSON
+parsers with fixed seeds, bounded runs/sizes/depth and explicit timeouts. Each
+property SHALL assert normal return or ordinary-`Error` rejection (never hang,
+crash, non-Error or unbounded allocation) and determinism; failing properties
+SHALL NOT be deleted, skipped or weakened.
+
+#### Scenario: Four parsers have bounded deterministic properties
+
+- **WHEN** the property suite runs for legacy JSON, Messages NDJSON, JUnit XML
+  and Playwright JSON
+- **THEN** each parser either returns the documented envelope/result shape or
+  rejects with an ordinary `Error` carrying its existing prefix
+- **AND** malformed/adversarial generated inputs (bad types, wrong nesting,
+  nulls, extreme numbers, controls, lone surrogates, huge entities/attributes,
+  malformed tags/NDJSON lines, empty/oversized documents within bounds, unknown
+  envelope/fields) never throw a non-Error, hang or crash the process
+- **AND** repeated runs with the same seed and input are deterministic
+- **AND** Playwright property inputs do not read filesystem attachments
+  (`allowedRoots: []`, inline-only attachments) and use a fixed source/idPrefix
+
+#### Scenario: Bounded CI cost and failure replay
+
+- **WHEN** `npm run check` runs the property suite under coverage on CI
+- **THEN** the suite has a fixed seed per property, bounded runs/sizes and a
+  per-test timeout, and adds no unbounded wall-clock test
+- **AND** a failing counterexample includes its seed/path and is added as a
+  narrowed deterministic regression (or fixture) without loosening the property
+
+### Requirement: Preserve default outputs for parser property tests
+
+Property tests SHALL NOT change default output bytes, fixtures or bundles; the
+packed tarball SHALL keep 100 entries with only `package.json` metadata changed.
+Real parser bugs discovered SHALL be fixed in the same or next cycle with a
+narrowed deterministic regression, and any valid-input behavior change SHALL be
+documented with affected host rows or an approved exception.
+
+#### Scenario: No product/runtime change for valid inputs
+
+- **WHEN** the dependency change and property tests land without a discovered
+  product bug
+- **THEN** no `src/` file changes, bundles are byte-identical, `THIRD-PARTY-
+  NOTICES.md` is unchanged and existing fixture/report/summary/CI bytes stay
+  unchanged
+- **AND** if a real parser bug is fixed, its behavior change and re-pinned
+  tests are documented in the same/next cycle and the input-adapter host rows
+  are scheduled or an approved written exception is recorded
+
+### Requirement: Keep test filesystem probes shared
+
+Filesystem capability probes and silent skip guards SHALL be hoisted into one
+shared test helper without weakening skip conditions. `isContained` SHALL have
+a scoped `node:fs` spy test pinning zero filesystem calls without mocking the
+module under test. The history reader's accepted at-cap boundary SHALL remain
+pinned by the existing `test/history-window.test.ts:486-503` row without
+adding a duplicate.
+
+#### Scenario: Shared probes preserve skip guards
+
+- **WHEN** the baseline/sidecar reader, path-identity, output-scan, compat,
+  cli-plan-paths and logo S7 probe copies use one shared helper
+- **THEN** each suite keeps its existing skip condition and skip behavior
+- **AND** all affected suites remain green
+
+#### Scenario: `isContained` performs zero filesystem I/O
+
+- **WHEN** the scoped `node:fs` and `node:fs/promises` spies wrap the actual
+  functions around an `isContained` call
+- **THEN** `realpathSync`, `stat` and `realpath` are not invoked by
+  `isContained`
+- **AND** the module under test is not mocked and all existing table rows stay
+  intact
+
+#### Scenario: History cap boundary is pinned by the existing row
+
+- **WHEN** the history reader's accepted at-cap boundary is reviewed in S23
+- **THEN** `test/history-window.test.ts:486-503` is confirmed to pin the
+  accepted exact `HISTORY_MAX_BYTES` (1,048,576) side and the rejected +1 side
+- **AND** B-086 is reconciled against that existing row without adding a
+  duplicate accepted-at-cap row or weakening the boundary assertions
+
+### Requirement: Record CodeQL test and fixture dispositions explicitly
+
+CodeQL test/fixture findings SHALL be fixed or dismissed only with explicit
+recorded dispositions and explicit user approval before any API dismissal.
+Golden HTML fixtures SHALL NOT be edited to silence code scanning; no CodeQL
+settings or `paths-ignore` changes SHALL be made.
+
+#### Scenario: CodeQL dispositions require explicit approval
+
+- **WHEN** S23 fixes or dismisses CodeQL test/fixture findings
+- **THEN** #14–#23 and #34 are fixed in test code, and #6 is fixed in the test
+  helper (not dismissed)
+- **AND** golden-fixture alerts #24–#33 and #35–#36 are dismissed as
+  `used in tests` only after explicit user approval of the alert list, reason
+  and comment, with each disposition recorded
+- **AND** no CodeQL settings or `paths-ignore` changes are made and no golden
+  HTML fixture is edited
+
+### Requirement: Keep development scripts free of unsafe temp writes and path races
+
+Local developer scripts SHALL create fixture/runner files with exclusive
+creation and owner-only modes (or `mkdtemp`), SHALL serve/read benchmark and
+stress outputs through opened handles rather than check-then-read path pairs,
+and SHALL have targeted tests/probes. They are not published runtime code; no
+product bundle or runtime dependency changes.
+
+#### Scenario: Secure fixture/runner creation and handle-based reads
+
+- **WHEN** `scripts/bench-compare-contract.mjs` prepares fixtures and runners
+  and `scripts/bench-compare.mjs`/`scripts/stress.mjs` serve or read outputs
+- **THEN** fixture/runner creation is exclusive with mode `0600` on POSIX (or
+  uses `mkdtemp`) and reruns do not follow pre-existing symlinks while writing
+  identical bytes
+- **AND** static-file serving and stress output reading use one opened handle
+  or buffer rather than a `stat` followed by a separate path read
+- **AND** targeted tests and smoke probes pass without changing product
+  bundles or runtime dependencies

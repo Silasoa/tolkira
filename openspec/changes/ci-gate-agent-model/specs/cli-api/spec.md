@@ -645,6 +645,23 @@ The CLI SHALL accept `--slowest <n>`, strict positive decimal 1-50, requiring `-
 - **WHEN** the API receives an invalid `slowest`
 - **THEN** it rejects with a clear error before rendering
 
+### Requirement: Flatten history read-error detail
+
+`readHistory`'s `Cannot read history file <file>: <detail>` error SHALL apply
+`oneLine` to both the file name and the underlying I/O detail, so control
+characters from an attacker-chosen path cannot echo into the message. The
+changed flattened message is explicitly accepted; other history validation
+and write messages stay unchanged.
+
+#### Scenario: History read error has no raw control characters
+
+- **WHEN** a history read fails with an I/O error whose path contains control
+  characters or line breaks
+- **THEN** the thrown message contains no raw control characters
+  (`oneLine(detail)`), names the file, and no file is rewritten
+- **AND** existing message tests except this explicit flattening stay
+  unchanged
+
 ## MODIFIED Requirements
 
 ### Requirement: Use stable exit codes

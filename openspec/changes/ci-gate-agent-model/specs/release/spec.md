@@ -46,23 +46,31 @@ The repository SHALL commit `.github/workflows/codeql.yml` as its advanced confi
 
 ### Requirement: Document the open code-scanning alert inventory
 
-Documentation SHALL record the complete open code-scanning alert inventory (32 open on 2026-12-22), separating inherited default-setup alerts from advanced-run alerts, with group dispositions and no claim that unfixed alerts are resolved.
+Documentation SHALL separate 32 open CodeQL alerts (2026-12-22 snapshot:
+inherited default-setup #1/#3/#6 and advanced-run #7–#36) from 11 open
+Scorecard code-scanning alerts #37–#47 created by Scorecard SARIF uploads
+(2026-12-22T12:17:23Z), which are not CodeQL or B-097 findings. It SHALL
+record group dispositions without claiming unfixed alerts are resolved.
 
 #### Scenario: Open alert inventory documented and scoped
 
 - **WHEN** the CodeQL documentation is reviewed after advanced run
   `50934069483` on `3e815ed`
 - **THEN** inherited default-setup alerts #1/#3/#6 are separated from
-  advanced-run alerts #7–#36: #1 (logo ReDoS) fixed by S7 (verified fixed
-  2026-12-20); #3 (CSP script end-tag parser, `src/render/chunks.ts:32`) open
-  until S21; #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`) open
-  test-only to dismiss as used-in-tests or fix alongside S21 (not fixed by
-  S21's `src` change); #2/#4/#5 dismissed test-only
-- **AND** advanced-run #7–#36 (created 2026-12-22T00:23:08Z, `security-and-quality`
-  suite) are recorded as open trigger-gated follow-ups: source #12/#13 triaged
-  to B-095, scripts #7–#11 to B-096, and tests/fixtures #14–#36 (23 findings)
-  to B-097 as candidates for dismiss-as-used-in-tests or the next
-  maintenance/security pass, none fixed or dismissed
+  advanced-run alerts #7–#36, and the separate 11 Scorecard code-scanning
+  alerts #37–#47 are listed as Scorecard findings, not CodeQL/B-097 findings
+- **AND** inherited #1 (logo ReDoS) is fixed by S7 (verified fixed 2026-12-20);
+  #3 (CSP script end-tag parser, `src/render/chunks.ts:32`) is open until S21;
+  #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`) is open test-only
+  and scheduled for fix in S23 (not fixed by S21's `src` change); #2/#4/#5 are
+  dismissed test-only
+- **AND** advanced-run #7–#36 (created 2026-12-22T00:23:08Z,
+  `security-and-quality` suite) are recorded as open follow-ups scheduled in
+  S23: source #12/#13 to B-095, scripts #7–#11 to B-096, and tests/fixtures
+  #14–#36 (23 findings) to B-097 with #14–#23/#34 fixed in test code, #6 fixed
+  in the test helper, and golden-fixture #24–#33/#35–#36 pending explicit user
+  approval before any `used in tests` API dismissal; none fixed or dismissed
+  yet
 
 ### Requirement: Publish OpenSSF Scorecard results publicly
 
@@ -124,9 +132,64 @@ the Branch-Protection finding is documented.
 - **AND** all workflow files are covered by the pin/checkout/permission/secret
   tests and by actionlint/zizmor
 
+### Requirement: Attest release assets with a pinned action
+
+Every approved release SHALL create SLSA build provenance attestations for the
+checked tarball and CycloneDX SBOM with a pinned `actions/attest` action in a
+separate non-build `attest` job using job-scoped `id-token: write` and
+`attestations: write` (plus `artifact-metadata: write` only if
+upstream-verified required). The job SHALL verify the tarball digest, produce
+Sigstore bundle files and upload them for Release attachment after maintainer
+approval.
+
+#### Scenario: Tag release run attests tarball and SBOM
+
+- **WHEN** the release workflow runs on an approved `v*` tag
+- **THEN** the `attest` job waits on `package` and downloads `tolkira-release`
+  and `tolkira-sbom` from the same run
+- **AND** it verifies the tarball SHA-256 against the package job output
+- **AND** it runs pinned `actions/attest` for both the tarball and SBOM and
+  uploads the resulting Sigstore bundle file(s) as `tolkira-provenance`
+- **AND** the job has no checkout, `npm ci`, build, pack, `NPM_TOKEN` or
+  secrets, and only the verified minimal permissions
+- **AND** the workflow does not create/tag/publish a GitHub Release or npm
+  package from the attest job
+
+#### Scenario: Verification and post-approval attachment
+
+- **WHEN** the maintainer approves the staged npm package and creates/publishes
+  the GitHub Release for 0.9.0
+- **THEN** the release assets include the checked tarball, `.sha256`, SBOM and
+  the Sigstore bundle file(s)
+- **AND** docs give `gh attestation verify tolkira-<version>.tgz --repo
+  Silasoa/tolkira` and the `--bundle` offline variant for both assets
+- **AND** live attestation/verification is recorded after the approved release,
+  never by creating a tag or release early
+- **AND** no older release is retroactively signed or altered
+
+### Requirement: Document release verification and immutability gates
+
+Documentation SHALL give online/offline `gh attestation verify` commands, state
+that older releases are not retroactively signed, and state that no tag,
+release, stage or publish occurs without explicit per-version user approval.
+The repository immutable-release setting SHALL be read back (`enabled: false`
+on 2026-12-22) and enabling it SHALL require explicit user approval for new
+releases only. Scorecard Signed-Releases improvement SHALL be documented as
+gradual over the last five releases.
+
+#### Scenario: Immutable releases are a separately approved setting
+
+- **WHEN** S20 prepares the release
+- **THEN** the repository immutable-release setting is read back and recorded
+  (2026-12-22: `enabled: false`, `enforced_by_owner: false`)
+- **AND** enabling it requires explicit user approval and applies only to new
+  releases published after enablement; no retroactive change is made
+- **AND** Scorecard Signed-Releases documentation states improvement is
+  gradual over the last five releases and does not promise an immediate score
+
 ### Requirement: Cover every workflow in workflow contract tests
 
-Workflow tests SHALL scan every YAML workflow under `.github/workflows/` for 40-hex action pins with version comments, `persist-credentials: false` on checkouts, least-privilege top-level permissions and approved token/secret scopes only (`NPM_TOKEN` only in release publish; `id-token: write` only in release publish and Scorecard jobs). New security workflows SHALL test triggers/jobs/permissions; existing release gate/package/digest/SBOM/publish isolation tests SHALL stay green.
+Workflow tests SHALL scan every YAML workflow for 40-hex action pins with version comments, `persist-credentials: false`, least-privilege top-level permissions and approved token/secret scopes only (`NPM_TOKEN` only release publish; `id-token: write` only release publish, release attest and Scorecard analysis; `attestations: write` and optional `artifact-metadata: write` only release attest). Release attest isolation tests SHALL be added and existing release workflow tests SHALL stay green.
 
 #### Scenario: New workflow drift fails tests
 
@@ -141,25 +204,36 @@ Workflow tests SHALL scan every YAML workflow under `.github/workflows/` for 40-
 - **WHEN** workflow contract tests scan every workflow for secrets and token
   permissions
 - **THEN** only the release publish job references `NPM_TOKEN`/secrets and
-  receives `id-token: write`
+  receives `NPM_TOKEN`
 - **AND** the Scorecard analysis job receives `id-token: write` solely for
   public result publishing and has no secrets
-- **AND** every other workflow/job has no `id-token: write` or secret reference
+- **AND** the release attest job receives job-scoped `id-token: write` and
+  `attestations: write` (plus `artifact-metadata: write` only if
+  upstream-verified required), has no secrets or `NPM_TOKEN`, and has no
+  checkout/build steps
+- **AND** every other workflow/job has no `id-token: write`,
+  `attestations: write` or secret reference
 
 #### Scenario: Release workflow contract preserved
 
 - **WHEN** the release workflow is inspected after adding the security
-  workflows
-- **THEN** its Linux/macOS gates, package/publish job split, digest
-  verification, SBOM/signature checks and `id-token: write` scope in publish
-  are unchanged
+  workflows and release attestation
+- **THEN** its Linux/macOS gates, package/publish/attest job split, digest
+  verification, SBOM/signature checks and token scopes in publish and attest
+  are unchanged from the approved contract
 - **AND** all existing release workflow tests pass
 
 ## MODIFIED Requirements
 
 ### Requirement: Pin and lint the workflow dependencies
 
-Every `uses:` in a workflow SHALL reference a 40-hex commit with a version comment. Dependabot SHALL keep the pins current with a cooldown of at least seven days. CI SHALL run actionlint and zizmor; a finding SHALL fail the job unless it has a written suppression reason. Checkouts SHALL set `persist-credentials: false`, `id-token: write` SHALL be scoped only to the release publish and Scorecard analysis jobs, and the release workflow SHALL NOT restore a package-manager cache.
+Every `uses:` SHALL reference a 40-hex commit with a version comment.
+Dependabot SHALL keep pins current with a seven-day cooldown. CI SHALL run
+actionlint and zizmor; findings SHALL fail without a written reason. Checkouts
+SHALL set `persist-credentials: false`; `id-token: write` SHALL appear only in
+release publish, release attest and Scorecard analysis; `attestations: write`
+(and `artifact-metadata: write` if verified required) only in release attest;
+no package-manager cache in release.
 
 #### Scenario: An unpinned action fails the config test
 
@@ -182,14 +256,23 @@ Every `uses:` in a workflow SHALL reference a 40-hex commit with a version comme
 #### Scenario: Approved workflow token scopes
 
 - **WHEN** all workflows are scanned for secrets and token permissions
-- **THEN** `id-token: write` appears only in the release publish job and the
-  Scorecard analysis job
+- **THEN** `id-token: write` appears only in the release publish job, the
+  release attest job and the Scorecard analysis job
+- **AND** `attestations: write` (and `artifact-metadata: write` only if
+  upstream-verified required) appears only in the release attest job
 - **AND** only the release publish job references `NPM_TOKEN` or other secrets
-- **AND** the Scorecard analysis job has no npm token or secrets
+- **AND** the Scorecard analysis and release attest jobs have no npm token or
+  secrets
 
 ### Requirement: Keep the npm token out of the build job
 
-Only the release `publish` job SHALL map `NPM_TOKEN`; `id-token: write` SHALL be allowed only in the release `publish` job and the Scorecard analysis job. The `package` job SHALL run with `contents: read`, SHALL NOT receive the npm token or `id-token: write`, and SHALL be the only release-workflow job that checks out the repository, installs dependencies, builds, packs or smokes the package. The `publish` job SHALL reference the `release` environment.
+Only the release `publish` job SHALL map `NPM_TOKEN`; `id-token: write` SHALL
+be allowed only in release `publish`, release `attest` and Scorecard analysis.
+The `package` job SHALL run with `contents: read`, receive no npm token,
+`id-token: write` or `attestations: write`, and be the only release job that
+checks out, installs, builds, packs or smokes. The `attest` job SHALL be
+non-build with no secrets and download only same-run artifacts; `publish`
+SHALL reference the `release` environment.
 
 #### Scenario: The token-bearing job has no build inputs
 
@@ -198,14 +281,26 @@ Only the release `publish` job SHALL map `NPM_TOKEN`; `id-token: write` SHALL be
   check, smoke, signature check or SBOM step
 - **AND** it downloads the `tolkira-release` artifact and verifies its digest
 - **AND** it is the only job with `NPM_TOKEN`
-- **AND** `id-token: write` appears only in this publish job and the Scorecard
-  analysis job
+- **AND** `id-token: write` appears only in the publish job, the attest job and
+  the Scorecard analysis job
 
 #### Scenario: The package job cannot deploy
 
 - **WHEN** the `package` job is inspected
 - **THEN** its permissions are `contents: read` only
-- **AND** it does not reference `secrets.NPM_TOKEN` or `id-token: write`
+- **AND** it does not reference `secrets.NPM_TOKEN`, `id-token: write` or
+  `attestations: write`
+
+#### Scenario: The attest job has no build inputs
+
+- **WHEN** the `attest` job is inspected
+- **THEN** it has no checkout, `npm ci`, build, pack, `NPM_TOKEN` or secrets
+- **AND** it downloads the same-run `tolkira-release` and `tolkira-sbom`
+  artifacts, verifies the tarball digest and runs only the pinned attestation
+  action(s)
+- **AND** it holds job-scoped `id-token: write` and `attestations: write` (plus
+  `artifact-metadata: write` only if upstream-verified required)
+- **AND** it does not create a GitHub Release or publish a package
 
 #### Scenario: The Scorecard job has no npm token or secrets
 
