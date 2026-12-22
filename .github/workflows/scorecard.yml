@@ -23,8 +23,8 @@ jobs:
     if: ${{ github.event.repository.default_branch == github.ref_name }}
     permissions:
       contents: read
-      security-events: write
-      id-token: write
+      security-events: write # upload results.sarif to code scanning
+      id-token: write # OIDC token for public Scorecard publishing
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
