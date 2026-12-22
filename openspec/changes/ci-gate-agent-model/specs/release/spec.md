@@ -4,7 +4,7 @@
 
 ### Requirement: Use CodeQL advanced configuration for JavaScript/TypeScript and Actions
 
-The repository SHALL use a committed `.github/workflows/codeql.yml` CodeQL advanced configuration (not default setup) for `javascript-typescript` and `actions`, with the strongest supported built-in query suite, buildless extraction (the default `none`, omitting the single-language-only explicit `build-mode` input on the combined-language job), push/PR/weekly/dispatch triggers, least-privilege permissions, verified SHA pins and documented admin switch to disable default setup. Default setup SHALL be disabled and verified (`state: not-configured`, verified 2026-12-22) and an advanced workflow run SHALL succeed with SARIF uploaded. The weekly schedule overrides B-073 and S20 updates it; alert #1 is fixed by S7 (verified fixed 2026-12-20), alert #3 remains open until S21, and alert #6 is an open test-only finding to dismiss as used-in-tests or fix alongside S21 (not fixed by S21's `src` change).
+The repository SHALL commit `.github/workflows/codeql.yml` as its advanced configuration for `javascript-typescript` and `actions`: strongest query suite, buildless extraction (default `none`; no `build-mode` on the combined-language job), push/PR/weekly/dispatch, least-privilege permissions and SHA pins. Default setup SHALL be disabled (`state: not-configured`, verified 2026-12-22), an advanced run SHALL succeed with SARIF uploaded, and the weekly schedule overrides B-073 (S20 updates it).
 
 #### Scenario: Advanced CodeQL workflow triggers, languages and permissions
 
@@ -22,7 +22,7 @@ The repository SHALL use a committed `.github/workflows/codeql.yml` CodeQL advan
 - **AND** it contains no `pull_request_target`, secret reference or
   `id-token: write`
 
-#### Scenario: Default setup disabled and alert state
+#### Scenario: Default setup disabled
 
 - **WHEN** the advanced workflow lands and the default-setup admin switch is
   recorded
@@ -30,11 +30,6 @@ The repository SHALL use a committed `.github/workflows/codeql.yml` CodeQL advan
   GitHub settings/API and records the verified disabled state (`state:
   not-configured`, verified 2026-12-22) and the green advanced workflow run
   with SARIF uploaded (`50934069483` on `3e815ed`)
-- **AND** alert #1 (logo ReDoS) is documented as fixed by S7 (verified fixed
-  2026-12-20), alert #3 (CSP script end-tag parser) as open until S21, and
-  alert #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`) as open
-  test-only to dismiss as used-in-tests or fix alongside S21 (not fixed by
-  S21's `src` change)
 - **AND** no upstream action SHA/version is guessed; pins are verified at
   implementation time
 
@@ -48,6 +43,26 @@ The repository SHALL use a committed `.github/workflows/codeql.yml` CodeQL advan
   and concurrency
 - **AND** actionlint and zizmor pass without an unreasoned suppression
 - **AND** the weekly schedule override of B-073 is recorded and updated in S20
+
+### Requirement: Document the open code-scanning alert inventory
+
+Documentation SHALL record the complete open code-scanning alert inventory (32 open on 2026-12-22), separating inherited default-setup alerts from advanced-run alerts, with group dispositions and no claim that unfixed alerts are resolved.
+
+#### Scenario: Open alert inventory documented and scoped
+
+- **WHEN** the CodeQL documentation is reviewed after advanced run
+  `50934069483` on `3e815ed`
+- **THEN** inherited default-setup alerts #1/#3/#6 are separated from
+  advanced-run alerts #7–#36: #1 (logo ReDoS) fixed by S7 (verified fixed
+  2026-12-20); #3 (CSP script end-tag parser, `src/render/chunks.ts:32`) open
+  until S21; #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`) open
+  test-only to dismiss as used-in-tests or fix alongside S21 (not fixed by
+  S21's `src` change); #2/#4/#5 dismissed test-only
+- **AND** advanced-run #7–#36 (created 2026-12-22T00:23:08Z, `security-and-quality`
+  suite) are recorded as open trigger-gated follow-ups: source #12/#13 triaged
+  to B-095, scripts #7–#11 to B-096, and tests/fixtures #14–#36 (23 findings)
+  to B-097 as candidates for dismiss-as-used-in-tests or the next
+  maintenance/security pass, none fixed or dismissed
 
 ### Requirement: Publish OpenSSF Scorecard results publicly
 

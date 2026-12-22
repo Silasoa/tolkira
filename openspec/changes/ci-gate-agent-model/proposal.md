@@ -25,12 +25,23 @@ JavaScript/TypeScript and Actions, the strongest supported query suite and a
 weekly schedule; this explicitly overrides B-073's no-new-weekly-job preference
 for CodeQL. GitHub default setup is disabled (`state: not-configured`, verified
 2026-12-22) and advanced workflow run `50934069483` on `3e815ed` succeeded with
-SARIF uploaded (recorded in D8 and S20). CodeQL alert #1 (logo SVG ReDoS) is
-fixed by S7 (verified fixed 2026-12-20), #3 (inline-script CSP end-tag parser)
-remains open until S21, and #6 (`js/bad-tag-filter` at
-`test/baseline-s4-helpers.ts:52`) is an open test-only finding to dismiss as
-used-in-tests or fix alongside S21 (not fixed by S21's `src` change); alerts
-#2/#4/#5 were dismissed as test-only and need no code change. The user
+SARIF uploaded (recorded in D8 and S20). The open CodeQL alert inventory
+(GitHub API, 2026-12-22; 32 open total) separates inherited default-setup
+alerts #1/#3/#6 from advanced-run alerts #7–#36 (created 2026-12-22T00:23:08Z
+by run `50934069483` on `3e815ed`, `security-and-quality` suite). Inherited:
+#1 (logo SVG ReDoS) is fixed by S7 (verified fixed 2026-12-20), #3
+(inline-script CSP end-tag parser, `src/render/chunks.ts:32`) remains open
+until S21, and #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`) is
+an open test-only finding to dismiss as used-in-tests or fix alongside S21 (not
+fixed by S21's `src` change); #2/#4/#5 were dismissed as test-only and need no
+code change. Advanced run: source #12/#13 (`js/file-system-race`,
+`src/compat/options.ts:183`, `src/input/load.ts:152`) and scripts #7–#11
+(`js/insecure-temporary-file` #7–#9 in `scripts/bench-compare-contract.mjs`,
+`js/file-system-race` #10–#11 in `scripts/bench-compare.mjs`/`scripts/stress.mjs`)
+are open trigger-gated B-095/B-096 (not fixed); tests/fixtures #14–#36 (23
+findings) are open test/fixture findings in B-097, candidates for
+dismiss-as-used-in-tests or the next maintenance/security pass; no API
+dismissals made. The user
 finalized D1–D10 and D10b on 2026-12-19 (see Decisions below): Scorecard
 publishes results publicly, the index links the requested manifest, and filing
 the IR-reviewed meta-issue before code is approved.
@@ -238,12 +249,21 @@ and gates so each can be implemented, committed and reviewed independently.
   setup and advanced configuration cannot coexist; the admin switch disabled
   default setup via the API (`state: not-configured`, verified 2026-12-22), and
   advanced workflow run `50934069483` on `3e815ed` succeeded with SARIF
-  uploaded. Alert #1 (logo SVG ReDoS) is fixed by S7 (verified fixed
-  2026-12-20), #3 (`js/bad-tag-filter`, `src/render/chunks.ts`) remains open
-  until S21, and #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`)
-  is an open test-only finding to dismiss as used-in-tests or fix alongside S21
-  (not fixed by S21's `src` change). The weekly schedule is an explicit
-  override of B-073's no-new-weekly-job preference and S20 updates B-073.
+  uploaded. Open alert inventory (32 open on 2026-12-22) separates inherited
+  default-setup alerts #1/#3/#6 from advanced-run alerts #7–#36 (run
+  `50934069483` on `3e815ed`, `security-and-quality`). Inherited: #1 (logo SVG
+  ReDoS) is fixed by S7 (verified fixed 2026-12-20), #3 (`js/bad-tag-filter`,
+  `src/render/chunks.ts:32`) remains open until S21, and #6
+  (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`) is an open test-only
+  finding to dismiss as used-in-tests or fix alongside S21 (not fixed by S21's
+  `src` change); #2/#4/#5 dismissed test-only. Advanced run: source #12/#13
+  (`src/compat/options.ts:183`, `src/input/load.ts:152`) triaged to open
+  trigger-gated B-095, scripts #7–#11 (`scripts/bench-compare-contract.mjs`,
+  `scripts/bench-compare.mjs`, `scripts/stress.mjs`) to B-096, and tests/fixtures
+  #14–#36 (23 findings) to B-097 as open candidates for dismiss-as-used-in-tests
+  or the next maintenance/security pass (none fixed; no API dismissals). The
+  weekly schedule is an explicit override of B-073's no-new-weekly-job
+  preference and S20 updates B-073.
 - **S11 — OpenSSF Scorecard workflow (publishes results publicly).** Add a
   least-privilege Scorecard workflow on main push and `workflow_dispatch` only
   (no new repository weekly cron; B-073 preference kept), with
@@ -260,10 +280,12 @@ and gates so each can be implemented, committed and reviewed independently.
   `inlineScriptHashes` to parse HTML-compliant `</script` end tags (whitespace,
   attributes and appended `/`, case-insensitive) and not match `</scriptx>` or
   over-capture into a later script, with regression tests and unchanged CSP
-  bytes for existing reports. Alert #6 (`js/bad-tag-filter` at
-  `test/baseline-s4-helpers.ts:52`) is an open test-only finding to dismiss as
-  used-in-tests or fix alongside S21; S21's `src` change does not fix it.
-  Alerts #2/#4/#5 were dismissed as test-only and need no code change.
+  bytes for existing reports. Inherited default-setup alert #6
+  (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`) is an open test-only
+  finding to dismiss as used-in-tests or fix alongside S21; S21's `src` change
+  does not fix it (tracked in B-097); #2/#4/#5 were dismissed as test-only and
+  need no code change. Advanced-run alerts #7–#36 are separate open
+  trigger-gated follow-ups in B-095–B-097, not fixed by S21.
 - **Dependency-review-action decision:** deferred for 0.9.0 because no licence
   or dependency-diff policy has been approved; see Deferred below.
 
@@ -492,18 +514,23 @@ are written Red first.
    changed or the old stored display text, after re-normalisation, still
    differs from the current display text; old baseline fallbacks may still
    render stale user-name text until re-baselined with 0.9.0 (no automatic
-   migration); S21 fixes CSP script end-tag parsing. Alerts #2/#4/#5 dismissed as
-   test-only.
+   migration); S21 fixes CSP script end-tag parsing. Inherited #2/#4/#5
+   dismissed as test-only; inherited #6 test-only; advanced-run #7–#36 tracked
+   as open B-095–B-097 (not fixed).
 8. **D8 — Workflows (chosen):** CodeQL **advanced configuration** via committed
    `.github/workflows/codeql.yml` (`javascript-typescript` + `actions`,
    `security-and-quality` if supported else `security-extended`, push/PR/weekly
    schedule/dispatch, least privilege, verified SHA pins; GitHub default setup
    disabled via admin API switch, `state: not-configured` verified 2026-12-22,
    and advanced run `50934069483` on `3e815ed` succeeded with SARIF uploaded;
-   weekly schedule explicitly overrides B-073 and S20 updates B-073; alert #1
-   fixed by S7 (verified fixed 2026-12-20), #3 open until S21, #6 open test-only
-   to dismiss as used-in-tests or fix alongside S21, not fixed by S21's `src`
-   change). **Scorecard publishes results publicly**: `publish_results: true`
+   weekly schedule explicitly overrides B-073 and S20 updates B-073; open alert
+   inventory 32 total on 2026-12-22: inherited #1 fixed by S7 (verified fixed
+   2026-12-20), #3 open until S21, #6 open test-only to dismiss as
+   used-in-tests or fix alongside S21 (not fixed by S21's `src` change), #2/#4/#5
+   dismissed test-only; advanced-run #7–#36 source #12/#13 B-095, scripts
+   #7–#11 B-096, tests/fixtures #14–#36 B-097 all open trigger-gated follow-ups,
+   none fixed or dismissed). **Scorecard publishes results publicly**:
+   `publish_results: true`
    and job-scoped `id-token: write` for the OpenSSF Scorecard API/badge, on
    push to main + `workflow_dispatch` only (no new weekly repo cron, honouring
    B-073; upstream `workflow_dispatch` experimental behavior verified and

@@ -39,13 +39,24 @@ product shape is:
   the admin API (`state: not-configured`, verified 2026-12-22) and advanced
   run `50934069483` on `3e815ed` succeeded with SARIF uploaded (earlier run
   `50931169267` on `d712cdc` failed SARIF processing while default setup was
-  enabled). CodeQL alert #1 (SVG regex ReDoS in `src/cli/logo.ts`) is fixed by
-  S7 (verified fixed 2026-12-20); #3 (`inlineScriptHashes` end-tag regex in
-  `src/render/chunks.ts`) remains open until S21; #6 (`js/bad-tag-filter` at
-  `test/baseline-s4-helpers.ts:52`, created 2026-12-19) is an open test-only
-  finding to dismiss as used-in-tests or fix alongside S21 (not fixed by S21's
-  `src` change); alerts #2/#4/#5 were dismissed as test-only findings (no code
-  change).
+  enabled). Open CodeQL alert inventory (GitHub API, 2026-12-22; 32 open total)
+  separates inherited default-setup alerts #1/#3/#6 from advanced-run alerts
+  #7–#36 (created 2026-12-22T00:23:08Z by run `50934069483` on `3e815ed`,
+  `security-and-quality` suite). Inherited: #1 (SVG regex ReDoS in
+  `src/cli/logo.ts`) is fixed by S7 (verified fixed 2026-12-20); #3
+  (`js/bad-tag-filter`, security severity high, `inlineScriptHashes` end-tag
+  regex in `src/render/chunks.ts:32`) remains open until S21; #6
+  (`js/bad-tag-filter`, `test/baseline-s4-helpers.ts:52`, created 2026-12-19) is
+  an open test-only finding to dismiss as used-in-tests or fix alongside S21
+  (not fixed by S21's `src` change); #2/#4/#5 were dismissed as test-only
+  findings (no code change). Advanced run: source #12/#13
+  (`js/file-system-race`, high, `src/compat/options.ts:183`,
+  `src/input/load.ts:152`) and scripts #7–#11 (`js/insecure-temporary-file`
+  #7–#9 in `scripts/bench-compare-contract.mjs`, `js/file-system-race` #10–#11
+  in `scripts/bench-compare.mjs`/`scripts/stress.mjs`) are open trigger-gated
+  B-095/B-096 (not fixed); tests/fixtures #14–#36 (23 findings) are open
+  test/fixture findings in B-097, candidates for dismiss-as-used-in-tests or the
+  next maintenance/security pass; no API dismissals made.
 
 The bundle in this change is intentionally sliced. Each slice below can be one
 or more small commits with its own Red tests, implementation, docs and
@@ -1708,14 +1719,26 @@ coexist: the user approved the admin API switch, `PATCH
 not-configured` on 2026-12-22 (`updated_at: null`; previous language/action
 fields retained). Advanced workflow run `50934069483` on `3e815ed` succeeded
 (Analyze job 2m24s, SARIF uploaded); the prior run `50931169267` on `d712cdc`
-failed SARIF processing while default setup was enabled. CodeQL alert #1 (SVG
-logo regex ReDoS) is fixed by S7 (verified fixed 2026-12-20), #3
-(`inlineScriptHashes` end-tag regex in `src/render/chunks.ts`) remains open
-until S21, and #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`,
+failed SARIF processing while default setup was enabled. Open CodeQL alert
+inventory (GitHub API, 2026-12-22; 32 open total) separates inherited
+default-setup alerts #1/#3/#6 from advanced-run alerts #7–#36 (created
+2026-12-22T00:23:08Z by run `50934069483` on `3e815ed`, `security-and-quality`
+suite). Inherited: #1 (SVG logo regex ReDoS) is fixed by S7 (verified fixed
+2026-12-20); #3 (`js/bad-tag-filter`, security severity high,
+`inlineScriptHashes` end-tag regex in `src/render/chunks.ts:32`) remains open
+until S21; #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`,
 created 2026-12-19) is an open test-only finding to dismiss as used-in-tests or
-fix alongside S21 (not fixed by S21's `src` change). No upstream action SHA or
-version is invented here; exact SHAs and version comments are verified against
-upstream releases at implementation time.
+fix alongside S21 (not fixed by S21's `src` change); #2/#4/#5 dismissed
+test-only. Advanced run: source #12/#13 (`js/file-system-race`, high,
+`src/compat/options.ts:183`, `src/input/load.ts:152`) and scripts #7–#11
+(`js/insecure-temporary-file` #7–#9 `scripts/bench-compare-contract.mjs:601/602/722`,
+`js/file-system-race` #10–#11 `scripts/bench-compare.mjs:249`/`scripts/stress.mjs:328`)
+are open trigger-gated B-095/B-096 (not fixed); tests/fixtures #14–#36 (23
+findings) are open test/fixture findings in B-097, candidates for
+dismiss-as-used-in-tests or the next maintenance/security pass; no API
+dismissals made. No upstream action SHA or version is invented here; exact SHAs
+and version comments are verified against upstream releases at implementation
+time.
 
 Add `.github/workflows/codeql.yml` (name `CodeQL`):
 
@@ -1750,11 +1773,18 @@ Add `.github/workflows/codeql.yml` (name `CodeQL`):
   `CONTRIBUTING.md`/`docs/ARCHITECTURE.md`/`SECURITY.md` describe advanced
   configuration, the default-setup disable switch and verified disabled state,
   the B-073 schedule override and where alerts appear.
-- CodeQL alert disposition: #1 fixed in S7 (verified fixed 2026-12-20), #3 open
-  until S21, and #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`,
+- CodeQL alert disposition (open inventory 2026-12-22; 32 open total):
+  inherited default-setup #1 fixed in S7 (verified fixed 2026-12-20), #3 open
+  until S21, #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`,
   created 2026-12-19) open test-only to dismiss as used-in-tests or fix
-  alongside S21 (not fixed by S21's `src` change); alerts #2/#4/#5 were
-  dismissed as test-only findings and need no code change.
+  alongside S21 (not fixed by S21's `src` change), #2/#4/#5 dismissed test-only;
+  advanced-run #7–#36 (run `50934069483` on `3e815ed`, `security-and-quality`)
+  source #12/#13 (`src/compat/options.ts:183`, `src/input/load.ts:152`) triaged
+  to open trigger-gated B-095 and scripts #7–#11
+  (`scripts/bench-compare-contract.mjs`, `scripts/bench-compare.mjs`,
+  `scripts/stress.mjs`) to B-096 (not fixed), tests/fixtures #14–#36 (23
+  findings) to B-097 as open candidates for dismiss-as-used-in-tests or the
+  next maintenance/security pass; no API dismissals made in S10.
 
 ### 6.2 S11 - OpenSSF Scorecard workflow (publishes results; no weekly cron)
 
@@ -1846,9 +1876,11 @@ with a linear-time, backtracking-free tag scanner that matches HTML parsing:
   hashes/meta bytes stay byte-identical; static reports remain `script-src
   'none'`. Regression tests cover the end-tag forms, near-miss `</scriptx>`,
   quoted `>` attributes, later script after content, non-JS type skipping and
-  linear/bounded scanning; alert #6 (`test/baseline-s4-helpers.ts:52`) is
-  test-only and is not fixed by S21's `src` change (dismiss as used-in-tests or
-  fix alongside S21); alerts #2/#4/#5 remain dismissed test-only findings.
+  linear/bounded scanning; inherited default-setup alert #6
+  (`test/baseline-s4-helpers.ts:52`) is test-only and is not fixed by S21's
+  `src` change (dismiss as used-in-tests or fix alongside S21; tracked with the
+  open tests/fixtures findings in B-097); #2/#4/#5 remain dismissed test-only
+  findings; advanced-run alerts #7–#36 are tracked separately in B-095–B-097.
 - S21 is a small slice executed before S20 release prep; review set SCR CR DAR
   STR SEC; no host-row requirement (pure internal hash helper, no rendered
   output change for valid reports).
@@ -2096,10 +2128,13 @@ S20 (after every slice including S21 is green and reviewed):
   project rules; record CodeQL default-setup disabled admin-switch evidence
   (`state: not-configured`, verified 2026-12-22; advanced run `50934069483` on
   `3e815ed` green with SARIF uploaded), Scorecard public-results/badge docs,
-  and that alerts #2/#4/#5 were dismissed as test-only while #1 is fixed by S7
-  (verified fixed 2026-12-20), #3 is open until S21, and #6 is open test-only
-  (dismiss as used-in-tests or fix alongside S21, not fixed by S21's `src`
-  change);
+  and the complete open alert inventory (32 open total on 2026-12-22): inherited
+  default-setup #1 fixed by S7 (verified fixed 2026-12-20), #3 open until S21,
+  #6 open test-only (dismiss as used-in-tests or fix alongside S21, not fixed
+  by S21's `src` change), #2/#4/#5 dismissed test-only; advanced-run #7–#36
+  (run `50934069483` on `3e815ed`) source #12/#13 triaged to B-095, scripts
+  #7–#11 to B-096 and tests/fixtures #14–#36 (23 findings) to B-097 as open
+  trigger-gated follow-ups (not fixed; no API dismissals);
 - run `docs/DROP-IN-VALIDATION.md` full five-row matrix on the packed 0.9.0
   tarball with pinned hosts, record results/exception rules; run pre-release
   audit checks from AGENTS (identities, secret scan categories, `gh api`
@@ -2206,14 +2241,16 @@ open before implementation. PIR + DXR and Red tests still gate code.
   display text, after re-normalisation, still differs from the current display
   text, and old baseline fallbacks may still render stale user-name text until
   re-baselined with 0.9.0; no automatic migration), S21 HTML-compliant CSP
-  script end-tag scanner (CodeQL alert #3, open until S21; alert #6 is
-  test-only at `test/baseline-s4-helpers.ts:52`, not fixed by S21's `src`
-  change, to dismiss as used-in-tests or fix alongside S21; alerts #2/#4/#5
-  dismissed test-only).
-- **Why:** fixes the actual safety/correctness holes and the open source code
-  alerts (#1, #3), keeps HTML and summary consistent for baseline identity, and
-  respects the B-068 scope boundary. B-078 override is recorded because the user
-  approved the Focus Bundle containing it.
+  script end-tag scanner (inherited CodeQL alert #3, open until S21; inherited
+  alert #6 is test-only at `test/baseline-s4-helpers.ts:52`, not fixed by S21's
+  `src` change, to dismiss as used-in-tests or fix alongside S21; #2/#4/#5
+  dismissed test-only; advanced-run alerts #7–#36 are separate and tracked as
+  B-095–B-097, none fixed or dismissed).
+- **Why:** fixes the actual safety/correctness holes and the open inherited
+  source alert (#3), keeps HTML and summary consistent for baseline identity,
+  and respects the B-068 scope boundary. Advanced-run source findings #12/#13
+  are tracked in B-095 rather than silently fixed. B-078 override is recorded
+  because the user approved the Focus Bundle containing it.
 - **Effects:** targeted tests/fixtures and docs; B-078 errors exit 2 and SVG
   ReDoS fixture/regression test; B-069/B-067 migration notes; S21 CSP tests;
   B-067 conformance/perf tests and host rows.
@@ -2229,9 +2266,13 @@ open before implementation. PIR + DXR and Red tests still gate code.
     overrides B-073's no-new-weekly-job preference and S20 updates B-073).
     Final state (2026-12-22): default setup disabled (`state: not-configured`,
     verified by GET), advanced run `50934069483` on `3e815ed` succeeded with
-    SARIF uploaded; alert #1 fixed by S7 (verified fixed 2026-12-20), #3 open
-    until S21, #6 open test-only (dismiss as used-in-tests or fix alongside
-    S21, not fixed by S21's `src` change).
+    SARIF uploaded; open alert inventory 32 total, split into inherited
+    default-setup #1 fixed by S7 (verified fixed 2026-12-20), #3 open until S21,
+    #6 open test-only (dismiss as used-in-tests or fix alongside S21, not fixed
+    by S21's `src` change), #2/#4/#5 dismissed test-only, and advanced-run
+    #7–#36 source #12/#13 (B-095), scripts #7–#11 (B-096), tests/fixtures
+    #14–#36 (23 findings, B-097) all open trigger-gated follow-ups, none fixed
+    or dismissed.
   - **Scorecard:** publish results publicly (`publish_results: true`) with
     `id-token: write` scoped to the Scorecard analysis job for the OpenSSF
     Scorecard API/badge; push to main + `workflow_dispatch` only (no new weekly
@@ -2303,7 +2344,7 @@ open before implementation. PIR + DXR and Red tests still gate code.
 | B-069 subtle model/summary divergence | One shared synthetic feature key/fallback helper for model and summary; fixture asserts HTML feature/scenario + summary counts/feature; normal goldens unchanged; migration note and re-baseline old featureless/blank-named real-feature `feature: ""`/whitespace baselines |
 | S21 CSP script hash parsing | Linear HTML-compliant start/end-tag scanner; regression tests for `</script >`, `</script foo>`, `</script/>`, `</SCRIPT>`, `</scriptx>`, quoted `>` attributes, later scripts; ordinary report CSP bytes unchanged |
 | PDF S17/S18 conflict with existing requirements | `pdf-export`/`cli-api` MODIFIED requirements preserve default A4/header-free/no-page-numbers and small API options; opt-in Letter/header/page numbers/title validated in tests/host rows |
-| Workflow security/action pin mistakes, default-setup coexistence, token scope creep | Verify exact upstream SHAs/version comments at implementation; tests scan all workflows for pins/checkouts/permissions/secrets; actionlint/zizmor; CodeQL advanced configuration documents disabled default setup (`state: not-configured`, verified 2026-12-22) + advanced run `50934069483` on `3e815ed` green with SARIF uploaded + alert state (#1 fixed S7, #3 open until S21, #6 test-only); B-073 weekly override recorded/updated; Scorecard publish_results true with job-scoped id-token write/public badge/upstream workflow restrictions and no new weekly cron; expected branch-protection finding recorded |
+| Workflow security/action pin mistakes, default-setup coexistence, token scope creep | Verify exact upstream SHAs/version comments at implementation; tests scan all workflows for pins/checkouts/permissions/secrets with block-scalar, flow-style and quoted/spaced-key fail-closed handling; actionlint/zizmor; CodeQL advanced configuration documents disabled default setup (`state: not-configured`, verified 2026-12-22) + advanced run `50934069483` on `3e815ed` green with SARIF uploaded + full open alert inventory (32 open on 2026-12-22: inherited #1 fixed S7, #3 open until S21, #6 test-only, #2/#4/#5 dismissed; advanced-run #7–#36 source #12/#13 B-095, scripts #7–#11 B-096, tests/fixtures #14–#36 B-097 all open, not fixed/dismissed); B-073 weekly override recorded/updated; Scorecard publish_results true with job-scoped id-token write/public badge/upstream workflow restrictions and no new weekly cron; expected branch-protection finding recorded |
 | History/manifest/capability contract drift | Shared history entry builder parity (`buildHistoryRun`/`generateReport`), empty-after-sanitize omission and reader-reject `""`; capabilities additive schema 1; manifest additive optional fields only under flags; docs examples pinned |
 | Product wins privacy/accessibility/PDF/email rendering | Opt-in flags, localized catalogs/key parity, escaped snippets/templates, 100 KB email budget, 320/200% e2e, PDF/email host rows, SEC/UXR/ILA reviews; `.eml`/logo/tagged PDF deferred |
 | Release coupling and user authority | S20 only after all slices; version/changelog/NOTICE/parity/host matrix/audit; explicit per-version approval before tag/stage/publish; workers never publish/close |

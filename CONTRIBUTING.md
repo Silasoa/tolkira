@@ -74,8 +74,20 @@ the single-language-only `build-mode` input, push/pull request to `main`, a
 weekly Monday schedule and `workflow_dispatch`). GitHub default setup is
 disabled for this repository (`state: not-configured`, verified 2026-12-22),
 and advanced workflow run `50934069483` on `3e815ed` succeeded with SARIF
-uploaded. See `SECURITY.md` for the current alert state: #1 fixed by S7
-(verified fixed 2026-12-20), #3 open until S21, #6 open test-only.
+uploaded. See `SECURITY.md` for the full open alert inventory (32 open on
+2026-12-22; inherited default-setup alerts #1/#3/#6 separated from
+advanced-run alerts #7–#36). Inherited: #1 fixed by S7 (verified fixed
+2026-12-20), #3 (`js/bad-tag-filter`, `src/render/chunks.ts:32`) open until S21,
+#6 (`test/baseline-s4-helpers.ts:52`) open test-only to dismiss as
+used-in-tests or fix alongside S21; #2/#4/#5 dismissed test-only. Advanced run
+`50934069483` on `3e815ed`: source #12/#13 (`js/file-system-race` in
+`src/compat/options.ts:183` and `src/input/load.ts:152`) are open trigger-gated
+B-095; scripts #7–#11 (`js/insecure-temporary-file` in
+`scripts/bench-compare-contract.mjs` and `js/file-system-race` in
+`scripts/bench-compare.mjs`/`scripts/stress.mjs`) are open trigger-gated B-096;
+tests/fixtures #14–#36 are open test/fixture findings in B-097, candidates for
+dismiss-as-used-in-tests or the next maintenance/security pass (no API
+dismissals made).
 `test/workflow-config.test.ts` scans every YAML workflow for 40-hex action pins
 with version comments, checkout `persist-credentials: false`, least-privilege
 permissions and approved secret/token scopes. Default setup and advanced

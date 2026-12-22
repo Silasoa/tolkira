@@ -1217,25 +1217,61 @@ body tests (no re-pin needed), and is closed.
 
 ## 10. S10 — CodeQL advanced configuration (JS/TS + Actions)
 
-- [ ] 10.1 TDD-Red: extend workflow config tests to scan every workflow and
+- [x] 10.1 TDD-Red: extend workflow config tests to scan every workflow and
   add CodeQL advanced-configuration contract tests (triggers push/PR/weekly/
   dispatch, exact permissions top contents read + job contents/security-events/
   actions read, no secrets/pull_request_target/id-token, pinned actions with
   version comments, persist-credentials false, timeout/concurrency, init/analyze
   languages `javascript-typescript`+`actions`, strongest supported query suite
-  `security-and-quality` else `security-extended`, build-mode none as
-  applicable; workflow scan accepts approved scopes only: `NPM_TOKEN` only in
-  release publish and `id-token: write` only in release publish and Scorecard
-  jobs).
-- [ ] 10.2 Add `.github/workflows/codeql.yml` with upstream-verified SHAs/
+  `security-and-quality` else `security-extended`, both languages default
+  buildless/none with explicit `build-mode` omitted on the combined-language
+  job; workflow scan accepts approved scopes only: `NPM_TOKEN` only in release
+  publish and `id-token: write` only in release publish and Scorecard jobs;
+  scanner rejects flow-style steps/uses, quoted/spaced permission headers and
+  action/permission/checkout text hidden in block scalars fail-closed).
+  - 10.1 Done note (2026-12-22): Red `9b7ae5b` (contract tests); round-1 fixer
+    `f68c4c4` (build-mode correction + scanner hardening); round-2 fixer
+    `6f1f94c` adds negative fixtures for flow-style `steps:`/uses, quoted and
+    spaced permissions headers (block and flow), block-scalar hidden
+    action/checkout text (`|`, `|-`, `|+`, `>`, `>-`, `>+`) and quoted/flow
+    action keys, plus the single-language mutation guard. Targeted
+    `npx vitest run test/workflow-config.test.ts`: 54 passed; mutation probes
+    (remove flow-step detection, bypass quoted/spaced permission keys, disable
+    block-scalar masking) each fail the new tests.
+- [x] 10.2 Add `.github/workflows/codeql.yml` with upstream-verified SHAs/
   version comments and chosen literals; run actionlint + zizmor and workflow
-  tests; document GitHub default-setup admin switch (must disable default setup
-  when workflow lands; existing alerts #1/#3 persist until S7/S21), weekly
-  schedule override of B-073, code-scanning workflow in `SECURITY.md`/
-  `ARCHITECTURE.md`/`CONTRIBUTING.md`; record evidence of the admin switch
-  (documentation and verification where possible; do not claim default setup is
-  disabled until the user confirms it). Review set: SCR, CR, DAR, STR, SEC;
-  commit S10.
+  tests; document GitHub default-setup admin switch (default setup disabled
+  with user confirmation; `PATCH
+  /repos/Silasoa/tolkira/code-scanning/default-setup` `{"state":"not-configured"}`
+  executed and `GET` verified `state: not-configured` on 2026-12-22; advanced
+  run `50934069483` on `3e815ed` green with SARIF uploaded, prior run
+  `50931169267` on `d712cdc` failed SARIF processing while default setup was
+  enabled), weekly schedule override of B-073, code-scanning workflow in
+  `SECURITY.md`/`ARCHITECTURE.md`/`CONTRIBUTING.md`, and the complete 32-open
+  alert inventory: inherited default-setup #1 fixed by S7 (verified fixed
+  2026-12-20), #3 open until S21, #6 open test-only, #2/#4/#5 dismissed
+  test-only; advanced-run #7–#36 (run `50934069483` on `3e815ed`,
+  `security-and-quality`) source #12/#13 triaged to open B-095 (not fixed),
+  scripts #7–#11 to open B-096 (not fixed), tests/fixtures #14–#36 (23) to open
+  B-097 as candidates for dismiss-as-used-in-tests or the next
+  maintenance/security pass (no API dismissals). Review set: SCR, CR, DAR, STR,
+  SEC; commit S10.
+  - 10.2 Done note (2026-12-22): implementation `65791bb`; docs `d712cdc`;
+    follow-up docs/state corrections `3e815ed` and `805d6ba`; round-2 fixer
+    `6f1f94c` (scanner tests) and docs in this commit. User confirmed the admin
+    switch; `GET
+    /repos/Silasoa/tolkira/code-scanning/default-setup` verified `state:
+    not-configured` on 2026-12-22; advanced run `50934069483` on `3e815ed` green
+    with SARIF uploaded (prior run `50931169267` on `d712cdc` failed SARIF
+    processing while default setup was enabled). `npm run check` green (160
+    files, 3,679 passed, 58 skipped; coverage 95.88/90.30/97.20/96.99; typecheck,
+    lint, knip, format and build green); actionlint 1.7.12 exit 0; zizmor 1.33.1
+    `--offline --persona=regular` no findings (6 ignored, 13 suppressed); `npx
+    openspec validate ci-gate-agent-model --strict`, `npm run hygiene` and
+    `npm run package:check` green. Reviews SCR/CR/DAR/STR/SEC after rounds:
+    round-1 blockers fixed in `f68c4c4`/`3e815ed`/`805d6ba`; round-2 scanner
+    blocker fixed in `6f1f94c` and alert-inventory/docs blockers fixed in this
+    commit; blind re-review follows this commit (no final PASS claimed here).
 
 ## 11. S11 — OpenSSF Scorecard workflow (publishes public results)
 
@@ -1423,8 +1459,12 @@ body tests (no re-pin needed), and is closed.
   B-073 override update and Scorecard public-publishing/no-weekly-
   cron record, B-078 S7 override, B-070 explicit deferral, CodeQL default-setup
   disabled admin-switch evidence, Scorecard public results/badge docs and
-  `publish_results: true`/job `id-token: write`, alert #2/#4/#5 dismissed
-  test-only note, and resolved alerts #1/#3); update `docs/LIMITATIONS.md`/
+  `publish_results: true`/job `id-token: write`, the complete 32-open CodeQL
+  alert inventory (inherited default-setup: #1 fixed by S7, #3 open until S21,
+  #6 test-only, #2/#4/#5 dismissed test-only; advanced-run #7–#36: source
+  #12/#13 triaged to B-095, scripts #7–#11 to B-096, tests/fixtures #14–#36 to
+  B-097, all open trigger-gated, none fixed/dismissed; resolved alert #1 only,
+  alert #3 resolves in S21); update `docs/LIMITATIONS.md`/
   `AGENT-INTERFACE`/snippet/README/PRODUCT/EMAIL/PDF/CI/I18N/PLAYWRIGHT docs.
 - [ ] 21.3 Run the full five-row `docs/DROP-IN-VALIDATION.md` matrix on the
   packed 0.9.0 tarball with recorded host pins/results; run pre-release audit

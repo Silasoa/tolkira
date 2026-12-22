@@ -72,6 +72,9 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | B-091 | Performance | P3 | The B-089 OS-resolved identity walk removed the `direct` fast path to keep the compat bundle under the 2 % stop, so existing planner paths pay one `realpathSync.native` per existing component instead of one fast call | When the compat budget allows or a profile shows planner cost; then restore the fast path with the 2 % stop measured per bundle, or cache resolved components per plan. | - |
 | B-092 | CLI | P3 | On a case-sensitive Windows/macOS volume, the B-089 folded target stat can miss an uppercase real-path component because the documented model treats those platforms as case-insensitive; the B-058 review (SEC Low#1) found the same folding in `isContained`/`pathKey` can treat a sibling `...\assets\secret` as inside root `...\Assets` (`normalizeAttachmentRoots` now deduplicates by exact resolved path; changing `isContained` conflicts with the pinned B-057 win32 case-insensitive row) | When a case-sensitive Windows/macOS volume is reported or a producer emits mixed-case real paths; then use an unfolded walk for the stat, compare realpath-resolved containment segments case-sensitively, and add a volume-specific fixture. | - |
 | B-094 | Report | P3 | Optional passed/failed/skipped summary chart as inline SVG (no CDN, keeps the single file; about 436 B on the 93.8 KB probe report from `test/fixtures/legacy/happy.json`) | A consumer needs a visual the pass bar cannot express; then target 0.8. Charts stay a non-goal until this trigger fires, and the old cucumber-html-reporter themes/charts are still not reproduced. | [#33](https://github.com/Silasoa/tolkira/issues/33) (closed non-goal decision; provenance) |
+| B-095 | Security | P3 | CodeQL advanced-run source findings #12/#13 (`js/file-system-race`, warning, security severity high, CWE-367) in `src/compat/options.ts:183` and `src/input/load.ts:152`; created by run `50934069483` on `3e815ed` (`security-and-quality` suite); not fixed | Next change touching `src/compat/options.ts` or `src/input/load.ts`, or the next security pass; then review the TOCTOU (existing path check followed by a separate open/read), use handle-based access where applicable and add focused regression tests. | — |
+| B-096 | Security | P3 | CodeQL advanced-run script findings #7–#11 (warning, security severity high): `js/insecure-temporary-file` #7–#9 at `scripts/bench-compare-contract.mjs:601,602,722` (CWE-377/378) and `js/file-system-race` #10–#11 at `scripts/bench-compare.mjs:249` and `scripts/stress.mjs:328` (CWE-367); created by run `50934069483` on `3e815ed`; local dev scripts only, not published, not fixed | Next change touching `scripts/bench-compare-contract.mjs`, `scripts/bench-compare.mjs` or `scripts/stress.mjs`, or the next security pass; then use exclusive/`mkdtemp` temp creation and handle-based file access with targeted checks. | — |
+| B-097 | Security | P3 | CodeQL advanced-run tests/fixtures findings #14–#36 (23 open, created by run `50934069483` on `3e815ed`): #14–#23 `js/file-system-race` (warning, security severity high) in `test/cli-baseline.test.ts:112`, `test/cli-index.test.ts:926`, `test/compat-cjs.test.ts:298,304`, `test/history-revision-s6.test.ts:381,401`, `test/history.test.ts:533,590,635,852`; #24–#27 `js/use-before-declaration` (warning) in `test/fixtures/render-golden/minimal.html:12` (#24/#25) and `attachments-presentation.html:43` (#26/#27); #28–#33 `js/useless-assignment-to-local` (warning) in `attachments-presentation.html:41,43` and `minimal.html:10,12`; #35–#36 `js/automatic-semicolon-insertion` (note) in `minimal.html:12` and `attachments-presentation.html:43`; #34 `js/useless-assignment-to-property` (warning) in `test/e2e/parity-metadata.spec.ts:208`; also tracks inherited open test-only #6 (`test/baseline-s4-helpers.ts:52`); not fixed, no API dismissals | Next maintenance/security pass or when touching these tests/fixtures; then dismiss as used-in-tests where appropriate or fix, recording each alert disposition; no API dismissal or settings change in S10. | — |
 
 #13 is closed after #13a–#13c shipped; the #13 links above are provenance, not
 open issue work. The remaining rows are trigger-based backlog items.
@@ -1215,14 +1218,25 @@ asks or a locale needs them:
   `GET /repos/Silasoa/tolkira/code-scanning/default-setup`; outside version
   control). Advanced workflow run `50934069483` on `3e815ed` succeeded with
   SARIF uploaded; the earlier run `50931169267` on `d712cdc` had failed SARIF
-  processing while default setup was enabled. Current code-scanning alerts: #1
-  fixed by S7 (verified fixed 2026-12-20), #3 (`js/bad-tag-filter`,
-  `src/render/chunks.ts`) open until S21, and #6 (`js/bad-tag-filter` at
-  `test/baseline-s4-helpers.ts:52`, created 2026-12-19) open test-only, to be
-  dismissed as used-in-tests or fixed alongside S21 (not fixed by S21's `src`
-  change). Trigger: the weekly schedule shows unwanted
-  noise or cost, or the user revisits the override; then update this decision,
-  B-073 and the workflow together.
+  processing while default setup was enabled. Open code-scanning alert
+  inventory (GitHub API, 2026-12-22; 32 open total) separates inherited
+  default-setup alerts from advanced-run alerts. Inherited #1/#3/#6: #1 (SVG
+  logo ReDoS) fixed by S7 (verified fixed 2026-12-20); #3 (`js/bad-tag-filter`,
+  security severity high, `src/render/chunks.ts:32`) open until S21; #6
+  (`js/bad-tag-filter`, security severity high, `test/baseline-s4-helpers.ts:52`,
+  created 2026-12-19) open test-only, to be dismissed as used-in-tests or fixed
+  alongside S21 (not fixed by S21's `src` change); #2/#4/#5 dismissed test-only.
+  Advanced-run alerts #7–#36 (created 2026-12-22T00:23:08Z by run
+  `50934069483` on `3e815ed`, `security-and-quality` suite, all open): source
+  #12/#13 (`js/file-system-race`, `src/compat/options.ts:183`,
+  `src/input/load.ts:152`) triaged to B-095; scripts #7–#11
+  (`js/insecure-temporary-file` #7–#9 in `scripts/bench-compare-contract.mjs`,
+  `js/file-system-race` #10–#11 in `scripts/bench-compare.mjs`/`scripts/stress.mjs`)
+  triaged to B-096; tests/fixtures #14–#36 (23 findings) triaged to B-097 as
+  candidates for dismiss-as-used-in-tests or the next maintenance/security pass.
+  None of #7–#36 is fixed or dismissed; no API dismissals were made. Trigger:
+  the weekly schedule shows unwanted noise or cost, or the user revisits the
+  override; then update this decision, B-073 and the workflow together.
 
 ## Review follow-ups (2026-11-18)
 
