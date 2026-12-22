@@ -270,10 +270,14 @@ test('caps search auto-open at 20 newly opened rows', async ({ page }) => {
     await page
       .getByRole('searchbox', { name: 'Search scenarios' })
       .fill('Scenario');
-    await expect(page.locator('[data-scenario][open]')).toHaveCount(23);
-    await expect(page.locator('[data-scenario]:not([open])')).toHaveCount(7);
+    await expect(page.locator('details.scenario[open]')).toHaveCount(24);
+    await expect(page.locator('details.scenario:not([open])')).toHaveCount(5);
+    const incidentOpen = await page
+      .locator('#scenario-1-1')
+      .evaluate((element) => 'open' in element);
+    expect(incidentOpen).toBe(false);
     await expect(page.locator('#tolkira-search-note')).toHaveText(
-      '20 of 30 matches expanded. Use Expand all scenarios to open the rest.',
+      '24 of 30 matches expanded. Use Expand all scenarios to open the rest.',
     );
     await page.getByRole('searchbox', { name: 'Search scenarios' }).fill('');
     await expect(page.locator('[data-scenario][open]')).toHaveCount(4);

@@ -110,11 +110,42 @@ describe('URL state', () => {
   it('ignores empty, unknown and uppercase values and dedupes hide', () => {
     expect(
       parseUrlState(
-        '?query=&hide=&hide=passed&hide=passed&hide=unknown&HIDE=failed&tag=%40missing',
+        '?query=&hide=&hide=passed&hide=passed&hide=unknown&HIDE=failed&TAG=%40b&QUERY=alpha&tag=%40missing',
         statuses,
         tags,
       ),
     ).toEqual({ query: '', hidden: ['passed'], tag: '' });
+  });
+
+  it('trims the query and treats whitespace-only values as empty', () => {
+    expect(parseUrlState('?query=%20%20', statuses, tags).query).toBe('');
+    expect(parseUrlState('?query=+', statuses, tags).query).toBe('');
+    expect(parseUrlState('?query=%09%0A%0D', statuses, tags).query).toBe('');
+    expect(parseUrlState('?query=++%20', statuses, tags).query).toBe('');
+    expect(
+      parseUrlState('?query=%20alpha%20one%20', statuses, tags).query,
+    ).toBe('alpha one');
+    expect(
+      parseUrlState('?query=++%40a+and+not+%40b++', statuses, tags).query,
+    ).toBe('@a and not @b');
+  });
+
+  it('serialises the trimmed query and drops a whitespace-only query', () => {
+    expect(
+      serializeUrlState('https://example.test/report.html?utm=mail#top', {
+        query: '  alpha one  ',
+        hidden: ['passed'],
+        tag: '@a',
+      }),
+    ).toBe(
+      'https://example.test/report.html?utm=mail&query=alpha+one&hide=passed&tag=%40a#top',
+    );
+    expect(
+      serializeUrlState(
+        'https://example.test/report.html?query=%20%20&utm=mail#top',
+        { query: ' \t ', hidden: [], tag: '' },
+      ),
+    ).toBe('https://example.test/report.html?utm=mail#top');
   });
 
   it('serialises state and preserves unrelated parameters and the hash', () => {
@@ -274,6 +305,47 @@ describe('search open state', () => {
 
     expect(rowsToOpen(rows, 0)).toEqual([]);
     expect(rowsToOpen(rows, -1)).toEqual([]);
+  });
+
+  it('ignores non-detail rows such as the incident row', () => {
+    const rows = [
+      { visible: true, open: false, detail: false },
+      { visible: true, open: false, detail: true },
+      { visible: true, open: false, detail: false },
+      { visible: true, open: false, detail: true },
+    ];
+
+    expect(rowsToOpen(rows, 1)).toEqual([1]);
+    expect(rowsToOpen(rows, 2)).toEqual([1, 3]);
+    expect(rowsToOpen(rows, 5)).toEqual([1, 3]);
+  });
+
+  it('caps only closed detail rows when a non-detail incident row is present', () => {
+    const rows = [
+      { visible: true, open: false, detail: false },
+      ...Array.from({ length: 24 }, () => ({
+        visible: true,
+        open: false,
+        detail: true,
+      })),
+    ];
+
+    const indexes = rowsToOpen(rows);
+
+    expect(indexes).toHaveLength(20);
+    expect(indexes).not.toContain(0);
+    expect(indexes[0]).toBe(1);
+    expect(indexes[19]).toBe(20);
+  });
+
+  it('returns nothing for a zero or negative cap with detail and non-detail rows', () => {
+    const rows = [
+      { visible: true, open: false, detail: true },
+      { visible: true, open: false, detail: false },
+    ];
+
+    expect(rowsToOpen(rows, 0)).toEqual([]);
+    expect(rowsToOpen(rows, -2)).toEqual([]);
   });
 
   it('remembers hidden open state unless the search opened the row', () => {

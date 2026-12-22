@@ -242,10 +242,14 @@ test('counts only newly opened rows against the search cap', async ({
     await expect(page.locator('#tolkira-live')).toHaveText(
       '30 of 30 scenarios visible',
     );
-    await expect(page.locator('details.scenario[open]')).toHaveCount(28);
-    await expect(page.locator('#tolkira-search-note')).toContainText(
-      '20 of 30 matches expanded',
-    );
+    await expect(page.locator('details.scenario[open]')).toHaveCount(29);
+    await expect(page.locator('details.scenario:not([open])')).toHaveCount(0);
+    const incidentOpen = await page
+      .locator('#scenario-1-1')
+      .evaluate((element) => 'open' in element);
+    expect(incidentOpen).toBe(false);
+    await expect(page.locator('#tolkira-search-note')).toBeHidden();
+    await expect(page.locator('#tolkira-search-note')).toHaveText('');
 
     await search.fill('');
     await expect(page.locator('details.scenario[open]')).toHaveCount(9);
@@ -450,7 +454,7 @@ test('keeps filtering working when replaceState throws', async ({ page }) => {
   }
 });
 
-test('ignores empty, unknown and uppercase URL parameters', async ({
+test('cleans empty and unknown URL parameters and preserves uppercase ones', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -470,12 +474,26 @@ test('ignores empty, unknown and uppercase URL parameters', async ({
       page.locator('button.filter[data-filter-status="passed"]'),
     ).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#empty-results')).toBeHidden();
+    const cleaned = await page.evaluate(() => {
+      const params = new URL(location.href).searchParams;
+      return {
+        query: params.has('query'),
+        hide: params.getAll('hide'),
+        tag: params.has('tag'),
+      };
+    });
+    expect(cleaned).toEqual({ query: false, hide: [], tag: false });
 
     await page.goto(reportUrl(output, '?HIDE=passed'));
     await expect(page.locator('[data-scenario][hidden]')).toHaveCount(0);
     await expect(
       page.locator('button.filter[data-filter-status="passed"]'),
     ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      await page.evaluate(() =>
+        new URL(location.href).searchParams.get('HIDE'),
+      ),
+    ).toBe('passed');
     expect(errors).toEqual([]);
   } finally {
     await removeReport(dir);

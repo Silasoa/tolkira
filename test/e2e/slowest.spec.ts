@@ -12,6 +12,7 @@ import {
 } from './helpers.js';
 
 const fixture = legacyFixture('slowest-s14.json');
+const tagFixture = legacyFixture('tag-expressions.json');
 const emptyFixture = messagesFixture('empty-all-unexecuted.ndjson');
 const skippedFixture = messagesFixture('skipped-only.ndjson');
 
@@ -24,6 +25,7 @@ let baselineReport: ReportFile | undefined;
 let baselineDir: string | undefined;
 let empty: ReportFile | undefined;
 let skipped: ReportFile | undefined;
+let tagged: ReportFile | undefined;
 
 function report(file: ReportFile | undefined): ReportFile {
   if (!file) throw new Error('report was not written');
@@ -134,6 +136,13 @@ test.beforeAll(async () => {
     '',
     ['--slowest', '5'],
   );
+  tagged = await writeReport(
+    [tagFixture],
+    'Slowest tagged',
+    'tolkira-slowest-tagged-',
+    '',
+    ['--slowest', '3'],
+  );
 });
 
 test.afterAll(async () => {
@@ -146,6 +155,7 @@ test.afterAll(async () => {
     baselineReport,
     empty,
     skipped,
+    tagged,
   ]) {
     if (file) await removeReport(file.dir);
   }
@@ -277,6 +287,137 @@ test('localizes German labels and stays readable at 320 px and 200% text without
   await expect(list.locator('li').first()).toBeVisible();
 });
 
+test.describe('slowest panel under shared filters', () => {
+  test('hides the slowest panel under shared filters and restores it when cleared', async ({
+    page,
+  }) => {
+    const output = report(tagged).output;
+    const panel = panelSection(page);
+    const search = page.locator('input[data-search]');
+    const tag = page.locator('select[data-tag-filter]');
+    const passedChip = page.locator(
+      'button.filter[data-filter-status="passed"]',
+    );
+    const preset = page.locator('button[data-filter-preset="failed"]');
+    const triage = page.locator('[data-triage]');
+    const live = page.locator('#tolkira-live');
+
+    await page.goto(reportUrl(output));
+    await expect(panel).toBeVisible();
+    await expect(triage).toBeVisible();
+
+    await search.fill('alpha');
+    await expect(panel).toBeHidden();
+    await expect(triage).toBeHidden();
+    await expect(live).toHaveText('1 of 4 scenarios visible');
+    await search.fill('');
+    await expect(panel).toBeVisible();
+    await expect(triage).toBeVisible();
+
+    await search.fill('no-such-match');
+    await expect(panel).toBeHidden();
+    await expect(page.locator('#empty-results')).toBeVisible();
+    await search.fill('');
+    await expect(panel).toBeVisible();
+
+    await passedChip.click();
+    await expect(panel).toBeHidden();
+    await expect(triage).toBeHidden();
+    await passedChip.click();
+    await expect(panel).toBeVisible();
+
+    await preset.click();
+    await expect(panel).toBeHidden();
+    await preset.click();
+    await expect(panel).toBeVisible();
+
+    await tag.selectOption('@a');
+    await expect(panel).toBeHidden();
+    await tag.selectOption('');
+    await expect(panel).toBeVisible();
+
+    await search.fill('alpha');
+    await tag.selectOption('@b');
+    await expect(panel).toBeHidden();
+    await search.fill('');
+    await tag.selectOption('');
+    await expect(panel).toBeVisible();
+
+    await page.goto(reportUrl(output, '?query=alpha'));
+    await expect(panel).toBeHidden();
+    await search.fill('');
+    await expect(panel).toBeVisible();
+
+    await page.goto(reportUrl(output, '?tag=%40a'));
+    await expect(panel).toBeHidden();
+    await tag.selectOption('');
+    await expect(panel).toBeVisible();
+
+    await page.goto(reportUrl(output, '?hide=passed'));
+    await expect(panel).toBeHidden();
+    await passedChip.click();
+    await expect(panel).toBeVisible();
+
+    await page.goto(reportUrl(output, '?hide=passed&hide=unexecuted'));
+    await expect(panel).toBeHidden();
+    await expect(preset).toHaveAttribute('aria-pressed', 'true');
+    await preset.click();
+    await expect(panel).toBeVisible();
+  });
+
+  test('hides and restores the slowest panel at 320 px and 200 % text without overflow', async ({
+    page,
+  }) => {
+    const output = report(tagged).output;
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(reportUrl(output));
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '32px';
+    });
+    const panel = panelSection(page);
+    const search = page.locator('input[data-search]');
+
+    await expect(panel).toBeVisible();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await search.fill('alpha');
+    await expect(panel).toBeHidden();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await search.fill('');
+    await expect(panel).toBeVisible();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+  });
+
+  test('keeps the slowest panel visible for ?change= alone and hides it with a combined shared filter', async ({
+    page,
+  }) => {
+    const output = report(baselineReport).output;
+    const panel = panelSection(page);
+    const search = page.locator('input[data-search]');
+    const change = page.locator('select[data-change-filter]');
+
+    await page.goto(reportUrl(output, '?change=changed'));
+    await expect(change).toHaveValue('changed');
+    await expect(panel).toBeVisible();
+
+    await page.goto(reportUrl(output, '?change=changed&query=alpha'));
+    await expect(change).toHaveValue('changed');
+    await expect(panel).toBeHidden();
+    await search.fill('');
+    await expect(panel).toBeVisible();
+    await expect(change).toHaveValue('changed');
+
+    await page.goto(reportUrl(output));
+    await expect(panel).toBeVisible();
+    await change.selectOption('changed');
+    await expect(panel).toBeVisible();
+    await search.fill('alpha');
+    await expect(panel).toBeHidden();
+    await search.fill('');
+    await expect(panel).toBeVisible();
+    await expect(change).toHaveValue('changed');
+  });
+});
+
 test.describe('slowest panel without scripting', () => {
   test.use({ javaScriptEnabled: false });
 
@@ -303,6 +444,22 @@ test.describe('slowest panel without scripting', () => {
     await expect(
       staticList.locator('li a[href^="#scenario-"]').first(),
     ).toBeVisible();
+
+    await page.goto(
+      reportUrl(report(top).output, '?query=no-such-scenario&hide=passed'),
+    );
+    await expect(slowestList(page)).toBeVisible();
+    await expect(slowestList(page).locator('li')).toHaveCount(3);
+
+    await page.goto(
+      reportUrl(
+        report(staticReport).output,
+        '?query=no-such-scenario&hide=passed',
+      ),
+    );
+    await expect(page.locator('script')).toHaveCount(0);
+    await expect(slowestList(page)).toBeVisible();
+    await expect(slowestList(page).locator('li')).toHaveCount(3);
   });
 });
 
