@@ -96,6 +96,26 @@ Tolkira view carries, record that functional gap.
 | Cucumber-JVM examples | 2026-12-21 | Pass (S9 pre-release build, `0.8.0` literal) | Pin `f71480f`, module `calculator-java-junit-jupiter`: 8/8 scenarios, 54 results (30 scenario + 6 background + 18 hooks). |
 | `cucumber-html-reporter@7.2.0` reference | 2026-11-20 | Content PASS | Same fixture; screenshots at 1440/390; no visual parity; old install 144 packages / 7 vulnerabilities. The 0.5 shell was not compared to CHR. |
 
+**`S23` (B-095 bounded input/compat handle reads) host-row check (2026-12-22,
+production code commit `6118d55`; later `d5908ac` changed a dev script and test
+only).** S23 changes the input loader and compat `ignoreBadJsonFile` read path,
+so all five required rows were re-run on the current build using the pinned
+host inputs and reference outputs reused from the S9/0.8.0 evidence roots
+(`tolkira-0.8.0-host-row1` through `tolkira-0.8.0-host-row5` under `%TEMP%`;
+host suites, Maven and Docker were not re-invoked). All five rows passed
+(`ROW 1 OK` through `ROW 5 OK`): 34/34 compared no-baseline outputs were
+byte-identical (default, static, German, localised and baseline reports;
+summaries; row 1 shim story/group/sidecar; row 4/5 static/JSON outputs), and
+the baselines passed content, count, CSP and baseline-HTML checks. The default
+report hash `d941cd76…` is unchanged. Focused S23 evidence: `npm run check`
+green (165 files, 3,801 passed, 63 skipped; 96% statements), `package:check`
+100 entries, hygiene ok, strict OpenSpec valid, `npm audit` 0 vulnerabilities,
+stress probe 100 passed (236,546 B), parity-metadata e2e 12/12 across
+chromium/firefox/webkit. Windows skipped the POSIX-only FIFO/device/
+symlink-swap loader tests and POSIX mode/symlink bench tests; those are covered
+by POSIX CI/hosts. Detailed bundle and alert dispositions are in
+`openspec/changes/ci-gate-agent-model/s23-evidence.md`.
+
 **`S9` (B-067 canonicalize-then-redact display-URI hardening) host-row check (2026-12-21, final tree `454bc89`).** All five
 required rows ran on the final packed S9 build `tolkira-0.8.0.tgz` (837,269 B,
 100 entries, SHA-256

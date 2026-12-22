@@ -74,23 +74,19 @@ the single-language-only `build-mode` input, push/pull request to `main`, a
 weekly Monday schedule and `workflow_dispatch`). GitHub default setup is
 disabled for this repository (`state: not-configured`, verified 2026-12-22),
 and advanced workflow run `50934069483` on `3e815ed` succeeded with SARIF
-uploaded. See `SECURITY.md` for the full open CodeQL alert inventory (32 open
-CodeQL alerts, 2026-12-22 snapshot; inherited default-setup alerts #1/#3/#6
-separated from advanced-run alerts #7–#36) and the separate 11 open Scorecard
-code-scanning alerts #37–#47 from Scorecard SARIF uploads (not CodeQL/B-097
-findings). Inherited: #1 fixed by S7 (verified fixed
-2026-12-20), #3 (`js/bad-tag-filter`, `src/render/chunks.ts:32`) open until S21,
-#6 (`test/baseline-s4-helpers.ts:52`) open test-only scheduled for fix in S23's
-test helper; #2/#4/#5 dismissed test-only. Advanced run
-`50934069483` on `3e815ed`: source #12/#13 (`js/file-system-race` in
-`src/compat/options.ts:183` and `src/input/load.ts:152`) are scheduled in S23
-as B-095; scripts #7–#11 (`js/insecure-temporary-file` in
-`scripts/bench-compare-contract.mjs` and `js/file-system-race` in
-`scripts/bench-compare.mjs`/`scripts/stress.mjs`) are scheduled in S23 as B-096;
-tests/fixtures #14–#36 are scheduled in S23 as B-097 (#14–#23/#34 test-code
-fixes, #6 test-helper fix, #24–#33/#35–#36 dismissed as `used in tests` later
-in S23 after test-code fixes and verification, user-approved 2026-12-22; none
-fixed or dismissed yet and no API calls made).
+uploaded. See `SECURITY.md` for the full CodeQL alert inventory: after S23
+(2026-12-22; advanced run `51088208895` on `d5908ac`) 2 open CodeQL alerts
+remain — #3 (`js/bad-tag-filter`, `src/render/chunks.ts:32`, S21 fix) and #6
+(same rule, `test/baseline-s4-helpers.ts:52`, S23 fix) — both fixed in the
+current advanced-run instance and open only on the stale disabled default-setup
+dynamic instance from `d712cdc`; neither was dismissed. S23 fixed #7–#23, #34
+and follow-up #48–#50; the 12 user-approved golden-fixture alerts
+#24–#33/#35–#36 were dismissed as `used in tests` with the recorded comment
+after post-push verification; #2/#4/#5 remain dismissed test-only and #1 was
+fixed by S7 (verified fixed 2026-12-20). The separate 11 open Scorecard
+code-scanning alerts #37–#47 come from Scorecard SARIF uploads and are not
+CodeQL/B-097 findings. Dispositions and evidence are in
+`openspec/changes/ci-gate-agent-model/s23-evidence.md`.
 `test/workflow-config.test.ts` scans every YAML workflow for 40-hex action pins
 with version comments, checkout `persist-credentials: false`, least-privilege
 permissions and approved secret/token scopes. Default setup and advanced

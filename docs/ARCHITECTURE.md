@@ -117,8 +117,14 @@ and is covered by real producer fixtures.
 - The real-path resolver is `realPathOf` in `src/path-identity`; this module
   still resolves each requested path once and stores the returned string.
 - The scan reads no content and returns the summed `stat` sizes; the loader
-  keeps its own per-file stat guard before reading, its content dedupe and the
-  100 MB total-input cap over unique loaded content after dedupe and skip.
+  reads each resolved file through one non-blocking handle (`handle.stat()`
+  regular-file and per-file cap checks, bounded read loop, close in `finally`,
+  shared with the sidecars through `readCappedText` with `stripBom: false` and
+  `onSize`), then applies its content dedupe and the 100 MB total-input cap
+  over unique loaded content after dedupe and skip. The compat
+  `ignoreBadJsonFile` scan uses the same non-blocking single-handle bounded
+  read path with the existing warning order, valid-file selection and
+  total-cap rejection before reading a later file.
 - The early input warning is advisory: it can overcount identical content that
   the loader later dedupes and never replaces the loader's real error.
 
@@ -1088,37 +1094,25 @@ Test names, metadata, file names and attachments are untrusted input.
   setting outside version control and cannot coexist with the advanced
   workflow; it is disabled for this repository (`state: not-configured`,
   verified by `GET /repos/Silasoa/tolkira/code-scanning/default-setup` on
-  2026-12-22; see `SECURITY.md`), and the advanced workflow run `50934069483`
-  on `3e815ed` succeeded with SARIF uploaded (an earlier run, `50931169267` on
-  `d712cdc`, had failed SARIF processing while default setup was enabled).
-  Open CodeQL alert inventory (GitHub API, 2026-12-22 snapshot; 32 open CodeQL
-  alerts): inherited
-  default-setup alerts #1/#3/#6 are separate from advanced-run alerts #7–#36
-  (created 2026-12-22T00:23:08Z by run `50934069483` on `3e815ed`,
-  `security-and-quality` suite). Separately, Scorecard SARIF uploads added 11
-  open Scorecard code-scanning alerts #37–#47 (created 2026-12-22T12:17:23Z:
-  BranchProtection, PinnedDependencies ×6, Fuzzing, Maintained, CodeReview,
-  CIIBestPractices); they are not CodeQL/B-097 findings. Inherited: #1 (SVG
-  logo ReDoS) fixed (S7,
-  verified fixed 2026-12-20); #3 (`js/bad-tag-filter`, security severity high,
-  `src/render/chunks.ts:32`) open until S21; #6 (`js/bad-tag-filter`,
-  `test/baseline-s4-helpers.ts:52`, created 2026-12-19) open test-only
-  scheduled for fix in S23's test helper (not fixed by S21's `src` change);
-  #2/#4/#5 dismissed test-only. Advanced run: source #12/#13
-  (`js/file-system-race`, security severity high, `src/compat/options.ts:183`,
-  `src/input/load.ts:152`) and scripts #7–#11 (`js/insecure-temporary-file`
-  #7–#9 at `scripts/bench-compare-contract.mjs:601/602/722`,
-  `js/file-system-race` #10–#11 at `scripts/bench-compare.mjs:249` and
-  `scripts/stress.mjs:328`) are scheduled in S23 as B-095/B-096; tests/fixtures
-  #14–#36 (23 findings: `js/file-system-race` #14–#23 in
-  test files, `js/use-before-declaration` #24–#27,
-  `js/useless-assignment-to-local` #28–#33, `js/useless-assignment-to-property`
-  #34, `js/automatic-semicolon-insertion` #35–#36 in golden fixtures/tests) are
-  scheduled in S23 as B-097 (#14–#23/#34 test-code fixes, #6 test-helper fix,
-  #24–#33/#35–#36 dismissed as `used in tests` later in S23 after test-code
-  fixes and verification, user-approved 2026-12-22; none fixed or dismissed
-  yet and no API calls made). Full paths and
-  lines are in `SECURITY.md` and `docs/BACKLOG.md`.
+  2026-12-22; see `SECURITY.md`). The advanced workflow run `50934069483` on
+  `3e815ed` and S23 run `51088208895` on `d5908ac` succeeded with SARIF
+  uploaded (an earlier run, `50931169267` on `d712cdc`, had failed SARIF
+  processing while default setup was enabled). Current CodeQL alert inventory
+  (GitHub API, 2026-12-22 after S23; 2 open CodeQL alerts): #3
+  (`js/bad-tag-filter`, security severity high, `src/render/chunks.ts:32`, S21
+  fix) and #6 (same rule, `test/baseline-s4-helpers.ts:52`, S23 fix) remain
+  open only on the stale disabled default-setup dynamic instance from
+  `d712cdc`; both current advanced-run instances are fixed and neither was
+  dismissed. S23 fixed #7–#23/#34/#48–#50; #2/#4/#5 remain dismissed
+  test-only; #1 (SVG logo ReDoS) remains fixed from S7; the 12 user-approved
+  golden-fixture alerts #24–#33/#35–#36 were dismissed as `used in tests` with
+  the recorded comment after post-push verification. Separately, Scorecard
+  SARIF uploads added 11 open Scorecard code-scanning alerts #37–#47 (created
+  2026-12-22T12:17:23Z: BranchProtection, PinnedDependencies ×6, Fuzzing,
+  Maintained, CodeReview, CIIBestPractices); they remain separate Scorecard
+  findings, not CodeQL/B-097 findings. Full paths and dispositions are in
+  `SECURITY.md`, `docs/BACKLOG.md` (B-073/B-097) and
+  `openspec/changes/ci-gate-agent-model/s23-evidence.md`.
   `test/workflow-config.test.ts` scans every workflow for
   pins, checkout credentials, permissions and approved secret/token scopes; the
   CI `workflows` job runs actionlint 1.7.12 and zizmor 1.33.1.

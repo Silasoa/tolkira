@@ -94,6 +94,17 @@ then `<svg` with a word boundary) instead of a regular expression. Invalid or
 non-regular logos exit 2 before input content is parsed and leave no output or
 temporary file.
 
+### Input and compat reads
+
+Resolved input files are read through one opened handle: non-blocking
+read-only open, `handle.stat()` regular-file check, the 100 MB per-file cap
+before any content read, a read loop bounded by the descriptor size, and close
+in `finally`. The loader preserves raw bytes/BOM and duplicate/cap behavior;
+the compat `ignoreBadJsonFile` scan preserves its exact warnings, warning
+order, valid-file selection and total-cap rejection before a later file is
+read. A path swap after open cannot change the opened handle. Raw syscall
+wording for a vanished resolved path may say `open` instead of `stat`.
+
 ### Producer payload is evidence
 
 The display-URI rule shortens and de-homes the URIs Tolkira renders itself. Text
@@ -142,55 +153,35 @@ does not change that setting automatically; if default setup is re-enabled, a
 repository owner must disable it again in **Settings > Security and quality >
 Advanced Security > CodeQL analysis** (**Switch to advanced** then **Disable
 CodeQL**) or with the same `PATCH` request before relying on the workflow. The
-advanced workflow run `50934069483` on commit `3e815ed` succeeded (Analyze job
-2m24s, Initialize CodeQL, Perform CodeQL Analysis and SARIF upload green); the
-earlier run `50931169267` on `d712cdc` had failed SARIF processing while
-default setup was still enabled.
+advanced workflow run `50934069483` on `3e815ed` and S23 run `51088208895` on
+`d5908ac` succeeded (Analyze jobs 2m24s / 1m42s, Initialize CodeQL, Perform
+CodeQL Analysis and SARIF upload green); the earlier run `50931169267` on
+`d712cdc` had failed SARIF processing while default setup was still enabled.
 
-CodeQL alert state (GitHub API, 2026-12-22 snapshot; 32 open CodeQL alerts):
+CodeQL alert state (GitHub API, 2026-12-22 after S23; 2 open CodeQL alerts):
 
-- **Inherited default-setup alerts (#1/#3/#6).** #1 (SVG logo ReDoS) is fixed,
-  verified fixed on 2026-12-20 by S7. #3 (`js/bad-tag-filter`, warning, security
-  severity high; `inlineScriptHashes` end-tag regex in `src/render/chunks.ts:32`)
-  is open until S21. #6 (`js/bad-tag-filter`, warning, security severity high,
-  at `test/baseline-s4-helpers.ts:52`, created 2026-12-19) is an open test-only
-  finding scheduled for fix in S23's test helper (S21's `src` change does not
-  fix it). #2/#4/#5 were dismissed as test-only.
-- **Advanced-run alerts (#7–#36).** Created 2026-12-22T00:23:08Z by the first
-  successful advanced run `50934069483` on `3e815ed`
-  (`analysis_key: .github/workflows/codeql.yml:analyze`, `security-and-quality`
-  suite). All are open; S23 schedules the fixes below and golden-fixture
-  dismissals later in S23 only after test-code fixes and post-push
-  verification (user-approved 2026-12-22; none fixed or dismissed yet and no
-  API calls made).
-  - **Source #12–#13:** `js/file-system-race` (warning, security severity high,
-    CWE-367) at `src/compat/options.ts:183` (#12) and `src/input/load.ts:152`
-    (#13); scheduled in S23 as B-095 in `docs/BACKLOG.md`.
-  - **Scripts #7–#11:** `js/insecure-temporary-file` (warning, security severity
-    high, CWE-377/378) at `scripts/bench-compare-contract.mjs:601` (#7), `:602`
-    (#8) and `:722` (#9); `js/file-system-race` (warning, security severity
-    high, CWE-367) at `scripts/bench-compare.mjs:249` (#10) and
-    `scripts/stress.mjs:328` (#11); scheduled in S23 as B-096 in
-    `docs/BACKLOG.md`.
-  - **Tests/fixtures #14–#36 (23 open):** #14–#23 `js/file-system-race`
-    (warning, security severity high) in `test/cli-baseline.test.ts:112`,
-    `test/cli-index.test.ts:926`, `test/compat-cjs.test.ts:298`, `:304`,
-    `test/history-revision-s6.test.ts:381`, `:401`, `test/history.test.ts:533`,
-    `:590`, `:635`, `:852`; #24–#27 `js/use-before-declaration` (warning) in
-    `test/fixtures/render-golden/minimal.html:12` (#24/#25) and
-    `test/fixtures/render-golden/attachments-presentation.html:43` (#26/#27);
-    #28–#33 `js/useless-assignment-to-local` (warning) in the golden fixtures
-    (#28 `attachments-presentation.html:41`, #29 `minimal.html:10`, #30/#31
-    `minimal.html:12`, #32/#33 `attachments-presentation.html:43`); #34
-    `js/useless-assignment-to-property` (warning) in
-    `test/e2e/parity-metadata.spec.ts:208`; #35–#36
-    `js/automatic-semicolon-insertion` (note) in `minimal.html:12` (#35) and
-    `attachments-presentation.html:43` (#36). These are open test/fixture
-    findings tracked as B-097 and scheduled in S23: #14–#23/#34 are fixed in
-    test code, #6 is fixed in the test helper, and the 12 golden-fixture alerts
-    #24–#33/#35–#36 are dismissed as `used in tests` later in S23 only after
-    those test-code fixes are verified post-push (user-approved 2026-12-22);
-    golden fixtures are not edited and no API dismissals were made yet.
+- **Remaining open (#3/#6).** #3 (`js/bad-tag-filter`, warning, security
+  severity high, `src/render/chunks.ts:32`, S21 fix) and #6 (same rule,
+  `test/baseline-s4-helpers.ts:52`, S23 fix) are fixed in the current
+  advanced-run analysis; their overall alert state remains open only because
+  the stale disabled default-setup dynamic instance from `d712cdc` is still
+  open. Neither was dismissed; no settings or `paths-ignore` change was made.
+- **Fixed (#1, #7–#23, #34, #48–#50).** #1 (SVG logo ReDoS) was fixed by S7
+  and verified fixed on 2026-12-20. S23 fixed source #12–#13
+  (`js/file-system-race` in `src/compat/options.ts` and `src/input/load.ts`),
+  scripts #7–#11 (`js/insecure-temporary-file` in
+  `scripts/bench-compare-contract.mjs`, `js/file-system-race` in
+  `scripts/bench-compare.mjs` and `scripts/stress.mjs`), tests #14–#23 and #34,
+  and follow-up #48–#50 created during the S23 pushes (test handle snapshot and
+  bench serve read-only open mode `0o600`), verified by post-push run
+  `51088208895` on `d5908ac`.
+- **Dismissed (#2/#4/#5, #24–#33/#35–#36).** #2/#4/#5 remain dismissed
+  test-only. On 2026-12-22, after the test-code fixes were verified post-push,
+  the 12 user-approved golden-fixture alerts #24–#33/#35–#36 were dismissed via
+  API with `state=dismissed`, `dismissed_reason=used in tests` and comment
+  `Static render-golden HTML fixture containing the report's embedded client
+  script; not shipped product code.`, each read back via GET. Golden fixtures
+  were not edited; no CodeQL settings or `paths-ignore` changed.
 
 Separately, Scorecard SARIF uploads added 11 open Scorecard code-scanning
 alerts #37–#47 (created 2026-12-22T12:17:23Z: BranchProtection,

@@ -1644,20 +1644,20 @@ require explicit per-version approval; S22/S23/S20 are not implemented yet.
   B-073 override update with S22 property tests for four parsers and S23 CodeQL
   fixes, Scorecard public-publishing/no-weekly-cron record, B-078 S7 override,
   B-070 explicit deferral, B-085/B-086/B-087/B-090 resolution, B-095/B-096/
-  B-097 resolution only after fixes are verified and S23 dismissals are
-  executed following the 2026-12-22 user approval, CodeQL default-setup
+  B-097 resolution (S23 fixes verified post-push and the approved dismissals
+  executed on 2026-12-22), CodeQL default-setup
   disabled admin-switch evidence, Scorecard
   public results/badge docs and `publish_results: true`/job `id-token: write`,
-  the complete open CodeQL alert inventory (32 open CodeQL alerts, 2026-12-22
-  snapshot) plus the 11 separate Scorecard code-scanning alerts #37–#47 (not
-  CodeQL/B-097 findings): inherited default-setup #1 fixed by S7, #3 fixed by
-  S21, #6 fixed in S23's test helper, #2/#4/#5 dismissed test-only; advanced-run
-  #7–#36: source #12/#13 fixed in S23 B-095, scripts #7–#11 fixed in S23 B-096,
-  tests/fixtures #14–#36 fixed in S23 B-097 (#14–#23/#34 test-code fixes, #6
-  helper fix, #24–#33/#35–#36 dismissed as `used in tests` later in S23 only
-  after test-code fixes/verification per the 2026-12-22 approval, with
-  per-alert dispositions and read-only alert-state verification; no API
-  dismissals before verification); record release
+  the current CodeQL alert inventory (2 open CodeQL alerts on stale disabled
+  default-setup instances after S23, 2026-12-22) plus the 11 separate Scorecard
+  code-scanning alerts #37–#47 (not CodeQL/B-097 findings): inherited
+  default-setup #1 fixed by S7, #3 fixed by S21, #6 fixed in S23's test helper,
+  #2/#4/#5 dismissed test-only; advanced-run #7–#36: source #12/#13 fixed in
+  S23 B-095, scripts #7–#11 fixed in S23 B-096, tests/fixtures #14–#36 fixed in
+  S23 B-097 (#14–#23/#34 test-code fixes, #6 helper fix, #24–#33/#35–#36
+  dismissed as `used in tests` in S23 after post-push verification, with
+  per-alert dispositions and read-only alert-state verification performed,
+  plus follow-up #48–#50 fixed); record release
   provenance/immutability/gradual
   Scorecard notes (immutable releases enabled in S20 per the 2026-12-22
   approval only after release-workflow asset-before-publish ordering/read-back
@@ -2377,10 +2377,13 @@ reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
 the 12 golden-fixture CodeQL alerts #24–#33/#35–#36 as `used in tests`, to be
 executed later in S23 (not now; no API calls yet) only after S23 fixes and
 verifies the test-code alerts (#14–#23/#34, #6) post-push, with per-alert
-dispositions recorded and alert states verified via read-only API; S23 remains
-unimplemented.
+dispositions recorded and alert states verified via read-only API. S23 was
+implemented and verified on 2026-12-22 (commits `28144e1`–`d5908ac`, evidence
+in `s23-evidence.md`, alert dispositions recorded in `docs/BACKLOG.md`; 21 S23
+alerts fixed, 12 golden-fixture alerts dismissed as `used in tests`, only
+stale default-setup instances #3/#6 remain open; bundles within ceilings).
 
-- [ ] 24.1 TDD-Red: add focused tests for B-095 handle reads (load exact cap
+- [x] 24.1 TDD-Red: add focused tests for B-095 handle reads (load exact cap
   ±1, non-regular/POSIX FIFO/device, bounded growth, duplicate/BOM/CLI errors;
   compat `ignoreBadJsonFile` valid/malformed/non-feature/oversized/non-regular/
   total-cap warnings; error assertions pin prefixes/`Unsupported input`/cap/
@@ -2393,7 +2396,7 @@ unimplemented.
   no `vi.spyOn` on the `node:fs` ESM namespace; preserve/spy
   `realpathSync.native` for `existingRealPath`), and #6/#14–#23/#34 test-code
   fixes; record Red failures in `red-run-s23.md`.
-- [ ] 24.2 Implement B-095 handle-based bounded reads in `src/input/load.ts`
+- [x] 24.2 Implement B-095 handle-based bounded reads in `src/input/load.ts`
   and `src/compat/options.ts` (non-blocking open, fstat, cap before read,
   bounded handle read, close in finally; preserve bytes, error
   prefixes/`Unsupported input`/cap/warning behavior, duplicates/BOM and cap
@@ -2404,13 +2407,13 @@ unimplemented.
   silently). Add focused tests (assert prefixes/behavior, not raw syscall
   wording); update `input-resolve-scan` mocks if needed.
   Review set: SCR, CR, DAR, STR, SEC, PCA.
-- [ ] 24.3 Implement B-096 in `scripts/bench-compare-contract.mjs`
+- [x] 24.3 Implement B-096 in `scripts/bench-compare-contract.mjs`
   (`ensureFixtures`/`writeRunners` exclusive mode-0600 creates),
   `scripts/bench-compare.mjs` (handle-based static serve) and
   `scripts/stress.mjs` (single read/handle, bytes from buffer); add
   `test/bench-compare.test.ts` tests and run stress/static probes; record
   results.
-- [ ] 24.4 Implement B-085 `oneLine(detail)` history read error and
+- [x] 24.4 Implement B-085 `oneLine(detail)` history read error and
   stored-schema write-peek I/O detail flattening, B-086 reconciled against the
   existing `test/history-window.test.ts:486-503` row (confirm exact 1,048,576
   accepted and +1 rejected; no duplicate row), B-087 shared fs probe helper
@@ -2418,7 +2421,7 @@ unimplemented.
   test (Vitest 5.1.2: no `vi.spyOn` on the `node:fs` ESM namespace;
   preserve/spy `realpathSync.native` for `existingRealPath`); keep skip guards
   and existing table rows; add/adjust tests.
-- [ ] 24.5 Fix B-097 test-code alerts (#14–#23 handle snapshots, #34
+- [x] 24.5 Fix B-097 test-code alerts (#14–#23 handle snapshots, #34
   conditional fillStyle, #6 HTML-compliant test scanner) without touching
   golden fixtures. After those test-code fixes are verified post-push, dismiss
   the 12 golden-fixture alerts #24–#33/#35–#36 with reason `used in tests` and
@@ -2427,7 +2430,7 @@ unimplemented.
   later in S23, not now; no API calls yet); verify each alert state via
   read-only API and record per-alert dispositions. No settings/paths-ignore
   changes.
-- [ ] 24.6 Update docs/backlog (`B-095`, `B-096`, `B-097`, `B-085`, `B-086`,
+- [x] 24.6 Update docs/backlog (`B-095`, `B-096`, `B-097`, `B-085`, `B-086`,
   `B-087`, `B-090`, `B-073`, SECURITY/CONTRIBUTING/ARCHITECTURE alert inventory
   including the CodeQL-vs-Scorecard distinction); run full gate (`hygiene`,
   `check`, `package:check`, `test:e2e` where applicable), strict OpenSpec
