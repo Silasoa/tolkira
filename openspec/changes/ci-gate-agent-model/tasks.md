@@ -1678,19 +1678,24 @@ body tests (no re-pin needed), and is closed.
   Done: Red `e7c816f` (24 targeted tests: 12 API/rendering, 6 CLI, 6
   docs/help/catalog; 22 failed, 2 default-off byte guards passed; record
   [`red-run-s16.md`](red-run-s16.md)).
-- [ ] 16.2 Implement shared failure-message helper if needed, catalog key
+- [x] 16.2 Implement shared failure-message helper if needed, catalog key
   `email.errorLabel`, snippet rendering and option validation; update EMAIL/
   I18N/AGENT-INTERFACE/SECURITY privacy notes. Run focused tests, email host
   rows 1–5 or written exception. Review set: SCR, CR, DAR, STR, SEC, UXR, ILA;
   commit S16.
-  Implementation done (2026-12-22), reviews pending (not yet PASS):
-  shared `selectFailureMessage`/`ERROR_STATUSES` in `src/summary.ts` used by CI
-  and email; `EmailOptions.includeErrors` strict boolean validation; sanitized,
-  collapsed, 200-code-point capped, escaped snippet under localized
-  `email.errorLabel`; CLI `--email-errors` boolean with `--email` requirement,
-  plan `emailErrors`, execute threading, help line; catalog 18 `email.*` keys
-  and generated assets; EMAIL/I18N/AGENT-INTERFACE/SECURITY/LIMITATIONS/
-  PRODUCT/ARCHITECTURE/DESIGN/AGENT-SNIPPET docs updated. Three Red test
+  Done (2026-12-22): Red `e7c816f`, implementation `6c19c06`, fixer
+  `78190e3`; final reviews PASS: SCR/CR/STR/ILA initial, DAR/SEC/UXR after
+  fixer. Shared `selectFailureMessage`/`ERROR_STATUSES` in `src/summary.ts`
+  used by CI and email; `EmailOptions.includeErrors` strict boolean
+  validation; sanitized, collapsed, 200-code-point capped, escaped snippet
+  under localized `email.errorLabel`; CLI `--email-errors` boolean with
+  `--email` requirement, plan `emailErrors`, execute threading, help line;
+  catalog 18 `email.*` keys and generated assets; EMAIL/I18N/AGENT-INTERFACE/
+  SECURITY/LIMITATIONS/PRODUCT/ARCHITECTURE/DESIGN/AGENT-SNIPPET docs updated.
+  Privacy: opt-in unredacted producer/failure text documented (paths, user
+  names or tokens possible; no redaction mode; default emails add no
+  source-location fields); 100 KB caveat documented (50 typical long rows stay
+  under 100 KB; escape-heavy names or messages can exceed it). Three Red test
   defects corrected without loosening assertions (documented in
   `red-run-s16.md` and `s16-evidence.md`): CLI before-read case uses `--out`
   instead of `--email` for the missing-email check; emoji regex adds `u` flag;
@@ -1698,14 +1703,33 @@ body tests (no re-pin needed), and is closed.
   488,957/416,901 B, compacted 488,794/416,770 B; cli ceiling raised stepwise
   to 489,500 B under the recorded 2026-12-22 lead budget decision (index
   416,800 B unchanged, compat unchanged, client cap 17,000 B), parity fixture
-  updated explicitly with fresh market comparison summary. Verification:
-  S16 targeted 24/24; full `npm run check` 180 files / 3,918 passed / 63
-  skipped, coverage 96.47/91.65/97.33/97.55; email e2e 24/24 across 3 engines;
-  full e2e 666 passed / 12 skipped; `npm run package:check` 100 entries;
-  hygiene, strict OpenSpec and `npm audit` 0 green; help pin 3,139 B
-  (`5ba4a42a…`); capabilities unchanged 1,463 B; host email rows 1–5 and
-  ILA/UXR checks recorded in [`s16-evidence.md`](s16-evidence.md). Reviews
-  SCR/CR/DAR/STR/SEC/UXR/ILA pending; final tick waits for review PASS.
+  updated explicitly with fresh market comparison summary. Final bundles: cli
+  488,794/489,500 B (706 B headroom), index 416,770/416,800 B (30 B), compat
+  18,696/18,715 B and 300/306 B, client 16,604/17,000 B. Verification: S16
+  targeted 24/24 at `6c19c06`, 26/26 after fixer added 2 docs tests; full
+  `npm run check` 180 files / 3,918 passed / 63 skipped, coverage
+  96.47/91.65/97.33/97.55 (implementation gate; fixer adds docs/tests only);
+  email e2e 24/24 across 3 engines; full e2e 666 passed / 12 skipped;
+  `npm run package:check` 100 entries; hygiene, strict OpenSpec, format check
+  and `npm audit` 0 green. Pins: help/bare usage 3,139 B (`5ba4a42a…`),
+  capabilities unchanged 1,463 B (`846c2768…`), parity manifest `832cda83…`
+  (74 declarations / 81 dist / 100 tarball entries). Host email rows 1–5:
+  default API emails byte-identical to 0.8.0, rows 1–2 add one `Error`/`Fehler`
+  label + snippet, rows 3–5 unchanged; limitations: built CLI not packed
+  tarball, host suites/Maven/Docker not re-run, host data 0–1 failures, S20
+  packed matrix. ILA/UXR checks and details in
+  [`s16-evidence.md`](s16-evidence.md). B-025 error-snippets subset resolved;
+  `--meta` in email remains open. Observed GitHub runs: on `e7c816f` (Red)
+  CodeQL `51167038332` success, Scorecard `51167038576` success, CI
+  `51167038424` failed as expected on S16 Red tests; on `6c19c06` CodeQL
+  `51170938653` success, Scorecard `51170938599` success, CI `51170938663`
+  cancelled by the following push after workflows, check (22/24/26), hygiene,
+  check-windows and package succeeded (e2e/e2e-macos cancelled); on `78190e3`
+  CodeQL `51174217602` success, Scorecard `51174217763` success, CI
+  `51174217844` failed only on S17 Red tests from `bf206df`
+  (`test/cli-pdf.test.ts`, `test/pdf-format*-s17.test.ts`; no S16 failure;
+  hygiene/workflows success, e2e/package skipped). Post-docs CI
+  coordinator-updated if pending. No release, tag, stage or publish.
 
 ## 17. S17 — PDF paper format (B-030)
 

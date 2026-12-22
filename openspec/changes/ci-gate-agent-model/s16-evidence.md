@@ -1,10 +1,9 @@
 # S16 implementer evidence
 
 Date: 2026-12-22
-Status: implementation complete; review set SCR/CR/DAR/STR/SEC/UXR/ILA is
-pending, so task 16.2 remains unticked and no review PASS is claimed. Task 16.1
-is ticked from Red `e7c816f`. No release, tag, stage or publish. Meta-issue:
-#38.
+Status: complete; task 16.2 is ticked after final review PASS (SCR/CR/STR/ILA
+initial; DAR/SEC/UXR after fixer `78190e3`). No release, tag, stage or publish.
+Meta-issue: #38.
 
 ## Commits
 
@@ -13,10 +12,16 @@ is ticked from Red `e7c816f`. No release, tag, stage or publish. Meta-issue:
   CLI, 6 docs/help/catalog); 22 failed, 2 default-off byte-identity guards
   passed; synthetic legacy fixture `test/fixtures/legacy/email-errors-s16.json`
   and provenance.
-- S16 implementation commit on top of `e7c816f` (this commit): shared
+- `6c19c06` feat(s16): add opt-in email error snippets (#38) — shared
   failure-message helper, email option/snippet rendering, CLI wiring, catalog
   key, docs, pins, parity fixture, host/ILA/UXR evidence and the three Red
   test-defect corrections below.
+- `78190e3` docs(s16): fix DAR/SEC/UXR blockers and 100 KB caveat (#38) —
+  fixer: corrected privacy/accuracy docs (opt-in unredacted producer/failure
+  text, paths/tokens possible, no stale `location-free` claim), added the
+  100 KB caveat across EMAIL/LIMITATIONS/BACKLOG/DESIGN and related
+  docs/design/spec, and extended `test/email-errors-docs-s16.test.ts` (6 → 8
+  tests) with privacy and 100 KB caveat assertions.
 
 ## What was implemented
 
@@ -37,8 +42,10 @@ is ticked from Red `e7c816f`. No release, tag, stage or publish. Meta-issue:
   messages, caps at 200 content code points plus an ellipsis when truncated
   without splitting surrogate pairs, and HTML-escapes. Step bodies, step
   names, tags, suggestions, definitions and attachment content stay out.
-  Default/`false`/`undefined` output remains byte-identical to 0.8.0; 50 long
-  rows with 200-code-point escaped snippets stay under 100 KB.
+  Default/`false`/`undefined` output remains byte-identical to 0.8.0; 50
+  typical long rows with 200-code-point escaped snippets stay under 100 KB,
+  while escape-heavy names or messages can exceed it (100 KB caveat documented
+  in EMAIL/LIMITATIONS/BACKLOG/DESIGN; fixer `78190e3`).
 - `src/cli/args.ts`, `src/cli/plan.ts`, `src/cli/execute.ts`: boolean
   `--email-errors`; requires `--email` (missing email exits 2 with
   `--email-errors requires --email` before reads/writes; empty `--email` keeps
@@ -59,7 +66,10 @@ is ticked from Red `e7c816f`. No release, tag, stage or publish. Meta-issue:
   removed), plus `docs/LIMITATIONS.md`, `docs/PRODUCT.md`,
   `docs/ARCHITECTURE.md`, `docs/AGENT-SNIPPET.md`, `DESIGN.md` and
   `docs/DROP-IN-VALIDATION.md`; B-025 updated to the remaining `--meta` item
-  with the error-snippets subset recorded as resolved.
+  with the error-snippets subset recorded as resolved. Fixer `78190e3` also
+  corrected README/PLAYWRIGHT-JSON/BACKLOG wording, the S16 design, proposal
+  and report-rendering/email-summary specs, and removed stale unconditional
+  "stay under 100 KB" and `location-free` claims.
 - Deliberate pins: help/bare usage now 3,139 B, SHA-256
   `5ba4a42a3792109d93f05884e2e12ce0cec4163ccab0135750dfeb9d8dbd3eee`;
   capabilities unchanged 1,463 B, SHA-256
@@ -101,7 +111,8 @@ The fresh 2026-12-22 public-safe market comparison found no peer with an equal
 or superset feature list; Tolkira remains the qualified smallest feature-rich
 single-file offline report on the tested shared fixtures (peers can lead on
 specific axes; the bundle ceiling is an engineering budget, not a
-market-relative requirement). S20 re-baselines final 0.9.0 sizes.
+market-relative requirement). S20 re-baselines final 0.9.0 sizes. The fixer
+`78190e3` changed docs/tests only; these bundles are final for the S16 tree.
 
 | Bundle | Measured | Ceiling | Headroom |
 | --- | ---: | ---: | ---: |
@@ -113,28 +124,32 @@ market-relative requirement). S20 re-baselines final 0.9.0 sizes.
 
 ## Verification
 
-- S16 targeted: 24/24 passed (`email-errors-s16.test.ts` 12,
-  `email-errors-cli-s16.test.ts` 6, `email-errors-docs-s16.test.ts` 6).
+- S16 targeted: 24/24 at implementation `6c19c06` (12 API/rendering, 6 CLI, 6
+  docs/help/catalog). Fixer `78190e3` added 2 docs tests (docs file 6 → 8), so
+  final S16 targeted is 26/26 (12 API, 6 CLI, 8 docs), re-verified at HEAD
+  `aa6756a`.
 - Related email/CLI/capabilities/i18n/docs/parity suites: 427 passed, 1
   Windows-only skipped after the final build (19-file focused run earlier: 722
   passed, 2 skipped).
-- `npm run check` green: 180 files, 3,918 passed, 63 skipped; coverage 96.47%
-  statements / 91.65% branches / 97.33% functions / 97.55% lines; i18n check,
-  assets, typecheck, lint, knip, format check and build green.
+- `npm run check` green at the implementation gate `6c19c06`: 180 files, 3,918
+  passed, 63 skipped; coverage 96.47% statements / 91.65% branches / 97.33%
+  functions / 97.55% lines; i18n check, assets, typecheck, lint, knip, format
+  check and build green. Fixer `78190e3` added 2 docs tests only (no `src` or
+  bundle change).
 - `npm run package:check`: 100 tarball entries, publint and attw green.
 - `npm run test:e2e`: full suite 666 passed / 12 skipped / 0 failed (2.1 min);
   `test/e2e/email.spec.ts` 24/24 across Chromium, Firefox and WebKit,
   including new opt-in snippet tests (English/German hostile fixture at
   600/320 px; 50-row hostile-snippet run under 100 KB at 600/320 px and 320 px
   at 200% text with no overflow, script or link).
-- `npm run hygiene`: ok (1,150 tracked files, 885 commits); `npm audit`: 0
-  vulnerabilities; `npx openspec validate ci-gate-agent-model --strict`: valid;
-  `npm run format:check`: clean (343 files).
+- `npm run hygiene`: ok; `npm audit`: 0 vulnerabilities; `npx openspec validate
+  ci-gate-agent-model --strict`: valid; `npm run format:check`: clean.
 
 ## Host email evidence (rows 1–5)
 
 All five required hosts were checked on the built `dist/cli.js` and
-`dist/index.js` with the pinned 0.8.0 host inputs reused from
+`dist/index.js` (implementation tree `6c19c06`; fixer `78190e3` changed
+docs/tests only) with the pinned 0.8.0 host inputs reused from
 `%TEMP%\tolkira-0.8.0-host-row1` through `%TEMP%\tolkira-0.8.0-host-row5`
 (host suites, Maven and Docker were not re-invoked; evidence root
 `%TEMP%\tolkira-s16-hosts`, outputs and `results.json` not committed; no packed
@@ -149,16 +164,18 @@ through `EMAIL S16 ROW 5 OK`):
   default/`--email-errors` runs exited 0 with identical `--json` stdout and
   report bytes.
 - Rows 1–2 have one failed scenario each: `includeErrors` added one `Error`
-  label and one snippet (API bytes 4,929 → 5,076 B row 1; 4,963 → 5,242 B row
-  2); German CLI runs used the `Fehler` label prefix. Row 2's producer failure
-  message itself contains the word `Error` and a local path; it is shown
-  unredacted when opted in, as documented.
+  label and one snippet (API/CLI bytes 4,929 → 5,076 B row 1; 4,963 → 5,242 B
+  row 2); German CLI runs used the `Fehler` label prefix. Row 2's producer
+  failure message itself contains the word `Error` and a local path; it is
+  shown unredacted when opted in, as documented.
 - Rows 3–5 have zero failed scenarios: `includeErrors` added no label or
-  snippet and API bytes stayed identical to default.
+  snippet and API/CLI bytes stayed identical to default.
 - Limitations: host data has 0–1 failures per row, so multi-row/multi-snippet
   and hostile fixture behavior are covered by the S16 unit/CLI tests and the
   email browser spec rather than host artifacts; host inputs are English
-  (German CLI was also checked on rows 1–2); no packed tarball until S20.
+  (German CLI was also checked on rows 1–2); no packed tarball until S20. The
+  under-100 KB fixtures use typical long names/hostile snippets; escape-heavy
+  names or messages can exceed the 100 KB budget (documented caveat).
 
 ## ILA / UXR checks
 
@@ -173,14 +190,64 @@ through `EMAIL S16 ROW 5 OK`):
   text (all body computed font sizes doubled once after load). Default-off
   email bytes stay identical to 0.8.0.
 
-## Reviews and residuals
+## Documentation, privacy and pins
 
-- Pending review set: SCR, CR, DAR, STR, SEC, UXR, ILA. No PASS is claimed;
-  task 16.2 stays unticked until reviews complete and a fixer (if needed) lands.
-- `dist/index.js` has only 30 B headroom under the unchanged 416,800 B ceiling;
-  the next code change touching index may need reuse/compaction or a measured
-  budget decision, and S20 re-baselines final 0.9.0 sizes.
-- Host rows have 0–1 failures per input; multi-row snippet behavior is covered
-  by unit/CLI/browser fixtures. Full packed host matrix, release changelog and
-  final parity re-baseline remain S20.
-- No release, tag, stage or publish was performed.
+- Privacy wording final after fixer `78190e3`: `--email-errors`/`includeErrors`
+  is opt-in; snippets are sanitized but unredacted producer/failure text and
+  may contain paths, user names or tokens; default emails stay 0.8.0
+  byte-identical and add no source-location fields; there is no redaction
+  mode. Documented in `SECURITY.md`, `docs/EMAIL.md`,
+  `docs/AGENT-INTERFACE.md`, `docs/LIMITATIONS.md`, `README.md`,
+  `docs/PLAYWRIGHT-JSON.md` and `docs/BACKLOG.md`.
+- 100 KB caveat (fixer `78190e3`): 50 typical long names/snippets stay under
+  100 KB; escape-heavy names or failure messages can exceed it. Recorded in
+  `docs/EMAIL.md`, `docs/AGENT-INTERFACE.md`, `docs/LIMITATIONS.md`,
+  `docs/BACKLOG.md`, `DESIGN.md` and the S16 design/spec; stale unconditional
+  "stay under 100 KB" and `location-free` claims removed. S16 docs tests assert
+  the caveat and the absence of stale wording.
+- Pins verified at `78190e3`: help/bare usage 3,139 B SHA-256
+  `5ba4a42a3792109d93f05884e2e12ce0cec4163ccab0135750dfeb9d8dbd3eee`;
+  capabilities unchanged 1,463 B SHA-256
+  `846c2768fbe78f4ea31b26a433d3cd7e7769da52aca26bfbfacb9d3d7a10040e`;
+  parity baseline and manifest `832cda83…` with 74 declarations / 81 dist
+  entries / 100 tarball entries; display-uri test manifest prefix `832cda83`
+  and cli ceiling pin 489,500 B; public declaration hashes and default report
+  hash `df1f7203…` unchanged.
+- B-025: error-snippets subset resolved in S16 (`docs/BACKLOG.md`); `--meta`
+  in the email remains open under B-025 (P3).
+
+## Reviews, CI and residuals
+
+- Final reviews PASS: SCR, CR, STR, ILA initial; DAR, SEC, UXR after fixer
+  `78190e3`. Fixer resolved DAR/SEC/UXR blockers (unredacted producer text and
+  privacy wording, stale `location-free` claims, 100 KB caveat) in docs,
+  design/proposal/spec and extended `test/email-errors-docs-s16.test.ts`
+  (6 → 8 tests); no `src` change and no assertion weakened.
+- Observed GitHub Actions runs (2026-12-22):
+  - `e7c816f` (Red): CodeQL `51167038332` success; Scorecard `51167038576`
+    success; CI `51167038424` failure as expected on the S16 Red tests
+    (hygiene and workflows succeeded; e2e/package skipped).
+  - `6c19c06` (implementation): CodeQL `51170938653` success; Scorecard
+    `51170938599` success; CI `51170938663` cancelled by the following push
+    after workflows, check (22/24/26), hygiene, check-windows and package
+    succeeded; e2e and e2e-macos cancelled.
+  - `78190e3` (fixer): CodeQL `51174217602` success; Scorecard `51174217763`
+    success; CI `51174217844` failure caused only by S17 Red tests from
+    `bf206df` (`test/cli-pdf.test.ts`, `test/pdf-format-s17.test.ts`,
+    `test/pdf-format-cli-s17.test.ts`, `test/pdf-format-docs-s17.test.ts`; no
+    S16 test failed; hygiene and workflows succeeded; e2e/package skipped).
+  - At observation on HEAD `aa6756a`: Scorecard `51178030304` success; CI
+    `51178030389` and CodeQL `51178029971` in progress. Post-docs CI
+    coordinator-updated if pending.
+- Residuals:
+  - `dist/index.js` has only 30 B headroom under the unchanged 416,800 B
+    ceiling; the next code change touching index may need reuse/compaction or
+    a measured budget decision, and S20 re-baselines final 0.9.0 sizes.
+  - Host rows have 0–1 failures per input; multi-row snippet behavior is
+    covered by unit/CLI/browser fixtures. Host inputs are English (German CLI
+    checked on rows 1–2); built CLI only, no packed tarball; host suites, Maven
+    and Docker were not re-run; full packed host matrix, release changelog and
+    final parity re-baseline remain S20.
+  - 100 KB is a typical-data budget, not a hard cap; escape-heavy names or
+    messages can exceed it (documented caveat).
+  - No release, tag, stage or publish was performed.
