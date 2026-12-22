@@ -98,8 +98,9 @@ describe('renderPdf', () => {
     expect(engine.browser.close).toHaveBeenCalledTimes(1);
   });
 
-  // MODIFIED requirement (S17): without the format option the default stays
-  // exactly this A4/header-free print state with unchanged bytes.
+  // MODIFIED requirement (S17/S18): without format/header/page-number options
+  // the default stays exactly this A4/header-free print state with unchanged
+  // bytes.
   it('prints the default A4 state with the print CSS, background and no header/footer unchanged', async () => {
     const renderPdf = await loadRenderPdf();
 

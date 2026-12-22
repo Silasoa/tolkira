@@ -192,6 +192,17 @@ function expectLetterPdf(info: PdfInfo, file?: PdfFile): PdfInfo {
   return info;
 }
 
+function expectPageNumberFooter(info: PdfInfo): void {
+  const text = info.text.replaceAll(/\s+/g, '');
+  for (let page = 1; page <= info.pages; page += 1) {
+    expect(text, `page ${page} of ${info.pages}`).toContain(
+      `${page}/${info.pages}`,
+    );
+  }
+  expect(text).not.toMatch(/Page\d+of\d+/i);
+  expect(text).not.toContain('about:blank');
+}
+
 test.describe('CLI --pdf', () => {
   test('writes a German A4 PDF with the complete archive next to the report', async ({
     browserName,
@@ -287,6 +298,131 @@ test.describe('CLI --pdf', () => {
       if (file) await removeReport(file.dir);
       await rm(inputDir, { recursive: true, force: true });
     }
+  });
+
+  test('writes a German A4 PDF with --pdf-header and --pdf-page-numbers', async ({
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'the PDF engine is Chromium');
+    test.setTimeout(180_000);
+
+    let file: PdfFile | undefined;
+    try {
+      file = await writePdf([germanInput, presentation], {
+        title: 'Nightly <Checkout>',
+        locale: 'de',
+        withReport: true,
+        prefix: 'tolkira-pdf-header-',
+        header: true,
+        pageNumbers: true,
+      });
+
+      expect(file.report).toBeDefined();
+      await expect(readFile(file.report as string, 'utf8')).resolves.toContain(
+        '<html',
+      );
+      const info = expectA4Pdf(file, await readFile(file.pdf));
+      expectPageNumberFooter(info);
+      expect(info.text.replaceAll(/\s+/g, '')).toContain('Nightly<Checkout>');
+      expect((await readdir(file.dir)).sort()).toEqual([
+        'report.html',
+        'run.pdf',
+      ]);
+    } finally {
+      if (file) await removeReport(file.dir);
+    }
+  });
+
+  test('composes --pdf-header and --pdf-page-numbers with --pdf-format letter and matches the API', async ({
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'the PDF engine is Chromium');
+    test.setTimeout(180_000);
+
+    let file: PdfFile | undefined;
+    try {
+      file = await writePdf([germanInput, presentation], {
+        title: 'Letter header',
+        locale: 'de',
+        withReport: true,
+        prefix: 'tolkira-pdf-letter-header-',
+        format: 'letter',
+        header: true,
+        pageNumbers: true,
+      });
+
+      const cliBytes = await readFile(file.pdf);
+      expect(Buffer.from(cliBytes.subarray(0, 4)).toString('latin1')).toBe(
+        '%PDF',
+      );
+      const cliInfo = expectLetterPdf(readPdf(cliBytes), file);
+      expectPageNumberFooter(cliInfo);
+      expect(cliInfo.text.replaceAll(/\s+/g, '')).toContain('Letterheader');
+
+      const reportHtml = await readFile(file.report as string, 'utf8');
+      const apiBytes = await renderPdf(
+        reportHtml,
+        pdfOptions({
+          format: 'letter',
+          header: true,
+          pageNumbers: true,
+          title: 'Letter header',
+          timeoutMs: 120_000,
+        }),
+      );
+      expect(Buffer.from(apiBytes.subarray(0, 4)).toString('latin1')).toBe(
+        '%PDF',
+      );
+      const apiInfo = expectLetterPdf(readPdf(apiBytes));
+      expect(apiInfo.pages, 'API page count parity').toBe(cliInfo.pages);
+      expectPageNumberFooter(apiInfo);
+      expect(apiInfo.text.replaceAll(/\s+/g, '')).toContain('Letterheader');
+      expect((await readdir(file.dir)).sort()).toEqual([
+        'report.html',
+        'run.pdf',
+      ]);
+    } finally {
+      if (file) await removeReport(file.dir);
+    }
+  });
+
+  test('keeps a hostile API header title inert with page numbers and no URL or date', async ({
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'the PDF engine is Chromium');
+    test.setTimeout(120_000);
+
+    const hostileTitle =
+      'Nightly <Checkout> </span><img src=x onerror=alert(1)>';
+    const html =
+      '<!doctype html>\n<html lang="en" dir="ltr"><head><meta charset="utf-8"><title>Header smoke</title></head><body><main><h1>Inhalt</h1><p>Seite eins</p><div style="page-break-before: always">Seite zwei</div></main></body></html>';
+    const bytes = await renderPdf(
+      html,
+      pdfOptions({
+        header: true,
+        pageNumbers: true,
+        title: hostileTitle,
+        timeoutMs: 120_000,
+      }),
+    );
+
+    expect(Buffer.from(bytes.subarray(0, 4)).toString('latin1')).toBe('%PDF');
+    const info = readPdf(bytes);
+    expect(info.pages, 'two plain HTML pages').toBeGreaterThanOrEqual(2);
+    // Chromium's A4 MediaBox is 595.92 x 842.88 pt; allow a small engine drift.
+    expect(info.width, 'A4 width').toBeGreaterThan(590);
+    expect(info.width, 'A4 width').toBeLessThan(600);
+    expect(info.height, 'A4 height').toBeGreaterThan(838);
+    expect(info.height, 'A4 height').toBeLessThan(846);
+    expectPageNumberFooter(info);
+
+    const text = info.text.replaceAll(/\s+/g, '');
+    const escaped = 'Nightly<Checkout></span><img src=x onerror=alert(1)>';
+    expect(text).toContain(escaped);
+    // The title prints as escaped header text once per page, never as markup.
+    expect(text.split(escaped).length - 1).toBe(info.pages);
+    expect(text).not.toContain('file://');
+    expect(text).not.toMatch(/\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b/);
   });
 
   test('writes a Letter PDF and matches the API format for the same HTML', async ({

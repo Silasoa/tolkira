@@ -755,19 +755,29 @@ describe('CLI --pdf', () => {
     expect(result.stderr).not.toContain('chrome.exe');
   });
 
-  it('documents --pdf, --pdf-timeout and --pdf-format in the help and the output requirement', async () => {
+  it('documents --pdf, --pdf-timeout, --pdf-format, --pdf-header and --pdf-page-numbers in the help and the output requirement', async () => {
     const result = await run(['--help']);
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('--pdf <file>');
     expect(result.stdout).toContain('--pdf-timeout <ms>');
-    const formatLine = result.stdout
-      .split('\n')
-      .find((line) => line.includes('--pdf-format'));
+    const lines = result.stdout.split('\n');
+    const formatLine = lines.find((line) => line.includes('--pdf-format'));
     expect(formatLine, 'help line for --pdf-format').toBeDefined();
     expect(formatLine).toMatch(/\ba4\b/);
     expect(formatLine).toMatch(/\bletter\b/);
     expect(formatLine).toMatch(/--pdf(?!-format)/);
+    const headerLine = lines.find((line) => line.includes('--pdf-header'));
+    expect(headerLine, 'help line for --pdf-header').toBeDefined();
+    expect(headerLine).toMatch(/--pdf(?!-)/);
+    expect(headerLine).toMatch(/title|header/i);
+    expect(headerLine).toMatch(/default|off|opt-in/i);
+    const pagesLine = lines.find((line) => line.includes('--pdf-page-numbers'));
+    expect(pagesLine, 'help line for --pdf-page-numbers').toBeDefined();
+    expect(pagesLine).toMatch(/--pdf(?!-)/);
+    expect(pagesLine).toMatch(/page/i);
+    expect(pagesLine).toMatch(/number/i);
+    expect(pagesLine).toMatch(/default|off|opt-in/i);
     expect(result.stdout).toMatch(
       /At least one of --out, --pdf, --json, --ci, --email, --manifest or --index is required/,
     );

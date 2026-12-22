@@ -193,6 +193,8 @@ export async function writePdf(
     history?: string;
     timeoutMs?: number;
     format?: 'a4' | 'letter';
+    header?: boolean;
+    pageNumbers?: boolean;
   } = {},
 ): Promise<PdfFile> {
   if (options.history !== undefined && !options.withReport) {
@@ -214,6 +216,8 @@ export async function writePdf(
   if (options.format !== undefined) {
     args.push('--pdf-format', options.format);
   }
+  if (options.header) args.push('--pdf-header');
+  if (options.pageNumbers) args.push('--pdf-page-numbers');
   let stderr = '';
   try {
     const code = await runCli(args, {
