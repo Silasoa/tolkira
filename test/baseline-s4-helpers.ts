@@ -57,18 +57,18 @@ function isTagBoundary(code: number): boolean {
 function lowerMatches(html: string, index: number, lower: string): boolean {
   if (index + lower.length > html.length) return false;
   for (let offset = 0; offset < lower.length; offset += 1) {
-    let code = html.charCodeAt(index + offset);
+    let code = html.codePointAt(index + offset) ?? 0;
     if (code >= 0x41 && code <= 0x5a) code += 0x20;
-    if (code !== lower.charCodeAt(offset)) return false;
+    if (code !== lower.codePointAt(offset)) return false;
   }
   return true;
 }
 
 function findStartTag(html: string, from: number): number {
   for (let index = from; index < html.length; index += 1) {
-    if (html.charCodeAt(index) !== 0x3c) continue;
+    if (html.codePointAt(index) !== 0x3c) continue;
     if (!lowerMatches(html, index, '<script')) continue;
-    if (!isTagBoundary(html.charCodeAt(index + 7))) continue;
+    if (!isTagBoundary(html.codePointAt(index + 7) ?? 0)) continue;
     return index;
   }
   return -1;
@@ -77,7 +77,7 @@ function findStartTag(html: string, from: number): number {
 function findTagEnd(html: string, from: number): number {
   let quote = 0;
   for (let index = from; index < html.length; index += 1) {
-    const code = html.charCodeAt(index);
+    const code = html.codePointAt(index) ?? 0;
     if (quote !== 0) {
       if (code === quote) quote = 0;
     } else if (code === 0x22 || code === 0x27) {
@@ -91,9 +91,9 @@ function findTagEnd(html: string, from: number): number {
 
 function findEndTag(html: string, from: number): number {
   for (let index = from; index < html.length; index += 1) {
-    if (html.charCodeAt(index) !== 0x3c) continue;
+    if (html.codePointAt(index) !== 0x3c) continue;
     if (!lowerMatches(html, index, '</script')) continue;
-    if (!isTagBoundary(html.charCodeAt(index + 8))) continue;
+    if (!isTagBoundary(html.codePointAt(index + 8) ?? 0)) continue;
     return index;
   }
   return -1;
