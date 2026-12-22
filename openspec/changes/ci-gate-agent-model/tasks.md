@@ -3139,7 +3139,12 @@ unchanged. Fixed client cap 17,000 B with 16,604 B measured after S16 (396 B
 headroom; S15, S16, S17 then S18 interleaved after S25) and post-S18 bundle
 sizes `dist/cli.js` 491,892/493,000 B (1,108 B headroom), `dist/index.js`
 418,079/419,000 B (921 B headroom), compat 18,696/18,715 B and 300/306 B
-(19/6 B); estimate additions and measure early. If the 17,000 B client cap would be exceeded,
+(19/6 B); S26 final measured sizes are `CLIENT_SCRIPT` 16,995/17,000 B (5 B
+headroom), `dist/cli.js` 492,539/493,000 B (461 B), `dist/index.js`
+418,726/419,000 B (274 B), compat 18,696/300 B unchanged; S26 kept the fixed
+client cap and did not raise ceilings (reuse/compaction stayed under 17,000 B
+and the existing 493,000/419,000 B ceilings; S20 re-baselines final 0.9.0
+sizes); estimate additions and measure early. If the 17,000 B client cap would be exceeded,
 stop and report options for an explicit user decision. For bundle ceilings,
 the recorded 2026-12-22 lead budget decision under user autonomy (fresh market
 comparison 2026-12-22: no equal/superset peer; qualified smallest
@@ -3153,7 +3158,7 @@ silently, compat stays unchanged. Contract addition requires focused
 PIR + DXR review before Red/code. Review set: SCR, CR, DAR, STR, UXR, ILA,
 SEC; PCA when bundle/CSS change is material or headroom is tight.
 
-- [ ] 27.1 TDD-Red: add failing Playwright e2e and Vitest unit acceptance/edge
+- [x] 27.1 TDD-Red: add failing Playwright e2e and Vitest unit acceptance/edge
   tests from the report-rendering spec delta and design §6.9:
   UI-2 whitespace-only search (`' '`, `'   '`, tabs/newlines including a row
   whose `data-search` lacks three spaces) normalizes to empty after the input

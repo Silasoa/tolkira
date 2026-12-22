@@ -18,14 +18,14 @@ export interface ChunkOptionCase {
 }
 
 /**
- * Shared renderer/CLI option matrix; report hashes are S25-current (static
+ * Shared renderer/CLI option matrix; report hashes are S26-current (static
  * reports re-pin only for the shared incident CSS).
  */
 export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
   {
     name: 'default',
     fixture: 'screenshot.ndjson',
-    sha256: 'a47f6550f1bdfedf317deb6f926f42703faaef281fe94fd81c697e090225fe84',
+    sha256: '247af9e35a212b53b99f8e83d66c092b42245d0b50a568c0249241cf8d1c8b60',
   },
   {
     name: 'static',
@@ -37,29 +37,29 @@ export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
     name: 'German locale',
     fixture: 'screenshot.ndjson',
     locale: 'de',
-    sha256: 'f3f18a007d27754bbe8be463263ec053248c165afcd06b00df170fdfdb77826a',
+    sha256: '3b4c29694ec286323d5f6e8672361888c348b7c836b2bbe1a765c34ddc08db06',
   },
   {
     name: 'baseline',
     fixture: 'screenshot.ndjson',
     baseline: true,
-    sha256: '0c7ba030c62c743c782382ce0dfd9784146e296b6b433fe871d387292b20808c',
+    sha256: '2ba5c5170e3971945a9daa2545b546894ad271960f36bc73c0915f1445ff9af3',
   },
   {
     name: 'history and Trends',
     fixture: 'screenshot.ndjson',
     history: true,
-    sha256: 'c5848d91fbb1dc5219dd494926a492411c7582edb23b46fdf5b0fb47fc467a0a',
+    sha256: '22a64c9c97d5919da12528d2b95c3aacbdd857151b60249e14e70802b24a9f9f',
   },
   {
     name: 'attachments',
     fixture: 'attachments-presentation.ndjson',
-    sha256: 'f226e122d6aa3d2de9c4456833a66d7cb1a8a89433ef9e083aabf656eac83d26',
+    sha256: 'dcc80edc449073ed7d8a85906640c979fac98af5588118b1d16e697d09f726c0',
   },
   {
     name: 'empty run',
     fixture: 'empty.ndjson',
-    sha256: '050be957fc8d4e063ba56df25320405d876e16e3cbc39d09b80caf053edc84e1',
+    sha256: '8eb6e4f25d57c2d34645329e0bb5033fda72b0a5f0265ee9f474a02e85ec3faf',
   },
   {
     name: 'static + locale',
@@ -73,7 +73,7 @@ export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
     fixture: 'screenshot.ndjson',
     baseline: true,
     history: true,
-    sha256: '7704a2c34a5a30b21afac911e1942e515a8cbc6664b24cc3ff962b7e729f0456',
+    sha256: '6b2ca2e70eb0aa3ee1a7df1f626ae31e6d60154e1ffd728dac13664f90e4c25a',
   },
   {
     name: 'static + attachments',

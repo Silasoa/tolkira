@@ -1227,7 +1227,7 @@ asks or a locale needs them:
   header toggle with in-memory state, static/no-JS/print/PDF expanded) is
   implemented in the 0.9.0 `ci-gate-agent-model` contract (meta-issue #38);
   all reviews passed on `e176e24` (tasks 26.1/26.2 closed). The 2026-12-22
-  UI-audit contract addition S26 (meta-issue #38, pending implementation)
+  UI-audit S26 slice (meta-issue #38; implemented, pending review/merge)
   fixes the incident-panel-adjacent UI defects (whitespace query, detail-row
   search cap/note, fresh-load deep-link focus, URL hygiene) and hides the S14
   slowest panel under shared filters. Three UX findings plus the open-attachments
@@ -1397,15 +1397,23 @@ asks or a locale needs them:
   ceilings stepwise; the older post-S16 488,794/489,500 B cli and
   416,770/416,800 B index numbers are historical) and S18 after S17 (PDF
   header/page numbers, which raised both bundle ceilings stepwise to the
-  current 493,000/419,000 B); the current post-S18 S26 baseline measured sizes
-  are: `dist/cli.js` 491,892/493,000 B (1,108 B headroom), `dist/index.js`
+  the post-S18 pre-S26 baseline measured sizes
+  were: `dist/cli.js` 491,892/493,000 B (1,108 B headroom), `dist/index.js`
   418,079/419,000 B (921 B headroom), compat 18,696/18,715 B and 300/306 B
   (19/6 B headroom), client 16,604/17,000 B (396 B headroom). The 2026-12-22
-  UI-audit contract addition S26 is the third intentional default non-static
-  report / client-script byte change in 0.9.0 (after S24/S25), with only 396 B
-  client headroom (16,604/17,000 B) and 1,108/921 B bundle headroom. The fixed
-  17,000 B client cap and compat ceilings still stop/report options for an
-  explicit user decision if exceeded. Recorded lead budget decision under user
+  UI-audit S26 slice is the third intentional default non-static report /
+  client-script byte change in 0.9.0 (after S24/S25). Reuse and compaction in
+  S26 landed `CLIENT_SCRIPT` at 16,995/17,000 B (5 B headroom, SHA-256
+  `f944d92c…`), with measured bundles `dist/cli.js` 492,539/493,000 B (461 B
+  headroom), `dist/index.js` 418,726/419,000 B (274 B headroom), compat
+  18,696/300 B unchanged under 18,715/306 B (19/6 B); no client cap, bundle
+  ceiling or compat ceiling was changed. `REPORT_CSS` 45,956 B and
+  `BASELINE_SCRIPT` 3,133 B stayed unchanged. The fixed 17,000 B client cap and
+  compat ceilings still stop/report options for an explicit user decision if
+  exceeded. The fresh 2026-12-22 public-safe market comparison recorded above
+  still applies (no equal/superset peer; qualified smallest feature-rich
+  single-file offline report on the tested fixtures; bundle ceilings are an
+  engineering budget). Recorded lead budget decision under user
   autonomy (2026-12-22, with the fresh 2026-12-22 public-safe market
   comparison: no peer matching or exceeding Tolkira across all tested axes;
   peers can lead on specific axes; qualified smallest feature-rich single-file
@@ -1587,8 +1595,8 @@ asks or a locale needs them:
   `triageMore` class instead of baseline-only `.baselineFeature`, `--slowest`
   help names non-skipped rows, and dash-prefixed values normalize before
   `parseArgs`. Remaining follow-ups are recorded with triggers:
-  - **Slowest panel ignores client filters — resolved by S26 contract
-    (2026-12-22, pending implementation).** The S14 residual was picked up by
+  - **Slowest panel ignores client filters — resolved by S26 (2026-12-22;
+    implemented, pending review/merge).** The S14 residual was picked up by
     S26 (meta-issue #38): the shared client hides the whole slowest panel
     (located through `#slowest-heading`) like triage/sources while any shared
     search/tag/status/preset state is active and restores it when cleared; no

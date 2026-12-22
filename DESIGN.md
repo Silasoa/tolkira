@@ -224,9 +224,31 @@ default bytes unchanged. A standard summary with typical names stays under
 - Feature and scenario summaries are the only click targets that toggle; a
   click inside the detail does not close it.
 - Chevron rotates on open; `prefers-reduced-motion` removes the transition.
-- Search and filters: hide non-matches and open matching features; search also
-  opens matching scenarios, update a polite live region, show an empty state
-  when nothing matches.
+- Search and filters: trim the query once at the input and URL boundaries
+  (internal whitespace stays; whitespace-only behaves like empty/unfiltered) and
+  use that normalized query for matching, tag-expression evaluation,
+  highlighting, URL state, live count, empty state, search note and
+  triage/source visibility. Hide non-matches and open matching features; search
+  also opens at most 20 newly opened real `details[data-scenario]` rows (the
+  non-DETAILS incident row remains filterable and visible-counted but is never
+  opened, capped or counted in the note), updates a polite live region and shows
+  an empty state when nothing matches. `#tolkira-search-note` is derived from
+  the current visible open/closed detail rows and recomputed after apply,
+  Expand/Collapse all and manual toggles; it is hidden and cleared when the
+  query is empty or no closed visible detail remains (fresh-load whitespace URLs
+  leave the live region empty until an input or filter event runs `apply()`).
+  Triage, sources and the opt-in slowest panel hide under the same active shared
+  filter state and restore when cleared (`?change=` alone leaves the slowest
+  panel visible; combined with an active shared filter it hides; baseline-script
+  awareness stays excluded). Recognized lowercase `query`/`hide`/`tag` URL
+  parameters keep only effective canonical state (trimmed query, valid hide/tag,
+  duplicates collapsed, empty/unknown removed) via `replaceState`; case-variant
+  `HIDE`/`TAG`/`QUERY`, unrelated parameters and the hash stay untouched and
+  `replaceState` failures stay non-fatal. Fresh-load scenario deep links defer
+  `revealHash()` to window `load` unless `document.readyState` is `complete`,
+  focus the target summary across engines, preserve `#incident`, and skip
+  targets hidden by restored URL state/baseline filters without auto-unhide
+  (UI-6 deferred).
 - `Failed only` turns off every other present status chip and adds the
   `unexecuted` sentinel to `hide`, so statusless rows hide too; pressing it again
   restores every chip and drops the sentinel. Any manual chip change drops the
@@ -249,9 +271,12 @@ default bytes unchanged. A standard summary with typical names stays under
   otherwise collapse the dialog narrower than its button.
 - Print is a CSS mode plus a small static inline script, emitted beside the
   client as a CSP-hashed inline script (after the conditional baseline filter
-  script when present); the interactive client bundle stays at 16,604 bytes
-  with 396 bytes of headroom under its 17,000-byte budget (raised from
-  16,000 B by user approval on 2026-12-22; S25 SHA-256 `c13386d1…`).
+  script when present); the interactive client bundle stays at 16,995 bytes
+  with 5 bytes of headroom under its 17,000-byte budget (raised from
+  16,000 B by user approval on 2026-12-22; S26 SHA-256 `f944d92c…`; measured
+  bundles `dist/cli.js` 492,539 B and `dist/index.js` 418,726 B remain under
+  493,000/419,000 B and compat stays 18,696/300 B under 18,715/306 B; S20
+  re-baselines final 0.9.0 sizes).
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the
@@ -347,6 +372,9 @@ Direction A is implemented in production:
   the report carries two or more history runs;
 - English and German report chrome from one catalog, with test data verbatim;
 - empty state for search/filter results;
+- query normalization, detail-row search cap/note, canonical filter URL
+  cleanup, deferred deep-link focus and slowest-panel hiding under shared filters
+  (S26; static markup/CSS/catalogs unchanged);
 - screenshot lightbox with a close button and Escape support;
 - browser print/Save as PDF for the complete text and screenshot archive: all
   views and details by default (an active filter still narrows the Report

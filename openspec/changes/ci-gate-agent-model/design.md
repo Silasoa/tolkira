@@ -2725,8 +2725,14 @@ measured bounds without separate user approval; document the measured
 before/after sizes, reason and market comparison in `docs/BACKLOG.md`/design/
 tasks/`s26-evidence.md`, and update the parity fixture/ceilings explicitly.
 Ceilings are never changed silently, compat ceilings stay unchanged, and S20
-re-baselines final 0.9.0 sizes. Record final sizes/hashes in `s26-evidence.md`
-and the intentional pins.
+re-baselines final 0.9.0 sizes. S26 implementation measured final sizes
+`CLIENT_SCRIPT` 16,995/17,000 B (5 B headroom, +391 B over S25, SHA-256
+`f944d92c…`), `dist/cli.js` 492,539/493,000 B (461 B), `dist/index.js`
+418,726/419,000 B (274 B), compat 18,696/300 B under 18,715/306 B; reuse and
+compaction kept the client under the fixed cap and no ceiling was raised, with
+`REPORT_CSS` 45,956 B and `BASELINE_SCRIPT` 3,133 B unchanged; the parity
+fixture is updated with the S26 declaration/report hashes. Record final
+sizes/hashes in `s26-evidence.md` and the intentional pins.
 
 **Tests, reviews, evidence:** TDD-Red Playwright e2e and Vitest unit tests
 covering every scenario in the report-rendering spec delta (UI-2 whitespace

@@ -1926,14 +1926,14 @@ describe('display URI build, declaration and characterization pins', () => {
     expect(Object.keys(parity.declarationHashes)).toHaveLength(74);
     expect(parity.distEntries).toHaveLength(81);
     expect(parity.tarballEntries).toHaveLength(100);
-    expect(parity.declarationManifest.sha256).toMatch(/^c6706877/);
+    expect(parity.declarationManifest.sha256).toMatch(/^aa9bcc03/);
     expect(parity.declarationHashes['dist/display-path.d.ts']).toMatch(
       /^24047463/,
     );
     expect(parity.publicDeclarationHashes['dist/index.d.ts']).toBe(
       '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
     );
-    expect(parity.report.sha256).toMatch(/^df1f7203/);
+    expect(parity.report.sha256).toMatch(/^ffcf2c9d/);
     expect(parity.bundles['dist/cli.js']?.ceilingBytes).toBe(493_000);
     expect(parity.bundles['dist/index.js']?.ceilingBytes).toBe(419_000);
     expect(

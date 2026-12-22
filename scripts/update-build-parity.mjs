@@ -120,8 +120,10 @@ for (const publicPath of publicPaths) {
 // 418095 B index before compaction and 491892 B / 418079 B after reuse and
 // compaction, so under the same recorded 2026-12-22 lead budget decision both
 // ceilings were raised stepwise to 493000 B cli (headroom 1108 B) and 419000 B
-// index (headroom 921 B). Compat stays at +2% (18715/306 B) and S20 re-baselines
-// final 0.9.0 sizes.
+// index (headroom 921 B). S26 (UI audit bug-fix pass) measured 492539 B cli
+// (headroom 461 B) and 418726 B index (headroom 274 B) after reuse/compaction,
+// within those ceilings (no ceiling change needed); compat stayed 18,696/300 B.
+// Compat stays at +2% (18715/306 B) and S20 re-baselines final 0.9.0 sizes.
 const pinnedPreChangeBytes = {
   'dist/cli.js': 423054,
   'dist/index.js': 370611,

@@ -369,8 +369,11 @@ test('matches trimmed text and tag expressions and keeps URL and highlight in ag
 
   await search.fill('  alpha  ');
   await expect(page.getByRole('heading', { name: 'alpha one' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'gamma three' }),
+  ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'beta two' })).toBeHidden();
-  await expect(live).toHaveText('1 of 4 scenarios visible');
+  await expect(live).toHaveText('2 of 4 scenarios visible');
   await expect(page.locator('#tolkira-search-note')).toBeHidden();
   expect((await urlParts(page)).query).toBe('alpha');
   if (await supportsHighlight(page)) {

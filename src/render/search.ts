@@ -1,6 +1,6 @@
 import { parse } from '@cucumber/tag-expressions';
 
-export const SEARCH_OPEN_CAP = 20;
+const SEARCH_OPEN_CAP = 20;
 
 // Not a status: the sentinel hides rows without an outcome while the failed-only
 // preset is active. `parseUrlState` stays generic and accepts it as a value.
@@ -111,6 +111,9 @@ export interface UrlState {
   tag: string;
 }
 
+// One normalization rule at input and URL boundaries; internal whitespace stays.
+export const normalizeQuery = (query: string): string => query.trim();
+
 export function parseUrlState(
   search: string,
   knownStatuses: readonly string[],
@@ -124,7 +127,7 @@ export function parseUrlState(
   );
   const tag = params.get('tag') ?? '';
   return {
-    query: params.get('query') ?? '',
+    query: normalizeQuery(params.get('query') ?? ''),
     hidden,
     tag: tags.has(tag) ? tag : '',
   };
@@ -133,7 +136,8 @@ export function parseUrlState(
 // Serialises only the search state and keeps unrelated parameters and the hash.
 export function serializeUrlState(current: string, state: UrlState): string {
   const url = new URL(current);
-  if (state.query) url.searchParams.set('query', state.query);
+  const query = normalizeQuery(state.query);
+  if (query) url.searchParams.set('query', query);
   else url.searchParams.delete('query');
   url.searchParams.delete('hide');
   for (const status of state.hidden) url.searchParams.append('hide', status);
@@ -145,6 +149,7 @@ export function serializeUrlState(current: string, state: UrlState): string {
 export interface OpenRow {
   visible: boolean;
   open: boolean;
+  detail?: boolean;
 }
 
 export function rowsToOpen(
@@ -155,7 +160,9 @@ export function rowsToOpen(
   const indexes: number[] = [];
   for (let index = 0; index < rows.length && indexes.length < cap; index += 1) {
     const row = rows[index];
-    if (row?.visible && !row.open) indexes.push(index);
+    if (row?.detail !== false && row?.visible && !row.open) {
+      indexes.push(index);
+    }
   }
   return indexes;
 }

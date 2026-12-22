@@ -309,7 +309,7 @@ test.describe('slowest panel under shared filters', () => {
     await search.fill('alpha');
     await expect(panel).toBeHidden();
     await expect(triage).toBeHidden();
-    await expect(live).toHaveText('1 of 4 scenarios visible');
+    await expect(live).toHaveText('2 of 4 scenarios visible');
     await search.fill('');
     await expect(panel).toBeVisible();
     await expect(triage).toBeVisible();

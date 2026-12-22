@@ -327,13 +327,34 @@ and is covered by real producer fixtures.
   `triageMore` class, so it stays visually distinct without `BASELINE_CSS`),
   adds no new client script, stylesheet or client state, is visible in static,
   print and PDF reports, and appends no markup or CSS when the option is
-  absent, so no-flag report bytes stay unchanged. The list is static and does
-  not follow client search, status or tag filters.
+  absent, so no-flag report bytes stay unchanged. The shared client hides the
+  whole panel (the `<section>` ancestor of `#slowest-heading`) under any active
+  shared search/tag/status/preset/URL filter and restores it when cleared,
+  matching triage/sources; `?change=` alone leaves it visible while a combined
+  active shared filter hides it (independent baseline-script awareness stays
+  excluded, recorded in `docs/BACKLOG.md`).
 - `src/render/search.ts` carries the tag-expression, URL-state and open-state
-  helpers; `src/render/report-client.ts` is the browser script. Its incident
+  helpers, including the single query-normalization rule (`trim`, whitespace-only
+  becomes empty) reused by the client and `rowsToOpen`/`serializeUrlState`; it
+  normalizes queries for parse/serialize and the client uses the normalized
+  value for matching, tag-expression evaluation, highlighting, live count,
+  empty state, note, triage/sources/slowest visibility and URL state. The client
+  tracks all `[data-scenario]` rows for visibility/live counts and only real
+  `details[data-scenario]` rows for `rowsToOpen`, `searchOpened`, `hiddenOpen`,
+  the 20-row cap and the note (the incident `div` never receives `open` or
+  counts against the cap/note). The note is derived from current visible
+  open/closed detail rows and recomputed after apply, Expand/Collapse all and
+  manual toggles. URL restore canonicalizes recognized lowercase
+  `query`/`hide`/`tag` via `syncUrl` (empty/unknown removed, duplicates
+  collapsed, case-variant/unrelated/hash preserved; `replaceState` failures
+  non-fatal), while `?change=` cleanup stays in `BASELINE_SCRIPT`.
+  `src/render/report-client.ts` is the browser script. Its incident
   change resolves the nearest `data-copy-scope` only for the failure text; the
   log copy keeps its attachment `details`. Expand/collapse scopes to scenario
-  rows. The incident panel follows its scenario row under shared search, tag,
+  rows. Fresh-load `revealHash()` defers to window `load` unless
+  `document.readyState` is `complete`, leaving focus on the target summary across
+  engines and skipping targets hidden by restored URL state/baseline filters
+  (no auto-unhide; hashchange/in-page behavior stays synchronous). The incident panel follows its scenario row under shared search, tag,
   status-chip, failed-only preset and URL-restored filters: `apply()` locates the
   row through the existing `a[href="#incident"]` link inside `[data-scenario]`
   and toggles `#incident.hidden` after the scenario loop (no server markup
@@ -365,7 +386,7 @@ and is covered by real producer fixtures.
   `scripts/build-search.mjs` bundles `report-client.ts` and its helpers into
   one `CLIENT_SCRIPT` artifact in `src/render/client-bundle.ts` under the
   17,000-byte client budget (user-approved 2026-12-22; raised from 16,000 B;
-  current 16,604 B, SHA-256 `c13386d1…`), and bundles
+  current S26 16,995 B, SHA-256 `f944d92c…`; baseline 3,133 B unchanged), and bundles
   the conditional typed `scripts/baseline-client.ts` entry into a separate
   `BASELINE_SCRIPT` export there with its own size ceiling. `chunks.ts` embeds
   `CLIENT_SCRIPT` before `BASELINE_SCRIPT` and embeds `BASELINE_SCRIPT` only

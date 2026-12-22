@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  'c6706877dee0b66d9e85bb3479303bf6626a5803205e8f35a0aa49a354c724f6';
+  'aa9bcc0372223f752da68da3720c5c2aa7bccd4ca8c781f4cf17d4cf2227964c';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
@@ -28,7 +28,7 @@ const EXPECTED_PUBLIC_HASHES = {
     'eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd',
 } as const;
 const EXPECTED_REPORT_SHA256 =
-  'df1f7203e14fc4609b158bb4974e80b5365875c345a0e8249a7ddd6f2f10c088';
+  'ffcf2c9d14f1412b7d8019d85c4ed8ca5d6d536acc246fd29ff89837752856e5';
 const EXPECTED_JS_BUNDLES = [
   'dist/cli.js',
   'dist/compat/cucumber-html-reporter.cjs',
@@ -222,8 +222,12 @@ describe('build parity fixture', () => {
     // 491908 B cli / 418095 B index before compaction and 491892 B / 418079 B
     // after reuse and compaction, so under the same recorded 2026-12-22 lead
     // budget decision both ceilings were raised stepwise to 493000 B cli
-    // (headroom 1108 B) and 419000 B index (headroom 921 B). Compat bundles stay
-    // at 18715/306 B and any future entries keep the +2% rule. S20 re-baselines
+    // (headroom 1108 B) and 419000 B index (headroom 921 B). S26 (UI audit
+    // bug-fix pass) measured 492539 B cli (headroom 461 B) and 418726 B index
+    // (headroom 274 B) after reuse/compaction, within those ceilings (no
+    // ceiling change needed); compat stayed 18,696/300 B and S20 re-baselines
+    // final 0.9.0 sizes. Compat bundles stay at 18715/306 B and any future
+    // entries keep the +2% rule. S20 re-baselines
     // final sizes.
     const approvedCeilings: Record<string, number> = {
       'dist/cli.js': 493000,

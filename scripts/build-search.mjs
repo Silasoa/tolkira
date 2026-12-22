@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url';
 // explicit so the shipped script does not drift with the build environment.
 const TARGET = ['chrome100', 'firefox100', 'safari15'];
 // User-approved 2026-12-22 cap (raised from 16,000 B); S14 was 15,812 B,
-// S24 landed at 15,977 B (+165 B) and S25 landed at 16,604 B (+627 B over S24;
-// +38 B over the 16,566 B S24+S25 candidate after removing the initial live
-// count and reusing the module-level incident panel).
+// S24 landed at 15,977 B (+165 B), S25 landed at 16,604 B (+627 B over S24) and
+// S26 landed at 16,995 B (+391 B over S25; 5 B headroom under the fixed
+// 17,000 B cap) after reuse/compaction; REPORT_CSS and BASELINE_SCRIPT unchanged.
 const MAX_BYTES = 17_000;
 const MAX_BASELINE_BYTES = 6_000;
 

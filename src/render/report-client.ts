@@ -9,10 +9,10 @@ import {
   scenarioVisible,
 } from './dom-contract.js';
 import {
-  SEARCH_OPEN_CAP,
   UNEXECUTED_HIDE,
   compileTagExpression,
   isFailedOnlyState,
+  normalizeQuery,
   parseUrlState,
   pruneFailedOnly,
   rememberHiddenOpen,
@@ -84,11 +84,14 @@ const state = { query: '', hidden: new Set<string>(), tag: '' };
 let searchOpened: HTMLDetailsElement[] = [];
 let searchOpenedHooks: HTMLDetailsElement[] = [];
 const hiddenOpen = new WeakMap<HTMLDetailsElement, boolean>();
-const scenarios = [
-  ...document.querySelectorAll<HTMLDetailsElement>(`[${SCENARIO_ATTRIBUTE}]`),
+const scenarioRows = [
+  ...document.querySelectorAll<HTMLElement>(`[${SCENARIO_ATTRIBUTE}]`),
 ];
+const scenarios = scenarioRows.filter(
+  (row): row is HTMLDetailsElement => row.tagName === 'DETAILS',
+);
 const highlightTargets = [
-  ...scenarios,
+  ...scenarioRows,
   ...document.querySelectorAll<HTMLElement>(
     '.outlineTitle, .examplesTitle, .ruleTitle, .backgroundTitle',
   ),
@@ -125,9 +128,12 @@ const ruleGroups: RowGroup[] = [
   ],
 }));
 const live = document.getElementById(DOM_IDS.live);
-const searchNote = document.getElementById(DOM_IDS.searchNote);
+const searchNote = document.getElementById(DOM_IDS.searchNote)!;
 const triage = document.querySelector<HTMLDetailsElement>('[data-triage]');
 const sources = document.querySelector<HTMLElement>('[data-sources]');
+const slowest = document
+  .getElementById('slowest-heading')
+  ?.closest<HTMLElement>('section');
 const incidentPanel = document.getElementById('incident');
 const incidentToggle = incidentPanel?.querySelector<HTMLButtonElement>(
   'button[aria-expanded]',
@@ -161,7 +167,7 @@ if (incidentToggle && incidentDetail) {
   });
 }
 
-function groupSearch(scenario: HTMLDetailsElement): string {
+function groupSearch(scenario: HTMLElement): string {
   const outline = scenario.closest<HTMLElement>('[data-outline]');
   const examples = scenario.closest<HTMLElement>('[data-examples]');
   const rule = scenario.closest<HTMLElement>('[data-rule]');
@@ -180,33 +186,43 @@ function hideEmptyGroups(groups: RowGroup[]): void {
   }
 }
 
+function openFeatures(): void {
+  for (const feature of features) feature.open = true;
+}
+
 function apply(): void {
   const query = state.query;
   const tag = state.tag;
   const expression = compileTagExpression(state.query);
   let visible = 0;
-  for (const scenario of scenarios) {
-    const facts = decodeScenario(scenario);
-    const match = scenarioVisible(facts, {
+  for (const row of scenarioRows) {
+    const match = scenarioVisible(decodeScenario(row), {
       query,
       tag,
       hidden: state.hidden,
       ...(expression ? { expression } : {}),
-      groupSearch: groupSearch(scenario),
+      groupSearch: groupSearch(row),
     });
+    const scenario =
+      row.tagName === 'DETAILS'
+        ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the assertion erases at build time and the bundle is pinned
+          (row as HTMLDetailsElement)
+        : null;
     if (!match) {
-      if (!scenario.hidden) {
-        hiddenOpen.set(
-          scenario,
-          rememberHiddenOpen(scenario.open, searchOpened.includes(scenario)),
-        );
+      if (scenario) {
+        if (!row.hidden) {
+          hiddenOpen.set(
+            scenario,
+            rememberHiddenOpen(scenario.open, searchOpened.includes(scenario)),
+          );
+        }
+        scenario.open = false;
       }
-      scenario.open = false;
-    } else if (scenario.hidden && hiddenOpen.has(scenario)) {
+    } else if (scenario && row.hidden && hiddenOpen.has(scenario)) {
       scenario.open = hiddenOpen.get(scenario) ?? false;
       hiddenOpen.delete(scenario);
     }
-    scenario.hidden = !match;
+    row.hidden = !match;
     if (match) visible += 1;
   }
   // Triage also links #incident, so scope the lookup to the incident row.
@@ -214,6 +230,7 @@ function apply(): void {
     .querySelector(`[${SCENARIO_ATTRIBUTE}] a[href="#incident"]`)
     ?.closest<HTMLElement>(`[${SCENARIO_ATTRIBUTE}]`);
   if (incidentRow && incidentPanel) incidentPanel.hidden = incidentRow.hidden;
+  const filtered = Boolean(query || tag || state.hidden.size);
   for (const feature of features) {
     const any = [
       ...feature.querySelectorAll<HTMLDetailsElement>(
@@ -221,7 +238,7 @@ function apply(): void {
       ),
     ].some((child) => !child.hidden);
     feature.hidden = !any;
-    if (any && (query || state.hidden.size || tag)) feature.open = true;
+    if (any && filtered) feature.open = true;
   }
   hideEmptyGroups(exampleGroups);
   hideEmptyGroups(outlineGroups);
@@ -244,7 +261,6 @@ function apply(): void {
     scenario.open = true;
     searchOpened.push(scenario);
   }
-  const opened = toOpen.length;
   if (query) {
     for (const scenario of scenarios) {
       if (scenario.hidden || !scenario.open) continue;
@@ -259,18 +275,7 @@ function apply(): void {
     }
   }
   syncLive(visible);
-  if (searchNote) {
-    if (query && opened === SEARCH_OPEN_CAP && visible > SEARCH_OPEN_CAP) {
-      searchNote.textContent = translate('client.searchNote', {
-        expanded: SEARCH_OPEN_CAP,
-        visible,
-      });
-      searchNote.hidden = false;
-    } else {
-      searchNote.hidden = true;
-      searchNote.textContent = '';
-    }
-  }
+  syncSearchNote();
   const empty = document.getElementById(DOM_IDS.emptyResults);
   if (empty) {
     empty.hidden = visible !== 0;
@@ -280,16 +285,36 @@ function apply(): void {
         : translate('client.empty');
     }
   }
-  if (triage) triage.hidden = Boolean(query || tag || state.hidden.size);
-  if (sources) sources.hidden = Boolean(query || tag || state.hidden.size);
+  for (const panel of [triage, sources, slowest]) {
+    if (panel) panel.hidden = filtered;
+  }
   highlightSearch();
+}
+
+function syncSearchNote(): void {
+  let open = 0;
+  let closed = 0;
+  let visible = 0;
+  for (const row of scenarioRows) {
+    if (row.hidden) continue;
+    visible++;
+    if (row.tagName !== 'DETAILS') continue;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the assertion erases at build time and the bundle is pinned
+    if ((row as HTMLDetailsElement).open) open++;
+    else closed++;
+  }
+  const show = state.query && closed;
+  searchNote.hidden = !show;
+  searchNote.textContent = show
+    ? translate('client.searchNote', { expanded: open, visible })
+    : '';
 }
 
 function syncLive(visible: number): void {
   if (live) {
     live.textContent = translate('client.visibleCount', {
       visible,
-      total: scenarios.length,
+      total: scenarioRows.length,
     });
   }
 }
@@ -312,7 +337,7 @@ function highlightSearch(): void {
   ) {
     return;
   }
-  const needle = state.query.trim();
+  const needle = state.query;
   if (needle.length < 2) {
     clearHighlights();
     return;
@@ -405,9 +430,7 @@ function syncUrl(): void {
       hidden: [...state.hidden],
       tag: state.tag,
     });
-    if (typeof history.replaceState === 'function') {
-      history.replaceState(null, '', next);
-    }
+    history.replaceState?.(null, '', next);
   } catch {}
 }
 
@@ -424,10 +447,8 @@ function restoreUrlState(): void {
   } catch {
     return;
   }
-  if (parsed.query) {
-    state.query = parsed.query;
-    if (search) search.value = parsed.query;
-  }
+  state.query = parsed.query;
+  if (search) search.value = parsed.query;
   const hidden = pruneFailedOnly(parsed.hidden, presentStatuses);
   for (const status of hidden) {
     state.hidden.add(status);
@@ -437,18 +458,18 @@ function restoreUrlState(): void {
     state.tag = parsed.tag;
     tagFilter.value = parsed.tag;
   }
-  if (
-    hidden.length !== parsed.hidden.length ||
-    hidden.some((status, index) => status !== parsed.hidden[index])
-  ) {
-    syncUrl();
-  }
   if (state.query || state.hidden.size || state.tag) apply();
+  else {
+    const raw = new URLSearchParams(location.search).get('query');
+    if (raw && !normalizeQuery(raw)) openFeatures();
+  }
+  syncUrl();
 }
 
 search?.addEventListener('input', () => {
-  state.query = search.value;
+  state.query = normalizeQuery(search.value);
   apply();
+  if (!state.query && search.value) openFeatures();
   syncUrl();
 });
 tagFilter?.addEventListener('change', () => {
@@ -484,12 +505,24 @@ presetButton?.addEventListener('click', () => {
 for (const button of document.querySelectorAll<HTMLButtonElement>(
   '[data-expand]',
 )) {
+  // oxlint-disable-next-line eslint/no-loop-func -- the embedded client bundle is pinned to the report bytes
   button.addEventListener('click', () => {
     const open = button.getAttribute('data-expand') === 'all';
     // Revealing every scenario may need its feature open; collapsing leaves
     // the feature groups alone so the incident row link stays visible.
     if (open) for (const feature of features) feature.open = true;
-    for (const scenario of scenarios) scenario.open = open;
+    for (const scenario of scenarios) {
+      if (
+        open &&
+        state.query &&
+        !scenario.open &&
+        !searchOpened.includes(scenario)
+      ) {
+        searchOpened.push(scenario);
+      }
+      scenario.open = open;
+    }
+    syncSearchNote();
   });
 }
 
@@ -767,6 +800,7 @@ syncCompact();
 document.addEventListener('click', (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
+  if (target.closest('summary')) setTimeout(syncSearchNote);
   const link = target.closest('a[href="#incident"]');
   if (!link || link.closest('[hidden]') || incidentPanel?.hidden) return;
   expandIncident();
@@ -775,4 +809,5 @@ window.addEventListener('hashchange', revealHash);
 restoreUrlState();
 showView('report');
 syncScrollPadding();
-revealHash();
+if (document.readyState === 'complete') revealHash();
+else window.addEventListener('load', revealHash);

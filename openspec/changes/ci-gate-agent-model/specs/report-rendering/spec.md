@@ -582,7 +582,13 @@ S26 fixes SHALL be client-first: static incident markup, catalogs, summary, CI, 
 
 - **WHEN** `CLIENT_SCRIPT` is rebuilt with `npm run assets`
 - **THEN** default non-static report/client-script/hash/golden/parity/display-URI/chunk/S14 pins are intentionally re-pinned once as the third default report byte change in 0.9.0
-- **AND** `CLIENT_SCRIPT` stays under 17,000 B (16,604 B measured after S16), with measured cli/index/compat sizes recorded against the current ceilings (S15, S16, S17 then S18 interleaved after S25: `CLIENT_SCRIPT` 16,604/17,000 B, 396 B; `dist/cli.js` 491,892/493,000 B, 1,108 B; `dist/index.js` 418,079/419,000 B, 921 B; compat 18,696/18,715 B and 300/306 B, 19/6 B)
+- **AND** `CLIENT_SCRIPT` stays under 17,000 B (S26 final 16,995 B, 5 B
+  headroom, +391 B over S25; pre-S26 baseline 16,604 B), with measured
+  cli/index/compat sizes recorded against the current ceilings (S15, S16, S17
+  then S18 interleaved after S25, then S26 final: `CLIENT_SCRIPT`
+  16,995/17,000 B; `dist/cli.js` 492,539/493,000 B, 461 B; `dist/index.js`
+  418,726/419,000 B, 274 B; compat 18,696/18,715 B and 300/306 B, 19/6 B; no
+  cap or ceiling was changed in S26)
 
 #### Scenario: Budget overrun stops or follows recorded lead decision
 

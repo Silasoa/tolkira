@@ -1,5 +1,5 @@
 {
-  "baseline": "0.8.0 release tree at 4248020 with version literal 0.8.0; S15 adds EmailOptions.maxFailed; S16 adds EmailOptions.includeErrors; S17 adds PdfOptions.format and CliPlan.pdfFormat; S18 adds PdfOptions.header/pageNumbers/title and CliPlan.pdfHeader/pdfPageNumbers; S19 adds report.finalAttemptMeta to MessageKey",
+  "baseline": "0.8.0 release tree at 4248020 with version literal 0.8.0; S15 adds EmailOptions.maxFailed; S16 adds EmailOptions.includeErrors; S17 adds PdfOptions.format and CliPlan.pdfFormat; S18 adds PdfOptions.header/pageNumbers/title and CliPlan.pdfHeader/pdfPageNumbers; S19 adds report.finalAttemptMeta to MessageKey; S26 adds normalizeQuery to src/render/search.ts",
   "tarballEntries": [
     "DESIGN.md",
     "GLOSSARY.md",
@@ -188,7 +188,7 @@
   "declarationCount": 74,
   "declarationManifest": {
     "algorithm": "POSIX-normalized dist-relative paths, sorted \"<path> <sha256>\" lines joined by newline, no trailing newline, UTF-8 SHA-256",
-    "sha256": "c6706877dee0b66d9e85bb3479303bf6626a5803205e8f35a0aa49a354c724f6"
+    "sha256": "aa9bcc0372223f752da68da3720c5c2aa7bccd4ca8c781f4cf17d4cf2227964c"
   },
   "declarationHashes": {
     "dist/artifacts.d.ts": "5ba24f8d583c8b5238c453b36d3102cdb3b51a46bf9580d3060d7c9c6a29ca5f",
@@ -245,7 +245,7 @@
     "dist/render/report-client.d.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
     "dist/render/report.d.ts": "486cb13d14c09b4ad7e8f81b371c29cd652aa15c05f7cbda5c9fc175113f0877",
     "dist/render/scenarios.d.ts": "5f1c8e629d5541daf219baf60b3e2c3623775f4afc346c4ca832f561a9738e98",
-    "dist/render/search.d.ts": "b7ab7fab8f3d87c2a5ce4bb401f1e934ab43ea5865fa2e21ab97110a641fbbe5",
+    "dist/render/search.d.ts": "9625b025eb28ad7bb04697a9333dda6742e27883653b2dc9491ebd2dbde61d44",
     "dist/render/steps.d.ts": "b98be5138547987a69923db442e553a535c585aefbcb7f7f95842f56a5a58a13",
     "dist/render/styles.d.ts": "5a056861719e42843329d1b7e121dbd1b85f2c16279d429ff1010325b5a1004e",
     "dist/render/tags.d.ts": "76fa1cb1ecd2f6070920cf9cf8fbb0304c9e5e39c6c47cc60bce48edd4266210",
@@ -301,6 +301,6 @@
   "report": {
     "fixture": "test/fixtures/legacy/happy.json",
     "title": "Characterization",
-    "sha256": "df1f7203e14fc4609b158bb4974e80b5365875c345a0e8249a7ddd6f2f10c088"
+    "sha256": "ffcf2c9d14f1412b7d8019d85c4ed8ca5d6d536acc246fd29ff89837752856e5"
   }
 }

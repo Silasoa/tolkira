@@ -413,9 +413,15 @@ carries a tag.
 
 **URL state** — the shareable `?query=`, repeated lowercase `?hide=`, `?tag=`
 and baseline-only `?change=new-failure|fixed|changed` parameters, including the
-`hide=unexecuted` pseudo-status and invalid `?change=` removal. The report
-restores them and updates them with `replaceState` without adding history
-entries.
+`hide=unexecuted` pseudo-status and invalid `?change=` removal. The query is
+trimmed once at the input and URL boundaries (internal whitespace stays;
+whitespace-only behaves like empty/unfiltered). On load the shared client
+canonicalizes only recognized lowercase `query`/`hide`/`tag` values: effective
+empty/unknown values are removed, duplicates collapse and valid values stay;
+case-variant `HIDE`/`TAG`/`QUERY`, unrelated parameters and the hash are
+preserved untouched, `?change=` cleanup stays with the baseline script, and
+`replaceState` failures stay non-fatal. The report restores them and updates
+them with `replaceState` without adding history entries.
 
 **Own tag** — a tag written on the scenario itself; for an outline row, the
 examples-block tags. A standalone scenario row shows its own tags. Outline
@@ -448,8 +454,28 @@ carry an image; unexecuted rows stay collapsed and show no outcome. A feature
 whose scenarios are all unexecuted opens; a mixed feature does not open just
 because it contains an unexecuted row. The toolbar controls expand or collapse
 scenario rows and leave the incident panel state/visibility and its collapse
-toggle/aria/label unchanged. Text search and a valid tag expression still open
-at most 20 rows.
+toggle/aria/label unchanged. Text search and a valid tag expression open at most
+20 newly opened real `details[data-scenario]` rows; the non-DETAILS incident row
+stays filterable and visible-counted but never gets `open` or counts against the
+cap/note. The search note is derived from current visible open/closed detail
+rows and recomputed after apply, Expand/Collapse all and manual toggles, hidden
+and cleared when the query is empty or no closed visible detail remains.
+Whitespace-only queries behave like empty/unfiltered and fresh-load whitespace
+URLs leave the live region empty until an input or filter event runs `apply()`.
+Fresh-load scenario deep links defer `revealHash()` to window `load` unless
+`document.readyState` is `complete`, focus the target summary and skip hidden
+targets without auto-unhide (UI-6 deferred).
+
+**Slowest scenarios panel** — the opt-in `--slowest <n>` / `slowest` Report
+panel after the incident/baseline panels and before triage; it lists at most `n`
+executed non-skipped rows by duration with rank, feature, scenario, status,
+duration and source anchors. The shared client hides the whole panel (the
+`<section>` ancestor of `#slowest-heading`) while any shared search/tag/status/
+preset/URL filter state is active and restores it when cleared, like triage and
+sources; `?change=` alone leaves it visible, combined active shared filters hide
+it, and independent baseline-script awareness is excluded. Static, no-JS,
+unfiltered print and reports without `--slowest` keep it visible or absent
+unchanged.
 
 **Provenance** — the input file a feature came from. Tolkira only uses it when
 the feature URI belongs to exactly one input; shared or missing provenance

@@ -546,6 +546,8 @@ describe('lint suppressions', () => {
         'src/render/report-client.ts eslint/no-inner-declarations',
         'src/render/report-client.ts eslint/no-inner-declarations',
         'src/render/report-client.ts eslint/no-loop-func',
+        'src/render/report-client.ts eslint/no-loop-func',
+        'src/render/report-client.ts typescript/no-unsafe-type-assertion',
         'src/render/report-client.ts typescript/no-unsafe-type-assertion',
         'src/render/report-client.ts typescript/no-unsafe-type-assertion',
         'src/render/report-client.ts typescript/no-unsafe-type-assertion',
