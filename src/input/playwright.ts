@@ -1217,16 +1217,15 @@ function featureFor(
   project: string | undefined,
   file: string,
 ): FeaturePlan {
-  const hasProject = Boolean(project);
-  const name = project || file;
-  const key = hasProject ? `project:${name}` : `file:${file}`;
+  const name = (project || file).replaceAll(/[\uD800-\uDFFF]/gu, '\uFFFD');
+  const key = project ? `project:${name}` : `file:${file}`;
   const existing = context.features.get(key);
   if (existing) return existing;
   const feature: FeaturePlan = {
     name,
-    uri: hasProject
+    uri: project
       ? `playwright://${context.idPrefix}/${encodeURIComponent(name)}`
-      : `playwright://${context.idPrefix}/file/${encodeURIComponent(file)}`,
+      : `playwright://${context.idPrefix}/file/${encodeURIComponent(name)}`,
     rules: new Map(),
     order: [],
   };

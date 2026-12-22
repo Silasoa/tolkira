@@ -64,8 +64,9 @@ product shape is:
   post-push, golden-fixture #24–#33/#35–#36 dismissed as `used in tests` on
   2026-12-22 with each alert read back, follow-up #48–#50 fixed). S23
   completed and verified on 2026-12-22 (`8e4cc9b`, `28144e1`–`d5908ac`;
-  evidence in `s23-evidence.md`). S22 (parser property tests) and S20 remain
-  unimplemented; S23 ran after S12 before S20. S20 adds release asset
+  evidence in `s23-evidence.md`). S22 (parser property tests) completed and
+  verified on 2026-12-22 (Red `d817a34`; evidence in `red-run-s22.md`); S20
+  remains unimplemented; S23 and S22 ran after S12 before S20. S20 adds release asset
   attestation and enables GitHub immutable releases (user-approved 2026-12-22)
   only after release-workflow asset-before-publish ordering/read-back
   verification (not yet enabled; no immutable-release API calls made). PIR and
@@ -2777,8 +2778,9 @@ PIR and DXR blind reviews of the S22/S23/S20 contract additions PASSed on
   S22/S23/S20 contract additions PASSed on 2026-12-22 (contract 4d53117,
   clarifications aad9f9d). S23 completed and verified on 2026-12-22 (Red
   `8e4cc9b`, commits `28144e1`–`d5908ac`; evidence in `s23-evidence.md`); S22
-  remains unimplemented and runs after S12 before S20, parallel-friendly with
-  S13–S19/S21 on disjoint files; S20 waits for S21, S22 and S23 green/reviewed.
+  completed and verified on 2026-12-22 (Red `d817a34`; evidence in
+  `red-run-s22.md`), after S12 before S20; S20 waits for S21, S22 and S23
+  green/reviewed.
 - **Why:** property tests harden all four parser boundaries; the S23 pass closes
   the remaining source/script/test CodeQL findings and pre-existing test debt
   before release; GitHub-native attestations plus documented offline

@@ -2115,4 +2115,77 @@ describe('Playwright JSON input', () => {
       code: 'ENOENT',
     });
   });
+
+  it('encodes lone surrogates in feature URIs without throwing URIError', async () => {
+    const report = {
+      config: {
+        version: '1.65.0',
+        configFile: 'playwright.config.ts',
+        rootDir: 'tests',
+      },
+      stats: { startTime: '2026-11-18T18:30:00.000Z', duration: 1 },
+      suites: [
+        {
+          title: '\uD800',
+          file: '\uD800',
+          line: 0,
+          column: 0,
+          specs: [
+            {
+              title: 'project spec',
+              file: '\uDC00',
+              line: 1,
+              column: 1,
+              tags: [],
+              tests: [
+                {
+                  projectName: '\uD800proj',
+                  projectId: '\uD800id',
+                  status: 'expected',
+                  expectedStatus: 'passed',
+                  annotations: [],
+                  results: [],
+                },
+              ],
+            },
+            {
+              title: 'file spec \uD800',
+              file: '\uD800file',
+              line: 2,
+              column: 1,
+              tags: [],
+              tests: [
+                {
+                  status: 'expected',
+                  expectedStatus: 'passed',
+                  annotations: [],
+                  results: [],
+                },
+              ],
+            },
+          ],
+          suites: [],
+        },
+      ],
+      errors: [],
+    };
+    const first = await parsePlaywrightJson(report, 'surrogates.json', {
+      idPrefix: 's22',
+      allowedRoots: [],
+    });
+    const second = await parsePlaywrightJson(report, 'surrogates.json', {
+      idPrefix: 's22',
+      allowedRoots: [],
+    });
+
+    expect(second).toEqual(first);
+    expect(
+      first.envelopes.flatMap((envelope) =>
+        envelope.gherkinDocument ? [envelope.gherkinDocument.uri] : [],
+      ),
+    ).toEqual([
+      'playwright://s22/%EF%BF%BDproj',
+      'playwright://s22/file/%EF%BF%BDfile',
+    ]);
+  });
 });

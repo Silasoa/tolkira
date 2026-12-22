@@ -8,7 +8,7 @@ pending action gates: B-097 golden-fixture CodeQL alert dismissals (#24–#33/
 (done: S23 completed and verified 2026-12-22; 12 alerts dismissed and read
 back; alerts fixed/dismissed verified), and GitHub immutable releases in S20
 only after release-workflow asset-before-publish ordering and read-back
-verification (pending: S22/S20 remain unimplemented; no immutable-release API
+verification (S22 completed 2026-12-22; S20 remains unimplemented; no immutable-release API
 calls made yet). No pending user approval remains open. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
 4d53117, clarifications aad9f9d). No production code starts before PIR + DXR
@@ -77,8 +77,8 @@ code-scanning #37–#47. The 2026-12-22 user approvals for B-097 dismissals
 dismissed and read back) and immutable-release enablement (pending in S20
 after release-workflow asset-before-publish ordering/read-back verification)
 close the former pending-approval gates; no immutable-release API calls have
-been made yet, and S22/S20 remain unimplemented (S23 completed and verified
-2026-12-22).
+been made yet, and S20 remains unimplemented (S23 and S22 completed and
+verified 2026-12-22).
 
 **Core CI-Gate + Agent-Modell (S1–S6)**
 
@@ -1603,7 +1603,7 @@ golden-fixture dismissals in S23 only after test-code fixes and verification
 enable GitHub immutable releases in S20 only after release-workflow
 asset-before-publish ordering/read-back verification (not yet enabled; no
 immutable-release API calls made). Tag/stage/publish still require explicit
-per-version approval; S22/S20 are not implemented yet (S23 completed and
+per-version approval; S20 is not implemented yet (S23 and S22 completed and
 verified on 2026-12-22).
 
 - [ ] 21.1 Bump version to `0.9.0` in package metadata/lockfile; update
@@ -2342,9 +2342,10 @@ S13–S19 and S21 on disjoint files. S22 owns `package.json`,
 find a Playwright parser bug in `src/input/playwright.ts` (shared with S13),
 coordinate/sequence the fix with S13 rather than editing concurrently. PIR and
 DXR blind reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22
-(contract 4d53117, clarifications aad9f9d); S22 remains unimplemented.
+(contract 4d53117, clarifications aad9f9d); S22 completed and verified on
+2026-12-22 (Red `d817a34`; evidence in `red-run-s22.md`).
 
-- [ ] 23.1 TDD-Red: pin exact devDependencies `fast-check` `4.11.1` and
+- [x] 23.1 TDD-Red: pin exact devDependencies `fast-check` `4.11.1` and
   `@fast-check/vitest` `0.6.2` (verified real/current 2026-12-22; dev-only;
   verify lock/vitest 5.1.2 compatibility; latest fast-check 5.0.1 not chosen,
   B-073 4.11 line kept) and add bounded deterministic property tests for
@@ -2355,7 +2356,7 @@ DXR blind reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22
   identity guards. Record Red failures and any discovered real parser bugs in
   `red-run-s22.md` (no production fix yet unless the Red step is only
   dependency/test-config setup).
-- [ ] 23.2 Implementer: fix every discovered real bug without weakening any
+- [x] 23.2 Implementer: fix every discovered real bug without weakening any
   property; add narrowed deterministic regression/fixture for each; if a bug
   is in `src/input/playwright.ts` (shared with S13), coordinate/sequence the
   fix with S13 rather than editing concurrently; keep property seeds/runs
@@ -2366,6 +2367,24 @@ DXR blind reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22
   dep, bundle or default-byte change (or record the intentional parser change
   and host rows/exception). Review set: SCR, CR, DAR, STR, SEC, PCA (advisory;
   required if production parser code changes); commit S22.
+  Done: Red `d817a34` (5 failing properties recorded in `red-run-s22.md`);
+  implementer fixed the malformed legacy tag/argument/row/table/keyword crash
+  boundary (`src/input/legacy.ts`: `parseLegacyValue` maps under a try/catch
+  that rethrows an ordinary prefixed `Invalid legacy JSON in <source>: ...`
+  Error; `isHook` string-coerces keyword; valid outputs unchanged) and the
+  Playwright lone-surrogate `URIError` (`src/input/playwright.ts`: `featureFor`
+  replaces lone surrogates in project/file identity with U+FFFD via a
+  Unicode-mode `replaceAll(/[\uD800-\uDFFF]/gu, '\uFFFD')` before encoding;
+  valid URIs byte-identical; documented for S13 reuse). Narrow deterministic
+  regressions in `test/legacy.test.ts` and `test/playwright.test.ts`. Property
+  suite 9/9 unchanged seeds/runs; Vitest 824 ms under coverage, wall 2.15 s
+  (Windows Node 26.15.1), within ≤10 s. Bundles cli 479,434 B (ceiling
+  479,500), index 409,499 B (409,500), compat 18,696 B (18,715) — intentional
+  parser fix delta +95 B cli/index, valid/default bytes unchanged, no runtime
+  dependency; `package:check` 100 entries; full unit suite excluding S13 Red:
+  166 files / 3,813 passed / 63 skipped; typecheck, lint, knip, format,
+  `hygiene`, strict OpenSpec and `npm audit` green. S13 Red tests remain
+  expected-failing on this tree.
 
 ## 24. S23 — CodeQL security pass and test hygiene (before S20)
 

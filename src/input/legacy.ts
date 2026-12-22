@@ -448,7 +448,7 @@ function statusOf(value: string | undefined): TestStepResultStatus {
 
 function isHook(step: LegacyStep): boolean {
   if (step.hidden === true) return true;
-  return /^(before|after)\b/i.test((step.keyword ?? '').trim());
+  return /^\s*(before|after)\b/i.test(String(step.keyword));
 }
 
 function isBackgroundElement(element: LegacyElement): boolean {
@@ -644,10 +644,10 @@ export function parseLegacyJson(
   let parsed: unknown;
   try {
     parsed = JSON.parse(content.replace(/^\uFEFF/, ''));
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
     throw new Error(`Invalid legacy JSON in ${source}: ${detail}`, {
-      cause: error,
+      cause: err,
     });
   }
   return parseLegacyValue(parsed, source, options);
@@ -665,10 +665,20 @@ export function parseLegacyValue(
   }
 
   validateLegacyFeatures(parsed, source);
-  const features = parsed;
-  const nextId = createIdFactory(options.idPrefix ?? 'legacy');
-  const startedAt = options.startedAt
-    ? Math.floor(options.startedAt.getTime() / 1000)
+  try {
+    return mapLegacy(parsed, options);
+  } catch (err) {
+    throw invalidLegacy(source, String(err));
+  }
+}
+
+function mapLegacy(
+  features: LegacyFeature[],
+  opts: LegacyJsonOptions,
+): Envelope[] {
+  const nextId = createIdFactory(opts.idPrefix ?? 'legacy');
+  const startedAt = opts.startedAt
+    ? Math.floor(opts.startedAt.getTime() / 1000)
     : 0;
   // An unpinned run has an unknown start: the synthetic clock stays at zero so
   // every scenario start is zero, and the model renders no date.

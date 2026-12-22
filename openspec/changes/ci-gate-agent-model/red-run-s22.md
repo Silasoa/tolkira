@@ -153,3 +153,49 @@ Do not delete, skip or weaken any failing property. After fixes, keep the
 seeds/runs/assertions, add narrowed deterministic regressions for each bug and
 re-run the focused property file, existing parser tests, full gate,
 `npm run package:check`, `npm run hygiene`, and strict OpenSpec validation.
+
+## Implementer verification (2026-12-22)
+
+- Fixed BUG-S22-1 and BUG-S22-2 in `src/input/legacy.ts`: `parseLegacyValue`
+  keeps the existing top-level validation (including the intentional
+  prefixed `TypeError` for non-array documents), then runs envelope mapping
+  through a try/catch that rethrows any unexpected mapping failure as an
+  ordinary `Invalid legacy JSON in <source>: ...` `Error` via `invalidLegacy`.
+  `isHook` string-coerces `keyword` so malformed non-string keywords cannot
+  throw a bare `TypeError` during validation. This covers null/non-object tag
+  entries, malformed step arguments/rows/table shapes (non-array rows/cells,
+  primitive/null tables, headings/rows mismatches) and non-string
+  keyword/type fields without changing valid-input envelopes or bytes. Added
+  deterministic regressions in `test/legacy.test.ts` for malformed tags,
+  arguments/rows/table shapes, non-string keyword/type fields, repeat-run error
+  determinism and valid shape preservation.
+- Fixed BUG-S22-3 in `src/input/playwright.ts`: `featureFor` normalizes the
+  project/file identity with a Unicode-mode lone-surrogate replacement
+  (`replaceAll(/[\uD800-\uDFFF]/gu, '\uFFFD')`) before encoding, so lone
+  surrogates become U+FFFD (`%EF%BF%BD`) instead of throwing an unprefixed
+  `URIError`; valid surrogate pairs and valid feature names/URIs stay
+  byte-identical. Added a deterministic regression in
+  `test/playwright.test.ts` covering lone surrogates in `projectName`,
+  `projectId`, suite `file`/`title` and spec `file`/`title`, plus repeat-run
+  determinism.
+- S13 coordination note: the Playwright fix is isolated to identity
+  normalization/encoding in `featureFor`; no grouping behavior changed. The
+  S13 implementer should reuse the same lone-surrogate replacement (or
+  `.toWellFormed()` on Node >=22) for every project/file segment when adding
+  file-mode URIs.
+- Focused property suite: 9/9 passed with unchanged seeds/runs/assertions
+  (Vitest non-coverage duration 415 ms). Under v8 coverage (single-file timing
+  with thresholds relaxed) Vitest duration 824 ms, wall 2.15 s (Windows, Node
+  26.15.1, Vitest 5.1.2), within the <=10 s added wall-clock budget.
+- Existing parser suites (`test/legacy*.test.ts`,
+  `test/messages-producers.test.ts`, `test/junit.test.ts`,
+  `test/playwright*.test.ts` excluding S13 Red files) pass; full unit suite
+  excluding the S13 Red grouping files: 166 files, 3,813 passed, 63 skipped.
+- Bundles measured after the fix: `dist/cli.js` 479,434 B (ceiling 479,500;
+  66 B headroom), `dist/index.js` 409,499 B (ceiling 409,500; 1 B headroom),
+  `dist/compat/cucumber-html-reporter.js` 18,696 B (ceiling 18,715; 19 B
+  headroom), `.cjs` 300 B. Intentional parser-fix delta is +95 B for cli/index;
+  no runtime dependency change; `package:check` 100 entries; default/parsed
+  fixture hashes unchanged (property guards pass). No valid-input behavior
+  change; affected malformed-input behavior is the adapter-prefixed ordinary
+  error boundary.

@@ -36,6 +36,16 @@ async function legacyEnvelopes(path: string) {
   });
 }
 
+function legacyError(content: string, source: string): string {
+  try {
+    parseLegacyJson(content, source);
+  } catch (error) {
+    expect(error).toBeInstanceOf(Error);
+    return (error as Error).message;
+  }
+  throw new Error(`expected legacy parse failure for ${source}`);
+}
+
 describe('legacy JSON adapter', () => {
   it('preserves features, scenarios and attachments', async () => {
     const envelopes = await legacyEnvelopes(happy);
@@ -632,6 +642,162 @@ describe('legacy JSON adapter', () => {
         JSON.stringify(output),
       ).toThrow(/Invalid legacy JSON[\s\S]*hook 1\.output/);
     }
+  });
+
+  it('rejects malformed tag entries with the adapter prefix', () => {
+    const cases: Array<[string, unknown]> = [
+      ['feature null tag', [{ tags: [null] }]],
+      ['element null tag', [{ elements: [{ tags: [null] }] }]],
+    ];
+
+    for (const [label, input] of cases) {
+      const content = JSON.stringify(input);
+      const message = legacyError(content, 'malformed-tags.json');
+      expect(message, label).toMatch(
+        /^Invalid legacy JSON in malformed-tags\.json: /,
+      );
+      expect(legacyError(content, 'malformed-tags.json'), label).toBe(message);
+    }
+
+    const valid = parseLegacyJson(
+      JSON.stringify([
+        {
+          tags: ['@a', { name: '@b', line: 2 }],
+          elements: [{ tags: ['@c', { name: '@d', line: 4 }] }],
+        },
+      ]),
+      'valid-tags.json',
+      { idPrefix: 'tags' },
+    );
+    const feature = valid.find((envelope) => envelope.gherkinDocument)
+      ?.gherkinDocument?.feature;
+    expect(feature?.tags.map((tag) => tag.name)).toEqual(['@a', '@b']);
+    expect(feature?.children[0]?.scenario?.tags.map((tag) => tag.name)).toEqual(
+      ['@c', '@d'],
+    );
+  });
+
+  it('rejects malformed step arguments, rows, tables and keywords with the adapter prefix', () => {
+    const withStep = (extra: Record<string, unknown>): unknown => [
+      {
+        elements: [
+          {
+            keyword: 'Scenario',
+            steps: [
+              {
+                keyword: 'Given ',
+                name: 'a step',
+                result: { status: 'passed', duration: 1 },
+                ...extra,
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    const cases: Array<[string, unknown]> = [
+      ['argument rows string', withStep({ arguments: [{ rows: '' }] })],
+      ['argument rows number', withStep({ arguments: [{ rows: 5 }] })],
+      ['argument rows null entry', withStep({ arguments: [{ rows: [null] }] })],
+      [
+        'argument rows non-array cells',
+        withStep({ arguments: [{ rows: [{ cells: 'x' }] }] }),
+      ],
+      ['rows null entry', withStep({ rows: [null] })],
+      ['rows non-array cells', withStep({ rows: [{ cells: 'x' }] })],
+      ['table null', withStep({ table: null })],
+      ['table number', withStep({ table: 5 })],
+      ['table array null entry', withStep({ table: [null] })],
+      ['table array non-array cells', withStep({ table: [{ cells: 'x' }] })],
+      [
+        'table headings non-array',
+        withStep({ table: { headings: ' ', rows: true } }),
+      ],
+      [
+        'table rows non-array',
+        withStep({ table: { headings: ['a'], rows: true } }),
+      ],
+      [
+        'table headings with cell objects',
+        withStep({ table: { headings: ['a'], rows: [{ cells: ['b'] }] } }),
+      ],
+      [
+        'table rows cell objects non-array cells',
+        withStep({ table: { rows: [{ cells: 'x' }] } }),
+      ],
+      [
+        'step keyword non-string',
+        [
+          {
+            elements: [
+              {
+                keyword: 'Scenario',
+                steps: [{ keyword: 5, name: 'a step' }],
+              },
+            ],
+          },
+        ],
+      ],
+      ['element keyword non-string', [{ elements: [{ keyword: 5 }] }]],
+      ['element type non-string', [{ elements: [{ type: 5 }] }]],
+    ];
+
+    for (const [label, input] of cases) {
+      const content = JSON.stringify(input);
+      const message = legacyError(content, 'malformed-step-shapes.json');
+      expect(message, label).toMatch(
+        /^Invalid legacy JSON in malformed-step-shapes\.json: /,
+      );
+      expect(legacyError(content, 'malformed-step-shapes.json'), label).toBe(
+        message,
+      );
+    }
+
+    const valid = parseLegacyJson(
+      JSON.stringify([
+        {
+          elements: [
+            {
+              keyword: 'Scenario',
+              steps: [
+                {
+                  keyword: 'Given ',
+                  name: 'argument rows',
+                  arguments: [{ rows: [{ cells: ['a'] }] }],
+                },
+                {
+                  keyword: 'And ',
+                  name: 'step rows',
+                  rows: [{ cells: ['b'] }],
+                },
+                {
+                  keyword: 'And ',
+                  name: 'table rows',
+                  table: { rows: [['c']] },
+                },
+                {
+                  keyword: 'And ',
+                  name: 'table objects',
+                  table: [{ cells: ['d'] }],
+                },
+              ],
+            },
+          ],
+        },
+      ]),
+      'valid-step-shapes.json',
+      { idPrefix: 'shapes' },
+    );
+    const steps =
+      valid.find((envelope) => envelope.gherkinDocument)?.gherkinDocument
+        ?.feature?.children[0]?.scenario?.steps ?? [];
+    expect(
+      steps.map((step) =>
+        step.dataTable?.rows.flatMap((row) =>
+          row.cells.map((cell) => cell.value),
+        ),
+      ),
+    ).toEqual([['a'], ['b'], ['c'], ['d']]);
   });
 
   it('maps Behave hook and cleanup errors to failed', () => {
