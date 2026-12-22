@@ -110,8 +110,12 @@ for (const publicPath of publicPaths) {
 // on the tested fixtures; the bundle ceiling is an engineering budget), S16
 // measured 488794 B cli / 416770 B index after reuse/compaction and raised
 // only dist/cli.js stepwise to 489500 B (headroom 706 B), keeping
-// dist/index.js at 416800 B (headroom 30 B). Compat stays at +2%
-// (18715/306 B) and S20 re-baselines final 0.9.0 sizes.
+// dist/index.js at 416800 B (headroom 30 B). S17 measured 489830 B cli /
+// 416996 B index before compaction and 489813 B / 416979 B after, so under the
+// same recorded 2026-12-22 lead budget decision both ceilings were raised
+// stepwise to 490500 B cli (headroom 687 B) and 417500 B index (headroom
+// 521 B). Compat stays at +2% (18715/306 B) and S20 re-baselines final 0.9.0
+// sizes.
 const pinnedPreChangeBytes = {
   'dist/cli.js': 423054,
   'dist/index.js': 370611,
@@ -119,8 +123,8 @@ const pinnedPreChangeBytes = {
   'dist/compat/cucumber-html-reporter.cjs': 300,
 };
 const approvedCeilingBytes = {
-  'dist/cli.js': 489500,
-  'dist/index.js': 416800,
+  'dist/cli.js': 490500,
+  'dist/index.js': 417500,
 };
 const bundles = {};
 for (const file of distEntries) {

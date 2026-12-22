@@ -7,6 +7,8 @@ import path from 'node:path';
 export interface PdfOptions {
   /** Print timeout in milliseconds; defaults to five minutes. */
   timeoutMs?: number;
+  /** Paper format; defaults to 'a4'. */
+  format?: 'a4' | 'letter';
 }
 
 /** `--pdf-timeout` default, documented in the capabilities document. */
@@ -92,6 +94,10 @@ export async function renderPdf(
   html: string,
   options: PdfOptions = {},
 ): Promise<Uint8Array> {
+  const { format = 'a4' } = options;
+  if (format !== 'a4' && format !== 'letter') {
+    throw new Error("Invalid format: use 'a4' or 'letter'.");
+  }
   const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const chromium = await loadChromium();
   let browser: Awaited<ReturnType<Chromium['launch']>> | undefined;
@@ -124,7 +130,7 @@ export async function renderPdf(
       'font/image wait',
     );
     const printOptions = {
-      format: 'A4',
+      format: format === 'letter' ? 'Letter' : 'A4',
       printBackground: true,
       preferCSSPageSize: true,
       displayHeaderFooter: false,

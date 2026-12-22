@@ -52,6 +52,7 @@ export function parseCliArgs(argv: string[]) {
       out: { type: 'string', short: 'o' },
       static: { type: 'boolean' },
       pdf: { type: 'string' },
+      'pdf-format': { type: 'string' },
       'pdf-timeout': { type: 'string' },
       email: { type: 'string' },
       'email-limit': { type: 'string' },
@@ -116,6 +117,16 @@ export function parsePdfTimeout(value: string | undefined): number | undefined {
     );
   }
   return Number(value);
+}
+
+export function parsePdfFormat(
+  value: string | undefined,
+): 'a4' | 'letter' | undefined {
+  if (value === undefined) return undefined;
+  if (value === 'a4' || value === 'letter') return value;
+  throw new Error(
+    `Invalid --pdf-format "${oneLine(value)}". Use a4 or letter.`,
+  );
 }
 
 export function parseHistoryLimit(

@@ -81,7 +81,7 @@ tolkira test-results/ --out report.html --locale de
 # Write a small HTML email body beside the report (no sending)
 tolkira test-results/ --out report.html --email email.html
 
-# Print an A4 PDF (needs the optional Playwright engine; see below)
+# Print a PDF (A4 by default; needs the optional Playwright engine; see below)
 tolkira test-results/ --out report.html --pdf report.pdf
 
 # Print the installed machine surface as one JSON document
@@ -167,11 +167,13 @@ tolkira test-results/ --out report.html --pdf report.pdf
 ```
 
 The PDF is the full rendered archive, not a one-page executive summary; use
-`--email` for the concise summary. It is A4 portrait with 12 mm margins, no
-browser header/footer or page numbers, and it follows the report locale. Letter
-and custom paper are not exposed. It is Chromium-only, has no CLI filter state,
-does not print video/audio, and `--logo`/`--history` still require `--out`.
-`--pdf-timeout <ms>` overrides the five-minute render deadline. The optional
+`--email` for the concise summary. It is A4 portrait by default with 12 mm
+margins, no browser header/footer or page numbers, and it follows the report
+locale. `--pdf-format a4|letter` selects A4 (default) or US Letter (exact
+lowercase, needs `--pdf`); custom paper is not exposed. It is Chromium-only, has
+no CLI filter state, does not print video/audio, and `--logo`/`--history` still
+require `--out`. `--pdf-timeout <ms>` overrides the five-minute render deadline.
+The optional
 engine is a dynamic import resolved beside Tolkira or in the project: the default
 install and runtime dependency surface, report, JSON and CI bytes are unchanged.
 The write order is report → PDF → email → history → `--ci-out` → index →
@@ -745,8 +747,9 @@ for the mapping.
   peer and the Chromium headless shell (about 13 MB of package, 286 MB unpacked
   shell and 4 MB of helpers; roughly 303 MB unpacked, download smaller; the full
   Chromium build is not required) in the project where Tolkira runs. It prints A4
-  portrait with no header/footer or page numbers and has no CLI filter state,
-  Letter/custom paper, landscape or PDF-only logo/Trends. The default Chromium
+  by default or Letter with `--pdf-format letter`, with no header/footer or page
+  numbers and has no CLI filter state, custom paper, landscape or PDF-only
+  logo/Trends. The default Chromium
   launch is not OS-sandboxed; the report CSP and escaped attachments are the
   boundary, so run untrusted attachments in a container or VM. The PDF is not
   byte-identical across engine or font updates.

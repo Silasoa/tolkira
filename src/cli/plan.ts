@@ -14,6 +14,7 @@ import {
   parseLimit,
   parseMaxSize,
   parseMetadata,
+  parsePdfFormat,
   parsePdfTimeout,
   type FailOnStatus,
 } from './args.js';
@@ -41,6 +42,7 @@ interface CliOptions {
   title?: string;
   locale?: string;
   static: boolean;
+  pdfFormat?: 'a4' | 'letter';
   pdfTimeout?: number;
   historyLimit?: number;
   emailLimit?: number;
@@ -103,6 +105,7 @@ export interface CliPlan {
   logoDataUri?: string;
   static: boolean;
   maxSizeMb: number;
+  pdfFormat?: 'a4' | 'letter';
   pdfTimeout?: number;
   historyLimit?: number;
   /** Email failed-scenario cap; absent when the flag is absent. */
@@ -186,9 +189,14 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (parsed.values['pdf-timeout'] !== undefined && pdf === undefined) {
     return fail('--pdf-timeout requires --pdf');
   }
+  if (parsed.values['pdf-format'] !== undefined && pdf === undefined) {
+    return fail('--pdf-format requires --pdf');
+  }
 
+  let pdfFormat: 'a4' | 'letter' | undefined;
   let pdfTimeout: number | undefined;
   try {
+    pdfFormat = parsePdfFormat(parsed.values['pdf-format']);
     pdfTimeout = parsePdfTimeout(parsed.values['pdf-timeout']);
   } catch (error) {
     return fromError(error);
@@ -333,6 +341,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (ci !== undefined) options.ci = ci;
   if (parsed.values.title !== undefined) options.title = parsed.values.title;
   if (locale !== undefined) options.locale = locale;
+  if (pdfFormat !== undefined) options.pdfFormat = pdfFormat;
   if (pdfTimeout !== undefined) options.pdfTimeout = pdfTimeout;
   if (historyLimit !== undefined) options.historyLimit = historyLimit;
   if (emailLimit !== undefined) options.emailLimit = emailLimit;
@@ -571,6 +580,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (options.locale !== undefined) plan.locale = options.locale;
   if (accent !== undefined) plan.accent = accent;
   if (logoDataUri !== undefined) plan.logoDataUri = logoDataUri;
+  if (options.pdfFormat !== undefined) plan.pdfFormat = options.pdfFormat;
   if (options.pdfTimeout !== undefined) plan.pdfTimeout = options.pdfTimeout;
   if (options.historyLimit !== undefined) {
     plan.historyLimit = options.historyLimit;

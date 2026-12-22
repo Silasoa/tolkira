@@ -32,8 +32,9 @@ License: MIT
   opt-in HTML mail body with `--email`, 600 px inline template, report note and
   CI mail-step example; no sending, no SMTP and no network.
 - [PDF export](https://github.com/Silasoa/tolkira/blob/main/docs/PDF.md):
-  opt-in `--pdf`, `--pdf-timeout` and `renderPdf`, optional Playwright Chromium
-  install in the project, A4 portrait print archive, write order and limits.
+  opt-in `--pdf`, `--pdf-format a4|letter`, `--pdf-timeout` and `renderPdf`,
+  optional Playwright Chromium install in the project, A4 default or Letter
+  print archive, write order and limits.
 - [Drop-in host validation](https://github.com/Silasoa/tolkira/blob/main/docs/DROP-IN-VALIDATION.md):
   real host projects run before releases and major adapter/report changes.
 - [Limitations](https://github.com/Silasoa/tolkira/blob/main/docs/LIMITATIONS.md):
@@ -93,11 +94,12 @@ License: MIT
   `report.html` separately. Without `--fail-on`, Tolkira exits 0 on failing
   tests, so take a mail subject from `summary.json` (`status`), not from the job
   status.
-- Add `--pdf report.pdf` for the complete A4 portrait print archive only when the
+- Add `--pdf report.pdf` for the complete print archive (A4 by default, or
+  Letter with `--pdf-format letter`) only when the
   optional Playwright Chromium engine is installed in the project where Tolkira
   runs (`npm i -D playwright-core@^1.65.0`, then
   `npx playwright-core install chromium-headless-shell`). The PDF is
-  Chromium-only, has no CLI filter, Letter/custom paper or page numbers, and is
+  Chromium-only, has no CLI filter, custom paper or page numbers, and is
   written before the email;
   a missing engine exits 1. `--pdf-timeout <ms>` overrides the five-minute
   render deadline.

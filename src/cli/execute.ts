@@ -227,13 +227,18 @@ async function writePdf(
   file: string,
   html: string,
   timeoutMs?: number,
+  format?: 'a4' | 'letter',
 ): Promise<void> {
+  const options =
+    timeoutMs === undefined && format === undefined
+      ? undefined
+      : {
+          ...(timeoutMs === undefined ? {} : { timeoutMs }),
+          ...(format === undefined ? {} : { format }),
+        };
   let bytes: Uint8Array;
   try {
-    bytes = await renderPdf(
-      html,
-      timeoutMs === undefined ? undefined : { timeoutMs },
-    );
+    bytes = await renderPdf(html, options);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     // Raw Chromium errors can carry the command line and the home directory.
@@ -515,7 +520,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
         await writeReport(plan.report, html);
       }
       if (plan.pdf !== undefined) {
-        await writePdf(plan.pdf, html, plan.pdfTimeout);
+        await writePdf(plan.pdf, html, plan.pdfTimeout, plan.pdfFormat);
       }
     }
     if (plan.email !== undefined) {

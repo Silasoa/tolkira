@@ -118,10 +118,12 @@ values and record measured sizes. S15 interleaved after S25 (email cap landed
 recorded 2026-12-22 lead budget decision S16 measured 488,957/416,901 B,
 compacted to 488,794/416,770 B, and raised only `dist/cli.js` stepwise to
 489,500 B while keeping `dist/index.js` at 416,800 B, compat 18,715/306 B and
-the 17,000 B client cap. The current post-S16 measured sizes for S26 are
-`dist/cli.js` 488,794/489,500 B (706 B headroom), `dist/index.js`
-416,770/416,800 B (30 B headroom), compat 18,696/18,715 B and 300/306 B
-(19/6 B), with `CLIENT_SCRIPT` 16,604/17,000 B (396 B). Under the recorded
+the 17,000 B client cap. The current post-S17 measured sizes for S26 are
+`dist/cli.js` 489,813/490,500 B (687 B headroom), `dist/index.js`
+416,979/417,500 B (521 B headroom), compat 18,696/18,715 B and 300/306 B
+(19/6 B), with `CLIENT_SCRIPT` 16,604/17,000 B (396 B); the S17 ceilings were
+raised stepwise from 489,500/416,800 B under the recorded 2026-12-22 lead
+budget decision after reuse/compaction (before 489,830/416,996 B). Under the recorded
 2026-12-22 lead budget decision under user autonomy (fresh market comparison
 2026-12-22: no equal/superset peer; qualified smallest feature-rich single-file
 report on tested fixtures), S26 may after reuse/compaction raise the
@@ -1707,14 +1709,45 @@ body tests (no re-pin needed), and is closed.
 
 ## 17. S17 — PDF paper format (B-030)
 
-- [ ] 17.1 TDD-Red: add CLI/API tests for `--pdf-format a4|letter`/`format`
+- [x] 17.1 TDD-Red: add CLI/API tests for `--pdf-format a4|letter`/`format`
   validation, default A4 option/bytes unchanged, Letter option passed to engine,
   require `--pdf`, composability with PDF-only/report/email/JSON/manifest;
   update existing PDF API/default print-state pins to the MODIFIED requirements.
+  Done: Red `bf206df` (3 new test files, 18 S17 tests plus updated existing
+  help pin; 15 failed / 168 passed in the 9-file Red run; record
+  [`red-run-s17.md`](red-run-s17.md)).
 - [ ] 17.2 Implement format option/mapping and docs/help/PDF/AGENT-INTERFACE;
   unit mock pins options, PDF integration smoke verifies page dimensions;
   record PDF/print host rows 1–5 or written exception. Review set: SCR, CR, DAR,
   STR, UXR; commit S17.
+  Implementation done (2026-12-22), reviews pending (not yet PASS):
+  `PdfOptions.format?: 'a4' | 'letter'` validated before engine launch and
+  mapped to Chromium `format: 'A4'`/`'Letter'` with unchanged margins/print
+  options/offline behavior; CLI `--pdf-format a4|letter` (exact lowercase,
+  default a4, requires `--pdf`, invalid/empty/missing exits 2 before
+  reads/writes, plan `pdfFormat` absent by default, explicit a4 passes
+  `{ format: 'a4' }`, absent keeps undefined, composes with timeout and other
+  outputs); help/PDF/AGENT-INTERFACE/README/LIMITATIONS/PRODUCT/COMPATIBILITY/
+  ARCHITECTURE/AGENT-SNIPPET/DESIGN/BACKLOG/llms docs updated; capabilities and
+  default report/summary bytes unchanged; help pin 3,239 B
+  (`e9ed3973.`); parity fixture regenerated explicitly (manifest
+  `c90950d2.`, 74 declarations / 81 dist entries / 100 tarball entries;
+  `dist/pdf.d.ts`/`dist/cli/plan.d.ts`/`dist/cli/args.d.ts` changed, public
+  hashes and report hash `df1f7203.` unchanged). Budget: initial
+  489,830/416,996 B, compacted 489,813/416,979 B; under the recorded 2026-12-22
+  lead budget decision both ceilings raised stepwise to 490,500/417,500 B
+  (headroom 687/521 B; compat 18,696/300 B and client 16,604/17,000 B
+  unchanged) with the fresh 2026-12-22 market comparison (no equal/superset
+  peer; qualified smallest feature-rich single-file offline report on tested
+  fixtures; peers can lead on specific axes; bundle ceiling is an engineering
+  budget). One Red test-defect correction recorded in `red-run-s17.md`/evidence:
+  the S17 CLI mock lacked `DEFAULT_TIMEOUT_MS`, needed once the capabilities
+  check ran; no assertion weakened. Verification: S17 targeted 18/18; Chromium
+  `test/e2e/pdf.spec.ts` 4/4 including Letter CLI/API MediaBox/inset/text/
+  screenshot parity; PDF/print host rows 1–5 (six input variants) passed on
+  built `dist/cli.js` with pinned 0.8.0 host inputs; details in
+  [`s17-evidence.md`](s17-evidence.md). Reviews SCR/CR/DAR/STR/UXR pending;
+  final tick waits for review PASS.
 
 ## 18. S18 — PDF header and page numbers (B-021/B-022)
 

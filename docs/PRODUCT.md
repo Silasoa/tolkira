@@ -217,10 +217,11 @@ it. The gap is the combination.
 ### PDF export
 
 - Opt-in `--pdf <file>` prints the same complete archive through optional
-  Playwright Chromium: A4 portrait, 12 mm print CSS margins, light palette,
-  fitted tables, no header/footer/URL/page numbers, Chromium-only; Letter/custom
-  paper is not exposed. `--pdf-timeout <ms>` overrides the five-minute render
-  deadline. It composes with the report, email, history, JSON, CI, index and
+  Playwright Chromium: A4 portrait by default, 12 mm print CSS margins, light
+  palette, fitted tables, no header/footer/URL/page numbers, Chromium-only; or
+  US Letter with `--pdf-format letter` (exact lowercase, needs `--pdf`; API
+  `format: 'letter'`). Custom paper is not exposed. `--pdf-timeout <ms>`
+  overrides the five-minute render deadline. It composes with the report, email, history, JSON, CI, index and
   manifest outputs and follows the report locale; a fresh page means no CLI
   filter state. The write order is report → PDF → email → history → `--ci-out` →
   index → manifest → stdout. A missing engine
@@ -253,8 +254,8 @@ it. The gap is the combination.
   revisit only when a user cannot share a report because of media size, and
   only as an explicitly approved new mode with a new ADR.
 - PDF page numbers and custom headers (B-021/B-022), tagged PDF/accessibility
-  (B-027), a size cap (B-028), the Chromium OS sandbox (B-029) and Letter/custom
-  paper (B-030); landscape is unscheduled. The Chromium engine and the A4 archive
+  (B-027), a size cap (B-028), the Chromium OS sandbox (B-029) and custom paper
+  (B-030); landscape is unscheduled. The Chromium engine and the A4/Letter archive
   are available.
 - An `.eml` draft with a real subject (B-023), a capped logo (B-024) and
   optional email metadata (B-025); short failure snippets are the opt-in

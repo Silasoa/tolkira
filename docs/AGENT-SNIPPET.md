@@ -93,8 +93,9 @@ five failed scenarios in summary order by default, `--email-limit <n>` 1–50 or
 `EmailOptions.maxFailed`, opt-in short failure snippets with `--email-errors` or
 `EmailOptions.includeErrors` (unredacted producer text, default off), no
 sending, no images/scripts/links, typically under 100 KB (escape-heavy text can
-exceed it), follows `--locale en|de`); `--pdf <file>` writes the complete A4
-portrait print archive through optional Playwright Chromium, needs
+exceed it), follows `--locale en|de`); `--pdf <file>` writes the complete print
+archive (A4 portrait by default, or Letter with `--pdf-format letter`) through
+optional Playwright Chromium, needs
 `playwright-core@^1.65.0` and the Chromium headless shell installed in the
 project, and `--pdf-timeout <ms>` overrides the five-minute render deadline.
 The PDF is Chromium-only, has no CLI filter state, header/footer, page numbers,

@@ -672,6 +672,7 @@ npx playwright-core install chromium-headless-shell
 tolkira test-results/ --out report.html --pdf report.pdf
 tolkira test-results/ --pdf report.pdf --json > summary.json
 tolkira test-results/ --pdf report.pdf --locale de
+tolkira test-results/ --pdf report.pdf --pdf-format letter
 tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
 ```
 
@@ -682,9 +683,16 @@ redirection before parsing the JSON.
   install is recommended. The engine resolves beside Tolkira, then from the
   current project directory. Only `playwright-core` and the Chromium headless
   shell are needed; the `playwright` package and full Chromium are not.
-- The PDF is A4 portrait (`format: 'A4'`) with 12 mm `@page` print CSS margins,
-  the light print palette and no browser header, footer, URL or page number.
-  Chromium only; Letter/custom paper and landscape are not exposed.
+- By default the PDF is A4 portrait (`format: 'A4'`) with 12 mm `@page` print CSS
+  margins, the light print palette and no browser header, footer, URL or page
+  number. `--pdf-format letter` (API `format: 'letter'`) selects Chromium
+  `format: 'Letter'`. Chromium only; custom paper and landscape are not exposed.
+- `--pdf-format <a4|letter>` needs `--pdf`, accepts exact lowercase `a4` or
+  `letter` (default `a4`), and rejects empty, missing, uppercase, mixed-case or
+  other values with exit 2 before reads/writes. `a4` maps to Chromium
+  `format: 'A4'` and `letter` to `format: 'Letter'`; without the flag the default
+  A4 print options and bytes are unchanged. It composes with `--pdf-timeout` and
+  the other outputs.
 - It is the complete archive (all views and details, screenshots, fitted tables)
   from a fresh page: the CLI search/filter does not apply. The email is the
   concise summary; video/audio do not print. HTTP(S) images in caller HTML are
@@ -806,7 +814,11 @@ basename. The CLI strips control characters from its `Email written to`
 confirmation.
 
 `renderPdf(html, options)` returns the PDF bytes for already rendered report
-HTML. `PdfOptions` has only the optional `timeoutMs` (default five minutes). It
+HTML. `PdfOptions` has optional `timeoutMs` (default five minutes) and
+`format?: 'a4' | 'letter'` (default `'a4'`). `'a4'` maps to Chromium
+`format: 'A4'` and `'letter'` to `format: 'Letter'`, keeping the other print
+options unchanged; invalid `format` values reject with a clear error naming
+`format` before the engine launches. It
 writes no file, starts no server, aborts HTTP(S) subresources and uses the same
 optional Chromium engine as the CLI; a missing engine throws an install error.
 The CLI and API produce equivalent PDFs for the same HTML and engine.
@@ -970,7 +982,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
 | email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short unredacted failure snippet per listed failed row | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); no-option bytes unchanged; 50 long rows with typical names/snippets stay under 100 KB, escape-heavy text can exceed it |
-| pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline | `renderPdf(html, { timeoutMs })` |
+| pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-format <a4\|letter>` selects the paper (default `a4`, needs `--pdf`); `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline | `renderPdf(html, { timeoutMs, format })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
 | details | `--details` adds optional detail fields to the schema-2 summary, source locations to GitHub/generic annotations and `Warnings:`/`Retries:` lines to Markdown CI; needs `--json`, `--ci`, `--manifest` or `--index`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
@@ -2046,8 +2058,9 @@ baseline fallbacks may still render stale user-name text until re-baselined.
   basename (or the no-report note) is the only path-like content.
   `--email-errors` / `includeErrors` opts in to one short unredacted failure
   snippet per listed failed row, which can contain paths or tokens.
-- PDF export is opt-in, Chromium-only and file-only. It is A4 portrait only
-  (no Letter/custom paper), with no page numbers, custom header/footer, tagged
+- PDF export is opt-in, Chromium-only and file-only. It is A4 portrait by
+  default or Letter via `--pdf-format letter`/`format: 'letter'`, with no custom
+  paper, page numbers, custom header/footer, tagged
   PDF, CLI filter, forced landscape, PDF-only logo or PDF-only Trends; it needs a
   separate project-local engine and browser install. The default Chromium launch
   is not OS-sandboxed; see [`PDF.md`](PDF.md).

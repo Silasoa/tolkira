@@ -22,7 +22,10 @@ const pdf = vi.hoisted(() => ({
       ) => Promise<Uint8Array>
     >(),
 }));
-vi.mock('../src/pdf.js', () => ({ renderPdf: pdf.renderPdf }));
+vi.mock('../src/pdf.js', () => ({
+  renderPdf: pdf.renderPdf,
+  DEFAULT_TIMEOUT_MS: 300_000,
+}));
 
 import { runCli, type CliIO } from '../src/cli.js';
 import { planCli, type CliPlan } from '../src/cli/plan.js';

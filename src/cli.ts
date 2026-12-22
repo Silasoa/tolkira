@@ -15,7 +15,8 @@ Generate one self-contained HTML report from Cucumber JSON, Messages, JUnit XML 
 Options:
   -o, --out <file>     Output HTML file
       --static         Script-free static report with every view and detail open; needs --out or --pdf
-      --pdf <file>     Write an A4 PDF through the optional Playwright engine
+      --pdf <file>     Write a PDF through the optional Playwright engine (default A4)
+      --pdf-format <a4|letter> PDF paper format, exact lowercase (default a4); needs --pdf
       --pdf-timeout <ms> PDF render deadline in milliseconds (default 300000); needs --pdf
       --email <file>   Write an HTML email summary
       --email-limit <n> Failed rows (1 to 50, default 5); needs --email

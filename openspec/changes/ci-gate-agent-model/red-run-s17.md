@@ -255,3 +255,15 @@ CLI exits 2 with `Unknown option '--pdf-format'`.
   `pdfOptions` as a temporary cast keeping the Red tree typechecking until
   `PdfOptions.format` lands; remove the cast if lint flags it after the
   interface change.
+
+## Implementer test-defect correction
+
+Recorded in `s17-evidence.md` as well; no assertion was loosened:
+
+1. `test/pdf-format-cli-s17.test.ts` mocks `../src/pdf.js` with only
+   `renderPdf`, but the capabilities check in the last CLI test calls
+   `capabilitiesJson()`, which imports `DEFAULT_TIMEOUT_MS` from `pdf.js`. On
+   the Red tree that test failed earlier on `Unknown option '--pdf-format'`; once
+   help/version precedence passed, the mock lacked the export. The mock now also
+   exposes `DEFAULT_TIMEOUT_MS: 300_000` (matching the other CLI tests); all
+   assertions are unchanged.

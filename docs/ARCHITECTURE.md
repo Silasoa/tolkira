@@ -550,14 +550,16 @@ and is covered by real producer fixtures.
   `img.loading` is set to `eager` so below-the-fold lazy thumbnails decode. Then
   the engine awaits `document.fonts.ready` and best-effort `img.decode()`. The
   native `page.pdf` lifecycle fires `beforeprint`, so the print script opens
-  every detail without a manual dispatch. Print options are `format: 'A4'`,
-  `printBackground`, `preferCSSPageSize` and `displayHeaderFooter: false`. The
+  every detail without a manual dispatch. Print options use `format: 'A4'` by
+  default or `format: 'Letter'` with `--pdf-format letter`/`format: 'letter'`,
+  plus `printBackground`, `preferCSSPageSize` and `displayHeaderFooter: false`. The
   load uses the `setContent` timeout; the font/image wait and the print are each
   bounded by an explicit five-minute deadline (`--pdf-timeout`/
   `PdfOptions.timeoutMs`), because `page.pdf` has no timeout option. The browser
   is closed in `finally` with a short close deadline.
 - A fresh page has no CLI filter state; the browser print remains the filtered
-  and landscape route. Chromium-only, A4 portrait. The accepted
+  and landscape route. Chromium-only; A4 default or opt-in Letter, no custom
+  paper or landscape. The accepted
   `--no-sandbox` risk is documented in `docs/PDF.md`; B-029 tracks the OS
   sandbox. See `docs/PDF.md`.
 
@@ -1108,10 +1110,11 @@ Test names, metadata, file names and attachments are untrusted input.
   `playwright-core` and pins the print options, deadline, eager lazy images,
   HTTP(S) abort, cwd fallback, fonts/images, browser close and install errors
   without launching a browser; `test/cli-pdf.test.ts` pins `--pdf`/
-  `--pdf-timeout`, order, paths, atomic binary write and failure; the
+  `--pdf-format`/`--pdf-timeout`, order, paths, atomic binary write and failure; the
   Chromium-only `test/e2e/pdf.spec.ts` asserts the real `%PDF`, page count, A4
   MediaBox, 12 mm
-  inset, German text and embedded screenshots.
+  inset, German text and embedded screenshots, plus the opt-in Letter MediaBox
+  and API/CLI parity.
 - `test/path-identity.test.ts` pins the file-identity leaf directly: symlink,
   junction, case, dot-dot, alias-leaf, out-link and missing-tail rows on Windows
   and Linux, plus a structural pin that each of the four declarations exists

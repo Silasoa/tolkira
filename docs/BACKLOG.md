@@ -50,7 +50,7 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | B-027 | Report | P3 | Tagged PDF/accessibility | A user has an accessibility or compliance requirement for a tagged PDF or reading order; start with Chromium's `tagged` option and verify the text order with a screen reader. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-028 | Report | P3 | PDF size cap, warning or streaming | A large suite produces a PDF that exceeds a CI artifact, mail or memory limit; the five-minute deadline and print volume limits apply first. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-029 | Report | P3 | Chromium OS sandbox for PDF renders | A CI runner or container supports the Chromium OS sandbox and the PDF path processes untrusted attachments; until then the accepted `--no-sandbox` risk is documented in PDF.md. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
-| B-030 | Report | P3 | Letter/custom paper size for PDF | A user needs US Letter or a custom paper size; A4 comes from `format: 'A4'` and the 12 mm inset from `@page`, so this is a page-size option plus docs and tests. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
+| B-030 | Report | P3 | Custom paper size for PDF | US Letter is resolved in S17 via `--pdf-format letter`/`format: 'letter'`; a user still needs a custom paper size beyond A4/Letter (A4 comes from `format: 'A4'` and the 12 mm inset from `@page`). | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-031 | Test | P3 | Performance e2e can exceed its 10 s budget under full parallel load | The spec passes alone and on rerun; repeat CI failures or a real slowdown mean isolate the perf spec or recalibrate the budget after measuring. | — |
 | B-051 | Report | P3 | Extract the shared outline-coordinate helper duplicated in `src/summary.ts` and `src/report/model.ts` | The next change touches `src/summary.ts` or `src/report/model.ts`; then move the helper to one leaf module and keep both labels equal. | — |
 | B-053 | Test | P3 | No container smoke: CI covers Linux, Windows and macOS runners, but not `node:22-alpine` (musl) or a slim/distroless image | Before claiming container support, or when a user reports an install or run failure in Docker, Alpine or a distroless CI image; then add install-plus-report smokes for `node:22-alpine` and `node:22-slim` and record the host. | - |
@@ -77,8 +77,9 @@ archive, the report → PDF → email order, path validation and the install err
 The default install and runtime dependency surface, report, JSON, CI and email
 bytes are unchanged; the package gains the PDF docs. Page identity and page
 numbers are B-021/B-022, tagged PDF/accessibility is B-027, a size
-cap/streaming is B-028, the Chromium OS sandbox is B-029 and Letter/custom paper
-is B-030; landscape is unscheduled. See [`PDF.md`](PDF.md) and
+cap/streaming is B-028, the Chromium OS sandbox is B-029 and custom paper
+is B-030; US Letter is available via `--pdf-format letter`/`format: 'letter'`
+(S17), and landscape is unscheduled. See [`PDF.md`](PDF.md) and
 [ADR 0007](adr/0007-optional-pdf-engine.md).
 
 **Print slice (2026-11-20).** The browser print slice is done: by default it
@@ -128,6 +129,15 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **B-030 Letter paper subset** — resolved on 2026-12-22 in S17 of
+  `ci-gate-agent-model` (meta-issue #38; Red `bf206df`): `--pdf-format a4|letter`
+  (exact lowercase, default `a4`, requires `--pdf`, invalid/empty/missing exits 2
+  before reads/writes) and `PdfOptions.format?: 'a4' | 'letter'` (default `a4`,
+  invalid rejects before engine launch) map to Chromium `format: 'A4'`/`'Letter'`
+  with existing margins/print options/offline behavior and unchanged default
+  A4 options/bytes; capabilities unchanged. Custom paper remains open under
+  B-030. Details in
+  [`s17-evidence.md`](../openspec/changes/ci-gate-agent-model/s17-evidence.md).
 - **B-025 error-snippets subset** — resolved on 2026-12-22 in S16 of
   `ci-gate-agent-model` (meta-issue #38; Red `e7c816f`): opt-in
   `--email-errors` / `EmailOptions.includeErrors` adds one short failure snippet
@@ -909,8 +919,8 @@ asks or a locale needs them:
   missing-engine exit 1 and the Chromium-only limits. The default install and
   runtime dependency surface, report, JSON, CI and email bytes are unchanged; the
   package gains the PDF docs. Page identity/page numbers, tagged PDF, a size cap,
-  the Chromium OS sandbox and Letter/custom paper are B-021/B-022, B-027, B-028,
-  B-029 and B-030; landscape is unscheduled. The #13a–#13c slices are complete;
+  the Chromium OS sandbox and custom paper are B-021/B-022, B-027, B-028,
+  B-029 and B-030 (US Letter was resolved in S17); landscape is unscheduled. The #13a–#13c slices are complete;
   #13 is closed and these remain trigger-based backlog entries.
 - **B-009 German UI and localisation** — implemented on 2026-11-20 in the
   `add-report-localisation` change: `--locale en|de` (default `en`, `de-AT` uses
@@ -1385,7 +1395,17 @@ asks or a locale needs them:
   found no peer with an equal or superset feature list and keeps the qualified
   tested-fixtures claim that Tolkira is the smallest feature-rich single-file
   offline report (peers can lead on specific axes; the bundle ceiling is an
-  engineering budget, not a market-relative requirement). S27 visual gallery
+  engineering budget, not a market-relative requirement). S17 (PDF paper format)
+  then measured before ceiling decision `dist/cli.js` 489,830 B and `dist/index.js`
+  416,996 B; reuse/compaction brought it to 489,813 B / 416,979 B, still over the
+  then-current 489,500/416,800 B ceilings, so under the recorded 2026-12-22 lead
+  budget decision both ceilings were raised stepwise to `dist/cli.js` 490,500 B
+  (headroom 687 B) and `dist/index.js` 417,500 B (headroom 521 B); compat stayed
+  18,696/300 B under unchanged 18,715/306 B ceilings and `CLIENT_SCRIPT` stayed
+  16,604/17,000 B. The fresh 2026-12-22 public-safe market comparison found no
+  peer with an equal or superset feature list and keeps the qualified
+  tested-fixtures claim (peers can lead on specific axes; the bundle ceiling is
+  an engineering budget, not a market-relative requirement). S27 visual gallery
   dev tooling adds no product bundle/dependency change. S20 records final
   measured sizes.
 - **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**

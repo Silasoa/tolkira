@@ -68,14 +68,15 @@ executive summary. `--email` is the concise summary:
 - tables fitted to the printable width and each present view starting on a new
   page.
 
-The PDF is A4 portrait. A4 comes from `format: 'A4'`, and the 12 mm inset comes
-from the print CSS `@page { margin: 12mm }`. `preferCSSPageSize` only lets a
-declared CSS `size` take priority; the report declares none today, so A4
-applies. Background colours print (`printBackground`), and there is no browser
-header, footer, URL or page number (`displayHeaderFooter: false`). The layout
-engine is Chromium only; Firefox and WebKit are not PDF engines here. Letter
-and custom paper are not exposed; use browser print for those or follow
-B-030.
+The PDF is A4 portrait by default. A4 comes from `format: 'A4'`, and the 12 mm
+inset comes from the print CSS `@page { margin: 12mm }`. `preferCSSPageSize`
+only lets a declared CSS `size` take priority; the report declares none today,
+so the selected paper applies. `--pdf-format letter` (API `format: 'letter'`)
+selects US Letter and maps to Chromium `format: 'Letter'`. Background colours
+print (`printBackground`), and there is no browser header, footer, URL or page
+number (`displayHeaderFooter: false`). The layout engine is Chromium only;
+Firefox and WebKit are not PDF engines here. Custom paper and landscape are not
+exposed; use browser print for those.
 
 The PDF is generated from a fresh page. The CLI search and filter state is not
 applied, so the PDF always archives the whole run. Use the browser print if you
@@ -96,6 +97,7 @@ tolkira test-results/ --out report.html --pdf report.pdf
 tolkira test-results/ --pdf report.pdf --json > summary.json
 tolkira test-results/ --pdf report.pdf --email email.html
 tolkira test-results/ --out report.html --pdf report.pdf --locale de
+tolkira test-results/ --pdf report.pdf --pdf-format letter
 tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
 ```
 
@@ -106,6 +108,12 @@ tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
 - `--accent` applies to the in-memory report HTML used for the PDF.
 - Without `--out`, the PDF-only route writes no report HTML. `--logo` and
   `--history` still require `--out` and exit 2 with the PDF-only route.
+- `--pdf-format <a4|letter>` selects the paper format. It requires `--pdf`,
+  accepts exact lowercase `a4` or `letter` (default `a4`) and rejects empty,
+  missing, uppercase, mixed-case or other values with exit 2 before reading
+  input or writing files. `a4` maps to Chromium `format: 'A4'` and `letter` to
+  `format: 'Letter'`; without the flag the default A4 print options and PDF
+  bytes are unchanged. It composes with `--pdf-timeout` and the other outputs.
 - `--pdf-timeout <ms>` overrides the render deadline. It requires `--pdf`,
   accepts a positive integer up to `2147483647` and rejects `0`, negative,
   fractional, non-numeric and leading-zero values with exit 2.
@@ -153,6 +161,11 @@ await writeFile('report.pdf', pdf);
 | Option | Meaning |
 | --- | --- |
 | `timeoutMs` | Render deadline in milliseconds; default `300000` (five minutes) |
+| `format` | Optional paper format: `a4` or `letter` (default `a4`); maps to Chromium `format: 'A4'` or `format: 'Letter'` |
+
+`PdfOptions` declares `format?: 'a4' | 'letter'` (default `'a4'`). The other
+print options and the default A4 bytes stay unchanged; invalid `format` values
+reject with a clear error naming `format` before the browser launches.
 
 The CLI and `renderPdf` produce equivalent PDFs for the same HTML and engine.
 The API returns a `Uint8Array` view over the engine bytes; it never writes an
@@ -243,11 +256,12 @@ packages is a normal network step.
 ## Limits
 
 - Chromium only; one engine, one print layout.
-- A4 portrait only: 12 mm margins, no header/footer/URL/page numbers and no
-  Letter or custom paper. Landscape is not exposed.
+- A4 portrait by default with 12 mm margins, no header/footer/URL/page numbers;
+  `--pdf-format letter` (API `format: 'letter'`) selects Letter. Custom paper
+  and landscape are not exposed; use browser print for those.
 - Tagged PDF/accessibility is B-027, page identity is B-021, page numbers are
-  B-022, a PDF size cap is B-028, the Chromium OS sandbox is B-029 and
-  Letter/custom paper is B-030.
+  B-022, a PDF size cap is B-028, the Chromium OS sandbox is B-029 and custom
+  paper is B-030.
 - No CLI search/filter state; the browser print is the filtered and landscape
   route.
 - Video/audio do not print. An unusually wide matrix may need browser landscape.
