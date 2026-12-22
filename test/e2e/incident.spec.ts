@@ -590,6 +590,7 @@ test('keeps the panel in print and in the PDF text', async ({
   test.skip(browserName !== 'chromium', 'page.pdf is Chromium-only');
   await page.setViewportSize({ width: 794, height: 1200 });
   await page.goto(reportUrl(report(main).output));
+  await expect(page.locator('#tolkira-live')).toHaveText('');
   await page.evaluate(() => {
     window.dispatchEvent(new Event('beforeprint'));
   });
@@ -613,6 +614,7 @@ test('keeps the panel in print and in the PDF text', async ({
   const text = readPdf(pdf).text.replaceAll(/\s+/g, '');
   expect(text).toContain('Whathappened');
   expect(text).toContain('Expected200butgot500');
+  expect(text).not.toContain('scenariosvisible');
 });
 
 test('shows German labels and plurals with verbatim test data', async ({
@@ -909,6 +911,7 @@ test('shows expanded incident detail in print and PDF while collapsed on screen 
   test.skip(browserName !== 'chromium', 'page.pdf is Chromium-only');
   await page.setViewportSize({ width: 794, height: 1200 });
   await page.goto(reportUrl(report(main).output));
+  await expect(page.locator('#tolkira-live')).toHaveText('');
   const panel = page.locator('#incident');
   const toggle = incidentToggle(page);
   await expect(toggle).toBeVisible();
@@ -939,6 +942,7 @@ test('shows expanded incident detail in print and PDF while collapsed on screen 
   expect(text).toContain('atcheckout.ts:42');
   expect(text).not.toContain('Showdetails');
   expect(text).not.toContain('Hidedetails');
+  expect(text).not.toContain('scenariosvisible');
 
   await page.evaluate(() => {
     window.dispatchEvent(new Event('afterprint'));
@@ -1026,6 +1030,8 @@ test('keeps S24 filter hiding authoritative and preserves collapsed state in mem
   const search = page.getByRole('searchbox', { name: 'Search scenarios' });
   const live = page.locator('#tolkira-live');
   const empty = page.locator('#empty-results');
+  const liveBefore = await live.textContent();
+  expect(liveBefore).toBe('');
 
   await expect(panel).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -1034,7 +1040,7 @@ test('keeps S24 filter hiding authoritative and preserves collapsed state in mem
   await expect(detail).toBeHidden();
   await expect(incidentRow).toBeVisible();
   await expect(otherRow).toBeVisible();
-  await expect(live).toHaveText('2 of 2 scenarios visible');
+  expect(await live.textContent()).toBe(liveBefore);
   await expect(empty).toBeHidden();
   await expect(search).toHaveValue('');
 

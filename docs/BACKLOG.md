@@ -1298,12 +1298,13 @@ asks or a locale needs them:
   `test/client-bundle.test.ts`, `test/render-print.test.ts` and
   `test/render-baseline-filter.test.ts`): `CLIENT_SCRIPT` was 15,812 B at S14
   (`be8ae5c`); S24 landed at 15,977 B (+165 B, hash `f214d1d7…`); S25 landed
-  at 16,655 B (+678 B, hash `ff658274…`; +89 B over the 16,566 B S24+S25
-  candidate from the live-count initializer and explicit WebKit focus). S25
-  measured bundles: `dist/cli.js` 486,588 B (headroom 912 B), `dist/index.js`
-  415,070 B (headroom 1,730 B), compat 18,696/300 B (headroom 19/6 B);
-  `REPORT_CSS` 45,713 B (+403 B, SHA-256 `698796fd…`). S20 records final
-  measured sizes.
+  at 16,604 B (+627 B over S24, hash `c13386d1…`; +38 B over the 16,566 B
+  S24+S25 candidate after review round 1 removed the uncontracted live-count
+  initializer and reused the module-level incident panel). S25 measured
+  bundles: `dist/cli.js` 486,778 B (headroom 722 B), `dist/index.js` 415,260 B
+  (headroom 1,540 B), compat 18,696/300 B (headroom 19/6 B); `REPORT_CSS`
+  45,956 B (+646 B over S24, SHA-256 `a36e72d5…`). S20 records final measured
+  sizes.
 - **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**
   The linear DOCTYPE scanner tracks quotes and `[...]` depth but does not skip
   XML comments or processing instructions inside an internal subset, so a rare

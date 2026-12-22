@@ -89,8 +89,8 @@ product shape is:
   16,000 B to 17,000 B (`scripts/build-search.mjs` `MAX_BYTES` and deliberate
   test pins; `CLIENT_SCRIPT` was 15,812 B at S14, S24 landed at 15,977 B
   (+165 B), S24+S25 candidate +754 B -> 16,566 B). The S24/S25 contract
-  additions require PIR + DXR re-review before code; that re-review is pending
-  (no PASS claim).
+  additions PASSed PIR + DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on
+  `2beeba1`).
 
 The bundle in this change is intentionally sliced. Each slice below can be one
 or more small commits with its own Red tests, implementation, docs and
@@ -2285,8 +2285,8 @@ catalogs unchanged), docs (`DESIGN.md`, `GLOSSARY.md`, `docs/ARCHITECTURE.md`,
 `docs/I18N.md`, `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`) and the
 intentional pin/parity updates. Shared files listed under S25 are sequential
 S24-then-S25 ownership; no S24/S25 work runs in parallel. S24's contract
-addition requires PIR + DXR re-review before code; re-review is pending (no
-PASS claim).
+addition PASSed PIR + DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on
+`2beeba1`).
 
 **Scope and behavior:**
 
@@ -2418,8 +2418,8 @@ after S24; `test/render-print.test.ts` client key count pin 19→21) and docs
 (`DESIGN.md`, `GLOSSARY.md`, `docs/ARCHITECTURE.md`, `docs/I18N.md`,
 `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`). The shared
 `docs/ARCHITECTURE.md`/`docs/I18N.md`, catalog, parity-fixture and generated
-file set is sequential S24-then-S25 ownership. S25's contract addition
-requires PIR + DXR re-review before code; re-review is pending (no PASS claim).
+file set is sequential S24-then-S25 ownership. S25's contract addition PASSed
+PIR + DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
 
 **Scope and behavior:**
 
@@ -3176,9 +3176,8 @@ new weekly cron; expected branch-protection finding recorded |
   verification (12 alerts dismissed and read back); immutable-release
   enablement remains pending in S20 (no immutable-release API calls made). Fold
   blockers before code. Each slice may run a focused PIR/DXR check if its scope
-  changes. The S24/S25 contract additions require a PIR + DXR re-review before
-  code; that re-review is pending as of the 2026-12-22 contract edit (no PASS
-  claim).
+  changes. The S24/S25 contract additions PASSed PIR + DXR re-review on
+  2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
 - **Post-implementation reviews:** standard SCR, CR, DAR, STR per code slice;
   SEC for input/output/path/HTML/CI/PDF/email/workflow changes; UXR for report
   shell/email/PDF UI/layout; ILA for new en/de catalog text; CMP for

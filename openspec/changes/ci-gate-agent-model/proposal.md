@@ -60,8 +60,8 @@ pending user approval remains open. S23 completed and verified on 2026-12-22
 verified on 2026-12-22 (Red `d817a34`; evidence in `red-run-s22.md`); S20
 remains unimplemented. PIR and DXR blind reviews of the S22/S23/S20 contract
 additions PASSed on 2026-12-22 (contract 4d53117, clarifications aad9f9d).
-PIR and DXR re-review of the S24/S25 contract additions is pending (no PASS
-claim).
+The S24/S25 contract additions PASSed PIR + DXR re-review on 2026-12-22 (PIR
+on `529e357`, DXR on `2beeba1`).
 
 The 0.8.0 machine and CI surface is deliberately stable: default reports,
 summary, CI, email, history and manifest bytes are pinned, JSON summary is
@@ -409,7 +409,7 @@ and gates so each can be implemented, committed and reviewed independently.
   in-memory toggle state, static/no-JS/print/PDF expanded, `renderIncident(...,
   staticMode=true)` bytes unchanged; second intentional default report byte
   change after S24. Full contract in design §6.7–§6.8 and report-rendering spec;
-  PIR + DXR re-review pending (no PASS claim).
+  PIR + DXR re-review PASSed on 2026-12-22 (PIR `529e357`, DXR `2beeba1`).
 
 ### 6. Release preparation (slice S20; after all slices, including S21, S22, S23, S24 and S25, are green and reviewed)
 
@@ -718,6 +718,7 @@ PIR + DXR review passes, and each slice's tests are written Red first.
     `s23-evidence.md`); S22 completed and verified on 2026-12-22 (Red
     `d817a34`; evidence in `red-run-s22.md`); S20 remains unimplemented.
     S14 landed at `be8ae5c`; S24 runs after S14 and S25 runs sequentially
-    after S24 (shared files/pins, no parallel S24/S25), both before S20. PIR
-    and DXR re-review of the S24/S25 contract additions is pending (no PASS
-    claim). S20 waits for S21, S22, S23, S24 and S25 green/reviewed.
+    after S24 (shared files/pins, no parallel S24/S25), both before S20. The
+    S24/S25 contract additions PASSed PIR + DXR re-review on 2026-12-22 (PIR
+    on `529e357`, DXR on `2beeba1`). S20 waits for S21, S22, S23, S24 and S25
+    green/reviewed.

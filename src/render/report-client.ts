@@ -213,8 +213,7 @@ function apply(): void {
   const incidentRow = document
     .querySelector(`[${SCENARIO_ATTRIBUTE}] a[href="#incident"]`)
     ?.closest<HTMLElement>(`[${SCENARIO_ATTRIBUTE}]`);
-  const incident = document.getElementById('incident');
-  if (incidentRow && incident) incident.hidden = incidentRow.hidden;
+  if (incidentRow && incidentPanel) incidentPanel.hidden = incidentRow.hidden;
   for (const feature of features) {
     const any = [
       ...feature.querySelectorAll<HTMLDetailsElement>(
@@ -773,7 +772,6 @@ document.addEventListener('click', (event) => {
   expandIncident();
 });
 window.addEventListener('hashchange', revealHash);
-syncLive(scenarios.length);
 restoreUrlState();
 showView('report');
 syncScrollPadding();

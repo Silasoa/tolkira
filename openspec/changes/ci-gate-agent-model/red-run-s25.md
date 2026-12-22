@@ -91,10 +91,10 @@ Result: 6 files, 58 tests: **7 failed**, 51 passed, 0 skipped.
 | --- | ---: | ---: | ---: |
 | `test/incident-collapse-s25.test.ts` | 7 | 1 | 8 |
 | `test/incident-filter-s24.test.ts` | 0 | 1 | 1 |
-| `test/render-incident-html.test.ts` | 0 | 10 | 10 |
-| `test/render-print.test.ts` | 0 | 7 | 7 |
+| `test/render-incident-html.test.ts` | 0 | 9 | 9 |
+| `test/render-print.test.ts` | 0 | 14 | 14 |
 | `test/client-bundle.test.ts` | 0 | 2 | 2 |
-| `test/i18n-catalog.test.ts` | 0 | 30 | 30 |
+| `test/i18n-catalog.test.ts` | 0 | 24 | 24 |
 
 Targeted browser Red run (Chromium only; full Firefox/WebKit matrix belongs to
 the implementation gate):
@@ -261,3 +261,24 @@ Other checks on this Red tree:
 - Run focused tests, then the full gate (`hygiene`, `check`, `test:e2e`,
   `package:check`, strict OpenSpec), report-shell host rows 1–5 (or approved
   exception) and the S25 review set (SCR, CR, DAR, STR, UXR, ILA, SEC, CMP).
+
+## Review round-1 fixer addendum (2026-12-22)
+
+Historical Red facts stay as recorded: unit 58 tests / 7 failed / 51 passed;
+Chromium 23 tests / 10 new failed / 13 existing passed. The per-file passing
+counts in the table above were corrected to the recorded Red JSON
+(`render-incident-html` 9, `render-print` 14, `i18n-catalog` 24); the totals are
+unchanged.
+
+Deliberate Red-test correction: the Red Playwright test `keeps S24 filter hiding
+authoritative and preserves collapsed state in memory` asserted `2 of 2
+scenarios visible` after toggling with no active filter, assuming the
+implementation would populate the live region on load. Review round 1 removed
+the uncontracted `syncLive(scenarios.length)` load initializer because it
+changed print/PDF output and announced a count on every interactive load. The
+test now captures the empty live text before the toggle and asserts it is
+unchanged after (the filtered `1 of 2 scenarios visible` assertion remains),
+and the print/PDF tests assert the live region stays empty on load and no
+`scenarios visible` line appears in the PDF. This corrects a mistaken new Red
+assertion without weakening any existing assertion or changing the historical
+Red failure facts.

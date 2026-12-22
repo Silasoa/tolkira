@@ -121,7 +121,7 @@ describe the viewport, not the font.
 | Run header | `.runHead`, `.health` | Title, metadata, pass rate, segmented status bar |
 | Attachment notice | `.noticeShell`, `.attachmentWarning` | One shared warning above all views when path attachments were skipped; uses the pending tokens; hidden when the count is zero |
 | Toolbar | `.toolbar`, `.search`, `.filter`, `.presetFilter`, `.changeFilter` | Search and status filters; search opens matching features and scenarios; status chips only for present statuses; the `Failed only` preset appears when failed plus another present status, or when an unexecuted row can be hidden; with a baseline, a localized `.changeFilter` select (All/New failures/Fixed/Changed, AND with the other filters, `?change=` URL state, omitted in static) reuses `.tagFilter` chrome. Expand/collapse scopes to scenario rows and leaves the incident panel state unchanged; the incident panel follows active filters |
-| Incident panel | `.incident`, `.incidentToggle`, `.incidentDetail` | First incident in the ordered list; full-border tinted block below the toolbar and above the baseline and triage; summary names feature, scenario, status, first failing step or diagnostic lead, tags, source, attempt, start and baseline badge; reuses the shared `renderScenarioDetail` builder from `scenarios.ts`; no index CTA; opens expanded by default with a localized header toggle (`Hide details`/`Show details`, `Details ausblenden`/`Details einblenden`; visible label is the accessible name with `aria-expanded` and `aria-controls`) that collapses to the compact header/status summary and hides the non-focusable detail; in-memory state only (reload/deep link expanded), survives filter hide/show, Expand/Collapse all scenarios leave it unchanged; `#incident` hash/row/triage/same-hash link expands a visible collapsed panel; follows its incident row under shared filters (hidden while the row is hidden, restored when visible); static/no-JS/print/PDF stays expanded and `staticMode` omits the toggle, detail id and new attributes so static markup bytes stay identical |
+| Incident panel | `.incident`, `.incidentToggle`, `.incidentDetail` | First incident in the ordered list; full-border tinted block below the toolbar and above the baseline and triage; summary names feature, scenario, status, first failing step or diagnostic lead, tags, source, attempt, start and baseline badge; reuses the shared `renderScenarioDetail` builder from `scenarios.ts`; no index CTA; opens expanded by default with a localized header toggle (`Hide details`/`Show details`, `Details ausblenden`/`Details einblenden`; visible label is the accessible name with `aria-expanded` and `aria-controls`) kept right of the heading and badge, that collapses to the compact header/status summary (with bottom padding when the detail is hidden) and hides the non-focusable detail; in-memory state only (reload/deep link expanded), survives filter hide/show, Expand/Collapse all scenarios leave it unchanged; `#incident` hash/row/triage/same-hash link expands a visible collapsed panel; follows its incident row under shared filters (hidden while the row is hidden, restored when visible); static/no-JS/print/PDF stays expanded (print CSS hides the toggle and forces the detail visible) and `staticMode` omits the toggle, detail id and new attributes so static markup bytes stay identical |
 | Triage index | `.triage` | Needs-attention rows with status text, counts and up to three scenario links; five rows visible, up to fifteen more behind a disclosure; the first incident link points at `#incident`, the rest at their rows |
 | Source strip | `.sources` | Per-input cards for multi-file runs with real provenance; status, counts and a proportion bar; hidden at 560 px or narrower. The Report row's source badge hides at 900 px or narrower, so the Details matrix keeps the source label |
 | Feature | `details.feature` | Native disclosure; status, name, counts, proportion bar, source badge (file path or `N spec files`), URI |
@@ -238,12 +238,14 @@ stay unchanged. A standard summary stays under 100 KB.
   they are adjacent in time.
 - The lightbox locks background scrolling, restores focus to its trigger on
   Escape, Close, backdrop click and padding click, and reserves header space so
-  Close never covers the screenshot.
+  Close never covers the screenshot. `min-width: min(8rem, 94vw)` keeps the
+  close control clickable when a tiny screenshot (for example 1×1) would
+  otherwise collapse the dialog narrower than its button.
 - Print is a CSS mode plus a small static inline script, emitted beside the
   client as a CSP-hashed inline script (after the conditional baseline filter
-  script when present); the interactive client bundle stays at 15,977 bytes
-  with 1,023 bytes of headroom under its 17,000-byte budget (raised from
-  16,000 B by user approval on 2026-12-22; S24 SHA-256 `f214d1d7…`).
+  script when present); the interactive client bundle stays at 16,604 bytes
+  with 396 bytes of headroom under its 17,000-byte budget (raised from
+  16,000 B by user approval on 2026-12-22; S25 SHA-256 `c13386d1…`).
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the
@@ -254,11 +256,13 @@ stay unchanged. A standard summary stays under 100 KB.
   the previous state in browsers that fire it; a missed event cannot stack
   panels on screen because the reveal is print-scoped. The print stylesheet
   hides interactive chrome through explicit selectors (screenshots are buttons
-  and must print), repeats the light palette including all 16 ANSI foreground
-  slots for dark-mode screens, fits every `.tableWrap` table including the
-  German Trends case, and starts each present view on a new page. Without
-  JavaScript the active Report prints with its closed state; a print button,
-  repeated print title and custom page numbers are deliberately absent.
+  and must print), hides `.incidentToggle` and forces `.incidentDetail[hidden]`
+  visible so a collapsed screen panel prints expanded, repeats the light
+  palette including all 16 ANSI foreground slots for dark-mode screens, fits
+  every `.tableWrap` table including the German Trends case, and starts each
+  present view on a new page. Without JavaScript the active Report prints with
+  its closed state; a print button, repeated print title and custom page numbers
+  are deliberately absent.
 - The opt-in PDF export prints that exact print state through Playwright
   Chromium: `page.setContent` with the report HTML, lazy images set eager, HTTP(S)
   subresources aborted, fonts and images awaited, A4 portrait via
@@ -291,9 +295,10 @@ stay unchanged. A standard summary stays under 100 KB.
 **Plain CSS with tokens, not Tailwind.** The report is generated as one HTML
 string with inline CSS; Tailwind would add a build step, content scanning of
 TypeScript template strings, and safelists for dynamic status classes. The
-report has ~20 components and a 15 KB stylesheet. A small, explicit token
-system is easier for agents to read, test and change than utility soup in
-template strings. A local utility layer is fine when it removes repetition.
+report has ~20 components and a 45,956-byte (~46 KB) minified stylesheet. A
+small, explicit token system is easier for agents to read, test and change than
+utility soup in template strings. A local utility layer is fine when it removes
+repetition.
 
 ## Agent workflow
 

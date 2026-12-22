@@ -365,7 +365,7 @@ and is covered by real producer fixtures.
   `scripts/build-search.mjs` bundles `report-client.ts` and its helpers into
   one `CLIENT_SCRIPT` artifact in `src/render/client-bundle.ts` under the
   17,000-byte client budget (user-approved 2026-12-22; raised from 16,000 B;
-  current 16,655 B, SHA-256 `ff658274…`), and bundles
+  current 16,604 B, SHA-256 `c13386d1…`), and bundles
   the conditional typed `scripts/baseline-client.ts` entry into a separate
   `BASELINE_SCRIPT` export there with its own size ceiling. `chunks.ts` embeds
   `CLIENT_SCRIPT` before `BASELINE_SCRIPT` and embeds `BASELINE_SCRIPT` only

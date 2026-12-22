@@ -118,30 +118,36 @@ used; S24 filter-hide/show interactions are covered by the fixture browser
 specs rather than host browsers.
 
 **`S25` (collapsible "What happened" incident panel) host-row check (2026-12-22,
-S25 implementation tree; pre-release `0.8.0` literal).** All five required rows
-were re-run on the current built `dist/cli.js` with the pinned 0.8.0 host
+S25 review round-1 fixer tree; pre-release `0.8.0` literal).** All five required
+rows were re-run on the final built `dist/cli.js` with the pinned 0.8.0 host
 inputs and reference outputs reused from `%TEMP%\tolkira-0.8.0-host-row1`
 through `%TEMP%\tolkira-0.8.0-host-row5` (host suites, Maven and Docker were not
-re-invoked; evidence root `%TEMP%\tolkira-s25-hosts`, outputs and `results.json`
-not committed; no packed tarball, full packed matrix at S20). All five rows
-passed (`ROW 1 OK` through `ROW 5 OK`): of 34 no-baseline comparisons, 16 were
-byte-identical (all summaries, row 1 shim sidecar) and 18 HTML reports differed
-only by the intended S25 shared asset/markup changes. The 12 non-static HTML
-reports differed by the shared `REPORT_CSS`/`CLIENT_SCRIPT` updates (+403 B /
-+678 B over S24), matching CSP hash, the two new `client.*` messages, the
+re-invoked; evidence root `%TEMP%\tolkira-s25-fixer-hosts`, outputs and
+`results.json` not committed; no packed tarball, full packed matrix at S20). All
+five rows passed (`ROW 1 OK` through `ROW 5 OK`): of 34 no-baseline comparisons,
+16 were byte-identical (all summaries, row 1 shim sidecar) and 18 HTML reports
+differed only by the intended S25 shared asset/markup changes. The reused 0.8.0
+references carry the S14 client (`CLIENT_SCRIPT` 15,812 B) and CSS
+(`REPORT_CSS` 45,310 B); final S25 assets are `CLIENT_SCRIPT` 16,604 B and
+`REPORT_CSS` 45,956 B. The total client-script diff against those references is
++792 B (S24 +165 B plus S25 +627 B); the S25 increment over S24 is +627 B
+client / +646 B CSS (the round-1 fixer alone is −51 B client / +243 B CSS over
+`9c566a0`). The 12 non-static HTML reports differed by the shared `REPORT_CSS`
+update (+646 B), the shared `CLIENT_SCRIPT` update (+792 B total vs the reused
+references), the matching CSP hash, the two new `client.*` messages, the
 interactive incident toggle/detail id where an incident panel exists, and the
 embedded report-size digits; the 6 static HTML reports differed only by the
-shared `REPORT_CSS` update (+403 B) and report-size digits (static incident
-markup stays byte-identical, no toggle/id/script). All baselines passed
-content, count, CSP and baseline-HTML checks (non-static baseline HTML sizes:
-row 1 104,804 B, row 2 86,016 B, row 3 296,964 B, row 4 299,411 B, row 5
-108,936 B). S25 fixture browser specs: incident.spec.ts Chromium 23/23,
-Firefox 21 passed + 2 skipped, WebKit 21 passed + 2 skipped (Chromium-only PDF
-tests skipped on Firefox/WebKit; WebKit click-focus fix verified). Limitations: host suites/Maven/Docker were
-not re-run and no packed tarball was used; host slowest/filter interactions and
-the baseline change-filter combined case remain out of scope (recorded in
-`docs/BACKLOG.md`); S25 toggle interactions and print/PDF from a collapsed
-screen are covered by the fixture browser specs rather than host browsers.
+shared `REPORT_CSS` update (+646 B) and report-size digits (static incident
+markup stays byte-identical, no toggle/id/script). All baselines passed content,
+count, CSP and baseline-HTML checks (non-static baseline HTML sizes: row 1
+104,996 B, row 2 86,208 B, row 3 297,156 B, row 4 299,603 B, row 5 109,128 B).
+S25 fixture browser specs: incident.spec.ts Chromium 23/23, Firefox 21 passed +
+2 skipped, WebKit 21 passed + 2 skipped (Chromium-only PDF tests skipped on
+Firefox/WebKit). Limitations: host suites/Maven/Docker were not re-run and no
+packed tarball was used; host slowest/filter interactions and the baseline
+change-filter combined case remain out of scope (recorded in `docs/BACKLOG.md`);
+S25 toggle interactions and print/PDF from a collapsed screen are covered by
+the fixture browser specs rather than host browsers.
 
 **`S14` (slowest scenarios opt-in panel) host-row check (2026-12-22, S14
 implementation tree on `6cae4a5`; pre-release `0.8.0` literal).** All five

@@ -322,9 +322,10 @@ details[open] > summary.scenarioButton { background: var(--surface-2); }
 .incident.undefined { border-color: color-mix(in oklab, var(--undefined) 38%, var(--line)); background: var(--undefined-soft); }
 .incident.ambiguous { border-color: color-mix(in oklab, var(--ambiguous) 38%, var(--line)); background: var(--ambiguous-soft); }
 .incidentSummary { padding: 1.125rem 1.25rem 0; }
-.incidentHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; }
+.incident:has(> .incidentDetail[hidden]) > .incidentSummary { padding-bottom: 1.125rem; }
+.incidentHead { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .incidentHead h2 { margin: 0; font-size: 1.125rem; line-height: 1.3; font-weight: 650; overflow-wrap: anywhere; }
-.incidentToggle { max-width: 100%; min-height: 1.75rem; padding: 0 0.5625rem; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--paper); color: var(--ink-2); font-size: 0.75rem; text-align: center; overflow-wrap: anywhere; }
+.incidentToggle { margin-left: auto; max-width: 100%; min-height: 1.75rem; padding: 0 0.5625rem; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--paper); color: var(--ink-2); font-size: 0.75rem; text-align: center; overflow-wrap: anywhere; }
 .incidentToggle:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
 .incidentBadge { display: inline-flex; align-items: center; min-height: 1.375rem; padding: 0 0.4375rem; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface-2); color: var(--ink-2); font-size: 0.6875rem; font-weight: 550; }
 .incidentBadge.fail { border-color: color-mix(in oklab, var(--fail) 32%, var(--line)); color: var(--fail); }
@@ -447,6 +448,7 @@ details[open] > summary.scenarioButton { background: var(--surface-2); }
   .triageBox .triage { margin: 0.5rem 0 0; }
   .triageBox .triage h2, .triageBox .triage .triageLead { display: none; }
   .incidentSummary { padding: 1rem 1rem 0; }
+  .incident:has(> .incidentDetail[hidden]) > .incidentSummary { padding-bottom: 1rem; }
   .incidentDetail { padding: 0 1rem 1rem; }
   .sources { display: none; }
 }
@@ -583,6 +585,7 @@ details[open] > summary.scenarioButton { background: var(--surface-2); }
   body { color: var(--ink); }
   .topbar, .toolbar, .search, .tagFilter, .filters, .filter, .presetFilter, .expand, .copyFailure, .copyLog, .view, .lightboxClose, .chev, .lightbox, .incidentToggle, video, audio { display: none; }
   .incidentDetail[hidden] { display: block !important; }
+  .incident:has(> .incidentDetail[hidden]) > .incidentSummary { padding-bottom: 0; }
   .printing .tabPanel { display: block !important; }
   .shell { max-width: none; padding: 0; }
   .noticeShell { max-width: none; padding: 0 0 0.75rem; }

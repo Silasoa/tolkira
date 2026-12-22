@@ -11,7 +11,9 @@ only after release-workflow asset-before-publish ordering and read-back
 verification (S22 completed 2026-12-22; S20 remains unimplemented; no immutable-release API
 calls made yet). No pending user approval remains open. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
-4d53117, clarifications aad9f9d). No production code starts before PIR + DXR
+4d53117, clarifications aad9f9d); the S24/S25 contract additions PASSed PIR +
+DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). No production
+code starts before PIR + DXR
 are green and the slice has failing tests written by the TDD-Red worker. The
 implementer
 makes those tests green without deleting, skipping or loosening them and adds
@@ -104,8 +106,8 @@ landed at 15,977 B (+165 B), S24+S25 candidate +754 B -> 16,566 B). The
 2026-12-22 user-approved 0.9.0 bundle ceilings are `dist/cli.js` 487,500 B and
 `dist/index.js` 416,800 B (compat unchanged 18,715/306 B), covering
 S14/S24/S25; update the parity fixture/ceilings intentionally with those
-values and record measured sizes. S24/S25 contract additions require PIR + DXR
-re-review before code (pending; no PASS claim).
+values and record measured sizes. S24/S25 contract additions PASSed PIR + DXR
+re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
 
 **Core CI-Gate + Agent-Modell (S1–S6)**
 
@@ -1690,8 +1692,8 @@ Task-ID note: execution order runs §23 (S22), §24 (S23), §25 (S24) and §26
 S25 runs sequentially after S24 (shared files/pins; no parallel S24/S25), and
 §21 waits for S21, S22, S23, S24 and S25 green and reviewed. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
-4d53117, clarifications aad9f9d); the S24/S25 contract additions require PIR +
-DXR re-review before code (pending; no PASS claim). The 2026-12-22 user approvals allowed B-097
+4d53117, clarifications aad9f9d); the S24/S25 contract additions PASSed PIR +
+DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). The 2026-12-22 user approvals allowed B-097
 golden-fixture dismissals in S23 only after test-code fixes and verification
 (executed on 2026-12-22 in S23: 12 alerts dismissed and read back), and
 enable GitHub immutable releases in S20 only after release-workflow
@@ -2611,8 +2613,8 @@ the incident row while the `#incident` panel is visible, record the backlog
 follow-up trigger wording (row hidden while panel visible) in
 `docs/BACKLOG.md`/design; do not edit the baseline script here. No new catalog
 keys, no server markup change, no new script file; `renderIncident(...,
-staticMode=true)` stays byte-identical to HEAD. S24's contract addition
-requires PIR + DXR re-review before code (pending; no PASS claim).
+staticMode=true)` stays byte-identical to HEAD. S24's contract addition PASSed
+PIR + DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
 
 - [x] 25.1 TDD-Red: add failing Playwright e2e tests in
   `test/e2e/incident.spec.ts` (owned by S24) and rewrite its two old tests:
@@ -2712,8 +2714,8 @@ collapsed; aria/label unchanged). Same-hash clicks on `a[href="#incident"]`
 expand a visible collapsed panel. No new script file; client bundle under the
 17,000 B cap (user-approved 2026-12-22, raised from 16,000 B; S24+S25 candidate
 +754 B -> 16,566 B) and within the 2026-12-22 approved ceilings 487,500/416,800
-B (compat unchanged 18,715/306 B). S25's contract addition requires PIR + DXR
-re-review before code (pending; no PASS claim).
+B (compat unchanged 18,715/306 B). S25's contract addition PASSed PIR + DXR
+re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
 
 - [x] 26.1 TDD-Red: add failing Playwright e2e (in `test/e2e/incident.spec.ts`,
   extended after S24) and unit/render/catalog/docs tests for: default expanded
@@ -2775,12 +2777,17 @@ re-review before code (pending; no PASS claim).
   Implementer done (2026-12-22): `incident.ts` emits the interactive
   server-hidden toggle and detail id while `staticMode` stays byte-identical
   (static pin `f9eb01e6…` green); `report-client.ts` reveals/toggles the panel
-  with click/Enter/Space, in-memory state, hash/row/triage/same-hash expansion,
-  S24 filter interplay and live-count initialization; `report.css`/`styles.ts`
-  add toggle styling, print expansion/toggle hiding and a lightbox min-width
-  for tiny images; en/de keys/catalogs and 21-key pin updated; `CLIENT_SCRIPT`
-  16,655 B (< 17,000 B cap, hash `ff658274…`), `REPORT_CSS` 45,713 B (+403 B,
-  hash `698796fd…`), bundles 486,588/415,070 B within 487,500/416,800 B
-  (compat 18,696/300 B); intentional pins/docs/S25 evidence updated (details in
-  `s25-evidence.md`); focused + full gate and host rows 1–5 green; reviews
-  pending (SCR, CR, DAR, STR, UXR, ILA, SEC, CMP); PIR/DXR re-review pending.
+  with click/Enter/Space, in-memory state, hash/row/triage/same-hash expansion
+  and S24 filter interplay (no initial live-count population; live region stays
+  empty on load and print/PDF omit the visible-count line); `report.css`/
+  `styles.ts` add toggle styling, right-aligned toggle layout, collapsed-summary
+  bottom padding, print expansion/toggle hiding and a lightbox min-width for
+  tiny images; en/de keys/catalogs and 21-key pin updated; `CLIENT_SCRIPT`
+  16,604 B (< 17,000 B cap, hash `c13386d1…`), `REPORT_CSS` 45,956 B (+646 B
+  over S24, hash `a36e72d5…`), bundles 486,778/415,260 B within
+  487,500/416,800 B (compat 18,696/300 B); intentional pins/docs/S25 evidence
+  updated (details in `s25-evidence.md`); focused + full gate and host rows 1–5
+  green. Review round 1 (SCR, DAR, CMP failed; CR/STR/UXR/ILA/SEC passed with
+  residuals) fixed by a separate fixer on top of `9c566a0`; re-review pending
+  (SCR, CR, DAR, STR, UXR, ILA, SEC, CMP). PIR/DXR re-review PASSed (PIR
+  `529e357`, DXR `2beeba1`). 26.2 remains open until reviews pass.
