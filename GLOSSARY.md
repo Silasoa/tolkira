@@ -441,8 +441,8 @@ in the open incident panel. Passed scenarios stay collapsed unless they
 carry an image; unexecuted rows stay collapsed and show no outcome. A feature
 whose scenarios are all unexecuted opens; a mixed feature does not open just
 because it contains an unexecuted row. The toolbar controls expand or collapse
-scenario rows and leave the incident panel open. Text search and a valid tag
-expression still open at most 20 rows.
+scenario rows and leave the incident panel state/visibility unchanged. Text
+search and a valid tag expression still open at most 20 rows.
 
 **Provenance** — the input file a feature came from. Tolkira only uses it when
 the feature URI belongs to exactly one input; shared or missing provenance

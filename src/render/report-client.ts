@@ -177,6 +177,7 @@ function apply(): void {
     scenario.hidden = !match;
     if (match) visible += 1;
   }
+  // Triage also links #incident, so scope the lookup to the incident row.
   const incidentRow = document
     .querySelector(`[${SCENARIO_ATTRIBUTE}] a[href="#incident"]`)
     ?.closest<HTMLElement>(`[${SCENARIO_ATTRIBUTE}]`);

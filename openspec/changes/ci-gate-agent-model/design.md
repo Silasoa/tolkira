@@ -87,9 +87,10 @@ product shape is:
   `src/render/styles.ts` from `src/render/report.css`; S20 waits for S24 and
   S25. On 2026-12-22 the user approved raising the client-script budget from
   16,000 B to 17,000 B (`scripts/build-search.mjs` `MAX_BYTES` and deliberate
-  test pins; current 15,812 B, S24 measured +166 B -> 15,978 B, S24+S25
-  measured +754 B -> 16,566 B). The S24/S25 contract additions require PIR +
-  DXR re-review before code; that re-review is pending (no PASS claim).
+  test pins; `CLIENT_SCRIPT` was 15,812 B at S14, S24 landed at 15,977 B
+  (+165 B), S24+S25 candidate +754 B -> 16,566 B). The S24/S25 contract
+  additions require PIR + DXR re-review before code; that re-review is pending
+  (no PASS claim).
 
 The bundle in this change is intentionally sliced. Each slice below can be one
 or more small commits with its own Red tests, implementation, docs and
@@ -123,8 +124,8 @@ workflows) do not collide.
 | S21 | CSP inline-script end-tag parser (CodeQL alert #3) | none (execute before S20 release) | existing CSP hashes/report bytes unchanged; edge script markup hashing fixed | SCR CR DAR STR SEC | none |
 | S22 | Parser property/fuzz tests with fast-check (B-073) | none (after S12; parallel-friendly with S13–S19/S21 on disjoint files) | dev-only dependency metadata change (`package.json`/`package-lock.json`, packed tarball metadata; 100 entries stay); no runtime dep, bundle or default-byte change unless a real parser bug fix is documented | SCR CR DAR STR SEC PCA (advisory; required if a parser hot-path bug is fixed) | none unless a parser fix changes adapter behavior (then affected input-adapter rows or approved exception) |
 | S23 | CodeQL security pass + test hygiene (B-095, B-096, B-085/086/087/090, B-097 test code) | none functionally (after S12, before S20; parallel-friendly with S13–S19/S21 on disjoint files) | default bytes unchanged except B-085 explicit flattened history read/write-peek I/O error details; no runtime dependency; scripts/tests dev-only; bundle headroom tight (cli/index/compat 130/65/348 B) | SCR CR DAR STR SEC PCA (source read path/bundle) | input-adapter rows 1–5 for loader/compat behavior or written approved exception |
-| S24 | Incident panel follows active filters (user-reported 2026-12-22) | S14 (sequence after S14 `be8ae5c`; before S20; S20 waits for S24) | server markup and static/no-JS output unchanged (`renderIncident(..., staticMode=true)` byte-identical); shared client bundle update changes default non-static report/client-script bytes and embedded golden copies intentionally (pins updated); no new script file; client bundle under the 17,000 B cap (user-approved 2026-12-22; current 15,812 B, S24 measured 15,978 B); 2026-12-22 user-approved ceilings 487,500 B (cli) / 416,800 B (index), compat unchanged 18,715/306 B, give headroom for S24+S14; measure and record sizes | SCR CR DAR STR UXR SEC | report-shell rows 1–5 check or written approved exception |
-| S25 | Collapsible "What happened" incident panel (user clarification 2026-12-22) | S24 (sequential after S24; shared client/report/i18n/docs/parity files and byte pins; no parallel S24/S25; before S20; S20 waits for S25) | default expanded screen view unchanged; server markup/toggle + client bundle change default non-static report/client-script bytes and golden pins intentionally after S24; `renderIncident(..., staticMode=true)` static markup bytes unchanged; static/no-JS expanded unchanged; print/PDF expanded; no new script file; client bundle under the 17,000 B cap (user-approved 2026-12-22; S24+S25 measured 16,566 B); same 2026-12-22 ceilings 487,500/416,800 B (compat 18,715/306 B) shared with S14/S24 | SCR CR DAR STR UXR ILA SEC CMP (report-shell visual change) | report-shell rows 1–5 check or written approved exception |
+| S24 | Incident panel follows active filters (user-reported 2026-12-22) | S14 (sequence after S14 `be8ae5c`; before S20; S20 waits for S24) | server markup and static/no-JS output unchanged (`renderIncident(..., staticMode=true)` byte-identical); shared client bundle update changes default non-static report/client-script bytes and embedded golden copies intentionally (pins updated); no new script file; client bundle under the 17,000 B cap (user-approved 2026-12-22; 15,812 B at S14, S24 landed at 15,977 B); 2026-12-22 user-approved ceilings 487,500 B (cli) / 416,800 B (index), compat unchanged 18,715/306 B, give headroom for S24+S14; measure and record sizes | SCR CR DAR STR UXR SEC | report-shell rows 1–5 check or written approved exception |
+| S25 | Collapsible "What happened" incident panel (user clarification 2026-12-22) | S24 (sequential after S24; shared client/report/i18n/docs/parity files and byte pins; no parallel S24/S25; before S20; S20 waits for S25) | default expanded screen view unchanged; server markup/toggle + client bundle change default non-static report/client-script bytes and golden pins intentionally after S24; `renderIncident(..., staticMode=true)` static markup bytes unchanged; static/no-JS expanded unchanged; print/PDF expanded; no new script file; client bundle under the 17,000 B cap (user-approved 2026-12-22; S24+S25 candidate 16,566 B); same 2026-12-22 ceilings 487,500/416,800 B (compat 18,715/306 B) shared with S14/S24 | SCR CR DAR STR UXR ILA SEC CMP (report-shell visual change) | report-shell rows 1–5 check or written approved exception |
 | S20 | 0.9.0 release preparation + release asset attestation/provenance | all above including S21, S22, S23, S24 and S25; B-097 fixture dismissals (approved 2026-12-22; executed in S23 on 2026-12-22 after post-push test-code fixes/verification) and immutable-release enablement (approved 2026-12-22; pending in S20 after release-workflow asset-before-publish ordering/read-back verification) are recorded action gates, not open approvals; tag/release/stage/publish require per-version user approval | version bump changes version strings intentionally; workflow/tests/docs add release `attest` job (publish waits on attest), token-scope/ordering update and Sigstore bundle attachment docs; no runtime/product bundle change beyond S24/S25's already-landed client/markup changes; full gate/host matrix | final review, DAR, MKT, PSA (snippet/release notes), PCA evidence | full five-row matrix on packed tarball; DROP-IN record |
 
 Execution order: **S1 → S2 → S3 → S4 → S6 → S5**, then **S7 → S8 → S9**,
@@ -2368,9 +2369,10 @@ PASS claim).
   16,000 B to 17,000 B: `scripts/build-search.mjs` `MAX_BYTES = 17_000` and the
   deliberate `< 17_000` pins in `test/client-bundle.test.ts`,
   `test/render-print.test.ts` and `test/render-baseline-filter.test.ts` are
-  updated with this contract. `CLIENT_SCRIPT` is 15,812 B at HEAD; the S24
-  candidate measures +166 B (15,978 B) and S24+S25 +754 B (16,566 B), leaving
-  434 B under the 17,000 B cap. Keep the fix minimal and reuse existing
+  updated with this contract. `CLIENT_SCRIPT` was 15,812 B before S24; the
+  pre-build S24 candidate measured +166 B (15,978 B), and S24 landed at
+  15,977 B (+165 B, SHA-256 `f214d1d7…`); S24+S25 candidate +754 B (16,566 B)
+  leaves 434 B under the 17,000 B cap. Keep the fix minimal and reuse existing
   helpers.
 
 **Tests and review:** TDD-Red Playwright e2e in `test/e2e/incident.spec.ts`
@@ -2478,7 +2480,7 @@ requires PIR + DXR re-review before code; re-review is pending (no PASS claim).
   Update the same pin list as S24 (characterization, goldens, incident-html,
   baseline-filter, build-parity/parity.json, chunk matrix, display-uri prefix,
   S14 pins, docs evidence). Keep the shared client bundle under the 17,000 B
-  cap (user-approved 2026-12-22, raised from 16,000 B; S24+S25 measured +754 B
+  cap (user-approved 2026-12-22, raised from 16,000 B; S24+S25 candidate +754 B
   -> 16,566 B) and within the 2026-12-22 user-approved ceilings (`dist/cli.js`
   487,500 B, `dist/index.js` 416,800 B; compat 18,715/306 B) shared with
   S14/S24; measure and record sizes. No new script file; summary, CI, email,
@@ -3131,7 +3133,7 @@ PIR and DXR blind reviews of the S22/S23/S20 contract additions PASSed on
 | Shared files (`summary.ts`, `cli/plan.ts`, `ci.ts`, `catalogs`, `render/*`) collide across slices | Slice order and file ownership in slice map; each slice one commit/review, rebase before next; tests pin defaults per slice |
 | Additive summary fields break strict consumers or baseline matching | Optional fields only under `--details`; no schema bump; old readers/baseline ignore unknown; fixed key order; docs/type exports; D1 keeps schema 2 additive |
 | Default byte-identity across many slices | Explicit per-slice pins: no-baseline/no-flag tests, characterization/golden hashes, conditional baseline CSS/script, guards that flag any unintended default diff; re-pin only listed intentional changes |
-| Client bundle/report budget with baseline filter, slowest panel and incident slices | Baseline filter script/CSS conditional assets, no default client changes, client bundle under the 17,000 B cap (user-approved 2026-12-22, raised from 16,000 B; 15,812 B at HEAD, S24 +166 B -> 15,978 B, S24+S25 +754 B -> 16,566 B) and measured conditional asset cap; slowest reuses existing CSS/server HTML; S24/S25 share the sequential client bundle; tests + PCA check |
+| Client bundle/report budget with baseline filter, slowest panel and incident slices | Baseline filter script/CSS conditional assets, no default client changes, client bundle under the 17,000 B cap (user-approved 2026-12-22, raised from 16,000 B; 15,812 B at S14, S24 landed at 15,977 B (+165 B), S24+S25 candidate +754 B -> 16,566 B) and measured conditional asset cap; slowest reuses existing CSS/server HTML; S24/S25 share the sequential client bundle; tests + PCA check |
 | CI command injection/escaping across GitHub/generic/Markdown/Azure | Sanitise controls/bidi before truncation; escape workflow properties/messages; fixed prefixes for generic; inert code spans/fences in Markdown; hostile fixtures and injection tests in all modes |
 | `--fail-on` exit 3 precedence/stdout purity | Plan validation before reads; evaluate gate after successful writes using scenario-or-overall-status match; hook-only failed matches `failed` not `unknown`; 1 overrides 3; pure machine stdout tests; manifest gate block; docs/CI examples pinned |
 | Source extraction mismatch across adapters | Shared location/rule/background rules in input specs; reuse index/model helpers; no invented line 1; JUnit no line; fixtures per adapter; legacy screenshots/attachments preserved |

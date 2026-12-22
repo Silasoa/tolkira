@@ -99,13 +99,13 @@ generated `styles.ts`; S24 runs first, S25 extends the same files/pins next.
 On 2026-12-22 the user approved raising the client-script budget from 16,000 B
 to 17,000 B (`scripts/build-search.mjs` `MAX_BYTES` and deliberate `< 17_000`
 pins in `test/client-bundle.test.ts`, `test/render-print.test.ts`,
-`test/render-baseline-filter.test.ts`; current `CLIENT_SCRIPT` 15,812 B, S24
-+166 B -> 15,978 B, S24+S25 +754 B -> 16,566 B). The 2026-12-22 user-approved
-0.9.0 bundle ceilings are `dist/cli.js` 487,500 B and `dist/index.js`
-416,800 B (compat unchanged 18,715/306 B), covering S14/S24/S25; update the
-parity fixture/ceilings intentionally with those values and record measured
-sizes. S24/S25 contract additions require PIR + DXR re-review before code
-(pending; no PASS claim).
+`test/render-baseline-filter.test.ts`; `CLIENT_SCRIPT` was 15,812 B at S14, S24
+landed at 15,977 B (+165 B), S24+S25 candidate +754 B -> 16,566 B). The
+2026-12-22 user-approved 0.9.0 bundle ceilings are `dist/cli.js` 487,500 B and
+`dist/index.js` 416,800 B (compat unchanged 18,715/306 B), covering
+S14/S24/S25; update the parity fixture/ceilings intentionally with those
+values and record measured sizes. S24/S25 contract additions require PIR + DXR
+re-review before code (pending; no PASS claim).
 
 **Core CI-Gate + Agent-Modell (S1–S6)**
 
@@ -2599,8 +2599,9 @@ parity fixtures/tests, `test/e2e/incident.spec.ts` and S25's generated
 `src/render/styles.ts`; S25 starts only after S24 lands. Client-script budget
 (user-approved 2026-12-22): 17,000 B cap (raised from 16,000 B;
 `scripts/build-search.mjs` `MAX_BYTES` and deliberate `< 17_000` test pins
-updated with this contract); current `CLIENT_SCRIPT` is 15,812 B, S24 measured
-+166 B -> 15,978 B, S24+S25 +754 B -> 16,566 B. The 2026-12-22 user-approved
+updated with this contract); `CLIENT_SCRIPT` was 15,812 B before S24, S24
+landed at 15,977 B (+165 B; pre-build candidate +166 B -> 15,978 B) and the
+S24+S25 candidate is +754 B -> 16,566 B. The 2026-12-22 user-approved
 bundle ceilings are 487,500 B (`dist/cli.js`) / 416,800 B (`dist/index.js`)
 (compat unchanged 18,715/306 B); update the parity fixture/ceilings
 intentionally with those approved values and record measured sizes. Baseline
@@ -2613,7 +2614,7 @@ keys, no server markup change, no new script file; `renderIncident(...,
 staticMode=true)` stays byte-identical to HEAD. S24's contract addition
 requires PIR + DXR re-review before code (pending; no PASS claim).
 
-- [ ] 25.1 TDD-Red: add failing Playwright e2e tests in
+- [x] 25.1 TDD-Red: add failing Playwright e2e tests in
   `test/e2e/incident.spec.ts` (owned by S24) and rewrite its two old tests:
   `keeps the panel and its triage link under an active filter` -> search
   no-match hides the incident row and `#incident`, empty-results copy stays
@@ -2709,7 +2710,7 @@ interactive mode emits the server-hidden toggle and detail-region id. Toolbar
 Expand/Collapse all excludes the incident panel state (collapsed panel stays
 collapsed; aria/label unchanged). Same-hash clicks on `a[href="#incident"]`
 expand a visible collapsed panel. No new script file; client bundle under the
-17,000 B cap (user-approved 2026-12-22, raised from 16,000 B; S24+S25 measured
+17,000 B cap (user-approved 2026-12-22, raised from 16,000 B; S24+S25 candidate
 +754 B -> 16,566 B) and within the 2026-12-22 approved ceilings 487,500/416,800
 B (compat unchanged 18,715/306 B). S25's contract addition requires PIR + DXR
 re-review before code (pending; no PASS claim).

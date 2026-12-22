@@ -304,7 +304,7 @@ keys/scripts; S24 is first of two 0.9.0 byte changes. The baseline change filter
 - **WHEN** the fix is implemented and the shared client bundle is rebuilt
 - **THEN** no server markup or new script file is added and the client bundle
   stays under its 17,000-byte budget (2026-12-22 user-approved cap raised from
-  16,000 B; 15,812 B at HEAD; S24 measured +166 B, 15,978 B)
+  16,000 B; 15,812 B at S14; S24 landed at 15,977 B, +165 B)
 - **AND** default report/client-script byte pins and embedded golden HTML copies
   are updated intentionally; this is the first of two intentional default report
   byte changes in 0.9.0 (S24, then S25)
@@ -418,9 +418,9 @@ interactive mode emits them.
 - **WHEN** S25 is implemented
 - **THEN** no new script file is added, the shared client bundle stays under
   its 17,000-byte budget (2026-12-22 user-approved cap raised from 16,000 B;
-  15,812 B at HEAD; S24+S25 measured +754 B, 16,566 B) and the client/markup
-  change stays within the 2026-12-22 user-approved ceilings (487,500 B cli,
-  416,800 B index; compat unchanged)
+  15,812 B at S14, 15,977 B at S24; S24+S25 candidate +754 B, 16,566 B) and
+  the client/markup change stays within the 2026-12-22 user-approved ceilings
+  (487,500 B cli, 416,800 B index; compat unchanged)
 - **AND** `renderIncident(..., staticMode=true)` static markup bytes stay
   byte-identical to HEAD, and default non-static report/client-script/golden
   pins are intentionally re-pinned after S24 as the second of two intentional

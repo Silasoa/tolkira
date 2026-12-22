@@ -240,9 +240,9 @@ stay unchanged. A standard summary stays under 100 KB.
   Close never covers the screenshot.
 - Print is a CSS mode plus a small static inline script, emitted beside the
   client as a CSP-hashed inline script (after the conditional baseline filter
-  script when present); the interactive client bundle stays at 15,812 bytes
-  with 1,188 bytes of headroom under its 17,000-byte budget (raised from
-  16,000 B by user approval on 2026-12-22).
+  script when present); the interactive client bundle stays at 15,977 bytes
+  with 1,023 bytes of headroom under its 17,000-byte budget (raised from
+  16,000 B by user approval on 2026-12-22; S24 SHA-256 `f214d1d7…`).
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the

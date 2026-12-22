@@ -17,7 +17,10 @@ export interface ChunkOptionCase {
   history?: boolean;
 }
 
-/** Shared renderer/CLI option matrix and pinned pre-change report hashes. */
+/**
+ * Shared renderer/CLI option matrix; non-static report hashes are S24-current,
+ * static hashes stay pre-change.
+ */
 export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
   {
     name: 'default',
