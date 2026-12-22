@@ -45,13 +45,19 @@ need no code change. Advanced run: source #12/#13 (`js/file-system-race`,
 `scripts/bench-compare.mjs`/`scripts/stress.mjs`) are scheduled in S23 (B-096);
 tests/fixtures #14–#36 (23 findings) are scheduled in S23 (B-097): #14–#23/#34
 fixed in test code, #6 fixed in the test helper, and golden-fixture
-#24–#33/#35–#36 dismissed as used-in-tests only after explicit user approval;
-none fixed or dismissed yet. The user finalized D1–D10 and D10b on 2026-12-19
-and D11 on 2026-12-22 (see Decisions below): Scorecard publishes results
-publicly, the index links the requested manifest, filing the IR-reviewed
-meta-issue before code, S22 parser property tests, S23 CodeQL/test-hygiene
-pass, and S20 release asset attestation; B-097 fixture dismissals and
-immutable-release enablement remain explicit user-approval gates.
+#24–#33/#35–#36 dismissed as used-in-tests later in S23 only after those
+test-code fixes and verification (user-approved 2026-12-22; none fixed or
+dismissed yet; no API calls made). The user finalized D1–D10 and D10b on
+2026-12-19 and D11 on 2026-12-22 (see Decisions below): Scorecard publishes
+results publicly, the index links the requested manifest, filing the
+IR-reviewed meta-issue before code, S22 parser property tests, S23
+CodeQL/test-hygiene pass, and S20 release asset attestation; on 2026-12-22
+the user also approved B-097 fixture dismissals (executed in S23 after
+fixes/verification) and immutable-release enablement (executed in S20 after
+release-workflow asset-before-publish ordering/read-back verification), so no
+pending user approval remains open and no API calls have been made. PIR and
+DXR blind reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22
+(contract 4d53117, clarifications aad9f9d).
 
 The 0.8.0 machine and CI surface is deliberately stable: default reports,
 summary, CI, email, history and manifest bytes are pinned, JSON summary is
@@ -270,8 +276,9 @@ and gates so each can be implemented, committed and reviewed independently.
   (`scripts/bench-compare-contract.mjs`, `scripts/bench-compare.mjs`,
   `scripts/stress.mjs`) scheduled in S23 (B-096), and tests/fixtures #14–#36
   (23 findings) scheduled in S23 (B-097: #14–#23/#34 test-code fixes, #6 test
-  helper fix, #24–#33/#35–#36 pending explicit user approval before any
-  used-in-tests dismissal; none fixed or dismissed yet). The weekly schedule is
+  helper fix, #24–#33/#35–#36 used-in-tests dismissal in S23 after those fixes
+  and verification, user-approved 2026-12-22; none fixed or dismissed yet and
+  no API calls made). The weekly schedule is
   an explicit override of B-073's no-new-weekly-job preference and S20 updates
   B-073.
 - **S11 — OpenSSF Scorecard workflow (publishes results publicly).** Add a
@@ -326,8 +333,9 @@ and gates so each can be implemented, committed and reviewed independently.
   `isContained` zero-I/O spy; and
   B-097 test-code fixes (#14–#23 handle snapshots, #34 conditional fillStyle,
   #6 HTML-compliant test scanner; golden fixtures untouched). Golden-fixture
-  alerts #24–#33/#35–#36 require explicit user approval before any `used in
-  tests` API dismissal; no API dismissals now and no CodeQL settings or
+  alerts #24–#33/#35–#36 may be dismissed as `used in tests` later in S23
+  only after those test-code fixes and verification (user-approved 2026-12-22;
+  no API dismissal yet and no API calls made) with no CodeQL settings or
   `paths-ignore` changes. Verify alerts via read-only API after push; run
   input-adapter host rows 1–5 or record a written approved exception; review
   set SCR CR DAR STR SEC PCA.
@@ -416,8 +424,10 @@ and gates so each can be implemented, committed and reviewed independently.
   approval; document online/offline `gh attestation verify` and update the
   workflow token-scope contract/tests. Older releases (including v0.7/v0.8) are
   not retroactively signed. Read back the immutable-release setting
-  (`enabled: false`, `enforced_by_owner: false` on 2026-12-22); enabling it
-  requires explicit user approval and applies only to new releases. Scorecard
+  (`enabled: false`, `enforced_by_owner: false` on 2026-12-22); enable it in
+  S20 (user-approved 2026-12-22; not yet enabled and no API calls made) only
+  after release-workflow asset-before-publish ordering and read-back
+  verification, and it applies only to new releases. Scorecard
   Signed-Releases improvement is gradual over the last five releases; live
   attestation verification runs only after explicit 0.9.0 release approval, not
   by creating a tag or release early.
@@ -474,11 +484,13 @@ re-baselined with 0.9.0; there is no automatic migration.
   summary/CI; history from `--json`/`--ci` without HTML; email baseline depth;
   B-068 producer-text redaction.
 - **Release provenance and settings boundaries:** S20 adds GitHub-native
-  attestations for the checked tarball and SBOM; retroactive signing of older
-  releases (including v0.7/v0.8), automatic GitHub Release creation by the
-  workflow, and enabling GitHub release immutability or other repository
-  settings without explicit user approval are out of scope. Live attestation
-  verification waits for explicit 0.9.0 tag/release approval.
+  attestations for the checked tarball and SBOM and enables GitHub release
+  immutability (user-approved 2026-12-22) only after release-workflow
+  asset-before-publish ordering/read-back verification; retroactive signing of
+  older releases (including v0.7/v0.8), automatic GitHub Release creation by
+  the workflow, and other repository settings without explicit user approval
+  are out of scope. Live attestation verification waits for explicit 0.9.0
+  tag/release approval.
 - **Out of scope / non-goals:** split assets/external attachments (ADR 0006),
   lazy rendering, themes/charts gallery, live server, CI provider API calls or
   PR comments, SMTP/mail sending, new locales/RTL, scenario-level history/run
@@ -522,7 +534,9 @@ re-baselined with 0.9.0; there is no automatic migration.
   least-privilege permissions, separated CodeQL (32) vs Scorecard (#37–#47)
   code-scanning alert inventory, and release asset attestation/provenance with
   an `attest` job, updated token scopes, `gh attestation verify` docs,
-  no-retroactive-signing and immutable-release approval gate (S20).
+  no-retroactive-signing and the 2026-12-22 user-approved immutable-release
+  enablement gate in S20 (after release-workflow asset-before-publish
+  ordering/read-back verification).
 
 ### New Capabilities
 
@@ -563,13 +577,17 @@ None.
 ## Decisions (D1–D10, D10b and D11) — D1–D10/D10b decided 2026-12-19, D11 decided 2026-12-22
 
 All D1–D10 and D10b decisions were made by the user on 2026-12-19 and D11 on
-2026-12-22; no design decision remains open before implementation. Two actions
-remain behind explicit user-approval gates (golden-fixture CodeQL alert
-dismissals; enabling GitHub immutable releases) and are not executed without
-that approval. Detailed alternatives and effects are in `design.md`.
-Production code still starts only after the recorded decisions are reflected in
-the approved spec, PIR + DXR review passes, and each slice's tests are written
-Red first.
+2026-12-22; no design decision or pending user approval remains open before
+implementation. On 2026-12-22 the user approved the two formerly pending
+actions: B-097 golden-fixture CodeQL alert dismissals (#24–#33/#35–#36), to be
+executed in S23 only after test-code fixes are verified post-push (no API
+calls yet), and enabling GitHub immutable releases, to be executed in S20 only
+after release-workflow asset-before-publish ordering/read-back verification
+(no API calls yet). Detailed alternatives and effects are in `design.md`.
+PIR and DXR blind reviews of the S22/S23/S20 contract additions PASSed on
+2026-12-22 (contract 4d53117, clarifications aad9f9d). Production code still
+starts only after the recorded decisions are reflected in the approved spec,
+PIR + DXR review passes, and each slice's tests are written Red first.
 
 1. **D1 — Summary model (chosen):** additive optional fields under schema 2
    behind `--details`; schema 3 and a separate `--model` file are not chosen.
@@ -659,10 +677,16 @@ Red first.
     only if upstream-verified required, only in release attest), Sigstore
     bundles attached to the Release after explicit per-version approval,
     online/offline `gh attestation verify` docs, no retroactive signing of
-    v0.7/v0.8, and gradual Scorecard Signed-Releases improvement. Pending
-    explicit user approvals: dismissing golden-fixture CodeQL alerts
-    #24–#33/#35–#36 as `used in tests` (no API dismissal yet; #6 fixed in the
-    test helper), and enabling GitHub immutable releases (currently
-    `enabled: false`, `enforced_by_owner: false`; applies only to new releases).
-    S22/S23 run after S12 and before S20, parallel-friendly with S13–S19/S21
-    on disjoint files; S20 waits for S21, S22 and S23 green/reviewed.
+    v0.7/v0.8, and gradual Scorecard Signed-Releases improvement. On
+    2026-12-22 the user approved the two formerly pending actions: dismissing
+    golden-fixture CodeQL alerts #24–#33/#35–#36 as `used in tests` later in
+    S23 only after test-code fixes and verification (no API dismissal yet;
+    #6 fixed in the test helper; no API calls made), and enabling GitHub
+    immutable releases in S20 only after release-workflow asset-before-publish
+    ordering/read-back verification (currently `enabled: false`,
+    `enforced_by_owner: false`; applies only to new releases; not yet enabled
+    and no API calls made). PIR and DXR blind reviews of the S22/S23/S20
+    contract additions PASSed on 2026-12-22 (contract 4d53117, clarifications
+    aad9f9d). S22/S23 run after S12 and before S20, parallel-friendly with
+    S13–S19/S21 on disjoint files; S20 waits for S21, S22 and S23
+    green/reviewed; none of S22/S23/S20 is implemented yet.

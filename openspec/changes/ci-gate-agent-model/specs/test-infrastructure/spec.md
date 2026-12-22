@@ -93,18 +93,21 @@ accepted at-cap boundary SHALL remain pinned by the existing
 ### Requirement: Record CodeQL test and fixture dispositions explicitly
 
 CodeQL test/fixture findings SHALL be fixed or dismissed only with explicit
-recorded dispositions and explicit user approval before any API dismissal.
+recorded dispositions and explicit user approval of the dismissal list, reason
+and comment (the golden-fixture list #24–#33/#35–#36 was approved 2026-12-22).
 Golden HTML fixtures SHALL NOT be edited to silence code scanning; no CodeQL
 settings or `paths-ignore` changes SHALL be made.
 
-#### Scenario: CodeQL dispositions require explicit approval
+#### Scenario: CodeQL dispositions follow recorded approval and gates
 
 - **WHEN** S23 fixes or dismisses CodeQL test/fixture findings
 - **THEN** #14–#23 and #34 are fixed in test code, and #6 is fixed in the test
   helper (not dismissed)
 - **AND** golden-fixture alerts #24–#33 and #35–#36 are dismissed as
-  `used in tests` only after explicit user approval of the alert list, reason
-  and comment, with each disposition recorded
+  `used in tests` later in S23 (user-approved 2026-12-22) only after the
+  test-code fixes are verified post-push, with each disposition recorded and
+  each alert state verified via read-only API; no dismissal API call is made
+  before those fixes are verified
 - **AND** no CodeQL settings or `paths-ignore` changes are made and no golden
   HTML fixture is edited
 

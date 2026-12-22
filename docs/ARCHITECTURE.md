@@ -1115,8 +1115,9 @@ Test names, metadata, file names and attachments are untrusted input.
   `js/useless-assignment-to-local` #28–#33, `js/useless-assignment-to-property`
   #34, `js/automatic-semicolon-insertion` #35–#36 in golden fixtures/tests) are
   scheduled in S23 as B-097 (#14–#23/#34 test-code fixes, #6 test-helper fix,
-  #24–#33/#35–#36 pending explicit user approval before any `used in tests` API
-  dismissal; none fixed or dismissed yet). Full paths and
+  #24–#33/#35–#36 dismissed as `used in tests` later in S23 after test-code
+  fixes and verification, user-approved 2026-12-22; none fixed or dismissed
+  yet and no API calls made). Full paths and
   lines are in `SECURITY.md` and `docs/BACKLOG.md`.
   `test/workflow-config.test.ts` scans every workflow for
   pins, checkout credentials, permissions and approved secret/token scopes; the

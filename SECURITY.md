@@ -160,7 +160,9 @@ CodeQL alert state (GitHub API, 2026-12-22 snapshot; 32 open CodeQL alerts):
   successful advanced run `50934069483` on `3e815ed`
   (`analysis_key: .github/workflows/codeql.yml:analyze`, `security-and-quality`
   suite). All are open; S23 schedules the fixes below and golden-fixture
-  dismissals only after explicit user approval; none are fixed or dismissed yet.
+  dismissals later in S23 only after test-code fixes and post-push
+  verification (user-approved 2026-12-22; none fixed or dismissed yet and no
+  API calls made).
   - **Source #12–#13:** `js/file-system-race` (warning, security severity high,
     CWE-367) at `src/compat/options.ts:183` (#12) and `src/input/load.ts:152`
     (#13); scheduled in S23 as B-095 in `docs/BACKLOG.md`.
@@ -186,8 +188,9 @@ CodeQL alert state (GitHub API, 2026-12-22 snapshot; 32 open CodeQL alerts):
     `attachments-presentation.html:43` (#36). These are open test/fixture
     findings tracked as B-097 and scheduled in S23: #14–#23/#34 are fixed in
     test code, #6 is fixed in the test helper, and the 12 golden-fixture alerts
-    #24–#33/#35–#36 are dismissed as `used in tests` only after explicit user
-    approval; golden fixtures are not edited and no API dismissals were made.
+    #24–#33/#35–#36 are dismissed as `used in tests` later in S23 only after
+    those test-code fixes are verified post-push (user-approved 2026-12-22);
+    golden fixtures are not edited and no API dismissals were made yet.
 
 Separately, Scorecard SARIF uploads added 11 open Scorecard code-scanning
 alerts #37–#47 (created 2026-12-22T12:17:23Z: BranchProtection,

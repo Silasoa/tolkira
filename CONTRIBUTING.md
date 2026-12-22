@@ -88,8 +88,9 @@ as B-095; scripts #7–#11 (`js/insecure-temporary-file` in
 `scripts/bench-compare-contract.mjs` and `js/file-system-race` in
 `scripts/bench-compare.mjs`/`scripts/stress.mjs`) are scheduled in S23 as B-096;
 tests/fixtures #14–#36 are scheduled in S23 as B-097 (#14–#23/#34 test-code
-fixes, #6 test-helper fix, #24–#33/#35–#36 pending explicit user approval before
-any `used in tests` API dismissal; none fixed or dismissed yet).
+fixes, #6 test-helper fix, #24–#33/#35–#36 dismissed as `used in tests` later
+in S23 after test-code fixes and verification, user-approved 2026-12-22; none
+fixed or dismissed yet and no API calls made).
 `test/workflow-config.test.ts` scans every YAML workflow for 40-hex action pins
 with version comments, checkout `persist-credentials: false`, least-privilege
 permissions and approved secret/token scopes. Default setup and advanced

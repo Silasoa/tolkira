@@ -70,9 +70,10 @@ record group dispositions without claiming unfixed alerts are resolved.
   `security-and-quality` suite) are recorded as open follow-ups scheduled in
   S23: source #12/#13 to B-095, scripts #7–#11 to B-096, and tests/fixtures
   #14–#36 (23 findings) to B-097 with #14–#23/#34 fixed in test code, #6 fixed
-  in the test helper, and golden-fixture #24–#33/#35–#36 pending explicit user
-  approval before any `used in tests` API dismissal; none fixed or dismissed
-  yet
+  in the test helper, and golden-fixture #24–#33/#35–#36 dismissed as
+  `used in tests` later in S23 (user-approved 2026-12-22) only after those
+  test-code fixes are verified post-push; none fixed or dismissed yet and no
+  API calls made
 
 ### Requirement: Publish OpenSSF Scorecard results publicly
 
@@ -176,21 +177,24 @@ staged unless attestation succeeds.
 
 ### Requirement: Document release verification and immutability gates
 
-Documentation SHALL give online/offline `gh attestation verify` commands, state
-that older releases are not retroactively signed, and state that no tag,
-release, stage or publish occurs without explicit per-version user approval.
-The repository immutable-release setting SHALL be read back (`enabled: false`
-on 2026-12-22) and enabling it SHALL require explicit user approval for new
-releases only. Scorecard Signed-Releases improvement SHALL be documented as
-gradual over the last five releases.
+Docs SHALL give online/offline `gh attestation verify` commands, state older
+releases are not retroactively signed, and require explicit per-version
+approval before tag/release/stage/publish. The immutable-release setting SHALL
+be read back (`enabled: false`, 2026-12-22) and enabled (approved 2026-12-22)
+only in S20 after release-workflow asset-before-publish and read-back checks,
+for new releases only. Scorecard Signed-Releases docs SHALL state gradual
+improvement over the last five releases.
 
-#### Scenario: Immutable releases are a separately approved setting
+#### Scenario: Immutable releases are enabled after workflow and read-back verification
 
-- **WHEN** S20 prepares the release
+- **WHEN** S20 prepares and enables the release setting
 - **THEN** the repository immutable-release setting is read back and recorded
-  (2026-12-22: `enabled: false`, `enforced_by_owner: false`)
-- **AND** enabling it requires explicit user approval and applies only to new
-  releases published after enablement; no retroactive change is made
+  before and after enablement (2026-12-22: `enabled: false`,
+  `enforced_by_owner: false`; not yet enabled and no API call made)
+- **AND** enablement happens only after the release-workflow
+  asset-before-publish ordering check and read-back verification, and applies
+  only to new releases published after enablement; no retroactive change is
+  made
 - **AND** Scorecard Signed-Releases documentation states improvement is
   gradual over the last five releases and does not promise an immediate score
 
