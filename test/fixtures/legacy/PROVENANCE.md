@@ -18,3 +18,13 @@ eight failed scenarios (`Failure 01` through `Failure 08`) with out-of-order
 step durations (5 s, 1 s, 8 s, 2 s, 7 s, 3 s, 6 s, 4 s) so summary order differs
 from duration order. It contains no real run, local path, secret or personal
 data.
+
+`email-errors-s16.json` is a synthetic legacy JSON fixture for the S16 opt-in
+email error snippets, not a producer capture. It has one feature and eight
+failed scenarios (`Failure 01` through `Failure 08`): `Failure 01` has a passed
+noise step plus a failed step with a two-line message, `Failure 02` has HTML
+markup and double quotes, `Failure 03` has ANSI SGR plus a step body and doc
+string that must stay out of the email, `Failure 05` has no failure message,
+`Failure 06` has a bidi control, `Failure 07` has quotes and `Failure 04`/`08`
+have plain messages. It contains no real run, local path, secret or personal
+data.

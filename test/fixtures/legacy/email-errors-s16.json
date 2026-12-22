@@ -1,0 +1,154 @@
+[
+  {
+    "uri": "features/email-errors.feature",
+    "name": "Email errors feature",
+    "keyword": "Feature",
+    "elements": [
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 01",
+        "line": 3,
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "passed noise step 01",
+            "result": {
+              "status": "passed",
+              "duration": 1000000,
+              "error_message": "PASSED NOISE 01"
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "failing step 01",
+            "result": {
+              "status": "failed",
+              "duration": 1000000000,
+              "error_message": "msg-01 line one\nline two"
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 02",
+        "line": 4,
+        "steps": [
+          {
+            "keyword": "When ",
+            "name": "failing step 02",
+            "result": {
+              "status": "failed",
+              "duration": 1000000000,
+              "error_message": "<b>msg-02</b> & \"quoted\""
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 03",
+        "line": 5,
+        "steps": [
+          {
+            "keyword": "When ",
+            "name": "SECRET STEP BODY 03",
+            "result": {
+              "status": "failed",
+              "duration": 1000000000,
+              "error_message": "msg-03\u001b[31m red\u001b[0m"
+            },
+            "docString": "SECRET DOC STRING 03"
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 04",
+        "line": 6,
+        "steps": [
+          {
+            "keyword": "When ",
+            "name": "failing step 04",
+            "result": {
+              "status": "failed",
+              "duration": 1000000000,
+              "error_message": "msg-04 plain"
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 05",
+        "line": 7,
+        "steps": [
+          {
+            "keyword": "When ",
+            "name": "failing step 05",
+            "result": {
+              "status": "failed",
+              "duration": 1000000000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 06",
+        "line": 8,
+        "steps": [
+          {
+            "keyword": "When ",
+            "name": "failing step 06",
+            "result": {
+              "status": "failed",
+              "duration": 1000000000,
+              "error_message": "msg-\u202e06 bidi"
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 07",
+        "line": 9,
+        "steps": [
+          {
+            "keyword": "When ",
+            "name": "failing step 07",
+            "result": {
+              "status": "failed",
+              "duration": 1000000000,
+              "error_message": "msg-07 \"quotes\" 'single'"
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Failure 08",
+        "line": 10,
+        "steps": [
+          {
+            "keyword": "When ",
+            "name": "failing step 08",
+            "result": {
+              "status": "failed",
+              "duration": 1000000000,
+              "error_message": "msg-08 last"
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
