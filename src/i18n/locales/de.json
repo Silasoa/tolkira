@@ -41,6 +41,8 @@
   "client.copyLog": "Protokoll kopieren",
   "client.empty": "Keine Szenarien in der Liste entsprechen der aktuellen Suche oder den Filtern.",
   "client.emptyPreset": "Keine fehlgeschlagenen Szenarien in der Liste entsprechen der aktuellen Suche oder den Filtern. Nicht ausgeführte Zeilen werden durch den Filter „Nur fehlgeschlagene“ ausgeblendet.",
+  "client.incidentToggleCollapse": "Details ausblenden",
+  "client.incidentToggleExpand": "Details einblenden",
   "client.logCopied": "Protokoll in die Zwischenablage kopiert.",
   "client.logCopyFailed": "Das Protokoll konnte nicht kopiert werden.",
   "client.searchNote": "{expanded} von {visible} Treffern erweitert. Alle Szenarien ausklappen, um die übrigen zu öffnen.",

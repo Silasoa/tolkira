@@ -121,7 +121,7 @@ describe the viewport, not the font.
 | Run header | `.runHead`, `.health` | Title, metadata, pass rate, segmented status bar |
 | Attachment notice | `.noticeShell`, `.attachmentWarning` | One shared warning above all views when path attachments were skipped; uses the pending tokens; hidden when the count is zero |
 | Toolbar | `.toolbar`, `.search`, `.filter`, `.presetFilter`, `.changeFilter` | Search and status filters; search opens matching features and scenarios; status chips only for present statuses; the `Failed only` preset appears when failed plus another present status, or when an unexecuted row can be hidden; with a baseline, a localized `.changeFilter` select (All/New failures/Fixed/Changed, AND with the other filters, `?change=` URL state, omitted in static) reuses `.tagFilter` chrome. Expand/collapse scopes to scenario rows and leaves the incident panel state unchanged; the incident panel follows active filters |
-| Incident panel | `.incident`, `.incidentDetail` | First incident in the ordered list; full-border tinted block below the toolbar and above the baseline and triage; summary names feature, scenario, status, first failing step or diagnostic lead, tags, source, attempt, start and baseline badge; reuses the shared `renderScenarioDetail` builder from `scenarios.ts`; no index CTA; follows its incident row under shared filters (hidden while the row is hidden, restored when visible; static/no-JS keeps server markup) |
+| Incident panel | `.incident`, `.incidentToggle`, `.incidentDetail` | First incident in the ordered list; full-border tinted block below the toolbar and above the baseline and triage; summary names feature, scenario, status, first failing step or diagnostic lead, tags, source, attempt, start and baseline badge; reuses the shared `renderScenarioDetail` builder from `scenarios.ts`; no index CTA; opens expanded by default with a localized header toggle (`Hide details`/`Show details`, `Details ausblenden`/`Details einblenden`; visible label is the accessible name with `aria-expanded` and `aria-controls`) that collapses to the compact header/status summary and hides the non-focusable detail; in-memory state only (reload/deep link expanded), survives filter hide/show, Expand/Collapse all scenarios leave it unchanged; `#incident` hash/row/triage/same-hash link expands a visible collapsed panel; follows its incident row under shared filters (hidden while the row is hidden, restored when visible); static/no-JS/print/PDF stays expanded and `staticMode` omits the toggle, detail id and new attributes so static markup bytes stay identical |
 | Triage index | `.triage` | Needs-attention rows with status text, counts and up to three scenario links; five rows visible, up to fifteen more behind a disclosure; the first incident link points at `#incident`, the rest at their rows |
 | Source strip | `.sources` | Per-input cards for multi-file runs with real provenance; status, counts and a proportion bar; hidden at 560 px or narrower. The Report row's source badge hides at 900 px or narrower, so the Details matrix keeps the source label |
 | Feature | `details.feature` | Native disclosure; status, name, counts, proportion bar, source badge (file path or `N spec files`), URI |
@@ -145,7 +145,8 @@ describe the viewport, not the font.
   columns and the proxy note, and the pass-rate sparkline.
 - `incident.ts` - incident lead selection (`INCIDENT_STATUSES`), cause
   classification, summary and panel, reusing the shared detail builder
-  exported by `scenarios.ts` in a copy scope.
+  exported by `scenarios.ts` in a copy scope; emits the interactive header
+  toggle/detail id and omits them with any new attributes in `staticMode`.
 - `scenarios.ts` - the feature-row tree: backgrounds, rule blocks, outlines
   with examples, scenario rows, the shared scenario detail builder and the
   row search text.
@@ -272,11 +273,15 @@ stay unchanged. A standard summary stays under 100 KB.
 - Status is never colour-only: scenario badges carry text, step markers carry a
   shape glyph plus a screen-reader label, and forced-colours mode keeps the
   glyph, marker border and disclosure chevron visible.
-- The incident panel is open by default and follows active filters (hidden with
-  its incident row, restored when that row is visible; static/no-JS keeps the
-  server-rendered panel visible); other
-  non-passing rows keep their native disclosure; screenshot-bearing scenarios
-  and their features also open; everything else is scannable when collapsed.
+- The incident panel is open by default with a header toggle that collapses it
+  to a compact header/status line and expands it again; the toggle state is
+  in-memory only, survives active filters, and is left unchanged by Expand all/
+  Collapse all scenarios. The panel follows active filters (hidden with its
+  incident row, restored when that row is visible); static/no-JS/print/PDF keeps
+  the server-rendered panel expanded, with `staticMode` omitting the toggle,
+  detail id and new attributes. Other non-passing rows keep their native
+  disclosure; screenshot-bearing scenarios and their features also open;
+  everything else is scannable when collapsed.
 - No right-click-only actions; use visible buttons or a `…` menu. Keyboard and
   touch must reach the same actions.
 - No modal for a task that inline disclosure can solve.

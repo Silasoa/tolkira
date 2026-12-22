@@ -42,6 +42,8 @@ export type MessageKey =
   | "client.copyLog"
   | "client.empty"
   | "client.emptyPreset"
+  | "client.incidentToggleCollapse"
+  | "client.incidentToggleExpand"
   | "client.logCopied"
   | "client.logCopyFailed"
   | "client.searchNote"
@@ -271,6 +273,8 @@ export const en: Record<MessageKey, string> = {
   "client.copyLog": "Copy log",
   "client.empty": "No scenarios in the list match the current search or filters.",
   "client.emptyPreset": "No failed scenarios in the list match the current search or filters. Unexecuted rows are hidden by Failed only.",
+  "client.incidentToggleCollapse": "Hide details",
+  "client.incidentToggleExpand": "Show details",
   "client.logCopied": "Log copied to clipboard.",
   "client.logCopyFailed": "Could not copy the log.",
   "client.searchNote": "{expanded} of {visible} matches expanded. Use Expand all scenarios to open the rest.",
@@ -501,6 +505,8 @@ export const de: Record<MessageKey, string> = {
   "client.copyLog": "Protokoll kopieren",
   "client.empty": "Keine Szenarien in der Liste entsprechen der aktuellen Suche oder den Filtern.",
   "client.emptyPreset": "Keine fehlgeschlagenen Szenarien in der Liste entsprechen der aktuellen Suche oder den Filtern. Nicht ausgeführte Zeilen werden durch den Filter „Nur fehlgeschlagene“ ausgeblendet.",
+  "client.incidentToggleCollapse": "Details ausblenden",
+  "client.incidentToggleExpand": "Details einblenden",
   "client.logCopied": "Protokoll in die Zwischenablage kopiert.",
   "client.logCopyFailed": "Das Protokoll konnte nicht kopiert werden.",
   "client.searchNote": "{expanded} von {visible} Treffern erweitert. Alle Szenarien ausklappen, um die übrigen zu öffnen.",

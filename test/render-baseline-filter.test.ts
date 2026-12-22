@@ -19,9 +19,9 @@ import { javascriptScripts, scriptBlocks } from './baseline-s4-helpers.js';
 afterEach(cleanupTempDirs);
 
 const CLIENT_SCRIPT_SHA256 =
-  'f214d1d745adbee536adf1caabe2bc267688fc5df89229924bd6abaf57191e50';
+  'ff658274c6894677b77179e30a919d1df71d18e6f551bfb5d0b617141b0f8b92';
 const REPORT_CSS_SHA256 =
-  '576d69fcac62a669bdacefddca8ac6dec974098d907a7d04254b8429e411cea0';
+  '698796fd9dc6eea0a7f811ca5346ab2c0fa032e3273c1b147a2015b6a97fa9ee';
 const BASELINE_CSS_CEILING = 6_000;
 const BASELINE_SCRIPT_CEILING = 6_000;
 const BASELINE_ASSETS_CEILING = 12_000;

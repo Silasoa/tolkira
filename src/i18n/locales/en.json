@@ -167,6 +167,14 @@
     "message": "No failed scenarios in the list match the current search or filters. Unexecuted rows are hidden by Failed only.",
     "description": "Empty result message while the Failed only preset is active"
   },
+  "client.incidentToggleCollapse": {
+    "message": "Hide details",
+    "description": "Button that collapses the incident panel details"
+  },
+  "client.incidentToggleExpand": {
+    "message": "Show details",
+    "description": "Button that expands the incident panel details"
+  },
   "client.logCopied": {
     "message": "Log copied to clipboard.",
     "description": "Live-region message after copying a log"

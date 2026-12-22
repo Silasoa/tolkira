@@ -2715,7 +2715,7 @@ expand a visible collapsed panel. No new script file; client bundle under the
 B (compat unchanged 18,715/306 B). S25's contract addition requires PIR + DXR
 re-review before code (pending; no PASS claim).
 
-- [ ] 26.1 TDD-Red: add failing Playwright e2e (in `test/e2e/incident.spec.ts`,
+- [x] 26.1 TDD-Red: add failing Playwright e2e (in `test/e2e/incident.spec.ts`,
   extended after S24) and unit/render/catalog/docs tests for: default expanded
   panel and visible detail; header toggle button with state-dependent visible
   label/accessible name containing the visible label (assert in both states and
@@ -2737,6 +2737,9 @@ re-review before code (pending; no PASS claim).
   expand/collapse and search behavior unchanged when expanded; 320 px/200 %
   text zoom, dark mode and no overflow/overlap/layout collapse. Record Red
   failures in `red-run-s25.md`; do not implement production code.
+  Done: Red `890a630` (8 new unit/render/catalog/docs tests: 7 failed, 1
+  passed; 10 new Playwright tests failed, 13 existing incident tests passed;
+  record `red-run-s25.md`).
 - [ ] 26.2 Implementer: add the server-rendered incident header toggle
   (emitted `hidden` in interactive markup until the client reveals it; omitted
   with wrapper attributes, detail-region id and any other new attributes in
@@ -2769,3 +2772,15 @@ re-review before code (pending; no PASS claim).
   `package:check`, strict OpenSpec), report-shell host rows 1–5 or written
   approved exception. Review set: SCR, CR, DAR, STR, UXR, ILA, SEC, CMP
   (report-shell visual change); commit S25 referencing #38.
+  Implementer done (2026-12-22): `incident.ts` emits the interactive
+  server-hidden toggle and detail id while `staticMode` stays byte-identical
+  (static pin `f9eb01e6…` green); `report-client.ts` reveals/toggles the panel
+  with click/Enter/Space, in-memory state, hash/row/triage/same-hash expansion,
+  S24 filter interplay and live-count initialization; `report.css`/`styles.ts`
+  add toggle styling, print expansion/toggle hiding and a lightbox min-width
+  for tiny images; en/de keys/catalogs and 21-key pin updated; `CLIENT_SCRIPT`
+  16,655 B (< 17,000 B cap, hash `ff658274…`), `REPORT_CSS` 45,713 B (+403 B,
+  hash `698796fd…`), bundles 486,588/415,070 B within 487,500/416,800 B
+  (compat 18,696/300 B); intentional pins/docs/S25 evidence updated (details in
+  `s25-evidence.md`); focused + full gate and host rows 1–5 green; reviews
+  pending (SCR, CR, DAR, STR, UXR, ILA, SEC, CMP); PIR/DXR re-review pending.

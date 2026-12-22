@@ -30,13 +30,13 @@ const skippedOnly = messagesFixture('skipped-only.ndjson');
 const secondFixture = messagesFixture('second.ndjson');
 const outlineFixture = messagesFixture('examples-tables.ndjson');
 
-// S24 default render bytes for the new legacy fixture (S14 adds no slowest markup/CSS).
+// S25 default render bytes for the new legacy fixture (S14 adds no slowest markup/CSS).
 const PLAIN_REPORT_SHA256 =
-  'a0c781446581947459ff5ffc2ee9f8a71cc7646b3c9030c9ca164884967f0e3d';
+  '32ea6c634d10c5419434edd10ec16c4f2da8185ce7a64240613136ee12d097bd';
 const CLIENT_SCRIPT_SHA256 =
-  'f214d1d745adbee536adf1caabe2bc267688fc5df89229924bd6abaf57191e50';
+  'ff658274c6894677b77179e30a919d1df71d18e6f551bfb5d0b617141b0f8b92';
 const REPORT_CSS_SHA256 =
-  '576d69fcac62a669bdacefddca8ac6dec974098d907a7d04254b8429e411cea0';
+  '698796fd9dc6eea0a7f811ca5346ab2c0fa032e3273c1b147a2015b6a97fa9ee';
 const SLOWEST_CSS_CEILING = 4_000;
 
 const tempDirs: string[] = [];

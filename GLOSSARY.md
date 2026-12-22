@@ -191,8 +191,13 @@ error line, tags, source, attempt, start and baseline badge, then reuses the
 existing scenario detail. It is server-rendered, follows its incident row under
 the shared toolbar filters (search, tag, status chips, failed-only preset and
 URL-restored state: hidden while the row is hidden and restored when visible) and
-has no call to action into the filtered index; static, print and no-JavaScript
-reports keep it visible. `skipped` and `unknown` alone do not trigger it.
+has no call to action into the filtered index. It opens expanded and has a
+localized header toggle (`Hide details`/`Show details`, `Details ausblenden`/
+`Details einblenden`) that collapses it to the compact header/status summary;
+state is in-memory only, `#incident` links/hash expand a visible collapsed
+panel, and static, print, PDF and no-JavaScript reports keep it expanded (static
+markup omits the toggle, detail id and new attributes). `skipped` and `unknown`
+alone do not trigger it.
 
 **Incident row link** — the index row of the scenario resolved by the incident
 panel. It keeps its status, name, tags, thumbnail, duration and `scenarioId`
@@ -441,8 +446,9 @@ in the open incident panel. Passed scenarios stay collapsed unless they
 carry an image; unexecuted rows stay collapsed and show no outcome. A feature
 whose scenarios are all unexecuted opens; a mixed feature does not open just
 because it contains an unexecuted row. The toolbar controls expand or collapse
-scenario rows and leave the incident panel state/visibility unchanged. Text
-search and a valid tag expression still open at most 20 rows.
+scenario rows and leave the incident panel state/visibility and its collapse
+toggle/aria/label unchanged. Text search and a valid tag expression still open
+at most 20 rows.
 
 **Provenance** — the input file a feature came from. Tolkira only uses it when
 the feature URI belongs to exactly one input; shared or missing provenance

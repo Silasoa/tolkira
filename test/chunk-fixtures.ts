@@ -18,68 +18,68 @@ export interface ChunkOptionCase {
 }
 
 /**
- * Shared renderer/CLI option matrix; non-static report hashes are S24-current,
- * static hashes stay pre-change.
+ * Shared renderer/CLI option matrix; report hashes are S25-current (static
+ * reports re-pin only for the shared incident CSS).
  */
 export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
   {
     name: 'default',
     fixture: 'screenshot.ndjson',
-    sha256: '6e09a62508af68eebb310f99dabb40daf06af77ca8c6e59726ca7d1458d427fc',
+    sha256: '975b4fcf860ba11e32ef1aef94fbe9b8834e4658a808cf8c36fa2eb34f23dec5',
   },
   {
     name: 'static',
     fixture: 'screenshot.ndjson',
     static: true,
-    sha256: '425c0b88e102c7404dac047baf7ba6cc7a98e9f8d75edc07915d06124b2c550e',
+    sha256: 'a14878e60f7c0c4a419083a120329f07dabc5058fd6b7cf3698536bc7c9bfaed',
   },
   {
     name: 'German locale',
     fixture: 'screenshot.ndjson',
     locale: 'de',
-    sha256: 'e0c4121d544624dcb091299d0108f2769d9464949d0fc67019630435a08e677e',
+    sha256: '3a9fd2f0a95e27dae042a2a7ab407d955794dde1d98d3a649fbeb6eee9176d88',
   },
   {
     name: 'baseline',
     fixture: 'screenshot.ndjson',
     baseline: true,
-    sha256: 'a387aa65de6b506fad472a37f36876a082544481eb297e8ede3d617bef37a2e2',
+    sha256: '43c5691555235d21baa6e2135baefbea292303612bff2553d3abeeeb77a4440e',
   },
   {
     name: 'history and Trends',
     fixture: 'screenshot.ndjson',
     history: true,
-    sha256: '0568016703ec1377a09534c285f3270cb1a84b0c5109b9adc19a7d4158ffef20',
+    sha256: '81b3eddc2bfa7233fcbde425ccd903675609f4066363e656748f49129062cb75',
   },
   {
     name: 'attachments',
     fixture: 'attachments-presentation.ndjson',
-    sha256: '3638220ea8e4c1ecf04b6c3591c5cca4ac3abc902942bcda790fc5a59123a3b2',
+    sha256: 'b4350dfc0c0a0c7448869610eabef221df3a454c9c3a0d19886a1ae2e928d660',
   },
   {
     name: 'empty run',
     fixture: 'empty.ndjson',
-    sha256: '59d48501affd99be33c047fe5cb41bbaa95b4010838d9b685d7d49af0c5bc9f2',
+    sha256: 'd593986cf21abf745c704ace3724a76a35be86973b5bf0b6ca2f4a37e9ad0780',
   },
   {
     name: 'static + locale',
     fixture: 'screenshot.ndjson',
     static: true,
     locale: 'de',
-    sha256: 'f7873cdb3e1b6f70db26f54f956f7c8453f3c7baca09a0f5a368af84804d79f9',
+    sha256: 'a6e3dcf2e2bb578771a68ee144a7ee6adcfc4725c3bcb286d12c4357b2efb972',
   },
   {
     name: 'baseline + history',
     fixture: 'screenshot.ndjson',
     baseline: true,
     history: true,
-    sha256: '1d32e6de2106da375bd72da5ff359f140a85e475039abb054df6117b606713db',
+    sha256: '9138bda52d9ebeb508afb224d81ba4a89106dcd865bba53498497a02a6af37cd',
   },
   {
     name: 'static + attachments',
     fixture: 'attachments-presentation.ndjson',
     static: true,
-    sha256: 'b53174d4e2b1b7b71db870f824a94d12414a12e081e8b2a9b610540b2ce813d7',
+    sha256: 'd5dd3274c6f688513944864f73f55d120c0e383f72e3563c4e8edc371cccf761',
   },
 ];
 

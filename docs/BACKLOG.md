@@ -1166,9 +1166,10 @@ asks or a locale needs them:
   resolved (2026-12-22): the panel follows the active filters and hides whenever
   its incident row is hidden (search/tag/status/preset, combinations and
   URL-restored state), restoring when the row is visible; static/no-JS keeps the
-  server-rendered panel. S25 (collapsible panel, default expanded,
-  static/no-JS/print/PDF expanded) remains in the 0.9.0 `ci-gate-agent-model`
-  contract (meta-issue #38). Three review findings remain deferred, not
+  server-rendered panel. S25 (collapsible panel, default expanded, localized
+  header toggle with in-memory state, static/no-JS/print/PDF expanded) is
+  implemented in the 0.9.0 `ci-gate-agent-model` contract (meta-issue #38);
+  reviews are pending. Three review findings remain deferred, not
   silently applied: the panel repeats the step error and the
   feature/attempt/started meta of the reused detail; a one-incident run shows
   the same scenario three times (panel, triage, row); the duplicate block costs
@@ -1178,7 +1179,8 @@ asks or a locale needs them:
   after `CLIENT_SCRIPT` and stays out of S24/S25 scope; if the baseline change
   filter (alone or combined with shared search/status/tag filters) leaves the
   incident row hidden while the `#incident` panel is visible, the panel still
-  shows. Trigger: the next `scripts/baseline-client.ts`/`BASELINE_SCRIPT`
+  shows. S25 does not change that exclusion or add baseline-filter awareness to
+  the incident toggle state. Trigger: the next `scripts/baseline-client.ts`/`BASELINE_SCRIPT`
   change or a user report of that combined case (row hidden while panel
   visible); then hide/show `#incident` in the baseline script or a shared path
   and re-pin baseline assets/client bytes.
@@ -1295,10 +1297,12 @@ asks or a locale needs them:
   (`scripts/build-search.mjs` `MAX_BYTES` and deliberate `< 17_000` pins in
   `test/client-bundle.test.ts`, `test/render-print.test.ts` and
   `test/render-baseline-filter.test.ts`): `CLIENT_SCRIPT` was 15,812 B at S14
-  (`be8ae5c`); S24 landed at 15,977 B (+165 B, hash `f214d1d7…`), with the
-  S24+S25 candidate +754 B (16,566 B) measured against the cap. S24 measured
-  bundles: `dist/cli.js` 484,973 B (headroom 2,527 B), `dist/index.js` 413,455 B
-  (headroom 3,345 B), compat 18,696/300 B (headroom 19/6 B). S20 records final
+  (`be8ae5c`); S24 landed at 15,977 B (+165 B, hash `f214d1d7…`); S25 landed
+  at 16,655 B (+678 B, hash `ff658274…`; +89 B over the 16,566 B S24+S25
+  candidate from the live-count initializer and explicit WebKit focus). S25
+  measured bundles: `dist/cli.js` 486,588 B (headroom 912 B), `dist/index.js`
+  415,070 B (headroom 1,730 B), compat 18,696/300 B (headroom 19/6 B);
+  `REPORT_CSS` 45,713 B (+403 B, SHA-256 `698796fd…`). S20 records final
   measured sizes.
 - **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**
   The linear DOCTYPE scanner tracks quotes and `[...]` depth but does not skip

@@ -300,6 +300,6 @@ describe('print script', () => {
     const keys = Object.keys(en);
 
     expect(keys.filter((key) => /print/i.test(key))).toEqual([]);
-    expect(keys.filter((key) => key.startsWith('client.'))).toHaveLength(19);
+    expect(keys.filter((key) => key.startsWith('client.'))).toHaveLength(21);
   });
 });

@@ -261,7 +261,12 @@ and is covered by real producer fixtures.
   wrapper; `incident.ts` owns lead
   selection (`INCIDENT_STATUSES`), the cause classification and the incident
   panel, reusing the shared scenario detail builder exported by
-  `scenarios.ts` and wrapping it in a copy scope; `scenarios.ts` owns the
+  `scenarios.ts` and wrapping it in a copy scope; in interactive mode it emits
+  the server-hidden header toggle (`aria-expanded="true"`,
+  `aria-controls="incident-detail"`, visible label from
+  `client.incidentToggleCollapse`) and the detail-region id, while `staticMode`
+  omits the toggle, detail id, wrapper attributes and any other new attributes
+  so `renderIncident(..., staticMode=true)` bytes stay identical; `scenarios.ts` owns the
   feature-row tree: backgrounds, rule blocks, outlines with their examples
   blocks, scenario rows, the shared detail builder and the row search text;
   `steps.ts` owns the step and hook leaf renderers — diagnostics, step
@@ -333,10 +338,22 @@ and is covered by real producer fixtures.
   row through the existing `a[href="#incident"]` link inside `[data-scenario]`
   and toggles `#incident.hidden` after the scenario loop (no server markup
   change; no-op when panel or row is absent), and `revealHash()` skips hidden
-  targets so a filtered-out panel stays hidden and unfocusable. Static, print
-  and no-JS markup stay server-rendered and visible; `BASELINE_SCRIPT` is
-  unchanged, and the combined baseline-filter case is recorded in
-  `docs/BACKLOG.md`.
+  targets so a filtered-out panel stays hidden and unfocusable. The incident
+  panel is collapsible (S25): default expanded with its full detail, a
+  localized header toggle revealed by the client from the server-hidden button
+  (`client.incidentToggleCollapse` / `client.incidentToggleExpand`; the
+  state-dependent visible label is the accessible name with `aria-expanded` and
+  `aria-controls`, no static `aria-label`) collapses it to the compact
+  header/status summary and hides the non-focusable detail, keeping focus on
+  the toggle. Toggle state is in-memory only (reload and deep links start
+  expanded; no URL or localStorage persistence), survives S24 filter hide/show,
+  and is left unchanged by Expand all/Collapse all scenarios. A visible `#incident`
+  hash change, incident row link, triage link or same-hash `a[href="#incident"]`
+  click expands a collapsed panel while hidden filtered panels stay hidden;
+  print CSS hides the toggle and forces the detail visible (collapsed screen
+  state restored after print). Static and no-JS reports stay fully expanded
+  with no visible dead toggle. `BASELINE_SCRIPT` is unchanged, and the combined
+  baseline-filter case is recorded in `docs/BACKLOG.md`.
   `src/render/print-script.ts` is the static print lifecycle, imported only by
   `src/render/chunks.ts` and embedded as a CSP-hashed inline script after the
   client and conditional baseline script.
@@ -348,7 +365,7 @@ and is covered by real producer fixtures.
   `scripts/build-search.mjs` bundles `report-client.ts` and its helpers into
   one `CLIENT_SCRIPT` artifact in `src/render/client-bundle.ts` under the
   17,000-byte client budget (user-approved 2026-12-22; raised from 16,000 B;
-  current 15,977 B, SHA-256 `f214d1d7…`), and bundles
+  current 16,655 B, SHA-256 `ff658274…`), and bundles
   the conditional typed `scripts/baseline-client.ts` entry into a separate
   `BASELINE_SCRIPT` export there with its own size ceiling. `chunks.ts` embeds
   `CLIENT_SCRIPT` before `BASELINE_SCRIPT` and embeds `BASELINE_SCRIPT` only

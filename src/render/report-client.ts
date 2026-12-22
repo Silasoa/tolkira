@@ -128,6 +128,38 @@ const live = document.getElementById(DOM_IDS.live);
 const searchNote = document.getElementById(DOM_IDS.searchNote);
 const triage = document.querySelector<HTMLDetailsElement>('[data-triage]');
 const sources = document.querySelector<HTMLElement>('[data-sources]');
+const incidentPanel = document.getElementById('incident');
+const incidentToggle = incidentPanel?.querySelector<HTMLButtonElement>(
+  'button[aria-expanded]',
+);
+const incidentDetail = document.getElementById(
+  incidentToggle?.getAttribute('aria-controls') ?? '',
+);
+let incidentCollapsed = false;
+
+function setIncidentCollapsed(collapsed: boolean): void {
+  incidentCollapsed = collapsed;
+  if (!incidentToggle || !incidentDetail) return;
+  incidentToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  incidentToggle.textContent = translate(
+    collapsed ? 'client.incidentToggleExpand' : 'client.incidentToggleCollapse',
+  );
+  incidentDetail.hidden = collapsed;
+}
+
+function expandIncident(): void {
+  if (incidentCollapsed && incidentPanel && !incidentPanel.hidden) {
+    setIncidentCollapsed(false);
+  }
+}
+
+if (incidentToggle && incidentDetail) {
+  incidentToggle.hidden = false;
+  incidentToggle.addEventListener('click', () => {
+    setIncidentCollapsed(!incidentCollapsed);
+    incidentToggle.focus();
+  });
+}
 
 function groupSearch(scenario: HTMLDetailsElement): string {
   const outline = scenario.closest<HTMLElement>('[data-outline]');
@@ -227,12 +259,7 @@ function apply(): void {
       }
     }
   }
-  if (live) {
-    live.textContent = translate('client.visibleCount', {
-      visible,
-      total: scenarios.length,
-    });
-  }
+  syncLive(visible);
   if (searchNote) {
     if (query && opened === SEARCH_OPEN_CAP && visible > SEARCH_OPEN_CAP) {
       searchNote.textContent = translate('client.searchNote', {
@@ -257,6 +284,15 @@ function apply(): void {
   if (triage) triage.hidden = Boolean(query || tag || state.hidden.size);
   if (sources) sources.hidden = Boolean(query || tag || state.hidden.size);
   highlightSearch();
+}
+
+function syncLive(visible: number): void {
+  if (live) {
+    live.textContent = translate('client.visibleCount', {
+      visible,
+      total: scenarios.length,
+    });
+  }
 }
 
 function clearHighlights(): void {
@@ -699,6 +735,7 @@ function revealHash(): void {
   }
   const target = document.getElementById(id);
   if (!target || target.closest('[hidden]')) return;
+  if (target.id === 'incident') expandIncident();
   let node: HTMLElement | null = target;
   while (node) {
     if (node.tagName === 'DETAILS') {
@@ -728,7 +765,15 @@ function syncCompact(): void {
 }
 if (compact.addEventListener) compact.addEventListener('change', syncCompact);
 syncCompact();
+document.addEventListener('click', (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const link = target.closest('a[href="#incident"]');
+  if (!link || link.closest('[hidden]') || incidentPanel?.hidden) return;
+  expandIncident();
+});
 window.addEventListener('hashchange', revealHash);
+syncLive(scenarios.length);
 restoreUrlState();
 showView('report');
 syncScrollPadding();

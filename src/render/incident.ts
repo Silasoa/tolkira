@@ -104,6 +104,7 @@ function incidentCause(scenario: ReportScenario): IncidentCause {
 function incidentSummary(
   { feature, scenario, count }: Incident,
   t: Translator,
+  staticMode: boolean,
 ): string {
   const status = scenario.status;
   const badge =
@@ -130,7 +131,10 @@ function incidentSummary(
   const evidence = scenario.attachments.length
     ? ''
     : `<p class="incidentNoEvidence">${t.t('report.incidentNoEvidence')}</p>`;
-  return `<div class="incidentSummary"><div class="incidentHead"><h2 id="incident-heading">${t.t('report.incidentHeading')}</h2><span class="incidentBadge ${statusClass(status)}">${escapeHtml(badge)}</span></div><p class="incidentFeature">${escapeHtml(feature.name)}</p><p class="incidentScenario">${escapeHtml(scenarioLabel(scenario, t))}</p><p class="incidentMeta"><span class="statusText ${statusClass(status)}">${statusLabel(status, t)}</span>${t.t('report.stepCount', { count: scenario.steps.length })}<span>${durationLabel(scenario.durationMs, t)}</span>${tags}<span class="incidentSource">${escapeHtml(source)}</span><span>${t.t('report.attemptMeta', { count: scenario.attempt + 1 })}</span>${started}${change}</p>${failure}${remaining}${evidence}</div>`;
+  const toggle = staticMode
+    ? ''
+    : `<button class="incidentToggle" type="button" hidden aria-expanded="true" aria-controls="incident-detail">${t.t('client.incidentToggleCollapse')}</button>`;
+  return `<div class="incidentSummary"><div class="incidentHead"><h2 id="incident-heading">${t.t('report.incidentHeading')}</h2><span class="incidentBadge ${statusClass(status)}">${escapeHtml(badge)}</span>${toggle}</div><p class="incidentFeature">${escapeHtml(feature.name)}</p><p class="incidentScenario">${escapeHtml(scenarioLabel(scenario, t))}</p><p class="incidentMeta"><span class="statusText ${statusClass(status)}">${statusLabel(status, t)}</span>${t.t('report.stepCount', { count: scenario.steps.length })}<span>${durationLabel(scenario.durationMs, t)}</span>${tags}<span class="incidentSource">${escapeHtml(source)}</span><span>${t.t('report.attemptMeta', { count: scenario.attempt + 1 })}</span>${started}${change}</p>${failure}${remaining}${evidence}</div>`;
 }
 
 export function renderIncident(
@@ -152,5 +156,6 @@ export function renderIncident(
   ]
     .filter(Boolean)
     .join(' ');
-  return `<section class="incident ${statusClass(scenario.status)}" id="incident" tabindex="-1" aria-labelledby="incident-heading">${incidentSummary(incident, t)}<div class="incidentDetail" data-copy-scope ${facts}>${renderScenarioDetail(scenario, t, staticMode, Boolean(scenario.outline), true, 'scenarioDetail')}</div></section>`;
+  const detailId = staticMode ? '' : ' id="incident-detail"';
+  return `<section class="incident ${statusClass(scenario.status)}" id="incident" tabindex="-1" aria-labelledby="incident-heading">${incidentSummary(incident, t, staticMode)}<div class="incidentDetail"${detailId} data-copy-scope ${facts}>${renderScenarioDetail(scenario, t, staticMode, Boolean(scenario.outline), true, 'scenarioDetail')}</div></section>`;
 }
