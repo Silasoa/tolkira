@@ -69,8 +69,10 @@ budget.
 
 Code scanning uses the committed CodeQL advanced configuration in
 `.github/workflows/codeql.yml` (`javascript-typescript` and `actions`,
-`security-and-quality`, `build-mode: none`, push/pull request to `main`, a
-weekly Monday schedule and `workflow_dispatch`).
+`security-and-quality`, buildless extraction via the default `none` without
+the single-language-only `build-mode` input, push/pull request to `main`, a
+weekly Monday schedule and `workflow_dispatch`). See `SECURITY.md` for the
+current default-setup and alert state.
 `test/workflow-config.test.ts` scans every YAML workflow for 40-hex action pins
 with version comments, checkout `persist-credentials: false`, least-privilege
 permissions and approved secret/token scopes. If GitHub default setup is

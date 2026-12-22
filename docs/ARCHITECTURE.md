@@ -1076,17 +1076,25 @@ Test names, metadata, file names and attachments are untrusted input.
   workflow call it unchanged.
 - CI security tooling: `.github/workflows/codeql.yml` is the committed CodeQL
   advanced configuration (`javascript-typescript` and `actions`,
-  `security-and-quality`, `build-mode: none`) on push and pull requests to
-  `main`, a weekly Monday schedule and `workflow_dispatch`; top-level
-  `contents: read`, job `contents: read`/`security-events: write`/`actions:
-  read`, no secrets or `id-token`, and verified SHA pins (`actions/checkout`
-  v7.0.1, `github/codeql-action` v4.39.7). The weekly schedule is the recorded
-  B-073 override (S20 updates B-073); alerts appear under **Security > Code
-  scanning**. GitHub default setup is a repository setting outside version
-  control and cannot coexist with the advanced workflow, so an owner must
-  disable it before relying on the workflow (see `SECURITY.md`); existing
-  default-setup alerts #1 (fixed by S7) and #3 (fixed by S21) persist until
-  those slices land. `test/workflow-config.test.ts` scans every workflow for
+  `security-and-quality`) on push and pull requests to `main`, a weekly Monday
+  schedule and `workflow_dispatch`; both languages use buildless extraction
+  (the default `none`) without the explicit `build-mode` input, which upstream
+  `codeql-action` only supports for single-language-per-job workflows;
+  top-level `contents: read`, job `contents: read`/`security-events: write`/
+  `actions: read`, no secrets or `id-token`, and verified SHA pins
+  (`actions/checkout` v7.0.1, `github/codeql-action` v4.39.7). The weekly
+  schedule is the recorded B-073 override (S20 updates B-073); alerts appear
+  under **Security > Code scanning**. GitHub default setup is a repository
+  setting outside version control and cannot coexist with the advanced
+  workflow, so an owner must disable it before relying on the workflow (see
+  `SECURITY.md`); at the S10 landing it remained configured, and advanced
+  workflow runs fail SARIF processing until it is disabled. Current alerts:
+  #1 (SVG logo ReDoS) is fixed (S7, verified fixed 2026-12-20); #3
+  (`js/bad-tag-filter`, `src/render/chunks.ts`) is open until S21; #6
+  (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`, created
+  2026-12-19) is an open test-only finding, to be dismissed as used-in-tests or
+  fixed alongside S21 (not fixed by S21's `src` change).
+  `test/workflow-config.test.ts` scans every workflow for
   pins, checkout credentials, permissions and approved secret/token scopes; the
   CI `workflows` job runs actionlint 1.7.12 and zizmor 1.33.1.
 - The package surface is checked from the packed tarball: `npm run

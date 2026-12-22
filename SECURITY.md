@@ -116,9 +116,12 @@ should remain fully offline.
 
 `.github/workflows/codeql.yml` is the committed CodeQL advanced configuration
 (workflow name `CodeQL`). It analyzes `javascript-typescript` and `actions`
-with the `security-and-quality` query suite and `build-mode: none` on pushes
-and pull requests to `main`, a weekly Monday schedule and manual dispatch.
-Top-level permissions are `contents: read`; the single analysis job receives
+with the `security-and-quality` query suite on pushes and pull requests to
+`main`, a weekly Monday schedule and manual dispatch. Both languages use
+buildless extraction (the default `none`); the combined-language job omits the
+explicit `build-mode` input because upstream `codeql-action` only supports that
+input for single-language-per-job workflows. Top-level permissions are
+`contents: read`; the single analysis job receives
 `contents: read`, `security-events: write` and `actions: read`, and the
 workflow has no secret references, `NPM_TOKEN` or `id-token: write`. Actions
 are SHA-pinned (`actions/checkout` v7.0.1, `github/codeql-action` v4.39.7),
@@ -141,6 +144,12 @@ then **Disable CodeQL**, or call `PATCH
 `{"state":"not-configured"}` using an admin-scoped token. The workflow does
 not change that setting automatically, and merging the workflow does not
 confirm the switch. Until the owner confirms default setup is disabled,
-default setup remains the active scan and existing default-setup alerts #1
-(SVG logo ReDoS, fixed by S7) and #3 (`inlineScriptHashes` end-tag regex,
-fixed by S21) persist until those slices land.
+default setup remains the active scan and advanced workflow runs fail SARIF
+processing.
+
+Current alert state (2026-12-22): default-setup alert #1 (SVG logo ReDoS) is
+fixed, verified fixed on 2026-12-20 by S7; alert #3 (`js/bad-tag-filter`,
+`inlineScriptHashes` end-tag regex in `src/render/chunks.ts`) is open until
+S21; alert #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`,
+created 2026-12-19) is an open test-only finding, to be dismissed as
+used-in-tests or fixed alongside S21 (S21's `src` change does not fix it).
