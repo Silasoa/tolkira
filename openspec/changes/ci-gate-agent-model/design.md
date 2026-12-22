@@ -77,7 +77,7 @@ workflows) do not collide.
 | S7 | B-078 bounded logo read + CodeQL alert #1 SVG scanner | none | valid logo outputs unchanged; invalid/hostile logo fails cleanly exit 2 | SCR CR DAR STR SEC PCA (ReDoS/perf evidence) | record logo/report smoke on row 1/2 or written exception |
 | S8 | B-069 featureless Messages grouping | none | only featureless Messages HTML/summary change; ordinary inputs byte-identical | SCR CR DAR STR SEC UXR CMP | rows 1–5 report smoke (or row 2 + approved exception) |
 | S9 | B-067 display-URI hardening (canonicalize-then-redact revision) | none | clean relative URIs whose canonical visible text equals the input stay byte-identical; relative paths are never home/drive/file/dot-redacted but are canonicalized/trimmed; absolute/file/drive/UNC/authority display canonical decoded visible text; logs/attachments/raw sidecar untouched | SCR CR DAR STR SEC PCA UXR CMP (as applicable) | rows 1–5 (URI/name-leak inspection) or approved exception |
-| S10 | CodeQL advanced-configuration workflow (JS/TS + Actions) | none | product/package/tarball bytes unchanged; workflow files only; default setup disabled via admin API (`not-configured`, verified 2026-12-22), advanced run `50934069483` on `3e815ed` green | SCR CR DAR STR SEC | none |
+| S10 | CodeQL advanced-configuration workflow (JS/TS + Actions) | none | devDependency-only metadata change (`package.json`/`package-lock.json` and packed tarball metadata bytes/hash change; no runtime or bundle change) plus workflow and test changes; default setup disabled via admin API (`not-configured`, verified 2026-12-22), advanced run `50934069483` on `3e815ed` green | SCR CR DAR STR SEC | none |
 | S11 | Scorecard workflow (publishes public results; no weekly cron) | S10 (shared workflow test helper; can follow) | product/package bytes unchanged; workflow files only | SCR CR DAR STR SEC | none |
 | S12 | Public docs / positioning cleanup | cores can inform wording; independent | docs/package description only; no runtime/report bytes | DAR MKT PSA; CR if package metadata edit (docs-only exemption otherwise) | none |
 | S13 | Playwright file-level grouping option | S8 (sequence after model grouping) | default project grouping byte-identical; opt-in file grouping changes grouping only with flag; baseline needs same grouping mode | SCR CR DAR STR UXR CMP SEC | row 3 Playwright before/after (input adapter/report); full matrix at S20 |
@@ -1791,8 +1791,9 @@ bypasses in the hand-rolled line/regex workflow scanner, so the contract tests
 use the standard `yaml` parser (`yaml@2.9.1`, exact devDependency, pure JS) via
 `parseDocument` with strict options (`uniqueKeys: true`, `strict: true`, no
 merge keys) and a YAML 1.2 AST. This is a devDependency only: no runtime
-dependency, bundle or packed-file content change, though the `package.json` and
-`package-lock.json` metadata bytes change accordingly. `test/workflow-config-helpers.ts`
+dependency or bundle change; `package.json` (and thus packed tarball metadata
+bytes/hash) and `package-lock.json` change accordingly; no other packed file
+content changes. `test/workflow-config-helpers.ts`
 owns the parser-based workflow analysis: AST traversal, fail-closed rejection of
 anchors/aliases/tags/merge keys/directives/multi-document files/flow-style
 collections/explicit mapping keys/duplicate keys and invalid YAML with line

@@ -99,6 +99,10 @@ function trimYamlSpace(text: string): string {
   return text.replaceAll(/^[ \t]+|[ \t]+$/g, '');
 }
 
+function normalizedValueLine(text: string): string {
+  return trimYamlSpace(text).replace(/^[-:][ \t]+/, '');
+}
+
 function isCommentOrBlank(line: string): boolean {
   const trimmed = line.replace(/^[ \t]+/, '');
   return trimmed === '' || trimmed.startsWith('#');
@@ -118,6 +122,7 @@ function parseWorkflow(workflow: string): ParsedWorkflow {
   const lineCounter = new LineCounter();
   const doc = parseDocument(source, {
     lineCounter,
+    keepSourceTokens: true,
     uniqueKeys: true,
     strict: true,
     prettyErrors: true,
@@ -158,6 +163,19 @@ function rawLine(parsed: ParsedWorkflow, line: number): string {
   return parsed.lines[line - 1] ?? '';
 }
 
+function explicitKeyLineOf(parsed: ParsedWorkflow, pair: Pair): number | null {
+  const token = pair.srcToken as
+    | (NonNullable<Pair['srcToken']> & { explicitKey?: true })
+    | undefined;
+  if (token?.explicitKey !== true) return null;
+  const indicator = token.start.find(
+    (item) => item.type === 'explicit-key-ind',
+  );
+  return indicator
+    ? lineOfOffset(parsed, indicator.offset)
+    : lineOfNode(parsed, pair.key);
+}
+
 function scalarText(node: Scalar): string {
   if (typeof node.value === 'string') return node.value;
   if (
@@ -172,7 +190,12 @@ function scalarText(node: Scalar): string {
 
 function keyTextOf(key: unknown): string | null {
   if (key === null || key === undefined) return '';
-  if (isScalar(key)) return scalarText(key);
+  if (isScalar(key)) {
+    const text = scalarText(key);
+    return key.type === 'BLOCK_LITERAL' || key.type === 'BLOCK_FOLDED'
+      ? text.replaceAll(/\n+$/g, '')
+      : text;
+  }
   return null;
 }
 
@@ -444,10 +467,30 @@ function scanUsesPair(
   if (key.type === 'QUOTE_DOUBLE' || key.type === 'QUOTE_SINGLE') return;
   const keyLine = lineOfNode(parsed, key);
   const raw = rawLine(parsed, keyLine);
+  const value = pair.value;
   if (!usesKeyLine.test(raw)) {
+    const valueLine = value ? lineOfNode(parsed, value) : keyLine;
+    const scalarValue = isScalar(value) && !isBlockScalar(value);
+    const actionLine = scalarValue ? valueLine : keyLine;
+    const actionRaw =
+      scalarValue && valueLine !== keyLine ? rawLine(parsed, valueLine) : raw;
+    addUnparsed(
+      state,
+      keyLine,
+      `uses must be an inline scalar: ${trimYamlSpace(raw)}`,
+    );
+    const reference = isScalar(value) ? scalarText(value) : '';
+    const local = scalarValue && reference.startsWith('./');
+    const pinned =
+      scalarValue &&
+      pinnedUse.test(
+        `uses: ${normalizedValueLine(rawLine(parsed, valueLine))}`,
+      );
+    if (!local && !pinned) {
+      addActionPin(state, actionLine, actionRaw);
+    }
     return;
   }
-  const value = pair.value;
   if (value === null || value === undefined) {
     addUnparsed(
       state,
@@ -458,22 +501,20 @@ function scanUsesPair(
   }
   if (isAlias(value)) {
     if (blockUsesLine.test(raw)) addActionPin(state, keyLine, raw);
-    else
-      addUnparsed(
-        state,
-        keyLine,
-        `uses must be an inline scalar: ${trimYamlSpace(raw)}`,
-      );
+    addUnparsed(
+      state,
+      keyLine,
+      `uses must be an inline scalar: ${trimYamlSpace(raw)}`,
+    );
     return;
   }
   if (!isScalar(value)) {
     if (blockUsesLine.test(raw)) addActionPin(state, keyLine, raw);
-    else
-      addUnparsed(
-        state,
-        keyLine,
-        `uses must be an inline scalar: ${trimYamlSpace(raw)}`,
-      );
+    addUnparsed(
+      state,
+      keyLine,
+      `uses must be an inline scalar: ${trimYamlSpace(raw)}`,
+    );
     return;
   }
   if (isBlockScalar(value)) {
@@ -575,6 +616,14 @@ function scanMapNode(
       seen.add(identity);
     }
 
+    const explicitKeyLine = explicitKeyLineOf(parsed, pair);
+    if (explicitKeyLine !== null) {
+      addUnparsed(
+        state,
+        explicitKeyLine,
+        `explicit YAML mapping key is not supported: ${trimYamlSpace(rawLine(parsed, explicitKeyLine))}`,
+      );
+    }
     const keyLine = lineOfNode(parsed, key);
     const keyRaw = rawLine(parsed, keyLine);
     if (explicitMappingKeyLine.test(keyRaw)) {
@@ -858,11 +907,8 @@ function stepInfoFromMap(parsed: ParsedWorkflow, stepMap: YAMLMap): StepInfo {
     if (keyTextOf(pair.key) !== 'uses') continue;
     usesLine = lineOfNode(parsed, pair.key);
     const value = pair.value;
-    if (
-      isScalar(value) &&
-      !isBlockScalar(value) &&
-      lineOfNode(parsed, value) === usesLine
-    ) {
+    if (isScalar(value) && !isBlockScalar(value)) {
+      usesLine = lineOfNode(parsed, value);
       const token =
         scalarText(value)
           .trim()

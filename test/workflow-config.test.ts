@@ -1354,6 +1354,7 @@ describe('workflow contract scanner', () => {
     ).toEqual([
       `${fixtureFile}:18: [unparsed] explicit YAML mapping key is not supported: - ? uses`,
       `${fixtureFile}:19: [unparsed] explicit YAML mapping key is not supported: : evil/action@v1`,
+      `${fixtureFile}:19: [action-pin] action is not a 40-hex pin with a version comment: : evil/action@v1`,
     ]);
 
     const duplicateJobs = `${compliantWorkflow}\n\njobs:\n  other:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - uses: actions/checkout@${sha} # v7.0.1`;
@@ -1363,6 +1364,256 @@ describe('workflow contract scanner', () => {
       ),
     ).toEqual([
       `${fixtureFile}:22: [unparsed] duplicate top-level jobs declaration`,
+    ]);
+  });
+
+  it('rejects split explicit-key uses across plain and block-scalar keys', () => {
+    const sha = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+    const stepsWorkflow = (steps: string[]): string =>
+      compliantWorkflow.replace(
+        `    steps:\n      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false`,
+        ['    steps:', ...steps].join('\n'),
+      );
+    const explicitKeySteps = (
+      keyHeader: string,
+      value: string,
+      withLines: string[] = [],
+    ): string[] => [
+      '      - name: x',
+      '        ?',
+      ...keyHeader.split('\n').map((line) => `          ${line}`),
+      '        :',
+      `          ${value}`,
+      ...withLines,
+    ];
+
+    const splitPlain = (value: string, withLines: string[] = []): string =>
+      stepsWorkflow([
+        '      - name: x',
+        '        ?',
+        '          uses',
+        '        :',
+        `          ${value}`,
+        ...withLines,
+      ]);
+
+    const unpinned = stepsWorkflow(explicitKeySteps('uses', 'evil/action@v1'));
+    expect(unpinned).not.toBe(compliantWorkflow);
+    expect(
+      scanWorkflow(fixtureFile, unpinned).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:19: [unparsed] explicit YAML mapping key is not supported: ?`,
+      `${fixtureFile}:20: [unparsed] uses must be an inline scalar: uses`,
+      `${fixtureFile}:22: [action-pin] action is not a 40-hex pin with a version comment: evil/action@v1`,
+    ]);
+
+    const pinnedCheckout = splitPlain(`actions/checkout@${sha} # v7.0.1`, [
+      '        with:',
+      '          persist-credentials: true',
+    ]);
+    expect(pinnedCheckout).not.toBe(compliantWorkflow);
+    expect(
+      scanWorkflow(fixtureFile, pinnedCheckout).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:19: [unparsed] explicit YAML mapping key is not supported: ?`,
+      `${fixtureFile}:20: [unparsed] uses must be an inline scalar: uses`,
+      `${fixtureFile}:22: [checkout-credentials] actions/checkout must set persist-credentials: false`,
+    ]);
+
+    const localAction = splitPlain('./local-action');
+    expect(
+      scanWorkflow(fixtureFile, localAction).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:19: [unparsed] explicit YAML mapping key is not supported: ?`,
+      `${fixtureFile}:20: [unparsed] uses must be an inline scalar: uses`,
+    ]);
+
+    for (const blockHeader of ['>-', '|']) {
+      const blockUnpinned = stepsWorkflow(
+        explicitKeySteps(`${blockHeader}\n  uses`, 'actions/checkout@v7', [
+          '        with:',
+          '          persist-credentials: true',
+        ]),
+      );
+      expect(blockUnpinned, blockHeader).not.toBe(compliantWorkflow);
+      expect(
+        scanWorkflow(fixtureFile, blockUnpinned).map((violation) =>
+          formatViolation(violation),
+        ),
+        blockHeader,
+      ).toEqual([
+        `${fixtureFile}:19: [unparsed] explicit YAML mapping key is not supported: ?`,
+        `${fixtureFile}:20: [unparsed] uses must be an inline scalar: ${blockHeader}`,
+        `${fixtureFile}:23: [action-pin] action is not a 40-hex pin with a version comment: actions/checkout@v7`,
+        `${fixtureFile}:23: [checkout-credentials] actions/checkout must set persist-credentials: false`,
+      ]);
+
+      const blockPinned = stepsWorkflow(
+        explicitKeySteps(
+          `${blockHeader}\n  uses`,
+          `actions/checkout@${sha} # v7.0.1`,
+          ['        with:', '          persist-credentials: true'],
+        ),
+      );
+      expect(
+        scanWorkflow(fixtureFile, blockPinned).map((violation) =>
+          formatViolation(violation),
+        ),
+        blockHeader,
+      ).toEqual([
+        `${fixtureFile}:19: [unparsed] explicit YAML mapping key is not supported: ?`,
+        `${fixtureFile}:20: [unparsed] uses must be an inline scalar: ${blockHeader}`,
+        `${fixtureFile}:23: [checkout-credentials] actions/checkout must set persist-credentials: false`,
+      ]);
+    }
+
+    const inlineExplicitPinned = stepsWorkflow([
+      '      - ? uses',
+      '        :',
+      `          actions/checkout@${sha} # v7.0.1`,
+      '        with:',
+      '          persist-credentials: true',
+    ]);
+    expect(
+      scanWorkflow(fixtureFile, inlineExplicitPinned).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:18: [unparsed] explicit YAML mapping key is not supported: - ? uses`,
+      `${fixtureFile}:20: [checkout-credentials] actions/checkout must set persist-credentials: false`,
+    ]);
+  });
+
+  it('applies permission, step and with policies to split explicit keys', () => {
+    const sha = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+    const jobPermissions = compliantWorkflow.replace(
+      '    timeout-minutes: 5',
+      [
+        '    timeout-minutes: 5',
+        '    ?',
+        '      permissions',
+        '    :',
+        '      contents: write',
+      ].join('\n'),
+    );
+    expect(
+      scanWorkflow(fixtureFile, jobPermissions).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:17: [unparsed] explicit YAML mapping key is not supported: ?`,
+      `${fixtureFile}:20: [permission-write] unexpected write permission contents: write in job build`,
+    ]);
+
+    const stepsSplit = compliantWorkflow.replace(
+      `    steps:\n      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false`,
+      ['    ?', '      steps', '    :', '      - uses: evil/action@v1'].join(
+        '\n',
+      ),
+    );
+    expect(
+      scanWorkflow(fixtureFile, stepsSplit).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:17: [unparsed] explicit YAML mapping key is not supported: ?`,
+      `${fixtureFile}:20: [action-pin] action is not a 40-hex pin with a version comment: - uses: evil/action@v1`,
+    ]);
+
+    const withSplit = compliantWorkflow.replace(
+      `      - uses: actions/checkout@${sha} # v7.0.1\n        with:\n          persist-credentials: false`,
+      [
+        `      - uses: actions/checkout@${sha} # v7.0.1`,
+        '        ?',
+        '          with',
+        '        :',
+        '          persist-credentials: true',
+      ].join('\n'),
+    );
+    expect(
+      scanWorkflow(fixtureFile, withSplit).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:19: [unparsed] explicit YAML mapping key is not supported: ?`,
+      `${fixtureFile}:18: [checkout-credentials] actions/checkout must set persist-credentials: false`,
+    ]);
+  });
+
+  it('fails closed on explicit-key job uses and release publish actions', () => {
+    const jobUses = [
+      'name: Fixture',
+      '',
+      'on:',
+      '  pull_request:',
+      '',
+      'permissions:',
+      '  contents: read',
+      '',
+      'concurrency:',
+      '  group: fixture-${{ github.ref }}',
+      '  cancel-in-progress: true',
+      '',
+      'jobs:',
+      '  call:',
+      '    timeout-minutes: 5',
+      '    ?',
+      '      uses',
+      '    :',
+      '      evil/repo/.github/workflows/x.yml@v1',
+    ].join('\n');
+    expect(
+      scanWorkflow(fixtureFile, jobUses).map((violation) =>
+        formatViolation(violation),
+      ),
+    ).toEqual([
+      `${fixtureFile}:16: [unparsed] explicit YAML mapping key is not supported: ?`,
+      `${fixtureFile}:17: [unparsed] uses must be an inline scalar: uses`,
+      `${fixtureFile}:19: [action-pin] action is not a 40-hex pin with a version comment: evil/repo/.github/workflows/x.yml@v1`,
+    ]);
+
+    const releasePublish = [
+      'name: Release',
+      '',
+      'on:',
+      '  push:',
+      '',
+      'permissions:',
+      '  contents: read',
+      '',
+      'concurrency:',
+      '  group: release-${{ github.ref }}',
+      '  cancel-in-progress: false',
+      '',
+      'jobs:',
+      '  publish:',
+      '    runs-on: ubuntu-latest',
+      '    timeout-minutes: 5',
+      '    permissions:',
+      '      contents: read',
+      '      id-token: write',
+      '    steps:',
+      '      - run: echo "${{ secrets.NPM_TOKEN }}"',
+      '      - name: x',
+      '        ?',
+      '          uses',
+      '        :',
+      '          evil/action@v1',
+    ].join('\n');
+    expect(
+      scanWorkflow('.github/workflows/release.yml', releasePublish).map(
+        (violation) => formatViolation(violation),
+      ),
+    ).toEqual([
+      '.github/workflows/release.yml:23: [unparsed] explicit YAML mapping key is not supported: ?',
+      '.github/workflows/release.yml:24: [unparsed] uses must be an inline scalar: uses',
+      '.github/workflows/release.yml:26: [action-pin] action is not a 40-hex pin with a version comment: evil/action@v1',
     ]);
   });
 
