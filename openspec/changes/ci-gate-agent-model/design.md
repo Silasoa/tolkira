@@ -1786,6 +1786,23 @@ Add `.github/workflows/codeql.yml` (name `CodeQL`):
   findings) to B-097 as open candidates for dismiss-as-used-in-tests or the
   next maintenance/security pass; no API dismissals made in S10.
 
+**Dependency and parser-based workflow tests.** Review rounds found YAML
+bypasses in the hand-rolled line/regex workflow scanner, so the contract tests
+use the standard `yaml` parser (`yaml@2.9.1`, exact devDependency, pure JS) via
+`parseDocument` with strict options (`uniqueKeys: true`, `strict: true`, no
+merge keys) and a YAML 1.2 AST. This is a devDependency only: no runtime
+dependency, bundle or packed-file content change, though the `package.json` and
+`package-lock.json` metadata bytes change accordingly. `test/workflow-config-helpers.ts`
+owns the parser-based workflow analysis: AST traversal, fail-closed rejection of
+anchors/aliases/tags/merge keys/directives/multi-document files/flow-style
+collections/explicit mapping keys/duplicate keys and invalid YAML with line
+locations, plus the pin, checkout-credential, permission-scope, secret-scope,
+trigger, timeout and concurrency policy checks. `test/workflow-config.test.ts`
+keeps the workflow contract assertions and regression fixtures; plain scalars
+with shell braces/brackets now parse and pass, while decoded escaped or
+multiline scalar text is still scanned for hidden secrets and policy
+violations.
+
 ### 6.2 S11 - OpenSSF Scorecard workflow (publishes results; no weekly cron)
 
 User decision D8 (2026-12-19): publish Scorecard results publicly

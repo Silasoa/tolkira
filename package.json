@@ -127,7 +127,8 @@
     "publint": "0.3.25",
     "tsdown": "0.23.11",
     "typescript": "^7.1.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   },
   "peerDependencies": {
     "playwright-core": "^1.65.0"
