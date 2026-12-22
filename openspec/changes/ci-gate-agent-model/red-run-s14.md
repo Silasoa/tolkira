@@ -255,6 +255,24 @@ existing `happy.json` report hash and all ordinary pins stay unchanged.
 - E2E/browser gate and host rows 1–5 (or approved exception) remain for 14.2;
   this Red run only ran Chromium.
 
+## Deliberate Red correction (review round 1, 2026-12-22)
+
+The Red test `reports shown rows in the note when fewer scenarios executed than
+requested` (`test/slowest-s14.test.ts`) expected `Failing scenario` and `Second
+scenario` from `second.ndjson`, which required an unspecced
+`ReportScenario.sourceName` workaround (Gherkin AST node name prefixed to the
+pickle label). The approved contract defines the scenario label as the scenario
+name; both pickles in `second.ndjson` are named `Second scenario`, and the
+Gherkin AST node name is not part of the scenario label. This Red assertion was
+therefore corrected deliberately (not weakened): the test now asserts the `Top
+2` note, two rows, `Second scenario` on both rows, duration-descending order
+(`Failed` 10 ms then `Passed` 1.9 ms), distinct `#scenario-0-0`/`#scenario-0-1`
+anchor targets with the existing `data-scenario-name`/`data-uri` attributes, and
+that the non-label Gherkin names (`Failing scenario`, `Attach a screenshot`) do
+not appear. `sourceName` was removed from `src/report/model.ts`,
+`src/render/report.ts` and the test; no other Red assertion was changed or
+removed.
+
 ## Notes and ambiguities
 
 - **Skipped-status rows:** spec/design say the panel lists "executed scenarios"

@@ -312,10 +312,18 @@ and is covered by real producer fixtures.
 - The opt-in slowest-scenarios panel (`--slowest <n>` / `slowest`) is
   server-rendered in the Report view after the incident and baseline panels and
   before triage, only when the option is set and at least one executed,
-  non-skipped scenario exists. It reuses the existing triage/list styles and
-  anchors, adds no new client script, stylesheet or client state, and appends
-  no markup or CSS when the option is absent, so no-flag report bytes stay
-  unchanged.
+  non-skipped scenario exists. It lists at most `n` rows by `durationMs`
+  descending (ties display URI, then raw scenario name) with rank, feature,
+  scenario label (pickle name; outline examples include label and coordinate),
+  localized status, duration and `displayUri(uri):line` source, linking to the
+  existing `#scenario-<feature>-<scenario>` anchors. `{count}` in the note is
+  the shown row count; no eligible rows omit the section. It reuses existing
+  triage/list styles (the feature name uses the always-available muted
+  `triageMore` class, so it stays visually distinct without `BASELINE_CSS`),
+  adds no new client script, stylesheet or client state, is visible in static,
+  print and PDF reports, and appends no markup or CSS when the option is
+  absent, so no-flag report bytes stay unchanged. The list is static and does
+  not follow client search, status or tag filters.
 - `src/render/search.ts` carries the tag-expression, URL-state and open-state
   helpers; `src/render/report-client.ts` is the browser script. Its incident
   change resolves the nearest `data-copy-scope` only for the failure text; the
@@ -690,7 +698,7 @@ and is covered by real producer fixtures.
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
-  `[--attachment-root <dir>] [--playwright-group-by project|file] [--capabilities] [--locale <tag>] [--title <title>]`
+  `[--attachment-root <dir>] [--playwright-group-by project|file] [--slowest <n>] [--capabilities] [--locale <tag>] [--title <title>]`
   `[--meta key=value] [--logo <file>] [--accent <hex>] [--max-size <mb>]`.
 - Auto-detects Messages and legacy JSON by content, not by file extension.
 - Directories are scanned for `.json`, `.jsonl`, `.ndjson` and `.xml`, then
@@ -891,21 +899,25 @@ public functions; the report-only CLI path uses the chunk writer and never
 joins `html`.
 
 `BaselineRenderOptions extends RenderReportOptions` with
-`baseline?: BaselineSummary` and `attachmentRoots?: string[]`; `generateReport`,
-`renderReport` and `summarizeReport` accept both, build one comparison and never
-read a baseline file. `SummaryOptions extends BaselineRenderOptions` with
-`details?: boolean` (default false) and is the `summarizeReport` option type;
-`GenerateReportOptions extends BaselineRenderOptions` with `historyLimit?` and
-`details?: boolean` for `generateReport`. `renderReport` has no `details`
-option, and `CucumberHtmlStream` keeps `RenderReportOptions`, so `details` never
-changes HTML bytes. `attachmentRoots` is validated before input resolution
-(`undefined` keeps defaults, `[]` denies all path attachments) and `CucumberHtmlStream`
-keeps `RenderReportOptions`, so a fresh stream literal rejects the field. The
-internal `renderRun` and the `renderHtml` wrapper take `RenderCallOptions`
-(extends `RenderReportOptions`, run facts typed `never`); `CucumberHtmlStream`
-keeps `RenderReportOptions`. All ignore a `baseline` key, so the stream's
-same-input-same-HTML contract is unchanged. The package exports
-`BaselineSummary`, `BaselineRenderOptions`, `SummaryOptions`,
+`baseline?: BaselineSummary`, `attachmentRoots?: string[]` and
+`playwrightGrouping?: 'project' | 'file'`; `generateReport`, `renderReport` and
+`summarizeReport` accept them, build one comparison and never read a baseline
+file. `SummaryOptions extends BaselineRenderOptions` with `details?: boolean`
+(default false) and is the `summarizeReport` option type.
+`ReportFileOptions extends BaselineRenderOptions` adds `slowest?: number` for
+`renderReport`; `GenerateReportOptions extends ReportFileOptions` adds
+`historyLimit?` and `details?: boolean` for `generateReport`. `renderReport` takes
+`ReportFileOptions` and has no `details` option; `CucumberHtmlStream` keeps
+`RenderReportOptions`, so `details` and `slowest` never change stream HTML.
+`attachmentRoots` is validated before input resolution (`undefined` keeps
+defaults, `[]` denies all path attachments) and `CucumberHtmlStream` keeps
+`RenderReportOptions`, so a fresh stream literal rejects the field; `slowest`
+is validated before input resolution on the file APIs only. The internal
+`renderRun` and the `renderHtml` wrapper take `RenderCallOptions` (extends
+`RenderReportOptions`, run facts typed `never`); `CucumberHtmlStream` keeps
+`RenderReportOptions`. All ignore a `baseline` key, so the stream's
+same-input-same-HTML contract is unchanged. The package exports `BaselineSummary`,
+`BaselineRenderOptions`, `ReportFileOptions`, `SummaryOptions`,
 `GenerateReportOptions`, `SummaryEnvironment` and `SummaryCi`.
 
 ## Security

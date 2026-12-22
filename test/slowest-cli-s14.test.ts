@@ -85,16 +85,14 @@ describe('S14 CLI --slowest', () => {
         '--slowest',
         value,
       ]);
-      expect((plan as unknown as Record<string, unknown>).slowest, value).toBe(
-        Number(value),
-      );
+      expect(plan.slowest, value).toBe(Number(value));
     }
 
     const equalsPlan = await runPlan([fixture, '--out', report, '--slowest=3']);
-    expect((equalsPlan as unknown as Record<string, unknown>).slowest).toBe(3);
+    expect(equalsPlan.slowest).toBe(3);
 
     const pdfPlan = await runPlan([fixture, '--pdf', pdf, '--slowest', '5']);
-    expect((pdfPlan as unknown as Record<string, unknown>).slowest).toBe(5);
+    expect(pdfPlan.slowest).toBe(5);
 
     const absent = await runPlan([fixture, '--out', report]);
     expect(Object.hasOwn(absent, 'slowest')).toBe(false);
@@ -109,6 +107,7 @@ describe('S14 CLI --slowest', () => {
       ['leading zero', ['--slowest', '01']],
       ['fraction', ['--slowest', '1.5']],
       ['negative', ['--slowest=-1']],
+      ['negative spaced', ['--slowest', '-1']],
       ['plus sign', ['--slowest', '+1']],
       ['exponent', ['--slowest', '1e1']],
       ['non-numeric', ['--slowest', 'abc']],
@@ -214,9 +213,9 @@ describe('S14 CLI --slowest', () => {
       '--slowest',
       '3',
     ]);
-    expect((outAndJson as unknown as Record<string, unknown>).slowest).toBe(3);
+    expect(outAndJson.slowest).toBe(3);
     const pdfOnly = await runPlan([fixture, '--pdf', pdf, '--slowest', '5']);
-    expect((pdfOnly as unknown as Record<string, unknown>).slowest).toBe(5);
+    expect(pdfOnly.slowest).toBe(5);
     const both = await runPlan([
       fixture,
       '--out',
@@ -226,7 +225,7 @@ describe('S14 CLI --slowest', () => {
       '--slowest',
       '2',
     ]);
-    expect((both as unknown as Record<string, unknown>).slowest).toBe(2);
+    expect(both.slowest).toBe(2);
   });
 
   it('keeps help and version precedence and rejects the flag with --capabilities', async () => {

@@ -106,9 +106,11 @@ for (const publicPath of publicPaths) {
 // 2026-12-22 user-approved S14/S24/S25 ceilings apply to dist/cli.js
 // (487500 B) and dist/index.js (416800 B); compat and any future entries keep
 // the +2% rule until S20 re-baselines. The S14 candidate needed 484868/413617 B;
-// the 2026-12-22 fresh market check found no peer with an equal or superset
-// feature list and Tolkira remains the smallest feature-rich single-file report
-// on the tested fixtures (qualified claim).
+// the S14 final review-fixer build measured the current sizes recorded in
+// s14-evidence.md. The 2026-12-22 fresh market check found no peer matching or
+// exceeding Tolkira across all tested axes (peers can lead on specific axes),
+// and Tolkira remains the smallest feature-rich single-file report on the
+// tested fixtures (qualified claim).
 const pinnedPreChangeBytes = {
   'dist/cli.js': 423054,
   'dist/index.js': 370611,

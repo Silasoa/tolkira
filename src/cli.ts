@@ -30,7 +30,7 @@ Options:
       --index <file>   Write a Markdown artifact index linking the run's outputs
       --attachment-root <dir> Restrict Playwright attachment reads to this directory (repeatable)
       --playwright-group-by <project|file> Playwright grouping
-      --slowest <n>    Show the n slowest executed scenarios (1 to 50); needs --out or --pdf
+      --slowest <n>    Show the n slowest executed, non-skipped scenarios (1 to 50); needs --out or --pdf
       --title <text>   Report title, email subject/heading and Markdown CI heading
       --locale <tag>   Report, PDF and email language: en or de (default en); needs --out, --pdf or --email
       --meta key=value Add metadata (repeatable)

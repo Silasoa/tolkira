@@ -904,11 +904,24 @@ for the opt-in slowest-scenarios panel. The CLI equivalent is
 `--slowest <n>` (strict decimal integer from 1 to 50; requires `--out` or
 `--pdf`; invalid, empty or missing values exit 2 before reads or writes). The
 file APIs validate `slowest` before input resolution and reject invalid values
-with an error naming `slowest`; it is exported for `renderReport` and accepted
-by `GenerateReportOptions` for `generateReport`, and is not on
+with an error naming `slowest`; `renderReport` takes `ReportFileOptions`,
+`GenerateReportOptions` extends `ReportFileOptions`, and `slowest` is not on
 `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`,
 `CucumberHtmlStream` or the compat shim (the shim warns that an unknown
 `slowest` option is ignored). Without the option report bytes stay unchanged.
+
+The panel lists at most `n` eligible rows: executed, non-skipped scenarios
+sorted by `durationMs` descending, with ties broken by display URI then raw
+scenario name. Each row shows rank, feature, scenario label (pickle name,
+including outline example label/coordinate), localized status, duration and
+`displayUri(uri):line` source, and links to the existing
+`#scenario-<feature>-<scenario>` anchor. `{count}` in the note is the number of
+shown rows (minimum of `n` and eligible rows); the section is omitted when no
+eligible scenario exists. It is server-rendered in the Report view after the
+incident and baseline panels and before triage, reuses existing CSS (the
+feature name uses the always-available muted `triageMore` class) with no new
+client script or stylesheet, and is visible in static, print and PDF reports.
+The list is static and does not follow client search/status/tag filters.
 
 The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 
@@ -922,7 +935,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | baseline | `--baseline <file>` reads a read-only schema-2 summary and compares; needs `--out`, `--pdf`, `--json`, `--ci markdown` or `--index` | `baseline: BaselineSummary` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; not on `renderHtml` or the stream |
 | attachment roots | `--attachment-root <dir>` (repeatable) bounds Playwright path-attachment reads to existing directories; replaces the default input-folder and cwd roots; invalid root entries or an empty `--attachment-root` value exit 2 before conflict checks; bounds attachment reads only | `attachmentRoots: string[]` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; `[]` denies all path attachments; validated before input resolution; not on `RenderReportOptions` or `CucumberHtmlStream` |
 | Playwright grouping | `--playwright-group-by project\|file` (exact lowercase; invalid, empty or missing values exit 2 before reads/writes; affects Playwright inputs only) | `playwrightGrouping?: 'project' \| 'file'` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; validated before input resolution; not on `RenderReportOptions`, `CucumberHtmlStream` or the compat shim; baselines need the same grouping mode/re-baseline |
-| slowest panel | `--slowest <n>` (strict integer 1 to 50; needs `--out` or `--pdf`; invalid or missing values exit 2 before reads/writes) | `slowest?: number` on `ReportFileOptions` for `renderReport` and `GenerateReportOptions` for `generateReport`; validated before input resolution; not on `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`, `CucumberHtmlStream` or the compat shim; no-flag report bytes stay unchanged |
+| slowest panel | `--slowest <n>` (strict integer 1 to 50; needs `--out` or `--pdf`; invalid or missing values exit 2 before reads/writes) | `slowest?: number` on `ReportFileOptions` for `renderReport` and `GenerateReportOptions` for `generateReport`; eligible executed, non-skipped rows only; sort `durationMs` descending, ties display URI then name; cap `n`; rank/feature/label/status/duration/source; `#scenario` anchors; `{count}` = shown rows; omitted when no eligible row; server-rendered, no new script/CSS, visible in static/print/PDF; validated before input resolution; not on `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`, `CucumberHtmlStream` or the compat shim; no-flag report bytes stay unchanged |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
 | email | `--email <file>` writes an HTML summary | `renderEmail(summary, options)` |

@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { summarizeReport } from '../../src/index.js';
 import { legacyFixture, messagesFixture } from '../fixtures.js';
 import {
   removeReport,
@@ -16,6 +20,8 @@ let full: ReportFile | undefined;
 let german: ReportFile | undefined;
 let staticReport: ReportFile | undefined;
 let plain: ReportFile | undefined;
+let baselineReport: ReportFile | undefined;
+let baselineDir: string | undefined;
 let empty: ReportFile | undefined;
 let skipped: ReportFile | undefined;
 
@@ -42,6 +48,28 @@ function pageOverflow(page: Page): Promise<number> {
 
 function collapse(value: string): string {
   return value.replaceAll(/\s+/g, ' ').trim();
+}
+
+async function slowestFeatureStyle(page: Page) {
+  return slowestList(page)
+    .locator('li a.triageFeature')
+    .first()
+    .evaluate((anchor) => {
+      const spans = anchor.querySelectorAll(':scope > span');
+      const label = spans[1];
+      const feature = spans[2];
+      if (!label || !feature) throw new Error('slowest row spans missing');
+      const labelComputed = getComputedStyle(label);
+      const featureComputed = getComputedStyle(feature);
+      const px = (value: string): number => Number(value.replace(/px$/u, ''));
+      return {
+        labelColor: labelComputed.color,
+        featureColor: featureComputed.color,
+        labelSize: px(labelComputed.fontSize),
+        featureSize: px(featureComputed.fontSize),
+        featureClass: feature.className,
+      };
+    });
 }
 
 test.beforeAll(async () => {
@@ -78,6 +106,20 @@ test.beforeAll(async () => {
     'Slowest default',
     'tolkira-slowest-plain-',
   );
+  baselineDir = await mkdtemp(path.join(tmpdir(), 'tolkira-slowest-base-'));
+  const baselineFile = path.join(baselineDir, 'baseline.json');
+  await writeFile(
+    baselineFile,
+    `${JSON.stringify(await summarizeReport(fixture), null, 2)}\n`,
+    'utf8',
+  );
+  baselineReport = await writeReport(
+    [fixture],
+    'Slowest baseline',
+    'tolkira-slowest-baseline-',
+    '',
+    ['--slowest', '3', '--baseline', baselineFile],
+  );
   empty = await writeReport(
     [emptyFixture],
     'Slowest empty',
@@ -95,9 +137,19 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  for (const file of [top, full, german, staticReport, plain, empty, skipped]) {
+  for (const file of [
+    top,
+    full,
+    german,
+    staticReport,
+    plain,
+    baselineReport,
+    empty,
+    skipped,
+  ]) {
     if (file) await removeReport(file.dir);
   }
+  if (baselineDir) await rm(baselineDir, { recursive: true, force: true });
 });
 
 test('shows the top three slowest rows with rank, label, status, duration, source and anchors', async ({
@@ -275,6 +327,52 @@ test('keeps the panel readable in print media', async ({ page }) => {
   expect(box, 'print panel box').not.toBeNull();
   expect(box!.x, 'print panel left').toBeGreaterThanOrEqual(-0.5);
   expect(box!.x + box!.width, 'print panel right').toBeLessThanOrEqual(795);
+});
+
+test('keeps feature names visually distinct from scenario labels with and without baseline, dark, print and 320 px', async ({
+  page,
+}) => {
+  const expectDistinct = async (label: string) => {
+    const style = await slowestFeatureStyle(page);
+    expect(style.featureClass, label).toContain('triageMore');
+    expect(style.featureColor, label).not.toBe(style.labelColor);
+    expect(style.featureSize, label).toBeLessThan(style.labelSize);
+  };
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(reportUrl(report(top).output));
+  await expect(slowestList(page)).toBeVisible();
+  expect(await page.locator('style').first().textContent()).not.toContain(
+    '.baselineFeature{',
+  );
+  await expectDistinct('no baseline');
+
+  await page.goto(reportUrl(report(baselineReport).output));
+  await expect(slowestList(page)).toBeVisible();
+  expect(await page.locator('style').first().textContent()).toContain(
+    '.baselineFeature{',
+  );
+  await expectDistinct('baseline');
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(reportUrl(report(top).output));
+  await expect(slowestList(page)).toBeVisible();
+  await expectDistinct('dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+
+  await page.emulateMedia({ media: 'print' });
+  await page.goto(reportUrl(report(top).output));
+  await expect(slowestList(page)).toBeVisible();
+  await expectDistinct('print');
+  await page.emulateMedia({ media: 'screen' });
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(reportUrl(report(top).output));
+  await expect(slowestList(page)).toBeVisible();
+  await expectDistinct('320 px');
+  expect(await pageOverflow(page), '320px style overflow').toBeLessThanOrEqual(
+    1,
+  );
 });
 
 test('omits the panel without the flag or eligible executed scenarios', async ({

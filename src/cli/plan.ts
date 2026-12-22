@@ -136,12 +136,6 @@ export function planOptions(argv: string[]): CliOptionsResult {
   try {
     parsed = parseCliArgs(argv);
   } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message.includes("'--slowest' argument is ambiguous")
-    ) {
-      return fail('Invalid --slowest value. Use an integer from 1 to 50.');
-    }
     return fromError(error);
   }
   if (parsed.values.help) return { ok: true, action: 'help' };

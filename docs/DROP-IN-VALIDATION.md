@@ -110,11 +110,48 @@ reports and summaries) were byte-identical to the pinned 0.8.0 references,
 and the baselines passed content, count, CSP and baseline-HTML checks. With
 the opt-in `--slowest 3` flag on every row input (row 1 story, row 2
 `out.json`/`out.ndjson`, row 3 Playwright JSON, row 4 Surefire directory,
-row 5 Cucumber-JSON), each report contained the localized slowest panel
-heading, shown-row note and list while its `--json` summary stayed
+row 5 Cucumber-JSON), each report contained the English slowest panel
+heading, shown-row note and list (host runs use default English; German labels
+are covered by the fixture browser tests) while its `--json` summary stayed
 byte-identical to the no-flag run; no-flag reports contained no slowest
 markup. The S14 fixture browser spec passed 6/6 on each of Chromium, Firefox
 and WebKit (18/18).
+
+**`S14` review-fixer host-row re-check (2026-12-22, final S14 review-fixer
+build; pre-release `0.8.0` literal).** All five required rows were re-run on
+the current built `dist/cli.js` with the same pinned 0.8.0 host inputs and
+references (`%TEMP%\tolkira-0.8.0-host-row1` through
+`%TEMP%\tolkira-0.8.0-host-row5`; evidence root
+`%TEMP%\tolkira-s14-fixer-hosts`; host suites, Maven and Docker were not
+re-invoked; no packed tarball). All five rows passed (`ROW 1 OK` through
+`ROW 5 OK`): 34/34 compared no-baseline outputs were byte-identical to the
+pinned 0.8.0 references (row 1: 11 including shim story/group/sidecar, row 2:
+12 across JSON/NDJSON, row 3: 3, row 4: 4, row 5: 4), and baseline/content/
+CSP checks passed. With opt-in `--slowest 3` on every row input (row 1 story,
+row 2 `out.json`/`out.ndjson`, row 3 Playwright JSON, row 4 Surefire
+directory, row 5 Cucumber-JSON), each report contained the `Slowest scenarios`
+heading, shown-row note and list, used the always-available `triageMore`
+feature class (no `.baselineFeature` dependency) and kept `--json` stdout
+byte-identical to the no-flag run; no-flag reports contained no slowest
+markup. New slowest report sizes/hashes (superseding the pre-fixer values
+after removing the extra label prefix and changing the feature class):
+row 1 story 98,753 B
+(`22A38B15E96CE7DD6F7134D68EA06B9D517EBD1DDA375991E1E627BF35E17D44`),
+row 2 `out.json` 80,280 B
+(`D85231F3B9555A9C85E4A78E4164A2DF0F7415A3A9A934A19204FEDAB60C5FDE`), row 2
+`out.ndjson` 80,598 B
+(`FB2489F300D146FFB39234EEFB269661D0501C08A53E83C63016C34FEF30824E`), row 3
+290,960 B
+(`9F3B190CBB0E6A3581BF9B581F9286945F7BD90E154CAB914B09B41EB24BC38F`), row 4
+286,296 B
+(`32F33ECE3D7EECDE72B32C4B4E4A923ED4873AAC4F97AD357A16CD0E913B86E1`), row 5
+103,188 B
+(`5AF71CC4B3FB1B15256DC2EFEF31D7298949B0FC4ABAF6F071EF688BFDB4D643`).
+Limitations: host suites/Maven/Docker were not re-run and no packed tarball
+was used; host slowest runs use default English (German plus visual
+distinction with/without baseline, dark, print and 320 px are covered by
+`test/e2e/slowest.spec.ts`); no PDF host row was run. The S14 fixture browser
+spec passed 7/7 on each of Chromium, Firefox and WebKit (21/21).
 
 **`S13` (Playwright file-level grouping option) host-row check (2026-12-22,
 S13 implementation tree based on `2af0a3a`; pre-release `0.8.0` literal).**

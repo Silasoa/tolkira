@@ -1281,13 +1281,14 @@ asks or a locale needs them:
   user approved raising the 0.9.0 ceilings to `dist/cli.js` 487,500 B and
   `dist/index.js` 416,800 B (compat stays 18,715/306 B; `preChangeBytes` stay
   423,054/370,611 B) for S14/S24/S25 after the S14 slowest-panel candidate
-  measured 484,868 B and 413,617 B (headroom 2,632/3,183 B; compat 18,696/300
+  measured 484,868 B and 413,617 B (headroom 2,632/3,183 B; S14 review-fixer
+  final build 484,802/413,284 B, headroom 2,698/3,516 B; compat 18,696/300
   B, headroom 19/6 B). The 2026-12-22 fresh public-safe market check found no
-  peer with a feature list equal to or a superset of Tolkira's and Tolkira
-  remains the smallest feature-rich single-file offline report on the tested
-  shared fixtures (qualified tested-fixtures claim, not an unqualified
-  equal-feature claim; the bundle ceiling is an engineering budget, not a
-  market-relative requirement). Trigger: S20 final re-baseline or the next
+  peer matching or exceeding Tolkira across all tested axes (peers can lead on
+  specific axes); Tolkira remains the smallest feature-rich single-file offline
+  report on the tested shared fixtures (qualified tested-fixtures claim, not an
+  unqualified equal-feature claim; the bundle ceiling is an engineering budget,
+  not a market-relative requirement). Trigger: S20 final re-baseline or the next
   release; S20 re-pins final 0.9.0 sizes. On 2026-12-22 the user also approved
   raising the client-script budget from 16,000 B to 17,000 B
   (`scripts/build-search.mjs` `MAX_BYTES` and deliberate `< 17_000` pins in
@@ -1418,6 +1419,39 @@ asks or a locale needs them:
   on Windows and rely on Ubuntu CI; compat bundle headroom is 19 B (next
   compat bundle change: measure/trim first or stop for explicit user approval
   before changing a ceiling).
+- **S14 non-blocking review residuals (2026-12-22).** Fixed in the S14
+  review-fixer pass: the unspecced `ReportScenario.sourceName` label workaround
+  was removed (the second fixture's pickle label is `Second scenario` for both
+  rows; Gherkin AST node names are not scenario labels), the Red test was
+  corrected to the contract, `displayUri` sort keys are precomputed and the
+  row/anchor pair is derived from the ordered feature list without the
+  `scenarioId(0, index)` fallback, feature names use the always-available muted
+  `triageMore` class instead of baseline-only `.baselineFeature`, `--slowest`
+  help names non-skipped rows, and dash-prefixed values normalize before
+  `parseArgs`. Remaining follow-ups are recorded with triggers:
+  - **Slowest panel ignores client filters.** The server-rendered list keeps
+    all top rows while client search/status/tag filters hide scenario rows.
+    Trigger: the next report-filter/UX slice (candidate S26 after S25) or a user
+    report of filtered slowest rows; then sync/hide slowest rows client-side
+    (or label the panel unfiltered) and re-pin assets.
+  - **Incident row focus target.** The incident scenario row is a `<div>`
+    without `tabindex`, so `revealHash` scrolls to it but `focus()` is a no-op;
+    the row is still reachable by its `Shown above` link. Trigger: the next
+    incident/anchor-focus or keyboard-report change; then add `tabindex="-1"` or
+    focus the row heading/link and cover it in e2e.
+  - **Slowest row print breaks.** Slowest rows reuse `.triageItem`, which is
+    not in the print `break-inside: avoid` list; a row can split across printed
+    pages. Trigger: the next print CSS change or a user report of split slowest
+    rows; then add a slowest-scoped print rule and check the print spec.
+  - **German singular slowest note.** `report.slowestNote` has no plural branch,
+    so one shown row reads `Die 1 langsamsten nach Szenariodauer.` Trigger:
+    the next German copy/pluralisation change or ILA report; then add an ICU
+    plural (or singular phrasing) with en/de parity and catalog pins.
+  - **Global control-character escaping.** `escapeHtml` strips bidi marks but
+    not C0/C1 controls globally; the slowest panel inherits that renderer rule
+    (display/cleanliness only, HTML escaping stays inert). Trigger: the next
+    report escaping change or control-character user/security report; then
+    centralize control stripping with fixture and byte-pin updates.
 
 ## Review follow-ups (2026-11-18)
 

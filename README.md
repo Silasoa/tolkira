@@ -644,8 +644,10 @@ shim consumes the same input JSON, never the old rendered HTML.
 `failedSummaryReport` are also reported in `CompatResult.warnings` and ignored;
 the `jsonDir` group mode and its merged sidecar are supported. The shim has no
 equivalent of the core flags (`--static`, `--history`/`--history-limit`,
-`--baseline`, `--capabilities`, `--details` or `--fail-on`) or the core outputs
-(`--json`, `--ci`, `--email`, `--pdf`, `--manifest` or `--index` from 0.9.0).
+`--baseline`, `--playwright-group-by`/`playwrightGrouping`,
+`--slowest`/`slowest`, `--capabilities`, `--details` or `--fail-on`) or the core
+outputs (`--json`, `--ci`, `--email`, `--pdf`, `--manifest` or `--index` from
+0.9.0).
 See [`docs/COMPATIBILITY.md`](https://github.com/Silasoa/tolkira/blob/main/docs/COMPATIBILITY.md)
 for the full mapping and caveats.
 

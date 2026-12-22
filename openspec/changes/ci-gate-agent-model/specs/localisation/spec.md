@@ -21,7 +21,7 @@ The report and email SHALL render the new visible labels from the active locale 
   | `baseline.filterFixed` | `Fixed` | `Behoben` |
   | `baseline.filterChanged` | `Changed` | `Geändert` |
   | `report.slowestHeading` | `Slowest scenarios` | `Langsamste Szenarien` |
-  | `report.slowestNote` | `Top {count} by scenario duration.` | `Die {count} langsamsten nach Szenariodauer.` (`{count}` is the number of rows actually shown, i.e. min(requested n, executed scenarios), not the requested n) |
+  | `report.slowestNote` | `Top {count} by scenario duration.` | `Die {count} langsamsten nach Szenariodauer.` (`{count}` is the number of rows actually shown, i.e. min(requested n, executed, non-skipped scenarios), not the requested n) |
   | `report.slowestList` | `Slowest scenarios` | `Langsamste Szenarien` |
   | `report.finalAttemptMeta` | `Final attempt` | `Letzter Versuch` |
   | `email.errorLabel` | `Error` | `Fehler` |

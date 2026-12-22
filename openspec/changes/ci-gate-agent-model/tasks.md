@@ -1573,10 +1573,13 @@ body tests (no re-pin needed), and is closed.
   481,500/411,000 B ceilings. The user approved raising the 0.9.0 ceilings to
   `dist/cli.js` 487,500 B and `dist/index.js` 416,800 B (compat unchanged
   18,715/306 B; `preChangeBytes` stay 423,054/370,611 B) covering S14/S24/S25.
-  The 2026-12-22 fresh public-safe market check found no peer with an equal or
-  superset feature list and Tolkira remains the smallest feature-rich
-  single-file offline report on the tested shared fixtures (qualified
-  tested-fixtures claim); S20 re-baselines final 0.9.0 sizes.
+  The S14 review-fixer final build measured `dist/cli.js` 484,802 B (headroom
+  2,698 B) and `dist/index.js` 413,284 B (headroom 3,516 B) within the same
+  ceilings. The 2026-12-22 fresh public-safe market check found no peer matching
+  or exceeding Tolkira across all tested axes (peers can lead on specific
+  axes); Tolkira remains the smallest feature-rich single-file offline report
+  on the tested shared fixtures (qualified tested-fixtures claim); S20
+  re-baselines final 0.9.0 sizes.
 
 ## 15. S15 — Email configurable failure cap (B-026)
 
@@ -1708,12 +1711,13 @@ verified on 2026-12-22).
   user approved raising the 0.9.0 ceilings to `dist/cli.js` 487500 B and
   `dist/index.js` 416800 B (compat stays 18,715/306 B; `preChangeBytes` stay
   423054/370611 B) for S14/S24/S25 after the S14 slowest-panel candidate
-  measured 484,868 B and 413,617 B (headroom 2,632/3,183 B); the 2026-12-22
-  fresh public-safe market check found no peer with an equal or superset
-  feature list and Tolkira remains the smallest feature-rich single-file
-  offline report on the tested shared fixtures (qualified tested-fixtures
-  claim); S20 records measured final pre/post sizes and re-baselines the
-  fixture.
+  measured 484,868 B and 413,617 B (headroom 2,632/3,183 B; S14 review-fixer
+  final build 484,802/413,284 B, headroom 2,698/3,516 B); the 2026-12-22
+  fresh public-safe market check found no peer matching or exceeding Tolkira
+  across all tested axes (peers can lead on specific axes); Tolkira remains the
+  smallest feature-rich single-file offline report on the tested shared
+  fixtures (qualified tested-fixtures claim); S20 records measured final
+  pre/post sizes and re-baselines the fixture.
 - [ ] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)
   with migration notes (no breaking schema; featureless baselines with
   `feature: ""`, blank/whitespace-only real-feature-name baselines and

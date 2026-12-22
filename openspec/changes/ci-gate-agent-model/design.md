@@ -2349,16 +2349,20 @@ PASS claim).
   archived tsdown byte-identity requirement. `docs/DROP-IN-VALIDATION.md` gets
   a new S24 evidence entry (historical entries stay as recorded).
 - **Bundle headroom and client-script budget decision (2026-12-22):** at
-  HEAD (S14 `be8ae5c`) `dist/cli.js` is 484,868 B (ceiling 487,500; 2,632 B),
-  `dist/index.js` 413,617 B (ceiling 416,800; 3,183 B), compat 18,696/300 B
-  (ceiling 18,715/306); the minified client string is embedded in cli and
-  index. On 2026-12-22 the user approved raising the 0.9.0 ceilings to
+  S14 implementation `be8ae5c`, `dist/cli.js` was 484,868 B (ceiling 487,500;
+  2,632 B), `dist/index.js` 413,617 B (ceiling 416,800; 3,183 B), compat
+  18,696/300 B (ceiling 18,715/306); the minified client string is embedded in
+  cli and index. The S14 review-fixer final build measures `dist/cli.js`
+  484,802 B (headroom 2,698 B) and `dist/index.js` 413,284 B (headroom
+  3,516 B) against the same ceilings. On 2026-12-22 the user approved raising
+  the 0.9.0 ceilings to
   `dist/cli.js` 487,500 B and `dist/index.js` 416,800 B (compat stays
   18,715/306 B; `preChangeBytes` stay 423,054/370,611 B), covering S14, S24
   and S25; the S14 candidate measured 484,868/413,617 B and the 2026-12-22
-  fresh public-safe market check found no peer with an equal or superset
-  feature list (qualified smallest feature-rich single-file claim on the tested
-  fixtures). Update the parity fixture/ceilings intentionally with the approved
+  fresh public-safe market check found no peer matching or exceeding Tolkira
+  across all tested axes (peers can lead on specific axes; qualified smallest
+  feature-rich single-file claim on the tested fixtures). Update the parity
+  fixture/ceilings intentionally with the approved
   values and record measured sizes (do not invent other ceilings). On
   2026-12-22 the user also approved raising the client-script budget from
   16,000 B to 17,000 B: `scripts/build-search.mjs` `MAX_BYTES = 17_000` and the
@@ -2585,28 +2589,38 @@ Opt-in report panel:
   panels (before triage), shown only when the option is set and at least one
   executed, non-skipped scenario exists. It lists at most `n` executed,
   non-skipped scenarios ordered by `durationMs` descending, tie-broken by
-  existing summary order (URI then name), showing rank/feature/scenario label
-  (outline label included), status, duration and source; rows link to the
-  existing scenario anchors (no new client JS); no unexecuted or skipped-status
-  rows; escaped text; localized heading/note/aria
-  (en/de catalog keys; `report.slowestNote` `{count}` is the number of rows
-  actually shown = min(requested n, executed scenarios), not requested n);
-  visible in static, print and PDF; reuses existing panel/list styles or
-  conditional CSS so no-flag bytes stay unchanged (pin conditional asset size
-  evidence and run PCA checkpoint).
+  display URI then raw scenario name, showing rank/feature/scenario label/
+  status/duration/source; the scenario label is the pickle name with the
+  outline example label/coordinate included (the Gherkin AST node name is not
+  a separate scenario label); rows link to the existing `#scenario-X-Y`
+  anchors (no new client JS); no unexecuted or skipped-status rows; escaped
+  text; localized heading/note/aria (en/de catalog keys; `report.slowestNote`
+  `{count}` is the number of rows actually shown = min(requested n, executed
+  non-skipped scenarios), not requested n); visible in static, print and PDF;
+  reuses existing panel/list styles (the feature name uses the existing muted
+  `triageMore` class from `REPORT_CSS` so it is visually distinct from the
+  scenario label without `BASELINE_CSS`) and adds no CSS, so no-flag bytes stay
+  unchanged (pin conditional asset size evidence and run PCA checkpoint). The
+  list is static and does not follow client search/status/tag filters;
+  follow-up trigger: next report-filter slice (candidate S26 after S25) or a
+  user report of filtered slowest rows, then sync/hide client-side rows and
+  re-pin assets (recorded in `docs/BACKLOG.md`).
 - Tests: unit ordering/ties/cap/empty/no-flag bytes/localized/escaped names;
-  e2e at 320/200%, static, print, no-JS; docs/help/AGENT-INTERFACE/I18N; host
-  report-shell rows.
+  e2e at 320/200%, static, print, no-JS, feature-label visual distinction
+  with/without baseline, dark, print and 320 px; docs/help/AGENT-INTERFACE/
+  I18N; host report-shell rows.
 - Budget note (2026-12-22): the S14 slowest-panel candidate measured
   `dist/cli.js` 484,868 B and `dist/index.js` 413,617 B, over the earlier
   481,500/411,000 B ceilings. The user approved raising the 0.9.0 ceilings to
   `dist/cli.js` 487,500 B and `dist/index.js` 416,800 B (compat unchanged
   18,715/306 B; `preChangeBytes` stay 423,054/370,611 B) covering S14/S24/S25.
-  The 2026-12-22 fresh public-safe market check found no peer with an equal or
-  superset feature list and Tolkira remains the smallest feature-rich
-  single-file offline report on the tested shared fixtures (qualified
-  tested-fixtures claim, not an unqualified equal-feature claim); S20
-  re-baselines final 0.9.0 sizes.
+  The S14 review-fixer final build measured `dist/cli.js` 484,802 B (headroom
+  2,698 B) and `dist/index.js` 413,284 B (headroom 3,516 B) within the same
+  ceilings. The 2026-12-22 fresh public-safe market check found no peer matching
+  or exceeding Tolkira across all tested axes (peers can lead on specific
+  axes); Tolkira remains the smallest feature-rich single-file offline report
+  on the tested shared fixtures (qualified tested-fixtures claim, not an
+  unqualified equal-feature claim); S20 re-baselines final 0.9.0 sizes.
 
 ### 8.3 S15 — Email configurable failure cap (B-026)
 
@@ -2812,11 +2826,12 @@ S20 (after every slice including S21, S22, S23, S24 and S25 is green and reviewe
   `dist/cli.js` 487500 B and `dist/index.js` 416800 B (compat stays
   18,715/306 B; `preChangeBytes` stay 423054/370611 B) for S14/S24/S25 after
   the S14 slowest-panel candidate measured 484,868 B and 413,617 B (headroom
-  2,632/3,183 B); the 2026-12-22 fresh public-safe market check found no peer
-  with an equal or superset feature list and Tolkira remains the smallest
-  feature-rich single-file offline report on the tested shared fixtures
-  (qualified tested-fixtures claim); S20 records final pre/post sizes and
-  re-baselines the fixture;
+  2,632/3,183 B; S14 review-fixer final build 484,802/413,284 B, headroom
+  2,698/3,516 B); the 2026-12-22 fresh public-safe market check found no peer
+  matching or exceeding Tolkira across all tested axes (peers can lead on
+  specific axes); Tolkira remains the smallest feature-rich single-file offline
+  report on the tested shared fixtures (qualified tested-fixtures claim); S20
+  records final pre/post sizes and re-baselines the fixture;
 - update `docs/BACKLOG.md`: resolve B-050, B-067, B-069, B-077, B-078 (record
   S7 Focus-Bundle override of the dedicated-change note), B-073 (CodeQL
   advanced workflow README, weekly-schedule override recorded, Scorecard

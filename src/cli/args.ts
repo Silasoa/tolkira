@@ -23,9 +23,27 @@ const FAIL_ON_STATUS_SET: ReadonlySet<string> = new Set<string>(
   FAIL_ON_STATUSES,
 );
 
+// parseArgs refuses a dash-prefixed value for a following string option as
+// ambiguous; keep --slowest validation in one place by using the equals form.
+function normalizeSlowestValue(argv: string[]): string[] {
+  const normalized: string[] = [];
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === undefined) continue;
+    const next = argv[index + 1];
+    if (arg === '--slowest' && next !== undefined && next.startsWith('-')) {
+      normalized.push(`--slowest=${next}`);
+      index += 1;
+    } else {
+      normalized.push(arg);
+    }
+  }
+  return normalized;
+}
+
 export function parseCliArgs(argv: string[]) {
   return parseArgs({
-    args: argv,
+    args: normalizeSlowestValue(argv),
     allowPositionals: true,
     options: {
       out: { type: 'string', short: 'o' },

@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  '046474923e66040b1666afe040b1dc13c4fe689ef1fe50e6f48ba7edf3208a24';
+  '54394f00f3fb4d5e737f0fcd41d9b3d86a4bee4562f5273e8c0154f381a249db';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
@@ -208,10 +208,10 @@ describe('build parity fixture', () => {
     // 481500/411000 B ceilings; the ceilings are raised to 487500 B and
     // 416800 B with preChangeBytes kept at the 0.8.0 values. Compat bundles
     // stay at 18715/306 B and any future entries keep the +2% rule; the
-    // 2026-12-22 fresh market check found no peer with an equal or superset
-    // feature list and Tolkira remains the smallest feature-rich single-file
-    // report on the tested fixtures (qualified claim). S20 re-baselines final
-    // sizes.
+    // 2026-12-22 fresh market check found no peer matching or exceeding
+    // Tolkira across all tested axes (peers can lead on specific axes), and
+    // Tolkira remains the smallest feature-rich single-file report on the
+    // tested fixtures (qualified claim). S20 re-baselines final sizes.
     const approvedCeilings: Record<string, number> = {
       'dist/cli.js': 487500,
       'dist/index.js': 416800,

@@ -471,6 +471,9 @@ describe('S14 slowest panel rendering', () => {
     expect(section3).toContain('Top 3 by scenario duration.');
     const rows3 = listRows(slowestList(section3));
     expectRankedRows(html3, rows3, TOP_THREE);
+    expect(section3).not.toContain('baselineFeature');
+    expect(rows3[0]).toContain('<span class="triageMore">Alpha</span>');
+    expect(REPORT_CSS).toContain('.triageMore{');
     expect(visibleText(slowestList(section3))).not.toContain('delta forty');
     expect(visibleText(slowestList(section3))).not.toContain('thirty ms');
 
@@ -524,12 +527,28 @@ describe('S14 slowest panel rendering', () => {
     expect(section).toContain('Top 2 by scenario duration.');
     const rows = listRows(slowestList(section));
     expect(rows).toHaveLength(2);
+    expectRankedRows(html, rows, [
+      {
+        name: 'Second scenario',
+        feature: 'Second feature',
+        status: 'Failed',
+        duration: '10 ms',
+        source: 'features/second.feature:6',
+        uri: 'features/second.feature',
+      },
+      {
+        name: 'Second scenario',
+        feature: 'Second feature',
+        status: 'Passed',
+        duration: '1.9 ms',
+        source: 'features/second.feature',
+        uri: 'features/second.feature',
+      },
+    ]);
     const text = visibleText(slowestList(section));
-    expect(text).toContain('Failing scenario');
-    expect(text).toContain('Second scenario');
-    expect(text.indexOf('Failing scenario')).toBeLessThan(
-      text.indexOf('Second scenario'),
-    );
+    expect(text.match(/Second scenario/g)).toHaveLength(2);
+    expect(text).not.toContain('Failing scenario');
+    expect(text).not.toContain('Attach a screenshot');
   });
 
   it('sits after the incident and baseline panels and before triage', async () => {
