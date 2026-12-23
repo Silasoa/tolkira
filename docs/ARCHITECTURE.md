@@ -1251,8 +1251,11 @@ Test names, metadata, file names and attachments are untrusted input.
   findings, not CodeQL/B-097 findings. Full paths and dispositions are in
   `SECURITY.md`, `docs/BACKLOG.md` (B-073/B-097) and
   `openspec/changes/ci-gate-agent-model/s23-evidence.md`.
-  `test/workflow-config.test.ts` scans every workflow for
-  pins, checkout credentials, permissions and approved secret/token scopes; the
+  `test/workflow-config.test.ts` with `test/workflow-config-helpers.ts` scans
+  every workflow for pins, checkout credentials, permissions and approved
+  secret/token scopes; release job boundaries live in
+  `test/release-workflow.test.ts` and the Scorecard contract in
+  `test/scorecard-workflow.test.ts` (folded out in S20 per the S11 trigger); the
   CI `workflows` job runs actionlint 1.7.12 and zizmor 1.33.1.
 - OpenSSF Scorecard: `.github/workflows/scorecard.yml` runs on push to `main`
   and `workflow_dispatch` only (upstream-experimental for publishing; dispatch
@@ -1285,18 +1288,40 @@ Test names, metadata, file names and attachments are untrusted input.
 - Release integrity: the non-privileged `package` job packs once, smokes that
   tarball, records its SHA-256, uploads the tarball plus digest as
   `tolkira-release` and uploads the SBOM; it runs with `contents: read` and has
-  no npm token or OIDC. The token-bearing `publish` job downloads that artifact,
-  verifies the tarball against the package job's digest output immediately
-  before `npm stage publish` and stages that exact file with provenance. It has
-  no project checkout or dependency install (`npm ci`) and no build, pack or
-  SBOM step, and it waits on the `release` environment before it can use the
-  token. An active `release-tags` ruleset
+  no npm token or OIDC. A separate non-build `attest` job after `package`
+  (`needs: package`) runs with only `contents: read`, job-scoped
+  `id-token: write` and `attestations: write` (no `artifact-metadata: write`;
+  that scope is only needed for registry storage records with
+  `push-to-registry`, which is not set) and has no checkout, `npm ci`, build,
+  pack, package check, smoke, SBOM generation, secrets or `NPM_TOKEN`. It
+  downloads the same-run `tolkira-release` and `tolkira-sbom` artifacts with
+  pinned `actions/download-artifact` v8.0.2, verifies the tarball against the
+  `package` job's digest output with `sha256sum -c -`, runs pinned
+  `actions/attest` v4.2.2 twice with `subject-path` only for per-asset
+  provenance (tarball and CycloneDX SBOM), copies each `bundle-path` output to
+  `tolkira-<version>.tgz.sigstore.json` and
+  `tolkira-sbom.cdx.json.sigstore.json`, and uploads both as
+  `tolkira-provenance` (`if-no-files-found: error`, 14-day retention). The
+  token-bearing `publish` job needs both `package` and `attest`, downloads that
+  release artifact, verifies the tarball against the package job's digest
+  output immediately before `npm stage publish` and stages that exact file
+  with provenance. It has no project checkout or dependency install (`npm ci`)
+  and no build, pack or SBOM step, keeps only `contents: read`,
+  `id-token: write` and `NPM_TOKEN`, and waits on the `release` environment
+  before it can use the token. An active `release-tags` ruleset
   blocks deleting or moving a `v*` tag, so a bad release needs a new patch
   version; runs for one tag queue instead of cancelling. npm 12.2.3 is pinned in
   both jobs, and no step packs a second tarball. The tag-on-main guard resolves
   `refs/heads/main` explicitly. The SBOM comes from the lockfile production tree
   (`npm sbom --sbom-format cyclonedx --omit=dev --package-lock-only`) and does
-  not cover bundled code (B-075).
+  not cover bundled code (B-075). The workflow never creates a GitHub Release;
+  after explicit per-version approval the maintainer downloads
+  `tolkira-provenance` and attaches the checked tarball, `.sha256`, SBOM and
+  both `.sigstore.json` bundles, verifies online or offline with
+  `gh attestation verify`, and attaches assets before publishing when
+  immutable releases are enabled (not yet enabled; enablement was user-approved
+  for S20 only after release-workflow asset-before-publish ordering/read-back
+  verification and applies only to new releases).
 - Dev-only exact pins: oxlint 1.94.0, oxlint-tsgolint 7.0.2008, Oxfmt 0.80.0,
   vitest 5.1.1, @vitest/coverage-v8 5.1.1, knip 6.48.0, publint 0.3.25,
   @arethetypeswrong/cli 0.18.5 and tsdown 0.23.11 (development Node floor

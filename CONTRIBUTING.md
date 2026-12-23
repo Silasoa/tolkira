@@ -93,7 +93,9 @@ CodeQL/B-097 findings. Dispositions and evidence are in
 `openspec/changes/ci-gate-agent-model/s23-evidence.md`.
 `test/workflow-config.test.ts` scans every YAML workflow for 40-hex action pins
 with version comments, checkout `persist-credentials: false`, least-privilege
-permissions and approved secret/token scopes. Default setup and advanced
+permissions and approved secret/token scopes; release job boundaries are
+pinned in `test/release-workflow.test.ts` and the Scorecard contract in
+`test/scorecard-workflow.test.ts`. Default setup and advanced
 configuration cannot coexist; if default setup is ever re-enabled, a
 repository owner must disable it in **Settings > Security and quality >
 Advanced Security > CodeQL analysis** (**Switch to advanced** then **Disable
@@ -181,8 +183,8 @@ the changelog only.
 
 A release stages the tarball that passed the gate. The workflow is the release
 path; a manual `npm publish` also runs the package check through
-`prepublishOnly`, but it does not run the workflow's signature, digest or SBOM
-steps.
+`prepublishOnly`, but it does not run the workflow's signature, digest, SBOM or
+release-asset attestation steps.
 
 1. Create the `v<version>` tag on a green `main` commit whose `package.json`
    version matches the tag; the release workflow runs the Linux and macOS gates
@@ -200,17 +202,52 @@ steps.
    the fixed `tolkira-sbom.cdx.json`, and uploads it as `tolkira-sbom`; the
    upload fails if the file is missing. The SBOM covers the external runtime
    dependency tree from the lockfile and does not cover bundled code (B-075).
-4. The run pauses on the `release` environment. The maintainer approves the
+4. The separate non-build `attest` job waits on `package` and runs with only
+   `contents: read`, job-scoped `id-token: write` and `attestations: write`
+   (no `artifact-metadata: write`; that scope is only needed for registry
+   storage records with `push-to-registry`, which this workflow does not use).
+   It has no checkout, `npm ci`, build, pack, package check, smoke, SBOM
+   generation, secrets or `NPM_TOKEN`. It downloads the same-run
+   `tolkira-release` and `tolkira-sbom` artifacts, verifies the tarball against
+   the `package` job's SHA-256 output, then runs pinned `actions/attest`
+   v4.2.2 twice with `subject-path` only (tarball and SBOM) for per-asset
+   provenance. Both `bundle-path` outputs are copied to
+   `tolkira-<version>.tgz.sigstore.json` and
+   `tolkira-sbom.cdx.json.sigstore.json` and uploaded as `tolkira-provenance`
+   (14-day retention; missing bundles fail the upload).
+5. The run pauses on the `release` environment. The maintainer approves the
    deployment in the run's deployment review (the run page, Review deployments,
    environment `release`); only then does the `publish` job start and receive
-   `NPM_TOKEN`. That job has no project checkout and no build: it downloads
+   `NPM_TOKEN`. `publish` needs both `package` and `attest`, so staging waits
+   on attestation. That job has no project checkout and no build: it downloads
    `tolkira-release`, verifies the tarball against the digest the `package` job
    reported and stages that exact file. No step packs a second tarball. The
-   `tolkira-release` artifact expires after 14 days, so a later approval needs a
-   fresh tag run.
-5. Approve or reject the staged package with the maintainer's 2FA.
-6. After approval, confirm `npm view tolkira@<version> version`, create the
-   GitHub Release and attach the `tolkira-sbom` artifact.
+   `tolkira-release` artifact expires after 14 days, so a later approval needs
+   a fresh tag run.
+6. Approve or reject the staged package with the maintainer's 2FA.
+7. After approval, confirm `npm view tolkira@<version> version`. Download the
+   `tolkira-provenance` artifact from the release run and create the GitHub
+   Release manually; the workflow never creates or modifies a GitHub Release.
+   Attach the checked `tolkira-<version>.tgz`, `tolkira-<version>.sha256`,
+   `tolkira-sbom.cdx.json`, `tolkira-<version>.tgz.sigstore.json` and
+   `tolkira-sbom.cdx.json.sigstore.json` to the draft release before
+   publishing it. With GitHub immutable releases enabled (new releases only;
+   enablement is recorded separately after release-workflow
+   asset-before-publish verification), published assets cannot be changed, so
+   attach and check every asset first.
+8. Verify the published assets online:
+   `gh attestation verify tolkira-<version>.tgz --repo Silasoa/tolkira` and
+   `gh attestation verify tolkira-sbom.cdx.json --repo Silasoa/tolkira`.
+   Offline, use the attached bundles:
+   `gh attestation verify tolkira-<version>.tgz --repo Silasoa/tolkira --bundle tolkira-<version>.tgz.sigstore.json`
+   and
+   `gh attestation verify tolkira-sbom.cdx.json --repo Silasoa/tolkira --bundle tolkira-sbom.cdx.json.sigstore.json`.
+   Live verification happens only after explicit per-version approval and
+   manual release; never tag or create a release early to test it. The
+   `.sigstore.json` suffix matches GitHub's signed-asset extension list, while
+   Scorecard's Signed-Releases probe looks for `.intoto.jsonl`, so that
+   Scorecard check improves gradually over the last five releases; older
+   releases are not retroactively signed.
 
 Runs for one tag queue instead of cancelling, so two runs never stage at once.
 A bad release needs a new patch version: the tag cannot be moved or deleted, so

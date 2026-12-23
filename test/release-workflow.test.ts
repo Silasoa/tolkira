@@ -466,10 +466,10 @@ describe('release job graph', () => {
 });
 
 describe('release publish job', () => {
-  it('starts only after the package job', async () => {
+  it('starts only after the package and attest jobs', async () => {
     const publish = job(await workflowJobs(), 'publish');
 
-    expect(needsOf(publish)).toEqual(['package']);
+    expect(needsOf(publish)).toEqual(['package', 'attest']);
     expect(publish).not.toContain('continue-on-error');
     expect(activeCommands(publish)).not.toContain('|| true');
   });

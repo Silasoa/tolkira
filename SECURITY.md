@@ -234,3 +234,48 @@ Branch-Protection is expected to be reported while `main` remains unprotected:
 the only ruleset here is `release-tags`, and this workflow changes no
 branch-protection or ruleset setting. That is a repository-setting observation,
 not a code defect, and it is not suppressed.
+
+## Release asset attestation and provenance
+
+The release workflow (`.github/workflows/release.yml`) attests the checked
+release tarball and CycloneDX SBOM with Sigstore build provenance in a separate
+non-build `attest` job that waits on `package` (`needs: package`). The job runs
+with only `contents: read`, job-scoped `id-token: write` and
+`attestations: write`; `artifact-metadata: write` is not granted because the
+attestation does not use registry storage records (`push-to-registry` is not
+set). It has no checkout, `npm ci`, build, pack, package check, smoke, SBOM
+generation, release step, secrets or `NPM_TOKEN`. It downloads the same-run
+`tolkira-release` and `tolkira-sbom` artifacts with pinned
+`actions/download-artifact` v8.0.2, verifies the tarball against the `package`
+job's SHA-256 output with `sha256sum -c -`, then runs pinned `actions/attest`
+v4.2.2 (`1e69f48acb82d1966a394da916b4c1698aa569d6`) twice with `subject-path`
+only (tarball and SBOM; no `sbom-path` or predicate inputs) for per-asset
+provenance. Each step's `bundle-path` output is copied to
+`tolkira-<version>.tgz.sigstore.json` and
+`tolkira-sbom.cdx.json.sigstore.json`, and both are uploaded as
+`tolkira-provenance` (pinned `actions/upload-artifact` v7.0.2, 14-day
+retention, `if-no-files-found: error`).
+
+The `publish` job needs both `package` and `attest`, so npm staging waits on
+attestation; it keeps only `contents: read`, `id-token: write` and
+`NPM_TOKEN`, with no checkout, build, pack, package check, smoke or SBOM
+generation. The `package` job stays `contents: read` only.
+
+The workflow does not create a GitHub Release. After explicit per-version
+approval and staging, the maintainer downloads `tolkira-provenance` from the
+release run and manually attaches the checked tarball, `.sha256`, SBOM and both
+`.sigstore.json` bundles to the GitHub Release. Verify online with
+`gh attestation verify tolkira-<version>.tgz --repo Silasoa/tolkira` (and the
+same for `tolkira-sbom.cdx.json`), or offline with
+`--bundle tolkira-<version>.tgz.sigstore.json` or
+`--bundle tolkira-sbom.cdx.json.sigstore.json`. Live verification is a
+post-approval check, never a reason to tag or create a release early.
+
+The `.sigstore.json` bundle suffix matches GitHub's signed-asset extension
+list; Scorecard's Signed-Releases probe looks for `.intoto.jsonl`, so Scorecard
+Signed-Releases improves gradually over the last five releases. Older releases
+(including v0.7 and v0.8) are not retroactively signed. GitHub immutable
+releases are not yet enabled (user-approved 2026-12-22 for enablement only
+after release-workflow asset-before-publish ordering and read-back
+verification, and applies only to new releases published after enabling). When
+enabled, attach all assets to the draft release before publishing it.

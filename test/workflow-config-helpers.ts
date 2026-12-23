@@ -1,3 +1,6 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   LineCounter,
   isAlias,
@@ -11,6 +14,46 @@ import {
   type YAMLMap,
   type YAMLSeq,
 } from 'yaml';
+
+const repoRoot = fileURLToPath(new URL('..', import.meta.url));
+export const workflowsDir = path.join(repoRoot, '.github', 'workflows');
+
+export function readText(relativePath: string): string {
+  return readFileSync(path.join(repoRoot, relativePath), 'utf8');
+}
+
+export function splitLines(text: string): string[] {
+  return text.split(/\r\n|\r|\n/);
+}
+
+export interface WorkflowSource {
+  name: string;
+  relativePath: string;
+  text: string;
+}
+
+export function workflowSources(): WorkflowSource[] {
+  return readdirSync(workflowsDir)
+    .filter((name) => /\.ya?ml$/.test(name))
+    .sort()
+    .map((name) => {
+      const relativePath = `.github/workflows/${name}`;
+      return { name, relativePath, text: readText(relativePath) };
+    });
+}
+
+export function requireWorkflow(name: string): string {
+  const relativePath = `.github/workflows/${name}`;
+  const fullPath = path.join(repoRoot, relativePath);
+  if (!existsSync(fullPath)) {
+    throw new Error(`Missing required workflow ${relativePath}`);
+  }
+  const text = readFileSync(fullPath, 'utf8');
+  if (text.trim() === '') {
+    throw new Error(`Required workflow ${relativePath} is empty`);
+  }
+  return text;
+}
 
 export type WorkflowRule =
   | 'action-pin'
@@ -1102,8 +1145,22 @@ export function isApprovedWrite(
   const name = fileNameOf(file);
   if (key === 'id-token') {
     if (name === 'release.yml' && job.id === 'publish') return true;
+    if (
+      name === 'release.yml' &&
+      job.id === 'attest' &&
+      hasPinnedAction(job, 'actions/attest')
+    ) {
+      return true;
+    }
     return (
       name === 'scorecard.yml' && hasPinnedAction(job, 'ossf/scorecard-action')
+    );
+  }
+  if (key === 'attestations') {
+    return (
+      name === 'release.yml' &&
+      job.id === 'attest' &&
+      hasPinnedAction(job, 'actions/attest')
     );
   }
   if (key === 'security-events') {
