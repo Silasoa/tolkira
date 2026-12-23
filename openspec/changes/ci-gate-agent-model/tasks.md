@@ -3702,9 +3702,10 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   past-test update (NOT a forbidden past-test edit/weakening): update
   `test/summary-details.test.ts:1642` in 29.1 from
   `expect(model.environment?.ci?.url).toBe('javascript:alert(1)')` to expect
-  the unsafe URL omitted/rejected (`model.environment?.ci?.url` `undefined`
-  and `model.environment` not to have property `ci` because the frozen first
-  CI block's safe subset is empty), while keeping its assertions that the
+  the unsafe URL omitted/rejected (`model.environment?.ci?.url` `undefined`;
+  do NOT assert that `model.environment` lacks property `ci`, because the
+  fixture's `git.remote` survives as internal model `ci` while summary `ci`
+  is omitted), while keeping its assertions that the
   first CI block still freezes/wins and `Second CI` and `second.example.com`
   never leak (`:1638-1639`, `:1643`). This intentional expected-value change
   fails Red before the model fix.
@@ -3817,8 +3818,9 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   and `escapeHtml`; `safeHttpUrl` in `src/render/format.ts` unchanged;
   `CLIENT_SCRIPT` and `REPORT_CSS` unchanged and verified byte-identical.
   This makes the updated `test/summary-details.test.ts:1642` pass with the
-  URL omitted/`undefined` and first CI block `ci` omitted (empty safe
-  subset), first block still frozen and no `Second CI` leak.
+  URL omitted/`undefined` while model `ci` remains present with `remote`
+  (summary `ci` stays omitted), first block still frozen and no `Second CI`
+  leak.
   (b) add `definitionSourceOf` export in `src/report/index-run.ts`
   (`displayUri(uri)` once + `:${line}` only for `positiveInteger(line)`
   (`Number.isSafeInteger(line) && line > 0`), else bare `display` or

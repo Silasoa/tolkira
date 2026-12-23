@@ -77,7 +77,7 @@ product shape is:
   CodeQL dispositions recorded through `726faed` leaving 0 CodeQL and 10
   Scorecard alerts open), so only post-approval live verification (21.5) remains
   open in S20. S28 (pre-tag release-candidate hardening and ledger closure, user
-  scope approval 2026-12-23, §6.11/tasks §29) runs before any 0.9.0 tag request.
+  scope approval 2026-12-23, S28 section/tasks section 29) runs before any 0.9.0 tag request. S28 awaits focused PIR/DXR blind reviews and maintainer S28 spec approval before any production code.
   PIR and
   DXR blind reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22
   (contract 4d53117, clarifications aad9f9d). On 2026-12-22 a user report
@@ -179,8 +179,8 @@ only), `test/fixtures/build/parity.json`, `test/report-surfaces.test.ts`
 `ignore` test), `test/summary-details.test.ts` (explicitly line ~1642: change
 the existing `expect(model.environment?.ci?.url).toBe('javascript:alert(1)')`
 expectation intentionally to expect the unsafe URL omitted/rejected —
-`ci.url` `undefined` and `ci` omitted because the frozen first CI block's
-safe subset is empty — while asserting the first CI block still
+`ci.url` `undefined` (the model `ci` object stays because its internal
+`remote` field survives, while summary `ci` is omitted) — while asserting the first CI block still
 freezes/wins and `Second CI`/`second.example.com` never leak; this is an
 explicitly listed contract update, NOT a forbidden past-test edit), plus
 focused new/updated S28 unit tests (`legacy`, `render-markdown`/model/CI
@@ -3021,8 +3021,15 @@ spec.
      in the same `!ciFrozen && hasRawCiFields(...)` freeze branch as
      `firstCi`) and pass it to `reportCiFrom(fields, rawUrl)`; inside
      `reportCiFrom`, compute `const url = safeCiUrl(rawUrl)` and set
-     `result.url` only when defined (instead of `fields.url`). When the safe
-     subset becomes empty, `reportCiFrom` already returns `undefined`.
+     `result.url` only when defined (instead of `fields.url`); pass the RAW url
+     captured at freeze time (never `fields.url`, which was already passed
+     through `displayUri`/`sanitizeMetadataText` and could mask embedded raw
+     control characters). `reportCiFrom` returns `undefined` only when the
+     safe result object is empty; because `fields.remote` also populates it,
+     model `ci` can remain `{ remote: ... }` with `url` omitted (summary
+     `projectCi` omits `remote` so summary `ci` stays omitted). HTML never
+     exposes raw `remote` or userinfo because `githubCommitUrl` builds only
+     `url.origin` plus repo path.
      `render/ci.ts` `ciNameMarkup` uses model `ci?.url` directly (already safe
      and normalized, `escapeHtml` in `href`) with label `ci?.name || href`; it
      may keep `safeHttpUrl` as defense-in-depth only if credentialed URLs are
@@ -3149,7 +3156,9 @@ spec.
        `(element.type ?? '').toLowerCase()` in `mapLegacy`) is handled by the
        clean `parseLegacyValue` catch below stripping leading `TypeError:`
        so stderr still starts with `Invalid legacy JSON in <source>: ` and
-       contains no `TypeError:` (`test/legacy.test.ts:742` pin stays green).     - Clean catch wrapper: `parseLegacyValue` currently wraps `mapLegacy`
+       contains no `TypeError:` (`test/legacy.test.ts:742` pin stays green).
+
+  - Clean catch wrapper: `parseLegacyValue` currently wraps `mapLegacy`
        errors as `invalidLegacy(source, String(err))`, producing `Invalid
        legacy JSON in <source>: TypeError: ... is not a function` for
        uncaught mapping `TypeError`s. Replace the catch with:
@@ -3333,7 +3342,9 @@ spec.
        change).`, keeping the rest of the bullet body and trigger unchanged). Before
        editing, verify `git grep -n "B-098" -- docs/ test/ src/ openspec/specs/`
        returns 0 hits (scoped paths exclude this change contract, which already
-       names `B-098`). Leave frozen `openspec/changes/archive/**` untouched.     - `B-018` at `:1207`: change to state the shape-validation part is
+       names `B-098`). Leave frozen `openspec/changes/archive/**` untouched.
+
+  - `B-018` at `:1207`: change to state the shape-validation part is
        **targeted in S28 (proposal §3 S28, design S28 section, tasks §29)** with code
        reference `src/input/legacy.ts` `validateStep` once implemented
        (implementer in 29.2/29.3 updates to "Resolved in S28 by `<short SHA>`"

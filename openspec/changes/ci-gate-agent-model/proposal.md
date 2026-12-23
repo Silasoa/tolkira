@@ -890,7 +890,6 @@ None.
   `docs/BACKLOG.md`, `docs/CHANGELOG.md`, `.github/dependabot.yml` and
   workflow-config tests (Dependabot `ignore` structure pin).
   Review set for S28: SCR, CR, DAR, STR, SEC, PCA.
-Review set for S28: SCR, CR, DAR, STR, SEC, PCA.
 - Default output expectations: core new features are opt-in; existing default
   report, summary, email, history and manifest outputs stay byte-identical
   without the new flags/baseline, except the explicitly documented fixes
