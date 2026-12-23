@@ -113,7 +113,7 @@
   "dependencies": {
     "@cucumber/messages": "^35.0.0",
     "fast-xml-parser": "^5.12.1",
-    "markdown-it": "^15.2.0"
+    "markdown-it": "^15.2.1"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.6",

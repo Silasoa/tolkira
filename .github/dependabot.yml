@@ -8,6 +8,11 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: 'playwright'
+        versions: ['>=1.66.0 <2.0.0']
+      - dependency-name: '@playwright/test'
+        versions: ['>=1.66.0 <2.0.0']
     groups:
       dev-dependencies:
         dependency-type: development
