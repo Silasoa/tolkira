@@ -3363,7 +3363,7 @@ Contract addition PASSed focused PIR + DXR re-review on 2026-12-22 (contract
 `5fa3fbd`, fixer `8ca46ff`; PIR and DXR re-review PASS on `8ca46ff`) before
 Red/code.
 
-- [ ] 28.1 TDD-Red: add failing Vitest unit tests (no browser launch in default
+- [x] 28.1 TDD-Red: add failing Vitest unit tests (no browser launch in default
   `npm test`/`npm run check`) importing the pure helpers declared by
   `scripts/visual-gallery.d.mts` (strict TS/NodeNext) for matrix/manifest/
   gallery/compare guards: deterministic matrix covers demo combo, empty-statuses,
@@ -3382,7 +3382,8 @@ Red/code.
   accepted) plus diff statistics helper; missing `dist/cli.js` clear error and
   no auto-build; no runtime/dependency/bundle/check/CI change and packed entries
   stay 100. Record Red failures in `red-run-s27.md`; do not implement
-  production/dev script code.
+  production/dev script code. Red commit: `b510b1d`
+  (`test(s27): add failing visual gallery contract tests (#38)`).
 - [ ] 28.2 Implementer: add `scripts/visual-gallery.mjs` and
   `scripts/visual-gallery.d.mts` using existing Playwright (Chromium default,
   recorded in manifest) and built `dist/cli.js` (clear non-zero error if
@@ -3417,3 +3418,5 @@ Red/code.
   ignored/untracked. Review set: SCR, CR, DAR, STR, SEC (script file output/temp
   handling), PSA (agent workflow doc); PCA advisory for dev-tool runtime cost;
   commit S27 referencing #38.
+  Implementation landed in `s27-evidence.md`; review set pending (SCR, CR, DAR,
+  STR, SEC, PSA; PCA advisory). Keep task 28.2 open until reviews pass.

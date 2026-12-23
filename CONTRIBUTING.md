@@ -65,7 +65,11 @@ committed tree. actionlint runs in the CI `workflows` job with shellcheck on
 `PATH`; if a local actionlint has no shellcheck, install it, because the CI
 job is the authoritative proof. `npm run bench:ansi`
 measures `stripAnsi` on fixed message corpora and fails on the 500 ms production
-budget.
+budget. For report-shell, client or CSS inspection, the local visual-history
+workflow (`npm run build && npm run visual:gallery -- --tag <change>`, optional
+`--compare <prev>`) is documented in
+[`docs/agents/visual-history.md`](docs/agents/visual-history.md); it stays out
+of `npm run check` and CI.
 
 Code scanning uses the committed CodeQL advanced configuration in
 `.github/workflows/codeql.yml` (`javascript-typescript` and `actions`,

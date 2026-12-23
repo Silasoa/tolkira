@@ -33,3 +33,5 @@ Start here for product, architecture, compatibility and agent-facing docs.
 - [Backlog](BACKLOG.md) — open findings and decisions.
 - [Issue and commit workflow](agents/issue-tracker.md) — issue vs backlog,
   labels, templates and commit hygiene.
+- [Visual history](agents/visual-history.md) — local visual gallery, run
+  history and optional Chromium pixel diff.
