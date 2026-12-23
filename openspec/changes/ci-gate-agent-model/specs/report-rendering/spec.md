@@ -218,7 +218,7 @@ The HTML report SHALL use the localized `report.unnamedScenario` label (`(unname
 
 ### Requirement: Incident panel follows active filters
 
-When a shared client-side filter (search, tag, status chips, failed-only preset, combination or URL state) hides the incident row, the report SHALL hide `#incident` with that row and restore it when visible. Server markup, static/no-JS markup and `renderIncident` static markup bytes stay unchanged; unfiltered print keeps the panel visible and expanded, while a filter-hidden panel stays hidden in print; triage/sources/empty-state/live-count/anchors stay consistent. No new catalog keys/scripts; S24 is the first of three 0.9.0 byte changes; baseline change filter (`BASELINE_SCRIPT`) is excluded.
+When a shared client-side filter hides the incident row, the report SHALL hide `#incident` with that row and restore it when visible. Server markup, static/no-JS markup and `renderIncident` static bytes stay unchanged; unfiltered print keeps the panel expanded and visible, while a filter-hidden panel stays hidden in print. Baseline change filter (`BASELINE_SCRIPT`) is excluded.
 
 #### Scenario: Failed status filter hides and restores the panel
 
