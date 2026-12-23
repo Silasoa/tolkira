@@ -11,7 +11,9 @@ only after release-workflow asset-before-publish ordering and read-back
 verification (S22 completed 2026-12-22; S20-A landed and immutable releases
 enabled on 2026-12-23 after ordering/read-back verification — GET
 `{"enabled":true,"enforced_by_owner":false}`, new releases only — and S20-B
-0.9.0 prep completed locally on 2026-12-23; 21.3 and 21.5 remain open). No pending user approval remains open. PIR and DXR blind
+0.9.0 prep completed locally on 2026-12-23, and S20-C task 21.3 completed on
+2026-12-23 with all reviews, host matrix 5/5, audit 8/8 and CI `51439630530` green;
+only 21.5 remains open for post-approval live verification). No pending user approval remains open. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
 4d53117, clarifications aad9f9d); the S24/S25 contract additions PASSed PIR +
 DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). The S26/S27
@@ -90,8 +92,8 @@ dismissed and read back) and immutable-release enablement (pending in S20
 after release-workflow asset-before-publish ordering/read-back verification)
 close the former pending-approval gates. Immutable-release enablement was
 executed on 2026-12-23 after ordering/read-back verification (`enabled: true`,
-new releases only), S20-A and S20-B landed locally on 2026-12-23, and only S20-C
-(21.3) and post-approval live verification (21.5) remain open in S20 (S23 and
+new releases only), S20-A, S20-B and S20-C task 21.3 landed locally on 2026-12-23,
+and only post-approval live verification (21.5) remains open in S20 (S23 and
 S22 completed and verified 2026-12-22).
 
 S24/S25 note (2026-12-22): a user report found that deselecting the `Failed`
@@ -2007,9 +2009,10 @@ on 2026-12-23; applies only to new releases published after enablement, not
 retroactively to existing releases; no retroactive signing). Tag/stage/publish
 still require explicit per-version approval. S20-A (`b33c6c8`/`c6218ca`) and
 immutable-release enablement landed and passed S20-A reviews on 2026-12-23;
-S20-B (21.1/21.2/21.4) prepares 0.9.0 locally on 2026-12-23; 21.3 (packed host
-matrix/pre-release audit/final reviews) and 21.5 (live post-approval
-verification) remain open. S27 local dev tooling (`npm run visual:gallery`,
+S20-B (21.1/21.2/21.4) prepared 0.9.0 locally on 2026-12-23, and 21.3 (packed
+host matrix/pre-release audit/final reviews) completed on `a32fd56` with CI
+`51439630530` success; only 21.5 (live post-approval verification) remains
+open. S27 local dev tooling (`npm run visual:gallery`,
 gitignored `.tmp/visual-history/`, not packed, no CI/gate change) is available
 in the workspace for visual inspection during release prep.
 
@@ -2166,8 +2169,8 @@ in the workspace for visual inspection during release prep.
   `test:e2e` 721 passed/20 skipped across 3 browsers, `package:check` 100
   entries/878,807 B, `npm audit --audit-level=high` 0 vulnerabilities,
   strict OpenSpec validation); full details and SHAs in `s20-evidence.md`.
-  Tasks 21.3 and 21.5 remain unchecked.
-- [ ] 21.3 Run the full five-row `docs/DROP-IN-VALIDATION.md` matrix on the
+  Task 21.3 is completed below; only 21.5 remains open (post-approval only).
+- [x] 21.3 Run the full five-row `docs/DROP-IN-VALIDATION.md` matrix on the
   packed 0.9.0 tarball with recorded host pins/results; run pre-release audit
   (identities, secret-scan categories, `gh api` alerts including read-only
   CodeQL alert state re-check, `gh secret list`,
@@ -2177,25 +2180,59 @@ in the workspace for visual inspection during release prep.
   the final agent snippet/release notes; record gate evidence. Prepare release
   locally but **do not tag, stage or publish** until the user explicitly
   approves 0.9.0; then coordinator archives/updates specs after user approval.
-  Progress (2026-12-23, S20-C; stays `[ ]` until coordinator verifies final
-  re-reviews and CI): packed-tarball five-row host matrix on `881a3fa` ALL 5
-  ROWS PASS (`s20-host-evidence.md`); pre-release audit ALL 8 ITEMS PASS
-  (`s20-audit-evidence.md`); local gate previously green (hygiene, `check`,
-  `package:check` 100 entries, `test:e2e` 721 passed/20 skipped on `881a3fa`)
-  and CI run `51435711222` on `0164f68` (test-only #87 helper fix on top of
-  `881a3fa`) completed `success` (CodeQL run `51435711274` also `success`).
-  S20-C docs/snippet changes re-verified locally with `npm run hygiene`,
-  `npm run check`, `npm run package:check` (100 entries) and OpenSpec strict
-  validation. CodeQL #87 verified `state: fixed` at `2026-12-23T20:56:02Z`
-  (fixed in test code by `b51099a`, not dismissed). Current open alerts at
-  `2026-12-23T21:07:42Z`: 24 = 14 CodeQL + 10 Scorecard. Pending before tick:
-  coordinator's post-push MKT re-review (after `docs/research/**` market figure
-  scrub), PSA re-review (after `AGENT-SNIPPET.md` update), green CI on pushed
-  HEAD, and the user's explicit disposition of the 12 golden-fixture alerts
-  (#88–#91, #93, #94, #96–#101) and stale #3/#6 (user cards pending at time of
-  edit; none approved or dismissed). The 10 Scorecard alerts remain expected
-  open with `main` unprotected. Never tag, stage, publish or release without
-  explicit 0.9.0 approval (21.5).
+  Done (2026-12-23, S20-C): local release preparation complete and verified on
+  candidate `a32fd568c22f406ac9eafe8a1d9a768a07115a52`; release 21.5 and the
+  maintainer release decision remain explicitly gated on per-version user
+  approval of 0.9.0.
+  - Packed-tarball five-row host matrix on `881a3fa` ALL 5 ROWS PASS
+    (`s20-host-evidence.md`; npm 12.2.3 pack `878,807 B` / 100 entries, SHA-256
+    `e9ae455f…`, shim sidecar JSON-deep-equal except one trailing LF, browser
+    20/20, PDF A4/Letter/header/page numbers, email caps/snippets, `--details`,
+    `--fail-on` exit 3/0/2, `--baseline` verified; host suites/Maven/Docker not
+    re-invoked, pinned 0.8.0 host artifacts reused, Chromium-on-Windows scope).
+  - Final-candidate tarball parity (`s20-host-evidence.md` section 10):
+    re-packed from clean `git archive a32fd56` export with npm 12.2.3 (also
+    `npm run package:check` green: 100 entries, publint `--strict`, attw pass):
+    `879,878 B` (+1,071 B), SHA-256
+    `3260c0365e6d1747db680a3784c843604854ed03cdeb0386a74ccb5ddbf5426d`; only
+    5 packed docs differ from the `881a3fa` matrix tarball (`SECURITY.md`,
+    `docs/AGENT-INTERFACE.md`, `docs/AGENT-SNIPPET.md`, `docs/EMAIL.md`,
+    `docs/LIMITATIONS.md`), all 81 `dist/` files byte-identical. Note: a tag on
+    the final bookkeeping commit will pack its then-current packed docs; the CI
+    `package` job's digest is the authoritative signed/staged artifact.
+  - Pre-release audit ALL 8 ITEMS PASS (`s20-audit-evidence.md`): identities
+    clean, 0 token/private-key/private-email hits across tree and history,
+    0 open secret-scanning alerts with push protection enabled, repo secrets
+    names `NPM_TOKEN` only (release environment has 0 environment secrets),
+    npm maintainer expected project account, screenshot/release-note hygiene
+    clean, 100-entry allowlist clean. Recommended 122-word GitHub Release body
+    (4 highlights + Breaking migration note + CHANGELOG link) recorded in
+    `s20-audit-evidence.md` for manual use after approval.
+  - Gate and CI: local `npm run hygiene`, `npm run check` (191 files, 4,027
+    passed / 64 skipped), `npm run package:check`, `npm run format:check` and
+    `openspec validate ci-gate-agent-model --strict` green; full e2e 721 passed
+    / 20 skipped on `881a3fa` (no runtime/`dist` byte change after `881a3fa`).
+    GitHub CI on `a32fd56` run `51439630530` completed `success` with all nine
+    jobs `success` (`hygiene`, `workflows` actionlint/zizmor/shellcheck, `check`
+    22/24/26, `check-windows`, `e2e` Linux, `e2e-macos` including the Option-Tab
+    WebKit fix `7436554`, `package`); CodeQL run `51439630413` `success`;
+    Scorecard run `51439630313` `success`.
+  - Final reviews all PASS on committed candidate blobs: SCR, CR (byte-identity
+    blocker fixed in `048f9d0` and re-review PASS), DAR (plus alert/doc check
+    PASS), SEC security sign-off (plus doc check PASS), STR, MKT (research
+    market-figure scrub `291497e` re-review PASS) and PSA (snippet baseline
+    caveat and `--playwright-group-by`/`--slowest` re-review PASS).
+  - CodeQL state: #87 verified `state: fixed` at `2026-12-23T20:56:02Z` (fixed in
+    test code by `b51099a`, not dismissed via API). Open code-scanning alerts
+    after `a32fd56` CodeQL run `51439630413`: 24 = 14 CodeQL + 10 Scorecard.
+    The remaining 14 CodeQL alerts (`#3`/`#6` stale disabled default-setup
+    instances and 12 regenerated golden-fixture numbers `#88–#91`, `#93`,
+    `#94`, `#96–#101`) are documented in `SECURITY.md`, `docs/CHANGELOG.md` and
+    B-073 and await the user's explicit disposition card answer before any tag
+    (no dismissal without user approval). The 10 Scorecard alerts remain
+    expected open with `main` unprotected.
+  - Only 21.5 remains open (strictly post-approval after explicit user 0.9.0
+    approval).
 - [x] 21.4 Add release asset attestation/signing workflow (D11): separate
   non-build `attest` job after `package` in the release workflow (no checkout,
   `npm ci`, build, pack, `NPM_TOKEN` or secrets; downloads same-run
