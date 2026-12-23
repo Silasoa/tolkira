@@ -3681,7 +3681,7 @@ and the Dependabot Playwright `ignore` rules). One implementer and one
 TDD-Red worker per slice; disjoint ownership from 21.5 (`gh`/release work).
 Review set: SCR, CR, DAR, STR, SEC, PCA.
 
-- [ ] 29.1 TDD-Red: after focused PIR/DXR and user spec approval, write
+- [x] 29.1 TDD-Red: after focused PIR/DXR and user spec approval, write
   failing tests only (no production code, no dependency bump yet) covering:
   (a) HTML `ci.url` `safeCiUrl` parity with `--details` summary: Messages
   `meta.ci.url` cases in `http:`/`https:` safe URLs, `https://user:pass@...`,
@@ -3801,6 +3801,11 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   29.4 gate.
   Record exact failing test names and counts in `red-run-s28.md` and commit
   Red separately (`test(s28): add failing pre-tag hardening tests (#38)`).
+  Done (2026-12-24): Red recorded in `red-run-s28.md` (94 failed / 259 passed /
+  0 skipped of 353 targeted tests: 91 new acceptance/pin failures including
+  Dependabot, 3 intentional pre-existing pin failures, 32 new guards passing,
+  existing `legacy.test.ts` 44/44 and S22 property tests 9/9 green; commit SHA
+  filled by coordinator from the local Red commit).
 
 - [ ] 29.2 Implementer (code, dependency, report/parity pins, docs): make all
   29.1 tests green without weakening, deleting or skipping them (including

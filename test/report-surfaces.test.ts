@@ -49,7 +49,7 @@ describe('unchanged public surface and dependencies', () => {
     expect(pkg.dependencies).toEqual({
       '@cucumber/messages': '^35.0.0',
       'fast-xml-parser': '^5.12.1',
-      'markdown-it': '^15.2.0',
+      'markdown-it': '^15.2.1',
     });
     expect(pkg.peerDependencies).toEqual({ 'playwright-core': '^1.65.0' });
     expect(pkg.peerDependenciesMeta).toEqual({

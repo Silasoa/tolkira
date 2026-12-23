@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import {
   actionNames,
   actionUses,
@@ -264,6 +265,63 @@ describe('dependabot', () => {
     for (const entry of entries) {
       expect(entry).toContain('cooldown:');
       expect(entry).toMatch(/default-days:\s*7\b/);
+    }
+  });
+
+  it('ignores Playwright >=1.66.0 <2.0.0 updates for playwright and @playwright/test only (S28)', () => {
+    const parsed = parse(dependabot) as {
+      updates?: Array<{
+        'package-ecosystem'?: string;
+        ignore?: Array<{ 'dependency-name'?: string; versions?: string[] }>;
+      }>;
+    };
+    const npmEntry = parsed.updates?.find(
+      (entry) => entry['package-ecosystem'] === 'npm',
+    );
+    const actionsEntry = parsed.updates?.find(
+      (entry) => entry['package-ecosystem'] === 'github-actions',
+    );
+    expect(npmEntry).toBeDefined();
+    expect(actionsEntry).toBeDefined();
+
+    const ignore = npmEntry?.ignore ?? [];
+    const byName = new Map(
+      ignore.map((entry) => [entry['dependency-name'], entry]),
+    );
+    const playwrightNames = ['playwright', '@playwright/test'];
+    for (const name of playwrightNames) {
+      const rule = byName.get(name);
+      expect(rule, `ignore rule for ${name}`).toBeDefined();
+      expect(rule?.versions).toEqual(['>=1.66.0 <2.0.0']);
+    }
+    expect(byName.has('playwright-core')).toBe(false);
+    expect(ignore).toHaveLength(2);
+    expect(byName.size).toBe(2);
+
+    const actionsIgnores = actionsEntry?.ignore ?? [];
+    expect(
+      actionsIgnores.filter((entry) =>
+        entry['dependency-name']?.includes('playwright'),
+      ),
+    ).toEqual([]);
+  });
+
+  it('keeps Playwright manifest ranges and lockfile 1.65.x versions unchanged (guard)', () => {
+    const pkg = JSON.parse(readText('package.json')) as {
+      devDependencies?: Record<string, string>;
+      peerDependencies?: Record<string, string>;
+    };
+    const lock = JSON.parse(readText('package-lock.json')) as {
+      packages: Record<string, { version?: string }>;
+    };
+
+    expect(pkg.devDependencies?.playwright).toBe('^1.65.0');
+    expect(pkg.devDependencies?.['@playwright/test']).toBe('^1.64.1');
+    expect(pkg.peerDependencies?.['playwright-core']).toBe('^1.65.0');
+    for (const name of ['playwright', '@playwright/test', 'playwright-core']) {
+      expect(lock.packages[`node_modules/${name}`]?.version).toMatch(
+        /^1\.65\./,
+      );
     }
   });
 });

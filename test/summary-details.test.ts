@@ -1639,7 +1639,7 @@ describe('environment, CI metadata and timestamps', () => {
     expect(serialized).not.toContain('second.example.com');
 
     const model = buildReportModel(await loadEnvelopes(file));
-    expect(model.environment?.ci?.url).toBe('javascript:alert(1)');
+    expect(model.environment?.ci?.url).toBeUndefined();
     expect(JSON.stringify(model.environment)).not.toContain('Second CI');
   });
 
