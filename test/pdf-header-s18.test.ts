@@ -90,8 +90,19 @@ function asTemplate(value: unknown): string {
 }
 
 function templateText(template: unknown): string {
-  return asTemplate(template)
-    .replaceAll(/<[^>]*>/g, '')
+  const raw = asTemplate(template);
+  let stripped = '';
+  for (let index = 0; index < raw.length; index += 1) {
+    if (raw[index] === '<') {
+      const end = raw.indexOf('>', index + 1);
+      if (end !== -1) {
+        index = end;
+        continue;
+      }
+    }
+    stripped += raw[index];
+  }
+  return stripped
     .replaceAll(/&#x27;|&apos;/gi, '&#39;')
     .replaceAll(/&#x22;/gi, '&quot;')
     .trim();
@@ -127,6 +138,14 @@ beforeEach(() => {
 });
 
 describe('S18 PDF header and page numbers API', () => {
+  it('strips span wrappers in templateText and keeps escaped markup text', () => {
+    expect(
+      templateText(
+        '<span style="font-size:8px">Nightly &lt;Checkout&gt;</span>',
+      ),
+    ).toBe('Nightly &lt;Checkout&gt;');
+  });
+
   it('declares header?: boolean, pageNumbers?: boolean and title?: string on PdfOptions', async () => {
     const source = await readFile(
       new URL('../src/pdf.ts', import.meta.url),
