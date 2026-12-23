@@ -518,3 +518,6 @@ Windows, Node v26.15.1, npm 10.8.2):
   `.sigstore.json` bundles) attached before publish on immutable release,
   and run/report `gh attestation verify` online and `--bundle` offline for
   both tarball and SBOM. Never create a tag or release early to test it.
+
+- CodeQL alert #87 (`js/incomplete-multi-character-sanitization` on `test/pdf-header-s18.test.ts`): fixed in test commit `b51099a` (`b51099a8481a58ac6a2f9cd1434fedfde28dbc1a`) by replacing the tag-strip regex in `templateText` with an exact linear `<`..`>` scan; all template text/entity assertions unchanged. No dismissal via API.
+
