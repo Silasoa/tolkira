@@ -1,6 +1,6 @@
 {
   "name": "tolkira",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Self-contained offline HTML reports for Cucumber legacy JSON, Messages, JUnit XML and Playwright JSON, with a cucumber-html-reporter migration path and a stable JSON summary for CI and AI agents.",
   "type": "module",
   "license": "MIT",

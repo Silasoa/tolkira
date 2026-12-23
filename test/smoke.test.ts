@@ -4,6 +4,6 @@ import { phase, version } from '../src/index.js';
 describe('scaffold', () => {
   it('exposes the package phase and version', () => {
     expect(phase).toBe('development');
-    expect(version).toBe('0.8.0');
+    expect(version).toBe('0.9.0');
   });
 });

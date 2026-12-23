@@ -87,10 +87,20 @@ dynamic instance from `d712cdc`; neither was dismissed. S23 fixed #7–#23, #34
 and follow-up #48–#50; the 12 user-approved golden-fixture alerts
 #24–#33/#35–#36 were dismissed as `used in tests` with the recorded comment
 after post-push verification; #2/#4/#5 remain dismissed test-only and #1 was
-fixed by S7 (verified fixed 2026-12-20). The separate 11 open Scorecard
-code-scanning alerts #37–#47 come from Scorecard SARIF uploads and are not
-CodeQL/B-097 findings. Dispositions and evidence are in
-`openspec/changes/ci-gate-agent-model/s23-evidence.md`.
+fixed by S7 (verified fixed 2026-12-20). That is the 2026-12-22 S23 snapshot. A
+read-only API re-check on 2026-12-23 (S20-B) found **15 open CodeQL alerts**:
+stale disabled default-setup #3/#6, **twelve new golden-fixture alert numbers**
+(#88–#91, #93, #94, #96–#101; `js/use-before-declaration` ×4,
+`js/useless-assignment-to-local` ×6, `js/automatic-semicolon-insertion` ×2) on
+`test/fixtures/render-golden/minimal.html` and `attachments-presentation.html`
+after S24–S26 byte changes (not covered by the earlier 12-alert dismissal
+approval and not dismissed), and high-severity #87
+(`js/incomplete-multi-character-sanitization`) on test helper
+`test/pdf-header-s18.test.ts:94`. Ten separate Scorecard alerts are open
+(#37–#43, #45–#47; FuzzingID #44 is now `state: fixed` after S22 `fast-check`
+tests). Full current inventory and dispositions: `SECURITY.md`,
+`docs/BACKLOG.md` (B-073) and `openspec/changes/ci-gate-agent-model/s20-evidence.md`
+(S23 dispositions remain in `s23-evidence.md`).
 `test/workflow-config.test.ts` scans every YAML workflow for 40-hex action pins
 with version comments, checkout `persist-credentials: false`, least-privilege
 permissions and approved secret/token scopes; release job boundaries are
@@ -231,10 +241,12 @@ release-asset attestation steps.
    Attach the checked `tolkira-<version>.tgz`, `tolkira-<version>.sha256`,
    `tolkira-sbom.cdx.json`, `tolkira-<version>.tgz.sigstore.json` and
    `tolkira-sbom.cdx.json.sigstore.json` to the draft release before
-   publishing it. With GitHub immutable releases enabled (new releases only;
-   enablement is recorded separately after release-workflow
-   asset-before-publish verification), published assets cannot be changed, so
-   attach and check every asset first.
+   publishing it. GitHub immutable releases were enabled on 2026-12-23 after
+   asset-before-publish ordering and read-back verification (`enabled: true`,
+   `enforced_by_owner: false`); enablement applies only to releases published
+   after enablement, not retroactively to existing releases. Published
+   immutable-release assets cannot be changed, so attach and check every asset
+   first. Live post-approval verification is task 21.5.
 8. Verify the published assets online:
    `gh attestation verify tolkira-<version>.tgz --repo Silasoa/tolkira` and
    `gh attestation verify tolkira-sbom.cdx.json --repo Silasoa/tolkira`.
@@ -244,10 +256,14 @@ release-asset attestation steps.
    `gh attestation verify tolkira-sbom.cdx.json --repo Silasoa/tolkira --bundle tolkira-sbom.cdx.json.sigstore.json`.
    Live verification happens only after explicit per-version approval and
    manual release; never tag or create a release early to test it. The
-   `.sigstore.json` suffix matches GitHub's signed-asset extension list, while
-   Scorecard's Signed-Releases probe looks for `.intoto.jsonl`, so that
-   Scorecard check improves gradually over the last five releases; older
-   releases are not retroactively signed.
+   `.sigstore.json` suffix matches Scorecard's `releasesAreSigned` probe
+   (`signatureExtensions` in `probes/releasesAreSigned/impl.go` includes
+   `.sigstore.json`), whereas Scorecard's `releasesHaveProvenance` probe looks
+   for `.intoto.jsonl`. Scorecard `Signed-Releases` scores over the last five
+   releases with assets (and immutable releases score like provenance), so its
+   score still improves gradually over the last five releases as newer
+   releases displace older unsigned ones; older releases are not retroactively
+   signed.
 
 Runs for one tag queue instead of cancelling, so two runs never stage at once.
 A bad release needs a new patch version: the tag cannot be moved or deleted, so

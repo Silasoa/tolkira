@@ -1227,7 +1227,8 @@ Test names, metadata, file names and attachments are untrusted input.
   top-level `contents: read`, job `contents: read`/`security-events: write`/
   `actions: read`, no secrets or `id-token`, and verified SHA pins
   (`actions/checkout` v7.0.1, `github/codeql-action` v4.39.7). The weekly
-  schedule is the recorded B-073 override (S20 updates B-073); alerts appear
+  schedule is the recorded B-073 override (kept as the only weekly job beyond
+  Dependabot's existing weekly schedule); alerts appear
   under **Security > Code scanning**. GitHub default setup is a repository
   setting outside version control and cannot coexist with the advanced
   workflow; it is disabled for this repository (`state: not-configured`,
@@ -1250,7 +1251,14 @@ Test names, metadata, file names and attachments are untrusted input.
   Maintained, CodeReview, CIIBestPractices); they remain separate Scorecard
   findings, not CodeQL/B-097 findings. Full paths and dispositions are in
   `SECURITY.md`, `docs/BACKLOG.md` (B-073/B-097) and
-  `openspec/changes/ci-gate-agent-model/s23-evidence.md`.
+  `openspec/changes/ci-gate-agent-model/s23-evidence.md`. That is the
+  2026-12-22 S23 snapshot: the 2026-12-23 S20-B read-only API re-check found
+  15 open CodeQL alerts (stale default-setup #3/#6, twelve new
+  golden-fixture numbers #88–#91/#93/#94/#96–#101 from S24–S26 fixture line
+  shifts not covered by the prior dismissal approval, and high test-helper
+  alert #87 on `test/pdf-header-s18.test.ts:94`) plus 10 open Scorecard alerts
+  (#37–#43/#45–#47; FuzzingID #44 `state: fixed` after S22 fast-check tests).
+  Full current inventory: `SECURITY.md` and `docs/BACKLOG.md` (B-073).
   `test/workflow-config.test.ts` with `test/workflow-config-helpers.ts` scans
   every workflow for pins, checkout credentials, permissions and approved
   secret/token scopes; release job boundaries live in
@@ -1318,10 +1326,13 @@ Test names, metadata, file names and attachments are untrusted input.
   after explicit per-version approval the maintainer downloads
   `tolkira-provenance` and attaches the checked tarball, `.sha256`, SBOM and
   both `.sigstore.json` bundles, verifies online or offline with
-  `gh attestation verify`, and attaches assets before publishing when
-  immutable releases are enabled (not yet enabled; enablement was user-approved
-  for S20 only after release-workflow asset-before-publish ordering/read-back
-  verification and applies only to new releases).
+  `gh attestation verify`, and attaches every asset to the manual draft
+  before publishing. GitHub immutable releases are enabled (user-approved
+  2026-12-22, executed by the coordinator on 2026-12-23 after release-workflow
+  asset-before-publish ordering/read-back verification; post-enablement GET
+  `{"enabled":true,"enforced_by_owner":false}` and applies only to releases
+  published after enablement, not retroactively to existing releases). Live
+  post-approval attestation verification remains task 21.5.
 - Dev-only exact pins: oxlint 1.94.0, oxlint-tsgolint 7.0.2008, Oxfmt 0.80.0,
   vitest 5.1.1, @vitest/coverage-v8 5.1.1, knip 6.48.0, publint 0.3.25,
   @arethetypeswrong/cli 0.18.5 and tsdown 0.23.11 (development Node floor

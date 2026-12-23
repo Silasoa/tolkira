@@ -8,8 +8,10 @@ pending action gates: B-097 golden-fixture CodeQL alert dismissals (#24–#33/
 (done: S23 completed and verified 2026-12-22; 12 alerts dismissed and read
 back; alerts fixed/dismissed verified), and GitHub immutable releases in S20
 only after release-workflow asset-before-publish ordering and read-back
-verification (S22 completed 2026-12-22; S20 remains unimplemented; no immutable-release API
-calls made yet). No pending user approval remains open. PIR and DXR blind
+verification (S22 completed 2026-12-22; S20-A landed and immutable releases
+enabled on 2026-12-23 after ordering/read-back verification — GET
+`{"enabled":true,"enforced_by_owner":false}`, new releases only — and S20-B
+0.9.0 prep completed locally on 2026-12-23; 21.3 and 21.5 remain open). No pending user approval remains open. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
 4d53117, clarifications aad9f9d); the S24/S25 contract additions PASSed PIR +
 DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). The S26/S27
@@ -86,9 +88,11 @@ code-scanning #37–#47. The 2026-12-22 user approvals for B-097 dismissals
 (executed in S23 on 2026-12-22 after test-code fixes/verification; 12 alerts
 dismissed and read back) and immutable-release enablement (pending in S20
 after release-workflow asset-before-publish ordering/read-back verification)
-close the former pending-approval gates; no immutable-release API calls have
-been made yet, and S20 remains unimplemented (S23 and S22 completed and
-verified 2026-12-22).
+close the former pending-approval gates. Immutable-release enablement was
+executed on 2026-12-23 after ordering/read-back verification (`enabled: true`,
+new releases only), S20-A and S20-B landed locally on 2026-12-23, and only S20-C
+(21.3) and post-approval live verification (21.5) remain open in S20 (S23 and
+S22 completed and verified 2026-12-22).
 
 S24/S25 note (2026-12-22): a user report found that deselecting the `Failed`
 status filter hides failed scenario rows but leaves the server-rendered
@@ -671,7 +675,7 @@ body tests (no re-pin needed), and is closed.
   312/312 green (`285` prior tests intact). Follow-up `681c8e4` added two
   repeated-escape home-token regressions and the corresponding docs pins; S9
   total 314/314 green (`312` prior tests intact).
-- [ ] 9.2 Implement bounded iterative percent decoder/segment mapping and
+- [x] 9.2 Implement bounded iterative percent decoder/segment mapping and
   canonical home rules with linear cost; update `docs/AGENT-INTERFACE.md`
   display-URI contract and `LIMITATIONS.md` (remaining edge classes + baseline
   re-baseline note for changed edge display URIs), perf test. Run focused tests,
@@ -1321,6 +1325,7 @@ body tests (no re-pin needed), and is closed.
   home/authority residuals remain, the malformed CSI-internal abort residual is
   documented and scoped, task 9.1 stays ticked and task 9.2 stays unchecked
   pending host rows 1-5 and final review sign-off.
+  Superseded by §22 (22.1–22.9 all complete); historical S9 entry retained. (Status reconciled in S20-B on 2026-12-23; dated round notes above stay historical.)
 
 **Verification and security tooling (S10–S11, S21)**
 
@@ -1995,10 +2000,18 @@ contract additions PASSed focused PIR + DXR re-review on 2026-12-22 (contract
 golden-fixture dismissals in S23 only after test-code fixes and verification
 (executed on 2026-12-22 in S23: 12 alerts dismissed and read back), and
 enable GitHub immutable releases in S20 only after release-workflow
-asset-before-publish ordering/read-back verification (not yet enabled; no
-immutable-release API calls made). Tag/stage/publish still require explicit
-per-version approval; S20 is not implemented yet (S23 and S22 completed and
-verified on 2026-12-22).
+asset-before-publish ordering/read-back verification (enabled by the
+coordinator on 2026-12-23: prior GET `{"enabled":false,"enforced_by_owner":false}`
+on 2026-12-22, post-enablement GET `{"enabled":true,"enforced_by_owner":false}`
+on 2026-12-23; applies only to new releases published after enablement, not
+retroactively to existing releases; no retroactive signing). Tag/stage/publish
+still require explicit per-version approval. S20-A (`b33c6c8`/`c6218ca`) and
+immutable-release enablement landed and passed S20-A reviews on 2026-12-23;
+S20-B (21.1/21.2/21.4) prepares 0.9.0 locally on 2026-12-23; 21.3 (packed host
+matrix/pre-release audit/final reviews) and 21.5 (live post-approval
+verification) remain open. S27 local dev tooling (`npm run visual:gallery`,
+gitignored `.tmp/visual-history/`, not packed, no CI/gate change) is available
+in the workspace for visual inspection during release prep.
 
 - [ ] 21.1 Bump version to `0.9.0` in package metadata/lockfile; update
   README/release links, AGENT-INTERFACE capabilities/manifest examples, doc
@@ -2112,7 +2125,7 @@ verified on 2026-12-22).
   the final agent snippet/release notes; record gate evidence. Prepare release
   locally but **do not tag, stage or publish** until the user explicitly
   approves 0.9.0; then coordinator archives/updates specs after user approval.
-- [ ] 21.4 Add release asset attestation/signing workflow (D11): separate
+- [x] 21.4 Add release asset attestation/signing workflow (D11): separate
   non-build `attest` job after `package` in the release workflow (no checkout,
   `npm ci`, build, pack, `NPM_TOKEN` or secrets; downloads same-run
   `tolkira-release` and `tolkira-sbom`; verifies tarball digest; job-scoped
@@ -2141,6 +2154,30 @@ verified on 2026-12-22).
   only to new
   releases; no retroactive signing of v0.7/v0.8; no tag/stage/publish/release
   without explicit 0.9.0 approval.
+  Done (2026-12-23, S20-A implementation/reviews and S20-B bookkeeping): Red
+  `b33c6c8556baf782897e4332956dcd0ee542270c` and implementation
+  `c6218caa3daed9a3e929158d065e88ca7c951035` added the non-build `attest` job
+  with upstream-verified pinned `actions/attest` v4.2.2
+  (`1e69f48acb82d1966a394da916b4c1698aa569d6`, tag ref/metadata verified
+  2026-12-23), `subject-path` only for tarball and CycloneDX SBOM,
+  `tolkira-<version>.tgz.sigstore.json` and
+  `tolkira-sbom.cdx.json.sigstore.json` uploaded as `tolkira-provenance`,
+  `publish` `needs: [package, attest]`, job-scoped `id-token: write` and
+  `attestations: write` only there and no `artifact-metadata: write`,
+  checkout, build, secrets or `NPM_TOKEN` in `attest`. Workflow scanner
+  approvals and `test/release-workflow.test.ts` (28), `workflow-config.test.ts`
+  (95) and `scorecard-workflow.test.ts` (25; S11 split done) pass; S20-A
+  blind reviews all PASS (SCR/CR/SEC/DAR/STR Ember round on `c6218ca` and
+  independent cross-check round; CR also ran actionlint 1.7.12 and zizmor
+  1.33.1 clean). CI `workflows` job PASS on `c6218ca` and on `7436554` (run
+  `51427779713`). Immutable releases: prior GET
+  `{"enabled":false,"enforced_by_owner":false}` (2026-12-22), coordinator
+  verified asset-before-publish ordering (`CONTRIBUTING.md:228-237`) and
+  enabled via `PUT` API on 2026-12-23; post-enablement GET
+  `{"enabled":true,"enforced_by_owner":false}` (re-read by S20-B on
+  2026-12-23), new releases only, no retroactive signing or mutation of
+  v0.7/v0.8. No tag, stage, publish or GitHub Release was created. Live
+  post-approval verification stays open in 21.5.
 - [ ] 21.5 Post-approval live attestation verification: only after the user
   explicitly approves the 0.9.0 tag/stage/release, observe the release workflow
   run on the approved `v0.9.0` tag, confirm the `attest` job succeeded,

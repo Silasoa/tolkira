@@ -65,11 +65,15 @@ product shape is:
   2026-12-22 with each alert read back, follow-up #48–#50 fixed). S23
   completed and verified on 2026-12-22 (`8e4cc9b`, `28144e1`–`d5908ac`;
   evidence in `s23-evidence.md`). S22 (parser property tests) completed and
-  verified on 2026-12-22 (Red `d817a34`; evidence in `red-run-s22.md`); S20
-  remains unimplemented; S23 and S22 ran after S12 before S20. S20 adds release asset
-  attestation and enables GitHub immutable releases (user-approved 2026-12-22)
-  only after release-workflow asset-before-publish ordering/read-back
-  verification (not yet enabled; no immutable-release API calls made). PIR and
+  verified on 2026-12-22 (Red `d817a34`; evidence in `red-run-s22.md`); S23 and S22 ran after S12 before S20. S20-A release
+  asset attestation landed on 2026-12-23 (`b33c6c8`/`c6218ca`, S20-A blind
+  reviews all PASS) and GitHub immutable releases (user-approved 2026-12-22)
+  were enabled by the coordinator on 2026-12-23 after release-workflow
+  asset-before-publish ordering/read-back verification (post-enablement GET
+  `{"enabled":true,"enforced_by_owner":false}`, new releases only). S20-B
+  (0.9.0 version/changelog/docs and build-parity re-baseline) landed on
+  2026-12-23; S20-C packed host matrix/audit/final reviews (21.3) and
+  post-approval live verification (21.5) remain pending. PIR and
   DXR blind reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22
   (contract 4d53117, clarifications aad9f9d). On 2026-12-22 a user report
   identified that deselecting the `Failed` status filter hides failed scenario
@@ -136,7 +140,7 @@ workflows) do not collide.
 | S25 | Collapsible "What happened" incident panel (user clarification 2026-12-22) | S24 (sequential after S24; shared client/report/i18n/docs/parity files and byte pins; no parallel S24/S25; before S20; S20 waits for S25) | default expanded screen view unchanged; server markup/toggle + client bundle change default non-static report/client-script bytes and golden pins intentionally after S24; `renderIncident(..., staticMode=true)` static markup bytes unchanged; static/no-JS expanded unchanged; print/PDF expanded; no new script file; client bundle under the 17,000 B cap (user-approved 2026-12-22; S24+S25 candidate 16,566 B); same 2026-12-22 ceilings 487,500/416,800 B (compat 18,715/306 B) shared with S14/S24 | SCR CR DAR STR UXR ILA SEC CMP (report-shell visual change) | report-shell rows 1–5 check or written approved exception |
 | S26 | UI audit bug-fix pass (client-side report shell; user 2026-12-22 audit) | S25 (sequential after S25; before S20; S20 waits for S26) | server markup/static incident markup (`renderIncident(..., staticMode=true)`) and `BASELINE_SCRIPT` unchanged; shared `CLIENT_SCRIPT` changes third default non-static report/client-script/golden bytes intentionally (after S24/S25); no new catalog key (S26 review fix pluralizes existing `client.searchNote` en/de copy/description and regenerates catalogs) or new script file; S26 implementation added no server/CSS change, then post-S26 CI fix for issue #38 (historical/pre-hardening) added one `overflow-wrap:anywhere` rule to shared `.triageCounts` (+23 B `REPORT_CSS` = 45,979 B) and post-S26 CSS hardening added +95 B to shared `REPORT_CSS` (46,074 B, SHA-256 `45e90718…`: `.triage h2`/`.triageLead` wrap, `.triageStatus` shrink/wrap, shrinkable `.triageScenarios a` column), re-pinning static and non-static report bytes; current final values `CLIENT_SCRIPT` 16,999/17,500 B (501 B headroom; cap raised stepwise from 17,000 B under the recorded 2026-12-22 lead budget decision and fresh public-safe market comparison), cli 492,729/493,000 B (271 B), index 418,916/419,000 B (84 B), compat 18,696/300 B under 18,715/306 B ceilings, no ceiling changed; S26 review-fix/pre-CI-fix values cli 492,611/418,798 B and post-CI-fix pre-hardening 492,634/418,821 B (45,979 B CSS) are historical; pre-S26 post-S19 baseline client 16,604/17,000 B (396 B headroom), cli 492,132/493,000 B (868 B), index 418,319/419,000 B (681 B), compat 18,696/300 B under 18,715/306 B ceilings (19/6 B; post-S18 491,892/418,079 B historical); stop/report if the 17,500 B client cap is exceeded (2026-12-22 decision allows stepwise `dist/cli.js` raise after reuse/compaction, index only on measured overrun, documented, parity updated explicitly, never silent) | SCR CR DAR STR UXR ILA SEC (PCA if bundle/CSS material) | report-shell rows 1-5 check or written approved exception |
 | S27 | Lightweight local visual gallery / visual history (dev tooling; 2026-12-22 audit proposal) | none (independent local dev tooling; parallel-friendly with S26 on disjoint files; not an S20 dependency) | no new dependency, product/dist/bundle change, default-test browser launch or CI gate; workspace `package.json` adds `visual:gallery` script only (packed metadata changes, 100 entries stay); non-clobbering unique run dirs under `.tmp/visual-history/<YYYY-MM-DD>-<sha7>[-suffix]/`, latest.json/previous distinct same-engine/OS selection, same-sha before/after and `--compare` iterations; outputs/history live in gitignored `.tmp/visual-history/`, never tracked; `scripts/visual-gallery.d.mts` declares helpers for strict TS/NodeNext test imports | SCR CR DAR STR SEC PSA (PCA advisory for dev-tool runtime cost) | none (dev tooling, no product host rows) |
-| S20 | 0.9.0 release preparation + release asset attestation/provenance | all above including S21, S22, S23, S24, S25 and S26; S27 is independent dev tooling and not a dependency (mention availability if landed); B-097 fixture dismissals (approved 2026-12-22; executed in S23 on 2026-12-22 after post-push test-code fixes/verification) and immutable-release enablement (approved 2026-12-22; pending in S20 after release-workflow asset-before-publish ordering/read-back verification) are recorded action gates, not open approvals; tag/release/stage/publish require per-version user approval | version bump changes version strings intentionally; workflow/tests/docs add release `attest` job (publish waits on attest), token-scope/ordering update and Sigstore bundle attachment docs; no runtime/product bundle change beyond S24/S25/S26's already-landed client/markup changes; full gate/host matrix | final review, DAR, MKT, PSA (snippet/release notes), PCA evidence | full five-row matrix on packed tarball; DROP-IN record |
+| S20 | 0.9.0 release preparation + release asset attestation/provenance | all above including S21, S22, S23, S24, S25 and S26; S27 is independent dev tooling and not a dependency (mention availability if landed); B-097 fixture dismissals (approved 2026-12-22; executed in S23 on 2026-12-22 after post-push test-code fixes/verification) and immutable-release enablement (approved 2026-12-22; executed by the coordinator on 2026-12-23 after release-workflow asset-before-publish ordering/read-back verification, GET `{"enabled":true,"enforced_by_owner":false}`, new releases only) are recorded action gates, not open approvals; tag/release/stage/publish require per-version user approval | version bump changes version strings intentionally; workflow/tests/docs add release `attest` job (publish waits on attest), token-scope/ordering update and Sigstore bundle attachment docs; no runtime/product bundle change beyond S24/S25/S26's already-landed client/markup changes; full gate/host matrix | final review, DAR, MKT, PSA (snippet/release notes), PCA evidence | full five-row matrix on packed tarball; DROP-IN record |
 
 Execution order: **S1 → S2 → S3 → S4 → S6 → S5**, then **S7 → S8 → S9**,
 **S10 → S11**, **S21** (small, can run beside S10/S11 after S1 if needed),
@@ -1987,10 +1991,12 @@ Add `.github/workflows/scorecard.yml`:
   Scorecard code-scanning alerts #37–#47 (created 2026-12-22T12:17:23Z:
   BranchProtection, PinnedDependencies ×6, Fuzzing, Maintained, CodeReview,
   CIIBestPractices); they are Scorecard findings, not CodeQL/B-097 findings and
-  not addressed by S23. S20 documents Signed-Releases improvement as gradual
-  over the last five releases (older releases remain unsigned; `.sigstore.json`
-  matches the signed-asset extension list while Scorecard's provenance probe
-  looks for `.intoto.jsonl`).
+  not addressed by S23. S20-B documents Signed-Releases accurately: upstream `releasesAreSigned`
+  `signatureExtensions` already includes `.sigstore.json`, whereas
+  `releasesHaveProvenance` looks for `.intoto.jsonl`; `Signed-Releases` scores
+  over the last five releases with assets (and immutable releases score like
+  provenance), so improvement is still gradual over the last five releases
+  because older unsigned releases stay in the window until displaced.
 
 ### 6.3 Dependency-review-action
 
@@ -3196,7 +3202,7 @@ updated in S17/S18 rather than only adding new tests.
 
 ## 9. Release preparation (S20) and scope boundaries
 
-S20 (after every slice including S21, S22, S23, S24, S25 and S26 is green and reviewed; S27 is independent dev tooling and not a dependency):
+S20 (after every slice including S21, S22, S23, S24, S25 and S26 is green and reviewed; S27 is independent dev tooling and not a dependency). Status on 2026-12-23: S20-A (`c6218ca`, reviews all PASS) and immutable-release enablement (`enabled: true`) landed; S20-B (tasks 21.1, 21.2, 21.4) prepared locally; 21.3 packed host matrix/pre-release audit/final reviews and 21.5 post-approval live verification remain open:
 
 - bump package version to `0.9.0` (package.json and lockfile), update README
   current release links/screenshot references if needed, update
@@ -3267,20 +3273,26 @@ S20 (after every slice including S21, S22, S23, S24, S25 and S26 is green and re
     `docs/ARCHITECTURE.md`, changelog and backlog; live attestation
     verification is a post-approval step and must be reported, never by
     creating a tag or release early;
-  - **Immutable releases:** read back and record
-    `GET /repos/Silasoa/tolkira/immutable-releases` (`enabled: false`,
-    `enforced_by_owner: false` on 2026-12-22); the user approved enabling it on
-    2026-12-22. Execute the repository setting/API change in S20 (not now; no
-    API calls yet) only after the release-workflow asset-before-publish
-    ordering check and read-back verification, and record the result. State
-    that enablement applies only to new releases published after enabling
-    (verify exact GitHub behavior at implementation and record it); no
-    retroactive mutation/signing of older releases; do not enable it silently
-    in the workflow or tests;
-  - **Scorecard:** `.sigstore.json` matches the signed-asset extension list;
-    Scorecard's provenance probe looks for `.intoto.jsonl` (a different
-    format); Signed-Releases improvement is gradual over the last five releases
-    because older releases stay unsigned; no retroactive signing/backfill;
+  - **Immutable releases (executed 2026-12-23):** prior
+      `GET /repos/Silasoa/tolkira/immutable-releases` returned
+      `{"enabled":false,"enforced_by_owner":false}` (2026-12-22); the user
+      approved enabling it on 2026-12-22. The coordinator verified the
+      release-workflow asset-before-publish ordering check and ran
+      `PUT /repos/Silasoa/tolkira/immutable-releases` on 2026-12-23, with
+      post-enablement GET read-backs returning
+      `{"enabled":true,"enforced_by_owner":false}` on 2026-12-23. Enablement
+      applies only to releases published after enablement, not retroactively
+      to existing releases; there is no retroactive mutation/signing of older
+      releases and the workflow/tests never change the setting;
+  - **Scorecard (upstream source verified 2026-12-23):** `releasesAreSigned`
+    `signatureExtensions` already includes `.sigstore.json`; only
+    `releasesHaveProvenance` looks for `.intoto.jsonl`. `Signed-Releases`
+    scores over the last five releases with assets (`releaseLookBack = 5`),
+    and immutable releases count like provenance (score 10), so attached
+    `.sigstore.json` bundles earn credit without `.intoto.jsonl` while
+    Signed-Releases improvement is still gradual over the last five releases
+    as older unsigned releases leave that window; no retroactive
+    signing/backfill;
 - verify `THIRD-PARTY-NOTICES.md` matches bundled components (expected
   unchanged unless dependency updates from outside this bundle); update only if
   the bundled version/license changed; `package:check` confirms packed entries;
@@ -3388,8 +3400,9 @@ D1–D10 and D10b were decided by the user on 2026-12-19; D11 was decided on
 golden-fixture CodeQL alerts #24–#33/#35–#36 (S23/B-097) after test-code fixes
 and verification (executed 2026-12-22; 12 alerts dismissed and read back), and
 enabling GitHub immutable releases (S20) after release-workflow
-asset-before-publish ordering/read-back verification (still pending; no
-immutable-release API calls made). No design decision or pending user approval
+asset-before-publish ordering/read-back verification (executed by the
+coordinator on 2026-12-23; GET `{"enabled":true,"enforced_by_owner":false}`,
+new releases only; task 21.5 live verification still pending approval). No design decision or pending user approval
 remains open before implementation. PIR + DXR and Red tests still gate code;
 PIR and DXR blind reviews of the S22/S23/S20 contract additions PASSed on
 2026-12-22 (contract 4d53117, clarifications aad9f9d).
@@ -3603,8 +3616,10 @@ PIR and DXR blind reviews of the S22/S23/S20 contract additions PASSed on
   2026-12-22; 12 alerts dismissed and read back), and enable GitHub immutable
   releases in S20 only after release-workflow asset-before-publish
   ordering/read-back verification (`enabled: false`, `enforced_by_owner: false`
-  on 2026-12-22; applies only to new releases; not yet enabled; no
-  immutable-release API calls yet). PIR and DXR blind reviews of the
+  on 2026-12-22; executed on 2026-12-23 after ordering verification with
+  post-enablement GET `{"enabled":true,"enforced_by_owner":false}`; applies
+  only to releases published after enablement, not retroactively to existing
+  releases; no retroactive signing). PIR and DXR blind reviews of the
   S22/S23/S20 contract additions PASSed on 2026-12-22 (contract 4d53117,
   clarifications aad9f9d). S23 completed and verified on 2026-12-22 (Red
   `8e4cc9b`, commits `28144e1`–`d5908ac`; evidence in `s23-evidence.md`); S22
@@ -3738,7 +3753,7 @@ new weekly cron; expected branch-protection finding recorded |
 | S24/S25 incident panel visibility/collapse and tight bundle headroom | Sequence S14 (`be8ae5c`) → S24 → S25 with shared sequential client/report/i18n/docs/parity files (no parallel S24/S25); S24 toggles `#incident.hidden` in `report-client.ts` `apply()` from the existing incident-row link (no server markup change; staticMode bytes identical); S25 adds a default-expanded localized header toggle with `client.incidentToggleCollapse`/`client.incidentToggleExpand`, Label-in-Name accessible name containing the visible label, `aria-expanded`/`aria-controls`, staticMode omission of toggle/wrapper attributes/detail id so `renderIncident(..., staticMode=true)` bytes stay identical, static/no-JS/print/PDF expanded, deep/same-hash links expand a visible panel, in-memory toggle state only, Expand/Collapse all excludes panel state, S24 filter hiding preserved, existing clipboard/lightbox/triage behavior unchanged; intentional client-script/report/golden pin updates only (first S24, second S25); 17,000 B client cap and 2026-12-22 user-approved ceilings 487,500/416,800 B (compat unchanged) shared with S14, measure early and never invent ceilings; S15 then S16 later interleaved after S25 (post-S16 measured cli 488,794/489,500 B with 706 B, index 416,770/416,800 B with 30 B, compat 18,696/300 B under 18,715/306 B ceilings, client 16,604/17,000 B with 396 B; S17 then raised ceilings stepwise to 490,500/417,500 B with measured cli 489,823 B/677 B and index 416,989 B/511 B; S18 then raised them stepwise to 493,000/419,000 B with measured cli 491,892 B/1,108 B and index 418,079 B/921 B); UXR/ILA/CMP and 320/200%/dark checks |
 | S26 UI bug fixes vs S24/S25 semantics, static bytes and tight client headroom | Separate client-only change after S25 (pre-S26 post-S19 baseline: client 16,604/17,000 B (396 B headroom), cli 492,132/493,000 B (868 B), index 418,319/419,000 B (681 B), compat 18,696/300 B, ceilings 18,715/306 B; post-S18 491,892/418,079 B historical; S26 review-fix/pre-CI-fix historical: client 16,999/17,500 B (501 B), cli 492,611/493,000 B (389 B), index 418,798/419,000 B (202 B); post-S26 CI-fix pre-hardening historical: cli 492,634/493,000 B (366 B), index 418,821/419,000 B (179 B), `REPORT_CSS` 45,979 B; current final post-hardening: `REPORT_CSS` 46,074 B (SHA-256 `45e90718…`), cli 492,729/493,000 B (271 B), index 418,916/419,000 B (84 B), client 16,999/17,500 B (501 B), compat 18,696/300 B under 18,715/306 B ceilings, no ceiling changed); single normalized query helper with fresh-load whitespace URL behaving like unfiltered load and live region empty until `apply()`; detail-only open/cap/note state derived from DOM, open-row helper accepts only real details rows or explicit detail flag; note recomputed after apply, Expand/Collapse all, manual toggles and `revealHash()` opening a target beyond the cap (pluralized existing `client.searchNote` copy, no new key); deferred initial revealHash via window `load` when readyState !== 'complete' (immediate when complete) while hidden targets stay skipped because restoreUrlState/baseline apply before load; syncUrl canonicalization removes empty/unknown recognized lowercase hide/tag/query only and preserves case-variant HIDE/TAG/QUERY, unrelated params/hash; slowest panel hidden whole under shared filters via existing `#slowest-heading` (`?change=` alone leaves it visible; combined shared filter hides it; independent baseline awareness excluded); regression tests for S24/S25/filter/static print; intentional third client-script/default-report/golden pin update; S26 implementation/server-markup/`renderIncident(..., staticMode=true)`/`BASELINE_SCRIPT` unchanged, while shared `REPORT_CSS` intentionally changed in the post-S26 CI fix (+23 B `.triageCounts` wrap) and post-S26 CSS hardening (+95 B `.triage h2`/`.triageLead` wrap, shrinkable `.triageStatus`/`.triageScenarios a`), re-pinning static and non-static report HTML bytes; no new catalog key (existing `client.searchNote` en/de copy/description updated, catalogs regenerated); client cap raised stepwise to 17,500 B (measured 16,999 B, 501 B headroom; stop/report if exceeded); recorded 2026-12-22 lead budget decision under user autonomy allows stepwise cli ceiling raise after reuse/compaction (index only on measured overrun) with fresh 2026-12-22 market comparison documented in BACKLOG/design/tasks/parity and never silent; existing wrong expectations corrected deliberately and UXR/ILA checks; see `s26-evidence.md` |
 | S27 visual gallery drift, artifact leakage or dev-code risk | Deterministic fixed matrix/manifest plus `scripts/visual-gallery.d.mts` declarations for strict TS/NodeNext test imports; output only in gitignored `.tmp/visual-history/` (unique suffix under date+sha base, never overwrite prior runs, previous distinct same-engine/OS selection from history, same-sha before/after and `--compare` iterations work; never track PNGs/manifests/HTML); no new dependency, no product bundle/check/CI hook; unit tests cover pure helpers/matrix/manifest/gallery/compare guards/non-clobbering/previous selection without browser launch; bounded manual smoke evidence only; explicit `--compare` same-engine/OS canvas diff reports only, no threshold/gate; workflow doc PSA/DAR reviewed; temp report/input dirs use OS temp/mkdtemp and cleanup; workspace `package.json` metadata only |
-| Release attestation/immutability/Scorecard drift | Verify upstream `actions/attest` metadata/peeled SHA before pinning (no guessed pins); if upstream verification fails, update/approve the contract before any fallback (no silent fallback); separate non-build `attest` job with no checkout/build/secrets; `publish` needs both `package` and `attest`; minimal permissions verified (`artifact-metadata: write` only if required); bundle artifact attached manually after explicit per-version approval; live verification post-approval only, never by early tag/release; immutable-release enablement (user-approved 2026-12-22) executed in S20 only after release-workflow asset-before-publish ordering/read-back verification and applies to new releases only; no immutable-release API calls yet; no retroactive signing; Scorecard Signed-Releases documented as gradual over last five releases |
+| Release attestation/immutability/Scorecard drift | Verify upstream `actions/attest` metadata/peeled SHA before pinning (no guessed pins); if upstream verification fails, update/approve the contract before any fallback (no silent fallback); separate non-build `attest` job with no checkout/build/secrets; `publish` needs both `package` and `attest`; minimal permissions verified (`artifact-metadata: write` only if required); bundle artifact attached manually after explicit per-version approval; live verification post-approval only, never by early tag/release; immutable-release enablement (user-approved 2026-12-22) executed in S20 only after release-workflow asset-before-publish ordering/read-back verification and applies to new releases only; immutable releases enabled 2026-12-23 after read-back (`enabled: true`, new releases only, read-backs recorded); no retroactive signing; Scorecard Signed-Releases documented accurately (`.sigstore.json` recognized by `releasesAreSigned`) and gradual over last five releases with assets |
 | History/manifest/capability contract drift | Shared history entry builder parity (`buildHistoryRun`/`generateReport`), empty-after-sanitize omission and reader-reject `""`; capabilities additive schema 1; manifest additive optional fields only under flags; docs examples pinned |
 | Product wins privacy/accessibility/PDF/email rendering | Opt-in flags, localized catalogs/key parity, escaped snippets/templates, 100 KB email budget for typical text (escape-heavy text can exceed it), 320/200% e2e, PDF/email host rows, SEC/UXR/ILA reviews; `.eml`/logo/tagged PDF deferred |
 | Release coupling and user authority | S20 only after S21/S22/S23 and all slices green/reviewed; version/changelog/NOTICE/parity/host matrix/audit; recorded 2026-12-22 approvals for B-097 fixture dismissals (S23 after test-code fixes/verification) and immutable-release enablement (S20 after release-workflow asset-before-publish ordering/read-back verification); explicit per-version approval before tag/stage/publish; workers never publish/close |
@@ -3761,7 +3776,8 @@ new weekly cron; expected branch-protection finding recorded |
   PASSed on 2026-12-22 (contract 4d53117, clarifications aad9f9d), and the
   2026-12-22 B-097 dismissal approval was executed in S23 after post-push
   verification (12 alerts dismissed and read back); immutable-release
-  enablement remains pending in S20 (no immutable-release API calls made). Fold
+  enablement was executed in S20 on 2026-12-23 after asset-before-publish
+  ordering and read-back verification (`enabled: true`, new releases only). Fold
   blockers before code. Each slice may run a focused PIR/DXR check if its scope
   changes. The S24/S25 contract additions PASSed PIR + DXR re-review on
   2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). The S26/S27 contract

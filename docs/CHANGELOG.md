@@ -5,6 +5,12 @@ Keep a Changelog and the project uses semantic versioning.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-23
+
+Pre-1.0 minor release. Per SemVer for pre-1.0 software, a minor release may
+carry breaking changes; the breaking display-URI change below is listed
+explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
+
 ### Breaking
 
 - Display-URI analysis now follows the canonicalize-then-redact rule: absolute,
@@ -15,8 +21,129 @@ Keep a Changelog and the project uses semantic versioning.
   every old baseline becomes a different identity: mismatches arise where the
   fallback feature changed or the old stored display text differs after
   re-normalisation. Old baseline fallbacks may still render stale user-name
-  text until re-baselined. Review and re-baseline affected baselines with
-  0.9.0; there is no automatic migration.
+  text until re-baselined with 0.9.0. Review and re-baseline affected baselines
+  with 0.9.0; there is no automatic migration.
+  - Migration: regenerate affected `--json` baseline summaries with 0.9.0 (write
+    to a new path and pass it via `--baseline`; baselines are read-only and never
+    rewritten automatically). Raw `ReportModel` URIs, attachment/log bodies and
+    compatibility sidecar raw URIs do not change. Pre-1.0 minor versioning allows
+    this breaking display change; `displayUri` is not exported as a standalone
+    package API.
+
+### Added
+
+- `--details` and API `SummaryOptions.details?: boolean` opt in to additive
+  schema-2 summary fields: count-only `warnings.skippedAttachments`, sanitized
+  `environment` with a safe `ci` subset (`name`, credential-free http(s) `url`,
+  `revision`, `branch`, `tag`; `remote` and `buildNumber` omitted), input-derived
+  ISO timestamps, run-level `flaky`, and per-scenario `line`/`column` (where the
+  input supplies them), `rule`, real `backgrounds`, `retries` and `flaky`. It
+  also adds source locations to GitHub and generic CI annotations, `Warnings:`
+  and `Retries:` lines to Markdown CI, and optional positive `line`/`column` on
+  manifest failure rows. `--details` requires `--json`, `--ci`, `--manifest` or
+  `--index` (otherwise exit 2 before reads/writes); with `--history` it also
+  requires one of those four surfaces, because it adds the optional sanitized
+  history `revision` described below. Without `--details` default summary, manifest and HTML bytes are
+  unchanged; `--details` never redacts producer text.
+- CLI-only `--fail-on <statuses>` gates CI on test outcome without a new API
+  option: a comma-separated, duplicate-free subset of `failed`, `undefined`,
+  `ambiguous`, `pending`, `skipped`, `unknown` (canonical order; `passed`, empty,
+  whitespace, uppercase, unknown or duplicate tokens exit 2 before reads or
+  writes). When an executed scenario's status or the overall run status matches,
+  all outputs are written first, one unlocalized `tolkira: fail-on gate
+  triggered (...)` line is written to stderr and the CLI exits 3. Non-manifest
+  outputs and stdout are byte-identical to the same run without `--fail-on`;
+  only the schema-1 manifest adds optional `gate: { failOn, triggered }`.
+  Unexecuted rows never match by their individual `unknown` status alone.
+  Exit-code precedence is 2 (usage) > 1 (input/write failure) > 3 (gate) > 0;
+  without `--fail-on` test failures still exit 0. Capabilities `exitCodes`
+  adds `gate: 3` under schema 1.
+- Source-aware CI and `--ci generic`: with `--details`, `--ci github` error and
+  warning commands add `file` (best-effort de-homed display URI relative to the
+  report, not a guaranteed local file path), `line` and `col` properties when a
+  positive source line exists, and `--ci generic` prefixes lines with
+  `<display URI>:<line>[:<column>]: `. The new `--ci generic` format writes
+  deterministic plain-text `tolkira: error:`, `tolkira: warning:` (capped at 50
+  errors and 20 warnings with an omitted-count line) and one `tolkira: summary:`
+  line to stdout; it is provider-neutral, always owns stdout, rejects `--ci-out`
+  (Markdown-only) and rejects `--json` without `--ci-out` like GitHub/Azure CI.
+  Capabilities schema-1 `outputs` adds kinds `ci-generic` and `index`, and
+  manifest `artifacts[].kind` adds `ci-markdown` and `index` (schema stays 1).
+- Baseline named lists and report change filter (`--baseline <file>`): schema-2
+  summaries with `--baseline` add a `baseline` block (`status`, `counts`,
+  `newFailures`, `fixed`, `notInThisRun` — lists sorted and capped at 50 — and
+  per-scenario `change`). HTML adds localized named lists in the baseline panel
+  (capped at 10 with an honest more note), new-failure/fixed row badges and a
+  Baseline change filter (`All`, `New failures`, `Fixed`, `Changed`; `?change=`
+  URL state combined by AND with search/status/tag; omitted in `--static`).
+  Markdown CI adds `### New failures` and `### Fixed` sections after the
+  `Baseline:` line (capped at 20 code-span entries each with a more note).
+  `--baseline` requires `--out`, `--pdf`, `--json`, `--ci markdown` or `--index`.
+  Without `--baseline` there is no baseline block, `change` field or baseline
+  markup. Email stays current-run only (baseline email depth deferred).
+- `--index <file>` writes a deterministic Markdown artifact index: the exact
+  Markdown CI body plus `## Artifacts` with relative RFC 3986-encoded links to
+  outputs written before it and a planned link to a requested `--manifest`.
+  It can be the only output and is a baseline/`--details` surface, is written
+  atomically with mode `0600` between `--ci-out` and the manifest, never lists
+  itself or `--json` stdout, and rejects path collisions and cross-volume
+  links at plan time before reads or writes.
+- Additive schema-1/schema-2 contract fields: history schemas 1 and 2 accept an
+  optional `revision` (1–200 code points; sanitized by the shared builder from
+  `--details` environment/CI data, omitted when empty; the entry id includes it
+  only when present, so default history ids and bytes stay unchanged).
+  `readHistory`/`writeHistory` validate stored `revision` as a non-empty
+  1–200-code-point string and preserve it verbatim (sanitizing on read is a
+  deferred decision with a trigger). Capabilities and manifest stay schema 1
+  with only the additive optional fields/kinds above.
+- `--playwright-group-by <project|file>` on the CLI and `playwrightGrouping?:
+  'project' | 'file'` in `BaselineRenderOptions` (`generateReport`,
+  `renderReport`, `summarizeReport`) select Playwright feature grouping. Default
+  `project` is unchanged; opt-in `file` groups each project+file pair into one
+  feature named `project › file` (or the file without a project) with the
+  describe path as rule labels and file fallback when there is no describe.
+  Scenario URI, file, line, tags and order stay unchanged; summary `feature`,
+  HTML grouping and baseline identity follow the mode. `CucumberHtmlStream` and
+  the compatibility shim do not accept it (the shim warns and ignores an unknown
+  `playwrightGrouping` option). Baselines require the same grouping mode on both
+  sides.
+- `--slowest <n>` on the CLI (strict integer 1–50, requires `--out` or `--pdf`)
+  and API `ReportFileOptions.slowest` / `GenerateReportOptions.slowest` render an
+  opt-in "Slowest scenarios" panel in the Report view (after incident and
+  baseline panels, before triage): at most `n` executed, non-skipped scenarios
+  sorted by duration descending, ties by display URI then raw scenario name,
+  linking to the scenario anchors. It is omitted when no eligible row exists,
+  stays visible in static, print and PDF, and is hidden by the shared client
+  while a shared search/tag/status/preset filter is active. It is not a
+  `summarizeReport`, stream, `renderHtml` or compat option.
+- Email failure cap and error snippets: `--email-limit <n>` and
+  `EmailOptions.maxFailed` (integer 1–50, default 5, `--email-limit` requires
+  `--email`) set the listed failed-scenario count with existing localized
+  `email.moreFailures` overflow text. `--email-errors` and
+  `EmailOptions.includeErrors` (default off) add one unredacted producer failure
+  snippet per listed row (ANSI/OSC/controls/bidi stripped, whitespace collapsed,
+  200-code-point cap with ellipsis, HTML-escaped under localized `Error`/`Fehler`,
+  empty messages omitted). Default email bytes match 0.8.0; 50 rows with typical
+  long names/snippets stay under the 100 KB budget while escape-heavy names or
+  messages can exceed it. Email still never sends mail and has no `.eml` draft,
+  `--meta` content, image or logo.
+- PDF paper format, header and page numbers: `--pdf-format <a4|letter>` and
+  `PdfOptions.format?: 'a4' | 'letter'` (CLI exact lowercase, default `a4`,
+  requires `--pdf`) map to Chromium A4 or US Letter with existing margins.
+  Opt-in `--pdf-header` (`PdfOptions.header`, `PdfOptions.title`) adds a centered
+  8 px escaped/sanitized title header (default `Tolkira report`, controls/bidi
+  stripped, capped at 200 code points with ellipsis) and `--pdf-page-numbers`
+  (`PdfOptions.pageNumbers`) adds a language-neutral `pageNumber`/`totalPages`
+  footer. Both require `--pdf`, are off by default with unchanged default PDF
+  options/bytes and never expose URL, date or local path. Custom paper size and
+  custom footer text remain deferred.
+- Collapsible "What happened" incident panel (S25): scripted non-static reports
+  render a localized toggle button in the incident panel header (default
+  expanded, in-memory expanded/collapsed state, keyboard-accessible, `aria-expanded`
+  synced). `--static`, no-JavaScript, print and PDF views stay expanded. Server
+  markup adds the toggle button to non-static reports, so non-static HTML bytes
+  change while the default expanded appearance and static-mode markup stay
+  unchanged.
 
 ### Changed
 
@@ -24,7 +151,7 @@ Keep a Changelog and the project uses semantic versioning.
   stream of visible code points plus internal GAP tokens: fixed-point strict
   UTF-8 percent decoding with gap absorption, a terminal/control state
   machine (including the CSI drive-colon guard, unterminated 7-bit/8-bit
-  strings consuming the remainder, and removal of controls, noncharacters and
+  strings consuming the remainder, and stripping controls, noncharacters and
   lone surrogates), and one gap-aware redaction pass shared by `displayUri`
   and `analyzePath`. Absolute, `file:`, drive, UNC and authority display URIs
   emit canonical decoded visible text
@@ -43,7 +170,294 @@ Keep a Changelog and the project uses semantic versioning.
   feature changed or the old display text differs after re-normalisation; old
   baseline fallbacks may still render stale user-name text until re-baselined,
   and there is no automatic migration. Raw model URIs, attachment/log bodies
-  and compatibility sidecar raw URIs stay unchanged.
+  and compatibility sidecar raw URIs stay unchanged. The pipeline is linear
+  (O(n) including malformed input), stateless and idempotent, with no pass cap,
+  cache or recursion.
+- Default CI text labels align across formats (S6): Markdown CI's counts table
+  uses `Test time` instead of `Duration`, and GitHub, Azure and generic final
+  count lines say `scenarios with results` (replacing `<total> scenarios:` and
+  `0 executed scenarios`; also for empty and run-failed runs). Counts, caps and truncation are
+  unchanged. Scripts matching exact CI text lines must update these labels.
+  GitHub error title/message and notice text now strip ANSI/OSC and bidi
+  controls and escape CR/LF as `%0D`/`%0A` (U+2028/U+2029/U+0085 as `%0A`) to
+  prevent `::`/newline workflow-command injection; ordinary clean no-details
+  GitHub bytes stay identical to 0.8.0.
+- Featureless and blank-name fallback behavior (S8/B-069): Messages pickles
+  without a `gherkinDocument` feature get one deterministic synthetic feature
+  per source named `displayUri(uri)` or `Feature` when the display URI is empty
+  (keyword `Feature`, no tags/backgrounds/description). A real feature with a
+  missing, empty or whitespace-only name uses the same `displayUri(uri)`/`Feature`
+  fallback resolved from its feature document's URI across HTML heading,
+  detail meta, summary `scenarios[].feature` and baseline identity; named real
+  features keep their name. Summary `counts.features` and `scenarios[].feature`
+  include synthetic features. Empty or whitespace-only scenario names render
+  localized `(unnamed)`/`(unbenannt)` in the scenario row, incident panel,
+  triage, copy metadata and search while summary `name` stays raw. Ordinary
+  named real-feature inputs with non-blank scenario names keep their behavior;
+  old featureless/blank-name baselines need re-baselining (see Migration notes).
+- Retried-scenario attempt label (S19/B-076): scenarios with rendered earlier
+  attempts show localized `Final attempt` / `Letzter Versuch` in scenario detail
+  and incident metadata instead of `Attempt: <n>`. Earlier attempts keep their
+  positional labels and order; scenarios without rendered earlier attempts keep
+  `Attempt: <n>` bytes; summary `attempt` stays the raw producer index.
+- History I/O error details are flattened to one line (S23/B-085): history read
+  errors and the reachable stored-schema write-peek I/O catch pass both the
+  file path and error detail through `oneLine` (whitespace/control single-line
+  form) instead of embedding raw newlines. Ordinary single-line messages are
+  unchanged and the target history file is left untouched.
+- Default non-static report HTML, shared CSS and client script bytes change for
+  S24, S25 and S26 (plus their shared CSS): `CLIENT_SCRIPT` is 16,999 B
+  (SHA-256 `a93999cb…`, cap 17,500 B) and `REPORT_CSS` is 46,074 B (SHA-256
+  `45e90718…`); `BASELINE_CSS` (1,350 B) and `BASELINE_SCRIPT` (3,133 B) are
+  unchanged. `renderIncident(..., staticMode = true)` markup is unchanged.
+  Report HTML still embeds no package version string; the characterization
+  report hash and default JSON summary/history/email pins without `--details`
+  stay unchanged from their S26 values. Scripts or snapshot harnesses comparing
+  full report HTML byte-for-byte must re-baseline to 0.9.0.
+- Package surface and build budgets: `dist` has 74 declarations, 81 `dist`
+  entries and 100 packed tarball entries, the same counts as 0.8.0 (no files
+  added or deleted versus the 0.8.0 release). Public type additions in
+  `dist/index.d.ts` export `SummaryEnvironment`, `SummaryCi`, `SummaryOptions`
+  and `ReportFileOptions` and widen `renderReport`/`summarizeReport` option
+  types to additive `ReportFileOptions`/`SummaryOptions`; runtime exports are
+  unchanged. Bundles at release preparation are `dist/cli.js` 492,729 B and
+  `dist/index.js` 418,916 B (unchanged in size by the version literal bump;
+  0.8.0 baselines were 423,054 B / 370,611 B) and compat bundles 18,696 B / 300 B.
+  Temporary S14–S26 ceiling overrides (493,000/419,000 B over pinned 0.8.0
+  `preChangeBytes`) are retired: all four bundle baselines re-baseline to the
+  measured 0.9.0 sizes with standard `floor(preChangeBytes * 1.02)` ceilings
+  (502,583 B cli, 427,294 B index, 19,069 B compat ESM, 306 B compat CJS).
+  Runtime dependencies are unchanged; the only new dependency pins are
+  dev-only `fast-check` 4.11.1 and `@fast-check/vitest` 0.6.2, so bundled
+  components and `THIRD-PARTY-NOTICES.md` are unchanged.
+
+### Fixed
+
+- Incident panel follows active filters (S24): in scripted reports the incident
+  panel now hides whenever its scenario row is hidden by search, tag, status or
+  failed-only preset filters (including combinations and URL-restored filter
+  state) and reappears when that row is visible again. Static/no-JavaScript
+  output keeps the server-rendered panel.
+- UI audit bug-fix pass (S26): shared client behavior now normalizes whitespace
+  in search queries, derives the detail-row search cap note from actual shown
+  counts (pluralizing the existing `client.searchNote` English/German copy
+  without adding catalog keys), focuses visible `<details>` summary deep-link
+  targets correctly on fresh load without fighting reveal order, canonicalizes
+  filter URL state without stray parameters or hashes (keeping unknown
+  parameters and the hash), and hides the slowest panel while shared filters
+  are active. Independent baseline `?change=` awareness in the baseline script
+  and UI-6 auto-reveal of filter-hidden deep-link targets stay deferred with
+  recorded triggers. CSS wrapping rules (`.triageCounts`, `.triage h2`,
+  `.triageLead`, `.triageStatus`, `.triageScenarios a`) fix 320 px / 200% text
+  overflow (including German slowest/triage headings and status labels).
+- S22 parser property tests (`fast-check`) found and fixed real edge crashes
+  without changing valid/default output bytes: malformed legacy JSON tag,
+  argument, row, table or keyword shapes now fail with the legacy adapter error
+  prefix (`Invalid legacy JSON in <source>: ...`) instead of a raw `TypeError`
+  (and hook keyword probing stringifies safely), and Playwright feature-URI
+  construction replaces lone UTF-16 surrogates in project/file names with
+  U+FFFD before `encodeURIComponent`, preventing a `URIError`.
+- S21 CSP inline-script hashing uses an HTML-compliant script end-tag scanner
+  (`src/render/chunks.ts`) instead of a naive tag-filter regex, fixing CodeQL
+  alert #3 (`js/bad-tag-filter`) so embedded script text cannot misbound the
+  hashed script span. Existing default report and CSP hash bytes are unchanged.
+
+### Security
+
+- Bounded logo reader and linear SVG prefix scanner (S7/B-078): `--logo` opens
+  the logo once read-only and non-blocking where supported, `fstat`s the handle,
+  rejects directories, FIFOs, devices and non-regular symlink targets with
+  `Logo is not a regular file.` (POSIX sockets fail closed at open), rejects
+  known size over 2 MB (`MAX_LOGO_BYTES` = 2,097,152 B; exactly 2 MB accepted),
+  reads at most `MAX_LOGO_BYTES + 1` bytes in a loop (catching post-open growth),
+  checks magic bytes on the bounded buffer and closes the handle on every path.
+  The 1,024-byte SVG prefix check is a linear, backtracking-free scanner
+  (optional XML declaration, DOCTYPE with quote/internal-subset tracking,
+  repeated comments, `<svg` word boundary) replacing the ReDoS-prone regex and
+  fixing CodeQL alert #1 (verified `state: fixed` on 2026-12-20). Valid logos and
+  their report bytes are unchanged. A rare SVG internal-subset comment/PI
+  containing an unmatched quote or `]` can be rejected conservatively (accepted
+  limit in BACKLOG with a trigger).
+- Display-URI privacy hardening (S9/B-067) closes encoded/control-obfuscated
+  home-path leaks (`file:`, `Users`, `home`, `Documents and Settings`, mnt/drive
+  markers, percent-encoded separators, CSI/OSC/DCS escapes, hidden authority
+  home markers) while keeping producer failure/log/attachment bodies and
+  compatibility raw URIs unredacted (B-068 still applies — review reports before
+  sharing externally). GitHub annotation control sanitisation (above) blocks
+  workflow-command injection from untrusted producer names/messages.
+- CodeQL advanced configuration landed in S10 (`.github/workflows/codeql.yml`,
+  `javascript-typescript` and `actions`, `security-and-quality`, buildless
+  extraction, push/PR to `main`, `workflow_dispatch` and a weekly Monday
+  schedule that explicitly overrides B-073's no-new-weekly-job preference).
+  GitHub CodeQL default setup is disabled (`state: not-configured`, verified by
+  API on 2026-12-22 and re-read on 2026-12-23); advanced and default setup
+  cannot run together. OpenSSF Scorecard landed in S11
+  (`.github/workflows/scorecard.yml`) on pushes to `main` and manual
+  `workflow_dispatch` only with **no weekly cron**, top-level `contents: read`
+  and one job with `contents: read`, `security-events: write` and job-scoped
+  `id-token: write` (OIDC publishing only, no secrets), `publish_results: true`,
+  `fail_on_publish_error: false`, SARIF upload to code scanning and the public
+  OpenSSF Scorecard badge in README.
+- S22 added bounded, fixed-seed property tests with `fast-check` 4.11.1 and
+  `@fast-check/vitest` 0.6.2 (devDependencies only, runtime dependencies
+  unchanged) for all four parsers: legacy JSON, Messages NDJSON, JUnit XML and
+  Playwright JSON.
+- S23 CodeQL security and test-hygiene pass: B-095 replaces path re-open races
+  with handle-based bounded reads in `src/input/load.ts` (shared
+  `readCappedText` single-handle helper) and `src/compat/options.ts`
+  (non-blocking open, `handle.stat()` regular-file/cap checks, bounded
+  `handle.read()`, close in `finally`), fixing CodeQL #12/#13 without changing
+  raw bytes, BOM handling, cap order or warnings. B-096 hardens dev benchmark
+  scripts (`scripts/bench-compare-contract.mjs` exclusive `wx` `0o600` fixture
+  creation after stale-link removal; handle-based single-open reads in
+  `bench-compare.mjs` static server and `scripts/stress.mjs`), fixing #7–#11 and
+  follow-up #49/#50. B-097 refactored test-code file reads to single-handle
+  snapshots (#14–#23), conditional `fillStyle` (#34), linear script/end-tag
+  scanner in test helper #6, handle snapshots (#48) and `0o600` read-only open
+  (#49/#50): fixes #7–#23, #34 and #48–#50 were verified post-push by CodeQL run
+  `51088208895` on `d5908ac`. B-086 reconciled the exact 1 MiB history cap test
+  (1,048,576 B accepted, +1 rejected, no duplicate row); B-087 hoisted shared
+  filesystem probes into `test/fs-probes.ts` (residual probe copies keep a
+  trigger); B-090 pinned zero filesystem I/O in `isContained` via passthrough
+  `node:fs`/`node:fs/promises` mocks. After post-push verification and explicit
+  user approval on 2026-12-22, the 12 golden-fixture alerts #24–#33/#35–#36 were
+  dismissed via API as `used in tests` with the recorded comment and read back
+  (`state=dismissed`); #2/#4/#5 remain dismissed as `used in tests`; golden
+  fixtures were not edited for dismissal and no `paths-ignore` or CodeQL
+  settings were changed.
+  - Alert inventory re-checked read-only via GitHub API on 2026-12-23 (S20-B):
+    **25 open code-scanning alerts** total — **15 CodeQL** and **10 Scorecard**
+    (not covered by a blanket "all CodeQL alerts closed" claim):
+    - CodeQL: #3 and #6 remain open only on the stale disabled default-setup
+      dynamic instance from `d712cdc` (both fixed in the current advanced
+      analysis and never dismissed). Twelve new golden-fixture alert numbers
+      (#88–#91, #93, #94, #96–#101) on `test/fixtures/render-golden/minimal.html`
+      and `attachments-presentation.html` (`js/use-before-declaration` ×4,
+      `js/useless-assignment-to-local` ×6, `js/automatic-semicolon-insertion`
+      ×2; #92 and #95 are `state=fixed`) appeared after S24–S26 client/markup
+      byte changes regenerated line-shifted script content in those static
+      HTML fixtures; they are not covered by the 12-alert dismissal approval
+      above and were left open for explicit disposition. One additional
+      advanced-workflow alert #87 (`js/incomplete-multi-character-sanitization`,
+      security severity high) is open on `test/pdf-header-s18.test.ts:94`
+      (test-only `templateText` tag-stripping regex `.replaceAll(/<[^>]*>/g, '')`),
+      open on `main` at `7436554` since 2026-12-22T21:59:06Z and left for
+      coordinator/user fix-or-approve disposition in S20-C.
+    - Scorecard: 10 open alerts — `BranchProtectionID` #37, `PinnedDependenciesID`
+      #38–#43 (6), `MaintainedID` #45, `CodeReviewID` #46 and `CIIBestPracticesID`
+      #47. `FuzzingID` #44 is now `state: fixed` (fixed at 2026-12-22T15:49:08Z)
+      after S22's `fast-check` property tests landed; Scorecard's fuzzing probe
+      recognizes `fast-check`. These are Scorecard findings, not CodeQL/B-097
+      findings.
+- Release asset attestation/provenance (S20/D11, task 21.4): release workflow
+  `.github/workflows/release.yml` adds a separate non-build `attest` job after
+  `package` (`needs: package`) with only `contents: read`, job-scoped
+  `id-token: write` and `attestations: write` (no `artifact-metadata: write`,
+  no checkout, `npm ci`, build, pack, package check, smoke, SBOM generation,
+  release step, secrets or `NPM_TOKEN`). It downloads the same-run
+  `tolkira-release` and `tolkira-sbom` artifacts with pinned
+  `actions/download-artifact` v8.0.2, verifies the tarball SHA-256 against the
+  `package` job output with `sha256sum -c -`, runs pinned upstream-verified
+  `actions/attest` v4.2.2 (`1e69f48acb82d1966a394da916b4c1698aa569d6`) twice
+  with `subject-path` only (tarball and CycloneDX SBOM, per-asset provenance,
+  no `sbom-path` or predicate inputs), copies `bundle-path` outputs to
+  `tolkira-<version>.tgz.sigstore.json` and `tolkira-sbom.cdx.json.sigstore.json`
+  and uploads them as `tolkira-provenance` (pinned `actions/upload-artifact`
+  v7.0.2, `if-no-files-found: error`, 14-day retention). `publish` now has
+  `needs: [package, attest]`, so npm staging waits for attestation and keeps
+  its token-only boundary (`NPM_TOKEN` only in `publish`); `package` stays
+  `contents: read` only. The workflow never creates a GitHub Release: after
+  explicit per-version approval and maintainer 2FA approval of the staged npm
+  package, the maintainer creates a manual GitHub Release draft and attaches
+  the checked `.tgz`, `.sha256`, `tolkira-sbom.cdx.json` and both `.sigstore.json`
+  bundles before publishing it, then verifies online (`gh attestation verify
+  <file> --repo Silasoa/tolkira`) or offline (`--bundle <file>.sigstore.json`).
+  Live verification is post-approval only (task 21.5 still open; never tag or
+  create a release early to test it). A manual `npm publish` outside the
+  workflow does not run these attestation steps. Workflow token-scope tests
+  and the standalone `test/scorecard-workflow.test.ts` suite (folded out of
+  `workflow-config.test.ts` per the S11 trigger) pin these boundaries;
+  actionlint 1.7.12 and zizmor 1.33.1 pass without suppressions.
+- GitHub immutable releases were enabled on 2026-12-23 after verifying the
+  release workflow's asset-before-publish ordering and prior setting read-back
+  (`PUT /repos/Silasoa/tolkira/immutable-releases`; prior GET on 2026-12-22 was
+  `{"enabled":false,"enforced_by_owner":false}`, post-enablement GET on
+  2026-12-23 is `{"enabled":true,"enforced_by_owner":false}`). This applies
+  only to GitHub Releases published after enablement — not retroactively to
+  existing releases — and there is no retroactive signing or mutation of v0.7
+  or v0.8. Attach and check every asset on the draft before publishing, because
+  published immutable release assets cannot be changed.
+  - Scorecard probe correction (verified against `ossf/scorecard` `main`
+    sources on 2026-12-23): `probes/releasesAreSigned/impl.go`
+    `signatureExtensions` already includes `.sigstore.json` (alongside `.asc`,
+    `.minisig`, `.sig`, `.sign`, `.sigstore`), whereas `releasesHaveProvenance`
+    (`provenanceExtensions`) looks for `.intoto.jsonl`. Scorecard's
+    `Signed-Releases` evaluation scores over the last five releases with
+    assets (`releaseLookBack = 5`), and `releasesAreImmutable` scores an
+    immutable release at 10 (treated like provenance), so attached
+    `.sigstore.json` bundles and immutable releases do earn credit without
+    `.intoto.jsonl` assets. Improvement is still gradual over the last five
+    releases as new compliant releases displace older unsigned releases in
+    that window, and no immediate full-score promise is made.
+
+**Migration notes (0.8.0 -> 0.9.0).**
+
+- **Schemas and machine consumers.** Summary `schemaVersion` stays `2`; default
+  (no-`--details`) summary JSON, history and manifest bytes are unchanged apart
+  from `tool.version` in the manifest. Schema-2 additions (`--details` fields,
+  `baseline.newFailures`/`fixed` and `change` when `--baseline` is set),
+  history optional `revision` (schemas 1 and 2) and manifest/capabilities
+  schema-1 additions (`index`/`ci-generic`/`ci-markdown` kinds, optional failure
+  `line`/`column`, optional `gate`, `exitCodes.gate: 3`) are additive, and older
+  0.8 schema-2 baseline readers ignore unknown additive fields. Consumers with
+  strict/closed enum validation on manifest `artifacts[].kind` or capabilities
+  `outputs[].kind` must accept the new kinds. With `--fail-on`, treat exit 3 as
+  "outputs written, quality gate failed" distinct from exit 1 (input/write
+  failure) and exit 2 (usage); without `--fail-on` exit codes are unchanged.
+- **Baselines that must be regenerated.** (1) Old 0.8 featureless baselines with
+  `feature: ""` and baselines for real features whose name was missing, empty or
+  whitespace-only (`feature: ""` or whitespace) have different baseline
+  identities under the 0.9.0 `displayUri(uri)`/`Feature` fallback and need
+  re-baselining. (2) A baseline must use the same Playwright grouping mode
+  (`project` or `file`) as the current run; switching grouping mode requires
+  regenerating the baseline summary. (3) Because stored baseline URIs are
+  re-normalised through `displayUri` when compared, not every old baseline
+  becomes a different identity under canonicalize-then-redact: mismatches arise
+  only where the fallback feature changed or the old stored display text,
+  after re-normalisation, still differs from the current display text. Old
+  baseline fallbacks may still render stale user-name text until re-baselined
+  with 0.9.0; there is no automatic migration. Always generate a new summary to
+  a separate path rather than redirecting `--json` onto the baseline path.
+- **Baseline reader limits.** `--baseline` reads only a schema-2 summary (up to
+  10 MiB), never rewrites it and embeds only baseline feature/scenario names and
+  URIs, never the path. The `newFailures`/`fixed` arrays are capped at 50 and HTML
+  lists at 10 (Markdown sections at 20); `notInThisRun` means absent from the
+  current summary, not confirmed deletion. Email stays current-run only.
+- **Default output changes to expect.** Canonical decoded display URIs on
+  affected non-relative and non-canonical relative inputs; aligned CI labels
+  (`Test time`, `scenarios with results`); GitHub annotation control/line-break
+  escaping; featureless/blank-name fallback feature names and localized
+  `(unnamed)`/`(unbenannt)` scenario labels; `Final attempt` label on retried
+  scenarios with earlier attempts; logo non-regular rejection error text and
+  linear SVG prefix check; single-line history I/O error details; and updated
+  non-static report HTML/CSS/client script bytes from S24–S26. Static-mode
+  incident markup, raw model URIs, attachment/log bodies and compat raw URIs
+  are unchanged; producer error/log text remains unredacted by design (B-068).
+- **Recorded overrides and deferred items.** S7 (B-078) was implemented inside
+  the 0.9.0 Focus Bundle under user decision D7, explicitly overriding B-078's
+  earlier backlog note that it should be a standalone dedicated OpenSpec
+  change. CodeQL's weekly Monday schedule overrides B-073's no-new-weekly-job
+  preference; Scorecard deliberately adds no weekly cron (push to `main` and
+  `workflow_dispatch` only), and its `publish_results: true` plus job-scoped
+  `id-token: write` publishing scope and `fail_on_publish_error: false` are
+  intentional user-approved decisions. Dependency-review-action remains
+  deferred (no approved licence/diff policy; D8). `B-070` (native tag
+  `<select>` clipping long selected labels at 320 px with 200% text zoom) is
+  explicitly deferred in 0.9.0 with its recorded trigger. GitHub immutable
+  releases were enabled for new releases only on 2026-12-23, with no
+  retroactive signing or release mutation, and live post-approval attestation
+  verification (task 21.5) still requires explicit maintainer approval of the
+  0.9.0 tag/stage/release.
 
 ## [0.8.0] - 2026-12-19
 

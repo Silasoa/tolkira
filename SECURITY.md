@@ -166,7 +166,7 @@ advanced workflow run `50934069483` on `3e815ed` and S23 run `51088208895` on
 CodeQL Analysis and SARIF upload green); the earlier run `50931169267` on
 `d712cdc` had failed SARIF processing while default setup was still enabled.
 
-CodeQL alert state (GitHub API, 2026-12-22 after S23; 2 open CodeQL alerts):
+CodeQL alert state at the 2026-12-22 S23 snapshot (GitHub API then: 2 open CodeQL alerts; current 2026-12-23 re-check follows below):
 
 - **Remaining open (#3/#6).** #3 (`js/bad-tag-filter`, warning, security
   severity high, `src/render/chunks.ts:32`, S21 fix) and #6 (same rule,
@@ -191,10 +191,39 @@ CodeQL alert state (GitHub API, 2026-12-22 after S23; 2 open CodeQL alerts):
   script; not shipped product code.`, each read back via GET. Golden fixtures
   were not edited; no CodeQL settings or `paths-ignore` changed.
 
-Separately, Scorecard SARIF uploads added 11 open Scorecard code-scanning
-alerts #37–#47 (created 2026-12-22T12:17:23Z: BranchProtection,
-PinnedDependencies ×6, Fuzzing, Maintained, CodeReview, CIIBestPractices).
-They are Scorecard findings, not CodeQL or B-097 findings.
+Scorecard SARIF uploads originally created 11 code-scanning alerts #37–#47
+(created 2026-12-22T12:17:23Z: BranchProtection, PinnedDependencies ×6,
+Fuzzing, Maintained, CodeReview, CIIBestPractices).
+
+**Current open alert inventory re-checked read-only on 2026-12-23 (S20-B, after
+S24–S26 landed and later CodeQL/Scorecard runs completed):** 25 open
+code-scanning alerts total — 15 CodeQL and 10 Scorecard.
+
+- **CodeQL (15 open).** #3 and #6 are still open only on the stale disabled
+default-setup dynamic instance from `d712cdc` (advanced instances fixed,
+never dismissed). Twelve new golden-fixture alert numbers (#88–#91, #93, #94,
+#96–#101) are open on `test/fixtures/render-golden/minimal.html` and
+`test/fixtures/render-golden/attachments-presentation.html` under the advanced
+analysis `.github/workflows/codeql.yml:analyze`:
+`js/use-before-declaration` (#88–#91), `js/useless-assignment-to-local`
+(#93, #94, #96, #97, #100, #101) and `js/automatic-semicolon-insertion`
+(#98, #99). They come from the report's embedded client script in those static
+HTML fixtures after S24–S26 byte changes (related numbers #92 and #95 are
+`state=fixed`). They are **not** covered by the 2026-12-22 twelve-alert
+dismissal approval and were not dismissed by S20-B. In addition, high-severity
+alert **#87** (`js/incomplete-multi-character-sanitization`) is open on
+`test/pdf-header-s18.test.ts:94` (test-only `templateText` helper
+`.replaceAll(/<[^>]*>/g, '')`) on `refs/heads/main` at `7436554`
+(`analysis_key` `.github/workflows/codeql.yml:analyze`, created
+2026-12-22T21:59:06Z). #87 and the 12 golden-fixture alerts need an explicit
+coordinator/user fix-or-approve decision before release; S20-B neither edited
+production code to chase them nor dismissed them.
+- **Scorecard (10 open).** `BranchProtectionID` #37, `PinnedDependenciesID`
+  #38–#43 (6 alerts), `MaintainedID` #45, `CodeReviewID` #46 and
+  `CIIBestPracticesID` #47. `FuzzingID` #44 is now `state: fixed` (fixed at
+  2026-12-22T15:49:08Z) after S22's `fast-check` property tests landed; the
+  upstream Fuzzing probe checks for `fast-check`. They remain separate
+  Scorecard findings, not CodeQL or B-097 findings.
 
 ## OpenSSF Scorecard
 
@@ -271,11 +300,30 @@ same for `tolkira-sbom.cdx.json`), or offline with
 `--bundle tolkira-sbom.cdx.json.sigstore.json`. Live verification is a
 post-approval check, never a reason to tag or create a release early.
 
-The `.sigstore.json` bundle suffix matches GitHub's signed-asset extension
-list; Scorecard's Signed-Releases probe looks for `.intoto.jsonl`, so Scorecard
-Signed-Releases improves gradually over the last five releases. Older releases
-(including v0.7 and v0.8) are not retroactively signed. GitHub immutable
-releases are not yet enabled (user-approved 2026-12-22 for enablement only
-after release-workflow asset-before-publish ordering and read-back
-verification, and applies only to new releases published after enabling). When
-enabled, attach all assets to the draft release before publishing it.
+Verified against upstream `ossf/scorecard` `main` source on 2026-12-23:
+`probes/releasesAreSigned/impl.go` `signatureExtensions` already includes
+`.sigstore.json` (and `.sigstore`, `.asc`, `.minisig`, `.sig`, `.sign`), whereas
+`releasesHaveProvenance` (`provenanceExtensions`) looks for `.intoto.jsonl`.
+Scorecard `Signed-Releases` (`checks/evaluation/signed_releases.go`) scores
+over the last five releases with assets (`releaseLookBack = 5`), and
+`releasesAreImmutable` scores an immutable release at 10 (treated like
+provenance). So attached `.sigstore.json` bundles and immutable releases count
+without `.intoto.jsonl` files, while Scorecard Signed-Releases still improves
+gradually over the last five releases as newer releases displace older unsigned
+ones — no immediate full score is promised. Older releases (including v0.7 and
+v0.8) are not retroactively signed or mutated.
+
+GitHub immutable releases were enabled by the coordinator on 2026-12-23 via
+`PUT /repos/Silasoa/tolkira/immutable-releases` after verifying this workflow's
+asset-before-publish ordering (step 7 above: manual draft with all assets
+attached before publish; workflow never creates a release) and prior read-back
+`{"enabled":false,"enforced_by_owner":false}` (2026-12-22). Post-enablement GET
+read-backs on 2026-12-23 (coordinator and S20-B re-read at
+2026-12-23T20:17:53Z) returned
+`{"enabled":true,"enforced_by_owner":false}`. Enablement applies only to
+releases published after enablement, not retroactively to existing releases,
+and older releases are not retroactively signed. Because published immutable
+release assets cannot be changed, attach and check all five assets (tarball,
+`.sha256`, SBOM and both `.sigstore.json` bundles) on the manual draft before
+publishing. Live post-approval attestation verification (task 21.5) remains
+pending until explicit per-version maintainer approval.

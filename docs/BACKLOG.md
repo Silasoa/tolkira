@@ -55,8 +55,8 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | B-053 | Test | P3 | No container smoke: CI covers Linux, Windows and macOS runners, but not `node:22-alpine` (musl) or a slim/distroless image | Before claiming container support, or when a user reports an install or run failure in Docker, Alpine or a distroless CI image; then add install-plus-report smokes for `node:22-alpine` and `node:22-slim` and record the host. | - |
 | B-057 | Quality | P3 | The architecture review (`docs/research/architecture-2026-11.md`) rates 7 of 14 areas weak: status vocabulary in 8 modules, diverging sidecar readers, a 779-line CLI with a 461-line `runCli` and 38 `return 2` sites, a 14-field `RenderOptions` with double sanitising, path containment in 4 places and 12 files over 400 lines; the ponytail audit adds dead model fields and the `phase` export, copied `excerpt`/`readBounded` helpers, and unused `testRunFinished.success`; a second architecture pass (`docs/research/architecture-session-2026-11.md`) adds the server/browser filter-decision seam and the one ICU message parser, and refines the attachment ledger (at 2026-11-26: 993 lines, a 598-line `runCli`, 42 `return 2` sites; CLI plan/execute slice done 2026-11-26 (`1ee837e`..`b39ba99`): `src/cli.ts` 93 lines, `src/cli/` modules 103/427/336/57/60, total 1,076, all CLI-observable bytes unchanged; report pipeline seam slice done 2026-11-26 (`fc3dfac`..`95a7567` plus the fixer pass): new `src/loaded-run.ts` 95 lines, `src/render/html.ts` 98, `src/stream.ts` 37, caller options reject the three run facts with `never`, 105 unit files / 2,116 passed / 11 skipped, 478 browser passed / 8 skipped, 92 tarball entries, `dist/index.js` 365,512 B (+1,098 B / +0.301 % over 364,414 B), `dist/index.d.ts` byte-identical, report and CLI bytes unchanged; status vocabulary slice done 2026-11-28 (`4bb4868`..`72b6292` plus the handover docs): `src/report/status.ts` is the single authority (canonical tuple, set, guard, label keys, display order; 88 lines; severity keeps its own order), all 12 sites derived, 109 unit files / 2,208 passed / 11 skipped, 518 browser passed / 10 skipped on chromium+firefox+webkit, 94 tarball entries, `dist/index.js` 378,487 B (−579 B / −0.153 % over 379,066 B), `dist/index.d.ts` byte-identical, report, summary, CI, email and history bytes unchanged; report view split slice done 2026-11-28 (`ab737e4`..`ad7812d` plus the handover docs): `src/render/report.ts` 1,076 to 119 lines, new `steps.ts` 150 / `scenarios.ts` 702 / `incident.ts` 156 behind three small interfaces, every output byte unchanged, 109 unit files / 2,212 passed / 11 skipped, 518 browser passed / 10 skipped on chromium+firefox+webkit, 97 tarball entries (94 before, exactly the three new `dist/render/*.d.ts`), `dist/index.js` 378,566 B (+79 B / +0.021 % over 378,487 B), `dist/cli.js` 428,699 B (+79 B / +0.018 % over 428,620 B), `dist/index.d.ts` byte-identical; SCR/CR/DAR/STR all PASS, no blocker); sidecar reader seam slice done 2026-11-29 (`1a841c6`..`0a627bb` plus the handover docs): `src/sidecar.ts` is the one capped-text leaf (`readCappedText`, 68 lines, options reject/cap/capReason/decoding; `RejectSidecar`/`SidecarDecoding` module-private per the knip gate), both readers rewired with their exact messages, caps and decode policies, `excerpt` homed in `src/text.ts`, 110 unit files / 2,224 passed / 15 skipped, 518 browser passed / 10 skipped on chromium+firefox+webkit, 98 tarball entries (exactly `dist/sidecar.d.ts`), `dist/index.js` 378,566 → 379,001 B (+435; baseline's reader was never bundled there), `dist/cli.js` 428,699 → 427,825 B (−874 / −0.20 %, outside the ±500 B soft range, diagnosed as esbuild rename cascade, PCA additionally PASS), `dist/index.d.ts` byte-identical, SCR/CR/DAR/STR/SEC/PCA all PASS, no blocker; findings folded by a separate fixer and ledgered B-085–B-088 | 2026-11-26 user scope decision for 0.7, one change at a time: the feature bundle is done, then CLI plan/execute, then the report pipeline seam, then the redesign last; status vocabulary only if cheap; sidecar reader, input pipeline, filter seam and ICU message parser deferred. Never bundle a refactor with a behaviour or markup change; fold small cleanups into the change that touches the area. | - |
 | B-068 | Security | P3 | Producer-written text is shown and copied without redaction (except the Playwright adapter's documented error-text path scrub), so a local user name or absolute path can reach the HTML failure block and `data-search`, the `--json` step message, the CI Markdown and the copied text (Cucumber-js failure stack), and the HTML attachment body and copy button (nine PetClinic `system-out` lines; not `--json` or CI). Both cases also exist in the 0.5.1 reports and the display URIs stay clean. Approved limit for 0.6.1 on 2026-11-25, documented in `SECURITY.md` and `docs/LIMITATIONS.md`. | When reports are shared with an untrusted audience by default, a user asks for scrubbing, or a CI provider flags the path; then offer an opt-in redaction mode (home and absolute-path shapes in failure/log text) with a before/after fixture and a documented default, not a silent change. Keep the raw text available as evidence and out of the default change. | - |
-| B-070 | Report | P3 | The native tag `<select>` clips a long selected label at 320 px with 200 % text zoom, so the active tag is unreadable in the control | When the next shell or 320 px change touches the tag filter; then let the selected label wrap or shorten with a `title`, and add a 320 px / 200 % browser assertion. | - |
-| B-073 | Verification | P3 | Release/CI hardening leaves verification work for 0.7: no CodeQL default setup for JS/TS (taint analysis for the HTML sinks), no dependency-review-action, no OpenSSF Scorecard, no property tests for the legacy JSON, Messages and JUnit XML parsers, no mutation run, and no knip MCP/LSP or repo skills | 0.7, in this order: **CodeQL advanced configuration** landed in S10 of `ci-gate-agent-model` (meta-issue #38: `.github/workflows/codeql.yml` analyzes `javascript-typescript` + `actions` with `security-and-quality`; its weekly Monday schedule explicitly overrides this row's no-new-weekly-job preference and S20 updates B-073; GitHub default setup is disabled (`state: not-configured`, verified 2026-12-22), and advanced workflow run `50934069483` on `3e815ed` succeeded with SARIF uploaded, after the earlier run `50931169267` on `d712cdc` failed SARIF processing while default setup was enabled), then dependency-review-action for licence and diff policy (deferred pending an approved policy); Scorecard (landed in S11 of `ci-gate-agent-model`: public results published to the OpenSSF Scorecard API/badge from `.github/workflows/scorecard.yml` on push to `main` + `workflow_dispatch` only, no weekly cron, expected Branch-Protection finding on unprotected `main` documented; its SARIF uploads separately created 11 open Scorecard code-scanning alerts #37–#47, not CodeQL/B-097 findings; S20 updates B-073 and documents that Signed-Releases improvement is gradual over the last five releases); `fast-check` `4.11.1` with `@fast-check/vitest` `0.6.2` property tests landed in 0.9.0 S22 of `ci-gate-agent-model` (meta-issue #38) on 2026-12-22 for the four parsers including Playwright, not post-release or a separate change (exact devDependency pins verified real/current 2026-12-22; latest `fast-check` 5.0.1 is not chosen because the recorded 4.11 line is kept; dev-only; bounded fixed seeds/runs; 9/9 green, 824 ms under coverage / 2.15 s wall on Windows Node 26.15.1; found and fixed malformed legacy tag/argument/row/table/keyword error-prefix crashes and Playwright lone-surrogate URIError, valid/default bytes unchanged; bundles cli 479,434 B / index 409,499 B / compat 18,696 B within ceilings; see `red-run-s22.md`); CodeQL source/script/test alert fixes and dispositions landed in S23 on 2026-12-22 (B-095–B-097: #7–#23/#34/#48–#50 fixed, golden-fixture #24–#33/#35–#36 dismissed as `used in tests` with the approved comment after post-push run `51088208895` verified the test-code fixes; advanced-run instances of #3/#6 fixed while overall alerts stay open on the stale disabled default-setup instance; see `s23-evidence.md`; no CodeQL settings or `paths-ignore` changes); release asset provenance/signing and immutable-release enablement are recorded in S20 (pinned `actions/attest` in a separate non-build `attest` job, `id-token: write` + `attestations: write` only there, no `artifact-metadata: write` because it is only needed for registry storage records with `push-to-registry`, Sigstore bundle attachment after per-version approval, `gh attestation verify` docs, no retroactive signing, immutable-release setting `enabled:false` user-approved 2026-12-22 for enablement in S20 only after release-workflow asset-before-publish ordering/read-back verification, not yet enabled and no immutable-release API calls yet; S20-A workflow/scanner/tests/docs landed 2026-12-23 pending 21.4/21.5 completion and enablement; Scorecard Signed-Releases gradual); StrykerJS when its Vitest 5 runner works upstream, on nightly/changed files only, never the PR gate; knip MCP/LSP and repo skills for the release and a new input adapter. No new weekly job beyond the recorded CodeQL schedule: Dependabot keeps its existing weekly schedule and the signature/SBOM checks stay release-only. | - |
+| B-070 | Report | P3 | The native tag `<select>` clips a long selected label at 320 px with 200 % text zoom, so the active tag is unreadable in the control (explicitly deferred in 0.9.0 by D10: B-076 only, B-070 deferred) | Explicitly deferred in 0.9.0; revisit when the next shell or 320 px change touches the tag filter; then let the selected label wrap or shorten with a `title`, and add a 320 px / 200 % browser assertion. | - |
+| B-073 | Verification | P3 | Release/CI hardening leaves verification work for 0.7: no CodeQL default setup for JS/TS (taint analysis for the HTML sinks), no dependency-review-action, no OpenSSF Scorecard, no property tests for the legacy JSON, Messages and JUnit XML parsers, no mutation run, and no knip MCP/LSP or repo skills | 0.7, in this order: **CodeQL advanced configuration** landed in S10 of `ci-gate-agent-model` (meta-issue #38: `.github/workflows/codeql.yml` analyzes `javascript-typescript` + `actions` with `security-and-quality`; its weekly Monday schedule explicitly overrides this row's no-new-weekly-job preference (override recorded in B-073 and S20-B changelog); GitHub default setup is disabled (`state: not-configured`, verified 2026-12-22), and advanced workflow run `50934069483` on `3e815ed` succeeded with SARIF uploaded, after the earlier run `50931169267` on `d712cdc` failed SARIF processing while default setup was enabled), then dependency-review-action for licence and diff policy (deferred pending an approved policy); Scorecard (landed in S11 of `ci-gate-agent-model`: public results published to the OpenSSF Scorecard API/badge from `.github/workflows/scorecard.yml` on push to `main` + `workflow_dispatch` only, no weekly cron, expected Branch-Protection finding on unprotected `main` documented; its SARIF uploads originally created 11 code-scanning alerts #37–#47, separate from CodeQL/B-097 findings; 2026-12-23 S20-B read-only re-check found 10 still open after FuzzingID #44 fixed on 2026-12-22 via S22 fast-check tests, and B-073/SECURITY.md record the full current inventory; S20-B corrected Signed-Releases notes: `releasesAreSigned` already accepts `.sigstore.json` while `releasesHaveProvenance` looks for `.intoto.jsonl`, with gradual improvement over the last five releases with assets); `fast-check` `4.11.1` with `@fast-check/vitest` `0.6.2` property tests landed in 0.9.0 S22 of `ci-gate-agent-model` (meta-issue #38) on 2026-12-22 for the four parsers including Playwright, not post-release or a separate change (exact devDependency pins verified real/current 2026-12-22; latest `fast-check` 5.0.1 is not chosen because the recorded 4.11 line is kept; dev-only; bounded fixed seeds/runs; 9/9 green, 824 ms under coverage / 2.15 s wall on Windows Node 26.15.1; found and fixed malformed legacy tag/argument/row/table/keyword error-prefix crashes and Playwright lone-surrogate URIError, valid/default bytes unchanged; bundles cli 479,434 B / index 409,499 B / compat 18,696 B within ceilings; see `red-run-s22.md`); CodeQL source/script/test alert fixes and dispositions landed in S23 on 2026-12-22 (B-095–B-097: #7–#23/#34/#48–#50 fixed, golden-fixture #24–#33/#35–#36 dismissed as `used in tests` with the approved comment after post-push run `51088208895` verified the test-code fixes; advanced-run instances of #3/#6 fixed while overall alerts stay open on the stale disabled default-setup instance; see `s23-evidence.md`; no CodeQL settings or `paths-ignore` changes); release asset provenance/signing and immutable-release enablement are recorded in S20 (pinned `actions/attest` in a separate non-build `attest` job, `id-token: write` + `attestations: write` only there, no `artifact-metadata: write` because it is only needed for registry storage records with `push-to-registry`, Sigstore bundle attachment after per-version approval, `gh attestation verify` docs, no retroactive signing, immutable releases user-approved 2026-12-22 and enabled by the coordinator on 2026-12-23 after release-workflow asset-before-publish ordering/read-back verification: prior GET `{"enabled":false,"enforced_by_owner":false}` -> post-enablement GET `{"enabled":true,"enforced_by_owner":false}`, applies only to releases published after enablement, no retroactive signing; S20-A workflow/scanner/tests/docs landed (`b33c6c8`/`c6218ca`), all S20-A blind reviews PASS (SCR/CR/SEC/DAR/STR on `c6218ca` and independent cross-check round; CR also ran actionlint 1.7.12 and zizmor 1.33.1 clean), task 21.4 ticked and 21.5 live post-approval verification open; Scorecard Signed-Releases gradual); StrykerJS when its Vitest 5 runner works upstream, on nightly/changed files only, never the PR gate; knip MCP/LSP and repo skills for the release and a new input adapter. No new weekly job beyond the recorded CodeQL schedule: Dependabot keeps its existing weekly schedule and the signature/SBOM checks stay release-only. Open alert disposition gate for S20-C (verified open via read-only API on 2026-12-23): in addition to stale disabled default-setup #3/#6, high-severity CodeQL alert #87 (`js/incomplete-multi-character-sanitization` in test helper `test/pdf-header-s18.test.ts:94`) and twelve regenerated golden-fixture alerts #88–#91/#93/#94/#96–#101 are open on the advanced workflow and are NOT covered by S23 fixes or the 12-alert dismissal approval; they need explicit coordinator/user fix-or-approve disposition before the 0.9.0 release (see CodeQL weekly schedule decision below). | - |
 | B-079 | Quality | P3 | `src/cli/plan.ts` is 427 lines because it was compacted to meet a soft budget, not split at a seam; `planOptions` is synchronous and could move to `src/cli/options.ts` if the planner grows or a second consumer appears. The 430-line cap is a soft budget, not a gate. | The next substantive addition to `plan.ts` or any second caller of `planOptions`; then move the options and action block to `src/cli/options.ts` and keep the plan tests green. | - |
 | B-081 | Quality | P3 | `STATUS_CLASSES` (`src/render/trends.ts:37`) is the one remaining loose seven-status map (`Record<string, string>`): a status rename or addition compiles silently and the trends row falls back to the `unknown` class at runtime; flagged independently by SCR, CR and STR of the 2026-11-28 status-vocabulary review | The next change that touches `src/render/trends.ts` or the status vocabulary; then apply the one-word `Record<ReportStatus, string>` annotation (type-only, no output-byte change), keep the `?? 'unknown'` lookup fallback, and correct the stale comment at `src/render/trends.ts:17` that calls the scroll-offset script a separate release-wide delta (scroll padding now lives in the shared inline client script). | - |
 | B-082 | Quality | P3 | `REPORT_STATUS_SET` in `src/report/status.ts` is exported with no production consumer (the guard wraps it; only the test imports it) and lacks a JSDoc one-liner; both per the approved design target shape | The next change that touches `src/report/status.ts`; then un-export the set if no set-semantics consumer has appeared and add the missing JSDoc line. | - |
@@ -200,7 +200,16 @@ asks or a locale needs them:
   helper) remain only on the stale disabled default-setup dynamic instance
   from `d712cdc` — both current advanced-run instances are fixed and neither
   was dismissed; no CodeQL settings or `paths-ignore` changes. Scorecard
-  code-scanning alerts #37–#47 are separate.
+  code-scanning alerts #37–#47 are separate. 2026-12-23 S20-B read-only API
+  re-check: the S23 fix/dismissal dispositions above remain verified and valid,
+  but they do not cover newer alert numbers. Currently 15 CodeQL alerts are
+  open: stale default-setup #3/#6, twelve regenerated golden-fixture alerts
+  #88–#91/#93/#94/#96–#101 after S24–S26 fixture script line shifts (#92/#95
+  are `state: fixed`) and high #87 (`js/incomplete-multi-character-sanitization`
+  on `test/pdf-header-s18.test.ts:94`), plus 10 open Scorecard alerts
+  (#37–#43/#45–#47; #44 FuzzingID `state: fixed`). The 13 non-stale open CodeQL
+  alerts are tracked as open work under B-073 for S20-C coordinator/user
+  disposition; S20-B did not dismiss or silently drop them.
 - **B-096 CodeQL script findings** — resolved on 2026-12-22 in S23 (commits
   `b1f6589` and `d5908ac`). `scripts/bench-compare-contract.mjs` creates
   fixtures/runners via stale-link removal + exclusive `open(..., 'wx', 0o600)`
@@ -516,7 +525,7 @@ asks or a locale needs them:
   index/CI re-verification green; report hash `d941cd76…` unchanged; bundles
   `dist/cli.js` 453,174 B (ceiling 456,898), `dist/index.js` 385,805 B
   (ceiling 400,259); no host rows required for S6 per design. Residual: S12
-  refreshes public README/snippet positioning.
+  public README/snippet positioning refresh completed 2026-12-22.
 - **History `revision` field** — resolved on 2026-12-20 in S6 of
   `ci-gate-agent-model` (Red `1b908a8`, implementation `269db2d`, fixer pass;
   meta-issue #38; 0.9 trigger: `--details` exposes sanitized
@@ -552,8 +561,8 @@ asks or a locale needs them:
   456,898), `dist/index.js` 385,009 B (ceiling 400,259); no host rows required
   for S5 per design. Residual: S6 (lead decision 2026-12-20) ran next and closed
   without S5 index/CI re-pins (it re-verified them against the aligned labels);
-  S12 refreshes public README/snippet positioning; email baseline depth stays
-  deferred.
+  S12 public README/snippet positioning refresh completed 2026-12-22 (verified
+  in S20-B); email baseline depth stays deferred.
 - **B-050 Baseline named lists and report change filter** — resolved on
   2026-12-20 in S4 of `ci-gate-agent-model` (Red `6401a72`, implementation
   `d4b37e6`, fixer `1c0800c` resolving review findings A-D, follow-up fixer
@@ -648,7 +657,9 @@ asks or a locale needs them:
   gate was skipped because no runtime bytes changed. The 0.7.1 bump exercised
   the pin: both `docs/AGENT-INTERFACE.md` examples moved to `0.7.1` and the test
   passed unchanged. The 0.8.0 bump exercised the pin again: both examples moved
-  to `0.8.0` and the test passed unchanged.
+  to `0.8.0` and the test passed unchanged. The 0.9.0 bump on 2026-12-23
+  exercised it again: both examples moved to `0.9.0` and the test passed
+  unchanged.
 - **B-089 Output identity through POSIX alias/..** — resolved on 2026-11-30 in
   `2026-11-30-output-dotdot-identity`: both identity predicates resolve each
   existing component through the OS, and `outputOverwritesInput` stats and
@@ -892,18 +903,24 @@ asks or a locale needs them:
   fixture covers single-line outputs; the `\n` array join is covered by the
   synthetic hook-output test.
 - **B-035 Playwright JSON scenario source line** — implemented on 2026-11-22 in
-  the `playwright-source-line` change: `ReportScenario` carries the Pickle
+  the `playwright-source-line` change (0.9.0 summary/manifest/CI locations
+  completed in S1/S3 on 2026-12-19, verified in S20-B on 2026-12-23): `ReportScenario` carries the Pickle
   location line (positive integer only), and the scenario summary shows
   `displayUri(uri):line`. `featureSourceLabel` appends a line only when a feature
   has one file and every scenario agrees on one line; mixed or absent lines keep
   the file, multiple files keep `N spec files`, and no trailing colon is rendered.
   The line is not in the default summary, `--json`, CI or email, and no locale or
-  dependency changed. In 0.9.0, `--details` (partial) adds positive safe
-  `line`/`column` to JSON summary scenarios and manifest failure rows; the
-  default summary adds no location fields and email adds no source-location
-  fields (by default it adds no filesystem paths; opted-in `--email-errors`
-  snippets may contain producer text with paths), and CI annotation locations
-  are planned for a later 0.9.0 change.
+  dependency changed. In 0.9.0 (complete for summary, manifest and CI; S1/S3 landed 2026-12-19),
+  `--details` adds positive safe `line`/`column` to JSON summary scenarios and
+  manifest failure rows, `file`/`line`/`col` properties to GitHub annotations
+  (with `file` = best-effort de-homed display URI, not a guaranteed local file
+  path) and `<display URI>:<line>[:<column>]: ` prefixes to `--ci generic`
+  lines when a positive line exists. The default summary adds no location
+  fields, CI without `--details` adds no location properties and email adds no
+  source-location fields (by default it adds no filesystem paths; opted-in
+  `--email-errors` snippets may contain producer text with paths). Remaining
+  trigger: only a future request for source locations in email bodies (or
+  location properties without `--details`) would revisit that default.
 - **B-038 Synthetic adapter source lines** — fixed on 2026-11-22 in the
   `playwright-source-line` change: Playwright run-error pseudo-pickles use an
   unknown line 0, and a missing or zero `spec.line`, a JUnit scenario and a
@@ -1094,10 +1111,13 @@ asks or a locale needs them:
   no warning field by default. In 0.9.0, `--details` (partial) adds the
   count-only `warnings.skippedAttachments` to the summary JSON and the
   count-only `Warnings:` line to Markdown CI; default summary bytes stay
-  unchanged (S6 aligns the default CI labels). Generic CI still has no
-  skipped-attachment warning line (planned for a later 0.9.0 change). Trigger:
-  an agent or CI consumer needs the signal in the default summary or
-  annotations without `--details`.
+  unchanged (S6 aligns the default CI labels). S3 landed `--ci generic` and Markdown `--details`
+  `Warnings:` lines in 0.9.0; generic CI (like GitHub/Azure CI) still has no
+  separate skipped-attachment warning annotation line — the skipped count
+  stays on stderr for HTML/PDF, in `--details` JSON `warnings.skippedAttachments`
+  and in the `--details` Markdown `Warnings:` line. Trigger: an agent or CI
+  consumer needs the signal in the default summary or in CI annotations
+  (including generic CI) without `--details`.
 - **Display-URI fixed-point decoding (no pass cap) and analysis window.** The
   canonicalize-then-redact pipeline builds a stream of visible code points
   plus internal `GAP` tokens and has no pass cap: percent decoding and gap
@@ -1190,10 +1210,14 @@ asks or a locale needs them:
   applies; the flag's own pre-read accounting is separate. Trigger: the compat
   shim is next touched or a user reports a large-directory/OOM scan; then stat
   before `readFeatures`.
-- **GitHub annotation text sanitising.** The GitHub error title/message and
-  notice text do not strip ANSI/OSC-8/bidi controls, unlike Azure, Markdown and
-  report text; the consequence is display spoofing only. Trigger: CI output
-  consumes untrusted fork/PR data or the CI surface is next touched.
+- **GitHub annotation text sanitising — resolved by S3 in 0.9.0 (2026-12-19).**
+  GitHub error title/message and notice text now strip ANSI/OSC sequences,
+  bidi marks and controls, escape CR/LF as `%0D`/`%0A` (U+2028/U+2029/U+0085 as
+  `%0A`) and apply bounded caps so `::error` cannot start a second command or
+  spoof lines; ordinary clean no-details GitHub bytes stay identical to 0.8.0
+  (`test/ci-source-annotations.test.ts`). Trigger: a workflow-command escape
+  bypass or Unicode separator edge is reported, or `src/ci.ts` GitHub escaping
+  is next changed.
 - **Directory scan read budget.** Directory scans have no aggregate read budget
   after audit 2; skipped files are read and hashed but not counted. Trigger:
   artifact directories with hundreds of MB of unrelated JSON; then add a
@@ -1243,7 +1267,12 @@ asks or a locale needs them:
   the first viewport (over-framed, evidence-dense research UI). Trigger: a user
   reports the panel as noisy or the open-attachments view as overloaded; then
   decide them together in one report-rendering change (keep S24 filter and S25
-  collapse behavior).
+  collapse behavior). S20-B release-prep review (2026-12-23) verified S24
+  filter-visibility resolved and confirmed all remaining deferred triggers
+  below and nearby (UI-6 hidden-target deep links, baseline combined `?change=`
+  cases, tabs roving tabindex, Expand-all on filtered rows, incident-row focus
+  target, slowest print row breaks, German singular slowest note, incident
+  noise/open-attachments and this entry) stay open with their triggers.
   Baseline change filter combined-case follow-up: `BASELINE_SCRIPT` overlays
   after `CLIENT_SCRIPT` and stays out of S24/S25/S26 scope; if the baseline
   change filter (alone or combined with shared search/status/tag filters)
@@ -1334,7 +1363,13 @@ asks or a locale needs them:
   B-058 rationale, package description and test pins, PRODUCT cleanup with
   internal market/name notes in gitignored `research-internal/`, ADR 0003 /
   AGENTS release-name rule, and stale AGENT-INTERFACE, AGENT-SNIPPET, GLOSSARY,
-  ARCHITECTURE and LIMITATIONS qualifiers.
+  ARCHITECTURE and LIMITATIONS qualifiers. S20-B (2026-12-23) verified for
+  0.9.0: README Current release bumped to v0.9.0 (comparison-table date line
+  now distinguishes 2026-12-19 competitor check from 0.9.0 Tolkira row),
+  `docs/AGENT-INTERFACE.md` capabilities/manifest version examples moved to
+  `0.9.0` (B-080 pins green), and AGENT-SNIPPET/PRODUCT/LIMITATIONS/EMAIL/PDF/
+  CI/I18N/PLAYWRIGHT-JSON 0.9 flag docs checked current; only stale
+  "planned for a later 0.9.0 change" BACKLOG notes needed cleanup.
 - **Playwright 1.65.1 pin (2026-12-19).** The dependency refresh (`6c8b8ab`)
   kept `playwright`, `@playwright/test` and `playwright-core` at 1.65.1
   instead of 1.66.1. On 1.66.1's WebKit rev 2413, the two attachment
@@ -1492,8 +1527,20 @@ asks or a locale needs them:
   peer with an equal or superset feature list and keeps the qualified
   tested-fixtures claim (peers can lead on specific axes; the bundle ceiling is
   an engineering budget, not a market-relative requirement). S27 visual gallery
-  dev tooling adds no product bundle/dependency change. S20 records final
-  measured sizes.
+  dev tooling adds no product bundle/dependency change. S20-B release-prep
+  re-baseline (2026-12-23) closed this exception series: measured pre-bump
+  (`7436554`, version literal `0.8.0`) and post-bump (`0.9.0`) bundle sizes are
+  identical because both version literals are 5 characters — `dist/cli.js`
+  492,729 B, `dist/index.js` 418,916 B, compat ESM 18,696 B, compat CJS 300 B.
+  `scripts/update-build-parity.mjs` removed `pinnedPreChangeBytes` (old
+  423,054/370,611/18,349/300 B) and the temporary `approvedCeilingBytes`
+  overrides (493,000/419,000 B): `preChangeBytes` in `parity.json` now equals
+  those measured 0.9.0 bundle sizes and every `ceilingBytes` is the standard
+  `floor(preChangeBytes * 1.02)` — cli 502,583 B, index 427,294 B, compat ESM
+  19,069 B (373 B headroom over 18,696 B, superseding the 18,715 B/19 B compat
+  headroom above), compat CJS 306 B. `CLIENT_SCRIPT` stays 16,999/17,500 B
+  (501 B headroom; client cap unchanged by S20). Future bundle growth above
+  these +2% ceilings needs trimming or a new explicit user/lead budget approval.
 - **SVG logo DOCTYPE comments/PIs inside an internal subset (2026-12-20).**
   The linear DOCTYPE scanner tracks quotes and `[...]` depth but does not skip
   XML comments or processing instructions inside an internal subset, so a rare
@@ -1508,10 +1555,11 @@ asks or a locale needs them:
   `ci-gate-agent-model`, meta-issue #38).** The committed
   `.github/workflows/codeql.yml` uses CodeQL advanced configuration for
   `javascript-typescript` and `actions` with a weekly Monday schedule,
-  explicitly overriding B-073's no-new-weekly-job preference; S20 records the
-  update in the release notes. The workflow has landed (2026-12-22) and GitHub
+  explicitly overriding B-073's no-new-weekly-job preference; S20-B recorded the
+  override in the 0.9.0 changelog on 2026-12-23. The workflow has landed (2026-12-22) and GitHub
   default setup is disabled (`state: not-configured`, verified 2026-12-22 via
-  `GET /repos/Silasoa/tolkira/code-scanning/default-setup`; outside version
+  `GET /repos/Silasoa/tolkira/code-scanning/default-setup` and re-read with
+  `state: not-configured` on 2026-12-23; outside version
   control). Advanced workflow run `50934069483` on `3e815ed` succeeded with
   SARIF uploaded; the earlier run `50931169267` on `d712cdc` had failed SARIF
   processing while default setup was enabled. S23 completed the CodeQL pass on
@@ -1519,17 +1567,30 @@ asks or a locale needs them:
   run `51088208895` on `d5908ac` succeeded): source #12/#13, scripts #7–#11,
   tests #14–#23, #34 and follow-up #48–#50 are fixed; golden-fixture alerts
   #24–#33/#35–#36 were dismissed as `used in tests` with the approved comment
-  after post-push verification and read back; #2/#4/#5 remain dismissed. The
-  only open CodeQL alerts are #3 (`src/render/chunks.ts`, S21 fix) and #6
-  (`test/baseline-s4-helpers.ts`, S23 fix): both current advanced-run instances
-  are fixed, but the overall alerts remain open on the stale disabled
-  default-setup dynamic instance from `d712cdc`; neither was dismissed and no
-  CodeQL settings or `paths-ignore` change was made. Separately, Scorecard SARIF
-  uploads added 11 open Scorecard code-scanning alerts #37–#47 (created
-  2026-12-22T12:17:23Z: BranchProtection, PinnedDependencies ×6, Fuzzing,
-  Maintained, CodeReview, CIIBestPractices); they remain separate Scorecard
-  findings, not CodeQL/B-097 findings. Full dispositions are recorded in
-  `openspec/changes/ci-gate-agent-model/s23-evidence.md`.
+  after post-push verification and read back; #2/#4/#5 remain dismissed. At that 2026-12-22 S23 snapshot, the only open CodeQL alerts were #3
+  (`src/render/chunks.ts`, S21 fix) and #6 (`test/baseline-s4-helpers.ts`, S23
+  fix): both current advanced-run instances fixed, overall state open on the
+  stale disabled default-setup dynamic instance from `d712cdc`; neither was
+  dismissed and no CodeQL settings or `paths-ignore` change was made.
+  **2026-12-23 S20-B read-only API inventory (authoritative current state):**
+  **25 open code-scanning alerts** = **15 CodeQL** + **10 Scorecard**.
+  CodeQL 15: stale default-setup #3 and #6; twelve new golden-fixture numbers
+  #88–#91/#93/#94/#96–#101 on `test/fixtures/render-golden/minimal.html` and
+  `attachments-presentation.html` under category `.github/workflows/codeql.yml:analyze`
+  (`js/use-before-declaration` #88–#91, `js/useless-assignment-to-local`
+  #93/#94/#96/#97/#100/#101, `js/automatic-semicolon-insertion` #98/#99;
+  #92 and #95 are `state: fixed`) caused by S24–S26 embedded client-script
+  changes in those static HTML fixtures — not covered by the approved 12-alert
+  dismissal and not dismissed by S20-B; and high-severity #87
+  (`js/incomplete-multi-character-sanitization`) on `test/pdf-header-s18.test.ts:94`
+  (test `templateText` regex `.replaceAll(/<[^>]*>/g, '')`, open on
+  `refs/heads/main` at `7436554`, created 2026-12-22T21:59:06Z, advanced
+  analysis). Scorecard 10 open: `BranchProtectionID` #37, `PinnedDependenciesID`
+  #38–#43 (6), `MaintainedID` #45, `CodeReviewID` #46, `CIIBestPracticesID` #47;
+  `FuzzingID` #44 moved to `state: fixed` at 2026-12-22T15:49:08Z because
+  Scorecard's Fuzzing probe recognizes S22's `fast-check` property tests
+  (original creation list at 2026-12-22T12:17:23Z had all 11). Full details in
+  `SECURITY.md`; S23 dispositions in `s23-evidence.md`.
   Trigger:
   the weekly schedule shows unwanted noise or cost, or the user revisits the
   override; then update this decision, B-073 and the workflow together.
@@ -1549,7 +1610,8 @@ asks or a locale needs them:
   (`https://api.scorecard.dev/projects/github.com/Silasoa/tolkira/badge`), and
   `results.sarif` is uploaded to code scanning. No weekly cron is added,
   keeping B-073's no-new-weekly-job preference (the CodeQL weekly schedule
-  above is the only override); S20 records the update.
+  above is the only override); S20-B recorded the update in CHANGELOG/BACKLOG
+  on 2026-12-23 and re-checked public workflow configuration unchanged.
   `fail_on_publish_error: false` keeps publish failures as warnings and
   Scorecard findings alone do not fail CI. Branch-Protection is expected to be
   reported while `main` remains unprotected: only the `release-tags` ruleset
@@ -1579,20 +1641,46 @@ asks or a locale needs them:
   verify` docs, no retroactive signing of older releases (including
   v0.7/v0.8), and gradual Scorecard Signed-Releases improvement over the last
   five releases. S20-A implementation landed on 2026-12-23 (Red `b33c6c8`;
+  implementation `c6218ca`, full `c6218caa3daed9a3e929158d065e88ca7c951035`;
   `.github/workflows/release.yml` `attest` job + `publish` needs
   `[package, attest]`, scanner approval and S11 Scorecard test split + docs;
-  see `s20-evidence.md`; tasks 21.1-21.5, version/changelog, host matrix,
-  live verification and immutable-release enablement remain pending).
+  see `s20-evidence.md`). S20-A reviews: Ember round SCR, CR, SEC, DAR, STR all
+  PASS on `c6218ca`; independent cross-check round SCR PASS and CR/SEC/DAR/STR
+  PASS (CR also ran actionlint 1.7.12 and zizmor 1.33.1 clean). CI on `c6218ca`:
+  `workflows` (actionlint/zizmor/shellcheck), CodeQL, Scorecard, Linux e2e and
+  `package` PASS; `e2e-macos` failed WebKit plain-Tab traversal
+  (`incident.spec.ts:1230`) because macOS Safari/WebKit default Tab skips
+  buttons — fixed by `25b7fbc` + `7436554` (`Alt+Tab`/Option+Tab on WebKit
+  darwin only, all assertions unchanged). On `7436554`, CI run `51427779713`
+  had `workflows` PASS, Node checks and package PASS, CodeQL run `51427779796`
+  and Scorecard run `51427779949` PASS, while `e2e`/`e2e-macos` were cancelled
+  by superseding pushes (`d8281d4`/`9563a30`/`b72e886`); full local gate is
+  run for S20-B and S20-C still owes the packed host matrix. Tasks 21.1, 21.2
+  and 21.4 are completed in S20-B; 21.3 and 21.5 remain open.
   On 2026-12-22 the user approved both formerly pending actions: dismissing
   golden-fixture CodeQL alerts #24–#33/#35–#36 as `used in tests` in S23 on
   2026-12-22 after test-code fixes/verification (done: 12 alerts dismissed and
   read back; #6 fixed in the test helper and advanced instance fixed; S20
-  immutable-release action still pending), and enabling GitHub immutable releases
+  immutable-release action since executed, see below), and enabling GitHub immutable releases
   in S20 only after release-workflow asset-before-publish ordering/read-back
-  verification (`GET /repos/Silasoa/tolkira/immutable-releases`:
-  `enabled: false`, `enforced_by_owner: false` on 2026-12-22; not yet enabled;
-  applies only to new releases; read-back to be recorded; no immutable-release
-  API calls made).
+  verification. Immutable-release execution record: prior GET
+  `/repos/Silasoa/tolkira/immutable-releases` returned
+  `{"enabled":false,"enforced_by_owner":false}` on 2026-12-22; coordinator
+  verified asset-before-publish ordering in `CONTRIBUTING.md:228-237` (manual
+  draft with tarball, `.sha256`, SBOM and both `.sigstore.json` bundles attached
+  before publish; workflow never creates a release) and executed
+  `PUT /repos/Silasoa/tolkira/immutable-releases` on 2026-12-23. Post-enablement
+  GET read-backs on 2026-12-23 (coordinator and S20-B re-read at
+  2026-12-23T20:17:53Z) return `{"enabled":true,"enforced_by_owner":false}`.
+  Applies only to releases published after enablement, not retroactively to
+  existing releases; no retroactive signing or release mutation. Live
+  `gh attestation verify` checks (task 21.5) still run only after explicit
+  per-version approval of 0.9.0. Scorecard note corrected in S20-B after
+  checking `ossf/scorecard` upstream source: `releasesAreSigned` accepts
+  `.sigstore.json` (`signatureExtensions`) while `releasesHaveProvenance`
+  looks for `.intoto.jsonl`; `Signed-Releases` scores the last five releases
+  with assets (`releaseLookBack = 5`, immutable releases score 10 like
+  provenance), so improvement is still gradual over the last five releases.
   S22 completed on 2026-12-22 (Red `d817a34`; implementer fixes in
   `src/input/legacy.ts` and `src/input/playwright.ts`; evidence in
   `red-run-s22.md`; property suite 9/9, 824 ms under coverage / 2.15 s wall on
@@ -1605,6 +1693,18 @@ asks or a locale needs them:
   2026-12-22 (contract 4d53117, clarifications aad9f9d). Trigger: a change to
   the alert/release scope or recorded gates; then update this record and
   execute only the approved action within its gate.
+- **S27 local visual gallery dev tooling (landed 2026-12-23; available for
+  0.9.0 release prep).** `9b614f0` and hardening `c3b6a8c` added
+  `npm run visual:gallery` (`scripts/visual-gallery.mjs`, types in
+  `scripts/visual-gallery.d.mts`, guide `docs/agents/visual-history.md`),
+  local-first and offline: non-clobbering run directories under gitignored
+  `.tmp/visual-history/<YYYY-MM-DD>-<sha7>[-suffix]/`, same-engine/OS
+  `latest.json`/`previous` selection and `--compare` iterations. It is dev
+  tooling only: not a product feature, not packed in the tarball (100 entries
+  unchanged), no default-test browser launch, no CI gate or `npm run check`
+  inclusion, and no new product/runtime dependency (workspace `package.json`
+  adds only the `visual:gallery` script). Mentioned for release-prep
+  availability in tasks/DROP-IN/BACKLOG per task 21.2 (not in CHANGELOG).
 - **S23 non-blocking review residuals (2026-12-22).** Recorded without code
   changes (full detail in `openspec/changes/ci-gate-agent-model/s23-evidence.md`):
   dead `writeFileFn` seam in `test/bench-compare.test.ts` deps (next change to
@@ -1620,9 +1720,10 @@ asks or a locale needs them:
   inline junction/symlink try/catch copies listed in `red-run-s23.md` (next
   change touching a listed file or adding another probe copy: hoist into
   `test/fs-probes.ts` keeping skip guards); POSIX-only loader/bench tests skip
-  on Windows and rely on Ubuntu CI; compat bundle headroom is 19 B (next
-  compat bundle change: measure/trim first or stop for explicit user approval
-  before changing a ceiling).
+  on Windows and rely on Ubuntu CI; compat bundle headroom was 19 B at S23 (superseded at the S20-B 0.9.0
+  re-baseline by standard +2% compat ceiling 19,069 B over 18,696 B = 373 B
+  headroom; any growth beyond the +2% ceiling still needs trimming or explicit
+  user approval).
 - **S14 non-blocking review residuals (2026-12-22).** Fixed in the S14
   review-fixer pass: the unspecced `ReportScenario.sourceName` label workaround
   was removed (the second fixture's pickle label is `Second scenario` for both
@@ -1682,19 +1783,27 @@ asks or a locale needs them:
   untrusted report exchange.
 - **Windows junction/cross-drive and repeat-each** are covered by Linux CI and
   counter IDs, but not by dedicated fixtures; add when a producer needs it.
-- **Playwright file-level grouping.** A project feature spanning several files
-  can split one spec file across rule sections. Revisit when navigation becomes
-  a real user problem; trigger: a user request for a file-level view, then
-  specify a view or toggle with one-file-one-group acceptance.
+- **Playwright file-level grouping — opt-in option resolved by S13 in 0.9.0
+  (landed `e40780f`).** `--playwright-group-by project|file` (API
+  `playwrightGrouping`) groups each project+file pair into one feature in
+  `file` mode (default `project` unchanged). Accepted residual trigger: the
+  compatibility shim and `CucumberHtmlStream` do not accept the option (shim
+  warns and ignores unknown `playwrightGrouping`); revisit if a shim or
+  streaming caller asks for file-level grouping.
 - **Native Playwright report additions.** Copy prompt (agent-ready failure
   text), slowest scenarios and a step filter are candidates in #24; the step
   filter waits for a real report with >30 steps per scenario, and a project
   filter is only useful for multi-project reports. Do not copy the trace
   viewer, report folder, JS-only SPA, snapshot diff or worker gantt.
-- **CI output polish.** Add file/line annotations when the summary exposes
-  source lines, aggregate skipped notices, add a flaky warning, expose run-hook
-  detail beyond one run error, and clarify the attachment-count label. Trigger:
-  the next CI usability request or a provider annotation-limit incident.
+- **CI output polish (partially resolved by S1/S3 in 0.9.0).** File/line
+  source annotations under `--details` are done (GitHub `file`/`line`/`col`
+  properties and `--ci generic` location prefixes, plus Markdown `Warnings:`
+  and `Retries:` lines under `--details`). Still deferred with the same
+  trigger: skipped-attachment warning annotations in GitHub/generic CI (today
+  count-only under `--details` Markdown/JSON and stderr), a flaky warning
+  annotation, run-hook detail beyond one run error and attachment-count label
+  clarification. Trigger: the next CI usability request or a provider
+  annotation-limit incident.
 
 ## Ideas (not scheduled)
 

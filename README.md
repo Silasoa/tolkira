@@ -10,7 +10,7 @@ when the optional Playwright Chromium engine is installed.
 
 ![Tolkira report showing the incident panel with the failed scenario, its error and an inline screenshot](docs/comparison/tolkira-report.png)
 
-Current release: **v0.8.0** - [npm](https://www.npmjs.com/package/tolkira) - [Changelog](https://github.com/Silasoa/tolkira/blob/main/docs/CHANGELOG.md)
+Current release: **v0.9.0** - [npm](https://www.npmjs.com/package/tolkira) - [Changelog](https://github.com/Silasoa/tolkira/blob/main/docs/CHANGELOG.md)
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Silasoa/tolkira/badge)](https://scorecard.dev/viewer/?uri=github.com/Silasoa/tolkira)
 
@@ -520,7 +520,7 @@ claim is credible Messages report parity, not full formatter parity.
 
 ### How it compares
 
-Last checked 2026-12-19 against the current package docs and the 0.8.0 release.
+Competitor rows last checked 2026-12-19; Tolkira row updated for the 0.9.0 release.
 Trade-offs are deliberate; pick the tool that fits the job.
 
 | Tool | Offline | Legacy JSON | Messages | JUnit | Playwright JSON | JSON summary | History / baseline | Themes | ESM/CJS | Node | Maintenance | Choose it if… |
