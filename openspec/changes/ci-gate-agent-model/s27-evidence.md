@@ -4,13 +4,17 @@ Date: 2026-12-23
 Scope: task 28.2 of `ci-gate-agent-model` (meta-issue #38), lightweight local
 visual gallery / visual history dev tooling. Red commit:
 `b510b1d` (`test(s27): add failing visual gallery contract tests (#38)`).
-Implementation commit: `feat(s27): add lightweight visual gallery tooling
-(#38)`. No release, tag, stage, publish or archive was performed.
+Implementation commit: `9b614f0` (`feat(s27): add lightweight visual gallery
+tooling (#38)`). Round-1 fixer commit: `c3b6a8c` (`fix(s27): harden visual
+gallery manifest and path handling (#38)`). No release, tag, stage, publish or
+archive was performed.
 
-Status: implementation complete. Review round 1: SCR, DAR, STR, PSA and PCA
-(advisory) PASS; SEC and CR FAIL on manifest/path handling. Round 1 fixer
-addressed the SEC/CR blockers (see below); **re-reviews pending**. Task 28.2
-remains open until re-reviews pass; this record does not claim a final PASS.
+Status: implementation complete. Initial review round 1 on `9b614f0`: SCR, DAR,
+STR, PSA and PCA (advisory) PASS; SEC and CR FAIL on manifest/path handling,
+fixed in `c3b6a8c` (see below). Re-review on `c3b6a8c`: SEC and CR PASS; DAR
+re-review found the stale declaration line in this record, corrected in this
+docs-only follow-up, and **DAR re-review is pending**. Task 28.2 remains open
+until DAR re-review passes; this record does not claim a final PASS.
 
 ## Implemented behavior
 
@@ -68,8 +72,9 @@ remains open until re-reviews pass; this record does not claim a final PASS.
 - Workspace metadata change only: `package.json` adds
   `"visual:gallery": "node scripts/visual-gallery.mjs"`. No `files`, `knip`,
   `tsdown`, dependency, product, bundle, CSS, client or gate script/workflow
-  change. `scripts/visual-gallery.d.mts` already matched the implemented
-  contract and was left unchanged.
+  change. `scripts/visual-gallery.d.mts` initially matched the first
+  implementation contract (`9b614f0`); the round-1 fixer added the
+  `readRunManifest` declaration in `c3b6a8c` (see fixer section below).
 
 ## Manual smoke evidence (Windows dev host)
 
@@ -174,19 +179,26 @@ Before commit `git status --short` listed only intended S27 edits/new files
 
 ## Gate results
 
-- Targeted Red/Green suite:
-  `npx vitest run test/visual-gallery-s27.test.ts` — 1 file, 21 passed.
-- `npm run check` — green: i18n check, assets, typecheck, oxlint
+- Targeted Red/Green suite: `npx vitest run test/visual-gallery-s27.test.ts` —
+  1 file, 21 passed on implementation `9b614f0`. After the round-1 fixer
+  (`c3b6a8c`): **28 tests, 27 passed, 1 skipped** on Windows (the symlink
+  capture test is skipped on the host because symlink creation is denied with
+  EPERM; it executes on Linux CI).
+- Latest full gate on `46abc9d` (`fix(s26): harden triage/slowest CSS and
+  reconcile docs (#38)`; the S26 CSS hardening commit did not touch any S27
+  file): `npm run check` green — i18n check, assets, typecheck, oxlint
   `--type-aware --max-warnings=0`, knip, oxfmt check, build, coverage all
-  passed. Coverage suite: **190/190 files, 4,002 passed, 63 skipped**
-  (4,065 tests); coverage 96.5% statements / 91.77% branches / 97.34%
-  functions / 97.56% lines.
-- `npm run test:e2e` — green on final run: **741 tests, 721 passed, 20
-  skipped, 0 failed** across Chromium, Firefox and WebKit. (An earlier full
-  run under load hit 6 Firefox timeout failures in `email.spec.ts` and
+  passed; coverage suite **190 files, 4,008 passed, 64 skipped** (4,072 tests;
+  Windows host, S27 symlink test skipped on host due EPERM and executed on
+  Linux CI); coverage 96.5% statements / 91.77% branches / 97.34% functions /
+  97.56% lines. Implementation `9b614f0` ran 190/190 files, 4,002 passed, 63
+  skipped (4,065 tests) before the fixer tests were added.
+- `npm run test:e2e` on `46abc9d` — green: **741 tests, 721 passed, 20 skipped,
+  0 failed** across Chromium, Firefox and WebKit. (An earlier full run under
+  load hit 6 Firefox timeout failures in `email.spec.ts` and
   `failed-only.spec.ts`; a targeted Firefox rerun passed 20/20 and the full
   rerun passed cleanly. No product code changed.)
-- `npm run package:check` — green; packed tarball **100 entries**,
+- `npm run package:check` on `46abc9d` — green; packed tarball **100 entries**,
   `publint` all good, `attw` green (ignored rules/resolutions unchanged).
 - `npm run hygiene` — `hygiene: ok` (tracked files and full commit history;
   run after staging the S27 files and before commit).
@@ -202,7 +214,8 @@ Before commit `git status --short` listed only intended S27 edits/new files
 
 Scope: fix SEC and CR blockers on manifest validation and capture path handling
 (SCR, DAR, STR, PSA and PCA advisory were already PASS). Commit:
-`fix(s27): harden visual gallery manifest and path handling (#38)`.
+`c3b6a8c` (`fix(s27): harden visual gallery manifest and path handling
+(#38)`).
 
 - Strict manifest schema validation in `scripts/visual-gallery.mjs`
   (`isRunManifest`, report/capture/action/hash validators): requires
@@ -259,13 +272,21 @@ Scope: fix SEC and CR blockers on manifest validation and capture path handling
   pass; `openspec validate ci-gate-agent-model --strict` — valid. No
   `npm run build`, full `npm run check`, package check or e2e run was started
   by the fixer to avoid clobbering the concurrent CSS fixer's working tree;
-  those remain for the coordinator's final gate.
+  those were covered by the coordinator's full gate on `46abc9d` (see Gate
+  results).
 
 ## Residuals and review status
 
-- Review round 1: SCR, DAR, STR, PSA and PCA (advisory) PASS; SEC and CR FAIL
-  (fixed above). Re-reviews pending. Task 28.2 stays open with a note; no final
-  PASS is claimed here.
+- Initial review round 1 on `9b614f0`: SCR, DAR, STR, PSA and PCA (advisory)
+  PASS; SEC and CR FAIL (fixed in `c3b6a8c`).
+- Re-review on `c3b6a8c`: SEC and CR PASS. DAR re-review found the stale
+  `scripts/visual-gallery.d.mts` declaration line in this record; corrected in
+  this docs-only follow-up, **DAR re-review pending**. Task 28.2 stays open
+  with a note; no final PASS is claimed here.
+- S26 CSS hardening `46abc9d` did not touch any S27 file; its full gate is the
+  latest gate covering S27 (190 files, 4,008 passed, 64 skipped; e2e 741 tests,
+  721 passed, 20 skipped; package 100 entries; S27 targeted suite 28 tests =
+  27 passed/1 skipped on Windows).
 - S27 is intentionally local-only dev tooling. `--compare` requires matching
   engine/OS/platform; cross-engine comparisons are rejected by design. Diff
   output is report-only with no pass/fail threshold.
