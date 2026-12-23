@@ -1,4 +1,5 @@
 import type { ReportModel } from '../report/model.js';
+import { safeCiUrl } from '../report/index-run.js';
 import { stripBidiControls } from '../text.js';
 import { escapeHtml } from './escape.js';
 import { safeHttpUrl } from './format.js';
@@ -60,7 +61,7 @@ function revisionMarkup(
 function ciNameMarkup(
   ci: NonNullable<ReportModel['environment']>['ci'],
 ): string {
-  const href = safeHttpUrl(ci?.url);
+  const href = safeCiUrl(ci?.url);
   const label = ci?.name || href;
   if (!label) return '';
   return href

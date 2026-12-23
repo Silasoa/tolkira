@@ -4,7 +4,6 @@ import type {
   ReportRunHook,
   ReportStep,
 } from '../report/model.js';
-import { displayUri } from '../summary.js';
 import { renderAttachment } from './attachments.js';
 import { escapeHtml } from './escape.js';
 import {
@@ -37,7 +36,7 @@ function renderDiagnostic(step: ReportStep, t: Translator): string {
     const items = definitions
       .map(
         (definition) =>
-          `<li><code class="definitionPattern">${escapeHtml(definition.pattern)}</code>${definition.source ? `<span class="definitionSource">${escapeHtml(displayUri(definition.source))}</span>` : ''}</li>`,
+          `<li><code class="definitionPattern">${escapeHtml(definition.pattern)}</code>${definition.source ? `<span class="definitionSource">${escapeHtml(definition.source)}</span>` : ''}</li>`,
       )
       .join('');
     const list = items ? `<ul class="definitions">${items}</ul>` : '';

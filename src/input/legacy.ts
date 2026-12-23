@@ -198,6 +198,29 @@ function validateStep(
   if (step.arguments !== undefined && !Array.isArray(step.arguments)) {
     throw invalidLegacy(source, `${where}.arguments must be an array.`);
   }
+  if (Array.isArray(step.arguments)) {
+    for (const entry of step.arguments) {
+      if (!isRecord(entry)) {
+        throw invalidLegacy(
+          source,
+          `${where}.arguments entries must be objects.`,
+        );
+      }
+      if (entry.content !== undefined && typeof entry.content !== 'string') {
+        throw invalidLegacy(
+          source,
+          `${where}.arguments content must be a string.`,
+        );
+      }
+    }
+  }
+  if (
+    step.keyword !== undefined &&
+    step.keyword !== null &&
+    typeof step.keyword !== 'string'
+  ) {
+    throw invalidLegacy(source, `${where}.keyword must be a string.`);
+  }
   if (step.result !== undefined) {
     if (!isRecord(step.result)) {
       throw invalidLegacy(source, `${where}.result must be an object.`);
@@ -231,6 +254,23 @@ function validateStep(
       source,
       `${where}.docString must be a string or object.`,
     );
+  }
+  if (isRecord(step.docString)) {
+    if (
+      step.docString.content !== undefined &&
+      typeof step.docString.content !== 'string'
+    ) {
+      throw invalidLegacy(
+        source,
+        `${where}.docString.content must be a string.`,
+      );
+    }
+    if (
+      step.docString.value !== undefined &&
+      typeof step.docString.value !== 'string'
+    ) {
+      throw invalidLegacy(source, `${where}.docString.value must be a string.`);
+    }
   }
   if (step.rows !== undefined && !Array.isArray(step.rows)) {
     throw invalidLegacy(source, `${where}.rows must be an array.`);
@@ -295,6 +335,13 @@ function validateLegacyFeatures(
         );
       }
       const where = `feature ${featureIndex + 1} element ${elementIndex + 1}`;
+      if (
+        element.keyword !== undefined &&
+        element.keyword !== null &&
+        typeof element.keyword !== 'string'
+      ) {
+        throw invalidLegacy(source, `${where}.keyword must be a string.`);
+      }
       if (element.steps !== undefined && !Array.isArray(element.steps)) {
         throw invalidLegacy(source, `${where}.steps must be an array.`);
       }
@@ -668,7 +715,15 @@ export function parseLegacyValue(
   try {
     return mapLegacy(parsed, options);
   } catch (err) {
-    throw invalidLegacy(source, String(err));
+    const prefix = `Invalid legacy JSON in ${source}: `;
+    if (err instanceof Error && err.message.startsWith(prefix)) {
+      throw err;
+    }
+    const detail = (err instanceof Error ? err.message : String(err)).replace(
+      /^(?:TypeError|RangeError|ReferenceError):\s*/,
+      '',
+    );
+    throw invalidLegacy(source, detail);
   }
 }
 

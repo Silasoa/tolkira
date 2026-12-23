@@ -21,6 +21,7 @@ import type {
 import { displayUri } from '../display-path.js';
 import { isSyntheticBackground } from '../input/background.js';
 import { sanitizeSingleLineText, truncateCodePoints } from '../text.js';
+import { positiveInteger } from '../validation.js';
 
 const MAX_DETAIL_LABEL = 200;
 export const MAX_DETAIL_BACKGROUNDS = 20;
@@ -186,6 +187,42 @@ export function sanitizeCiFields(
     if (value) result[key] = value;
   }
   return Object.keys(result).length > 0 ? result : undefined;
+}
+
+/**
+ * Shared CI URL policy for the report model, HTML and `--details` summary:
+ * reject raw control/line-break characters before sanitizing, then accept only
+ * credential-free absolute http(s) URLs as normalized `url.href`.
+ */
+export function safeCiUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(value)) {
+    return undefined;
+  }
+  const clean = sanitizeMetadataText(value);
+  if (!clean) return undefined;
+  try {
+    const url = new URL(clean);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+    if (url.username !== '' || url.password !== '') return undefined;
+    return url.href;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Shared definition source formatter: canonical display URI plus `:line` only
+ * for a positive safe integer line; omitted when the display URI is empty.
+ */
+export function definitionSourceOf(
+  uri: string,
+  line?: number,
+): string | undefined {
+  const display = displayUri(uri);
+  if (!display) return undefined;
+  const positive = positiveInteger(line);
+  return positive !== undefined ? `${display}:${positive}` : display;
 }
 
 interface RunFeatureDocument {

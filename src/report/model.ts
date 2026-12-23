@@ -30,6 +30,7 @@ import { stepResultMessage } from '../result-message.js';
 import { stripAnsi, stripBidiControls } from '../text.js';
 import { positiveInteger } from '../validation.js';
 import {
+  definitionSourceOf,
   earlierExecutedStarts,
   featureDocumentUris,
   featureForPickle,
@@ -41,6 +42,7 @@ import {
   productLabel,
   realBackgrounds,
   renderedCaseAttachments,
+  safeCiUrl,
   sanitizeCiFields,
   sanitizeMetadataText,
   scenarioNodeFor,
@@ -277,11 +279,13 @@ function normalizeText(value: string | undefined): string {
 
 function reportCiFrom(
   fields: SanitizedCiFields | undefined,
+  rawUrl: unknown,
 ): ReportCi | undefined {
   if (!fields) return undefined;
   const result: ReportCi = {};
   if (fields.name) result.name = fields.name;
-  if (fields.url) result.url = fields.url;
+  const url = safeCiUrl(rawUrl);
+  if (url) result.url = url;
   if (fields.remote) result.remote = fields.remote;
   if (fields.revision) result.revision = fields.revision;
   if (fields.branch) result.branch = fields.branch;
@@ -448,6 +452,7 @@ export function buildReportModel(
   let source = 'Cucumber';
   let environment: ReportEnvironment | undefined;
   let firstCi: SanitizedCiFields | undefined;
+  let firstCiRawUrl: unknown;
   let ciFrozen = false;
 
   for (const envelope of envelopes) {
@@ -463,8 +468,9 @@ export function buildReportModel(
       if (!ciFrozen && hasRawCiFields(envelope.meta.ci)) {
         ciFrozen = true;
         firstCi = sanitizeCiFields(envelope.meta.ci);
+        firstCiRawUrl = envelope.meta.ci?.url;
       }
-      const ci = reportCiFrom(firstCi);
+      const ci = reportCiFrom(firstCi, firstCiRawUrl);
       const next: ReportEnvironment = {
         ...(implementationLabel ? { producer: implementationLabel } : {}),
         ...(runtimeLabel ? { runtime: runtimeLabel } : {}),
@@ -630,14 +636,15 @@ export function buildReportModel(
           .filter((definition): definition is RunStepDefinition =>
             Boolean(definition),
           )
-          .map(({ pattern, uri, line }) => ({
-            pattern,
-            ...(uri
-              ? line
-                ? { source: `${uri}:${line}` }
-                : { source: uri }
-              : {}),
-          }));
+          .map(({ pattern, uri, line }) => {
+            const definitionSource = definitionSourceOf(uri, line);
+            return {
+              pattern,
+              ...(definitionSource !== undefined
+                ? { source: definitionSource }
+                : {}),
+            };
+          });
         const matchLists = testStep.stepMatchArgumentsLists ?? [];
         const parameters: Array<{
           start: number;

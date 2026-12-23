@@ -111,10 +111,7 @@ function scenarioText(scenario: ReportScenario, displayName: string): string {
                 ]),
                 ...(step.definitions ?? []).flatMap((definition) => [
                   definition.pattern.slice(0, SEARCH_MESSAGE_LIMIT),
-                  displayUri(definition.source ?? '').slice(
-                    0,
-                    SEARCH_MESSAGE_LIMIT,
-                  ),
+                  (definition.source ?? '').slice(0, SEARCH_MESSAGE_LIMIT),
                 ]),
               ].join(' ')
             : '';

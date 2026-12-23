@@ -21,6 +21,7 @@ import { stepResultMessage } from './result-message.js';
 import { positiveInteger } from './validation.js';
 import {
   backgroundLabelsOf,
+  definitionSourceOf,
   earlierExecutedStarts,
   exampleCoordinateFor,
   featureDocumentUris,
@@ -32,6 +33,7 @@ import {
   MAX_DETAIL_BACKGROUNDS,
   productLabel,
   renderedCaseAttachments,
+  safeCiUrl,
   sanitizeCiFields,
   sanitizeLabelText,
   sanitizeMetadataText,
@@ -246,23 +248,6 @@ function finiteDuration(value: number): number {
 function scenarioStatus(results: TestStepResult[]): SummaryStatus {
   if (results.length === 0) return 'unknown';
   return toStatus(getWorstTestStepResult(results).status);
-}
-
-function safeCiUrl(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(value)) {
-    return undefined;
-  }
-  const clean = sanitizeMetadataText(value);
-  if (!clean) return undefined;
-  try {
-    const url = new URL(clean);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
-    if (url.username !== '' || url.password !== '') return undefined;
-    return url.href;
-  } catch {
-    return undefined;
-  }
 }
 
 function projectCi(
@@ -481,14 +466,10 @@ export function summarizeIndex(
             Boolean(definition),
           )
           .map(({ pattern, uri, line }) => {
-            const display = displayUri(uri);
+            const source = definitionSourceOf(uri, line);
             return {
               pattern,
-              ...(display
-                ? line
-                  ? { source: `${display}:${line}` }
-                  : { source: display }
-                : {}),
+              ...(source !== undefined ? { source } : {}),
             };
           });
         steps.push({

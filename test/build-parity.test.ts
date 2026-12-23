@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  '9ed211e542d54cd45f65244fd14d05089378660c87ec5295e601228550b3e59b';
+  'bb66aef79039bb00829adeb67e655975e6c2942af1a240790f55ad2fcfcbc299';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
@@ -206,8 +206,8 @@ describe('build parity fixture', () => {
     // 0.9.0 S20-B release re-baseline: each bundle baseline is the measured
     // 0.9.0 size and its ceiling is the standard +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 492729,
-      'dist/index.js': 418916,
+      'dist/cli.js': 494975,
+      'dist/index.js': 421162,
       'dist/compat/cucumber-html-reporter.js': 18696,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };

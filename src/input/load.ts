@@ -38,6 +38,10 @@ export interface ResolvedInputFile {
   explicit: boolean;
 }
 
+// Parser source labels keep the caller's path spelling when realpath rewrites
+// an absolute path (e.g. Windows short names), without widening the public shape.
+const inputSources = new WeakMap<ResolvedInputFile, string>();
+
 /** The ordered list produced once by `resolveInputFiles` and shared by callers. */
 export interface ResolvedInputs {
   files: ResolvedInputFile[];
@@ -60,10 +64,15 @@ export async function resolveInputFiles(
   const add = async (file: string, explicit: boolean): Promise<void> => {
     const resolved = await realPathOf(file);
     const existing = files.get(resolved);
-    files.set(resolved, {
+    const entry: ResolvedInputFile = {
       file: resolved,
       explicit: explicit || existing?.explicit === true,
-    });
+    };
+    const source =
+      (existing ? inputSources.get(existing) : undefined) ??
+      (file !== resolved && path.isAbsolute(file) ? file : undefined);
+    if (source !== undefined) inputSources.set(entry, source);
+    files.set(resolved, entry);
   };
 
   for (const input of requested) {
@@ -142,6 +151,7 @@ export async function loadResolvedInputs(
 
   for (const [index, input] of ordered.entries()) {
     let size = 0;
+    const source = inputSources.get(input) ?? input.file;
     const content = await readCappedText(input.file, {
       reject: (reason) => {
         throw new Error(
@@ -166,21 +176,21 @@ export async function loadResolvedInputs(
       if (input.explicit) {
         switch (detectInput(content, input).kind) {
           case 'messages-validation':
-            parseMessages(content, input.file);
+            parseMessages(content, source);
             break;
           case 'junit':
           case 'junit-validation':
-            await parseJUnitXml(content, input.file, {
+            await parseJUnitXml(content, source, {
               idPrefix: `junit-${index}`,
             });
             break;
           case 'legacy-validation':
-            parseLegacyJson(content, input.file, {
+            parseLegacyJson(content, source, {
               idPrefix: `legacy-${index}`,
             });
             break;
           case 'json-validation':
-            invalidJson(content, input.file);
+            invalidJson(content, source);
         }
       }
       continue;
@@ -197,37 +207,37 @@ export async function loadResolvedInputs(
 
     switch (decision.kind) {
       case 'legacy':
-        parsed = parseLegacyValue(decision.parsed, input.file, {
+        parsed = parseLegacyValue(decision.parsed, source, {
           idPrefix: `legacy-${index}`,
         });
         break;
       case 'legacy-validation':
         // Validation-only: throws on malformed JSON; there is no result to add.
-        parseLegacyJson(content, input.file, { idPrefix: `legacy-${index}` });
+        parseLegacyJson(content, source, { idPrefix: `legacy-${index}` });
         break;
       case 'junit':
-        parsed = await parseJUnitXml(content, input.file, {
+        parsed = await parseJUnitXml(content, source, {
           idPrefix: `junit-${index}`,
           allowEmptyDocument: !input.explicit,
         });
         break;
       case 'junit-validation':
         // Validation-only: throws when the explicit XML is not usable JUnit.
-        await parseJUnitXml(content, input.file, {
+        await parseJUnitXml(content, source, {
           idPrefix: `junit-${index}`,
         });
         break;
       case 'messages':
-        parsed = parseMessages(content, input.file);
+        parsed = parseMessages(content, source);
         break;
       case 'messages-validation':
         // Validation-only fallback; valid Messages are handled above.
-        parseMessages(content, input.file);
+        parseMessages(content, source);
         break;
       case 'playwright':
         ({ envelopes: parsed, skippedAttachments } = await parsePlaywrightJson(
           decision.parsed,
-          input.file,
+          source,
           {
             idPrefix: `playwright-${index}`,
             // One earlier image only fits a single-input report's byte budget.
@@ -240,7 +250,7 @@ export async function loadResolvedInputs(
         ));
         break;
       case 'json-validation':
-        invalidJson(content, input.file);
+        invalidJson(content, source);
     }
 
     groups.push({
