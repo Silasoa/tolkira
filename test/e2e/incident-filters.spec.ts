@@ -37,6 +37,21 @@ function statusRun(): IncidentRunSpec {
   };
 }
 
+function nonFailedRun(): IncidentRunSpec {
+  return {
+    features: [
+      {
+        name: 'Shipping',
+        uri: 'features/shipping.feature',
+        scenarios: [
+          { name: 'pending shipment', status: 'pending', tags: ['@pending'] },
+          { name: 'shipped order', status: 'passed', tags: ['@shipped'] },
+        ],
+      },
+    ],
+  };
+}
+
 function groupRunLines(): string {
   const envelopes = messagesEnvelopes({
     uri: 'features/group-search.feature',
@@ -72,6 +87,8 @@ let statusReport: ReportFile | undefined;
 let staticReport: ReportFile | undefined;
 let groupInput: { dir: string; file: string } | undefined;
 let groupReport: ReportFile | undefined;
+let nonFailedInput: { dir: string; file: string } | undefined;
+let nonFailedReport: ReportFile | undefined;
 
 function reportFile(file: ReportFile | undefined): ReportFile {
   if (!file) throw new Error('report was not written');
@@ -106,19 +123,34 @@ test.beforeAll(async () => {
     'Incident group search',
     'tolkira-incident-group-e2e-',
   );
+  nonFailedInput = await writeInput(
+    'incident-non-failed.json',
+    incidentJson(nonFailedRun()),
+    'tolkira-incident-non-failed-input-',
+  );
+  nonFailedReport = await writeReport(
+    [nonFailedInput.file],
+    'Non-failed incident filters',
+    'tolkira-incident-non-failed-e2e-',
+  );
 });
 
 test.afterAll(async () => {
-  for (const file of [statusReport, staticReport, groupReport]) {
+  for (const file of [
+    statusReport,
+    staticReport,
+    groupReport,
+    nonFailedReport,
+  ]) {
     if (file) await removeReport(file.dir);
   }
-  for (const input of [statusInput, groupInput]) {
+  for (const input of [statusInput, groupInput, nonFailedInput]) {
     if (input) await rm(input.dir, { recursive: true, force: true });
   }
 });
 
-async function statusPage(page: Page, search = ''): Promise<void> {
-  await page.goto(reportUrl(reportFile(statusReport).output, search));
+async function statusPage(page: Page): Promise<void> {
+  await page.goto(reportUrl(reportFile(statusReport).output));
 }
 
 test('hides and restores the panel with the Failed status chip and leaves other chip states visible', async ({
@@ -247,6 +279,12 @@ test('hides the panel for a non-matching search and shows it for text and tag-ex
   const live = page.locator('#tolkira-live');
   const empty = page.locator('#empty-results');
   const triage = page.locator('[data-triage]');
+  const triageLink = page.locator('.triageScenario[href="#incident"]');
+
+  await expect(panel).toBeVisible();
+  await expect(triage).toBeVisible();
+  await expect(triageLink).toHaveCount(1);
+  await expect(triageLink).toBeVisible();
 
   await search.fill('pays an invoice');
   await expect(incidentRow).toBeVisible();
@@ -254,6 +292,7 @@ test('hides the panel for a non-matching search and shows it for text and tag-ex
   await expect(live).toHaveText('1 of 3 scenarios visible');
   await expect(empty).toBeHidden();
   await expect(triage).toBeHidden();
+  await expect(triageLink).toBeHidden();
 
   await search.fill('checkout receipt');
   await expect(incidentRow).toBeHidden();
@@ -261,6 +300,8 @@ test('hides the panel for a non-matching search and shows it for text and tag-ex
   await expect(panel).toBeHidden();
   await expect(live).toHaveText('1 of 3 scenarios visible');
   await expect(empty).toBeHidden();
+  await expect(triage).toBeHidden();
+  await expect(triageLink).toBeHidden();
 
   await search.fill('@billing');
   await expect(incidentRow).toBeVisible();
@@ -273,6 +314,9 @@ test('hides the panel for a non-matching search and shows it for text and tag-ex
   await expect(live).toHaveText('0 of 3 scenarios visible');
   await expect(empty).toBeVisible();
   await expect(empty).toHaveText(EMPTY_COPY);
+  await expect(triage).toBeHidden();
+  await expect(triageLink).toHaveCount(1);
+  await expect(triageLink).toBeHidden();
 
   await search.fill('');
   await expect(incidentRow).toBeVisible();
@@ -280,6 +324,43 @@ test('hides the panel for a non-matching search and shows it for text and tag-ex
   await expect(live).toHaveText('3 of 3 scenarios visible');
   await expect(empty).toBeHidden();
   await expect(triage).toBeVisible();
+  await expect(triageLink).toBeVisible();
+});
+
+test('omits the failed-only preset without failures and hides a non-failed incident panel by status chip and restores it', async ({
+  page,
+}) => {
+  // orderFeatures sorts failed scenarios ahead of pending/undefined ones, so a
+  // non-failed incident lead only renders when counts.scenarios.failed is 0.
+  await page.goto(reportUrl(reportFile(nonFailedReport).output));
+  const panel = page.locator('#incident');
+  const pendingRow = page.locator('#scenario-1-1');
+  const shippedRow = page.locator('#scenario-1-2');
+  const preset = page.locator('button[data-filter-preset="failed"]');
+  const pendingChip = page.locator(
+    'button.filter[data-filter-status="pending"]',
+  );
+  const live = page.locator('#tolkira-live');
+
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText('pending shipment');
+  await expect(pendingRow).toBeVisible();
+  await expect(shippedRow).toBeVisible();
+  await expect(preset).toHaveCount(0);
+
+  await pendingChip.click();
+  await expect(pendingChip).toHaveAttribute('aria-pressed', 'false');
+  await expect(pendingRow).toBeHidden();
+  await expect(shippedRow).toBeVisible();
+  await expect(panel).toBeHidden();
+  await expect(live).toHaveText('1 of 2 scenarios visible');
+
+  await pendingChip.click();
+  await expect(pendingChip).toHaveAttribute('aria-pressed', 'true');
+  await expect(pendingRow).toBeVisible();
+  await expect(shippedRow).toBeVisible();
+  await expect(panel).toBeVisible();
+  await expect(live).toHaveText('2 of 2 scenarios visible');
 });
 
 test('keeps the panel visible when feature or rule group search matches the incident row', async ({
@@ -565,6 +646,35 @@ test('keeps the server-rendered panel visible and unchanged in static and no-Jav
   } finally {
     await context.close();
   }
+});
+
+test('keeps a filter-hidden incident panel hidden in print and shows it expanded once cleared and in static reports', async ({
+  page,
+}) => {
+  await statusPage(page);
+  const panel = page.locator('#incident');
+  const incidentRow = page.locator('#scenario-1-1');
+  const failedChip = page.locator('button.filter[data-filter-status="failed"]');
+
+  await expect(panel).toBeVisible();
+  await panel.locator('button[aria-expanded]').click();
+  await expect(panel.locator('.incidentDetail')).toBeHidden();
+
+  await failedChip.click();
+  await expect(panel).toBeHidden();
+  await page.emulateMedia({ media: 'print' });
+  await expect(panel).toBeHidden();
+  await expect(incidentRow).toBeHidden();
+
+  await page.emulateMedia({ media: 'screen' });
+  await failedChip.click();
+  await page.emulateMedia({ media: 'print' });
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('.incidentDetail')).toBeVisible();
+
+  await page.goto(reportUrl(reportFile(staticReport).output));
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#incident')).toBeVisible();
 });
 
 test('hides and restores the panel without overflow, layout gap or focusable hidden content at 320 px, 200 % text and dark mode', async ({

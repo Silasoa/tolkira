@@ -25,8 +25,6 @@ const TOGGLE_COLLAPSE = 'Hide details';
 const TOGGLE_EXPAND = 'Show details';
 const GERMAN_TOGGLE_COLLAPSE = 'Details ausblenden';
 const GERMAN_TOGGLE_EXPAND = 'Details einblenden';
-const EMPTY_COPY =
-  'No scenarios in the list match the current search or filters.';
 const LONG_ERROR = `AssertionError: expected the request to settle\n${'  at frame\n'.repeat(30)}`;
 
 function mainRun(): IncidentRunSpec {
@@ -106,21 +104,6 @@ function germanRun(): IncidentRunSpec {
   };
 }
 
-function pendingRun(): IncidentRunSpec {
-  return {
-    features: [
-      {
-        name: 'Shipping',
-        uri: 'features/shipping.feature',
-        scenarios: [
-          { name: 'pending shipment', status: 'pending', tags: ['@pending'] },
-          { name: 'shipped order', status: 'passed', tags: ['@shipped'] },
-        ],
-      },
-    ],
-  };
-}
-
 function filterRun(): IncidentRunSpec {
   return {
     features: [
@@ -181,7 +164,6 @@ let longSeven: { report: ReportFile; inputDir: string } | undefined;
 let german: { report: ReportFile; inputDir: string } | undefined;
 let staticReport: { report: ReportFile; inputDir: string } | undefined;
 let filtered: { report: ReportFile; inputDir: string } | undefined;
-let pending: { report: ReportFile; inputDir: string } | undefined;
 let evidence: { report: ReportFile; inputDir: string } | undefined;
 
 async function writeIncident(
@@ -239,7 +221,6 @@ test.beforeAll(async () => {
     extraArgs: ['--static'],
   });
   filtered = await writeIncident(filterRun(), { title: 'Filter incident' });
-  pending = await writeIncident(pendingRun(), { title: 'Pending incident' });
   evidence = await writeIncident(evidenceRun(), {
     title: 'Evidence incident',
   });
@@ -253,7 +234,6 @@ test.afterAll(async () => {
     german,
     staticReport,
     filtered,
-    pending,
     evidence,
   ]) {
     if (!file) continue;
@@ -407,109 +387,6 @@ test('scopes collapse and expand to scenario rows and keeps the panel open', asy
   await page.getByRole('button', { name: 'Expand all scenarios' }).click();
   await expect(second).toHaveJSProperty('open', true);
   await expect(panel).toBeVisible();
-});
-
-test('hides the panel with its incident row under a search filter and restores both', async ({
-  page,
-}) => {
-  await page.goto(reportUrl(report(main).output));
-  const panel = page.locator('#incident');
-  const incidentRow = page.locator('#scenario-1-1');
-  const triageLink = page.locator('.triageScenario[href="#incident"]');
-  const search = page.getByRole('searchbox', { name: 'Search scenarios' });
-  const live = page.locator('#tolkira-live');
-  const empty = page.locator('#empty-results');
-
-  await expect(panel).toBeVisible();
-  await expect(triageLink).toHaveCount(1);
-  await expect(triageLink).toBeVisible();
-
-  await search.fill('no-such-scenario-matches');
-  await expect(incidentRow).toBeHidden();
-  await expect(panel).toBeHidden();
-  await expect(empty).toBeVisible();
-  await expect(empty).toHaveText(EMPTY_COPY);
-  await expect(live).toHaveText('0 of 3 scenarios visible');
-  await expect(page.locator('[data-triage]')).toBeHidden();
-  await expect(triageLink).toHaveCount(1);
-  await expect(triageLink).toBeHidden();
-
-  await search.fill('');
-  await expect(incidentRow).toBeVisible();
-  await expect(panel).toBeVisible();
-  await expect(empty).toBeHidden();
-  await expect(live).toHaveText('3 of 3 scenarios visible');
-  await expect(page.locator('[data-triage]')).toBeVisible();
-  await expect(triageLink).toBeVisible();
-});
-
-test('follows the failed-only preset and tag filters and hides a non-failed incident panel', async ({
-  page,
-}) => {
-  await page.goto(reportUrl(report(filtered).output));
-  const panel = page.locator('#incident');
-  const incidentRow = page.locator('#scenario-1-1');
-  const receiptRow = page.locator('#scenario-1-2');
-  const preset = page.locator('button[data-filter-preset="failed"]');
-  const tag = page.locator('[data-tag-filter]');
-
-  await expect(panel).toBeVisible();
-  await preset.click();
-  await expect(preset).toHaveAttribute('aria-pressed', 'true');
-  await expect(incidentRow).toBeVisible();
-  await expect(receiptRow).toBeHidden();
-  await expect(panel).toBeVisible();
-  await expect(page.locator('#tolkira-live')).toHaveText(
-    '1 of 2 scenarios visible',
-  );
-
-  await preset.click();
-  await expect(preset).toHaveAttribute('aria-pressed', 'false');
-  await expect(incidentRow).toBeVisible();
-  await expect(receiptRow).toBeVisible();
-  await expect(panel).toBeVisible();
-
-  await tag.selectOption('@billing');
-  await expect(incidentRow).toBeVisible();
-  await expect(receiptRow).toBeHidden();
-  await expect(panel).toBeVisible();
-
-  await tag.selectOption('@receipt');
-  await expect(incidentRow).toBeHidden();
-  await expect(receiptRow).toBeVisible();
-  await expect(panel).toBeHidden();
-  await expect(page.locator('#empty-results')).toBeHidden();
-  await expect(page.locator('#tolkira-live')).toHaveText(
-    '1 of 2 scenarios visible',
-  );
-
-  await tag.selectOption('');
-  await expect(incidentRow).toBeVisible();
-  await expect(receiptRow).toBeVisible();
-  await expect(panel).toBeVisible();
-
-  await page.goto(reportUrl(report(pending).output));
-  const pendingPanel = page.locator('#incident');
-  const pendingRow = page.locator('#scenario-1-1');
-  const shippedRow = page.locator('#scenario-1-2');
-  const pendingChip = page.locator(
-    'button.filter[data-filter-status="pending"]',
-  );
-
-  await expect(pendingPanel).toBeVisible();
-  await expect(pendingRow).toBeVisible();
-  await pendingChip.click();
-  await expect(pendingChip).toHaveAttribute('aria-pressed', 'false');
-  await expect(pendingRow).toBeHidden();
-  await expect(shippedRow).toBeVisible();
-  await expect(pendingPanel).toBeHidden();
-  await expect(page.locator('#tolkira-live')).toHaveText(
-    '1 of 2 scenarios visible',
-  );
-  await pendingChip.click();
-  await expect(pendingChip).toHaveAttribute('aria-pressed', 'true');
-  await expect(pendingRow).toBeVisible();
-  await expect(pendingPanel).toBeVisible();
 });
 
 test('keeps the row link inside its cell at 1440, 390 and 320 px at 200 %', async ({
