@@ -533,8 +533,13 @@ re-reviews and CI green, plus user alert dispositions).
   with npm 12.2.3 packing (`878,807 B`, 100 entries, SHA-256 `e9ae455f…`):
   **all 5 rows PASS** (plus group/compat shim, 20/20 Chromium viewport checks,
   PDF A4/Letter header/page-number checks and email cap/snippet checks).
-  Full details in `s20-host-evidence.md`. A final-candidate re-pack on the
-  post-`b51099a` docs tree is appended there to verify `dist/` byte identity.
+  Full details in `s20-host-evidence.md`. Final-candidate re-pack on clean
+  `git archive` export of `291497e` with npm 12.2.3: **879,878 B**, 100 entries,
+  SHA-256 `3260c0365e6d1747db680a3784c843604854ed03cdeb0386a74ccb5ddbf5426d`;
+  file-by-file internal diff vs the `881a3fa` tarball found identical 100-entry
+  set, all 81 `dist/` files byte-identical and only 5 packed docs differing
+  (`SECURITY.md`, `docs/AGENT-INTERFACE.md`, `docs/AGENT-SNIPPET.md`,
+  `docs/EMAIL.md`, `docs/LIMITATIONS.md`). `package:check` via npm 12.2.3 green.
 - **Pre-release audit (21.3 Part B):** all 8 audit items **PASS** (commit
   identities, tree/full-history secret scan + hygiene, secret-scanning alerts
   0 and push protection on, repo secrets only `NPM_TOKEN`, npm maintainer
