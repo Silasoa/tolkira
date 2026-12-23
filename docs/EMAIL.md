@@ -59,9 +59,13 @@ only a strict decimal integer from 1 to 50 (default 5), needs `--email`, and an
 invalid, missing or non-positive value exits 2 before any input is read or
 output written. Library callers use `EmailOptions.maxFailed` with the same
 1–50 integer range and default 5; an invalid value throws an error naming
-`maxFailed`. With the default 5 the email bytes are unchanged (byte-identical
-to 0.8.0); 50 rows with typical long names stay under the 100 KB budget, while
-escape-heavy names or messages can exceed it.
+`maxFailed`. With the default 5 this option itself leaves email bytes
+unchanged (byte-identical to 0.8.0 on inputs unaffected by S8/S9: S8 fallback
+feature names for featureless pickles or missing, empty or whitespace-only
+real feature names change `counts.features` and `scenario.feature` text, and
+S9 canonicalized `displayUri` changes email text where that fallback name
+derives from `displayUri`); 50 rows with typical long names stay under the
+100 KB budget, while escape-heavy names or messages can exceed it.
 
 `--email-errors` adds one short failure snippet under each listed failed
 scenario. It is a boolean flag, off by default (opt-in), and needs `--email`;
@@ -80,9 +84,13 @@ unredacted producer failure text (not redacted; see [`../SECURITY.md`](../SECURI
 they can contain paths, tokens or other sensitive failure output, so enable
 them only when the recipient may see that text. Step bodies, tags, attachment
 content and definitions stay out. With `--email-errors` absent or
-`includeErrors` false, the email bytes stay unchanged (byte-identical to
-0.8.0); 50 long rows with typical 200-code-point snippets stay under the
-100 KB budget, while escape-heavy names or failure messages can exceed it.
+`includeErrors` false, this option itself leaves email bytes unchanged
+(byte-identical to 0.8.0 on inputs unaffected by S8/S9; S8 fallback feature
+names for featureless or missing/empty/whitespace-only real feature names and
+S9 canonicalized `displayUri` where used for that fallback feature name can
+still change `counts.features` and `scenario.feature` email text); 50 long
+rows with typical 200-code-point snippets stay under the 100 KB budget, while
+escape-heavy names or failure messages can exceed it.
 
 The email path is validated like the other outputs. It must not be empty, must
 not collide with an input, the logo, `--out`, `--ci-out`, `--history`, `--pdf`,

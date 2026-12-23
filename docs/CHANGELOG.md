@@ -124,11 +124,13 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   snippet per listed row (ANSI/OSC/controls/bidi stripped, whitespace collapsed,
   200-code-point cap with ellipsis, HTML-escaped under localized `Error`/`Fehler`,
   empty messages omitted). Default email bytes are unchanged by this option
-  itself and match 0.8.0 on named-feature/canonical-URI inputs (S8 featureless
-  fallback names and S9 canonicalized display paths can change default email
-  text on affected inputs); 50 rows with typical long
-  long names/snippets stay under the 100 KB budget while escape-heavy names or
-  messages can exceed it. Email still never sends mail and has no `.eml` draft,
+  itself and match 0.8.0 on inputs unaffected by S8/S9: S8 fallback feature
+  names apply to featureless pickles or real features with a missing, empty or
+  whitespace-only name and change `counts.features` (feature metric) and
+  `scenario.feature` text, while S9 canonicalized `displayUri` changes email
+  text where that fallback feature name derives from `displayUri`; 50 rows with
+  typical long names/snippets stay under the 100 KB budget while escape-heavy
+  names or messages can exceed it. Email still never sends mail and has no `.eml` draft,
   `--meta` content, image or logo.
 - PDF paper format, header and page numbers: `--pdf-format <a4|letter>` and
   `PdfOptions.format?: 'a4' | 'letter'` (CLI exact lowercase, default `a4`,
@@ -231,8 +233,9 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   measured 0.9.0 sizes with standard `floor(preChangeBytes * 1.02)` ceilings
   (502,583 B cli, 427,294 B index, 19,069 B compat ESM, 306 B compat CJS).
   Runtime dependency package names and the bundled dependency set are
-  unchanged (the external `markdown-it` range moved from `^15.0.3` to `^15.2.0`
-  in `5404900`); new exact dev-only pins are `fast-check` 4.11.1,
+  unchanged (the external `markdown-it` range moved from `^15.0.3` in 0.8.0 to
+  `^15.2.0`: `6c8b8ab` moved it to `^15.1.1`, then `5404900` to `^15.2.0`); new
+  exact dev-only pins are `fast-check` 4.11.1,
   `@fast-check/vitest` 0.6.2 and `yaml` 2.9.1, so bundled components and
   `THIRD-PARTY-NOTICES.md` are unchanged.
 
@@ -266,6 +269,15 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   (`src/render/chunks.ts`) instead of a naive tag-filter regex, fixing CodeQL
   alert #3 (`js/bad-tag-filter`) so embedded script text cannot misbound the
   hashed script span. Existing default report and CSP hash bytes are unchanged.
+- Test-only PDF header helper hygiene (S23 follow-up, `b51099a`): `templateText`
+  in `test/pdf-header-s18.test.ts` replaces its tag-stripping regex with an exact
+  linear `<`..`>` scan (plus a regression test for span wrappers and escaped
+  markup text), fixing high-severity CodeQL alert #87
+  (`js/incomplete-multi-character-sanitization`). Alert #87 was verified via
+  read-only GET as `state: fixed` at `2026-12-23T20:56:02Z` after CodeQL run
+  `51435711274` succeeded on `0164f68`; it was fixed in code, never dismissed via
+  API. Test helper and test code only — no `src/`, runtime, report, summary or
+  package runtime bundle change.
 
 ### Security
 
@@ -330,7 +342,7 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   (`state=dismissed`); #2/#4/#5 remain dismissed as `used in tests`; golden
   fixtures were not edited for dismissal and no `paths-ignore` or CodeQL
   settings were changed.
-  - Alert inventory re-checked read-only via GitHub API on 2026-12-23 (S20-B):
+  - Alert inventory S20-B snapshot (read-only GitHub API on 2026-12-23):
     **25 open code-scanning alerts** total — **15 CodeQL** and **10 Scorecard**
     (not covered by a blanket "all CodeQL alerts closed" claim):
     - CodeQL: #3 and #6 remain open only on the stale disabled default-setup
@@ -342,18 +354,31 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
       ×2; #92 and #95 are `state=fixed`) appeared after S24–S26 client/markup
       byte changes regenerated line-shifted script content in those static
       HTML fixtures; they are not covered by the 12-alert dismissal approval
-      above and were left open for explicit disposition. One additional
+      above and were left open for explicit disposition. At the S20-B snapshot,
       advanced-workflow alert #87 (`js/incomplete-multi-character-sanitization`,
-      security severity high) is open on `test/pdf-header-s18.test.ts:94`
-      (test-only `templateText` tag-stripping regex `.replaceAll(/<[^>]*>/g, '')`),
-      open on `main` at `7436554` since 2026-12-22T21:59:06Z and left for
-      coordinator/user fix-or-approve disposition in S20-C.
+      security severity high) was also open on `test/pdf-header-s18.test.ts:94`
+      (test-only `templateText` tag-stripping regex).
     - Scorecard: 10 open alerts — `BranchProtectionID` #37, `PinnedDependenciesID`
       #38–#43 (6), `MaintainedID` #45, `CodeReviewID` #46 and `CIIBestPracticesID`
       #47. `FuzzingID` #44 is now `state: fixed` (fixed at 2026-12-22T15:49:08Z)
       after S22's `fast-check` property tests landed; Scorecard's fuzzing probe
       recognizes `fast-check`. These are Scorecard findings, not CodeQL/B-097
       findings.
+  - Alert inventory S20-C current re-check (fresh read-only GET
+    `state=open&per_page=100` at `2026-12-23T21:07:42Z`, HEAD lineage through
+    `b51099a`): **24 open code-scanning alerts** — **14 CodeQL** and **10
+    Scorecard**. High-severity #87 is `state: fixed` (`fixed_at`
+    `2026-12-23T20:56:02Z`, CodeQL run `51435711274` success on `0164f68`), fixed
+    in test code by `b51099a` and not dismissed. The 12 open golden-fixture
+    alerts (#88–#91, #93, #94, #96–#101; #92/#95 `fixed`), the 2 stale
+    disabled-default-setup alerts #3 and #6 (advanced instances fixed, overall
+    state open, never dismissed), and the 10 Scorecard alerts are unchanged.
+    The 12 golden-fixture and stale #3/#6 alerts await the user's explicit
+    disposition (user cards pending at time of edit; none approved or
+    dismissed here). The 10 Scorecard alerts (`BranchProtectionID` #37 on
+    unprotected `main`, `PinnedDependenciesID` #38–#43, `MaintainedID` #45,
+    `CodeReviewID` #46, `CIIBestPracticesID` #47) remain expected open. No alert
+    was dismissed, reopened or otherwise mutated by S20-C.
 - Release asset attestation/provenance (S20/D11, task 21.4): release workflow
   `.github/workflows/release.yml` adds a separate non-build `attest` job after
   `package` (`needs: package`) with only `contents: read`, job-scoped
@@ -409,26 +434,50 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
 
 **Migration notes (0.8.0 -> 0.9.0).**
 
-- **Schemas and machine consumers.** Summary `schemaVersion` stays `2`. Schema
-  or field shape is unchanged for default (no-`--details`) summary JSON and
-  history, and manifest changes only `tool.version` beyond the intentional
-  additive schema-1 fields listed below. For inputs whose feature names and
-  canonical display URIs are unaffected by 0.9.0, default summary JSON, history
-  and email output bytes are byte-identical to 0.8.0. They intentionally change
-  from 0.8.0 for featureless runs or blank/whitespace-only real feature names
-  (B-069 fallback feature and `counts.features`, S8, also reflected in history
-  and email) and for paths changed by canonicalize-then-redact `displayUri`
-  (S9, affecting `scenarios[].uri` in summary, history and manifest); see the
-  re-baseline notes below. Schema-2 additions (`--details` fields,
-  `baseline.newFailures`/`fixed` and `change` when `--baseline` is set),
-  history optional `revision` (schemas 1 and 2) and manifest/capabilities
-  schema-1 additions (`index`/`ci-generic`/`ci-markdown` kinds, optional failure
-  `line`/`column`, optional `gate`, `exitCodes.gate: 3`) are additive, and older
-  0.8 schema-2 baseline readers ignore unknown additive fields. Consumers with
-  strict/closed enum validation on manifest `artifacts[].kind` or capabilities
-  `outputs[].kind` must accept the new kinds. With `--fail-on`, treat exit 3 as
-  "outputs written, quality gate failed" distinct from exit 1 (input/write
-  failure) and exit 2 (usage); without `--fail-on` exit codes are unchanged.
+- **Schemas and machine consumers.** Summary `schemaVersion` stays `2`; history
+  sidecar `schemaVersion` selection is unchanged from 0.8.0 (`1` by default,
+  `2` for a wider `--history-limit` window or an existing schema-2 sidecar, with
+  readers accepting `1` and `2`); manifest `schemaVersion` stays `1`. Default
+  (no-`--details`, no-`--baseline`, no `--fail-on`) summary JSON, history and
+  manifest field shape is unchanged. For inputs unaffected by S8/S9 (named real
+  features with non-blank names, canonical display URIs and canonical
+  non-fallback URIs), default summary JSON bytes and default history bytes (for
+  the same inputs and `recordedAt` timestamp) match 0.8.0 byte-for-byte, and
+  manifest bytes differ only by `tool.version` (`0.8.0` -> `0.9.0`) plus any of
+  the documented additive schema-1 fields actually triggered (default runs
+  without `--details`, index/generic/markdown CI artifacts or `--fail-on` emit
+  none of them). Default email bytes for such unaffected inputs also match
+  0.8.0. For affected inputs the exact changed fields are:
+  - S8 fallback feature names (featureless pickles, or real features with a
+    missing, empty or whitespace-only name — resolved via `featureNameForPickle`
+    / `featurelessSource` to `displayUri` of the feature-document URI or pickle
+    URI, or `Feature` when empty) change `counts.features` in summary, history
+    per-run `counts.features` and manifest `counts` (manifest `counts` is
+    `summary.counts`), `scenarios[].feature` in summary, `failures[].feature` in
+    manifest (copied from `scenario.feature` for up to 10 failed rows), HTML
+    report feature headings/fallback feature text and email feature text
+    (email renders `counts.features` in the feature metric and `scenario.feature`
+    per failed row; email never renders scenario `uri`).
+  - S9 canonicalize-then-redact `displayUri` changes `scenarios[].uri` in summary
+    (built with `displayUri(pickle.uri)`), `failures[].uri` in manifest (copied
+    from `scenario.uri`), report/CI/index display URIs, and email/report feature
+    text where the S8 fallback feature name derives from `displayUri`. History
+    stores only per-run aggregate fields (`id`, `recordedAt`, `title`, `status`,
+    `counts` with `features`/`scenarios`/`steps`, `durationMs`, `attachments`
+    totals `total`/`bytes`, `flaky` count and optional `revision`) and **no
+    per-scenario URI field**, so S9 URI canonicalization alone does not change
+    history bytes.
+  Schema-2 summary additions (`--details` fields, `baseline.newFailures`/`fixed`
+  and `change` when `--baseline` is set), history optional `revision` (history
+  schemas 1 and 2) and manifest/capabilities schema-1 additions
+  (`index`/`ci-generic`/`ci-markdown` kinds, optional failure `line`/`column`
+  with `--details`, optional `gate`, `exitCodes.gate: 3` in capabilities) are
+  additive, and older 0.8 schema-2 baseline readers ignore unknown additive
+  fields. Consumers with strict/closed enum validation on manifest
+  `artifacts[].kind` or capabilities `outputs[].kind` must accept the new
+  kinds. With `--fail-on`, treat exit 3 as "outputs written, quality gate
+  failed" distinct from exit 1 (input/write failure) and exit 2 (usage);
+  without `--fail-on` exit codes are unchanged.
 - **Baselines that must be regenerated.** (1) Old 0.8 featureless baselines with
   `feature: ""` and baselines for real features whose name was missing, empty or
   whitespace-only (`feature: ""` or whitespace) have different baseline
