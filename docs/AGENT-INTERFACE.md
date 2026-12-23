@@ -988,12 +988,12 @@ shown rows (minimum of `n` and eligible rows); the section is omitted when no
 eligible scenario exists. It is server-rendered in the Report view after the
 incident and baseline panels and before triage, reuses existing CSS (the
 feature name uses the always-available muted `triageMore` class) with no new
-client script or stylesheet, and is visible in static, print and PDF reports.
-The panel markup is server-rendered and static; the shared client hides the
-whole panel while any shared search, tag, status, preset or URL filter is active
-and restores it when cleared (`?change=` alone leaves it visible; a combined
-active shared filter hides it). Static/no-JS/unfiltered print reports keep it
-visible; independent baseline change-filter awareness is excluded.
+client script or stylesheet; it is visible in buffered/static/no-JS reports and
+unfiltered print/PDF output. The panel markup is server-rendered and static;
+the shared client hides the whole panel while any shared search, tag, status,
+preset or URL filter is active and restores it when cleared (`?change=` alone
+leaves it visible; a combined active shared filter hides it); independent
+baseline change-filter awareness is excluded.
 
 The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 

@@ -2431,12 +2431,12 @@ SHALL print in full; the triage index stays hidden while a filter is active.
 
 The print view SHALL add no dependency, network request, catalog string or
 delivery format. The report SHALL stay one self-contained file and the client
-bundle SHALL stay under its 17 KB budget.
+bundle SHALL stay under its 17.5 KB (17,500-byte) budget.
 
 #### Scenario: Budget and offline
 
 - **WHEN** the print change ships
-- **THEN** the client bundle is under 17 KB and contains no new catalog
+- **THEN** the client bundle is under 17,500 B and contains no new catalog
 - **AND** the report makes no request when opened offline and printed
 
 ### Requirement: Show an unambiguous source line
@@ -3270,17 +3270,17 @@ viewports the existing two-column, right-aligned layout SHALL remain unchanged.
 ### Requirement: Keep the default report budgets and no-JS behaviour
 
 Without the flag, a default report SHALL keep its no-JS behaviour, its client
-bundle under 17 KB and its no-network baseline, except for the one-main wrapper
-and the narrow metadata rule owned by this change. The committed
-characterization hashes and golden HTML SHALL be re-pinned to the one-main
-document. No runtime dependency SHALL be added.
+bundle under 17.5 KB (17,500 bytes) and its no-network baseline, except for the
+one-main wrapper and the narrow metadata rule owned by this change. The
+committed characterization hashes and golden HTML SHALL be re-pinned to the
+one-main document. No runtime dependency SHALL be added.
 
 #### Scenario: Default characterization
 
 - **WHEN** the standard fixtures are rendered without `--static`
 - **THEN** the committed characterization hashes and golden HTML match the
   one-main document
-- **AND** the client bundle stays under 17 KB
+- **AND** the client bundle stays under 17,500 B
 
 #### Scenario: Default no-JS
 

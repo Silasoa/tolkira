@@ -223,9 +223,11 @@ describe('build parity fixture', () => {
     // after reuse and compaction, so under the same recorded 2026-12-22 lead
     // budget decision both ceilings were raised stepwise to 493000 B cli
     // (headroom 1108 B) and 419000 B index (headroom 921 B). S26 (UI audit
-    // bug-fix pass) measured 492539 B cli (headroom 461 B) and 418726 B index
-    // (headroom 274 B) after reuse/compaction, within those ceilings (no
-    // ceiling change needed); compat stayed 18,696/300 B and S20 re-baselines
+    // bug-fix pass) implementation measured 492539 B cli (headroom 461 B) and
+    // 418726 B index (headroom 274 B) after reuse/compaction; the review fixer
+    // final measured sizes are 492611 B cli (headroom 389 B) and 418798 B index
+    // (headroom 202 B), within those ceilings (no ceiling change needed); compat
+    // stayed 18,696/300 B and S20 re-baselines
     // final 0.9.0 sizes. Compat bundles stay at 18715/306 B and any future
     // entries keep the +2% rule. S20 re-baselines
     // final sizes.

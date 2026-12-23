@@ -315,11 +315,11 @@ keys/scripts; S24 is first of three 0.9.0 byte changes. The baseline change filt
   (`dist/cli.js`) and 416,800 B (`dist/index.js`), compat unchanged at
   18,715/306 B, applied to S24/S14 (historical; S16 later raised only
   `dist/cli.js` stepwise to 489,500 B, S17 raised both stepwise to the
-  historical 490,500/417,500 B and S18 raised both stepwise to the current
-  493,000/419,000 B under the recorded 2026-12-22 lead budget decision; current
-  post-S18 measured sizes are `dist/cli.js` 491,892/493,000 B (1,108 B) and
-  `dist/index.js` 418,079/419,000 B (921 B), compat 18,696/300 B under
-  18,715/306 B ceilings, 19/6 B)
+  historical 490,500/417,500 B and S18 raised both stepwise to
+  493,000/419,000 B under the recorded 2026-12-22 lead budget decision;
+  post-S18 measured sizes (historical) are `dist/cli.js` 491,892/493,000 B
+  (1,108 B) and `dist/index.js` 418,079/419,000 B (921 B), compat 18,696/300 B
+  under 18,715/306 B ceilings, 19/6 B)
 
 ### Requirement: Collapse and expand the incident panel
 

@@ -248,10 +248,11 @@ against the verified S26 implementation outputs in `%TEMP%\tolkira-s26-hosts`:
 of 69 generated content outputs (excluding per-row `result.json`), 50 were
 byte-identical (static reports, summaries, CI Markdown, shim sidecar) and 19
 non-static HTML reports differed only by the intended review-fix shared
-client-script/catalog update (`CLIENT_SCRIPT` 16,995 -> 16,999 B, +4 B; the
-existing `client.searchNote` plural copy/description in the embedded JSON block
-+33 B en/+35 B de; total +37 B en/+39 B de including CSP hash and report-size
-digits; `REPORT_CSS` 45,956 B and `BASELINE_SCRIPT` 3,133 B unchanged), its
+client-script/catalog update (`CLIENT_SCRIPT` 16,995 -> 16,999 B, +4 B; only
+the existing `client.searchNote` plural message copy, not its catalog
+description, is in the embedded JSON block, +33 B en/+35 B de; total +37 B
+en/+39 B de including CSP hash and report-size digits; `REPORT_CSS` 45,956 B
+and `BASELINE_SCRIPT` 3,133 B unchanged), its
 matching CSP hash and the embedded report-size digits; static reports stayed
 byte-identical (the S26 implementation check itself had 50 identical and 19
 non-static HTML diffs at `CLIENT_SCRIPT` 16,604 -> 16,995 B, +391 B; the
@@ -270,9 +271,10 @@ identical to the implementation smoke: whitespace search kept all rows visible,
 localized live count, hidden note and removed `query`; row 1 deep link focused
 the target summary while a hidden `?hide=passed` target stayed hidden/unfocused/
 open false; the slowest panel hid on search/status filter and restored on clear;
-overflow <= -15 px; German showed `Bestanden`/`Fehlgeschlagen` with no English
-fallback. Limitations: host suites/Maven/Docker were not re-run; real-host
-browser smoke is Chromium-only (fixture e2e covers all three engines); no
+no horizontal overflow (raw document -15 px scrollbar gutter); German showed
+`Bestanden`/`Fehlgeschlagen` with no English fallback. Limitations: host
+suites/Maven/Docker were not re-run; real-host browser smoke is Chromium-only
+(fixture e2e covers all three engines); no
 packed tarball/full packed matrix until S20. Evidence details in
 `openspec/changes/ci-gate-agent-model/s26-evidence.md`.
 

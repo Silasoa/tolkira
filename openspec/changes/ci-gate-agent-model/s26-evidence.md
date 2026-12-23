@@ -184,11 +184,11 @@ not committed; built CLI, not a packed tarball; full packed matrix remains S20).
 the verified S26 implementation outputs in `%TEMP%\tolkira-s26-hosts`: 50
 byte-identical (static reports, summaries, CI Markdown, shim sidecar) and 19
 non-static HTML reports differed only by the intended review-fix changes
-(`CLIENT_SCRIPT` 16,995 -> 16,999 B, +4 B; the existing `client.searchNote`
-plural copy/description in the embedded JSON block +33 B en/+35 B de; total
-+37 B en/+39 B de including CSP hash and report-size digits); 0 unexpected
-diffs. All baseline summary/HTML/CSP checks passed; static reports remained
-byte-identical; non-static baseline HTML sizes row 1 105,424 B (SHA-256
+(`CLIENT_SCRIPT` 16,995 -> 16,999 B, +4 B; only the existing `client.searchNote`
+plural message copy, not its catalog description, is in the embedded JSON
+block, +33 B en/+35 B de; total +37 B en/+39 B de including CSP hash and
+report-size digits); 0 unexpected diffs. All baseline summary/HTML/CSP checks
+passed; static reports remained byte-identical; non-static baseline HTML sizes row 1 105,424 B (SHA-256
 `dd05c503…`), row 2 86,636 B (`4f9c93d8…`), row 3 297,584 B (`28e235a7…`),
 row 4 300,031 B (`0a8ff71c…`), row 5 109,556 B (`41a1b35f…`);
 `REPORT_CSS`/`BASELINE_SCRIPT`/static bytes unchanged. The row 1 `--slowest 3`
@@ -202,8 +202,9 @@ rows visible, live count localized, note hidden and URL `query` removed; row 1
 fresh-load deep link focused the target summary and hidden `?hide=passed` target
 stayed hidden/unfocused/open false; row 1 slowest report hid the panel on search
 and status filter and restored it; all checked at 1440x900, 390x844 and 320x700
-at 200% text with overflow -15 px; the German report showed `Bestanden`/
-`Fehlgeschlagen` with no English fallback; all smoke fields are identical to
+at 200% text with no horizontal overflow (raw document -15 px scrollbar
+gutter); the German report showed `Bestanden`/`Fehlgeschlagen` with no English
+fallback; all smoke fields are identical to
 the S26 implementation smoke. Host browser smoke is Chromium-only for real host
 outputs; the S26 fixture specs cover search/filter/cap/deep-link/slowest
 interactions (including German singular note and deep-link note refresh) on
