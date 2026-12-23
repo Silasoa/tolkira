@@ -53,12 +53,21 @@ IR-reviewed meta-issue before code, S22 parser property tests, S23
 CodeQL/test-hygiene pass, and S20 release asset attestation; on 2026-12-22
 the user also approved B-097 fixture dismissals (executed in S23 after
 fixes/verification; 12 dismissed and read back) and immutable-release
-enablement (pending in S20 after release-workflow asset-before-publish
-ordering/read-back verification; no immutable-release API calls yet), so no
-pending user approval remains open. S23 completed and verified on 2026-12-22
-(Red `8e4cc9b`, implementation `28144e1`–`d5908ac`); S22 completed and
-verified on 2026-12-22 (Red `d817a34`; evidence in `red-run-s22.md`); S20
-remains unimplemented. PIR and DXR blind reviews of the S22/S23/S20 contract
+enablement (executed by the coordinator in S20 on 2026-12-23 after
+release-workflow asset-before-publish ordering/read-back verification;
+post-enablement GET `{"enabled":true,"enforced_by_owner":false}`, new releases
+only). All pre-S28 user scope/action approvals are executed. S23 completed
+and verified on 2026-12-22 (Red `8e4cc9b`, implementation `28144e1`–`d5908ac`);
+S22 completed and verified on 2026-12-22 (Red `d817a34`; evidence in
+`red-run-s22.md`). S20 maintained status (2026-12-23): S20 21.1–21.4 (including
+21.3 on `a32fd56`: packed host matrix 5/5, pre-release audit, final reviews and
+CI run `51439630530` green; subsequent approved dispositions recorded through
+`726faed` leave 0 CodeQL and 10 Scorecard alerts open) are done; only 21.5
+post-approval live attestation verification remains open in S20 (strictly after
+release approval), and S28 (pre-tag hardening, scope approved 2026-12-23) runs
+before any tag and still awaits focused PIR/DXR plus maintainer S28 spec
+approval before code. PIR and
+DXR blind reviews of the S22/S23/S20 contract
 additions PASSed on 2026-12-22 (contract 4d53117, clarifications aad9f9d).
 The S24/S25 contract additions PASSed PIR + DXR re-review on 2026-12-22 (PIR
 on `529e357`, DXR on `2beeba1`). On 2026-12-22 the user requested a small UI
@@ -68,7 +77,10 @@ committed). Two pre-S20 contract slices were added: **S26** (client-side report
 UI bug fixes after S25, before S20) and **S27** (local-first visual gallery dev
 tooling, not a product feature and not an S20 dependency). The S26/S27 contract
 additions PASSed focused PIR + DXR re-review on 2026-12-22 (contract `5fa3fbd`,
-fixer `8ca46ff`; PIR and DXR re-review PASS on `8ca46ff`).
+fixer `8ca46ff`; PIR and DXR re-review PASS on `8ca46ff`). On 2026-12-23 the
+user approved the scope of **S28** (pre-tag release-candidate hardening and
+ledger closure, tracked under meta-issue #38); S28 runs after S20-C and before
+any 0.9.0 tag request.
 
 The 0.8.0 machine and CI surface is deliberately stable: default reports,
 summary, CI, email, history and manifest bytes are pinned, JSON summary is
@@ -261,7 +273,7 @@ and gates so each can be implemented, committed and reviewed independently.
   old baseline fallbacks may still render stale user-name text until
   re-baselined with 0.9.0 (no automatic migration).
 
-### 3. Verification and security tooling (S10–S11, S21–S23, S27; S21–S23 and S26 before S20; S27 local dev tooling, not an S20 gate)
+### 3. Verification, security tooling and pre-tag hardening (S10–S11, S21–S23, S27, S28; S21–S23 before S20; S28 after S20-C and before any 0.9.0 tag; S27 local dev tooling, not an S20 gate)
 
 - **S10 — CodeQL advanced configuration (strongest setup).** The user chose a
   committed `.github/workflows/codeql.yml` advanced-configuration workflow (not
@@ -382,6 +394,87 @@ and gates so each can be implemented, committed and reviewed independently.
   changes, 100 entries stay; no dist/runtime change).
 - **Dependency-review-action decision:** deferred for 0.9.0 because no licence
   or dependency-diff policy has been approved; see Deferred below.
+- **S28 — Pre-tag release-candidate hardening and ledger closure
+  (user-approved scope 2026-12-23; after S20-C and before any 0.9.0 tag; full
+  contract in design S28 section, tasks §29 and spec deltas).**
+  1. **HTML `ci.url` parity with `--details` summary:** one shared `safeCiUrl`
+     (exported from internal `src/report/index-run.ts` and imported by
+     `src/summary.ts`, `src/report/model.ts` and `src/render/ci.ts`, never
+     exported from `src/index.ts`) enforces one rule — absolute `http:`/`https:`
+     URL, no `username`/`password`, no raw control/line-break characters
+     (`\p{Cc}\p{Zl}\p{Zp}`), returning normalized `url.href` or omitting the
+     URL. Only a credential-free absolute `http(s)` URL without raw control or
+     line-break characters becomes an HTML link or `--details`
+     `environment.ci.url`; a rejected URL never appears in `href` or visible
+     text, `ci.name` renders as plain escaped text, and with neither name nor
+     safe URL the CI name row is omitted. First raw non-empty CI block freeze
+     and summary ambiguous-only vs model all-`stepDefinitionIds` emission
+     rules are preserved.
+  2. **One shared definition-source formatter:** shared `definitionSourceOf`
+     (exported from internal `src/report/index-run.ts`, used by model
+     `ReportStep`, summary `steps[].definitions[].source`, and directly in
+     HTML `definitionSource` and `data-search` without re-running
+     `displayUri`) formats a raw `uri`/`line` pair once via `displayUri(uri)`
+     plus `:${line}` only for a positive safe integer `line` (else bare
+     `displayUri(uri)` when non-empty, omitted when empty); `displayUri` is
+     never called on an assembled `uri:line` string. Summary emits
+     `definitions` for ambiguous steps in the default summary (not
+     `--details`-only) while model builds them for all `stepDefinitionIds`.
+     Normal relative URIs and default golden/fixture report bytes stay
+     unchanged.
+  3. **Legacy argument/docString/keyword shape validation:** `validateStep`
+     in `src/input/legacy.ts` requires each `arguments` element to be a
+     non-null, non-array object (`isRecord`: `value !== null && typeof value ===
+     'object' && !Array.isArray(value)`), defined `arguments[].content` and
+     camelCase record `docString.content`/`value` to be strings, and `keyword`
+     (step and element) to be a string when present and non-null (omitted or
+     `null` keyword stays valid). Failures start with exact prefix
+     `"Invalid legacy JSON in <source>: "` (colon + space) with no `TypeError:`
+     text in final stderr (non-string `element.keyword` gets a clean
+     `keyword must be a string.` message and non-string `element.type` mapping
+     failures strip leading `TypeError:` in the clean catch), exit 1 and write
+     no output files. Snake_case `doc_string` (present with `value`/
+     `content_type` in `test/fixtures/legacy/cucumber-jvm-hook-output.json`)
+     remains pre-existing unread adapter behavior untouched and not rejected.
+     Legacy screenshots/embeddings/attachments and valid shapes stay unchanged.
+  4. **`markdown-it` patch security refresh:** bump existing runtime
+     dependency range `^15.2.0` to `^15.2.1` (upstream release 2026-12-23:
+     "Fixed slow parsing of deeply nested images and brackets" via
+     `parseLinkLabel` label-position caches, plus 999-code-point reference
+     label limit and silent-mode linkify fix). Update lockfile (`resolved`/
+     `integrity`), `build-parity`/`report-surfaces` dependency pins; add a
+     bounded ReDoS acceptance guard on nested image/bracket descriptions
+     through `renderDescription`/`renderReport` within a generous 5 s budget
+     and unchanged alt-text/escaping policy. Deterministic TDD-Red is the pin
+     tests failing on `^15.2.0`/lockfile 15.2.0 before the bump.
+  5. **Ledger, docs, Dependabot and issue #38 hygiene:** historical labels for
+     2026-12-22 approval/status snapshots; accurate per-alert reasons for the
+     10 accepted-open Scorecard findings; resolve B-018 ID collision (rename
+     CR-only entry to unused `B-098` and note its archive origin) and stale
+     B-001/B-002/B-007/B-079 notes; record S28 legacy-shape resolution target
+     on B-018; record the 2026-12-23 post-0.9.0 governance ratchet and combined
+     structure release decision (with OpenSpec + PIR/DXR + maintainer approval
+     gate, public `index.d.ts` byte-identical, `report-client.ts` untouched)
+     and the archive-time doc-test path decoupling note; Dependabot `ignore`
+     rules for `playwright`/`@playwright/test` versions `>=1.66.0 <2.0.0`
+     keeping the 1.65 pin; coordinator-only `gh` update of #38 checklist after
+     the green gate. `SECURITY.md` bytes (packed file) change, so S20 packed
+     tarball hash/size record is refreshed in S28/21.5 notes, not silently.
+
+**Explicit runtime-dependency written reason (AGENTS.md gate, user-approved
+scope 2026-12-23):** `markdown-it` is an **existing** external runtime
+dependency (never bundled — `tsdown.config.mjs` `neverBundle` lists
+`package.json` dependencies) bumped from `^15.2.0` to `^15.2.1` solely for the
+upstream 15.2.1 security fix ("Fixed slow parsing of deeply nested images and
+brackets", published 2026-12-23) protecting `renderDescription` on untrusted
+Gherkin descriptions. Zero new package names, zero transitive dependency
+changes expected (`linkify-it` stays within `^6.1.2`, audited via lockfile and
+`npm audit` = 0), zero devDependency range changes (`playwright` dev
+`^1.65.0` and `@playwright/test` dev `^1.64.1` stay unchanged, and
+`playwright-core` peer `^1.65.0` is unchanged; lockfile Playwright packages
+stay `1.65.x`). Maintainer spec approval of S28 covers this patch
+range bump and the Dependabot `ignore` rules for `playwright` and
+`@playwright/test`.
 
 ### 4. Public docs and positioning cleanup (slice S12; after core, before release)
 
@@ -517,7 +610,7 @@ and gates so each can be implemented, committed and reviewed independently.
   report-rendering spec; S26/S27 PIR + DXR re-review PASS on 2026-12-22
   (contract `5fa3fbd`, fixer `8ca46ff`).
 
-### 6. Release preparation (slice S20; after all slices, including S21, S22, S23, S24, S25 and S26, are green and reviewed; S27 is independent dev tooling and not an S20 dependency)
+### 6. Release preparation (slice S20; after all slices including S21–S26 are green and reviewed, with S28 landed before explicit 0.9.0 tag/release approval; S27 is independent dev tooling and not an S20 dependency)
 
 - Prepare the 0.9.0 release locally: version bump, changelog with Added /
   Changed / Fixed / Security and migration notes (featureless baselines with
@@ -546,12 +639,13 @@ and gates so each can be implemented, committed and reviewed independently.
   `tolkira-provenance`, attached to the GitHub Release by the maintainer after
   approval; document online/offline `gh attestation verify` and update the
   workflow token-scope contract/tests. Older releases (including v0.7/v0.8) are
-  not retroactively signed. Read back the immutable-release setting
-  (`enabled: false`, `enforced_by_owner: false` on 2026-12-22); enable it in
-  S20 (user-approved 2026-12-22; not yet enabled and no immutable-release API
-  calls made) only
-  after release-workflow asset-before-publish ordering and read-back
-  verification, and it applies only to new releases. Scorecard
+  not retroactively signed. The immutable-release setting was read back
+  before enablement (`enabled: false`, `enforced_by_owner: false` on
+  2026-12-22 — historical snapshot); user-approved enablement on 2026-12-22 was
+  executed by the coordinator on 2026-12-23 after release-workflow
+  asset-before-publish ordering/read-back verification, with post-enablement
+  GET `{"enabled":true,"enforced_by_owner":false}` applying only
+  to new releases. Scorecard
   Signed-Releases improvement is gradual over the last five releases; live
   attestation verification runs only after explicit 0.9.0 release approval, not
   by creating a tag or release early.
@@ -567,7 +661,9 @@ release notes with a migration section and updated docs/tests before
 implementation. Intentional non-breaking behaviour changes in 0.9.0 are
 limited to the bug/security fixes (B-078 + SVG ReDoS, B-069, B-067, B-076 on
 retried rows, CSP script end-tag parser S21, B-085 flattened history I/O error
-details, S26 client UI fixes), CI label/safety corrections
+details, S26 client UI fixes, S28 `ci.url` safety parity, definition-source
+formatting, legacy argument/docString shape rejection and `markdown-it`
+15.2.1 ReDoS fix), CI label/safety corrections
 (GitHub control sanitisation and label alignment are separable changes),
 baseline-present outputs, public docs/metadata and the version bump. Migration
 notes: featureless Messages baselines with `feature: ""`, blank-named
@@ -646,7 +742,12 @@ re-baselined with 0.9.0; there is no automatic migration.
   second machine model file, SARIF/JUnit output, extra CI providers beyond
   `github`, `azure`, `markdown`, `generic`, auto-clearing conflicting URL
   filters for hidden deep-link targets (UI-6), retroactive release signing,
-  unapproved repository settings changes, and release tag/stage/publish.
+  unapproved repository settings changes, release tag/stage/publish, and (for
+  S28) the post-0.9.0 dependency-governance ratchet/structure refactor
+  themselves (recorded as approved post-0.9.0 backlog decisions only), a new
+  runtime package name, `report-client.ts` or `CLIENT_SCRIPT` changes, custom
+  legacy rows/table schema expansion beyond the listed argument/docString/
+  keyword shapes, and B-035 structural moves.
 
 ## Capabilities
 
@@ -656,21 +757,25 @@ re-baselined with 0.9.0; there is no automatic migration.
   source-aware GitHub/generic CI annotations, Markdown details and label
   alignment, baseline summary/CI lists, `--index` contract, capabilities/
   manifest/history alignment, bounded logo read, flattened history I/O error
-  details (B-085), and `--slowest`/Playwright option validation.
+  details (B-085), `--slowest`/Playwright option validation, and S28 shared
+  summary/report `ci.url` (`safeCiUrl`) and definition `source` parity.
 - `input-formats`: source/rule/background extraction rules, opt-in aggregate
   warnings/retries, featureless Messages grouping fix, display-URI hardening,
-  Playwright file-level grouping option, and bounded one-handle input/compat
-  reads (B-095).
+  Playwright file-level grouping option, bounded one-handle input/compat
+  reads (B-095), and S28 legacy `arguments`/`docString`/`keyword` shape
+  validation (B-018 part).
 - `report-rendering`: baseline panel named lists, baseline change filter,
   slowest-scenarios panel, featureless Messages feature row, final-attempt
-  label, HTML-compliant CSP inline-script hashing (S21), and S26 UI bug fixes
+  label, HTML-compliant CSP inline-script hashing (S21), S26 UI bug fixes
   (query normalization, detail-row-only search cap/note, fresh-load deep-link
-  focus, canonical filter URL state, slowest panel hiding under shared filters).
+  focus, canonical filter URL state, slowest panel hiding under shared filters),
+  S28 HTML `ci.url` `safeCiUrl` parity and definition-source display formatting.
 - `test-infrastructure`: fast-check parser property/fuzz tests with bounded
   deterministic runs (S22), shared filesystem probe helper, `isContained`
   zero-I/O spy, history at-cap boundary reconciliation, explicit CodeQL
-  test/fixture disposition rules, secure development-script tests (S23), and
-  the local visual-history gallery script/helpers/contract (S27).
+  test/fixture disposition rules, secure development-script tests (S23),
+  the local visual-history gallery script/helpers/contract (S27), and S28
+  external `markdown-it` 15.2.1 dependency parity/NOTICE/bundle guards.
 - `localisation`: new English/German baseline list, filter, slowest-panel,
   final-attempt and email-error labels; machine surfaces stay English.
 - `email-summary`: configurable failure cap and opt-in sanitised failure
@@ -687,8 +792,10 @@ re-baselined with 0.9.0; there is no automatic migration.
   code-scanning alert inventory, and release asset attestation/provenance with
   an `attest` job, updated token scopes, `gh attestation verify` docs,
   no-retroactive-signing and the 2026-12-22 user-approved immutable-release
-  enablement gate in S20 (after release-workflow asset-before-publish
-  ordering/read-back verification).
+  enablement gate in S20 (executed 2026-12-23 after release-workflow
+  asset-before-publish ordering/read-back verification, `enabled: true`),
+  plus S28 accurate Scorecard per-finding explanations in `SECURITY.md` and
+  Dependabot Playwright `ignore` version-range rules.
 
 ### New Capabilities
 
@@ -743,7 +850,47 @@ None.
   run directories. `THIRD-PARTY-NOTICES.md`
   is expected unchanged unless a bundled dependency version changes; verify in
   S20. Changelog gets one 0.9.0 entry in S20; version literals change only in
-  S20 after separate user approval for the release.
+  S20 after separate user approval for the release. S28 changes one existing
+  runtime dependency range (`markdown-it` `^15.2.0` -> `^15.2.1`, external and
+  never bundled: the `markdown-it` bump alone has 0 B bundle delta, measured by
+  before/after build on unchanged `src/` in 29.2 evidence `s28-evidence.md`,
+  and `npm audit` stays 0) and updates its two range pins in
+  `test/build-parity.test.ts` and `test/report-surfaces.test.ts`. Shared helpers
+  `safeCiUrl` and `definitionSourceOf` are exported from internal
+  `src/report/index-run.ts` (NOT exported from `src/index.ts`; public
+  `dist/index.d.ts` and compat `.d.ts`/`.d.cts` hashes and
+  `EXPECTED_PUBLIC_HASHES` stay byte-identical). Only
+  `dist/report/index-run.d.ts` changes among the 74 declarations: re-pin
+  `parity.json` `declarationHashes['dist/report/index-run.d.ts']` and
+  `declarationManifest.sha256`, `test/build-parity.test.ts`
+  `EXPECTED_MANIFEST_SHA256`, and the `test/display-uri-hardening-s9.test.ts`
+  manifest prefix `/^9ed211e5/` to the new measured prefix (`/^<new8>/`);
+  `dist/display-path.d.ts` `/^24047463/` pin and `declarationCount` 74 /
+  `distEntries` 81 / `tarballEntries` 100 stay unchanged. Items 1–2 `src/`
+  edits may shift `dist/cli.js`/`dist/index.js` slightly: final measured sizes
+  must be `<= 502,583` B and `<= 427,294` B (hard non-regression
+  byte bounds, never exceeded). By the S20-B rule, `parity.json`
+  `preChangeBytes` is set to the measured final S28 build sizes (it is the
+  recorded current-build baseline size in this fixture, asserted equal to the
+  measured file size in `build-parity.test.ts`) and `ceilingBytes` is set to
+  `floor(preChangeBytes * 1.02)` (+2% derived ceiling, never confused with the
+  fixed 502,583/427,294 B hard non-regression bounds); `expectedPreChangeBytes`
+  in `test/build-parity.test.ts` is set to those same measured final S28 sizes
+  (compat `preChangeBytes` 18,696/300 and ceilings unchanged). Compat bundles,
+  `CLIENT_SCRIPT`, `REPORT_CSS` and `THIRD-PARTY-NOTICES.md` stay
+  byte-identical; parity `report.sha256` is re-pinned only if actually changed
+  by the measured build (revert to `79bfda0b…` if unchanged after
+  `parity:update`). HTML bytes change only on inputs with unsafe/credentialed
+  `ci.url` or non-canonical definition URIs; default report hash `79bfda0b…`
+  and goldens are expected unchanged (tests must verify; re-pin only if an
+  affected tracked fixture is proved and record why). Packed `SECURITY.md`
+  gains accurate Scorecard explanations, changing packed tarball bytes/size
+  relative to the S20-C candidate record (100 entries stay; refreshed packed
+  evidence recorded before tag). S28 ledger/docs/Dependabot edits also touch
+  `docs/BACKLOG.md`, `docs/CHANGELOG.md`, `.github/dependabot.yml` and
+  workflow-config tests (Dependabot `ignore` structure pin).
+  Review set for S28: SCR, CR, DAR, STR, SEC, PCA.
+Review set for S28: SCR, CR, DAR, STR, SEC, PCA.
 - Default output expectations: core new features are opt-in; existing default
   report, summary, email, history and manifest outputs stay byte-identical
   without the new flags/baseline, except the explicitly documented fixes
@@ -787,8 +934,11 @@ None.
   exception) and record host pins/results; S23 runs input-adapter rows 1–5 for
   the loader/compat behavior (or records a written user-approved exception);
   S26 runs report-shell rows 1–5 (or a written approved exception); S27 is dev
-  tooling with no host rows; S20 runs the full five-row matrix on the packed
-  tarball before any tag/stage/publish.
+  tooling with no host rows; S28 runs input-adapter and report-shell smoke on
+  rows 1–5 (or a written approved exception; full five-row packed matrix re-run
+  only on rows/outputs affected by `ci.url`/legacy validation — expected 0 on
+  clean host fixtures — before tag); S20 runs the full five-row matrix on the
+  packed tarball before any tag/stage/publish.
 - Review sets per slice are listed in `design.md`: SCR, CR, DAR, STR always for
   code; triggered SEC, UXR, ILA, CMP, PCA, PSA and MKT as applicable; PIR + DXR
   before implementation; CMP for report features; MKT before release. S26 uses
@@ -796,16 +946,19 @@ None.
   before exceeding budget); S27 uses SCR CR DAR STR SEC PSA (PCA advisory for
   dev-tool runtime cost).
 
-## Decisions (D1–D10, D10b, D11 and D12) — D1–D10/D10b decided 2026-12-19, D11 and D12 decided 2026-12-22
+## Decisions (D1–D10, D10b, D11, D12 and D13) — D1–D10/D10b decided 2026-12-19, D11 and D12 decided 2026-12-22, D13 scope approved 2026-12-23
 
-All D1–D10 and D10b decisions were made by the user on 2026-12-19 and D11/D12
-on 2026-12-22; no design decision or pending user approval remains open before
+All D1–D10 and D10b decisions were made by the user on 2026-12-19, D11/D12
+on 2026-12-22 and D13 scope on 2026-12-23; no D1–D13 design decision remains
+open, but S28 still runs through PIR/DXR and maintainer S28 spec approval before
 implementation. On 2026-12-22 the user approved the two formerly pending
 actions: B-097 golden-fixture CodeQL alert dismissals (#24–#33/#35–#36),
 executed in S23 on 2026-12-22 after post-push test-code verification (12
-dismissed and read back), and enabling GitHub immutable releases, pending in
-S20 only after release-workflow asset-before-publish ordering/read-back
-verification (no immutable-release API calls yet). Detailed alternatives and
+dismissed and read back), and enabling GitHub immutable releases, executed in
+S20 on 2026-12-23 after release-workflow asset-before-publish ordering/read-back
+verification (`enabled: true`, `enforced_by_owner: false`, new releases only;
+2026-12-22 text stating no API calls made yet was a historical snapshot).
+Detailed alternatives and
 effects are in `design.md`.
 PIR and DXR blind reviews of the S22/S23/S20 contract additions PASSed on
 2026-12-22 (contract 4d53117, clarifications aad9f9d). Production code still
@@ -908,19 +1061,25 @@ PIR + DXR review passes, and each slice's tests are written Red first.
     only after post-push test-code fixes/verification (executed on 2026-12-22:
     12 alerts dismissed and read back; #6 fixed in the test helper), and
     enabling GitHub immutable releases in S20 only after release-workflow
-    asset-before-publish ordering/read-back verification (currently
-    `enabled: false`, `enforced_by_owner: false`; applies only to new releases;
-    not yet enabled and no immutable-release API calls made). PIR and DXR
-    blind reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22
-    (contract 4d53117, clarifications aad9f9d). S23 completed and verified on
-    2026-12-22 (Red `8e4cc9b`, implementation `28144e1`–`d5908ac`; evidence in
-    `s23-evidence.md`); S22 completed and verified on 2026-12-22 (Red
-    `d817a34`; evidence in `red-run-s22.md`); S20 remains unimplemented.
+    asset-before-publish ordering/read-back verification (as of the 2026-12-22
+    decision snapshot `enabled: false`, `enforced_by_owner: false` — historical;
+    executed by the coordinator on 2026-12-23: post-enablement GET
+    `{"enabled":true,"enforced_by_owner":false}`; applies only to new releases).
+    PIR and DXR blind reviews of the S22/S23/S20 contract additions PASSed on
+    2026-12-22 (contract 4d53117, clarifications aad9f9d). S23 completed and
+    verified on 2026-12-22 (Red `8e4cc9b`, implementation `28144e1`–`d5908ac`;
+    evidence in `s23-evidence.md`); S22 completed and verified on 2026-12-22
+    (Red `d817a34`; evidence in `red-run-s22.md`). Maintained status on
+    2026-12-23 (supersedes the earlier S20-unimplemented line): S20-A, S20-B
+    and task 21.3 completed (candidate `a32fd56`, CI `51439630530` green);
+    only 21.5 post-approval live verification remains open in S20, and S28
+    (scope approved 2026-12-23) precedes any tag request.
     S14 landed at `be8ae5c`; S24 runs after S14 and S25 runs sequentially
     after S24 (shared files/pins, no parallel S24/S25), both before S20. The
     S24/S25 contract additions PASSed PIR + DXR re-review on 2026-12-22 (PIR
     on `529e357`, DXR on `2beeba1`). S20 waits for S21, S22, S23, S24, S25 and
-    S26 green/reviewed.
+    S26 green/reviewed, and S28 green/reviewed before explicit 0.9.0 tag/release
+    approval.
 13. **D12 — UI audit bug-fix pass and visual history (user, 2026-12-22):**
     following the internal 2026-12-22 UI audit (`research-internal/ui-audit-
     2026-12-22.md`, gitignored) and the user's request for UI bug fixes plus
@@ -994,3 +1153,18 @@ PIR + DXR review passes, and each slice's tests are written Red first.
     generated artifacts never tracked. The S26/S27 contract additions PASSed
     focused PIR + DXR re-review on 2026-12-22 (contract `5fa3fbd`, fixer
     `8ca46ff`; PIR and DXR re-review PASS on `8ca46ff`).
+14. **D13 — Pre-tag release-candidate hardening and ledger closure (S28, user
+    scope approval 2026-12-23):** land S28 (HTML `ci.url` `safeCiUrl` parity
+    with `--details` summary, one shared `displayUri(uri)`-then-`:line`
+    definition-source helper, legacy `arguments`/`docString`/`keyword` shape
+    validation with clean `Invalid legacy JSON` errors and exit 1/no files,
+    external `markdown-it` `^15.2.1` security patch bump with bounded ReDoS
+    guard, ledger/docs/Scorecard-reason accuracy, B-018 ID collision fix via
+    free `B-098` for CR-only text, Dependabot `>=1.66.0 <2.0.0` ignore rules for
+    `playwright`/`@playwright/test`, and coordinator-run #38 checklist update
+    after gate). Maintainer spec approval of S28 covers the `markdown-it`
+    patch range bump and the Dependabot `ignore` rules. The same decision
+    records post-0.9.0 governance ratchet and one combined structure release
+    as a future OpenSpec change (design S28 section, `docs/BACKLOG.md` decision
+    entry), not implemented in S28. Tag/stage/publish still require the
+    separate explicit per-version 0.9.0 approval.

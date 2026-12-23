@@ -664,6 +664,26 @@ flattened messages are accepted; other history messages stay unchanged.
 - **AND** existing message tests except these explicit flattenings stay
   unchanged
 
+### Requirement: Align summary CI URL and definition source with HTML
+
+With `--details`, `environment.ci.url` SHALL use the same shared `safeCiUrl` result that HTML CI links use, while summary key order and schema 2 stay unchanged and default (no-`--details`) summary bytes stay identical. Summary `steps[].definitions[].source` SHALL use the same shared definition-source formatter as model and HTML.
+
+#### Scenario: Credentialed or non-http CI URL omitted identically
+
+- **WHEN** the first raw non-empty `meta.ci` block has a URL with credentials or a non-`http(s)` scheme plus a safe `name`, `revision`, `branch` and `tag`
+- **THEN** `--details` summary `environment.ci` omits `url` and keeps only safe fields in existing key order (`name`, `revision`, `branch`, `tag`)
+- **AND** HTML also omits the URL link without exposing credentials or URL text, and default summary JSON bytes are unchanged
+
+#### Scenario: Safe CI URL is the normalized href on both surfaces
+
+- **WHEN** `meta.ci.url` is `HTTP://CI.example.com/run 1` (an acceptable http(s) URL without credentials or controls)
+- **THEN** both `--details` summary `environment.ci.url` and HTML CI `href` use the exact same normalized `url.href` (`http://ci.example.com/run%201`)
+
+#### Scenario: Summary definition source uses the shared formatter
+
+- **WHEN** an ambiguous step has a `stepDefinition` with a non-relative raw URI and line `9`
+- **THEN** summary `steps[].definitions[].source` equals `${displayUri(uri)}:9`, matching the HTML definition source label
+
 ## MODIFIED Requirements
 
 ### Requirement: Use stable exit codes

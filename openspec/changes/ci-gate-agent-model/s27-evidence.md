@@ -11,8 +11,11 @@ lightweight visual gallery tooling (#38)`), round-1 fixer
 gallery manifest and path handling (#38)`), final docs/evidence correction
 `523d6c6542a722afad38a04d68bc9e894da06c48` (`523d6c6`, `docs(s27): correct
 evidence declaration and review status (#38)`). No release, tag, stage,
-publish or archive was performed; S27 is independent local dev tooling, not an
-S20 dependency, and S20 remains open/unimplemented.
+publish or archive was performed; S27 is independent local dev tooling and
+not an S20 dependency. S20 status below was a historical time-of-implementation
+note at S27 closeout: S20-C task 21.3 subsequently completed on `a32fd56` (CI
+run `51439630530` green) and only S20 task 21.5 (plus pre-tag S28 in §29)
+remains before/after release as recorded in `tasks.md`.
 
 Status: complete; all reviews PASS (final review status below). Initial review
 round 1 on `9b614f0`: SCR, DAR, STR, PSA and PCA (advisory) PASS; SEC and CR

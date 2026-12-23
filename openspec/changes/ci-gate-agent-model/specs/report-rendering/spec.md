@@ -603,6 +603,33 @@ S26 fixes SHALL stay client-first: server/static markup (`renderIncident(..., st
 - **THEN** the implementer may apply the recorded 2026-12-22 lead budget decision under user autonomy (after reuse/compaction, stepwise `dist/cli.js` raise; `dist/index.js` only on measured overrun, within sensible measured bounds, no separate user approval), record the 2026-12-22 fresh market comparison (no equal/superset peer; qualified smallest feature-rich single-file report on tested fixtures) and measured before/after sizes in `docs/BACKLOG.md`/design/tasks/evidence, and update the parity fixture explicitly; compat ceilings stay unchanged, S20 re-baselines final 0.9.0 sizes
 - **AND** no ceiling is ever changed silently
 
+### Requirement: Format step definition sources from raw URI and line
+
+Model step definitions, summary `steps[].definitions[].source`, HTML `definitionSource` and `data-search` SHALL use one shared formatter on raw `uri` and `line`: compute `displayUri(uri)` once, append `:<line>` only for a positive safe integer `line` (else bare display URI), and omit `source` when the display URI is empty. `displayUri` MUST NOT be applied to an already formatted `uri:line` string.
+
+#### Scenario: Canonical absolute definition URI matches across surfaces
+
+- **WHEN** an ambiguous step matches a definition whose raw URI contains a home path (such as `file:///home/alice/steps.ts`) and positive integer line `12`
+- **THEN** the model definition `source`, summary `steps[].definitions[].source`, HTML `.definitionSource` label and `data-search` text all equal `${displayUri(uri)}:12`
+- **AND** no surface shows the local user name `alice` or applies `displayUri` to an assembled `uri:line` string
+
+#### Scenario: Non-positive, fractional or missing line omits the colon
+
+- **WHEN** a definition has a non-empty display URI and line `0`, `-1`, `1.5`, `1e20` (not a safe integer) or missing
+- **THEN** `source` is exactly `displayUri(uri)` with no trailing colon on model, summary, HTML and search surfaces
+
+#### Scenario: Empty display URI omits definition source
+
+- **WHEN** a definition raw URI formats to an empty `displayUri`
+- **THEN** the definition entry omits `source` on both model and summary
+- **AND** HTML renders the pattern without a `definitionSource` span
+
+#### Scenario: Clean relative URI bytes stay unchanged
+
+- **WHEN** a definition has relative URI `features/ambiguous.ts` and line `12`
+- **THEN** model, summary, HTML and search show `features/ambiguous.ts:12`
+- **AND** default report hash, golden HTML and summary bytes stay unchanged
+
 ## MODIFIED Requirements
 
 ### Requirement: Keep the offline and count contracts
@@ -1161,3 +1188,53 @@ in that set.
   incident set
 - **THEN** no incident panel renders
 - **AND** the existing run hooks section shows the error
+
+### Requirement: Show CI metadata from Messages
+
+When `meta.ci` is present, the report SHALL show CI name/link and git revision, branch and tag when available. Only a `safeCiUrl`-approved absolute `http:`/`https:` URL with no username/password and no raw control or line-break characters MAY become a link or URL label; rejected URLs SHALL NOT appear in `href` or link text. Linking the URL without a name, `ci.name` with a safe URL, commit links and escaping stay as today.
+
+#### Scenario: CI job and git revision
+
+- **WHEN** `meta.ci` has a name, safe http(s) URL and git revision
+- **THEN** the header and Details show the CI name as a link
+- **AND** the short revision is visible and branch and tag are shown when present
+
+#### Scenario: Commit link
+
+- **WHEN** `meta.ci.git.remote` is a safe GitHub https, ssh or scp-like remote and a revision exists
+- **THEN** the 7-character revision links to the commit with the full revision as title
+- **AND** other remotes or schemes render the revision as plain text
+
+#### Scenario: CI URL without a name
+
+- **WHEN** `meta.ci` has a safe http(s) URL and no name
+- **THEN** the header and Details show the normalized URL as the link label
+
+#### Scenario: Partial metadata
+
+- **WHEN** `meta.ci` has no URL or no git fields
+- **THEN** only the available safe fields render and no empty link or placeholder appears
+
+#### Scenario: Legacy/JUnit
+
+- **WHEN** the input is legacy JSON or JUnit
+- **THEN** no CI metadata is invented
+
+#### Scenario: Credentialed CI URL is neither linked nor shown
+
+- **WHEN** `meta.ci` has `name: "BuildBot"` and `url: "https://user:pass@ci.example.com/run/1"` (or `"http://user@ci.example.com/run/1"`)
+- **THEN** the header and Details show plain escaped `BuildBot` with no anchor for that CI name and no `href` containing `ci.example.com` or credentials
+- **AND** neither `user:pass` nor the rejected URL appears as visible link text
+
+#### Scenario: Non-http or control-bearing CI URL with no name renders no URL link
+
+- **WHEN** `meta.ci` has no `name` and `url` is `javascript:alert(1)`, `ftp://ci.example/x` or `https://ci.example.com/run\n2`
+- **THEN** neither the header nor Details creates an anchor for the CI URL or shows the rejected URL text
+- **AND** safe `revision`, `branch` and `tag` rows still render when present
+- **AND** when only an unsafe URL is present with no other safe CI field, no CI name row or placeholder is rendered
+
+#### Scenario: HTML CI link matches details summary safeCiUrl
+
+- **WHEN** a Messages input is rendered as HTML and summarized with `details: true`
+- **THEN** for every accepted URL the HTML `href` equals `environment.ci.url` (normalized `url.href`)
+- **AND** whenever `environment.ci.url` is omitted because the URL is unsafe, HTML also creates no CI URL link

@@ -234,6 +234,37 @@ Workflow tests SHALL scan every YAML workflow for 40-hex action pins with versio
   are unchanged from the approved contract
 - **AND** all existing release workflow tests pass
 
+### Requirement: Explain open Scorecard alerts with accurate per-check reasons
+
+`SECURITY.md`, `docs/BACKLOG.md` and `docs/CHANGELOG.md` SHALL document the 10 accepted-open Scorecard alerts with per-check reasons: only #37 (`BranchProtectionID`) is caused by unprotected `main`; #38-#43 (`PinnedDependenciesID`) are `npmCommand` steps without an npm package integrity hash (not unpinned action SHAs); #45 is repo age <90 days; #46 is no reviewed/approved PR changesets; #47 is no OpenSSF Best Practices badge. Update #38 checklist post-S28 gate via coordinator `gh`.
+
+#### Scenario: Only branch protection cites unprotected main as its cause
+
+- **WHEN** the current Scorecard alert explanation is read in `SECURITY.md` and the maintained section of `docs/BACKLOG.md`/`docs/CHANGELOG.md`
+- **THEN** unprotected `main` is stated only as the cause of #37 (`BranchProtectionID`) and not as the blanket cause of #38-#43 or #45-#47
+- **AND** all 10 alerts are still documented as expected/accepted open for 0.9.0 and `FuzzingID` #44 stays `fixed`
+
+#### Scenario: Each remaining Scorecard check reason matches Scorecard rules
+
+- **WHEN** #38-#43, #45, #46 and #47 are described
+- **THEN** #38-#43 are described as `npmCommand` usage without npm integrity hash (not unpinned GitHub Action SHAs)
+- **AND** #45 mentions repository age under 90 days, #46 mentions absent reviewed/approved PR changesets (solo maintainer workflow), and #47 mentions the missing OpenSSF Best Practices badge
+
+### Requirement: Keep the release ledger and tracker notes accurate
+
+`docs/BACKLOG.md` open-table IDs and maintained closure/release notes SHALL be unique and current after S28 without rewriting frozen archive history, and tracker notes SHALL reflect the recorded post-0.9.0 decisions.
+
+#### Scenario: Open backlog and tracker identifiers are unique and closure notes are current
+
+- **WHEN** `docs/BACKLOG.md` open-table IDs and maintained release status notes are inspected after S28
+- **THEN** CR-only text has a unique unused ID (`B-098`) distinct from legacy-shape `B-018`, and B-001/B-002 state their `0.4.0` release while B-007 states its archive and B-079 states the current `plan.ts` line count (~610)
+- **AND** the 2026-12-23 post-0.9.0 governance-ratchet and one combined structure release decisions are recorded as post-0.9.0 items (not S28 code), with the archive-time doc-test path decoupling note recorded
+
+#### Scenario: Legacy-shape B-018 keeps an explicit S28 target and residual trigger
+
+- **WHEN** the `B-018` backlog note is read after S28
+- **THEN** it distinguishes legacy-shape validation from CR-only `B-098` and names the S28 target/commit reference plus remaining unvalidated field triggers
+
 ## MODIFIED Requirements
 
 ### Requirement: Pin and lint the workflow dependencies
@@ -274,6 +305,13 @@ no package-manager cache in release.
 - **AND** only the release publish job references `NPM_TOKEN` or other secrets
 - **AND** the Scorecard analysis and release attest jobs have no npm token or
   secrets
+
+#### Scenario: Dependabot ignores Playwright 1.66 minor updates while keeping the 1.65 pin
+
+- **WHEN** `.github/dependabot.yml` is parsed by the workflow config test
+- **THEN** the npm update entry contains `ignore` entries with `dependency-name: "playwright"` and `dependency-name: "@playwright/test"` whose `versions` equal `[">=1.66.0 <2.0.0"]`
+- **AND** `package.json` devDependencies `playwright` (`^1.65.0`) and `@playwright/test` (`^1.64.1`) and `peerDependencies` `playwright-core` (`^1.65.0`) remain unchanged (lockfile Playwright packages stay `1.65.x`)
+- **AND** the 7-day cooldown and github-actions entry contract remain unchanged
 
 ### Requirement: Keep the npm token out of the build job
 
@@ -320,3 +358,4 @@ SHALL reference the `release` environment.
 - **WHEN** the Scorecard analysis job is inspected
 - **THEN** it has job-scoped `id-token: write` for public result publishing only
 - **AND** it has no `NPM_TOKEN`, secrets or persisted checkout credentials
+

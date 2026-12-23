@@ -145,7 +145,20 @@ Intended for the manual GitHub Release draft after explicit 0.9.0 approval.
 - No blocking audit findings: identities, secret scans, secret-scanning alerts,
   secret names, maintainer, screenshots, release notes and package hygiene all
   PASS.
-- Open CodeQL golden-fixture alerts #88–#91, #93, #94, #96–#101 (12) await the
+- Superseded (2026-12-23, later user-approved dispositions): the alert state
+  below was accurate at snapshot `2026-12-23T21:02:26Z` only. After this audit,
+  the user explicitly approved the remaining dispositions and they were
+  executed on 2026-12-23: the 12 golden-fixture alerts (#88–#91, #93, #94,
+  #96–#101) dismissed as `used in tests` and stale disabled-default-setup
+  instances #3/#6 dismissed as `false positive` (fixed in advanced CodeQL
+  analysis), each read back individually (`state: dismissed` with the expected
+  `dismissed_reason`). A fresh `state=open` query then returned **0 CodeQL open
+  and 10 Scorecard open (10 total)**; see `SECURITY.md`, `docs/BACKLOG.md` and
+  commit `726faed` (`docs(s20): record approved CodeQL alert dispositions`).
+  For the 10 remaining Scorecard per-finding reasons, see `SECURITY.md`
+  (updated in S28).
+- Historical audit snapshot bullet (2026-12-23T21:02:26Z, preserved unchanged):
+  Open CodeQL golden-fixture alerts #88–#91, #93, #94, #96–#101 (12) await the
   user's explicit disposition decision; stale #3/#6 and the 10 Scorecard alerts
   remain open and were not dismissed. Snapshot is as of 2026-12-23T21:02:26Z;
   re-check after any further CodeQL/Scorecard runs.

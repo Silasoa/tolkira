@@ -250,6 +250,39 @@ handling, warnings, cap order and error/cap behavior SHALL stay unchanged.
   `skipped oversized JSON file ...: over 100 MB`), cap rejection, valid file
   list and generated report bytes match the current contract
 
+### Requirement: Validate legacy argument, doc-string and keyword shapes
+
+In legacy JSON validation, `arguments` elements SHALL be a non-null, non-array object (`isRecord`), defined `arguments[].content` and camelCase record `docString.content`/`value` SHALL be strings, and when present and non-null, `keyword` (step and element) a string. Errors SHALL start `Invalid legacy JSON in <source>: ` (colon + space) with no `TypeError:` in stderr and exit 1 with no output files written; screenshot embeddings/attachments and valid shapes stay unchanged.
+
+#### Scenario: Non-object arguments entries are rejected cleanly
+
+- **WHEN** a legacy step or hook has `arguments` containing a number, boolean, `null`, array or string as an element
+- **THEN** validation fails with an error starting `Invalid legacy JSON in <source>: ` (exact colon + space prefix) naming the `arguments` field
+- **AND** the error message contains neither `TypeError:` nor `is not a function`
+
+#### Scenario: Non-string argument content and docString fields are rejected
+
+- **WHEN** `arguments[0].content` is a number, boolean, `null`, array or object, or record `docString.content`/`docString.value` has any non-string defined value
+- **THEN** validation rejects the file with an error starting `Invalid legacy JSON in <source>: ` (colon + space) naming `arguments` or `docString`
+- **AND** CLI generation exits with code `1`, writes nothing to stdout and writes no HTML, JSON, manifest, CI, PDF, email or history output file
+
+#### Scenario: Non-string keyword gets a clean validation message
+
+- **WHEN** a legacy step has `keyword` equal to `5` or `{}`, an element `keyword` is a number/object, or an element `type` is a non-string
+- **THEN** generation fails with stderr starting `Invalid legacy JSON in <source>: ` (exact colon + space) naming `keyword` or the failing field and exit code `1`
+- **AND** non-string `element.keyword` gets a clean `keyword must be a string.` message, non-string `element.type` failures strip leading `TypeError:` via the clean catch, and stderr contains no `TypeError:` text with no target output file written (existing `test/legacy.test.ts:741` `Invalid legacy JSON` pin stays green)
+
+#### Scenario: Valid legacy shapes and screenshot embeddings stay unchanged
+
+- **WHEN** a valid legacy step has omitted `arguments`, `[]`, `[{}]`, string `arguments[].content`, `rows` data tables, string `docString` or record `docString` with string `content`/`value`, and a step carries a base64 PNG `embeddings` screenshot
+- **THEN** all steps and the screenshot attachment parse and render exactly as before (attachment counts, media types and inline rendering unchanged)
+- **AND** an omitted or `null` `keyword` stays valid
+
+#### Scenario: Snake-case doc_string remains pre-existing unread adapter behavior
+
+- **WHEN** legacy input carries snake_case `doc_string` with `value`/`content_type` (as in `test/fixtures/legacy/cucumber-jvm-hook-output.json`) instead of camelCase `docString`
+- **THEN** S28 validation covers camelCase `docString` read by the adapter and does not reject `doc_string`; snake_case `doc_string` remains pre-existing unread adapter behavior untouched by S28
+
 ## MODIFIED Requirements
 
 ### Requirement: Keep skipped attachments out of the summary

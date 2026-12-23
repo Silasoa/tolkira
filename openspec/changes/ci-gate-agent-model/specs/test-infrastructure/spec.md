@@ -202,3 +202,40 @@ Pure helpers, matrix, manifest, gallery escaping and `--compare` guards SHALL ha
 - **WHEN** S27 completes
 - **THEN** `docs/agents/visual-history.md` is linked from `CONTRIBUTING.md` and `docs/README.md` and tells agents to build, run `visual:gallery -- --tag <change>`, keep same-date/same-sha before/after iterations in distinct unique run directories, inspect `.tmp/visual-history/<...>/manifest.json` and `index.html`, optionally use `--compare <prev>`, keep e2e for interaction contracts and never commit generated history
 - **AND** `s27-evidence.md` records a bounded real-run smoke check (manifest keys, PNG count/width, ignored dir, clean tracked tree), the gate results and full review-set status (SCR, CR, DAR, STR, SEC, PSA; PCA advisory, including PSA/DAR status)
+
+### Requirement: Refresh markdown-it to external 15.2.1 without bundle or NOTICE drift
+
+`package.json` SHALL set `dependencies["markdown-it"]` to `^15.2.1` (user-approved S28 security patch reason recorded in proposal Impact) and `package-lock.json` plus `node_modules` SHALL resolve `15.2.1` with updated `resolved`/`integrity`. `markdown-it` MUST stay external (not bundled), `THIRD-PARTY-NOTICES.md` and public `index.d.ts`/compat declarations unchanged, `npm audit` 0, and bump-only bundle size delta 0 B.
+
+#### Scenario: Manifest, lockfile and installed markdown-it agree on 15.2.1
+
+- **WHEN** the dependency pins in `build-parity`, `report-surfaces` and the lockfile are checked after the S28 bump
+- **THEN** they read `^15.2.1` and lockfile/installed `markdown-it` version `15.2.1` with matching integrity hash
+- **AND** transitive dependency specs (`linkify-it` etc.) match upstream 15.2.1 metadata and `npm audit` reports 0 vulnerabilities
+
+#### Scenario: markdown-it stays external and notices stay unchanged
+
+- **WHEN** `tsdown.config.mjs` external imports, built bundles and `THIRD-PARTY-NOTICES.md` are checked
+- **THEN** `markdown-it` remains a bare external import (not inlined into `dist`) and `THIRD-PARTY-NOTICES.md` is byte-identical
+- **AND** building before vs after only the dependency bump yields 0 B change in `dist/cli.js` and `dist/index.js` (any S28 code delta is measured separately as implementation evidence in 29.2/`s28-evidence.md`: final sizes never exceed hard non-regression byte bounds 502,583 B `dist/cli.js` and 427,294 B `dist/index.js`, `parity.json` `preChangeBytes` is set to measured final S28 sizes and `ceilingBytes` to `floor(preChangeBytes * 1.02)` per the standard S20-B +2% rule, and public `index.d.ts`/compat declaration byte-identity is verified there, not asserted as 29.1 Red)
+
+### Requirement: Guard markdown-it nested image and bracket parsing cost
+
+Unit tests SHALL render deeply nested `![`/`[` descriptions (at least 10,000 nested brackets and a bounded shortcut-reference nested-image pattern) through `renderDescription` or `renderReport` with a generous wall-time ceiling of under 5 s per case (Vitest timeout 10 s) and assert bounded, escaped alt-text-only output with no raw `<img` tags from images and no injected HTML/network fetches.
+
+#### Scenario: Deeply nested image and bracket descriptions complete within budget
+
+- **WHEN** descriptions with 10,000+ nested `![` and `[`/`]` sequences are rendered
+- **THEN** each render completes in under 5,000 ms wall time and the Vitest case finishes well inside its 10 s timeout
+- **AND** output size stays bounded (no exponential markup expansion)
+
+#### Scenario: Nested image descriptions keep alt-text and escaping policy
+
+- **WHEN** the nested bracket/image payloads contain angle-bracket markup such as `<script>` or link destinations
+- **THEN** image tokens render as escaped alt text only (never `<img` elements or image `src` URLs)
+- **AND** raw script/markup tags from the description are escaped and never emitted as executable HTML
+
+#### Scenario: S28 maintainer spec approval covers the bump and Dependabot ignore rules
+
+- **WHEN** the S28 spec is reviewed by the maintainer
+- **THEN** approval explicitly covers the `markdown-it` patch range change `^15.2.0` -> `^15.2.1` and the Dependabot `ignore` version rules `>=1.66.0 <2.0.0` for `playwright` and `@playwright/test`
