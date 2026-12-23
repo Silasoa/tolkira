@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  'aa9bcc0372223f752da68da3720c5c2aa7bccd4ca8c781f4cf17d4cf2227964c';
+  '9ed211e542d54cd45f65244fd14d05089378660c87ec5295e601228550b3e59b';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
@@ -177,7 +177,8 @@ function runBuiltCli(args: string[]): {
 
 describe('build parity fixture', () => {
   it('pins the approved pre-change baseline without local paths', () => {
-    expect(fixture.baseline).toContain('4248020');
+    expect(fixture.baseline).toContain('2b57000');
+    expect(fixture.baseline).toContain('0.9.0');
     expect(fixture.distEntries).toHaveLength(81);
     expect(fixture.distEntries).toEqual([...fixture.distEntries].sort());
     expect(new Set(fixture.distEntries).size).toBe(81);
@@ -202,46 +203,23 @@ describe('build parity fixture', () => {
     expect(fixture.declarationManifest.algorithm).toMatch(/POSIX/);
     expect(fixture.publicDeclarationHashes).toEqual(EXPECTED_PUBLIC_HASHES);
     expect(Object.keys(fixture.bundles).sort()).toEqual(EXPECTED_JS_BUNDLES);
-    // 2026-12-22 user-approved S14/S24/S25 budget decision (superseding the
-    // S21 readable-scanner decision): the S14 slowest-panel candidate measured
-    // 484868 B for dist/cli.js and 413617 B for dist/index.js over the old
-    // 481500/411000 B ceilings; the ceilings were raised to 487500 B and
-    // 416800 B with preChangeBytes kept at the 0.8.0 values. Under the
-    // recorded 2026-12-22 lead budget decision (fresh public-safe market
-    // comparison: no peer with an equal or superset feature list; qualified
-    // smallest feature-rich single-file report on the tested fixtures; bundle
-    // ceiling is an engineering budget), S16 measured 488794 B cli and
-    // 416770 B index after reuse/compaction and raised only dist/cli.js
-    // stepwise to 489500 B (headroom 706 B), keeping dist/index.js at 416800 B
-    // (headroom 30 B). S17 measured 489830 B cli / 416996 B index before
-    // compaction and 489813 B / 416979 B after, so under the same recorded
-    // 2026-12-22 lead budget decision both ceilings were raised stepwise to
-    // 490500 B cli and 417500 B index. The S17 review fixer updated the
-    // renderPdf JSDoc (+10 B in the preserved comment) to 489823 B cli
-    // (headroom 677 B) and 416989 B index (headroom 511 B). S18 measured
-    // 491908 B cli / 418095 B index before compaction and 491892 B / 418079 B
-    // after reuse and compaction, so under the same recorded 2026-12-22 lead
-    // budget decision both ceilings were raised stepwise to 493000 B cli
-    // (headroom 1108 B) and 419000 B index (headroom 921 B). S26 (UI audit
-    // bug-fix pass) implementation measured 492539 B cli (headroom 461 B) and
-    // 418726 B index (headroom 274 B) after reuse/compaction; the review fixer
-    // final measured sizes are 492611 B cli (headroom 389 B) and 418798 B index
-    // (headroom 202 B), within those ceilings (no ceiling change needed); the
-    // post-S26 CI fix (issue #38) added shared .triageCounts wrapping (+23 B
-    // REPORT_CSS), measuring 492634 B cli (headroom 366 B) and 418821 B index
-    // (headroom 179 B), still within the same ceilings; compat stayed
-    // 18,696/300 B and S20 re-baselines
-    // final 0.9.0 sizes. Compat bundles stay at 18715/306 B and any future
-    // entries keep the +2% rule. S20 re-baselines
-    // final sizes.
-    const approvedCeilings: Record<string, number> = {
-      'dist/cli.js': 493000,
-      'dist/index.js': 419000,
+    // 0.9.0 S20-B release re-baseline: each bundle baseline is the measured
+    // 0.9.0 size and its ceiling is the standard +2% rule.
+    const expectedPreChangeBytes: Record<string, number> = {
+      'dist/cli.js': 492729,
+      'dist/index.js': 418916,
+      'dist/compat/cucumber-html-reporter.js': 18696,
+      'dist/compat/cucumber-html-reporter.cjs': 300,
     };
     for (const [file, budget] of Object.entries(fixture.bundles)) {
-      const ceilingBytes =
-        approvedCeilings[file] ?? Math.floor(budget.preChangeBytes * 1.02);
-      expect(budget.ceilingBytes, file).toBe(ceilingBytes);
+      const measuredSize = statSync(path.join(repoRoot, file)).size;
+      expect(budget.preChangeBytes, `${file} measured 0.9.0`).toBe(
+        expectedPreChangeBytes[file],
+      );
+      expect(budget.preChangeBytes, `${file} current build`).toBe(measuredSize);
+      expect(budget.ceilingBytes, `${file} +2% ceiling`).toBe(
+        Math.floor(budget.preChangeBytes * 1.02),
+      );
     }
     expect(fixture.sourceMaps).toEqual(EXPECTED_SOURCE_MAPS);
     expect(fixture.shebang).toEqual({
@@ -582,7 +560,7 @@ describe('published metadata invariants', () => {
     const pkg = JSON.parse(read('package.json')) as PackageJson;
 
     expect(pkg.name).toBe('tolkira');
-    expect(pkg.version).toBe('0.8.0');
+    expect(pkg.version).toBe('0.9.0');
     expect(pkg.type).toBe('module');
     expect(pkg.bin).toEqual({ tolkira: './dist/cli.js' });
     expect(pkg.types).toBe('./dist/index.d.ts');

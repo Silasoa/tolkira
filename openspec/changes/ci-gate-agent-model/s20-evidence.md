@@ -7,12 +7,16 @@ ordering, workflow scanner approval, Scorecard test split and release docs.
 Red commit: `b33c6c8556baf782897e4332956dcd0ee542270c` (`b33c6c8`;
 `red-run-s20a.md`).
 
-Status: S20-A implementation, tests and docs are committed together with this
-record. Task 21.4 is **not yet ticked**; tasks 21.1-21.5, the S20-B
-version/changelog/pins work, the S20-C five-row host matrix/pre-release audit,
-live attestation verification and GitHub immutable-release enablement remain
-pending. No tag, stage, publish, release, GitHub API call or repository-setting
-change was made by this worker.
+Status: S20-A implementation, tests and docs were committed in
+`c6218caa3daed9a3e929158d065e88ca7c951035` (`c6218ca`; Red `b33c6c8`). At the
+S20-A snapshot task 21.4 was unticked and no Tolkira repository mutation API
+call had been made at S20-A; immutable-release enablement (executed later on
+2026-12-23 by the coordinator after asset-before-publish ordering and
+read-back verification) and S20-B (tasks 21.1, 21.2, 21.4 ticks and evidence)
+are recorded in the S20-B section below. Tasks 21.3 (S20-C five-row packed
+host matrix, pre-release audit and final reviews) and 21.5 (post-approval
+live attestation verification) remain open. No tag, stage, publish, GitHub
+Release or release-creation command was run by the S20-A or S20-B workers.
 
 ## Upstream verification (re-checked 2026-12-23)
 
@@ -132,25 +136,356 @@ Read from the official upstream repository on 2026-12-23:
 - `npm run test:e2e`: skipped for S20-A — the change touches only workflow
   YAML, tests and docs, with no report shell, markup, CSS, client or asset
   change.
-- `npm run package:check`: not run in S20-A (no package-visible change); the
-  packed 0.9.0 tarball is checked in S20-B/S20-C.
+- `npm run package:check`: not run in S20-A — only `dist/` runtime bundles and
+  the 100-entry file list were unchanged while packed `SECURITY.md` bytes
+  changed (attestation/immutable-release text), so packed tarball bytes did
+  change; the packed 0.9.0 tarball is checked in S20-B/S20-C.
 
-## Pending (not done in S20-A)
+## S20-B evidence — 0.9.0 version, changelog, docs and parity re-baseline
 
-- **S20-B:** bump version to `0.9.0` in package metadata/lockfile, write
-  `docs/CHANGELOG.md` `[0.9.0]`, update README/release links, declaration and
-  bundle parity re-baselines, snippet/docs pins and the release notes.
-- **S20-C:** full five-row `docs/DROP-IN-VALIDATION.md` matrix on the packed
-  0.9.0 tarball, pre-release audit (`git log` identities, secret scan, `gh
-  secret list`, `npm view maintainers`, screenshot/release-note hygiene),
-  `npm run package:check`, `npm run test:e2e` and final MKT/security sign-off.
-- **Task status:** 21.1-21.5 remain unticked; task 21.4 awaits independent
-  review and coordinator/lead completion; task 21.5 live verification happens
-  only after explicit per-version approval of `v0.9.0`.
-- **Immutable releases:** still not enabled (`enabled: false`,
-  `enforced_by_owner: false` on 2026-12-22); no API calls were made. The
-  user-approved 2026-12-22 enablement is to be executed and read back by the
-  coordinator only after release-workflow asset-before-publish ordering
-  verification; it applies only to new releases.
-- **Reviews:** SCR, CR, DAR, STR and SEC independent reviews of this slice
-  have not been recorded here; the coordinator runs them blind on the diff.
+Date: 2026-12-23. Scope: tasks 21.1 and 21.2 and the S20-B half of 21.4
+bookkeeping of `ci-gate-agent-model` (meta-issue #38). Local preparation only:
+no `git tag`, `npm publish`, `npm stage publish`, `gh release create` or
+any other release-creation command was run.
+
+### Commits
+
+- Commit 1 (`chore(release): prepare 0.9.0 (#38)`):
+  `2b57000c8de0ec1afbb58ed1ab4ba67b6eba7bc8` (short `2b57000`, on top of
+  coordinator S24 review bookkeeping `8fc080e`; origin/main fast-forwarded to
+  `b72e886`/`8fc080e` during S20-B before Commit 1). Contains the 0.9.0
+  version bump, CHANGELOG, BACKLOG, maintained docs and tasks/design status
+  updates and version-literal/version-hash test re-pins (20 files).
+- Commit 2 (`test(release): re-baseline build parity for 0.9.0 (#38)`): this
+  parity script/fixture/test and parity-evidence commit (full SHA recorded in
+  the post-commit bookkeeping note below once it exists).
+- Baseline label in `test/fixtures/build/parity.json`:
+  `0.9.0 release tree at 2b57000 with version literal 0.9.0; S20-B re-baseline to measured 0.9.0 bundles with standard +2% ceilings`.
+
+### Pre/post sizes, hashes and public declarations
+
+Two baselines are distinguished so "0.8.0 -> 0.9.0" is unambiguous:
+(1) the **0.8.0 release** bundle baselines pinned before S20-B
+(423,054/370,611/18,349/300 B, from 0.8.0 release commit `4248020`), and
+(2) the **pre-bump working tree** at HEAD `7436554` whose version literal was
+still `0.8.0` immediately before S20-B bumped it to `0.9.0`.
+
+| Artifact | 0.8.0 release baseline B | Pre-bump `0.8.0` literal (`7436554`) B | Post-bump `0.9.0` B | Delta vs pre-bump | Delta vs 0.8.0 release | New +2% ceiling B |
+| --- | --- | --- | --- | --- | --- | --- |
+| `dist/cli.js` | 423,054 | 492,729 | 492,729 | 0 B (0.00%) | +69,675 B (+16.47%) | 502,583 |
+| `dist/index.js` | 370,611 | 418,916 | 418,916 | 0 B (0.00%) | +48,305 B (+13.03%) | 427,294 |
+| `dist/compat/cucumber-html-reporter.js` | 18,349 | 18,696 | 18,696 | 0 B | +347 B (+1.89%) | 19,069 |
+| `dist/compat/cucumber-html-reporter.cjs` | 300 | 300 | 300 | 0 B | 0 B (0.00%) | 306 |
+
+Bundle SHA-256 before -> after the version literal bump:
+- `dist/cli.js`: `a307e3c8a52721809c032c4403062fd589c86e6a000d2aa9a5cb8971d2f7e2f7` ->
+  `ea4e63eb1f3d39793e4c0e904bb6cbebd9b180a1a69c63b2edf8e375a3fd5ad8` (same byte size).
+- `dist/index.js`: `756da9e0bfd61aa6221db01082d82bb8dcf7d24a618970a37aeceadfdf5f642a` ->
+  `f0dda7ea56e9b302eb2796f0beca7c290f71b1020637582fa78811f689bb5843` (same byte size).
+- Compat ESM `888b5cc63155413cb1b74e809b6a339e76696c5199cae724beacde4a8b1b2e23` and
+  compat CJS `9b06de9cca8471d62d8e13a3cde0848f6149ce7f97b48301f36f85de0aa32f64`
+  are byte-identical before and after the bump.
+
+Client/CSS assets (unchanged by S20-B):
+- `CLIENT_SCRIPT` 16,999 B (cap 17,500 B, 501 B headroom), SHA-256
+  `a93999cb796674f9c26ee0dd01d15625c7b327f9e7bb82134937c8c7d243dfbc`.
+- `REPORT_CSS` 46,074 B, SHA-256
+  `45e9071847cc5be5ada5ed7cf61b1623bb39ea8a5cbf7732ba9827f9cc25c492`;
+  `BASELINE_SCRIPT` 3,133 B and `BASELINE_CSS` 1,350 B unchanged.
+
+Declarations and report pins:
+- Declarations: 74 files (73 `.d.ts` + 1 `.d.cts`), 81 `dist` entries and
+  100 packed tarball entries — counts unchanged from 0.8.0.
+- Declaration manifest SHA-256:
+  `aa9bcc0372223f752da68da3720c5c2aa7bccd4ca8c781f4cf17d4cf2227964c` ->
+  `9ed211e542d54cd45f65244fd14d05089378660c87ec5295e601228550b3e59b`.
+  Only `dist/version.d.ts` changed in the bump
+  (`export declare const version = "0.9.0";`, 84 B): hash `8970a53c…` ->
+  `c5233efcb5cde870bc08f188176cab539be34edd1a4f43f8d353b313ad5796b4`.
+- Public entry declaration hashes are unchanged by the version bump
+  (`dist/index.d.ts` `1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d`,
+  compat `.d.ts` `cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723`,
+  compat `.d.cts` `eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd`
+  — both compat public declaration files are byte-identical to 0.8.0 release too).
+- Public declarations additive summary (0.8.0 release -> 0.9.0): 0 declaration
+  files added, 0 removed; 27 `.d.ts` hashes differ from 0.8.0 because slices
+  S1–S26 added optional fields/types (S15 `EmailOptions.maxFailed`, S16
+  `EmailOptions.includeErrors`, S17 `PdfOptions.format` and `CliPlan.pdfFormat`,
+  S18 `PdfOptions.header/pageNumbers/title` and `CliPlan.pdfHeader/pdfPageNumbers`,
+  S19 `report.finalAttemptMeta` in `MessageKey`, S1 details types, S13
+  `playwrightGrouping`, S14 `slowest`, S26 `normalizeQuery`, S23 `sidecar`
+  option docs/types, etc.). In public `dist/index.d.ts` the exported type
+  additions are `SummaryEnvironment`, `SummaryCi`, `SummaryOptions` and
+  `ReportFileOptions`, and `renderReport`/`summarizeReport` accept the
+  additive `ReportFileOptions`/`SummaryOptions` option interfaces instead of
+  `BaselineRenderOptions`. No runtime export was added or removed.
+- Report hash: `79bfda0bd1def37c2f3b8cda77d19427984c3c5d1ec467024302a80060dd9385`
+  (95,935 B) is byte-identical before and after the version bump (verified by
+  rendering `happy.json` with `--title Characterization` on both builds and
+  comparing buffers). Report HTML embeds no package version. Golden HTMLs and
+  all characterization, chunk, PDF, slowest, logo, third-party and display-URI
+  hashes did not fail the version bump and were not touched.
+
+Tarball bytes and entries:
+- Pre-bump pack of `tolkira-0.8.0.tgz` (from pre-bump build): **877,046 B**,
+  **100 entries**.
+- Post-bump pack of `tolkira-0.9.0.tgz`: **877,054 B**, **100 entries**
+  (+8 B; packed `package.json` version length is unchanged so gzip payload
+  compression accounts for the small byte delta). `npm run package:check`
+  tarball result is recorded with the gate below.
+
+Build-parity re-baseline rule and script changes:
+- `scripts/update-build-parity.mjs`: removed temporary
+  `pinnedPreChangeBytes` (423054/370611/18349/300) and `approvedCeilingBytes`
+  (493000/419000) and replaced the long S14–S26 historical comment with a
+  concise 0.9.0 re-baseline comment. `preChangeBytes` is now each bundle's
+  measured `dist/` size and `ceilingBytes` is always
+  `Math.floor(measuredBytes * 1.02)`.
+- `test/build-parity.test.ts`: `EXPECTED_MANIFEST_SHA256` updated to
+  `9ed211e5…`; baseline assertion points at `2b57000` and `0.9.0`;
+  `approvedCeilings` (493000/419000) removed in favour of asserting each
+  bundle's `preChangeBytes` equals both the measured file size and the pinned
+  0.9.0 byte count (492729/418916/18696/300) and `ceilingBytes` equals
+  `Math.floor(budget.preChangeBytes * 1.02)`. `pkg.version` pin is `'0.9.0'`.
+  Compat natural baseline is 18,696/300 B with 19,069/306 B ceilings.
+- `test/display-uri-hardening-s9.test.ts` parity pin block (caught by the first
+  `npm run check` coverage run after re-baseline): manifest prefix updated to
+  `/^9ed211e5/` and `ceilingBytes` pins updated to `502_583` cli, `427_294`
+  index and `19_069` compat ESM (`306` CJS unchanged); `dist/display-path.d.ts`
+  (`24047463`), public `dist/index.d.ts` and report (`79bfda0b`) pins stay
+  unchanged. Targeted run of this file with `compat-cjs` and `build-parity`
+  passed (397 tests).
+
+### Version and pin updates list
+
+- `package.json`, `package-lock.json` (root and `packages[""]`):
+  `0.8.0` -> `0.9.0` (edited directly, no git tag). `src/version.ts` ->
+  `'0.9.0'` (phase remains `'development'`).
+- `README.md` Current release -> `**v0.9.0**` (links kept: npm and
+  CHANGELOG); comparison check-date line now separates 2026-12-19 competitor
+  verification from the 0.9.0 Tolkira row.
+- `docs/AGENT-INTERFACE.md` capabilities example `"version": "0.9.0"` and
+  manifest example `"tool": { "name": "tolkira", "version": "0.9.0" }`
+  (B-080 pins pass; other 0.8.0 strings in docs are historical byte-equality
+  comparisons and stay historical).
+- Re-pinned version-bearing hashes only where they failed after the bump
+  (full vitest run before re-pin showed exactly 6 failures, all version or
+  version-carrying-hash literals):
+  - `test/smoke.test.ts` (`version` literal `'0.9.0'`) and
+    `test/build-parity.test.ts` (`pkg.version` `'0.9.0'`).
+  - `test/cli-equivalence.test.ts`: `--version` SHA-256
+    `9d8c94f1ad3ea96b1e2ac4914fda4cb93c76b4a3e0d8cc6dd8976d6c0b227d15`
+    (still 6 B: `0.9.0\n`); `--capabilities` SHA-256
+    `42d636da6b17bd89ecf6fb92ef5d060f1cc3a9053d9a35512853809a82acbf20`
+    (still 1,463 B; `--help` hash and byte count unchanged at 3,467 B).
+  - `test/cli-attachment-roots.test.ts` `CAPABILITIES_SHA`,
+    `test/pdf-format-docs-s17.test.ts` and
+    `test/pdf-header-docs-s18.test.ts` capabilities hash ->
+    `42d636da…acbf20` (all 1,463 B).
+  - `test/render-incident-html.test.ts` manifest SHA-256 ->
+    `0738a69fc26a20ba80444026097cd754aeb598f791a8b8c885d85ede4fe05d6a`
+    (manifest embeds `tool.version`).
+- `THIRD-PARTY-NOTICES.md` verified against bundled components and left
+  unchanged: only `@cucumber/tag-expressions` 11.2.0 (MIT) is bundled into the
+  client script, `dist/index.js` and `dist/cli.js`; S22 added only
+  devDependencies `fast-check` 4.11.1 and `@fast-check/vitest` 0.6.2 and
+  runtime `dependencies`/`peerDependencies` are unchanged. License/notice
+  drift tests and `package:check` notice checks pass.
+
+### CHANGELOG, BACKLOG and docs summary
+
+- `docs/CHANGELOG.md`: empty `## [Unreleased]` kept on top; added
+  `## [0.9.0] - 2026-12-23` with `### Breaking` (display-URI
+  canonicalize-then-redact + pre-1.0 minor note + migration note), `### Added`,
+  `### Changed`, `### Fixed`, `### Security` and a `**Migration notes (0.8.0 -> 0.9.0).**`
+  block. Moved the Unreleased display-URI entries into 0.9.0 (clean UTF-8
+  `café`, no mojibake; S9 changelog doc pin green), verified exact flag names
+  against `src/cli.ts` help, `src/cli/plan.ts`/`args.ts` and
+  `src/options.ts` (`--details`, `--fail-on`, `--ci generic`/`github`,
+  `--index`, `--playwright-group-by` with API `playwrightGrouping`,
+  `--slowest`, `--email-limit`, `--email-errors`, `--pdf-format`,
+  `--pdf-header`, `--pdf-page-numbers`), covered D1–D11 outcomes and S21–S26
+  outcomes, and documented all requested migration/re-baseline notes and
+  recorded overrides (S7 B-078 D7 override, CodeQL weekly Monday cron B-073
+  override, Scorecard `publish_results: true` / job `id-token: write` / no
+  weekly cron, B-070 deferral). S27 visual gallery is intentionally **not**
+  listed in CHANGELOG per task 21.2; its local dev-tooling availability is
+  recorded in `tasks.md` §21 intro, `docs/DROP-IN-VALIDATION.md` and
+  `docs/BACKLOG.md`.
+- `docs/BACKLOG.md`: verified already-resolved entries for B-050, B-067,
+  B-069, B-077, B-078 (D7 override), B-076, B-021/B-022, B-026, B-030 (Letter
+  subset), B-085, B-086, B-087, B-090, B-095, B-096, B-097 and 0.8.0 MKT S12
+  cleanup, and updated S1/S3/S6 partials/triggers (B-035 summary/manifest/CI
+  locations now complete, email location deferral kept; `--details`
+  count-only warning and generic CI warning residual trigger kept; S6 history
+  `revision` entry; GitHub annotation text sanitising marked resolved by S3
+  with residual trigger; CI output polish partial S3 update; Playwright
+  file-level grouping marked resolved by S13 with shim/stream trigger), B-073
+  row and CodeQL/Scorecard/S22/S20 decisions (weekly override, default-setup
+  `state: not-configured` re-read 2026-12-23, S22 fast-check for four parsers
+  including Playwright, S23 fixes and verified dismissals, current open alert
+  inventory with 10 open Scorecard alerts after FuzzingID #44 fixed by S22
+  fast-check, attestation job and S20-A reviews, immutable releases enabled
+  `enabled: true` on 2026-12-23 with read-back JSON and new-releases-only
+  scope, dependency-review/StrykerJS/knip MCP deferrals with triggers),
+  B-070 explicit D10 deferral in open row and LIMITATIONS, B-088 detailed
+  exception history closed with final 0.9.0 +2% re-baseline (open B-088
+  internal-seam template row itself stays open with its trigger), Incident
+  panel UX follow-ups (S24 filter visibility resolved, S25/S26 current and all
+  remaining deferred triggers — UI-6, baseline combined `?change=` cases,
+  tabs roving tabindex, Expand-all filtered rows, incident-row focus, slowest
+  print break, German singular slowest note, incident noise/open attachments —
+  explicitly confirmed kept), S27 dev tooling availability decision and B-080
+  0.9.0 pin exercise note. S23 non-blocking compat headroom note updated for
+  the new 19,069 B compat ceiling. No trigger-gated item was silently dropped.
+- Maintained docs: `README.md`, `docs/AGENT-INTERFACE.md`,
+  `docs/LIMITATIONS.md` (B-070 limit + incident panel row), `docs/BACKLOG.md`,
+  `CONTRIBUTING.md`, `SECURITY.md`, `docs/ARCHITECTURE.md`,
+  `docs/DROP-IN-VALIDATION.md` (CSS hardening reviews PASS on `46abc9d`:
+  SCR, CR, DAR, STR, UXR all PASS; S20 packed host matrix left open; S27
+  availability note), `design.md` and `tasks.md` maintained S20 status text.
+  Checked `docs/AGENT-SNIPPET.md`, `docs/PRODUCT.md`, `docs/EMAIL.md`,
+  `docs/PDF.md`, `docs/CI.md`, `docs/I18N.md`, `docs/PLAYWRIGHT-JSON.md` —
+  already current for 0.9.0 flags (S12 and slice docs updates had landed), so
+  no redundant rewrite was needed. `docs/LIMITATIONS.md` top
+  `Last verified: **2026-12-20**` line was intentionally kept because
+  `test/featureless-messages-docs-s8.test.ts:245` pins it (S8 contract pin
+  preserved, never loosened).
+- Tasks: 9.2 ticked with explicit note `Superseded by §22 (22.1–22.9 all
+  complete); historical S9 entry retained.`; 21.4 ticked with full SHAs and
+  Done note. 25.2 was ticked by the coordinator (not S20-B). 21.3 and 21.5
+  remain `[ ]`.
+
+### Immutable-release API execution and read-back
+
+- Prior GET `/repos/Silasoa/tolkira/immutable-releases` (2026-12-22):
+  `{"enabled":false,"enforced_by_owner":false}`.
+- Prerequisite check (coordinator, verified in source by S20-B reading
+  `CONTRIBUTING.md:228-237`): release workflow never creates or modifies a
+  GitHub Release; the maintainer manually creates the draft release and
+  attaches the checked `.tgz`, `.sha256`, `tolkira-sbom.cdx.json` and both
+  `.sigstore.json` bundles **before** publishing (step 7), so all assets exist
+  before immutable release lock-in.
+- Enablement: coordinator executed `PUT` to
+  `repos/Silasoa/tolkira/immutable-releases` on 2026-12-23 after that check.
+- Coordinator post-enablement GET read-back (2026-12-23):
+  `{"enabled":true,"enforced_by_owner":false}`.
+- Independent S20-B read-only GET re-read on **2026-12-23T20:17:53Z** (UTC):
+  `{"enabled":true,"enforced_by_owner":false}`. CodeQL default-setup GET at
+  the same check still returned `{"state":"not-configured", ...}`.
+- Scope statement: GitHub immutable-release enablement applies **only to
+  releases published after enablement**, not retroactively to existing
+  releases; no retroactive signing or mutation of v0.7/v0.8 (or any older
+  release) occurred. Live post-approval attestation verification (task 21.5)
+  remains open and is never tested by early tag/release creation.
+
+### Scorecard probe wording correction (upstream source verified 2026-12-23)
+
+Read directly from `ossf/scorecard` `main` via GitHub API on 2026-12-23:
+- `probes/releasesAreSigned/impl.go`: `signatureExtensions = []string{".asc", ".minisig", ".sig", ".sign", ".sigstore", ".sigstore.json"}`
+  and `releaseLookBack = 5` — `releasesAreSigned` **already** accepts
+  `.sigstore.json`.
+- `probes/releasesHaveProvenance/impl.go`:
+  `provenanceExtensions = []string{".intoto.jsonl"}` and
+  `releaseLookBack = 5` — `releasesHaveProvenance` (not
+  Signed-Releases as a whole) is the probe that looks for `.intoto.jsonl`.
+- `checks/evaluation/signed_releases.go`: probes used are
+  `releasesAreSigned`, `releasesAreImmutable` and
+  `releasesHaveProvenance`; evaluation assumes at most five releases
+  (`totalReleases > 5` is an error) and assigns 8 for signed, 10 for
+  provenance, and 10 for immutable (`releasesAreImmutable` treated like
+  provenance). Conclusion kept accurate: attached `.sigstore.json` bundles and
+  immutable releases earn credit on new releases without `.intoto.jsonl`,
+  and improvement is still gradual over the last five releases with assets
+  because older unsigned releases remain in the window until displaced; no
+  retroactive signing and no immediate full-score promise. Corrected in
+  `CONTRIBUTING.md`, `SECURITY.md`, `design.md` and `docs/BACKLOG.md`
+  (CHANGELOG carries the same corrected wording). Historical 2026-12-22
+  `specs/release/spec.md` and `proposal.md` lines were left as dated
+  contract history.
+
+### Review and CI statuses recorded for S20-B
+
+- S20-A blind reviews: **all PASS** — Ember round SCR, CR, SEC, DAR, STR all
+  PASS on `c6218ca`; independent cross-check round SCR PASS and CR/SEC/DAR/STR
+  PASS (CR also ran actionlint 1.7.12 and zizmor 1.33.1 clean).
+- CI on `c6218ca` (verified via `gh run view 51306000518`): CI workflow run
+  `51306000518` overall `failure` with only `e2e-macos` `failure`
+  (WebKit plain-Tab test `incident.spec.ts:1230`, because macOS Safari/WebKit
+  default Tab skips buttons); `hygiene`, `check (22)`, `check (24)`,
+  `check (26)`, `check-windows`, `workflows` (actionlint/zizmor/shellcheck),
+  Linux `e2e` and `package` all `success`. CodeQL run `51306000120` and
+  Scorecard run `51306000309` `success`. The WebKit Tab traversal issue was
+  fixed by `25b7fbc` and `7436554` (Option+Tab `Alt+Tab` on WebKit darwin
+  only; all assertions unchanged).
+- CI on `7436554` (verified via `gh run view 51427779713`): run
+  `51427779713` final observed state is `status: completed`,
+  `conclusion: cancelled` — `workflows` **PASS** (actionlint/zizmor/shellcheck),
+  `hygiene`, `check (22)`, `check (24)`, `check (26)`, `check-windows`
+  and `package` all `success`; `e2e` and `e2e-macos` were `cancelled`
+  when later coordinator pushes to main (`d8281d4`, `9563a30`, `b72e886`,
+  `8fc080e`) superseded the run. CodeQL run `51427779796` and Scorecard run
+  `51427779949` on `7436554` were `success`. Subsequent pushes likewise
+  queued new CI runs (e.g. run `51430863236` on `8fc080e` was queued at
+  check time); S20-C verifies the final release commit's CI run.
+- S24 review outcome: coordinator ran the six S24 blind reviewers (SCR, CR,
+  DAR, STR, UXR, SEC) on S24 commits `5a46f08`/`b45583e` and current HEAD:
+  SCR, CR, SEC and UXR PASS; initial DAR and STR FAIL findings were fixed by
+  test fixer `d8281d4` and docs/spec commits `9563a30` and `b72e886`, and
+  DAR and STR re-reviews both PASS. Coordinator (not S20-B) ticked task 25.2
+  and recorded this in `8fc080ea9fe2578c7a9cff79610c1802c71c0388`. Final
+  0.9.0 release sign-off including MKT/PCA/security/final snippet+release-note
+  review remains part of open task 21.3 (S20-C).
+
+### Open code-scanning alert inventory (read-only API, 2026-12-23)
+
+Read via `gh api 'repos/Silasoa/tolkira/code-scanning/alerts?state=open&per_page=100'`:
+**25 open alerts** total — **15 CodeQL** and **10 Scorecard**. Full per-rule
+list and paths are in `SECURITY.md` and `docs/BACKLOG.md` (B-073); summary:
+- CodeQL 15: stale disabled default-setup #3 and #6 (advanced instances fixed,
+  never dismissed); twelve new golden-fixture alert numbers #88–#91, #93, #94,
+  #96–#101 on `minimal.html` and `attachments-presentation.html`
+  (`js/use-before-declaration` ×4, `js/useless-assignment-to-local` ×6,
+  `js/automatic-semicolon-insertion` ×2; #92/#95 are `state=fixed`) caused by
+  post-S23 client/markup changes in embedded golden scripts and **not** covered
+  by the 12-alert dismissal approval; and high-severity #87
+  (`js/incomplete-multi-character-sanitization`) on
+  `test/pdf-header-s18.test.ts:94` (test-only tag-strip regex), open on
+  `main` at `7436554` (advanced analysis, created 2026-12-22T21:59:06Z).
+  None of #87 or #88–#101 was dismissed or fixed by S20-B; they are recorded as
+  open S20-C disposition items in BACKLOG B-073.
+- Scorecard 10 open: `BranchProtectionID` #37, `PinnedDependenciesID`
+  #38–#43 (6), `MaintainedID` #45, `CodeReviewID` #46 and
+  `CIIBestPracticesID` #47. `FuzzingID` #44 is `state: fixed` (fixed at
+  2026-12-22T15:49:08Z) after S22's `fast-check` property tests landed.
+
+### S20-B gate results
+
+Recorded after running on the committed S20-B tree (see bookkeeping commit note
+below for the exact run on final committed HEAD): pre-commit checks on Commit 1
+tree had 191 unit test files passing (4,025 passed / 64 skipped non-coverage run
+before parity re-baseline, plus build-parity 11/11 green after re-baseline) and
+`npm run hygiene` and `npm run format:check` green. Full `npm run check`,
+`npm run test:e2e`, `npm run package:check`, `npm audit --audit-level=high`,
+`openspec validate ci-gate-agent-model --strict` results are recorded in the
+post-commit bookkeeping note below.
+
+## Remaining open after S20-B
+
+- **S20-C (task 21.3, stays `[ ]`):** full five-row
+  `docs/DROP-IN-VALIDATION.md` matrix on the packed `tolkira-0.9.0.tgz` with
+  recorded host pins/results; pre-release audit (git identities, secret scan
+  categories and history, `gh api` code-scanning/secret alerts including the
+  13 non-stale open CodeQL alerts disposition decision above, `gh secret list`,
+  `npm view maintainers`, screenshot/release-note hygiene); final review set
+  including MKT, security sign-off and PSA for final agent snippet and GitHub
+  Release notes (short user-facing summary per CONTRIBUTING rules — internal
+  counts/hashes stay in CHANGELOG only). User must explicitly approve 0.9.0
+  before any tag, stage or publish.
+- **Task 21.5 (stays `[ ]`):** post-approval live attestation verification
+  after explicit maintainer approval of `v0.9.0`: observe release run on the
+  approved tag, confirm `attest` succeeded before `publish` staged, confirm
+  manual GitHub Release assets (tarball, `.sha256`, SBOM, both
+  `.sigstore.json` bundles) attached before publish on immutable release,
+  and run/report `gh attestation verify` online and `--bundle` offline for
+  both tarball and SBOM. Never create a tag or release early to test it.

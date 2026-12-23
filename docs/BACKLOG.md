@@ -630,7 +630,20 @@ asks or a locale needs them:
   declarations, 81 dist entries, 100 tarball entries; bundle baselines/ceilings
   reset to post-tsdown sizes: index.js 370,611/378,023, cli.js 423,054/431,515,
   compat js 18,349/18,715, compat cjs 300/306 (was 383,360/391,027;
-  437,266/446,011; 18,790/19,165; 557/568).
+  437,266/446,011; 18,790/19,165; 557/568). 0.9.0 release re-baseline
+  (2026-12-23, S20-B): `npm run parity:update -- --baseline="0.9.0 release
+  tree at 2b57000 with version literal 0.9.0; S20-B re-baseline to measured
+  0.9.0 bundles with standard +2% ceilings"` refreshed `parity.json` on the
+  0.9.0 tree; declaration manifest `9ed211e5…` (only `dist/version.d.ts`
+  changed from `0.8.0` to `0.9.0` among the 74 declarations), public
+  declaration hashes unchanged (`dist/index.d.ts` `1a222efa…`, compat
+  `.d.ts` `cfc76693…` and `.d.cts` `eaf9f492…` byte-identical to 0.8.0
+  release as well), report hash `79bfda0b…` unchanged, 74 declarations,
+  81 dist entries, 100 tarball entries; bundle baselines/ceilings reset
+  from pinned 423,054/370,611/18,349/300 B and temporary 493,000/419,000 B
+  overrides to measured 0.9.0 sizes with `floor(preChangeBytes * 1.02)`
+  ceilings: cli 492,729/502,583 B, index 418,916/427,294 B, compat ESM
+  18,696/19,069 B, compat CJS 300/306 B.
 
 - **B-056 Large-report performance (5,000/10,000 scenarios)** — resolved on 2026-12-19 in `2026-12-18-large-report-performance` (spec d43658e, Red eee6e6d, implementation 1aac2c9 + 2661b41, fixer c40431e + d529363 + b25ae0b, gate handover 05b9b0b; archived; performance spec synced). Adopted a buffered chunk renderer (`src/render/chunks.ts`, no true streaming; one new internal module, `dist/render/chunks.d.ts` 580 B, pack 100 entries) + `writeAtomicChunks` (UTF-8 Buffer short-write loop, explicit failure flag, temp `wx` 0600, close before cleanup, previous output intact, render errors untouched vs fs errors wrapped) and a single-pass UTF-8 size accounting; all hashes in `test/render-characterization.test.ts` and both goldens, public declarations and all output surfaces stay byte-identical; bundles +0.568 % / +1.082 % / +0.144 % under the B-088 2 % stop; no new dependency. Binding targets met byte-identically on the 2026-12-18 reference host: 5,000 Messages 213.0 MiB RSS / 571.9 ms generation / 1,546.5 ms load; 10,000 Messages 312.3 / 943.1 / 4,461.9; legacy 5,000 217.6 / 552.7 / 1,538.6 and 10,000 310.1 / 921.8 / 4,468.9. The stop rule fired once (first prototype 10,000 Messages 345.4 MiB > 336) – profiled, chunk flatten fixed before adoption, no partial writer shipped, no target/test weakened. Baseline provenance: targets derived from the protocol baseline `d7e3f11` (22:17Z); post run evaluated against the fixed-harness re-capture `eee6e6d` (23:29Z); both recorded. Process: PIR/DXR FAIL then PASS; two blind review rounds with SCR, CR, DAR, STR, SEC and the mandatory PCA – all PASS (PCA reset the counter); CI run 50420188333 on b25ae0b green incl. e2e and e2e-macos; six Red-test corrections were test-defect fixes, documented in red-run.md; harness fast tests added (`test/bench-compare.test.ts`, 20 tests, `scripts/bench-compare-contract.mjs`). Residuals: browser load is a no-regression ceiling only (a real improvement needs a separate report-byte decision); lower RSS needs an approved input/model-lifetime change; DROP-IN host rows not re-run (byte-identity exception recorded; next release reruns all five).
 

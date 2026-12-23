@@ -102,61 +102,18 @@ for (const publicPath of publicPaths) {
   );
 }
 
-// The 0.8.0 pre-change baselines (commit 4248020) stay pinned. The
-// 2026-12-22 user-approved S14/S24/S25 ceilings were 487500 B for dist/cli.js
-// and 416800 B for dist/index.js; under the recorded 2026-12-22 lead budget
-// decision (fresh public-safe market comparison: no peer with an equal or
-// superset feature list; qualified smallest feature-rich single-file report
-// on the tested fixtures; the bundle ceiling is an engineering budget), S16
-// measured 488794 B cli / 416770 B index after reuse/compaction and raised
-// only dist/cli.js stepwise to 489500 B (headroom 706 B), keeping
-// dist/index.js at 416800 B (headroom 30 B). S17 measured 489830 B cli /
-// 416996 B index before compaction and 489813 B / 416979 B after, so under the
-// same recorded 2026-12-22 lead budget decision both ceilings were raised
-// stepwise to 490500 B cli (headroom 687 B) and 417500 B index (headroom
-// 521 B). The S17 review fixer updated the renderPdf JSDoc (+10 B in the
-// preserved comment), giving 489823 B cli (headroom 677 B) and 416989 B index
-// (headroom 511 B). S18 (PDF header/page numbers) measured 491908 B cli /
-// 418095 B index before compaction and 491892 B / 418079 B after reuse and
-// compaction, so under the same recorded 2026-12-22 lead budget decision both
-// ceilings were raised stepwise to 493000 B cli (headroom 1108 B) and 419000 B
-// index (headroom 921 B). S26 (UI audit bug-fix pass) implementation measured
-// 492539 B cli (headroom 461 B) and 418726 B index (headroom 274 B) after
-// reuse/compaction, within those ceilings (no ceiling change needed); the S26
-// review fix (2026-12-23) measured 492611 B cli (headroom 389 B) and 418798 B
-// index (headroom 202 B), still within the same ceilings; the post-S26 CI fix
-// (issue #38, 2026-12-23) added shared .triageCounts wrapping (+23 B
-// REPORT_CSS) and measured 492634 B cli (headroom 366 B) and 418821 B index
-// (headroom 179 B), still within the same ceilings; compat stayed
-// 18,696/300 B. Post-S26 CSS hardening (issue #38, 2026-12-23) added 95 B to
-// shared REPORT_CSS (46,074 B: .triage h2/.triageLead wrapping, shrinkable
-// .triageStatus and .triageScenarios a column), measuring 492729 B cli
-// (headroom 271 B) and 418916 B index (headroom 84 B), still within the same
-// ceilings; compat stayed 18,696/300 B. The client cap was raised stepwise from 17,000 B to 17,500 B
-// for that review fix (measured 16,999 B, 501 B headroom) under the recorded
-// 2026-12-22 user-autonomy budget decision and fresh public-safe market
-// comparison (no equal/superset peer; qualified smallest feature-rich
-// single-file offline report on tested fixtures). Compat stays at +2%
-// (18715/306 B) and S20 re-baselines final 0.9.0 sizes.
-const pinnedPreChangeBytes = {
-  'dist/cli.js': 423054,
-  'dist/index.js': 370611,
-  'dist/compat/cucumber-html-reporter.js': 18349,
-  'dist/compat/cucumber-html-reporter.cjs': 300,
-};
-const approvedCeilingBytes = {
-  'dist/cli.js': 493000,
-  'dist/index.js': 419000,
-};
+// 0.9.0 release re-baseline (S20-B, 2026-12-23): baselines are the measured
+// 0.9.0 bundle sizes and every ceiling is the standard +2% rule
+// floor(preChangeBytes * 1.02). The earlier 0.8.0 pins and temporary S7–S26
+// budget overrides are recorded historically in docs/BACKLOG.md (B-088/B-072)
+// and openspec/changes/ci-gate-agent-model/design.md.
 const bundles = {};
 for (const file of distEntries) {
   if (!file.endsWith('.js') && !file.endsWith('.cjs')) continue;
   const measuredBytes = statSync(path.join(repoRoot, file)).size;
-  const preChangeBytes = pinnedPreChangeBytes[file] ?? measuredBytes;
   bundles[file] = {
-    preChangeBytes,
-    ceilingBytes:
-      approvedCeilingBytes[file] ?? Math.floor(preChangeBytes * 1.02),
+    preChangeBytes: measuredBytes,
+    ceilingBytes: Math.floor(measuredBytes * 1.02),
   };
 }
 if (Object.keys(bundles).length === 0)

@@ -3341,7 +3341,7 @@ S20 (after every slice including S21, S22, S23, S24, S25 and S26 is green and re
   unchanged 18,715/306 B ceilings; client 16,604/17,000 B); S18 then measured
   491,908/418,095 B, compacted to 491,892/418,079 B, and raised both ceilings
   stepwise to the current 493,000/419,000 B (headroom 1,108/921 B; S18
-  evidence); S20 records final pre/post sizes and re-baselines the fixture;
+  evidence); S20-B re-baselined the fixture on 2026-12-23 to measured 0.9.0 sizes with standard +2% ceilings (cli 492,729/502,583 B, index 418,916/427,294 B, compat 18,696/19,069 B and 300/306 B, retiring the temporary 493,000/419,000 B overrides and pinned 0.8.0 `preChangeBytes`; pre/post sizes in BACKLOG B-088/B-072 and `s20-evidence.md`);
 - update `docs/BACKLOG.md`: resolve B-050, B-067, B-069, B-077, B-078 (record
   S7 Focus-Bundle override of the dedicated-change note), B-073 (CodeQL
   advanced workflow README, weekly-schedule override recorded, Scorecard
