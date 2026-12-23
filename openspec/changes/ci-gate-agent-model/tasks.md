@@ -2013,7 +2013,7 @@ verification) remain open. S27 local dev tooling (`npm run visual:gallery`,
 gitignored `.tmp/visual-history/`, not packed, no CI/gate change) is available
 in the workspace for visual inspection during release prep.
 
-- [ ] 21.1 Bump version to `0.9.0` in package metadata/lockfile; update
+- [x] 21.1 Bump version to `0.9.0` in package metadata/lockfile; update
   README/release links, AGENT-INTERFACE capabilities/manifest examples, doc
   pins and build-parity/declaration/bundle baselines deliberately; record
   pre/post sizes and the 2026-12-20 user-approved B-088 exception (+10%,
@@ -2069,7 +2069,30 @@ in the workspace for visual inspection during release prep.
   overrun) with the same fresh 2026-12-22 market comparison documented in
   BACKLOG/design/tasks/parity, never silently; S20 records measured final
   pre/post sizes and re-baselines the fixture.
-- [ ] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)
+  Done (2026-12-23, S20-B): Commit 1 `2b57000c8de0ec1afbb58ed1ab4ba67b6eba7bc8`
+  (`2b57000`) bumped `package.json`, `package-lock.json` (root and
+  `packages[""]`) and `src/version.ts` to `0.9.0` (no git tag), updated README
+  Current release and comparison date line and `docs/AGENT-INTERFACE.md`
+  capabilities/manifest version examples, and re-pinned version and
+  version-bearing hashes (`test/smoke.test.ts`, `test/cli-equivalence.test.ts`
+  `--version`/`--capabilities`, `test/cli-attachment-roots.test.ts` and
+  `test/pdf-format-docs-s17.test.ts`/`test/pdf-header-docs-s18.test.ts`
+  capabilities hashes, `test/render-incident-html.test.ts` manifest hash).
+  Commit 2 `4e3ba68cf4d4c891c6e2512555f0c199786badae` (`4e3ba68`) updated
+  `scripts/update-build-parity.mjs` (removed temporary `pinnedPreChangeBytes`
+  423054/370611/18349/300 and `approvedCeilingBytes` 493000/419000), regenerated
+  `test/fixtures/build/parity.json` with baseline label `0.9.0 release tree at
+  2b57000 with version literal 0.9.0; S20-B re-baseline to measured 0.9.0
+  bundles with standard +2% ceilings` and updated `test/build-parity.test.ts`
+  and `test/display-uri-hardening-s9.test.ts` pins to preChangeBytes 492729 /
+  418916 / 18696 / 300 and `floor(preChangeBytes * 1.02)` ceilings
+  502583 / 427294 / 19069 / 306, declaration manifest
+  `9ed211e542d54cd45f65244fd14d05089378660c87ec5295e601228550b3e59b` (only
+  `dist/version.d.ts` changed among 74 declarations), public entry and report
+  hashes unchanged (`79bfda0b…` byte-identical before/after bump), 81 dist and
+  100 tarball entries. Pre/post sizes recorded in `s20-evidence.md` and
+  BACKLOG B-072/B-088. Full gate green (details in `s20-evidence.md`).
+- [x] 21.2 Write `docs/CHANGELOG.md` `[0.9.0]` (Added/Changed/Fixed/Security)
   with migration notes (no breaking schema; featureless baselines with
   `feature: ""`, blank/whitespace-only real-feature-name baselines and
   different Playwright grouping mode need re-baselining; other stored baseline
@@ -2115,6 +2138,35 @@ in the workspace for visual inspection during release prep.
   verification) and post-approval live attestation verification); update
   `docs/LIMITATIONS.md`/
   `AGENT-INTERFACE`/snippet/README/PRODUCT/EMAIL/PDF/CI/I18N/PLAYWRIGHT docs.
+  Done (2026-12-23, S20-B): Commit 1
+  `2b57000c8de0ec1afbb58ed1ab4ba67b6eba7bc8` (`2b57000`) added
+  `docs/CHANGELOG.md` `[0.9.0] - 2026-12-23` (Breaking/Added/Changed/Fixed/
+  Security plus Migration notes block, moved Unreleased display-URI entries
+  with clean `café` and pre-1.0 note, exact verified flags and schema-2/1/2/1
+  no-version-bump notes, all requested baseline/URI re-baseline and override
+  notes; S27 kept out of CHANGELOG per task text). BACKLOG updated for all
+  listed resolved/partial/deferred items (B-050/067/069/077/078/073/030/021/
+  022/026/076/070/085/086/087/090/095/096/097/088, S1 B-035/warning/revision
+  partials, 0.8.0 MKT S12 cleanup, Incident panel UX follow-ups with S24
+  resolved and all remaining triggers preserved, S27 availability, Scorecard
+  FuzzingID #44 fixed and probe correction, current 2026-12-23 open alert
+  inventory of 15 CodeQL + 10 Scorecard alerts with non-stale #87 and 12
+  regenerated golden-fixture alerts explicitly tracked open for S20-C
+  disposition rather than dismissed). `THIRD-PARTY-NOTICES.md` verified
+  unchanged (`@cucumber/tag-expressions` 11.2.0 still the only bundled
+  component; fast-check dev-only). Updated `LIMITATIONS.md`,
+  `AGENT-INTERFACE.md`, README, CONTRIBUTING, SECURITY, ARCHITECTURE,
+  DROP-IN-VALIDATION (CSS hardening reviews PASS on `46abc9d`, S20 matrix
+  open) and `s20-evidence.md` S20-B evidence (sizes, tarball 878,807 B/100
+  entries, immutable-release enablement JSON/read-back and new-releases-only
+  scope, Scorecard probe correction, S20-A review PASSes and CI run states);
+  AGENT-SNIPPET/PRODUCT/EMAIL/PDF/CI/I18N/PLAYWRIGHT docs verified already
+  current. S27 availability recorded in tasks/DROP-IN/BACKLOG. Full local
+  gate green (hygiene, `npm run check` 191 files/4,026 passed/64 skipped,
+  `test:e2e` 721 passed/20 skipped across 3 browsers, `package:check` 100
+  entries/878,807 B, `npm audit --audit-level=high` 0 vulnerabilities,
+  strict OpenSpec validation); full details and SHAs in `s20-evidence.md`.
+  Tasks 21.3 and 21.5 remain unchecked.
 - [ ] 21.3 Run the full five-row `docs/DROP-IN-VALIDATION.md` matrix on the
   packed 0.9.0 tarball with recorded host pins/results; run pre-release audit
   (identities, secret-scan categories, `gh api` alerts including read-only

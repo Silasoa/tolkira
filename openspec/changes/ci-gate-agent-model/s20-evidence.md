@@ -156,9 +156,17 @@ any other release-creation command was run.
   `b72e886`/`8fc080e` during S20-B before Commit 1). Contains the 0.9.0
   version bump, CHANGELOG, BACKLOG, maintained docs and tasks/design status
   updates and version-literal/version-hash test re-pins (20 files).
-- Commit 2 (`test(release): re-baseline build parity for 0.9.0 (#38)`): this
-  parity script/fixture/test and parity-evidence commit (full SHA recorded in
-  the post-commit bookkeeping note below once it exists).
+- Commit 2 (`test(release): re-baseline build parity for 0.9.0 (#38)`):
+  `4e3ba68cf4d4c891c6e2512555f0c199786badae` (short `4e3ba68`; parity script,
+  `parity.json`, `test/build-parity.test.ts`,
+  `test/display-uri-hardening-s9.test.ts` ceiling/manifest pins and parity
+  evidence in BACKLOG/design/this file — 7 files).
+- Bookkeeping commit on top of `4e3ba68` (`docs(s20): record 21.1/21.2/21.4
+  evidence (#38)`): records Commit 1/2 full SHAs and gate results and ticks
+  21.1 and 21.2 in `tasks.md` (21.4 was already ticked in Commit 1; 21.3 and
+  21.5 stay unticked). Only markdown (`tasks.md` and this file) changes in the
+  bookkeeping commit, so `src/`, `dist/` build inputs and `test/` fixtures are
+  byte-identical to `4e3ba68`.
 - Baseline label in `test/fixtures/build/parity.json`:
   `0.9.0 release tree at 2b57000 with version literal 0.9.0; S20-B re-baseline to measured 0.9.0 bundles with standard +2% ceilings`.
 
@@ -226,13 +234,18 @@ Declarations and report pins:
   all characterization, chunk, PDF, slowest, logo, third-party and display-URI
   hashes did not fail the version bump and were not touched.
 
-Tarball bytes and entries:
-- Pre-bump pack of `tolkira-0.8.0.tgz` (from pre-bump build): **877,046 B**,
+Tarball bytes and entries (plain `npm pack --pack-destination ... --json` with
+host npm 10.8.2 on Node v26.15.1; release workflow pins npm 12.2.3, which S20-C
+exercises on release runs):
+- Pre-bump 0.8.0 pack (`tolkira-0.8.0.tgz`, clean `git archive` extract of
+  pre-bump HEAD `8fc080e` built with repo `node_modules`): **877,074 B**,
   **100 entries**.
-- Post-bump pack of `tolkira-0.9.0.tgz`: **877,054 B**, **100 entries**
-  (+8 B; packed `package.json` version length is unchanged so gzip payload
-  compression accounts for the small byte delta). `npm run package:check`
-  tarball result is recorded with the gate below.
+- Post-bump 0.9.0 pack (`tolkira-0.9.0.tgz`): **878,807 B**, **100 entries**
+  (disk file length and `npm pack --json` `size` field agree at 878,807; both
+  plain `npm pack` and `TOLKIRA_PACK_DIR` `npm run package:check` produced
+  878,807 B / 100 entries; `npm run package:check` SHA-256 on that run
+  `e9ae455f9e5442d12d06f5b88d947bc09e77486d8d6d517cc23e282732597ede`).
+  Entry count is unchanged at 100 (81 `dist` + 19 root/docs files).
 
 Build-parity re-baseline rule and script changes:
 - `scripts/update-build-parity.mjs`: removed temporary
@@ -461,14 +474,30 @@ list and paths are in `SECURITY.md` and `docs/BACKLOG.md` (B-073); summary:
 
 ### S20-B gate results
 
-Recorded after running on the committed S20-B tree (see bookkeeping commit note
-below for the exact run on final committed HEAD): pre-commit checks on Commit 1
-tree had 191 unit test files passing (4,025 passed / 64 skipped non-coverage run
-before parity re-baseline, plus build-parity 11/11 green after re-baseline) and
-`npm run hygiene` and `npm run format:check` green. Full `npm run check`,
-`npm run test:e2e`, `npm run package:check`, `npm audit --audit-level=high`,
-`openspec validate ci-gate-agent-model --strict` results are recorded in the
-post-commit bookkeeping note below.
+All gate commands ran green on the committed 0.9.0 tree (`4e3ba68`), and the
+full gate is re-run again on the final bookkeeping commit HEAD before push
+(identical `src/`, `dist/`, fixtures and `package.json` — only this file and
+`tasks.md` differ in the bookkeeping commit). Results on `4e3ba68` (host
+Windows, Node v26.15.1, npm 10.8.2):
+
+- `npm run hygiene`: exit 0 (`hygiene: ok`).
+- `npm run check`: exit 0 — i18n check 24 passed; typecheck (server + client),
+  oxlint `--type-aware --max-warnings=0`, knip (no unused exports; 2
+  pre-existing `knip.json` configuration hints for `publint` ignoreDependencies
+  and compat `.cts` entry pattern), oxfmt format check and tsdown/tsc build all
+  green. Coverage unit suite: **191 test files passed (191)**, **4,026 passed,
+  64 skipped** (4,090 total, 0 failed). Coverage: statements **96.5%**
+  (6,645/6,886), branches **91.77%** (5,544/6,041), functions **97.34%**
+  (1,100/1,130), lines **97.56%** (5,930/6,078).
+- `npm run test:e2e`: exit 0 — **741 tests total: 721 passed, 20 skipped,
+  0 failed** (3.0 min) across Chromium, Firefox and WebKit.
+- `npm run package:check`: exit 0 — packs once, `verifyPackList` OK (**100
+  entries**), publint `--strict` and attw pass (expected `node10` warnings
+  ignored per `package.json`/config; CJS/ESM entry resolutions green), tarball
+  `tolkira-0.9.0.tgz` **878,807 B** (100 entries).
+- `npm audit --audit-level=high`: exit 0 (`found 0 vulnerabilities`).
+- `npx openspec validate ci-gate-agent-model --strict`: exit 0
+  (`Change 'ci-gate-agent-model' is valid`).
 
 ## Remaining open after S20-B
 
