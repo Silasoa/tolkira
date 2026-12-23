@@ -170,6 +170,64 @@ function stepBlocks(jobText: string, marker: string): string[] {
   });
 }
 
+function withValueOf(block: string, key: string): string | undefined {
+  const lines = block.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^\s*with:\s*$/.test(line));
+  if (start === -1) return undefined;
+  const indent =
+    (lines[start] ?? '').length - (lines[start] ?? '').trimStart().length;
+  const pattern = new RegExp(`^\\s*${key}:\\s*(.*?)\\s*$`);
+  for (const line of lines.slice(start + 1)) {
+    if (!line.trim()) continue;
+    const lineIndent = line.length - line.trimStart().length;
+    if (lineIndent <= indent) break;
+    const match = pattern.exec(line);
+    if (match?.[1]) {
+      const value = match[1];
+      if (
+        (value.startsWith("'") && value.endsWith("'")) ||
+        (value.startsWith('"') && value.endsWith('"'))
+      ) {
+        return value.slice(1, -1);
+      }
+      return value;
+    }
+  }
+  return undefined;
+}
+
+function stepIdOf(block: string): string | undefined {
+  return /^\s*id:\s*(\S+)\s*$/m.exec(block)?.[1];
+}
+
+function escapeRegExp(text: string): string {
+  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function hasBundleCopy(
+  jobText: string,
+  id: string,
+  destination: RegExp,
+): boolean {
+  const expression = new RegExp(
+    `steps\\.${escapeRegExp(id)}\\.outputs\\.bundle-path`,
+  );
+  const commands = runCommands(jobText).filter(
+    (command) => /\bcp\b/.test(command) && destination.test(command),
+  );
+  const envPattern = new RegExp(
+    `^[ \\t]*([A-Za-z_][A-Za-z0-9_]*):[ \\t]*\\$\\{\\{[ \\t]*steps\\.${escapeRegExp(id)}\\.outputs\\.bundle-path[ \\t]*\\}\\}`,
+    'm',
+  );
+  const variable = envPattern.exec(jobText)?.[1];
+  return commands.some(
+    (command) =>
+      expression.test(command) ||
+      (variable !== undefined &&
+        new RegExp(`\\$(?:\\{${variable}\\}|${variable}\\b)`).test(command)),
+  );
+}
+
 describe('release workflow gate', () => {
   it('reads only active run lines', () => {
     const sample = [
@@ -498,6 +556,223 @@ describe('release publish job', () => {
     }
     expect(publish).not.toContain('actions/checkout');
     expect(publish).not.toContain('actions/upload-artifact');
+  });
+});
+
+describe('release attest job', () => {
+  const attestationPin =
+    'actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2';
+  const downloadPin =
+    'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2';
+  const versioned = String.raw`(?:\$\{\{[^}]*\}\}|\$\{?[A-Za-z_][A-Za-z0-9_]*\}?)`;
+  const versionedExpression = String.raw`\$\{\{[^}]*\}\}`;
+  const tarballSubject = new RegExp(`tolkira-${versionedExpression}\\.tgz$`);
+  const tarballInCommand = new RegExp(`tolkira-${versioned}\\.tgz(?![.\\w])`);
+  const tarballBundle = new RegExp(
+    `tolkira-${versioned}\\.tgz\\.sigstore\\.json`,
+  );
+  const tarballBundleExpression = new RegExp(
+    `tolkira-${versionedExpression}\\.tgz\\.sigstore\\.json`,
+  );
+  const sbomSubject = /tolkira-sbom\.cdx\.json$/;
+  const sbomBundle = 'tolkira-sbom.cdx.json.sigstore.json';
+
+  it('is a separate non-build job that waits on package', async () => {
+    const attest = job(await workflowJobs(), 'attest');
+
+    expect(needsOf(attest).sort()).toEqual(['package']);
+    expect(attest).toMatch(/^ {4}runs-on:\s+ubuntu-latest\s*$/m);
+    expect(attest).toMatch(/^ {4}timeout-minutes:\s*[1-9]\d*\s*$/m);
+    expect(attest).not.toContain('continue-on-error');
+    expect(activeCommands(attest)).not.toContain('|| true');
+  });
+
+  it('grants only contents read, id-token write and attestations write', async () => {
+    const workflow = await readFile(workflowFile, 'utf8');
+    const attest = job(await workflowJobs(), 'attest');
+
+    expect(permissionsOf(attest).sort()).toEqual([
+      'attestations: write',
+      'contents: read',
+      'id-token: write',
+    ]);
+    expect(attest).not.toContain('artifact-metadata');
+    expect(workflow).not.toContain('artifact-metadata');
+    expect(topPermissionsOf(workflow)).toEqual(['contents: read']);
+    expect(workflow.match(/attestations:\s*write/g) ?? []).toHaveLength(1);
+    for (const [name, block] of await workflowJobs()) {
+      if (name === 'attest' || name === 'publish') continue;
+      expect(block, name).not.toMatch(/\bid-token\b/);
+      expect(block, name).not.toMatch(/\battestations\b/);
+      expect(block, name).not.toMatch(/\bartifact-metadata\b/);
+    }
+  });
+
+  it('downloads same-run release and SBOM artifacts and verifies the tarball digest', async () => {
+    const attest = job(await workflowJobs(), 'attest');
+    const downloads = stepBlocks(attest, 'actions/download-artifact');
+
+    expect(downloads).toHaveLength(2);
+    const downloadNames = downloads
+      .map((block) => withValueOf(block, 'name') ?? '')
+      .sort((left, right) => left.localeCompare(right));
+    expect(downloadNames).toEqual(['tolkira-release', 'tolkira-sbom']);
+    for (const block of downloads) {
+      expect(usesLines(block)).toEqual([downloadPin]);
+      const keys = withKeysOf(block);
+      expect(keys).toContain('name');
+      for (const key of keys) {
+        expect(['name', 'path']).toContain(key);
+      }
+      expect(block).not.toMatch(
+        /\b(run-id|github-token|repository|workflow)\s*:/,
+      );
+    }
+
+    expect(attest).toContain('needs.package.outputs.sha256');
+    expect(attest).toContain('needs.package.outputs.version');
+    const digestCommands = runCommands(attest).filter((command) =>
+      command.includes('sha256sum -c -'),
+    );
+    expect(digestCommands).toHaveLength(1);
+    expect(digestCommands[0]).toMatch(tarballInCommand);
+    const lastDownload = attest.lastIndexOf('actions/download-artifact');
+    const digest = attest.indexOf('sha256sum -c -');
+    expect(lastDownload).toBeGreaterThanOrEqual(0);
+    expect(digest).toBeGreaterThan(lastDownload);
+  });
+
+  it('attests the tarball and CycloneDX SBOM with two pinned actions/attest steps', async () => {
+    const attest = job(await workflowJobs(), 'attest');
+    const steps = stepBlocks(attest, 'actions/attest@');
+
+    expect(steps).toHaveLength(2);
+    for (const block of steps) {
+      expect(usesLines(block)).toEqual([attestationPin]);
+      expect(withKeysOf(block)).toEqual(['subject-path']);
+      expect(block).not.toContain('sbom-path');
+      expect(block).not.toMatch(
+        /\b(?:predicate-type|predicate-path|predicate)\s*:/,
+      );
+    }
+    const subjects = steps.map(
+      (block) => withValueOf(block, 'subject-path') ?? '',
+    );
+    expect(subjects.filter((path) => tarballSubject.test(path))).toHaveLength(
+      1,
+    );
+    expect(subjects.filter((path) => sbomSubject.test(path))).toHaveLength(1);
+    expect(attest.indexOf('actions/attest@')).toBeGreaterThan(
+      attest.indexOf('sha256sum -c -'),
+    );
+  });
+
+  it('copies both bundle-path outputs to deterministic files and uploads tolkira-provenance', async () => {
+    const attest = job(await workflowJobs(), 'attest');
+    expect(attest).toContain('needs.package.outputs.version');
+    const steps = stepBlocks(attest, 'actions/attest@');
+    expect(steps).toHaveLength(2);
+    const lastAttest = attest.lastIndexOf('actions/attest@');
+    const uploadPosition = attest.indexOf('actions/upload-artifact');
+    expect(uploadPosition).toBeGreaterThanOrEqual(0);
+
+    for (const block of steps) {
+      const id = stepIdOf(block);
+      expect(id, 'actions/attest step id').toBeDefined();
+      const subject = withValueOf(block, 'subject-path') ?? '';
+      const destination = tarballSubject.test(subject)
+        ? tarballBundle
+        : new RegExp(escapeRegExp(sbomBundle));
+      expect(
+        hasBundleCopy(attest, id ?? '', destination),
+        `bundle copy for ${id}`,
+      ).toBe(true);
+      const copyPosition = attest.indexOf(
+        `steps.${id ?? ''}.outputs.bundle-path`,
+      );
+      expect(copyPosition).toBeGreaterThan(lastAttest);
+      expect(uploadPosition).toBeGreaterThan(copyPosition);
+    }
+
+    const uploads = stepBlocks(attest, 'actions/upload-artifact');
+    expect(uploads).toHaveLength(1);
+    const upload = uploads[0]!;
+    expect(withValueOf(upload, 'name')).toBe('tolkira-provenance');
+    expect(upload).toContain('if-no-files-found: error');
+    expect(upload).toContain('retention-days: 14');
+    expect(upload).toMatch(tarballBundleExpression);
+    expect(upload).toContain(sbomBundle);
+    expect(upload).not.toMatch(/^\s*(?:-\s*)?if:/m);
+    expect(usesLines(upload)).toHaveLength(1);
+    expect(usesLines(upload)[0]).toMatch(
+      /^actions\/upload-artifact@[0-9a-f]{40} # v\d+\.\d+\.\d+$/,
+    );
+  });
+
+  it('runs no checkout, build, publish, secret or release step', async () => {
+    const workflow = await readFile(workflowFile, 'utf8');
+    const attest = job(await workflowJobs(), 'attest');
+    const uses = usesLines(attest);
+
+    expect(
+      uses.every((line) =>
+        /^actions\/(?:download-artifact|attest|upload-artifact)@/.test(line),
+      ),
+    ).toBe(true);
+    expect(attest).not.toContain('actions/checkout');
+    expect(attest).not.toContain('actions/attest-build-provenance');
+    expect(attest).not.toContain('persist-credentials');
+    expect(workflow).not.toContain('actions/attest-build-provenance');
+
+    const commands = activeCommands(attest);
+    expect(commands).not.toMatch(/\bnpm\b|\bnpx\b/);
+    expect(commands).not.toMatch(/\bgh\s+release\b|\bgit\s+tag\b/);
+    expect(attest).not.toMatch(/\bsecrets\b/i);
+    expect(attest).not.toMatch(/\bNPM_TOKEN\b/);
+    expect(attest).not.toMatch(/\bNODE_AUTH_TOKEN\b/);
+  });
+
+  it('uses no lint suppression in the attest job', async () => {
+    const attest = job(await workflowJobs(), 'attest');
+    expect(attest).not.toMatch(/\bzizmor:\s*ignore\b/);
+  });
+
+  it('keeps any release workflow zizmor suppression reasoned', async () => {
+    const workflow = await readFile(workflowFile, 'utf8');
+    for (const line of workflow.split(/\r?\n/)) {
+      const match = /zizmor:\s*ignore\[[^\]]+\]/.exec(line);
+      if (!match) continue;
+      expect(line.slice(match.index + match[0].length)).toMatch(/^\s+--\s+\S/);
+    }
+  });
+});
+
+describe('release publish and package boundaries with attestation', () => {
+  it('makes publish wait on both package and attest with no extra tokens', async () => {
+    const publish = job(await workflowJobs(), 'publish');
+
+    expect(needsOf(publish).sort()).toEqual(['attest', 'package']);
+    expect(permissionsOf(publish).sort()).toEqual([
+      'contents: read',
+      'id-token: write',
+    ]);
+    expect(publish).not.toContain('attestations');
+    expect(publish).not.toContain('artifact-metadata');
+    expect(publish).not.toContain('actions/attest');
+    const secrets = [...publish.matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map(
+      (match) => match[1],
+    );
+    expect(secrets).toEqual(['NPM_TOKEN']);
+  });
+
+  it('keeps package contents-read only without attestation permissions', async () => {
+    const packageJob = job(await workflowJobs(), 'package');
+
+    expect(permissionsOf(packageJob)).toEqual(['contents: read']);
+    expect(packageJob).not.toMatch(
+      /\b(?:id-token|attestations|artifact-metadata)\b/,
+    );
+    expect(packageJob).not.toContain('actions/attest');
   });
 });
 
