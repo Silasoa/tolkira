@@ -1229,8 +1229,9 @@ asks or a locale needs them:
   all reviews passed on `e176e24` (tasks 26.1/26.2 closed). The 2026-12-22
   UI-audit S26 slice (meta-issue #38; implemented, S26 review round-1 fixes
   applied and reviews passed through `31f10ac`; post-S26 CI overflow fix
-  `26c2a3b` and CSS hardening follow-up on `9b614f0` recorded in
-  `s26-evidence.md`, with CSS hardening reviews pending and no PASS claimed)
+  `26c2a3b` historical/pre-hardening and CSS hardening follow-up `46abc9d` on
+  `9b614f0`/`26c2a3b` recorded in `s26-evidence.md`, with CSS hardening reviews
+  all PASS on `46abc9d` — SCR, CR, DAR, STR and UXR)
   fixes the incident-panel-adjacent UI
   defects (whitespace query, detail-row search cap/note, fresh-load deep-link
   focus, URL hygiene) and hides the S14 slowest panel under shared filters. Three UX findings plus the open-attachments
@@ -1627,7 +1628,8 @@ asks or a locale needs them:
   help names non-skipped rows, and dash-prefixed values normalize before
   `parseArgs`. Remaining follow-ups are recorded with triggers:
   - **Slowest panel ignores client filters — resolved by S26 (2026-12-22;
-    implemented, review round-1 fixes applied, re-review pending).** The S14
+    implemented, review round-1 fixes applied, all S26 reviews PASS through
+    `31f10ac`; post-S26 CSS hardening follow-up PASS on `46abc9d`).** The S14
     residual was picked up by
     S26 (meta-issue #38): the shared client hides the whole slowest panel
     (located through `#slowest-heading`) like triage/sources while any shared

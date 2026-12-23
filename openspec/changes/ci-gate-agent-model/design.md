@@ -3660,7 +3660,9 @@ PIR and DXR blind reviews of the S22/S23/S20 contract additions PASSed on
   filter state like triage/sources (restoring when cleared; static/no-JS
   unchanged; `?change=` alone leaves it visible, combined shared filters still
   hide it, independent baseline `?change=` awareness excluded with a backlog
-  trigger). No server markup/CSS changes expected; no new catalog key is added
+  trigger). No server markup/CSS changes expected at S26 implementation (the
+  later post-S26 CSS hardening follow-up changed only shared `REPORT_CSS` for
+  320 px/200% wrapping, no markup); no new catalog key is added
   (the review fix pluralizes the existing `client.searchNote` en/de copy and
   updates its English description, regenerating catalogs); S26 changes
   `CLIENT_SCRIPT` as the third intentional default non-static report byte

@@ -3368,8 +3368,9 @@ SEC; PCA when bundle/CSS change is material or headroom is tight.
   changes (`CLIENT_SCRIPT` 16,995 -> 16,999 B, +4 B; +37 B en/+39 B de total),
   static reports byte-identical; historical Chromium UXR/ILA smoke at
   1440/390/320 px at 200% text green with no page errors or remote requests
-  (not re-run for hardening outputs). CSS hardening reviews pending (no PASS
-  claimed); S26 reviews through `31f10ac` remain historical PASS records.
+  (not re-run for hardening outputs). CSS hardening reviews all PASS on
+  `46abc9d` (SCR, CR, DAR, STR and UXR); S26 reviews through `31f10ac` remain
+  historical PASS records.
   Deferred triggers recorded in `docs/BACKLOG.md`: UI-6
   hidden-target conflict cleanup; baseline change-filter combined incident/
   toggle awareness and independent slowest-panel awareness under `?change=`
@@ -3390,8 +3391,12 @@ SEC; PCA when bundle/CSS change is material or headroom is tight.
   check-windows, hygiene, workflows and package success; e2e failed on the same
   pre-existing Chromium `test/e2e/slowest.spec.ts:235` German 320 px/200%
   panel-list overflow 15 > 1 seen on pre-S26 S25 implementation `9c566a0` CI
-  `51150388015`; e2e-macos cancelled); post-docs CI coordinator-updated if
-  pending. No release, tag, stage or publish.
+  `51150388015`; e2e-macos cancelled); post-docs runs observed 2026-12-23:
+  `46abc9d` CI `51224673090` cancelled by the next push / CodeQL `51224672932`
+  cancelled / Scorecard `51224673068` success; `523d6c6` CI `51225013494`
+  failure only from `e2e-macos` runner not acquired (all other jobs including
+  Linux e2e/package success), CodeQL `51225013470` success, Scorecard
+  `51225013391` success. No release, tag, stage or publish.
 
 ## 28. S27 — Lightweight visual gallery / visual history dev tooling (local-first; not an S20 dependency)
 
@@ -3436,7 +3441,7 @@ Red/code.
   stay 100. Record Red failures in `red-run-s27.md`; do not implement
   production/dev script code. Red commit: `b510b1d`
   (`test(s27): add failing visual gallery contract tests (#38)`).
-- [ ] 28.2 Implementer: add `scripts/visual-gallery.mjs` and
+- [x] 28.2 Implementer: add `scripts/visual-gallery.mjs` and
   `scripts/visual-gallery.d.mts` using existing Playwright (Chromium default,
   recorded in manifest) and built `dist/cli.js` (clear non-zero error if
   missing; no auto-build), fixed deterministic fixture/state/viewport/
@@ -3470,5 +3475,27 @@ Red/code.
   ignored/untracked. Review set: SCR, CR, DAR, STR, SEC (script file output/temp
   handling), PSA (agent workflow doc); PCA advisory for dev-tool runtime cost;
   commit S27 referencing #38.
-  Implementation landed in `s27-evidence.md`; review set pending (SCR, CR, DAR,
-  STR, SEC, PSA; PCA advisory). Keep task 28.2 open until reviews pass.
+  Done: Red `b510b1d` (`b510b1dccbe469952da4217a9ffc246c61a5c9d0`),
+  implementation `9b614f0` (`9b614f0292594f81efa12f036e18757ed6af45ff`),
+  round-1 fixer `c3b6a8c` (`c3b6a8cd20e4d1c10d9259174a6f76e9733caba0`), final
+  docs/evidence correction `523d6c6`
+  (`523d6c6542a722afad38a04d68bc9e894da06c48`); all reviews PASS (initial
+  SCR/DAR/STR/PSA/PCA advisory PASS; SEC/CR FAIL fixed in `c3b6a8c` and
+  SEC/CR re-review PASS; DAR re-review 3 PASS on `523d6c6`).
+  `scripts/visual-gallery.mjs`/`.d.mts` implement the deterministic
+  6-report/17-capture matrix, ignored unique
+  `.tmp/visual-history/<date>-<sha7>[-suffix]` runs with manifest/gallery/
+  `latest.json`, same-engine/OS previous selection and optional report-only
+  `--compare` canvas diff; `package.json` adds only `visual:gallery`;
+  `docs/agents/visual-history.md` is linked from `CONTRIBUTING.md` and
+  `docs/README.md`; no dependency, `files`, gate, CI, pin or product change.
+  S27 suite 28 tests (27 passed/1 skipped on Windows: symlink capture creation
+  denied with EPERM; runs on Linux CI). Latest local full gate on `46abc9d`
+  (S26 CSS hardening, no S27 file touched): `npm run check` 190 files, 4,008
+  passed, 64 skipped (coverage 96.5/91.77/97.34/97.56); `npm run test:e2e` 741
+  tests, 721 passed/20 skipped; `npm run package:check` 100 entries; hygiene,
+  strict OpenSpec validation and audit 0 green. Manual smoke: 6 reports/17
+  captures, `-2` same-date/same-sha suffix, unchanged and changed compare diff,
+  mismatch exit 1, generated history ignored under `.tmp/`. No host rows (local
+  dev tooling); no release, tag, stage, publish or archive; S20 remains
+  open/unimplemented and does not depend on S27. Evidence: `s27-evidence.md`.

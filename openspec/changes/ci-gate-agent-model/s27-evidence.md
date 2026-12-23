@@ -2,19 +2,24 @@
 
 Date: 2026-12-23
 Scope: task 28.2 of `ci-gate-agent-model` (meta-issue #38), lightweight local
-visual gallery / visual history dev tooling. Red commit:
-`b510b1d` (`test(s27): add failing visual gallery contract tests (#38)`).
-Implementation commit: `9b614f0` (`feat(s27): add lightweight visual gallery
-tooling (#38)`). Round-1 fixer commit: `c3b6a8c` (`fix(s27): harden visual
-gallery manifest and path handling (#38)`). No release, tag, stage, publish or
-archive was performed.
+visual gallery / visual history dev tooling. Commits (full SHAs): Red
+`b510b1dccbe469952da4217a9ffc246c61a5c9d0` (`b510b1d`, `test(s27): add failing
+visual gallery contract tests (#38)`), implementation
+`9b614f0292594f81efa12f036e18757ed6af45ff` (`9b614f0`, `feat(s27): add
+lightweight visual gallery tooling (#38)`), round-1 fixer
+`c3b6a8cd20e4d1c10d9259174a6f76e9733caba0` (`c3b6a8c`, `fix(s27): harden visual
+gallery manifest and path handling (#38)`), final docs/evidence correction
+`523d6c6542a722afad38a04d68bc9e894da06c48` (`523d6c6`, `docs(s27): correct
+evidence declaration and review status (#38)`). No release, tag, stage,
+publish or archive was performed; S27 is independent local dev tooling, not an
+S20 dependency, and S20 remains open/unimplemented.
 
-Status: implementation complete. Initial review round 1 on `9b614f0`: SCR, DAR,
-STR, PSA and PCA (advisory) PASS; SEC and CR FAIL on manifest/path handling,
-fixed in `c3b6a8c` (see below). Re-review on `c3b6a8c`: SEC and CR PASS; DAR
-re-review found the stale declaration line in this record, corrected in this
-docs-only follow-up, and **DAR re-review is pending**. Task 28.2 remains open
-until DAR re-review passes; this record does not claim a final PASS.
+Status: complete; all reviews PASS (final review status below). Initial review
+round 1 on `9b614f0`: SCR, DAR, STR, PSA and PCA (advisory) PASS; SEC and CR
+FAIL on manifest/path handling, fixed in `c3b6a8c` (see below). Re-review on
+`c3b6a8c`: SEC and CR PASS; DAR re-review found a stale declaration line in
+this record, corrected in docs-only `523d6c6`, and DAR re-review 3 PASS on
+`523d6c6`. Task 28.2 is complete.
 
 ## Implemented behavior
 
@@ -209,6 +214,12 @@ Before commit `git status --short` listed only intended S27 edits/new files
   `visual-gallery` / `visual:gallery` / `visual-history` reference; the
   gallery is not invoked by `npm run check`, `npm test`, `npm run test:e2e`,
   CI, or pretest hooks.
+- No host rows were required or run (local-only dev tooling, not a product
+  report change). GitHub Actions on `523d6c6`: CI `51225013494` failure only
+  because `e2e-macos` was not acquired by a hosted runner (`hygiene`,
+  `workflows`, `check` 22/24/26, `check-windows`, Linux `e2e` and `package`
+  all success), CodeQL `51225013470` success, Scorecard `51225013391`
+  success.
 
 ## Review round 1 fixer (SEC/CR blockers)
 
@@ -277,16 +288,17 @@ Scope: fix SEC and CR blockers on manifest validation and capture path handling
 
 ## Residuals and review status
 
-- Initial review round 1 on `9b614f0`: SCR, DAR, STR, PSA and PCA (advisory)
-  PASS; SEC and CR FAIL (fixed in `c3b6a8c`).
-- Re-review on `c3b6a8c`: SEC and CR PASS. DAR re-review found the stale
+- Final review status (all PASS): initial review round 1 on `9b614f0`: SCR,
+  DAR, STR, PSA and PCA (advisory) PASS; SEC and CR FAIL (fixed in `c3b6a8c`).
+  Re-review on `c3b6a8c`: SEC and CR PASS. DAR re-review found the stale
   `scripts/visual-gallery.d.mts` declaration line in this record; corrected in
-  this docs-only follow-up, **DAR re-review pending**. Task 28.2 stays open
-  with a note; no final PASS is claimed here.
+  docs-only `523d6c6`, and DAR re-review 3 PASS on `523d6c6`. Task 28.2 closed.
 - S26 CSS hardening `46abc9d` did not touch any S27 file; its full gate is the
   latest gate covering S27 (190 files, 4,008 passed, 64 skipped; e2e 741 tests,
   721 passed, 20 skipped; package 100 entries; S27 targeted suite 28 tests =
   27 passed/1 skipped on Windows).
+- No host rows were required (local dev tooling); no dependency, `files`,
+  gate, CI, pin or product change; no S20/tag/stage/publish.
 - S27 is intentionally local-only dev tooling. `--compare` requires matching
   engine/OS/platform; cross-engine comparisons are rejected by design. Diff
   output is report-only with no pass/fail threshold.

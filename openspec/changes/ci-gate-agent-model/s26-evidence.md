@@ -7,8 +7,10 @@ bug-fix pass. Commits (full SHAs): Red
 `3caf08c07248ee0f65ca5ec65972d4da7ef5d955` (`3caf08c`), review fixer
 `f1a39f46b60aa74a32baee61ee9ad16d24c48514` (`f1a39f4`), docs/spec/comment fixer
 `31f10acdb12cb5a7c5da0d1fa92cb414a7b81fa6` (`31f10ac`), post-S26 CI overflow
-fix `26c2a3b67d478caa0b7902cbca1271b35fa21b4d` (`26c2a3b`). No release, tag,
-stage, publish or archive was performed.
+fix `26c2a3b67d478caa0b7902cbca1271b35fa21b4d` (`26c2a3b`), post-S26 CSS
+hardening fix `46abc9dbfb34e733203c55cb621237afd46cb694` (`46abc9d`) and
+docs/evidence follow-up `523d6c6542a722afad38a04d68bc9e894da06c48`
+(`523d6c6`). No release, tag, stage, publish or archive was performed.
 
 Status: S26/S27 contract PIR + DXR re-review PASS on 2026-12-22 (contract
 `5fa3fbd`, fixer `8ca46ff`; PIR and DXR re-review PASS on `8ca46ff`). S26
@@ -19,11 +21,11 @@ re-review PASS after `31f10ac`; CR re-review PASS. Task 27.2's S26
 implementation through `31f10ac` is complete; CI evidence and residuals are
 recorded below. Follow-up issue-#38 work: the post-S26 CI overflow fix
 (`26c2a3b`, 2026-12-23) is recorded below as historical/pre-hardening, and the
-post-S26 CSS hardening follow-up (2026-12-23, on top of `9b614f0`/`26c2a3b`)
-is the current final record. CSS hardening reviews are **pending** (no PASS
-claimed); its CSS, bundle-size, pin and host values supersede all earlier
-values in this file, and earlier values remain as historical/pre-hardening
-records.
+post-S26 CSS hardening follow-up (2026-12-23, `46abc9d` on top of
+`9b614f0`/`26c2a3b`; docs/evidence follow-up `523d6c6`) is the current final
+record. CSS hardening reviews all PASS on `46abc9d` (SCR, CR, DAR, STR and
+UXR); its CSS, bundle-size, pin and host values supersede all earlier values
+in this file, and earlier values remain as historical/pre-hardening records.
 
 ## Post-S26 CSS hardening (2026-12-23, issue #38; current final)
 
@@ -45,13 +47,15 @@ found after `26c2a3b`. The minimal CSS-only fix is in `src/render/report.css`
   overflow.
 - No server markup, client script, catalog, `BASELINE_CSS`/`BASELINE_SCRIPT`
   or compat file changed. Existing browser test `test/e2e/slowest.spec.ts:235`
-  remains strict; it and `test/e2e/responsive.spec.ts` now also assert (with a
-  temporary DejaVu/wide-glyph probe used to verify failure on the old CSS
-  locally) that at 320 px + 200% German the slowest heading/lead/rows/list stay
-  within section bounds with `scrollWidth-clientWidth <= 1`, and an opened
-  triage panel's visible title/lead/rows/list/statuses/scenario links stay
-  within bounds with no horizontal overflow. `test/slowest-s14.test.ts` pins
-  the four CSS rule shapes and regenerated `REPORT_CSS` hash.
+  remains strict. `test/e2e/slowest.spec.ts` also asserts (with a temporary
+  DejaVu/wide-glyph probe used to verify failure on the old CSS locally) that
+  at 320 px + 200% German the slowest heading/lead/rows/list stay within
+  section bounds with `scrollWidth-clientWidth <= 1`, and an opened triage
+  panel's visible title/lead/rows/list/statuses/scenario links stay within
+  bounds with no horizontal overflow. `test/e2e/responsive.spec.ts` asserts the
+  opened triage panel/section bounds at 320 px + 200% text on its default
+  English fixture. `test/slowest-s14.test.ts` pins the four CSS rule shapes
+  and regenerated `REPORT_CSS` hash.
 
 Measured assets after hardening (`npm run build`):
 
@@ -95,9 +99,11 @@ Verification (post-hardening):
 - `npm run check`: i18n check, assets, typecheck, lint, knip, format check and
   build passed. Unit/coverage suite **190 files, 4,008 passed, 64 skipped
   (4,072 tests)**, coverage 96.5% statements / 91.77% branches / 97.34%
-  functions / 97.56% lines (S27 contract suite now included on `9b614f0` with
-  28 tests, 27 passed/1 skipped; S26 review-fix tree was 189 files, 3,981
-  passed, 63 skipped, 4,044 tests).
+  functions / 97.56% lines (S27 contract suite landed 21 tests in `9b614f0`
+  at 190 files, 4,002 passed, 63 skipped; the `c3b6a8c` round-1 fixer added 7
+  tests for 28 total, 27 passed/1 skipped on Windows because symlink creation
+  was denied with EPERM, executed on Linux CI; S26 review-fix tree was 189
+  files, 3,981 passed, 63 skipped, 4,044 tests).
 - `npm run test:e2e`: **741 tests, 721 passed, 20 skipped, 0 failed** across
   Chromium, Firefox and WebKit (including extended `slowest.spec.ts` 30/30 and
   `responsive.spec.ts` checks).
@@ -125,7 +131,8 @@ baseline HTML 105,447/86,659/297,607/300,054/109,579 B and row 1 slowest
 100,882 B (historical/pre-hardening). Chromium host browser smoke was not
 re-run for the new outputs (historical S26 smoke below is pre-hardening;
 fixture e2e covers all three engines). Review status: CSS hardening follow-up
-reviews pending (no PASS claimed); post-hardening CI run pending/coordinator-updated.
+reviews all PASS on `46abc9d` (SCR, CR, DAR, STR and UXR); observed GitHub
+Actions runs are recorded in "GitHub Actions evidence" below.
 
 ## Post-S26 CI fix (2026-12-23, issue #38; historical/pre-hardening, `26c2a3b`)
 
@@ -398,8 +405,11 @@ S26 review-fix verification at `31f10ac`:
 
 - `npm run check` (i18n check, assets, typecheck, lint, knip, format check,
   build, unit/coverage tests): **189 files, 3,981 passed, 63 skipped
-  (4,044 tests)** (historical; S27 contract suite later added 28 tests on
-  `9b614f0`, 27 passed/1 skipped; only tree difference).
+  (4,044 tests)** (historical; S27 contract suite later added 21 tests on
+  `9b614f0` at 190 files/4,002 passed/63 skipped, then the `c3b6a8c` fixer
+  added 7 tests for 28 total (27 passed/1 symlink skipped on Windows; Linux CI
+  runs it), observed in the `46abc9d` gate at 4,008 passed/64 skipped; only
+  tree difference).
 - `npm run test:e2e`: **741 tests, 721 passed, 20 skipped, 0 failed** across
   Chromium, Firefox and WebKit (includes 14 `ui-audit-s26` tests per engine
   including the German singular note and `?query=@a#scenario-1-25` note update,
@@ -430,9 +440,17 @@ S26 review-fix verification at `31f10ac`:
 - The e2e failure on `3caf08c`/`31f10ac` is the same pre-existing CI-only
   Chromium failure observed on the pre-S26 S25 implementation `9c566a0` (CI
   `51150388015`); it did not occur in the local Windows gate. It is fixed by
-  the post-S26 CI fix and CSS hardening follow-up recorded above. Post-docs CI
-  run is coordinator-updated if pending; post-hardening CI/review run is
-  pending and CSS hardening reviews are pending (no PASS claimed).
+  the post-S26 CI fix and CSS hardening follow-up recorded above.
+- `46abc9d` (post-S26 CSS hardening fix): CI `51224673090` cancelled by the
+  next push (`523d6c6`) after `hygiene`/`workflows` success (checks 22/24/26,
+  `check-windows`, `package`, `e2e` and `e2e-macos` cancelled), CodeQL
+  `51224672932` cancelled by the next push, Scorecard `51224673068` success.
+  Local gate on `46abc9d` is recorded in "Verification" above.
+- `523d6c6` (docs/evidence follow-up): CI `51225013494` failure only because
+  the `e2e-macos` hosted runner was not acquired after multiple attempts
+  (`hygiene`, `workflows`, `check` 22/24/26, `check-windows`, Linux `e2e` and
+  `package` all success), CodeQL `51225013470` success, Scorecard
+  `51225013391` success.
 
 ## Host report-shell rows 1-5 and UXR/ILA smoke
 
@@ -489,11 +507,14 @@ fixed in `f1a39f4`; ILA, STR and DAR re-review PASS on `f1a39f4`; DAR re-review
 PASS after `31f10ac`; CR re-review PASS. PCA is advisory because the +4 B
 review delta remains a measured engineering budget with recorded fresh
 2026-12-22 public-safe market comparison. Follow-up issue-#38 work: the
-post-S26 CI overflow fix (`26c2a3b`) and post-S26 CSS hardening follow-up
-(on top of `9b614f0`) have **reviews pending** (CSS hardening review set not
-yet PASSed; no false PASS claimed), and their CI run is
-pending/coordinator-updated after push. CI evidence for
-`3caf08c`/`f1a39f4`/`31f10ac` is recorded above and remains historical.
+post-S26 CI overflow fix (`26c2a3b`, historical/pre-hardening) and post-S26
+CSS hardening follow-up (`46abc9d`, on top of `9b614f0`/`26c2a3b`) are
+recorded above. CSS hardening reviews all PASS on `46abc9d`: SCR, CR, DAR,
+STR and UXR. Observed GitHub Actions runs for `46abc9d` and `523d6c6` are
+recorded above (`523d6c6` CI failure is the `e2e-macos` hosted-runner
+acquisition error; all other jobs including Linux e2e and package passed).
+CI evidence for `3caf08c`/`f1a39f4`/`31f10ac` is recorded above and remains
+historical.
 `31f10ac` changed only docs/specs, comments and the parity test comment for
 those commits; current final build sizes, pins and host outputs are those in
 the CSS hardening section above. Host residuals: host suites, Maven and Docker
