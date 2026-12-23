@@ -620,9 +620,12 @@ tolkira test-results/ --email email.html --locale de
 - `--email-limit <n>` sets the failed list length: a strict integer from 1 to 50
   (default 5) that needs `--email`; invalid, empty or missing values exit 2
   before reads or writes. `EmailOptions.maxFailed` accepts the same 1–50 integer
-  range and default 5 and throws on invalid values. With the default 5, email
-  bytes stay unchanged (byte-identical to 0.8.0); 50 rows with typical long
-  names stay under 100 KB (escape-heavy names can exceed it).
+  range and default 5 and throws on invalid values. With the default 5, this
+  option itself leaves email bytes unchanged (byte-identical to 0.8.0 on
+  named-feature/canonical-URI inputs; S8 featureless fallback names and S9
+  canonicalized display paths can change default email text on affected
+  inputs); 50 rows with typical long names stay under 100 KB (escape-heavy
+  names can exceed it).
 - `--email-errors` adds one short failure snippet per listed failed row. It is a
   boolean flag, off by default (opt-in), and needs `--email`; using it without
   `--email` or with a value exits 2 before reads or writes.
@@ -634,7 +637,9 @@ tolkira test-results/ --email email.html --locale de
   `email.errorLabel` (`Error` / `Fehler`). They are unredacted producer failure
   text (not redacted), can contain paths or tokens, and exclude step bodies,
   tags and attachment content. With the flag absent or `includeErrors: false`,
-  email bytes stay unchanged (byte-identical to 0.8.0); 50 long rows with
+  this option itself leaves email bytes unchanged (byte-identical to 0.8.0 on
+  named-feature/canonical-URI inputs; S8/S9 baseline changes noted above still
+  apply); 50 long rows with
   typical snippets stay under the 100 KB budget (escape-heavy names or messages
   can exceed it).
 - `--title` sets the heading and suggested subject; `--accent` sets the top

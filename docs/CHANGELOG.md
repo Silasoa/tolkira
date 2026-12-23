@@ -123,7 +123,10 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   `EmailOptions.includeErrors` (default off) add one unredacted producer failure
   snippet per listed row (ANSI/OSC/controls/bidi stripped, whitespace collapsed,
   200-code-point cap with ellipsis, HTML-escaped under localized `Error`/`Fehler`,
-  empty messages omitted). Default email bytes match 0.8.0; 50 rows with typical
+  empty messages omitted). Default email bytes are unchanged by this option
+  itself and match 0.8.0 on named-feature/canonical-URI inputs (S8 featureless
+  fallback names and S9 canonicalized display paths can change default email
+  text on affected inputs); 50 rows with typical long
   long names/snippets stay under the 100 KB budget while escape-heavy names or
   messages can exceed it. Email still never sends mail and has no `.eml` draft,
   `--meta` content, image or logo.
@@ -227,9 +230,11 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   `preChangeBytes`) are retired: all four bundle baselines re-baseline to the
   measured 0.9.0 sizes with standard `floor(preChangeBytes * 1.02)` ceilings
   (502,583 B cli, 427,294 B index, 19,069 B compat ESM, 306 B compat CJS).
-  Runtime dependencies are unchanged; the only new dependency pins are
-  dev-only `fast-check` 4.11.1 and `@fast-check/vitest` 0.6.2, so bundled
-  components and `THIRD-PARTY-NOTICES.md` are unchanged.
+  Runtime dependency package names and the bundled dependency set are
+  unchanged (the external `markdown-it` range moved from `^15.0.3` to `^15.2.0`
+  in `5404900`); new exact dev-only pins are `fast-check` 4.11.1,
+  `@fast-check/vitest` 0.6.2 and `yaml` 2.9.1, so bundled components and
+  `THIRD-PARTY-NOTICES.md` are unchanged.
 
 ### Fixed
 
@@ -377,7 +382,9 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   workflow does not run these attestation steps. Workflow token-scope tests
   and the standalone `test/scorecard-workflow.test.ts` suite (folded out of
   `workflow-config.test.ts` per the S11 trigger) pin these boundaries;
-  actionlint 1.7.12 and zizmor 1.33.1 pass without suppressions.
+  actionlint 1.7.12 and zizmor 1.33.1 pass without new suppressions (only the
+  six pre-existing, justified `zizmor: ignore[adhoc-packages]` comments in
+  `ci.yml` and `release.yml` remain).
 - GitHub immutable releases were enabled on 2026-12-23 after verifying the
   release workflow's asset-before-publish ordering and prior setting read-back
   (`PUT /repos/Silasoa/tolkira/immutable-releases`; prior GET on 2026-12-22 was
@@ -402,9 +409,17 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
 
 **Migration notes (0.8.0 -> 0.9.0).**
 
-- **Schemas and machine consumers.** Summary `schemaVersion` stays `2`; default
-  (no-`--details`) summary JSON, history and manifest bytes are unchanged apart
-  from `tool.version` in the manifest. Schema-2 additions (`--details` fields,
+- **Schemas and machine consumers.** Summary `schemaVersion` stays `2`. Schema
+  or field shape is unchanged for default (no-`--details`) summary JSON and
+  history, and manifest changes only `tool.version` beyond the intentional
+  additive schema-1 fields listed below. For inputs whose feature names and
+  canonical display URIs are unaffected by 0.9.0, default summary JSON, history
+  and email output bytes are byte-identical to 0.8.0. They intentionally change
+  from 0.8.0 for featureless runs or blank/whitespace-only real feature names
+  (B-069 fallback feature and `counts.features`, S8, also reflected in history
+  and email) and for paths changed by canonicalize-then-redact `displayUri`
+  (S9, affecting `scenarios[].uri` in summary, history and manifest); see the
+  re-baseline notes below. Schema-2 additions (`--details` fields,
   `baseline.newFailures`/`fixed` and `change` when `--baseline` is set),
   history optional `revision` (schemas 1 and 2) and manifest/capabilities
   schema-1 additions (`index`/`ci-generic`/`ci-markdown` kinds, optional failure
