@@ -373,12 +373,20 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
     alerts (#88–#91, #93, #94, #96–#101; #92/#95 `fixed`), the 2 stale
     disabled-default-setup alerts #3 and #6 (advanced instances fixed, overall
     state open, never dismissed), and the 10 Scorecard alerts are unchanged.
-    The 12 golden-fixture and stale #3/#6 alerts await the user's explicit
-    disposition (user cards pending at time of edit; none approved or
-    dismissed here). The 10 Scorecard alerts (`BranchProtectionID` #37 on
-    unprotected `main`, `PinnedDependenciesID` #38–#43, `MaintainedID` #45,
-    `CodeReviewID` #46, `CIIBestPracticesID` #47) remain expected open. No alert
-    was dismissed, reopened or otherwise mutated by S20-C.
+    Alert disposition completed with explicit user approval on 2026-12-23:
+    the 12 regenerated golden-fixture alerts (#88–#91, #93, #94, #96–#101)
+    were dismissed with reason `used in tests` and the same explanatory comment
+    pattern as the approved 12 S23 dismissals, and stale disabled-default-setup
+    #3 and #6 were dismissed with reason `false positive` and an explicit
+    comment that they were fixed in advanced CodeQL analysis and are stale
+    instances from the disabled default setup. All 14 dismissals were read
+    back individually via `gh api` (`state: dismissed`, expected
+    `dismissed_reason` on every one) and a fresh `state=open` query returned
+    **10 open code-scanning alerts total — 0 CodeQL and 10 Scorecard**
+    (`BranchProtectionID` #37 on unprotected `main`, `PinnedDependenciesID`
+    #38–#43, `MaintainedID` #45, `CodeReviewID` #46 and `CIIBestPracticesID` #47,
+    expected open while `main` is unprotected). None of #87 or any other fixed
+    alert was reopened.
 - Release asset attestation/provenance (S20/D11, task 21.4): release workflow
   `.github/workflows/release.yml` adds a separate non-build `attest` job after
   `package` (`needs: package`) with only `contents: read`, job-scoped

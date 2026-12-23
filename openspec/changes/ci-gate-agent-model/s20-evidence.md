@@ -581,9 +581,18 @@ re-reviews and CI green, plus user alert dispositions).
   superseded S18 493,000/419,000 B ceilings in `design.md` as historical.
   `CONTRIBUTING.md` references now cite release step 7 without brittle line
   numbers.
-- **Still open after this update:** post-push MKT and PSA re-reviews (and CI on
-  the pushed S20-C HEAD) for task 21.3; user's explicit alert dispositions for
-  the 12 golden-fixture and stale #3/#6 alerts; explicit per-version user
-  approval of 0.9.0 before any tag/stage/publish and task 21.5 live
-  post-approval attestation verification.
+- **Follow-up completed after this S20-C docs update:** MKT, PSA, CR and DAR/SEC
+  re-reviews all PASSed on `a32fd56`; CI run `51439630530` on `a32fd56` completed
+  `success` (all nine jobs `success`, including `e2e-macos`); CodeQL run
+  `51439630413` and Scorecard run `51439630313` on `a32fd56` `success`; task
+  21.3 ticked. The 12 golden-fixture and stale #3/#6 dispositions above were
+  approved by the user on 2026-12-23 and executed as follows: all 12 golden
+  alerts (`#88–#91`, `#93`, `#94`, `#96–#101`) dismissed with reason
+  `used in tests` and static golden-fixture comment, and `#3`/`#6` dismissed
+  with reason `false positive` and explicit advanced-CodeQL fix comment.
+  All 14 read back `state: dismissed` with the matching `dismissed_reason`, and
+  the fresh `state=open` query returned **10 open code-scanning alerts total
+  (0 CodeQL, 10 Scorecard)**. Only explicit per-version user approval of 0.9.0
+  before any tag/stage/publish and task 21.5 live post-approval attestation
+  verification remain open.
 

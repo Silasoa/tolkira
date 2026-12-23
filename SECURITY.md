@@ -195,34 +195,31 @@ Scorecard SARIF uploads originally created 11 code-scanning alerts #37–#47
 (created 2026-12-22T12:17:23Z: BranchProtection, PinnedDependencies ×6,
 Fuzzing, Maintained, CodeReview, CIIBestPractices).
 
-**Current open alert inventory re-checked read-only on 2026-12-23 (S20-C fresh
-GET `state=open&per_page=100` at `2026-12-23T21:07:42Z`; supersedes the S20-B
-snapshot of 25 open = 15 CodeQL + 10 Scorecard taken before #87 was fixed):**
-24 open code-scanning alerts total — 14 CodeQL and 10 Scorecard.
+**Current open alert inventory after the approved 2026-12-23 dispositions
+(read back via `gh api` per alert and fresh `state=open&per_page=100` query):**
+**10 open code-scanning alerts total — 0 CodeQL and 10 Scorecard** (superseding
+the S20-C pre-dismissal snapshot of 24 open = 14 CodeQL + 10 Scorecard and the
+earlier S20-B snapshot of 25 open = 15 CodeQL + 10 Scorecard).
 
-- **CodeQL (14 open).** #3 (`src/render/chunks.ts`) and #6
-  (`test/baseline-s4-helpers.ts`) are open only on the stale disabled
-  default-setup dynamic instance from `d712cdc` (advanced instances fixed,
-  `js/bad-tag-filter`, never dismissed). Twelve golden-fixture alert numbers
-  (#88–#91, #93, #94, #96–#101) are open on
-  `test/fixtures/render-golden/minimal.html` and
-  `test/fixtures/render-golden/attachments-presentation.html` under the advanced
-  analysis `.github/workflows/codeql.yml:analyze`:
-  `js/use-before-declaration` (#88–#91), `js/useless-assignment-to-local`
-  (#93, #94, #96, #97, #100, #101) and `js/automatic-semicolon-insertion`
-  (#98, #99). They come from the report's embedded client script in those static
-  HTML fixtures after S24–S26 byte changes (related numbers #92 and #95 are
-  `state=fixed`). They are **not** covered by the 2026-12-22 twelve-alert
-  dismissal approval and were not dismissed. The 12 golden-fixture alerts and
-  stale #3/#6 **await the user's explicit disposition** (user decision cards
-  pending at time of edit; none approved or dismissed here). High-severity alert
-  **#87** (`js/incomplete-multi-character-sanitization`) is **`state: fixed`**
-  (`fixed_at` `2026-12-23T20:56:02Z`, verified by read-only GET): test commit
-  `b51099a` replaced the `templateText` tag-strip regex in
-  `test/pdf-header-s18.test.ts` with an exact linear `<`..`>` scan, and CodeQL
-  run `51435711274` succeeded on `0164f68`. #87 was **fixed in code, not
-  dismissed** via API, resolving the high-severity test-helper alert. No
-  production code was changed to chase golden-fixture alerts.
+- **CodeQL (0 open).** High-severity alert **#87**
+  (`js/incomplete-multi-character-sanitization`) is **`state: fixed`**
+  (`fixed_at` `2026-12-23T20:56:02Z`): test commit `b51099a` replaced the
+  `templateText` tag-strip regex in `test/pdf-header-s18.test.ts` with an exact
+  linear `<`..`>` scan and CodeQL run `51435711274` succeeded on `0164f68` —
+  **fixed in code, not dismissed** via API. After explicit user approval on
+  2026-12-23, the 12 regenerated golden-fixture alert numbers (#88–#91, #93,
+  #94, #96–#101 on `test/fixtures/render-golden/minimal.html` and
+  `attachments-presentation.html`, where S24–S26 script changes re-created
+  line-shifted instances of the static embedded client script; related
+  numbers #92/#95 were already `state=fixed`) were dismissed with reason
+  `used in tests` and an explanatory comment, and stale disabled-default-setup
+  alerts #3 (`src/render/chunks.ts`) and #6 (`test/baseline-s4-helpers.ts`) were
+  dismissed with reason `false positive` and an explicit comment (`Fixed in
+  advanced CodeQL analysis; stale instance from disabled default setup`).
+  Every dismissal was read back individually (`state: dismissed`, expected
+  `dismissed_reason`) and the fresh `state=open` query returned zero CodeQL
+  alerts. No production code was changed to chase golden-fixture alerts and no
+  CodeQL `paths-ignore` or analysis configuration was changed.
 - **Scorecard (10 open).** `BranchProtectionID` #37 (expected with `main`
   unprotected), `PinnedDependenciesID` #38–#43 (6 alerts on `ci.yml` and
   `release.yml`), `MaintainedID` #45, `CodeReviewID` #46 and

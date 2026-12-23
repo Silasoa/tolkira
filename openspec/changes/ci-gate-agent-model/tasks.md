@@ -2222,15 +2222,19 @@ in the workspace for visual inspection during release prep.
     PASS), SEC security sign-off (plus doc check PASS), STR, MKT (research
     market-figure scrub `291497e` re-review PASS) and PSA (snippet baseline
     caveat and `--playwright-group-by`/`--slowest` re-review PASS).
-  - CodeQL state: #87 verified `state: fixed` at `2026-12-23T20:56:02Z` (fixed in
-    test code by `b51099a`, not dismissed via API). Open code-scanning alerts
-    after `a32fd56` CodeQL run `51439630413`: 24 = 14 CodeQL + 10 Scorecard.
-    The remaining 14 CodeQL alerts (`#3`/`#6` stale disabled default-setup
-    instances and 12 regenerated golden-fixture numbers `#88–#91`, `#93`,
-    `#94`, `#96–#101`) are documented in `SECURITY.md`, `docs/CHANGELOG.md` and
-    B-073 and await the user's explicit disposition card answer before any tag
-    (no dismissal without user approval). The 10 Scorecard alerts remain
-    expected open with `main` unprotected.
+  - CodeQL state after user-approved dispositions on 2026-12-23: #87 verified
+    `state: fixed` at `2026-12-23T20:56:02Z` (fixed in test code by `b51099a`,
+    not dismissed via API). Following explicit user approval of both digest
+    questions, the 12 regenerated golden-fixture alerts (`#88–#91`, `#93`,
+    `#94`, `#96–#101`) were dismissed with reason `used in tests` and comment,
+    and stale disabled default-setup `#3`/`#6` with reason `false positive` and
+    an explicit comment that they are fixed in advanced CodeQL analysis and are
+    stale instances from the disabled default setup. All 14 dismissals were read
+    back individually via `gh api` (`state: dismissed`, matching
+    `dismissed_reason`) and a fresh `state=open` query returned **10 open
+    code-scanning alerts total (0 CodeQL + 10 Scorecard)**. The 10 Scorecard
+    alerts remain expected open with `main` unprotected (`#37`/`#38–#43`/
+    `#45–#47`, `#44` `FuzzingID` `fixed`).
   - Only 21.5 remains open (strictly post-approval after explicit user 0.9.0
     approval).
 - [x] 21.4 Add release asset attestation/signing workflow (D11): separate
