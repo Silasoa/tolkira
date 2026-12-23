@@ -5,8 +5,9 @@ requires Tolkira 0.9 or newer for `--details`, `--fail-on`, `--index`,
 `--ci generic`, exit code 3, baseline named lists (HTML panel, JSON and Markdown
 sections), the report change filter, the aligned CI labels (`Test time`,
 `scenarios with results`), `--playwright-group-by project|file` (file-level
-Playwright grouping; default `project`; baselines need the same grouping mode)
-and the optional sanitized history `revision`
+Playwright grouping; default `project`; baselines need the same grouping mode),
+`--slowest <n>` (1–50, needs `--out` or `--pdf`) and the optional sanitized
+history `revision`
 (`--details` with `--history` requires `--json`, `--ci`, `--manifest` or
 `--index`). `--capabilities` and `--manifest` are also installed surfaces; run
 `tolkira --capabilities` alone for the installed facts.
@@ -85,8 +86,23 @@ panel, JSON and Markdown sections) and the report change filter (`All`, `New
 failures`, `Fixed`, `Changed`; `?change=` URL state; omitted in `--static`)
 require Tolkira 0.9. Without `--baseline` there is no baseline block or
 `change` field and the report/shared client bytes stay unchanged; email stays
-current-run only. Use one history sidecar and one baseline per suite and
-variant; write a new summary instead of redirecting onto the baseline path.
+current-run only. 0.8 baselines with featureless rows (`feature: ""`) or
+missing/empty/whitespace-only real feature names need re-baselining with
+0.9.0 (no automatic migration). Other stored URIs are re-normalised through
+`displayUri` on compare; canonicalized display URIs may also require
+re-baselining where fallback feature names changed. Switching Playwright
+grouping mode also requires a baseline created with the same grouping mode.
+Use one history sidecar and one baseline per suite and variant; write a new
+summary instead of redirecting onto the baseline path.
+
+Playwright and slowest views: `--playwright-group-by project|file` selects
+Playwright feature grouping (default `project`; `file` groups by project and
+file; only affects Playwright inputs; baselines need a baseline created in
+the same mode, so switching modes requires regenerating the baseline
+summary). `--slowest <n>` takes a strict integer 1–50, needs `--out` or
+`--pdf` (otherwise exit 2) and adds an opt-in "Slowest scenarios" panel of
+up to n executed, non-skipped scenarios to the report (also in static, print
+and PDF output; omitted when no eligible scenario exists).
 
 Email and PDF: `--email <file>` writes a self-contained HTML mail summary (first
 five failed scenarios in summary order by default, `--email-limit <n>` 1–50 or

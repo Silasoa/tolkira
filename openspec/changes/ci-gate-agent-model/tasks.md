@@ -2177,6 +2177,25 @@ in the workspace for visual inspection during release prep.
   the final agent snippet/release notes; record gate evidence. Prepare release
   locally but **do not tag, stage or publish** until the user explicitly
   approves 0.9.0; then coordinator archives/updates specs after user approval.
+  Progress (2026-12-23, S20-C; stays `[ ]` until coordinator verifies final
+  re-reviews and CI): packed-tarball five-row host matrix on `881a3fa` ALL 5
+  ROWS PASS (`s20-host-evidence.md`); pre-release audit ALL 8 ITEMS PASS
+  (`s20-audit-evidence.md`); local gate previously green (hygiene, `check`,
+  `package:check` 100 entries, `test:e2e` 721 passed/20 skipped on `881a3fa`)
+  and CI run `51435711222` on `0164f68` (test-only #87 helper fix on top of
+  `881a3fa`) completed `success` (CodeQL run `51435711274` also `success`).
+  S20-C docs/snippet changes re-verified locally with `npm run hygiene`,
+  `npm run check`, `npm run package:check` (100 entries) and OpenSpec strict
+  validation. CodeQL #87 verified `state: fixed` at `2026-12-23T20:56:02Z`
+  (fixed in test code by `b51099a`, not dismissed). Current open alerts at
+  `2026-12-23T21:07:42Z`: 24 = 14 CodeQL + 10 Scorecard. Pending before tick:
+  coordinator's post-push MKT re-review (after `docs/research/**` market figure
+  scrub), PSA re-review (after `AGENT-SNIPPET.md` update), green CI on pushed
+  HEAD, and the user's explicit disposition of the 12 golden-fixture alerts
+  (#88–#91, #93, #94, #96–#101) and stale #3/#6 (user cards pending at time of
+  edit; none approved or dismissed). The 10 Scorecard alerts remain expected
+  open with `main` unprotected. Never tag, stage, publish or release without
+  explicit 0.9.0 approval (21.5).
 - [x] 21.4 Add release asset attestation/signing workflow (D11): separate
   non-build `attest` job after `package` in the release workflow (no checkout,
   `npm ci`, build, pack, `NPM_TOKEN` or secrets; downloads same-run
@@ -2224,7 +2243,7 @@ in the workspace for visual inspection during release prep.
   1.33.1 clean). CI `workflows` job PASS on `c6218ca` and on `7436554` (run
   `51427779713`). Immutable releases: prior GET
   `{"enabled":false,"enforced_by_owner":false}` (2026-12-22), coordinator
-  verified asset-before-publish ordering (`CONTRIBUTING.md:228-237`) and
+  verified asset-before-publish ordering (`CONTRIBUTING.md` release step 7) and
   enabled via `PUT` API on 2026-12-23; post-enablement GET
   `{"enabled":true,"enforced_by_owner":false}` (re-read by S20-B on
   2026-12-23), new releases only, no retroactive signing or mutation of

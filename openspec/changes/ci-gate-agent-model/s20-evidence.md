@@ -9,8 +9,8 @@ Red commit: `b33c6c8556baf782897e4332956dcd0ee542270c` (`b33c6c8`;
 
 Status: S20-A implementation, tests and docs were committed in
 `c6218caa3daed9a3e929158d065e88ca7c951035` (`c6218ca`; Red `b33c6c8`). At the
-S20-A snapshot task 21.4 was unticked and no Tolkira repository mutation API
-call had been made at S20-A; immutable-release enablement (executed later on
+S20-A snapshot task 21.4 was unticked (S20-A itself made no repository mutation
+API call; immutable-release enablement was later executed via `PUT` API on
 2026-12-23 by the coordinator after asset-before-publish ordering and
 read-back verification) and S20-B (tasks 21.1, 21.2, 21.4 ticks and evidence)
 are recorded in the S20-B section below. Tasks 21.3 (S20-C five-row packed
@@ -136,10 +136,11 @@ Read from the official upstream repository on 2026-12-23:
 - `npm run test:e2e`: skipped for S20-A — the change touches only workflow
   YAML, tests and docs, with no report shell, markup, CSS, client or asset
   change.
-- `npm run package:check`: not run in S20-A — only `dist/` runtime bundles and
-  the 100-entry file list were unchanged while packed `SECURITY.md` bytes
-  changed (attestation/immutable-release text), so packed tarball bytes did
-  change; the packed 0.9.0 tarball is checked in S20-B/S20-C.
+- `npm run package:check`: not run in S20-A — the change was not package-byte
+  neutral: packed `SECURITY.md` bytes changed (attestation/immutable-release
+  text), so packed tarball bytes and SHA-256 changed even though `dist/` runtime
+  bundles and the 100-entry file list were unchanged. The packed 0.9.0 tarball
+  is verified in S20-B/S20-C.
 
 ## S20-B evidence — 0.9.0 version, changelog, docs and parity re-baseline
 
@@ -374,7 +375,7 @@ Build-parity re-baseline rule and script changes:
 - Prior GET `/repos/Silasoa/tolkira/immutable-releases` (2026-12-22):
   `{"enabled":false,"enforced_by_owner":false}`.
 - Prerequisite check (coordinator, verified in source by S20-B reading
-  `CONTRIBUTING.md:228-237`): release workflow never creates or modifies a
+  `CONTRIBUTING.md` release step 7): release workflow never creates or modifies a
   GitHub Release; the maintainer manually creates the draft release and
   attaches the checked `.tgz`, `.sha256`, `tolkira-sbom.cdx.json` and both
   `.sigstore.json` bundles **before** publishing (step 7), so all assets exist
@@ -520,4 +521,64 @@ Windows, Node v26.15.1, npm 10.8.2):
   both tarball and SBOM. Never create a tag or release early to test it.
 
 - CodeQL alert #87 (`js/incomplete-multi-character-sanitization` on `test/pdf-header-s18.test.ts`): fixed in test commit `b51099a` (`b51099a8481a58ac6a2f9cd1434fedfde28dbc1a`) by replacing the tag-strip regex in `templateText` with an exact linear `<`..`>` scan; all template text/entity assertions unchanged. No dismissal via API.
+
+## S20-C update — host matrix, audit, reviews and current alert inventory
+
+Date: 2026-12-23 (meta-issue #38, task 21.3 evidence consolidation; task 21.3
+intentionally remains `[ ]` until coordinator verifies post-push MKT/PSA
+re-reviews and CI green, plus user alert dispositions).
+
+- **Host matrix (21.3 Part A):** five required `docs/DROP-IN-VALIDATION.md`
+  rows run against the packed 0.9.0 tarball built from `881a3fa` on Windows 11
+  with npm 12.2.3 packing (`878,807 B`, 100 entries, SHA-256 `e9ae455f…`):
+  **all 5 rows PASS** (plus group/compat shim, 20/20 Chromium viewport checks,
+  PDF A4/Letter header/page-number checks and email cap/snippet checks).
+  Full details in `s20-host-evidence.md`. A final-candidate re-pack on the
+  post-`b51099a` docs tree is appended there to verify `dist/` byte identity.
+- **Pre-release audit (21.3 Part B):** all 8 audit items **PASS** (commit
+  identities, tree/full-history secret scan + hygiene, secret-scanning alerts
+  0 and push protection on, repo secrets only `NPM_TOKEN`, npm maintainer
+  project address, screenshot/release-note hygiene, read-only alert snapshot,
+  package allowlist hygiene). Full details in `s20-audit-evidence.md`. No
+  alert was dismissed and no tag/stage/publish/release was created.
+- **CI on `0164f68`:** CI run `51435711222` completed `status: completed`,
+  `conclusion: success`; CodeQL run `51435711274` completed `conclusion:
+  success`; Scorecard run `51435711240` completed `conclusion: success`.
+  (`0164f68` sits directly above `b51099a`; later `55fe7fd` was docs-only.)
+- **Alert #87 and fresh open-alert snapshot:** read-only GET on alert #87
+  confirms `state: fixed`, `fixed_at: 2026-12-23T20:56:02Z` — fixed in test
+  code by `b51099a`, not dismissed via API. Fresh read-only GET
+  `repos/Silasoa/tolkira/code-scanning/alerts?state=open&per_page=100` at
+  `2026-12-23T21:07:42Z`: **24 open code-scanning alerts = 14 CodeQL + 10
+  Scorecard**.
+  - CodeQL (14 open): #3 and #6 (stale disabled default-setup dynamic
+    instance from `d712cdc`, advanced instances fixed, never dismissed) and
+    the 12 golden-fixture alerts #88–#91, #93, #94, #96–#101 (#92 and #95
+    `state: fixed`). The 12 golden-fixture and stale #3/#6 alerts await the
+    user's explicit disposition (user cards pending at time of edit; none
+    approved or dismissed). GitHub CodeQL default setup remains
+    `state: not-configured`.
+  - Scorecard (10 open, expected open with `main` unprotected): #37
+    `BranchProtectionID`, #38–#43 `PinnedDependenciesID` (6), #45
+    `MaintainedID`, #46 `CodeReviewID`, #47 `CIIBestPracticesID` (#44
+    `FuzzingID` `state: fixed`). No alert mutation API call was made by S20-C.
+- **CR / PSA / MKT / review residual fixes in S20-C docs:** corrected the
+  0.8.0 byte-identity migration notes to exact summary/history/manifest/email
+  fields (summary `schemaVersion` 2, history `schemaVersion` 1 default / 2 wide
+  window unchanged, manifest `schemaVersion` 1, history has aggregate fields
+  only and no per-scenario URI; email renders `counts.features` and
+  `scenario.feature`), qualified S8/S9 default email claims across
+  CHANGELOG/AGENT-INTERFACE/EMAIL/LIMITATIONS, fixed the `markdown-it` range
+  attribution (`^15.0.3` -> `6c8b8ab` `^15.1.1` -> `5404900` `^15.2.0`), added
+  #87 test-only fix to CHANGELOG, updated `AGENT-SNIPPET.md` baseline
+  re-baselining rules plus `--playwright-group-by` and `--slowest <n>` (1–50),
+  scrubbed numeric market figures from `docs/research/**`, and marked the
+  superseded S18 493,000/419,000 B ceilings in `design.md` as historical.
+  `CONTRIBUTING.md` references now cite release step 7 without brittle line
+  numbers.
+- **Still open after this update:** post-push MKT and PSA re-reviews (and CI on
+  the pushed S20-C HEAD) for task 21.3; user's explicit alert dispositions for
+  the 12 golden-fixture and stale #3/#6 alerts; explicit per-version user
+  approval of 0.9.0 before any tag/stage/publish and task 21.5 live
+  post-approval attestation verification.
 

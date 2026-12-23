@@ -195,35 +195,41 @@ Scorecard SARIF uploads originally created 11 code-scanning alerts #37–#47
 (created 2026-12-22T12:17:23Z: BranchProtection, PinnedDependencies ×6,
 Fuzzing, Maintained, CodeReview, CIIBestPractices).
 
-**Current open alert inventory re-checked read-only on 2026-12-23 (S20-B, after
-S24–S26 landed and later CodeQL/Scorecard runs completed):** 25 open
-code-scanning alerts total — 15 CodeQL and 10 Scorecard.
+**Current open alert inventory re-checked read-only on 2026-12-23 (S20-C fresh
+GET `state=open&per_page=100` at `2026-12-23T21:07:42Z`; supersedes the S20-B
+snapshot of 25 open = 15 CodeQL + 10 Scorecard taken before #87 was fixed):**
+24 open code-scanning alerts total — 14 CodeQL and 10 Scorecard.
 
-- **CodeQL (15 open).** #3 and #6 are still open only on the stale disabled
-default-setup dynamic instance from `d712cdc` (advanced instances fixed,
-never dismissed). Twelve new golden-fixture alert numbers (#88–#91, #93, #94,
-#96–#101) are open on `test/fixtures/render-golden/minimal.html` and
-`test/fixtures/render-golden/attachments-presentation.html` under the advanced
-analysis `.github/workflows/codeql.yml:analyze`:
-`js/use-before-declaration` (#88–#91), `js/useless-assignment-to-local`
-(#93, #94, #96, #97, #100, #101) and `js/automatic-semicolon-insertion`
-(#98, #99). They come from the report's embedded client script in those static
-HTML fixtures after S24–S26 byte changes (related numbers #92 and #95 are
-`state=fixed`). They are **not** covered by the 2026-12-22 twelve-alert
-dismissal approval and were not dismissed by S20-B. In addition, high-severity
-alert **#87** (`js/incomplete-multi-character-sanitization`) is open on
-`test/pdf-header-s18.test.ts:94` (test-only `templateText` helper
-`.replaceAll(/<[^>]*>/g, '')`) on `refs/heads/main` at `7436554`
-(`analysis_key` `.github/workflows/codeql.yml:analyze`, created
-2026-12-22T21:59:06Z). #87 and the 12 golden-fixture alerts need an explicit
-coordinator/user fix-or-approve decision before release; S20-B neither edited
-production code to chase them nor dismissed them.
-- **Scorecard (10 open).** `BranchProtectionID` #37, `PinnedDependenciesID`
-  #38–#43 (6 alerts), `MaintainedID` #45, `CodeReviewID` #46 and
-  `CIIBestPracticesID` #47. `FuzzingID` #44 is now `state: fixed` (fixed at
-  2026-12-22T15:49:08Z) after S22's `fast-check` property tests landed; the
-  upstream Fuzzing probe checks for `fast-check`. They remain separate
-  Scorecard findings, not CodeQL or B-097 findings.
+- **CodeQL (14 open).** #3 (`src/render/chunks.ts`) and #6
+  (`test/baseline-s4-helpers.ts`) are open only on the stale disabled
+  default-setup dynamic instance from `d712cdc` (advanced instances fixed,
+  `js/bad-tag-filter`, never dismissed). Twelve golden-fixture alert numbers
+  (#88–#91, #93, #94, #96–#101) are open on
+  `test/fixtures/render-golden/minimal.html` and
+  `test/fixtures/render-golden/attachments-presentation.html` under the advanced
+  analysis `.github/workflows/codeql.yml:analyze`:
+  `js/use-before-declaration` (#88–#91), `js/useless-assignment-to-local`
+  (#93, #94, #96, #97, #100, #101) and `js/automatic-semicolon-insertion`
+  (#98, #99). They come from the report's embedded client script in those static
+  HTML fixtures after S24–S26 byte changes (related numbers #92 and #95 are
+  `state=fixed`). They are **not** covered by the 2026-12-22 twelve-alert
+  dismissal approval and were not dismissed. The 12 golden-fixture alerts and
+  stale #3/#6 **await the user's explicit disposition** (user decision cards
+  pending at time of edit; none approved or dismissed here). High-severity alert
+  **#87** (`js/incomplete-multi-character-sanitization`) is **`state: fixed`**
+  (`fixed_at` `2026-12-23T20:56:02Z`, verified by read-only GET): test commit
+  `b51099a` replaced the `templateText` tag-strip regex in
+  `test/pdf-header-s18.test.ts` with an exact linear `<`..`>` scan, and CodeQL
+  run `51435711274` succeeded on `0164f68`. #87 was **fixed in code, not
+  dismissed** via API, resolving the high-severity test-helper alert. No
+  production code was changed to chase golden-fixture alerts.
+- **Scorecard (10 open).** `BranchProtectionID` #37 (expected with `main`
+  unprotected), `PinnedDependenciesID` #38–#43 (6 alerts on `ci.yml` and
+  `release.yml`), `MaintainedID` #45, `CodeReviewID` #46 and
+  `CIIBestPracticesID` #47. These 10 remain documented as expected open while
+  `main` is unprotected. `FuzzingID` #44 is `state: fixed` (fixed at
+  2026-12-22T15:49:08Z) after S22's `fast-check` property tests landed. They
+  remain separate Scorecard findings, not CodeQL or B-097 findings.
 
 ## OpenSSF Scorecard
 
