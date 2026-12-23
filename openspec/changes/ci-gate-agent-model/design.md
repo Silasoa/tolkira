@@ -3030,17 +3030,13 @@ spec.
      `projectCi` omits `remote` so summary `ci` stays omitted). HTML never
      exposes raw `remote` or userinfo because `githubCommitUrl` builds only
      `url.origin` plus repo path.
-     `render/ci.ts` `ciNameMarkup` uses model `ci?.url` directly (already safe
-     and normalized, `escapeHtml` in `href`) with label `ci?.name || href`; it
-     may keep `safeHttpUrl` as defense-in-depth only if credentialed URLs are
-     also rejected there — simplest is no `safeHttpUrl` on model `ci.url`
-     because `model.ts` is the single safe producer and tests construct
-     `ReportModel` via `buildModel`/`renderHtml` (`render/ci.ts` direct unit
-     callers that hand-craft `ReportModel` with a raw URL should also be
-     covered: run `safeCiUrl(ci?.url)` inside `ciNameMarkup` too — model
-     already stores `url.href` so `safeCiUrl` is idempotent on it, and
-     `ci.ts` gains full defense-in-depth with `import { safeCiUrl } from
-     '../report/index-run.js'`). `label = ci?.name || href`: when `ci.url`
+     `render/ci.ts` `ciNameMarkup` computes `const href = safeCiUrl(ci?.url)`
+     (importing `safeCiUrl` from `../report/index-run.js`, idempotent on
+     model's already-normalized `url.href` and defense-in-depth against any
+     hand-built `ReportModel` passed to `renderHtml`) with `escapeHtml(href)`
+     in `href` and label `ci?.name || href` (`escapeHtml(label)` as visible
+     text). `safeHttpUrl` in `src/render/format.ts` stays unchanged (other
+     callers keep their existing behavior). `label = ci?.name || href`: when `ci.url`
      is rejected/absent and `ci.name` is absent, `label` is empty -> `''` (CI
      name row omitted, never the rejected URL as text), matching summary
      omission and `docs/AGENT-INTERFACE.md:1647-1652` / `:1756-1758`.
