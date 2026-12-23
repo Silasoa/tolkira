@@ -30,13 +30,13 @@ const skippedOnly = messagesFixture('skipped-only.ndjson');
 const secondFixture = messagesFixture('second.ndjson');
 const outlineFixture = messagesFixture('examples-tables.ndjson');
 
-// S26 default render bytes for the legacy fixture (S14 adds no slowest markup/CSS).
+// Post-S26 default render bytes for the legacy fixture (S14 adds no slowest markup/CSS).
 const PLAIN_REPORT_SHA256 =
-  '3191941b2728782c41323f430d57f248c351879d6c60f341ed9ff28dcc416b04';
+  '2c89b285929ef7f5e4f0cf93a23cff0ee3a94c11b1a2b0384e3adf97dfbe533d';
 const CLIENT_SCRIPT_SHA256 =
   'a93999cb796674f9c26ee0dd01d15625c7b327f9e7bb82134937c8c7d243dfbc';
 const REPORT_CSS_SHA256 =
-  'a36e72d517b1b137f976101cd407ee66863a1d2125175cb73e96f42b9c006b97';
+  'b60c10f80108452d4cb82be5a4435824353cc5ac0ea4d7e6da73923eb2b446e5';
 const SLOWEST_CSS_CEILING = 4_000;
 
 const tempDirs: string[] = [];
@@ -474,6 +474,7 @@ describe('S14 slowest panel rendering', () => {
     expect(section3).not.toContain('baselineFeature');
     expect(rows3[0]).toContain('<span class="triageMore">Alpha</span>');
     expect(REPORT_CSS).toContain('.triageMore{');
+    expect(REPORT_CSS).toMatch(/\.triageCounts\{[^}]*overflow-wrap:anywhere/);
     expect(visibleText(slowestList(section3))).not.toContain('delta forty');
     expect(visibleText(slowestList(section3))).not.toContain('thirty ms');
 

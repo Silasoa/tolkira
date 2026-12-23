@@ -87,7 +87,7 @@ describe('third-party notice', () => {
 
     expect(html).not.toContain(SENTINEL);
     expect(createHash('sha256').update(html, 'utf8').digest('hex')).toBe(
-      '54c720c3817b65ac508c5ea2d62a1160be518f589f1f705695710ddb23680028',
+      'e86cee2df114c1f44adf973fcd6cd4db4c4e185e35c5514878e6b38e7e9bc298',
     );
   });
 

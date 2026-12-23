@@ -13,7 +13,8 @@ const TARGET = ['chrome100', 'firefox100', 'safari15'];
 // measured 16,999 B (+4 B) with 501 B headroom under the 17,500 B cap (fresh
 // 2026-12-22 public-safe market comparison: no equal/superset peer; qualified
 // smallest feature-rich single-file offline report on tested fixtures).
-// REPORT_CSS and BASELINE_SCRIPT unchanged.
+// BASELINE_SCRIPT unchanged; the post-S26 CI fix added +23 B to shared
+// REPORT_CSS (45,979 B) without changing this client budget.
 const MAX_BYTES = 17_500;
 const MAX_BASELINE_BYTES = 6_000;
 

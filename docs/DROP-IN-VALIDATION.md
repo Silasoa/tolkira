@@ -252,7 +252,8 @@ client-script/catalog update (`CLIENT_SCRIPT` 16,995 -> 16,999 B, +4 B; only
 the existing `client.searchNote` plural message copy, not its catalog
 description, is in the embedded JSON block, +33 B en/+35 B de; total +37 B
 en/+39 B de including CSP hash and report-size digits; `REPORT_CSS` 45,956 B
-and `BASELINE_SCRIPT` 3,133 B unchanged), its
+and `BASELINE_SCRIPT` 3,133 B unchanged at that S26 review-fix check;
+post-S26 CI fix CSS is 45,979 B, see below), its
 matching CSP hash and the embedded report-size digits; static reports stayed
 byte-identical (the S26 implementation check itself had 50 identical and 19
 non-static HTML diffs at `CLIENT_SCRIPT` 16,604 -> 16,995 B, +391 B; the
@@ -277,6 +278,46 @@ suites/Maven/Docker were not re-run; real-host browser smoke is Chromium-only
 (fixture e2e covers all three engines); no
 packed tarball/full packed matrix until S20. Evidence details in
 `openspec/changes/ci-gate-agent-model/s26-evidence.md`.
+
+**`S26` post-fix CI overflow repair (2026-12-23, issue #38).** The
+main-branch Chromium Linux e2e failure in `test/e2e/slowest.spec.ts:235`
+(German slowest panel at 320 px and 200% text; `ol.triageList` scrollWidth -
+clientWidth = 15 > 1) was root-caused to `.triageCounts`: at 320 px with the
+Linux 15 px scrollbar gutter, 32 px root font, `.shell` 1rem padding and
+`.triage` 1.25rem padding + 1 px borders, the list has 159 px content width
+while the unwrapped word `Fehlgeschlagen` is ~174 px in Linux DejaVu Sans
+(Windows Segoe UI ~157 px, so the local Windows gate passed; simulating wider
+glyph spacing reproduced 17 px overflow). `src/render/report.css` now gives
+`.triageCounts` `overflow-wrap:anywhere` (regenerated `src/render/styles.ts`
+via `npm run assets`); existing `.triageFeature` (labels + feature names),
+`.triageScenarios a`, `.triageReason` and `.scenarioSource` already wrap
+anywhere, and `.triageItem` already has `min-width:0`. No markup, client
+script, catalog, `BASELINE_CSS`/`BASELINE_SCRIPT` or compat change; the
+existing test remains strict and a unit CSS assertion was added. Current
+measured assets: `REPORT_CSS` 45,979 B (+23 B, SHA-256 `b60c10f8…`),
+`CLIENT_SCRIPT` 16,999 B (`a93999cb…`, unchanged, 501 B headroom under
+17,500 B), `dist/cli.js` 492,634/493,000 B (366 B headroom), `dist/index.js`
+418,821/419,000 B (179 B headroom), compat 18,696/300 B under 18,715/306 B
+(19/6 B); no ceiling changed. Report/parity/golden/pin updates: parity report
+`085d73cd…` (also display-uri prefix), `slowest-s14`/`slowest-cli-s14` plain
+report `2c89b285…`, characterization/golden/chunk/PDF/logo/third-party pins
+re-pinned (full details in `s26-evidence.md`). Host outputs were regenerated
+from the existing `%TEMP%\tolkira-0.8.0-host-row1`..`row5` inputs into
+`%TEMP%\tolkira-s26-ci-fix-hosts` (outputs not committed; host suites, Maven
+and Docker not re-invoked; built CLI, not packed tarball): all 70 content
+outputs compared with `%TEMP%\tolkira-s26-fixer-hosts` show 39 byte-identical
+(all summaries, CI Markdown, shim sidecar/baseline JSON) and 31 HTML reports
+exactly +23 B (shared `REPORT_CSS` addition plus updated embedded report-size
+digits; 0 unexpected diffs), baseline HTML rows 1-5 105,447 / 86,659 /
+297,607 / 300,054 / 109,579 B and row 1 `--slowest 3` 100,882 B. Full gate:
+non-S27 unit/coverage 189 files, 3,981 passed, 63 skipped (coverage unchanged
+96.5% / 91.77% / 97.34% / 97.56%); the untouched pre-existing red S27 contract
+suite remains the only `npm run check` failure (`scripts/visual-gallery.mjs`
+missing); `npm run test:e2e` 741 tests, 721 passed, 20 skipped, 0 failed across
+all engines including `slowest.spec.ts` 30/30; `npm run package:check` green
+(100 entries); `npm run hygiene`, `openspec validate ci-gate-agent-model
+--strict` and `npm audit --audit-level=high` green. No packed host matrix yet
+(S20 remains open).
 
 **`S14` (slowest scenarios opt-in panel) host-row check (2026-12-22, S14
 implementation tree on `6cae4a5`; pre-release `0.8.0` literal).** All five

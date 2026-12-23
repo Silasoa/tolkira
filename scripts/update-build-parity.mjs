@@ -124,7 +124,10 @@ for (const publicPath of publicPaths) {
 // 492539 B cli (headroom 461 B) and 418726 B index (headroom 274 B) after
 // reuse/compaction, within those ceilings (no ceiling change needed); the S26
 // review fix (2026-12-23) measured 492611 B cli (headroom 389 B) and 418798 B
-// index (headroom 202 B), still within the same ceilings; compat stayed
+// index (headroom 202 B), still within the same ceilings; the post-S26 CI fix
+// (issue #38, 2026-12-23) added shared .triageCounts wrapping (+23 B
+// REPORT_CSS) and measured 492634 B cli (headroom 366 B) and 418821 B index
+// (headroom 179 B), still within the same ceilings; compat stayed
 // 18,696/300 B. The client cap was raised stepwise from 17,000 B to 17,500 B
 // for that review fix (measured 16,999 B, 501 B headroom) under the recorded
 // 2026-12-22 user-autonomy budget decision and fresh public-safe market

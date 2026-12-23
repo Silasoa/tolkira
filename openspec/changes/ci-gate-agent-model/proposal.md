@@ -476,10 +476,14 @@ and gates so each can be implemented, committed and reviewed independently.
   hides it) and restore it when cleared, with static/no-JS unchanged. Keep
   S24/S25 semantics, static incident/server markup, summary/CI/email/history/
   manifest/capabilities/help/version and `renderIncident(..., staticMode=true)`
-  bytes intact; no new catalog key or script file/CSS change expected (the S26
-  review fix pluralizes the existing `client.searchNote` en/ de copy and updates
-  its English description; catalogs are regenerated and the 21 `client.*` keys
-  stay). This is the third intentional default non-static report/client-script
+  bytes intact; no new catalog key or script file/CSS change expected at S26
+  implementation (the S26 review fix pluralizes the existing `client.searchNote`
+  en/ de copy and updates its English description; catalogs are regenerated and
+  the 21 `client.*` keys stay; the post-S26 CI fix for issue #38 later adds
+  `overflow-wrap:anywhere` to shared `.triageCounts`, +23 B `REPORT_CSS` =
+  45,979 B, measured cli 492,634/493,000 B (366 B), index 418,821/419,000 B
+  (179 B), compat/client/ceilings unchanged and re-pinned report bytes; see
+  `s26-evidence.md`). This is the third intentional default non-static report/client-script
   byte change in 0.9.0 (via `CLIENT_SCRIPT` after S24/S25; pre-S26 post-S19
   baseline client 16,604/17,000 B (396 B headroom), cli 492,132/493,000 B
   (868 B), index 418,319/419,000 B (681 B), compat 18,696/300 B under
@@ -490,7 +494,12 @@ and gates so each can be implemented, committed and reviewed independently.
   (501 B headroom; cap raised stepwise from 17,000 B under the recorded
   2026-12-22 lead budget decision and fresh 2026-12-22 public-safe market
   comparison), cli 492,611/493,000 B (389 B), index 418,798/419,000 B (202 B),
-  compat 18,696/300 B unchanged; no bundle ceiling was changed. The 17,500 B
+  compat 18,696/300 B unchanged; no bundle ceiling was changed. Post-S26 CI fix
+  (2026-12-23, issue #38) adds +23 B to shared `REPORT_CSS` (`REPORT_CSS`
+  45,979 B, `.triageCounts{overflow-wrap:anywhere}`), measures cli
+  492,634/493,000 B (366 B) and index 418,821/419,000 B (179 B) with
+  compat/client/ceilings unchanged, and re-pins the affected report bytes (see
+  `s26-evidence.md`). The 17,500 B
   client cap and compat ceilings still stop/report options for explicit user
   decision if exceeded; per the recorded 2026-12-22 lead budget decision under
   user autonomy, after reuse/compaction the implementer may raise the

@@ -389,7 +389,8 @@ and is covered by real producer fixtures.
   17,000 B for S24/S25 and stepwise to 17,500 B for the S26 review fix under
   the recorded lead budget decision and fresh public-safe market comparison;
   current S26 16,999 B, 501 B headroom, SHA-256 `a93999cb…`; baseline 3,133 B
-  unchanged), and bundles
+  unchanged; shared `REPORT_CSS` 45,979 B after the post-S26 CI
+  `.triageCounts` wrapping fix), and bundles
   the conditional typed `scripts/baseline-client.ts` entry into a separate
   `BASELINE_SCRIPT` export there with its own size ceiling. `chunks.ts` embeds
   `CLIENT_SCRIPT` before `BASELINE_SCRIPT` and embeds `BASELINE_SCRIPT` only

@@ -28,7 +28,7 @@ const EXPECTED_PUBLIC_HASHES = {
     'eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd',
 } as const;
 const EXPECTED_REPORT_SHA256 =
-  'a45bb067380e5124e4b45352690f23095d2077988f8e65af2bda627a1cb653bf';
+  '085d73cd9ad384bcbd0d580af205584fcb41c5fec5e4e3d26fbf194932d1139d';
 const EXPECTED_JS_BUNDLES = [
   'dist/cli.js',
   'dist/compat/cucumber-html-reporter.cjs',
@@ -226,8 +226,11 @@ describe('build parity fixture', () => {
     // bug-fix pass) implementation measured 492539 B cli (headroom 461 B) and
     // 418726 B index (headroom 274 B) after reuse/compaction; the review fixer
     // final measured sizes are 492611 B cli (headroom 389 B) and 418798 B index
-    // (headroom 202 B), within those ceilings (no ceiling change needed); compat
-    // stayed 18,696/300 B and S20 re-baselines
+    // (headroom 202 B), within those ceilings (no ceiling change needed); the
+    // post-S26 CI fix (issue #38) added shared .triageCounts wrapping (+23 B
+    // REPORT_CSS), measuring 492634 B cli (headroom 366 B) and 418821 B index
+    // (headroom 179 B), still within the same ceilings; compat stayed
+    // 18,696/300 B and S20 re-baselines
     // final 0.9.0 sizes. Compat bundles stay at 18715/306 B and any future
     // entries keep the +2% rule. S20 re-baselines
     // final sizes.

@@ -1421,7 +1421,13 @@ asks or a locale needs them:
   (19/6 B); no bundle or compat ceiling was changed. `REPORT_CSS` 45,956 B and
   `BASELINE_SCRIPT` 3,133 B stayed unchanged; the existing `client.searchNote`
   copy was pluralized in en/de (no new key, 21 `client.*` keys stay) and
-  catalogs regenerated. The 17,500 B client cap and compat ceilings still
+  catalogs regenerated. The post-S26 CI overflow fix (2026-12-23, issue #38)
+  adds `overflow-wrap:anywhere` to shared `.triageCounts` (`REPORT_CSS`
+  45,979 B, +23 B, SHA-256 `b60c10f8…`), with measured bundles `dist/cli.js`
+  492,634/493,000 B (366 B headroom) and `dist/index.js` 418,821/419,000 B
+  (179 B headroom), compat 18,696/300 B under unchanged 18,715/306 B ceilings,
+  `CLIENT_SCRIPT` 16,999 B and `BASELINE_SCRIPT` 3,133 B unchanged; no ceiling
+  changed and report/parity/golden pins were re-pinned. The 17,500 B client cap and compat ceilings still
   stop/report options for an explicit user decision if exceeded. Recorded
   lead budget decision under user autonomy (2026-12-22, with the fresh
   2026-12-22 public-safe market comparison: no peer matching or exceeding

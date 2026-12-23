@@ -3302,9 +3302,16 @@ SEC; PCA when bundle/CSS change is material or headroom is tight.
   `dist/index.js` 418,798/419,000 B (202 B), compat 18,696/300 B unchanged
   under 18,715/306 B ceilings (no bundle ceiling changed; S20 re-baselines
   final 0.9.0 sizes); `REPORT_CSS` 45,956 B and `BASELINE_SCRIPT` 3,133 B
-  unchanged; parity report hash `a45bb067…` and declaration manifest
-  `aa9bcc03…` unchanged; help/capabilities/summary/CI/email/history/manifest/
-  version pins unchanged. Host rows 1–5 passed on the built fixer CLI with the
+  unchanged at S26 `31f10ac`; parity report hash `a45bb067…` and declaration manifest
+  `aa9bcc03…` unchanged at S26 `31f10ac`; help/capabilities/summary/CI/email/history/manifest/
+  version pins unchanged. Post-S26 CI overflow fix (2026-12-23, issue #38):
+  `.triageCounts` gets `overflow-wrap:anywhere` in shared `REPORT_CSS` (+23 B =
+  45,979 B, SHA-256 `b60c10f8…`), cli 492,634/493,000 B (366 B), index
+  418,821/419,000 B (179 B), compat/client/`BASELINE_SCRIPT`/ceilings unchanged;
+  parity report `085d73cd…`, slowest plain `2c89b285…`, golden/characterization/
+  chunk/PDF/logo/third-party pins re-pinned; full check non-S27 3,981 passed/63
+  skipped, e2e 741 tests 721 passed/20 skipped across all engines, package:check
+  100 entries; see `s26-evidence.md`. Host rows 1–5 passed on the built fixer CLI with the
   reused pinned 0.8.0 inputs (built CLI, not a packed tarball; host suites,
   Maven and Docker not rerun; full packed matrix S20): 69 outputs compared, 50
   byte-identical and 19 non-static HTML reports differing only by the intended

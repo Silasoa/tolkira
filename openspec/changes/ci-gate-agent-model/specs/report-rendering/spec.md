@@ -578,19 +578,19 @@ While any shared client filter state is active (non-empty normalized query, tag 
 
 ### Requirement: Preserve S26 static bytes and update client pins
 
-S26 fixes SHALL stay client-first: static markup/static report bytes, summary, CI, email, history, manifest, capabilities, help and version stay unchanged; no new catalog key (existing `client.searchNote` en/de copy/description updated, catalogs regenerated); no new script; `REPORT_CSS` unchanged. `CLIENT_SCRIPT` changes intentionally, stays under the 17,500 B cap, and pins are re-pinned once; ceilings follow the 2026-12-22 lead decision.
+S26 fixes SHALL stay client-first: static markup, summary, CI, email, history, manifest, capabilities, help and version stay unchanged; no new catalog key (existing `client.searchNote` copy/description updated, catalogs regenerated) or script; `REPORT_CSS` is unchanged at S26 commits (post-S26 CI fix #38 adds +23 B `.triageCounts` wrap and re-pins report bytes; see `s26-evidence.md`). `CLIENT_SCRIPT` stays under 17,500 B; pins are re-pinned once; ceilings follow the 2026-12-22 lead decision.
 
 #### Scenario: Static markup and non-client bytes stay identical
 
 - **WHEN** S26 is implemented
-- **THEN** `renderIncident(..., staticMode=true)`, static/no-JS report bytes (with `REPORT_CSS` unchanged; any unavoidable CSS change is justified and intentionally re-pinned), summary, CI, email, history, manifest, capabilities, help and version bytes stay unchanged, and no new catalog key is added (21 `client.*` keys stay; the existing `client.searchNote` plural copy/description is updated in en/de and catalogs regenerated)
+- **THEN** `renderIncident(..., staticMode=true)`, static/no-JS report bytes (with `REPORT_CSS` unchanged at S26 implementation; the post-S26 CI fix adds +23 B `.triageCounts` wrapping noted above and re-pins it intentionally), summary, CI, email, history, manifest, capabilities, help and version bytes stay unchanged, and no new catalog key is added (21 `client.*` keys stay; the existing `client.searchNote` plural copy/description is updated in en/de and catalogs regenerated)
 - **AND** no new script file is added and `BASELINE_SCRIPT` stays unchanged
 
 #### Scenario: Intentional client-script and golden pins
 
 - **WHEN** `CLIENT_SCRIPT` is rebuilt with `npm run assets`
 - **THEN** default non-static report/client-script/hash/golden/parity/display-URI/chunk/S14 pins are intentionally re-pinned once as the third default report byte change in 0.9.0
-- **AND** `CLIENT_SCRIPT` stays under 17,500 B (S26 final review fix 16,999 B, 501 B headroom, +4 B over the 16,995 B implementation, +395 B over S25; pre-S26 post-S19 baseline 16,604/17,000 B, 396 B headroom; the post-S18 491,892/418,079 B bundle sizes are historical), with measured cli/index/compat sizes recorded against the current ceilings (S15, S16, S17 then S18 interleaved after S25; pre-S26 post-S19 baseline `dist/cli.js` 492,132/493,000 B, 868 B; `dist/index.js` 418,319/419,000 B, 681 B; S26 final `dist/cli.js` 492,611/493,000 B, 389 B; `dist/index.js` 418,798/419,000 B, 202 B; compat 18,696/18,715 B and 300/306 B, 19/6 B; no bundle or compat ceiling was changed in S26)
+- **AND** `CLIENT_SCRIPT` stays under 17,500 B (S26 final review fix 16,999 B, 501 B headroom, +4 B over the 16,995 B implementation, +395 B over S25; pre-S26 post-S19 baseline 16,604/17,000 B, 396 B headroom; the post-S18 491,892/418,079 B bundle sizes are historical), with measured cli/index/compat sizes recorded against the current ceilings (S15, S16, S17 then S18 interleaved after S25; pre-S26 post-S19 baseline `dist/cli.js` 492,132/493,000 B, 868 B; `dist/index.js` 418,319/419,000 B, 681 B; S26 final `dist/cli.js` 492,611/493,000 B, 389 B; `dist/index.js` 418,798/419,000 B, 202 B; post-S26 CI fix `dist/cli.js` 492,634/493,000 B, 366 B; `dist/index.js` 418,821/419,000 B, 179 B; `REPORT_CSS` 45,979 B; compat 18,696/18,715 B and 300/306 B, 19/6 B; no bundle or compat ceiling was changed in S26 or the CI fix)
 
 #### Scenario: Budget overrun stops or follows recorded lead decision
 

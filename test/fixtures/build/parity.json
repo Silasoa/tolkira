@@ -301,6 +301,6 @@
   "report": {
     "fixture": "test/fixtures/legacy/happy.json",
     "title": "Characterization",
-    "sha256": "a45bb067380e5124e4b45352690f23095d2077988f8e65af2bda627a1cb653bf"
+    "sha256": "085d73cd9ad384bcbd0d580af205584fcb41c5fec5e4e3d26fbf194932d1139d"
   }
 }

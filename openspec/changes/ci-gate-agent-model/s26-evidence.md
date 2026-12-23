@@ -15,7 +15,100 @@ implementation reviews PASS: SCR, CR, SEC, UXR and PCA initial PASS with
 residuals fixed; ILA, STR and DAR round-1 FAIL blockers fixed by `f1a39f4`;
 ILA, STR and DAR re-review PASS on `f1a39f4`; DAR re-review PASS after
 `31f10ac`; CR re-review PASS. Task 27.2 is complete; CI evidence and residuals
-are recorded below.
+are recorded below. The follow-up post-S26 CI overflow fix (2026-12-23, issue
+#38) is recorded in its own section below and supersedes the current CSS,
+bundle-size and pin values; the S26 review-scope statements remain historical
+for commits through `31f10ac`.
+
+## Post-S26 CI fix (2026-12-23, issue #38)
+
+The main-branch CI red on Linux Chromium (`test/e2e/slowest.spec.ts:235`,
+German slowest panel at 320 px + 200% text; `ol.triageList` scrollWidth -
+clientWidth = 15, expected <= 1) was root-caused as follows: at 320 px, Linux
+15 px scrollbar gutter, 32 px root font, `.shell` 1rem padding (64 px) and
+`.triage` 1.25rem padding + 1 px borders (82 px) leave 159 px for
+`.triageList`. The status word `Fehlgeschlagen` (22 px at 0.6875rem * 2) is
+about 174 px wide in Linux DejaVu Sans; `.triageCounts` had no `overflow-wrap`
+(or break opportunity), so the word overflowed the list by 15 px. Windows
+Segoe UI measured ~157 px, which is why the local Windows gate passed; forcing
+wider status glyph spacing reproduced list overflow (17 px) and the fix
+removed it, including with long unbroken label/feature/source/status text.
+
+The fix is CSS-only and minimal: `.triageCounts` in `src/render/report.css`
+now has `overflow-wrap: anywhere` (regenerated into `src/render/styles.ts` by
+`npm run assets`). Existing `.triageFeature` (labels + `.triageMore` feature),
+`.triageScenarios a`, `.triageReason` and `.scenarioSource` rules already
+wrapped anywhere, and `.triageItem` already had `min-width: 0`; the status
+span inherits wrapping from `.triageCounts`/its row container. No server
+markup, client script, catalog, `BASELINE_CSS`/`BASELINE_SCRIPT` or compat
+files changed. A unit CSS assertion was added to `test/slowest-s14.test.ts`;
+no test was weakened, deleted or skipped.
+
+Measured assets after the fix (`npm run build`):
+
+| Artifact | Post-fix | Cap/ceiling | Headroom | Delta from S26 final |
+| --- | ---: | ---: | ---: | ---: |
+| `CLIENT_SCRIPT` | 16,999 B | 17,500 B | 501 B | unchanged (`a93999cb…`) |
+| `dist/cli.js` | 492,634 B | 493,000 B | 366 B | +23 B |
+| `dist/index.js` | 418,821 B | 419,000 B | 179 B | +23 B |
+| compat ESM/CJS | 18,696/300 B | 18,715/306 B | 19/6 B | unchanged |
+| `REPORT_CSS` | 45,979 B | n/a | n/a | +23 B from 45,956 B |
+| `BASELINE_CSS` / `BASELINE_SCRIPT` | 1,350 / 3,133 B | 6,000 / 6,000 B | n/a | unchanged |
+
+No ceiling changed. Updated hashes/pins:
+
+- `REPORT_CSS` SHA-256 `b60c10f80108452d4cb82be5a4435824353cc5ac0ea4d7e6da73923eb2b446e5`
+  (`CLIENT_SCRIPT` `a93999cb…` and `BASELINE_CSS`/`BASELINE_SCRIPT` hashes
+  unchanged).
+- Parity declaration manifest `aa9bcc03…` and public declaration hashes
+  unchanged; parity report (legacy happy Characterization) SHA-256
+  `085d73cd9ad384bcbd0d580af205584fcb41c5fec5e4e3d26fbf194932d1139d`
+  (also `display-uri-hardening-s9` prefix `085d73cd`).
+- Characterization 9 fixture hashes: `d6eee6ba…`, `776c076d…`, `1a0fdc48…`,
+  `310be963…`, `085d73cd…`, `623ed6a6…`, `030eb4c4…`, `6f0f5527…`,
+  `d413fef8…`; trends `074f8515…`.
+- Chunk matrix 10 hashes (static and non-static): `69ab48cf…`, `66e1a7dc…`,
+  `1cfe5e64…`, `dee4d965…`, `bf40f463…`, `7326a9f0…`, `c888d2d4…`,
+  `c30ee403…`, `94c63199…`, `d918ddba…`.
+- Goldens `test/fixtures/render-golden/minimal.html` and
+  `attachments-presentation.html` re-pinned; slowest plain report
+  (`slowest-s14`/`slowest-cli-s14`) `2c89b285…`; logo `a33d284b…`;
+  third-party static `e86cee2d…`; PDF default S17 `7796c5f7…`, S18
+  `6886905f…`; `test/fixtures/build/parity.json` regenerated with
+  `scripts/update-build-parity.mjs`.
+
+Verification (post-fix):
+
+- `npm run check`: i18n check, assets, typecheck, lint, knip, format check and
+  build passed. Coverage tests outside the untouched pre-existing red S27
+  suite: **189/189 files, 3,981 passed, 63 skipped (4,044 tests)**, coverage
+  96.5% statements / 91.77% branches / 97.34% functions / 97.56% lines. The
+  only failure in the full `npm run check` invocation is the untouched S27
+  contract suite (`test/visual-gallery-s27.test.ts`: 21 tests, 19 failed / 2
+  passed because `scripts/visual-gallery.mjs` does not exist; pre-existing red
+  on HEAD `9a1630a`, S27 files not touched).
+- `npm run test:e2e`: **741 tests, 721 passed, 20 skipped, 0 failed** across
+  Chromium, Firefox and WebKit; `slowest.spec.ts` 30/30 (10 per engine)
+  including the previously failing line 235 test.
+- `npm run package:check`: packed tarball 100 entries; publint/attw/package
+  smoke green.
+- `npm run hygiene`: ok; `openspec validate ci-gate-agent-model --strict`:
+  valid; `npm audit --audit-level=high`: 0 vulnerabilities.
+
+Host rows: regenerated 70 host content outputs from the existing
+`%TEMP%\tolkira-0.8.0-host-row1` through `row5` inputs with the post-fix built
+`dist/cli.js` and compat shim into `%TEMP%\tolkira-s26-ci-fix-hosts` (outputs
+not committed) and compared them with the verified S26 review-fix outputs in
+`%TEMP%\tolkira-s26-fixer-hosts`: 39 outputs byte-identical (all summaries, CI
+Markdown, row 1 shim sidecar and baseline JSON) and 31 HTML reports differed
+by exactly +23 B each (only the shared `REPORT_CSS` addition and updated
+embedded report-size digits; 0 unexpected diffs). Baseline HTML sizes grew by
+23 B: row 1 105,447 B, row 2 86,659 B, row 3 297,607 B, row 4 300,054 B,
+row 5 109,579 B; row 1 `--slowest 3` 100,859 -> 100,882 B. Host suites, Maven
+and Docker were not re-invoked; built CLI used, not a packed tarball (full
+packed matrix remains S20); Chromium host browser smoke was not re-run for the
+new outputs (fixture e2e covers all three engines; the S26 smoke results
+below are historical for the pre-fix CSS).
 
 ## Implemented behavior
 
@@ -83,7 +176,9 @@ are recorded below.
   it. `?change=` alone leaves it visible, combined with an active shared filter
   it hides, static/no-JS/unfiltered print stays visible; `BASELINE_SCRIPT` is
   unchanged and independent baseline awareness remains excluded.
-- **Scope kept.** No server markup, CSS (`REPORT_CSS` 45,956 B),
+- **Scope kept (S26 commits through `31f10ac`; superseded for CSS bytes by
+  the post-S26 CI fix above).** No server markup, CSS (`REPORT_CSS` 45,956 B
+  at `31f10ac`; 45,979 B after the post-S26 CI fix),
   `BASELINE_SCRIPT` (3,133 B) or new script file changes. The catalog key set
   stays at 21 `client.*` keys (only the existing `client.searchNote` plural
   copy/description changed; catalogs regenerated). Removing the now-unused
@@ -108,10 +203,12 @@ skipped or weakened.
 
 ## Budget, sizes, hashes and pins
 
-Final measured sizes (after the final build; the client cap was raised stepwise
-from 17,000 B to 17,500 B for the review fix under the recorded 2026-12-22
-user-autonomy budget decision and fresh public-safe market comparison, while
-bundle and compat ceilings stayed unchanged):
+S26 final measured sizes at `31f10ac`, before the post-S26 CI fix (the
+post-S26 CI fix table above gives current values: `REPORT_CSS` 45,979 B,
+`dist/cli.js` 492,634 B, `dist/index.js` 418,821 B; the client cap was raised
+stepwise from 17,000 B to 17,500 B for the review fix under the recorded
+2026-12-22 user-autonomy budget decision and fresh public-safe market
+comparison, while bundle and compat ceilings stayed unchanged):
 
 | Artifact | Final | Cap/ceiling | Headroom | Pre-S26 baseline (post-S19) | Delta |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -133,22 +230,25 @@ sets `MAX_BYTES = 17_500`; the deliberate `< 17_500` pins in
 `test/render-baseline-filter.test.ts` and `test/render-print.test.ts`, the
 specs, DESIGN/ARCHITECTURE/BACKLOG, design/tasks/proposal, parity script/comment
 and evidence record the measured values. No bundle or compat ceiling was
-changed; `REPORT_CSS` 45,956 B and `BASELINE_SCRIPT` 3,133 B stayed unchanged.
+changed; `REPORT_CSS` 45,956 B and `BASELINE_SCRIPT` 3,133 B stayed unchanged
+at `31f10ac` (the post-S26 CI fix adds 23 B to `REPORT_CSS`; see above).
 
 Final hashes:
 
 - `CLIENT_SCRIPT` SHA-256 `a93999cb796674f9c26ee0dd01d15625c7b327f9e7bb82134937c8c7d243dfbc`
 - `BASELINE_SCRIPT` SHA-256 `d61082e09aa2a49c19b6eedc9b3e0d61666901331c468b5038e777aab5359b18` (unchanged)
-- `REPORT_CSS` SHA-256 `a36e72d517b1b137f976101cd407ee66863a1d2125175cb73e96f42b9c006b97` (unchanged)
+- `REPORT_CSS` SHA-256 `a36e72d517b1b137f976101cd407ee66863a1d2125175cb73e96f42b9c006b97`
+  (at `31f10ac`; superseded by `b60c10f8…` in the post-S26 CI fix)
 - Parity declaration manifest SHA-256 `aa9bcc0372223f752da68da3720c5c2aa7bccd4ca8c781f4cf17d4cf2227964c` (unchanged)
 - Parity report (legacy happy Characterization) SHA-256 `a45bb067380e5124e4b45352690f23095d2077988f8e65af2bda627a1cb653bf`
+  (at `31f10ac`; superseded by `085d73cd…` in the post-S26 CI fix)
 - Public declaration hashes unchanged (`dist/index.d.ts` `1a222efa…`, compat
   `.d.ts` `cfc76693…`, `.d.cts` `eaf9f492…`)
 
-Intentional S26 pins (updated once for implementation and final values re-pinned
-for the review-fix catalog/script change; static bytes/CSS/summary/CI/email/
-history/manifest/capabilities/help/version pins stayed unchanged):
-characterization 9 fixture hashes (`f87c5785…`, `ff42b5d0…`, `de10084f…`,
+Intentional S26 pins at `31f10ac` (the post-S26 CI fix re-pins the shared
+`REPORT_CSS`-affected set listed in the section above; static bytes and
+CSS-free summary/CI/email/history/manifest/capabilities/help/version pins stay
+unchanged): characterization 9 fixture hashes (`f87c5785…`, `ff42b5d0…`, `de10084f…`,
 `8adcfd9b…`, `a45bb067…`, `48e6d365…`, `18b2bbff…`, `dea5aa81…`, `e2b11eb7…`)
 and trends `84945db5…`; golden `minimal.html` and
 `attachments-presentation.html`; `render-incident-html` client hash `a93999cb…`;
@@ -198,8 +298,9 @@ entries for `report-client.ts`, inline directives enforced).
   success.
 - The e2e failure on `3caf08c`/`31f10ac` is the same pre-existing CI-only
   Chromium failure observed on the pre-S26 S25 implementation `9c566a0` (CI
-  `51150388015`); it did not occur in the local Windows gate. Post-docs CI run
-  coordinator-updated if pending.
+  `51150388015`); it did not occur in the local Windows gate. It is fixed by
+  the post-S26 CI fix section above. Post-docs CI run coordinator-updated if
+  pending.
 
 ## Host report-shell rows 1-5 and UXR/ILA smoke
 
@@ -216,11 +317,14 @@ non-static HTML reports differed only by the intended review-fix changes
 plural message copy, not its catalog description, is in the embedded JSON
 block, +33 B en/+35 B de; total +37 B en/+39 B de including CSP hash and
 report-size digits); 0 unexpected diffs. All baseline summary/HTML/CSP checks
-passed; static reports remained byte-identical; non-static baseline HTML sizes row 1 105,424 B (SHA-256
+passed; static reports remained byte-identical at that check; non-static baseline
+HTML sizes at the S26 review fix (historical; the post-S26 CI fix adds +23 B
+`REPORT_CSS` to every HTML report) row 1 105,424 B (SHA-256
 `dd05c503…`), row 2 86,636 B (`4f9c93d8…`), row 3 297,584 B (`28e235a7…`),
 row 4 300,031 B (`0a8ff71c…`), row 5 109,556 B (`41a1b35f…`);
-`REPORT_CSS`/`BASELINE_SCRIPT`/static bytes unchanged. The row 1 `--slowest 3`
-host report was regenerated with the fixer CLI (100,859 B).
+`REPORT_CSS`/`BASELINE_SCRIPT`/static bytes were unchanged at that check. The
+row 1 `--slowest 3` host report was regenerated with the S26 fixer CLI
+(100,859 B; post-fix 100,882 B).
 
 Chromium UXR/ILA browser smoke on the built host outputs
 (`%TEMP%\tolkira-s26-fixer-hosts\browser-smoke.json`): row 1 story, row 1
