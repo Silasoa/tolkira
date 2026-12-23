@@ -221,6 +221,12 @@ export function findPreviousRun(options: {
   current: Pick<RunManifest, 'runDir' | 'engine' | 'os' | 'platform'>;
 }): Promise<RunManifest | null>;
 
+/**
+ * Reads and strictly validates `<runDir>/manifest.json`. Rejects malformed
+ * manifests and capture paths that escape the run directory.
+ */
+export function readRunManifest(runDir: string): Promise<RunManifest>;
+
 export function validateComparePair(
   current: Pick<RunManifest, 'engine' | 'os' | 'platform' | 'sha' | 'runDir'>,
   previous: Pick<RunManifest, 'engine' | 'os' | 'platform' | 'sha' | 'runDir'>,

@@ -7,9 +7,10 @@ visual gallery / visual history dev tooling. Red commit:
 Implementation commit: `feat(s27): add lightweight visual gallery tooling
 (#38)`. No release, tag, stage, publish or archive was performed.
 
-Status: implementation complete and gates green; **reviews pending** (SCR, CR,
-DAR, STR, SEC, PSA; PCA advisory). Task 28.2 remains open until the review set
-passes; this record does not claim PASS.
+Status: implementation complete. Review round 1: SCR, DAR, STR, PSA and PCA
+(advisory) PASS; SEC and CR FAIL on manifest/path handling. Round 1 fixer
+addressed the SEC/CR blockers (see below); **re-reviews pending**. Task 28.2
+remains open until re-reviews pass; this record does not claim a final PASS.
 
 ## Implemented behavior
 
@@ -20,7 +21,7 @@ passes; this record does not claim PASS.
   `formatLocalDate`, `normalizeSha7`, `baseRunDirName`, `nextRunDirName`,
   `allocateRunDirectory`, `buildManifest`, `readLatestPointer`,
   `writeLatestPointer`, `finalizeGalleryRun`, `selectPreviousRun`,
-  `findPreviousRun`, `validateComparePair`, `summarizeDiff`,
+  `findPreviousRun`, `readRunManifest`, `validateComparePair`, `summarizeDiff`,
   `parseGalleryArgs`, `assertBuiltCli`, `renderGalleryHtml`). The main runs
   only when `import.meta.url` matches the invoked script; importing it in
   Vitest loads only Node built-ins and never starts Chromium/Playwright.
@@ -126,8 +127,8 @@ directory, PNGs and manifest remained intact. `latest.json` moved to the `-2`
 run. Gallery selected previous `.tmp/visual-history/2026-12-23-26c2a3b`
 and emitted 17 relative previous capture links (`../2026-12-23-26c2a3b/
 captures/<id>.png`). `diff.json` had `schemaVersion: 1`, latest run `-2`,
-previous run base, 17 captures all `unchanged` (deterministic screenshots),
-and no `diffs/` directory because no pixels changed.
+previous run base, 17 captures all `unchanged` in that smoke run, and no
+`diffs/` directory because no pixels changed.
 
 ### Changed-capture diff check (ignored scratch previous)
 
@@ -197,22 +198,92 @@ Before commit `git status --short` listed only intended S27 edits/new files
   gallery is not invoked by `npm run check`, `npm test`, `npm run test:e2e`,
   CI, or pretest hooks.
 
+## Review round 1 fixer (SEC/CR blockers)
+
+Scope: fix SEC and CR blockers on manifest validation and capture path handling
+(SCR, DAR, STR, PSA and PCA advisory were already PASS). Commit:
+`fix(s27): harden visual gallery manifest and path handling (#38)`.
+
+- Strict manifest schema validation in `scripts/visual-gallery.mjs`
+  (`isRunManifest`, report/capture/action/hash validators): requires
+  `schemaVersion === 1`, valid SHA/SHA-7, branch/dirty/tag, calendar `date`,
+  parseable finite `createdAt`, safe single-segment `runName`/`runBase`,
+  `runDir === ".tmp/visual-history/<runName>"`, engine/OS/platform/node/
+  Playwright/matrix facts, and strict report/capture items (category, args,
+  input/output hashes/bytes/paths, viewport, state, colorScheme, media,
+  actions, repro, PNG path/hash/bytes).
+- Capture `png` paths must be a single safe basename under `captures/`
+  (`captures/<safe>.png`); absolute paths, backslashes, `..` traversal, wrong
+  prefixes, non-PNG names and control characters are rejected. `runName`
+  traversal and `runDir`/`runName` mismatches are rejected.
+- Physical containment before reads (`resolveContainedFile`,
+  `assertCapturesContained`): manifest/capture paths resolve lexically under
+  the run directory and `realpath(target)` must stay inside `realpath(runDir)`,
+  blocking symlink/junction escapes. History-scanned manifests skip invalid or
+  escaping runs silently; explicit `--compare` validates through exported
+  `readRunManifest` before run allocation (clear `invalid manifest.json` error,
+  exit 1, no partial run or pointer change). Compare reads both current and
+  previous PNGs through the contained resolver.
+- `selectPreviousRun` filters schema-invalid entries, requires finite
+  `createdAt` timestamps, and breaks equal-time ties deterministically by
+  `runName`. `findPreviousRun` requires the scanned directory name to match
+  `manifest.runName`, so relative gallery links point at the actual run
+  directory. `renderGalleryHtml` drops invalid previous manifests, guards
+  latest/previous/diff image sources, and degrades malformed previous data
+  instead of throwing.
+- `scripts/visual-gallery.d.mts` declares the new `readRunManifest` export
+  (used by tests; no other exports/contract shapes changed).
+- Tests added to `test/visual-gallery-s27.test.ts` (7 new tests; suite now
+  **28 tests: 21 existing + 7 new**):
+  malformed history manifests skipped (invalid dates, `captures: [null]`,
+  `reports: [{}]`, missing schemaVersion/matrix) with `findPreviousRun`
+  picking the valid newer run; `selectPreviousRun` invalid-entry/finite-date
+  filtering and deterministic tie-breaking; capture PNG path traversal/prefix/
+  backslash/control cases rejected and skipped; symlink capture escape
+  rejected (host-denied symlink creation skips gracefully on Windows here;
+  Linux CI covers); `runName` traversal and `runDir` mismatch rejected;
+  gallery never emits escaping image links and degrades malformed previous
+  data; explicit `--compare` malformed/traversal manifest exits 1 before
+  creating a run (history unchanged).
+- Docs `docs/agents/visual-history.md`: added explicit `baseline-fixed` state,
+  manual pruning note for growing `.tmp/visual-history` (not auto-pruned; old
+  runs safe to delete), baseline manifest-source-hash vs discarded temp report
+  note, compare manifest/path validation note, and same-host antialiasing
+  drift report-only note.
+- Fixer validation run on the Windows dev host:
+  `npx vitest run test/visual-gallery-s27.test.ts` — **27 passed, 1 skipped**
+  (28 total; symlink test skipped because host denied symlink creation with
+  EPERM); `npx tsc --noEmit` — pass; targeted
+  `npx oxlint --type-aware --max-warnings=0` on changed S27 files — pass;
+  targeted `npx oxfmt --check` on changed files — pass; `npm run hygiene` —
+  pass; `openspec validate ci-gate-agent-model --strict` — valid. No
+  `npm run build`, full `npm run check`, package check or e2e run was started
+  by the fixer to avoid clobbering the concurrent CSS fixer's working tree;
+  those remain for the coordinator's final gate.
+
 ## Residuals and review status
 
-- Review set pending: SCR, CR, DAR, STR, SEC, PSA; PCA advisory. Task 28.2
-  stays open with a note; no PASS is claimed here.
+- Review round 1: SCR, DAR, STR, PSA and PCA (advisory) PASS; SEC and CR FAIL
+  (fixed above). Re-reviews pending. Task 28.2 stays open with a note; no final
+  PASS is claimed here.
 - S27 is intentionally local-only dev tooling. `--compare` requires matching
   engine/OS/platform; cross-engine comparisons are rejected by design. Diff
   output is report-only with no pass/fail threshold.
-- Matrix screenshots are deterministic on the same host/browser; the second
-  smoke run produced 17/17 unchanged captures against the first. Different
-  hosts/browser versions may still rasterize differently, which is why
-  comparison is same-engine/OS/platform only.
+- Same-host repeat runs are usually unchanged (the second smoke run produced
+  17/17 unchanged captures against the first), but screenshots are not
+  guaranteed byte-identical: SCR observed same-host Chromium subpixel-AA
+  flutter on lightbox close. Diffs surface such changes as report data, never
+  as a gate; different hosts/browser versions may rasterize differently, which
+  is why comparison is same-engine/OS/platform only.
 - The baseline pair is derived deterministically at runtime from two tracked
-  legacy fixtures rather than adding new tracked fixtures; only input source
-  hashes appear in the manifest. Temp derived HTML/JSON are cleaned from OS
-  temp after capture.
+  legacy fixtures rather than adding new tracked fixtures; manifest inputs
+  hash the tracked source fixtures, while derived temp JSON/HTML inputs and
+  the rendered report output path refer to discarded OS temp files cleaned
+  after capture.
 - Browser failure paths beyond the bounded smoke (for example mid-capture
   Playwright crashes) rely on the run-directory cleanup and previous-pointer
   intactness covered by the pure finalize/allocation tests; no CI gate was
   added.
+- Windows dev-host test run skipped only the symlink capture test because
+  symlink creation was denied; the same test runs on Linux CI where symlinks
+  are available.

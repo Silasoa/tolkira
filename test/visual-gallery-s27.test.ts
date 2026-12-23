@@ -6,6 +6,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import os from 'node:os';
@@ -243,6 +244,30 @@ function writeManifestDir(historyRoot: string, entry: RunManifest): void {
     `${JSON.stringify(entry, null, 2)}\n`,
     'utf8',
   );
+}
+
+function writeRawManifest(
+  parentDir: string,
+  dirName: string,
+  value: unknown,
+): string {
+  const dir = path.join(parentDir, dirName);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    path.join(dir, 'manifest.json'),
+    `${JSON.stringify(value, null, 2)}\n`,
+    'utf8',
+  );
+  return dir;
+}
+
+function namedManifest(name: string, overrides: Partial<RunManifest> = {}) {
+  return manifest({
+    runDir: `.tmp/visual-history/${name}`,
+    runName: name,
+    runBase: name,
+    ...overrides,
+  });
 }
 
 describe('S27 config and workflow pins', () => {
@@ -1449,4 +1474,315 @@ describe('S27 CLI contract', () => {
     },
     TEST_TIMEOUT_MS,
   );
+});
+
+describe('S27 manifest validation and path containment', () => {
+  it('skips malformed history manifests and picks the valid newer run', async () => {
+    const gallery = await loadGallery();
+    const historyRoot = path.join(
+      tempDir('malformed-history'),
+      '.tmp',
+      'visual-history',
+    );
+    mkdirSync(historyRoot, { recursive: true });
+    const current = namedManifest(`2026-12-23-${SHA7}-4`, {
+      runSuffix: '-4',
+      createdAt: '2026-12-23T12:00:00.000Z',
+    });
+    const older = namedManifest(`2026-12-22-${SHA7}`, {
+      createdAt: '2026-12-22T10:00:00.000Z',
+    });
+    const newer = namedManifest(`2026-12-23-${SHA7}`, {
+      createdAt: '2026-12-23T09:00:00.000Z',
+    });
+    writeManifestDir(historyRoot, older);
+    writeManifestDir(historyRoot, newer);
+
+    writeRawManifest(
+      historyRoot,
+      '2026-12-23-baddate',
+      namedManifest('2026-12-23-baddate', { createdAt: 'not-a-date' }),
+    );
+    writeRawManifest(historyRoot, '2026-12-23-nullcap', {
+      ...namedManifest('2026-12-23-nullcap', {
+        createdAt: '2026-12-23T10:10:00.000Z',
+      }),
+      captures: [null],
+    });
+    writeRawManifest(historyRoot, '2026-12-23-badrep', {
+      ...namedManifest('2026-12-23-badrep', {
+        createdAt: '2026-12-23T10:20:00.000Z',
+      }),
+      reports: [{}],
+    });
+    const noSchema = namedManifest('2026-12-23-noschema', {
+      createdAt: '2026-12-23T10:30:00.000Z',
+    });
+    delete (noSchema as Partial<RunManifest>).schemaVersion;
+    writeRawManifest(historyRoot, '2026-12-23-noschema', noSchema);
+    const missingField = namedManifest('2026-12-23-missing', {
+      createdAt: '2026-12-23T10:40:00.000Z',
+    }) as unknown as Record<string, unknown>;
+    delete missingField.matrix;
+    writeRawManifest(historyRoot, '2026-12-23-missing', missingField);
+
+    expect(await gallery.findPreviousRun({ historyRoot, current })).toEqual(
+      newer,
+    );
+  });
+
+  it('selectPreviousRun skips invalid entries and dates with deterministic ties', async () => {
+    const gallery = await loadGallery();
+    const current = namedManifest(`2026-12-23-${SHA7}-3`, {
+      createdAt: '2026-12-23T12:00:00.000Z',
+    });
+    const valid = namedManifest(`2026-12-23-${SHA7}`, {
+      createdAt: '2026-12-23T09:00:00.000Z',
+    });
+    const older = namedManifest(`2026-12-22-${SHA7}`, {
+      createdAt: '2026-12-22T09:00:00.000Z',
+    });
+    const invalidDate = namedManifest('2026-12-23-aaaaaaa', {
+      createdAt: 'not-a-date',
+    });
+    const malformedNewest = {
+      ...namedManifest('2026-12-23-bbbbbbb', {
+        createdAt: '2026-12-23T11:59:00.000Z',
+      }),
+      captures: [null],
+    } as unknown as RunManifest;
+
+    expect(
+      gallery.selectPreviousRun({
+        runs: [invalidDate, malformedNewest, valid, older],
+        current,
+      }),
+    ).toEqual(valid);
+
+    const tieA = namedManifest('2026-12-23-ccccccc', {
+      createdAt: '2026-12-23T10:00:00.000Z',
+    });
+    const tieB = namedManifest('2026-12-23-ddddddd', {
+      createdAt: '2026-12-23T10:00:00.000Z',
+    });
+    const first = gallery.selectPreviousRun({ runs: [tieA, tieB], current });
+    const second = gallery.selectPreviousRun({ runs: [tieB, tieA], current });
+    expect(first).toEqual(second);
+    expect(first?.runName).toBe(tieB.runName);
+  });
+
+  it('rejects and skips capture png paths that escape captures/', async () => {
+    const gallery = await loadGallery();
+    const root = tempDir('png-traversal');
+    const historyRoot = path.join(root, '.tmp', 'visual-history');
+    mkdirSync(historyRoot, { recursive: true });
+    const current = namedManifest(`2026-12-23-${SHA7}-2`, {
+      createdAt: '2026-12-23T12:00:00.000Z',
+    });
+    const valid = namedManifest(`2026-12-22-${SHA7}`, {
+      createdAt: '2026-12-22T09:00:00.000Z',
+    });
+    writeManifestDir(historyRoot, valid);
+
+    const badPaths = [
+      '../../outside.png',
+      '../outside.png',
+      '/abs/outside.png',
+      'C:/outside.png',
+      'other/outside.png',
+      'captures\\outside.png',
+      'captures/../outside.png',
+      'captures/sub/outside.png',
+      'captures/outside.jpg',
+      'captures/\u0000outside.png',
+    ];
+    let index = 0;
+    for (const badPng of badPaths) {
+      index += 1;
+      const name = `2026-12-23-bad${String(index).padStart(3, '0')}`;
+      const badManifest = namedManifest(name, {
+        createdAt: `2026-12-23T10:${String(index).padStart(2, '0')}:00.000Z`,
+        captures: [capture({ png: badPng })],
+      });
+      const badDir = writeRawManifest(historyRoot, name, badManifest);
+      await expect(gallery.readRunManifest(badDir), badPng).rejects.toThrow(
+        /invalid manifest/i,
+      );
+    }
+    expect(await gallery.findPreviousRun({ historyRoot, current })).toEqual(
+      valid,
+    );
+
+    const validDir = writeRawManifest(
+      root,
+      'valid-compare',
+      namedManifest(`2026-12-23-${SHA7}`),
+    );
+    expect(await gallery.readRunManifest(validDir)).toMatchObject({
+      runName: `2026-12-23-${SHA7}`,
+    });
+  });
+
+  it('rejects symlinked capture files that resolve outside the run directory', async (context) => {
+    const gallery = await loadGallery();
+    const root = tempDir('symlink-capture');
+    const outsideDir = path.join(root, 'outside');
+    mkdirSync(outsideDir, { recursive: true });
+    const outsideFile = path.join(outsideDir, 'secret.png');
+    writeFileSync(outsideFile, 'outside-bytes', 'utf8');
+    const historyRoot = path.join(root, '.tmp', 'visual-history');
+    mkdirSync(historyRoot, { recursive: true });
+    const runName = `2026-12-23-${SHA7}`;
+    const runDir = path.join(historyRoot, runName);
+    mkdirSync(path.join(runDir, 'captures'), { recursive: true });
+    writeFileSync(
+      path.join(runDir, 'manifest.json'),
+      `${JSON.stringify(namedManifest(runName), null, 2)}\n`,
+      'utf8',
+    );
+    const linkPath = path.join(runDir, 'captures', 'demo-default.png');
+    try {
+      symlinkSync(outsideFile, linkPath, 'file');
+    } catch (error) {
+      const code =
+        error && typeof error === 'object' && 'code' in error
+          ? (error as { code?: unknown }).code
+          : undefined;
+      if (code === 'EPERM' || code === 'EACCES' || code === 'ENOSYS') {
+        context.skip();
+        return;
+      }
+      throw error;
+    }
+
+    await expect(gallery.readRunManifest(runDir)).rejects.toThrow(
+      /invalid manifest|escape/i,
+    );
+    expect(
+      await gallery.findPreviousRun({
+        historyRoot,
+        current: namedManifest(`2026-12-23-${SHA7}-2`, {
+          createdAt: '2026-12-23T12:00:00.000Z',
+        }),
+      }),
+    ).toBeNull();
+  });
+
+  it('rejects runName traversal and runDir/runName mismatches', async () => {
+    const gallery = await loadGallery();
+    const root = tempDir('runname-guards');
+    const badNameDir = writeRawManifest(root, 'bad-runname', {
+      ...namedManifest(`2026-12-23-${SHA7}`),
+      runName: '../outside',
+      runDir: '.tmp/visual-history/../outside',
+    });
+    await expect(gallery.readRunManifest(badNameDir)).rejects.toThrow(
+      /invalid manifest/i,
+    );
+
+    const mismatchDir = writeRawManifest(root, 'mismatch-run', {
+      ...namedManifest(`2026-12-23-${SHA7}`),
+      runDir: '.tmp/visual-history/2026-12-23-aaaaaaaa',
+    });
+    await expect(gallery.readRunManifest(mismatchDir)).rejects.toThrow(
+      /invalid manifest/i,
+    );
+
+    const slashDir = writeRawManifest(root, 'slash-run', {
+      ...namedManifest(`2026-12-23-${SHA7}`),
+      runName: 'nested/name',
+    });
+    await expect(gallery.readRunManifest(slashDir)).rejects.toThrow(
+      /invalid manifest/i,
+    );
+
+    const historyRoot = path.join(root, '.tmp', 'visual-history');
+    mkdirSync(historyRoot, { recursive: true });
+    writeRawManifest(
+      historyRoot,
+      '2026-12-23-other',
+      namedManifest(`2026-12-23-${SHA7}`, {
+        createdAt: '2026-12-23T11:00:00.000Z',
+      }),
+    );
+    expect(
+      await gallery.findPreviousRun({
+        historyRoot,
+        current: namedManifest(`2026-12-23-${SHA7}-2`, {
+          createdAt: '2026-12-23T12:00:00.000Z',
+        }),
+      }),
+    ).toBeNull();
+  });
+
+  it('never emits escaping gallery links and degrades malformed previous data', async () => {
+    const gallery = await loadGallery();
+    const current = namedManifest(`2026-12-23-${SHA7}`, {
+      createdAt: '2026-12-23T12:00:00.000Z',
+    });
+    const unsafePrevious = {
+      ...namedManifest('2026-12-23-31f10ac'),
+      runName: '../../outside',
+      runDir: '.tmp/visual-history/../../outside',
+    } as RunManifest;
+    const maliciousCompare: CompareReport = {
+      schemaVersion: 1,
+      engine: current.engine,
+      os: current.os,
+      platform: current.platform,
+      latestRun: current.runDir,
+      previousRun: '.tmp/visual-history/../../outside',
+      captures: [
+        {
+          captureId: 'demo-default',
+          reportId: 'demo',
+          state: 'default',
+          status: 'changed',
+          summary: null,
+          diffPng: '../../outside.png',
+        },
+      ],
+    };
+    const html = gallery.renderGalleryHtml({
+      current,
+      previous: unsafePrevious,
+      compare: maliciousCompare,
+    });
+    expect(html).toContain('No previous');
+    expect(html).not.toMatch(/\b(?:src|href)="[^"]*(?:\.\.\/|[A-Za-z]:|\\\\)/);
+    expect(html).not.toContain('<img src="../../outside.png"');
+
+    const unsafeCurrent = namedManifest(`2026-12-23-${SHA7}`, {
+      captures: [capture({ png: '../../outside.png' })],
+    });
+    const unsafeCurrentHtml = gallery.renderGalleryHtml({
+      current: unsafeCurrent,
+    });
+    expect(unsafeCurrentHtml).not.toMatch(/\bsrc="[^"]*\.\.\/outside/);
+
+    const malformedPrevious = {
+      ...namedManifest('2026-12-22-aaaaaaaa'),
+      captures: [null],
+    } as unknown as RunManifest;
+    expect(() =>
+      gallery.renderGalleryHtml({ current, previous: malformedPrevious }),
+    ).not.toThrow();
+  });
+
+  it('rejects a malformed explicit --compare manifest before creating a run', () => {
+    const root = tempDir('compare-malformed');
+    const badManifest = {
+      ...namedManifest(`2026-12-23-${SHA7}`, {
+        captures: [capture({ png: '../../outside.png' })],
+      }),
+    } as Record<string, unknown>;
+    delete badManifest.schemaVersion;
+    const badDir = writeRawManifest(root, 'bad-compare', badManifest);
+    const before = historySnapshot();
+    const result = runScript(['--compare', badDir]);
+    expect(result.error).toBeUndefined();
+    expect(result.status, output(result)).toBe(1);
+    expect(output(result)).toMatch(/invalid manifest\.json/i);
+    expect(historySnapshot()).toEqual(before);
+  });
 });

@@ -9,6 +9,7 @@ import {
   mkdtemp,
   readFile,
   readdir,
+  realpath,
   rename,
   rm,
   stat,
@@ -467,18 +468,276 @@ function isLatestPointer(value) {
   ].every((key) => typeof value[key] === 'string');
 }
 
-function isRunManifest(value) {
+const SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const SAFE_PNG_BASENAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*\.png$/;
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+const REPORT_CATEGORIES = new Set([
+  'demo',
+  'empty-statuses',
+  'tag',
+  'baseline',
+  'failed-log',
+  'static',
+]);
+const VISUAL_STATES = new Set([
+  'default',
+  'failed-off',
+  'preset',
+  'search-hit',
+  'search-no-match',
+  'baseline-fixed',
+  'dark',
+  'mobile-390',
+  'mobile-320-zoom',
+  'details',
+  'lightbox',
+  'print',
+  'static',
+]);
+const COLOR_SCHEMES = new Set(['light', 'dark']);
+const MEDIA_VALUES = new Set(['screen', 'print']);
+
+function isNonEmptyString(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function hasControlOrBackslash(value) {
+  for (const character of value) {
+    const code = character.codePointAt(0) ?? 0;
+    if (
+      character === '\\' ||
+      code < 32 ||
+      code === 127 ||
+      (code >= 128 && code <= 159)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isSafeSegment(value) {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= 255 &&
+    SAFE_SEGMENT.test(value) &&
+    !value.includes('..') &&
+    !value.endsWith('.')
+  );
+}
+
+function isSafeRelativePath(value) {
+  if (
+    typeof value !== 'string' ||
+    value.length === 0 ||
+    value.length > 1024 ||
+    hasControlOrBackslash(value)
+  ) {
+    return false;
+  }
+  return value.split('/').every((segment) => isSafeSegment(segment));
+}
+
+function isSafePngPath(value, directory) {
+  if (
+    typeof value !== 'string' ||
+    value.length === 0 ||
+    value.length > 260 ||
+    hasControlOrBackslash(value)
+  ) {
+    return false;
+  }
+  const parts = value.split('/');
+  if (parts.length !== 2 || parts[0] !== directory) return false;
+  const basename = parts[1];
+  return SAFE_PNG_BASENAME.test(basename) && !basename.includes('..');
+}
+
+function isCapturePngPath(value) {
+  return isSafePngPath(value, 'captures');
+}
+
+function isDiffPngPath(value) {
+  return isSafePngPath(value, 'diffs');
+}
+
+function isValidDateOnly(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function isParseableTimestamp(value) {
+  return (
+    typeof value === 'string' &&
+    value.trim().length > 0 &&
+    Number.isFinite(Date.parse(value))
+  );
+}
+
+function isInputHash(value) {
   return (
     isObject(value) &&
-    typeof value.runDir === 'string' &&
-    typeof value.runName === 'string' &&
-    typeof value.engine === 'string' &&
-    typeof value.os === 'string' &&
-    typeof value.platform === 'string' &&
-    typeof value.createdAt === 'string' &&
-    Array.isArray(value.reports) &&
-    Array.isArray(value.captures)
+    isSafeRelativePath(value.path) &&
+    typeof value.sha256 === 'string' &&
+    SHA256_HEX.test(value.sha256) &&
+    Number.isInteger(value.bytes) &&
+    value.bytes >= 0
   );
+}
+
+function isCaptureAction(value) {
+  return (
+    isObject(value) &&
+    isNonEmptyString(value.type) &&
+    (value.selector === undefined || isNonEmptyString(value.selector)) &&
+    (value.value === undefined || isNonEmptyString(value.value))
+  );
+}
+
+function isManifestReport(value) {
+  return (
+    isObject(value) &&
+    isSafeSegment(value.id) &&
+    REPORT_CATEGORIES.has(value.category) &&
+    isNonEmptyString(value.title) &&
+    Array.isArray(value.args) &&
+    value.args.every((arg) => typeof arg === 'string') &&
+    Array.isArray(value.inputs) &&
+    value.inputs.every(isInputHash) &&
+    (value.baselineInputs === undefined ||
+      (Array.isArray(value.baselineInputs) &&
+        value.baselineInputs.every(isInputHash))) &&
+    isObject(value.output) &&
+    isSafeRelativePath(value.output.path) &&
+    typeof value.output.sha256 === 'string' &&
+    SHA256_HEX.test(value.output.sha256) &&
+    Number.isInteger(value.output.bytes) &&
+    value.output.bytes >= 0
+  );
+}
+
+function isManifestCapture(value) {
+  return (
+    isObject(value) &&
+    isSafeSegment(value.id) &&
+    isSafeSegment(value.reportId) &&
+    VISUAL_STATES.has(value.state) &&
+    isObject(value.viewport) &&
+    Number.isInteger(value.viewport.width) &&
+    value.viewport.width > 0 &&
+    Number.isInteger(value.viewport.height) &&
+    value.viewport.height > 0 &&
+    COLOR_SCHEMES.has(value.colorScheme) &&
+    MEDIA_VALUES.has(value.media) &&
+    Array.isArray(value.actions) &&
+    value.actions.every(isCaptureAction) &&
+    isNonEmptyString(value.repro) &&
+    isCapturePngPath(value.png) &&
+    typeof value.pngSha256 === 'string' &&
+    SHA256_HEX.test(value.pngSha256) &&
+    Number.isInteger(value.pngBytes) &&
+    value.pngBytes >= 0
+  );
+}
+
+function isRunManifest(value) {
+  if (!isObject(value) || value.schemaVersion !== 1) return false;
+  if (
+    typeof value.sha !== 'string' ||
+    !/^[0-9a-fA-F]{7,40}$/.test(value.sha) ||
+    typeof value.sha7 !== 'string' ||
+    !/^[0-9a-f]{7}$/.test(value.sha7) ||
+    value.sha7 !== value.sha.slice(0, 7).toLowerCase()
+  ) {
+    return false;
+  }
+  if (!isNonEmptyString(value.branch) || typeof value.dirty !== 'boolean') {
+    return false;
+  }
+  if (typeof value.tag !== 'string') return false;
+  if (!isValidDateOnly(value.date) || !isParseableTimestamp(value.createdAt)) {
+    return false;
+  }
+  if (
+    !isSafeSegment(value.runName) ||
+    !isSafeSegment(value.runBase) ||
+    value.runDir !== `${VISUAL_HISTORY_DIR}/${value.runName}`
+  ) {
+    return false;
+  }
+  if (
+    value.runSuffix !== null &&
+    (typeof value.runSuffix !== 'string' || !/^-\d+$/.test(value.runSuffix))
+  ) {
+    return false;
+  }
+  for (const key of ['engine', 'os', 'platform', 'node', 'playwright']) {
+    if (!isNonEmptyString(value[key])) return false;
+  }
+  if (
+    !isObject(value.matrix) ||
+    !isNonEmptyString(value.matrix.version) ||
+    typeof value.matrix.description !== 'string'
+  ) {
+    return false;
+  }
+  return (
+    Array.isArray(value.reports) &&
+    value.reports.every(isManifestReport) &&
+    Array.isArray(value.captures) &&
+    value.captures.every(isManifestCapture)
+  );
+}
+
+function isInsideRoot(root, target) {
+  const relative = path.relative(root, target);
+  return (
+    relative.length > 0 &&
+    relative !== '..' &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
+}
+
+async function resolveContainedFile(runDir, relativePath) {
+  if (!isSafeRelativePath(relativePath)) {
+    throw new Error(`Unsafe run file path: ${String(relativePath)}`);
+  }
+  const runDirAbs = path.resolve(runDir);
+  const rootReal = await realpath(runDirAbs);
+  const targetAbs = path.resolve(runDirAbs, ...relativePath.split('/'));
+  if (!isInsideRoot(runDirAbs, targetAbs)) {
+    throw new Error(`Run file path escapes run directory: ${relativePath}`);
+  }
+  const targetReal = await realpath(targetAbs);
+  if (!isInsideRoot(rootReal, targetReal)) {
+    throw new Error(`Run file path escapes run directory: ${relativePath}`);
+  }
+  return targetReal;
+}
+
+async function assertCapturesContained(runDir, manifest) {
+  for (const capture of manifest.captures) {
+    if (!isCapturePngPath(capture.png)) {
+      throw new Error(`Unsafe capture path: ${capture.png}`);
+    }
+    try {
+      await resolveContainedFile(runDir, capture.png);
+    } catch (error) {
+      const code = error && typeof error === 'object' ? error.code : undefined;
+      if (code === 'ENOENT' || code === 'ENOTDIR') continue;
+      throw error;
+    }
+  }
 }
 
 export async function readLatestPointer(historyRoot) {
@@ -536,21 +795,25 @@ export async function finalizeGalleryRun({
 }
 
 export function selectPreviousRun({ runs, current }) {
-  const candidates = runs.filter(
-    (run) =>
-      run.runDir !== current.runDir &&
-      run.engine === current.engine &&
-      run.os === current.os &&
-      run.platform === current.platform,
-  );
+  const candidates = runs
+    .filter((run) => isRunManifest(run))
+    .filter(
+      (run) =>
+        run.runDir !== current.runDir &&
+        run.engine === current.engine &&
+        run.os === current.os &&
+        run.platform === current.platform,
+    )
+    .map((run) => ({ run, time: Date.parse(run.createdAt) }))
+    .filter((candidate) => Number.isFinite(candidate.time));
   if (candidates.length === 0) return null;
   candidates.sort((left, right) => {
-    const leftTime = Date.parse(left.createdAt);
-    const rightTime = Date.parse(right.createdAt);
-    if (Number.isNaN(leftTime) || Number.isNaN(rightTime)) return 0;
-    return rightTime - leftTime;
+    if (right.time !== left.time) return right.time - left.time;
+    if (left.run.runName < right.run.runName) return 1;
+    if (left.run.runName > right.run.runName) return -1;
+    return 0;
   });
-  return candidates[0] ?? null;
+  return candidates[0]?.run ?? null;
 }
 
 export async function findPreviousRun({ historyRoot, current }) {
@@ -565,14 +828,20 @@ export async function findPreviousRun({ historyRoot, current }) {
   }
   const runs = [];
   for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
+    if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+    if (!isSafeSegment(entry.name)) continue;
+    const entryDir = path.join(historyRoot, entry.name);
     try {
-      const text = await readFile(
-        path.join(historyRoot, entry.name, 'manifest.json'),
-        'utf8',
+      const manifestPath = await resolveContainedFile(
+        entryDir,
+        'manifest.json',
       );
+      const text = await readFile(manifestPath, 'utf8');
       const parsed = JSON.parse(text);
-      if (isRunManifest(parsed)) runs.push(parsed);
+      if (!isRunManifest(parsed)) continue;
+      if (parsed.runName !== entry.name) continue;
+      await assertCapturesContained(entryDir, parsed);
+      runs.push(parsed);
     } catch {
       continue;
     }
@@ -704,8 +973,10 @@ export function renderGalleryHtml({
   previous = null,
   compare = null,
 }) {
+  const safePrevious =
+    previous !== null && isRunManifest(previous) ? previous : null;
   const previousCaptures = new Map(
-    (previous?.captures ?? []).map((capture) => [capture.id, capture]),
+    (safePrevious?.captures ?? []).map((capture) => [capture.id, capture]),
   );
   const compareCaptures = new Map(
     (compare?.captures ?? []).map((capture) => [capture.captureId, capture]),
@@ -727,13 +998,20 @@ export function renderGalleryHtml({
     .map((capture) => {
       const previousCapture = previousCaptures.get(capture.id);
       const diff = compareCaptures.get(capture.id);
+      const latestSource = isCapturePngPath(capture.png) ? capture.png : null;
       const previousSource =
-        previous && previousCapture
-          ? `../${previous.runName}/${previousCapture.png}`
+        safePrevious && previousCapture && isCapturePngPath(previousCapture.png)
+          ? `../${safePrevious.runName}/${previousCapture.png}`
           : null;
-      const diffSource = diff?.diffPng ?? null;
+      const diffSource =
+        diff && typeof diff.diffPng === 'string' && isDiffPngPath(diff.diffPng)
+          ? diff.diffPng
+          : null;
+      const latestFigure = latestSource
+        ? `<figure><figcaption>Latest <code>${escapeHtml(current.runName)}</code></figcaption><img src="${escapeHtml(latestSource)}" alt="Latest ${escapeHtml(capture.id)}"></figure>`
+        : '';
       const previousFigure = previousSource
-        ? `<figure><figcaption>Previous <code>${escapeHtml(previous.runName)}</code></figcaption><img src="${escapeHtml(previousSource)}" alt="Previous ${escapeHtml(capture.id)}"></figure>`
+        ? `<figure><figcaption>Previous <code>${escapeHtml(safePrevious.runName)}</code></figcaption><img src="${escapeHtml(previousSource)}" alt="Previous ${escapeHtml(capture.id)}"></figure>`
         : '';
       const diffFigure = diffSource
         ? `<figure><figcaption>Diff (${escapeHtml(diff?.status ?? 'changed')})</figcaption><img src="${escapeHtml(diffSource)}" alt="Diff ${escapeHtml(capture.id)}"></figure>`
@@ -753,7 +1031,7 @@ export function renderGalleryHtml({
 <h3>${escapeHtml(capture.id)} <span class="state">${escapeHtml(capture.state)}</span></h3>
 <p class="meta">Report: ${escapeHtml(capture.reportId)} — ${escapeHtml(reportTitles.get(capture.reportId) ?? capture.reportId)} · Viewport ${escapeHtml(String(capture.viewport.width))}x${escapeHtml(String(capture.viewport.height))} · Color scheme ${escapeHtml(capture.colorScheme)} · Media ${escapeHtml(capture.media)}</p>
 <div class="shots">
-<figure><figcaption>Latest <code>${escapeHtml(current.runName)}</code></figcaption><img src="${escapeHtml(capture.png)}" alt="Latest ${escapeHtml(capture.id)}"></figure>
+${latestFigure}
 ${previousFigure}
 ${diffFigure}
 </div>
@@ -793,11 +1071,11 @@ th, td { padding: .4rem .5rem; border-top: 1px solid #e2ddd2; text-align: left; 
 <header>
 <h1>Visual history gallery</h1>
 <p>Latest run <code>${escapeHtml(current.runName)}</code> · tag <code>${escapeHtml(current.tag)}</code> · ${escapeHtml(current.sha7)} · ${escapeHtml(current.engine)} · ${escapeHtml(current.os)} · ${escapeHtml(current.platform)}</p>
-${previous ? `<p>Previous run <code>${escapeHtml(previous.runName)}</code> · tag <code>${escapeHtml(previous.tag)}</code> · ${escapeHtml(previous.sha7)} · ${escapeHtml(previous.engine)} · ${escapeHtml(previous.os)} · ${escapeHtml(previous.platform)}</p>` : '<p>No previous same-engine/OS run.</p>'}
+${safePrevious ? `<p>Previous run <code>${escapeHtml(safePrevious.runName)}</code> · tag <code>${escapeHtml(safePrevious.tag)}</code> · ${escapeHtml(safePrevious.sha7)} · ${escapeHtml(safePrevious.engine)} · ${escapeHtml(safePrevious.os)} · ${escapeHtml(safePrevious.platform)}</p>` : '<p>No previous same-engine/OS run.</p>'}
 ${compare ? `<p>Explicit diff against <code>${escapeHtml(compare.previousRun)}</code> (same engine/OS/platform).</p>` : ''}
 </header>
 ${reportTable('Current', current)}
-${reportTable('Previous', previous)}
+${reportTable('Previous', safePrevious)}
 <main>
 <h2>Captures</h2>
 ${captureSections}
@@ -1084,25 +1362,39 @@ async function resolveCompareDirectory(value, repoRoot, historyRoot) {
   throw new Error(`Compare run directory not found: ${value}`);
 }
 
-async function readRunManifest(runDir) {
-  const manifestPath = path.join(runDir, 'manifest.json');
+export async function readRunManifest(runDir) {
   let text;
   try {
+    const manifestPath = await resolveContainedFile(runDir, 'manifest.json');
     text = await readFile(manifestPath, 'utf8');
   } catch {
     throw new Error(
       `Compare run directory has no readable manifest.json: ${runDir}`,
     );
   }
+  let parsed;
   try {
-    const parsed = JSON.parse(text);
-    if (!isRunManifest(parsed)) throw new Error('invalid manifest shape');
-    return parsed;
+    parsed = JSON.parse(text);
   } catch {
     throw new Error(
       `Compare run directory has an invalid manifest.json: ${runDir}`,
     );
   }
+  if (!isRunManifest(parsed)) {
+    throw new Error(
+      `Compare run directory has an invalid manifest.json: ${runDir}`,
+    );
+  }
+  try {
+    await assertCapturesContained(runDir, parsed);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Compare run directory has an invalid manifest.json: ${runDir} (${detail})`,
+      { cause: error },
+    );
+  }
+  return parsed;
 }
 
 function pngDataUrl(bytes) {
@@ -1160,7 +1452,9 @@ async function compareRuns({
       let latestBytes;
       let previousBytes;
       try {
-        latestBytes = await readFile(path.join(currentRunDirAbs, latest.png));
+        latestBytes = await readFile(
+          await resolveContainedFile(currentRunDirAbs, latest.png),
+        );
       } catch {
         results.push({
           captureId,
@@ -1174,7 +1468,7 @@ async function compareRuns({
       }
       try {
         previousBytes = await readFile(
-          path.join(previousRunDirAbs, previous.png),
+          await resolveContainedFile(previousRunDirAbs, previous.png),
         );
       } catch {
         results.push({
