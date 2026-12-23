@@ -120,10 +120,17 @@ for (const publicPath of publicPaths) {
 // 418095 B index before compaction and 491892 B / 418079 B after reuse and
 // compaction, so under the same recorded 2026-12-22 lead budget decision both
 // ceilings were raised stepwise to 493000 B cli (headroom 1108 B) and 419000 B
-// index (headroom 921 B). S26 (UI audit bug-fix pass) measured 492539 B cli
-// (headroom 461 B) and 418726 B index (headroom 274 B) after reuse/compaction,
-// within those ceilings (no ceiling change needed); compat stayed 18,696/300 B.
-// Compat stays at +2% (18715/306 B) and S20 re-baselines final 0.9.0 sizes.
+// index (headroom 921 B). S26 (UI audit bug-fix pass) implementation measured
+// 492539 B cli (headroom 461 B) and 418726 B index (headroom 274 B) after
+// reuse/compaction, within those ceilings (no ceiling change needed); the S26
+// review fix (2026-12-23) measured 492611 B cli (headroom 389 B) and 418798 B
+// index (headroom 202 B), still within the same ceilings; compat stayed
+// 18,696/300 B. The client cap was raised stepwise from 17,000 B to 17,500 B
+// for that review fix (measured 16,999 B, 501 B headroom) under the recorded
+// 2026-12-22 user-autonomy budget decision and fresh public-safe market
+// comparison (no equal/superset peer; qualified smallest feature-rich
+// single-file offline report on tested fixtures). Compat stays at +2%
+// (18715/306 B) and S20 re-baselines final 0.9.0 sizes.
 const pinnedPreChangeBytes = {
   'dist/cli.js': 423054,
   'dist/index.js': 370611,

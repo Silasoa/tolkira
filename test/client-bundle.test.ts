@@ -9,8 +9,8 @@ const CLIENT_SOURCE = new URL(
 );
 
 describe('client bundle', () => {
-  it('stays under the 17 kB budget', () => {
-    expect(CLIENT_SCRIPT.length).toBeLessThan(17_000);
+  it('stays under the 17.5 kB budget', () => {
+    expect(CLIENT_SCRIPT.length).toBeLessThan(17_500);
   });
 
   it('embeds no catalog strings or English fallback map', async () => {

@@ -32,9 +32,9 @@ const outlineFixture = messagesFixture('examples-tables.ndjson');
 
 // S26 default render bytes for the legacy fixture (S14 adds no slowest markup/CSS).
 const PLAIN_REPORT_SHA256 =
-  'aed296203c3ae141ec461927d3d7e049470d33557cc3f9ef3e85eaa8edf07e89';
+  '3191941b2728782c41323f430d57f248c351879d6c60f341ed9ff28dcc416b04';
 const CLIENT_SCRIPT_SHA256 =
-  'f944d92c10865fa6caec804ff94ec68151368fa5e82fa63bbca2e68b80487d26';
+  'a93999cb796674f9c26ee0dd01d15625c7b327f9e7bb82134937c8c7d243dfbc';
 const REPORT_CSS_SHA256 =
   'a36e72d517b1b137f976101cd407ee66863a1d2125175cb73e96f42b9c006b97';
 const SLOWEST_CSS_CEILING = 4_000;

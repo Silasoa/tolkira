@@ -37,7 +37,7 @@ const fixture = fileURLToPath(
 
 // Default report/summary bytes of the fixture on the pre-S17 tree.
 const DEFAULT_REPORT_SHA256 =
-  '007034354a559bb6beea23bca77c36ee1cdbb652998a90801f188b740840436f';
+  '218b68504ff74641abd425856763a68a9a4d6e9d0d2bf473fff9fb021aa48d63';
 const DEFAULT_SUMMARY_SHA256 =
   '09c4be0d7b20f5f9981521956e94d3b7cffc7a932856850090d49c3cce9b2da8';
 

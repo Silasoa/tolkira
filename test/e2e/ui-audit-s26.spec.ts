@@ -119,6 +119,7 @@ const BASELINE_CURRENT = legacyRun([
 
 let whitespace: ReportFile | undefined;
 let whitespaceStatic: ReportFile | undefined;
+let germanWhitespace: ReportFile | undefined;
 let tagReport: ReportFile | undefined;
 let capReport: ReportFile | undefined;
 let deepReport: ReportFile | undefined;
@@ -148,6 +149,12 @@ test.beforeAll(async () => {
     'tolkira-s26-whitespace-static-',
     '',
     ['--static'],
+  );
+  germanWhitespace = await writeReport(
+    [whitespaceInput.file, minimalFixture],
+    'Whitespace search DE',
+    'tolkira-s26-whitespace-de-',
+    'de',
   );
   tagReport = await writeReport(
     [tagFixture],
@@ -204,6 +211,7 @@ test.afterAll(async () => {
   for (const file of [
     whitespace,
     whitespaceStatic,
+    germanWhitespace,
     tagReport,
     capReport,
     deepReport,
@@ -445,6 +453,37 @@ test('caps auto-open at 20 real detail rows and keeps the search note current', 
   await search.fill('');
   await expect(note).toBeHidden();
   await expect(note).toHaveText('');
+});
+
+test('uses the German singular match wording in the search note', async ({
+  page,
+}) => {
+  const output = report(germanWhitespace).output;
+  await page.goto(reportUrl(output));
+  const search = page.locator('input[data-search]');
+  const note = page.locator('#tolkira-search-note');
+  await search.fill('alpha one');
+  await expect(page.locator('[data-scenario]:visible')).toHaveCount(1);
+  await expect(note).toBeHidden();
+  await page.getByRole('button', { name: 'Alle Szenarien einklappen' }).click();
+  await expect(note).toBeVisible();
+  await expect(note).toHaveText(
+    '0 von 1 Treffer erweitert. Alle Szenarien ausklappen, um die übrigen zu öffnen.',
+  );
+});
+
+test('updates the search note when a fresh-load deep link opens a target beyond the cap', async ({
+  page,
+}) => {
+  const output = report(capReport).output;
+  await freshGoto(page, reportUrl(output, '?query=@a#scenario-1-25'));
+  const note = page.locator('#tolkira-search-note');
+  await expect(page.locator('details.scenario[open]')).toHaveCount(21);
+  await expect(page.locator('details.scenario:not([open])')).toHaveCount(3);
+  await expect(page.locator('#scenario-1-25')).toHaveJSProperty('open', true);
+  await expect(page.locator('#scenario-1-25 summary').first()).toBeFocused();
+  await expect(note).toBeVisible();
+  await expect(note).toHaveText(`21 of 25 matches expanded. ${NOTE_SUFFIX}`);
 });
 
 test('keeps focus on fresh-load scenario deep-link targets across passed, failed and baseline rows', async ({

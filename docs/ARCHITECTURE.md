@@ -385,8 +385,11 @@ and is covered by real producer fixtures.
   `<select>` in the toolbar; the shared default client ignores both.
   `scripts/build-search.mjs` bundles `report-client.ts` and its helpers into
   one `CLIENT_SCRIPT` artifact in `src/render/client-bundle.ts` under the
-  17,000-byte client budget (user-approved 2026-12-22; raised from 16,000 B;
-  current S26 16,995 B, SHA-256 `f944d92c…`; baseline 3,133 B unchanged), and bundles
+  17,500-byte client budget (user-approved 2026-12-22, raised from 16,000 B to
+  17,000 B for S24/S25 and stepwise to 17,500 B for the S26 review fix under
+  the recorded lead budget decision and fresh public-safe market comparison;
+  current S26 16,999 B, 501 B headroom, SHA-256 `a93999cb…`; baseline 3,133 B
+  unchanged), and bundles
   the conditional typed `scripts/baseline-client.ts` entry into a separate
   `BASELINE_SCRIPT` export there with its own size ceiling. `chunks.ts` embeds
   `CLIENT_SCRIPT` before `BASELINE_SCRIPT` and embeds `BASELINE_SCRIPT` only

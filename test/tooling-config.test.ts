@@ -518,21 +518,22 @@ describe('curated lint', () => {
 
 describe('lint suppressions', () => {
   it('keeps every suppression inline with a reason and pins the map', () => {
-    const fileLevel = /^\s*(?:\/\/|\/\*)\s*(?:eslint|oxlint)-disable(?![-\w])/;
-    const inlineDirective =
-      /^\s*(?:\/\/|\/\*)\s*(?:eslint|oxlint)-disable-(?:next-line|line)\b/;
+    const directive =
+      /(?:\/\/|\/\*)\s*(?:eslint|oxlint)-disable(?:-(next-line|line))?(?![-\w])/g;
     const pinned =
-      /^\s*\/\/ (?:eslint|oxlint)-disable-(?:next-line|line) (\S+) -- \S/;
+      /^(?:\/\/|\/\*)\s*(?:eslint|oxlint)-disable-(?:next-line|line) (\S+) -- \S/;
     const found: string[] = [];
     for (const file of trackedSourceFiles()) {
       const lines = readText(file).split(/\r?\n/);
       lines.forEach((line, index) => {
         const where = `${file}:${index + 1}`;
-        expect(line, where).not.toMatch(fileLevel);
-        if (!inlineDirective.test(line)) return;
-        expect(line, where).toMatch(pinned);
-        const rule = pinned.exec(line)?.[1];
-        if (rule !== undefined) found.push(`${file} ${rule}`);
+        for (const match of line.matchAll(directive)) {
+          expect(match[1], where).toBeDefined();
+          const tail = line.slice(match.index ?? 0);
+          expect(tail, where).toMatch(pinned);
+          const rule = pinned.exec(tail)?.[1];
+          if (rule !== undefined) found.push(`${file} ${rule}`);
+        }
       });
     }
     expect(found.sort()).toEqual(
@@ -547,6 +548,7 @@ describe('lint suppressions', () => {
         'src/render/report-client.ts eslint/no-inner-declarations',
         'src/render/report-client.ts eslint/no-loop-func',
         'src/render/report-client.ts eslint/no-loop-func',
+        'src/render/report-client.ts typescript/no-unsafe-type-assertion',
         'src/render/report-client.ts typescript/no-unsafe-type-assertion',
         'src/render/report-client.ts typescript/no-unsafe-type-assertion',
         'src/render/report-client.ts typescript/no-unsafe-type-assertion',

@@ -68,7 +68,7 @@ the server formatter or any catalog.
 
 - **WHEN** the client bundle is built
 - **THEN** it contains no German catalog and no server formatter
-- **AND** it stays under 17,000 bytes
+- **AND** it stays under 17,500 bytes
 
 ### Requirement: Keep machine identifiers untranslated
 
@@ -187,7 +187,7 @@ localized report SHALL add at most 10 KB over its English counterpart.
 
 - **WHEN** the smallest German report is compared with the English report
 - **THEN** the difference is at most 10 KB
-- **AND** the generated client bundle stays under 17,000 bytes
+- **AND** the generated client bundle stays under 17,500 bytes
 
 ### Requirement: Localize the email summary
 

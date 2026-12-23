@@ -437,7 +437,7 @@ describe('unchanged artifacts', () => {
     expect(CLIENT_SCRIPT).toContain('client.empty');
     expect(CLIENT_SCRIPT).toContain('data-expand');
     expect(hash(CLIENT_SCRIPT)).toBe(
-      'f944d92c10865fa6caec804ff94ec68151368fa5e82fa63bbca2e68b80487d26',
+      'a93999cb796674f9c26ee0dd01d15625c7b327f9e7bb82134937c8c7d243dfbc',
     );
   });
 });

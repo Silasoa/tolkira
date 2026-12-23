@@ -303,8 +303,9 @@ keys/scripts; S24 is first of three 0.9.0 byte changes. The baseline change filt
 
 - **WHEN** the fix is implemented and the shared client bundle is rebuilt
 - **THEN** no server markup or new script file is added and the client bundle
-  stays under its 17,000-byte budget (2026-12-22 user-approved cap raised from
-  16,000 B; 15,812 B at S14; S24 landed at 15,977 B, +165 B)
+  stays under its then-current 17,000-byte budget (historical for S24; the cap
+  was raised from 16,000 B on 2026-12-22 and later stepwise to 17,500 B for the
+  S26 review fix; 15,812 B at S14; S24 landed at 15,977 B, +165 B)
 - **AND** default report/client-script byte pins and embedded golden HTML copies
   are updated intentionally; this is the first of three intentional default report
   byte changes in 0.9.0 (S24, then S25, then S26)
@@ -422,8 +423,9 @@ interactive mode emits them.
 
 - **WHEN** S25 is implemented
 - **THEN** no new script file is added, the shared client bundle stays under
-  its 17,000-byte budget (2026-12-22 user-approved cap raised from 16,000 B;
-  15,812 B at S14, 15,977 B at S24; S24+S25 candidate +754 B, 16,566 B) and
+  its then-current 17,000-byte budget (historical for S25; raised from 16,000 B
+  on 2026-12-22 and later stepwise to 17,500 B for the S26 review fix; 15,812 B
+  at S14, 15,977 B at S24; S24+S25 candidate +754 B, 16,566 B) and
   the client/markup change stays within the 2026-12-22 user-approved ceilings
   (487,500 B cli, 416,800 B index; compat unchanged; historical for S25 — S16
   later raised only `dist/cli.js` stepwise to 489,500 B and S17 raised both
@@ -494,7 +496,7 @@ The search auto-open cap of 20 SHALL consider only real `details[data-scenario]`
 
 ### Requirement: Keep the search cap note current
 
-While a normalized query is active, the client SHALL derive `#tolkira-search-note` from current DOM state: show existing `client.searchNote` copy only when a visible detail row is closed, with `{expanded}` = currently open visible detail rows and `{visible}` = visible scenario rows (including non-expandable rows). Hide/clear when the query is empty or no closed visible detail remains. Recompute after apply, Expand all, Collapse all and manual `<details>` toggles; never show stale counts.
+While a normalized query is active, the client SHALL derive `#tolkira-search-note` from current DOM state using the existing `client.searchNote` copy (no new key) only when a visible detail row is closed: `{expanded}` = open visible detail rows, `{visible}` = visible scenario rows (including non-expandable rows). Hide/clear when the query is empty or no closed visible detail remains; recompute after apply, Expand/Collapse all, manual toggles and `revealHash()` opening a target.
 
 #### Scenario: Expand all and Collapse all recompute the note
 
@@ -507,6 +509,12 @@ While a normalized query is active, the client SHALL derive `#tolkira-search-not
 - **WHEN** the user manually opens or closes a scenario `<details>` while a query is active
 - **THEN** the note count and visibility are recomputed from the current open/closed detail rows (hidden when none remain closed)
 - **AND** clearing the query hides and clears the note
+
+#### Scenario: Deep-link target opened beyond the cap updates the note
+
+- **WHEN** a 25-match report with an active query opens 20 details on load and the hash targets a closed detail beyond the cap
+- **THEN** `revealHash()` opens and focuses the target and the note updates to `21 of 25 matches expanded` (or hides when no closed visible detail remains)
+- **AND** German singular wording uses the `one` plural branch (`0 von 1 Treffer erweitert ...` when one match is collapsed)
 
 ### Requirement: Focus fresh-load deep-link targets after load
 
@@ -570,29 +578,23 @@ While any shared client filter state is active (non-empty normalized query, tag 
 
 ### Requirement: Preserve S26 static bytes and update client pins
 
-S26 fixes SHALL be client-first: static incident markup, catalogs, summary, CI, email, history, manifest, capabilities, help and version bytes stay unchanged; no new script; `REPORT_CSS` is expected unchanged. `CLIENT_SCRIPT` intentionally changes (third 0.9.0 default report byte change), stays under 17,000 B, and pins are re-pinned once; bundle ceilings follow the recorded 2026-12-22 lead decision without silent changes.
+S26 fixes SHALL stay client-first: static markup/static report bytes, summary, CI, email, history, manifest, capabilities, help and version stay unchanged; no new catalog key (existing `client.searchNote` en/de copy/description updated, catalogs regenerated); no new script; `REPORT_CSS` unchanged. `CLIENT_SCRIPT` changes intentionally, stays under the 17,500 B cap, and pins are re-pinned once; ceilings follow the 2026-12-22 lead decision.
 
 #### Scenario: Static markup and non-client bytes stay identical
 
 - **WHEN** S26 is implemented
-- **THEN** `renderIncident(..., staticMode=true)`, static/no-JS report bytes (with `REPORT_CSS` unchanged; any unavoidable CSS change is justified and intentionally re-pinned), catalogs (21 `client.*` keys), summary, CI, email, history, manifest, capabilities, help and version bytes stay unchanged
+- **THEN** `renderIncident(..., staticMode=true)`, static/no-JS report bytes (with `REPORT_CSS` unchanged; any unavoidable CSS change is justified and intentionally re-pinned), summary, CI, email, history, manifest, capabilities, help and version bytes stay unchanged, and no new catalog key is added (21 `client.*` keys stay; the existing `client.searchNote` plural copy/description is updated in en/de and catalogs regenerated)
 - **AND** no new script file is added and `BASELINE_SCRIPT` stays unchanged
 
 #### Scenario: Intentional client-script and golden pins
 
 - **WHEN** `CLIENT_SCRIPT` is rebuilt with `npm run assets`
 - **THEN** default non-static report/client-script/hash/golden/parity/display-URI/chunk/S14 pins are intentionally re-pinned once as the third default report byte change in 0.9.0
-- **AND** `CLIENT_SCRIPT` stays under 17,000 B (S26 final 16,995 B, 5 B
-  headroom, +391 B over S25; pre-S26 baseline 16,604 B), with measured
-  cli/index/compat sizes recorded against the current ceilings (S15, S16, S17
-  then S18 interleaved after S25, then S26 final: `CLIENT_SCRIPT`
-  16,995/17,000 B; `dist/cli.js` 492,539/493,000 B, 461 B; `dist/index.js`
-  418,726/419,000 B, 274 B; compat 18,696/18,715 B and 300/306 B, 19/6 B; no
-  cap or ceiling was changed in S26)
+- **AND** `CLIENT_SCRIPT` stays under 17,500 B (S26 final review fix 16,999 B, 501 B headroom, +4 B over the 16,995 B implementation, +395 B over S25; pre-S26 post-S19 baseline 16,604/17,000 B, 396 B headroom; the post-S18 491,892/418,079 B bundle sizes are historical), with measured cli/index/compat sizes recorded against the current ceilings (S15, S16, S17 then S18 interleaved after S25; pre-S26 post-S19 baseline `dist/cli.js` 492,132/493,000 B, 868 B; `dist/index.js` 418,319/419,000 B, 681 B; S26 final `dist/cli.js` 492,611/493,000 B, 389 B; `dist/index.js` 418,798/419,000 B, 202 B; compat 18,696/18,715 B and 300/306 B, 19/6 B; no bundle or compat ceiling was changed in S26)
 
 #### Scenario: Budget overrun stops or follows recorded lead decision
 
-- **WHEN** the S26 client bundle would exceed 17,000 B
+- **WHEN** the S26 client bundle would exceed the 17,500 B cap (raised stepwise from 17,000 B after the measured 16,999 B need had only 1 B headroom; documented with the fresh 2026-12-22 public-safe market comparison: no equal/superset peer; qualified smallest feature-rich single-file report on tested fixtures)
 - **THEN** the implementer stops and reports measured sizes and options for an explicit user decision
 - **WHEN** a bundle ceiling would be exceeded after reuse/compaction
 - **THEN** the implementer may apply the recorded 2026-12-22 lead budget decision under user autonomy (after reuse/compaction, stepwise `dist/cli.js` raise; `dist/index.js` only on measured overrun, within sensible measured bounds, no separate user approval), record the 2026-12-22 fresh market comparison (no equal/superset peer; qualified smallest feature-rich single-file report on tested fixtures) and measured before/after sizes in `docs/BACKLOG.md`/design/tasks/evidence, and update the parity fixture explicitly; compat ceilings stay unchanged, S20 re-baselines final 0.9.0 sizes

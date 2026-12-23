@@ -789,6 +789,7 @@ function revealHash(): void {
   }
   syncScrollPadding();
   target.scrollIntoView();
+  syncSearchNote();
 }
 
 const compact = window.matchMedia('(max-width: 560px)');

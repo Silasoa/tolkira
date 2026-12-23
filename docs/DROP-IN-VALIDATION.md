@@ -236,33 +236,41 @@ the fixture browser specs rather than host browsers.
 
 **`S26` (UI audit bug-fix pass: query normalization, detail-row cap/note,
 canonical URL cleanup, deferred deep-link focus and slowest-panel filter
-visibility) host-row check (2026-12-23, S26 implementation tree; pre-release
-`0.8.0` literal).** All five required rows were re-run on the final built
-`dist/cli.js` with the pinned 0.8.0 host inputs reused from
+visibility) host-row check (2026-12-23, S26 review round-1 fixer tree;
+pre-release `0.8.0` literal).** All five required rows were re-run on the final
+built `dist/cli.js` with the pinned 0.8.0 host inputs reused from
 `%TEMP%\tolkira-0.8.0-host-row1` through `%TEMP%\tolkira-0.8.0-host-row5`
 (host suites, Maven and Docker were not re-invoked; evidence root
-`%TEMP%\tolkira-s26-hosts`, outputs, `results.json` and `browser-smoke.json`
-not committed; built CLI, not a packed tarball; full packed matrix at S20). All
-five rows passed (`ROW 1 OK` through `ROW 5 OK`) against the verified S25
-outputs in `%TEMP%\tolkira-s25-fixer-hosts`: of 69 generated content outputs
-(excluding per-row `result.json`), 50 were byte-identical (static reports,
-summaries, CI Markdown, shim sidecar) and 19 non-static HTML reports differed
-only by the intended S26 shared client-script update (`CLIENT_SCRIPT` 16,604
--> 16,995 B, +391 B; `REPORT_CSS` 45,956 B and `BASELINE_SCRIPT` 3,133 B
-unchanged), its matching CSP hash and the embedded report-size digits; all
-baseline summary/HTML/CSP checks passed (baseline HTML sizes row 1 105,387 B,
-row 2 86,599 B, row 3 297,547 B, row 4 299,994 B, row 5 109,519 B). S26
-fixture browser specs (Chromium first, then all engines in the gate):
-`ui-audit-s26.spec.ts` 12/12, `search.spec.ts` 7/7, `search-state.spec.ts`
-14/14, `slowest.spec.ts` 10/10 per engine; full gate 735 tests, 715 passed,
-20 skipped across Chromium/Firefox/WebKit. Chromium UXR/ILA browser smoke on
-the built host outputs (row 1 story, row 1 `--slowest 3`, row 2 German
-`out.ndjson`, rows 3-5; 1440x900, 390x844, 320x700 at 200% text/dark) passed
-with no errors or remote requests: whitespace search kept all rows visible,
+`%TEMP%\tolkira-s26-fixer-hosts`, outputs, `results.json` and
+`browser-smoke.json` not committed; built CLI, not a packed tarball; full
+packed matrix at S20). All five rows passed (`ROW 1 OK` through `ROW 5 OK`)
+against the verified S26 implementation outputs in `%TEMP%\tolkira-s26-hosts`:
+of 69 generated content outputs (excluding per-row `result.json`), 50 were
+byte-identical (static reports, summaries, CI Markdown, shim sidecar) and 19
+non-static HTML reports differed only by the intended review-fix shared
+client-script/catalog update (`CLIENT_SCRIPT` 16,995 -> 16,999 B, +4 B; the
+existing `client.searchNote` plural copy/description in the embedded JSON block
++33 B en/+35 B de; total +37 B en/+39 B de including CSP hash and report-size
+digits; `REPORT_CSS` 45,956 B and `BASELINE_SCRIPT` 3,133 B unchanged), its
+matching CSP hash and the embedded report-size digits; static reports stayed
+byte-identical (the S26 implementation check itself had 50 identical and 19
+non-static HTML diffs at `CLIENT_SCRIPT` 16,604 -> 16,995 B, +391 B; the
+review fix raised the client cap stepwise to 17,500 B, measured 16,999 B with
+501 B headroom). All baseline summary/HTML/CSP checks passed (final baseline
+HTML sizes row 1 105,424 B, row 2 86,636 B, row 3 297,584 B, row 4 300,031 B,
+row 5 109,556 B). S26 fixture browser specs (Chromium first, then all engines in
+the gate): `ui-audit-s26.spec.ts` 14/14 (including German singular search-note
+wording and the `?query=@a#scenario-1-25` note refresh), `search.spec.ts` 7/7,
+`search-state.spec.ts` 14/14, `slowest.spec.ts` 10/10 per engine; full gate
+741 tests, 721 passed, 20 skipped across Chromium/Firefox/WebKit. Chromium
+UXR/ILA browser smoke on the built host outputs (row 1 story, row 1
+`--slowest 3`, row 2 German `out.ndjson`, rows 3-5; 1440x900, 390x844,
+320x700 at 200% text) passed with no errors or remote requests and every field
+identical to the implementation smoke: whitespace search kept all rows visible,
 localized live count, hidden note and removed `query`; row 1 deep link focused
 the target summary while a hidden `?hide=passed` target stayed hidden/unfocused/
 open false; the slowest panel hid on search/status filter and restored on clear;
-overflow <= 1 px; German showed `Bestanden`/`Fehlgeschlagen` with no English
+overflow <= -15 px; German showed `Bestanden`/`Fehlgeschlagen` with no English
 fallback. Limitations: host suites/Maven/Docker were not re-run; real-host
 browser smoke is Chromium-only (fixture e2e covers all three engines); no
 packed tarball/full packed matrix until S20. Evidence details in

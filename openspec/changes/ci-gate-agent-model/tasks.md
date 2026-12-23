@@ -12,10 +12,10 @@ verification (S22 completed 2026-12-22; S20 remains unimplemented; no immutable-
 calls made yet). No pending user approval remains open. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
 4d53117, clarifications aad9f9d); the S24/S25 contract additions PASSed PIR +
-DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). The
-S26/S27 contract additions (user 2026-12-22 audit trigger, D12) require focused
-PIR + DXR review before implementation; record the passing review commits before
-Red/code. No production
+DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). The S26/S27
+contract additions (user 2026-12-22 audit trigger, D12) PASSed focused PIR +
+DXR re-review on 2026-12-22 (contract `5fa3fbd`, fixer `8ca46ff`; PIR and DXR
+re-review PASS on `8ca46ff`). No production
 code starts before PIR + DXR
 are green and the slice has failing tests written by the TDD-Red worker. The
 implementer
@@ -107,9 +107,11 @@ catalogs (`src/i18n/locales/en.json`, `de.json`, generated
 generated `styles.ts`; S24 runs first, S25 extends the same files/pins next.
 On 2026-12-22 the user approved raising the client-script budget from 16,000 B
 to 17,000 B (`scripts/build-search.mjs` `MAX_BYTES` and deliberate `< 17_000`
-pins in `test/client-bundle.test.ts`, `test/render-print.test.ts`,
-`test/render-baseline-filter.test.ts`; `CLIENT_SCRIPT` was 15,812 B at S14, S24
-landed at 15,977 B (+165 B), S24+S25 candidate +754 B -> 16,566 B). The
+pins; `CLIENT_SCRIPT` was 15,812 B at S14, S24 landed at 15,977 B (+165 B),
+S24+S25 candidate +754 B -> 16,566 B). The S26 review fix later raised the cap
+stepwise to 17,500 B with deliberate `< 17_500` pins in
+`test/client-bundle.test.ts`, `test/incident-collapse-s25.test.ts`,
+`test/render-baseline-filter.test.ts` and `test/render-print.test.ts`. The
 2026-12-22 user-approved 0.9.0 bundle ceilings were `dist/cli.js` 487,500 B and
 `dist/index.js` 416,800 B (compat unchanged 18,715/306 B), covering
 S14/S24/S25; update the parity fixture/ceilings intentionally with those
@@ -124,23 +126,28 @@ the 17,000 B client cap. The historical post-S17 measured sizes were
 (19/6 B), with `CLIENT_SCRIPT` 16,604/17,000 B (396 B); the S17 ceilings were
 raised stepwise from 489,500/416,800 B under the recorded 2026-12-22 lead
 budget decision after reuse/compaction (before 489,830/416,996 B). S18 then
-measured 491,908/418,095 B (compacted 491,892/418,079 B) and raised both
-ceilings stepwise to the current `dist/cli.js` 493,000 B and `dist/index.js`
-419,000 B; the current post-S18 S26 baseline is `dist/cli.js` 491,892/493,000 B
-(1,108 B headroom), `dist/index.js` 418,079/419,000 B (921 B headroom), compat
-18,696/300 B under 18,715/306 B ceilings (19/6 B) and `CLIENT_SCRIPT`
-16,604/17,000 B (396 B) (also in §27 and `s18-evidence.md`). Under the recorded
-2026-12-22 lead budget decision under user autonomy (fresh market comparison
-2026-12-22: no equal/superset peer; qualified smallest feature-rich single-file
-report on tested fixtures), S26 may after reuse/compaction raise the
-`dist/cli.js` ceiling stepwise (and `dist/index.js` only on measured overrun)
-when implementation measures need, with measured before/after sizes and the
-comparison documented in `docs/BACKLOG.md`/design/tasks and the parity fixture
-updated explicitly; no separate user approval is needed within sensible
-measured bounds, ceilings are never changed silently, compat stays unchanged,
-and the fixed 17,000 B client cap still stops/reports if exceeded. S24/S25
-contract additions PASSed PIR + DXR re-review on 2026-12-22 (PIR on `529e357`,
-DXR on `2beeba1`).
+measured 491,908/418,095 B (compacted 491,892/418,079 B, historical) and raised
+both ceilings stepwise to 493,000/419,000 B. S19 then measured the pre-S26
+baseline `dist/cli.js` 492,132/493,000 B (868 B headroom), `dist/index.js`
+418,319/419,000 B (681 B headroom), compat 18,696/300 B under 18,715/306 B
+ceilings (19/6 B) and `CLIENT_SCRIPT` 16,604/17,000 B (396 B). S26
+implementation measured 16,995/17,000 B client (5 B; +391 B over S25), `dist/cli.js`
+492,539/493,000 B (461 B) and `dist/index.js` 418,726/419,000 B (274 B); the
+S26 review fix measured `CLIENT_SCRIPT` 16,999/17,500 B (501 B; +4 B; +395 B
+over S25, cap raised stepwise under the recorded 2026-12-22 lead budget
+decision and fresh 2026-12-22 public-safe market comparison: no equal/superset
+peer; qualified smallest feature-rich single-file report on tested fixtures),
+with bundles `dist/cli.js` 492,611/493,000 B (389 B headroom) and
+`dist/index.js` 418,798/419,000 B (202 B headroom), compat 18,696/300 B
+unchanged under 18,715/306 B ceilings (19/6 B); no bundle ceiling was changed
+(also in §27 and `s26-evidence.md`). The recorded decision allows stepwise
+`dist/cli.js` raises (index only on measured overrun) after reuse/compaction
+with measured before/after sizes and the comparison documented in
+`docs/BACKLOG.md`/design/tasks/evidence and the parity fixture updated
+explicitly; ceilings are never changed silently, compat stays unchanged, and
+the 17,500 B client cap still stops/reports if exceeded. S24/S25 contract
+additions PASSed PIR + DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on
+`2beeba1`).
 
 **Core CI-Gate + Agent-Modell (S1–S6)**
 
@@ -1973,7 +1980,8 @@ reviewed. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
 4d53117, clarifications aad9f9d); the S24/S25 contract additions PASSed PIR +
 DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). The S26/S27
-contract additions require their own PIR + DXR review before code. The 2026-12-22 user approvals allowed B-097
+contract additions PASSed focused PIR + DXR re-review on 2026-12-22 (contract
+`5fa3fbd`, fixer `8ca46ff`; PIR and DXR re-review PASS on `8ca46ff`). The 2026-12-22 user approvals allowed B-097
 golden-fixture dismissals in S23 only after test-code fixes and verification
 (executed on 2026-12-22 in S23: 12 alerts dismissed and read back), and
 enable GitHub immutable releases in S20 only after release-workflow
@@ -3132,19 +3140,24 @@ affected (`test/e2e/search.spec.ts`, `search-state.spec.ts`,
 client-script/default-report/golden pin updates, docs (`DESIGN.md`,
 `GLOSSARY.md`, `docs/ARCHITECTURE.md`, `docs/I18N.md` only if copy/descriptions
 change, `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md` S26 evidence). Keep S24
-and S25 semantics intact; no server markup change, no new catalog keys, no new
-script file or CSS change expected; static/no-JS report bytes and
+and S25 semantics intact; no server markup change, no new catalog key (the S26
+review fix pluralizes the existing `client.searchNote` en/de copy and updates
+its English description; catalogs are regenerated), no new script file or CSS
+change expected; static/no-JS report bytes and
 `renderIncident(..., staticMode=true)` bytes stay unchanged; `BASELINE_SCRIPT`
-unchanged. Fixed client cap 17,000 B with 16,604 B measured after S16 (396 B
-headroom; S15, S16, S17 then S18 interleaved after S25) and post-S18 bundle
-sizes `dist/cli.js` 491,892/493,000 B (1,108 B headroom), `dist/index.js`
-418,079/419,000 B (921 B headroom), compat 18,696/18,715 B and 300/306 B
-(19/6 B); S26 final measured sizes are `CLIENT_SCRIPT` 16,995/17,000 B (5 B
-headroom), `dist/cli.js` 492,539/493,000 B (461 B), `dist/index.js`
-418,726/419,000 B (274 B), compat 18,696/300 B unchanged; S26 kept the fixed
-client cap and did not raise ceilings (reuse/compaction stayed under 17,000 B
-and the existing 493,000/419,000 B ceilings; S20 re-baselines final 0.9.0
-sizes); estimate additions and measure early. If the 17,000 B client cap would be exceeded,
+unchanged. The pre-S26 baseline was `CLIENT_SCRIPT` 16,604/17,000 B (396 B),
+`dist/cli.js` 492,132/493,000 B (868 B) and `dist/index.js` 418,319/419,000 B
+(681 B), compat 18,696/18,715 B and 300/306 B (19/6 B) after S19 (the post-S18
+sizes 491,892/418,079 B are historical). S26 implementation measured
+`CLIENT_SCRIPT` 16,995/17,000 B (5 B), `dist/cli.js` 492,539/493,000 B (461 B),
+`dist/index.js` 418,726/419,000 B (274 B); the S26 review fix final measured
+sizes are `CLIENT_SCRIPT` 16,999/17,500 B (501 B headroom, cap raised stepwise
+under the recorded 2026-12-22 lead budget decision and fresh 2026-12-22
+public-safe market comparison), `dist/cli.js` 492,611/493,000 B (389 B),
+`dist/index.js` 418,798/419,000 B (202 B), compat 18,696/300 B unchanged; no
+bundle ceiling was changed (reuse/compaction/steps stayed under the existing
+493,000/419,000 B ceilings; S20 re-baselines final 0.9.0 sizes); estimate
+additions and measure early. If the 17,500 B client cap would be exceeded,
 stop and report options for an explicit user decision. For bundle ceilings,
 the recorded 2026-12-22 lead budget decision under user autonomy (fresh market
 comparison 2026-12-22: no equal/superset peer; qualified smallest
@@ -3154,8 +3167,9 @@ stepwise (and `dist/index.js` only on measured overrun) within sensible
 measured bounds with measured before/after sizes and comparison documented in
 `docs/BACKLOG.md`/design/tasks/evidence and the parity fixture/ceilings updated
 explicitly; no separate user approval needed there, never change ceilings
-silently, compat stays unchanged. Contract addition requires focused
-PIR + DXR review before Red/code. Review set: SCR, CR, DAR, STR, UXR, ILA,
+silently, compat stays unchanged. The S26/S27 contract addition PASSed focused
+PIR + DXR re-review on 2026-12-22 (contract `5fa3fbd`, fixer `8ca46ff`; PIR and
+DXR re-review PASS on `8ca46ff`). Review set: SCR, CR, DAR, STR, UXR, ILA,
 SEC; PCA when bundle/CSS change is material or headroom is tight.
 
 - [x] 27.1 TDD-Red: add failing Playwright e2e and Vitest unit acceptance/edge
@@ -3212,11 +3226,14 @@ SEC; PCA when bundle/CSS change is material or headroom is tight.
   params/hash untouched; hide the slowest section (locate via existing
   `#slowest-heading`) under shared filter state like triage/sources and
   restore when cleared (`?change=` alone leaves it visible; combined shared
-  filter hides it; `BASELINE_SCRIPT` unchanged); keep static/server markup,
-  catalogs, CSS and `BASELINE_SCRIPT` unchanged. Regenerate
+  filter hides it; `BASELINE_SCRIPT` unchanged); recompute the search note after
+  `revealHash()` opens a target beyond the cap; keep static/server markup, CSS
+  and `BASELINE_SCRIPT` unchanged and add no new catalog key (the S26 review fix
+  pluralizes existing `client.searchNote` en/de copy and updates its English
+  description; regenerate catalogs). Regenerate
   `src/render/client-bundle.ts` via `npm run assets`; estimate additions and
   measure `CLIENT_SCRIPT`/bundles immediately; stop/report options if the
-  17,000 B client cap would be exceeded, and for bundle ceilings follow the
+  17,500 B client cap would be exceeded, and for bundle ceilings follow the
   recorded 2026-12-22 lead budget decision (reuse/compact first, stepwise
   `dist/cli.js` raise and `dist/index.js` only on measured overrun, with fresh
   2026-12-22 market comparison and measured before/after sizes documented in
@@ -3260,7 +3277,9 @@ gitignored `.tmp/visual-history/` or OS temp). Task IDs in this section are
 28.1/28.2 (section §28 = slice S27); the earlier 27.1/27.2 task IDs in §27
 belong to S26. Review set: SCR, CR, DAR, STR, SEC (script file output/temp
 handling), PSA (agent workflow doc); PCA advisory for dev-tool runtime cost.
-Contract addition requires focused PIR + DXR review before Red/code.
+Contract addition PASSed focused PIR + DXR re-review on 2026-12-22 (contract
+`5fa3fbd`, fixer `8ca46ff`; PIR and DXR re-review PASS on `8ca46ff`) before
+Red/code.
 
 - [ ] 28.1 TDD-Red: add failing Vitest unit tests (no browser launch in default
   `npm test`/`npm run check`) importing the pure helpers declared by

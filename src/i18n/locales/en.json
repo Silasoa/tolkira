@@ -184,8 +184,8 @@
     "description": "Live-region message when copying a log fails"
   },
   "client.searchNote": {
-    "message": "{expanded} of {visible} matches expanded. Use Expand all scenarios to open the rest.",
-    "description": "Search note when the opening cap hides matched scenarios"
+    "message": "{expanded} of {visible, plural, one {# match} other {# matches}} expanded. Use Expand all scenarios to open the rest.",
+    "description": "Search note shown while a query is active and a visible detail row is closed; expanded is open visible detail rows and visible is visible scenario rows"
   },
   "client.visibleCount": {
     "message": "{visible} of {total, plural, one {# scenario} other {# scenarios}} visible",

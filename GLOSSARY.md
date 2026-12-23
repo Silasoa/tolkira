@@ -458,8 +458,10 @@ toggle/aria/label unchanged. Text search and a valid tag expression open at most
 20 newly opened real `details[data-scenario]` rows; the non-DETAILS incident row
 stays filterable and visible-counted but never gets `open` or counts against the
 cap/note. The search note is derived from current visible open/closed detail
-rows and recomputed after apply, Expand/Collapse all and manual toggles, hidden
-and cleared when the query is empty or no closed visible detail remains.
+rows (pluralizing `{visible}` in the existing `client.searchNote` copy) and
+recomputed after apply, Expand/Collapse all, manual toggles and `revealHash()`
+opening a target, hidden and cleared when the query is empty or no closed
+visible detail remains.
 Whitespace-only queries behave like empty/unfiltered and fresh-load whitespace
 URLs leave the live region empty until an input or filter event runs `apply()`.
 Fresh-load scenario deep links defer `revealHash()` to window `load` unless

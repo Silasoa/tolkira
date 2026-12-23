@@ -66,8 +66,9 @@ bug-fix pass and lightweight local visual history after the internal 2026-12-22
 UI audit (`research-internal/ui-audit-2026-12-22.md`, gitignored; never
 committed). Two pre-S20 contract slices were added: **S26** (client-side report
 UI bug fixes after S25, before S20) and **S27** (local-first visual gallery dev
-tooling, not a product feature and not an S20 dependency). S26/S27 contract
-additions require focused PIR + DXR review before implementation.
+tooling, not a product feature and not an S20 dependency). The S26/S27 contract
+additions PASSed focused PIR + DXR re-review on 2026-12-22 (contract `5fa3fbd`,
+fixer `8ca46ff`; PIR and DXR re-review PASS on `8ca46ff`).
 
 The 0.8.0 machine and CI surface is deliberately stable: default reports,
 summary, CI, email, history and manifest bytes are pinned, JSON summary is
@@ -475,26 +476,36 @@ and gates so each can be implemented, committed and reviewed independently.
   hides it) and restore it when cleared, with static/no-JS unchanged. Keep
   S24/S25 semantics, static incident/server markup, summary/CI/email/history/
   manifest/capabilities/help/version and `renderIncident(..., staticMode=true)`
-  bytes intact; no new catalog keys, script file or CSS change expected. This is
-  the third intentional default non-static report/client-script byte change in
-  0.9.0 (via `CLIENT_SCRIPT` after S24/S25; current post-S18 client 16,604 B /
-  17,000 B cap, 396 B headroom; S15, S16, S17 then S18 interleaved after S25 so
-  measured bundles are cli 491,892/493,000 B (1,108 B), index 418,079/419,000 B
-  (921 B), compat 18,696/300 B under 18,715/306 B ceilings (19/6 B)). The fixed 17,000 B client cap and compat ceilings
-  still stop/report options for explicit user decision if exceeded; per the
-  recorded 2026-12-22 lead budget decision under user autonomy, after
-  reuse/compaction the implementer may raise the `dist/cli.js` ceiling stepwise
-  (index only on measured overrun) within sensible measured bounds with the
-  fresh 2026-12-22 market comparison (no equal/superset peer; qualified
-  smallest feature-rich single-file report on tested fixtures) documented in
-  `docs/BACKLOG.md`/design/tasks and the parity fixture updated explicitly;
-  no separate user approval is needed there, but ceilings are never changed
-  silently. Baseline change filter (`BASELINE_SCRIPT`) combined cases,
+  bytes intact; no new catalog key or script file/CSS change expected (the S26
+  review fix pluralizes the existing `client.searchNote` en/ de copy and updates
+  its English description; catalogs are regenerated and the 21 `client.*` keys
+  stay). This is the third intentional default non-static report/client-script
+  byte change in 0.9.0 (via `CLIENT_SCRIPT` after S24/S25; pre-S26 post-S19
+  baseline client 16,604/17,000 B (396 B headroom), cli 492,132/493,000 B
+  (868 B), index 418,319/419,000 B (681 B), compat 18,696/300 B under
+  18,715/306 B ceilings (19/6 B); the post-S18 491,892/418,079 B sizes are
+  historical). S26 implementation measured `CLIENT_SCRIPT` 16,995/17,000 B
+  (5 B), cli 492,539/493,000 B (461 B), index 418,726/419,000 B (274 B); the
+  S26 review fix final measured values are `CLIENT_SCRIPT` 16,999/17,500 B
+  (501 B headroom; cap raised stepwise from 17,000 B under the recorded
+  2026-12-22 lead budget decision and fresh 2026-12-22 public-safe market
+  comparison), cli 492,611/493,000 B (389 B), index 418,798/419,000 B (202 B),
+  compat 18,696/300 B unchanged; no bundle ceiling was changed. The 17,500 B
+  client cap and compat ceilings still stop/report options for explicit user
+  decision if exceeded; per the recorded 2026-12-22 lead budget decision under
+  user autonomy, after reuse/compaction the implementer may raise the
+  `dist/cli.js` ceiling stepwise (index only on measured overrun) within
+  sensible measured bounds with the fresh 2026-12-22 market comparison (no
+  equal/superset peer; qualified smallest feature-rich single-file report on
+  tested fixtures) documented in `docs/BACKLOG.md`/design/tasks and the parity
+  fixture updated explicitly; no separate user approval is needed there, but
+  ceilings are never changed silently. Baseline change filter (`BASELINE_SCRIPT`) combined cases,
   independent slowest awareness under `?change=` alone, UI-6 hidden-target
   deep-link auto-unhide, Expand-all opening filtered-out rows, tabs roving
   tabindex and the incident-panel noise/open-attachments brainstorm remain out
   of scope with recorded backlog triggers. Full contract in design §6.9 and
-  report-rendering spec; PIR + DXR review required before implementation.
+  report-rendering spec; S26/S27 PIR + DXR re-review PASS on 2026-12-22
+  (contract `5fa3fbd`, fixer `8ca46ff`).
 
 ### 6. Release preparation (slice S20; after all slices, including S21, S22, S23, S24, S25 and S26, are green and reviewed; S27 is independent dev tooling and not an S20 dependency)
 
@@ -686,14 +697,21 @@ None.
   approval if a ceiling is exceeded); S20 adds the release `attest` workflow
   job and tests/docs without runtime/product change. S26 changes the shared
   client bundle/default non-static report bytes a third time (after S24/S25)
-  with no new dependency or server markup change, under the fixed 17,000 B
-  client cap (post-S18 client 16,604 B; 396 B headroom; S15, S16, S17 then S18
-  interleaved after S25) and 2026-12-22 bundle ceilings (S16 raised only
-  `dist/cli.js` stepwise to 489,500 B, S17 raised both stepwise to the
-  historical 490,500/417,500 B and S18 raised both stepwise to the current
-  493,000/419,000 B; compat 18,715/306 B) with post-S18 measured sizes
-  cli 491,892 B/1,108 B, index 418,079 B/921 B, compat 18,696/300 B (19/6 B). If the 17,000 B client cap would be exceeded, stop and
-  report options for explicit user decision; for bundle ceilings the recorded
+  with no new dependency or server markup change, under the 17,500 B client cap
+  (pre-S26 post-S19 baseline 16,604/17,000 B with 396 B headroom; S26 review
+  fix measured 16,999/17,500 B with 501 B headroom, cap raised stepwise under
+  the recorded lead budget decision and fresh 2026-12-22 public-safe market
+  comparison; the post-S18 491,892/418,079 B sizes are historical) and
+  2026-12-22 bundle ceilings (S16 raised only `dist/cli.js` stepwise to
+  489,500 B, S17 raised both stepwise to the historical 490,500/417,500 B and
+  S18 raised both stepwise to the current 493,000/419,000 B; compat
+  18,715/306 B). The pre-S26 post-S19 baseline was cli 492,132/493,000 B
+  (868 B), index 418,319/419,000 B (681 B), compat 18,696/300 B (19/6 B); S26
+  implementation measured cli 492,539/493,000 B (461 B), index 418,726/419,000 B
+  (274 B); the S26 review fix final measured values are cli 492,611/493,000 B
+  (389 B), index 418,798/419,000 B (202 B), compat 18,696/300 B unchanged; no
+  bundle ceiling was changed. If the 17,500 B client cap would be exceeded,
+  stop and report options for explicit user decision; for bundle ceilings the recorded
   2026-12-22 lead budget decision under user autonomy allows stepwise
   `dist/cli.js` raise (index only on measured overrun) after reuse/compaction
   with the fresh 2026-12-22 market comparison (no equal/superset peer;
@@ -716,17 +734,24 @@ None.
   re-pinned once per touching slice with gate evidence. S24/S25/S26
   intentionally change the shared client bundle and default non-static
   report/golden bytes three times (first S24, then S25, then S26) under the
-  2026-12-22 user-approved 17,000 B client-script cap (raised from 16,000 B)
-  and current 493,000/419,000 B ceilings (S16 raised only cli stepwise to
+  2026-12-22 user-approved 17,000 B client-script cap (raised from 16,000 B,
+  then stepwise to 17,500 B for the S26 review fix under the recorded
+  2026-12-22 lead budget decision and fresh public-safe market comparison) and
+  current 493,000/419,000 B ceilings (S16 raised only cli stepwise to
   489,500 B, S17 raised both stepwise to the historical 490,500/417,500 B and
   S18 raised both stepwise to the current 493,000/419,000 B under the recorded
   lead budget decision; compat unchanged 18,715/306 B);
   `renderIncident(..., staticMode=true)` static markup and static report bytes
-  stay byte-identical to HEAD (unless S26 records an approved CSS change);
-  S26 measures early against the post-S18 baseline (S15, S16, S17 then S18
-  interleaved after S25): 396 B client headroom (16,604/17,000 B) and 1,108/921 B
-  bundle headroom (491,892/493,000 B cli, 418,079/419,000 B index; compat
-  18,696/300 B under 18,715/306 B ceilings, 19/6 B). S27 has no
+  stay byte-identical to HEAD (unless S26 records an approved CSS change).
+  The pre-S26 post-S19 baseline was 396 B client headroom (16,604/17,000 B) and
+  868/681 B bundle headroom (492,132/493,000 B cli, 418,319/419,000 B index;
+  compat 18,696/300 B under 18,715/306 B ceilings, 19/6 B; the post-S18
+  491,892/418,079 B sizes are historical). S26 implementation measured
+  `CLIENT_SCRIPT` 16,995 B and bundles 492,539/493,000 B cli, 418,726/419,000 B
+  index; the S26 review fix final measured `CLIENT_SCRIPT` 16,999/17,500 B
+  (501 B headroom) and bundles 492,611/493,000 B cli (389 B), 418,798/419,000 B
+  index (202 B), compat 18,696/300 B unchanged; no bundle ceiling was changed.
+  S27 has no
   product bytes; only workspace `package.json` metadata changes (100 packed
   entries stay).
 - Host validation: report-shell/input/email/PDF slices run the relevant
@@ -893,19 +918,23 @@ PIR + DXR review passes, and each slice's tests are written Red first.
     combined shared filter hides it; independent baseline awareness excluded).
     S26 is the third intentional default non-static report/client-script byte
     change in 0.9.0; keep S24/S25 semantics, static/server markup and static
-    report bytes unchanged, no new catalog keys or CSS expected; client cap
-    17,000 B with 396 B headroom (16,604 B measured after S16) and bundle
-    ceilings 493,000/419,000 B must be measured early (S15, S16, S17 then S18
-    interleaved after S25: current measured cli 491,892/493,000 B (1,108 B),
-    index 418,079/419,000 B (921 B), compat 18,696/300 B under 18,715/306 B
-    ceilings (19/6 B)); stop and report
-    options if the 17,000 B client cap would be exceeded, while bundle ceilings
-    follow the recorded 2026-12-22 lead budget decision under user autonomy
-    (reuse/compact first, stepwise `dist/cli.js` raise, index only on measured
-    overrun, fresh 2026-12-22 market comparison: no equal/superset peer,
-    qualified smallest feature-rich single-file report on tested fixtures;
-    documented in BACKLOG/design/tasks/parity; never silent, no separate user
-    approval within sensible measured bounds). Out of scope with triggers in
+    report bytes unchanged, no new catalog key (the S26 review fix pluralizes
+    existing `client.searchNote` en/de copy and updates its English description;
+    catalogs regenerated) or CSS expected; pre-S26 post-S19 baseline client
+    cap 17,000 B with 396 B headroom (16,604 B) and bundles cli
+    492,132/493,000 B (868 B), index 418,319/419,000 B (681 B), compat
+    18,696/300 B under 18,715/306 B ceilings (19/6 B; post-S18
+    491,892/418,079 B sizes are historical); S26 review fix final is
+    `CLIENT_SCRIPT` 16,999/17,500 B (501 B headroom; cap raised stepwise under
+    the recorded 2026-12-22 lead budget decision and fresh public-safe market
+    comparison: no equal/superset peer, qualified smallest feature-rich
+    single-file report on tested fixtures), cli 492,611/493,000 B (389 B),
+    index 418,798/419,000 B (202 B), compat 18,696/300 B unchanged; stop and
+    report options if the 17,500 B client cap would be exceeded, while bundle
+    ceilings follow the recorded 2026-12-22 lead budget decision under user
+    autonomy (reuse/compact first, stepwise `dist/cli.js` raise, index only on
+    measured overrun, documented in BACKLOG/design/tasks/parity; never silent,
+    no separate user approval within sensible measured bounds). Out of scope with triggers in
     `docs/BACKLOG.md`: UI-6 hidden-target deep-link auto-unhide/conflict
     clearing, baseline change-filter combined incident/toggle awareness and
     independent slowest awareness under `?change=` alone, Expand-all opening
@@ -921,5 +950,6 @@ PIR + DXR review passes, and each slice's tests are written Red first.
     iterations work), optional explicit `--compare <prev>` canvas pixel diff
     (same engine/OS only including same-sha previous dirs), unit tests for
     helpers/non-clobbering/previous selection and a workflow doc for agents;
-    generated artifacts never tracked. S26/S27 contract additions require
-    PIR + DXR review before implementation.
+    generated artifacts never tracked. The S26/S27 contract additions PASSed
+    focused PIR + DXR re-review on 2026-12-22 (contract `5fa3fbd`, fixer
+    `8ca46ff`; PIR and DXR re-review PASS on `8ca46ff`).

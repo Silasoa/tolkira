@@ -45,7 +45,7 @@
   "client.incidentToggleExpand": "Details einblenden",
   "client.logCopied": "Protokoll in die Zwischenablage kopiert.",
   "client.logCopyFailed": "Das Protokoll konnte nicht kopiert werden.",
-  "client.searchNote": "{expanded} von {visible} Treffern erweitert. Alle Szenarien ausklappen, um die übrigen zu öffnen.",
+  "client.searchNote": "{expanded} von {visible, plural, one {# Treffer} other {# Treffern}} erweitert. Alle Szenarien ausklappen, um die übrigen zu öffnen.",
   "client.visibleCount": "{visible} von {total, plural, one {# Szenario} other {# Szenarien}} sichtbar",
   "details.agentSummary": "Agenten-Zusammenfassung",
   "details.agentSummaryJson": "Agenten-Zusammenfassung JSON",

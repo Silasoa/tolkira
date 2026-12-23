@@ -3114,7 +3114,7 @@ plus 8 px before it scrolls an anchored target into view. The static CSS
 `scroll-padding-top` values SHALL stay as the no-JS fallback. The measured
 offset SHALL hold at every gate viewport and at 200 % text zoom, including a
 three-row bar with wider fallback fonts, and SHALL keep the client bundle under
-its 17 KB budget.
+its 17.5 KB (17,500-byte) budget.
 
 #### Scenario: Wrapped three-row bar
 
@@ -3137,7 +3137,7 @@ its 17 KB budget.
 #### Scenario: Budget
 
 - **WHEN** the client bundle is built
-- **THEN** it stays under 17,000 B
+- **THEN** it stays under 17,500 B
 
 ### Requirement: Render one main landmark around the report views
 

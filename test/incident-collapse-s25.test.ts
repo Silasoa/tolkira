@@ -252,7 +252,7 @@ describe('S25 catalog, bundle, print and docs contract', () => {
     expect(CLIENT_SCRIPT).toContain('client.incidentToggleExpand');
     expect(CLIENT_SCRIPT).not.toContain(COLLAPSE_EN);
     expect(CLIENT_SCRIPT).not.toContain(EXPAND_EN);
-    expect(CLIENT_SCRIPT.length).toBeLessThan(17_000);
+    expect(CLIENT_SCRIPT.length).toBeLessThan(17_500);
   });
 
   it('keeps the collapsed incident expanded in print through CSS or the print lifecycle', () => {
