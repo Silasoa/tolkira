@@ -127,8 +127,9 @@ Meta-issue: #38.
   before the contract pass.
 - Blind S24 slice reviews run on 2026-12-23 over S24 commits `5a46f08`/`b45583e`
   and current HEAD: SCR, CR, SEC and UXR PASS; initial DAR and STR FAIL with
-  doc/spec and test-health findings, addressed by the test/docs fixer below
-  (`DAR/STR re-review result recorded in tasks.md`).
+  doc/spec and test-health findings, fixed by `d8281d4` and docs/spec commits
+  `9563a30` and `b72e886`; DAR re-review PASS and STR re-review PASS on
+  `b72e886` (task 25.2 ticked with this outcome in `tasks.md`).
   - DAR blocker fixed: print wording corrected in `docs/I18N.md`,
     `specs/report-rendering/spec.md` and here — filter-hidden `#incident` stays
     hidden in print (`[hidden]` wins); print CSS expands detail only inside a

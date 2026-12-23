@@ -2962,7 +2962,7 @@ PIR + DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
   production code.
   Done: Red `24ac445` (23 targeted Chromium Playwright tests: 10 failed, 13
   passed; static `renderIncident` pin green; record `red-run-s24.md`).
-- [ ] 25.2 Implementer: in `src/render/report-client.ts` `apply()` locate
+- [x] 25.2 Implementer: in `src/render/report-client.ts` `apply()` locate
   `#incident` and the incident scenario row via the existing
   `a[href="#incident"]` link inside `[data-scenario]` (no server markup
   change; minimal data attribute only if link lookup proves ambiguous) and
@@ -3000,7 +3000,10 @@ PIR + DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`).
   targets; no server markup change (`renderIncident(..., staticMode=true)` pin
   green); `CLIENT_SCRIPT` 15,977 B (< 17,000 B cap); intentional pins/docs/S24
   evidence updated; focused + full gate and host rows 1–5 green (details in
-  `s24-evidence.md`); reviews pending (SCR, CR, DAR, STR, UXR, SEC).
+  `s24-evidence.md`). Reviews completed 2026-12-23 on S24 commits
+  `5a46f08`/`b45583e` and current HEAD: SCR, CR, SEC, UXR PASS; initial DAR and
+  STR FAIL resolved by test fixer `d8281d4` and doc/spec fixes `9563a30` and
+  `b72e886`, with DAR and STR re-reviews both PASS.
 
 ## 26. S25 — Collapsible "What happened" incident panel (after S24, before S20)
 
