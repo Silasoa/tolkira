@@ -2,14 +2,20 @@
 
 Date: 2026-12-23
 Scope: task 27.2 of `ci-gate-agent-model` (meta-issue #38), S26 UI audit
-bug-fix pass after 8ed609b (TDD-Red commit) and review round-1 fixer after
-3caf08c. No release, tag, stage, publish or archive was performed.
+bug-fix pass. Commits (full SHAs): Red
+`8ed609bf4cfb3075ed28c3923441b03388721f12` (`8ed609b`), implementation
+`3caf08c07248ee0f65ca5ec65972d4da7ef5d955` (`3caf08c`), review fixer
+`f1a39f46b60aa74a32baee61ee9ad16d24c48514` (`f1a39f4`), docs/spec/comment fixer
+`31f10acdb12cb5a7c5da0d1fa92cb414a7b81fa6` (`31f10ac`). No release, tag, stage,
+publish or archive was performed.
 
 Status: S26/S27 contract PIR + DXR re-review PASS on 2026-12-22 (contract
-`5fa3fbd`, fixer `8ca46ff`; PIR and DXR re-review PASS on `8ca46ff`).
-Implementation review round 1: SCR, CR, SEC, UXR and PCA PASS with residuals
-fixed below; ILA, STR and DAR FAIL blockers fixed below; ILA/STR/DAR re-review
-pending. Task 27.2 stays open pending re-review.
+`5fa3fbd`, fixer `8ca46ff`; PIR and DXR re-review PASS on `8ca46ff`). Final
+implementation reviews PASS: SCR, CR, SEC, UXR and PCA initial PASS with
+residuals fixed; ILA, STR and DAR round-1 FAIL blockers fixed by `f1a39f4`;
+ILA, STR and DAR re-review PASS on `f1a39f4`; DAR re-review PASS after
+`31f10ac`; CR re-review PASS. Task 27.2 is complete; CI evidence and residuals
+are recorded below.
 
 ## Implemented behavior
 
@@ -173,6 +179,28 @@ entries for `report-client.ts`, inline directives enforced).
 - `openspec validate ci-gate-agent-model --strict`: valid.
 - `npm audit --audit-level=high`: 0 vulnerabilities.
 
+## GitHub Actions evidence (observed 2026-12-23)
+
+- `3caf08c` (implementation): CI `51202267404` failure (hygiene, workflows,
+  check (22/24/26), check-windows and package success; e2e failed on Chromium
+  `test/e2e/slowest.spec.ts:235` German 320 px/200% panel-list overflow 15 > 1;
+  e2e-macos cancelled), CodeQL `51202267294` success, Scorecard `51202267327`
+  success.
+- `f1a39f4` (review fixer): CI `51208025627` cancelled (hygiene, workflows,
+  check (22/24/26), check-windows and package success; e2e and e2e-macos
+  cancelled by the next push), CodeQL `51208025785` success, Scorecard
+  `51208025544` success.
+- `31f10ac` (docs/spec/comment fixer; no production byte change): CI
+  `51209694393` failure/cancelled (hygiene, workflows, check (22/24/26),
+  check-windows and package success; e2e failed on the same Chromium
+  `test/e2e/slowest.spec.ts:235` German 320 px/200% panel-list overflow 15 > 1;
+  e2e-macos cancelled), CodeQL `51209694404` success, Scorecard `51209694347`
+  success.
+- The e2e failure on `3caf08c`/`31f10ac` is the same pre-existing CI-only
+  Chromium failure observed on the pre-S26 S25 implementation `9c566a0` (CI
+  `51150388015`); it did not occur in the local Windows gate. Post-docs CI run
+  coordinator-updated if pending.
+
 ## Host report-shell rows 1-5 and UXR/ILA smoke
 
 All five required host rows passed on the final fixer-built `dist/cli.js` with
@@ -210,23 +238,24 @@ outputs; the S26 fixture specs cover search/filter/cap/deep-link/slowest
 interactions (including German singular note and deep-link note refresh) on
 Chromium, Firefox and WebKit.
 
-## Outstanding reviews and residuals
+## Final reviews, CI and residuals
 
-Task 27.2 stays open pending blind implementation re-review: ILA, STR and DAR
-round-1 blockers are fixed in this fixer commit (search-note plural/description
-and German e2e; inline suppression guard and 7th unsafe-assertion pin with
-corrected evidence count; stale slowest docs, corrected post-S19 baseline and
-stepwise 17,500 B client cap with measured evidence, and PIR/DXR PASS record);
-ILA/STR/DAR re-review pending. SCR, CR, SEC, UXR and PCA round-1 PASS residuals
-are fixed (the stale search note after `revealHash()` opening a target beyond
-the cap, and header/doc budget references). PCA is advisory because the +4 B
-review delta remains a measured engineering budget with recorded fresh
-2026-12-22 public-safe market comparison. Deferred triggers remain recorded in
-`docs/BACKLOG.md`: UI-6 hidden-target conflict cleanup (UI-6 deferred);
-baseline change-filter combined incident/toggle awareness and independent
-slowest-panel awareness under `?change=` alone; incident-panel noise/
-open-attachments brainstorm; tabs roving tabindex; Expand-all opening
-filtered-out rows and Collapse-all state undone by the next apply; incident `div`
-row focus target; remaining S14 residuals (slowest print row splitting, German
-singular slowest note, global control-character escaping); S20 packed
-tarball/full host matrix and final 0.9.0 re-baseline.
+Task 27.2 is complete: SCR, CR, SEC, UXR and PCA round-1 PASS residuals are
+fixed; ILA, STR and DAR round-1 blockers are fixed in `f1a39f4`; ILA, STR and
+DAR re-review PASS on `f1a39f4`; DAR re-review PASS after `31f10ac`; CR
+re-review PASS. PCA is advisory because the +4 B review delta remains a
+measured engineering budget with recorded fresh 2026-12-22 public-safe market
+comparison. CI evidence for `3caf08c`/`f1a39f4`/`31f10ac` is recorded above;
+the post-docs CI run is coordinator-updated if pending. `31f10ac` changed only
+docs/specs, comments and the parity test comment; production bytes, build
+sizes, pins and host outputs remain valid. Host residuals: host suites, Maven
+and Docker were not re-run; real-host browser smoke is Chromium-only (fixture
+e2e covers all three engines); no packed tarball/full packed matrix until S20.
+Deferred triggers remain recorded in `docs/BACKLOG.md`: UI-6 hidden-target
+conflict cleanup (UI-6 deferred); baseline change-filter combined incident/
+toggle awareness and independent slowest-panel awareness under `?change=`
+alone; incident-panel noise/open-attachments brainstorm; tabs roving tabindex;
+Expand-all opening filtered-out rows and Collapse-all state undone by the next
+apply; incident `div` row focus target; remaining S14 residuals (slowest print
+row splitting, German singular slowest note, global control-character
+escaping); S20 packed tarball/full host matrix and final 0.9.0 re-baseline.

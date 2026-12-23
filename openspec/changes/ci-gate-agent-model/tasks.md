@@ -3207,7 +3207,7 @@ SEC; PCA when bundle/CSS change is material or headroom is tight.
   baseline awareness caveat noted; S24/S25 interaction regressions and
   320 px/200 % text/dark where layout changes. Record Red failures in
   `red-run-s26.md`; do not implement production code.
-- [ ] 27.2 Implementer: normalize query once (trim, whitespace-only = empty)
+- [x] 27.2 Implementer: normalize query once (trim, whitespace-only = empty)
   across input/URL/matching/tag/highlight/live/empty/triage/sources/note, with
   fresh-load whitespace URL behaving like normal unfiltered load (live region
   stays empty until `apply()` runs on input/filter events); split all scenario
@@ -3258,6 +3258,81 @@ SEC; PCA when bundle/CSS change is material or headroom is tight.
   verification/metrics in `s26-evidence.md`. Review set: SCR, CR, DAR, STR,
   UXR, ILA, SEC (PCA when bundle/CSS change material or budget tight); commit
   S26 referencing #38.
+  Done (2026-12-23): Red `8ed609b` (full
+  `8ed609bf4cfb3075ed28c3923441b03388721f12`; [`red-run-s26.md`](red-run-s26.md)),
+  implementation `3caf08c`
+  (`3caf08c07248ee0f65ca5ec65972d4da7ef5d955`), review fixer `f1a39f4`
+  (`f1a39f46b60aa74a32baee61ee9ad16d24c48514`) and docs/spec/comment fixer
+  `31f10ac` (`31f10acdb12cb5a7c5da0d1fa92cb414a7b81fa6`); full SHAs and
+  evidence in [`s26-evidence.md`](s26-evidence.md). Contract PIR + DXR re-review
+  PASS on `5fa3fbd`/`8ca46ff`. Reviews PASS: SCR, CR, SEC, UXR and PCA initial
+  PASS with residuals fixed; ILA, STR and DAR round-1 blockers fixed by
+  `f1a39f4`; ILA, STR and DAR re-review PASS on `f1a39f4`, DAR re-review PASS
+  after `31f10ac`, CR re-review PASS. Behavior: single `normalizeQuery` rule
+  (trim; whitespace-only = empty) across input/URL/matching/tag/highlight/live/
+  empty/triage/sources/note and fresh-load URL state; real
+  `details[data-scenario]` rows alone drive open/cap/searchOpened/hiddenOpen/
+  note (`rowsToOpen` accepts detail-only input or an explicit `detail` flag;
+  the incident `div` never receives `open`); DOM-derived search note recomputed
+  after apply, Expand/Collapse all, filter changes, manual toggles and
+  `revealHash()`; initial `revealHash()` deferred to `load` (immediate when
+  `document.readyState === 'complete'`); canonical lowercase `hide`/`tag`/`query`
+  URL cleanup and duplicate collapse preserving case-variant/unrelated params
+  and hash, with `?change=` cleanup staying in `BASELINE_SCRIPT`; slowest
+  section hidden/restored under the shared filter condition (`?change=` alone
+  stays visible). `client.searchNote` pluralized in en/de with its English
+  description updated and catalogs regenerated (21 `client.*` keys; no new key,
+  script file, server markup, CSS or `BASELINE_SCRIPT` change). Red arithmetic
+  correction documented in `s26-evidence.md`: two Red expectations `1 of 4` ->
+  `2 of 4` because `data-search` includes the feature name; no Red test was
+  deleted, skipped or weakened. Verification on the final production tree:
+  `npm run check` green (189 files, 3,981 passed, 63 skipped; coverage 96.5%
+  statements / 91.77% branches / 97.34% functions / 97.56% lines);
+  `npm run test:e2e` 741 tests, 721 passed, 20 skipped, 0 failed across
+  Chromium/Firefox/WebKit; `npm run package:check` 100 entries; hygiene, strict
+  OpenSpec validation and `npm audit --audit-level=high` (0 vulnerabilities)
+  green. Final sizes/pins: `CLIENT_SCRIPT` 16,999/17,500 B (501 B headroom;
+  cap raised stepwise from 17,000 B under the recorded 2026-12-22 lead budget
+  decision and fresh 2026-12-22 public-safe market comparison, with
+  `scripts/build-search.mjs` `MAX_BYTES = 17_500`, deliberate `< 17_500` pins
+  in `test/client-bundle.test.ts`, `test/incident-collapse-s25.test.ts`,
+  `test/render-baseline-filter.test.ts` and `test/render-print.test.ts`, specs,
+  DESIGN/ARCHITECTURE/BACKLOG, design/tasks/proposal, parity script/comment and
+  evidence updated; hash `a93999cb…`); `dist/cli.js` 492,611/493,000 B (389 B),
+  `dist/index.js` 418,798/419,000 B (202 B), compat 18,696/300 B unchanged
+  under 18,715/306 B ceilings (no bundle ceiling changed; S20 re-baselines
+  final 0.9.0 sizes); `REPORT_CSS` 45,956 B and `BASELINE_SCRIPT` 3,133 B
+  unchanged; parity report hash `a45bb067…` and declaration manifest
+  `aa9bcc03…` unchanged; help/capabilities/summary/CI/email/history/manifest/
+  version pins unchanged. Host rows 1–5 passed on the built fixer CLI with the
+  reused pinned 0.8.0 inputs (built CLI, not a packed tarball; host suites,
+  Maven and Docker not rerun; full packed matrix S20): 69 outputs compared, 50
+  byte-identical and 19 non-static HTML reports differing only by the intended
+  review-fix copy/CSP/report-size changes (`CLIENT_SCRIPT` 16,995 -> 16,999 B,
+  +4 B; +37 B en/+39 B de total); static reports byte-identical; Chromium
+  UXR/ILA smoke at 1440/390/320 px at 200% text green with no page errors or
+  remote requests. Deferred triggers recorded in `docs/BACKLOG.md`: UI-6
+  hidden-target conflict cleanup; baseline change-filter combined incident/
+  toggle awareness and independent slowest-panel awareness under `?change=`
+  alone; incident-panel noise/open-attachments brainstorm; tabs roving
+  tabindex; Expand-all opening filtered-out rows and Collapse-all state undone
+  by the next apply; incident `div` row focus target; remaining S14 residuals
+  (slowest print row splitting, German singular slowest note, global
+  control-character escaping); S20 packed tarball/full host matrix and final
+  0.9.0 re-baseline. GitHub runs observed: `3caf08c` CI `51202267404` failure
+  (checks 22/24/26, check-windows, hygiene, workflows and package success; e2e
+  failed on Chromium `test/e2e/slowest.spec.ts:235` German 320 px/200%
+  panel-list overflow 15 > 1; e2e-macos cancelled), CodeQL `51202267294`
+  success, Scorecard `51202267327` success; `f1a39f4` CI `51208025627` cancelled
+  (hygiene/workflows/checks/check-windows/package success; e2e and e2e-macos
+  cancelled by the next push), CodeQL `51208025785` success, Scorecard
+  `51208025544` success; `31f10ac` CodeQL `51209694404` success, Scorecard
+  `51209694347` success, CI `51209694393` failure/cancelled (checks 22/24/26,
+  check-windows, hygiene, workflows and package success; e2e failed on the same
+  pre-existing Chromium `test/e2e/slowest.spec.ts:235` German 320 px/200%
+  panel-list overflow 15 > 1 seen on pre-S26 S25 implementation `9c566a0` CI
+  `51150388015`; e2e-macos cancelled); post-docs CI coordinator-updated if
+  pending. No release, tag, stage or publish.
 
 ## 28. S27 — Lightweight visual gallery / visual history dev tooling (local-first; not an S20 dependency)
 
