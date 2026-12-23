@@ -28,7 +28,7 @@ const EXPECTED_PUBLIC_HASHES = {
     'eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd',
 } as const;
 const EXPECTED_REPORT_SHA256 =
-  '085d73cd9ad384bcbd0d580af205584fcb41c5fec5e4e3d26fbf194932d1139d';
+  '79bfda0bd1def37c2f3b8cda77d19427984c3c5d1ec467024302a80060dd9385';
 const EXPECTED_JS_BUNDLES = [
   'dist/cli.js',
   'dist/compat/cucumber-html-reporter.cjs',

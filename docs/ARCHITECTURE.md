@@ -324,10 +324,16 @@ and is covered by real producer fixtures.
   existing `#scenario-<feature>-<scenario>` anchors. `{count}` in the note is
   the shown row count; no eligible rows omit the section. It reuses existing
   triage/list styles (the feature name uses the always-available muted
-  `triageMore` class, so it stays visually distinct without `BASELINE_CSS`),
-  adds no new client script, stylesheet or client state, is visible in static,
-  print and PDF reports, and appends no markup or CSS when the option is
-  absent, so no-flag report bytes stay unchanged. The shared client hides the
+  `triageMore` class, so it stays visually distinct without `BASELINE_CSS`;
+  shared `.triage h2`/`.triageLead`/`.triageCounts`/`.triageFeature`/
+  `.scenarioSource` rules wrap anywhere, `.triageStatus` shrinks/wraps and
+  `.triageScenarios a` uses a shrinkable status column), adds no new client
+  script, stylesheet or client state, is visible in static, print and PDF
+  reports, and appends no markup or option-specific CSS when the option is
+  absent; the option-independent shared report-shell CSS is pinned with the
+  default report, so no-flag report bytes change only on an intentional
+  shared-shell/CSS revision (post-S26 CI fix and CSS hardening). The shared
+  client hides the
   whole panel (the `<section>` ancestor of `#slowest-heading`) under any active
   shared search/tag/status/preset/URL filter and restores it when cleared,
   matching triage/sources; `?change=` alone leaves it visible while a combined
@@ -389,8 +395,11 @@ and is covered by real producer fixtures.
   17,000 B for S24/S25 and stepwise to 17,500 B for the S26 review fix under
   the recorded lead budget decision and fresh public-safe market comparison;
   current S26 16,999 B, 501 B headroom, SHA-256 `a93999cb…`; baseline 3,133 B
-  unchanged; shared `REPORT_CSS` 45,979 B after the post-S26 CI
-  `.triageCounts` wrapping fix), and bundles
+  unchanged; shared `REPORT_CSS` 46,074 B, SHA-256 `45e90718…` after the
+  post-S26 CI `.triageCounts` wrapping fix (+23 B to 45,979 B, historical) and
+  post-S26 CSS hardening (+95 B: `.triage h2`/`.triageLead` wrap,
+  `.triageStatus` shrink/wrap, shrinkable `.triageScenarios a` column),
+  re-pinning static and non-static report bytes), and bundles
   the conditional typed `scripts/baseline-client.ts` entry into a separate
   `BASELINE_SCRIPT` export there with its own size ceiling. `chunks.ts` embeds
   `CLIENT_SCRIPT` before `BASELINE_SCRIPT` and embeds `BASELINE_SCRIPT` only

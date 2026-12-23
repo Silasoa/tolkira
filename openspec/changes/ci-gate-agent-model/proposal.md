@@ -479,10 +479,16 @@ and gates so each can be implemented, committed and reviewed independently.
   bytes intact; no new catalog key or script file/CSS change expected at S26
   implementation (the S26 review fix pluralizes the existing `client.searchNote`
   en/ de copy and updates its English description; catalogs are regenerated and
-  the 21 `client.*` keys stay; the post-S26 CI fix for issue #38 later adds
-  `overflow-wrap:anywhere` to shared `.triageCounts`, +23 B `REPORT_CSS` =
-  45,979 B, measured cli 492,634/493,000 B (366 B), index 418,821/419,000 B
-  (179 B), compat/client/ceilings unchanged and re-pinned report bytes; see
+  the 21 `client.*` keys stay; the post-S26 CI fix for issue #38 (`26c2a3b`,
+  historical/pre-hardening) later added `overflow-wrap:anywhere` to shared
+  `.triageCounts`, +23 B `REPORT_CSS` = 45,979 B, measured cli
+  492,634/493,000 B (366 B), index 418,821/419,000 B (179 B), compat/client/
+  ceilings unchanged and re-pinned report bytes; the post-S26 CSS hardening
+  follow-up now adds +95 B to shared `REPORT_CSS` for `.triage h2`/`.triageLead`
+  wrapping, shrinkable `.triageStatus` and `.triageScenarios a`, final
+  `REPORT_CSS` = 46,074 B (SHA-256 `45e90718…`), measured cli
+  492,729/493,000 B (271 B), index 418,916/419,000 B (84 B), compat/ceilings
+  unchanged, and re-pins affected static and non-static report bytes; see
   `s26-evidence.md`). This is the third intentional default non-static report/client-script
   byte change in 0.9.0 (via `CLIENT_SCRIPT` after S24/S25; pre-S26 post-S19
   baseline client 16,604/17,000 B (396 B headroom), cli 492,132/493,000 B
@@ -490,16 +496,11 @@ and gates so each can be implemented, committed and reviewed independently.
   18,715/306 B ceilings (19/6 B); the post-S18 491,892/418,079 B sizes are
   historical). S26 implementation measured `CLIENT_SCRIPT` 16,995/17,000 B
   (5 B), cli 492,539/493,000 B (461 B), index 418,726/419,000 B (274 B); the
-  S26 review fix final measured values are `CLIENT_SCRIPT` 16,999/17,500 B
+  S26 review fix (pre-CI-fix history) measured `CLIENT_SCRIPT` 16,999/17,500 B
   (501 B headroom; cap raised stepwise from 17,000 B under the recorded
   2026-12-22 lead budget decision and fresh 2026-12-22 public-safe market
   comparison), cli 492,611/493,000 B (389 B), index 418,798/419,000 B (202 B),
-  compat 18,696/300 B unchanged; no bundle ceiling was changed. Post-S26 CI fix
-  (2026-12-23, issue #38) adds +23 B to shared `REPORT_CSS` (`REPORT_CSS`
-  45,979 B, `.triageCounts{overflow-wrap:anywhere}`), measures cli
-  492,634/493,000 B (366 B) and index 418,821/419,000 B (179 B) with
-  compat/client/ceilings unchanged, and re-pins the affected report bytes (see
-  `s26-evidence.md`). The 17,500 B
+  compat 18,696/300 B unchanged; no bundle ceiling was changed. The 17,500 B
   client cap and compat ceilings still stop/report options for explicit user
   decision if exceeded; per the recorded 2026-12-22 lead budget decision under
   user autonomy, after reuse/compaction the implementer may raise the
@@ -706,20 +707,29 @@ None.
   approval if a ceiling is exceeded); S20 adds the release `attest` workflow
   job and tests/docs without runtime/product change. S26 changes the shared
   client bundle/default non-static report bytes a third time (after S24/S25)
-  with no new dependency or server markup change, under the 17,500 B client cap
-  (pre-S26 post-S19 baseline 16,604/17,000 B with 396 B headroom; S26 review
-  fix measured 16,999/17,500 B with 501 B headroom, cap raised stepwise under
-  the recorded lead budget decision and fresh 2026-12-22 public-safe market
-  comparison; the post-S18 491,892/418,079 B sizes are historical) and
-  2026-12-22 bundle ceilings (S16 raised only `dist/cli.js` stepwise to
-  489,500 B, S17 raised both stepwise to the historical 490,500/417,500 B and
-  S18 raised both stepwise to the current 493,000/419,000 B; compat
-  18,715/306 B). The pre-S26 post-S19 baseline was cli 492,132/493,000 B
-  (868 B), index 418,319/419,000 B (681 B), compat 18,696/300 B (19/6 B); S26
-  implementation measured cli 492,539/493,000 B (461 B), index 418,726/419,000 B
-  (274 B); the S26 review fix final measured values are cli 492,611/493,000 B
-  (389 B), index 418,798/419,000 B (202 B), compat 18,696/300 B unchanged; no
-  bundle ceiling was changed. If the 17,500 B client cap would be exceeded,
+  with no new dependency or new server markup template, under the 17,500 B
+  client cap (pre-S26 post-S19 baseline 16,604/17,000 B with 396 B headroom;
+  S26 review fix measured 16,999/17,500 B with 501 B headroom, cap raised
+  stepwise under the recorded lead budget decision and fresh 2026-12-22
+  public-safe market comparison; the post-S18 491,892/418,079 B sizes are
+  historical) and 2026-12-22 bundle ceilings (S16 raised only `dist/cli.js`
+  stepwise to 489,500 B, S17 raised both stepwise to the historical
+  490,500/417,500 B and S18 raised both stepwise to the current
+  493,000/419,000 B; compat 18,715/306 B). The pre-S26 post-S19 baseline was
+  cli 492,132/493,000 B (868 B), index 418,319/419,000 B (681 B), compat
+  18,696/300 B (19/6 B); S26 implementation measured cli 492,539/493,000 B
+  (461 B), index 418,726/419,000 B (274 B); the S26 review-fix/pre-CI-fix
+  historical values were cli 492,611/493,000 B (389 B), index 418,798/419,000 B
+  (202 B), compat 18,696/300 B unchanged; the post-S26 CI fix (`26c2a3b`,
+  historical/pre-hardening) added +23 B to shared `REPORT_CSS` (45,979 B) and
+  measured cli 492,634/493,000 B (366 B), index 418,821/419,000 B (179 B); the
+  current post-S26 CSS hardening final values are `REPORT_CSS` 46,074 B
+  (SHA-256 `45e90718…`, +95 B for triage heading/lead wrapping, shrinkable
+  status and scenario-link column), cli 492,729/493,000 B (271 B), index
+  418,916/419,000 B (84 B), `CLIENT_SCRIPT` 16,999/17,500 B (501 B), compat
+  18,696/300 B under 18,715/306 B ceilings; no bundle ceiling was changed, but
+  the intentional shared-CSS changes re-pinned static and non-static report
+  bytes. If the 17,500 B client cap would be exceeded,
   stop and report options for explicit user decision; for bundle ceilings the recorded
   2026-12-22 lead budget decision under user autonomy allows stepwise
   `dist/cli.js` raise (index only on measured overrun) after reuse/compaction
@@ -750,16 +760,25 @@ None.
   489,500 B, S17 raised both stepwise to the historical 490,500/417,500 B and
   S18 raised both stepwise to the current 493,000/419,000 B under the recorded
   lead budget decision; compat unchanged 18,715/306 B);
-  `renderIncident(..., staticMode=true)` static markup and static report bytes
-  stay byte-identical to HEAD (unless S26 records an approved CSS change).
-  The pre-S26 post-S19 baseline was 396 B client headroom (16,604/17,000 B) and
-  868/681 B bundle headroom (492,132/493,000 B cli, 418,319/419,000 B index;
-  compat 18,696/300 B under 18,715/306 B ceilings, 19/6 B; the post-S18
-  491,892/418,079 B sizes are historical). S26 implementation measured
-  `CLIENT_SCRIPT` 16,995 B and bundles 492,539/493,000 B cli, 418,726/419,000 B
-  index; the S26 review fix final measured `CLIENT_SCRIPT` 16,999/17,500 B
-  (501 B headroom) and bundles 492,611/493,000 B cli (389 B), 418,798/419,000 B
-  index (202 B), compat 18,696/300 B unchanged; no bundle ceiling was changed.
+  `renderIncident(..., staticMode=true)` static markup and server markup stay
+  unchanged, but static reports embed shared `REPORT_CSS`: the post-S26 CI fix
+  (`26c2a3b`, historical/pre-hardening) added `.triageCounts` wrapping (+23 B =
+  45,979 B) and the current post-S26 CSS hardening adds triage heading/lead
+  wrapping, shrinkable status/scenario columns (+95 B = 46,074 B, SHA-256
+  `45e90718…`), intentionally re-pinning both static and non-static report
+  bytes. The pre-S26 post-S19 baseline was 396 B client headroom
+  (16,604/17,000 B) and 868/681 B bundle headroom (492,132/493,000 B cli,
+  418,319/419,000 B index; compat 18,696/300 B under 18,715/306 B ceilings,
+  19/6 B; the post-S18 491,892/418,079 B sizes are historical). S26
+  implementation measured `CLIENT_SCRIPT` 16,995 B and bundles 492,539/493,000 B
+  cli, 418,726/419,000 B index; the S26 review-fix/pre-CI-fix historical values
+  were `CLIENT_SCRIPT` 16,999/17,500 B (501 B headroom) and bundles
+  492,611/493,000 B cli (389 B), 418,798/419,000 B index (202 B), compat
+  18,696/300 B unchanged; post-S26 CI fix measured 492,634/418,821 B with
+  45,979 B CSS (historical), and current final post-hardening values are
+  `REPORT_CSS` 46,074 B, `CLIENT_SCRIPT` 16,999/17,500 B, cli
+  492,729/493,000 B (271 B), index 418,916/419,000 B (84 B), compat
+  18,696/300 B under 18,715/306 B ceilings, with no bundle ceiling changed.
   S27 has no
   product bytes; only workspace `package.json` metadata changes (100 packed
   entries stay).
@@ -926,24 +945,37 @@ PIR + DXR review passes, and each slice's tests are written Red first.
     active, restoring when cleared (`?change=` alone leaves it visible; a
     combined shared filter hides it; independent baseline awareness excluded).
     S26 is the third intentional default non-static report/client-script byte
-    change in 0.9.0; keep S24/S25 semantics, static/server markup and static
-    report bytes unchanged, no new catalog key (the S26 review fix pluralizes
-    existing `client.searchNote` en/de copy and updates its English description;
-    catalogs regenerated) or CSS expected; pre-S26 post-S19 baseline client
-    cap 17,000 B with 396 B headroom (16,604 B) and bundles cli
-    492,132/493,000 B (868 B), index 418,319/419,000 B (681 B), compat
-    18,696/300 B under 18,715/306 B ceilings (19/6 B; post-S18
-    491,892/418,079 B sizes are historical); S26 review fix final is
-    `CLIENT_SCRIPT` 16,999/17,500 B (501 B headroom; cap raised stepwise under
-    the recorded 2026-12-22 lead budget decision and fresh public-safe market
-    comparison: no equal/superset peer, qualified smallest feature-rich
-    single-file report on tested fixtures), cli 492,611/493,000 B (389 B),
-    index 418,798/419,000 B (202 B), compat 18,696/300 B unchanged; stop and
-    report options if the 17,500 B client cap would be exceeded, while bundle
-    ceilings follow the recorded 2026-12-22 lead budget decision under user
-    autonomy (reuse/compact first, stepwise `dist/cli.js` raise, index only on
-    measured overrun, documented in BACKLOG/design/tasks/parity; never silent,
-    no separate user approval within sensible measured bounds). Out of scope with triggers in
+    change in 0.9.0; keep S24/S25 semantics, server/static markup and
+    `renderIncident(..., staticMode=true)` markup unchanged, while shared CSS
+    changes intentionally re-pin static and non-static report bytes; no new
+    catalog key (the S26 review fix pluralizes existing `client.searchNote`
+    en/de copy and updates its English description; catalogs regenerated) or
+    new script file; S26 implementation added no server markup/CSS change, then
+    post-S26 CI fix (`26c2a3b`, historical/pre-hardening) added
+    `.triageCounts` wrapping (+23 B `REPORT_CSS` = 45,979 B) and current
+    post-S26 CSS hardening adds +95 B (`REPORT_CSS` = 46,074 B, SHA-256
+    `45e90718…`: `.triage h2`/`.triageLead` wrap, shrinkable `.triageStatus`
+    and `.triageScenarios a`), re-pinning static and non-static HTML;
+    pre-S26 post-S19 baseline client cap 17,000 B with 396 B headroom
+    (16,604 B) and bundles cli 492,132/493,000 B (868 B), index
+    418,319/419,000 B (681 B), compat 18,696/300 B under 18,715/306 B ceilings
+    (19/6 B; post-S18 491,892/418,079 B sizes are historical); S26
+    review-fix/pre-CI-fix history is `CLIENT_SCRIPT` 16,999/17,500 B (501 B
+    headroom; cap raised stepwise under the recorded 2026-12-22 lead budget
+    decision and fresh public-safe market comparison: no equal/superset peer,
+    qualified smallest feature-rich single-file report on tested fixtures), cli
+    492,611/493,000 B (389 B), index 418,798/419,000 B (202 B), compat
+    18,696/300 B unchanged; post-S26 CI fix measured cli 492,634/493,000 B
+    (366 B), index 418,821/419,000 B (179 B) (historical/pre-hardening);
+    current final post-hardening values are `REPORT_CSS` 46,074 B,
+    `CLIENT_SCRIPT` 16,999/17,500 B, cli 492,729/493,000 B (271 B), index
+    418,916/419,000 B (84 B), compat 18,696/300 B under 18,715/306 B ceilings,
+    no ceiling changed; stop and report options if the 17,500 B client cap
+    would be exceeded, while bundle ceilings follow the recorded 2026-12-22
+    lead budget decision under user autonomy (reuse/compact first, stepwise
+    `dist/cli.js` raise, index only on measured overrun, documented in
+    BACKLOG/design/tasks/parity; never silent, no separate user approval within
+    sensible measured bounds). Out of scope with triggers in
     `docs/BACKLOG.md`: UI-6 hidden-target deep-link auto-unhide/conflict
     clearing, baseline change-filter combined incident/toggle awareness and
     independent slowest awareness under `?change=` alone, Expand-all opening

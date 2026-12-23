@@ -278,11 +278,14 @@ default bytes unchanged. A standard summary with typical names stays under
   16,000 B to 17,000 B by user approval on 2026-12-22, then stepwise to
   17,500 B for the S26 review fix under the recorded lead budget decision and
   fresh 2026-12-22 public-safe market comparison; S26 SHA-256 `a93999cb…`;
-  measured bundles `dist/cli.js` 492,634 B (366 B headroom) and `dist/index.js`
-  418,821 B (179 B headroom) remain under 493,000/419,000 B and compat stays
-  18,696/300 B under 18,715/306 B (post-S26 CI fix for issue #38 adds 23 B to
-  shared `REPORT_CSS`: 45,979 B, SHA-256 `b60c10f8…`; `CLIENT_SCRIPT` stays
-  16,999 B; S20 re-baselines final 0.9.0 sizes).
+  measured bundles `dist/cli.js` 492,729 B (271 B headroom) and `dist/index.js`
+  418,916 B (84 B headroom) remain under 493,000/419,000 B and compat stays
+  18,696/300 B under 18,715/306 B (pre-hardening `26c2a3b` CI fix measured
+  492,634/418,821 B and 45,979 B CSS, historical; the post-S26 CI fix adds
+  23 B to shared `REPORT_CSS` for `.triageCounts`, and post-S26 CSS hardening
+  adds a further 95 B: final `REPORT_CSS` 46,074 B, SHA-256 `45e90718…`;
+  `CLIENT_SCRIPT` stays 16,999 B; ceilings unchanged; S20 re-baselines final
+  0.9.0 sizes).
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the
@@ -339,7 +342,7 @@ default bytes unchanged. A standard summary with typical names stays under
 **Plain CSS with tokens, not Tailwind.** The report is generated as one HTML
 string with inline CSS; Tailwind would add a build step, content scanning of
 TypeScript template strings, and safelists for dynamic status classes. The
-report has ~20 components and a 45,979-byte (~46 KB) minified stylesheet. A
+report has ~20 components and a 46,074-byte (~46 KB) minified stylesheet. A
 small, explicit token system is easier for agents to read, test and change than
 utility soup in template strings. A local utility layer is fine when it removes
 repetition.
@@ -380,10 +383,14 @@ Direction A is implemented in production:
 - empty state for search/filter results;
 - query normalization, detail-row search cap/note, canonical filter URL
   cleanup, deferred deep-link focus and slowest-panel hiding under shared filters
-  (S26; static markup/CSS and `BASELINE_SCRIPT` unchanged at S26; no new catalog key,
-  existing `client.searchNote` plural copy/description updated; the post-S26 CI fix
-  for issue #38 adds `overflow-wrap:anywhere` to shared `.triageCounts`, +23 B
-  `REPORT_CSS` = 45,979 B, re-pinning report bytes; see `s26-evidence.md`);
+  (S26; server/static markup and `BASELINE_SCRIPT` unchanged at S26 through
+  `31f10ac`/`26c2a3b`; no new catalog key, existing `client.searchNote` plural
+  copy/description updated; the post-S26 CI fix for issue #38 adds
+  `overflow-wrap:anywhere` to shared `.triageCounts`, +23 B `REPORT_CSS` =
+  45,979 B, historical/pre-hardening and re-pins report bytes; post-S26 CSS
+  hardening adds +95 B for `.triage h2`/`.triageLead` wrapping, shrinkable
+  `.triageStatus` and `.triageScenarios a`, final `REPORT_CSS` = 46,074 B,
+  re-pinning static and non-static report bytes; see `s26-evidence.md`);
 - screenshot lightbox with a close button and Escape support;
 - browser print/Save as PDF for the complete text and screenshot archive: all
   views and details by default (an active filter still narrows the Report

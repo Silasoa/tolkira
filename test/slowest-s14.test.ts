@@ -32,11 +32,11 @@ const outlineFixture = messagesFixture('examples-tables.ndjson');
 
 // Post-S26 default render bytes for the legacy fixture (S14 adds no slowest markup/CSS).
 const PLAIN_REPORT_SHA256 =
-  '2c89b285929ef7f5e4f0cf93a23cff0ee3a94c11b1a2b0384e3adf97dfbe533d';
+  'b5fad79b55f1cc9118d718a72d7e9ffdc9caaf16aaec250936463d1cc5c8d8c0';
 const CLIENT_SCRIPT_SHA256 =
   'a93999cb796674f9c26ee0dd01d15625c7b327f9e7bb82134937c8c7d243dfbc';
 const REPORT_CSS_SHA256 =
-  'b60c10f80108452d4cb82be5a4435824353cc5ac0ea4d7e6da73923eb2b446e5';
+  '45e9071847cc5be5ada5ed7cf61b1623bb39ea8a5cbf7732ba9827f9cc25c492';
 const SLOWEST_CSS_CEILING = 4_000;
 
 const tempDirs: string[] = [];
@@ -475,6 +475,14 @@ describe('S14 slowest panel rendering', () => {
     expect(rows3[0]).toContain('<span class="triageMore">Alpha</span>');
     expect(REPORT_CSS).toContain('.triageMore{');
     expect(REPORT_CSS).toMatch(/\.triageCounts\{[^}]*overflow-wrap:anywhere/);
+    expect(REPORT_CSS).toMatch(/\.triage h2\{[^}]*overflow-wrap:anywhere/);
+    expect(REPORT_CSS).toMatch(/\.triageLead\{[^}]*overflow-wrap:anywhere/);
+    expect(REPORT_CSS).toMatch(
+      /\.triageScenarios a\{[^}]*grid-template-columns:minmax\(0,max-content\)/,
+    );
+    expect(REPORT_CSS).toMatch(
+      /\.triageStatus\{[^}]*flex:0 1 auto[^}]*min-width:0[^}]*overflow-wrap:anywhere/,
+    );
     expect(visibleText(slowestList(section3))).not.toContain('delta forty');
     expect(visibleText(slowestList(section3))).not.toContain('thirty ms');
 

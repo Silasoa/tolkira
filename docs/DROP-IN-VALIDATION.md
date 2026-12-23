@@ -253,7 +253,8 @@ the existing `client.searchNote` plural message copy, not its catalog
 description, is in the embedded JSON block, +33 B en/+35 B de; total +37 B
 en/+39 B de including CSP hash and report-size digits; `REPORT_CSS` 45,956 B
 and `BASELINE_SCRIPT` 3,133 B unchanged at that S26 review-fix check;
-post-S26 CI fix CSS is 45,979 B, see below), its
+historical post-S26 CI fix CSS is 45,979 B and current CSS hardening final is
+46,074 B, see below), its
 matching CSP hash and the embedded report-size digits; static reports stayed
 byte-identical (the S26 implementation check itself had 50 identical and 19
 non-static HTML diffs at `CLIENT_SCRIPT` 16,604 -> 16,995 B, +391 B; the
@@ -279,7 +280,7 @@ suites/Maven/Docker were not re-run; real-host browser smoke is Chromium-only
 packed tarball/full packed matrix until S20. Evidence details in
 `openspec/changes/ci-gate-agent-model/s26-evidence.md`.
 
-**`S26` post-fix CI overflow repair (2026-12-23, issue #38).** The
+**`S26` pre-hardening CI overflow repair (2026-12-23, issue #38, `26c2a3b`; historical/pre-hardening, superseded by CSS hardening below).** The
 main-branch Chromium Linux e2e failure in `test/e2e/slowest.spec.ts:235`
 (German slowest panel at 320 px and 200% text; `ol.triageList` scrollWidth -
 clientWidth = 15 > 1) was root-caused to `.triageCounts`: at 320 px with the
@@ -293,31 +294,31 @@ via `npm run assets`); existing `.triageFeature` (labels + feature names),
 `.triageScenarios a`, `.triageReason` and `.scenarioSource` already wrap
 anywhere, and `.triageItem` already has `min-width:0`. No markup, client
 script, catalog, `BASELINE_CSS`/`BASELINE_SCRIPT` or compat change; the
-existing test remains strict and a unit CSS assertion was added. Current
-measured assets: `REPORT_CSS` 45,979 B (+23 B, SHA-256 `b60c10f8…`),
+existing test remains strict and a unit CSS assertion was added. Historical
+measured assets at `26c2a3b`: `REPORT_CSS` 45,979 B (+23 B, SHA-256 `b60c10f8…`),
 `CLIENT_SCRIPT` 16,999 B (`a93999cb…`, unchanged, 501 B headroom under
 17,500 B), `dist/cli.js` 492,634/493,000 B (366 B headroom), `dist/index.js`
 418,821/419,000 B (179 B headroom), compat 18,696/300 B under 18,715/306 B
-(19/6 B); no ceiling changed. Report/parity/golden/pin updates: parity report
-`085d73cd…` (also display-uri prefix), `slowest-s14`/`slowest-cli-s14` plain
-report `2c89b285…`, characterization/golden/chunk/PDF/logo/third-party pins
-re-pinned (full details in `s26-evidence.md`). Host outputs were regenerated
-from the existing `%TEMP%\tolkira-0.8.0-host-row1`..`row5` inputs into
-`%TEMP%\tolkira-s26-ci-fix-hosts` (outputs not committed; host suites, Maven
-and Docker not re-invoked; built CLI, not packed tarball): all 70 content
-outputs compared with `%TEMP%\tolkira-s26-fixer-hosts` show 39 byte-identical
-(all summaries, CI Markdown, shim sidecar/baseline JSON) and 31 HTML reports
-exactly +23 B (shared `REPORT_CSS` addition plus updated embedded report-size
-digits; 0 unexpected diffs), baseline HTML rows 1-5 105,447 / 86,659 /
-297,607 / 300,054 / 109,579 B and row 1 `--slowest 3` 100,882 B. Full gate:
-non-S27 unit/coverage 189 files, 3,981 passed, 63 skipped (coverage unchanged
-96.5% / 91.77% / 97.34% / 97.56%); the untouched pre-existing red S27 contract
-suite remains the only `npm run check` failure (`scripts/visual-gallery.mjs`
-missing); `npm run test:e2e` 741 tests, 721 passed, 20 skipped, 0 failed across
-all engines including `slowest.spec.ts` 30/30; `npm run package:check` green
-(100 entries); `npm run hygiene`, `openspec validate ci-gate-agent-model
---strict` and `npm audit --audit-level=high` green. No packed host matrix yet
-(S20 remains open).
+(19/6 B); no ceiling changed. Historical report/parity/golden/pin updates:
+parity report `085d73cd…` (also display-uri prefix), `slowest-s14`/
+`slowest-cli-s14` plain report `2c89b285…`, characterization/golden/chunk/PDF/
+logo/third-party pins re-pinned (full details in `s26-evidence.md`). Historical
+host outputs were regenerated from the existing `%TEMP%\tolkira-0.8.0-host-row1`..`row5`
+inputs into `%TEMP%\tolkira-s26-ci-fix-hosts` (outputs not committed; host
+suites, Maven and Docker not re-invoked; built CLI, not packed tarball): all 70
+content outputs compared with `%TEMP%\tolkira-s26-fixer-hosts` show 39
+byte-identical (all summaries, CI Markdown, shim sidecar/baseline JSON) and 31
+HTML reports exactly +23 B (shared `REPORT_CSS` addition plus updated embedded
+report-size digits; 0 unexpected diffs), baseline HTML rows 1-5 105,447 /
+86,659 / 297,607 / 300,054 / 109,579 B and row 1 `--slowest 3` 100,882 B.
+Historical gate at `26c2a3b`: non-S27 unit/coverage 189 files, 3,981 passed, 63
+skipped (coverage unchanged 96.5% / 91.77% / 97.34% / 97.56%); the untouched
+pre-existing red S27 contract suite was then the only `npm run check` failure
+(`scripts/visual-gallery.mjs` missing); `npm run test:e2e` 741 tests, 721
+passed, 20 skipped, 0 failed across all engines including `slowest.spec.ts`
+30/30. No packed host matrix yet (S20 remains open).
+
+**`S26` post-fix CSS hardening (2026-12-23, issue #38; current final; supersedes the `26c2a3b` asset/pin/host values above).** Follow-up UXR/DAR fixer found two remaining 320 px + 200% German overflow paths under Linux DejaVu metrics: `.triage h2`/`.triageLead` had no wrapping (86/35 px text overflow, 46 px section overflow) and `.triageStatus { flex:none }` refused to shrink inside `.triageFeature` (German `Fehlgeschlagen` 15 px overflow; `.triageScenarios a` max-content column also shrinkable). `src/render/report.css` now gives `.triage h2` and `.triageLead` `overflow-wrap:anywhere`, changes `.triageStatus` to `flex:0 1 auto;min-width:0;overflow-wrap:anywhere`, and changes `.triageScenarios a` to `grid-template-columns:minmax(0,max-content) minmax(0,1fr)`; `npm run assets` regenerated `src/render/styles.ts`. No markup, client script, catalog, `BASELINE_CSS`/`BASELINE_SCRIPT` or compat change. Browser specs (`slowest.spec.ts` German 320 px/200% and `responsive.spec.ts`) now assert slowest heading/lead/rows/list and opened triage panel title/lead/rows/list/statuses/scenario links stay within bounds with `scrollWidth-clientWidth <= 1`; the existing strict test is kept and unit CSS assertions pin the rules. Final measured assets: `REPORT_CSS` 46,074 B (+95 B, SHA-256 `45e90718…`), `CLIENT_SCRIPT` 16,999 B (`a93999cb…`, unchanged, 501 B headroom under 17,500 B), `dist/cli.js` 492,729/493,000 B (271 B headroom), `dist/index.js` 418,916/419,000 B (84 B headroom), compat 18,696/300 B under 18,715/306 B (19/6 B), `BASELINE_CSS` 1,350 B / `BASELINE_SCRIPT` 3,133 B unchanged; no ceiling changed. Final pins: parity declaration manifest `aa9bcc03…` unchanged, parity report `79bfda0b…` (also display-uri prefix), characterization `0d03c2ce…`/`317fbeff…`/`2bb1b6f7…`/`b14699fd…`/`79bfda0b…`/`451b8c6f…`/`e2aea786…`/`5476b3a3…`/`1b1b03a8…`, trends `b0eb4812…`, chunk matrix `bd347ca6…`/`d4a7cd4c…`/`5670163c…`/`c8f0fdb2…`/`c6c3d9a1…`/`95e69460…`/`2abce965…`/`d97ceea8…`/`d1250796…`/`24f5c4d2…`, slowest plain `b5fad79b…`, logo `f29cdae1…`, third-party static `68b29dee…`, PDF S17 `93fcf723…`/S18 `f77b8413…`, goldens and `parity.json` re-pinned (full details in `s26-evidence.md`). Host outputs were regenerated from the existing `%TEMP%\tolkira-0.8.0-host-row1`..`row5` inputs with the rebuilt CLI into `%TEMP%\tolkira-s26-hardening-hosts` (outputs not committed; built CLI, not packed tarball; host suites, Maven and Docker not re-invoked): all five rows passed and 70 content outputs compared with `%TEMP%\tolkira-s26-ci-fix-hosts` (including generated `row2/baseline-flipped.json` baseline JSON; historical 69-output count excluded it) show 39 byte-identical (all summaries, CI Markdown, shim sidecar/baseline JSON) and 31 HTML reports every one exactly +95 B (shared `REPORT_CSS` plus updated report-size digits; 0 unexpected diffs), baseline HTML rows 1-5 105,542 / 86,754 / 297,702 / 300,149 / 109,674 B and row 1 `--slowest 3` 100,977 B; Chromium host browser smoke was not re-run for the new outputs. Current gate: `npm run check` 190 files, 4,008 passed, 64 skipped (4,072 tests); `npm run test:e2e` 741 tests, 721 passed, 20 skipped, 0 failed across Chromium/Firefox/WebKit including `slowest.spec.ts` 30/30; `npm run package:check` green (100 entries); `npm run hygiene`, `openspec validate ci-gate-agent-model --strict` and `npm audit --audit-level=high` green. Review status: CSS hardening follow-up reviews pending (no PASS claimed); `26c2a3b` and S26 review records remain historical for commits through `31f10ac`/`26c2a3b`. No packed host matrix yet (S20 remains open).
 
 **`S14` (slowest scenarios opt-in panel) host-row check (2026-12-22, S14
 implementation tree on `6cae4a5`; pre-release `0.8.0` literal).** All five

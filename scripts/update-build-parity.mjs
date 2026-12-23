@@ -128,7 +128,11 @@ for (const publicPath of publicPaths) {
 // (issue #38, 2026-12-23) added shared .triageCounts wrapping (+23 B
 // REPORT_CSS) and measured 492634 B cli (headroom 366 B) and 418821 B index
 // (headroom 179 B), still within the same ceilings; compat stayed
-// 18,696/300 B. The client cap was raised stepwise from 17,000 B to 17,500 B
+// 18,696/300 B. Post-S26 CSS hardening (issue #38, 2026-12-23) added 95 B to
+// shared REPORT_CSS (46,074 B: .triage h2/.triageLead wrapping, shrinkable
+// .triageStatus and .triageScenarios a column), measuring 492729 B cli
+// (headroom 271 B) and 418916 B index (headroom 84 B), still within the same
+// ceilings; compat stayed 18,696/300 B. The client cap was raised stepwise from 17,000 B to 17,500 B
 // for that review fix (measured 16,999 B, 501 B headroom) under the recorded
 // 2026-12-22 user-autonomy budget decision and fresh public-safe market
 // comparison (no equal/superset peer; qualified smallest feature-rich

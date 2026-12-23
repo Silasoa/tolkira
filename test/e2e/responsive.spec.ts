@@ -155,6 +155,48 @@ test('stays usable across viewports', async ({ page }) => {
     await page.locator('[data-triage]').evaluate((element) => {
       (element as HTMLDetailsElement).open = true;
     });
+    const triageFit = await page
+      .locator('[data-triage]')
+      .evaluate((details) => {
+        const panel = details.querySelector<HTMLElement>('.triage');
+        if (!panel) throw new Error('triage panel missing');
+        const rect = panel.getBoundingClientRect();
+        const style = getComputedStyle(panel);
+        const left =
+          rect.left +
+          Number(style.borderLeftWidth.slice(0, -2)) +
+          Number(style.paddingLeft.slice(0, -2));
+        const right =
+          rect.right -
+          Number(style.borderRightWidth.slice(0, -2)) -
+          Number(style.paddingRight.slice(0, -2));
+        const items = [
+          ...panel.querySelectorAll(
+            '.triageList, .triageItem, .triageFeature, .triageStatus, .triageCounts, .triageScenarios, .triageScenarios a',
+          ),
+        ].filter((element) => getComputedStyle(element).display !== 'none');
+        return {
+          overflow: Math.max(
+            panel.scrollWidth - panel.clientWidth,
+            ...items.map((element) =>
+              getComputedStyle(element).display === 'inline'
+                ? 0
+                : element.scrollWidth - element.clientWidth,
+            ),
+          ),
+          outOfBounds: items
+            .filter((element) => {
+              const box = element.getBoundingClientRect();
+              return box.left < left - 0.5 || box.right > right + 0.5;
+            })
+            .map(
+              (element) =>
+                `${element.tagName.toLowerCase()}.${element.className}`,
+            ),
+        };
+      });
+    expect(triageFit.overflow, 'zoomed triage overflow').toBeLessThanOrEqual(1);
+    expect(triageFit.outOfBounds, 'zoomed triage bounds').toEqual([]);
     const triageNameBox = await triageName.boundingBox();
     expect(triageNameBox, 'zoomed triage name has a box').not.toBeNull();
     expect(triageNameBox!.width, 'zoomed triage name width').toBeGreaterThan(

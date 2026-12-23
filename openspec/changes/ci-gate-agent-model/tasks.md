@@ -133,14 +133,24 @@ baseline `dist/cli.js` 492,132/493,000 B (868 B headroom), `dist/index.js`
 ceilings (19/6 B) and `CLIENT_SCRIPT` 16,604/17,000 B (396 B). S26
 implementation measured 16,995/17,000 B client (5 B; +391 B over S25), `dist/cli.js`
 492,539/493,000 B (461 B) and `dist/index.js` 418,726/419,000 B (274 B); the
-S26 review fix measured `CLIENT_SCRIPT` 16,999/17,500 B (501 B; +4 B; +395 B
-over S25, cap raised stepwise under the recorded 2026-12-22 lead budget
-decision and fresh 2026-12-22 public-safe market comparison: no equal/superset
-peer; qualified smallest feature-rich single-file report on tested fixtures),
-with bundles `dist/cli.js` 492,611/493,000 B (389 B headroom) and
-`dist/index.js` 418,798/419,000 B (202 B headroom), compat 18,696/300 B
-unchanged under 18,715/306 B ceilings (19/6 B); no bundle ceiling was changed
-(also in §27 and `s26-evidence.md`). The recorded decision allows stepwise
+S26 review fix (pre-CI-fix history) measured `CLIENT_SCRIPT` 16,999/17,500 B
+(501 B; +4 B; +395 B over S25, cap raised stepwise under the recorded
+2026-12-22 lead budget decision and fresh 2026-12-22 public-safe market
+comparison: no equal/superset peer; qualified smallest feature-rich single-file
+report on tested fixtures), with bundles `dist/cli.js` 492,611/493,000 B
+(389 B headroom) and `dist/index.js` 418,798/419,000 B (202 B headroom),
+compat 18,696/300 B unchanged under 18,715/306 B ceilings (19/6 B); no bundle
+ceiling was changed. The post-S26 CI overflow fix (`26c2a3b`, 2026-12-23,
+historical/pre-hardening) added +23 B shared `REPORT_CSS` (`.triageCounts`
+wrapping, 45,979 B) and measured cli 492,634/493,000 B (366 B), index
+418,821/419,000 B (179 B), client 16,999 B, compat/ceilings unchanged. Post-S26
+CSS hardening (current final, issue #38) adds +95 B shared `REPORT_CSS`
+(46,074 B, SHA-256 `45e90718…`: `.triage h2`/`.triageLead` wrapping,
+shrinkable `.triageStatus` and `.triageScenarios a` column), measuring cli
+492,729/493,000 B (271 B), index 418,916/419,000 B (84 B), client
+16,999/17,500 B (501 B), compat 18,696/300 B under unchanged 18,715/306 B
+ceilings, no ceiling changed (also in §27 and `s26-evidence.md`). The recorded
+decision allows stepwise
 `dist/cli.js` raises (index only on measured overrun) after reuse/compaction
 with measured before/after sizes and the comparison documented in
 `docs/BACKLOG.md`/design/tasks/evidence and the parity fixture updated
@@ -3142,22 +3152,34 @@ client-script/default-report/golden pin updates, docs (`DESIGN.md`,
 change, `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md` S26 evidence). Keep S24
 and S25 semantics intact; no server markup change, no new catalog key (the S26
 review fix pluralizes the existing `client.searchNote` en/de copy and updates
-its English description; catalogs are regenerated), no new script file or CSS
-change expected; static/no-JS report bytes and
-`renderIncident(..., staticMode=true)` bytes stay unchanged; `BASELINE_SCRIPT`
-unchanged. The pre-S26 baseline was `CLIENT_SCRIPT` 16,604/17,000 B (396 B),
-`dist/cli.js` 492,132/493,000 B (868 B) and `dist/index.js` 418,319/419,000 B
-(681 B), compat 18,696/18,715 B and 300/306 B (19/6 B) after S19 (the post-S18
-sizes 491,892/418,079 B are historical). S26 implementation measured
-`CLIENT_SCRIPT` 16,995/17,000 B (5 B), `dist/cli.js` 492,539/493,000 B (461 B),
-`dist/index.js` 418,726/419,000 B (274 B); the S26 review fix final measured
-sizes are `CLIENT_SCRIPT` 16,999/17,500 B (501 B headroom, cap raised stepwise
-under the recorded 2026-12-22 lead budget decision and fresh 2026-12-22
-public-safe market comparison), `dist/cli.js` 492,611/493,000 B (389 B),
-`dist/index.js` 418,798/419,000 B (202 B), compat 18,696/300 B unchanged; no
-bundle ceiling was changed (reuse/compaction/steps stayed under the existing
-493,000/419,000 B ceilings; S20 re-baselines final 0.9.0 sizes); estimate
-additions and measure early. If the 17,500 B client cap would be exceeded,
+its English description; catalogs are regenerated), no new script file;
+S26 implementation added no server markup/CSS change, while post-S26 CI fix
+(`26c2a3b`, historical/pre-hardening) added `.triageCounts` wrapping (+23 B
+`REPORT_CSS` = 45,979 B) and post-S26 CSS hardening adds +95 B (`REPORT_CSS` =
+46,074 B, SHA-256 `45e90718…`: `.triage h2`/`.triageLead` wrap, shrinkable
+`.triageStatus` and `.triageScenarios a`), intentionally re-pinning static and
+non-static report HTML because static reports embed shared `REPORT_CSS`;
+server/static markup and `renderIncident(..., staticMode=true)` bytes stay
+unchanged; `BASELINE_SCRIPT` unchanged. The pre-S26 baseline was
+`CLIENT_SCRIPT` 16,604/17,000 B (396 B), `dist/cli.js` 492,132/493,000 B
+(868 B) and `dist/index.js` 418,319/419,000 B (681 B), compat 18,696/18,715 B
+and 300/306 B (19/6 B) after S19 (the post-S18 sizes 491,892/418,079 B are
+historical). S26 implementation measured `CLIENT_SCRIPT` 16,995/17,000 B (5 B),
+`dist/cli.js` 492,539/493,000 B (461 B), `dist/index.js` 418,726/419,000 B
+(274 B); the S26 review-fix/pre-CI-fix historical sizes were `CLIENT_SCRIPT`
+16,999/17,500 B (501 B headroom, cap raised stepwise under the recorded
+2026-12-22 lead budget decision and fresh 2026-12-22 public-safe market
+comparison), `dist/cli.js` 492,611/493,000 B (389 B), `dist/index.js`
+418,798/419,000 B (202 B), compat 18,696/300 B unchanged; post-S26 CI fix
+(`26c2a3b`, historical/pre-hardening) measured 492,634/493,000 B (366 B), index
+418,821/419,000 B (179 B), `REPORT_CSS` 45,979 B, compat/client/ceilings
+unchanged; current final post-hardening values are `REPORT_CSS` 46,074 B,
+`CLIENT_SCRIPT` 16,999/17,500 B (501 B), `dist/cli.js` 492,729/493,000 B
+(271 B), `dist/index.js` 418,916/419,000 B (84 B), compat 18,696/300 B under
+18,715/306 B ceilings; no bundle ceiling was changed (reuse/compaction/steps
+stayed under the existing 493,000/419,000 B ceilings; S20 re-baselines final
+0.9.0 sizes); estimate additions and measure early. If the 17,500 B client cap
+would be exceeded,
 stop and report options for an explicit user decision. For bundle ceilings,
 the recorded 2026-12-22 lead budget decision under user autonomy (fresh market
 comparison 2026-12-22: no equal/superset peer; qualified smallest
@@ -3282,43 +3304,73 @@ SEC; PCA when bundle/CSS change is material or headroom is tight.
   section hidden/restored under the shared filter condition (`?change=` alone
   stays visible). `client.searchNote` pluralized in en/de with its English
   description updated and catalogs regenerated (21 `client.*` keys; no new key,
-  script file, server markup, CSS or `BASELINE_SCRIPT` change). Red arithmetic
+  script file, server markup, CSS or `BASELINE_SCRIPT` change at those S26
+  commits; the post-S26 CI fix and CSS hardening intentionally change shared
+  `REPORT_CSS`, re-pinning static and non-static report bytes). Red arithmetic
   correction documented in `s26-evidence.md`: two Red expectations `1 of 4` ->
   `2 of 4` because `data-search` includes the feature name; no Red test was
-  deleted, skipped or weakened. Verification on the final production tree:
-  `npm run check` green (189 files, 3,981 passed, 63 skipped; coverage 96.5%
-  statements / 91.77% branches / 97.34% functions / 97.56% lines);
-  `npm run test:e2e` 741 tests, 721 passed, 20 skipped, 0 failed across
+  deleted, skipped or weakened. Verification on the S26 review-fix tree
+  (historical): `npm run check` green (189 files, 3,981 passed, 63 skipped;
+  coverage 96.5% statements / 91.77% branches / 97.34% functions / 97.56%
+  lines); `npm run test:e2e` 741 tests, 721 passed, 20 skipped, 0 failed across
+  Chromium/Firefox/WebKit. Current post-hardening verification: `npm run check`
+  green (190 files, 4,008 passed, 64 skipped (4,072 tests); after S27 landed); `npm run
+  test:e2e` 741 tests, 721 passed, 20 skipped, 0 failed across
   Chromium/Firefox/WebKit; `npm run package:check` 100 entries; hygiene, strict
   OpenSpec validation and `npm audit --audit-level=high` (0 vulnerabilities)
-  green. Final sizes/pins: `CLIENT_SCRIPT` 16,999/17,500 B (501 B headroom;
-  cap raised stepwise from 17,000 B under the recorded 2026-12-22 lead budget
-  decision and fresh 2026-12-22 public-safe market comparison, with
-  `scripts/build-search.mjs` `MAX_BYTES = 17_500`, deliberate `< 17_500` pins
-  in `test/client-bundle.test.ts`, `test/incident-collapse-s25.test.ts`,
+  green. Final sizes/pins after the post-S26 CSS hardening follow-up:
+  `CLIENT_SCRIPT` 16,999/17,500 B (501 B headroom; cap raised stepwise from
+  17,000 B under the recorded 2026-12-22 lead budget decision and fresh
+  2026-12-22 public-safe market comparison, with `scripts/build-search.mjs`
+  `MAX_BYTES = 17_500`, deliberate `< 17_500` pins in
+  `test/client-bundle.test.ts`, `test/incident-collapse-s25.test.ts`,
   `test/render-baseline-filter.test.ts` and `test/render-print.test.ts`, specs,
   DESIGN/ARCHITECTURE/BACKLOG, design/tasks/proposal, parity script/comment and
-  evidence updated; hash `a93999cb…`); `dist/cli.js` 492,611/493,000 B (389 B),
-  `dist/index.js` 418,798/419,000 B (202 B), compat 18,696/300 B unchanged
-  under 18,715/306 B ceilings (no bundle ceiling changed; S20 re-baselines
-  final 0.9.0 sizes); `REPORT_CSS` 45,956 B and `BASELINE_SCRIPT` 3,133 B
-  unchanged at S26 `31f10ac`; parity report hash `a45bb067…` and declaration manifest
-  `aa9bcc03…` unchanged at S26 `31f10ac`; help/capabilities/summary/CI/email/history/manifest/
-  version pins unchanged. Post-S26 CI overflow fix (2026-12-23, issue #38):
-  `.triageCounts` gets `overflow-wrap:anywhere` in shared `REPORT_CSS` (+23 B =
-  45,979 B, SHA-256 `b60c10f8…`), cli 492,634/493,000 B (366 B), index
-  418,821/419,000 B (179 B), compat/client/`BASELINE_SCRIPT`/ceilings unchanged;
-  parity report `085d73cd…`, slowest plain `2c89b285…`, golden/characterization/
-  chunk/PDF/logo/third-party pins re-pinned; full check non-S27 3,981 passed/63
-  skipped, e2e 741 tests 721 passed/20 skipped across all engines, package:check
-  100 entries; see `s26-evidence.md`. Host rows 1–5 passed on the built fixer CLI with the
-  reused pinned 0.8.0 inputs (built CLI, not a packed tarball; host suites,
-  Maven and Docker not rerun; full packed matrix S20): 69 outputs compared, 50
-  byte-identical and 19 non-static HTML reports differing only by the intended
-  review-fix copy/CSP/report-size changes (`CLIENT_SCRIPT` 16,995 -> 16,999 B,
-  +4 B; +37 B en/+39 B de total); static reports byte-identical; Chromium
-  UXR/ILA smoke at 1440/390/320 px at 200% text green with no page errors or
-  remote requests. Deferred triggers recorded in `docs/BACKLOG.md`: UI-6
+  evidence updated; hash `a93999cb…`); `REPORT_CSS` 46,074 B (SHA-256
+  `45e90718…`); `dist/cli.js` 492,729/493,000 B (271 B headroom), `dist/index.js`
+  418,916/419,000 B (84 B headroom), compat 18,696/300 B unchanged under
+  18,715/306 B ceilings (19/6 B), `BASELINE_SCRIPT` 3,133 B unchanged; no
+  bundle ceiling changed (S20 re-baselines final 0.9.0 sizes); parity report
+  hash `79bfda0b…` (also display-uri prefix) and declaration manifest
+  `aa9bcc03…` unchanged; characterization 9 hashes `0d03c2ce…`, `317fbeff…`,
+  `2bb1b6f7…`, `b14699fd…`, `79bfda0b…`, `451b8c6f…`, `e2aea786…`,
+  `5476b3a3…`, `1b1b03a8…` and trends `b0eb4812…`; chunk matrix `bd347ca6…`,
+  `d4a7cd4c…`, `5670163c…`, `c8f0fdb2…`, `c6c3d9a1…`, `95e69460…`,
+  `2abce965…`, `d97ceea8…`, `d1250796…`, `24f5c4d2…`; slowest plain
+  `b5fad79b…`, logo `f29cdae1…`, third-party static `68b29dee…`, PDF S17
+  `93fcf723…`/S18 `f77b8413…`, golden `minimal.html`/`attachments-presentation.html`
+  and `test/fixtures/build/parity.json` re-pinned; help/capabilities/summary/
+  CI/email/history/manifest/version pins unchanged (CSS-free). Historical
+  pre-CI-fix S26 review-fix pins: `CLIENT_SCRIPT` 16,999 B, cli 492,611/493,000 B
+  (389 B), index 418,798/419,000 B (202 B), `REPORT_CSS` 45,956 B and parity
+  report `a45bb067…` at S26 `31f10ac`. Historical post-S26 CI fix (`26c2a3b`,
+  pre-hardening): `.triageCounts` gets `overflow-wrap:anywhere` in shared
+  `REPORT_CSS` (+23 B = 45,979 B, SHA-256 `b60c10f8…`), cli 492,634/493,000 B
+  (366 B), index 418,821/419,000 B (179 B), compat/client/`BASELINE_SCRIPT`/
+  ceilings unchanged; parity report `085d73cd…`, slowest plain `2c89b285…`,
+  golden/characterization/chunk/PDF/logo/third-party pins re-pinned; full check
+  non-S27 3,981 passed/63 skipped, see `s26-evidence.md`. Host rows 1–5 passed
+  on the rebuilt CLI with the reused pinned 0.8.0 inputs (built CLI, not a
+  packed tarball; host suites, Maven and Docker not rerun; full packed matrix
+  S20): current post-hardening comparison of 70 content outputs against
+  `%TEMP%\tolkira-s26-ci-fix-hosts` (including the generated
+  `row2/baseline-flipped.json` baseline input JSON; the historical S26
+  review-fix 69-output count excluded that baseline JSON, explaining 69→70)
+  found 39 byte-identical (all non-HTML summaries, CI Markdown, shim
+  sidecar/baseline JSON) and 31 HTML reports differing only by +95 B shared
+  `REPORT_CSS` plus embedded report-size digits (0 unexpected diffs), baseline
+  HTML 105,542/86,754/297,702/300,149/109,674 B and row 1 `--slowest 3`
+  100,977 B; historical `26c2a3b` comparison recorded 39 identical/31 HTML
+  +23 B with baseline 105,447/86,659/297,607/300,054/109,579 B and slowest
+  100,882 B; historical S26 review-fix host comparison recorded 69 outputs
+  (excluding the baseline JSON): 50 byte-identical and 19 non-static HTML
+  reports differing only by the intended review-fix copy/CSP/report-size
+  changes (`CLIENT_SCRIPT` 16,995 -> 16,999 B, +4 B; +37 B en/+39 B de total),
+  static reports byte-identical; historical Chromium UXR/ILA smoke at
+  1440/390/320 px at 200% text green with no page errors or remote requests
+  (not re-run for hardening outputs). CSS hardening reviews pending (no PASS
+  claimed); S26 reviews through `31f10ac` remain historical PASS records.
+  Deferred triggers recorded in `docs/BACKLOG.md`: UI-6
   hidden-target conflict cleanup; baseline change-filter combined incident/
   toggle awareness and independent slowest-panel awareness under `?change=`
   alone; incident-panel noise/open-attachments brainstorm; tabs roving

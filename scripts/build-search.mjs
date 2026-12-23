@@ -14,7 +14,8 @@ const TARGET = ['chrome100', 'firefox100', 'safari15'];
 // 2026-12-22 public-safe market comparison: no equal/superset peer; qualified
 // smallest feature-rich single-file offline report on tested fixtures).
 // BASELINE_SCRIPT unchanged; the post-S26 CI fix added +23 B to shared
-// REPORT_CSS (45,979 B) without changing this client budget.
+// REPORT_CSS (45,979 B) and post-S26 CSS hardening added +95 B (46,074 B final)
+// without changing this client budget.
 const MAX_BYTES = 17_500;
 const MAX_BASELINE_BYTES = 6_000;
 

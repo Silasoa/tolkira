@@ -285,6 +285,143 @@ test('localizes German labels and stays readable at 320 px and 200% text without
   );
   expect(listOverflow, 'panel list overflow').toBeLessThanOrEqual(1);
   await expect(list.locator('li').first()).toBeVisible();
+
+  const panel = panelSection(page, 'Langsamste Szenarien');
+  const panelFit = await panel.evaluate((section) => {
+    const sectionRect = section.getBoundingClientRect();
+    const style = getComputedStyle(section);
+    const contentLeft =
+      sectionRect.left +
+      Number(style.borderLeftWidth.slice(0, -2)) +
+      Number(style.paddingLeft.slice(0, -2));
+    const contentRight =
+      sectionRect.right -
+      Number(style.borderRightWidth.slice(0, -2)) -
+      Number(style.paddingRight.slice(0, -2));
+    const items = [
+      ...section.querySelectorAll(
+        'h2, .triageLead, .triageList, .triageList li, .triageFeature, .triageStatus',
+      ),
+    ]
+      .filter((element) => getComputedStyle(element).display !== 'none')
+      .map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          tag: element.tagName.toLowerCase(),
+          className: element.className,
+          left: rect.left,
+          right: rect.right,
+          overflow:
+            getComputedStyle(element).display === 'inline'
+              ? 0
+              : element.scrollWidth - element.clientWidth,
+        };
+      });
+    return {
+      overflow: section.scrollWidth - section.clientWidth,
+      contentLeft,
+      contentRight,
+      items,
+    };
+  });
+  expect(panelFit.overflow, 'panel section overflow').toBeLessThanOrEqual(1);
+  expect(panelFit.items.length, 'panel measured items').toBeGreaterThan(0);
+  for (const item of panelFit.items) {
+    const label = `panel ${item.tag}.${item.className}`;
+    expect(item.overflow, `${label} overflow`).toBeLessThanOrEqual(1);
+    expect(item.left, `${label} left`).toBeGreaterThanOrEqual(
+      panelFit.contentLeft - 0.5,
+    );
+    expect(item.right, `${label} right`).toBeLessThanOrEqual(
+      panelFit.contentRight + 0.5,
+    );
+  }
+
+  const triage = page.locator('[data-triage]');
+  await expect(triage).toBeVisible();
+  await page.locator('[data-triage] > summary').click();
+  await expect(triage).toHaveJSProperty('open', true);
+  await expect(triage).toContainText('Fehlgeschlagen');
+  const triageFit = await triage.evaluate((details) => {
+    const summary = details.querySelector<HTMLElement>(':scope > summary');
+    const triagePanel = details.querySelector<HTMLElement>('.triage');
+    if (!summary || !triagePanel) {
+      throw new Error('triage summary or panel missing');
+    }
+    const bounds = (element: HTMLElement) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        left:
+          rect.left +
+          Number(style.borderLeftWidth.slice(0, -2)) +
+          Number(style.paddingLeft.slice(0, -2)),
+        right:
+          rect.right -
+          Number(style.borderRightWidth.slice(0, -2)) -
+          Number(style.paddingRight.slice(0, -2)),
+      };
+    };
+    const measure = (root: HTMLElement, selector: string) =>
+      [...root.querySelectorAll(selector)]
+        .filter((element) => getComputedStyle(element).display !== 'none')
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          return {
+            selector,
+            tag: element.tagName.toLowerCase(),
+            left: rect.left,
+            right: rect.right,
+            overflow:
+              getComputedStyle(element).display === 'inline'
+                ? 0
+                : element.scrollWidth - element.clientWidth,
+          };
+        });
+    const summaryBounds = bounds(summary);
+    const panelBounds = bounds(triagePanel);
+    return {
+      summaryOverflow: summary.scrollWidth - summary.clientWidth,
+      summaryBounds,
+      summaryItems: measure(summary, '.triageTitle, .triageSummaryLead'),
+      panelOverflow: triagePanel.scrollWidth - triagePanel.clientWidth,
+      panelBounds,
+      panelItems: measure(
+        triagePanel,
+        'h2, .triageLead, .triageList, .triageItem, .triageFeature, .triageStatus, .triageCounts, .triageScenarios, .triageScenarios a',
+      ),
+    };
+  });
+  expect(
+    triageFit.summaryOverflow,
+    'triage summary overflow',
+  ).toBeLessThanOrEqual(1);
+  expect(triageFit.panelOverflow, 'triage panel overflow').toBeLessThanOrEqual(
+    1,
+  );
+  for (const item of triageFit.summaryItems) {
+    const label = `triage summary ${item.tag}.${item.selector}`;
+    expect(item.overflow, `${label} overflow`).toBeLessThanOrEqual(1);
+    expect(item.left, `${label} left`).toBeGreaterThanOrEqual(
+      triageFit.summaryBounds.left - 0.5,
+    );
+    expect(item.right, `${label} right`).toBeLessThanOrEqual(
+      triageFit.summaryBounds.right + 0.5,
+    );
+  }
+  expect(triageFit.panelItems.length, 'triage measured items').toBeGreaterThan(
+    0,
+  );
+  for (const item of triageFit.panelItems) {
+    const label = `triage ${item.tag}.${item.selector}`;
+    expect(item.overflow, `${label} overflow`).toBeLessThanOrEqual(1);
+    expect(item.left, `${label} left`).toBeGreaterThanOrEqual(
+      triageFit.panelBounds.left - 0.5,
+    );
+    expect(item.right, `${label} right`).toBeLessThanOrEqual(
+      triageFit.panelBounds.right + 0.5,
+    );
+  }
 });
 
 test.describe('slowest panel under shared filters', () => {

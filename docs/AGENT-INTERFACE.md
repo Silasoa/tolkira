@@ -976,7 +976,10 @@ with an error naming `slowest`; `renderReport` takes `ReportFileOptions`,
 `GenerateReportOptions` extends `ReportFileOptions`, and `slowest` is not on
 `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`,
 `CucumberHtmlStream` or the compat shim (the shim warns that an unknown
-`slowest` option is ignored). Without the option report bytes stay unchanged.
+`slowest` option is ignored). Without the option no slowest markup or
+option-specific CSS is emitted; shared report-shell CSS is option-independent
+and pinned with the default report, so no-flag report bytes change only on an
+intentional shared-shell/CSS revision (see `s26-evidence.md`).
 
 The panel lists at most `n` eligible rows: executed, non-skipped scenarios
 sorted by `durationMs` descending, with ties broken by display URI then raw
@@ -987,9 +990,10 @@ including outline example label/coordinate), localized status, duration and
 shown rows (minimum of `n` and eligible rows); the section is omitted when no
 eligible scenario exists. It is server-rendered in the Report view after the
 incident and baseline panels and before triage, reuses the shared CSS (the
-feature name uses the always-available muted `triageMore` class; status/counts,
-labels, feature names and sources wrap anywhere for narrow widths and 200%
-text) with no new client script or stylesheet; it is visible in
+feature name uses the always-available muted `triageMore` class; heading/lead,
+counts/status, labels, feature names and sources wrap anywhere and
+`.triageStatus`/`.triageScenarios a` shrink in their flex/grid rows at narrow
+widths and 200% text) with no new client script or stylesheet; it is visible in
 buffered/static/no-JS reports and
 unfiltered print/PDF output. The panel markup is server-rendered and static;
 the shared client hides the whole panel while any shared search, tag, status,
@@ -1009,7 +1013,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | baseline | `--baseline <file>` reads a read-only schema-2 summary and compares; needs `--out`, `--pdf`, `--json`, `--ci markdown` or `--index` | `baseline: BaselineSummary` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; not on `renderHtml` or the stream |
 | attachment roots | `--attachment-root <dir>` (repeatable) bounds Playwright path-attachment reads to existing directories; replaces the default input-folder and cwd roots; invalid root entries or an empty `--attachment-root` value exit 2 before conflict checks; bounds attachment reads only | `attachmentRoots: string[]` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; `[]` denies all path attachments; validated before input resolution; not on `RenderReportOptions` or `CucumberHtmlStream` |
 | Playwright grouping | `--playwright-group-by project\|file` (exact lowercase; invalid, empty or missing values exit 2 before reads/writes; affects Playwright inputs only) | `playwrightGrouping?: 'project' \| 'file'` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; validated before input resolution; not on `RenderReportOptions`, `CucumberHtmlStream` or the compat shim; baselines need the same grouping mode/re-baseline |
-| slowest panel | `--slowest <n>` (strict integer 1 to 50; needs `--out` or `--pdf`; invalid or missing values exit 2 before reads/writes) | `slowest?: number` on `ReportFileOptions` for `renderReport` and `GenerateReportOptions` for `generateReport`; eligible executed, non-skipped rows only; sort `durationMs` descending, ties display URI then name; cap `n`; rank/feature/label/status/duration/source; `#scenario` anchors; `{count}` = shown rows; omitted when no eligible row; server-rendered, no new script/stylesheet (shared CSS wraps counts/status, labels, feature names and sources at narrow widths/200% text), shared client hides the whole panel under active shared search/tag/status/preset/URL filters and restores when cleared (`?change=` alone leaves it visible; combined shared filter hides it), visible in static/no-JS/unfiltered print/PDF, independent baseline awareness excluded; validated before input resolution; not on `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`, `CucumberHtmlStream` or the compat shim; no-flag report bytes stay unchanged |
+| slowest panel | `--slowest <n>` (strict integer 1 to 50; needs `--out` or `--pdf`; invalid or missing values exit 2 before reads/writes) | `slowest?: number` on `ReportFileOptions` for `renderReport` and `GenerateReportOptions` for `generateReport`; eligible executed, non-skipped rows only; sort `durationMs` descending, ties display URI then name; cap `n`; rank/feature/label/status/duration/source; `#scenario` anchors; `{count}` = shown rows; omitted when no eligible row; server-rendered, no new script/stylesheet (shared CSS wraps heading/lead, counts/status, labels, feature names and sources, and shrinks/wraps row statuses and scenario-link columns at narrow widths/200% text), shared client hides the whole panel under active shared search/tag/status/preset/URL filters and restores when cleared (`?change=` alone leaves it visible; combined shared filter hides it), visible in static/no-JS/unfiltered print/PDF, independent baseline awareness excluded; validated before input resolution; not on `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`, `CucumberHtmlStream` or the compat shim; unset emits no slowest markup or option-specific CSS, while shared report-shell CSS is option-independent and pinned with the default report (so no-flag bytes change only on an intentional shared-shell/CSS revision) |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
 | email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short unredacted failure snippet per listed failed row | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); no-option bytes unchanged; 50 long rows with typical names/snippets stay under 100 KB, escape-heavy text can exceed it |

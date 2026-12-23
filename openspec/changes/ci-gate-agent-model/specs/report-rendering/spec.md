@@ -92,7 +92,7 @@ When a baseline is supplied, the Report toolbar SHALL offer a localized change f
 
 ### Requirement: Show slowest scenarios when requested
 
-When `--slowest <n>` (or API `slowest: n`) is supplied, the Report view SHALL render a server-rendered localized section of at most `n` executed, non-skipped scenarios ordered by `durationMs` descending (ties by summary URI/name), with rank, feature, scenario label, status, duration, source and anchor links; `{count}` is rows shown. It SHALL escape text, need no new script and work in static/print/320 px. Without the option, bytes SHALL stay unchanged.
+With `--slowest <n>` (or API `slowest: n`), the Report view SHALL render a localized section of at most `n` executed, non-skipped scenarios by `durationMs` descending (ties summary URI/name), with rank, feature, scenario label, status, duration, source and anchor links; `{count}` is rows shown. It SHALL escape text, need no new script and work in static/print/320 px; without it no slowest markup or option CSS is emitted.
 
 #### Scenario: Top slowest ordering
 
@@ -120,7 +120,7 @@ When `--slowest <n>` (or API `slowest: n`) is supplied, the Report view SHALL re
 #### Scenario: No option and no executed scenarios
 
 - **WHEN** `--slowest` is absent
-- **THEN** no slowest section or CSS is emitted and report bytes equal 0.8.0
+- **THEN** no slowest section or option-specific CSS is emitted; report bytes use the pinned shared report-shell CSS (equal to 0.8.0 only at the S14 baseline; later shared-shell CSS revisions re-pin default report bytes)
 - **WHEN** `--slowest 5` is used on a run with no executed scenarios or only
   skipped-status scenarios
 - **THEN** the section is omitted rather than rendering an empty list
@@ -218,13 +218,7 @@ The HTML report SHALL use the localized `report.unnamedScenario` label (`(unname
 
 ### Requirement: Incident panel follows active filters
 
-When a shared client-side filter (search, tag, status chips, failed-only preset,
-combination or URL state) hides the incident row, the report SHALL hide
-`#incident` with that row and restore it when visible. Server markup,
-static/print/no-JS and `renderIncident` static bytes unchanged;
-triage/sources/empty-state/live-count/anchors consistent. No new catalog
-keys/scripts; S24 is first of three 0.9.0 byte changes. The baseline change filter
-(`BASELINE_SCRIPT`) is excluded (`docs/BACKLOG.md`).
+When a shared client-side filter (search, tag, status chips, failed-only preset, combination or URL state) hides the incident row, the report SHALL hide `#incident` with that row and restore it when visible. Server markup, static/print/no-JS and `renderIncident` static markup bytes stay unchanged; triage/sources/empty-state/live-count/anchors stay consistent. No new catalog keys/scripts; S24 is the first of three 0.9.0 byte changes; baseline change filter (`BASELINE_SCRIPT`) is excluded.
 
 #### Scenario: Failed status filter hides and restores the panel
 
@@ -310,7 +304,8 @@ keys/scripts; S24 is first of three 0.9.0 byte changes. The baseline change filt
   are updated intentionally; this is the first of three intentional default report
   byte changes in 0.9.0 (S24, then S25, then S26)
 - **AND** static report, summary, CI, email, history, manifest, capabilities,
-  help and version bytes stay unchanged
+  help and version bytes stayed unchanged at S24 (historical slice scope; S26
+  shared-CSS revisions later re-pinned static and non-static report HTML)
 - **AND** the 2026-12-22 user-approved 0.9.0 bundle ceilings 487,500 B
   (`dist/cli.js`) and 416,800 B (`dist/index.js`), compat unchanged at
   18,715/306 B, applied to S24/S14 (historical; S16 later raised only
@@ -436,8 +431,9 @@ interactive mode emits them.
   byte-identical to HEAD, and default non-static report/client-script/golden
   pins are intentionally re-pinned after S24 as the second of three intentional
   default report byte changes in 0.9.0 (followed by S26); static reports carry no toggle or new
-  attributes (shared `REPORT_CSS`/`styles.ts` and chunk/golden pins are
-  re-pinned only for intentional incident CSS)
+  attributes (shared `REPORT_CSS`/`styles.ts` and chunk/golden pins were
+  re-pinned only for intentional incident CSS at S25; later S26 shared-CSS
+  revisions re-pin static and non-static report HTML)
 - **AND** summary, CI, email, history, manifest, capabilities, help and version
   bytes stay unchanged
 
@@ -576,21 +572,22 @@ While any shared client filter state is active (non-empty normalized query, tag 
 - **THEN** the server-rendered slowest panel stays visible with unchanged markup
 - **AND** reports without `--slowest` emit no slowest markup; `?change=` alone leaves the slowest panel visible while a combined active shared filter hides it, and independent baseline change-filter awareness remains excluded per `docs/BACKLOG.md`
 
-### Requirement: Preserve S26 static bytes and update client pins
+### Requirement: Preserve S26 markup scope and update client/CSS pins
 
-S26 fixes SHALL stay client-first: static markup, summary, CI, email, history, manifest, capabilities, help and version stay unchanged; no new catalog key (existing `client.searchNote` copy/description updated, catalogs regenerated) or script; `REPORT_CSS` is unchanged at S26 commits (post-S26 CI fix #38 adds +23 B `.triageCounts` wrap and re-pins report bytes; see `s26-evidence.md`). `CLIENT_SCRIPT` stays under 17,500 B; pins are re-pinned once; ceilings follow the 2026-12-22 lead decision.
+S26 fixes SHALL stay client-first: server/static markup (`renderIncident(..., staticMode=true)`), summary, CI, email, history, manifest, capabilities, help and version stay unchanged; no new catalog key or script file; shared `REPORT_CSS` is 46,074 B final (post-S26 CI fix 45,979 B historical, CSS hardening +95 B). `CLIENT_SCRIPT` stays under 17,500 B; pins are re-pinned once; ceilings follow the 2026-12-22 lead decision and stay unchanged.
 
-#### Scenario: Static markup and non-client bytes stay identical
+#### Scenario: Static markup and CSS-free bytes stay identical
 
 - **WHEN** S26 is implemented
-- **THEN** `renderIncident(..., staticMode=true)`, static/no-JS report bytes (with `REPORT_CSS` unchanged at S26 implementation; the post-S26 CI fix adds +23 B `.triageCounts` wrapping noted above and re-pins it intentionally), summary, CI, email, history, manifest, capabilities, help and version bytes stay unchanged, and no new catalog key is added (21 `client.*` keys stay; the existing `client.searchNote` plural copy/description is updated in en/de and catalogs regenerated)
+- **THEN** `renderIncident(..., staticMode=true)`, summary, CI, email, history, manifest, capabilities, help and version bytes stay unchanged, and no new catalog key is added (21 `client.*` keys stay; the existing `client.searchNote` plural copy/description is updated in en/de and catalogs regenerated)
+- **AND** static/server markup has no new attributes; static report HTML embeds the shared `REPORT_CSS` and is intentionally re-pinned with non-static reports on shared CSS revisions (post-S26 CI fix +23 B to 45,979 B historical; CSS hardening +95 B to 46,074 B, SHA-256 `45e90718…`: `.triage h2`/`.triageLead` wrap, shrinkable `.triageStatus`/`.triageScenarios a`; see `s26-evidence.md`)
 - **AND** no new script file is added and `BASELINE_SCRIPT` stays unchanged
 
-#### Scenario: Intentional client-script and golden pins
+#### Scenario: Intentional client-script, CSS and golden pins
 
-- **WHEN** `CLIENT_SCRIPT` is rebuilt with `npm run assets`
-- **THEN** default non-static report/client-script/hash/golden/parity/display-URI/chunk/S14 pins are intentionally re-pinned once as the third default report byte change in 0.9.0
-- **AND** `CLIENT_SCRIPT` stays under 17,500 B (S26 final review fix 16,999 B, 501 B headroom, +4 B over the 16,995 B implementation, +395 B over S25; pre-S26 post-S19 baseline 16,604/17,000 B, 396 B headroom; the post-S18 491,892/418,079 B bundle sizes are historical), with measured cli/index/compat sizes recorded against the current ceilings (S15, S16, S17 then S18 interleaved after S25; pre-S26 post-S19 baseline `dist/cli.js` 492,132/493,000 B, 868 B; `dist/index.js` 418,319/419,000 B, 681 B; S26 final `dist/cli.js` 492,611/493,000 B, 389 B; `dist/index.js` 418,798/419,000 B, 202 B; post-S26 CI fix `dist/cli.js` 492,634/493,000 B, 366 B; `dist/index.js` 418,821/419,000 B, 179 B; `REPORT_CSS` 45,979 B; compat 18,696/18,715 B and 300/306 B, 19/6 B; no bundle or compat ceiling was changed in S26 or the CI fix)
+- **WHEN** `CLIENT_SCRIPT` or shared `REPORT_CSS` is rebuilt with `npm run assets`
+- **THEN** default non-static report/client-script/hash/golden/parity/display-URI/chunk/S14 pins are intentionally re-pinned once as the third default report byte change in 0.9.0 (and post-S26 shared CSS re-pins static and non-static report HTML/pins)
+- **AND** `CLIENT_SCRIPT` stays under 17,500 B (S26 review fix 16,999 B, 501 B headroom, +4 B over the 16,995 B implementation, +395 B over S25; pre-S26 post-S19 baseline 16,604/17,000 B, 396 B headroom; the post-S18 491,892/418,079 B bundle sizes are historical), with measured cli/index/compat sizes recorded against the current ceilings (S15, S16, S17 then S18 interleaved after S25; pre-S26 post-S19 baseline `dist/cli.js` 492,132/493,000 B, 868 B; `dist/index.js` 418,319/419,000 B, 681 B; S26 review-fix/pre-CI-fix historical `dist/cli.js` 492,611/493,000 B, 389 B; `dist/index.js` 418,798/419,000 B, 202 B; `REPORT_CSS` 45,956 B at `31f10ac`; post-S26 CI fix historical/pre-hardening `dist/cli.js` 492,634/493,000 B, 366 B; `dist/index.js` 418,821/419,000 B, 179 B; `REPORT_CSS` 45,979 B; current final post-hardening `dist/cli.js` 492,729/493,000 B, 271 B; `dist/index.js` 418,916/419,000 B, 84 B; `REPORT_CSS` 46,074 B; compat 18,696/18,715 B and 300/306 B, 19/6 B; no bundle or compat ceiling was changed in S26 or the follow-ups)
 
 #### Scenario: Budget overrun stops or follows recorded lead decision
 
