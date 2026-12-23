@@ -1,8 +1,8 @@
 # S24 implementer evidence
 
-Date: 2026-12-22
-Status: implementation complete; reviews pending (SCR, CR, DAR, STR, UXR, SEC);
-no release/tag/publish; S25 not started.
+Date: 2026-12-22 (final review/bookkeeping update 2026-12-23)
+Status: implementation and reviews complete after DAR/STR fixer and re-review
+(recorded below); no release/tag/publish; S25-S27 subsequently landed.
 Meta-issue: #38.
 
 ## Commits
@@ -11,8 +11,10 @@ Meta-issue: #38.
   [`red-run-s24.md`](red-run-s24.md); 23 targeted Chromium browser tests: 10
   failed, 13 passed; static `renderIncident(..., staticMode=true)` pin green
   (`f9eb01e6…`).
-- S24 implementation commit (on top of `24ac445`) — client fix, generated
-  bundle/assets, intentional pins, docs and this evidence.
+- `5a46f08` fix(s24): hide incident panel with its filtered row (#38) — client
+  fix, generated bundle/assets, intentional pins, docs and this evidence (on
+  top of `24ac445`).
+- `b45583e` docs(s24): resolve DAR blockers and correct size references (#38).
 
 ## What was implemented
 
@@ -26,9 +28,10 @@ Meta-issue: #38.
   (`target.closest('[hidden]')`), so a filtered-out panel is not focused or
   scrolled into view; visible anchors keep their existing focus/scroll behavior.
 - Triage/sources/empty-state/live-count/search-note/highlight/expand-collapse
-  behavior stays unchanged. Static/print/no-JS reports keep the server-rendered
-  panel visible; `renderIncident(..., staticMode=true)` stays byte-identical to
-  HEAD (static pin `f9eb01e6…` green).
+  behavior stays unchanged. Static/no-JS reports keep the server-rendered panel
+  visible, unfiltered print keeps it visible and expanded, and a filter-hidden
+  `#incident` stays hidden in print under `[hidden]`; `renderIncident(...,
+  staticMode=true)` stays byte-identical to pre-S24 (static pin `f9eb01e6…` green).
 - English descriptions for `client.empty` and `report.noMatches` refreshed to
   describe the list-scoped empty state without claiming the incident panel stays
   visible; messages and generated catalogs unchanged (`npm run i18n:check`
@@ -45,8 +48,9 @@ Meta-issue: #38.
 
 - `CLIENT_SCRIPT` was rebuilt via `npm run assets`: 15,977 B (+165 B over
   15,812 B; SHA-256 `f214d1d745adbee536adf1caabe2bc267688fc5df89229924bd6abaf57191e50`),
-  under the 17,000 B cap. This is the first of two intentional default
-  non-static report byte changes in 0.9.0 (S24, then S25).
+  under the then-17,000 B cap (historical S24 value; current HEAD after S26 is
+  16,999 B under the 17,500 B cap). At S24 time this was the first planned of two
+  intentional default non-static report byte changes (S26 later added a third).
 - Updated pins deliberately:
   - `test/render-characterization.test.ts` (nine fixture hashes plus default
     Trends hash; summary hash unchanged);
@@ -116,12 +120,32 @@ Meta-issue: #38.
   packed tarball was used; filter interactions are covered by the fixture
   browser specs.
 
-## Residuals and gates
+## Reviews and residuals
 
-- Reviews SCR, CR, DAR, STR, UXR, SEC are pending (blind review after commit).
-- The S24/S25 contract PIR/DXR re-review remains recorded as pending in the
-  contract; no PASS claim is made here.
+- S24/S25 contract PIR + DXR re-review PASSed on 2026-12-22 (PIR on `529e357`,
+  DXR on `2beeba1`); the earlier note calling it pending was a snapshot from
+  before the contract pass.
+- Blind S24 slice reviews run on 2026-12-23 over S24 commits `5a46f08`/`b45583e`
+  and current HEAD: SCR, CR, SEC and UXR PASS; initial DAR and STR FAIL with
+  doc/spec and test-health findings, addressed by the test/docs fixer below
+  (`DAR/STR re-review result recorded in tasks.md`).
+  - DAR blocker fixed: print wording corrected in `docs/I18N.md`,
+    `specs/report-rendering/spec.md` and here — filter-hidden `#incident` stays
+    hidden in print (`[hidden]` wins); print CSS expands detail only inside a
+    visible panel; static/no-JS and unfiltered print keep it visible. Added a
+    print regression test in `test/e2e/incident-filters.spec.ts`.
+  - STR blockers addressed by test consolidation commit `d8281d4`: duplicate S24
+    tests removed from `incident.spec.ts` (search/preset/tag cases consolidated
+    into `incident-filters.spec.ts` with preserved triage-link, empty-copy and
+    live-count assertions; unused `search` param removed). STR's requested
+    "failed-only preset hides a non-failed incident lead while a failed row
+    stays visible" case was verified empirically unreachable in rendered
+    reports: `orderFeatures` sorts by status severity (`failed` before
+    `pending`/`undefined`/`ambiguous`), so whenever `failed` exists the lead
+    incident is the failed scenario; spec wording updated accordingly and a
+    `pending`-chip non-failed case plus preset-omission guard pinned instead.
+  - Time-bound statements in the S24 implementation sections above (e.g. S25
+    not yet implemented at implementation time) are historical snapshot notes.
 - Baseline change-filter combined case (row hidden while panel visible) stays
-  out of scope and is recorded in `docs/BACKLOG.md` with its trigger. S25
-  collapsible panel remains unimplemented.
+  out of scope and is recorded in `docs/BACKLOG.md` with its trigger.
 - No issue closure, merge, archive, tag, stage or publish was performed.

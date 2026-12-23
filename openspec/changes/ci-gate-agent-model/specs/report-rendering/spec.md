@@ -218,7 +218,7 @@ The HTML report SHALL use the localized `report.unnamedScenario` label (`(unname
 
 ### Requirement: Incident panel follows active filters
 
-When a shared client-side filter (search, tag, status chips, failed-only preset, combination or URL state) hides the incident row, the report SHALL hide `#incident` with that row and restore it when visible. Server markup, static/print/no-JS and `renderIncident` static markup bytes stay unchanged; triage/sources/empty-state/live-count/anchors stay consistent. No new catalog keys/scripts; S24 is the first of three 0.9.0 byte changes; baseline change filter (`BASELINE_SCRIPT`) is excluded.
+When a shared client-side filter (search, tag, status chips, failed-only preset, combination or URL state) hides the incident row, the report SHALL hide `#incident` with that row and restore it when visible. Server markup, static/no-JS markup and `renderIncident` static markup bytes stay unchanged; unfiltered print keeps the panel visible and expanded, while a filter-hidden panel stays hidden in print; triage/sources/empty-state/live-count/anchors stay consistent. No new catalog keys/scripts; S24 is the first of three 0.9.0 byte changes; baseline change filter (`BASELINE_SCRIPT`) is excluded.
 
 #### Scenario: Failed status filter hides and restores the panel
 
@@ -236,9 +236,13 @@ When a shared client-side filter (search, tag, status chips, failed-only preset,
 - **WHEN** the failed-only preset is active and the incident scenario is
   `failed`
 - **THEN** the incident row and the `#incident` panel stay visible
-- **WHEN** the failed-only preset hides the incident scenario's status (for
-  example an `undefined`, `ambiguous` or `pending` incident)
-- **THEN** the incident row and the `#incident` panel are hidden
+- **WHEN** status chips hide a non-failed incident scenario's status (for example
+  `undefined`, `ambiguous` or `pending` on a report without failed scenarios)
+- **THEN** the incident row and the `#incident` panel are hidden and restore on
+  re-selecting the chip (the failed-only preset itself is only rendered when a
+  `failed` scenario exists, and status-sorted rendering then places that failed
+  scenario ahead of non-failed leads, so the preset never hides the active lead
+  incident's status in rendered reports)
 - **WHEN** the preset is turned off or status chips are combined so the
   incident row becomes visible or hidden again
 - **THEN** the `#incident` panel follows the incident row visibility each time
@@ -283,7 +287,9 @@ When a shared client-side filter (search, tag, status chips, failed-only preset,
   markup and `renderIncident(..., staticMode=true)` output stays byte-identical
   to HEAD
 - **AND** no new script file is added beyond the existing shared client bundle
-- **AND** static, print and no-JavaScript behavior is unchanged
+- **AND** static and no-JavaScript behavior and unfiltered print behavior are unchanged
+  (print expands the detail of a visible panel, while a filter-hidden `#incident`
+  stays hidden under `[hidden]`)
 
 #### Scenario: Narrow viewport, text zoom and dark mode
 
