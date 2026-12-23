@@ -1220,9 +1220,12 @@ test('keeps the incident toggle keyboard operable with visible focus at 320 px, 
     const expandedBox = await panel.boundingBox();
     expect(expandedBox?.height ?? 0).toBeGreaterThan(0);
 
+    // WebKit on macOS skips buttons on plain Tab without full keyboard access;
+    // Option-Tab (Alt+Tab) is the platform's keyboard traversal.
+    const tabKey = process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
     let reached = false;
     for (let index = 0; index < 80 && !reached; index += 1) {
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(tabKey);
       reached = await toggle.evaluate(
         (element) => document.activeElement === element,
       );
