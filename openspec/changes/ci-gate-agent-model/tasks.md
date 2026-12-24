@@ -4142,3 +4142,12 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   Coordinator pushes all local commits once and updates #38 S28 status plus
   CI run IDs after GitHub CI/CodeQL complete; 21.5 and tag/stage/publish stay
   gated on explicit user 0.9.0 approval.
+
+- [ ] 29.5 Gate-fixer: replace the quantified trailing-separator regex in
+  `rootPattern` (`src/input/playwright.ts:663`, CodeQL #102
+  `js/polynomial-redos`, high) with linear character iteration preserving the
+  exact stripped-root semantics and zero report byte changes; make
+  `test/root-pattern-redos-s28.test.ts` green without weakening its Red static
+  guard or boundary guards; rerun the full gate and record the result. Red
+  evidence 2026-12-24: `red-run-s28-codeql.md`; also tracked in
+  `s28-evidence.md`.

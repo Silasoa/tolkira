@@ -2,6 +2,22 @@
 
 ## ADDED Requirements
 
+### Requirement: Strip Playwright root separators in linear time
+
+Playwright root pattern trailing `/` or `\` separator removal SHALL use linear character iteration without a quantified regex over trailing separators, preserving exact stripped root semantics and zero report byte changes for existing inputs.
+
+#### Scenario: Trailing slash forms equivalent
+
+- **WHEN** a Playwright root ends in `/`, `\`, mixed separator runs or multiple trailing separators
+- **THEN** error path scrubbing strips the same root prefixes as the bare root
+- **AND** separator-only roots such as `/` or `\` yield no root pattern
+
+#### Scenario: No trailing-separator regex in rootPattern
+
+- **WHEN** the `rootPattern` source in `src/input/playwright.ts` is inspected
+- **THEN** it contains no quantified trailing-separator regex
+- **AND** long separator runs are handled in linear time
+
 ### Requirement: Preserve source locations, rules and backgrounds for the extended model
 
 With `--details`, the normalized model SHALL expose positive scenario source line (plus column where producers give it), real Rule name and real feature/rule background labels in feature-then-rule order; missing/zero/fractional locations and legacy synthetic backgrounds SHALL be omitted. JUnit SHALL NOT invent locations. Source URI SHALL be the display URI; legacy screenshots/attachments SHALL keep existing conversion/rendering/counts; no filesystem reads.
