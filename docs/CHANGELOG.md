@@ -5,6 +5,53 @@ Keep a Changelog and the project uses semantic versioning.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-24
+
+Patch release fixing the 0.9.0 report UX follow-ups and refreshing dependencies.
+JSON summary `schemaVersion` stays `2`; static/server report markup and CSS are
+unchanged, and default report HTML bytes change only through the client script
+and dependency updates.
+
+### Fixed
+
+- Baseline `?change=` filter awareness for both panels: the incident panel
+  (`#incident`) now hides whenever its incident scenario row is hidden and the
+  slowest panel hides under any non-`all` change filter, restoring on `All` when
+  shared search/tag/status filters allow; static, no-JavaScript and unfiltered
+  print output stay unchanged.
+- Scenario deep links to a filter-hidden row (UI-6) clear conflicting `query`,
+  `hide`, `tag` and `change` parameters once (preserving the hash and
+  unrelated/case-variant parameters via `replaceState`), then reveal and focus
+  the target row. Non-scenario hashes such as `#incident` never auto-clear
+  filters, and links inside inactive tab panels never wipe filters.
+- Deep-linking to the non-`<details>` incident scenario `<div>` row focuses the
+  expanded `#incident` panel below the sticky top bar without adding `tabindex`
+  to server markup.
+- Report tabs initialize roving `tabindex` client-side so `Tab` enters the
+  active tabpanel; Expand all and Collapse all act only on visible detail rows;
+  static and server HTML and CSS are unchanged.
+- German `report.slowestNote` singular is now
+  `Das 1 langsamste Szenario nach Szenariodauer.` (ICU plural `one`/`other`);
+  English is unchanged.
+
+### Security
+
+- Runtime dependency `fast-xml-parser` updated to `^5.12.2` (lockfile `5.12.2`,
+  external and not bundled; CycloneDX SBOM components updated to
+  `fast-xml-parser` 5.12.2, `fast-xml-builder` 1.3.4, `is-unsafe` 2.0.4 and
+  `xml-naming` 0.3.1). The tarball keeps 97 entries with 0 source maps and
+  `THIRD-PARTY-NOTICES.md` unchanged.
+- Playwright `1.66.1` dev/optional-peer refresh: `playwright` and
+  `@playwright/test` `^1.66.1`, optional `playwright-core` peer widened to
+  `^1.65.0 || ^1.66.0`, the Playwright `>=1.66.0` Dependabot ignore removed, and
+  a WebKit-only 120 s timeout for the 262 KB `<pre>` boundary test.
+- Dev dependency `fast-check` updated to `5.0.1`; Dependabot groups only
+  `minor` and `patch` updates with separate major PRs and no version `ignore`
+  rules; `npm audit` reports 0 vulnerabilities and 0 open Dependabot alerts.
+  The local packed tarball measured 417,961 B (1,476,608 B unpacked, 97
+  entries; +0.33% over the 416,596 B 0.9.0 baseline); the exact release CI
+  artifact size is verified at release time.
+
 ## [0.9.0] - 2026-12-24
 
 Pre-1.0 minor release. Per SemVer for pre-1.0 software, a minor release may
