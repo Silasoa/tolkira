@@ -128,12 +128,12 @@ When a filter (shared search/tag/status/preset filter OR active baseline change 
 
 ### Requirement: Hide the slowest panel under shared filters
 
-While any shared client filter state is active (non-empty normalized query, tag filter or hidden status/preset state) OR a baseline change filter other than `all` is active, the client SHALL hide the opt-in slowest-scenarios panel (located through its existing `#slowest-heading` section) and restore it only when both filter states are inactive. Static/no-JS/unfiltered print stay visible; no new server markup/CSS is required.
+While any shared client filter state is active (non-empty normalized query, tag filter or hidden status/preset state) OR a baseline change filter other than `all` is active, the client SHALL hide the opt-in slowest-scenarios panel (the `<section>` holding `#slowest-heading`, found via `document.getElementById('slowest-heading')?.closest('section')`; no element has `id="slowest"`). It restores only when both are inactive; static/no-JS/unfiltered print stay visible.
 
 #### Scenario: Active shared filters hide and clearing restores
 
 - **WHEN** any shared filter state is active by search hit/no-match, tag filter, status chip, failed-only preset, combination or URL-restored state (including combined with `?change=`)
-- **THEN** the slowest panel section is hidden like triage and sources while scenario rows/live count keep their existing behavior
+- **THEN** the slowest panel section is hidden like triage and sources while scenario rows/live count keep their existing behavior; no new server markup/CSS is required
 - **AND** clearing the shared filter state shows the slowest panel again only if no non-`all` baseline change filter is active
 
 #### Scenario: Non-all baseline change filter alone hides and All restores
@@ -162,7 +162,7 @@ The client SHALL defer initial `revealHash()` to window `load` when `document.re
 #### Scenario: Fresh-load scenario hash hidden by filters is revealed before focus
 
 - **WHEN** a fresh page opens with a scenario hash (`#scenario-...`) that is hidden by restored shared filters (`?query=`, `?hide=`, `?tag=`, failed-only preset) and/or `?change=new-failure|fixed|changed`, including the case where `?change=` alone hides the row on initial load (baseline script has applied before window `load`)
-- **THEN** after `load` the four filter parameters `query`/`hide`/`tag`/`change` are cleared once via `replaceState`, the row is visible, its ancestor `<details>` chain is open, and focus and scroll land on the target (`<summary>` for `<details>` rows, `#incident` for the incident `<div>` row when `#incident` is visible)
+- **THEN** after `load` the four filter parameters `query`/`hide`/`tag`/`change` are removed synchronously via `history.replaceState` (one or two idempotent calls, never `pushState`), the row is visible, its ancestor `<details>` chain is open, and focus and scroll land on the target (`<summary>` for `<details>` rows, `#incident` for the incident `<div>` row when `#incident` is visible)
 - **AND** inline screenshots and attachments belonging to the revealed scenario render inertly inside the scenario detail without any network request
 
 #### Scenario: Incident and hidden targets preserve S24/S25 behavior
@@ -186,13 +186,13 @@ The client SHALL defer initial `revealHash()` to window `load` when `document.re
 
 ### Requirement: Reveal filter-hidden scenario hashes deterministically
 
-When a hash resolves to an existing `data-scenario` row hidden by shared filters and/or `?change=` after both scripts applied, the client SHALL clear `query`/`hide`/`tag`/`change` in one synchronous pass via `history.replaceState` (never `pushState` or reload), sync filter state/controls, then reveal, focus and scroll the target. Unrelated/case-variant params and hash SHALL stay intact; static/no-JS SHALL NOT clear filters.
+When a hash resolves to an existing `data-scenario` row hidden by shared filters and/or `?change=` after both scripts applied, the client SHALL remove `query`/`hide`/`tag`/`change` synchronously via `history.replaceState` (one or two idempotent calls, never `pushState` or reload), sync filter state/controls, then reveal, focus and scroll the target. Unrelated/case-variant params and hash SHALL stay intact; static/no-JS SHALL NOT clear filters.
 
 #### Scenario: Hashchange reveals a filter-hidden scenario row once
 
 - **WHEN** the user changes location hash (link click, `location.hash = ...` or browser back/forward) to `#scenario-2-3` while `?query=nomatch` and `?change=fixed` are active and `#scenario-2-3` is currently hidden
 - **THEN** `query`, `hide`, `tag` and `change` parameters are removed synchronously via `history.replaceState` (never `pushState` or `location.reload`), shared filter UI (search input value `''`, status chip `aria-pressed="true"`, tag `<select>` value `''`) and Baseline change `<select>` value `'all'` are synchronized, the target row is visible, and it is opened, focused and scrolled into view
-- **AND** no synthetic `input`/`change` dispatch from clearing re-hides the target or re-adds filter parameters
+- **AND** any synthetic change/input events used to drive the baseline `<select>` handler re-run shared `apply()` with empty state and never re-hide the target, re-add a filter parameter or cause a loop.
 
 #### Scenario: Single deterministic clearing scope and unrelated parameter preservation
 
@@ -262,12 +262,12 @@ On scripted reports with a tablist, the client SHALL initialize `[role="tab"]` b
 
 ### Requirement: Preserve 0.9.1 server markup, CSS and machine-output byte scope
 
-0.9.1 client UX fixes SHALL keep server-rendered markup outside the embedded client script/CSP hash and dynamic report-size footer text unchanged: `REPORT_CSS`, `BASELINE_CSS`, `renderIncident` markup (static and interactive), scenario row HTML/attributes, tab button HTML/attributes and all summary/JSON/CI/email/history output content (excluding `tool.version` version literals where applicable) stay unchanged. Client byte caps stay 17,500 B (`CLIENT_SCRIPT`) and 6,000 B (`BASELINE_SCRIPT`).
+0.9.1 client UX fixes SHALL keep server-rendered markup outside the embedded client script/CSP hash and dynamic report-size footer text unchanged: `REPORT_CSS`, `BASELINE_CSS`, `renderIncident` markup, scenario row HTML/attributes, tab button HTML/attributes and summary/JSON/CI/email/history output (version-literal exceptions only in summary/manifest/capabilities) stay unchanged. Client byte caps stay 17,500 B (`CLIENT_SCRIPT`) and 6,000 B (`BASELINE_SCRIPT`).
 
 #### Scenario: Static HTML and server markup remain byte-identical
 
 - **WHEN** `--static` reports and server markup fragments (`renderIncident(..., staticMode=true)`, scenario rows, `tabBar` output) are compared before and after 0.9.1 client changes
-- **THEN** `renderIncident(..., staticMode=true)`, scenario row HTML and tab button server markup are byte-identical to `main` before 0.9.1, and static report HTML is byte-identical to 0.9.0 output apart from intentional release-version literal fields (verify by diff: static reports embed no `CLIENT_SCRIPT` or CSP script hashes)
+- **THEN** `renderIncident(..., staticMode=true)`, scenario row HTML and tab button server markup are byte-identical to `main` before 0.9.1, and static report HTML is byte-identical to 0.9.0 output (verify by diff: static reports embed no `CLIENT_SCRIPT`, no CSP script hashes and no version literal)
 - **AND** non-static golden HTML snapshots and characterization hashes are re-pinned in one intentional commit with their exact diffs recorded (embedded `CLIENT_SCRIPT`, derived CSP `<meta>` hash and report-size footer digits if bytes changed)
 
 #### Scenario: Offline single-file and security invariants hold

@@ -101,8 +101,11 @@ None.
 - `localisation`: MODIFIED `Localize the new report and email labels` for the
   `report.slowestNote` ICU plural copy and 1-row vs 2-row scenarios.
 - `test-infrastructure`: MODIFIED `Property-test input parsers with bounded
-  deterministic runs` for exact `fast-check` `5.0.1`; ADDED requirement for
-  aligned current dependency ranges/lockfile pins and Dependabot guard tests.
+  deterministic runs` for exact `fast-check` `5.0.1` and MODIFIED
+  `Guard markdown-it nested image and bracket parsing cost` so the S28 approval
+  scenario records the Playwright Dependabot `ignore` rules as superseded in
+  0.9.1; ADDED requirement for aligned current dependency ranges/lockfile pins
+  and Dependabot guard tests.
 - `release`: REMOVED `Pin and lint the workflow dependencies` and ADDED
   `Keep dependencies current and lint the workflows` (carries over every
   actionlint/zizmor/40-hex/token-scope/cooldown rule verbatim while replacing
@@ -117,49 +120,37 @@ None.
 ## Impact
 
 - Client-only browser behavior changes are confined to
-  `scripts/baseline-client.ts` (`BASELINE_SCRIPT`, budget 6,000 B, currently
-  3,133 B) and `src/render/report-client.ts` (`CLIENT_SCRIPT`, budget 17,500 B,
-  currently 16,999 B), bundled by `npm run assets` into `src/render/client-bundle.ts`.
-  `REPORT_CSS`, `src/render/scenarios.ts`, `src/render/incident.ts`, server tab
-  markup and `renderIncident(..., staticMode=true)` output stay byte-identical;
-  static report HTML bytes and golden fixture DOM markup outside embedded client
-  script/CSP blocks stay unchanged. CSP `script-src` hashes are computed per
-  report from inline script bytes (`src/render/chunks.ts`), so no hardcoded CSP
-  hash pins exist; default non-static report hashes, golden HTML snapshots,
-  client-script SHA pins and `dist` parity sizes/manifest/report SHA pins do
-  change and must be re-pinned intentionally in the same commits.
+  `scripts/baseline-client.ts` (`BASELINE_SCRIPT`, budget 6,000 B) and
+  `src/render/report-client.ts` (`CLIENT_SCRIPT`, budget 17,500 B), bundled by
+  `npm run assets` into `src/render/client-bundle.ts`. `REPORT_CSS`,
+  `src/render/scenarios.ts`, `src/render/incident.ts`, server tab markup,
+  `renderIncident(..., staticMode=true)` and static report HTML stay
+  byte-identical, and the German slowest catalog change only alters server HTML
+  for `--slowest` reports plus `dist` bundle bytes. CSP `script-src` hashes are
+  computed per report from inline script bytes (`src/render/chunks.ts`); default
+  non-static report hashes, golden/characterization/chunk fixtures, client-script
+  SHA pins and `dist` parity sizes/report/manifest/version pins change and are
+  re-pinned intentionally per `design.md` and `tasks.md`.
 - Dependencies/lockfile/optional peer: `package.json` and `package-lock.json`
-  change `fast-xml-parser` (plus transitive lockfile `fast-xml-builder`,
-  `is-unsafe`, `xml-naming`), `fast-check` (plus `pure-rand` compatibility
-  metadata if present — dry run showed `pure-rand` 8.4.2 unchanged),
-  `playwright`/`@playwright/test`/`playwright-core` and optional peer range
-  `^1.65.0 || ^1.66.0`. `fast-xml-parser`, `markdown-it` and `playwright-core`
-  remain external in `tsdown` (`neverBundle` from `dependencies`/optional
-  peers). The release CycloneDX SBOM (`npm sbom --omit=dev`) changes component
-  versions for `fast-xml-parser` 5.12.2 and transitive `fast-xml-builder` 1.3.4,
-  `is-unsafe` 2.0.4, `xml-naming` 0.3.1 (16 runtime components total, verified
-  via temp-dir dry run); `fast-check` and `playwright-core` are `dev`/`devOptional`
-  and excluded. `npm audit` and Dependabot open alerts stay 0.
-- Dependency/peer text surface: `src/pdf.ts` `INSTALL_GUIDANCE`, `.github/workflows/ci.yml`
-  grep check and `test/package-pdf.test.ts`, `test/cli-pdf.test.ts`,
-  `test/build-parity.test.ts`, `test/report-surfaces.test.ts`,
-  `test/workflow-config.test.ts` pins, plus `README.md`, `llms.txt`,
-  `docs/PDF.md`, `docs/AGENT-INTERFACE.md`, `docs/AGENT-SNIPPET.md`. Frozen
-  fixtures (`test/fixtures/playwright/*.json`, `test/attachments.ts` producer
-  version samples), historical research/changelog/backlog entries and archived
-  specs keep their historical 1.65.0/1.65.1/4.11.1/5.12.1 strings.
-- Playwright 1.66.1 and `fast-xml-parser` 5.12.2 require drop-in host validation:
-  re-run the JUnit XML row (row 4, Spring PetClinic pin `500158f…`), the PDF
-  optional-peer host validation and the relevant `docs/DROP-IN-VALIDATION.md`
-  rows, recording host pins and results; full host matrix runs before any
-  release tag. Playwright browser binaries update on CI via the existing
-  `npx playwright install --with-deps` step.
-- Review set: SCR, CR, DAR, STR, UXR (report shell/client/tabs/keyboard), ILA
-  (German catalog, `docs/I18N.md`), SEC (dependency changes — mandatory per
-  `docs/agents/review.md` — and inline script/CSP safety), PCA (byte budgets),
-  CMP (user-facing report parity preservation check). Pre-implementation PIR +
-  DXR must pass before any code; TDD-Red/Implementer pair per slice. User-facing
-  spec approval is required before production code.
+  bump `fast-xml-parser` (plus transitive `fast-xml-builder`, `is-unsafe`,
+  `xml-naming`), `fast-check`, `playwright`/`@playwright/test`/`playwright-core`
+  and widen the optional `playwright-core` peer to `^1.65.0 || ^1.66.0`.
+  `fast-xml-parser`, `markdown-it` and `playwright-core` remain external in
+  `tsdown`; `fast-check` stays dev-only. The release CycloneDX SBOM
+  (`npm sbom --omit=dev`) reflects the four bumped runtime lockfile components;
+  `npm audit` and Dependabot open alerts stay 0. Exact test/doc pin surfaces are
+  enumerated in `design.md` D7/D9/D10.
+- Playwright 1.66.1 and `fast-xml-parser` 5.12.2 require drop-in host validation
+  per `docs/DROP-IN-VALIDATION.md` (JUnit XML row 4 and PDF optional-peer row),
+  recording host pins and results; the full host matrix runs before any release
+  tag. The only WebKit 1.66 layout timeout is test-local in
+  `test/e2e/parity-metadata.spec.ts`; global timeouts and assertions stay
+  unchanged.
+- Review set: SCR, CR, DAR, STR, UXR, ILA (German catalog, `docs/I18N.md`),
+  SEC (dependency changes and inline script/CSP safety), PCA (byte budgets) and
+  CMP (user-facing report parity preservation). Pre-implementation PIR + DXR
+  must pass before any code, each slice runs as a sequential TDD-Red/Implementer
+  pair, and explicit user spec approval is required before production code.
 
 ## Out of Scope (Non-goals)
 

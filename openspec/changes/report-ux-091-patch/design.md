@@ -69,7 +69,10 @@ Existing 0.9.0 facts (verified in code, do not re-implement):
   slowest note is server-rendered only and is NOT part of `CLIENT_SCRIPT`/`BASELINE_SCRIPT`
   strings; updating `report.slowestNote` affects the slowest lead `<p>` bytes
   (and only for `--slowest` reports with German locale when branches differ,
-  or English description only in `en.json`).
+  or English description only in `en.json`). `src/i18n/catalogs.ts` itself is
+  imported by server i18n and bundled into `dist/cli.js` and `dist/index.js`,
+  so German catalog growth (~70 B each) changes parity bundle sizes and must be
+  re-baselined in Slice B (see D6).
 
 Relevant ADRs: ADR 0001 (hybrid report engine — Tolkira owns shell/adapters),
 ADR 0002 (single package, ESM, Node 22+), ADR 0004 (normalize to Messages; here
@@ -133,34 +136,71 @@ Add a tiny internal helper `clearAllFilters()` inside `report-client.ts`:
 1. Reset shared state and DOM controls:
    `state.query = ''; state.hidden.clear(); state.tag = '';`
    `if (search) search.value = ''; if (tagFilter) tagFilter.value = ''; syncFilterUi();`
+   (guard nullable `search`/`tagFilter` before assigning `.value`).
 2. Update baseline state by driving its **already-existing** `<select>` change
-   handler: find `const cs = document.querySelector<HTMLSelectElement>('select[data-change-filter]')`;
-   if `cs` exists, set `cs.value = 'all'` and call `cs.dispatchEvent(new Event('change'))`
+   handler, written without assignment-in-condition or nullable dereference:
+   ```ts
+   const cs = document.querySelector<HTMLSelectElement>(
+     'select[data-change-filter]',
+   );
+   if (cs) {
+     cs.value = 'all';
+     cs.dispatchEvent(new Event('change'));
+   }
+   if (!search || !cs) {
+     apply();
+     syncUrl();
+   }
+   ```
    (non-bubbling is enough because baseline's handler is attached directly to
    `select`, and non-bubbling guarantees document-level listeners never fire).
-   That existing baseline `select` change listener:
+   When `cs` and `search` both exist (normal baseline report), the baseline
+   handler already runs shared `apply()` + `syncUrl()` via its `search` `input`
+   dispatch, so the guard does nothing extra. If `select[data-change-filter]`
+   exists but `input[data-search]` is absent (not reachable in current markup),
+   `clearAllFilters()` falls back to shared `apply()` + `syncUrl()` through
+   `if (!search || !cs)`, so the defensive edge still restores shared row/panel
+   state; the shared `if (search)` guard prevents nullable dereferences.
+   That existing baseline `select` change listener (measured trace verified in
+   code):
    - sets its closure `change = 'all'`;
    - dispatches `search.dispatchEvent(new Event('input', { bubbles: true }))`
      which runs shared `search` `input` handler (`state.query = ''` → `apply()`
      → resets all rows from `state` so all rows now satisfy shared filters,
-     syncs `#incident` and `slowest` via S24/S26, calls `syncUrl()`), and
+     syncs `#incident` and `slowest` via S24/S26, calls `syncUrl()`), then
      baseline's document bubble `input` listener calls baseline `apply()` which
-     early-returns for `change === 'all'` (leaving shared's clean state intact!);
+     early-returns for `change === 'all'` (leaving shared's clean state intact!),
+     then the select handler runs baseline `syncUrl()`;
    - runs baseline `syncUrl()` which deletes `change` from the URL via
      `history.replaceState` (preserving hash and unrelated params).
+   Both `syncUrl()` implementations preserve the hash: `search.ts:136-147`
+   builds `new URL(current)` and `scripts/baseline-client.ts:72-81` builds
+   `new URL(location.href)`; `history.replaceState` never fires `hashchange`;
+   and `CLIENT_SCRIPT`'s `load`-deferred `revealHash` runs AFTER the synchronous
+   top-level `BASELINE_SCRIPT` `?change=` restore (both verified in code).
    If `cs` is absent (non-baseline report), call shared `apply()` + `syncUrl()`
-   directly (2–3 calls already in scope).
+   directly (already in scope).
 Result: after `clearAllFilters()` returns, all rows/panels match empty shared
 filter state, baseline closure `change` is `'all'`, `<select>` value is `'all'`,
 and the URL has zero lowercase `query`, `hide`, `tag`, `change` parameters while
-preserving unrelated params (like `utm`, `HIDE`) and `location.hash`. Only
-`history.replaceState` is used (no `pushState`, no `hashchange` fired, at most
-2 idempotent `replaceState` calls — spec updated to say via `replaceState`
-without `pushState` rather than literally one call). On `revealHash()` after
-`clearAllFilters()`, re-read `target` visibility (`target.hidden` is now false),
-then open ancestor `<details>` and focus/scroll as usual. Since target is now
-visible, a subsequent `hashchange` to the same hash finds `!hidden` and performs
-zero `replaceState` calls — provably loop-free.
+preserving unrelated params (like `utm`, `HIDE`) and `location.hash`. The four
+filter parameters are removed synchronously via `history.replaceState` (one or
+two idempotent calls, never `pushState`), no `hashchange` is fired. On
+`revealHash()` after `clearAllFilters()`, re-read `target` visibility
+(`target.hidden` is now false), then open ancestor `<details>` and focus/scroll
+as usual. Since target is now visible, a subsequent `hashchange` to the same
+hash finds `!hidden` and performs zero `replaceState` calls — provably
+loop-free.
+
+**Budget discipline (all client slices):** `CLIENT_SCRIPT` is currently 16,999 B
+against a hard 17,500 B cap (~501 B headroom, very tight). Keep every addition
+inside existing helpers/variables — reuse `state`, `search`, `tagFilter`,
+`syncFilterUi`, `apply`, `syncUrl`, `SCENARIO_ATTRIBUTE`, `incidentPanel` and the
+already-existing `slowest` const in `report-client.ts` (do NOT add a new slowest
+selector; for the change `<select>` use the single short lookup inside the
+helper). Run `npm run assets` after each GREEN step, record the measured client
+byte count, and STOP and report to the coordinator if the client bundle exceeds
+17,500 B (NEVER raise the cap silently, NEVER weaken tests to fit).
 
 **Alternatives considered:**
 - *Clear only on initial load, show a notice on in-page `hashchange` (or clear on
@@ -188,9 +228,23 @@ approved assertions (row visible, `summary` focused after `load`, filter params
 cleared from URL while hash and unrelated params preserved, unrelated
 `#incident`-when-hidden non-scenario cases still hidden/unfocused — add explicit
 `#incident` hidden-hash preservation assertions so S24 safety coverage is
-REPLACED, not reduced). Also check `test/e2e/incident-filters.spec.ts:517`
-(`#incident` hash) — that hash targets `#incident`, NOT the scenario `<div>` id,
-so it stays untouched and green.
+REPLACED, not reduced). D1 also changes results in three existing regression
+tests that navigate to `#scenario-1-1` (passed scenario `alpha one`) with
+filters that hide it, so they are deliberately rewritten in the same RED task:
+`test/e2e/search-state.spec.ts:262-296`
+(`'restores query, hide and tag after a reload'`),
+`test/e2e/search-state.spec.ts:298-337`
+(`'restores query, repeated hide and tag parameters and syncs controls'`) and
+`test/e2e/ui-audit-s26.spec.ts:606-641`
+(`'canonicalizes valid filter URL state and collapses duplicates across reloads'`).
+Change their `#scenario-1-1` hash to the real non-scenario anchor `#feature-list`
+(`src/render/report.ts:185`) and update hash expectations so URL
+restoration/canonicalization coverage stays intact; add new fresh-load, reload
+and `hashchange` conflict-clearing tests covering hidden scenario hashes. Also
+check `test/e2e/incident-filters.spec.ts:517` (`#incident` hash, then the
+visible `#scenario-1-3` under `?query=checkout receipt`) — `#incident` targets
+`#incident`, NOT the scenario `<div>` id, and `#scenario-1-3` is visible, so it
+stays untouched and green.
 
 ### D2 — Baseline-client coordination seam and panel visibility rules (verified minimal)
 
@@ -251,16 +305,23 @@ is exact, consistent with triage/sources, and matches the modified
 - D1 `clearAllFilters()` calls `cs.dispatchEvent(new Event('change'))`
   (non-bubbling), reusing that exact non-recursive path.
 
-**Budget impact on `CLIENT_SCRIPT` (16,999 B now, 17,500 B cap, 501 B headroom):**
+**Budget impact on `CLIENT_SCRIPT` (16,999 B now, 17,500 B cap, only 501 B headroom — very tight):**
 1. Roving tabindex: add `button.tabIndex = active ? 0 : -1;` inside existing
    `showView()` loop (~18 B minified) — runs on load via existing `showView('report')`.
 2. Visible-scoped Expand/Collapse all: skip `scenario.hidden || scenario.closest('[hidden]')`
    and guard feature opening with `!feature.hidden` (~45 B minified).
 3. D1 `clearAllFilters()` + `revealHash` `<div>` row focus: ~250–340 B minified
-   using existing in-scope variables. Total expected growth ~320–410 B →
-   target `CLIENT_SCRIPT` <= 17,450 B (at least 50 B margin under 17,500 B).
-   If `npm run assets` exceeds 17,500 B, compact repeated selector strings
-   first; raising the cap requires explicit user spec/budget re-approval.
+   using existing in-scope variables. Total expected growth is **~420–500 B
+   minified** (measured current 16,999 B; cap 17,500 B → ~501 B headroom) — an
+   updated estimate replacing the earlier optimistic 320–410 B bound; the margin
+   is very tight. Keep every addition inside existing helpers/variables (`state`,
+   `search`, `tagFilter`, `syncFilterUi`, `apply`, `syncUrl`, `SCENARIO_ATTRIBUTE`,
+   `incidentPanel` and the already-existing `slowest` const; do NOT add a new
+   slowest selector; for the change `<select>` use one short lookup inside the
+   helper). Run `npm run assets` after each GREEN step, record the measured
+   client byte count in `src/render/client-bundle.ts`, and STOP and report to the
+   coordinator if the client bundle exceeds 17,500 B (NEVER raise the cap
+   silently, NEVER weaken tests to fit).
 
 ### D3 — Incident `<div>` row hash focus: focus `#incident` without markup changes
 
@@ -298,6 +359,10 @@ In `revealHash()`, after D1 ensures the target row is visible and after
   and `showView(...)` → updates focus, `aria-selected`, `tabindex` and panel
   visibility atomically. `window.scrollTo(0, 0)` in `showView` is preserved.
 - Clicking a tab calls `showView(...)` → `tabIndex` follows selection.
+- Budget: keep this inside the existing `showView()` loop/variables; run
+  `npm run assets`, record the measured client byte count, and STOP if
+  `CLIENT_SCRIPT` exceeds 17,500 B (see D1 budget discipline; never raise the
+  cap silently or weaken tests).
 
 ### D5 — Visible-scoped Expand / Collapse all
 
@@ -331,6 +396,13 @@ In the `[data-expand]` click handler of `src/render/report-client.ts`:
 - Hidden rows: when `apply()` later un-hides a row that was hidden at Expand-all
   time, existing `hiddenOpen` WeakMap logic restores its pre-hide open state
   (which was `false` after filter hid it), so hidden failed rows do NOT pop open.
+  Tests must first close detail rows (Collapse all) so hidden failed rows start
+  closed, plus assert a second case where a row opened before hiding (user or
+  active-query auto-open) restores `open=true` via `hiddenOpen`.
+- Budget: keep this inside the existing `[data-expand]` handler and `scenarios`/
+  `features` loops; run `npm run assets`, record the measured client byte count,
+  and STOP if `CLIENT_SCRIPT` exceeds 17,500 B (see D1 budget discipline; never
+  raise the cap silently or weaken tests).
 
 **Existing tests checked:**
 - `test/e2e/incident-filters.spec.ts:575` (`keeps expand and collapse controls scoped to rows while a filter hides the panel`):
@@ -349,7 +421,7 @@ In the `[data-expand]` click handler of `src/render/report-client.ts`:
 
 **Catalog changes:**
 - `src/i18n/locales/de.json`:
-  `"report.slowestNote": "{count, plural, one {Das 1 langsamste Szenario nach Szenariodauer.} other {Die # langsamsten nach Szenariodauer.}}"`
+  `"report.slowestNote": "{count, plural, one {Das # langsamste Szenario nach Szenariodauer.} other {Die # langsamsten nach Szenariodauer.}}"`
 - `src/i18n/locales/en.json`:
   keep `"message": "Top {count} by scenario duration."` (English grammar is
   already fine with `Top 1 by ...` and `Top {count}` placeholder — keeping English
@@ -385,18 +457,42 @@ In the `[data-expand]` click handler of `src/render/report-client.ts`:
   reads `Die 1 langsamsten ...` (recorded follow-up)" and update the German table
   cell to the new ICU string and note `1` renders `Das 1 langsamste Szenario ...`
   and `2` renders `Die 2 langsamsten ...`.
-- `test/slowest-s14.test.ts` line 741–757: update expected German string in
-  `required` map to the new `one`/`other` template (keep assertion that it
-  contains `count`, non-empty description, sorted keys, parity) and add explicit
-  1-row German render assertion (`withSlowest({ locale: 'de' }, 1)` or `--slowest 5`
-  on 1-executed-scenario fixture) asserting `Das 1 langsamste Szenario nach Szenariodauer.`
+- `test/slowest-s14.test.ts` lines 739–761: update the expected German value in
+  `required` (line ~743) to `{count, plural, one {Das # langsamste Szenario nach Szenariodauer.} other {Die # langsamsten nach Szenariodauer.}}`;
+  keep line 756 `expect(en['report.slowestNote']?.message).toContain('{count}')`
+  unchanged; update line ~757 for `de` to assert the new ICU plural template
+  `'{count, plural, one {Das # langsamste Szenario nach Szenariodauer.} other {Die # langsamsten nach Szenariodauer.}}'`
+  (exact match or `toContain` of its `one` branch — no literal `{count}`
+  substring exists in `{count, ...}`); placeholder parity (`count` in both `en`
+  and `de`) is verified by `test/i18n-catalog.test.ts` (`npm run i18n:check`,
+  stays 24 tests). Add explicit 1-row German render assertion
+  (`withSlowest({ title: 'Eins', locale: 'de' }, 1)` and `cap = 5` on a
+  1-executed-scenario fixture) asserting `Das 1 langsamste Szenario nach Szenariodauer.`
   and `not.toContain('Die 1 langsamsten')`. Lines 612/632 (`Die 3 ...`, `Die 2 ...`)
   stay unchanged.
 - `test/slowest-docs-s14.test.ts` line 87: update expected docs string to the
   new German ICU string (and add `Das # langsamste` or rendered singular check).
 - `test/e2e/slowest.spec.ts` line 256 asserts `'Die 3 langsamsten nach Szenariodauer.'`
   — stays valid; add a 1-slowest German browser case (in `slowest.spec.ts`) and
-  verify 320 px / 200 % zoom without horizontal overflow.
+  verify 320 px / 200 % zoom without horizontal overflow. Run full
+  `npm run test:e2e` green before any review verdict; per `docs/agents/review.md`
+  the standard review set `SCR` + `CR` + `DAR` runs alongside `ILA`, or Slice B
+  is explicitly reviewed together with the full-diff review batch before any
+  push.
+
+**Slice B bundle / parity impact:** `src/i18n/catalogs.ts` is bundled into
+`dist/cli.js` and `dist/index.js` (not into `CLIENT_SCRIPT`/`BASELINE_SCRIPT`,
+which stay byte-identical), so the German catalog growth (~70 B each) grows both
+dist bundles and must be re-baselined after editing catalogs: run
+`npm run assets` and `npm run build`, then
+`npm run parity:update -- "--baseline=0.9.1 slowest plural catalog over 0.9.0 release tree at 2b57000"`
+(preserves the `2b57000` and `0.9.0` tokens for `test/build-parity.test.ts:180-181`;
+never call `node scripts/update-build-parity.mjs` directly on Windows, no
+`--force` flag exists), update `test/build-parity.test.ts`
+`expectedPreChangeBytes` and `test/display-uri-hardening-s9.test.ts`
+`ceilingBytes` pins from the new `parity.json` (compat ceilings unchanged),
+update `DESIGN.md`/`docs/ARCHITECTURE.md` recorded bundle bytes/SHAs if changed,
+then run `npm run check` green.
 
 ### D7 — Dependency bumps, lockfile facts, peer range and SBOM impact
 
@@ -493,12 +589,9 @@ report HTML and stays unchanged by `src/pdf.ts`!).
      `playwright-core@^1.65.0` (grep found `package-pdf.test.ts:221` and `.github/workflows/ci.yml:112`;
      update `ci.yml` `grep -qF "In your project: npm i -D playwright-core@^1.66.0"`).
      Line 125 of `ci.yml` mock `package.json` `"version":"1.65.0"` for fake
-     `playwright-core` — it tests dynamic loading of a stub package regardless of
-     version, and `loadChromium()` does not validate peer semver at runtime
-     (npm enforces peer range on install). Leaving stub `"1.65.0"` is harmless
-     and avoids unnecessary churn (it is a test fixture, not an engine pin), or
-     bump to `1.66.1` consistently — prefer bumping to `"1.66.1"` with no test
-     assertion on it (check `package-pdf.test.ts` only asserts `FAKE_PEER_LOADED`).
+     `playwright-core`: leave it unchanged — it is a synthetic peer stub to test
+     missing-engine guidance, NOT an installed version pin, and no test asserts
+     its version (`package-pdf.test.ts` only asserts `FAKE_PEER_LOADED`).
 2. `test/package-pdf.test.ts:122,126,144,148,153,221` — update peer/devDep
    literals to `^1.65.0 || ^1.66.0` and `^1.66.1`, lockfile `toMatch(/^1\.65\./)`
    → `toMatch(/^1\.66\./)` (or exact `'1.66.1'`), and guidance string to
@@ -647,10 +740,11 @@ PR #40 verified state (read-only `gh` inspection 2026-12-24):
   requires updating `preChangeBytes` and `expectedPreChangeBytes` to the new
   exact measured sizes and `parity.json` regenerated via `npm run parity:update`).
 
-**Exact parity pins affected by client script changes (non-static HTML only):**
-- `test/render-baseline-filter.test.ts:21` `CLIENT_SCRIPT_SHA256` and
-  `test/slowest-s14.test.ts:36` `CLIENT_SCRIPT_SHA256` → update to new
-  `sha256(CLIENT_SCRIPT)`. `REPORT_CSS_SHA256` stays unchanged.
+**Exact parity pins affected by client script changes (complete inventory, non-static HTML only):**
+- `CLIENT_SCRIPT` hash copies — THREE identical copies, keep all equal to new
+  `sha256(CLIENT_SCRIPT)`: `test/render-baseline-filter.test.ts:21-22`,
+  `test/slowest-s14.test.ts:36-37` and `test/render-incident-html.test.ts:439-441`.
+  `REPORT_CSS_SHA256` stays unchanged.
 - `test/fixtures/render-golden/minimal.html` and `attachments-presentation.html`
   → re-generate via `npx vitest run -u test/render-golden.test.ts` and inspect
   diff: diff MUST contain ONLY `<meta ... Content-Security-Policy ... script-src ...>`,
@@ -658,47 +752,79 @@ PR #40 verified state (read-only `gh` inspection 2026-12-24):
   report-size text (if script byte length changes and footer includes byte
   count). Confirm no DOM/markup lines differ (`git diff --stat` and manual diff
   check recorded in change evidence).
-- `test/render-characterization.test.ts` 9 hashes (render non-static
-  `renderReport` outputs): all 9 embed `CLIENT_SCRIPT` so all 9 hashes change.
-  Re-pin all 9 in one commit and record old→new mapping with reason ("embedded
-  CLIENT_SCRIPT and derived CSP hash only; CSS/markup unchanged"). Note
-  `test-infrastructure` spec requirement `Keep the characterization baseline`
-  explicitly allows intentional re-pins when recorded with reasons — no MODIFIED
-  delta needed for that requirement.
+- `test/render-characterization.test.ts` **10 pins**: the 9 fixture `sha256`
+  values (lines 16–57) plus the default two-run Trends HTML hash (line 106);
+  all embed `CLIENT_SCRIPT` so all 10 change. Re-pin all 10 in one commit and
+  record old→new mapping with reason ("embedded CLIENT_SCRIPT and derived CSP
+  hash only; CSS/markup unchanged"); the static outline-summary byte/hash check
+  stays unchanged. Note `test-infrastructure` spec requirement `Keep the
+  characterization baseline` explicitly allows intentional re-pins when recorded
+  with reasons — no MODIFIED delta needed for that requirement.
+- `test/chunk-fixtures.ts`: 7 of 10 rows are non-static and change; leave the
+  3 static rows (`static` line 35, `static + locale` line 70, `static +
+  attachments` line 83) unchanged.
+- Other non-static report pins:
+  - `test/slowest-s14.test.ts:34-35` (`PLAIN_REPORT_SHA256`);
+  - `test/slowest-cli-s14.test.ts:12-13` (`PLAIN_CLI_REPORT_SHA256`);
+  - `test/logo-bounded-read-s7.test.ts:103`;
+  - `test/s28-ci-url-parity.test.ts:377,382,407`;
+  - `test/render-incident-html.test.ts` report/manifest pins as applicable
+    (manifest hash stays unchanged until the 0.9.1 version bump in 8.3; report
+    hashes change now).
 - `test/build-parity.test.ts:30` `EXPECTED_REPORT_SHA256` (CLI on `happy.json`
   non-static report — line 540 checks CLI output matches): changes because
   non-static report HTML embeds `CLIENT_SCRIPT` and CSP hash. Update it.
-- `test/pdf-format-cli-s17.test.ts:39` and `test/pdf-header-cli-s18.test.ts:36`
-  `DEFAULT_REPORT_SHA256`: check what these render — CLI non-static report
-  without `--pdf` (line 440/372 checks report HTML sha256); verify at
-  implementation whether PDF flag affects report HTML (they compare a report
-  written with PDF options vs default CLI HTML) — if non-static HTML, update
-  to the same new default HTML hash.
-- `parity.json` `baseline` field and `expectedPreChangeBytes`:
-  - `update-build-parity.mjs` default `baseline` string includes only
-    `version literal 0.9.1` and would DROP `'2b57000'` and `'0.9.0'`, failing
-    `test/build-parity.test.ts:180–181`.
-    **Two valid options — choose option (a) to minimize test logic churn:**
-    (a) Run `node scripts/update-build-parity.mjs --baseline="0.9.1 re-baseline over 0.9.0 release tree at 2b57000 (version literal 0.9.1): embedded client script bytes + dist version literal"` so `fixture.baseline` still contains BOTH `'2b57000'` and `'0.9.0'`, and keep `test/build-parity.test.ts:180–181` intact (still meaningful historical provenance) — or
-    (b) Update line 180–181 assertions to `toContain('0.9.1')` and drop `2b57000`.
+- `DEFAULT_REPORT_SHA256` in `test/pdf-format-cli-s17.test.ts:39-40` and
+  `test/pdf-header-cli-s18.test.ts:36-37`: both are non-static
+  `screenshot.ndjson` reports, so both WILL change (re-pin to the new default
+  HTML hash; no "if" hedge).
+- After the parity update, re-pin `test/display-uri-hardening-s9.test.ts:1936-1944`:
+  the report-sha prefix (`/^79bfda0b/` → new `report.sha256` prefix from
+  `parity.json`/`EXPECTED_REPORT_SHA256`) and the new `ceilingBytes` for
+  `dist/cli.js`/`dist/index.js` from `parity.json` (the compat ceilings
+  `19_069`/`306` stay unchanged; the manifest prefix `/^bb66aef7/` at line 1929
+  is re-pinned only at the version bump in 8.3).
+- `parity.json` `baseline` field, `expectedPreChangeBytes` and `ceilingBytes`:
+  - **Invocation (Windows-safe, required everywhere):** always run
+    `npm run build` first (the script requires `dist/`), then
+    `npm run parity:update -- "--baseline=<text>"`. NEVER call
+    `node scripts/update-build-parity.mjs ...` directly — it exits on Windows
+    without `npm_execpath` and accepts only `--baseline=`; there is **no
+    `--force` flag**.
+  - The script's default `baseline` string includes only `version literal 0.9.1`
+    and would DROP `'2b57000'` and `'0.9.0'`, failing
+    `test/build-parity.test.ts:180–181`. **Two valid options — choose option (a)
+    to minimize test logic churn:**
+    (a) `npm run parity:update -- "--baseline=0.9.1 re-baseline over 0.9.0 release tree at 2b57000 (version literal 0.9.1): embedded client script bytes + dist version literal"` so `fixture.baseline` still contains BOTH `'2b57000'` and `'0.9.0'`, and keep `test/build-parity.test.ts:180–181` intact (still meaningful historical provenance) — or
+    (b) Update lines 180–181 assertions to `toContain('0.9.1')` and drop `2b57000`.
     Choose **(a)** (keeps historical baseline anchor AND records 0.9.1) and
     update `expectedPreChangeBytes` in `test/build-parity.test.ts:211–216` to
     the new measured 4 bundle sizes, with `ceilingBytes = floor(preChangeBytes * 1.02)`
-    preserved by the script.
-  - `EXPECTED_MANIFEST_SHA256` (`test/build-parity.test.ts:20`) WILL change even
-    in slices without version bump? Only when `dist/version.d.ts` or another
-    `.d.ts` changes — `report-client.ts`/`baseline-client.ts` have no emitted
-    `.d.ts` in `dist` (`tsconfig.build.json` builds `src/` only; `scripts/baseline-client.ts`
-    is not a tsc entry — verify `tsconfig.build.json` `include` during implementation).
-    At version bump `src/version.ts` literal `'0.9.0'` → `'0.9.1'` changes
-    `dist/version.d.ts` (`export declare const version = "0.9.1";`), which changes
-    `declarationHashes['dist/version.d.ts']` inside `parity.json` and therefore
-    `EXPECTED_MANIFEST_SHA256`. `EXPECTED_PUBLIC_HASHES` (`dist/index.d.ts`,
-    compat `.d.ts`/`.d.cts`) do NOT change (`index.d.ts` re-exports `version`
-    without literal). Bundle byte sizes `preChangeBytes` also change by ~1 byte
-    per occurrence of `0.9.0`→`0.9.1`? Both are 5 ASCII chars (`0.9.0` and `0.9.1`
-    are both 5 chars!) → version literal byte-size delta is **0 B**! Only the
-    JS byte *content* (hash) changes, not size, from the version bump.
+    preserved by the script; then update the `ceilingBytes` assertions in
+    `test/display-uri-hardening-s9.test.ts:1937-1938` for `dist/cli.js` /
+    `dist/index.js` (compat ceilings stay unchanged). Slice A grows
+    `CLIENT_SCRIPT` and `BASELINE_SCRIPT`, both bundled into `dist/cli.js` and
+    `dist/index.js` (`src/render/chunks.ts` imports `./client-bundle.js`), so
+    both bundles grow by the sum of the script deltas. Slice B grows them again
+    by the `catalogs.ts` delta (~70 B each); task 6.2 repeats this exact
+    `npm run build` → `npm run parity:update -- ...` sequence and updates the
+    same pins.
+  - `EXPECTED_MANIFEST_SHA256` (`test/build-parity.test.ts:20`) stays unchanged
+    in Slices A/B: `dist/render/client-bundle.d.ts` declares
+    `export declare const CLIENT_SCRIPT: string;` and the same `string` type for
+    `BASELINE_SCRIPT` (no literal type), and `report-client.ts`/`baseline-client.ts`
+    emit no `.d.ts` in `dist` (`tsconfig.build.json` builds `src/` only;
+    `scripts/baseline-client.ts` is not a tsc entry).
+    At the 0.9.1 version bump `src/version.ts` literal `'0.9.0'` → `'0.9.1'`
+    changes `dist/version.d.ts` (`export declare const version = "0.9.1";`),
+    which changes `declarationHashes['dist/version.d.ts']` inside `parity.json`
+    and therefore `EXPECTED_MANIFEST_SHA256` (task 8.3, which also updates the
+    `/^bb66aef7/` prefix assertion at `test/display-uri-hardening-s9.test.ts:1929`).
+    `EXPECTED_PUBLIC_HASHES` (`dist/index.d.ts`, compat `.d.ts`/`.d.cts`) do
+    NOT change (`index.d.ts` re-exports `version` without literal). Bundle byte
+    sizes do not change from `0.9.0`→`0.9.1` because both are 5 ASCII chars
+    (version literal byte-size delta is **0 B**); only JS byte *content* (hash)
+    changes.
 - Version literal pins (`0.9.0` → `0.9.1`):
   - `src/version.ts` `export const version = '0.9.1';`
   - `package.json` `"version": "0.9.1"` and `package-lock.json` top-level
@@ -708,21 +834,26 @@ PR #40 verified state (read-only `gh` inspection 2026-12-24):
   - `test/cli-equivalence.test.ts:601–625`: `--version` row bytes stays `6`
     (`"0.9.1\n"`), sha256 changes; `--capabilities` row bytes/sha256 changes
     because `src/capabilities.ts` sets `version: version` in the document.
-  - `test/cli-attachment-roots.test.ts:56–58` `CAPABILITIES_BYTES` (verify new
-    byte length — `0.9.0`→`0.9.1` is 5→5 chars so stays 1463, re-measure!) and
-    `CAPABILITIES_SHA`; same `1463` + sha in `test/pdf-format-docs-s17.test.ts:151–152`
-    and `test/pdf-header-docs-s18.test.ts` if present (grep all `42d636da` sha
-    prefix across repo to catch every copy of the capabilities hash:
-    `git grep -n "42d636da" -- test/` in tasks).
+  - `test/cli-attachment-roots.test.ts:56–58` `CAPABILITIES_BYTES` (re-measure
+    the new byte length — `0.9.0`→`0.9.1` is 5→5 chars so likely stays 1463,
+    never assume) and `CAPABILITIES_SHA`; duplicate copies at
+    `test/pdf-format-docs-s17.test.ts:153` and
+    `test/pdf-header-docs-s18.test.ts:185` (grep all `42d636da` sha occurrences
+    across tests with `git grep -n "42d636da" -- test/`).
   - `docs/AGENT-INTERFACE.md`: JSON example after `## Capabilities` is asserted
     **byte-identical to live `capabilitiesJson()`** by
     `test/agent-interface-docs.test.ts:25`, and manifest example `tool.version`
-    must equal `version` (`0.9.1`, line 33). So replace the `"version": "0.9.0"`
-    inside `## Capabilities` JSON block and `"version": "0.9.0"` inside
-    `tool` of `## Run manifest` example with `0.9.1` (keep other historical
+    must equal `version` (`0.9.1`, line 33). Node 26 cannot import
+    `./src/capabilities.ts` with `.js` specifiers, so after editing
+    `src/version.ts` and running `npm run build`, run
+    `node dist/cli.js --capabilities`, capture stdout, strip the single trailing
+    newline and insert it verbatim between the opening and closing fences of the
+    `json` code block under `## Capabilities`; update the manifest example
+    `tool.version` to `'0.9.1'` in the `## Run manifest` block and run
+    `npx vitest run test/agent-interface-docs.test.ts` (keep other historical
     `Tolkira 0.9.0 or newer` migration notes at `0.9.0` — tests pin them!).
     Check `docs/AGENT-SNIPPET.md` / other JSON examples via running tests.
-  - `test/render-incident-html.test.ts:423` manifest hash (`tool.version`) and
+  - `test/render-incident-html.test.ts:423-425` manifest hash (`tool.version`) and
     `test/cli-equivalence.test.ts` — grep all `sha256` pins failing on release
     bump using same method as 0.9.0 commit `2b57000` (which touched
     `cli-attachment-roots`, `pdf-format-docs-s17`, `render-incident-html`,
@@ -783,12 +914,17 @@ leaving historical provenance sentences intact).
     `500158f732419217507c7656904b8e6aa1bcc0d6`, Surefire XMLs in Maven container,
     18 XMLs / 79 tests) comparing counts/artifacts against recorded values
     (report bytes on static input may differ by embedded `CLIENT_SCRIPT` bytes
-    vs older 0.8/0.9.0 pins — compare against **local 0.9.0 pre-change build**
-    as primary control so diff isolates client script bytes only);
+    vs older 0.8/0.9.0 pins — compare against the **parent commit of the Slice C
+    commit**, not `main`, as primary control so diff isolates dependency effects
+    only). Docker/Maven is a prerequisite on this Windows host: check the Docker
+    daemon first and follow the `docs/DROP-IN-VALIDATION.md` recorded written
+    approved-exception procedure if unavailable rather than faking PASS;
   - Playwright 1.66.1 + `playwright-core` peer range/guidance (PDF optional
-    peer) → run **PDF optional-peer validation** (project-local `playwright-core@1.66.1`
-    Chromium headless shell install smoke on pinned host and missing-engine
-    guidance check) and relevant PDF rows of `docs/DROP-IN-VALIDATION.md`.
+    peer) → run **PDF optional-peer validation** (temp host directory:
+    `npm i -D playwright-core@1.66.1` then
+    `npx playwright-core install chromium-headless-shell`, run built
+    `dist/cli.js --pdf` on a pinned host and check missing-engine guidance) and
+    relevant PDF rows of `docs/DROP-IN-VALIDATION.md`.
   - Per AGENTS.md **Release** section, full host matrix must run green before
     tag (or written user-approved exception). Record host pins and results in
     `docs/DROP-IN-VALIDATION.md` (new dated 0.9.1 block; never rewrite historical
@@ -824,7 +960,7 @@ leaving historical provenance sentences intact).
 
 ## Risks / Trade-offs
 
-- **[Risk] `CLIENT_SCRIPT` exceeds 17,500 B (only 501 B headroom before changes)** → Mitigation: make minimal minified additions inside existing functions (`showView`, `[data-expand]` loop, `revealHash`), reuse already-in-scope identifiers (`incidentPanel`, `search`, `tagFilter`, `state`, `apply`, `expandIncident`), measure with `npm run assets` in every TDD-GREEN cycle, and STOP to ask user before any budget change.
+- **[Risk] `CLIENT_SCRIPT` exceeds 17,500 B (only ~501 B headroom; estimated D1+roving+expand growth ~420–500 B minified, very tight)** → Mitigation: make minimal minified additions inside existing helpers/functions (`showView`, `[data-expand]` loop, `revealHash`), reuse already-in-scope identifiers (`state`, `search`, `tagFilter`, `syncFilterUi`, `apply`, `syncUrl`, `SCENARIO_ATTRIBUTE`, `incidentPanel`, `slowest` const, `expandIncident`), run `npm run assets` after each GREEN step and record the measured client byte count from `src/render/client-bundle.ts`, and STOP and report to the coordinator if the bundle exceeds 17,500 B (NEVER raise the cap silently, NEVER weaken tests to fit).
 - **[Risk] D1 clears filters at initial load only inside `load` handler while `document.readyState === 'complete'` runs `revealHash()` synchronously — on that fast-cache path `BASELINE_SCRIPT` already ran before `revealHash` (since scripts appear in body order `CLIENT_SCRIPT` then `BASELINE_SCRIPT` and `'complete'` only occurs after all parsing/deferred scripts finish)** → Mitigation: because `CLIENT_SCRIPT` is synchronous non-defer at end of `<body>` and `BASELINE_SCRIPT` is the very next `<script>`, at the moment `CLIENT_SCRIPT` top-level executes `document.readyState` can only be `'complete'` in already-complete documents (never before `BASELINE_SCRIPT` has executed — actually if `readyState === 'complete'`, all body scripts already executed!). If tests simulate `readyState` override, verify baseline has applied before asserting; keep `load` path as primary real-browser case.
 - **[Risk] D1 auto-reveals scenario rows when user clicks a filtered in-page link (e.g. slowest/triage link when filters are active)** → Triage is hidden under active shared filters anyway; slowest links clicking to `#scenario-*` when `?change=` hides the target intentionally reveal that scenario — desired UX, documented in spec and `DESIGN.md`.
 - **[Risk] Existing S26 tests (`ui-audit-s26.spec.ts:526`) assert the old UI-6 skip behavior and will fail until rewritten** → Mitigation: rewrite those three scenario-hash cases in TDD-Red with STRONGER assertions (visible + focused summary + clean URL + hash/unrelated params preserved) AND add explicit hidden non-scenario `#incident` deep-link tests so hidden-target safety coverage is not reduced. SCR reviewer verifies tests fail on pre-0.9.1 code.
@@ -843,27 +979,46 @@ leaving historical provenance sentences intact).
    spec approval (including D1 conflict-clear rule and optional peer range
    `^1.65.0 || ^1.66.0`). Coordinator opens tracking issue via IR check.
 2. **Slice A — Client UX (`report-client.ts` + `baseline-client.ts`)**, separate
-   TDD-Red + Implementer cycles (commit(s) `fix(report): ...` with change ref):
+   TDD-Red + Implementer cycles run strictly sequentially with Slices B/C/D
+   (2 → 3 → 4 → 5 → 6 → 7 → 8; never concurrent; commit(s) `fix(report): ...`
+   with change ref):
    - Slice A1: visible-scoped Expand/Collapse all + roving tabindex + D3 `<div>`
      incident hash focus (`report-client.ts` only) → smallest e2e + unit
      boundary tests, byte check.
    - Slice A2: baseline `?change=` awareness for `#incident` and slowest panel +
-     loop-free sync seam (`scripts/baseline-client.ts` + minimal hook in
-     `report-client.ts`).
+     loop-free sync seam (`scripts/baseline-client.ts` only, task 3.3; unless
+     task 4.3 discovers a tested D1/baseline coordination bug, which then updates
+     `report-client.ts` sequentially).
    - Slice A3: UI-6 scenario hash conflict reveal on load/hashchange + D3 focus
-     for revealed `<div>` incident row, update `ui-audit-s26.spec.ts:526` and
-     docs (`DESIGN.md` lines 242–253, `docs/LIMITATIONS.md` rows 28/40/44,
-     `docs/BACKLOG.md` closed follow-up notes, `docs/I18N.md` S26 note if it
-     mentions deep-link exclusions — check).
-   - Re-pin client-script/golden/characterization/parity hashes once after
-     client bundle stabilizes (avoid churning hashes on every micro-commit;
-     commit re-pin deliberately with diff record).
+     for revealed `<div>` incident row, update `ui-audit-s26.spec.ts:526`, the
+     three `#scenario-1-1` regression tests (`search-state.spec.ts:262-296`,
+     `search-state.spec.ts:298-337`, `ui-audit-s26.spec.ts:606-641` → anchor
+     `#feature-list`), and docs (`DESIGN.md` lines 242–253, `docs/LIMITATIONS.md`
+     rows 28/40/44, `docs/BACKLOG.md` closed follow-up notes, `docs/I18N.md` S26
+     note if it mentions deep-link exclusions — check).
+   - Re-pin client-script/golden/characterization/chunk/report/parity hashes once
+     after the client bundle stabilizes (tasks 5.1–5.3; three `CLIENT_SCRIPT`
+     copies plus the full D9 inventory; `npm run build` then
+     `npm run parity:update -- ...`; update `DESIGN.md` ~276–288 and
+     `docs/ARCHITECTURE.md` ~392–402 measured bytes; commit re-pin deliberately
+     with diff record). Stage generated `src/render/client-bundle.ts` in each
+     client slice commit (never hand-edited); WIP commits before 5.2 may leave
+     known-failing byte-pin suites.
 3. **Slice B — German slowest note** (separate commit): `de.json`, `en.json`
    description, `npm run assets` (regenerates `catalogs.ts` — note `npm run assets`
    also rewrites `client-bundle.ts` deterministically, so it stays identical if
-   client code unchanged), catalog/docs tests, ILA review. Commit `fix(i18n): ...`.
-   *(Note: order B before or after A fine; `src/i18n/catalogs.ts` changes do not
-   enter `CLIENT_SCRIPT` bytes — only server HTML for German slowest reports.)*
+   client code unchanged), catalog/docs tests, full `npm run test:e2e` green,
+   standard review set SCR + CR + DAR alongside ILA (or Slice B reviewed in the
+   full-diff review batch before any push). Commit `fix(i18n): ...`.
+   *(Note: `src/i18n/catalogs.ts` changes do not enter `CLIENT_SCRIPT`/
+   `BASELINE_SCRIPT` bytes, but `catalogs.ts` IS bundled into `dist/cli.js` and
+   `dist/index.js`, growing each by ~70 B. After editing catalogs run
+   `npm run assets` and `npm run build`, re-run
+   `npm run parity:update -- "--baseline=0.9.1 slowest plural catalog over 0.9.0 release tree at 2b57000"`,
+   update `test/build-parity.test.ts` `expectedPreChangeBytes` and
+   `test/display-uri-hardening-s9.test.ts` `ceilingBytes` pins from the new
+   `parity.json`, update `DESIGN.md`/`docs/ARCHITECTURE.md` measured bytes if
+   changed, then `npm run check` green.)*
 4. **Slice C — Dependencies and Dependabot** (separate commit from UX slices,
    `chore(deps): ...` / `build(deps): ...`): `package.json` ranges (`fast-xml-parser`
    `^5.12.2`, `fast-check` `5.0.1`, `playwright`/`@playwright/test` `^1.66.1`,
@@ -887,7 +1042,7 @@ leaving historical provenance sentences intact).
      (empty `[Unreleased]` above it) + any docs version-bearing strings required
      by docs tests, `SECURITY.md` / `docs/DROP-IN-VALIDATION.md` current-version
      notes if pinned by tests.
-   - Rebuild `npm run build`, run `node scripts/update-build-parity.mjs --baseline="0.9.1 release tree over 0.9.0 at 2b57000; version literal 0.9.1 and 0.9.1 client/dep updates"` and update `expectedPreChangeBytes`, `EXPECTED_MANIFEST_SHA256` (version.d.ts change) and `EXPECTED_REPORT_SHA256` in `test/build-parity.test.ts`, plus `smoke`, `cli-equivalence`, `cli-attachment-roots`, `pdf-format-docs-s17`/`pdf-header-docs-s18` capabilities hash, `render-incident-html` manifest hash (use `git show 2b57000 -- test/` + grep `42d636da` to catch all copies). Check `test/build-parity.test.ts:180` `'2b57000'` still satisfied by our `--baseline` string.
+   - Rebuild `npm run build`, then run `npm run parity:update -- "--baseline=0.9.1 release prep over 0.9.0 release tree at 2b57000; version literal 0.9.1 and 0.9.1 client/dep updates"` (never call `node scripts/update-build-parity.mjs` directly on Windows; no `--force` flag exists) and update `expectedPreChangeBytes`, `EXPECTED_MANIFEST_SHA256` (version.d.ts change, including `/^bb66aef7/` in `test/display-uri-hardening-s9.test.ts:1929`), report/ceiling pins in `test/build-parity.test.ts` and `test/display-uri-hardening-s9.test.ts:1936-1944`, plus `smoke`, `cli-equivalence`, `cli-attachment-roots`, `pdf-format-docs-s17`/`pdf-header-docs-s18` capabilities hash, `render-incident-html` manifest hash (use `git show 2b57000 -- test/` + grep `42d636da` to catch all copies; verify no stale `79bfda0b`/`bb66aef7`/`504_985`/`429_696` pins via `git grep -n ... -- test/`). Check `test/build-parity.test.ts:180` `'2b57000'` still satisfied by our `--baseline` string.
    - Run full gates: `npm run hygiene`, `npm run check`, `npm run test:e2e`, `npm run package:check`, `npx openspec validate report-ux-091-patch --strict` and `npm run i18n:check`.
 6. **Reviews:** blind parallel reviewers (`SCR`, `CR`, `DAR`, `STR`, `UXR`, `ILA`,
    `SEC`, `PCA`, `CMP`) on spec + diff (never implementer self-report). Separate
