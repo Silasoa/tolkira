@@ -113,3 +113,41 @@ console/page errors.
     spies prove no focus or JS scroll targets the scenario row, with no page
     errors and unchanged hash/filter parameters.
 - SCR round-2 final verdict on `e2f9479` (2026-12-24): **PASS** — both tests verified non-vacuous on Chromium, Firefox and WebKit (3/3 keyboard scroll-reset, 3/3 hidden/absent incident skip-rule). All Slice A1–A3 review axes closed with PASS.
+
+## Slice B review verdicts (tasks 6.1-6.3, 2026-12-24)
+
+Scope: Red commit `f4e825c` and Green commit `54c44dd` (`report.slowestNote`
+German ICU plural `one`/`other`; English `Top {count} by scenario duration.`
+unchanged). All gates and reviews run on `54c44dd`.
+
+- Local gates on `54c44dd` (coordinator-verified implementer runs):
+  `npm run i18n:check` 24/24 PASS; `npm run check` exit 0 (197 files,
+  4,194 passed / 64 skipped / 0 failed); `npm run test:e2e` exit 0
+  (850 passed / 20 skipped / 0 failed across Chromium, Firefox, WebKit);
+  `npm run package:check` PASS (97 tarball entries, 0 `.map`, publint/attw OK);
+  `npm run hygiene` PASS.
+- Byte parity after catalog change: `catalogs.ts` diff touches only the
+  `de.report.slowestNote` line; `src/render/client-bundle.ts` and
+  `src/render/report-client.ts` unchanged (`CLIENT_SCRIPT` 17,492 B unchanged,
+  `src/render/` diff empty). `dist/cli.js` 495,890 B (ceiling 505,807 B) and
+  `dist/index.js` 422,077 B (ceiling 430,518 B), each +71 B from catalog growth;
+  `report.sha256` (`b4418979...`), declaration manifest, public declaration
+  hashes, 97/81/74 counts all unchanged. Red tests (`test/slowest-s14.test.ts`,
+  `test/slowest-docs-s14.test.ts`) byte-identical between `f4e825c` and HEAD.
+- Blind reviews (independent subagents):
+  - SCR: PASS (exact ICU template in `de.json` and generated `catalogs.ts`,
+    count = shown rows, scenario wording/plural categories correct, docs and
+    backlog resolution match behavior, Red tests unmodified, new e2e test
+    passed on all 3 browser engines in reviewer run).
+  - ILA: PASS (`Intl.PluralRules('de')` active categories `one`/`other`,
+    placeholder parity `count` verified, server `#` hash formatting verified,
+    German singular and 2+ plural render correctly; `i18n:check` 24/24).
+  - CR: PASS (build/parity sizes match pins, `publicDeclarationHashes` and
+    tarball entry counts unchanged, `DESIGN.md` sizes updated).
+  - DAR: PASS (`docs/I18N.md` and `docs/BACKLOG.md` accurate, stale
+    follow-up note removed, English description accurate).
+  - STR: PASS (boundary tests non-redundant, no `waitForTimeout`, temp report
+    cleanup in `afterAll` verified, format check clean).
+  Non-blocking reviewer wording note: illustrative `Die 2/3 langsamsten` in
+  `docs/I18N.md` and `docs/BACKLOG.md` is clear alongside the full ICU template.
+- Verdict summary: all Slice B reviews PASS on `54c44dd`. Slice B closed.
