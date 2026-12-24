@@ -10,8 +10,8 @@ Contract base: `fff5179` (TDD-Red, 29.1), contract commits `5d36caa`/`57f383a`/`
 - Red (29.1): `fff5179` `test(s28): add failing pre-tag hardening tests (#38)`.
 - Commit A (implementation): `005616e` `feat(s28): harden ci url and definition source parity and legacy shapes (#38)`.
 - Commit B (dependency + Dependabot): `1c91553` `chore(deps): bump markdown-it to 15.2.1 and ignore playwright 1.66 in dependabot (#38)`.
-- Commit C (docs, ledger, evidence): `RECORDED_IN_BOOKKEEPING_COMMIT`.
-- Bookkeeping commit (tasks ticks, archive checklist bullet, final evidence SHA): follows Commit C.
+- Commit C (docs, ledger, evidence): `daaa239` `docs(s28): update agent interface and backlog ledger (#38)`.
+- Bookkeeping commit (this commit): 29.2/29.3 ticks, archive checklist bullet in `tasks.md`, and this evidence SHA record.
 
 The Red commit `fff5179` was never amended. No tag, stage, publish, push,
 `gh issue edit` or other GitHub mutation was run by this implementer.

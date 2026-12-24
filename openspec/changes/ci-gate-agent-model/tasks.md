@@ -2309,6 +2309,16 @@ in the workspace for visual inspection during release prep.
   run/report `gh attestation verify` online and `--bundle` offline for both
   tarball and SBOM; record the result in tasks/BACKLOG and release notes. Never
   create a tag or release early to test this.
+  - Archive checklist for `ci-gate-agent-model` (before archiving, post-release):
+    decouple or rewrite docs tests hardcoding
+    `openspec/changes/ci-gate-agent-model/...` paths
+    (`test/featureless-messages-docs-s8.test.ts`,
+    `test/display-uri-docs-s9.test.ts`,
+    `test/email-errors-docs-s16.test.ts` and any other
+    `git grep -n "openspec/changes/ci-gate-agent-model" -- test` match) to stable
+    public specs/docs or archived locations so `npm test` stays green
+    immediately after archive (recorded in `docs/BACKLOG.md` post-0.9.0
+    governance decisions).
 
 ## 22. S9 revision — canonicalize-then-redact (supersedes 9.1/9.2 implementation and tests; old history stays above)
 
@@ -3807,7 +3817,7 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   existing `legacy.test.ts` 44/44 and S22 property tests 9/9 green; commit SHA
   filled by coordinator from the local Red commit).
 
-- [ ] 29.2 Implementer (code, dependency, report/parity pins, docs): make all
+- [x] 29.2 Implementer (code, dependency, report/parity pins, docs): make all
   29.1 tests green without weakening, deleting or skipping them (including
   the intentional `test/summary-details.test.ts:1642` expected-value update
   — never revert it to `javascript:alert(1)`):
@@ -3925,8 +3935,26 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   `npm run test:e2e` (report-level HTML change). Run
   `npx vitest run test/summary-details.test.ts test/legacy.test.ts test/display-uri-docs-s9.test.ts`
   green.
+  Done (2026-12-24): implemented in local commits `005616e` (src + parity pins)
+  and `1c91553` (`markdown-it` 15.2.1 + Dependabot ignore; docs/evidence in
+  `daaa239`); all 29.1 Red failures fixed without weakening/deleting/skipping
+  any Red test (`summary-details.test.ts:1642` stays the updated expectation);
+  shared internal `safeCiUrl`/`definitionSourceOf` exports, model `ci.url` on
+  the frozen raw URL, `steps`/`scenarios` direct `definition.source`, legacy
+  `arguments`/`docString`/`keyword` validation and clean catch, `load.ts`
+  private source-label `WeakMap` (exported `ResolvedInputFile` shape
+  unchanged), `markdown-it` bump-alone 0 B delta evidence, only
+  `dist/report/index-run.d.ts` changed among 74 declarations, public hashes
+  byte-identical, final bundles 494,975 B / 421,162 B <= 502,583 / 427,294 B,
+  `parity.json` + manifest prefix pins re-pinned; `npm run check` 195 files /
+  4,150 passed / 64 skipped, full `npm run test:e2e` 721 passed / 20 skipped /
+  0 failed, `npm run package:check` 100 entries, `npm audit` 0, strict OpenSpec
+  valid, host rows 1–5 smoke passed (reused pinned inputs; suites/Maven/Docker
+  not re-invoked; details in `s28-evidence.md` and
+  `docs/DROP-IN-VALIDATION.md`). Reviews pending (SCR, CR, DAR, STR, SEC, PCA —
+  task 29.4).
 
-- [ ] 29.3 Docs, backlog, Dependabot and issue #38 prep (no GitHub mutations):
+- [x] 29.3 Docs, backlog, Dependabot and issue #38 prep (no GitHub mutations):
   - `.github/dependabot.yml`: add npm-only `ignore` entries for `playwright`
     and `@playwright/test` ONLY with `versions: [">=1.66.0 <2.0.0"]` (no
     `playwright-core` ignore, github-actions entry untouched); keep 7-day
@@ -4051,6 +4079,17 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
       `npm test` stays green after archive. Also add the matching archive
       checklist bullet into the S20 post-release/21.5 notes in `tasks.md`
       without touching completed 21.3 checkboxes.
+  Done (2026-12-24): Dependabot ignore for Playwright `>=1.66.0 <2.0.0`
+  (`playwright`/`@playwright/test` only, formatted) in `1c91553`;
+  `docs/BACKLOG.md` B-018 -> B-098 collision fix, B-018 legacy-shape
+  resolution (`005616e`) with residual trigger, B-001/B-002/B-007/B-079
+  cleanups, post-0.9.0 governance/structure decisions section and archive-time
+  docs-test decoupling trigger; `SECURITY.md`/BACKLOG/CHANGELOG per-check
+  Scorecard reasons; CHANGELOG S28 Fixed/Security/Dependabot bullets;
+  `docs/DROP-IN-VALIDATION.md` S28 host-row entry + packed-bytes note;
+  historical annotations verified; docs pin tests green; evidence and commit
+  SHAs in `s28-evidence.md`; no GitHub mutation (`gh` #38 update belongs to the
+  coordinator in 29.4).
 
 - [ ] 29.4 Gate, blind reviews, commit and #38 handoff: run the repo gate
   formatting check `npm run format:check` (note `.oxfmtrc.json` ignores
