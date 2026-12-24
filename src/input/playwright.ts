@@ -660,7 +660,15 @@ function escapeRegExp(value: string): string {
 }
 
 function rootPattern(root: string): RegExp | undefined {
-  const trimmed = root.replace(/[\\/]+$/, '');
+  // Linear scan: a quantified trailing-separator regex is polynomial ReDoS.
+  let end = root.length;
+  while (
+    end > 0 &&
+    (root.charAt(end - 1) === '/' || root.charAt(end - 1) === '\\')
+  ) {
+    end -= 1;
+  }
+  const trimmed = root.slice(0, end);
   if (!trimmed) return undefined;
   const body = trimmed
     .split(/[\\/]/)

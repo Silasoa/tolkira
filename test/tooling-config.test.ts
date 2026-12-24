@@ -473,7 +473,7 @@ describe('curated lint', () => {
     expect(rules).not.toHaveProperty('eslint/require-await');
   });
 
-  it('scopes exactly the four documented per-file exceptions', () => {
+  it('scopes exactly the five documented per-file exceptions', () => {
     const overrides = readJson<LintConfig>('.oxlintrc.json').overrides ?? [];
     const expected: LintOverride[] = [
       {
@@ -494,6 +494,10 @@ describe('curated lint', () => {
       {
         files: ['src/render/html.ts'],
         rules: { 'eslint/require-await': 'off' },
+      },
+      {
+        files: ['test/root-pattern-redos-s28.test.ts'],
+        rules: { 'typescript/no-implied-eval': 'off' },
       },
     ];
     const normalize = (entries: LintOverride[]): string[] =>

@@ -206,8 +206,8 @@ describe('build parity fixture', () => {
     // 0.9.0 S20-B release re-baseline: each bundle baseline is the measured
     // 0.9.0 size and its ceiling is the standard +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 494975,
-      'dist/index.js': 421162,
+      'dist/cli.js': 495084,
+      'dist/index.js': 421271,
       'dist/compat/cucumber-html-reporter.js': 18696,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };
