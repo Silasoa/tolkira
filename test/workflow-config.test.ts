@@ -268,11 +268,15 @@ describe('dependabot', () => {
     }
   });
 
-  it('ignores Playwright >=1.66.0 <2.0.0 updates for playwright and @playwright/test only (S28)', () => {
+  it('keeps Dependabot free of ignore rules and groups only minor/patch dev updates', () => {
     const parsed = parse(dependabot) as {
       updates?: Array<{
         'package-ecosystem'?: string;
-        ignore?: Array<{ 'dependency-name'?: string; versions?: string[] }>;
+        ignore?: unknown[];
+        groups?: Record<
+          string,
+          { 'dependency-type'?: string; 'update-types'?: string[] }
+        >;
       }>;
     };
     const npmEntry = parsed.updates?.find(
@@ -284,29 +288,14 @@ describe('dependabot', () => {
     expect(npmEntry).toBeDefined();
     expect(actionsEntry).toBeDefined();
 
-    const ignore = npmEntry?.ignore ?? [];
-    const byName = new Map(
-      ignore.map((entry) => [entry['dependency-name'], entry]),
-    );
-    const playwrightNames = ['playwright', '@playwright/test'];
-    for (const name of playwrightNames) {
-      const rule = byName.get(name);
-      expect(rule, `ignore rule for ${name}`).toBeDefined();
-      expect(rule?.versions).toEqual(['>=1.66.0 <2.0.0']);
-    }
-    expect(byName.has('playwright-core')).toBe(false);
-    expect(ignore).toHaveLength(2);
-    expect(byName.size).toBe(2);
-
-    const actionsIgnores = actionsEntry?.ignore ?? [];
-    expect(
-      actionsIgnores.filter((entry) =>
-        entry['dependency-name']?.includes('playwright'),
-      ),
-    ).toEqual([]);
+    expect(npmEntry?.ignore ?? []).toEqual([]);
+    const devGroup = npmEntry?.groups?.['dev-dependencies'];
+    expect(devGroup?.['dependency-type']).toBe('development');
+    expect(devGroup?.['update-types']).toEqual(['minor', 'patch']);
+    expect(actionsEntry?.ignore ?? []).toEqual([]);
   });
 
-  it('keeps Playwright manifest ranges and lockfile 1.65.x versions unchanged (guard)', () => {
+  it('keeps Playwright manifest ranges and lockfile on 1.66.1', () => {
     const pkg = JSON.parse(readText('package.json')) as {
       devDependencies?: Record<string, string>;
       peerDependencies?: Record<string, string>;
@@ -315,13 +304,13 @@ describe('dependabot', () => {
       packages: Record<string, { version?: string }>;
     };
 
-    expect(pkg.devDependencies?.playwright).toBe('^1.65.0');
-    expect(pkg.devDependencies?.['@playwright/test']).toBe('^1.64.1');
-    expect(pkg.peerDependencies?.['playwright-core']).toBe('^1.65.0');
+    expect(pkg.devDependencies?.playwright).toBe('^1.66.1');
+    expect(pkg.devDependencies?.['@playwright/test']).toBe('^1.66.1');
+    expect(pkg.peerDependencies?.['playwright-core']).toBe(
+      '^1.65.0 || ^1.66.0',
+    );
     for (const name of ['playwright', '@playwright/test', 'playwright-core']) {
-      expect(lock.packages[`node_modules/${name}`]?.version).toMatch(
-        /^1\.65\./,
-      );
+      expect(lock.packages[`node_modules/${name}`]?.version).toBe('1.66.1');
     }
   });
 });

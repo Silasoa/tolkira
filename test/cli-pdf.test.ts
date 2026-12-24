@@ -45,7 +45,7 @@ const PDF_BYTES = Buffer.from([
 
 const INSTALL_GUIDANCE =
   'PDF output needs the optional Playwright Chromium engine.\n' +
-  'In your project: npm i -D playwright-core@^1.65.0\n' +
+  'In your project: npm i -D playwright-core@^1.66.0\n' +
   'Then: npx playwright-core install chromium-headless-shell\n' +
   'A project-local Tolkira install is recommended. Or omit --pdf.';
 

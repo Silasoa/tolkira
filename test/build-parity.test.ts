@@ -612,10 +612,12 @@ describe('published metadata invariants', () => {
     expect(pkg.publishConfig).toEqual({ access: 'public', provenance: true });
     expect(pkg.dependencies).toEqual({
       '@cucumber/messages': '^35.0.0',
-      'fast-xml-parser': '^5.12.1',
+      'fast-xml-parser': '^5.12.2',
       'markdown-it': '^15.2.1',
     });
-    expect(pkg.peerDependencies).toEqual({ 'playwright-core': '^1.65.0' });
+    expect(pkg.peerDependencies).toEqual({
+      'playwright-core': '^1.65.0 || ^1.66.0',
+    });
     expect(pkg.peerDependenciesMeta).toEqual({
       'playwright-core': { optional: true },
     });

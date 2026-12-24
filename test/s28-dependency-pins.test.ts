@@ -27,6 +27,18 @@ function readJson(relative: string): Record<string, unknown> {
 const EXPECTED_15_2_1_INTEGRITY =
   'sha512-PCYTS+RkUhupN3irJZ6xM2abuE0cBdG+Ppyxf+UTOd6t5m4zCS+iBcy2tkOSPmSxcpYRR7VvdIKP1HIf23GbrQ==';
 
+// Verified via `npm view <pkg>@<version> dist.tarball dist.integrity` on 2026-12-24.
+const EXPECTED_FAST_XML_PARSER_INTEGRITY =
+  'sha512-41m7UgssYJpDLS/25I6IS+4ESRp3Qc4MJUKhTKM/nRw9mBvSvu+/VkwAFW7rSrpMNF9ZrEZC3zcZMf7wsgd65Q==';
+const EXPECTED_FAST_XML_BUILDER_INTEGRITY =
+  'sha512-BKUAe8H4sxOXpBILAojILqaAyQnqHvBRajhRAO+in9Qojq/4Moq4X3r8e29XcU+0rbyohDkflx7K4QZHtB9gpg==';
+const EXPECTED_IS_UNSAFE_INTEGRITY =
+  'sha512-H9vAIRrT2wGRwuNu3aj9L7RbsMfNT5tFa0UdnXs+hEedXa6Ai8WiXlqdeRsp6KMrH111S+NwyBlYEwDpSgXhlQ==';
+const EXPECTED_XML_NAMING_INTEGRITY =
+  'sha512-EJ9yNAfjrIz2z7chbVlj4CD3HkPxXNPD6U6LzhKEfIFlRmEHtl7CN6C0qdPGL4hplTuj2wePPgIZN8aklE/2Og==';
+const EXPECTED_FAST_CHECK_INTEGRITY =
+  'sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA==';
+
 interface LockEntry {
   version?: string;
   resolved?: string;
@@ -170,3 +182,139 @@ describe('S28 markdown-it ReDoS and output-safety guards (29.1e)', () => {
 function inputBound(description: string): number {
   return description.length * 4 + 250_000;
 }
+
+describe('0.9.1 dependency pins for fast-xml-parser, its transitive packages and fast-check', () => {
+  it('pins fast-xml-parser range to ^5.12.2 in package.json and lockfile root', () => {
+    const pkg = readJson('package.json') as {
+      dependencies?: Record<string, string>;
+    };
+    const lock = readJson('package-lock.json') as {
+      packages: Record<string, LockEntry>;
+    };
+
+    expect(pkg.dependencies?.['fast-xml-parser']).toBe('^5.12.2');
+    expect(lock.packages['']?.dependencies?.['fast-xml-parser']).toBe(
+      '^5.12.2',
+    );
+  });
+
+  it('pins lockfile node_modules/fast-xml-parser to exact 5.12.2 with verified integrity and resolved URL', () => {
+    const lock = readJson('package-lock.json') as {
+      packages: Record<string, LockEntry>;
+    };
+    const entry = lock.packages['node_modules/fast-xml-parser'];
+
+    expect(entry?.version).toBe('5.12.2');
+    expect(entry?.resolved).toBe(
+      'https://registry.npmjs.org/fast-xml-parser/-/fast-xml-parser-5.12.2.tgz',
+    );
+    expect(entry?.integrity).toBe(EXPECTED_FAST_XML_PARSER_INTEGRITY);
+  });
+
+  it('pins fast-xml-parser transitive lock entries with verified integrities and resolved URLs', () => {
+    const lock = readJson('package-lock.json') as {
+      packages: Record<string, LockEntry>;
+    };
+    const expected = [
+      [
+        'node_modules/fast-xml-builder',
+        '1.3.4',
+        'https://registry.npmjs.org/fast-xml-builder/-/fast-xml-builder-1.3.4.tgz',
+        EXPECTED_FAST_XML_BUILDER_INTEGRITY,
+      ],
+      [
+        'node_modules/is-unsafe',
+        '2.0.4',
+        'https://registry.npmjs.org/is-unsafe/-/is-unsafe-2.0.4.tgz',
+        EXPECTED_IS_UNSAFE_INTEGRITY,
+      ],
+      [
+        'node_modules/xml-naming',
+        '0.3.1',
+        'https://registry.npmjs.org/xml-naming/-/xml-naming-0.3.1.tgz',
+        EXPECTED_XML_NAMING_INTEGRITY,
+      ],
+    ] as const;
+
+    for (const [entryPath, version, resolved, integrity] of expected) {
+      const entry = lock.packages[entryPath];
+      expect(entry?.version, entryPath).toBe(version);
+      expect(entry?.resolved, entryPath).toBe(resolved);
+      expect(entry?.integrity, entryPath).toBe(integrity);
+    }
+  });
+
+  it('pins fast-check to exact 5.0.1 in package.json, lockfile root and lockfile entry with verified integrity and resolved URL', () => {
+    const pkg = readJson('package.json') as {
+      devDependencies?: Record<string, string>;
+    };
+    const lock = readJson('package-lock.json') as {
+      packages: Record<
+        string,
+        LockEntry & { devDependencies?: Record<string, string> }
+      >;
+    };
+
+    expect(pkg.devDependencies?.['fast-check']).toBe('5.0.1');
+    expect(lock.packages['']?.devDependencies?.['fast-check']).toBe('5.0.1');
+    const entry = lock.packages['node_modules/fast-check'];
+    expect(entry?.version).toBe('5.0.1');
+    expect(entry?.resolved).toBe(
+      'https://registry.npmjs.org/fast-check/-/fast-check-5.0.1.tgz',
+    );
+    expect(entry?.integrity).toBe(EXPECTED_FAST_CHECK_INTEGRITY);
+  });
+
+  it('keeps package-lock.json lockfileVersion at 3', () => {
+    const lock = readJson('package-lock.json') as { lockfileVersion?: number };
+
+    expect(lock.lockfileVersion).toBe(3);
+  });
+});
+
+describe('0.9.1 WebKit timeout contract guard', () => {
+  it('keeps playwright.config.ts free of global timeout overrides and browser projects unchanged', () => {
+    const config = readFileSync(
+      path.join(rootDir, 'playwright.config.ts'),
+      'utf8',
+    );
+
+    expect(config).not.toMatch(/\btimeout\s*:/);
+    expect(config).not.toMatch(/\bactionTimeout\s*:/);
+    expect(config).not.toMatch(/\bnavigationTimeout\s*:/);
+    expect(config).toContain('retries: process.env.CI ? 1 : 0');
+    for (const project of ['chromium', 'firefox', 'webkit']) {
+      expect(config, project).toContain(`name: '${project}'`);
+    }
+  });
+
+  it('scopes the WebKit 120s timeout to the ANSI byte-boundary test and keeps its assertions', () => {
+    const source = readFileSync(
+      path.join(rootDir, 'test/e2e/parity-metadata.spec.ts'),
+      'utf8',
+    );
+    const marker = "test('falls back above the ANSI byte boundary'";
+    const start = source.indexOf(marker);
+    expect(start, marker).toBeGreaterThanOrEqual(0);
+    const next = source.indexOf('\ntest(', start + marker.length);
+    const block = source.slice(start, next === -1 ? undefined : next);
+
+    expect(block).toContain('async ({ page }, testInfo) =>');
+    expect(block).toContain("testInfo.project.name === 'webkit'");
+    expect(block).toContain('test.setTimeout(120_000)');
+    expect(block).toContain('docs/BACKLOG.md');
+    expect(block).toContain('boundary-262144.log');
+    expect(block).toContain('boundary-262145.log');
+    expect(block).toContain("await limit.locator('summary').click();");
+    expect(block).toContain("await over.locator('summary').click();");
+    expect(block).toContain(
+      "await expect(limit.locator('pre span').first()).toBeVisible();",
+    );
+    expect(block).toContain(
+      "expect(await over.locator('pre span').count()).toBe(0);",
+    );
+    expect(block).toContain(
+      "await expect(over.locator('pre')).toContainText('xxxx');",
+    );
+  });
+});

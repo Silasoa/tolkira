@@ -119,11 +119,14 @@ describe('PDF package metadata', () => {
   it('adds playwright-core as an optional peer and playwright as a dev engine', () => {
     const pkg = JSON.parse(read('package.json')) as PackageJson;
 
-    expect(pkg.peerDependencies?.['playwright-core']).toBe('^1.65.0');
+    expect(pkg.peerDependencies?.['playwright-core']).toBe(
+      '^1.65.0 || ^1.66.0',
+    );
     expect(pkg.peerDependenciesMeta?.['playwright-core']).toEqual({
       optional: true,
     });
-    expect(pkg.devDependencies?.playwright).toBe('^1.65.0');
+    expect(pkg.devDependencies?.playwright).toBe('^1.66.1');
+    expect(pkg.devDependencies?.['@playwright/test']).toBe('^1.66.1');
   });
 
   it('keeps the default runtime dependency surface at three packages', () => {
@@ -141,16 +144,19 @@ describe('PDF package metadata', () => {
     const lock = JSON.parse(read('package-lock.json')) as PackageLock;
     const root = lock.packages[''];
 
-    expect(root?.peerDependencies?.['playwright-core']).toBe('^1.65.0');
+    expect(root?.peerDependencies?.['playwright-core']).toBe(
+      '^1.65.0 || ^1.66.0',
+    );
     expect(root?.peerDependenciesMeta?.['playwright-core']).toEqual({
       optional: true,
     });
-    expect(root?.devDependencies?.playwright).toBe('^1.65.0');
+    expect(root?.devDependencies?.playwright).toBe('^1.66.1');
+    expect(root?.devDependencies?.['@playwright/test']).toBe('^1.66.1');
 
     const engine = lock.packages['node_modules/playwright']?.version;
     const core = lock.packages['node_modules/playwright-core']?.version;
     const testRunner = lock.packages['node_modules/@playwright/test']?.version;
-    expect(engine).toMatch(/^1\.65\./);
+    expect(engine).toBe('1.66.1');
     expect(core).toBe(engine);
     expect(testRunner).toBe(engine);
   });
@@ -174,8 +180,13 @@ describe('PDF package metadata', () => {
     const cjsCompat = findJob(jobs, 'src/compat/cucumber-html-reporter.cts');
 
     expect(shared).toContain('playwright-core');
+    expect(shared).toContain('fast-xml-parser');
     for (const job of jobs) {
       const label = entryPaths(job.entry).join(', ');
+      expect(
+        externalSpecs(job).has('fast-xml-parser'),
+        `${label} fast-xml-parser external`,
+      ).toBe(true);
       expect([...externalSpecs(job)].sort(), `${label} externals`).toEqual(
         shared,
       );
@@ -218,7 +229,7 @@ describe('PDF package metadata', () => {
     expect(packageJob).toContain('--pdf');
     expect(packageJob).toMatch(/test "\$code" -eq 1/);
     expect(packageJob).toContain('optional Playwright Chromium engine');
-    expect(packageJob).toContain('npm i -D playwright-core@^1.65.0');
+    expect(packageJob).toContain('npm i -D playwright-core@^1.66.0');
     expect(packageJob).toContain(
       'Then: npx playwright-core install chromium-headless-shell',
     );
