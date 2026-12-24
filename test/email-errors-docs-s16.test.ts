@@ -42,19 +42,8 @@ const docs = {
   playwright: normalized(readText('docs/PLAYWRIGHT-JSON.md')),
   backlog: normalized(readText('docs/BACKLOG.md')),
   readme: normalized(readText('README.md')),
-  design: normalized(
-    readText('openspec/changes/ci-gate-agent-model/design.md'),
-  ),
-  specEmail: normalized(
-    readText(
-      'openspec/changes/ci-gate-agent-model/specs/email-summary/spec.md',
-    ),
-  ),
-  specReport: normalized(
-    readText(
-      'openspec/changes/ci-gate-agent-model/specs/report-rendering/spec.md',
-    ),
-  ),
+  architecture: normalized(readText('docs/ARCHITECTURE.md')),
+  changelog: normalized(readText('docs/CHANGELOG.md')),
 } as const;
 
 interface EnglishEntry {
@@ -224,13 +213,18 @@ describe('S16 email-errors help, catalogs and documentation', () => {
     for (const [name, text] of Object.entries({
       agent: docs.agent,
       limitations: docs.limitations,
-      playwright: docs.playwright,
       backlog: docs.backlog,
-      design: docs.design,
-      specReport: docs.specReport,
     })) {
       expect(text, name).not.toMatch(/email stays location-free/i);
       expect(text, name).toMatch(/email adds no source-location fields/i);
+    }
+    for (const [name, text] of Object.entries({
+      playwright: docs.playwright,
+      email: docs.email,
+      readme: docs.readme,
+    })) {
+      expect(text, name).not.toMatch(/email stays location-free/i);
+      expect(text, name).toMatch(/adds no source-location fields/i);
     }
     expect(docs.email).not.toMatch(/email stays location-free/i);
     expect(docs.email).toMatch(/adds no source-location fields/i);
@@ -244,8 +238,8 @@ describe('S16 email-errors help, catalogs and documentation', () => {
       email: docs.email,
       agent: docs.agent,
       limitations: docs.limitations,
-      design: docs.design,
-      specEmail: docs.specEmail,
+      architecture: docs.architecture,
+      changelog: docs.changelog,
     })) {
       expect(text, name).toMatch(/escape-heavy/i);
       expect(text, name).toMatch(/typical/i);

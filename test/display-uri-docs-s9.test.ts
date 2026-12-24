@@ -42,7 +42,6 @@ const productDocs = {
   backlog: readDoc('docs/BACKLOG.md'),
   ci: readDoc('docs/CI.md'),
   changelog: readDoc('docs/CHANGELOG.md'),
-  tasks: readDoc('openspec/changes/ci-gate-agent-model/tasks.md'),
 } as const;
 
 describe('S9 display-URI public documentation contract', () => {
@@ -492,7 +491,7 @@ describe('S9 display-URI public documentation contract', () => {
     expect(ci).toMatch(/workspace/i);
   });
 
-  it('scans product docs for stale display-URI wording and records the revision block', () => {
+  it('scans durable product docs for stale display-URI wording and keeps S8 pins', () => {
     const docs = {
       agent: productDocs.agent,
       limitations: productDocs.limitations,
@@ -526,18 +525,7 @@ describe('S9 display-URI public documentation contract', () => {
       }
     }
 
-    const tasks = normalized(productDocs.tasks);
-    expect(tasks).toContain('[x] 22.2 PIR + DXR blind re-review');
-    expect(tasks).toContain('[x] 22.3 User spec approval gate');
-    expect(tasks).toContain(
-      'PIR + DXR final re-checks PASS on 2e3cab6 (2026-12-21)',
-    );
-    expect(tasks).toContain('user approved the revised spec on 2026-12-21');
-    expect(tasks).toContain('## 22. S9 revision — canonicalize-then-redact');
-    expect(tasks).toContain('22.5 Implementer');
-    expect(tasks).toContain('22.6 Reviews');
-
-    // Preserve S8 public documentation pins while rewriting S9 docs.
+    // Preserve S8 public documentation pins alongside S9 canonical display URIs.
     expect(normalized(productDocs.agent)).toContain(
       'raw pickle URI, else one shared fallback key',
     );

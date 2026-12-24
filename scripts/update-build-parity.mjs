@@ -106,7 +106,7 @@ for (const publicPath of publicPaths) {
 // 0.9.0 bundle sizes and every ceiling is the standard +2% rule
 // floor(preChangeBytes * 1.02). The earlier 0.8.0 pins and temporary S7–S26
 // budget overrides are recorded historically in docs/BACKLOG.md (B-088/B-072)
-// and openspec/changes/ci-gate-agent-model/design.md.
+// and openspec/changes/archive/2026-12-24-ci-gate-agent-model/design.md.
 const bundles = {};
 for (const file of distEntries) {
   if (!file.endsWith('.js') && !file.endsWith('.cjs')) continue;

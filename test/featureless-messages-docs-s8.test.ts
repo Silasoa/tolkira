@@ -28,15 +28,7 @@ const docs = {
   limitations: readDoc('docs/LIMITATIONS.md'),
   i18n: readDoc('docs/I18N.md'),
   dropIn: readDoc('docs/DROP-IN-VALIDATION.md'),
-  tasks: readDoc('openspec/changes/ci-gate-agent-model/tasks.md'),
-  design: readDoc('openspec/changes/ci-gate-agent-model/design.md'),
-  proposal: readDoc('openspec/changes/ci-gate-agent-model/proposal.md'),
-  reportSpec: readDoc(
-    'openspec/changes/ci-gate-agent-model/specs/report-rendering/spec.md',
-  ),
-  inputSpec: readDoc(
-    'openspec/changes/ci-gate-agent-model/specs/input-formats/spec.md',
-  ),
+  changelog: readDoc('docs/CHANGELOG.md'),
 } as const;
 
 const stalePhrases = [
@@ -291,7 +283,7 @@ describe('S8 featureless fallback documentation', () => {
     );
   });
 
-  it('pins the S8 DROP-IN host block, residual and task/B-069 closure consistency', () => {
+  it('pins the S8 DROP-IN host block and durable B-069 closure notes', () => {
     const dropIn = normalized(docs.dropIn);
     const start = dropIn.indexOf(
       '**`S8` (B-069 featureless Messages) host-row check',
@@ -320,169 +312,68 @@ describe('S8 featureless fallback documentation', () => {
     expect(s8).toContain('Old featureless baselines with `feature: ""`');
     expect(s8).toContain('missing, empty or whitespace-only real-feature name');
 
-    expect(normalized(docs.tasks)).toContain('[x] 8.1 TDD-Red');
-    expect(normalized(docs.tasks)).toContain(
-      '[x] 8.2 Implement shared featureless',
-    );
-    expect(normalized(docs.tasks)).toContain(
-      'HTML feature/matrix source-label and triage tooltip dedupe',
-    );
-    expect(normalized(docs.tasks)).not.toContain('HTML/MD source-label');
     expect(normalized(docs.backlog)).toContain('Tasks 8.1 and 8.2 ticked');
     expect(normalized(docs.backlog)).toContain('Final host rows 1–5 closed');
-    expect(normalized(docs.backlog)).toContain('Third-round fixer `7f65b6b`');
-    expect(normalized(docs.backlog)).toContain('Fourth-round fixer `560db59`');
-    expect(normalized(docs.backlog)).toContain(
-      'host bytes/tarball evidence from `7f65b6b` remain valid',
-    );
-    expect(normalized(docs.backlog)).toContain('Fifth-round fixer `6516e03`');
-    expect(normalized(docs.backlog)).toContain(
-      'production code unchanged since `7f65b6b`',
-    );
-    expect(normalized(docs.tasks)).toContain('Final gate on `7f65b6b`');
-    expect(normalized(docs.tasks)).toContain(
-      'Fourth-round fixer `560db59` resolved the remaining Low CMP/DAR/STR/UXR findings',
-    );
-    expect(normalized(docs.tasks)).toContain(
-      'no `src/` change, no host re-run',
-    );
-    expect(normalized(docs.tasks)).toContain(
-      'Fourth-round fixer `560db59` was docs/specs/tests-only',
-    );
-    expect(normalized(docs.tasks)).toContain(
-      'Fifth-round fixer `6516e03` resolved the remaining Low CMP/DAR wording findings',
-    );
-    expect(normalized(docs.tasks)).toContain(
-      'Fifth-round fixer `6516e03` was docs/spec/test-only',
-    );
-    expect(normalized(docs.tasks)).toContain(
-      'production code unchanged since `7f65b6b`',
-    );
-    expect(normalized(docs.dropIn)).toContain('third-round fixer addendum');
-    expect(normalized(docs.dropIn)).toContain('fourth-round fixer note');
-    expect(normalized(docs.dropIn)).toContain('fifth-round fixer note');
-    expect(normalized(docs.dropIn)).toContain('`560db59`');
-    expect(normalized(docs.dropIn)).toContain('`6516e03`');
-    expect(normalized(docs.dropIn)).toContain('`0f8f040`');
     expect(normalized(docs.dropIn)).toContain('docs-guard test');
     expect(normalized(docs.dropIn)).toContain(
       'the docs test was re-run afterward',
     );
-    expect(normalized(docs.dropIn)).toContain('all 69');
-    expect(normalized(docs.design)).toContain(
-      'first feature document wins for a duplicate URI',
-    );
-    expect(normalized(docs.design)).toContain('featureDocumentUris');
-    expect(normalized(docs.design)).toContain('featureNameForPickle');
-    expect(normalized(docs.design)).not.toMatch(/featureNameFor(?!Pickle)/);
-    expect(normalized(docs.proposal)).toContain(
-      'including nameless real features',
-    );
-    expect(normalized(docs.proposal)).toContain('last definition');
-    expect(normalized(docs.proposal)).toContain('triage tooltip');
   });
 
-  it('pins the S8 delta specs for document fallback, precedence and migration', () => {
-    const report = normalized(docs.reportSpec);
-    expect(report).toContain('a named real feature keeps its name');
-    expect(report).toContain(
-      'ordinary named real-feature inputs stay byte-identical to 0.8.0',
+  it('pins durable fallback, precedence, unnamed-label and migration contracts', () => {
+    const agent = normalized(docs.agent);
+    expect(agent).toContain('a named real feature keeps its name');
+    expect(agent).toContain(
+      'ordinary named real-feature inputs keep their bytes',
     );
-    expect(report).toContain('an ordinary named real Gherkin feature document');
-    expect(report).toContain('its feature name is unchanged from 0.8.0');
-    expect(report).toContain('its report bytes are equal to 0.8.0');
-    expect(report).toContain(
-      '#### Scenario: Named real feature byte exceptions',
-    );
-    expect(report).toContain(
-      'a named real feature contains an empty or whitespace-only scenario name',
-    );
-    expect(report).toContain(
-      'report bytes may differ from 0.8.0 only by the documented localized fallback for empty or whitespace-only scenario names (scenario row, incident panel, triage links, search and inline copy metadata)',
-    );
-    expect(report).toContain(
-      'changed edge display URIs may change report bytes',
-    );
-    expect(report).toContain(
-      '### Requirement: Localize empty scenario names in the HTML report',
-    );
-    expect(report).toContain(
-      '#### Scenario: Empty or whitespace-only scenario name',
-    );
-    expect(report).toContain(
-      'localized `report.unnamedScenario` label (`(unnamed)` in English, `(unbenannt)` in German)',
-    );
-    expect(report).toContain(
-      'scenario row, incident panel, triage links, inline failure copy and search',
-    );
-    expect(report).toContain(
-      'inline failure copy copies the localized fallback',
-    );
-    expect(report).toContain(
-      'whitespace-only names also carry it in inline copy metadata',
-    );
-    expect(report).toContain('JSON summary and CLI `name`');
-    expect(report).toContain(
-      'raw empty or whitespace-only scenario name unchanged',
-    );
-    expect(report).toContain('missing, empty or whitespace-only name');
-    expect(report).toContain("feature document's display URI");
-    expect(report).toContain('first feature document wins for a duplicate URI');
-    expect(report).toContain(
-      'last definition wins for a duplicate scenario AST id',
-    );
-    expect(report).toContain(
-      'whitespace for a real feature whose name was missing, empty or whitespace-only',
-    );
-    expect(report).toContain('regenerating the baseline with 0.9.0');
-    expect(report).toContain('no automatic baseline migration');
-    expect(report).toContain('feature: ""` for a featureless');
-
-    const input = normalized(docs.inputSpec);
-    expect(input).toContain(
+    expect(agent).toContain(
       'named by `displayUri(uri)` or `Feature` when the display URI is empty',
     );
-    expect(input).toContain(
-      'a real feature has a missing, empty or whitespace-only name',
+    expect(agent).toContain(
+      'the first feature document wins for a duplicate URI',
     );
-    expect(input).toContain("uses the feature document's display URI");
-    expect(input).toContain('first feature document wins for a duplicate URI');
-    expect(input).toContain(
-      'last definition wins for a duplicate scenario AST id',
+    expect(agent).toContain(
+      'a duplicate scenario AST id uses the last definition',
     );
-    expect(input).toContain(
-      '`feature: ""` for a featureless row or `feature: ""` or whitespace for a blank-named real feature',
+    expect(agent).toContain(
+      'resolves its fallback URI from that feature document',
     );
-    expect(input).toContain('re-baselining with 0.9.0');
-    expect(input).not.toContain('when empty');
+    expect(agent).toContain(
+      'whitespace for a real feature whose name was missing, empty or whitespace-only',
+    );
+    expect(agent).toContain('`feature: ""` for featureless rows');
+    expect(agent).toContain(
+      'need re-baselining with 0.9.0 (no automatic migration)',
+    );
+
+    const limitations = normalized(docs.limitations);
+    expect(limitations).toContain(
+      'The HTML report shows a localized `(unnamed)`/`(unbenannt)` fallback for an empty or whitespace-only scenario name while the summary keeps raw `name`',
+    );
+    expect(limitations).toContain(
+      'first document for a duplicate URI, last definition for a duplicate scenario id',
+    );
+    expect(limitations).toContain('a named real feature keeps its name');
+
+    const i18n = normalized(docs.i18n);
+    expect(i18n).toContain(
+      '`report.unnamedScenario` (`(unnamed)` / `(unbenannt)`) for a scenario with an empty or whitespace-only name in the row, incident, triage, copy metadata and search text',
+    );
+    expect(i18n).toContain(
+      'JSON summary `name`, CLI output and CI keep the raw empty or whitespace-only name',
+    );
+
+    const architecture = normalized(docs.architecture);
+    expect(architecture).toContain('report.unnamedScenario');
+    expect(architecture).toContain('featureNameForPickle');
   });
 
-  it('keeps stale featureless fallback and key-chain phrases out of every edited product and OpenSpec contract doc', () => {
+  it('keeps stale featureless fallback and key-chain phrases out of durable product docs', () => {
     for (const [name, doc] of Object.entries(docs)) {
       const text = normalized(doc);
       for (const phrase of stalePhrases) {
         expect(text, `${name}: ${phrase}`).not.toContain(phrase);
       }
     }
-    const redRun = normalized(
-      readDoc('openspec/changes/ci-gate-agent-model/red-run-s8.md'),
-    );
-    expect(redRun).toContain('superseded by the fixer addendum');
-    expect(redRun).toContain('Third fixer addendum');
-    expect(redRun).toContain('`7f65b6b`');
-    expect(redRun).toContain('Fourth fixer addendum');
-    expect(redRun).toContain('`560db59`');
-    expect(redRun).toContain(
-      'no `src/` change, no weakened Red test and no ordinary-input byte change',
-    );
-    expect(redRun).toContain(
-      'round 4 changed no production code, so the packed `tolkira-0.8.0.tgz` and all five host-row results from `7f65b6b` remain valid',
-    );
-    expect(redRun).toContain('Fifth fixer addendum');
-    expect(redRun).toContain('`6516e03`');
-    expect(redRun).toContain('production code is unchanged since `7f65b6b`');
-    expect(redRun).toContain(
-      'round 5 changed no production code (unchanged since `7f65b6b`)',
-    );
   });
 });
