@@ -524,35 +524,91 @@ test.describe('slowest panel under shared filters', () => {
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
   });
 
-  test('keeps the slowest panel visible for ?change= alone and hides it with a combined shared filter', async ({
+  test('hides the slowest panel under non-all change filters and restores on All without shared filters', async ({
     page,
   }) => {
     const output = report(baselineReport).output;
-    const panel = panelSection(page);
+    const panel = page.locator('section', {
+      has: page.locator('#slowest-heading'),
+    });
     const search = page.locator('input[data-search]');
     const change = page.locator('select[data-change-filter]');
+    const incident = page.locator('#incident');
+    const incidentRow = page.locator('[data-scenario]', {
+      has: page.locator('a[href="#incident"]'),
+    });
 
     await page.goto(reportUrl(output, '?change=changed'));
     await expect(change).toHaveValue('changed');
+    await expect(incidentRow).toHaveAttribute('data-change', 'still-failing');
+    await expect(incidentRow).toBeVisible();
+    await expect(incident).toBeVisible();
+    await expect(panel).toBeHidden();
+
+    await change.selectOption('all');
+    await expect(change).toHaveValue('all');
     await expect(panel).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => new URLSearchParams(location.search).get('change')),
+      )
+      .toBeNull();
 
     await page.goto(reportUrl(output, '?change=changed&query=alpha'));
     await expect(change).toHaveValue('changed');
     await expect(panel).toBeHidden();
     await search.fill('');
-    await expect(panel).toBeVisible();
+    await expect(panel).toBeHidden();
     await expect(change).toHaveValue('changed');
+    await change.selectOption('all');
+    await expect(panel).toBeVisible();
+    await expect(change).toHaveValue('all');
 
     await page.goto(reportUrl(output));
     await expect(panel).toBeVisible();
     await change.selectOption('changed');
-    await expect(panel).toBeVisible();
+    await expect(change).toHaveValue('changed');
+    await expect(panel).toBeHidden();
     await search.fill('alpha');
     await expect(panel).toBeHidden();
     await search.fill('');
-    await expect(panel).toBeVisible();
+    await expect(panel).toBeHidden();
     await expect(change).toHaveValue('changed');
+    await change.selectOption('all');
+    await expect(panel).toBeVisible();
+    await expect(change).toHaveValue('all');
   });
+});
+
+test('emits no slowest section when --slowest is omitted', async ({ page }) => {
+  const section = page.locator('section', {
+    has: page.locator('#slowest-heading'),
+  });
+  for (const file of [report(plain), report(empty), report(skipped)]) {
+    await page.goto(reportUrl(file.output));
+    await expect(section).toHaveCount(0);
+    await expect(page.locator('#slowest-heading')).toHaveCount(0);
+  }
+});
+
+test('keeps the incident and slowest panels visible and expanded in unfiltered print media', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 794, height: 1200 });
+  await page.emulateMedia({ media: 'print' });
+  await page.goto(reportUrl(report(baselineReport).output));
+  const panel = page.locator('section', {
+    has: page.locator('#slowest-heading'),
+  });
+  const incident = page.locator('#incident');
+
+  await expect(panel).toBeVisible();
+  await expect(incident).toBeVisible();
+  await expect(incident.locator('button[aria-expanded]')).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(incident.locator('.incidentDetail')).toBeVisible();
 });
 
 test.describe('slowest panel without scripting', () => {
@@ -597,6 +653,30 @@ test.describe('slowest panel without scripting', () => {
     await expect(page.locator('script')).toHaveCount(0);
     await expect(slowestList(page)).toBeVisible();
     await expect(slowestList(page).locator('li')).toHaveCount(3);
+  });
+
+  test('ignores ?change=fixed in static reports and keeps slowest and incident panels visible without JavaScript', async ({
+    page,
+  }) => {
+    const panel = page.locator('section', {
+      has: page.locator('#slowest-heading'),
+    });
+    const incident = page.locator('#incident');
+
+    await page.goto(reportUrl(report(staticReport).output, '?change=fixed'));
+    await expect(page.locator('script')).toHaveCount(0);
+    await expect(page.locator('select[data-change-filter]')).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    await expect(incident).toBeVisible();
+    await expect(page.locator('[data-scenario][hidden]')).toHaveCount(0);
+    await expect(page.locator('[data-scenario]:visible')).toHaveCount(10);
+
+    await page.goto(reportUrl(report(baselineReport).output, '?change=fixed'));
+    await expect(page.locator('select[data-change-filter]')).toHaveValue('all');
+    await expect(panel).toBeVisible();
+    await expect(incident).toBeVisible();
+    await expect(page.locator('[data-scenario]')).toHaveCount(10);
+    await expect(page.locator('[data-scenario][hidden]')).toHaveCount(0);
   });
 });
 
