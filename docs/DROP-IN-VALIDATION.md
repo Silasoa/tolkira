@@ -1787,3 +1787,13 @@ with **byte-identical HTML and default `--json` summaries** to S20-C/S28
 `d03c7f02fe8316229dd3f382acfec11c4b7f0526b7d15cfec676d1cae0618503` (host
 suites, Maven and Docker not re-invoked; full evidence in
 [`s28-evidence.md`](../openspec/changes/ci-gate-agent-model/s28-evidence.md)).
+
+**S28 slim-tarball re-pack and host re-check (2026-12-24, tasks 29.6/29.7).**
+After excluding dev-only `dist/*.map` source maps from `package.json` `files`, a
+clean `git archive` export packed with npm 12.2.3 and host npm 10.8.2 measures
+**416,590 B / 97 entries / SHA-256
+`149aacca47d33a59fc1464ed3e6a82fdfb86f07de5f3cc3eb37563b60063908e`**; installed
+packed CLI/API reproduced byte-identical HTML and summaries on all five pinned
+host rows and installed `dist/` has 78 files with no `.map`; `package:check`
+green (publint/attw). Limitations as above; evidence in
+[`s28-evidence.md`](../openspec/changes/ci-gate-agent-model/s28-evidence.md).

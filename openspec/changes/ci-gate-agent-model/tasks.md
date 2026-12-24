@@ -4167,7 +4167,7 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   both 884,259 B / SHA-256 `d03c7f02fe8316229dd3f382acfec11c4b7f0526b7d15cfec676d1cae0618503`
   (100 entries). Post-push CI and CodeQL #102 closure verified by coordinator.
 
-- [ ] 29.6 TDD-Red: write failing acceptance/edge tests from the approved
+- [x] 29.6 TDD-Red: write failing acceptance/edge tests from the approved
   source-map tarball exclusion contract (ADDED `Publish runtime bundles and
   declarations without source maps`; MODIFIED `Keep the tarball set, bin and
   exports unchanged`, `Prove build parity with tests and budgets`; updated
@@ -4215,8 +4215,14 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
     tests; record failing tests/counts in `red-run-s28-tarball.md` and
     `s28-evidence.md`; run `npm run hygiene`; commit Red tests locally only
     (no push).
+  Done (2026-12-24): PIR PASS and DXR PASS on 29.6/29.7 contract (recorded by
+  coordinator 2026-12-24). Red commit
+  `5feadca8fbecd00c6ede54b14a1f769b3bd43f74`
+  `test(s28): add failing source-map tarball exclusion tests (#38)`;
+  targeted 5-file run **6 failed / 414 passed of 420**, full record in
+  `red-run-s28-slim.md`; hygiene ok; no production/config/docs touched.
 
-- [ ] 29.7 Implementer: make 29.6 Red green without deleting, skipping or
+- [x] 29.7 Implementer: make 29.6 Red green without deleting, skipping or
   weakening any Red assertion (add missing tests only); pure packaging change
   with zero runtime/report/declaration byte delta. Required:
   - `package.json`: replace `"dist"` in `files` with the four positive globs
@@ -4285,3 +4291,23 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
     push (a failing review spawns a separate fixer, then re-run gate/affected
     reviews; no finding dropped silently); implementer commits locally only
     and workers never push or run `gh`; coordinator records PASS and pushes.
+  Done (2026-12-24): PIR PASS and DXR PASS on 29.6/29.7 contract (recorded by
+  coordinator 2026-12-24). Commit 1
+  `9b7a709d4ebfb7d186356417fadcec7da224b386`
+  `feat(s28): exclude source maps from npm tarball (#38)` makes all 6 Red
+  failures green without touching Red assertions; `package.json` `files` has
+  the 4 positive `dist/**/*.{js,cjs,d.ts,d.cts}` globs + 18 literal entries,
+  `verifyPackList` rejects packed `.map`, `update-build-parity.mjs` derives
+  `tarballEntries` from actual pack output, parity fixture diff only baseline +
+  3 map removals (distEntries 81, 74 declarations/manifest `bb66aef7…`,
+  bundles 495,084/421,271 B and report hash `79bfda0b…` unchanged). Exact
+  tarball (npm 12.2.3 and host npm 10.8.2, clean `git archive` export):
+  **416,590 B**, 97 entries, SHA-256
+  `149aacca47d33a59fc1464ed3e6a82fdfb86f07de5f3cc3eb37563b60063908e`
+  (`package:check` same bytes/SHA, publint/attw pass); all 81 `dist/` files
+  byte-identical to `824de74`; installed packed smoke and host rows 1–5
+  byte-identical to S20-C/S28 with no `.map` in installed `dist/` (78 files).
+  Full local gate green (`npm run check` 196 files / 4,157 passed / 64 skipped,
+  `test:e2e` 721/20/0, `npm audit` 0, OpenSpec strict valid, hygiene ok).
+  Docs/evidence in Commit 2; **29.6/29.7 reviews pending** (coordinator runs
+  blind SCR/CR/DAR/PCA before push).

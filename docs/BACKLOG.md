@@ -660,6 +660,17 @@ asks or a locale needs them:
   manifest `bb66aef7…` with only `dist/report/index-run.d.ts` changed among the
   74 declarations, public declaration hashes and report hash `79bfda0b…`
   unchanged; see `s28-evidence.md` and `docs/DROP-IN-VALIDATION.md` S28 entry.
+  S28 tarball source-map exclusion (2026-12-24, tasks 29.6/29.7; maintainer
+  decision via cards `slim-tarball-timing` "In 0.9.0 entfernen" and
+  `maps-debug-asset` "einfach weglassen"): `package.json` `files` replaces
+  `dist` with the positive globs `dist/**/*.js`, `dist/**/*.cjs`,
+  `dist/**/*.d.ts`, `dist/**/*.d.cts`, so the npm tarball omits the three
+  dev-only `dist/*.map` files; maps are not needed by users or agents in the
+  package (the sources are public on GitHub), local `npm run build` still emits
+  them, and no separate GitHub Release debug zip is published. Measured effect:
+  100 -> 97 entries and 884,259 B -> 416,590 B (SHA-256 `149aacca…`, ~43%
+  smaller than 0.8.0's 736,314 B), with runtime bundles, declarations and
+  report bytes unchanged; earlier 100-entry snapshots above stay historical.
 
 - **B-056 Large-report performance (5,000/10,000 scenarios)** — resolved on 2026-12-19 in `2026-12-18-large-report-performance` (spec d43658e, Red eee6e6d, implementation 1aac2c9 + 2661b41, fixer c40431e + d529363 + b25ae0b, gate handover 05b9b0b; archived; performance spec synced). Adopted a buffered chunk renderer (`src/render/chunks.ts`, no true streaming; one new internal module, `dist/render/chunks.d.ts` 580 B, pack 100 entries) + `writeAtomicChunks` (UTF-8 Buffer short-write loop, explicit failure flag, temp `wx` 0600, close before cleanup, previous output intact, render errors untouched vs fs errors wrapped) and a single-pass UTF-8 size accounting; all hashes in `test/render-characterization.test.ts` and both goldens, public declarations and all output surfaces stay byte-identical; bundles +0.568 % / +1.082 % / +0.144 % under the B-088 2 % stop; no new dependency. Binding targets met byte-identically on the 2026-12-18 reference host: 5,000 Messages 213.0 MiB RSS / 571.9 ms generation / 1,546.5 ms load; 10,000 Messages 312.3 / 943.1 / 4,461.9; legacy 5,000 217.6 / 552.7 / 1,538.6 and 10,000 310.1 / 921.8 / 4,468.9. The stop rule fired once (first prototype 10,000 Messages 345.4 MiB > 336) – profiled, chunk flatten fixed before adoption, no partial writer shipped, no target/test weakened. Baseline provenance: targets derived from the protocol baseline `d7e3f11` (22:17Z); post run evaluated against the fixed-harness re-capture `eee6e6d` (23:29Z); both recorded. Process: PIR/DXR FAIL then PASS; two blind review rounds with SCR, CR, DAR, STR, SEC and the mandatory PCA – all PASS (PCA reset the counter); CI run 50420188333 on b25ae0b green incl. e2e and e2e-macos; six Red-test corrections were test-defect fixes, documented in red-run.md; harness fast tests added (`test/bench-compare.test.ts`, 20 tests, `scripts/bench-compare-contract.mjs`). Residuals: browser load is a no-regression ceiling only (a real improvement needs a separate report-byte decision); lower RSS needs an approved input/model-lifetime change; DROP-IN host rows not re-run (byte-identity exception recorded; next release reruns all five).
 

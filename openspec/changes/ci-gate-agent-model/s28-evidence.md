@@ -462,3 +462,126 @@ byte-identical to `b99d68b`):
   Maven and Docker were not re-invoked; pinned native captures were reused.
 - **29.5 reviews pending (coordinator runs blind reviews before push).** No
   tag, stage, publish, push or `gh` mutation was performed by this fixer.
+
+## Tarball source-map exclusion (tasks 29.6/29.7, 2026-12-24)
+
+- Scope: publish the 0.9.0 npm tarball without dev-only `dist/*.map` source
+  maps; pure packaging change with zero runtime, report or declaration byte
+  delta. Maintainer decision cards 2026-12-24: `slim-tarball-timing` ("In 0.9.0
+  entfernen") and `maps-debug-asset` ("einfach weglassen"); PIR PASS and DXR
+  PASS recorded by coordinator on the 29.6/29.7 contract.
+- Red (29.6): `5feadca8fbecd00c6ede54b14a1f769b3bd43f74`
+  `test(s28): add failing source-map tarball exclusion tests (#38)`;
+  `npx vitest run test/package-manifest.test.ts test/build-parity.test.ts
+  test/compat-cjs.test.ts test/display-uri-hardening-s9.test.ts
+  test/package-pdf.test.ts` = **6 failed / 414 passed of 420** (full record in
+  `red-run-s28-slim.md`). Red tests and assertions unchanged in implementation.
+- Implementation Commit 1 (local only):
+  `9b7a709d4ebfb7d186356417fadcec7da224b386`
+  `feat(s28): exclude source maps from npm tarball (#38)`.
+  - `package.json` `files` replaces `"dist"` with the four positive globs
+    `"dist/**/*.js"`, `"dist/**/*.cjs"`, `"dist/**/*.d.ts"`,
+    `"dist/**/*.d.cts"` followed by the 18 unchanged literal docs/root entries
+    (22 entries total; `bin`, `exports`, `types`, `dependencies` and version
+    unchanged; `package-lock.json` untouched — `files` is not mirrored in the
+    lockfile root).
+  - `scripts/package-check.mjs` `verifyPackList` rejects every packed `.map`
+    path with `source map in tarball: <relative path>` before the
+    allowed/glob classification, so both `package/...` and bare paths fail and
+    bare-`dist` synthetic manifests cannot whitelist maps; all other checks
+    unchanged.
+  - `scripts/update-build-parity.mjs` keeps `listedFiles`/`statSync` on the 18
+    literal non-`dist`, non-glob entries and derives `tarballEntries` from
+    actual `npm pack --dry-run --json --ignore-scripts` output in a temp
+    `--pack-destination` (removed in `finally`; npm 10 array and npm 12 object
+    shapes normalized via `Object.values`, optional `package/` prefix stripped,
+    `package.json` presence checked, sorted/deduped, and asserted to equal
+    18 literals + 1 `package.json` + 78 non-map `dist` entries = 97; npm runs
+    via `npm_execpath`, requiring `npm run parity:update` on win32 without it).
+    `distEntries` still lists all 81 local `dist/` files including the 3 maps.
+  - `test/fixtures/build/parity.json` refreshed via `npm run parity:update --
+    --baseline="0.9.0 release tree at 2b57000 with version literal 0.9.0; S28
+    pre-tag hardening re-baseline to measured S28 bundles with standard +2%
+    ceilings; S28 29.5 linear rootPattern re-baseline; S28 29.7 source maps
+    excluded from tarball"`: diff is **only** the `baseline` label and removal
+    of `dist/cli.js.map`, `dist/compat/cucumber-html-reporter.js.map` and
+    `dist/index.js.map` from `tarballEntries` (100 -> 97). `distEntries` stays
+    81, `declarationCount` 74, declaration manifest SHA-256
+    `bb66aef79039bb00829adeb67e655975e6c2942af1a240790f55ad2fcfcbc299`,
+    all 74 declaration hashes, `publicDeclarationHashes`, `EXPECTED_JS_BUNDLES`,
+    `EXPECTED_SOURCE_MAPS`, bundles `dist/cli.js` 495,084 B / ceiling 504,985 B
+    and `dist/index.js` 421,271 B / ceiling 429,696 B (compat 18,696/300 B) and
+    `report.sha256`
+    `79bfda0bd1def37c2f3b8cda77d19427984c3c5d1ec467024302a80060dd9385` are
+    byte-identical. Pre-amend `14d3c15` differed only by a non-packed
+    `update-build-parity.mjs` variable rename fixing `no-shadow`; amended
+    Commit 1 tarball and all pins are identical.
+- Zero runtime/build delta vs `824de74`: `git diff 824de74..9b7a709 -- src
+  package-lock.json` is empty; local `npm run build` and the clean export build
+  have all **81/81 `dist/` files SHA-256 identical** (`dist/cli.js` 495,084 B
+  SHA-256 `cc93ab9ff2cd63ed68242fab2d1ad7b21fd2479ee3868a82132c49e139817819`,
+  `dist/index.js` 421,271 B SHA-256
+  `35ee5296902fb771ea3015c86c0698cc4ae85c18db8a7a88f05bff5312fbbbcc`),
+  all three maps still built with unchanged `//# sourceMappingURL=...` comments
+  (e.g. `//# sourceMappingURL=cli.js.map`), declaration manifest `bb66aef7…`
+  and report hash `79bfda0b…` unchanged.
+- Exact packs from clean `git archive 9b7a709` export (Node v26.15.1):
+  release-pinned **npm 12.2.3** (`%TEMP%\tolkira-s20-npm12`) and **host npm
+  10.8.2** both produce byte-identical `tolkira-0.9.0.tgz`: **416,590 B**
+  (~416.6 kB; unpacked 1,472,477 B), **97 entries** (`19` non-`dist/` + `78`
+  `dist/`: 74 declarations + 4 runtime bundles, **0 `.map`**, `package.json`
+  present), SHA-256
+  `149aacca47d33a59fc1464ed3e6a82fdfb86f07de5f3cc3eb37563b60063908e`
+  (pack files in `%TEMP%\tolkira-s28-slim-pack12` and
+  `%TEMP%\tolkira-s28-slim-pack10`, not committed). Reduction: 100 -> 97
+  entries, 884,259 B -> 416,590 B (~53% smaller than S28; ~43% smaller than
+  0.8.0's 736,314 B).
+- `npm run package:check` on the final clean tree: exit 0 — **97 entries**,
+  publint `--strict` and attw pass, tarball **416,590 B**, SHA-256
+  `149aacca47d33a59fc1464ed3e6a82fdfb86f07de5f3cc3eb37563b60063908e`
+  (byte-identical to the export packs; Commit 2 only edits non-packed docs).
+- Packed install smoke (npm 12.2.3, isolated prefix
+  `%TEMP%\tolkira-s28-slim-evidence\prefix`, 17 packages installed): installed
+  `tolkira` 0.9.0 with nested `markdown-it` **15.2.1**; installed CLI
+  `--version` = `0.9.0` with and without `--enable-source-maps` (no missing-map
+  warning); installed `node_modules/tolkira/dist/` has **78 files** (74
+  declarations, 4 bundles, **0 `.map`**); full installed dist list in
+  `%TEMP%\tolkira-s28-slim-evidence\installed-dist-files.json`.
+- Host rows 1–5 smoke against the **installed packed tarball CLI and API** on
+  the reused pinned inputs `%TEMP%\tolkira-0.8.0-host-row1`..`row5` (outputs in
+  `%TEMP%\tolkira-s28-slim-evidence`, not committed; adapted packed evidence
+  harness `verify.mjs`, **0 failed checks**): all 7 variants exited 0 with
+  **byte-identical HTML and `--json` summaries** to S20-C and S28 built runs
+  and summaries deep-equal to the 0.8.0 references — row 1 story 99,715 B /
+  3,497 B and group 118,414 B / 4,446 B; row 2 legacy 81,541 B / 2,191 B and
+  Messages 81,859 B / 2,191 B (summaries byte-identical); row 3 Playwright
+  291,727 B / 73,582 B; row 4 Surefire 286,829 B / 44,080 B (zero-test
+  Postgres XML renders no feature); row 5 Cucumber-JVM 103,948 B / 11,166 B.
+  Also green on the installed package: row 1 compat shim CJS + ESM (story
+  100,299 B / group 118,883 B / sidecar 21,579 B byte-identical to S20-C and
+  JSON-deep-equal to the old reporter sidecar apart from one trailing LF),
+  `markdown-it` 15.2.1 description safety checks, `--fail-on failed` (exit 3 on
+  failing rows, 0 on non-matching with HTML/summary unchanged), `--details
+  --manifest` and `--ci generic` smokes. Limitations: host suites, Maven and
+  Docker were not re-invoked (pinned native captures reused); no separate
+  packed browser/PDF/email matrix was re-run because runtime `dist/` bytes are
+  unchanged and the full local browser gate ran green on all three engines.
+- Full local gate on the final tree (Windows, Node v26.15.1, host npm 10.8.2):
+  - Targeted Red files: `test/package-manifest.test.ts`,
+    `test/build-parity.test.ts`, `test/compat-cjs.test.ts`,
+    `test/display-uri-hardening-s9.test.ts`, `test/package-pdf.test.ts` =
+    **5 files, 420 passed / 0 failed**.
+  - `npm run check`: exit 0 — i18n 24/24, assets unchanged, typecheck, oxlint,
+    knip (only the 2 pre-existing configuration hints), format:check, build,
+    coverage **196 test files, 4,157 passed / 64 skipped (4,221)**; statements
+    96.5% (6,680/6,922), branches 92% (5,603/6,090), functions 97.34%
+    (1,101/1,131), lines 97.54% (5,962/6,112).
+  - `npm run test:e2e`: exit 0 — **721 passed / 20 skipped / 0 failed**
+    (2.8 min, Chromium/Firefox/WebKit on Windows).
+  - `npm run package:check`: exit 0 — **97 entries** (details above).
+  - `npm audit --audit-level=high`: exit 0 — `found 0 vulnerabilities`.
+  - `npx openspec validate ci-gate-agent-model --strict`: valid, exit 0, zero
+    warnings; `npm run hygiene`: ok.
+- **29.6/29.7 reviews pending (coordinator runs blind reviews before push).**
+  No tag, stage, publish, push or `gh` mutation was performed by this
+  implementer.

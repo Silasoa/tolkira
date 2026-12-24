@@ -219,9 +219,9 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   report hash and default JSON summary/history/email pins without `--details`
   stay unchanged from their S26 values. Scripts or snapshot harnesses comparing
   full report HTML byte-for-byte must re-baseline to 0.9.0.
-- Package surface and build budgets: `dist` has 74 declarations, 81 `dist`
-  entries and 100 packed tarball entries, the same counts as 0.8.0 (no files
-  added or deleted versus the 0.8.0 release). Public type additions in
+- Package surface and build budgets: `dist` has 74 declarations, 81 local
+  `dist` entries and 97 packed tarball entries (source maps excluded), with no
+  local files added or deleted versus the 0.8.0 release. Public type additions in
   `dist/index.d.ts` export `SummaryEnvironment`, `SummaryCi`, `SummaryOptions`
   and `ReportFileOptions` and widen `renderReport`/`summarizeReport` option
   types to additive `ReportFileOptions`/`SummaryOptions`; runtime exports are
@@ -243,6 +243,16 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   exact dev-only pins are `fast-check` 4.11.1,
   `@fast-check/vitest` 0.6.2 and `yaml` 2.9.1, so bundled components and
   `THIRD-PARTY-NOTICES.md` are unchanged.
+- npm tarball excludes dev-only source maps (S28, 2026-12-24): `package.json`
+  `files` replaces `dist` with the positive globs `dist/**/*.js`,
+  `dist/**/*.cjs`, `dist/**/*.d.ts`, `dist/**/*.d.cts`, so the published
+  package omits the three `dist/*.map` files (97 entries vs 100; 416,590 B vs
+  884,259 B, about 43% smaller than 0.8.0's 736,314 B) with zero change to
+  runtime bundles, declarations, `bin`, `exports` or report bytes. Local
+  `npm run build` still emits all three maps and the `//# sourceMappingURL=...`
+  comments, and stack traces behave the same in Node with or without
+  `--enable-source-maps` (no warning when a map is absent). No separate GitHub
+  Release source-map debug zip is published; sources are public on GitHub.
 
 ### Fixed
 
@@ -349,6 +359,11 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   `markdown-it` stays an external never-bundled dependency (bump alone changes
   bundles by 0 B); bounded ReDoS and output-safety acceptance guards cover
   nested image/bracket descriptions through `renderDescription`/`renderReport`.
+- Published npm tarball surface reduction (S28): dev-only `dist/*.map` source
+  maps are no longer shipped in the npm package (97 entries, 416,590 B) and
+  `verifyPackList` fails `package:check` if any packed `.map` path appears;
+  local builds still emit them for debugging. No separate source-map debug zip
+  is published in GitHub Releases.
 - S23 CodeQL security and test-hygiene pass: B-095 replaces path re-open races
   with handle-based bounded reads in `src/input/load.ts` (shared
   `readCappedText` single-handle helper) and `src/compat/options.ts`
