@@ -243,10 +243,12 @@ default bytes unchanged. A standard summary with typical names stays under
   hidden rows keep their prior/bookkept open state via `hiddenOpen`, hidden
   feature groups stay closed, Expand all opens non-hidden feature groups, and
   the incident panel toggle state is unchanged.
-  Triage, sources and the opt-in slowest panel hide under the same active shared
-  filter state and restore when cleared (`?change=` alone leaves the slowest
-  panel visible; combined with an active shared filter it hides; baseline-script
-  awareness stays excluded). Recognized lowercase `query`/`hide`/`tag` URL
+  Triage and sources hide under the same active shared filter state and restore
+  when cleared. The incident panel and the opt-in slowest panel also follow the
+  baseline change filter: the incident panel hides whenever its row is excluded
+  and the slowest panel hides for any non-`all` change filter, and both restore
+  on `All` when no shared filter is active; static/no-JS reports ignore
+  `?change=`. Recognized lowercase `query`/`hide`/`tag` URL
   parameters keep only effective canonical state (trimmed query, valid hide/tag,
   duplicates collapsed, empty/unknown removed) via `replaceState`; case-variant
   `HIDE`/`TAG`/`QUERY`, unrelated parameters and the hash stay untouched and

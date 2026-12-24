@@ -22,6 +22,7 @@ let german: ReportFile | undefined;
 let staticReport: ReportFile | undefined;
 let plain: ReportFile | undefined;
 let baselineReport: ReportFile | undefined;
+let staticBaselineReport: ReportFile | undefined;
 let baselineDir: string | undefined;
 let empty: ReportFile | undefined;
 let skipped: ReportFile | undefined;
@@ -122,6 +123,13 @@ test.beforeAll(async () => {
     '',
     ['--slowest', '3', '--baseline', baselineFile],
   );
+  staticBaselineReport = await writeReport(
+    [fixture],
+    'Slowest static baseline',
+    'tolkira-slowest-static-baseline-',
+    '',
+    ['--slowest', '3', '--baseline', baselineFile, '--static'],
+  );
   empty = await writeReport(
     [emptyFixture],
     'Slowest empty',
@@ -153,6 +161,7 @@ test.afterAll(async () => {
     staticReport,
     plain,
     baselineReport,
+    staticBaselineReport,
     empty,
     skipped,
     tagged,
@@ -611,6 +620,41 @@ test('keeps the incident and slowest panels visible and expanded in unfiltered p
   await expect(incident.locator('.incidentDetail')).toBeVisible();
 });
 
+test('keeps change-filter-hidden incident and slowest panels hidden in print media', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 794, height: 1200 });
+  await page.goto(reportUrl(report(baselineReport).output, '?change=fixed'));
+  const panel = page.locator('section', {
+    has: page.locator('#slowest-heading'),
+  });
+  const incident = page.locator('#incident');
+  const change = page.locator('select[data-change-filter]');
+
+  await expect(change).toHaveValue('fixed');
+  await expect(panel).toBeHidden();
+  await expect(incident).toBeHidden();
+  await expect(panel).toHaveAttribute('hidden', '');
+  await expect(incident).toHaveAttribute('hidden', '');
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(panel).toBeHidden();
+  await expect(incident).toBeHidden();
+  await expect(panel).toHaveAttribute('hidden', '');
+  await expect(incident).toHaveAttribute('hidden', '');
+
+  await page.emulateMedia({ media: 'screen' });
+  await change.selectOption('all');
+  await page.emulateMedia({ media: 'print' });
+  await expect(panel).toBeVisible();
+  await expect(incident).toBeVisible();
+  await expect(incident.locator('button[aria-expanded]')).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(incident.locator('.incidentDetail')).toBeVisible();
+});
+
 test.describe('slowest panel without scripting', () => {
   test.use({ javaScriptEnabled: false });
 
@@ -675,6 +719,20 @@ test.describe('slowest panel without scripting', () => {
     await expect(page.locator('select[data-change-filter]')).toHaveValue('all');
     await expect(panel).toBeVisible();
     await expect(incident).toBeVisible();
+    await expect(page.locator('[data-scenario]')).toHaveCount(10);
+    await expect(page.locator('[data-scenario][hidden]')).toHaveCount(0);
+  });
+
+  test('ignores ?change=fixed in a static baseline report and keeps all rows and both panels visible', async ({
+    page,
+  }) => {
+    await page.goto(
+      reportUrl(report(staticBaselineReport).output, '?change=fixed'),
+    );
+    await expect(page.locator('script')).toHaveCount(0);
+    await expect(page.locator('select[data-change-filter]')).toHaveCount(0);
+    await expect(page.locator('#slowest-heading')).toBeVisible();
+    await expect(page.locator('#incident')).toBeVisible();
     await expect(page.locator('[data-scenario]')).toHaveCount(10);
     await expect(page.locator('[data-scenario][hidden]')).toHaveCount(0);
   });

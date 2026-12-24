@@ -35,6 +35,13 @@ if (select) {
   const empty = document.getElementById(DOM_IDS.emptyResults);
   const triage = document.querySelector<HTMLElement>('[data-triage]');
   const sources = document.querySelector<HTMLElement>('[data-sources]');
+  const incidentPanel = document.getElementById('incident');
+  const incidentRow = document
+    .querySelector(`[${SCENARIO_ATTRIBUTE}] a[href="#incident"]`)
+    ?.closest<HTMLElement>(`[${SCENARIO_ATTRIBUTE}]`);
+  const slowest = document
+    .getElementById('slowest-heading')
+    ?.closest<HTMLElement>('section');
   const presetButton = document.querySelector<HTMLButtonElement>(
     `button[${FILTER_PRESET_ATTRIBUTE}]`,
   );
@@ -116,6 +123,8 @@ if (select) {
         );
       }
     }
+    if (incidentRow && incidentPanel) incidentPanel.hidden = incidentRow.hidden;
+    if (slowest) slowest.hidden = true;
   };
 
   const raw = new URLSearchParams(location.search).get('change');
