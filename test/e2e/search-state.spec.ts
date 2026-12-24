@@ -267,7 +267,8 @@ test('restores query, hide and tag after a reload', async ({ page }) => {
   );
 
   try {
-    await page.goto(reportUrl(output, '#scenario-1-1'));
+    await page.goto(reportUrl(output, '#feature-list'));
+    await expect(page.locator('#feature-list')).toBeVisible();
     const search = page.locator('input[data-search]');
     const passed = page.locator('button.filter[data-filter-status="passed"]');
     const tag = page.locator('select[data-tag-filter]');
@@ -289,7 +290,7 @@ test('restores query, hide and tag after a reload', async ({ page }) => {
     await expect(page.locator('#tolkira-live')).toHaveText(
       '1 of 4 scenarios visible',
     );
-    expect(new URL(page.url()).hash).toBe('#scenario-1-1');
+    expect(new URL(page.url()).hash).toBe('#feature-list');
   } finally {
     await removeReport(dir);
   }
@@ -308,9 +309,10 @@ test('restores query, repeated hide and tag parameters and syncs controls', asyn
     await page.goto(
       reportUrl(
         output,
-        '?query=alpha%20one&hide=passed&hide=failed&tag=%40a#scenario-1-1',
+        '?query=alpha%20one&hide=passed&hide=failed&tag=%40a#feature-list',
       ),
     );
+    await expect(page.locator('#feature-list')).toHaveCount(1);
 
     const search = page.locator('input[data-search]');
     const passed = page.locator('button.filter[data-filter-status="passed"]');
@@ -325,7 +327,7 @@ test('restores query, repeated hide and tag parameters and syncs controls', asyn
       '0 of 4 scenarios visible',
     );
     await expect(page.locator('#empty-results')).toBeVisible();
-    expect(new URL(page.url()).hash).toBe('#scenario-1-1');
+    expect(new URL(page.url()).hash).toBe('#feature-list');
 
     const hides = await page.evaluate(() =>
       new URL(location.href).searchParams.getAll('hide'),

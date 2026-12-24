@@ -234,6 +234,8 @@ async function urlParts(page: Page) {
       tag: url.searchParams.get('tag'),
       tags: url.searchParams.getAll('tag'),
       utm: url.searchParams.get('utm'),
+      utmSource: url.searchParams.get('utm_source'),
+      utmCampaign: url.searchParams.get('utm_campaign'),
       HIDE: url.searchParams.get('HIDE'),
       TAG: url.searchParams.get('TAG'),
       QUERY: url.searchParams.get('QUERY'),
@@ -308,6 +310,155 @@ async function expectTargetBelowTopbar(
       return bar && target ? target.y - (bar.y + bar.height) : -999;
     }, label)
     .toBeGreaterThanOrEqual(-1);
+}
+
+interface HistoryCounters {
+  push: number;
+  replace: number;
+}
+
+async function installHistoryCounters(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const counters = { push: 0, replace: 0 };
+    (
+      window as unknown as {
+        tolkiraHistoryCounters?: typeof counters;
+      }
+    ).tolkiraHistoryCounters = counters;
+    const pushState = history.pushState.bind(history);
+    const replaceState = history.replaceState.bind(history);
+    Object.defineProperty(history, 'pushState', {
+      configurable: true,
+      value: (data: unknown, unused: string, url?: string | URL | null) => {
+        counters.push += 1;
+        pushState(data, unused, url);
+      },
+    });
+    Object.defineProperty(history, 'replaceState', {
+      configurable: true,
+      value: (data: unknown, unused: string, url?: string | URL | null) => {
+        counters.replace += 1;
+        replaceState(data, unused, url);
+      },
+    });
+  });
+}
+
+async function historyCounters(page: Page): Promise<HistoryCounters> {
+  return page.evaluate(() => {
+    const counters = (
+      window as unknown as {
+        tolkiraHistoryCounters?: { push: number; replace: number };
+      }
+    ).tolkiraHistoryCounters;
+    return counters ?? { push: -1, replace: -1 };
+  });
+}
+
+async function expectClearedFilterUrl(
+  page: Page,
+  expected: {
+    hash: string;
+    utm?: string | null;
+    utmSource?: string | null;
+    utmCampaign?: string | null;
+    HIDE?: string | null;
+    TAG?: string | null;
+    QUERY?: string | null;
+  },
+): Promise<void> {
+  await expect
+    .poll(async () => {
+      const parts = await urlParts(page);
+      return {
+        query: parts.query,
+        queries: parts.queries,
+        hide: parts.hide,
+        tag: parts.tag,
+        tags: parts.tags,
+        change: parts.change,
+        hash: parts.hash,
+        utm: parts.utm,
+        utmSource: parts.utmSource,
+        utmCampaign: parts.utmCampaign,
+        HIDE: parts.HIDE,
+        TAG: parts.TAG,
+        QUERY: parts.QUERY,
+      };
+    })
+    .toEqual({
+      query: null,
+      queries: [],
+      hide: [],
+      tag: null,
+      tags: [],
+      change: null,
+      hash: expected.hash,
+      utm: expected.utm ?? null,
+      utmSource: expected.utmSource ?? null,
+      utmCampaign: expected.utmCampaign ?? null,
+      HIDE: expected.HIDE ?? null,
+      TAG: expected.TAG ?? null,
+      QUERY: expected.QUERY ?? null,
+    });
+}
+
+async function expectFilterControlsReset(page: Page): Promise<void> {
+  await expect(page.locator('input[data-search]')).toHaveValue('');
+  await expect(page.locator('select[data-tag-filter]')).toHaveValue('');
+  const change = page.locator('select[data-change-filter]');
+  if ((await change.count()) > 0) {
+    await expect(change).toHaveValue('all');
+  }
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [
+          ...document.querySelectorAll('button.filter[data-filter-status]'),
+        ].every((button) => button.getAttribute('aria-pressed') === 'true'),
+      ),
+    )
+    .toBe(true);
+  const preset = page.locator('button[data-filter-preset]');
+  if ((await preset.count()) > 0) {
+    await expect(preset).toHaveAttribute('aria-pressed', 'false');
+  }
+}
+
+async function expectScenarioRevealedAndFocused(
+  page: Page,
+  id: string,
+): Promise<void> {
+  const target = page.locator(`#${id}`);
+  await expect(target).toBeVisible();
+  await expect(target).toHaveJSProperty('hidden', false);
+  await expect(target).toHaveJSProperty('tagName', 'DETAILS');
+  await expect(target).toHaveJSProperty('open', true);
+  const ancestorsOpen = await target.evaluate((element) => {
+    let node: Element | null = element.parentElement;
+    while (node) {
+      if (node instanceof HTMLDetailsElement && !node.open) return false;
+      node = node.parentElement;
+    }
+    return true;
+  });
+  expect(ancestorsOpen, `ancestor details open for ${id}`).toBe(true);
+  await expect(target.locator('summary').first()).toBeFocused();
+}
+
+async function expectIncidentFocusedBelowTopbar(page: Page): Promise<void> {
+  const panel = page.locator('#incident');
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveJSProperty('hidden', false);
+  await expect(panel).toBeFocused();
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.id ?? ''))
+    .toBe('incident');
+  await expect(panel.locator('button[aria-expanded]').first()).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expectTargetBelowTopbar(page, '#incident', 'incident below topbar');
 }
 
 function pageOverflow(page: Page): Promise<number> {
@@ -632,57 +783,566 @@ test('keeps the incident panel hidden and unfocused for a filter-hidden #inciden
   expect(errors).toEqual([]);
 });
 
-test('keeps S24-hidden deep-link targets hidden and unfocused on fresh load', async ({
+test('reveals filter-hidden scenario deep-link targets on fresh load and focuses them', async ({
   page,
 }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   const deepOutput = report(deepReport).output;
   const openId = await scenarioIdByName(page, deepOutput, 'open failure');
   const closedId = await scenarioIdByName(page, deepOutput, 'closed passed');
+  const incidentRowId = await page
+    .locator('[data-scenario] a[href="#incident"]')
+    .first()
+    .evaluate(
+      (link) => link.closest('[data-scenario]')?.getAttribute('id') ?? '',
+    );
+  expect(incidentRowId).not.toBe('');
 
   await freshGoto(page, reportUrl(deepOutput, `?hide=failed#${openId}`));
-  let target = page.locator(`#${openId}`);
-  await expect(target).toBeHidden();
-  await expect(target.locator('summary').first()).not.toBeFocused();
-  expect(
-    await target.evaluate((element) =>
-      element.contains(document.activeElement),
-    ),
-  ).toBe(false);
-  let parts = await urlParts(page);
-  expect(parts.hide).toEqual(['failed']);
-  expect(parts.hash).toBe(`#${openId}`);
+  await expectClearedFilterUrl(page, { hash: `#${openId}` });
+  await expectScenarioRevealedAndFocused(page, openId);
 
   await freshGoto(
     page,
     reportUrl(deepOutput, `?query=no-such-match#${closedId}`),
   );
-  target = page.locator(`#${closedId}`);
-  await expect(target).toBeHidden();
-  await expect(target.locator('summary').first()).not.toBeFocused();
-  expect(
-    await target.evaluate((element) =>
-      element.contains(document.activeElement),
-    ),
-  ).toBe(false);
-  parts = await urlParts(page);
-  expect(parts.query).toBe('no-such-match');
-  expect(parts.hash).toBe(`#${closedId}`);
+  await expectClearedFilterUrl(page, { hash: `#${closedId}` });
+  await expectScenarioRevealedAndFocused(page, closedId);
 
   const baselineOutput = report(baselineReport).output;
   const staysId = await scenarioIdByName(page, baselineOutput, 'stays passed');
   await freshGoto(page, reportUrl(baselineOutput, `?change=fixed#${staysId}`));
-  target = page.locator(`#${staysId}`);
-  await expect(target).toBeHidden();
-  await expect(target).toHaveJSProperty('open', false);
-  await expect(target.locator('summary').first()).not.toBeFocused();
+  await expectClearedFilterUrl(page, { hash: `#${staysId}` });
+  await expectScenarioRevealedAndFocused(page, staysId);
+
+  await freshGoto(
+    page,
+    reportUrl(deepOutput, `?query=no-such-match#${incidentRowId}`),
+  );
+  await expectClearedFilterUrl(page, { hash: `#${incidentRowId}` });
+  const incidentRow = page.locator(`#${incidentRowId}`);
+  await expect(incidentRow).toBeVisible();
+  await expect(incidentRow).toHaveJSProperty('hidden', false);
+  await expect(incidentRow).toHaveJSProperty('tagName', 'DIV');
   expect(
-    await target.evaluate((element) =>
-      element.contains(document.activeElement),
+    await incidentRow.evaluate((element) =>
+      element.hasAttribute('data-scenario'),
     ),
+  ).toBe(true);
+  await expectIncidentFocusedBelowTopbar(page);
+  expect(errors).toEqual([]);
+});
+
+test('keeps non-scenario hidden targets such as #incident unfocused and never auto-clears their filters', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const deepOutput = report(deepReport).output;
+  const panel = page.locator('#incident');
+
+  await freshGoto(page, reportUrl(deepOutput, '?hide=failed#incident'));
+  await expect(panel).toBeHidden();
+  await expect(panel).toHaveJSProperty('hidden', true);
+  expect(await page.evaluate(() => document.activeElement?.id ?? '')).not.toBe(
+    'incident',
+  );
+  expect(
+    await page.evaluate(() => {
+      const active = document.activeElement;
+      return active instanceof Element && active.closest('#incident') !== null;
+    }),
   ).toBe(false);
+  await expect(page.locator('#tolkira-live')).toHaveText(
+    '15 of 17 scenarios visible',
+  );
+  let parts = await urlParts(page);
+  expect(parts.hide).toEqual(['failed']);
+  expect(parts.hash).toBe('#incident');
+
+  const baselineOutput = report(baselineReport).output;
+  await freshGoto(page, reportUrl(baselineOutput, '?change=fixed#incident'));
+  await expect(panel).toBeHidden();
+  await expect(panel).toHaveJSProperty('hidden', true);
+  expect(await page.evaluate(() => document.activeElement?.id ?? '')).not.toBe(
+    'incident',
+  );
   parts = await urlParts(page);
   expect(parts.change).toBe('fixed');
-  expect(parts.hash).toBe(`#${staysId}`);
+  expect(parts.hash).toBe('#incident');
+
+  await freshGoto(
+    page,
+    reportUrl(deepOutput, '?query=no-such-match#feature-1'),
+  );
+  const feature = page.locator('#feature-1');
+  await expect(feature).toBeHidden();
+  await expect(feature).toHaveJSProperty('hidden', true);
+  parts = await urlParts(page);
+  expect(parts.query).toBe('no-such-match');
+  expect(parts.hash).toBe('#feature-1');
+  expect(
+    await page.evaluate(() => {
+      const active = document.activeElement;
+      return (
+        active instanceof Element &&
+        active.closest('[data-scenario], #feature-1') !== null
+      );
+    }),
+  ).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('clears all four filter parameters and resets controls for a filter-hidden baseline deep link', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const output = report(baselineReport).output;
+  const fixedId = await scenarioIdByName(page, output, 'becomes fixed');
+  const staysId = await scenarioIdByName(page, output, 'stays passed');
+
+  for (const [url, id] of [
+    [
+      `?query=no-such-match&hide=passed&tag=@a&change=fixed#${fixedId}`,
+      fixedId,
+    ],
+    [`?query=stays&hide=passed&tag=@a&change=fixed#${staysId}`, staysId],
+    [`?tag=@a&change=fixed#${staysId}`, staysId],
+  ] as const) {
+    await freshGoto(page, reportUrl(output, url));
+    await expectClearedFilterUrl(page, { hash: `#${id}` });
+    await expectFilterControlsReset(page);
+    await expectScenarioRevealedAndFocused(page, id);
+    await expect(page.locator('#tolkira-live')).toHaveText(
+      '3 of 3 scenarios visible',
+    );
+  }
+  expect(errors).toEqual([]);
+});
+
+test('clears a failed-only preset and query filters for a hidden scenario deep link', async ({
+  page,
+}) => {
+  const output = report(tagReport).output;
+  const gammaId = await scenarioIdByName(page, output, 'gamma three');
+  await freshGoto(
+    page,
+    reportUrl(
+      output,
+      `?query=beta&hide=passed&hide=unexecuted&tag=@a#${gammaId}`,
+    ),
+  );
+  await expectClearedFilterUrl(page, { hash: `#${gammaId}` });
+  await expectFilterControlsReset(page);
+  await expectScenarioRevealedAndFocused(page, gammaId);
+  await expect(page.locator('#tolkira-live')).toHaveText(
+    '4 of 4 scenarios visible',
+  );
+});
+
+test('keeps a cleared conflict URL across reload and clears a later hashchange conflict', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const output = report(baselineReport).output;
+  const fixedId = await scenarioIdByName(page, output, 'becomes fixed');
+  const staysId = await scenarioIdByName(page, output, 'stays passed');
+
+  await freshGoto(
+    page,
+    reportUrl(
+      output,
+      `?query=no-such-match&hide=passed&tag=@a&change=fixed&utm_source=ci&HIDE=foo#${fixedId}`,
+    ),
+  );
+  await expectClearedFilterUrl(page, {
+    hash: `#${fixedId}`,
+    utmSource: 'ci',
+    HIDE: 'foo',
+  });
+  await expectFilterControlsReset(page);
+  await expectScenarioRevealedAndFocused(page, fixedId);
+
+  await page.reload();
+  await expectClearedFilterUrl(page, {
+    hash: `#${fixedId}`,
+    utmSource: 'ci',
+    HIDE: 'foo',
+  });
+  await expectScenarioRevealedAndFocused(page, fixedId);
+
+  await page.locator('input[data-search]').fill('no-such-match');
+  await page.locator('button.filter[data-filter-status="passed"]').click();
+  await page.locator('select[data-tag-filter]').selectOption('@a');
+  await page.locator('select[data-change-filter]').selectOption('fixed');
+  await expect(page.locator(`#${staysId}`)).toBeHidden();
+  await page.evaluate((id) => {
+    location.hash = `#${id}`;
+  }, staysId);
+  await expectClearedFilterUrl(page, {
+    hash: `#${staysId}`,
+    utmSource: 'ci',
+    HIDE: 'foo',
+  });
+  await expectFilterControlsReset(page);
+  await expectScenarioRevealedAndFocused(page, staysId);
+  expect(errors).toEqual([]);
+});
+
+test('hashchange clears lowercase filters while preserving unrelated and case-variant parameters', async ({
+  page,
+}) => {
+  await installHistoryCounters(page);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const output = report(baselineReport).output;
+  const fixedId = await scenarioIdByName(page, output, 'becomes fixed');
+  await freshGoto(
+    page,
+    reportUrl(
+      output,
+      '?query=nomatch&change=fixed&tag=@a&hide=passed&utm_source=ci&utm_campaign=ci&HIDE=foo&TAG=@other&QUERY=beta',
+    ),
+  );
+  await expect(page.locator('input[data-search]')).toHaveValue('nomatch');
+  await expect(page.locator('select[data-change-filter]')).toHaveValue('fixed');
+  const before = await historyCounters(page);
+  expect(before.push).toBe(0);
+
+  await page.evaluate((id) => {
+    location.hash = `#${id}`;
+  }, fixedId);
+  await expectClearedFilterUrl(page, {
+    hash: `#${fixedId}`,
+    utmSource: 'ci',
+    utmCampaign: 'ci',
+    HIDE: 'foo',
+    TAG: '@other',
+    QUERY: 'beta',
+  });
+  await expectFilterControlsReset(page);
+  await expectScenarioRevealedAndFocused(page, fixedId);
+  const after = await historyCounters(page);
+  expect(after.push).toBe(0);
+  expect(after.replace - before.replace).toBeGreaterThanOrEqual(1);
+  expect(after.replace - before.replace).toBeLessThanOrEqual(2);
+  expect(errors).toEqual([]);
+});
+
+test('clicking a triage scenario link reveals a filter-hidden scenario row and clears filters', async ({
+  page,
+}) => {
+  await installHistoryCounters(page);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const output = report(deepReport).output;
+  const openId = await scenarioIdByName(page, output, 'open failure');
+  await freshGoto(
+    page,
+    reportUrl(
+      output,
+      '?query=nomatch&hide=passed&tag=@a&utm_source=ci&HIDE=foo',
+    ),
+  );
+  await expect(page.locator('input[data-search]')).toHaveValue('nomatch');
+  await expect(page.locator(`#${openId}`)).toBeHidden();
+  const link = page.locator(`[data-triage] a[href="#${openId}"]`);
+  await expect(link).toHaveCount(1);
+  const before = await historyCounters(page);
+  await link.evaluate((anchor) => {
+    if (anchor instanceof HTMLElement) anchor.click();
+  });
+  await expectClearedFilterUrl(page, {
+    hash: `#${openId}`,
+    utmSource: 'ci',
+    HIDE: 'foo',
+  });
+  await expectFilterControlsReset(page);
+  await expectScenarioRevealedAndFocused(page, openId);
+  const after = await historyCounters(page);
+  expect(after.push).toBe(before.push);
+  expect(after.push).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('browser back to a scenario hash hidden by active filters clears filters and reveals the target', async ({
+  page,
+}) => {
+  await installHistoryCounters(page);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const output = report(baselineReport).output;
+  const fixedId = await scenarioIdByName(page, output, 'becomes fixed');
+  await freshGoto(
+    page,
+    reportUrl(output, `?utm_source=ci&HIDE=foo#${fixedId}`),
+  );
+  const target = page.locator(`#${fixedId}`);
+  await expect(target).toBeVisible();
+  await expect(target.locator('summary').first()).toBeFocused();
+
+  await page.locator('input[data-search]').fill('no-such-match');
+  await page.locator('button.filter[data-filter-status="passed"]').click();
+  await page.locator('select[data-tag-filter]').selectOption('@a');
+  await page.locator('select[data-change-filter]').selectOption('fixed');
+  await expect(target).toBeHidden();
+  await expect
+    .poll(async () => {
+      const parts = await urlParts(page);
+      return {
+        query: parts.query,
+        hide: parts.hide,
+        tag: parts.tag,
+        change: parts.change,
+        hash: parts.hash,
+      };
+    })
+    .toEqual({
+      query: 'no-such-match',
+      hide: ['passed'],
+      tag: '@a',
+      change: 'fixed',
+      hash: `#${fixedId}`,
+    });
+
+  await page.evaluate(() => {
+    location.hash = '#feature-list';
+  });
+  await expect
+    .poll(() => page.evaluate(() => location.hash))
+    .toBe('#feature-list');
+  await expect(target).toBeHidden();
+
+  const historyBefore = await page.evaluate(() => history.length);
+  await page.goBack();
+  await expectClearedFilterUrl(page, {
+    hash: `#${fixedId}`,
+    utmSource: 'ci',
+    HIDE: 'foo',
+  });
+  await expectFilterControlsReset(page);
+  await expectScenarioRevealedAndFocused(page, fixedId);
+  expect(await page.evaluate(() => history.length)).toBe(historyBefore);
+  expect((await historyCounters(page)).push).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('keeps active filters when a scenario hash target is already visible', async ({
+  page,
+}) => {
+  const output = report(baselineReport).output;
+  const fixedId = await scenarioIdByName(page, output, 'becomes fixed');
+  await freshGoto(
+    page,
+    reportUrl(
+      output,
+      `?query=becomes&hide=failed&tag=@a&change=fixed#${fixedId}`,
+    ),
+  );
+  const target = page.locator(`#${fixedId}`);
+  await expect(target).toBeVisible();
+  await expect(target).toHaveJSProperty('hidden', false);
+  await expect(target).toHaveJSProperty('open', true);
+  await expect(target.locator('summary').first()).toBeFocused();
+  await expect(page.locator('input[data-search]')).toHaveValue('becomes');
+  await expect(page.locator('select[data-tag-filter]')).toHaveValue('@a');
+  await expect(page.locator('select[data-change-filter]')).toHaveValue('fixed');
+  await expect(
+    page.locator('button.filter[data-filter-status="passed"]'),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.locator('button.filter[data-filter-status="failed"]'),
+  ).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#tolkira-live')).toHaveText(
+    '1 of 3 scenarios visible',
+  );
+  const parts = await urlParts(page);
+  expect(parts.query).toBe('becomes');
+  expect(parts.hide).toEqual(['failed']);
+  expect(parts.tag).toBe('@a');
+  expect(parts.change).toBe('fixed');
+  expect(parts.hash).toBe(`#${fixedId}`);
+});
+
+test('never clears filters or writes history for missing, non-scenario, malformed or empty hashes', async ({
+  page,
+}) => {
+  await installHistoryCounters(page);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const output = report(baselineReport).output;
+  const base =
+    '?query=no-such-match&hide=passed&tag=@a&change=fixed&utm_source=ci&HIDE=foo';
+  const cases = [
+    { name: 'missing hash', fragment: '', expectedHash: '' },
+    { name: 'empty fragment', fragment: '#', expectedHash: '' },
+    {
+      name: 'missing scenario id',
+      fragment: '#scenario-99-99',
+      expectedHash: '#scenario-99-99',
+    },
+    {
+      name: 'non-scenario anchor',
+      fragment: '#nonexistent-anchor-xyz',
+      expectedHash: '#nonexistent-anchor-xyz',
+    },
+    {
+      name: 'malformed percent hash',
+      fragment: '#scenario-%E0%A4%A',
+      expectedHash: '#scenario-%E0%A4%A',
+    },
+  ];
+  for (const testCase of cases) {
+    await freshGoto(page, reportUrl(output, `${base}${testCase.fragment}`));
+    await expect
+      .poll(() => page.evaluate(() => location.hash), testCase.name)
+      .toBe(testCase.expectedHash);
+    await expect(page.locator('input[data-search]')).toHaveValue(
+      'no-such-match',
+    );
+    await expect(page.locator('select[data-tag-filter]')).toHaveValue('@a');
+    await expect(page.locator('select[data-change-filter]')).toHaveValue(
+      'fixed',
+    );
+    await expect(
+      page.locator('button.filter[data-filter-status="passed"]'),
+    ).toHaveAttribute('aria-pressed', 'false');
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          setTimeout(resolve, 0);
+        }),
+    );
+    const before = await historyCounters(page);
+    const historyBefore = await page.evaluate(() => history.length);
+    expect(before.push, testCase.name).toBe(0);
+    expect(before.replace, testCase.name).toBeGreaterThanOrEqual(1);
+    await page.evaluate(() => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          setTimeout(resolve, 0);
+        }),
+    );
+    const after = await historyCounters(page);
+    expect(after.replace, testCase.name).toBe(before.replace);
+    expect(after.push, testCase.name).toBe(0);
+    expect(await page.evaluate(() => history.length), testCase.name).toBe(
+      historyBefore,
+    );
+    const parts = await urlParts(page);
+    expect(parts.query, testCase.name).toBe('no-such-match');
+    expect(parts.hide, testCase.name).toEqual(['passed']);
+    expect(parts.tag, testCase.name).toBe('@a');
+    expect(parts.change, testCase.name).toBe('fixed');
+    expect(parts.utmSource, testCase.name).toBe('ci');
+    expect(parts.HIDE, testCase.name).toBe('foo');
+    expect(parts.hash, testCase.name).toBe(testCase.expectedHash);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('performs zero additional replaceState writes on repeated hashchange for an already-visible target', async ({
+  page,
+}) => {
+  await installHistoryCounters(page);
+  const output = report(deepReport).output;
+  const closedId = await scenarioIdByName(page, output, 'closed passed');
+  await freshGoto(page, reportUrl(output, `#${closedId}`));
+  const target = page.locator(`#${closedId}`);
+  await expect(target).toBeVisible();
+  await expect(target).toHaveJSProperty('open', true);
+  await expect(target.locator('summary').first()).toBeFocused();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 0);
+      }),
+  );
+  const before = await historyCounters(page);
+  const historyBefore = await page.evaluate(() => history.length);
+  expect(before.push).toBe(0);
+  await page.evaluate(() => {
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 0);
+      }),
+  );
+  const after = await historyCounters(page);
+  expect(after.push).toBe(before.push);
+  expect(after.replace).toBe(before.replace);
+  expect(await page.evaluate(() => history.length)).toBe(historyBefore);
+  await expect(target.locator('summary').first()).toBeFocused();
+});
+
+test('renders hostile scenario content escaped and inert when a filter-hidden deep link reveals it', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const hostileName =
+    'hostile <script>window.__xss=1</script> <img src="https://evil.invalid/x">';
+  const run = legacyRun([
+    {
+      name: 'Hostile feature',
+      uri: 'features/hostile.feature',
+      scenarios: [
+        { name: 'lead failure', status: 'failed', tags: ['@a'] },
+        { name: hostileName, status: 'failed', tags: ['@a'] },
+        { name: 'safe passed', status: 'passed', tags: ['@a'] },
+      ],
+    },
+  ]);
+  const input = await writeInput(
+    'hostile.json',
+    run,
+    'tolkira-s26-hostile-input-',
+  );
+  const hostileReport = await writeReport(
+    [input.file],
+    'Hostile',
+    'tolkira-s26-hostile-',
+  );
+  try {
+    const output = hostileReport.output;
+    await page.goto('about:blank');
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      const requestUrl = request.url();
+      if (!requestUrl.startsWith('file:') && !requestUrl.startsWith('data:')) {
+        requests.push(requestUrl);
+      }
+    });
+    await page.goto(reportUrl(output, '?query=no-such-match#scenario-1-2'));
+    await expectClearedFilterUrl(page, { hash: '#scenario-1-2' });
+    await expectScenarioRevealedAndFocused(page, 'scenario-1-2');
+    const target = page.locator('#scenario-1-2');
+    await expect(target).toContainText('<script>window.__xss=1</script>');
+    await expect(target).toContainText('<img src="https://evil.invalid/x">');
+    expect(
+      await page.evaluate(() =>
+        Object.getOwnPropertyNames(window).includes('__xss'),
+      ),
+    ).toBe(false);
+    expect(await page.locator('[data-scenario] script').count()).toBe(0);
+    expect(await page.locator('[data-scenario] img').count()).toBe(0);
+    expect(await page.locator('img[src*="evil.invalid"]').count()).toBe(0);
+    expect(requests).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {
+    await removeReport(hostileReport.dir);
+    await removeReport(input.dir);
+  }
 });
 
 test('removes empty and invalid recognized filter parameters on load and preserves other state', async ({
@@ -717,8 +1377,9 @@ test('canonicalizes valid filter URL state and collapses duplicates across reloa
 }) => {
   const output = report(tagReport).output;
   const url =
-    '?hide=passed&hide=unknown&hide=passed&tag=@a&tag=@b&query=%20alpha%20&query=beta&utm=mail&TAG=@b&QUERY=beta#scenario-1-1';
+    '?hide=passed&hide=unknown&hide=passed&tag=@a&tag=@b&query=%20alpha%20&query=beta&utm=mail&TAG=@b&QUERY=beta#feature-list';
   await freshGoto(page, reportUrl(output, url));
+  await expect(page.locator('#feature-list')).toHaveCount(1);
   const check = async () => {
     const parts = await urlParts(page);
     expect(parts.hide).toEqual(['passed']);
@@ -729,7 +1390,7 @@ test('canonicalizes valid filter URL state and collapses duplicates across reloa
     expect(parts.utm).toBe('mail');
     expect(parts.TAG).toBe('@b');
     expect(parts.QUERY).toBe('beta');
-    expect(parts.hash).toBe('#scenario-1-1');
+    expect(parts.hash).toBe('#feature-list');
   };
 
   await check();
