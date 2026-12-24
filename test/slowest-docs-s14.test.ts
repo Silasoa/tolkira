@@ -84,7 +84,10 @@ describe('S14 slowest documentation and help', () => {
     expect(docs.i18n).toContain('Slowest scenarios');
     expect(docs.i18n).toContain('Langsamste Szenarien');
     expect(docs.i18n).toContain('Top {count} by scenario duration.');
-    expect(docs.i18n).toContain('Die {count} langsamsten nach Szenariodauer.');
+    expect(docs.i18n).toContain(
+      '{count, plural, one {Das # langsamste Szenario nach Szenariodauer.} other {Die # langsamsten nach Szenariodauer.}}',
+    );
+    expect(docs.i18n).toContain('Das # langsamste');
   });
 
   it('documents the server-rendered slowest panel in ARCHITECTURE.md', () => {

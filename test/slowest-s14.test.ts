@@ -633,6 +633,37 @@ describe('S14 slowest panel rendering', () => {
     );
   });
 
+  it('renders the German singular slowest note when --slowest 1 caps a multi-scenario run', async () => {
+    const germanOne = await renderReport(
+      slowestFixture,
+      withSlowest({ title: 'Eins', locale: 'de' }, 1),
+    );
+    const capped = panelSection(germanOne, 'Langsamste Szenarien');
+    expect(capped).toContain('Das 1 langsamste Szenario nach Szenariodauer.');
+    expect(capped).not.toContain('Die 1 langsamsten');
+
+    const englishOne = await renderReport(
+      slowestFixture,
+      withSlowest({ title: 'One' }, 1),
+    );
+    expect(panelSection(englishOne)).toContain('Top 1 by scenario duration.');
+  });
+
+  it('renders the German singular slowest note when --slowest 5 shows one executed scenario', async () => {
+    const germanSingleExecuted = await renderReport(
+      legacyFixture('minimal.json'),
+      withSlowest({ title: 'Eins', locale: 'de' }, 5),
+    );
+    const cappedSingle = panelSection(
+      germanSingleExecuted,
+      'Langsamste Szenarien',
+    );
+    expect(cappedSingle).toContain(
+      'Das 1 langsamste Szenario nach Szenariodauer.',
+    );
+    expect(cappedSingle).not.toContain('Die 1 langsamsten');
+  });
+
   it('escapes hostile names inertly, strips bidi marks and renders them as text', async () => {
     const html = await renderReport(
       slowestFixture,
@@ -740,7 +771,7 @@ describe('S14 slowest catalog copy', () => {
       'report.slowestHeading': ['Slowest scenarios', 'Langsamste Szenarien'],
       'report.slowestNote': [
         'Top {count} by scenario duration.',
-        'Die {count} langsamsten nach Szenariodauer.',
+        '{count, plural, one {Das # langsamste Szenario nach Szenariodauer.} other {Die # langsamsten nach Szenariodauer.}}',
       ],
       'report.slowestList': ['Slowest scenarios', 'Langsamste Szenarien'],
     };
@@ -754,7 +785,9 @@ describe('S14 slowest catalog copy', () => {
       expect(de[key], `de: ${key}`).toBe(german);
     }
     expect(en['report.slowestNote']?.message).toContain('{count}');
-    expect(de['report.slowestNote']).toContain('{count}');
+    expect(de['report.slowestNote']).toContain(
+      '{count, plural, one {Das # langsamste Szenario nach Szenariodauer.} other {Die # langsamsten nach Szenariodauer.}}',
+    );
     expect(Object.keys(en)).toEqual(Object.keys(en).sort());
     expect(Object.keys(de)).toEqual(Object.keys(de).sort());
     expect(Object.keys(de)).toEqual(Object.keys(en));
