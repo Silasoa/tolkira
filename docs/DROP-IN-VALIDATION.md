@@ -1797,3 +1797,57 @@ packed CLI/API reproduced byte-identical HTML and summaries on all five pinned
 host rows and installed `dist/` has 78 files with no `.map`; `package:check`
 green (publint/attw). Limitations as above; evidence in
 [`s28-evidence.md`](../openspec/changes/ci-gate-agent-model/s28-evidence.md).
+
+**0.9.1 dependency slice (2026-12-24, commit 03a448b).** Slice C of
+`report-ux-091-patch` changes dependency pins, the optional PDF peer guidance
+text and Dependabot policy; no input-adapter logic, report markup, CSS or
+client script changed in this slice. The control is the direct parent commit
+`90aa185`, built from its own lockfile in a detached temporary worktree
+(`npm ci`, `npm run build`): Playwright 1.65.1 and fast-xml-parser 5.12.1 with
+fast-check 4.11.1. Slice C uses Playwright 1.66.1, fast-xml-parser 5.12.2 and
+dev-only fast-check 5.0.1. Built `dist/cli.js` and `dist/index.js` differ from
+the parent only in the `INSTALL_GUIDANCE` string (`playwright-core@^1.65.0` ->
+`playwright-core@^1.66.0`, same byte length). Host: Windows 11 Pro 10.0.26300,
+Node v26.15.1, npm 12.2.3, Playwright 1.66.1 / Chromium 161.0.8219.4.
+
+Prerequisite and reuse disclosure: Docker CLI 29.10.2 is installed but the
+Docker Desktop daemon is not running (`npipe` unavailable) and `mvn` is not on
+PATH (Java Eclipse Adoptium JRE 25.0.5 is present). The pinned PetClinic host
+Java suite was therefore not re-executed through Docker/Maven. The pinned
+`spring-projects/spring-petclinic` `500158f732419217507c7656904b8e6aa1bcc0d6`
+Surefire `TEST-*.xml` corpus already on disk from the prior pinned host run
+(18 XML files / 940,097 B; zero-test `PostgresIntegrationTests` XML present)
+was reused unchanged for an isolated dependency control comparison. The
+Slice C gate already ran the full Playwright 1.66.1 browser suite locally
+(850 passed / 20 skipped on Chromium, Firefox and WebKit); the rows below add
+the targeted Chromium report and optional PDF peer checks. Host outputs,
+scripts and screenshots live only in `%TEMP%\tolkira-091-slicec-*` and are not
+committed.
+
+| Row | Host pin | Result |
+| --- | --- | --- |
+| 4 — JUnit XML (`fast-xml-parser` 5.12.1 -> 5.12.2 control) | Spring PetClinic `500158f732419217507c7656904b8e6aa1bcc0d6`, reused Surefire directory (18 XMLs, 940,097 B) | **Pass.** Parent `90aa185` and Slice C `03a448b` on the same directory both exit 0 with empty stderr/warnings, 20 features / 79 scenarios (77 passed, 2 skipped) / 79 step rows and 28 attachments / 67,797 B; the zero-test Postgres XML renders no feature and appears in neither HTML nor JSON. `--json` summary 44,086 B, SHA-256 `8088f8b49549d120efe6a0f670eabea78c5f38836604fbc36c4e14dad6fa3c1e`; default HTML 285,937 B, SHA-256 `1e9a178c1ad6a0226115f320e2143dbe6e63c0f04cf7393e107d0749a4035a90`. Both are byte-identical between parent and Slice C. |
+| Optional PDF peer (`playwright-core@1.66.1`) | Temp host with `npm i -D playwright-core@1.66.1` and `npx playwright-core install chromium-headless-shell`; fixture `test/fixtures/legacy/screenshot.json` | **Pass.** Built Slice C `dist/cli.js` run from the host cwd exited 0 and wrote a valid `%PDF-1.4` file (138,157 B). An isolated copy of `dist/` with no `node_modules` run from the same host cwd also wrote 138,157 B through the cwd `playwright-core` fallback. The same isolated copy run from a directory tree without `playwright-core` exited 1, wrote no PDF, and named `In your project: npm i -D playwright-core@^1.66.0` plus the full install guidance on stderr. |
+| Baseline/filter report sanity on Playwright 1.66.1 Chromium | Row 2 `@cucumber/cucumber@13.3.0` artifact `test/fixtures/legacy/cucumber-js-13.3.0.json` as current run against `cucumber-js-7.3.2.json` summary (1,478 B) as baseline | **Pass.** Parent and Slice C baseline reports are byte-identical: summary 1,811 B, SHA-256 `5acadacfb7b30b15b64b8b382bf1f69e976cc68d6b39293acb9885134e3c1a5d`, HTML 84,251 B, SHA-256 `2ea4331b08193b89a4f86e26e8caa18c9ee921aa5b87b0ea2f59fc6761842d04`; counts 1 feature / 2 scenarios (1 passed, 1 failed), baseline 1 still failing / 1 other. Chromium 161.0.8219.4 (Playwright 1.66.1) headless at 1440x900, 390x844 and 320x844: Baseline `<select data-change-filter>` options `all`/`new-failure`/`fixed`/`changed`; selecting `new-failure` hid `#incident` (the still-failing row does not match) with 0 visible scenario rows, selecting `all` restored both rows and `#incident`; 0 page errors, 0 console errors, 0 non-file requests; `scrollWidth` 1425 <= 1440, 375 <= 390 and 305 <= 320 (no horizontal overflow). |
+
+Package and SBOM: `npm run package:check` passed (97 tarball entries, 0 `.map`,
+publint --strict and attw green); the Slice C tree packs locally to 417,960 B
+(SHA-256 `c532b4caa3ad913731d3407453002a5248332026cb3a5c55ae7e018b7d1aede1`).
+`npm sbom --sbom-format cyclonedx --omit=dev --package-lock-only` (output in
+`%TEMP%\tolkira-091-sbom.cdx.json`, CycloneDX 1.5) lists 16 components:
+direct `@cucumber/messages@35.0.0`, `fast-xml-parser@5.12.2`,
+`markdown-it@15.2.1`; transitive `@nodable/entities@3.1.0`, `anynum@1.0.1`,
+`argparse@3.0.4`, `entities@8.1.0`, `fast-xml-builder@1.3.4`,
+`is-unsafe@2.0.4`, `linkify-it@6.1.2`, `mdurl@2.1.0`,
+`path-expression-matcher@1.6.2`, `punycode.js@2.3.1`, `strnum@2.5.1`,
+`uc.micro@3.0.0`, `xml-naming@0.3.1`. There are 0 dev components
+(`fast-check`, `playwright-core` absent); `git diff --exit-code package-lock.json`
+and `THIRD-PARTY-NOTICES.md` stayed clean. As an extra default-report control,
+`test/fixtures/legacy/happy.json` HTML (96,422 B, SHA-256
+`d3a15cebc5ddc069224d4d4f5a433d9dfcfeb7ec32638d27ed5c5327561fcb00`) and summary
+(8,041 B, SHA-256
+`d531c4067defb313f93f25cf4c22081324138f72a603ceed23e746d3c77c1a62`) are also
+byte-identical. Limits: host Java suite not re-executed via Docker/Maven (daemon
+stopped, Maven absent), pinned Surefire corpus reused; PDF and browser checks
+are targeted Playwright 1.66.1 Chromium smoke runs, not a packed-tarball host
+matrix; the next release still reruns the full five-row matrix.
