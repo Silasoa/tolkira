@@ -4166,3 +4166,112 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   suppression without changing any Red assertion; npm 12.2.3 and 10.8.2 packs
   both 884,259 B / SHA-256 `d03c7f02fe8316229dd3f382acfec11c4b7f0526b7d15cfec676d1cae0618503`
   (100 entries). Post-push CI and CodeQL #102 closure verified by coordinator.
+
+- [ ] 29.6 TDD-Red: write failing acceptance/edge tests from the approved
+  source-map tarball exclusion contract (ADDED `Publish runtime bundles and
+  declarations without source maps`; MODIFIED `Keep the tarball set, bin and
+  exports unchanged`, `Prove build parity with tests and budgets`; updated
+  parser-property/gallery entry counts). Maintainer scope approval already
+  given 2026-12-24 via explicit card answers `slim-tarball-timing` ("In 0.9.0
+  entfernen") and `maps-debug-asset` ("einfach weglassen"); the focused PIR/DXR
+  on this 29.6/29.7 addition runs before TDD-Red and the coordinator records
+  PASS in these task notes before 29.6 starts. Write no production code, config
+  or docs. Red tests:
+  - `test/package-manifest.test.ts` (or existing package-check unit tests):
+    add a direct `verifyPackList` unit test rejecting packed `.map` entries
+    (`package/dist/cli.js.map`, `dist/index.js.map`,
+    `dist/compat/cucumber-html-reporter.js.map`) with an explicit error naming
+    the path while accepting the 97-entry/78-`dist` list; pin real
+    `package.json` `files` leading positive globs `dist/**/*.js`,
+    `dist/**/*.cjs`, `dist/**/*.d.ts`, `dist/**/*.d.cts` with no `dist` entry
+    and no `.map` pattern.
+  - `test/build-parity.test.ts:185,187` `tarballEntries` length 100 -> 97;
+    update the packed `dist/` comparison (lines 189-190) to
+    `fixture.distEntries.filter((file) => !file.endsWith('.map'))` (78
+    entries) while `distEntries` stays 81 and the non-`dist/` count 19 stays;
+    keep `EXPECTED_JS_BUNDLES`, `EXPECTED_SOURCE_MAPS`, 74 declarations/hashes/
+    manifest, bundle sizes/ceilings and report hash pins unchanged.
+  - `test/compat-cjs.test.ts:350-370`: `toHaveLength(100)` -> 97 and packed
+    `dist/` count 81 -> 78; compare `files` to sorted
+    `parityFixture.tarballEntries`, assert the 4 compat/index entry files stay
+    packed and no `.map` is present; read lines 350-370 so the compat packed
+    smoke stays intact.
+  - `test/display-uri-hardening-s9.test.ts:1928`: `toHaveLength(100)` -> 97;
+    keep manifest prefix `/^bb66aef7/`, display-path `/^24047463/`, report
+    `/^79bfda0b/` and ceiling pins unchanged.
+  - Grep all tests for `files`/`tarballEntries`/packed `100`/`81` occurrences
+    (`test/package-pdf.test.ts` and `test/tooling-config.test.ts` checked: no
+    packed-count pins) so no assertion is missed; local `dist` source-map and
+    `sourceMappingURL` tests (`test/build-parity.test.ts:263-375`, etc.) stay
+    unchanged.
+  - Red must fail on the current tree (packed set still 100 with 3 maps,
+    `files` starts `dist`, `verifyPackList` accepts maps) without weakening
+    tests; record failing tests/counts in `red-run-s28-tarball.md` and
+    `s28-evidence.md`; run `npm run hygiene`; commit Red tests locally only
+    (no push).
+
+- [ ] 29.7 Implementer: make 29.6 Red green without deleting, skipping or
+  weakening any Red assertion (add missing tests only); pure packaging change
+  with zero runtime/report/declaration byte delta. Required:
+  - `package.json`: replace `"dist"` in `files` with the four positive globs
+    `"dist/**/*.js"`, `"dist/**/*.cjs"`, `"dist/**/*.d.ts"`,
+    `"dist/**/*.d.cts"` keeping the other 18 listed root/docs entries; no
+    package-lock edit expected (verify); keep `bin`/`exports`/`types`,
+    dependencies and version unchanged.
+  - `scripts/update-build-parity.mjs`: drop the `listedFiles`/`statSync`
+    validation of `files` entries and compute `tarballEntries` from actual
+    packed output (`npm pack --dry-run --json --ignore-scripts` with a temp
+    `--pack-destination` directory, normalize npm 10 array/npm 12 object via
+    `Object.values`, extract `files[].path`, strip an optional `package/`
+    prefix, sort/dedupe with `compareStrings`, confirm `package.json` is
+    included, fail clearly on pack failure/empty list/missing `package.json`);
+    handle npm invocation like `package-check.mjs` (`npm_execpath` or require
+    running through npm); `distEntries` still lists all 81 `dist/` files
+    including the 3 maps; log 97 tarball entries.
+  - `scripts/package-check.mjs`: add an explicit `verifyPackList` guard
+    rejecting any packed `.map` path with a clear error naming the path; keep
+    positive-glob classification (`path.matchesGlob`), required root/docs/entry
+    files, forbidden prefixes and `publint --strict`/`attw`;
+    `npm run package:check` must pass on 97 entries.
+  - Re-run `npm run build` and refresh `test/fixtures/build/parity.json` via
+    `npm run parity:update` only for `tarballEntries` (100 -> 97, removing the
+    3 map paths; review diff: `distEntries` 81, 74 declarations/hashes,
+    `declarationManifest.sha256` `bb66aef7…`, public declaration hashes,
+    bundles `495,084`/`421,271` and compat `18,696`/`300`, report `79bfda0b…`
+    stay byte-identical; revert any unintended diff).
+  - `docs/CHANGELOG.md` `[0.9.0]`: add a Changed bullet and concise Security
+    note that the published npm tarball omits dev-only `dist/*.map` source
+    maps (97 entries vs 100; ~416.6 kB vs 884,259 B, ~43% smaller than 0.8.0's
+    736,314 B), local `npm run build` still emits the 3 maps and
+    `//# sourceMappingURL=...` comments, and no separate GitHub Release
+    source-map debug zip is published.
+  - `docs/BACKLOG.md`: record the 2026-12-24 maintainer decision and rationale
+    in the maintained S28/B-088 baseline notes (maps not needed by users or
+    agents in the package; sources are public on GitHub; local build still
+    emits them; no separate Release debug zip; 100 -> 97 entries, ~416.6 kB;
+    cards `slim-tarball-timing` "In 0.9.0 entfernen" and `maps-debug-asset`
+    "einfach weglassen") while keeping dated old 100-entry snapshots
+    historical.
+  - Living docs: grep `docs/AGENT-INTERFACE.md`, `docs/ARCHITECTURE.md` and
+    `SECURITY.md` for current `100`/packed-entry claims (currently none;
+    verify) and update only non-historical current-pack claims to 97 entries
+    without source maps; leave dated historical host-evidence blocks in
+    `docs/DROP-IN-VALIDATION.md`, `docs/BACKLOG.md` and `docs/CHANGELOG.md`
+    historical (optionally append a dated 29.7 current-candidate note to the
+    S28 DROP-IN entry).
+  - Verification: `npm run build`, `npm run package:check` (97 entries, no
+    `.map`, publint/attw pass), full `npm run check`, `npm run hygiene`,
+    `npx openspec validate ci-gate-agent-model --strict`; run full
+    `npm run test:e2e` or record a documented scope check plus
+    `package:check` (pure packaging change: runtime `dist` bytes byte-identical
+    to S28/S20-C, no report/CSS/client change); packed host rows 1–5 smoke on
+    a tarball packed with release npm 12.2.3 (and plain host npm 10.8.2 for
+    bytes) confirming no `.map` and byte-identical HTML/summaries to
+    S20-C/S28 (pinned host inputs reused; host suites/Maven/Docker not
+    re-invoked unless run, state limitations); record exact tarball
+    bytes/entries/SHA-256 for npm 12.2.3 and host npm 10.8.2, gate numbers,
+    package check, host-row results and review status in `s28-evidence.md`.
+  - Reviews: coordinator arranges blind SCR, CR, DAR and PCA reviews before
+    push (a failing review spawns a separate fixer, then re-run gate/affected
+    reviews; no finding dropped silently); implementer commits locally only
+    and workers never push or run `gh`; coordinator records PASS and pushes.

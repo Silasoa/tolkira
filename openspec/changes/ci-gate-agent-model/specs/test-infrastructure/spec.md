@@ -37,12 +37,11 @@ SHALL NOT be deleted, skipped or weakened.
 ### Requirement: Preserve default outputs for parser property tests
 
 Property tests SHALL NOT change default output bytes, fixtures or bundles on
-the no-bug path; on that path the packed tarball SHALL keep 100 entries with
-only `package.json` metadata changed. Real parser bugs discovered SHALL be
-fixed in the same or next cycle with a narrowed deterministic regression;
-where a fix changes parser outputs or bundles, affected tests/outputs SHALL be
-explicitly re-pinned and any affected input-adapter host rows documented or an
-approved exception recorded.
+the no-bug path; on that path the packed tarball SHALL keep 97 entries (no
+source maps) with only `package.json` metadata changed. Real parser bugs SHALL
+be fixed in the same or next cycle with a narrowed deterministic regression;
+output/bundle changes SHALL re-pin affected tests and document affected
+input-adapter host rows or an approved exception.
 
 #### Scenario: No product/runtime change for valid inputs
 
@@ -151,7 +150,7 @@ The repository SHALL provide `scripts/visual-gallery.mjs`, its strict TypeScript
 #### Scenario: No product or gate change
 
 - **WHEN** the script, npm entry and tests land
-- **THEN** no dependency, runtime, dist bundle or report bytes change and packed entries stay 100
+- **THEN** no dependency, runtime, dist bundle or report bytes change and packed entries stay 97 (no source maps)
 - **AND** `npm run check`, `npm test`, `npm run test:e2e` and CI do not invoke the gallery or launch its browser
 
 ### Requirement: Capture a deterministic visual fixture matrix
@@ -239,3 +238,75 @@ Unit tests SHALL render deeply nested `![`/`[` descriptions (at least 10,000 nes
 
 - **WHEN** the S28 spec is reviewed by the maintainer
 - **THEN** approval explicitly covers the `markdown-it` patch range change `^15.2.0` -> `^15.2.1` and the Dependabot `ignore` version rules `>=1.66.0 <2.0.0` for `playwright` and `@playwright/test`
+
+### Requirement: Publish runtime bundles and declarations without source maps
+
+The published npm tarball SHALL omit all `.map` files via explicit positive `files` globs (`dist/**/*.js`, `dist/**/*.cjs`, `dist/**/*.d.ts`, `dist/**/*.d.cts`) replacing `dist`; no separate GitHub Release source-map debug zip SHALL be published. Local `npm run build` and `dist/` SHALL still emit all three `.js.map` files and keep the `//# sourceMappingURL=...` comments in `dist/*.js` unchanged.
+
+#### Scenario: Packed set excludes source maps without changing runtime bytes
+
+- **WHEN** the built 0.9.0 tree is packed
+- **THEN** the tarball has 97 entries: 19 non-`dist/` entries plus 74 declarations and 4 runtime bundles (78 `dist/` entries), with no `.map` path
+- **AND** local `dist/` still holds all 81 entries including the 3 `.js.map` files and the 4 bundles keep their `sourceMappingURL` comments
+- **AND** declaration count/hashes/manifest (74), bundle sizes (`495,084`/`421,271` and compat `18,696`/`300`), `CLIENT_SCRIPT`/`REPORT_CSS`, report hash `79bfda0b…` and runtime `dist/` bytes stay byte-identical (pure packaging change)
+- **AND** the packed tarball shrinks from 884,259 B to about 416.6 kB (about 43% smaller than 0.8.0's 736,314 B) and from 100 to 97 entries
+
+#### Scenario: Publish guard rejects packed maps and parity reads real pack output
+
+- **WHEN** `scripts/package-check.mjs` `verifyPackList` inspects a list containing any `.map` path and `scripts/update-build-parity.mjs` computes `tarballEntries`
+- **THEN** `verifyPackList` rejects the map with an explicit error and accepts the 97-entry packed list
+- **AND** `scripts/update-build-parity.mjs` derives `tarballEntries` from actual packed output (`npm pack --dry-run --json --ignore-scripts` in a temp pack destination, extracting `files[].path`, sorting/deduping with `compareStrings`, confirming `package.json`), not by `statSync` on `files` globs, while `distEntries` keeps all 81 `dist/` files
+- **AND** `package.json` `files` contains the four positive `dist/**/*` globs and neither `dist` nor any `.map` pattern
+
+#### Scenario: Packed-map pins and local map tests stay scoped
+
+- **WHEN** source-map, parity and packed-entry tests run after the packaging change
+- **THEN** only tests pinning the packed 100-entry/81-dist membership change to 97 entries/78 `dist/` entries; `distEntries` length 81, `EXPECTED_JS_BUNDLES`, `EXPECTED_SOURCE_MAPS` and local `dist` map/`sourceMappingURL` assertions stay unchanged
+- **AND** no `src/`, report, client script, CSS, declaration or bundle file changes, and no GitHub Release debug zip is created or referenced by the release workflow or docs
+
+#### Scenario: Maintainer decision and implementation evidence
+
+- **WHEN** tasks 29.6 and 29.7 land
+- **THEN** the 2026-12-24 maintainer decision (cards `slim-tarball-timing` "In 0.9.0 entfernen" and `maps-debug-asset` "einfach weglassen") is recorded in `docs/BACKLOG.md`, and `docs/CHANGELOG.md` `[0.9.0]` states the smaller tarball without source maps and no separate map Release zip
+- **AND** `s28-evidence.md` records exact packed tarball bytes/entries/SHA-256 for npm 12.2.3 and host npm 10.8.2, `package:check` on 97 entries, packed host rows 1–5 smoke, and reviews SCR, CR, DAR and PCA
+
+## MODIFIED Requirements
+
+### Requirement: Keep the tarball set, bin and exports unchanged
+
+The packed tarball SHALL contain 97 entries: 19 root/documentation files and 78 `dist` files (74 declarations and 4 JavaScript bundles, no source maps). `package.json` `files` SHALL replace `dist` with positive globs `dist/**/*.js`, `dist/**/*.cjs`, `dist/**/*.d.ts`, `dist/**/*.d.cts`; `bin`, `exports`, `types` and version SHALL stay unchanged, and `package:check` SHALL pass `publint --strict` and `attw`.
+
+#### Scenario: Tarball file set is unchanged
+
+- **WHEN** the built package is packed
+- **THEN** the tarball contains 8 root files, 11 listed `docs/*.md` files and 78 `dist` files
+- **AND** the 78 `dist` files are exactly the 74 declarations and 4 JavaScript bundles, with no `.map` file
+- **AND** local `dist/` still contains 81 files (74 declarations, 4 JavaScript bundles and 3 ESM source maps) and no added or removed declaration, bundle, map, chunk, config or source file appears
+
+#### Scenario: Bin, exports and packed CLI smoke
+
+- **WHEN** the package metadata and installed tarball are inspected
+- **THEN** `bin.tolkira` remains `./dist/cli.js`, and `exports`, `types` and version are unchanged (only `files` changes to the four positive `dist/**/*` globs)
+- **AND** the packed CLI smoke follows the CI package smoke: the installed bin prints help containing `Usage: tolkira`, and the minimal-fixture report (`test/fixtures/legacy/minimal.json`, title `Package smoke test`) is generated via the installed package's `dist/cli.js` as CI does; `--version` is verified on the built CLI, not claimed for the packed smoke
+- **AND** the exact packed-file assertion normalizes both the npm 10 array and npm 12 object-keyed `npm pack --json` shapes (for example via `Object.values`/`packEntries`) so the 97-entry/78-dist assertion cannot silently skip
+
+### Requirement: Prove build parity with tests and budgets
+
+A committed parity fixture and tests SHALL assert the 81-file `dist` set, the 97-entry packed set (no maps), declaration hashes and manifest, CLI-only shebang, source maps, externals/chunks, the built CLI report SHA-256 and metadata/script/config invariants. Tests SHALL pin each JS bundle within its pre-change size plus 2 % (B-088 stop); pre/post five-run build wall-time medians SHALL be recorded in the gate record within the approved budget.
+
+#### Scenario: Parity tests exercise the built tree
+
+- **WHEN** `npm run check` runs (build followed by `test:coverage`)
+- **THEN** the parity tests check the exact 81-file `dist` and 97-file packed sets, declaration hashes and manifest, built CLI report SHA-256, shebang, local `dist` maps, imports, bundle-size ceilings and metadata
+- **AND** `package:check` is the packed publint/attw gate (`npm run build && node scripts/package-check.mjs`: build, pack, `verifyPackList`, `publint --strict`, `attw`) and does not run the parity tests
+- **AND** `test/tooling-config.test.ts` pins the tsdown version, config shape and script wiring, including `dts: false` and `exports: false`
+- **AND** `test/package-pdf.test.ts` checks `tsdown.config.mjs` for the `playwright-core` and compat externals
+- **AND** tests fail if a declaration changes, an extra local `dist` file/chunk/map or unexpected packed entry appears, the shebang changes, minification is enabled, an external becomes bundled, the built report bytes change or a runtime/peer/export/bin field changes
+
+#### Scenario: Size, time and full gate budgets
+
+- **WHEN** the implementation is handed over
+- **THEN** each JavaScript bundle is at most its pre-change size plus 2 % and the deltas are recorded, with tests pinning those bundle ceilings
+- **AND** pre/post five-run build wall-time medians are recorded in the gate record and the post-change median stays at most 1.2× the pre-change median (tests pin bundle-size ceilings only; they do not assert wall time)
+- **AND** the gate record includes the lockfile-resolved tsdown subtree versions (nested `rolldown@1.5.1` and `rolldown-plugin-dts@0.31.3`, not the root `rolldown@1.2.19`) and the packed-smoke report SHA-256
+- **AND** `npm run hygiene`, `npm run check`, `npm run package:check` and `npm run test:e2e` pass
