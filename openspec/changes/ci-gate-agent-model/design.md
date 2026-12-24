@@ -77,7 +77,7 @@ product shape is:
   CodeQL dispositions recorded through `726faed` leaving 0 CodeQL and 10
   Scorecard alerts open), so only post-approval live verification (21.5) remains
   open in S20. S28 (pre-tag release-candidate hardening and ledger closure, user
-  scope approval 2026-12-23, S28 section/tasks section 29) runs before any 0.9.0 tag request. S28 awaits focused PIR/DXR blind reviews and maintainer S28 spec approval before any production code.
+  scope approval 2026-12-23, S28 section/tasks section 29) runs before any 0.9.0 tag request. S28 passed focused PIR/DXR blind reviews and maintainer S28 spec approval on 2026-12-24 (contract commits `5d36caa`/`57f383a`/`53d046a`); tasks 29.1–29.3 are complete and only 29.4 review/gate/CI closeout remains open for S28.
   PIR and
   DXR blind reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22
   (contract 4d53117, clarifications aad9f9d). On 2026-12-22 a user report

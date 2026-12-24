@@ -252,7 +252,7 @@ handling, warnings, cap order and error/cap behavior SHALL stay unchanged.
 
 ### Requirement: Validate legacy argument, doc-string and keyword shapes
 
-In legacy JSON validation, `arguments` elements SHALL be a non-null, non-array object (`isRecord`), defined `arguments[].content` and camelCase record `docString.content`/`value` SHALL be strings, and when present and non-null, `keyword` (step and element) a string. Errors SHALL start `Invalid legacy JSON in <source>: ` (colon + space) with no `TypeError:` in stderr and exit 1 with no output files written; screenshot embeddings/attachments and valid shapes stay unchanged.
+In legacy JSON validation, `arguments` elements SHALL be a non-null, non-array object (`isRecord`), defined `arguments[].content` and camelCase record `docString.content`/`value` SHALL be strings, and when present and non-null, `keyword` (step and element) a string. Thrown error messages start `Invalid legacy JSON in <source>: ` and CLI stderr starts `tolkira: Invalid legacy JSON in <source>: ` (colon + space, no `TypeError:`), exit 1, no output files; embeddings and valid shapes stay unchanged.
 
 #### Scenario: Non-object arguments entries are rejected cleanly
 
@@ -269,7 +269,7 @@ In legacy JSON validation, `arguments` elements SHALL be a non-null, non-array o
 #### Scenario: Non-string keyword gets a clean validation message
 
 - **WHEN** a legacy step has `keyword` equal to `5` or `{}`, an element `keyword` is a number/object, or an element `type` is a non-string
-- **THEN** generation fails with stderr starting `Invalid legacy JSON in <source>: ` (exact colon + space) naming `keyword` or the failing field and exit code `1`
+- **THEN** generation fails with stderr starting `tolkira: Invalid legacy JSON in <source>: ` (CLI `tolkira: ` prefix + exact `Invalid legacy JSON in <source>: ` colon + space) naming `keyword` or the failing field and exit code `1`
 - **AND** non-string `element.keyword` gets a clean `keyword must be a string.` message, non-string `element.type` failures strip leading `TypeError:` via the clean catch, and stderr contains no `TypeError:` text with no target output file written (existing `test/legacy.test.ts:741` `Invalid legacy JSON` pin stays green)
 
 #### Scenario: Valid legacy shapes and screenshot embeddings stay unchanged

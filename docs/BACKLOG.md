@@ -1423,8 +1423,19 @@ asks or a locale needs them:
   passed in ~1.0 min with `--timeout=120000`; the same test passes in 4.5 s
   on 1.65.1). Only that WebKit test failed (Chromium and Firefox passed;
   full 1.66.1 suite 517 passed / 10 skipped / 1 failed). Adopting 1.66.1
-  needs a raised timeout or a report CSS/byte change. Trigger: the next
-  Playwright bump or a WebKit layout fix; retest then.
+  needs a raised timeout or a report CSS/byte change. Retested on Playwright
+  1.66.0 (WebKit rev 2405, PR #39, 2026-12-23): the same test timed out at the
+  default 30 s (took ~84 s / 1.4 min with `--timeout=120000` vs ~1.5 s on
+  1.65.1; Chromium passed), so PR #39 was closed with the measured result and
+  the 1.65.1 pin stays. Trigger: a WebKit layout fix in a later Playwright
+  release or a verified timeout/report-layout solution; retest then. S28 adds
+  Dependabot `ignore` entries for `playwright` and `@playwright/test` on
+  `>=1.66.0 <2.0.0` (`playwright-core` is not ignored) so grouped version PRs
+  do not re-propose the failing bump. GitHub applies `ignore` to security
+  updates as well as version updates within that range: if a Playwright
+  security advisory affects 1.65.x and is patched only in 1.66.x without a
+  1.65.x backport, lift the ignore rule or bump Playwright manually with the
+  WebKit layout fix in place instead of waiting for Dependabot.
 - **0.9.0 bundle budget exception (B-088, 2026-12-20; supersedes the
   2026-12-19 +6% approval and the earlier 2026-12-20 +8% approval).** The user
   approved +10% over the 0.8.0 baseline for `dist/cli.js` and `dist/index.js`

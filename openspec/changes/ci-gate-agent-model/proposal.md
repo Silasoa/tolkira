@@ -65,8 +65,10 @@ CI run `51439630530` green; subsequent approved dispositions recorded through
 `726faed` leave 0 CodeQL and 10 Scorecard alerts open) are done; only 21.5
 post-approval live attestation verification remains open in S20 (strictly after
 release approval), and S28 (pre-tag hardening, scope approved 2026-12-23) runs
-before any tag and still awaits focused PIR/DXR plus maintainer S28 spec
-approval before code. PIR and
+before any tag; focused PIR/DXR PASSed and the maintainer approved the S28
+spec on 2026-12-24 (contract commits `5d36caa`/`57f383a`/`53d046a`), tasks
+29.1–29.3 are complete, and only 29.4 gate/review/CI closeout remains open
+for S28. PIR and
 DXR blind reviews of the S22/S23/S20 contract
 additions PASSed on 2026-12-22 (contract 4d53117, clarifications aad9f9d).
 The S24/S25 contract additions PASSed PIR + DXR re-review on 2026-12-22 (PIR

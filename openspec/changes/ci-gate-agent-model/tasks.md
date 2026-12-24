@@ -13,11 +13,13 @@ new releases only). S20 maintained status (2026-12-23): tasks 21.1–21.4 are
 done including 21.3 on `a32fd56` (host matrix 5/5, audit 8/8, final reviews
 and CI `51439630530` green; subsequent approved dispositions recorded
 through `726faed`). S28 §29 (pre-tag hardening, user scope approved
-2026-12-23) is added and still awaits focused PIR/DXR plus maintainer S28
-spec approval before any code. Only S20 21.5 remains open in S20, strictly
-after explicit release approval (post-approval live attestation
-verification); S28 precedes any tag. No pre-S28 user scope/action approval
-remains open, but S28 PIR/DXR and S28 spec approval are pending. PIR and DXR blind
+2026-12-23) passed focused PIR and DXR blind reviews and received explicit
+maintainer S28 spec approval on 2026-12-24 (contract commits `5d36caa`,
+`57f383a`, `53d046a`); tasks 29.1–29.3 are complete on Red `fff5179` and
+code/deps/docs commits `005616e`/`1c91553`/`daaa239`, and only task 29.4
+(reviews, gate/CI and push bookkeeping) remains open for S28 before any tag.
+Only S20 21.5 remains open in S20, strictly after explicit per-version
+release approval (post-approval live attestation verification). PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
 4d53117, clarifications aad9f9d); the S24/S25 contract additions PASSed PIR +
 DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). The S26/S27
@@ -3814,8 +3816,8 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   Done (2026-12-24): Red recorded in `red-run-s28.md` (94 failed / 259 passed /
   0 skipped of 353 targeted tests: 91 new acceptance/pin failures including
   Dependabot, 3 intentional pre-existing pin failures, 32 new guards passing,
-  existing `legacy.test.ts` 44/44 and S22 property tests 9/9 green; commit SHA
-  filled by coordinator from the local Red commit).
+  existing `legacy.test.ts` 44/44 and S22 property tests 9/9 green; local
+  commit `fff51794a3ff5af0a455c31449bd96ae322f0632` (`fff5179`)).
 
 - [x] 29.2 Implementer (code, dependency, report/parity pins, docs): make all
   29.1 tests green without weakening, deleting or skipping them (including
@@ -4087,9 +4089,10 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   docs-test decoupling trigger; `SECURITY.md`/BACKLOG/CHANGELOG per-check
   Scorecard reasons; CHANGELOG S28 Fixed/Security/Dependabot bullets;
   `docs/DROP-IN-VALIDATION.md` S28 host-row entry + packed-bytes note;
-  historical annotations verified; docs pin tests green; evidence and commit
-  SHAs in `s28-evidence.md`; no GitHub mutation (`gh` #38 update belongs to the
-  coordinator in 29.4).
+  historical annotations verified; docs pin tests green; evidence in
+  `s28-evidence.md` and commit refs above (code `005616e`, deps `1c91553`,
+  docs `daaa239`); workers made no GitHub mutation (coordinator updated #38
+  body on GitHub 2026-12-23 and records S28 closeout after CI).
 
 - [ ] 29.4 Gate, blind reviews, commit and #38 handoff: run the repo gate
   formatting check `npm run format:check` (note `.oxfmtrc.json` ignores

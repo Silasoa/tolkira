@@ -2,7 +2,7 @@
 
 Date: 2026-12-24
 Scope: tasks 29.2 and 29.3 of `ci-gate-agent-model` (meta-issue #38).
-Contract base: `fff5179` (TDD-Red, 29.1), contract commits `5d36caa`/`57f383a`/`53d046a`;
+Contract base: `53d046a` (contract commits `5d36caa`/`57f383a`/`53d046a`); TDD-Red (29.1): `fff5179`;
 `origin/main` at `726faed` (untouched, nothing pushed).
 
 ## Commits (local only, nothing pushed)
