@@ -4159,5 +4159,10 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   (`npm run check` 196 files / 4,155 passed / 64 skipped, `test:e2e` 721/20/0
   across three engines, `package:check` 100 entries, host-npm pack 884,259 B /
   `d03c7f02…`, `npm audit` 0, OpenSpec strict valid, hygiene ok); host rows 1–5
-  byte-identical to S20-C/S28. 29.5 reviews pending (coordinator runs blind
-  reviews before the single push and post-push CI/CodeQL verification).
+  byte-identical to S20-C/S28. 29.5 blind reviews BOTH PASS (CR/SEC/STR PASS
+  and SCR/DAR/PCA PASS on `97a2f24`/`ebcc541`/`f59dd96`; 87,381 exhaustive root
+  combinations had 0 mismatches, 200k trailing separators ~0.53 ms); follow-up
+  `f59dd96` reverted the transient `.oxlintrc.json` override to one inline
+  suppression without changing any Red assertion; npm 12.2.3 and 10.8.2 packs
+  both 884,259 B / SHA-256 `d03c7f02fe8316229dd3f382acfec11c4b7f0526b7d15cfec676d1cae0618503`
+  (100 entries). Post-push CI and CodeQL #102 closure verified by coordinator.

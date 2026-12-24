@@ -403,12 +403,15 @@ byte-identical to `b99d68b`):
   Strips only `/` and `\` from the end (leaving trailing spaces intact), so
   separator-only roots still yield `''` -> `undefined` and `C:\` still trims to
   `C:`. `if (!trimmed) return undefined;` and the rest of `rootPattern` are
-  unchanged. Commit 1 also carries the legitimate lint exception for the Red
-  file's `new Function` static guard (`.oxlintrc.json` +
-  `test/tooling-config.test.ts`) and the measured parity pins
+  unchanged. Commit 1 also carries the measured parity pins
   (`test/fixtures/build/parity.json`, `test/build-parity.test.ts`,
-  `test/display-uri-hardening-s9.test.ts`); no Red test, spec or tasks file was
-  touched in Commit 1.
+  `test/display-uri-hardening-s9.test.ts`). Commit 1 transiently included a
+  `.oxlintrc.json` file override for the Red test's `new Function`; follow-up
+  `f59dd96` reverted that override (`.oxlintrc.json` byte-identical to
+  `fc11f15`, four-exception rule restored) and replaced it with ONE justified
+  inline `oxlint-disable-next-line typescript/no-implied-eval` suppression
+  listed in `tooling-config.test.ts`'s inline-suppression map (only that one
+  comment line added to the Red file; zero Red assertions changed).
 - Parity and bundles: `npm run build` and
   `npm run parity:update -- --baseline="...2b57000..."` (with the S28 29.5 note
   preserved) left `test/fixtures/build/parity.json` unchanged from Commit 1.
