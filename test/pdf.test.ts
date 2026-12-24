@@ -49,6 +49,7 @@ const PDF_BYTES = Buffer.from([
 const INSTALL_GUIDANCE = {
   engine: /optional Playwright Chromium engine/i,
   install: /npm i(?:nstall)? -D playwright(?:-core)?/,
+  installExact: 'In your project: npm i -D playwright-core@^1.66.0',
   browser: /playwright(?:-core)? install chromium/,
   shell: /chromium-headless-shell/,
 };
@@ -251,6 +252,7 @@ describe('renderPdf', () => {
     const message = (error as Error).message;
     expect(message).toMatch(INSTALL_GUIDANCE.engine);
     expect(message).toMatch(INSTALL_GUIDANCE.install);
+    expect(message).toContain(INSTALL_GUIDANCE.installExact);
     expect(message).toMatch(INSTALL_GUIDANCE.browser);
     expect(message).toMatch(INSTALL_GUIDANCE.shell);
     expect(engine.chromium.launch).not.toHaveBeenCalled();
