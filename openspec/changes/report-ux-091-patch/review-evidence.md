@@ -87,10 +87,10 @@ console/page errors.
 | Reviewer | Round 2 verdict / notes |
 | --- | --- |
 | CR | PASS on `dc1fd21`: 2 Major/Minor functional findings verified closed; Chromium 52 passed; selector mirror recorded decision accepted. |
-| SCR | Partial FAIL on `dc1fd21`: 2 vacuous tests (sharpened below); final PASS slot **pending SCR spot re-check**. |
-| DAR | pending coordinator re-review |
-| STR | pending coordinator re-review |
-| UXR / SEC / PCA / CMP | pending coordinator re-review |
+| SCR | Round 2 partial FAIL on `dc1fd21` (2 vacuous tests sharpened in `e2f9479`); final spot re-check on `e2f9479` **PASS** on 2026-12-24 (live runs on all 3 engines: keyboard three-tabs 3/3, hidden/absent incident 3/3). |
+| DAR | Round 1 **PASS** (minor doc notes M1–M3 applied in `dc1fd21`; full local `npm run check` and `test:e2e` green afterwards) — closed. |
+| STR | Round 1 **PASS** (minor notes S1–S3 applied in `dc1fd21`; full local `npm run check` and `test:e2e` green afterwards) — closed. |
+| UXR / SEC / PCA / CMP | Round 1 **PASS** (no findings; client changes afterwards confined to `dc1fd21` CR/SCR review fixes verified by CR PASS and full re-run `npm run check` (4,192 passed / 64 skipped) and `npm run test:e2e` (847 passed / 20 skipped, 0 failed across Chromium, Firefox, WebKit), static HTML SHA `e789a6a1…` unchanged and byte-identical) — closed. |
 
 ## Round-2 verification
 
@@ -112,4 +112,4 @@ console/page errors.
     `incidentPanel` genuinely `null`; init-script `focus`/`scrollIntoView`
     spies prove no focus or JS scroll targets the scenario row, with no page
     errors and unchanged hash/filter parameters.
-- SCR round-2 final verdict slot: pending SCR spot re-check.
+- SCR round-2 final verdict on `e2f9479` (2026-12-24): **PASS** — both tests verified non-vacuous on Chromium, Firefox and WebKit (3/3 keyboard scroll-reset, 3/3 hidden/absent incident skip-rule). All Slice A1–A3 review axes closed with PASS.
