@@ -47,6 +47,7 @@ const views = [...document.querySelectorAll<HTMLElement>('[data-view]')];
 function showView(name: string | null): void {
   for (const button of views) {
     const active = button.getAttribute('data-view') === name;
+    button.tabIndex = active ? 0 : -1;
     button.setAttribute('aria-selected', active ? 'true' : 'false');
     const panel = document.getElementById(
       button.getAttribute('aria-controls') ?? '',
@@ -510,8 +511,11 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
     const open = button.getAttribute('data-expand') === 'all';
     // Revealing every scenario may need its feature open; collapsing leaves
     // the feature groups alone so the incident row link stays visible.
-    if (open) for (const feature of features) feature.open = true;
+    if (open) {
+      for (const feature of features) if (!feature.hidden) feature.open = true;
+    }
     for (const scenario of scenarios) {
+      if (scenario.hidden || scenario.closest('[hidden]')) continue;
       if (
         open &&
         state.query &&
@@ -776,10 +780,21 @@ function revealHash(): void {
     }
     node = node.parentElement;
   }
-  const focusTarget =
+  let focusTarget: HTMLElement | null =
     target.tagName === 'DETAILS'
       ? target.querySelector<HTMLElement>('summary')
       : target;
+  let scrollTarget: HTMLElement | null = target;
+  if (target.tagName !== 'DETAILS' && target.hasAttribute(SCENARIO_ATTRIBUTE)) {
+    if (incidentPanel && !incidentPanel.hidden) {
+      expandIncident();
+      focusTarget = scrollTarget = incidentPanel;
+      // WebKit re-runs the URL fragment scroll after load; keep the panel in view.
+      setTimeout(() => scrollTarget?.scrollIntoView());
+    } else {
+      focusTarget = scrollTarget = null;
+    }
+  }
   if (focusTarget) {
     try {
       focusTarget.focus({ preventScroll: true });
@@ -788,7 +803,7 @@ function revealHash(): void {
     }
   }
   syncScrollPadding();
-  target.scrollIntoView();
+  scrollTarget?.scrollIntoView();
   syncSearchNote();
 }
 

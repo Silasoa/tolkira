@@ -238,7 +238,11 @@ default bytes unchanged. A standard summary with typical names stays under
   Expand/Collapse all, manual toggles and `revealHash()` opening a target; it is
   hidden and cleared when the query is empty or no closed visible detail remains
   (fresh-load whitespace URLs leave the live region empty until an input or
-  filter event runs `apply()`).
+  filter event runs `apply()`). Expand/Collapse all is scoped to currently
+  visible `details[data-scenario]` rows (`!row.hidden`, no `[hidden]` ancestor):
+  hidden rows keep their prior/bookkept open state via `hiddenOpen`, hidden
+  feature groups stay closed, Expand all opens non-hidden feature groups, and
+  the incident panel toggle state is unchanged.
   Triage, sources and the opt-in slowest panel hide under the same active shared
   filter state and restore when cleared (`?change=` alone leaves the slowest
   panel visible; combined with an active shared filter it hides; baseline-script
@@ -248,9 +252,11 @@ default bytes unchanged. A standard summary with typical names stays under
   `HIDE`/`TAG`/`QUERY`, unrelated parameters and the hash stay untouched and
   `replaceState` failures stay non-fatal. Fresh-load scenario deep links defer
   `revealHash()` to window `load` unless `document.readyState` is `complete`,
-  focus the target summary across engines, preserve `#incident`, and skip
-  targets hidden by restored URL state/baseline filters without auto-unhide
-  (UI-6 deferred).
+  focus the target summary across engines, preserve `#incident`, focus
+  `#incident` from the non-`<details>` incident scenario `<div>` row hash
+  (expanding a visible panel and scrolling it below the sticky bar; skipped
+  when the panel is absent or hidden), and skip non-scenario targets hidden by
+  restored URL state/baseline filters without auto-unhide (UI-6 deferred).
 - `Failed only` turns off every other present status chip and adds the
   `unexecuted` sentinel to `hide`, so statusless rows hide too; pressing it again
   restores every chip and drops the sentinel. Any manual chip change drops the
@@ -260,7 +266,11 @@ default bytes unchanged. A standard summary with typical names stays under
 - Switching tabs scrolls to the top; the previous panel's scroll position is
   not restored. Each tab toggles the panel named by its `aria-controls`, so
   Report, Details and the conditional Trends tab share one path; a missing panel
-  is ignored.
+  is ignored. The client initializes roving `tabindex` (`0` on the active tab,
+  `-1` on inactive tabs) in `showView()` and keeps it synchronized with
+  `aria-selected` and focus on clicks and Arrow/Home/End keys, so `Tab` leaves
+  the tablist from the active tab into its panel; server tab markup stays
+  unchanged.
 - Trends shows attempted (non-skipped) pass rates and flaky shares and `—` when a
   run had no attempt; an old run without a `flaky` count shows `—` in both flaky
   cells, and a positive share below 0.1% shows a less-than boundary. The
