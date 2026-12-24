@@ -103,6 +103,90 @@ describe('packed manifest', () => {
     expect(real.files).toContain('THIRD-PARTY-NOTICES.md');
   });
 
+  it('uses positive dist globs without bare dist or .map in real package files', () => {
+    const real = JSON.parse(
+      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    ) as { files: string[] };
+    expect(real.files.slice(0, 4)).toEqual([
+      'dist/**/*.js',
+      'dist/**/*.cjs',
+      'dist/**/*.d.ts',
+      'dist/**/*.d.cts',
+    ]);
+    expect(real.files).not.toContain('dist');
+    expect(real.files.some((entry) => entry.includes('.map'))).toBe(false);
+    const literalEntries = real.files.filter(
+      (entry) =>
+        entry !== 'dist' &&
+        ![
+          'dist/**/*.js',
+          'dist/**/*.cjs',
+          'dist/**/*.d.ts',
+          'dist/**/*.d.cts',
+        ].includes(entry) &&
+        !/[*?[\]{}!]/.test(entry),
+    );
+    expect(literalEntries).toHaveLength(18);
+  });
+
+  it('rejects packed source maps and accepts the 97-entry map-free list', () => {
+    const real = JSON.parse(
+      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    ) as { files: string[] };
+    const parity = JSON.parse(
+      readFileSync(
+        new URL('./fixtures/build/parity.json', import.meta.url),
+        'utf8',
+      ),
+    ) as { distEntries: string[] };
+    const distWithoutMaps = parity.distEntries.filter(
+      (file) => !file.endsWith('.map'),
+    );
+    const literalFiles = real.files.filter(
+      (entry) =>
+        entry !== 'dist' &&
+        ![
+          'dist/**/*.js',
+          'dist/**/*.cjs',
+          'dist/**/*.d.ts',
+          'dist/**/*.d.cts',
+        ].includes(entry) &&
+        !/[*?[\]{}!]/.test(entry),
+    );
+    const clean97 = ['package.json', ...literalFiles, ...distWithoutMaps];
+    expect(distWithoutMaps).toHaveLength(78);
+    expect(clean97).toHaveLength(97);
+    // Positive control passes before and after the package.json files update.
+    expect(verifyPackList(clean97, real)).toEqual([]);
+
+    const mapPaths = [
+      'dist/cli.js.map',
+      'dist/index.js.map',
+      'dist/compat/cucumber-html-reporter.js.map',
+    ];
+    for (const mapPath of mapPaths) {
+      for (const packedPath of [mapPath, `package/${mapPath}`]) {
+        const errors = verifyPackList([...clean97, packedPath], real);
+        expect(
+          errors.some(
+            (error) =>
+              error.includes(mapPath) && error.toLowerCase().includes('map'),
+          ),
+          packedPath,
+        ).toBe(true);
+      }
+      // Bare dist directory manifests must not whitelist packed maps either.
+      const bareDistErrors = verifyPackList([...clean97, mapPath], packageJson);
+      expect(
+        bareDistErrors.some(
+          (error) =>
+            error.includes(mapPath) && error.toLowerCase().includes('map'),
+        ),
+        mapPath,
+      ).toBe(true);
+    }
+  });
+
   it('rejects both pack-list shapes without THIRD-PARTY-NOTICES.md', () => {
     const withoutNotice = packedPaths.filter(
       (entry) => entry !== 'package/THIRD-PARTY-NOTICES.md',

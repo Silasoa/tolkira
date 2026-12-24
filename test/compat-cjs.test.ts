@@ -38,7 +38,7 @@ const parityFixture = JSON.parse(
     fileURLToPath(new URL('./fixtures/build/parity.json', import.meta.url)),
     'utf8',
   ),
-) as { tarballEntries: string[] };
+) as { tarballEntries: string[]; distEntries: string[] };
 
 interface PackedRecord {
   filename?: string;
@@ -352,11 +352,17 @@ describe('compat package build', () => {
           .filter(Boolean)
           .sort();
 
-        expect(files).toHaveLength(100);
+        expect(files).toHaveLength(97);
         expect(files).toEqual([...parityFixture.tarballEntries].sort());
         expect(files.filter((file) => file.startsWith('dist/'))).toHaveLength(
-          81,
+          78,
         );
+        expect(files.filter((file) => file.startsWith('dist/'))).toEqual(
+          parityFixture.distEntries
+            .filter((file) => !file.endsWith('.map'))
+            .sort(),
+        );
+        expect(files.some((file) => file.endsWith('.map'))).toBe(false);
         expect(new Set(files).size).toBe(files.length);
         expect(
           files.filter((file) => !parityFixture.tarballEntries.includes(file)),

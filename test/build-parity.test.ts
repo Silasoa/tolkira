@@ -182,12 +182,15 @@ describe('build parity fixture', () => {
     expect(fixture.distEntries).toHaveLength(81);
     expect(fixture.distEntries).toEqual([...fixture.distEntries].sort());
     expect(new Set(fixture.distEntries).size).toBe(81);
-    expect(fixture.tarballEntries).toHaveLength(100);
+    expect(fixture.tarballEntries).toHaveLength(97);
     expect(fixture.tarballEntries).toEqual([...fixture.tarballEntries].sort());
-    expect(new Set(fixture.tarballEntries).size).toBe(100);
+    expect(new Set(fixture.tarballEntries).size).toBe(97);
     expect(
       fixture.tarballEntries.filter((file) => file.startsWith('dist/')),
-    ).toEqual(fixture.distEntries);
+    ).toEqual(fixture.distEntries.filter((file) => !file.endsWith('.map')));
+    expect(
+      fixture.distEntries.filter((file) => !file.endsWith('.map')),
+    ).toHaveLength(78);
     expect(
       fixture.tarballEntries.filter((file) => !file.startsWith('dist/')),
     ).toHaveLength(19);
@@ -556,7 +559,7 @@ describe('built dist parity', () => {
 });
 
 describe('published metadata invariants', () => {
-  it('keeps name, version, bin, exports, types, files, engines and dependencies unchanged', () => {
+  it('keeps name, version, bin, exports, types, engines and dependencies unchanged with files positive dist globs', () => {
     const pkg = JSON.parse(read('package.json')) as PackageJson;
 
     expect(pkg.name).toBe('tolkira');
@@ -582,7 +585,10 @@ describe('published metadata invariants', () => {
       './package.json': './package.json',
     });
     expect(pkg.files).toEqual([
-      'dist',
+      'dist/**/*.js',
+      'dist/**/*.cjs',
+      'dist/**/*.d.ts',
+      'dist/**/*.d.cts',
       'README.md',
       'llms.txt',
       'DESIGN.md',
