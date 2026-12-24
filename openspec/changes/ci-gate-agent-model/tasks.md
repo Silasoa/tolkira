@@ -4094,7 +4094,7 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   docs `daaa239`); workers made no GitHub mutation (coordinator updated #38
   body on GitHub 2026-12-23 and records S28 closeout after CI).
 
-- [ ] 29.4 Gate, blind reviews, commit and #38 handoff: run the repo gate
+- [x] 29.4 Gate, blind reviews, commit and #38 handoff: run the repo gate
   formatting check `npm run format:check` (note `.oxfmtrc.json` ignores
   `*.md` and `openspec`, so manual `oxfmt` runs exclude markdown/OpenSpec)
   and the full gate: `npm run hygiene`, `npm run check`
@@ -4126,3 +4126,19 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   candidate verification recorded) does the coordinator present 0.9.0 for
   the user's explicit per-version release approval; 21.5 runs strictly after
   that approval.
+  Done (2026-12-24, local closeout; coordinator updates post-push CI status):
+  full local gate green (`npm run check` 195 files/4,150 passed/64 skipped,
+  `test:e2e` 721/20/0 across three engines, `package:check` 100 entries,
+  `npm audit` 0, OpenSpec strict valid, hygiene ok; re-verified after the
+  docs-only closeout edit). All six blind reviews PASS: SCR, CR, SEC, STR and
+  PCA PASS on `b99d68b`/`1331f86`; initial DAR FAIL fixed in `1331f86` and DAR
+  re-review PASS. Non-blocking residuals recorded with triggers in
+  `s28-evidence.md` (Dependabot ignore security-update caveat documented in
+  `docs/BACKLOG.md` Playwright pin paragraph). Packed-tarball five-row host
+  verification on `1331f86` with npm 12.2.3 (`883,930 B`, 100 entries, SHA-256
+  `e64ee8dc2ac07dc49cdb5cdbd9227214d6d6af653a09330f30651e496c88d729`) ALL 5
+  ROWS PASS with HTML and summaries byte-identical to S20-C/S28 built and
+  installed `markdown-it` 15.2.1 verified (full details in `s28-evidence.md`).
+  Coordinator pushes all local commits once and updates #38 S28 status plus
+  CI run IDs after GitHub CI/CodeQL complete; 21.5 and tag/stage/publish stay
+  gated on explicit user 0.9.0 approval.

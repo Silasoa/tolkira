@@ -1755,3 +1755,23 @@ both **883,930 B**, SHA-256
 `e64ee8dc2ac07dc49cdb5cdbd9227214d6d6af653a09330f30651e496c88d729`, 100
 entries; full evidence in
 [`s28-evidence.md`](../openspec/changes/ci-gate-agent-model/s28-evidence.md).
+
+**S28 packed-tarball five-row host verification (2026-12-24, task 29.4).**
+Re-verified all five rows against the **installed packed `tolkira-0.9.0.tgz`** from
+clean `git archive 1331f86` export (packed and installed with release npm
+**12.2.3**, tarball **883,930 B** / 100 entries / SHA-256 `e64ee8dc2ac07dc49cdb5cdbd9227214d6d6af653a09330f30651e496c88d729`,
+`package:check` green). Installed prefix resolved `markdown-it` **15.2.1**
+from npm. All five rows ran the installed packed CLI and produced **byte-identical
+HTML and `--json` summaries to the S20-C packed baseline** (and summaries
+deep-equal to 0.8.0): row 1 story 99,715 B and group 118,414 B (shim CJS + ESM
+working, shim HTML 100,299 / 118,883 B, sidecar 21,579 B byte-identical to S20-C
+and JSON-deep-equal to old reporter apart from one trailing LF), row 2 legacy
+81,541 B and Messages 81,859 B (2,191 B summary byte-identical), row 3 Playwright
+291,727 B, row 4 Surefire 286,829 B (zero-test Postgres renders no feature), row
+5 Cucumber-JVM 103,948 B. Also verified on the installed package: `markdown-it`
+15.2.1 link `rel="noopener noreferrer nofollow"`, image alt-text-only (no
+`<img`) and escaped `<script>`; `--fail-on failed` exit 3 on failing hosts and
+0 on non-matching with manifest `gate` flag; `--details --manifest` and
+`--ci generic` smokes green. Limitations as above (host suites, Maven and
+Docker not re-invoked, pinned native captures reused; no extra packed host
+browser/PDF/email matrix since all HTML bytes are byte-identical to S20-C).

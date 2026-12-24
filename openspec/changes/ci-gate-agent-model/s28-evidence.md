@@ -260,12 +260,110 @@ browser/screenshot matrix was run for S28. Browser gate was the full local
 - `npx openspec validate ci-gate-agent-model --strict`: valid, exit 0, zero
   warnings.
 
-## Honest review and release status
+## Packed tarball five-row host verification (task 29.4, 2026-12-24)
 
-- Reviews are **pending**: SCR, CR, DAR, STR, SEC and PCA are run by the
-  coordinator next (task 29.4); no PASS is claimed here. No GitHub mutation was
-  done; `origin/main` remains `726faed` and local commits are unpushed.
-- Task 29.4 (full gate re-check, blind reviews, push/CI, coordinator `gh`
-  update of #38) remains open.
-- Task 21.5 and any 0.9.0 tag/stage/publish still require explicit
-  per-version user approval; none was requested or performed.
+Verified on `1331f86` (`git archive` clean export, `src/` and `package*` files
+byte-identical to `b99d68b`):
+
+- Packed with release-pinned **npm 12.2.3** on Node v26.15.1 in an isolated
+  temp export (`git diff b99d68b..1331f86 -- src package.json package-lock.json`
+  empty): `tolkira-0.9.0.tgz` = **883,930 B** (unpacked 3,429,857 B), **100
+  entries**, SHA-256
+  `e64ee8dc2ac07dc49cdb5cdbd9227214d6d6af653a09330f30651e496c88d729` (identical
+  to the S28 implementer pack); `package:check` via npm 12.2.3 exit 0 (100
+  entries, publint `--strict` and attw pass, byte-identical tarball).
+- Installed globally into an isolated prefix with npm 12.2.3: exit 0; installed
+  `tolkira/package.json` version `0.9.0` with `markdown-it: ^15.2.1`, and npm
+  installed and resolved `markdown-it` **15.2.1** (nested under
+  `tolkira/node_modules/markdown-it`). Installed CLI `--version` = `0.9.0`.
+- All five host rows ran against the **installed packed tarball CLI and API**
+  using pinned native host artifacts (`%TEMP%\tolkira-0.8.0-host-row1..5`,
+  evidence/outputs in `%TEMP%\tolkira-s28-packed-evidence`, not committed) and
+  produced **byte-identical HTML reports and `--json` summaries** to both the
+  S20-C packed-tarball baseline and the S28 built-CLI run, with summaries
+  deep-equal to the 0.8.0 reference summaries:
+
+| Row / variant | Features / scenarios | Steps / results | Attachments | HTML B | Summary B |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 Seed-Test story JSON | 1 / 3 (2 passed, 1 failed) | 12 | 1 (5,234 B) | 99,715 | 3,497 |
+| 1 group-mode dir | 2 / 4 (3 passed, 1 failed) | 16 | 2 (10,468 B) | 118,414 | 4,446 |
+| 2 legacy `out.json` | 1 / 2 (1 passed, 1 failed) | 5 | 2 (140 B) | 81,541 | 2,191 |
+| 2 Messages `out.ndjson` | 1 / 2 (1 passed, 1 failed) | 5 | 2 (140 B) | 81,859 | 2,191 |
+| 3 Playwright JSON | 3 / 123 (121 passed, 2 skipped) | 236 | 4 (161 B) | 291,727 | 73,582 |
+| 4 Surefire XML dir | 20 / 79 (77 passed, 2 skipped) | 79 | 28 (69,184 B) | 286,829 | 44,080 |
+| 5 Cucumber-JVM JSON | 3 / 8 (8 passed) | 54 | 18 (498 B) | 103,948 | 11,166 |
+
+- Row 4 zero-test Postgres XML (`tests="0"`) renders no feature in summary or
+  HTML. Row 2 legacy and Messages summaries are byte-identical (2,191 B).
+- Row 1 compat shim (CJS `createRequire` + ESM import both verified; S20-C exact
+  options): story HTML **100,299 B**, group HTML **118,883 B** (both byte-exact
+  S20-C), sidecar `group-mode.html.json` **21,579 B**, SHA-256 `f2dcd170…` —
+  byte-identical to S20-C and JSON-deep-equal to old reporter's 21,580 B
+  sidecar (one trailing LF difference only).
+- `markdown-it` 15.2.1 description check on installed package: `[ok](https://example.com)`
+  rendered with `rel="noopener noreferrer nofollow"`, image became escaped alt
+  text only (no `<img`, no image URL), `<script>` escaped (no raw `<script>`).
+- Machine-surface smokes on installed package: `--fail-on failed` exited **3**
+  on failing rows (row 1, row 2) with outputs written, HTML/`--json` bytes
+  unchanged and manifest `gate: { failOn: ['failed'], triggered: true }`, and
+  exited **0** on non-matching rows (`triggered: false`); `--details --manifest`
+  exited 0 (schema 2 summary, HTML byte-identical, schema 1 manifest);
+  `--ci generic` exit 0 with expected summary line. Limitations: host suites,
+  Maven and Docker were **not** re-invoked (pinned native captures reused);
+  browser/PDF/email host matrices were not re-run on this packed check (full
+  local browser gate ran 721 passed / 20 skipped on all three engines). Since
+  subsequent S28 bookkeeping only edits non-packed files (`tasks.md`,
+  `s28-evidence.md`, `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`), the
+  packed tarball remains **883,930 B / `e64ee8dc…`** on the pushed commit;
+  the CI `package` job digest on the tag remains authoritative.
+
+## Review and release status (task 29.4 closeout, 2026-12-24)
+
+- Blind S28 reviews ALL PASS on the S28 code/test/docs commits (`005616e`,
+  `1c91553`, `daaa239`, Red `fff5179` preserved byte-identically, reviewed on
+  `b99d68b`/`1331f86`):
+  - **SCR PASS** (spec compliance, Red tests byte-identical, ledger/parity
+    checks green);
+  - **CR PASS** (`load.ts` WeakMap verified minimal proportional design under
+    `load.d.ts` byte-identity constraint, source logic and bundle delta clean);
+  - **SEC PASS** (24 `ci.url` attack classes and direct hand-built model
+    checks safe, home-path privacy clean, 16/16 multi-output CLI probes
+    fail-closed with zero files written, lockfile/integrity exact, no workflow
+    permission changes);
+  - **STR PASS** (no import cycles, WeakMap object keys GC-safe with fallback,
+    zero skipped/weakened tests, knip/tsc clean, no drive-by refactors);
+  - **PCA PASS** (exact per-module byte delta breakdown of the +2,246 B bundle
+    delta, sizes `494,975`/`421,162` under hard bounds, `displayUri` calls per
+    ambiguous definition reduced from 2 to 1, ReDoS guards 12–328 ms vs 5 s
+    limit);
+  - **DAR initial FAIL -> fixed -> re-review PASS**: initial DAR found stale
+    "S28 awaits PIR/DXR/spec approval" status lines and a Red SHA placeholder;
+    fixed in `1331f86` and DAR re-review PASS confirmed all four status
+    blocks, SHAs, input-formats stderr spec precision and Playwright ledger
+    paragraph consistent (strict OpenSpec valid, 27/27 docs pin tests pass).
+- Non-blocking review residuals recorded (no silent drop):
+  - `safeCiUrl` has no URL length cap (exact parity with pre-existing summary
+    rule); `uri` strings already containing `:digits` produce
+    `displayUri(uri):line` with two colons — contract-exact formatting.
+  - Dependabot `ignore` `>=1.66.0 <2.0.0` applies to security updates in that
+    range too per GitHub docs (`playwright-core` not ignored, `<2.0.0` open):
+    lift-ignore/manual-bump trigger recorded in `docs/BACKLOG.md` Playwright
+    pin paragraph.
+  - Automated bundle ceilings are the re-baselined +2% values `504,874`/
+    `429,585` (hard bounds `502,583`/`427,294` satisfied by measured sizes);
+    `test/build-parity.test.ts` comment around line 205 says "S20-B" for the
+    re-baselined numbers (cosmetic only, values are S28 measured).
+  - `load.ts` caller path spelling also labels non-legacy parser errors
+    consistently (no default byte pin changed).
+- Gate and CI status: full local gate green on S28 code (`npm run check`
+  195 files / 4,150 passed / 64 skipped, `npm run test:e2e` 721 passed / 20
+  skipped / 0 failed, `npm run package:check` 100 entries, `npm audit` 0,
+  OpenSpec strict valid, hygiene ok). Docs-only bookkeeping commit after
+  `1331f86` re-runs `npm run check` and hygiene before the coordinator's
+  single push; GitHub CI/CodeQL/Scorecard on the pushed commit are verified by
+  coordinator after push and recorded there (not claimed PASS beforehand).
+- Meta-issue **#38**: body already updated by coordinator on GitHub to reflect
+  S1–S27/S20 prep done and S28 in progress; coordinator updates S28 checkbox
+  and post-21.5 closure after release verification (workers never run `gh`).
+- Task **21.5** and any 0.9.0 tag/stage/publish still require explicit
+  per-version user approval; none performed here.
