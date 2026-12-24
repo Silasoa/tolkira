@@ -1851,3 +1851,107 @@ byte-identical. Limits: host Java suite not re-executed via Docker/Maven (daemon
 stopped, Maven absent), pinned Surefire corpus reused; PDF and browser checks
 are targeted Playwright 1.66.1 Chromium smoke runs, not a packed-tarball host
 matrix; the next release still reruns the full five-row matrix.
+
+## 0.9.1 pre-tag release-candidate matrix (2026-12-24, commit b769e71 / candidate tarball SHA be9a59086f65ffe079c8ec6f87294019fd043fea0f8d57e125ecd9e7077a987d)
+
+Candidate commit: `b769e71bfc78caf545b725d0d60d1f8ba455c57a` (`main`, clean
+tree; no `v0.9.1` tag, release, push or npm change by this run). Environment:
+Windows 11 Pro 10.0.26300, Node v26.15.1, npm 12.2.3, Playwright 1.66.1 /
+Chromium 161.0.8219.4. Temp root `%TEMP%\tolkira-091-matrix-20261224` (outputs
+and scripts not committed). Packed candidate: `tolkira-0.9.1.tgz`,
+**418,338 B**, SHA-256
+`be9a59086f65ffe079c8ec6f87294019fd043fea0f8d57e125ecd9e7077a987d`, **97
+entries**, **0 `.map`**, unpacked 1,477,850 B; `npm run package:check` PASS
+(publint `All good!`, attw green), `npm run release:housekeeping` PASS (97
+entries, 418,338 B, 1,202 tracked files), `npm run hygiene` PASS (1,202 tracked
+files, 989 commits). Published control from `npm pack tolkira@0.9.0`: 416,596
+B, SHA-256
+`3272bd096d9971e7f05a62847aa24ed3e2b68b5dbe17dc6d079b695e2f39fa72` (matches
+expected), 97 entries, 0 `.map`.
+
+Two isolated sandboxes (`ctrl/`, `cand/`) installed only the respective packed
+tarball with `npm install <tgz> --ignore-scripts --no-audit --no-fund` (17
+packages each). `--version` printed `0.9.0` vs `0.9.1`; both installed
+`fast-xml-parser@5.12.2` (0.9.0's `^5.12.1` range also resolved to 5.12.2
+today), `@cucumber/messages@35.0.0`, `markdown-it@15.2.1` with identical
+transitive versions (`@nodable/entities` 3.1.0, `anynum` 1.0.1, `argparse`
+0.3.5, `entities` 8.1.0, `fast-xml-builder` 1.3.4, `is-unsafe` 2.0.4,
+`linkify-it` 6.1.2, `mdurl` 2.1.0, `path-expression-matcher` 1.6.2,
+`punycode.js` 2.3.1, `strnum` 2.5.1, `uc.micro` 3.0.0, `xml-naming` 0.3.1).
+`playwright-core@1.66.1` was absent during the non-PDF matrix and installed
+into both sandboxes only afterwards for the PDF checks; runtime deps unchanged.
+
+Pinned inputs were copied identically into both sandboxes under `inputs/` (46
+files / 1,208,286 B, aggregate SHA-256
+`640a64e939f4a2d89e7015da2130d8d24ff57fce0f4d81c7ce26f1fd456dd664`); host
+suites, Maven and Docker were **not** re-executed (Docker CLI 29.10.2 present
+but daemon unreachable at `npipe:////./pipe/dockerDesktopLinuxEngine`; `mvn`
+absent). The pinned native corpora reused on disk were:
+
+| Row / case | Host pin (verified) | Input path and bytes / SHA-256 | Counts |
+| --- | --- | --- | --- |
+| 1 story | `adessoSE/Seed-Test` `ce2cad890bfda23f49cb9b2c47182f49df846f20` (both local clones) | `host061\seed-test\artifacts\reporting_507f1f77bcf86cd799439011_1795375101243.json` 9,782 B / `6bf468020d7d59af5de1889ecb4a2f2149841b18c575c08592cbc59d8e11584c` (identical copy in `host-java-0.5.1`) | 1 feature / 3 scenarios (2 passed, 1 failed) / 12 steps / 1 attachment 5,234 B |
+| 1 group | same | `host061\seed-test\artifacts\group-mode\` 2 JSONs, 17,989 B, aggregate `ffc9453bd0a484e2e896c303c217e4ee8846527965d6cea30f6944d00c101d8b`; `assets\fail-5234.png` 5,234 B copied | 2 features / 4 scenarios (3 passed, 1 failed) / 16 steps / 2 attachments 10,468 B |
+| 2 legacy | official `@cucumber/cucumber@13.3.0` (`host061\node\cucumber\host\node_modules\@cucumber\cucumber\package.json` = 13.3.0) | `host061\node\cucumber\host\out.json` 3,156 B / `bb5d3bd6a0d7f3fac3d72dbab820f7e2724a6cf0725acdc3789dba52fd5bc799` | 1 feature / 2 scenarios (1 passed, 1 failed) / 5 steps / 2 inline PNGs 140 B |
+| 2 Messages | same | `host061\node\cucumber\host\out.ndjson` 9,742 B / `f15f3acd9ba7834e51eb0a436b0840486be749fd8fb4bf70cccd4291ba08d46b` | same counts; no-details summary `2,091 B`, SHA-256 `c10cfe87ecb5f4e2d744e86623ced5527c54c64b42a00e9f31291ca13a2ae650` (byte-identical to legacy) |
+| 2-alt legacy | official `@cucumber/cucumber@13.3.0` (`cucumber-host-13.3.0\node_modules\@cucumber\cucumber\package.json` = 13.3.0) | `cucumber-host-13.3.0\out.json` 2,053 B / `1eeb1b7124ed1b5677d4be51ac6c45a57b4900494def1c91ce882a66021470b8` | 1 feature / 2 scenarios (1 passed, 1 failed) / 2 steps / 2 inline PNGs 136 B |
+| 2-alt Messages | same | `cucumber-host-13.3.0\out.ndjson` 6,174 B / `5413c80bf5fe53e4c7cc9910dd8f0c3f9a3b804869c1748ca788b30092b0ad38` | same counts |
+| 3 Playwright | `debs-obrien/playwright-movies-app` `5d2cdf08e12a454132b6c86b3f72718d257ca460` (`pw-movies-host` clone HEAD and JSON `config.metadata.gitCommit.hash`; host Playwright 1.62.1) | `host061\node\playwright\playwright.json` 192,551 B / `c706c186c6a162d40c733c4d70acdfbd2f9c1d3a3da57263c8c1865be7a92225` (only 123-test JSON on disk) | 3 features / 123 scenarios (121 passed, 2 skipped) / 236 step rows / 4 attachments 161 B |
+| 4 JUnit XML | `spring-projects/spring-petclinic` `500158f732419217507c7656904b8e6aa1bcc0d6` (`host-petclinic-0.5.1\petclinic` HEAD) | `host-petclinic-0.5.1\petclinic\target\surefire-reports\` exact dir: 18 `TEST-*.xml` (940,097 B) + 18 `.txt` = 36 files / 946,919 B, aggregate `222a60853592f08b8ad378ea3a15791b8f1dfd7d0d4dd8f83c4f94394968115a` | 20 features / 79 scenarios (77 passed, 2 skipped) / 79 steps / 28 attachments 67,797 B; zero-test Postgres renders no feature |
+| 5 Cucumber-JVM | `cucumber/cucumber-jvm-examples` `f71480fba12239cc10c8d1a87fab69cfcf31686c` (`host-java-0.5.1/cucumber-jvm/host` and `jvm-host` HEADs), module `calculator-java-junit-jupiter` | `host-java-0.5.1\cucumber-jvm\host\calculator-java-junit-jupiter\target\cucumber.json` 14,686 B / `7056b39df94c38a7fc75897a03eb75840bb2a47a449ce1e2e39f9c4dc02bc064` | 3 features / 8 scenarios (8 passed) / 54 results (36 steps excl. hooks + 18 hooks) / 18 attachments 498 B |
+
+The historical S4 `out.json` 3,302 B / `out.ndjson` 9,974 B corpus is not on
+disk; the newer official 13.3.0 capture (`host061`, 3,156 / 9,742 B) matches the
+documented host counts (5 steps / 140 B) and was used for Row 2, with the older
+`cucumber-host-13.3.0` capture (2,053 / 6,174 B) run as a supplementary variant.
+Seed-Test supplies legacy JSON with inline base64 PNGs (no Seed-Test NDJSON on
+disk); Cucumber Messages with attachments is covered by Row 2 `out.ndjson`.
+
+For every case, both sandboxes ran the installed packed CLI from the sandbox cwd
+with identical relative inputs: `--out out/<case>/report.html --json --details
+--ci markdown --ci-out out/<case>/ci.md --index out/<case>/report.md` (the
+agent Markdown artifact index is `--index`; there is no `--markdown` flag),
+plus `--static --out out/<case>/static.html`. All exits 0, empty stderr.
+
+| Case | Summary JSON (`--json --details`) = ctrl/cand bytes / SHA-256 | CI MD / index MD | Static HTML bytes / SHA-256 | Default HTML ctrl -> cand B | Normalized HTML |
+| --- | --- | --- | --- | --- | --- |
+| row1-story | 3,675 B / `dee780a791bebefbe9f8605214ec907145b86bbe931eddc86a137b663ff0ae76` | 512 B / 594 B, identical | 77,223 B / `de2a2acb40f250a452aed23bd6c016b01a86988ace081c5af22f606803672b02` | 99,715 -> 100,209 | identical (`2e372811f93f2e4cd7b4d4878b6908fe8df3d8cf9ac6f46147224dd9cfa9f026`) |
+| row1-group | 4,641 B / `9b2cefbe764569a89be61512962a357f4f72b3d80183a56a94e310d5cc38af3a` | 513 B / 595 B, identical | 95,689 B / `d3f490b0c72f2a10383d598173073ebda5da1692418577688213f9d03fbd98ad` | 118,414 -> 118,907 | identical (`e9901aadd308cc4e9268f8e19c3da4af35156969d449324c6e2da496d6ddc1b6`) |
+| row2-legacy | 2,250 B / `533aaf2e6ecbdcfe471d49de0ef27956bb1d39dd45c7dfd30e063b098ec4fd21` | 612 B / 694 B, identical | 58,766 B / `fb0ead3cae9147b3794c40307ba64a1ca6df07891c449cbba1373033703522e3` | 81,081 -> 81,574 | identical (`df7493cc46e25dd1e4ca1f5a0e34b321bad01c2959ced2f90f5f030978eb96c3`) |
+| row2-messages | 2,482 B / `49cb79a3dbbacdbd11ec076c1c0eedbb3fa1b42a96252ad1524957889aec39a1` | 612 B / 694 B, identical | 59,084 B / `254f7ed6aab610ee49c948aede01cd392fab4ae3fd2709d5444f51b5d433fe2f` | 81,399 -> 81,892 | identical (`e8a1687a40dafba60a3b0b3a82325ae523fd8df1589cac6936e6df8ed8624424`) |
+| row2-alt-legacy | 1,751 B / `e9ad3d1ead674068ac676533bbf611fc20196876793935b262afe098264c0e9b` | 586 B / 668 B, identical | 57,767 B / `fe4a948f79ba68c3da5af9629e3a764573f9394512542844a170b747a4b5ab6a` | 80,058 -> 80,551 | identical (`db49ef9b089dd1fe6f6a79301e028e191776d8ca4e67584be264db34d31a77ff`) |
+| row2-alt-messages | 1,983 B / `7062621d1b163b0c76cde3a060fc90d6d7f8f04bd0390717a527bb790a25240c` | 586 B / 668 B, identical | 58,085 B / `13c6bc058baf768c3db15551dda0b57f03126624b469cedebaba908ca6d1212c` | 80,376 -> 80,869 | identical (`9e67720a5b0f948df8c2a62e310cebfcfb4b912c39eba1bd9bccaf5dcebb0e5f`) |
+| row3-playwright | 87,152 B / `776ffece125c462a0a0f1e97d2037b8969c78f91af54b3fc01685ab18779ebc5` | 483 B / 565 B, identical | 270,246 B / `ab8b796e6f6ccdb28c9f48ea5217a2c07807c6b19f4b5235b21ab61459eba506` | 291,734 -> 292,227 | identical (`fd73843a9871602c38861aa8f5f739301fa672df39c159109b0be6aa1aaad633`) |
+| row4-junit | 44,201 B / `3a50b6470ce41ae0203eb2219f76ff256a9d542b7269c0c93afa5f7fbf3b3cc5` | 541 B / 623 B, identical | 264,323 B / `9084d22ab0377b0eaad576bfb83d4933e2cb43f9cf44c57e6959c2bb16ccdc12` | 285,444 -> 285,937 | identical (`39219e76110ebfd4ed5617f3b425e3e6f28b049f40dd3f472a0011d15d67193f`) |
+| row5-cucumber-jvm | 11,416 B / `9a4308ef7b58893332e24616ac3d16e4abd0778dd9062cead46bc4fdd146302a` | 342 B / 424 B, identical | 82,405 B / `fcfd5c5de6dc37a9215132c83eef8e75982a5447f41e58a1cf717af4956ac233` | 103,915 -> 104,408 | identical (`ea9bdb6d6023d6332c64cb6d1a3fa4115afd44723e0b244547ae075bf2cfe573`) |
+
+- Summary JSON, CI Markdown, agent Markdown (`--index`) and static HTML are
+  **byte-identical ctrl vs cand for all 9 cases**; no summary diff exists.
+- Default HTML differs only by the intended 0.9.1 client script, its CSP
+  `script-src` hash and the derived `Report HTML` size footer: the inline
+  client script grows 17,016 -> 17,509 B (+493 B; candidate script SHA-256
+  `556a77377612dc94b0a6ecb3948ec82c4708c27fa663608f43d45c1441c5304f`), the CSP
+  hash changes `sha256-qTmZy3lmdPnCbuDdAdFWJcezJ/nnu4ITSTfIx9JD37w=` ->
+  `sha256-aNEKIH4bUZIYrMaPzcMjTkBJyrqkrjM4ctOYJFHEVgQ=` (baseline script hash
+  unchanged), and `<dt>Report HTML</dt><dd>N bytes</dd>` updates. After
+  normalizing exactly those three pieces all 9 normalized reports are
+  byte-identical (row1-story is +494 B total because its footer crossed from
+  five to six digits).
+- Chromium smoke on all 9 `cand` reports (repo `playwright` 1.66.1 / Chromium
+  161.0.8219.4): **9/9 PASS** - 0 page errors, 0 console errors, 0 non-file
+  requests, count checks match each summary (`data-total`, scenario rows,
+  feature headings, status filter counts, meta features/scenarios), no
+  horizontal overflow at 320 px (`scrollWidth` 305 <= `clientWidth` 320;
+  desktop 1425/1440).
+- PDF with `playwright-core@1.66.1` in both sandboxes: Row 2 legacy ctrl
+  116,885 B / cand 116,886 B and Row 4 ctrl 361,104 B / cand 361,102 B; all exit
+  0, empty stderr, non-empty valid `%PDF-1.4` files (byte differences from
+  Chromium metadata/IDs and size-footer digits).
+
+Disclosure: host suites, Maven and Docker were not re-executed; the pre-existing
+pinned native host input corpora were reused (full five-row host-suite execution
+is documented historically above). This is a packed-tarball 0.9.0-vs-0.9.1
+comparison, not a fresh producer run. Row 3's pinned input has no retried
+attempts (retry labels covered by the e2e fixture gate). Full pre-release audit
+evidence is in
+[`release-gate-evidence.md`](../openspec/changes/report-ux-091-patch/release-gate-evidence.md).
