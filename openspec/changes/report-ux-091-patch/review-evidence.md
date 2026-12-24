@@ -245,3 +245,25 @@ Scope: full 0.9.1 release-candidate diff through `d6f83d3` (change
   HTML byte claim and Dependabot dev grouping). All 4 fixed in the doc fixer
   commit following round 1; DAR spot re-check pending and SEC CodeQL
   disposition pending. Task 8.5 stays open until both close.
+
+## Slice D (8.5) final verdict summary
+
+- Round-1 DAR fixer commit: `d4c5b31` (docs/AGENT-INTERFACE.md, DESIGN.md,
+  docs/LIMITATIONS.md, docs/BACKLOG.md, docs/CHANGELOG.md aligned with shipped
+  code; zero `src/`, `scripts/`, `test/` or `.github/` changes).
+- DAR spot re-check on `d4c5b31`: **PASS** (`docs/AGENT-INTERFACE.md` Capabilities
+  and Run manifest JSON blocks untouched; doc-pin Vitest 10/10 passed; local
+  tarball measurement `418,338 B` verified via `npm pack --dry-run --json`, 97
+  entries, +0.42 % over 416,596 B).
+- Full local gate on `d4c5b31` (docs-only change on top of full gate green
+  `1491282`/`d6f83d3`): `npm run check` exit 0 (197 files, 4,201 passed / 64
+  skipped), `npm run package:check` PASS (97 entries, 0 `.map`, publint/attw
+  green), `npm run release:housekeeping` PASS (`418338` bytes, `ok`), OpenSpec
+  strict validation 0 warnings, `npm run hygiene` PASS.
+- **All 8.5 review axes closed PASS:**
+  SCR PASS, CR PASS, DAR PASS (round 2), STR PASS, UXR PASS, ILA PASS,
+  SEC code/supply-chain/CSP/signature PASS, PCA PASS, CMP PASS, and MKT
+  advisory positive. The only remaining GitHub-side security-posture step is
+  the maintainer-approved disposition of the 12 golden-fixture CodeQL quality
+  alerts (#103-#114 on `refs/heads/main` at push time; separate from the 10
+  documented expected Scorecard open alerts in `SECURITY.md`).
