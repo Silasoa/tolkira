@@ -1893,10 +1893,14 @@ asks or a locale needs them:
     not in the print `break-inside: avoid` list; a row can split across printed
     pages. Trigger: the next print CSS change or a user report of split slowest
     rows; then add a slowest-scoped print rule and check the print spec.
-  - **German singular slowest note.** `report.slowestNote` has no plural branch,
-    so one shown row reads `Die 1 langsamsten nach Szenariodauer.` Trigger:
-    the next German copy/pluralisation change or ILA report; then add an ICU
-    plural (or singular phrasing) with en/de parity and catalog pins.
+  - **German singular slowest note — resolved in 0.9.1 (report-ux-091-patch).**
+    `report.slowestNote` had no plural branch, so one shown row read
+    `Die 1 langsamsten nach Szenariodauer.` In 0.9.1 the German catalog uses an
+    ICU plural (`{count, plural, one {Das # langsamste Szenario nach Szenariodauer.} other {Die # langsamsten nach Szenariodauer.}}`),
+    so one shown row reads `Das 1 langsamste Szenario nach Szenariodauer.`
+    while two or more keep `Die 2 langsamsten nach Szenariodauer.`; the
+    English message stays `Top {count} by scenario duration.` with an updated
+    description and en/de parity and catalog pins.
   - **Global control-character escaping.** `escapeHtml` strips bidi marks but
     not C0/C1 controls globally; the slowest panel inherits that renderer rule
     (display/cleanliness only, HTML escaping stays inert). Trigger: the next

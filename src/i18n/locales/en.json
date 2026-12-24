@@ -721,7 +721,7 @@
   },
   "report.slowestNote": {
     "message": "Top {count} by scenario duration.",
-    "description": "Note above the slowest list; count is the number of shown rows"
+    "description": "Note above the slowest list; count is the number of shown rows, with German singular/plural phrasing via an ICU plural"
   },
   "report.sourceFrom": {
     "message": "from {file}",

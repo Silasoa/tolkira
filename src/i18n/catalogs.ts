@@ -647,7 +647,7 @@ export const de: Record<MessageKey, string> = {
   "report.searchPlaceholder": "Szenario, Feature oder Tag suchen",
   "report.slowestHeading": "Langsamste Szenarien",
   "report.slowestList": "Langsamste Szenarien",
-  "report.slowestNote": "Die {count} langsamsten nach Szenariodauer.",
+  "report.slowestNote": "{count, plural, one {Das # langsamste Szenario nach Szenariodauer.} other {Die # langsamsten nach Szenariodauer.}}",
   "report.sourceFrom": "aus {file}",
   "report.startedMeta": "Gestartet: {date}",
   "report.stepCount": "{count, plural, one {# Schritt} other {# Schritte}}",

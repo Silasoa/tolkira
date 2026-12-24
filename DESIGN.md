@@ -299,8 +299,8 @@ default bytes unchanged. A standard summary with typical names stays under
   to 17,000 B by user approval on 2026-12-22, then stepwise to 17,500 B for the
   S26 review fix under the recorded lead budget decision and fresh 2026-12-22
   public-safe market comparison; S26 SHA-256 `a93999cb…`, 0.9.1 SHA-256
-  `68d10a20…`; measured bundles `dist/cli.js` 495,819 B (ceiling 505,735 B)
-  and `dist/index.js` 422,006 B (ceiling 430,446 B), and compat stays
+  `68d10a20…`; measured bundles `dist/cli.js` 495,890 B (ceiling 505,807 B)
+  and `dist/index.js` 422,077 B (ceiling 430,518 B), and compat stays
   18,696/300 B under 19,069/306 B ceilings (pre-hardening `26c2a3b` CI fix
   measured 492,634/418,821 B and 45,979 B CSS, historical; the post-S26 CI
   fix adds 23 B to shared `REPORT_CSS` for `.triageCounts`, and post-S26 CSS

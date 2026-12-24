@@ -12,6 +12,7 @@ import {
 } from './helpers.js';
 
 const fixture = legacyFixture('slowest-s14.json');
+const minimalFixture = legacyFixture('minimal.json');
 const tagFixture = legacyFixture('tag-expressions.json');
 const emptyFixture = messagesFixture('empty-all-unexecuted.ndjson');
 const skippedFixture = messagesFixture('skipped-only.ndjson');
@@ -19,6 +20,8 @@ const skippedFixture = messagesFixture('skipped-only.ndjson');
 let top: ReportFile | undefined;
 let full: ReportFile | undefined;
 let german: ReportFile | undefined;
+let germanOne: ReportFile | undefined;
+let germanSingle: ReportFile | undefined;
 let staticReport: ReportFile | undefined;
 let plain: ReportFile | undefined;
 let baselineReport: ReportFile | undefined;
@@ -97,6 +100,20 @@ test.beforeAll(async () => {
     'de',
     ['--slowest', '3'],
   );
+  germanOne = await writeReport(
+    [fixture],
+    'Eins',
+    'tolkira-slowest-de-one-',
+    'de',
+    ['--slowest', '1'],
+  );
+  germanSingle = await writeReport(
+    [minimalFixture],
+    'Eins',
+    'tolkira-slowest-de-single-',
+    'de',
+    ['--slowest', '5'],
+  );
   staticReport = await writeReport(
     [fixture],
     'Slowest static',
@@ -158,6 +175,8 @@ test.afterAll(async () => {
     top,
     full,
     german,
+    germanOne,
+    germanSingle,
     staticReport,
     plain,
     baselineReport,
@@ -431,6 +450,58 @@ test('localizes German labels and stays readable at 320 px and 200% text without
       triageFit.panelBounds.right + 0.5,
     );
   }
+});
+
+test('pluralizes the German slowest note for one shown row at 1440 px and 320 px with 200% text', async ({
+  page,
+}) => {
+  const singularText = 'Das 1 langsamste Szenario nach Szenariodauer.';
+  const noOverflow = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    );
+
+  for (const { file, label } of [
+    { file: report(germanOne), label: '--slowest 1 cap' },
+    { file: report(germanSingle), label: 'one executed scenario' },
+  ]) {
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(reportUrl(file.output));
+      await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+      const section = panelSection(page, 'Langsamste Szenarien');
+      await expect(section).toBeVisible();
+      await expect(
+        section.getByText(singularText, { exact: true }),
+      ).toBeVisible();
+      await expect(section).not.toContainText('Die 1 langsamsten');
+      await expect(
+        slowestList(page, 'Langsamste Szenarien').locator('li'),
+      ).toHaveCount(1);
+      expect(await noOverflow(), `${label} ${width}px overflow`).toBe(true);
+    }
+
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(reportUrl(file.output));
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '32px';
+    });
+    const zoomSection = panelSection(page, 'Langsamste Szenarien');
+    await expect(
+      zoomSection.getByText(singularText, { exact: true }),
+    ).toBeVisible();
+    expect(await noOverflow(), `${label} 320px 200% text overflow`).toBe(true);
+  }
+
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto(reportUrl(report(german).output));
+  const germanSection = panelSection(page, 'Langsamste Szenarien');
+  await expect(
+    germanSection.getByText('Die 3 langsamsten nach Szenariodauer.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(germanSection).not.toContainText('Das 3 langsamste');
 });
 
 test.describe('slowest panel under shared filters', () => {

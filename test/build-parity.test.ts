@@ -209,8 +209,8 @@ describe('build parity fixture', () => {
     // 0.9.1 client re-baseline: each bundle baseline is the measured size and
     // its ceiling is the standard +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 495819,
-      'dist/index.js': 422006,
+      'dist/cli.js': 495890,
+      'dist/index.js': 422077,
       'dist/compat/cucumber-html-reporter.js': 18696,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };
