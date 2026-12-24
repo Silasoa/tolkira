@@ -234,12 +234,14 @@ labels are covered by the e2e fixture gate.
     **`NPM_TOKEN` only** (values never read or printed).
 - **npm metadata (read-only):**
   - `npm view tolkira maintainers` -> **`tolkira-devs
-    <tolkira-devs@protonmail.com>`** (one maintainer). **Coordinator note:**
-    this is a project-role alias, not the `Silasoa` account anticipated by the
-    task text, and uses a protonmail address; it is pre-existing (not changed
-    by this run) and exposes no personal name in commit metadata. No npm
-    changes were made; confirm this is the approved project maintainer address
-    before tagging.
+    <tolkira-devs@protonmail.com>`** (one maintainer). **Coordinator verification
+    (2026-12-24):** Confirmed this IS the established approved project-role
+    maintainer address: identical to published `tolkira@0.9.0` and
+    `tolkira@0.8.0` and already recorded in the archived 0.9.0 release audit
+    (`openspec/changes/archive/2026-12-24-ci-gate-agent-model/s20-audit-evidence.md:68`
+    "maintainer name `tolkira-devs`; address is the project-role address").
+    It is a role alias rather than a private personal name, unchanged since
+    0.8.0, and no npm changes were made. PASS.
   - `npm view tolkira version` -> `0.9.0`; `npm view tolkira versions --json`
     -> 15 versions, latest `0.9.0`, **`0.9.1` absent** (not published).
   - `gh release list --repo Silasoa/tolkira`: latest `v0.9.0`; 14 releases
