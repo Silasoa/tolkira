@@ -140,6 +140,16 @@ and result. A red host blocks or needs a written, approved exception.
   chat, use the private secret card. The staged publish consumes the checked
   tarball; see `CONTRIBUTING.md`.
 - No release without a green gate, updated changelog and a final review.
+- Run `npm run release:housekeeping` before planning a release tag (after
+  `npm run build` so `dist/` exists). It checks tracked tool-cache folders
+  (`.impeccable/`, etc.), a duplicate root `PRODUCT.md`, unexpected root
+  directories with their own folders, tarball source maps and allowlist entries,
+  and tarball size growth above 10% over the previous release tarball (default
+  baseline 416,596 B, the published 0.9.0 tarball).
+- Before tagging a release, the coordinator runs a dedicated pre-release
+  housekeeping pass: clean git status, no untracked tool scratch folders outside
+  `research-internal/`, `npm run release:housekeeping` PASS and
+  `npm run hygiene` PASS.
 - Never publish a name or package before confirming the accepted-name and
   non-affiliation decision in ADR 0003 and the pre-publication name-availability
   check recorded in the local gitignored `research-internal/` workspace; if a

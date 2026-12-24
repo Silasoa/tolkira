@@ -96,6 +96,7 @@
     "test:e2e": "playwright test",
     "pretest:e2e": "npm run assets",
     "hygiene": "node scripts/check-hygiene.mjs",
+    "release:housekeeping": "node scripts/release-housekeeping.mjs",
     "package:check": "npm run build && node scripts/package-check.mjs",
     "assets": "node scripts/build-i18n.mjs && node scripts/build-styles.mjs && node scripts/build-search.mjs",
     "styles": "node scripts/build-styles.mjs",

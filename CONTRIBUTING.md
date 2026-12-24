@@ -191,6 +191,13 @@ the changelog only.
 
 ## Releases
 
+Before planning any release tag, run `npm run release:housekeeping` (after
+`npm run build`, so `dist/` exists). It fails on tracked tool-cache folders such
+as `.impeccable/`, a duplicate root `PRODUCT.md`, unexpected root directories,
+tarball source maps or forbidden allowlist entries, and tarball size growth
+above 10% over the previous release tarball (default baseline: the published
+0.9.0 tarball, 416,596 B).
+
 A release stages the tarball that passed the gate. The workflow is the release
 path; a manual `npm publish` also runs the package check through
 `prepublishOnly`, but it does not run the workflow's signature, digest, SBOM or

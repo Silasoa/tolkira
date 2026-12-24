@@ -23,6 +23,7 @@ report.html
 __pycache__/
 *.pyc
 .openchamber/
+.impeccable/
 .DS_Store
 Thumbs.db
 .idea/

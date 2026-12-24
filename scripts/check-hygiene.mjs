@@ -3,6 +3,7 @@
 // values that may be sensitive (local paths, trailers) are reported by category,
 // never echoed.
 import { execFileSync, spawnSync } from 'node:child_process';
+import { FORBIDDEN_TOOL_DIRS } from './release-housekeeping.mjs';
 
 const git = (...args) =>
   execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -16,6 +17,7 @@ function report(file, line, rule) {
 
 // Generated, local or secret-bearing files must never be tracked. Keep this list
 // high-signal: test fixtures are legitimate content, generated output is not.
+// AI/agent tool workspaces (for example .impeccable, .claude) stay untracked.
 const forbidden = [
   [/(^|\/)model\.diff$/, 'local model diff'],
   [/\.official\.html$/i, 'generated official formatter output'],
@@ -32,6 +34,12 @@ const forbidden = [
   [/(^|\/)(id_rsa|id_ed25519)$/, 'private key'],
   [/\.(tgz|tsbuildinfo)$/i, 'generated artifact'],
   [/(^|\/)(\.DS_Store|Thumbs\.db)$/i, 'OS metadata'],
+  [
+    (f) =>
+      !f.startsWith('test/fixtures/') &&
+      f.split('/').some((segment) => FORBIDDEN_TOOL_DIRS.includes(segment)),
+    'AI tool workspace directory (delete and gitignore it)',
+  ],
 ];
 
 for (const file of files) {
