@@ -233,7 +233,9 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   measured 0.9.0 sizes with standard `floor(preChangeBytes * 1.02)` ceilings
   (502,583 B cli, 427,294 B index, 19,069 B compat ESM, 306 B compat CJS).
   S28 pre-tag hardening re-baselined the measured build to `dist/cli.js`
-  494,975 B / `dist/index.js` 421,162 B with ceilings 504,874 B / 429,585 B
+  494,975 B / `dist/index.js` 421,162 B with ceilings 504,874 B / 429,585 B,
+  then to the final post-CodeQL-#102-fixer values `dist/cli.js` 495,084 B /
+  `dist/index.js` 421,271 B with ceilings 504,985 B / 429,696 B
   (compat baselines/ceilings unchanged; the S28 hard non-regression bounds
   502,583 B / 427,294 B were not exceeded).
   Runtime dependency package names and the bundled dependency set are

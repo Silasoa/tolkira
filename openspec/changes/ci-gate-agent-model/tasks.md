@@ -16,8 +16,9 @@ through `726faed`). S28 §29 (pre-tag hardening, user scope approved
 2026-12-23) passed focused PIR and DXR blind reviews and received explicit
 maintainer S28 spec approval on 2026-12-24 (contract commits `5d36caa`,
 `57f383a`, `53d046a`); tasks 29.1–29.3 are complete on Red `fff5179` and
-code/deps/docs commits `005616e`/`1c91553`/`daaa239`, and only task 29.4
-(reviews, gate/CI and push bookkeeping) remains open for S28 before any tag.
+code/deps/docs commits `005616e`/`1c91553`/`daaa239`; tasks 29.5–29.7 are also
+complete locally (CodeQL #102 linear fix and source-map tarball exclusion), and
+only the S28 29.4 review/CI closeout (incl. 29.6/29.7 post-review push and CI) remains open for S28 before any tag.
 Only S20 21.5 remains open in S20, strictly after explicit per-version
 release approval (post-approval live attestation verification). PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
@@ -39,7 +40,7 @@ with S26 on disjoint files; §21 waits for S21–S26 and S28 (§29) before tag/r
 Task IDs 27.1/27.2 belong to S26 (section §27); S27 (section §28) uses task IDs
 28.1/28.2 — do not confuse section/task numbers with slice labels. Section
 §29 = slice S28 (pre-tag hardening, dependency security refresh and ledger
-closure; user scope approved 2026-12-23) with task IDs 29.1–29.4 and runs
+closure; user scope approved 2026-12-23) with task IDs 29.1–29.7 and runs
 after S20-C (21.3 completed on `a32fd56`, CI `51439630530` green) and before
 explicit 0.9.0 tag/release approval; S20 21.5 remains post-approval only. Historical 2026-12-19 token-scope records in §0/§10/§11 remain as recorded;
 D11/S20 task 21.4 updates the current contract to allow job-scoped
@@ -4212,7 +4213,7 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
     unchanged.
   - Red must fail on the current tree (packed set still 100 with 3 maps,
     `files` starts `dist`, `verifyPackList` accepts maps) without weakening
-    tests; record failing tests/counts in `red-run-s28-tarball.md` and
+    tests; record failing tests/counts in `red-run-s28-slim.md` and
     `s28-evidence.md`; run `npm run hygiene`; commit Red tests locally only
     (no push).
   Done (2026-12-24): PIR PASS and DXR PASS on 29.6/29.7 contract (recorded by

@@ -656,7 +656,9 @@ asks or a locale needs them:
   ceilings: cli 492,729/502,583 B, index 418,916/427,294 B, compat ESM
   18,696/19,069 B, compat CJS 300/306 B. S28 pre-tag hardening (2026-12-24)
   re-baselined the measured build to cli 494,975/504,874 B and index
-  421,162/429,585 B (hard non-regression bounds remained 502,583/427,294 B),
+  421,162/429,585 B and after the 29.5 linear rootPattern fixer to the final
+  cli 495,084/504,985 B and index 421,271/429,696 B (hard non-regression bounds
+  remained 502,583/427,294 B),
   manifest `bb66aef7…` with only `dist/report/index-run.d.ts` changed among the
   74 declarations, public declaration hashes and report hash `79bfda0b…`
   unchanged; see `s28-evidence.md` and `docs/DROP-IN-VALIDATION.md` S28 entry.
