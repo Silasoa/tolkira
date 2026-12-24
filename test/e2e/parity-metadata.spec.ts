@@ -145,7 +145,12 @@ test('shows CI metadata and rich attachments without requests', async ({
   }
 });
 
-test('falls back above the ANSI byte boundary', async ({ page }) => {
+test('falls back above the ANSI byte boundary', async ({ page }, testInfo) => {
+  if (testInfo.project.name === 'webkit') {
+    // WebKit 1.66.x spends ~26 s per expansion laying out the 262 KB <pre>
+    // (~54 s total on 1.66.1 vs ~1.5 s on 1.65.1). See docs/BACKLOG.md.
+    test.setTimeout(120_000);
+  }
   const { dir, output } = await writeReport([large], 'Large logs');
 
   try {

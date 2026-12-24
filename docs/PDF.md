@@ -21,11 +21,12 @@ tolkira test-results/ --out report.html --pdf report.pdf \
 ## Install the engine
 
 The default `npm install tolkira` stays small: `playwright-core` is an optional
-peer and is not installed automatically. Install it and the Chromium headless
-shell before the first `--pdf` run, in the project where Tolkira runs:
+peer (supported range `^1.65.0 || ^1.66.0`) and is not installed automatically.
+Install it and the Chromium headless shell before the first `--pdf` run, in the
+project where Tolkira runs (CI tests the PDF path on `playwright-core` `1.66.1`):
 
 ```shell
-npm i -D playwright-core@^1.65.0
+npm i -D playwright-core@^1.66.0
 npx playwright-core install chromium-headless-shell
 ```
 
@@ -38,7 +39,7 @@ current project directory, so the peer must be visible to that project.
 On Linux CI hosts without the browser system libraries:
 
 ```shell
-npm i -D playwright-core@^1.65.0
+npm i -D playwright-core@^1.66.0
 npx playwright-core install --with-deps chromium-headless-shell
 ```
 
@@ -252,7 +253,7 @@ Without the optional engine, `--pdf` fails cleanly:
 
 ```text
 tolkira: Cannot render PDF for report.pdf: PDF output needs the optional Playwright Chromium engine.
-In your project: npm i -D playwright-core@^1.65.0
+In your project: npm i -D playwright-core@^1.66.0
 Then: npx playwright-core install chromium-headless-shell
 A project-local Tolkira install is recommended. Or omit --pdf.
 ```
@@ -273,7 +274,7 @@ the peer and the headless shell:
   if: always()
   run: |
     npm ci
-    npm i -D playwright-core@^1.65.0
+    npm i -D playwright-core@^1.66.0
     npx playwright-core install --with-deps chromium-headless-shell
     npx tolkira test-results/ --out report.html --pdf report.pdf \
       --email email.html --json > summary.json

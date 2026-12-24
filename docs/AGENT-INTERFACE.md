@@ -675,7 +675,7 @@ Playwright Chromium engine. It is another output, not a mode, and composes with
 `--index`:
 
 ```shell
-npm i -D playwright-core@^1.65.0
+npm i -D playwright-core@^1.66.0
 npx playwright-core install chromium-headless-shell
 tolkira test-results/ --out report.html --pdf report.pdf
 tolkira test-results/ --pdf report.pdf --json > summary.json

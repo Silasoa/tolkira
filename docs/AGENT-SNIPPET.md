@@ -112,7 +112,7 @@ sending, no images/scripts/links, typically under 100 KB (escape-heavy text can
 exceed it), follows `--locale en|de`); `--pdf <file>` writes the complete print
 archive (A4 portrait by default, or Letter with `--pdf-format letter`) through
 optional Playwright Chromium, needs
-`playwright-core@^1.65.0` and the Chromium headless shell installed in the
+`playwright-core@^1.66.0` and the Chromium headless shell installed in the
 project, and `--pdf-timeout <ms>` overrides the five-minute render deadline.
 Opt-in `--pdf-header` adds the escaped/capped title header (default `Tolkira
 report`) and `--pdf-page-numbers` adds language-neutral `pageNumber`/`totalPages`

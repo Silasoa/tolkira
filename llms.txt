@@ -98,7 +98,7 @@ License: MIT
 - Add `--pdf report.pdf` for the complete print archive (A4 by default, or
   Letter with `--pdf-format letter`) only when the
   optional Playwright Chromium engine is installed in the project where Tolkira
-  runs (`npm i -D playwright-core@^1.65.0`, then
+  runs (`npm i -D playwright-core@^1.66.0`, then
   `npx playwright-core install chromium-headless-shell`). Opt-in
   `--pdf-header` adds the escaped/capped title header (default `Tolkira report`)
   and `--pdf-page-numbers` adds language-neutral `pageNumber`/`totalPages`

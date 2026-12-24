@@ -162,7 +162,7 @@ without a print dialog. Install the optional engine in the project where Tolkira
 runs; a project-local Tolkira install is recommended:
 
 ```shell
-npm i -D playwright-core@^1.65.0
+npm i -D playwright-core@^1.66.0
 npx playwright-core install chromium-headless-shell
 tolkira test-results/ --out report.html --pdf report.pdf
 ```
@@ -235,7 +235,7 @@ exits 3 after all outputs are written), so derive the subject from
 [Email summary](docs/EMAIL.md).
 
 Add `--pdf report.pdf` to the same command for a print archive. It needs the
-optional engine in the project (`npm i -D playwright-core@^1.65.0 &&
+optional engine in the project (`npm i -D playwright-core@^1.66.0 &&
 npx playwright-core install chromium-headless-shell`) and composes with
 `--out`, `--email`, `--history`, `--json` and `--ci`; see
 [PDF export](docs/PDF.md). The PDF is written after the report and before the

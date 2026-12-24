@@ -146,6 +146,19 @@ actionlint 1.7.12 and zizmor 1.33.1 lint the workflow with the rest.
 - The review gate is blind: reviewers see the spec and the diff, not your
   self-report.
 
+## Dependency currency and Dependabot
+
+- Prefer current stable versions for runtime and development dependencies; do
+  not hold a dependency back without a measured reason.
+- Review Dependabot update PRs promptly. Minor and patch development updates
+  arrive as one grouped PR (`dev-dependencies` in `.github/dependabot.yml`);
+  major updates arrive as separate individual PRs, so a major bump never holds
+  back routine minor/patch updates.
+- Do not add long-lived version `ignore` rules to `.github/dependabot.yml` to
+  hold a dependency back. A version hold needs a measured reproduction and a
+  concrete lift trigger recorded in `docs/BACKLOG.md`, and it is removed once
+  the trigger resolves.
+
 ## Commit messages
 
 Use short, imperative English messages, for example:
