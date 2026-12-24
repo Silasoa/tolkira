@@ -154,16 +154,87 @@ try {
   rmSync(tempDir, { recursive: true, force: true });
 }
 
-const listedFiles = (pkg.files ?? []).filter((entry) => entry !== 'dist');
+const listedFiles = (pkg.files ?? []).filter(
+  (entry) => entry !== 'dist' && !/[*?[\]{}!]/.test(entry),
+);
 for (const entry of listedFiles) {
   const stat = statSync(path.join(repoRoot, entry));
   if (!stat.isFile()) {
     fail(`package.json files entry is not a file: ${entry}`);
   }
 }
-const tarballEntries = ['package.json', ...listedFiles, ...distEntries].sort(
-  compareStrings,
-);
+
+function npmInvocation(npmArgs) {
+  const npmExecPath = process.env.npm_execpath;
+  if (npmExecPath !== undefined && npmExecPath.length > 0) {
+    return { command: process.execPath, args: [npmExecPath, ...npmArgs] };
+  }
+  if (process.platform === 'win32') {
+    fail('run this script through npm: npm run parity:update');
+  }
+  return { command: 'npm', args: npmArgs };
+}
+
+function packedTarballEntries() {
+  const packDir = mkdtempSync(path.join(os.tmpdir(), 'tolkira-parity-pack-'));
+  try {
+    const invocation = npmInvocation([
+      'pack',
+      '--dry-run',
+      '--json',
+      '--ignore-scripts',
+      '--pack-destination',
+      packDir,
+    ]);
+    const result = spawnSync(invocation.command, invocation.args, {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
+    if (result.error !== undefined) {
+      fail(`npm pack failed: ${result.error.message}`);
+    }
+    if (result.status !== 0) {
+      fail(
+        `npm pack exited ${String(result.status)}: ${String(result.stderr)}`,
+      );
+    }
+    let packed;
+    try {
+      packed = JSON.parse(result.stdout);
+    } catch {
+      fail(`npm pack returned invalid JSON: ${String(result.stdout)}`);
+    }
+    const results = Array.isArray(packed)
+      ? packed
+      : Object.values(packed ?? {});
+    if (results.length !== 1) {
+      fail(`npm pack returned ${String(results.length)} results, expected one`);
+    }
+    const files = Array.isArray(results[0]?.files) ? results[0].files : [];
+    const entries = files.map((file) =>
+      String(file.path).replace(/^package\//, ''),
+    );
+    const unique = Array.from(new Set(entries)).sort(compareStrings);
+    if (!unique.includes('package.json')) {
+      fail('npm pack output is missing package.json');
+    }
+    return unique;
+  } finally {
+    rmSync(packDir, { recursive: true, force: true });
+  }
+}
+
+const tarballEntries = packedTarballEntries();
+const expectedTarballCount =
+  listedFiles.length +
+  1 +
+  distEntries.filter((file) => !file.endsWith('.map')).length;
+if (tarballEntries.length !== expectedTarballCount) {
+  fail(
+    `npm pack returned ${tarballEntries.length} entries, expected ${expectedTarballCount}`,
+  );
+}
 
 const fixture = {
   baseline:

@@ -127,6 +127,10 @@ export function verifyPackList(paths, packageJson) {
     }
   }
   for (const file of present) {
+    if (file.endsWith('.map')) {
+      errors.push(`source map in tarball: ${file}`);
+      continue;
+    }
     const forbidden = forbiddenPrefixes.find((prefix) =>
       file.startsWith(prefix),
     );
