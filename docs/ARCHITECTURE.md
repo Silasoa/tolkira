@@ -336,9 +336,9 @@ and is covered by real producer fixtures.
   client hides the
   whole panel (the `<section>` ancestor of `#slowest-heading`) under any active
   shared search/tag/status/preset/URL filter and restores it when cleared,
-  matching triage/sources; `?change=` alone leaves it visible while a combined
-  active shared filter hides it (independent baseline-script awareness stays
-  excluded, recorded in `docs/BACKLOG.md`).
+  matching triage/sources; `BASELINE_SCRIPT` also hides it for any non-`all`
+  change filter (including `?change=` alone) and restores it on `All` when no
+  shared filter is active, while static/no-JS reports ignore `?change=`.
 - `src/render/search.ts` carries the tag-expression, URL-state and open-state
   helpers, including the single query-normalization rule (`trim`, whitespace-only
   becomes empty) reused by the client and `rowsToOpen`/`serializeUrlState`; it
@@ -356,16 +356,32 @@ and is covered by real producer fixtures.
   non-fatal), while `?change=` cleanup stays in `BASELINE_SCRIPT`.
   `src/render/report-client.ts` is the browser script. Its incident
   change resolves the nearest `data-copy-scope` only for the failure text; the
-  log copy keeps its attachment `details`. Expand/collapse scopes to scenario
-  rows. Fresh-load `revealHash()` defers to window `load` unless
-  `document.readyState` is `complete`, leaving focus on the target summary across
-  engines and skipping targets hidden by restored URL state/baseline filters
-  (no auto-unhide; hashchange/in-page behavior stays synchronous). The incident panel follows its scenario row under shared search, tag,
-  status-chip, failed-only preset and URL-restored filters: `apply()` locates the
-  row through the existing `a[href="#incident"]` link inside `[data-scenario]`
-  and toggles `#incident.hidden` after the scenario loop (no server markup
-  change; no-op when panel or row is absent), and `revealHash()` skips hidden
-  targets so a filtered-out panel stays hidden and unfocusable. The incident
+  log copy keeps its attachment `details`. Expand/collapse scopes to currently
+  visible scenario rows: hidden rows keep their prior/bookkept open state and
+  hidden groups stay closed. Tabs initialize roving `tabindex` on the client
+  (`0` active, `-1` inactive) without changing server markup. Fresh-load
+  `revealHash()` defers to window `load` unless `document.readyState` is
+  `complete`; `hashchange` stays synchronous. When a hash targets an existing
+  `[data-scenario]` row hidden by shared filters and/or `?change=`, the client
+  clears `query`/`hide`/`tag`/`change` together in one pass (updating controls
+  and `<select>` via `replaceState`, never `pushState`), then reveals, opens,
+  focuses and scrolls the target. Already-visible scenario targets keep active
+  filters; repeated same-hash navigation performs no extra `replaceState`;
+  unrelated/case-variant parameters and the hash stay intact. `#incident` and
+  other non-scenario targets hidden by filters stay hidden and untouched and
+  never clear filters; missing, malformed or unfilterable hashes are no-ops.
+  `<details>` targets focus the target summary across engines; the
+  non-`<details>` incident scenario `<div>` row hash focuses `#incident`,
+  expanding a visible panel and scrolling it below the sticky bar, and is
+  skipped when the panel is absent or hidden (never force-shown). The incident panel follows its scenario row under shared search, tag,
+  status-chip, failed-only preset, URL-restored filters and baseline
+  `?change=` (the baseline script sets `#incident.hidden` from its row for
+  non-`all` change filters; shared `apply()` restores it on `All`): `apply()`
+  locates the row through the existing `a[href="#incident"]` link inside
+  `[data-scenario]` and toggles `#incident.hidden` after the scenario loop (no
+  server markup change; no-op when panel or row is absent), and `revealHash()`
+  skips hidden non-scenario targets so a filtered-out panel stays hidden and
+  unfocusable. The incident
   panel is collapsible (S25): default expanded with its full detail, a
   localized header toggle revealed by the client from the server-hidden button
   (`client.incidentToggleCollapse` / `client.incidentToggleExpand`; the
@@ -379,8 +395,9 @@ and is covered by real producer fixtures.
   click expands a collapsed panel while hidden filtered panels stay hidden;
   print CSS hides the toggle and forces the detail visible (collapsed screen
   state restored after print). Static and no-JS reports stay fully expanded
-  with no visible dead toggle. `BASELINE_SCRIPT` is unchanged, and the combined
-  baseline-filter case is recorded in `docs/BACKLOG.md`.
+  with no visible dead toggle. `BASELINE_SCRIPT` handles the `?change=` filter
+  for both panels (`#incident` follows its row and the slowest panel hides for
+  non-`all` change filters).
   `src/render/print-script.ts` is the static print lifecycle, imported only by
   `src/render/chunks.ts` and embedded as a CSP-hashed inline script after the
   client and conditional baseline script.
@@ -394,8 +411,8 @@ and is covered by real producer fixtures.
   17,500-byte client budget (user-approved 2026-12-22, raised from 16,000 B to
   17,000 B for S24/S25 and stepwise to 17,500 B for the S26 review fix under
   the recorded lead budget decision and fresh public-safe market comparison;
-  current S26 16,999 B, 501 B headroom, SHA-256 `a93999cb…`; baseline 3,133 B
-  unchanged; shared `REPORT_CSS` 46,074 B, SHA-256 `45e90718…` after the
+  current 0.9.1 17,455 B, 45 B headroom, SHA-256 `701782db…`; baseline 3,353 B;
+  shared `REPORT_CSS` 46,074 B, SHA-256 `45e90718…` after the
   post-S26 CI `.triageCounts` wrapping fix (+23 B to 45,979 B, historical) and
   post-S26 CSS hardening (+95 B: `.triage h2`/`.triageLead` wrap,
   `.triageStatus` shrink/wrap, shrinkable `.triageScenarios a` column),

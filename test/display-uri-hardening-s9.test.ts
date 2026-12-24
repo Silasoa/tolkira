@@ -1933,9 +1933,9 @@ describe('display URI build, declaration and characterization pins', () => {
     expect(parity.publicDeclarationHashes['dist/index.d.ts']).toBe(
       '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
     );
-    expect(parity.report.sha256).toMatch(/^79bfda0b/);
-    expect(parity.bundles['dist/cli.js']?.ceilingBytes).toBe(504_985);
-    expect(parity.bundles['dist/index.js']?.ceilingBytes).toBe(429_696);
+    expect(parity.report.sha256).toMatch(/^e7d6b647/);
+    expect(parity.bundles['dist/cli.js']?.ceilingBytes).toBe(505_703);
+    expect(parity.bundles['dist/index.js']?.ceilingBytes).toBe(430_414);
     expect(
       parity.bundles['dist/compat/cucumber-html-reporter.js']?.ceilingBytes,
     ).toBe(19_069);

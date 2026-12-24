@@ -1,5 +1,5 @@
 {
-  "baseline": "0.9.0 release tree at 2b57000 with version literal 0.9.0; S28 pre-tag hardening re-baseline to measured S28 bundles with standard +2% ceilings; S28 29.5 linear rootPattern re-baseline; S28 29.7 source maps excluded from tarball",
+  "baseline": "0.9.1 client re-baseline over 0.9.0 release tree at 2b57000",
   "tarballEntries": [
     "DESIGN.md",
     "GLOSSARY.md",
@@ -270,8 +270,8 @@
   },
   "bundles": {
     "dist/cli.js": {
-      "preChangeBytes": 495084,
-      "ceilingBytes": 504985
+      "preChangeBytes": 495788,
+      "ceilingBytes": 505703
     },
     "dist/compat/cucumber-html-reporter.cjs": {
       "preChangeBytes": 300,
@@ -282,8 +282,8 @@
       "ceilingBytes": 19069
     },
     "dist/index.js": {
-      "preChangeBytes": 421271,
-      "ceilingBytes": 429696
+      "preChangeBytes": 421975,
+      "ceilingBytes": 430414
     }
   },
   "sourceMaps": [
@@ -298,6 +298,6 @@
   "report": {
     "fixture": "test/fixtures/legacy/happy.json",
     "title": "Characterization",
-    "sha256": "79bfda0bd1def37c2f3b8cda77d19427984c3c5d1ec467024302a80060dd9385"
+    "sha256": "e7d6b647c1e1095c4c95e9a1d36f9ce80d95dccc0237fc797cb0e1bed85b2c3e"
   }
 }

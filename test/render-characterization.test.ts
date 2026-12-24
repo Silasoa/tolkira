@@ -13,47 +13,47 @@ const fixtures = [
   {
     name: 'messages screenshot',
     fixture: 'messages/screenshot.ndjson',
-    sha256: '0d03c2cec5041e97d692e6fcb25adf9c761ae678848deef3a553fdcd1f008213',
+    sha256: '779605236157ed196317e2a90abbc2ef9ed4b43cbd2252e7927197fcf96ce5c9',
   },
   {
     name: 'messages all statuses',
     fixture: 'messages/all-statuses.ndjson',
-    sha256: '317fbeff821d9b4310e339dac93d7e246747f663f0269918b53fa28a2a6112d4',
+    sha256: 'd4370ccff0ffacae186a08b069ebd664317f1c3d4a4bf872803b5a4bf3ea22a6',
   },
   {
     name: 'messages empty statuses',
     fixture: 'messages/empty-statuses.ndjson',
-    sha256: '2bb1b6f75ed7930c7d19a1071bb6e9ed4936bb08097dc1c9a70f1a970c7984a9',
+    sha256: 'b311f581902b884a36b30d7394c9c597b6e01facb79554e44191e7d13ca77f18',
   },
   {
     name: 'messages examples tables',
     fixture: 'messages/examples-tables.ndjson',
-    sha256: 'b14699fda7f9140d9f64fbde191b9db3a74b3d7db500012ac5d05894d58f930e',
+    sha256: '94e77c9735b3d51cbb2cd7c59ee147e724665f3f49a837344c39d136b9ab412a',
   },
   {
     name: 'legacy happy',
     fixture: 'legacy/happy.json',
-    sha256: '79bfda0bd1def37c2f3b8cda77d19427984c3c5d1ec467024302a80060dd9385',
+    sha256: 'e7d6b647c1e1095c4c95e9a1d36f9ce80d95dccc0237fc797cb0e1bed85b2c3e',
   },
   {
     name: 'legacy failed',
     fixture: 'legacy/failed.json',
-    sha256: '451b8c6f329735a3e55720dcb66ab0ada30ff9353e82b8674a46b1982c23f81a',
+    sha256: '9cba5594972a5e3a6d89c6bc184b3c26226ee994b71241efe66f6ff448ba16a1',
   },
   {
     name: 'playwright real run',
     fixture: 'playwright/real-run.json',
-    sha256: 'e2aea786d6ce002a9a9757286b55c131dc4a060c38e0de43592719ef3952a56c',
+    sha256: '212a7739726879b94f949e0cea99999091ed42d648d36a428b1b05b68c1c9941',
   },
   {
     name: 'playwright two files',
     fixture: 'playwright/two-files.json',
-    sha256: '5476b3a35ff231d54aa2cf731724b0024a97b68facd09a0518bd47d008036613',
+    sha256: '96544dd6ac90a1dc0a342a3216713847a9b6b6dd4cef082cad9c24f2dac22a46',
   },
   {
     name: 'playwright skipped no steps',
     fixture: 'playwright/skipped-no-steps.json',
-    sha256: '1b1b03a8a1c6017c7b0995dea4a760f257a34317b1f3b6309c127581635b103e',
+    sha256: '8dce47ad96ed4b3ab6be852c8a23f2b2134e2e26a6a02736a5ea626ba266ee89',
   },
 ];
 
@@ -103,7 +103,7 @@ describe('render characterization', () => {
 
     expect(html.match(/<main\b/g) ?? []).toHaveLength(1);
     expect(createHash('sha256').update(html, 'utf8').digest('hex')).toBe(
-      'b0eb4812a00dc95cd816a9ffc6b5c97e8cacf88ef37d920e860f831bb91e025d',
+      'b88a77bf35ca302bba21057d669034bd85e61eb2031d41996e47e62c2228e50d',
     );
   });
 });

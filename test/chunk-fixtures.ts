@@ -18,15 +18,14 @@ export interface ChunkOptionCase {
 }
 
 /**
- * Shared renderer/CLI option matrix; report hashes re-pinned for the
- * post-S26 shared .triageCounts wrapping and 320 px/200% CSS hardening
- * changes (static and non-static reports).
+ * Shared renderer/CLI option matrix; static rows pin the post-S26 bytes and
+ * non-static rows re-pin the 0.9.1 client-script changes.
  */
 export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
   {
     name: 'default',
     fixture: 'screenshot.ndjson',
-    sha256: 'bd347ca6a06429d3e7ca48dd041167ab14bd04f69dd4f38b3425388d2ccfed87',
+    sha256: '6eb60eeb1ec4ab842c6a19a3a4f3f7c167e71afa4abb0f6b30d6225e2ef340df',
   },
   {
     name: 'static',
@@ -38,29 +37,29 @@ export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
     name: 'German locale',
     fixture: 'screenshot.ndjson',
     locale: 'de',
-    sha256: '5670163cdba125d700bdda820ce654a5ad1d2c5b33a769aa319c8124659aef8a',
+    sha256: '56d7252cec959bec2d5968632882f144aa39358b5e8529c39c4a5e7134e5442e',
   },
   {
     name: 'baseline',
     fixture: 'screenshot.ndjson',
     baseline: true,
-    sha256: 'c8f0fdb25a7bc7ba68b08f71807379be8a36b173faf423d80fcb4b7fb844e926',
+    sha256: 'fa555a14bff8d5a0faece03b956167ed0947adaa6dc12ed639aef0f52e71aabc',
   },
   {
     name: 'history and Trends',
     fixture: 'screenshot.ndjson',
     history: true,
-    sha256: 'c6c3d9a10dce3dec89eca48a11751e302a6efa60b5ce646273029a199efc7022',
+    sha256: '904fdf2117fae30c25f2112ead6955fcaa67266bae084774cb442147ef003044',
   },
   {
     name: 'attachments',
     fixture: 'attachments-presentation.ndjson',
-    sha256: '95e694609b55cc5264b56607295846c8402656febbdf178a03cdecac445840c9',
+    sha256: '17b03984483db5f926f34133cc592e29ef915230e5f72d4a9864da9a1d9468ed',
   },
   {
     name: 'empty run',
     fixture: 'empty.ndjson',
-    sha256: '2abce965a5b454a6c979318ac7aab700c82406b0148d5f3de69d8af1d1ce782f',
+    sha256: '3cb6d08dd095315e109cd52bdae3145a7f6c1c7188757f63b780b3b5f8c00ba6',
   },
   {
     name: 'static + locale',
@@ -74,7 +73,7 @@ export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
     fixture: 'screenshot.ndjson',
     baseline: true,
     history: true,
-    sha256: 'd1250796790685b364c8d06b2d500836611604e8622e668623e827767af5f59a',
+    sha256: '341078f75cf736dc4e08dc75b243a714a72011652baac2c7c3d82834debc9c69',
   },
   {
     name: 'static + attachments',

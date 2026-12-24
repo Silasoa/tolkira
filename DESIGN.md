@@ -294,19 +294,19 @@ default bytes unchanged. A standard summary with typical names stays under
   otherwise collapse the dialog narrower than its button.
 - Print is a CSS mode plus a small static inline script, emitted beside the
   client as a CSP-hashed inline script (after the conditional baseline filter
-  script when present); the interactive client bundle stays at 16,999 bytes
-  with 501 bytes of headroom under its 17,500-byte budget (raised from
-  16,000 B to 17,000 B by user approval on 2026-12-22, then stepwise to
-  17,500 B for the S26 review fix under the recorded lead budget decision and
-  fresh 2026-12-22 public-safe market comparison; S26 SHA-256 `a93999cb…`;
-  measured bundles `dist/cli.js` 492,729 B (271 B headroom) and `dist/index.js`
-  418,916 B (84 B headroom) remain under 493,000/419,000 B and compat stays
-  18,696/300 B under 18,715/306 B (pre-hardening `26c2a3b` CI fix measured
-  492,634/418,821 B and 45,979 B CSS, historical; the post-S26 CI fix adds
-  23 B to shared `REPORT_CSS` for `.triageCounts`, and post-S26 CSS hardening
-  adds a further 95 B: final `REPORT_CSS` 46,074 B, SHA-256 `45e90718…`;
-  `CLIENT_SCRIPT` stays 16,999 B; ceilings unchanged; S20 re-baselines final
-  0.9.0 sizes).
+  script when present); the interactive client bundle is 17,455 bytes with
+  45 bytes of headroom under its 17,500-byte budget (raised from 16,000 B to
+  17,000 B by user approval on 2026-12-22, then stepwise to 17,500 B for the
+  S26 review fix under the recorded lead budget decision and fresh 2026-12-22
+  public-safe market comparison; S26 SHA-256 `a93999cb…`, 0.9.1 SHA-256
+  `701782db…`; measured bundles `dist/cli.js` 495,788 B (ceiling 505,703 B)
+  and `dist/index.js` 421,975 B (ceiling 430,414 B), and compat stays
+  18,696/300 B under 19,069/306 B ceilings (pre-hardening `26c2a3b` CI fix
+  measured 492,634/418,821 B and 45,979 B CSS, historical; the post-S26 CI
+  fix adds 23 B to shared `REPORT_CSS` for `.triageCounts`, and post-S26 CSS
+  hardening adds a further 95 B: final `REPORT_CSS` 46,074 B, SHA-256
+  `45e90718…`; `BASELINE_SCRIPT` is 3,353 B; 0.9.1 client re-baseline
+  ceilings recorded in `parity.json`).
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the
