@@ -174,13 +174,227 @@ The client SHALL defer initial `revealHash()` to window `load` when `document.re
 #### Scenario: Focus the incident div scenario row hash on the incident panel
 
 - **WHEN** the hash targets the non-`<details>` incident scenario row `<div id="scenario-...">` on a visible incident (either already unfiltered or after scenario-hash conflict clearing makes its row visible)
-- **THEN** `#incident` (which already has `tabindex="-1"`) receives focus after `revealHash()` scrolls below the sticky bar, and `#incident` is visible (if hidden by shared filters without scenario reveal, e.g. an intermediate state, it is synced with its row first)
+- **THEN** after D1 visibility resolution, when the target is that non-`<details>` `data-scenario` row and `incidentPanel` exists and is not `hidden`, `expandIncident()` expands it, `focusTarget = incidentPanel` and `scrollTarget = incidentPanel`, and `revealHash()` runs the existing `syncScrollPadding()` -> `scrollTarget.scrollIntoView()` -> `focusTarget.focus({ preventScroll: true })` path using those shared variables so `#incident` (already `tabindex="-1"`) receives focus with its top below the sticky `.topbar`
+- **AND** if `incidentPanel` is null or still `.hidden` after visibility resolution, focus and scroll are skipped for that target (a panel hidden by S24 is never force-shown)
 - **AND** the `<div class="scenario">` row's server HTML and `tabindex` attribute are unchanged (no `tabindex` added to `<div>`), and unrelated URL parameters and the hash stay intact
 
 #### Scenario: Hash changes and static reports stay unchanged
 
 - **WHEN** the hash changes after load to a scenario target that is already visible, or the report is static/no-JS
 - **THEN** `hashchange` focus and scrolling keep their existing behavior for visible targets, and static/no-JS reports remain script-free with unchanged server markup and visible rows even with a query string
+
+### Requirement: Keep shared filter URL state canonical
+
+After restoring shared filter state on load, the report client SHALL synchronize the URL with `syncUrl`: recognized lowercase `hide`, `tag` and `query` params with an empty effective state are removed and duplicates collapse to canonical form; unrelated params, case-variant keys (`HIDE`, `TAG`, `QUERY`) and the hash stay untouched. `replaceState` failures stay non-fatal; static/no-JS unchanged. A filter-hidden scenario hash follows `Reveal filter-hidden scenario hashes deterministically`.
+
+#### Scenario: Invalid and irrelevant parameters are cleaned
+
+- **WHEN** the report opens with `?hide=unknown&hide=&tag=@missing&tag=&query=%20%20&HIDE=passed&utm=mail#scenario-1-1`
+- **THEN** the URL has no `hide`, `tag` or `query` filter parameters after load
+- **AND** `HIDE=passed`, `utm=mail` and the hash are preserved untouched
+- **AND** the controls and filter state stay empty and all rows remain visible
+
+#### Scenario: Valid state stays canonical and duplicates collapse
+
+- **WHEN** the URL contains `?hide=passed&hide=unknown&hide=passed&tag=@a&query=%20alpha%20&utm=mail&TAG=@b&QUERY=beta#feature-list`
+- **THEN** the canonical URL keeps one `hide=passed`, `tag=@a`, `query=alpha`, `utm=mail`, `TAG=@b`, `QUERY=beta` and the `#feature-list` hash
+- **AND** the failed-only sentinel is kept only for the exact preset state and unknown `change` cleanup still belongs to the baseline script
+
+#### Scenario: Blocked replaceState and no-JS stay safe
+
+- **WHEN** `history.replaceState` throws or JavaScript is disabled
+- **THEN** filtering and URL cleanup failures stay non-fatal and no-JS behavior is unchanged
+
+#### Scenario: Scenario-hash conflict carve-out and non-scenario anchors
+
+- **WHEN** the URL hash names an existing `[data-scenario]` scenario row that is hidden by active filter state, or names a non-scenario anchor such as `#feature-list`
+- **THEN** for the hidden scenario row, the scenario-hash conflict rule in `Reveal filter-hidden scenario hashes deterministically` applies: `query`, `hide`, `tag` and `change` are cleared once and the target is revealed and focused
+- **AND** for a non-scenario anchor, canonical filter parameters are kept unchanged and canonicalized per this requirement
+
+### Requirement: Persist search and filters in the URL
+
+The report SHALL restore `?query=`, repeated lowercase `?hide=` and `?tag=` on load and update them with `replaceState` when the user changes search or filters. Restore SHALL synchronize the inputs, select and status buttons and preserve the hash and unrelated URL parameters. The static report SHALL ignore these parameters, restore no state and show the full report. A filter-hidden scenario hash instead follows `Reveal filter-hidden scenario hashes deterministically`.
+
+#### Scenario: Share a filtered view
+
+- **WHEN** the user searches, hides a status or selects a tag
+- **THEN** the URL contains the corresponding parameters
+- **AND** opening that URL restores the same view
+
+#### Scenario: Restore controls
+
+- **WHEN** a URL contains query, hide and tag parameters
+- **THEN** the search box, status buttons and tag select reflect them
+- **AND** the search cap and empty state stay consistent
+
+#### Scenario: URL update fails
+
+- **WHEN** `replaceState` is unavailable or throws on `file://`
+- **THEN** filtering still works
+- **AND** the report does not throw
+
+#### Scenario: No JavaScript
+
+- **WHEN** the inline script does not run
+- **THEN** the full static report remains readable
+- **AND** URL state is not required
+
+#### Scenario: Static URL
+
+- **WHEN** a static report is opened with `?query=`, `?hide=` or `?tag=`
+- **THEN** the parameters are ignored
+- **AND** every row stays visible
+
+### Requirement: Offer a baseline change filter
+
+When a baseline is supplied, the Report toolbar SHALL offer a localized change filter (All default, New failures, Fixed, Changed) where Changed matches any scenario with a `change` value. It SHALL combine with existing filters by AND, hide empty groups, update the live count, persist via `?change=` (invalid removed), be omitted in static mode and work by keyboard at 320 px/200%. Its assets SHALL be baseline-conditional so no-baseline bytes/client bundle stay identical.
+
+#### Scenario: Filter options and AND semantics
+
+- **WHEN** a user selects New failures on a baseline report
+- **THEN** only scenarios whose change is `new-failure` and that pass the active
+  search/status/tag filters remain visible
+- **AND** features, rules and outlines with no remaining rows are hidden
+- **AND** the live count reports the matching scenario count
+- **AND** the comparison panel keeps its whole-run counts and lists
+
+#### Scenario: Changed option
+
+- **WHEN** Changed is selected
+- **THEN** scenarios with `new-failure`, `fixed`, `still-failing` or `added`
+  remain visible
+- **AND** scenarios with no `change` value are hidden
+
+#### Scenario: URL state and reload
+
+- **WHEN** the filter is set to `fixed` and the page is reloaded with
+  `?change=fixed`
+- **THEN** the Fixed filter is restored
+- **AND** combining with `query`, `tag` and `hide` parameters works
+- **AND** when the URL also contains a scenario hash hidden by that `?change=`
+  filter, the D1 scenario-hash conflict carve-out in `Reveal filter-hidden
+  scenario hashes deterministically` applies
+- **AND** an unknown `change` value is ignored/removed without breaking other
+  parameters
+
+#### Scenario: No baseline and static mode
+
+- **WHEN** a report has no baseline
+- **THEN** no change-filter control, CSS hook or baseline script is present
+- **AND** the HTML and client bundle bytes matched 0.8.0 at the 0.9.0
+  baseline-slice introduction; later approved shared-client script changes
+  (including 0.9.1 client fixes) re-pin report/client bundle hashes under the
+  byte-scope rules
+- **WHEN** a baseline report is rendered with `--static`
+- **THEN** the change-filter control is absent and all rows remain visible
+- **AND** the static report needs no script for its content
+
+#### Scenario: Keyboard and narrow viewport
+
+- **WHEN** the change filter is used by keyboard or viewed at 320 px and 200 %
+  text zoom
+- **THEN** every option is reachable/activatable with visible focus
+- **AND** the toolbar wraps without horizontal page overflow
+
+### Requirement: Preserve S26 markup scope and update client/CSS pins
+
+S26 fixes SHALL stay client-first: server/static markup (`renderIncident(..., staticMode=true)`), summary, CI, email, history, manifest, capabilities, help and version stay unchanged; no new catalog key or script file; `REPORT_CSS` is 46,074 B final (45,979 historical). `CLIENT_SCRIPT` stays under 17,500 B. S26 sizes/pins are its baseline; later approved changes re-pin under `Preserve 0.9.1 server markup, CSS and machine-output byte scope`; ceilings hold the 2026-12-22 decision, no silent raise.
+
+#### Scenario: Static markup and CSS-free bytes stay identical
+
+- **WHEN** S26 is implemented
+- **THEN** `renderIncident(..., staticMode=true)`, summary, CI, email, history, manifest, capabilities, help and version bytes stay unchanged, and no new catalog key is added (21 `client.*` keys stay; the existing `client.searchNote` plural copy/description is updated in en/de and catalogs regenerated)
+- **AND** static/server markup has no new attributes; static report HTML embeds the shared `REPORT_CSS` and is intentionally re-pinned with non-static reports on shared CSS revisions (post-S26 CI fix +23 B to 45,979 B historical; CSS hardening +95 B to 46,074 B, SHA-256 `45e90718…`: `.triage h2`/`.triageLead` wrap, shrinkable `.triageStatus`/`.triageScenarios a`; see `s26-evidence.md`)
+- **AND** at the S26 baseline no new script file is added and `BASELINE_SCRIPT` stays unchanged; later approved baseline-script changes are permitted by `Incident panel follows active filters` and `Keep baseline filter overlays loop-free with shared client state`
+
+#### Scenario: Intentional client-script, CSS and golden pins
+
+- **WHEN** `CLIENT_SCRIPT` or shared `REPORT_CSS` is rebuilt with `npm run assets`
+- **THEN** default non-static report/client-script/hash/golden/parity/display-URI/chunk/S14 pins are intentionally re-pinned once as the third default report byte change in 0.9.0 (and post-S26 shared CSS re-pins static and non-static report HTML/pins)
+- **AND** at the S26 baseline `CLIENT_SCRIPT` stays under 17,500 B (S26 review fix 16,999 B, 501 B headroom, +4 B over the 16,995 B implementation, +395 B over S25; pre-S26 post-S19 baseline 16,604/17,000 B, 396 B headroom; the post-S18 491,892/418,079 B bundle sizes are historical), with measured cli/index/compat sizes recorded against the current ceilings (S15, S16, S17 then S18 interleaved after S25; pre-S26 post-S19 baseline `dist/cli.js` 492,132/493,000 B, 868 B; `dist/index.js` 418,319/419,000 B, 681 B; S26 review-fix/pre-CI-fix historical `dist/cli.js` 492,611/493,000 B, 389 B; `dist/index.js` 418,798/419,000 B, 202 B; `REPORT_CSS` 45,956 B at `31f10ac`; post-S26 CI fix historical/pre-hardening `dist/cli.js` 492,634/493,000 B, 366 B; `dist/index.js` 418,821/419,000 B, 179 B; `REPORT_CSS` 45,979 B; current final post-hardening `dist/cli.js` 492,729/493,000 B, 271 B; `dist/index.js` 418,916/419,000 B, 84 B; `REPORT_CSS` 46,074 B; compat 18,696/18,715 B and 300/306 B, 19/6 B; no bundle or compat ceiling was changed in S26 or the follow-ups); later approved client-script, catalog or release changes re-measure and re-pin report/client bundle sizes and hashes via `npm run parity:update` under `Preserve 0.9.1 server markup, CSS and machine-output byte scope`, never raising ceilings silently
+
+#### Scenario: Budget overrun stops or follows recorded lead decision
+
+- **WHEN** the S26 client bundle would exceed the 17,500 B cap (raised stepwise from 17,000 B after the measured 16,999 B need had only 1 B headroom; documented with the fresh 2026-12-22 public-safe market comparison: no equal/superset peer; qualified smallest feature-rich single-file report on tested fixtures)
+- **THEN** the implementer stops and reports measured sizes and options for an explicit user decision
+- **WHEN** a bundle ceiling would be exceeded after reuse/compaction
+- **THEN** the implementer may apply the recorded 2026-12-22 lead budget decision under user autonomy (after reuse/compaction, stepwise `dist/cli.js` raise; `dist/index.js` only on measured overrun, within sensible measured bounds, no separate user approval), record the 2026-12-22 fresh market comparison (no equal/superset peer; qualified smallest feature-rich single-file report on tested fixtures) and measured before/after sizes in `docs/BACKLOG.md`/design/tasks/evidence, and update the parity fixture explicitly; compat ceilings stay unchanged, S20 re-baselines final 0.9.0 sizes
+- **AND** no ceiling is ever changed silently
+
+### Requirement: Keep the default report budgets and no-JS behaviour
+
+Without the flag, a default report SHALL keep its no-JS behaviour, its client bundle under 17.5 KB (17,500 bytes) and its no-network baseline, except for the one-main wrapper and the narrow metadata rule owned by this change. The committed characterization hashes and golden HTML SHALL be re-pinned to the one-main document. The one-main diff is S14/S26 history; later approved client-script changes re-pin default hashes/bytes within budget/ceiling rules. No runtime dependency SHALL be added.
+
+#### Scenario: Default characterization
+
+- **WHEN** the standard fixtures are rendered without `--static`
+- **THEN** the committed characterization hashes and golden HTML match the
+  re-pinned baseline document (one-main at S14/S26; later approved client-script
+  changes re-pin deliberately)
+- **AND** the client bundle stays under 17,500 B
+
+#### Scenario: Default no-JS
+
+- **WHEN** the default report is opened without JavaScript
+- **THEN** the active Report view is visible
+- **AND** Details and Trends stay inert like today
+- **AND** closed details stay closed
+
+#### Scenario: No-history default bytes
+
+- **WHEN** a default report without a Trends section is rendered
+- **THEN** its bytes match the re-pinned characterization hash
+- **AND** at the S14/S26 one-main baseline the only diff from the previous hash is the wrapper move (the one `<main>` around the present panels and the `<div class="shell">` inside `#report-view`), the narrow metadata CSS and the matched closing tags; later approved `CLIENT_SCRIPT` changes (including 0.9.1 client fixes) re-pin default report hashes/bytes within the budget and ceiling rules
+
+#### Scenario: History default bytes
+
+- **WHEN** a default report with two history runs is rendered
+- **THEN** it contains the Trends shell CSS
+- **AND** its bytes match the re-pinned history characterization hash (later approved client-script changes re-pin it within the budget/ceiling rules)
+- **AND** it contains exactly one `<main>` around the three panels
+
+#### Scenario: Dependency surface
+
+- **WHEN** the change is complete
+- **THEN** no runtime dependency is added
+- **AND** the report still makes no network request
+
+### Requirement: Show slowest scenarios when requested
+
+With `--slowest <n>` (or API `slowest: n`), the Report view SHALL render a localized section of at most `n` executed, non-skipped scenarios by `durationMs` descending (ties summary URI/name), with rank, feature, scenario label, status, duration, source and anchor links; `{count}` is rows shown. It SHALL escape text, need no new script and work in static/print/320 px; without it no slowest markup or option CSS is emitted.
+
+#### Scenario: Top slowest ordering
+
+- **WHEN** five executed scenarios have durations 10, 50, 50, 30 and 0 ms and
+  `--slowest 3` is used
+- **THEN** the section lists the 50 ms rows (in summary order for the tie),
+  then the 30 ms row
+- **AND** the 10 ms, unexecuted and skipped-status rows are absent
+- **AND** each entry links to its existing scenario anchor and shows feature,
+  scenario label, status, duration and source
+
+#### Scenario: German and hostile text
+
+- **WHEN** the locale is German and a feature/scenario contains HTML/controls
+- **THEN** the heading, note and accessibility labels are German
+- **AND** dynamic text is escaped inertly and rendered verbatim as text
+
+#### Scenario: Static, print, no-JS and narrow viewport
+
+- **WHEN** the report is static, printed unfiltered or opened without JavaScript at 320 px with 200 % text zoom
+- **THEN** the section is visible with its entries and links
+- **AND** a filter-hidden slowest panel (active shared filter or non-`all` `change` filter) stays hidden in print via `[hidden]` styling
+- **AND** the page does not overflow horizontally
+
+#### Scenario: No option and no executed scenarios
+
+- **WHEN** `--slowest` is absent
+- **THEN** no slowest section or option-specific CSS is emitted; report bytes use the pinned shared report-shell CSS (equal to 0.8.0 only at the S14 baseline; later shared-shell CSS revisions re-pin default report bytes)
+- **WHEN** `--slowest 5` is used on a run with no executed scenarios or only
+  skipped-status scenarios
+- **THEN** the section is omitted rather than rendering an empty list
+- **WHEN** `--slowest 5` is used on a run with two executed scenarios
+- **THEN** the localized note reports `{count}` = 2 (shown rows), not 5
 
 ## ADDED Requirements
 
@@ -230,7 +444,7 @@ When a hash resolves to an existing `data-scenario` row hidden by shared filters
 
 ### Requirement: Scope Expand and Collapse all to visible detail rows
 
-Activating toolbar `button[data-expand]` (`all` or `none`) SHALL set `open` only on `<details data-scenario>` scenario rows that are currently visible (`!row.hidden` and with no ancestor having `hidden`), leaving hidden scenario rows' open state unchanged and never opening rows inside hidden features/groups. Existing `client.searchNote` recomputation, feature `open` handling limited to groups containing visible rows, and incident panel collapse state SHALL be preserved.
+Activating toolbar `button[data-expand]` (`all` or `none`) SHALL set `open` only on `<details data-scenario>` scenario rows that are currently visible (`!row.hidden` and with no ancestor having `hidden`), leaving hidden scenario rows' open state unchanged and never opening rows inside hidden features/groups. Existing `client.searchNote` recomputation, opening non-hidden feature `<details>` groups (leaving `[hidden]` feature groups closed), and incident panel collapse state SHALL be preserved.
 
 #### Scenario: Failed hidden then Expand all does not open hidden failed rows
 
@@ -262,7 +476,7 @@ On scripted reports with a tablist, the client SHALL initialize `[role="tab"]` b
 
 ### Requirement: Preserve 0.9.1 server markup, CSS and machine-output byte scope
 
-0.9.1 client UX fixes SHALL keep server-rendered markup outside the embedded client script/CSP hash and dynamic report-size footer text unchanged: `REPORT_CSS`, `BASELINE_CSS`, `renderIncident` markup, scenario row HTML/attributes, tab button HTML/attributes and summary/JSON/CI/email/history output (version-literal exceptions only in summary/manifest/capabilities) stay unchanged. Client byte caps stay 17,500 B (`CLIENT_SCRIPT`) and 6,000 B (`BASELINE_SCRIPT`).
+0.9.1 client UX fixes SHALL keep server-rendered markup outside the embedded client script/CSP hash and dynamic report-size footer text unchanged: `REPORT_CSS`, `BASELINE_CSS`, `renderIncident` markup, scenario row HTML/attributes, tab button HTML/attributes and summary/JSON/CI/email/history output (version-literal exceptions only in summary/manifest/capabilities) stay unchanged. `CLIENT_SCRIPT` stays < 17,500 B and `BASELINE_SCRIPT` <= 6,000 B; caps are never raised silently.
 
 #### Scenario: Static HTML and server markup remain byte-identical
 

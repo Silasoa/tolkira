@@ -9,8 +9,10 @@ inline scripts). For scripted non-static reports, chunk order in
 
 1. `CLIENT_SCRIPT` (`src/render/report-client.ts`, bundled with
    `@cucumber/tag-expressions` into `src/render/client-bundle.ts` by
-   `scripts/build-search.mjs`, current minified length **16,999 B** vs
-   `MAX_BYTES = 17_500` budget — only **501 B headroom**);
+   `scripts/build-search.mjs`, current minified length **16,999 B** against the
+   strict `< 17_500` limit (`MAX_BYTES = 17_500`, asserted as
+   `expect(CLIENT_SCRIPT.length).toBeLessThan(17_500)` in
+   `test/client-bundle.test.ts:13`) — only **501 B headroom**);
 2. `BASELINE_SCRIPT` (`scripts/baseline-client.ts`, only embedded when
    `viewOptions.comparison` is present and `static` is false; current minified
    length **3,133 B** vs `MAX_BASELINE_BYTES = 6_000`, plus
@@ -193,14 +195,18 @@ hash finds `!hidden` and performs zero `replaceState` calls — provably
 loop-free.
 
 **Budget discipline (all client slices):** `CLIENT_SCRIPT` is currently 16,999 B
-against a hard 17,500 B cap (~501 B headroom, very tight). Keep every addition
+against a hard strict `< 17_500` limit (`MAX_BYTES = 17_500`, asserted as
+`expect(CLIENT_SCRIPT.length).toBeLessThan(17_500)` in
+`test/client-bundle.test.ts:13`; ~501 B headroom, very tight). Keep every addition
 inside existing helpers/variables — reuse `state`, `search`, `tagFilter`,
-`syncFilterUi`, `apply`, `syncUrl`, `SCENARIO_ATTRIBUTE`, `incidentPanel` and the
-already-existing `slowest` const in `report-client.ts` (do NOT add a new slowest
-selector; for the change `<select>` use the single short lookup inside the
-helper). Run `npm run assets` after each GREEN step, record the measured client
-byte count, and STOP and report to the coordinator if the client bundle exceeds
-17,500 B (NEVER raise the cap silently, NEVER weaken tests to fit).
+`syncFilterUi`, `apply`, `syncUrl`, `SCENARIO_ATTRIBUTE`, `incidentPanel`,
+`expandIncident`, the already-existing `slowest` const and `revealHash()`'s
+existing `focusTarget`/`scrollTarget` variables (see D3; do NOT add a new slowest
+selector or a second focus/scroll branch; for the change `<select>` use the
+single short lookup inside the helper). Run `npm run assets` after each GREEN
+step, record the exact `CLIENT_SCRIPT` byte count from
+`src/render/client-bundle.ts`, and STOP and report to the coordinator if it is
+`>= 17,500` B (NEVER raise the cap silently, NEVER weaken tests to fit).
 
 **Alternatives considered:**
 - *Clear only on initial load, show a notice on in-page `hashchange` (or clear on
@@ -305,45 +311,56 @@ is exact, consistent with triage/sources, and matches the modified
 - D1 `clearAllFilters()` calls `cs.dispatchEvent(new Event('change'))`
   (non-bubbling), reusing that exact non-recursive path.
 
-**Budget impact on `CLIENT_SCRIPT` (16,999 B now, 17,500 B cap, only 501 B headroom — very tight):**
+**Budget impact on `CLIENT_SCRIPT` (16,999 B now, strict `< 17_500` limit, only 501 B headroom — very tight):**
 1. Roving tabindex: add `button.tabIndex = active ? 0 : -1;` inside existing
    `showView()` loop (~18 B minified) — runs on load via existing `showView('report')`.
 2. Visible-scoped Expand/Collapse all: skip `scenario.hidden || scenario.closest('[hidden]')`
    and guard feature opening with `!feature.hidden` (~45 B minified).
-3. D1 `clearAllFilters()` + `revealHash` `<div>` row focus: ~250–340 B minified
-   using existing in-scope variables. Total expected growth is **~420–500 B
-   minified** (measured current 16,999 B; cap 17,500 B → ~501 B headroom) — an
-   updated estimate replacing the earlier optimistic 320–410 B bound; the margin
-   is very tight. Keep every addition inside existing helpers/variables (`state`,
+3. D1 `clearAllFilters()` + D3 `<div>` row focus: reuse `revealHash()`'s existing
+   `focusTarget`/`scrollTarget` variables and existing focus/try-catch/scroll
+   path. Measured via esbuild prototype: **Variant B ~17,408 B** (**+409 B over
+   16,999 B**, ~90 B margin under `test/client-bundle.test.ts:13`'s strict
+   `< 17_500`), whereas a duplicated focus/scroll branch (Variant A) measured
+   ~17,490 B. Keep every addition inside existing helpers/variables (`state`,
    `search`, `tagFilter`, `syncFilterUi`, `apply`, `syncUrl`, `SCENARIO_ATTRIBUTE`,
-   `incidentPanel` and the already-existing `slowest` const; do NOT add a new
-   slowest selector; for the change `<select>` use one short lookup inside the
-   helper). Run `npm run assets` after each GREEN step, record the measured
-   client byte count in `src/render/client-bundle.ts`, and STOP and report to the
-   coordinator if the client bundle exceeds 17,500 B (NEVER raise the cap
-   silently, NEVER weaken tests to fit).
+   `incidentPanel`, `expandIncident`, existing `focusTarget`/`scrollTarget`, and
+   the already-existing `slowest` const; do NOT add a new slowest selector; for
+   the change `<select>` use one short lookup inside the helper). Run
+   `npm run assets` after each GREEN step, print the exact `CLIENT_SCRIPT` byte
+   count from `src/render/client-bundle.ts`, and STOP and report to the
+   coordinator if it is `>= 17,500` B (NEVER raise the cap silently, NEVER weaken
+   tests to fit).
 
-### D3 — Incident `<div>` row hash focus: focus `#incident` without markup changes
+### D3 — Incident `<div>` row hash focus: reuse `revealHash()` focus/scroll path on `#incident`
 
-In `revealHash()`, after D1 ensures the target row is visible and after
-`expandIncident()` logic:
-- If `target.tagName === 'DETAILS'` → focus `target.querySelector('summary')` (unchanged).
-- Else if `target.hasAttribute('data-scenario')` (the non-`<details>` incident row
-  `<div class="scenario" id="scenario-...">`) → if `incidentPanel && !incidentPanel.hidden`
-  call `expandIncident()` (keeps S25 expanded behavior consistent with `#incident`
-  links), scroll to `target` (`target.scrollIntoView()`), and focus
-  `incidentPanel` (`tabindex="-1"` already in markup) with `{ preventScroll: true }`
-  — or scroll `incidentPanel.scrollIntoView()` directly after focusing
-  `#incident` with `preventScroll`. Scrolling to `incidentPanel` (the panel the
-  user is sent to, whose row link says "Shown above") is clean and accessible:
-  the focused element is actually in view, below sticky bar, and its outline is
-  visible. Specify: focus `#incident` with `preventScroll` then
-  `incidentPanel.scrollIntoView()` (and `syncScrollPadding()` first so
-  `scroll-padding-top` is correct). Keep non-scenario non-DETAILS targets (like
-  `#incident` itself or headings) on the existing path (`target` focused if
-  focusable — for `#incident` `target.id === 'incident'` already focuses `target`
-  which IS `#incident` with `tabindex="-1"`).
-- Zero changes to `src/render/scenarios.ts` or `src/render/incident.ts`.
+In `revealHash()`, after D1 visibility resolution, if the target is a
+non-`<details>` `data-scenario` row (the incident row
+`<div class="scenario" id="scenario-...">`) and `incidentPanel` exists and
+`!incidentPanel.hidden`:
+- expand it via `expandIncident()` (so collapsed panel content is reachable when
+  the user navigated to its incident row);
+- set `focusTarget = incidentPanel` and `scrollTarget = incidentPanel`, reusing
+  `revealHash()`'s existing `focusTarget` and `scrollTarget` variables rather
+  than writing a second copy of the focus/try-catch/scroll/focus code path;
+- run the existing `syncScrollPadding()` -> `scrollTarget.scrollIntoView()` ->
+  `focusTarget.focus({ preventScroll: true })` path (keeping
+  `scrollTarget = incidentPanel` so the focused element is visible below
+  `.topbar`).
+If `incidentPanel` is null or still `.hidden` after visibility resolution, skip
+focus and scroll for that target (never force-show a panel hidden by S24). Keep
+`target.tagName === 'DETAILS'` focusing its `<summary>` unchanged, and
+non-scenario non-DETAILS targets (such as `#incident` itself or headings) on the
+existing path (`target` focused if focusable — `#incident` already has
+`tabindex="-1"`). Zero changes to `src/render/scenarios.ts` or
+`src/render/incident.ts`.
+
+Budget: Variant B (shared `focusTarget`/`scrollTarget`) was measured via an
+esbuild prototype at **~17,408 B** (+409 B over 16,999 B), ~90 B margin under
+`test/client-bundle.test.ts:13`'s strict `< 17_500` limit; Variant A (duplicated
+focus/scroll branch) measured ~17,490 B. Run `npm run assets` after each GREEN
+step, print the exact `CLIENT_SCRIPT` byte count from
+`src/render/client-bundle.ts`, and stop if it is `>= 17_500` (never raise the
+cap).
 
 ### D4 — Roving tabindex and Tab-key behavior on view tabs
 
@@ -361,8 +378,9 @@ In `revealHash()`, after D1 ensures the target row is visible and after
 - Clicking a tab calls `showView(...)` → `tabIndex` follows selection.
 - Budget: keep this inside the existing `showView()` loop/variables; run
   `npm run assets`, record the measured client byte count, and STOP if
-  `CLIENT_SCRIPT` exceeds 17,500 B (see D1 budget discipline; never raise the
-  cap silently or weaken tests).
+  `CLIENT_SCRIPT` reaches or exceeds 17,500 B (it must stay `< 17,500` B per
+  `test/client-bundle.test.ts:13`; see D1 budget discipline; never raise the cap
+  silently or weaken tests).
 
 ### D5 — Visible-scoped Expand / Collapse all
 
@@ -401,8 +419,9 @@ In the `[data-expand]` click handler of `src/render/report-client.ts`:
   active-query auto-open) restores `open=true` via `hiddenOpen`.
 - Budget: keep this inside the existing `[data-expand]` handler and `scenarios`/
   `features` loops; run `npm run assets`, record the measured client byte count,
-  and STOP if `CLIENT_SCRIPT` exceeds 17,500 B (see D1 budget discipline; never
-  raise the cap silently or weaken tests).
+  and STOP if `CLIENT_SCRIPT` reaches or exceeds 17,500 B (it must stay
+  `< 17,500` B per `test/client-bundle.test.ts:13`; see D1 budget discipline;
+  never raise the cap silently or weaken tests).
 
 **Existing tests checked:**
 - `test/e2e/incident-filters.spec.ts:575` (`keeps expand and collapse controls scoped to rows while a filter hides the panel`):
@@ -768,9 +787,19 @@ PR #40 verified state (read-only `gh` inspection 2026-12-24):
   - `test/slowest-cli-s14.test.ts:12-13` (`PLAIN_CLI_REPORT_SHA256`);
   - `test/logo-bounded-read-s7.test.ts:103`;
   - `test/s28-ci-url-parity.test.ts:377,382,407`;
-  - `test/render-incident-html.test.ts` report/manifest pins as applicable
-    (manifest hash stays unchanged until the 0.9.1 version bump in 8.3; report
-    hashes change now).
+  - `test/render-incident-html.test.ts` client-script hash only (lines 439–441,
+    also in 5.1); its summary JSON/CI/email/manifest/history hashes are unchanged
+    by client-script changes (the manifest hash changes only at the 0.9.1 version
+    bump in 8.3; history stays unchanged) — do NOT edit its summary/CI/email/
+    history/manifest hashes in the client re-pin slice.
+- Baseline/no-baseline byte checks: no test pins non-static no-baseline report or
+  client bytes to 0.8.0 (`test/render-baseline-filter.test.ts` asserts the
+  conditional script list `[CLIENT_SCRIPT, PRINT_SCRIPT]`, `styleBlock` equals
+  `REPORT_CSS`, `CLIENT_SCRIPT.length < 17_500`, and the separate re-pinned
+  `CLIENT_SCRIPT_SHA256`/`REPORT_CSS_SHA256`; `test/render-baseline-lists.test.ts`
+  asserts only absent baseline markup/CSS; `test/client-bundle.test.ts:13`
+  asserts strict `< 17_500`). The `0.8.0` equality in `Offer a baseline change
+  filter` is historical baseline-only.
 - `test/build-parity.test.ts:30` `EXPECTED_REPORT_SHA256` (CLI on `happy.json`
   non-static report — line 540 checks CLI output matches): changes because
   non-static report HTML embeds `CLIENT_SCRIPT` and CSP hash. Update it.
@@ -842,17 +871,21 @@ PR #40 verified state (read-only `gh` inspection 2026-12-24):
     across tests with `git grep -n "42d636da" -- test/`).
   - `docs/AGENT-INTERFACE.md`: JSON example after `## Capabilities` is asserted
     **byte-identical to live `capabilitiesJson()`** by
-    `test/agent-interface-docs.test.ts:25`, and manifest example `tool.version`
-    must equal `version` (`0.9.1`, line 33). Node 26 cannot import
+    `test/agent-interface-docs.test.ts:25` (its regex
+    `/```json\n([\s\S]*?)```/` captures everything before the closing backticks,
+    and `capabilitiesJson()` ends with a single `\n`), and manifest example
+    `tool.version` must equal `version` (`0.9.1`, line 33). Node 26 cannot import
     `./src/capabilities.ts` with `.js` specifiers, so after editing
     `src/version.ts` and running `npm run build`, run
-    `node dist/cli.js --capabilities`, capture stdout, strip the single trailing
-    newline and insert it verbatim between the opening and closing fences of the
-    `json` code block under `## Capabilities`; update the manifest example
-    `tool.version` to `'0.9.1'` in the `## Run manifest` block and run
-    `npx vitest run test/agent-interface-docs.test.ts` (keep other historical
-    `Tolkira 0.9.0 or newer` migration notes at `0.9.0` — tests pin them!).
-    Check `docs/AGENT-SNIPPET.md` / other JSON examples via running tests.
+    `node dist/cli.js --capabilities` and capture stdout **verbatim including its
+    single trailing newline**; paste it between the `json` opening fence newline
+    and the closing ```` ``` ```` fence so the closing backticks sit on the next
+    line directly after the JSON's trailing newline (add no blank line and strip
+    no newline). Update the manifest example `tool.version` to `'0.9.1'` in the
+    `## Run manifest` block and run `npx vitest run test/agent-interface-docs.test.ts`
+    (keep other historical `Tolkira 0.9.0 or newer` migration notes at `0.9.0` —
+    tests pin them!). Check `docs/AGENT-SNIPPET.md` / other JSON examples via
+    running tests.
   - `test/render-incident-html.test.ts:423-425` manifest hash (`tool.version`) and
     `test/cli-equivalence.test.ts` — grep all `sha256` pins failing on release
     bump using same method as 0.9.0 commit `2b57000` (which touched
@@ -948,7 +981,7 @@ leaving historical provenance sentences intact).
   focus, Expand-all, incident/slowest panels, mobile/print), ILA (German
   plural copy, `docs/I18N.md` checklist item 1–7), SEC (mandatory for dependency
   changes AND inline script/CSP safety — XSS payloads in scenario hashes, no
-  `eval`, CSP hashes auto-derived), PCA (byte budgets 17,500 B / 6,000 B / 12,000 B,
+  `eval`, CSP hashes auto-derived), PCA (byte budgets strict `< 17,500` B / `<= 6,000` B / `<= 12,000` B,
   bundle sizes and runtime non-regression), CMP (user-facing report change
   parity preservation — compare with official Cucumber HTML formatter behavior
   for filter/deep-link sanity, verify no regressions against peers). MKT before
@@ -960,7 +993,7 @@ leaving historical provenance sentences intact).
 
 ## Risks / Trade-offs
 
-- **[Risk] `CLIENT_SCRIPT` exceeds 17,500 B (only ~501 B headroom; estimated D1+roving+expand growth ~420–500 B minified, very tight)** → Mitigation: make minimal minified additions inside existing helpers/functions (`showView`, `[data-expand]` loop, `revealHash`), reuse already-in-scope identifiers (`state`, `search`, `tagFilter`, `syncFilterUi`, `apply`, `syncUrl`, `SCENARIO_ATTRIBUTE`, `incidentPanel`, `slowest` const, `expandIncident`), run `npm run assets` after each GREEN step and record the measured client byte count from `src/render/client-bundle.ts`, and STOP and report to the coordinator if the bundle exceeds 17,500 B (NEVER raise the cap silently, NEVER weaken tests to fit).
+- **[Risk] `CLIENT_SCRIPT` reaches the strict `< 17_500` limit (only ~501 B headroom; esbuild prototype measures Variant B ~17,408 B, +409 B, ~90 B margin; duplicated Variant A ~17,490 B, very tight)** → Mitigation: reuse `revealHash()`'s existing `focusTarget`/`scrollTarget` variables (Variant B) and make minimal minified additions inside existing helpers/functions (`showView`, `[data-expand]` loop, `revealHash`), reuse already-in-scope identifiers (`state`, `search`, `tagFilter`, `syncFilterUi`, `apply`, `syncUrl`, `SCENARIO_ATTRIBUTE`, `incidentPanel`, `slowest` const, `expandIncident`), run `npm run assets` after each GREEN step and print the exact `CLIENT_SCRIPT` byte count from `src/render/client-bundle.ts`, and STOP and report to the coordinator if it is `>= 17,500` B (NEVER raise the cap silently, NEVER weaken tests to fit).
 - **[Risk] D1 clears filters at initial load only inside `load` handler while `document.readyState === 'complete'` runs `revealHash()` synchronously — on that fast-cache path `BASELINE_SCRIPT` already ran before `revealHash` (since scripts appear in body order `CLIENT_SCRIPT` then `BASELINE_SCRIPT` and `'complete'` only occurs after all parsing/deferred scripts finish)** → Mitigation: because `CLIENT_SCRIPT` is synchronous non-defer at end of `<body>` and `BASELINE_SCRIPT` is the very next `<script>`, at the moment `CLIENT_SCRIPT` top-level executes `document.readyState` can only be `'complete'` in already-complete documents (never before `BASELINE_SCRIPT` has executed — actually if `readyState === 'complete'`, all body scripts already executed!). If tests simulate `readyState` override, verify baseline has applied before asserting; keep `load` path as primary real-browser case.
 - **[Risk] D1 auto-reveals scenario rows when user clicks a filtered in-page link (e.g. slowest/triage link when filters are active)** → Triage is hidden under active shared filters anyway; slowest links clicking to `#scenario-*` when `?change=` hides the target intentionally reveal that scenario — desired UX, documented in spec and `DESIGN.md`.
 - **[Risk] Existing S26 tests (`ui-audit-s26.spec.ts:526`) assert the old UI-6 skip behavior and will fail until rewritten** → Mitigation: rewrite those three scenario-hash cases in TDD-Red with STRONGER assertions (visible + focused summary + clean URL + hash/unrelated params preserved) AND add explicit hidden non-scenario `#incident` deep-link tests so hidden-target safety coverage is not reduced. SCR reviewer verifies tests fail on pre-0.9.1 code.
