@@ -567,6 +567,11 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   retroactive signing or release mutation, and live post-approval attestation
   verification (task 21.5) still requires explicit maintainer approval of the
   0.9.0 tag/stage/release.
+- Playwright error-path ReDoS fix (S28 gate-fixer, CodeQL #102
+  `js/polynomial-redos`): `rootPattern` now strips trailing `/` and `\` with a
+  linear scan instead of the quantified `/[\\/]+$/` regex, removing quadratic
+  backtracking on untrusted error text with identical scrubbing and report
+  bytes.
 
 ## [0.8.0] - 2026-12-19
 

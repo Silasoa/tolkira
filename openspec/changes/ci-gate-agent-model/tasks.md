@@ -4143,7 +4143,7 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   CI run IDs after GitHub CI/CodeQL complete; 21.5 and tag/stage/publish stay
   gated on explicit user 0.9.0 approval.
 
-- [ ] 29.5 Gate-fixer: replace the quantified trailing-separator regex in
+- [x] 29.5 Gate-fixer: replace the quantified trailing-separator regex in
   `rootPattern` (`src/input/playwright.ts:663`, CodeQL #102
   `js/polynomial-redos`, high) with linear character iteration preserving the
   exact stripped-root semantics and zero report byte changes; make
@@ -4151,3 +4151,13 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   guard or boundary guards; rerun the full gate and record the result. Red
   evidence 2026-12-24: `red-run-s28-codeql.md`; also tracked in
   `s28-evidence.md`.
+  Done (2026-12-24): Red `28c81ad` (1 failed / 63 passed) fixed in Commit 1
+  `97a2f2445baae0652ba6851c5918a151e674893c` with the linear trailing
+  `/`/`\` scan; Red test untouched. `dist/cli.js` 495,084 B (ceiling 504,985
+  B) and `dist/index.js` 421,271 B (ceiling 429,696 B), declaration manifest
+  `bb66aef7…` and report hash `79bfda0b…` unchanged. Full local gate green
+  (`npm run check` 196 files / 4,155 passed / 64 skipped, `test:e2e` 721/20/0
+  across three engines, `package:check` 100 entries, host-npm pack 884,259 B /
+  `d03c7f02…`, `npm audit` 0, OpenSpec strict valid, hygiene ok); host rows 1–5
+  byte-identical to S20-C/S28. 29.5 reviews pending (coordinator runs blind
+  reviews before the single push and post-push CI/CodeQL verification).

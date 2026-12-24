@@ -367,3 +367,95 @@ byte-identical to `b99d68b`):
   and post-21.5 closure after release verification (workers never run `gh`).
 - Task **21.5** and any 0.9.0 tag/stage/publish still require explicit
   per-version user approval; none performed here.
+
+## Gate-fixer for CodeQL #102 (task 29.5, 2026-12-24)
+
+- Red: `28c81ad` `test(s28): add linear root pattern strip red tests (#38)` on
+  clean `fc11f15` (== `origin/main`): `test/root-pattern-redos-s28.test.ts`
+  static guard failed deterministically; targeted run
+  `npx vitest run test/root-pattern-redos-s28.test.ts test/playwright.test.ts`
+  reported **1 failed / 63 passed (3 skipped), 67 total**, exit 1. Red test and
+  its assertions are byte-identical in the final tree; no test was weakened,
+  skipped or deleted. Full Red record: `red-run-s28-codeql.md`.
+- Reason: fresh CodeQL high alert #102 `js/polynomial-redos` on
+  `const trimmed = root.replace(/[\\/]+$/, '');` inside private
+  `rootPattern(root)` (`src/input/playwright.ts:663`). The quantified regex
+  backtracks quadratically on non-trailing separator runs: measured
+  ~1.90–1.97 s at 50,000 separators and ~28.4–29.7 s at 200,000 separators on
+  `'a' + '/'.repeat(N) + 'x'` (500,000 stopped after >120 s). Trailing-only
+  separator runs match immediately; the issue is untrusted Playwright error
+  text reaching `scrubPaths` with a long non-trailing root run.
+- Fixer Commit 1 (local, never pushed):
+  `97a2f2445baae0652ba6851c5918a151e674893c`
+  `fix(s28): strip root separators in linear time for CodeQL #102 (#38)`.
+  Replaced the regex with an exact linear trailing-separator scan:
+  ```ts
+  // Linear scan: a quantified trailing-separator regex is polynomial ReDoS.
+  let end = root.length;
+  while (
+    end > 0 &&
+    (root.charAt(end - 1) === '/' || root.charAt(end - 1) === '\\')
+  ) {
+    end -= 1;
+  }
+  const trimmed = root.slice(0, end);
+  ```
+  Strips only `/` and `\` from the end (leaving trailing spaces intact), so
+  separator-only roots still yield `''` -> `undefined` and `C:\` still trims to
+  `C:`. `if (!trimmed) return undefined;` and the rest of `rootPattern` are
+  unchanged. Commit 1 also carries the legitimate lint exception for the Red
+  file's `new Function` static guard (`.oxlintrc.json` +
+  `test/tooling-config.test.ts`) and the measured parity pins
+  (`test/fixtures/build/parity.json`, `test/build-parity.test.ts`,
+  `test/display-uri-hardening-s9.test.ts`); no Red test, spec or tasks file was
+  touched in Commit 1.
+- Parity and bundles: `npm run build` and
+  `npm run parity:update -- --baseline="...2b57000..."` (with the S28 29.5 note
+  preserved) left `test/fixtures/build/parity.json` unchanged from Commit 1.
+  Final sizes: **`dist/cli.js` 495,084 B** (ceiling 504,985 B, hard bound
+  502,583 B; +109 B over 494,975 B) and **`dist/index.js` 421,271 B** (ceiling
+  429,696 B, hard bound 427,294 B; +109 B over 421,162 B); compat bundles stay
+  18,696 B / 19,069 B and 300 B / 306 B. `declarationCount` 74, `distEntries`
+  81, `tarballEntries` 100 and the declaration manifest SHA-256
+  `bb66aef79039bb00829adeb67e655975e6c2942af1a240790f55ad2fcfcbc299`, all 74
+  `declarationHashes`, `publicDeclarationHashes` and `report.sha256`
+  `79bfda0bd1def37c2f3b8cda77d19427984c3c5d1ec467024302a80060dd9385` are
+  **unchanged**. `CLIENT_SCRIPT`/`REPORT_CSS` sources (`client-bundle.ts`
+  `30127ad5…`, `report-client.ts` `b3123cc0…`, `styles.ts` `3bc40830…`,
+  `report.css` `d25e7c7e…`) and `THIRD-PARTY-NOTICES.md`
+  `a6cc335ff96dd54c2e4aa967abd57c5c1e4ff0c31913ed6d963bc0fe71a5d343`
+  (1,563 B) are byte-identical to the prior S28 tree.
+- Full local gate on Commit 1 (`97a2f24`, Windows, Node v26.15.1, host npm
+  10.8.2):
+  - Targeted `npx vitest run test/root-pattern-redos-s28.test.ts
+    test/playwright.test.ts`: **2 files, 64 passed / 3 skipped, 0 failed**.
+  - `npm run hygiene`: ok (1,188 tracked files, 945 commits).
+  - `npm run check`: exit 0 — i18n 24/24, assets (`catalogs.ts` 231 keys ×2
+    locales; `styles.ts` 46,074 + 1,350 B; `client-bundle.ts` 16,999 B,
+    baseline 3,133 B), typecheck, oxlint, knip (only the 2 pre-existing
+    configuration hints), format:check, build, coverage **196 test files,
+    4,155 passed / 64 skipped (4,219)**, statements 96.5% (6,680/6,922),
+    branches 92% (5,603/6,090), functions 97.34% (1,101/1,131), lines 97.54%
+    (5,962/6,112).
+  - `npm run test:e2e`: exit 0 — **721 passed / 20 skipped / 0 failed**
+    (2.9 min, Chromium/Firefox/WebKit). One earlier attempt run concurrently
+    with other commands hit 5 transient Firefox timeouts under resource
+    contention; the isolated full rerun was clean with no test edits.
+  - `npm run package:check`: exit 0 — **100 entries**, publint `--strict` and
+    attw pass. Plain candidate pack with host npm 10.8.2:
+    **884,259 B**, SHA-256
+    `d03c7f02fe8316229dd3f382acfec11c4b7f0526b7d15cfec676d1cae0618503`,
+    **100 entries** (329 B over the `1331f86` pack `e64ee8dc…`, from the two
+    +109 B bundles and their maps).
+  - `npm audit --audit-level=high`: exit 0 — `found 0 vulnerabilities`.
+  - `npx openspec validate ci-gate-agent-model --strict`: valid, exit 0, zero
+    warnings.
+- Host rows 1–5 smoke against the rebuilt `dist/cli.js` on reused pinned inputs
+  (`%TEMP%\tolkira-0.8.0-host-row1`..`row5`; outputs only in
+  `%TEMP%\tolkira-s28-29.5-hosts`, not committed): all 7 variants exited 0
+  with **byte-identical HTML and default `--json` summaries** to S20-C/S28
+  (`99,715`/`3,497`, `118,414`/`4,446`, `81,541`/`2,191`, `81,859`/`2,191`,
+  `291,727`/`73,582`, `286,829`/`44,080`, `103,948`/`11,166` B). Host suites,
+  Maven and Docker were not re-invoked; pinned native captures were reused.
+- **29.5 reviews pending (coordinator runs blind reviews before push).** No
+  tag, stage, publish, push or `gh` mutation was performed by this fixer.

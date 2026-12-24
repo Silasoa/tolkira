@@ -1775,3 +1775,15 @@ and JSON-deep-equal to old reporter apart from one trailing LF), row 2 legacy
 `--ci generic` smokes green. Limitations as above (host suites, Maven and
 Docker not re-invoked, pinned native captures reused; no extra packed host
 browser/PDF/email matrix since all HTML bytes are byte-identical to S20-C).
+
+**S28 task 29.5 gate-fixer re-pack and host re-check (2026-12-24).** After the
+linear `rootPattern` fix (`97a2f24`, CodeQL #102), the rebuilt `dist/cli.js`
+was re-run on the same pinned host inputs (`%TEMP%\tolkira-0.8.0-host-row1`..`row5`,
+outputs only in `%TEMP%\tolkira-s28-29.5-hosts`): all seven variants exited 0
+with **byte-identical HTML and default `--json` summaries** to S20-C/S28
+(`99,715`, `118,414`, `81,541`, `81,859`, `291,727`, `286,829`, `103,948` B).
+`npm run package:check` green (100 entries, publint/attw pass); plain host-npm
+10.8.2 pack **884,259 B**, 100 entries, SHA-256
+`d03c7f02fe8316229dd3f382acfec11c4b7f0526b7d15cfec676d1cae0618503` (host
+suites, Maven and Docker not re-invoked; full evidence in
+[`s28-evidence.md`](../openspec/changes/ci-gate-agent-model/s28-evidence.md)).
