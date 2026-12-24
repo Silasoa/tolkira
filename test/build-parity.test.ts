@@ -28,7 +28,7 @@ const EXPECTED_PUBLIC_HASHES = {
     'eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd',
 } as const;
 const EXPECTED_REPORT_SHA256 =
-  'e7d6b647c1e1095c4c95e9a1d36f9ce80d95dccc0237fc797cb0e1bed85b2c3e';
+  'b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad';
 const EXPECTED_JS_BUNDLES = [
   'dist/cli.js',
   'dist/compat/cucumber-html-reporter.cjs',
@@ -209,8 +209,8 @@ describe('build parity fixture', () => {
     // 0.9.1 client re-baseline: each bundle baseline is the measured size and
     // its ceiling is the standard +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 495788,
-      'dist/index.js': 421975,
+      'dist/cli.js': 495819,
+      'dist/index.js': 422006,
       'dist/compat/cucumber-html-reporter.js': 18696,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };

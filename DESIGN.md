@@ -294,13 +294,13 @@ default bytes unchanged. A standard summary with typical names stays under
   otherwise collapse the dialog narrower than its button.
 - Print is a CSS mode plus a small static inline script, emitted beside the
   client as a CSP-hashed inline script (after the conditional baseline filter
-  script when present); the interactive client bundle is 17,455 bytes with
-  45 bytes of headroom under its 17,500-byte budget (raised from 16,000 B to
-  17,000 B by user approval on 2026-12-22, then stepwise to 17,500 B for the
+  script when present); the interactive client bundle is 17,492 bytes, 8 B to
+  the 17,500 B cap (7 B strict margin below < 17,500 B) (raised from 16,000 B
+  to 17,000 B by user approval on 2026-12-22, then stepwise to 17,500 B for the
   S26 review fix under the recorded lead budget decision and fresh 2026-12-22
   public-safe market comparison; S26 SHA-256 `a93999cb…`, 0.9.1 SHA-256
-  `701782db…`; measured bundles `dist/cli.js` 495,788 B (ceiling 505,703 B)
-  and `dist/index.js` 421,975 B (ceiling 430,414 B), and compat stays
+  `68d10a20…`; measured bundles `dist/cli.js` 495,819 B (ceiling 505,735 B)
+  and `dist/index.js` 422,006 B (ceiling 430,446 B), and compat stays
   18,696/300 B under 19,069/306 B ceilings (pre-hardening `26c2a3b` CI fix
   measured 492,634/418,821 B and 45,979 B CSS, historical; the post-S26 CI
   fix adds 23 B to shared `REPORT_CSS` for `.triageCounts`, and post-S26 CSS
@@ -349,9 +349,10 @@ default bytes unchanged. A standard summary with typical names stays under
   to a compact header/status line and expands it again; the toggle state is
   in-memory only, survives active filters, and is left unchanged by Expand all/
   Collapse all scenarios. The panel follows active filters (hidden with its
-  incident row, restored when that row is visible); static/no-JS/print/PDF keeps
-  the server-rendered panel expanded, with `staticMode` omitting the toggle,
-  detail id and new attributes. Other non-passing rows keep their native
+  incident row, restored when that row is visible); static/no-JS and unfiltered
+  print/PDF keep the server-rendered panel expanded, while a filter-hidden
+  panel (shared filter or `?change=`) stays hidden in print via `[hidden]`, with
+  `staticMode` omitting the toggle, detail id and new attributes. Other non-passing rows keep their native
   disclosure; screenshot-bearing scenarios and their features also open;
   everything else is scannable when collapsed.
 - No right-click-only actions; use visible buttons or a `…` menu. Keyboard and
@@ -411,7 +412,8 @@ Direction A is implemented in production:
   45,979 B, historical/pre-hardening and re-pins report bytes; post-S26 CSS
   hardening adds +95 B for `.triage h2`/`.triageLead` wrapping, shrinkable
   `.triageStatus` and `.triageScenarios a`, final `REPORT_CSS` = 46,074 B,
-  re-pinning static and non-static report bytes; see `s26-evidence.md`);
+  re-pinning static and non-static report bytes; see `s26-evidence.md`; S26
+  baseline wording; UI-6 and BASELINE_SCRIPT items superseded in 0.9.1);
 - screenshot lightbox with a close button and Escape support;
 - browser print/Save as PDF for the complete text and screenshot archive: all
   views and details by default (an active filter still narrows the Report

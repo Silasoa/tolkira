@@ -21,6 +21,8 @@ import {
   type UrlState,
 } from './search.js';
 
+const HIDDEN_SELECTOR = '[hidden]';
+
 // The report always embeds the active locale's client.* strings in an inert
 // JSON block. No catalog or English fallback map enters this bundle.
 const messages: Record<string, string> = (() => {
@@ -347,7 +349,11 @@ function highlightSearch(): void {
     const pattern = new RegExp(escapeRegex(needle), 'gi');
     const ranges: Range[] = [];
     for (const target of highlightTargets) {
-      if (target.hidden || target.closest('[hidden]') || ranges.length >= 200) {
+      if (
+        target.hidden ||
+        target.closest(HIDDEN_SELECTOR) ||
+        ranges.length >= 200
+      ) {
         continue;
       }
       if (
@@ -535,7 +541,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
       for (const feature of features) if (!feature.hidden) feature.open = true;
     }
     for (const scenario of scenarios) {
-      if (scenario.hidden || scenario.closest('[hidden]')) continue;
+      if (scenario.hidden || scenario.closest(HIDDEN_SELECTOR)) continue;
       if (
         open &&
         state.query &&
@@ -781,7 +787,10 @@ function syncScrollPadding(): void {
   }px`;
 }
 
+let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+
 function revealHash(): void {
+  clearTimeout(scrollTimer);
   if (!location.hash) return;
   let id = '';
   try {
@@ -790,10 +799,10 @@ function revealHash(): void {
     return;
   }
   const target = document.getElementById(id);
-  if (!target) return;
-  if (target.closest('[hidden]')) {
+  if (!target || target.closest('[role=tabpanel][hidden]')) return;
+  if (target.closest(HIDDEN_SELECTOR)) {
     if (target.hasAttribute(SCENARIO_ATTRIBUTE)) clearAllFilters();
-    if (target.closest('[hidden]')) return;
+    if (target.closest(HIDDEN_SELECTOR)) return;
   }
   if (target.id === 'incident') expandIncident();
   let node: HTMLElement | null = target;
@@ -814,7 +823,7 @@ function revealHash(): void {
       expandIncident();
       focusTarget = scrollTarget = incidentPanel;
       // WebKit re-runs the URL fragment scroll after load; keep the panel in view.
-      setTimeout(() => scrollTarget?.scrollIntoView());
+      scrollTimer = setTimeout(() => scrollTarget?.scrollIntoView());
     } else {
       focusTarget = scrollTarget = null;
     }
@@ -842,7 +851,7 @@ document.addEventListener('click', (event) => {
   if (!(target instanceof Element)) return;
   if (target.closest('summary')) setTimeout(syncSearchNote);
   const link = target.closest('a[href="#incident"]');
-  if (!link || link.closest('[hidden]') || incidentPanel?.hidden) return;
+  if (!link || link.closest(HIDDEN_SELECTOR) || incidentPanel?.hidden) return;
   expandIncident();
 });
 window.addEventListener('hashchange', revealHash);

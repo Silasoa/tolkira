@@ -328,8 +328,9 @@ and is covered by real producer fixtures.
   shared `.triage h2`/`.triageLead`/`.triageCounts`/`.triageFeature`/
   `.scenarioSource` rules wrap anywhere, `.triageStatus` shrinks/wraps and
   `.triageScenarios a` uses a shrinkable status column), adds no new client
-  script, stylesheet or client state, is visible in static, print and PDF
-  reports, and appends no markup or option-specific CSS when the option is
+  script, stylesheet or client state, is visible in static, unfiltered print
+  and PDF reports (a filter-hidden slowest panel stays hidden in print via
+  `[hidden]`), and appends no markup or option-specific CSS when the option is
   absent; the option-independent shared report-shell CSS is pinned with the
   default report, so no-flag report bytes change only on an intentional
   shared-shell/CSS revision (post-S26 CI fix and CSS hardening). The shared
@@ -370,6 +371,9 @@ and is covered by real producer fixtures.
   unrelated/case-variant parameters and the hash stay intact. `#incident` and
   other non-scenario targets hidden by filters stay hidden and untouched and
   never clear filters; missing, malformed or unfilterable hashes are no-ops.
+  Targets inside an inactive hidden tabpanel are skipped without clearing
+  filters, and a pending WebKit incident re-scroll timer is cancelled by the
+  next reveal.
   `<details>` targets focus the target summary across engines; the
   non-`<details>` incident scenario `<div>` row hash focuses `#incident`,
   expanding a visible panel and scrolling it below the sticky bar, and is
@@ -411,7 +415,8 @@ and is covered by real producer fixtures.
   17,500-byte client budget (user-approved 2026-12-22, raised from 16,000 B to
   17,000 B for S24/S25 and stepwise to 17,500 B for the S26 review fix under
   the recorded lead budget decision and fresh public-safe market comparison;
-  current 0.9.1 17,455 B, 45 B headroom, SHA-256 `701782db…`; baseline 3,353 B;
+  current 0.9.1 17,492 B, 8 B to the 17,500 B cap (7 B strict margin below
+  < 17,500 B), SHA-256 `68d10a20…`; baseline 3,353 B;
   shared `REPORT_CSS` 46,074 B, SHA-256 `45e90718…` after the
   post-S26 CI `.triageCounts` wrapping fix (+23 B to 45,979 B, historical) and
   post-S26 CSS hardening (+95 B: `.triage h2`/`.triageLead` wrap,

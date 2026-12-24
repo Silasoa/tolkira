@@ -1,0 +1,93 @@
+# Review evidence — report-ux-091-patch (Slices A1–A3)
+
+Change: `report-ux-091-patch` (issue #41), Slices A1–A3 client-only changes.
+Base local HEAD before the review-fix pass: `fbc1606` (A1–A3 + byte re-pins).
+RED commit for the review-fix pass: `1a058d4`.
+
+## Round 1 findings received and resolved
+
+| Reviewer | Finding | Status in fix pass |
+| --- | --- | --- |
+| CR | Major: `revealHash()` cleared active filters for a tab-hidden scenario row (Details/Trends tab active, `#report-view[hidden]`) and then returned without revealing it. | Fixed: `revealHash()` returns before the filter-hidden check when the target is inside a hidden `[role=tabpanel]`. Inactive-tab targets never clear filters or mutate the URL. Fresh load calls `showView('report')` before `revealHash()`, so load-time filter-hidden scenario reveal keeps its D1 behavior. E2E covers visible scenario, filter-hidden scenario/incident row and visible incident row while Details is active; asserts URL, controls and `replaceState` counters stay unchanged. |
+| CR | Minor 1: stale WebKit incident re-scroll timer from an earlier `revealHash()` could scroll back after a newer hash navigation. | Fixed: module-level `scrollTimer` is cleared at the start of every `revealHash()` and assigned when scheduling the WebKit re-scroll. E2E rapid navigation (synthetic `hashchange` from incident row to another scenario) asserts the last target keeps its focus/scroll position and the incident panel is not scrolled back into view. |
+| CR | Minor 2: incident-row selector duplicated in `report-client.ts` and `scripts/baseline-client.ts`. | Decision recorded (not silently discarded): the selector stays mirrored intentionally. Exporting it from `src/render/dom-contract.ts` would change the public `dom-contract.d.ts` declaration and the `declarationManifest` / declaration hashes for a tiny internal sharing win, so both client entries keep the identical lookup. |
+| SCR | Major: missing skip-rule test for the incident `<div>` row when `#incident` is hidden or absent. | Added E2E coverage: manually hidden panel before `hashchange` (focus/scroll skipped, panel not force-shown, stays hidden) and panel removed at `DOMContentLoaded` before the deferred load reveal (target row not focused, no page error). |
+| SCR | Minor tests: dark/320 px/200 % `?change=` hide/restore; shared-filter + `All` ordering; D1 reveal with rich attachments and closed feature ancestor; roving tabindex scroll and trends server-button guard. | Added: `baseline-filter.spec.ts` and `slowest.spec.ts` dark/320/200 % `?change=` tests; `slowest.spec.ts` Baseline `All` while query/status filter remains active; `ui-audit-s26.spec.ts` rich-attachment D1 reveal (data-URI screenshot + ANSI log, zero network requests) and closed hidden feature-group reveal; `keyboard.spec.ts` `scrollY === 0` assertions; `incident-filter-s24.test.ts` trends tab server-button no-`tabindex` guard with history. |
+| SCR | Process evidence: tick tasks 5.1/5.2 and record static SHA, 3.3 loop-free evidence and client byte length. | Done in this commit and below; `tasks.md` 5.1 and 5.2 are checked. |
+| STR | S1: duplicate `#incident` hidden-target E2E test (`keeps the incident panel hidden and unfocused...` vs the richer `keeps non-scenario hidden targets...`). | Removed the earlier duplicate after assertion-by-assertion verification that its assertions are a subset of the kept test (same URL `?hide=failed#incident`, hidden state, live count, focus checks, URL parts, no page errors). Kept the richer multi-case test. Not a weakening of RED coverage. |
+| STR | S2: duplicate hash assertion in `ui-audit-s26.spec.ts`. | Removed the redundant `window.location.hash` assertion; kept `new URL(page.url()).hash`. |
+| STR | S3: stale failure message/comments in `build-parity`, `slowest-s14`, `pdf-format-cli-s17`, `pdf-header-cli-s18`. | Updated wording to measured-baseline / non-static re-pinned wording; no test asserted those strings. |
+| DAR | M1: stale headroom number in `DESIGN.md` and `docs/ARCHITECTURE.md`. | Updated to measured final size: 17,492 B, 8 B to the 17,500 B cap, 7 B strict margin below `< 17,500` B; SHA-256 `68d10a20…`. |
+| DAR | M2: missing filter-hidden print caveat for slowest/incident panels. | Added to `docs/ARCHITECTURE.md` slowest sentence and `DESIGN.md` incident print/PDF sentence: filter-hidden (`?change=` or shared filter) panels stay hidden in print; unfiltered print keeps them expanded/visible. |
+| DAR | M3: S26 `Current status` wording superseded. | Added clarity note to the `DESIGN.md` S26 bullet: `S26 baseline wording; UI-6 and BASELINE_SCRIPT items superseded in 0.9.1`. |
+
+## Task 5.1 evidence
+
+- Pre-change static baseline (recorded in `pir-dxr-evidence.md`): 52,738 B, SHA-256
+  `e789a6a1fb0f6e74e49b0d363c2a6a689d993819a63c2dba5352f44e0c549361`.
+- Post-change re-render after `npm run build`:
+  `node dist/cli.js test/fixtures/legacy/minimal.json --static --out <tmp>`
+  gives 52,738 B and SHA-256
+  `e789a6a1fb0f6e74e49b0d363c2a6a689d993819a63c2dba5352f44e0c549361`,
+  byte-identical to the pre-change baseline; no `<script` and no `0.9.0`
+  version literal. `REPORT_CSS` SHA-256 `45e90718…` (46,074 B) and
+  `renderIncident(..., staticMode=true)` pin stay unchanged.
+- Measured client bundle: `CLIENT_SCRIPT.length` = **17,492 B**
+  (8 B to the 17,500 B cap; 7 B strict margin below `< 17,500` B),
+  SHA-256 `68d10a207e1b519218acc68fcdc3234e4049cabaa4ae333872d3982451c45604`.
+  `BASELINE_SCRIPT.length` = **3,353 B** (unchanged; no baseline source
+  change). `CLIENT_SCRIPT_SHA256` copies in
+  `test/render-baseline-filter.test.ts`, `test/slowest-s14.test.ts` and
+  `test/render-incident-html.test.ts` are equal to the new hash.
+- Baseline/client budget decision unchanged; no cap raised.
+
+## Task 3.3 loop-free evidence (Slice A2, recorded for 5.1/5.2)
+
+Programmatic stress of the baseline `<select>` handler while shared filters
+were active: 100 rounds × 4 values = 400 select `change` events + 400 select
+`input` events + 400 search `input` events (1,200 events) completed in
+**154.5 ms**; `history.length` stayed **2/2** (unchanged); **0**
+console/page errors.
+
+## Task 5.2 byte re-pin evidence
+
+- `CLIENT_SCRIPT` SHA-256 `68d10a20…` (17,492 B); all three hash copies
+  re-pinned.
+- Non-static report hashes re-pinned: `test/render-characterization.test.ts`
+  (9 fixture hashes + two-run Trends hash), `test/chunk-fixtures.ts` (7
+  non-static rows; 3 static rows unchanged), `test/slowest-s14.test.ts`
+  (`PLAIN_REPORT_SHA256` + client SHA), `test/slowest-cli-s14.test.ts`,
+  `test/logo-bounded-read-s7.test.ts`, `test/s28-ci-url-parity.test.ts`,
+  `test/pdf-format-cli-s17.test.ts`, `test/pdf-header-cli-s18.test.ts`,
+  `test/render-golden/` (only CSP meta hash, inline client script and
+  report-size footer lines changed; static markup/attributes unchanged).
+- Build parity: rebuilt dist bundles measured `dist/cli.js` 495,819 B
+  (ceiling 505,735 B) and `dist/index.js` 422,006 B (ceiling 430,446 B);
+  compat unchanged (18,696/300 B under 19,069/306 B). `parity.json` baseline
+  updated via `npm run parity:update` with the `2b57000`/`0.9.0` tokens;
+  `EXPECTED_REPORT_SHA256` and `expectedPreChangeBytes` in
+  `test/build-parity.test.ts` updated; `test/display-uri-hardening-s9.test.ts`
+  report prefix `/^b4418979/` and ceilings updated. Report characterization
+  SHA-256 `b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad`.
+- Declaration manifest hashes unchanged (no public declaration touched).
+
+## Gate evidence (this fix pass)
+
+- `npm run check`: exit 0 — typecheck, lint, knip, format check, build,
+  197 test files passed, 4192 passed / 64 skipped / 0 failed; coverage
+  statements 96.5 %, branches 92 %, functions 97.34 %, lines 97.54 %.
+- `npm run test:e2e`: exit 0 — 847 passed, 20 skipped, 0 failed across
+  Chromium, Firefox and WebKit (4.3 m). Duplicate STR S1 test removed (-1 per
+  browser); 9 review-branch E2E tests added (+3 per browser).
+- `npm run hygiene`: PASS (run before local GREEN commit).
+- Nothing pushed; local commit only.
+
+## Round 2 re-review slots (coordinator)
+
+| Reviewer | Round 2 verdict / notes |
+| --- | --- |
+| CR | pending coordinator re-review |
+| SCR | pending coordinator re-review |
+| DAR | pending coordinator re-review |
+| STR | pending coordinator re-review |
+| UXR / SEC / PCA / CMP | pending coordinator re-review |

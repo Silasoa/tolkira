@@ -25,7 +25,7 @@ export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
   {
     name: 'default',
     fixture: 'screenshot.ndjson',
-    sha256: '6eb60eeb1ec4ab842c6a19a3a4f3f7c167e71afa4abb0f6b30d6225e2ef340df',
+    sha256: 'd0a91ae3f5692bfbd59efe47d8fb393cf57255e40f0de29c218eda44237c2794',
   },
   {
     name: 'static',
@@ -37,29 +37,29 @@ export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
     name: 'German locale',
     fixture: 'screenshot.ndjson',
     locale: 'de',
-    sha256: '56d7252cec959bec2d5968632882f144aa39358b5e8529c39c4a5e7134e5442e',
+    sha256: '74ae11e4904ade9483c2c97579a47d2b8ffc6eaf686282510997b1741269eba9',
   },
   {
     name: 'baseline',
     fixture: 'screenshot.ndjson',
     baseline: true,
-    sha256: 'fa555a14bff8d5a0faece03b956167ed0947adaa6dc12ed639aef0f52e71aabc',
+    sha256: 'd60835c0ed915ee48773f08214031bd0e5a4434948d1f1bb88a60126cb9218fb',
   },
   {
     name: 'history and Trends',
     fixture: 'screenshot.ndjson',
     history: true,
-    sha256: '904fdf2117fae30c25f2112ead6955fcaa67266bae084774cb442147ef003044',
+    sha256: 'f5a442486b2ddf5f6f14d283458c4454c82607bfb54bc416faa34ae7bf5d1d5a',
   },
   {
     name: 'attachments',
     fixture: 'attachments-presentation.ndjson',
-    sha256: '17b03984483db5f926f34133cc592e29ef915230e5f72d4a9864da9a1d9468ed',
+    sha256: 'e6f474fd0c3f6d5a4919b8f05ad2b97cd45ef9fa5cbe67bd16c6a284a2560945',
   },
   {
     name: 'empty run',
     fixture: 'empty.ndjson',
-    sha256: '3cb6d08dd095315e109cd52bdae3145a7f6c1c7188757f63b780b3b5f8c00ba6',
+    sha256: '1d1349cf31a99a0c7f073ece8dda9e9921ffde27d6531708f687fd578906ba85',
   },
   {
     name: 'static + locale',
@@ -73,7 +73,7 @@ export const CHUNK_OPTION_MATRIX: readonly ChunkOptionCase[] = [
     fixture: 'screenshot.ndjson',
     baseline: true,
     history: true,
-    sha256: '341078f75cf736dc4e08dc75b243a714a72011652baac2c7c3d82834debc9c69',
+    sha256: 'c14921c18cef88ff132624e5b7d43b9eb94c73e018d7b23ee5e383c8b90137c2',
   },
   {
     name: 'static + attachments',

@@ -374,12 +374,12 @@ describe('S28 HTML ci.url safeCiUrl parity (29.1a)', () => {
     [
       'ci-full.ndjson',
       'https://github.com/acme/tolkira/actions/runs/42',
-      '1de0353f391a91338b488366b91cc1da933eab3469b86cd33ba789a12820811d',
+      '2edad3892a0976e7d6c86fd2ac2f28da05a8a275e4718ea1b0449deed88d5ad9',
     ],
     [
       'ci-url-only.ndjson',
       'https://ci.example.com/runs/7',
-      'd104920875588b2c2d3a71478592c5ca281d646573dfd5e40c38955c0627f849',
+      'dc794e4886ceff5a79cbe69d0ed2d7f6649deb35c7f6a916fea6026ea7aff5ea',
     ],
   ];
 
@@ -404,7 +404,7 @@ describe('S28 HTML ci.url safeCiUrl parity (29.1a)', () => {
 
     expect(summary.environment?.ci?.url).toBeUndefined();
     expect(sha256(html)).toBe(
-      'e5f51e8fe00b14a6add5543206d3420d4f7b400bf482a33c3851098601854893',
+      '0703417f419ca38cf5bf2f56cfac64a1237c59909ca0903ce61c6f597ac60da0',
     );
     expect(headerCiBlock(html)).toBe(
       '<span class="ci"><b>CI</b> Unsafe CI</span>',
