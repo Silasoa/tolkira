@@ -272,6 +272,9 @@ describe('dependabot', () => {
     const parsed = parse(dependabot) as {
       updates?: Array<{
         'package-ecosystem'?: string;
+        directory?: string;
+        'open-pull-requests-limit'?: number;
+        schedule?: { interval?: string };
         ignore?: unknown[];
         groups?: Record<
           string,
@@ -288,10 +291,16 @@ describe('dependabot', () => {
     expect(npmEntry).toBeDefined();
     expect(actionsEntry).toBeDefined();
 
+    expect(npmEntry?.directory).toBe('/');
+    expect(npmEntry?.['open-pull-requests-limit']).toBe(5);
+    expect(npmEntry?.schedule).toEqual({ interval: 'weekly' });
     expect(npmEntry?.ignore ?? []).toEqual([]);
     const devGroup = npmEntry?.groups?.['dev-dependencies'];
     expect(devGroup?.['dependency-type']).toBe('development');
     expect(devGroup?.['update-types']).toEqual(['minor', 'patch']);
+    expect(actionsEntry?.directory).toBe('/');
+    expect(actionsEntry?.['open-pull-requests-limit']).toBe(3);
+    expect(actionsEntry?.schedule).toEqual({ interval: 'weekly' });
     expect(actionsEntry?.ignore ?? []).toEqual([]);
   });
 

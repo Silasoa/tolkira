@@ -273,10 +273,14 @@ describe('0.9.1 dependency pins for fast-xml-parser, its transitive packages and
 });
 
 describe('0.9.1 WebKit timeout contract guard', () => {
+  const stripComments = (code: string): string =>
+    code
+      .replaceAll(/\/\*[\s\S]*?\*\//g, '')
+      .replaceAll(/(^|[^:])\/\/.*$/gm, '$1');
+
   it('keeps playwright.config.ts free of global timeout overrides and browser projects unchanged', () => {
-    const config = readFileSync(
-      path.join(rootDir, 'playwright.config.ts'),
-      'utf8',
+    const config = stripComments(
+      readFileSync(path.join(rootDir, 'playwright.config.ts'), 'utf8'),
     );
 
     expect(config).not.toMatch(/\btimeout\s*:/);
@@ -298,22 +302,23 @@ describe('0.9.1 WebKit timeout contract guard', () => {
     expect(start, marker).toBeGreaterThanOrEqual(0);
     const next = source.indexOf('\ntest(', start + marker.length);
     const block = source.slice(start, next === -1 ? undefined : next);
+    const code = stripComments(block);
 
-    expect(block).toContain('async ({ page }, testInfo) =>');
-    expect(block).toContain("testInfo.project.name === 'webkit'");
-    expect(block).toContain('test.setTimeout(120_000)');
+    expect(code).toContain('async ({ page }, testInfo) =>');
+    expect(code).toContain("testInfo.project.name === 'webkit'");
+    expect(code).toContain('test.setTimeout(120_000)');
     expect(block).toContain('docs/BACKLOG.md');
-    expect(block).toContain('boundary-262144.log');
-    expect(block).toContain('boundary-262145.log');
-    expect(block).toContain("await limit.locator('summary').click();");
-    expect(block).toContain("await over.locator('summary').click();");
-    expect(block).toContain(
+    expect(code).toContain('boundary-262144.log');
+    expect(code).toContain('boundary-262145.log');
+    expect(code).toContain("await limit.locator('summary').click();");
+    expect(code).toContain("await over.locator('summary').click();");
+    expect(code).toContain(
       "await expect(limit.locator('pre span').first()).toBeVisible();",
     );
-    expect(block).toContain(
+    expect(code).toContain(
       "expect(await over.locator('pre span').count()).toBe(0);",
     );
-    expect(block).toContain(
+    expect(code).toContain(
       "await expect(over.locator('pre')).toContainText('xxxx');",
     );
   });

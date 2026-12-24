@@ -151,3 +151,71 @@ unchanged). All gates and reviews run on `54c44dd`.
   Non-blocking reviewer wording note: illustrative `Die 2/3 langsamsten` in
   `docs/I18N.md` and `docs/BACKLOG.md` is clear alongside the full ICU template.
 - Verdict summary: all Slice B reviews PASS on `54c44dd`. Slice B closed.
+
+## Slice C review verdicts (tasks 7.1-7.6, 2026-12-24)
+
+Scope: commits `90aa185` (Red), `03a448b` (Green), `ea2cffb` (guidance pin),
+`d7218e9` (host/SBOM validation) plus fixer commit(s) closing the
+non-blocking review follow-ups.
+
+- Local gates on `03a448b` (plus targeted gates after fixer):
+  `npm run check` exit 0 (197 files, 4,201 passed / 64 skipped);
+  `npm run test:e2e` on Playwright 1.66.1: 850 passed / 20 skipped /
+  0 failed across Chromium/Firefox/WebKit; `package:check` 97 entries /
+  0 `.map` / publint/attw green; `npm run hygiene` PASS.
+- Slice C 7.5 host & SBOM summary: PetClinic `500158f` summary
+  (`44,086 B`, sha `8088f8b4...`) and HTML (`285,937 B`, sha
+  `1e9a178c...`) byte-identical parent (`90aa185`) vs Slice C; PDF
+  `playwright-core@1.66.1` 138,157 B `%PDF-1.4` PASS + missing-peer
+  exit 1 exact guidance PASS; baseline/filter report byte-identical and
+  Playwright 1.66.1 Chromium filter interaction PASS; SBOM `--omit=dev`
+  16 components with `fast-xml-parser@5.12.2` and transitive
+  `1.3.4/2.0.4/0.3.1`, 0 dev components; Docker daemon stopped/Maven
+  absent disclosed (pinned Surefire corpus reused), full 5-row packed
+  matrix deferred to release gate.
+- Review verdicts from independent blind reviewers:
+  - SCR: PASS (all delta scenarios covered, `4.11.1` absent from active
+    tests/scripts, WebKit timeout scoped, SBOM/externals verified, Red
+    tests unmodified in GREEN).
+  - STR: PASS (Red->Green only `parity-metadata` changed, 2-line guidance
+    tightening pure addition; WebKit comment-strip hardening applied by
+    fixer in this pass).
+  - CR: PASS (8-package lock diff exact, dedup `fast-check@5.0.1` +
+    `pure-rand@8.4.2` unchanged, WebKit guard scoped,
+    `playwright.config.ts` untouched; Dependabot `directory`/limits/
+    schedule pins added by fixer in this pass).
+  - SEC: PASS (all 8 lock `integrity`/`resolved` live-verified vs
+    `npm view`, no install scripts, `npm audit` 0 vulnerabilities,
+    `npm audit signatures` 180 verified signatures & 87 attestations,
+    0 open Dependabot alerts, externals not bundled, `ci.yml` diff 1 grep
+    line only).
+  - DAR: PASS (public install guidance consistent
+    `playwright-core@^1.66.0` with peer range `^1.65.0 || ^1.66.0`
+    documented in `docs/PDF.md`, no contradicting Dependabot prose outside
+    historical 0.9.0 changelog, Open-work table has no stale pin rows,
+    BACKLOG resolution and DROP-IN reuse disclosure clear).
+  - UXR: PASS (CLI missing-engine guidance coherent with `PDF.md`
+    headless-shell flow, 68 + 97 tests green).
+- Documented non-blocking decisions (recorded so no review note is
+  silently discarded per AGENTS.md):
+  - `fast-check@5.0.1` lockfile `engines.node >=22.12.0` vs root
+    `engines.node >=22`: dev-only dependency (not installed by Tolkira
+    users); Tolkira contributor floor is already Node `>=22.18`
+    (`CONTRIBUTING.md` and `tooling-config` tests pin Node 22.18+ and CI
+    runs Node 22 current minor), so Node 22.18+ dev environment already
+    satisfies `>=22.12.0`. Root runtime `engines` stays unchanged.
+  - `docs/AGENT-SNIPPET.md:114-115` `playwright-core@^1.66.0` and
+    missing-browser-shell guidance sharing `src/pdf.ts`
+    `INSTALL_GUIDANCE`: wording intentionally kept identical to the
+    approved spec (`pdf-export` install guidance
+    `playwright-core@^1.66.0`) and `package-pdf`/docs pins, with supported
+    peer range `^1.65.0 || ^1.66.0` explicitly documented in
+    `docs/PDF.md`.
+  - Untouched mock/producer `1.65.1` and `1.65.0` literals
+    (`test/visual-gallery-s27.test.ts`, `test/bench-compare.test.ts`,
+    `test/fixtures/playwright/*.json`, `test/attachments.ts` and
+    `ci.yml:125` synthetic peer stub) intentionally kept per task 7.1/7.2
+    (mock host metadata and producer samples, not installed-version pins
+    -- recorded here as task 7.1 commit-note record).
+- Coordinator note: PR #40 closure happens AFTER this green block is
+  pushed to `origin/main` (per tasks Workflow follow-up).
