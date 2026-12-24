@@ -1345,6 +1345,79 @@ test('renders hostile scenario content escaped and inert when a filter-hidden de
   }
 });
 
+test('reveals a filter-hidden scenario deep link without horizontal overflow at 320 px and 200 % text zoom', async ({
+  page,
+}) => {
+  const output = report(deepReport).output;
+  const closedId = await scenarioIdByName(page, output, 'closed passed');
+  await page.setViewportSize({ width: 320, height: 700 });
+  await freshGoto(
+    page,
+    reportUrl(output, `?query=no-such-match&hide=passed#${closedId}`),
+  );
+  await expectClearedFilterUrl(page, { hash: `#${closedId}` });
+  await expectScenarioRevealedAndFocused(page, closedId);
+  expect(await pageOverflow(page), '320 overflow').toBeLessThanOrEqual(1);
+
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '32px';
+  });
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).fontSize,
+    ),
+  ).toBe('32px');
+  await page.evaluate((id) => {
+    location.hash = '';
+    location.hash = `#${id}`;
+  }, closedId);
+  await expectScenarioRevealedAndFocused(page, closedId);
+  await expectClearedFilterUrl(page, { hash: `#${closedId}` });
+  expect(await pageOverflow(page), '320 at 200% overflow').toBeLessThanOrEqual(
+    1,
+  );
+});
+
+test('reveals the incident scenario row deep link without horizontal overflow at 320 px and 200 % text zoom', async ({
+  page,
+}) => {
+  const output = report(deepReport).output;
+  await page.goto(reportUrl(output));
+  const incidentRowId = await page
+    .locator('[data-scenario] a[href="#incident"]')
+    .first()
+    .evaluate(
+      (link) => link.closest('[data-scenario]')?.getAttribute('id') ?? '',
+    );
+  expect(incidentRowId).not.toBe('');
+  await page.setViewportSize({ width: 320, height: 700 });
+  await freshGoto(
+    page,
+    reportUrl(output, `?query=no-such-match#${incidentRowId}`),
+  );
+  await expectClearedFilterUrl(page, { hash: `#${incidentRowId}` });
+  await expectIncidentFocusedBelowTopbar(page);
+  expect(await pageOverflow(page), '320 overflow').toBeLessThanOrEqual(1);
+
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '32px';
+  });
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).fontSize,
+    ),
+  ).toBe('32px');
+  await page.evaluate((id) => {
+    location.hash = '';
+    location.hash = `#${id}`;
+  }, incidentRowId);
+  await expectIncidentFocusedBelowTopbar(page);
+  await expectClearedFilterUrl(page, { hash: `#${incidentRowId}` });
+  expect(await pageOverflow(page), '320 at 200% overflow').toBeLessThanOrEqual(
+    1,
+  );
+});
+
 test('removes empty and invalid recognized filter parameters on load and preserves other state', async ({
   page,
 }) => {

@@ -253,12 +253,21 @@ default bytes unchanged. A standard summary with typical names stays under
   duplicates collapsed, empty/unknown removed) via `replaceState`; case-variant
   `HIDE`/`TAG`/`QUERY`, unrelated parameters and the hash stay untouched and
   `replaceState` failures stay non-fatal. Fresh-load scenario deep links defer
-  `revealHash()` to window `load` unless `document.readyState` is `complete`,
-  focus the target summary across engines, preserve `#incident`, focus
-  `#incident` from the non-`<details>` incident scenario `<div>` row hash
+  `revealHash()` to window `load` unless `document.readyState` is `complete`;
+  `revealHash()` also runs on `hashchange`. When a hash targets an existing
+  `[data-scenario]` row hidden by shared filters and/or `?change=`, the client
+  clears `query`/`hide`/`tag`/`change` together in one pass (synchronizing
+  shared filter state, controls and the baseline `<select>` via
+  `replaceState`, never `pushState`), then reveals, opens, focuses and scrolls
+  the target; already-visible scenario targets keep active filters and repeated
+  navigation to the same hash performs no extra `replaceState`. Unrelated and
+  case-variant parameters and the hash stay intact. `#incident` and other
+  non-scenario targets hidden by filters stay hidden and untouched and never
+  clear filters; missing, malformed or unfilterable hashes are no-ops.
+  `<details>` targets focus the target summary across engines; the
+  non-`<details>` incident scenario `<div>` row hash focuses `#incident`
   (expanding a visible panel and scrolling it below the sticky bar; skipped
-  when the panel is absent or hidden), and skip non-scenario targets hidden by
-  restored URL state/baseline filters without auto-unhide (UI-6 deferred).
+  when the panel is absent or hidden).
 - `Failed only` turns off every other present status chip and adds the
   `unexecuted` sentinel to `hide`, so statusless rows hide too; pressing it again
   restores every chip and drops the sentinel. Any manual chip change drops the

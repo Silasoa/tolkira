@@ -435,6 +435,26 @@ function syncUrl(): void {
   } catch {}
 }
 
+function clearAllFilters(): void {
+  state.query = '';
+  state.hidden.clear();
+  state.tag = '';
+  if (search) search.value = '';
+  if (tagFilter) tagFilter.value = '';
+  syncFilterUi();
+  const cs = document.querySelector<HTMLSelectElement>(
+    'select[data-change-filter]',
+  );
+  if (cs) {
+    cs.value = 'all';
+    cs.dispatchEvent(new Event('change'));
+  }
+  if (!search || !cs) {
+    apply();
+    syncUrl();
+  }
+}
+
 function restoreUrlState(): void {
   const knownStatuses = [...presentStatuses, UNEXECUTED_HIDE];
   const knownTags = tagFilter
@@ -770,7 +790,11 @@ function revealHash(): void {
     return;
   }
   const target = document.getElementById(id);
-  if (!target || target.closest('[hidden]')) return;
+  if (!target) return;
+  if (target.closest('[hidden]')) {
+    if (target.hasAttribute(SCENARIO_ATTRIBUTE)) clearAllFilters();
+    if (target.closest('[hidden]')) return;
+  }
   if (target.id === 'incident') expandIncident();
   let node: HTMLElement | null = target;
   while (node) {
