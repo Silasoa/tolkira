@@ -585,3 +585,66 @@ byte-identical to `b99d68b`):
 - **29.6/29.7 reviews pending (coordinator runs blind reviews before push).**
   No tag, stage, publish, push or `gh` mutation was performed by this
   implementer.
+
+---
+
+## Final release and task 21.5 live verification (2026-12-24 — PASS)
+
+Supersedes the pre-review pending note above ("29.6/29.7 reviews pending"):
+reviews, push, release and post-approval verification are now complete.
+
+- **29.6/29.7 reviews (all PASS):** blind SCR, CR and PCA PASS on
+  `9b7a709`/`9b16a8b`, and DAR PASS after the reconciliation fixer commit
+  `045cf60` (`docs(s28): reconcile final 29.5 bundle sizes and task refs
+  (#38)`); combined review PASS across `9b7a709`/`9b16a8b`/`045cf60`.
+- **Post-push pre-tag CI and alerts:** CI run `51490234198` on `045cf60`
+  finished **all 9 jobs `success`**, including executed `e2e-macos`
+  (`602 s`); CodeQL run `51490234203` `success`. Read-only alert checks:
+  **0 open CodeQL alerts**, **0 secret-scanning alerts**, **0 open
+  Dependabot alerts** (the 10 expected Scorecard alerts stay documented).
+- **Tag (not moved or recreated):** annotated tag `v0.9.0` (tag object
+  `a0e0f819251c93138cfdc6fe4827f6fe14f7cdcd`) on commit
+  `045cf601ae330984a7d1301d047f3d99b291ca12` (`045cf60`), cut after the
+  maintainer's explicit per-version approval of 0.9.0.
+- **Release workflow run `51494298067`:** attempt 1 `gate-macos` was
+  cancelled due to GitHub runner capacity only. Attempt 2 (rerun failed
+  jobs) finished with `gate-linux`, `gate-macos`, `package`, `attest` and
+  `publish` all **`success`**. `publish` has `needs: [package, attest]`,
+  the maintainer approved the `release` environment, and `npm stage publish`
+  signed provenance into the Sigstore transparency log at
+  `logIndex=4577932721`.
+- **npm staged publish and registry verification:** staged with ID
+  `1b625e5e-fbab-4bc6-9505-ccf124eb0b8d`, approved by the maintainer with
+  2FA. `npm view tolkira version` = `0.9.0` and `dist-tags` report
+  `latest: 0.9.0`. The registry tarball from `npm pack tolkira@0.9.0` is
+  **416,596 B** and **byte-identical** to the CI `package` job tarball:
+  SHA-256
+  `3272bd096d9971e7f05a62847aa24ed3e2b68b5dbe17dc6d079b695e2f39fa72`,
+  shasum `4ecb4e0658f8ca0516182de891e86dbabbf77d2d`, integrity
+  `sha512-yT0Wkp3NzLFbQiX4HehFuDhp1JXPzwbwGCiL31ImhejIXV2buEpXWbxqFEjELWJiDx5vEiiZ/8RmMSUJsdReAw==`,
+  **97 files**, **0 `.map`**. The 6 B difference from the 416,590 B S28
+  candidate tarball comes from packed documentation byte updates
+  (including `docs/AGENT-INTERFACE.md`) committed between the candidate
+  pack and the tagged release commit.
+- **GitHub Release `v0.9.0`**
+  (`https://github.com/Silasoa/tolkira/releases/tag/v0.9.0`, release ID
+  `496197445`): created manually as a **draft**, all **5 assets** attached
+  and SHA-verified against CI downloads **before** publish —
+  `tolkira-0.9.0.tgz` (416,596 B), `tolkira-0.9.0.sha256` (84 B),
+  `tolkira-sbom.cdx.json` (15,018 B), `tolkira-0.9.0.tgz.sigstore.json`
+  (10,349 B) and `tolkira-sbom.cdx.json.sigstore.json` (10,400 B) — then
+  published: `draft: false`, `prerelease: false`, `/releases/latest`
+  returns `v0.9.0` (`make_latest` latest), and read-back reports
+  **`isImmutable: true`** (immutable-release enforcement confirmed live
+  on the first release published after enablement). Release body is short
+  user-facing (~190 words with 4 highlights + Breaking migration note +
+  CHANGELOG link).
+- **Task 21.5 live `gh attestation verify` — PASS:** verified on the
+  downloaded GitHub Release assets both **online** (GitHub attestation
+  API) and **offline** (`--bundle` using the attached `.sigstore.json`
+  bundles) for **both** `tolkira-0.9.0.tgz` and `tolkira-sbom.cdx.json`:
+  1 attestation verified per asset per mode, SLSA v1 predicate
+  `https://slsa.dev/provenance/v1`. Local asset mirror kept in temp for
+  reference (not committed).
+- **Meta-issue #38:** updated with the verification comment and **closed**
+  on GitHub.

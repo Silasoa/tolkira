@@ -5,7 +5,7 @@ Keep a Changelog and the project uses semantic versioning.
 
 ## [Unreleased]
 
-## [0.9.0] - 2026-12-23
+## [0.9.0] - 2026-12-24
 
 Pre-1.0 minor release. Per SemVer for pre-1.0 software, a minor release may
 carry breaking changes; the breaking display-URI change below is listed
@@ -248,8 +248,10 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
 - npm tarball excludes dev-only source maps (S28, 2026-12-24): `package.json`
   `files` replaces `dist` with the positive globs `dist/**/*.js`,
   `dist/**/*.cjs`, `dist/**/*.d.ts`, `dist/**/*.d.cts`, so the published
-  package omits the three `dist/*.map` files (97 entries vs 100; 416,590 B vs
-  884,259 B, about 43% smaller than 0.8.0's 736,314 B) with zero change to
+  package omits the three `dist/*.map` files (97 entries vs 100; ~416.6 kB
+  local candidate vs 884,259 B, about 43% smaller than 0.8.0's 736,314 B;
+  final published 0.9.0 tarball: 416,596 B, SHA-256
+  `3272bd096d9971e7f05a62847aa24ed3e2b68b5dbe17dc6d079b695e2f39fa72`) with zero change to
   runtime bundles, declarations, `bin`, `exports` or report bytes. Local
   `npm run build` still emits all three maps and the `//# sourceMappingURL=...`
   comments, and stack traces behave the same in Node with or without
@@ -362,7 +364,8 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   bundles by 0 B); bounded ReDoS and output-safety acceptance guards cover
   nested image/bracket descriptions through `renderDescription`/`renderReport`.
 - Published npm tarball surface reduction (S28): dev-only `dist/*.map` source
-  maps are no longer shipped in the npm package (97 entries, 416,590 B) and
+  maps are no longer shipped in the npm package (97 entries, ~416.6 kB; final
+  published tarball 416,596 B, byte-identical to the CI `package` tarball) and
   `verifyPackList` fails `package:check` if any packed `.map` path appears;
   local builds still emit them for debugging. No separate source-map debug zip
   is published in GitHub Releases.
@@ -581,9 +584,10 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   `<select>` clipping long selected labels at 320 px with 200% text zoom) is
   explicitly deferred in 0.9.0 with its recorded trigger. GitHub immutable
   releases were enabled for new releases only on 2026-12-23, with no
-  retroactive signing or release mutation, and live post-approval attestation
-  verification (task 21.5) still requires explicit maintainer approval of the
-  0.9.0 tag/stage/release.
+  retroactive signing or release mutation; 0.9.0 was released with explicit
+  maintainer per-version approval on 2026-12-24 and live post-approval
+  attestation verification (task 21.5, online and offline for tarball and
+  SBOM) PASSed on 2026-12-24 with `isImmutable: true` confirmed on `v0.9.0`.
 - Playwright error-path ReDoS fix (S28 gate-fixer, CodeQL #102
   `js/polynomial-redos`): `rootPattern` now strips trailing `/` and `\` with a
   linear scan instead of the quantified `/[\\/]+$/` regex, removing quadratic

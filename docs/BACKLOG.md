@@ -673,6 +673,44 @@ asks or a locale needs them:
   100 -> 97 entries and 884,259 B -> 416,590 B (SHA-256 `149aacca…`, ~43%
   smaller than 0.8.0's 736,314 B), with runtime bundles, declarations and
   report bytes unchanged; earlier 100-entry snapshots above stay historical.
+  Final published 0.9.0 tarball (2026-12-24): **416,596 B** (~416.6 kB),
+  97 entries, 0 `.map`, SHA-256
+  `3272bd096d9971e7f05a62847aa24ed3e2b68b5dbe17dc6d079b695e2f39fa72`
+  (registry tarball byte-identical to CI `package` tarball; the 6 B delta
+  vs 416,590 B is packed docs updates between candidate and tag).
+- **0.9.0 release and task 21.5 closeout (2026-12-24, meta-issue #38):**
+  Tolkira 0.9.0 is published on npm (`npm view tolkira version` = `0.9.0`,
+  `dist-tags latest` = `0.9.0`) and GitHub Releases, and task 21.5 live
+  attestation verification PASSed. Tag `v0.9.0` (annotated tag object
+  `a0e0f819251c93138cfdc6fe4827f6fe14f7cdcd`) stays on commit
+  `045cf601ae330984a7d1301d047f3d99b291ca12` (`045cf60`); pre-tag CI run
+  `51490234198` on `045cf60` had all 9 jobs `success` (incl. `e2e-macos`
+  `602 s`) and CodeQL run `51490234203` `success` (0 CodeQL, 0 secret-scanning,
+  0 open Dependabot alerts). Release workflow run `51494298067` attempt 1
+  cancelled `gate-macos` for GitHub runner capacity only; attempt 2 completed
+  `gate-linux`, `gate-macos`, `package`, `attest` and `publish` all `success`
+  (`publish` `needs: [package, attest]`, maintainer approved `release`
+  environment, `npm stage publish` signed Sigstore provenance at
+  `logIndex=4577932721`). npm stage ID `1b625e5e-fbab-4bc6-9505-ccf124eb0b8d`
+  approved by maintainer with 2FA; published tarball 416,596 B, byte-identical
+  to CI, 97 files, 0 `.map` (integrity
+  `sha512-yT0Wkp3NzLFbQiX4HehFuDhp1JXPzwbwGCiL31ImhejIXV2buEpXWbxqFEjELWJiDx5vEiiZ/8RmMSUJsdReAw==`,
+  shasum `4ecb4e0658f8ca0516182de891e86dbabbf77d2d`). GitHub Release `v0.9.0`
+  (ID `496197445`, `https://github.com/Silasoa/tolkira/releases/tag/v0.9.0`)
+  was created as draft, all 5 assets attached and SHA-verified against CI
+  downloads before publish (tarball 416,596 B, `.sha256` 84 B, SBOM 15,018 B,
+  two `.sigstore.json` bundles 10,349 B and 10,400 B), then published
+  (`draft: false`, `prerelease: false`, `/releases/latest` -> `v0.9.0`) with
+  **`isImmutable: true`** confirmed live; release body ~190 words (4
+  highlights, Breaking migration note, CHANGELOG link). `gh attestation verify`
+  PASSed **online and offline** (`--bundle` with attached `.sigstore.json`
+  files) for **both** `tolkira-0.9.0.tgz` and `tolkira-sbom.cdx.json` (1
+  attestation per asset per mode, SLSA v1 `https://slsa.dev/provenance/v1`).
+  Meta-issue **#38** updated with verification comment and **closed**.
+  Post-release open items are the user's approved post-0.9.0 governance
+  ratchet and combined structure release in the next planned slice after
+  archiving `ci-gate-agent-model` (see `## Post-0.9.0 governance and
+  structure decisions (2026-12-23)` below).
 
 - **B-056 Large-report performance (5,000/10,000 scenarios)** — resolved on 2026-12-19 in `2026-12-18-large-report-performance` (spec d43658e, Red eee6e6d, implementation 1aac2c9 + 2661b41, fixer c40431e + d529363 + b25ae0b, gate handover 05b9b0b; archived; performance spec synced). Adopted a buffered chunk renderer (`src/render/chunks.ts`, no true streaming; one new internal module, `dist/render/chunks.d.ts` 580 B, pack 100 entries) + `writeAtomicChunks` (UTF-8 Buffer short-write loop, explicit failure flag, temp `wx` 0600, close before cleanup, previous output intact, render errors untouched vs fs errors wrapped) and a single-pass UTF-8 size accounting; all hashes in `test/render-characterization.test.ts` and both goldens, public declarations and all output surfaces stay byte-identical; bundles +0.568 % / +1.082 % / +0.144 % under the B-088 2 % stop; no new dependency. Binding targets met byte-identically on the 2026-12-18 reference host: 5,000 Messages 213.0 MiB RSS / 571.9 ms generation / 1,546.5 ms load; 10,000 Messages 312.3 / 943.1 / 4,461.9; legacy 5,000 217.6 / 552.7 / 1,538.6 and 10,000 310.1 / 921.8 / 4,468.9. The stop rule fired once (first prototype 10,000 Messages 345.4 MiB > 336) – profiled, chunk flatten fixed before adoption, no partial writer shipped, no target/test weakened. Baseline provenance: targets derived from the protocol baseline `d7e3f11` (22:17Z); post run evaluated against the fixed-harness re-capture `eee6e6d` (23:29Z); both recorded. Process: PIR/DXR FAIL then PASS; two blind review rounds with SCR, CR, DAR, STR, SEC and the mandatory PCA – all PASS (PCA reset the counter); CI run 50420188333 on b25ae0b green incl. e2e and e2e-macos; six Red-test corrections were test-defect fixes, documented in red-run.md; harness fast tests added (`test/bench-compare.test.ts`, 20 tests, `scripts/bench-compare-contract.mjs`). Residuals: browser load is a no-regression ceiling only (a real improvement needs a separate report-byte decision); lower RSS needs an approved input/model-lifetime change; DROP-IN host rows not re-run (byte-identity exception recorded; next release reruns all five).
 
@@ -1906,8 +1944,9 @@ asks or a locale needs them:
 ## Post-0.9.0 governance and structure decisions (2026-12-23)
 
 - **Code-health rules, file-size review triggers and deterministic hygiene
-  ratchet (user-approved scope 2026-12-23, recorded for implementation
-  immediately after 0.9.0).** Add to `AGENTS.md`: KISS, DRY, SOLID and YAGNI;
+  ratchet (user-approved scope 2026-12-23; post-release sequencing updated
+  2026-12-24: 0.9.0 is released and archived — next planned slice after
+  the `ci-gate-agent-model` archive bookkeeping lands on `main`).** Add to `AGENTS.md`: KISS, DRY, SOLID and YAGNI;
   split by seam and responsibility, never by line count alone; deep modules
   with no shallow pass-through wrappers; mirror `src` domain folders in `test`
   and keep shared helpers under `test/helpers/`; mandatory maintainer approval
@@ -1933,16 +1972,16 @@ asks or a locale needs them:
   stay byte-identical. `src/render/report-client.ts` is NOT split without
   separate explicit approval because `CLIENT_SCRIPT` and CSP/report hashes are
   pinned; string-pinned fixture paths under `test/fixtures/**` stay unchanged.
-- **Archive-time docs-test decoupling for `ci-gate-agent-model`.** Before
-  archiving this change, decouple or rewrite the docs tests that hardcode
-  `openspec/changes/ci-gate-agent-model/...` paths
+- **Archive-time docs-test decoupling for `ci-gate-agent-model` — sequenced in
+  the 2026-12-24 post-release bookkeeping series before archive.** The docs
+  tests that hardcoded `openspec/changes/ci-gate-agent-model/...` paths
   (`test/featureless-messages-docs-s8.test.ts`,
-  `test/display-uri-docs-s9.test.ts`, `test/email-errors-docs-s16.test.ts` and
-  any other `git grep -n "openspec/changes/ci-gate-agent-model" -- test` match)
-  to point at durable product docs or archived locations so `npm test` stays
-  green after archive. Trigger: archiving `ci-gate-agent-model`; run these docs
-  tests and complete the decoupling before the archive commit/merge so nobody
-  hits a red `npm test` right after archive.
+  `test/display-uri-docs-s9.test.ts` and
+  `test/email-errors-docs-s16.test.ts`) are decoupled in the test-only commit
+  immediately after the release-evidence commit and before the archive commit
+  to assert durable product contracts in `docs/` (and drop the script comment
+  reference) so `npm test` stays green after archive without binding tests to
+  archived slice folders.
 
 ## Ideas (not scheduled)
 

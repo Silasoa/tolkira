@@ -56,19 +56,24 @@ fixes/verification; 12 dismissed and read back) and immutable-release
 enablement (executed by the coordinator in S20 on 2026-12-23 after
 release-workflow asset-before-publish ordering/read-back verification;
 post-enablement GET `{"enabled":true,"enforced_by_owner":false}`, new releases
-only). All pre-S28 user scope/action approvals are executed. S23 completed
-and verified on 2026-12-22 (Red `8e4cc9b`, implementation `28144e1`–`d5908ac`);
-S22 completed and verified on 2026-12-22 (Red `d817a34`; evidence in
-`red-run-s22.md`). S20 maintained status (2026-12-23): S20 21.1–21.4 (including
-21.3 on `a32fd56`: packed host matrix 5/5, pre-release audit, final reviews and
-CI run `51439630530` green; subsequent approved dispositions recorded through
-`726faed` leave 0 CodeQL and 10 Scorecard alerts open) are done; only 21.5
-post-approval live attestation verification remains open in S20 (strictly after
-release approval), and S28 (pre-tag hardening, scope approved 2026-12-23) runs
-before any tag; focused PIR/DXR PASSed and the maintainer approved the S28
-spec on 2026-12-24 (contract commits `5d36caa`/`57f383a`/`53d046a`), tasks
-29.1–29.3 are complete, and only 29.4 gate/review/CI closeout remains open
-for S28. PIR and
+only). S20 and S28 maintained status (2026-12-24 — release completed):
+Tolkira **0.9.0 is released and verified**. All pre-S28 user scope/action
+approvals are executed; S23 completed and verified on 2026-12-22 (Red
+`8e4cc9b`, implementation `28144e1`–`d5908ac`); S22 completed and verified on
+2026-12-22 (Red `d817a34`; evidence in `red-run-s22.md`). S20 21.1–21.4
+(including 21.3 on `a32fd56`, CI run `51439630530` green, subsequent approved
+dispositions through `726faed` leaving 0 CodeQL and 10 expected Scorecard
+alerts open) are done, S28 (pre-tag hardening, scope approved 2026-12-23,
+PIR/DXR PASS and maintainer spec approval on 2026-12-24, contract commits
+`5d36caa`/`57f383a`/`53d046a`) completed tasks 29.1–29.7 with 29.6/29.7
+reviews all PASS on `9b7a709`/`9b16a8b`/`045cf60` and pre-tag CI run
+`51490234198` green on `045cf60`, tag `v0.9.0` was cut on `045cf60`, release
+workflow run `51494298067` succeeded (attempt 2 after a capacity-only
+`gate-macos` cancellation), npm `latest` is `0.9.0`, GitHub Release `v0.9.0`
+is published and immutable with 5 SHA-verified assets, and task 21.5
+post-approval online and offline `gh attestation verify` PASSed on both
+tarball and SBOM on 2026-12-24 (meta-issue #38 closed). Earlier dated pending
+notes below stay historical as recorded. PIR and
 DXR blind reviews of the S22/S23/S20 contract
 additions PASSed on 2026-12-22 (contract 4d53117, clarifications aad9f9d).
 The S24/S25 contract additions PASSed PIR + DXR re-review on 2026-12-22 (PIR
@@ -1071,10 +1076,11 @@ PIR + DXR review passes, and each slice's tests are written Red first.
     verified on 2026-12-22 (Red `8e4cc9b`, implementation `28144e1`–`d5908ac`;
     evidence in `s23-evidence.md`); S22 completed and verified on 2026-12-22
     (Red `d817a34`; evidence in `red-run-s22.md`). Maintained status on
-    2026-12-23 (supersedes the earlier S20-unimplemented line): S20-A, S20-B
-    and task 21.3 completed (candidate `a32fd56`, CI `51439630530` green);
-    only 21.5 post-approval live verification remains open in S20, and S28
-    (scope approved 2026-12-23) precedes any tag request.
+    2026-12-24 (supersedes the 2026-12-23 and earlier S20-unimplemented
+    statuses): S20-A, S20-B and task 21.3 completed (candidate `a32fd56`, CI
+    `51439630530` green), S28 completed before tag, 0.9.0 was released with
+    explicit per-version approval, and task 21.5 post-approval online and
+    offline attestation verification PASSed on 2026-12-24 (no open S20 task).
     S14 landed at `be8ae5c`; S24 runs after S14 and S25 runs sequentially
     after S24 (shared files/pins, no parallel S24/S25), both before S20. The
     S24/S25 contract additions PASSed PIR + DXR re-review on 2026-12-22 (PIR

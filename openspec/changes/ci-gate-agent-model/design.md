@@ -75,9 +75,19 @@ product shape is:
   2026-12-23; S20-C packed host matrix/audit/final reviews (21.3) completed on
   2026-12-23 on `a32fd56` (CI run `51439630530` green, subsequent approved
   CodeQL dispositions recorded through `726faed` leaving 0 CodeQL and 10
-  Scorecard alerts open), so only post-approval live verification (21.5) remains
-  open in S20. S28 (pre-tag release-candidate hardening and ledger closure, user
-  scope approval 2026-12-23, S28 section/tasks section 29) runs before any 0.9.0 tag request. S28 passed focused PIR/DXR blind reviews and maintainer S28 spec approval on 2026-12-24 (contract commits `5d36caa`/`57f383a`/`53d046a`); tasks 29.1–29.3 are complete and only 29.4 review/gate/CI closeout remains open for S28.
+  Scorecard alerts open). S28 (pre-tag release-candidate hardening and ledger
+  closure, user scope approval 2026-12-23, S28 section/tasks section 29)
+  passed focused PIR/DXR blind reviews and maintainer S28 spec approval on
+  2026-12-24 (contract commits `5d36caa`/`57f383a`/`53d046a`) and completed
+  tasks 29.1–29.7 before any 0.9.0 tag request, with 29.6/29.7 reviews all
+  PASS on `9b7a709`/`9b16a8b`/`045cf60` and pre-tag CI run `51490234198` green
+  on `045cf60`. Maintained status on 2026-12-24: **0.9.0 is released and
+  verified** — tag `v0.9.0` on `045cf60`, release workflow run `51494298067`
+  `success` (attempt 2 after a capacity-only `gate-macos` cancellation),
+  npm `latest` `0.9.0`, GitHub Release `v0.9.0` published with 5 SHA-verified
+  assets and `isImmutable: true`, and task 21.5 post-approval online and
+  offline `gh attestation verify` PASSed for tarball and SBOM; no S20 or S28
+  task remains open and meta-issue #38 is closed.
   PIR and
   DXR blind reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22
   (contract 4d53117, clarifications aad9f9d). On 2026-12-22 a user report
@@ -3717,7 +3727,7 @@ updated in S17/S18 rather than only adding new tests.
 
 ## 9. Release preparation (S20) and scope boundaries
 
-S20 (after every slice including S21, S22, S23, S24, S25 and S26 is green and reviewed, and S28 before tag; S27 is independent dev tooling and not a dependency). Status on 2026-12-23: S20-A (`c6218ca`, reviews all PASS) and immutable-release enablement (`enabled: true`) landed; S20-B (tasks 21.1, 21.2, 21.4) and S20-C task 21.3 (packed host matrix/audit/final reviews on `a32fd56`, CI `51439630530` green; approved dispositions through `726faed`) completed on 2026-12-23; S28 (scope approved 2026-12-23) runs before tag and only 21.5 post-approval live verification remains open after release:
+S20 (after every slice including S21, S22, S23, S24, S25 and S26 is green and reviewed, and S28 before tag; S27 is independent dev tooling and not a dependency). Maintained status on 2026-12-24 (supersedes the 2026-12-23 pending snapshot): S20-A (`c6218ca`, reviews all PASS), immutable-release enablement (`enabled: true`), S20-B, S20-C task 21.3 and S28 all completed before tag (pre-tag CI run `51490234198` on `045cf60` all 9 jobs `success`); tag `v0.9.0` was cut on `045cf60`, release workflow run `51494298067` succeeded and 0.9.0 was published to npm (`latest` = `0.9.0`) and GitHub Releases (immutable, 5 SHA-verified assets); task 21.5 post-approval online and offline attestation verification PASSed on 2026-12-24 and meta-issue #38 is closed:
 
 - bump package version to `0.9.0` (package.json and lockfile), update README
   current release links/screenshot references if needed, update
@@ -3917,7 +3927,8 @@ and verification (executed 2026-12-22; 12 alerts dismissed and read back), and
 enabling GitHub immutable releases (S20) after release-workflow
 asset-before-publish ordering/read-back verification (executed by the
 coordinator on 2026-12-23; GET `{"enabled":true,"enforced_by_owner":false}`,
-new releases only; task 21.5 live verification still pending approval). No design decision or pending user approval
+new releases only; task 21.5 live verification executed and PASSed on
+2026-12-24 after explicit per-version 0.9.0 approval). No design decision or pending user approval
 remains open before implementation. PIR + DXR and Red tests still gate code;
 PIR and DXR blind reviews of the S22/S23/S20 contract additions PASSed on
 2026-12-22 (contract 4d53117, clarifications aad9f9d).

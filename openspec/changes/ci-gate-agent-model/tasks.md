@@ -9,18 +9,21 @@ pending action gates: B-097 golden-fixture CodeQL alert dismissals (#24–#33/
 back), and GitHub immutable releases in S20 after release-workflow
 asset-before-publish ordering/read-back verification (executed by the
 coordinator on 2026-12-23, GET `{"enabled":true,"enforced_by_owner":false}`,
-new releases only). S20 maintained status (2026-12-23): tasks 21.1–21.4 are
-done including 21.3 on `a32fd56` (host matrix 5/5, audit 8/8, final reviews
-and CI `51439630530` green; subsequent approved dispositions recorded
-through `726faed`). S28 §29 (pre-tag hardening, user scope approved
-2026-12-23) passed focused PIR and DXR blind reviews and received explicit
-maintainer S28 spec approval on 2026-12-24 (contract commits `5d36caa`,
-`57f383a`, `53d046a`); tasks 29.1–29.3 are complete on Red `fff5179` and
-code/deps/docs commits `005616e`/`1c91553`/`daaa239`; tasks 29.5–29.7 are also
-complete locally (CodeQL #102 linear fix and source-map tarball exclusion), and
-only the S28 29.4 review/CI closeout (incl. 29.6/29.7 post-review push and CI) remains open for S28 before any tag.
-Only S20 21.5 remains open in S20, strictly after explicit per-version
-release approval (post-approval live attestation verification). PIR and DXR blind
+new releases only). S20 and S28 maintained status (2026-12-24 — release
+completed): Tolkira **0.9.0 is released and verified** on npm and GitHub
+(tag `v0.9.0` on `045cf601ae330984a7d1301d047f3d99b291ca12`, annotated tag
+object `a0e0f819251c93138cfdc6fe4827f6fe14f7cdcd`; `npm latest` = `0.9.0`;
+GitHub Release `v0.9.0` published and `isImmutable: true`). All tasks 21.1–21.5
+and S28 §29 (29.1–29.7, including 29.4 review/CI closeout and 29.6/29.7
+source-map tarball exclusion) are complete: S28 passed PIR/DXR and maintainer
+spec approval on 2026-12-24 (contract commits `5d36caa`/`57f383a`/`53d046a`),
+29.6/29.7 blind reviews (SCR, CR, DAR after fix, PCA) all PASS on
+`9b7a709`/`9b16a8b`/`045cf60`, pre-tag CI run `51490234198` on `045cf60` is
+green (9/9 jobs incl. `e2e-macos`), release workflow run `51494298067`
+completed `success` on attempt 2, task 21.5 post-approval online and offline
+`gh attestation verify` PASSed for both tarball and SBOM, and meta-issue #38
+is closed. Earlier dated 2026-12-22/2026-12-23 pending-status snapshots in
+task notes below stay historical as recorded. PIR and DXR blind
 reviews of the S22/S23/S20 contract additions PASSed on 2026-12-22 (contract
 4d53117, clarifications aad9f9d); the S24/S25 contract additions PASSed PIR +
 DXR re-review on 2026-12-22 (PIR on `529e357`, DXR on `2beeba1`). The S26/S27
@@ -42,7 +45,7 @@ Task IDs 27.1/27.2 belong to S26 (section §27); S27 (section §28) uses task ID
 §29 = slice S28 (pre-tag hardening, dependency security refresh and ledger
 closure; user scope approved 2026-12-23) with task IDs 29.1–29.7 and runs
 after S20-C (21.3 completed on `a32fd56`, CI `51439630530` green) and before
-explicit 0.9.0 tag/release approval; S20 21.5 remains post-approval only. Historical 2026-12-19 token-scope records in §0/§10/§11 remain as recorded;
+explicit 0.9.0 tag/release approval (all executed on 2026-12-24; 21.5 completed post-approval on 2026-12-24). Historical 2026-12-19 token-scope records in §0/§10/§11 remain as recorded;
 D11/S20 task 21.4 updates the current contract to allow job-scoped
 `id-token: write` additionally in the release `attest` job and
 `attestations: write` (plus upstream-verified optional `artifact-metadata:
@@ -104,8 +107,8 @@ after release-workflow asset-before-publish ordering/read-back verification)
 close the former pending-approval gates. Immutable-release enablement was
 executed on 2026-12-23 after ordering/read-back verification (`enabled: true`,
 new releases only), S20-A, S20-B and S20-C task 21.3 landed locally on 2026-12-23,
-and only post-approval live verification (21.5) remains open in S20 (S23 and
-S22 completed and verified 2026-12-22).
+and post-approval live verification (21.5) subsequently completed with PASS on
+2026-12-24 (S23 and S22 completed and verified 2026-12-22).
 
 S24/S25 note (2026-12-22): a user report found that deselecting the `Failed`
 status filter hides failed scenario rows but leaves the server-rendered
@@ -2023,8 +2026,8 @@ still require explicit per-version approval. S20-A (`b33c6c8`/`c6218ca`) and
 immutable-release enablement landed and passed S20-A reviews on 2026-12-23;
 S20-B (21.1/21.2/21.4) prepared 0.9.0 locally on 2026-12-23, and 21.3 (packed
 host matrix/pre-release audit/final reviews) completed on `a32fd56` with CI
-`51439630530` success; only 21.5 (live post-approval verification) remains
-open. S27 local dev tooling (`npm run visual:gallery`,
+`51439630530` success; 21.5 (live post-approval verification) was completed
+with PASS on 2026-12-24 after the 0.9.0 release. S27 local dev tooling (`npm run visual:gallery`,
 gitignored `.tmp/visual-history/`, not packed, no CI/gate change) is available
 in the workspace for visual inspection during release prep.
 
@@ -2304,7 +2307,7 @@ in the workspace for visual inspection during release prep.
   2026-12-23), new releases only, no retroactive signing or mutation of
   v0.7/v0.8. No tag, stage, publish or GitHub Release was created. Live
   post-approval verification stays open in 21.5.
-- [ ] 21.5 Post-approval live attestation verification: only after the user
+- [x] 21.5 Post-approval live attestation verification: only after the user
   explicitly approves the 0.9.0 tag/stage/release, observe the release workflow
   run on the approved `v0.9.0` tag, confirm the `attest` job succeeded,
   `publish` waited on it before staging, the Sigstore bundle artifact is
@@ -2312,6 +2315,54 @@ in the workspace for visual inspection during release prep.
   run/report `gh attestation verify` online and `--bundle` offline for both
   tarball and SBOM; record the result in tasks/BACKLOG and release notes. Never
   create a tag or release early to test this.
+  Done (2026-12-24 — PASS; maintainer approved 0.9.0 per version, tag/release
+  workflow/staging/GitHub Release executed after explicit approval):
+  - Tag and pre-tag CI: annotated tag `v0.9.0` (tag object
+    `a0e0f819251c93138cfdc6fe4827f6fe14f7cdcd`) points at commit
+    `045cf601ae330984a7d1301d047f3d99b291ca12` (`045cf60`, tag not moved or
+    recreated after release). Pre-tag CI run `51490234198` on `045cf60`
+    finished with **all 9 jobs `success`**, including executed `e2e-macos`
+    (`602 s`); CodeQL run `51490234203` `success` (0 open CodeQL alerts, 0
+    secret-scanning alerts, 0 open Dependabot alerts).
+  - Release workflow run `51494298067`: attempt 1 `gate-macos` was cancelled
+    due to GitHub runner capacity only (not a test failure). Attempt 2
+    (rerun failed jobs) succeeded: `gate-linux`, `gate-macos`, `package`,
+    `attest` and `publish` all `success`. Job ordering verified: `publish`
+    has `needs: [package, attest]`, so `attest` completed before staging;
+    maintainer approved the `release` environment; `npm stage publish`
+    signed provenance into the Sigstore transparency log at
+    `logIndex=4577932721`.
+  - npm staged publish and 2FA approval: staged package ID
+    `1b625e5e-fbab-4bc6-9505-ccf124eb0b8d`, approved by the maintainer with
+    2FA. `npm view tolkira version` = `0.9.0` and `dist-tags` `latest: 0.9.0`.
+    Registry tarball downloaded via `npm pack tolkira@0.9.0` is **416,596 B**
+    and **byte-identical** to the CI `package` job tarball: SHA-256
+    `3272bd096d9971e7f05a62847aa24ed3e2b68b5dbe17dc6d079b695e2f39fa72`,
+    shasum `4ecb4e0658f8ca0516182de891e86dbabbf77d2d`, integrity
+    `sha512-yT0Wkp3NzLFbQiX4HehFuDhp1JXPzwbwGCiL31ImhejIXV2buEpXWbxqFEjELWJiDx5vEiiZ/8RmMSUJsdReAw==`,
+    **97 files**, **0 `.map`** (packed `AGENT-INTERFACE.md`/docs byte updates
+    since S28 candidate explain 416,596 B vs the earlier 416,590 B candidate).
+  - GitHub Release `v0.9.0`
+    (`https://github.com/Silasoa/tolkira/releases/tag/v0.9.0`, release ID
+    `496197445`): created manually as **draft** first, all **5 assets**
+    attached and SHA-verified against CI downloads **before** publish —
+    `tolkira-0.9.0.tgz` (416,596 B), `tolkira-0.9.0.sha256` (84 B),
+    `tolkira-sbom.cdx.json` (15,018 B), `tolkira-0.9.0.tgz.sigstore.json`
+    (10,349 B) and `tolkira-sbom.cdx.json.sigstore.json` (10,400 B) — then
+    published: `draft: false`, `prerelease: false`, `/releases/latest`
+    resolves to `v0.9.0` (`make_latest` latest), and read-back confirms
+    **`isImmutable: true`** (immutable-release enforcement confirmed live).
+    Release body is short user-facing (~190 words: 4 highlights + Breaking
+    migration note + CHANGELOG link).
+  - Live `gh attestation verify` **PASS** for both `tolkira-0.9.0.tgz` and
+    `tolkira-sbom.cdx.json` on the downloaded GitHub Release assets, both
+    **online** (GitHub attestation API) and **offline** (`--bundle` using the
+    attached `.sigstore.json` files): 1 attestation verified per asset per
+    mode, SLSA v1 predicate `https://slsa.dev/provenance/v1`. Local asset
+    mirror kept in temp for reference (not committed).
+  - Meta-issue **#38** updated with the verification comment and **closed**
+    on GitHub. Full gate and host evidence remain in `s28-evidence.md` and
+    `s20-evidence.md`.
   - Archive checklist for `ci-gate-agent-model` (before archiving, post-release):
     decouple or rewrite docs tests hardcoding
     `openspec/changes/ci-gate-agent-model/...` paths
@@ -3969,7 +4020,7 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   - Verification checklist — these historical annotations are ALREADY
     APPLIED in the S28 contract addition: verify presence and accuracy, do
     NOT duplicate or double-annotate:
-    - [ ] `tasks.md` annotations present and accurate: top maintained status
+    - [x] `tasks.md` annotations present and accurate: top maintained status
       (`:13-16` area mirrors proposal maintained status: S20 21.1–21.4 done
       incl. 21.3 on `a32fd56` with CI `51439630530` green, S28 §29 added and
       awaiting PIR/DXR + maintainer S28 spec approval, only S20 21.5 open
@@ -3980,21 +4031,22 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
       approval-date snapshot enabled 2026-12-23; end-of-28.2 note
       (`tasks.md:3659-3663`) `S20 remains open/unimplemented` marked
       historical S27 closeout superseded by `a32fd56` with only 21.5 open.
-    - [ ] `s27-evidence.md:15-18` S20 status marked historical S27 closeout
+    - [x] `s27-evidence.md:15-18` S20 status marked historical S27 closeout
       note (21.3 done on `a32fd56`, only 21.5 plus pre-tag S28).
-    - [ ] `proposal.md` and `design.md` maintained status lines and D11/S20
+    - [x] `proposal.md` and `design.md` maintained status lines and D11/S20
       historical `enabled: false` 2026-12-22 snapshots marked historical
       (maintained status reflects `enabled: true` executed 2026-12-23 and
       S28 PIR/DXR + spec approval pending).
-    - [ ] `s20-audit-evidence.md` under `## Action items` (`:148-159`) has the
+    - [x] `s20-audit-evidence.md` under `## Action items` (`:148-159`) has the
       single `Superseded (2026-12-23, later user-approved dispositions)` note
       stating the 12 golden-fixture dismissals (`used in tests`) and stale
       #3/#6 dismissals (`false positive`, fixed in advanced CodeQL) were
       user-approved and executed on 2026-12-23 with individual read-back and
       fresh `state=open` GET = **0 CodeQL open and 10 Scorecard open (10
       total)**, commit `726faed`, with the 21:02:26Z snapshot bullet kept.
-    - [ ] Run `npx vitest run test/featureless-messages-docs-s8.test.ts test/display-uri-docs-s9.test.ts test/email-errors-docs-s16.test.ts`
-      to prove pinned doc strings survive.
+    - [x] Run `npx vitest run test/featureless-messages-docs-s8.test.ts test/display-uri-docs-s9.test.ts test/email-errors-docs-s16.test.ts`
+      to prove pinned doc strings survive. (Verified passing: 3 files, 27
+      tests passed; historical annotation locations checked and present.)
   - Verify the 29.2 `docs/AGENT-INTERFACE.md` updates are present and
     accurate: `:1626-1629` `definitions[].source` states the shared positive
     safe integer `${displayUri(uri)}:${line}` / bare `displayUri(uri)` rule
@@ -4142,7 +4194,10 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   installed `markdown-it` 15.2.1 verified (full details in `s28-evidence.md`).
   Coordinator pushes all local commits once and updates #38 S28 status plus
   CI run IDs after GitHub CI/CodeQL complete; 21.5 and tag/stage/publish stay
-  gated on explicit user 0.9.0 approval.
+  gated on explicit user 0.9.0 approval. Post-closeout update (2026-12-24):
+  pushed through `045cf60`, pre-tag CI run `51490234198` all 9 jobs `success`
+  (incl. `e2e-macos`), maintainer approved 0.9.0 and release completed;
+  see task 21.5 for full release and live verification evidence.
 
 - [x] 29.5 Gate-fixer: replace the quantified trailing-separator regex in
   `rootPattern` (`src/input/playwright.ts:663`, CodeQL #102
@@ -4310,5 +4365,9 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
   byte-identical to S20-C/S28 with no `.map` in installed `dist/` (78 files).
   Full local gate green (`npm run check` 196 files / 4,157 passed / 64 skipped,
   `test:e2e` 721/20/0, `npm audit` 0, OpenSpec strict valid, hygiene ok).
-  Docs/evidence in Commit 2; **29.6/29.7 reviews pending** (coordinator runs
-  blind SCR/CR/DAR/PCA before push).
+  Docs/evidence in Commit 2 (`9b16a8b`). Final review/push status
+  (2026-12-24, superseding the earlier pre-review pending note): **29.6/29.7
+  blind reviews all PASS** — SCR, CR, DAR (after docs reconciliation fix in
+  `045cf60`), PCA — on `9b7a709`/`9b16a8b`/`045cf60`; pushed to `main`, pre-tag
+  CI run `51490234198` on `045cf60` all 9 jobs `success`, and 0.9.0 released
+  (see task 21.5).

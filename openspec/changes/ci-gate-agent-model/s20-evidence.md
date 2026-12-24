@@ -596,3 +596,53 @@ re-reviews and CI green, plus user alert dispositions).
   before any tag/stage/publish and task 21.5 live post-approval attestation
   verification remain open.
 
+## S20 closeout and task 21.5 live release verification (2026-12-24 — PASS)
+
+All S20 tasks (21.1–21.5) are complete; Tolkira 0.9.0 is released and
+verified. (Supersedes the S20-C closeout sentence that 21.5 and tag/stage/
+publish remained open.)
+
+- **Final pre-tag state and reviews:** S28 (pre-tag hardening including
+  29.5 CodeQL #102 linear fix and 29.6/29.7 source-map tarball exclusion)
+  passed reviews and landed on `main`. Final 29.6/29.7 reviews — SCR, CR,
+  DAR (after fix in `045cf60`) and PCA — all **PASS** on
+  `9b7a709`/`9b16a8b`/`045cf60`. Post-push pre-tag CI run `51490234198` on
+  `045cf60` completed with **all 9 jobs `success`** (incl. `e2e-macos`,
+  `602 s`); CodeQL run `51490234203` `success`; 0 open CodeQL alerts, 0
+  secret-scanning alerts, 0 open Dependabot alerts.
+- **Approval and tag:** after S28 green/reviewed on `main`, the maintainer
+  gave explicit per-version approval for 0.9.0. Annotated tag `v0.9.0`
+  (object `a0e0f819251c93138cfdc6fe4827f6fe14f7cdcd`) points to
+  `045cf601ae330984a7d1301d047f3d99b291ca12` and was not moved or recreated.
+- **Release workflow `51494298067`:** attempt 1 `gate-macos` cancelled for
+  GitHub runner capacity only; attempt 2 (rerun failed jobs) had
+  `gate-linux`, `gate-macos`, `package`, `attest` and `publish` all
+  `success`. `publish` ran only after `package` and `attest`
+  (`needs: [package, attest]`) with maintainer `release` environment
+  approval; npm provenance was signed in Sigstore at `logIndex=4577932721`.
+- **npm publication:** staged ID
+  `1b625e5e-fbab-4bc6-9505-ccf124eb0b8d` approved by the maintainer with
+  2FA; `npm view tolkira version` and `dist-tags` show `latest: 0.9.0`.
+  Registry tarball (`npm pack tolkira@0.9.0`) is **416,596 B**,
+  **byte-identical** to the CI `package` tarball, SHA-256
+  `3272bd096d9971e7f05a62847aa24ed3e2b68b5dbe17dc6d079b695e2f39fa72`,
+  shasum `4ecb4e0658f8ca0516182de891e86dbabbf77d2d`, integrity
+  `sha512-yT0Wkp3NzLFbQiX4HehFuDhp1JXPzwbwGCiL31ImhejIXV2buEpXWbxqFEjELWJiDx5vEiiZ/8RmMSUJsdReAw==`,
+  **97 files**, **0 `.map`**.
+- **GitHub Release:** `v0.9.0` (ID `496197445`,
+  `https://github.com/Silasoa/tolkira/releases/tag/v0.9.0`) created as a
+  draft, all 5 assets attached and SHA-verified against CI downloads before
+  publish (`tolkira-0.9.0.tgz` 416,596 B, `tolkira-0.9.0.sha256` 84 B,
+  `tolkira-sbom.cdx.json` 15,018 B, `tolkira-0.9.0.tgz.sigstore.json`
+  10,349 B, `tolkira-sbom.cdx.json.sigstore.json` 10,400 B), then published
+  (`draft: false`, `prerelease: false`). `/releases/latest` returns `v0.9.0`
+  (`make_latest` latest) and `isImmutable: true` is confirmed live. Release
+  body is short user-facing (~190 words: 4 highlights, Breaking migration
+  note, CHANGELOG link).
+- **21.5 live attestation verification PASS:** `gh attestation verify`
+  online and offline (`--bundle` with attached `.sigstore.json` files)
+  succeeded on both `tolkira-0.9.0.tgz` and `tolkira-sbom.cdx.json`
+  (1 attestation verified per asset per mode, SLSA v1
+  `https://slsa.dev/provenance/v1`). Local asset mirror kept in temp.
+- **Meta-issue #38:** verification comment posted and issue **closed**.
+
