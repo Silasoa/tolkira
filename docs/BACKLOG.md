@@ -1346,55 +1346,60 @@ asks or a locale needs them:
   all PASS on `46abc9d` — SCR, CR, DAR, STR and UXR)
   fixes the incident-panel-adjacent UI
   defects (whitespace query, detail-row search cap/note, fresh-load deep-link
-  focus, URL hygiene) and hides the S14 slowest panel under shared filters. Three UX findings plus the open-attachments
-  overload remain deferred, not silently applied: the panel repeats the step
-  error and the feature/attempt/started meta of the reused detail; a
-  one-incident run shows the same scenario three times (panel, triage, row);
-  the duplicate block costs about 70 px of the first viewport; and when the
-  failed scenario carries text/JSON attachments the incident opens them all in
-  the first viewport (over-framed, evidence-dense research UI). Trigger: a user
-  reports the panel as noisy or the open-attachments view as overloaded; then
-  decide them together in one report-rendering change (keep S24 filter and S25
-  collapse behavior). S20-B release-prep review (2026-12-23) verified S24
-  filter-visibility resolved and confirmed all remaining deferred triggers
-  below and nearby (UI-6 hidden-target deep links, baseline combined `?change=`
-  cases, tabs roving tabindex, Expand-all on filtered rows, incident-row focus
-  target, slowest print row breaks, German singular slowest note, incident
-  noise/open-attachments and this entry) stay open with their triggers.
-  Baseline change filter combined-case follow-up: `BASELINE_SCRIPT` overlays
-  after `CLIENT_SCRIPT` and stays out of S24/S25/S26 scope; if the baseline
-  change filter (alone or combined with shared search/status/tag filters)
-  leaves the incident row hidden while the `#incident` panel is visible, the
-  panels still show. `?change=` alone leaves the S14 slowest panel visible (a
-  combined active shared search/status/tag filter still hides it via the
-  shared client); independent `?change=` awareness is excluded. S25/S26 do not
-  change that exclusion or add baseline-filter awareness to the incident
-  toggle state or slowest panel. Trigger: the next
-  `scripts/baseline-client.ts`/`BASELINE_SCRIPT` change or a user report of
-  that combined case (row hidden while panel visible, or slowest panel under
-  `?change=` alone); then hide/show `#incident` and slowest panel in the
-  baseline script or a shared path and re-pin baseline assets/client bytes.
-- **UI-6 hidden-target deep links (2026-12-22 audit, S26 contract).** A
-  deep-link target hidden by URL filter state (`?hide=`, `?query=`, `?tag=`,
-  `?change=`) is skipped by `revealHash()` and never auto-revealed or focused;
-  S26 preserves this and adds fresh-load focus tests only for visible targets.
-  No conflicting URL state is auto-cleared and no visible notice exists. Trigger:
-  a user report asking for conflict cleanup or the next anchor/deep-link
-  contract change; then decide clearing conflicting `query`/`hide`/`tag`/
-  `change` when a scenario hash is present, or show a visible notice, document
-  the rule and extend tests (preserve S24 hidden-target safety).
-- **Tabs roving tabindex (2026-12-22 audit).** Both `[role="tab"]` buttons are
-  in the tab order; Left/Right arrows and Home/End work. Trigger: the next
-  keyboard/tablist change or an accessibility report; then apply roving
-  `tabindex="0"`/`"-1"` with tests and docs (no report-byte change expected
-  except client script if done client-side).
-- **Expand all opens filtered-out rows (2026-12-22 audit).** With Failed
-  hidden, `Expand all scenarios` sets `open` on hidden filtered-out details
-  (visible when the filter is cleared); `Collapse all` while a search is active
-  is undone by the next status-chip/apply auto-open. Trigger: the next
-  toolbar/expand-collapse change or a user report; then scope Expand/Collapse
-  all to visible rows (or preserve manual collapse state across apply) and
-  re-pin client-script bytes/tests.
+  focus, URL hygiene) and hides the S14 slowest panel under shared filters.
+  Three UX findings plus the open-attachments overload remain deferred, not
+  silently applied: the panel repeats the step error and the
+  feature/attempt/started meta of the reused detail; a one-incident run shows
+  the same scenario three times (panel, triage, row); the duplicate block costs
+  about 70 px of the first viewport; and when the failed scenario carries
+  text/JSON attachments the incident opens them all in the first viewport
+  (over-framed, evidence-dense research UI). Trigger: a user reports the panel
+  as noisy or the open-attachments view as overloaded; then decide them
+  together in one report-rendering change (keep S24 filter and S25 collapse
+  behavior). S20-B release-prep review (2026-12-23) verified S24
+  filter-visibility resolved. Later resolved in 0.9.1 (`report-ux-091-patch`,
+  #41): UI-6 hidden-target deep links, the baseline combined `?change=` cases,
+  tabs roving tabindex, Expand-all on filtered rows, the incident-row focus
+  target and the German singular slowest note (each recorded with its
+  resolution in this file). Still open with their triggers: slowest print row
+  breaks, incident noise/open-attachments, this entry and the S14 residuals
+  below. **Baseline change filter combined-case follow-up -- resolved in 0.9.1
+  (`report-ux-091-patch`, #41).** Previously `BASELINE_SCRIPT` overlaid after
+  `CLIENT_SCRIPT` and stayed out of S24/S25/S26 scope, so a baseline change
+  filter could leave the incident row hidden while `#incident` stayed visible
+  and `?change=` alone left the S14 slowest panel visible. In 0.9.1 the
+  baseline script sets `#incident.hidden` from its incident row visibility and
+  hides the slowest panel for any non-`all` change filter (`?change=` alone or
+  combined with shared search/status/tag filters); returning the Baseline
+  `<select>` to `All` re-applies shared filtering and restores both panels when
+  active shared filters do not hide them. Static and no-JavaScript reports
+  ignore `?change=`.
+- **UI-6 hidden-target deep links (2026-12-22 audit, S26 contract) -- resolved
+  in 0.9.1 (`report-ux-091-patch`, #41).** Previously a deep-link target hidden
+  by URL filter state (`?hide=`, `?query=`, `?tag=`, `?change=`) was skipped by
+  `revealHash()` and never auto-revealed or focused; S26 preserved this and
+  added fresh-load focus tests only for visible targets. In 0.9.1 a hash
+  targeting an existing `[data-scenario]` row hidden by shared filters and/or
+  `?change=` clears conflicting `query`/`hide`/`tag`/`change` filters together
+  once via `replaceState` (synchronizing controls and the baseline `<select>`),
+  then reveals, opens, focuses and scrolls the target. Non-scenario hashes such
+  as `#incident` never clear filters, and a target inside an inactive hidden
+  tab panel is skipped without clearing filters or auto-switching tabs.
+- **Tabs roving tabindex (2026-12-22 audit) -- resolved in 0.9.1
+  (`report-ux-091-patch`, #41).** Previously both `[role="tab"]` buttons were
+  in the tab order. In 0.9.1 the client initializes roving `tabindex` (`0` on
+  the active tab, `-1` on inactive tabs) in `showView()` and keeps it
+  synchronized with `aria-selected` and focus on clicks and Arrow/Home/End
+  keys, so `Tab` leaves the tablist from the active tab into its panel; server
+  tab markup is unchanged.
+- **Expand all opens filtered-out rows (2026-12-22 audit) -- resolved in 0.9.1
+  (`report-ux-091-patch`, #41).** Previously with Failed hidden, `Expand all
+  scenarios` set `open` on hidden filtered-out details (visible when the filter
+  was cleared) and `Collapse all` while a search was active was undone by the
+  next status-chip/apply auto-open. In 0.9.1 Expand all and Collapse all act
+  only on currently visible `details[data-scenario]` rows (`!row.hidden` and no
+  `[hidden]` ancestor); hidden rows keep their prior/bookkept open state via
+  `hiddenOpen` and hidden feature groups stay closed.
 - **Incident copy and helper nits.** The source-grep test that pinned the copy
   scope was replaced by the row-copy e2e; a negative "copy log ignores the
   scope" check returns with the next copy change. `firstLine` exists in
@@ -1891,23 +1896,24 @@ asks or a locale needs them:
   `parseArgs`. Remaining follow-ups are recorded with triggers:
   - **Slowest panel ignores client filters — resolved by S26 (2026-12-22;
     implemented, review round-1 fixes applied, all S26 reviews PASS through
-    `31f10ac`; post-S26 CSS hardening follow-up PASS on `46abc9d`).** The S14
-    residual was picked up by
-    S26 (meta-issue #38): the shared client hides the whole slowest panel
-    (located through `#slowest-heading`) like triage/sources while any shared
-    search/tag/status/preset state is active and restores it when cleared; no
-    row-level filtering, static/no-JS unchanged. `?change=` alone leaves the
-    slowest panel visible; combined with an active shared filter, that shared
-    filter hides it; independent baseline `?change=` awareness remains excluded
-    (see "Incident panel UX follow-ups" combined-case trigger).
-  - **Incident row focus target.** The incident scenario row is a `<div>`
-    without `tabindex`, so `revealHash` scrolls to it but `focus()` is a no-op;
-    the row is still reachable by its `Shown above` link. S26 fixes fresh-load
-    focus for `<details>` summary targets and keeps `#incident` focus, but does
-    not change server markup or add a row `tabindex`; the minor `div` row case
-    stays deferred. Trigger: the next incident markup/focus change or user
-    report; then add `tabindex="-1"` or focus the row heading/link and cover it
-    in e2e (re-pin markup/golden pins).
+    `31f10ac`; post-S26 CSS hardening follow-up PASS on `46abc9d`); baseline
+    `?change=` awareness resolved in 0.9.1 (`report-ux-091-patch`, #41).** The
+    S14 residual was picked up by S26 (meta-issue #38): the shared client hides
+    the whole slowest panel (located through `#slowest-heading`) like
+    triage/sources while any shared search/tag/status/preset state is active
+    and restores it when cleared; no row-level filtering, static/no-JS
+    unchanged. In 0.9.1 the conditional baseline script also hides the slowest
+    panel for any non-`all` change filter (`?change=` alone or combined with
+    shared filters) and restores it on `All` when no shared filter is active;
+    static and no-JavaScript reports ignore `?change=` (see "Incident panel UX
+    follow-ups").
+  - **Incident row focus target — resolved in 0.9.1 (`report-ux-091-patch`,
+    #41).** The incident scenario row is a `<div>` without `tabindex`, so
+    previously `revealHash` scrolled to it but `focus()` was a no-op; the row
+    remains reachable by its `Shown above` link. In 0.9.1 a hash targeting that
+    non-`<details>` `data-scenario` row expands a visible `#incident` panel and
+    focuses/scrolls `#incident` below the sticky bar (skipped when the panel is
+    absent or hidden); server markup still adds no row `tabindex`.
   - **Slowest row print breaks.** Slowest rows reuse `.triageItem`, which is
     not in the print `break-inside: avoid` list; a row can split across printed
     pages. Trigger: the next print CSS change or a user report of split slowest

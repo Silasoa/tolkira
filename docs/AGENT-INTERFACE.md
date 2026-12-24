@@ -569,9 +569,14 @@ tolkira test-results/ --ci markdown --baseline previous.json
   `added`). The filter combines with search, status and tag filters by AND,
   hides features, rules, outlines and examples groups with no visible rows,
   updates the existing live count and empty-state copy, and keeps the comparison
-  panel's whole-run counts and lists. It is omitted in static reports; the URL
-  state uses `?change=new-failure`, `?change=fixed` or `?change=changed`,
-  removes invalid/unknown values and preserves other parameters. The control
+  panel's whole-run counts and lists. It also hides the `#incident` panel
+  whenever its incident row is excluded and hides the opt-in slowest panel for
+  any non-`all` change filter (alone or combined with shared filters); both
+  restore on `All` when no active shared search/tag/status filter hides them.
+  It is omitted in static reports, and static or no-JavaScript reports ignore
+  `?change=`; the URL state uses `?change=new-failure`, `?change=fixed` or
+  `?change=changed`, removes invalid/unknown values and preserves other
+  parameters. The control
   works by keyboard with visible focus and at 320 px/200 %. Its baseline CSS is
   embedded only when a baseline is supplied, and its separate baseline script
   only in a non-static baseline report, so no-baseline HTML bytes and the shared
@@ -1002,12 +1007,13 @@ feature name uses the always-available muted `triageMore` class; heading/lead,
 counts/status, labels, feature names and sources wrap anywhere and
 `.triageStatus`/`.triageScenarios a` shrink in their flex/grid rows at narrow
 widths and 200% text) with no new client script or stylesheet; it is visible in
-buffered/static/no-JS reports and
-unfiltered print/PDF output. The panel markup is server-rendered and static;
-the shared client hides the whole panel while any shared search, tag, status,
-preset or URL filter is active and restores it when cleared (`?change=` alone
-leaves it visible; a combined active shared filter hides it); independent
-baseline change-filter awareness is excluded.
+buffered/static/no-JS reports and unfiltered print/PDF output (a panel hidden by
+an active filter stays hidden in print). The panel markup is server-rendered
+and static; the shared client hides the whole panel while any shared search,
+tag, status, preset or URL filter is active and restores it when cleared. The
+conditional baseline script also hides it for any non-`all` change filter
+(`?change=` alone or combined with shared filters), restoring it on `All` when
+no shared filter is active; static and no-JavaScript reports ignore `?change=`.
 
 The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 
@@ -1021,7 +1027,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | baseline | `--baseline <file>` reads a read-only schema-2 summary and compares; needs `--out`, `--pdf`, `--json`, `--ci markdown` or `--index` | `baseline: BaselineSummary` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; not on `renderHtml` or the stream |
 | attachment roots | `--attachment-root <dir>` (repeatable) bounds Playwright path-attachment reads to existing directories; replaces the default input-folder and cwd roots; invalid root entries or an empty `--attachment-root` value exit 2 before conflict checks; bounds attachment reads only | `attachmentRoots: string[]` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; `[]` denies all path attachments; validated before input resolution; not on `RenderReportOptions` or `CucumberHtmlStream` |
 | Playwright grouping | `--playwright-group-by project\|file` (exact lowercase; invalid, empty or missing values exit 2 before reads/writes; affects Playwright inputs only) | `playwrightGrouping?: 'project' \| 'file'` on `BaselineRenderOptions` for `generateReport`, `renderReport` and `summarizeReport`; validated before input resolution; not on `RenderReportOptions`, `CucumberHtmlStream` or the compat shim; baselines need the same grouping mode/re-baseline |
-| slowest panel | `--slowest <n>` (strict integer 1 to 50; needs `--out` or `--pdf`; invalid or missing values exit 2 before reads/writes) | `slowest?: number` on `ReportFileOptions` for `renderReport` and `GenerateReportOptions` for `generateReport`; eligible executed, non-skipped rows only; sort `durationMs` descending, ties display URI then name; cap `n`; rank/feature/label/status/duration/source; `#scenario` anchors; `{count}` = shown rows; omitted when no eligible row; server-rendered, no new script/stylesheet (shared CSS wraps heading/lead, counts/status, labels, feature names and sources, and shrinks/wraps row statuses and scenario-link columns at narrow widths/200% text), shared client hides the whole panel under active shared search/tag/status/preset/URL filters and restores when cleared (`?change=` alone leaves it visible; combined shared filter hides it), visible in static/no-JS/unfiltered print/PDF, independent baseline awareness excluded; validated before input resolution; not on `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`, `CucumberHtmlStream` or the compat shim; unset emits no slowest markup or option-specific CSS, while shared report-shell CSS is option-independent and pinned with the default report (so no-flag bytes change only on an intentional shared-shell/CSS revision) |
+| slowest panel | `--slowest <n>` (strict integer 1 to 50; needs `--out` or `--pdf`; invalid or missing values exit 2 before reads/writes) | `slowest?: number` on `ReportFileOptions` for `renderReport` and `GenerateReportOptions` for `generateReport`; eligible executed, non-skipped rows only; sort `durationMs` descending, ties display URI then name; cap `n`; rank/feature/label/status/duration/source; `#scenario` anchors; `{count}` = shown rows; omitted when no eligible row; server-rendered, no new script/stylesheet (shared CSS wraps heading/lead, counts/status, labels, feature names and sources, and shrinks/wraps row statuses and scenario-link columns at narrow widths/200% text), shared client hides the whole panel under active shared search/tag/status/preset/URL filters and restores when cleared; the conditional baseline script also hides it under any non-`all` change filter (`?change=` or toolbar select) and restores it on `All` when no shared filter is active; static/no-JS reports ignore `?change=`, visible in static/no-JS/unfiltered print/PDF (a filter-hidden panel stays hidden in print); validated before input resolution; not on `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`, `CucumberHtmlStream` or the compat shim; unset emits no slowest markup or option-specific CSS, while shared report-shell CSS is option-independent and pinned with the default report (so no-flag bytes change only on an intentional shared-shell/CSS revision) |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
 | email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short unredacted failure snippet per listed failed row | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); no-option bytes unchanged; 50 long rows with typical names/snippets stay under 100 KB, escape-heavy text can exceed it |

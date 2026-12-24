@@ -219,3 +219,29 @@ non-blocking review follow-ups.
     -- recorded here as task 7.1 commit-note record).
 - Coordinator note: PR #40 closure happens AFTER this green block is
   pushed to `origin/main` (per tasks Workflow follow-up).
+
+## Slice D (8.5) release-candidate review round 1
+
+Scope: full 0.9.1 release-candidate diff through `d6f83d3` (change
+`report-ux-091-patch`, issue #41). Independent blind reviewer verdicts:
+
+- SCR: PASS.
+- CR: PASS.
+- STR: PASS.
+- PCA: PASS.
+- UXR: PASS (208 browser checks across Chromium, Firefox and WebKit).
+- ILA: PASS (German singular slowest note exact, 231 catalog keys).
+- CMP: PASS (summary JSON 8,041 B sha `d531c406...` byte-identical to 0.9.0;
+  static report 52,738 B sha `e789a6a1...` byte-identical).
+- MKT: advisory positive (3 bullets/summary).
+- SEC: PASS for code, supply chain, CSP and signatures; 12 new golden-fixture
+  CodeQL quality warnings on `main` pending maintainer disposition (separate
+  from the 10 pre-existing documented Scorecard open alerts).
+- DAR: initial FAIL with 4 doc wording findings: stale `AGENT-INTERFACE.md`
+  `?change=`/slowest/incident claims; missing inactive-tabpanel guard exception
+  in `DESIGN.md`/`docs/LIMITATIONS.md` D1 deep-link clearing plus unfiltered
+  slowest print wording; shipped 0.9.1 items not marked resolved in
+  `docs/BACKLOG.md`; and two `docs/CHANGELOG.md` precision nits (default report
+  HTML byte claim and Dependabot dev grouping). All 4 fixed in the doc fixer
+  commit following round 1; DAR spot re-check pending and SEC CodeQL
+  disposition pending. Task 8.5 stays open until both close.

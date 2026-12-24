@@ -9,8 +9,10 @@ Keep a Changelog and the project uses semantic versioning.
 
 Patch release fixing the 0.9.0 report UX follow-ups and refreshing dependencies.
 JSON summary `schemaVersion` stays `2`; static/server report markup and CSS are
-unchanged, and default report HTML bytes change only through the client script
-and dependency updates.
+unchanged, and default report HTML bytes change only through the updated
+inline client script (and its CSP script hash and derived report-size footer),
+not through the external dependency updates; summary JSON, CI, email and static
+report HTML are byte-identical to 0.9.0.
 
 ### Fixed
 
@@ -46,10 +48,11 @@ and dependency updates.
   `^1.65.0 || ^1.66.0`, the Playwright `>=1.66.0` Dependabot ignore removed, and
   a WebKit-only 120 s timeout for the 262 KB `<pre>` boundary test.
 - Dev dependency `fast-check` updated to `5.0.1`; Dependabot groups only
-  `minor` and `patch` updates with separate major PRs and no version `ignore`
-  rules; `npm audit` reports 0 vulnerabilities and 0 open Dependabot alerts.
-  The local packed tarball measured 417,961 B (1,476,608 B unpacked, 97
-  entries; +0.33% over the 416,596 B 0.9.0 baseline); the exact release CI
+  `minor` and `patch` **dev** updates (major updates open individual PRs;
+  runtime dependencies are not grouped) with no version `ignore` rules;
+  `npm audit` reports 0 vulnerabilities and 0 open Dependabot alerts.
+  The local packed tarball measured 418,338 B (1,477,850 B unpacked, 97
+  entries; +0.42% over the 416,596 B 0.9.0 baseline); the exact release CI
   artifact size is verified at release time.
 
 ## [0.9.0] - 2026-12-24

@@ -254,7 +254,13 @@ default bytes unchanged. A standard summary with typical names stays under
   `HIDE`/`TAG`/`QUERY`, unrelated parameters and the hash stay untouched and
   `replaceState` failures stay non-fatal. Fresh-load scenario deep links defer
   `revealHash()` to window `load` unless `document.readyState` is `complete`;
-  `revealHash()` also runs on `hashchange`. When a hash targets an existing
+  `revealHash()` also runs on `hashchange`. A target inside an inactive tab
+  panel (`target.closest('[role=tabpanel][hidden]')`, for example a row in
+  `#report-view` while Details or Trends is active) is skipped before filter
+  handling: `revealHash()` returns without clearing filters, writing the URL or
+  revealing/focusing, so the conflict clearing below applies only on the active
+  Report view (fresh load runs `showView('report')` first and still reveals).
+  When a hash targets an existing
   `[data-scenario]` row hidden by shared filters and/or `?change=`, the client
   clears `query`/`hide`/`tag`/`change` together in one pass (synchronizing
   shared filter state, controls and the baseline `<select>` via
