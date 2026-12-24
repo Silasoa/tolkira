@@ -324,6 +324,17 @@ passed, 20 skipped, 0 failed across all engines including `slowest.spec.ts`
 
 **S20 packed `0.9.0` five-row host matrix (2026-12-23, task 21.3 / S20-C — completed, candidate `a32fd56`).** All five required rows ran against the **packed `tolkira-0.9.0.tgz` tarball CLI and API** (packed with release-pinned npm **12.2.3** on Node v26.15.1 in a clean `git archive 881a3fa` export; installed into an isolated global prefix; `--version` = `0.9.0`, `package:check` 100 entries, publint `--strict` and attw pass): tarball **878,807 B**, SHA-256 `e9ae455f9e5442d12d06f5b88d947bc09e77486d8d6d517cc23e282732597ede` (byte-identical to the earlier npm 10.8.2 pack). Using the pinned host artifacts (`%TEMP%\tolkira-0.8.0-host-row1`..`row5`, native pins from the table above), all five rows passed: row 1 story 1 feature / 3 scenarios (2 passed, 1 failed) plus group mode 2 / 4 (shim HTML with host metadata; `output + '.json'` sidecar JSON-deep-equal to the old reporter sidecar apart from one trailing LF); row 2 legacy JSON and Messages both 1 / 2 (1 passed, 1 failed), summary byte-identical across the two formats, 2 inline PNGs each; row 3 Playwright 3 features / 123 scenarios (121 passed, 2 skipped), 236 steps, 4 attachments; row 4 Surefire 20 features / 79 scenarios (77 passed, 2 skipped), zero-test Postgres XML renders no feature; row 5 Cucumber-JVM 3 features / 8 scenarios (8 passed), 54 results and 18 hook attachments. Every default `--json` summary was deep-equal to both the stored 0.8.0 reference and installed `tolkira@0.8.0` `summarizeReport`. Extra checks passed: 20/20 Chromium checks at 1440x900 and 390x844 (no horizontal overflow, search/status filter, print media, CSP, zero console/network errors); skipped-attachment probe (`warnings.skippedAttachments` and visible notices); default A4 and Letter PDFs with `--pdf-header`/`--pdf-page-numbers` (correct MediaBox/insets, `N/M` on every page, no browser footer/path leak); email default byte-identical to installed 0.8.0 on these named-feature inputs, `--email-limit` caps and `--email-errors` snippets working; `--details` (exit 0 with surface, exit 2 with only `--out`, schema 2 unchanged, HTML byte-identical), `--fail-on` (exit 3 on match, 0 with `gate.triggered: false` on non-match, 2 on `passed`) and `--baseline` (named lists/caps/panel/filter). **Limitations:** host suites, Maven and Docker were **not** re-invoked (Docker daemon off on this Windows host; pinned native host outputs reused); browser/PDF checks were Chromium on Windows (DejaVu/Linux layout differences covered by CI); row 3 host inputs contain no retried attempts (`Final attempt` covered by e2e). Final-candidate tarball parity on `a32fd56` (npm 12.2.3): **879,878 B** (100 entries, SHA-256 `3260c0365e6d1747db680a3784c843604854ed03cdeb0386a74ccb5ddbf5426d`), identical to the matrix tarball in all 81 `dist/` files and differing only in 5 packed docs. Full per-row evidence in `openspec/changes/ci-gate-agent-model/s20-host-evidence.md`; task 21.3 ticked.
 
+**Post-S20-C packed-bytes note (2026-12-24, S28).** Post-S20-C documentation
+and S28 code fixes changed packed bytes (`SECURITY.md` and
+`docs/AGENT-INTERFACE.md` are packed; S28 also changed `dist/` bundles and
+`dist/report/index-run.d.ts`), so the S20 tarball hashes
+(`878,807 B`/`e9ae455f…` and `879,878 B`/`3260c036…`) are historical and must
+not be claimed for the S28 tree. S28 re-packed the candidate at `883,930 B`,
+SHA-256 `e64ee8dc2ac07dc49cdb5cdbd9227214d6d6af653a09330f30651e496c88d729`,
+100 entries (identical with npm 12.2.3 and local npm 10.8.2; see the S28 entry
+below). The final tag candidate still records its own fresh tag-commit pack
+hash at tag preparation.
+
 
 **`S14` (slowest scenarios opt-in panel) host-row check (2026-12-22, S14
 implementation tree on `6cae4a5`; pre-release `0.8.0` literal).** All five
@@ -1707,3 +1718,40 @@ Before a tag, stage or publish:
 
 The same rule applies to a large feature touching an adapter, the report shell,
 print, PDF, email or the compatibility shim.
+
+**S28 pre-tag hardening host-row smoke (2026-12-24, tasks 29.2/29.3).**
+Rebuilt candidate CLI (`dist/cli.js` from commit `005616e` with `markdown-it`
+15.2.1 from `1c91553`, then `npm run package:check` rebuilt cleanly) exercised
+against the same pinned native inputs in `%TEMP%\tolkira-0.8.0-host-row1`..`row5`
+(reused, not re-captured). All outputs live only in
+`%TEMP%\tolkira-s28-hosts` and are not committed.
+
+| Row | Input (reused pin) | CLI result | Default HTML B | Counts / attachments |
+| --- | --- | --- | --- | --- |
+| 1 | story `artifacts\reporting_507f1f77bcf86cd799439011_1795375101243.json` | exit 0, `--json --details` | 99,715 | 1 feature / 3 scenarios (2 passed, 1 failed), 12 steps, 1 attachment (5,234 B); no local-path leak |
+| 1b | group dir `artifacts\group-mode\` | exit 0 | 118,414 | 2 / 4 (3 passed, 1 failed), 16 steps, 2 attachments (10,468 B) |
+| 1 shim | group dir via compat shim (`generate`, host metadata/options) | exit 0 with expected ignored-option warnings | 118,826 | sidecar `<output>.json` 21,579 B, deep-equal to the pinned old-reporter sidecar (apart from trailing LF), 2 / 4 counts |
+| 2 | `cases\cucumber-js-json\input\out.json` (legacy) | exit 0 | 81,541 | 1 / 2 (1 passed, 1 failed), 5 steps, 2 attachments (140 B) |
+| 2b | `cases\cucumber-js-ndjson\input\out.ndjson` (Messages) | exit 0 | 81,859 | same counts; default `--json` summaries byte-identical to legacy |
+| 3 | `report-check\playwright.json` | exit 0 | 291,727 | 3 / 123 (121 passed, 2 skipped), 236 steps, 4 attachments (161 B) |
+| 4 | `host\target\surefire-reports` (18 XMLs) | exit 0 | 286,829 | 20 / 79 (77 passed, 2 skipped), 79 steps, 28 attachments (69,184 B); zero-test Postgres XML renders no feature |
+| 5 | `input\cucumber.json` (Cucumber-JVM) | exit 0 | 103,948 | 3 / 8 passed, 54 steps, 18 attachments (498 B) |
+
+CI-safe metadata check: `test/fixtures/messages/ci-full.ndjson` with
+`--out --json --details` exited 0, `environment.ci.url` and the HTML header
+`href` both `https://github.com/acme/tolkira/actions/runs/42`; a temp copy of
+`ci-url-only.ndjson` with `meta.ci.url = https://user:pass@ci.example.com/secret`
+exited 0, omitted `environment.ci.url` and rendered no `href`/secret/domain in
+HTML (its sanitized `ci.name` was empty, so the CI header row was omitted; the
+full escaped-name / safe-name row matrix is covered by
+`test/s28-ci-url-parity.test.ts`). Limitations: host suites, Maven and Docker
+were **not** re-invoked; the pinned native host inputs were reused. No dedicated
+host browser/screenshot matrix was re-run for S28 (the full local browser gate
+`npm run test:e2e` passed Chromium, Firefox and WebKit: 721 passed / 20 skipped
+/ 0 failed, 3.7 min, on this Windows host). Row 3 still has no retried attempts
+in its pinned input. Packed candidate: `npm run package:check` exit 0 (100
+entries, publint/attw pass); plain pack with npm 12.2.3 and local npm 10.8.2
+both **883,930 B**, SHA-256
+`e64ee8dc2ac07dc49cdb5cdbd9227214d6d6af653a09330f30651e496c88d729`, 100
+entries; full evidence in
+[`s28-evidence.md`](../openspec/changes/ci-gate-agent-model/s28-evidence.md).

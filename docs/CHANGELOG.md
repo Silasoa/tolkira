@@ -225,16 +225,21 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   `dist/index.d.ts` export `SummaryEnvironment`, `SummaryCi`, `SummaryOptions`
   and `ReportFileOptions` and widen `renderReport`/`summarizeReport` option
   types to additive `ReportFileOptions`/`SummaryOptions`; runtime exports are
-  unchanged. Bundles at release preparation are `dist/cli.js` 492,729 B and
-  `dist/index.js` 418,916 B (unchanged in size by the version literal bump;
+  unchanged. Bundles at S20-B release preparation were `dist/cli.js` 492,729 B
+  and `dist/index.js` 418,916 B (unchanged in size by the version literal bump;
   0.8.0 baselines were 423,054 B / 370,611 B) and compat bundles 18,696 B / 300 B.
   Temporary S14–S26 ceiling overrides (493,000/419,000 B over pinned 0.8.0
   `preChangeBytes`) are retired: all four bundle baselines re-baseline to the
   measured 0.9.0 sizes with standard `floor(preChangeBytes * 1.02)` ceilings
   (502,583 B cli, 427,294 B index, 19,069 B compat ESM, 306 B compat CJS).
+  S28 pre-tag hardening re-baselined the measured build to `dist/cli.js`
+  494,975 B / `dist/index.js` 421,162 B with ceilings 504,874 B / 429,585 B
+  (compat baselines/ceilings unchanged; the S28 hard non-regression bounds
+  502,583 B / 427,294 B were not exceeded).
   Runtime dependency package names and the bundled dependency set are
   unchanged (the external `markdown-it` range moved from `^15.0.3` in 0.8.0 to
-  `^15.2.0`: `6c8b8ab` moved it to `^15.1.1`, then `5404900` to `^15.2.0`); new
+  `^15.2.0`: `6c8b8ab` moved it to `^15.1.1`, then `5404900` to `^15.2.0`,
+  then `^15.2.1` in S28 for the upstream nested-image/bracket ReDoS patch); new
   exact dev-only pins are `fast-check` 4.11.1,
   `@fast-check/vitest` 0.6.2 and `yaml` 2.9.1, so bundled components and
   `THIRD-PARTY-NOTICES.md` are unchanged.
@@ -269,6 +274,23 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   (`src/render/chunks.ts`) instead of a naive tag-filter regex, fixing CodeQL
   alert #3 (`js/bad-tag-filter`) so embedded script text cannot misbound the
   hashed script span. Existing default report and CSP hash bytes are unchanged.
+- S28 pre-tag hardening: HTML `ci.url` and `--details` `environment.ci.url` now
+  share one `safeCiUrl` rule (credential-free absolute `http(s)` URL without raw
+  control or line-break characters; rejected URLs never appear in `href` or
+  visible text, plain escaped `ci.name`, CI name row omitted when neither name
+  nor safe URL exists, first raw non-empty CI block freeze kept); definition
+  `source` is formatted once by shared `definitionSourceOf`
+  (`${displayUri(uri)}:${line}` only for a positive safe integer line, else
+  bare display URI, omitted when empty) across the report model, summary, HTML
+  `.definitionSource` and scenario `data-search`; malformed legacy `arguments`
+  entries/`content`, camelCase `docString.content`/`value` and step/element
+  `keyword` now fail with clean `Invalid legacy JSON in <source>: ...` errors
+  (no `TypeError:` prefix), exit 1 and write no output files.
+- Dependabot (S28) ignores Playwright `>=1.66.0 <2.0.0` updates for `playwright`
+  and `@playwright/test` only (no `playwright-core` ignore; `github-actions`
+  entry untouched), keeping the existing 7-day cooldown and the `playwright`
+  `^1.65.0` / `@playwright/test` `^1.64.1` / `playwright-core` `^1.65.0`
+  manifest ranges and lockfile `1.65.x` versions.
 - Test-only PDF header helper hygiene (S23 follow-up, `b51099a`): `templateText`
   in `test/pdf-header-s18.test.ts` replaces its tag-stripping regex with an exact
   linear `<`..`>` scan (plus a regression test for span wrappers and escaped
@@ -319,6 +341,14 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
   `@fast-check/vitest` 0.6.2 (devDependencies only, runtime dependencies
   unchanged) for all four parsers: legacy JSON, Messages NDJSON, JUnit XML and
   Playwright JSON.
+- `markdown-it` security refresh to `15.2.1` (S28; range `^15.2.1` in
+  `package.json` and lockfile root, lockfile integrity
+  `sha512-PCYTS+RkUhupN3irJZ6xM2abuE0cBdG+Ppyxf+UTOd6t5m4zCS+iBcy2tkOSPmSxcpYRR7VvdIKP1HIf23GbrQ==`).
+  Upstream 15.2.1 fixes slow parsing of deeply nested images and brackets,
+  adds a 999-code-point reference label limit and a silent-mode linkify fix.
+  `markdown-it` stays an external never-bundled dependency (bump alone changes
+  bundles by 0 B); bounded ReDoS and output-safety acceptance guards cover
+  nested image/bracket descriptions through `renderDescription`/`renderReport`.
 - S23 CodeQL security and test-hygiene pass: B-095 replaces path re-open races
   with handle-based bounded reads in `src/input/load.ts` (shared
   `readCappedText` single-handle helper) and `src/compat/options.ts`
@@ -383,10 +413,17 @@ explicitly with its migration notes. JSON summary `schemaVersion` stays `2`.
     back individually via `gh api` (`state: dismissed`, expected
     `dismissed_reason` on every one) and a fresh `state=open` query returned
     **10 open code-scanning alerts total — 0 CodeQL and 10 Scorecard**
-    (`BranchProtectionID` #37 on unprotected `main`, `PinnedDependenciesID`
-    #38–#43, `MaintainedID` #45, `CodeReviewID` #46 and `CIIBestPracticesID` #47,
-    expected open while `main` is unprotected). None of #87 or any other fixed
-    alert was reopened.
+    (documented as expected/accepted open for 0.9.0 with per-check reasons:
+    only `BranchProtectionID` #37 is due to unprotected `main`;
+    `PinnedDependenciesID` #38–#43 (6 alerts on `ci.yml` and `release.yml`) are
+    Scorecard `npmCommand` findings on `npm ci`/`npm install -g npm@12.2.3`/
+    `npm pack`/`npm sbom` commands not pinned by an npm package integrity hash
+    in Scorecard's model — versions pinned, hashes not; not unpinned action
+    SHAs; acceptable/expected for 0.9.0; `MaintainedID` #45 is repository age
+    under 90 days; `CodeReviewID` #46 is 0/30 reviewed/approved changesets in
+    the solo-maintainer workflow; `CIIBestPracticesID` #47 is no maintained
+    OpenSSF Best Practices badge; `FuzzingID` #44 remains `fixed`). None of #87
+    or any other fixed alert was reopened.
 - Release asset attestation/provenance (S20/D11, task 21.4): release workflow
   `.github/workflows/release.yml` adds a separate non-build `attest` job after
   `package` (`needs: package`) with only `contents: read`, job-scoped

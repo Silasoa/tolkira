@@ -1625,9 +1625,14 @@ Field contract:
   `suggestion` envelopes. Each entry has an optional `language` and the `code`
   to implement. `steps[].definitions` is present only for an ambiguous Messages
   step with `stepDefinition` envelopes. Each entry has the `pattern` and an
-  optional `source` in `${displayUri(uri)}:${line}` form (or the display URI
-  when no line is present), omitted when the display URI is empty. Both fields
-  are additive, so `schemaVersion` stays 2;
+  optional `source` formatted once by the shared `definitionSourceOf` rule in
+  `${displayUri(uri)}:${line}` form only when `line` is a positive safe integer
+  (`1` to `2^53-1`), otherwise the bare `displayUri(uri)`, omitted when the
+  display URI is empty. The report model (all `stepDefinitionIds`), default
+  summary `steps[].definitions[].source` (ambiguous steps only), HTML
+  `.definitionSource` text and scenario `data-search` use the same source
+  string without re-running `displayUri` on an assembled `uri:line`. Both
+  fields are additive, so `schemaVersion` stays 2;
   a passed step never carries them.
 - Attachment file names are not part of the summary. `scenarios[].attachments`
   is a count and is 0 for an unexecuted scenario; open the HTML report to see
@@ -1645,13 +1650,19 @@ Field contract:
   CI field appears in the default summary and `schemaVersion` stays 2. With
   `--details` the summary may add the sanitized `environment.ci` subset
   described in Extended details (no `remote`, `buildNumber` or unsafe URL).
-  When `ci.name` is missing, the http(s) `ci.url` is the link text. In a mixed
-  input the first raw non-empty CI block wins: any non-empty raw field counts,
-  including `buildNumber` or a value that later sanitizes away. The block is
-  frozen before safety filtering, an empty safe subset emits no `ci` object,
-  later blocks do not replace it, and meta synthesized by the legacy adapter
-  cannot erase it. Legacy JSON and JUnit never invent CI metadata; use the
-  `metadata` option for a legacy path.
+  Only a credential-free absolute `http:` or `https:` `ci.url` without raw
+  control or line-break characters becomes an HTML link or `--details`
+  `environment.ci.url`; a rejected URL never appears in `href` or visible
+  text. `ci.name` renders as plain escaped text; when neither `ci.name` nor a
+  safe URL is present the CI name row is omitted while other safe CI fields
+  (revision, branch, tag) still render, and when `ci.name` is missing a safe
+  `ci.url` is the link text. CI Markdown and the manifest carry no `ci.url`
+  field. In a mixed input the first raw non-empty CI block wins: any non-empty
+  raw field counts, including `buildNumber` or a value that later sanitizes
+  away. The block is frozen before safety filtering, an empty safe subset
+  emits no `ci` object, later blocks do not replace it, and meta synthesized
+  by the legacy adapter cannot erase it. Legacy JSON and JUnit never invent CI
+  metadata; use the `metadata` option for a legacy path.
 - Custom metadata values follow the same safe-URL rule: an absolute `http` or
   `https` value renders as a link in the Report header and Details, with the
   normalized URL as `href` and the value trimmed and stripped of the report's

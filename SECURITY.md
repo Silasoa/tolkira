@@ -220,13 +220,21 @@ earlier S20-B snapshot of 25 open = 15 CodeQL + 10 Scorecard).
   `dismissed_reason`) and the fresh `state=open` query returned zero CodeQL
   alerts. No production code was changed to chase golden-fixture alerts and no
   CodeQL `paths-ignore` or analysis configuration was changed.
-- **Scorecard (10 open).** `BranchProtectionID` #37 (expected with `main`
-  unprotected), `PinnedDependenciesID` #38–#43 (6 alerts on `ci.yml` and
-  `release.yml`), `MaintainedID` #45, `CodeReviewID` #46 and
-  `CIIBestPracticesID` #47. These 10 remain documented as expected open while
-  `main` is unprotected. `FuzzingID` #44 is `state: fixed` (fixed at
-  2026-12-22T15:49:08Z) after S22's `fast-check` property tests landed. They
-  remain separate Scorecard findings, not CodeQL or B-097 findings.
+- **Scorecard (10 open, documented as expected/accepted open for 0.9.0).**
+  Only `BranchProtectionID` #37 is due to unprotected `main` (accepted
+  expectation). `PinnedDependenciesID` #38–#43 (6 alerts on `ci.yml` and
+  `release.yml`) are Scorecard `npmCommand` findings: Scorecard's model flags
+  npm commands (`npm ci`, `npm install -g npm@12.2.3`, `npm pack`/`npm sbom`)
+  that are not pinned by a package integrity hash (versions are pinned, hashes
+  are not) — these are not unpinned action SHAs; acceptable/expected for 0.9.0
+  with a review trigger if the upstream model or workflow changes.
+  `MaintainedID` #45 reflects a repository younger than 90 days (automatic
+  over time). `CodeReviewID` #46 reflects 0/30 reviewed/approved changesets in
+  the solo-maintainer workflow without PR approvals. `CIIBestPracticesID` #47
+  reflects no maintained OpenSSF Best Practices badge. `FuzzingID` #44 is
+  `state: fixed` (fixed at 2026-12-22T15:49:08Z) after S22's `fast-check`
+  property tests landed. These remain separate Scorecard findings, not CodeQL
+  or B-097 findings.
 
 ## OpenSSF Scorecard
 
@@ -265,7 +273,10 @@ before publishing, so a publish failure does not lose the SARIF upload.
 Branch-Protection is expected to be reported while `main` remains unprotected:
 the only ruleset here is `release-tags`, and this workflow changes no
 branch-protection or ruleset setting. That is a repository-setting observation,
-not a code defect, and it is not suppressed.
+not a code defect, and it is not suppressed. Only alert #37
+(`BranchProtectionID`) is due to unprotected `main`; the other open Scorecard
+alerts (#38–#43, #45–#47) have the per-check reasons recorded in the current
+open alert inventory above.
 
 ## Release asset attestation and provenance
 

@@ -40,7 +40,7 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 
 | ID | Area | Priority | Item | Revisit trigger | Issue |
 | --- | --- | --- | --- | --- | --- |
-| B-018 | Input | P3 | CR-only text keeps CR (fast-path probe ignores CR; pre-existing) | A producer fixture or user report carries CR-only text. | — |
+| B-098 | Input | P3 | CR-only text keeps CR (fast-path probe ignores CR; pre-existing) | A producer fixture or user report carries CR-only text. | — |
 | B-020 | Report | P3 | Print button: the browser print command needs no in-report UI or catalog key | A measured usability failure shows users cannot find the browser print command; it then needs a catalog key. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-022 | Report | P3 | Custom print footer text (language-neutral page numbers resolved in S18 via `--pdf-page-numbers`/`pageNumbers`) | A user needs custom footer text beyond the fixed page numbers; the browser footer stays off because it can expose local paths. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-023 | Email | P3 | `.eml` draft with a real subject | A user needs a ready-to-open draft or a subject that travels with the file; the HTML body cannot set one. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
@@ -56,8 +56,8 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | B-057 | Quality | P3 | The architecture review (`docs/research/architecture-2026-11.md`) rates 7 of 14 areas weak: status vocabulary in 8 modules, diverging sidecar readers, a 779-line CLI with a 461-line `runCli` and 38 `return 2` sites, a 14-field `RenderOptions` with double sanitising, path containment in 4 places and 12 files over 400 lines; the ponytail audit adds dead model fields and the `phase` export, copied `excerpt`/`readBounded` helpers, and unused `testRunFinished.success`; a second architecture pass (`docs/research/architecture-session-2026-11.md`) adds the server/browser filter-decision seam and the one ICU message parser, and refines the attachment ledger (at 2026-11-26: 993 lines, a 598-line `runCli`, 42 `return 2` sites; CLI plan/execute slice done 2026-11-26 (`1ee837e`..`b39ba99`): `src/cli.ts` 93 lines, `src/cli/` modules 103/427/336/57/60, total 1,076, all CLI-observable bytes unchanged; report pipeline seam slice done 2026-11-26 (`fc3dfac`..`95a7567` plus the fixer pass): new `src/loaded-run.ts` 95 lines, `src/render/html.ts` 98, `src/stream.ts` 37, caller options reject the three run facts with `never`, 105 unit files / 2,116 passed / 11 skipped, 478 browser passed / 8 skipped, 92 tarball entries, `dist/index.js` 365,512 B (+1,098 B / +0.301 % over 364,414 B), `dist/index.d.ts` byte-identical, report and CLI bytes unchanged; status vocabulary slice done 2026-11-28 (`4bb4868`..`72b6292` plus the handover docs): `src/report/status.ts` is the single authority (canonical tuple, set, guard, label keys, display order; 88 lines; severity keeps its own order), all 12 sites derived, 109 unit files / 2,208 passed / 11 skipped, 518 browser passed / 10 skipped on chromium+firefox+webkit, 94 tarball entries, `dist/index.js` 378,487 B (−579 B / −0.153 % over 379,066 B), `dist/index.d.ts` byte-identical, report, summary, CI, email and history bytes unchanged; report view split slice done 2026-11-28 (`ab737e4`..`ad7812d` plus the handover docs): `src/render/report.ts` 1,076 to 119 lines, new `steps.ts` 150 / `scenarios.ts` 702 / `incident.ts` 156 behind three small interfaces, every output byte unchanged, 109 unit files / 2,212 passed / 11 skipped, 518 browser passed / 10 skipped on chromium+firefox+webkit, 97 tarball entries (94 before, exactly the three new `dist/render/*.d.ts`), `dist/index.js` 378,566 B (+79 B / +0.021 % over 378,487 B), `dist/cli.js` 428,699 B (+79 B / +0.018 % over 428,620 B), `dist/index.d.ts` byte-identical; SCR/CR/DAR/STR all PASS, no blocker); sidecar reader seam slice done 2026-11-29 (`1a841c6`..`0a627bb` plus the handover docs): `src/sidecar.ts` is the one capped-text leaf (`readCappedText`, 68 lines, options reject/cap/capReason/decoding; `RejectSidecar`/`SidecarDecoding` module-private per the knip gate), both readers rewired with their exact messages, caps and decode policies, `excerpt` homed in `src/text.ts`, 110 unit files / 2,224 passed / 15 skipped, 518 browser passed / 10 skipped on chromium+firefox+webkit, 98 tarball entries (exactly `dist/sidecar.d.ts`), `dist/index.js` 378,566 → 379,001 B (+435; baseline's reader was never bundled there), `dist/cli.js` 428,699 → 427,825 B (−874 / −0.20 %, outside the ±500 B soft range, diagnosed as esbuild rename cascade, PCA additionally PASS), `dist/index.d.ts` byte-identical, SCR/CR/DAR/STR/SEC/PCA all PASS, no blocker; findings folded by a separate fixer and ledgered B-085–B-088 | 2026-11-26 user scope decision for 0.7, one change at a time: the feature bundle is done, then CLI plan/execute, then the report pipeline seam, then the redesign last; status vocabulary only if cheap; sidecar reader, input pipeline, filter seam and ICU message parser deferred. Never bundle a refactor with a behaviour or markup change; fold small cleanups into the change that touches the area. | - |
 | B-068 | Security | P3 | Producer-written text is shown and copied without redaction (except the Playwright adapter's documented error-text path scrub), so a local user name or absolute path can reach the HTML failure block and `data-search`, the `--json` step message, the CI Markdown and the copied text (Cucumber-js failure stack), and the HTML attachment body and copy button (nine PetClinic `system-out` lines; not `--json` or CI). Both cases also exist in the 0.5.1 reports and the display URIs stay clean. Approved limit for 0.6.1 on 2026-11-25, documented in `SECURITY.md` and `docs/LIMITATIONS.md`. | When reports are shared with an untrusted audience by default, a user asks for scrubbing, or a CI provider flags the path; then offer an opt-in redaction mode (home and absolute-path shapes in failure/log text) with a before/after fixture and a documented default, not a silent change. Keep the raw text available as evidence and out of the default change. | - |
 | B-070 | Report | P3 | The native tag `<select>` clips a long selected label at 320 px with 200 % text zoom, so the active tag is unreadable in the control (explicitly deferred in 0.9.0 by D10: B-076 only, B-070 deferred) | Explicitly deferred in 0.9.0; revisit when the next shell or 320 px change touches the tag filter; then let the selected label wrap or shorten with a `title`, and add a 320 px / 200 % browser assertion. | - |
-| B-073 | Verification | P3 | Release/CI hardening leaves verification work for 0.7: no CodeQL default setup for JS/TS (taint analysis for the HTML sinks), no dependency-review-action, no OpenSSF Scorecard, no property tests for the legacy JSON, Messages and JUnit XML parsers, no mutation run, and no knip MCP/LSP or repo skills | 0.7, in this order: **CodeQL advanced configuration** landed in S10 of `ci-gate-agent-model` (meta-issue #38: `.github/workflows/codeql.yml` analyzes `javascript-typescript` + `actions` with `security-and-quality`; its weekly Monday schedule explicitly overrides this row's no-new-weekly-job preference (override recorded in B-073 and S20-B changelog); GitHub default setup is disabled (`state: not-configured`, verified 2026-12-22), and advanced workflow run `50934069483` on `3e815ed` succeeded with SARIF uploaded, after the earlier run `50931169267` on `d712cdc` failed SARIF processing while default setup was enabled), then dependency-review-action for licence and diff policy (deferred pending an approved policy); Scorecard (landed in S11 of `ci-gate-agent-model`: public results published to the OpenSSF Scorecard API/badge from `.github/workflows/scorecard.yml` on push to `main` + `workflow_dispatch` only, no weekly cron, expected Branch-Protection finding on unprotected `main` documented; its SARIF uploads originally created 11 code-scanning alerts #37–#47, separate from CodeQL/B-097 findings; 2026-12-23 S20-B read-only re-check found 10 still open after FuzzingID #44 fixed on 2026-12-22 via S22 fast-check tests, and B-073/SECURITY.md record the full current inventory; S20-B corrected Signed-Releases notes: `releasesAreSigned` already accepts `.sigstore.json` while `releasesHaveProvenance` looks for `.intoto.jsonl`, with gradual improvement over the last five releases with assets); `fast-check` `4.11.1` with `@fast-check/vitest` `0.6.2` property tests landed in 0.9.0 S22 of `ci-gate-agent-model` (meta-issue #38) on 2026-12-22 for the four parsers including Playwright, not post-release or a separate change (exact devDependency pins verified real/current 2026-12-22; latest `fast-check` 5.0.1 is not chosen because the recorded 4.11 line is kept; dev-only; bounded fixed seeds/runs; 9/9 green, 824 ms under coverage / 2.15 s wall on Windows Node 26.15.1; found and fixed malformed legacy tag/argument/row/table/keyword error-prefix crashes and Playwright lone-surrogate URIError, valid/default bytes unchanged; bundles cli 479,434 B / index 409,499 B / compat 18,696 B within ceilings; see `red-run-s22.md`); CodeQL source/script/test alert fixes and dispositions landed in S23 on 2026-12-22 (B-095–B-097: #7–#23/#34/#48–#50 fixed, golden-fixture #24–#33/#35–#36 dismissed as `used in tests` with the approved comment after post-push run `51088208895` verified the test-code fixes; advanced-run instances of #3/#6 fixed while overall alerts stay open on the stale disabled default-setup instance; see `s23-evidence.md`; no CodeQL settings or `paths-ignore` changes); release asset provenance/signing and immutable-release enablement are recorded in S20 (pinned `actions/attest` in a separate non-build `attest` job, `id-token: write` + `attestations: write` only there, no `artifact-metadata: write` because it is only needed for registry storage records with `push-to-registry`, Sigstore bundle attachment after per-version approval, `gh attestation verify` docs, no retroactive signing, immutable releases user-approved 2026-12-22 and enabled by the coordinator on 2026-12-23 after release-workflow asset-before-publish ordering/read-back verification: prior GET `{"enabled":false,"enforced_by_owner":false}` -> post-enablement GET `{"enabled":true,"enforced_by_owner":false}`, applies only to releases published after enablement, no retroactive signing; S20-A workflow/scanner/tests/docs landed (`b33c6c8`/`c6218ca`), all S20-A blind reviews PASS (SCR/CR/SEC/DAR/STR on `c6218ca` and independent cross-check round; CR also ran actionlint 1.7.12 and zizmor 1.33.1 clean), task 21.4 ticked and 21.5 live post-approval verification open; Scorecard Signed-Releases gradual); StrykerJS when its Vitest 5 runner works upstream, on nightly/changed files only, never the PR gate; knip MCP/LSP and repo skills for the release and a new input adapter. No new weekly job beyond the recorded CodeQL schedule: Dependabot keeps its existing weekly schedule and the signature/SBOM checks stay release-only. Open alert disposition completed in S20-C with explicit user approval on 2026-12-23: high-severity #87 (`js/incomplete-multi-character-sanitization` in test helper `test/pdf-header-s18.test.ts`) is `state: fixed` (`fixed_at` 2026-12-23T20:56:02Z) via test-code fix `b51099a` and CodeQL run `51435711274` success on `0164f68`, never dismissed via API. The 12 regenerated golden-fixture alerts #88-#91/#93/#94/#96-#101 were dismissed with user approval as `used in tests` and stale disabled-default-setup #3/#6 as `false positive` with explicit fix comments; all 14 read back `state: dismissed` with the expected `dismissed_reason` and a fresh `state=open` GET returned **0 CodeQL open and 10 Scorecard open (10 total)**. The 10 Scorecard alerts (#37-#43, #45-#47) remain documented as expected open with `main` unprotected (see CodeQL weekly schedule decision below and `SECURITY.md`). | - |
-| B-079 | Quality | P3 | `src/cli/plan.ts` is 427 lines because it was compacted to meet a soft budget, not split at a seam; `planOptions` is synchronous and could move to `src/cli/options.ts` if the planner grows or a second consumer appears. The 430-line cap is a soft budget, not a gate. | The next substantive addition to `plan.ts` or any second caller of `planOptions`; then move the options and action block to `src/cli/options.ts` and keep the plan tests green. | - |
+| B-073 | Verification | P3 | Release/CI hardening leaves verification work for 0.7: no CodeQL default setup for JS/TS (taint analysis for the HTML sinks), no dependency-review-action, no OpenSSF Scorecard, no property tests for the legacy JSON, Messages and JUnit XML parsers, no mutation run, and no knip MCP/LSP or repo skills | 0.7, in this order: **CodeQL advanced configuration** landed in S10 of `ci-gate-agent-model` (meta-issue #38: `.github/workflows/codeql.yml` analyzes `javascript-typescript` + `actions` with `security-and-quality`; its weekly Monday schedule explicitly overrides this row's no-new-weekly-job preference (override recorded in B-073 and S20-B changelog); GitHub default setup is disabled (`state: not-configured`, verified 2026-12-22), and advanced workflow run `50934069483` on `3e815ed` succeeded with SARIF uploaded, after the earlier run `50931169267` on `d712cdc` failed SARIF processing while default setup was enabled), then dependency-review-action for licence and diff policy (deferred pending an approved policy); Scorecard (landed in S11 of `ci-gate-agent-model`: public results published to the OpenSSF Scorecard API/badge from `.github/workflows/scorecard.yml` on push to `main` + `workflow_dispatch` only, no weekly cron, expected Branch-Protection finding on unprotected `main` documented; its SARIF uploads originally created 11 code-scanning alerts #37–#47, separate from CodeQL/B-097 findings; 2026-12-23 S20-B read-only re-check found 10 still open after FuzzingID #44 fixed on 2026-12-22 via S22 fast-check tests, and B-073/SECURITY.md record the full current inventory; S20-B corrected Signed-Releases notes: `releasesAreSigned` already accepts `.sigstore.json` while `releasesHaveProvenance` looks for `.intoto.jsonl`, with gradual improvement over the last five releases with assets); `fast-check` `4.11.1` with `@fast-check/vitest` `0.6.2` property tests landed in 0.9.0 S22 of `ci-gate-agent-model` (meta-issue #38) on 2026-12-22 for the four parsers including Playwright, not post-release or a separate change (exact devDependency pins verified real/current 2026-12-22; latest `fast-check` 5.0.1 is not chosen because the recorded 4.11 line is kept; dev-only; bounded fixed seeds/runs; 9/9 green, 824 ms under coverage / 2.15 s wall on Windows Node 26.15.1; found and fixed malformed legacy tag/argument/row/table/keyword error-prefix crashes and Playwright lone-surrogate URIError, valid/default bytes unchanged; bundles cli 479,434 B / index 409,499 B / compat 18,696 B within ceilings; see `red-run-s22.md`); CodeQL source/script/test alert fixes and dispositions landed in S23 on 2026-12-22 (B-095–B-097: #7–#23/#34/#48–#50 fixed, golden-fixture #24–#33/#35–#36 dismissed as `used in tests` with the approved comment after post-push run `51088208895` verified the test-code fixes; advanced-run instances of #3/#6 fixed while overall alerts stay open on the stale disabled default-setup instance; see `s23-evidence.md`; no CodeQL settings or `paths-ignore` changes); release asset provenance/signing and immutable-release enablement are recorded in S20 (pinned `actions/attest` in a separate non-build `attest` job, `id-token: write` + `attestations: write` only there, no `artifact-metadata: write` because it is only needed for registry storage records with `push-to-registry`, Sigstore bundle attachment after per-version approval, `gh attestation verify` docs, no retroactive signing, immutable releases user-approved 2026-12-22 and enabled by the coordinator on 2026-12-23 after release-workflow asset-before-publish ordering/read-back verification: prior GET `{"enabled":false,"enforced_by_owner":false}` -> post-enablement GET `{"enabled":true,"enforced_by_owner":false}`, applies only to releases published after enablement, no retroactive signing; S20-A workflow/scanner/tests/docs landed (`b33c6c8`/`c6218ca`), all S20-A blind reviews PASS (SCR/CR/SEC/DAR/STR on `c6218ca` and independent cross-check round; CR also ran actionlint 1.7.12 and zizmor 1.33.1 clean), task 21.4 ticked and 21.5 live post-approval verification open; Scorecard Signed-Releases gradual); StrykerJS when its Vitest 5 runner works upstream, on nightly/changed files only, never the PR gate; knip MCP/LSP and repo skills for the release and a new input adapter. No new weekly job beyond the recorded CodeQL schedule: Dependabot keeps its existing weekly schedule and the signature/SBOM checks stay release-only. Open alert disposition completed in S20-C with explicit user approval on 2026-12-23: high-severity #87 (`js/incomplete-multi-character-sanitization` in test helper `test/pdf-header-s18.test.ts`) is `state: fixed` (`fixed_at` 2026-12-23T20:56:02Z) via test-code fix `b51099a` and CodeQL run `51435711274` success on `0164f68`, never dismissed via API. The 12 regenerated golden-fixture alerts #88-#91/#93/#94/#96-#101 were dismissed with user approval as `used in tests` and stale disabled-default-setup #3/#6 as `false positive` with explicit fix comments; all 14 read back `state: dismissed` with the expected `dismissed_reason` and a fresh `state=open` GET returned **0 CodeQL open and 10 Scorecard open (10 total)**. The 10 Scorecard alerts (#37-#43, #45-#47) remain documented as expected open for 0.9.0 with per-check reasons in `SECURITY.md` and the CodeQL weekly schedule decision below: only #37 (`BranchProtectionID`) is the unprotected-`main` finding; #38–#43 (`PinnedDependenciesID` ×6) are Scorecard `npmCommand` findings about npm commands without a package integrity hash in Scorecard's model (versions pinned, hashes not — not unpinned action SHAs); #45 (`MaintainedID`) is repository age under 90 days; #46 (`CodeReviewID`) is no reviewed/approved PR changesets in the solo-maintainer workflow; #47 (`CIIBestPracticesID`) is no maintained OpenSSF Best Practices badge. | - |
+| B-079 | Quality | P3 | `src/cli/plan.ts` is 609 lines; it was compacted to 427 lines at the 2026-11-26 CLI split to meet a soft budget, not split at a seam (the old 430-line cap is historical/contextual, not a gate); `planOptions` is synchronous and could move to `src/cli/options.ts` if the planner grows or a second consumer appears. | The next substantive addition to `plan.ts` or any second caller of `planOptions`; then move the options and action block to `src/cli/options.ts` and keep the plan tests green. | - |
 | B-081 | Quality | P3 | `STATUS_CLASSES` (`src/render/trends.ts:37`) is the one remaining loose seven-status map (`Record<string, string>`): a status rename or addition compiles silently and the trends row falls back to the `unknown` class at runtime; flagged independently by SCR, CR and STR of the 2026-11-28 status-vocabulary review | The next change that touches `src/render/trends.ts` or the status vocabulary; then apply the one-word `Record<ReportStatus, string>` annotation (type-only, no output-byte change), keep the `?? 'unknown'` lookup fallback, and correct the stale comment at `src/render/trends.ts:17` that calls the scroll-offset script a separate release-wide delta (scroll padding now lives in the shared inline client script). | - |
 | B-082 | Quality | P3 | `REPORT_STATUS_SET` in `src/report/status.ts` is exported with no production consumer (the guard wraps it; only the test imports it) and lacks a JSDoc one-liner; both per the approved design target shape | The next change that touches `src/report/status.ts`; then un-export the set if no set-semantics consumer has appeared and add the missing JSDoc line. | - |
 | B-084 | Test | P3 | The render byte suites overlap: `render-characterization`, `render-golden` and `render-incident-html` all assert full-document bytes over overlapping fixtures, so one markup change fails three suites at once; pre-existing and untouched by the 2026-11-28 report-view split (STR finding of that review) | The next change that edits a render byte suite or adds a fourth; then decide whether to consolidate to one canonical full-document suite plus targeted per-feature suites, without weakening or deleting any existing assertion. | - |
@@ -216,7 +216,11 @@ asks or a locale needs them:
   stale default-setup #3/#6 as `false positive` with fix comments (all 14
   read back `state: dismissed` with matching `dismissed_reason`). Fresh
   `state=open` query after dismissals: **0 CodeQL open and 10 Scorecard open**;
-  the 10 Scorecard alerts stay expected open with `main` unprotected.
+  the 10 Scorecard alerts stay documented as expected open for 0.9.0 with
+  per-check reasons in `SECURITY.md` (only #37 `BranchProtectionID` is due to
+  unprotected `main`; #38–#43 are Scorecard `npmCommand` findings, #45 is
+  repository age, #46 is no reviewed/approved changesets and #47 is no OpenSSF
+  Best Practices badge).
 - **B-096 CodeQL script findings** — resolved on 2026-12-22 in S23 (commits
   `b1f6589` and `d5908ac`). `scripts/bench-compare-contract.mjs` creates
   fixtures/runners via stale-link removal + exclusive `open(..., 'wx', 0o600)`
@@ -650,7 +654,12 @@ asks or a locale needs them:
   from pinned 423,054/370,611/18,349/300 B and temporary 493,000/419,000 B
   overrides to measured 0.9.0 sizes with `floor(preChangeBytes * 1.02)`
   ceilings: cli 492,729/502,583 B, index 418,916/427,294 B, compat ESM
-  18,696/19,069 B, compat CJS 300/306 B.
+  18,696/19,069 B, compat CJS 300/306 B. S28 pre-tag hardening (2026-12-24)
+  re-baselined the measured build to cli 494,975/504,874 B and index
+  421,162/429,585 B (hard non-regression bounds remained 502,583/427,294 B),
+  manifest `bb66aef7…` with only `dist/report/index-run.d.ts` changed among the
+  74 declarations, public declaration hashes and report hash `79bfda0b…`
+  unchanged; see `s28-evidence.md` and `docs/DROP-IN-VALIDATION.md` S28 entry.
 
 - **B-056 Large-report performance (5,000/10,000 scenarios)** — resolved on 2026-12-19 in `2026-12-18-large-report-performance` (spec d43658e, Red eee6e6d, implementation 1aac2c9 + 2661b41, fixer c40431e + d529363 + b25ae0b, gate handover 05b9b0b; archived; performance spec synced). Adopted a buffered chunk renderer (`src/render/chunks.ts`, no true streaming; one new internal module, `dist/render/chunks.d.ts` 580 B, pack 100 entries) + `writeAtomicChunks` (UTF-8 Buffer short-write loop, explicit failure flag, temp `wx` 0600, close before cleanup, previous output intact, render errors untouched vs fs errors wrapped) and a single-pass UTF-8 size accounting; all hashes in `test/render-characterization.test.ts` and both goldens, public declarations and all output surfaces stay byte-identical; bundles +0.568 % / +1.082 % / +0.144 % under the B-088 2 % stop; no new dependency. Binding targets met byte-identically on the 2026-12-18 reference host: 5,000 Messages 213.0 MiB RSS / 571.9 ms generation / 1,546.5 ms load; 10,000 Messages 312.3 / 943.1 / 4,461.9; legacy 5,000 217.6 / 552.7 / 1,538.6 and 10,000 310.1 / 921.8 / 4,468.9. The stop rule fired once (first prototype 10,000 Messages 345.4 MiB > 336) – profiled, chunk flatten fixed before adoption, no partial writer shipped, no target/test weakened. Baseline provenance: targets derived from the protocol baseline `d7e3f11` (22:17Z); post run evaluated against the fixed-harness re-capture `eee6e6d` (23:29Z); both recorded. Process: PIR/DXR FAIL then PASS; two blind review rounds with SCR, CR, DAR, STR, SEC and the mandatory PCA – all PASS (PCA reset the counter); CI run 50420188333 on b25ae0b green incl. e2e and e2e-macos; six Red-test corrections were test-defect fixes, documented in red-run.md; harness fast tests added (`test/bench-compare.test.ts`, 20 tests, `scripts/bench-compare-contract.mjs`). Residuals: browser load is a no-regression ceiling only (a real improvement needs a separate report-byte decision); lower RSS needs an approved input/model-lifetime change; DROP-IN host rows not re-run (byte-identity exception recorded; next release reruns all five).
 
@@ -1002,7 +1011,7 @@ asks or a locale needs them:
   atomic write and strict validation, plus a Trends tab with a table and
   sparkline from two runs. The one-file default is unchanged.
   [#10](https://github.com/Silasoa/tolkira/issues/10) is resolved. The change
-  remains active for the archive pass.
+  was archived in `2026-11-20-add-history-trends` on 2026-11-20.
 - **B-008 External or split-assets attachment mode** — decided on 2026-11-19 in
   [ADR 0006](adr/0006-inline-attachments.md): keep one inline HTML file, reject
   remote URLs, `file:`, UNC and outside-root paths, and do not add a
@@ -1044,13 +1053,13 @@ asks or a locale needs them:
   #25 (presentation clarity), #26 (attachment warning) and #27 (failed-only
   preset); remaining items have backlog decisions with triggers.
   [#24](https://github.com/Silasoa/tolkira/issues/24) is resolved.
-- **B-001 Playwright JSON adapter** — implemented in `main` on 2026-11-18, not
-  yet released. The native adapter covers projects, file/describe rules,
+- **B-001 Playwright JSON adapter** — implemented in `main` on 2026-11-18,
+  released in 0.4.0. The native adapter covers projects, file/describe rules,
   retries, steps, attachments and run-level errors; see
   [`docs/PLAYWRIGHT-JSON.md`](PLAYWRIGHT-JSON.md).
   [#4](https://github.com/Silasoa/tolkira/issues/4) is resolved.
 - **B-002 CI annotations and Markdown/PR-step summary text** — implemented in
-  `main` on 2026-11-18, not yet released. `--ci github` emits capped GitHub
+  `main` on 2026-11-18, released in 0.4.0. `--ci github` emits capped GitHub
   Actions annotations and `--ci markdown` writes deterministic summary text for
   stdout, `$GITHUB_STEP_SUMMARY`, a PR-step summary or `--ci-out`; see
   [`docs/CI.md`](CI.md). Posting a PR comment or calling a CI provider API
@@ -1183,7 +1192,7 @@ asks or a locale needs them:
   which currently show their raw earlier failures. Trigger: a user asks for flake
   forensics, a group needs more than one earlier image, or an expected-failure
   retry misleads a reader.
-- **CR-only message text.** The fast-path probe excludes CR while the scan strips
+- **B-098 CR-only message text** (originally logged as B-018 in the archived benchmark change). The fast-path probe excludes CR while the scan strips
   it, so a CR-only message is returned unchanged and a message with CR plus
   another control loses CR. This predates #17; the benchmark excludes CR to keep
   the change behaviour-neutral. Trigger: when `stripAnsi` logic or its tests are
@@ -1204,11 +1213,19 @@ asks or a locale needs them:
 - **Report scenario/step split.** Keep `report.ts` as one module while it stays
   under about 800 lines and has one consumer. Extract `scenarios.ts`/`steps.ts`
   when it exceeds that size or a second consumer needs scenario/step rendering.
-- **B-018 Unvalidated legacy argument and doc-string shapes.** Residual
-  unvalidated `arguments[].content` and `docString.content` shapes can still
-  throw a raw TypeError. It fails closed before any report is written and is
-  pre-existing. Trigger: the next legacy validation change, a user report, or
-  untrusted report exchange.
+- **B-018 Unvalidated legacy step shapes — argument/docString/keyword part
+  resolved in S28 (`005616e`, task 29.2).** `src/input/legacy.ts`
+  `validateStep`/`validateLegacyFeatures` now rejects non-object `arguments`
+  entries, non-string `arguments[].content`, non-string camelCase
+  `docString.content`/`value` and non-string `step.keyword`/`element.keyword`
+  with clean `Invalid legacy JSON in <source>: ...` messages (the clean catch
+  strips leading `TypeError:`), exit 1 and write no output files; covered by
+  `test/s28-legacy-shapes.test.ts` and recorded in `s28-evidence.md`. The
+  CR-only message-text item is separate under B-098. Residual unvalidated step
+  fields not covered by S28 (`name`/`line` types, custom table cell payloads)
+  still fail closed before any report is written. Trigger: a user report or
+  untrusted report exchange hits one of those residual fields, or the next
+  legacy validation change.
 - **B-019 Element-level Behave status is ignored for scenario status.** A
   scenario-level hook failure without a step result can render as passed. It is
   documented in `docs/LIMITATIONS.md`. Trigger: a user reports a Behave hook
@@ -1634,11 +1651,17 @@ asks or a locale needs them:
   as `false positive` with fix comments, all 14 read back `state: dismissed`
   with the matching `dismissed_reason`. Current authoritative count after that
   disposition (fresh `state=open` GET): **10 open code-scanning alerts = 0
-  CodeQL + 10 Scorecard**. Open Scorecard numbers (expected open with
-  `main` unprotected): #37 (`BranchProtectionID`), #38–#43
-  (`PinnedDependenciesID` ×6), #45 (`MaintainedID`), #46 (`CodeReviewID`),
-  #47 (`CIIBestPracticesID`); #44 `FuzzingID` remains `fixed`. CodeQL default
-  setup remains `state: not-configured`.
+  CodeQL + 10 Scorecard**. Open Scorecard numbers (documented as expected open
+  for 0.9.0; see `SECURITY.md` for the per-check reasons): #37
+  (`BranchProtectionID`) is the only unprotected-`main` finding; #38–#43
+  (`PinnedDependenciesID` ×6) are Scorecard `npmCommand` findings on `npm ci`,
+  `npm install -g npm@12.2.3`, `npm pack`/`npm sbom` in `ci.yml` and
+  `release.yml` (versions pinned, npm package integrity hashes not — not
+  unpinned action SHAs); #45 (`MaintainedID`) is repository age under 90 days;
+  #46 (`CodeReviewID`) is 0/30 reviewed/approved changesets in the
+  solo-maintainer workflow; #47 (`CIIBestPracticesID`) is no maintained OpenSSF
+  Best Practices badge; #44 `FuzzingID` remains `fixed`. CodeQL default setup
+  remains `state: not-configured`.
   Trigger:
   the weekly schedule shows unwanted noise or cost, or the user revisits the
   override; then update this decision, B-073 and the workflow together.
@@ -1663,7 +1686,10 @@ asks or a locale needs them:
   `fail_on_publish_error: false` keeps publish failures as warnings and
   Scorecard findings alone do not fail CI. Branch-Protection is expected to be
   reported while `main` remains unprotected: only the `release-tags` ruleset
-  exists and S11 changes no branch-protection or ruleset setting.
+  exists and S11 changes no branch-protection or ruleset setting (only #37
+  `BranchProtectionID` is an unprotected-`main` finding; the other open
+  Scorecard alerts have the distinct per-check reasons recorded in
+  `SECURITY.md`).
   actionlint 1.7.12 and zizmor 1.33.1 lint the workflow with the rest.
 - **S22/S23 and S20 release provenance (2026-12-22; D11 of
   `ci-gate-agent-model`, meta-issue #38).** User-approved scope recorded in the
@@ -1852,6 +1878,47 @@ asks or a locale needs them:
   annotation, run-hook detail beyond one run error and attachment-count label
   clarification. Trigger: the next CI usability request or a provider
   annotation-limit incident.
+
+## Post-0.9.0 governance and structure decisions (2026-12-23)
+
+- **Code-health rules, file-size review triggers and deterministic hygiene
+  ratchet (user-approved scope 2026-12-23, recorded for implementation
+  immediately after 0.9.0).** Add to `AGENTS.md`: KISS, DRY, SOLID and YAGNI;
+  split by seam and responsibility, never by line count alone; deep modules
+  with no shallow pass-through wrappers; mirror `src` domain folders in `test`
+  and keep shared helpers under `test/helpers/`; mandatory maintainer approval
+  recorded in the OpenSpec change with a written alternatives analysis before
+  adding ANY new runtime OR dev dependency. Moderate file-size review triggers
+  (soft / hard lines): `src` production TypeScript 600 / 900; unit tests
+  (`*.test.ts`) 800 / 1200; e2e tests (`*.spec.ts`) 600 / 1000; test helpers
+  400 / 600. Add a deterministic ratchet to `npm run hygiene`: no new root-level
+  files in `src/` or `test/` beyond approved entry files; no new files
+  exceeding the hard limit; a tracked allowlist of existing over-hard-limit
+  files that may only shrink and is removed once a file drops under the limit.
+  Generated `client-bundle.ts`/`catalogs.ts`, locale JSON, `test/fixtures/**`
+  and lockfiles are exempt.
+- **One combined post-0.9.0 structure release for `src/` and `test/`
+  (maintainer decision 2026-12-23, overriding two separate releases).** Combine
+  test reorganization (`test/` domain folders mirroring `src/`, helpers to
+  `test/helpers/`, mega test/helper splits) and `src/` domain layout plus
+  internal splits (`playwright.ts`, `display-path.ts`, `model`/`summary`
+  deduplication, lean `cli/plan.ts`/`execute.ts`/`ci.ts`, workflow scanner test
+  consolidation) in ONE release. It is still gated on its own OpenSpec
+  proposal, spec delta, PIR/DXR PASS and explicit maintainer spec approval
+  before any code. Public `dist/index.d.ts` and compat declaration hashes must
+  stay byte-identical. `src/render/report-client.ts` is NOT split without
+  separate explicit approval because `CLIENT_SCRIPT` and CSP/report hashes are
+  pinned; string-pinned fixture paths under `test/fixtures/**` stay unchanged.
+- **Archive-time docs-test decoupling for `ci-gate-agent-model`.** Before
+  archiving this change, decouple or rewrite the docs tests that hardcode
+  `openspec/changes/ci-gate-agent-model/...` paths
+  (`test/featureless-messages-docs-s8.test.ts`,
+  `test/display-uri-docs-s9.test.ts`, `test/email-errors-docs-s16.test.ts` and
+  any other `git grep -n "openspec/changes/ci-gate-agent-model" -- test` match)
+  to point at durable product docs or archived locations so `npm test` stays
+  green after archive. Trigger: archiving `ci-gate-agent-model`; run these docs
+  tests and complete the decoupling before the archive commit/merge so nobody
+  hits a red `npm test` right after archive.
 
 ## Ideas (not scheduled)
 
