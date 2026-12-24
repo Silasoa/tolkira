@@ -86,8 +86,30 @@ console/page errors.
 
 | Reviewer | Round 2 verdict / notes |
 | --- | --- |
-| CR | pending coordinator re-review |
-| SCR | pending coordinator re-review |
+| CR | PASS on `dc1fd21`: 2 Major/Minor functional findings verified closed; Chromium 52 passed; selector mirror recorded decision accepted. |
+| SCR | Partial FAIL on `dc1fd21`: 2 vacuous tests (sharpened below); final PASS slot **pending SCR spot re-check**. |
 | DAR | pending coordinator re-review |
 | STR | pending coordinator re-review |
 | UXR / SEC / PCA / CMP | pending coordinator re-review |
+
+## Round-2 verification
+
+- CR round-2: PASS on `dc1fd21`. Two Major/Minor functional findings verified
+  closed, Chromium 52 passed, selector mirror recorded decision accepted.
+- SCR round-2: partial FAIL on `dc1fd21` for two vacuous assertions:
+  - `test/e2e/keyboard.spec.ts`: the scroll-reset check scrolled
+    `#trends-view` at a 720 px viewport, but the panel content height was also
+    654 px, so `window.scrollY` stayed 0 before the key press and the reset
+    assertion proved nothing. Sharpened: 400 px viewport; every tab switch now
+    asserts a real `scrollY > 0` precondition first, then existing
+    focus/selection/tabindex/visibility assertions plus `scrollY === 0` after
+    the switch.
+  - `test/e2e/ui-audit-s26.spec.ts`: removing `#incident` on
+    `DOMContentLoaded` ran after the inline client script had already captured
+    a truthy `incidentPanel`, so the null branch was never exercised.
+    Sharpened: the incident `<section>` is stripped from a temporary report
+    copy before page load (CSP blocks an injected inline script), making
+    `incidentPanel` genuinely `null`; init-script `focus`/`scrollIntoView`
+    spies prove no focus or JS scroll targets the scenario row, with no page
+    errors and unchanged hash/filter parameters.
+- SCR round-2 final verdict slot: pending SCR spot re-check.

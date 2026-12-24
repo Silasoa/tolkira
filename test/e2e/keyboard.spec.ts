@@ -156,6 +156,7 @@ test('keeps roving tabindex, selection and focus synchronized across three tabs'
   const run = await twoRunHistory();
 
   try {
+    await page.setViewportSize({ width: 1280, height: 400 });
     await page.goto(reportUrl(run.second.output));
     const reportTab = page.locator('#view-report');
     const analysisTab = page.locator('#view-analysis');
@@ -191,24 +192,40 @@ test('keeps roving tabindex, selection and focus synchronized across three tabs'
       }
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
     };
+    const scrollDown = async (): Promise<void> => {
+      await page.evaluate(() => window.scrollTo(0, 200));
+      await expect
+        .poll(
+          () => page.evaluate(() => window.scrollY),
+          'page scrolled before tab switch',
+        )
+        .toBeGreaterThan(0);
+    };
 
     await reportTab.focus();
+    await scrollDown();
     await page.keyboard.press('ArrowRight');
     await expectActive(analysisTab, analysisView);
+    await scrollDown();
     await page.keyboard.press('ArrowRight');
     await expectActive(trendsTab, trendsView);
+    await scrollDown();
     await page.keyboard.press('ArrowRight');
     await expectActive(reportTab, reportView);
+    await scrollDown();
     await page.keyboard.press('ArrowLeft');
     await expectActive(trendsTab, trendsView);
+    await scrollDown();
     await page.keyboard.press('Home');
     await expectActive(reportTab, reportView);
+    await scrollDown();
     await page.keyboard.press('End');
     await expectActive(trendsTab, trendsView);
 
-    await page.evaluate(() => window.scrollTo(0, 200));
+    await scrollDown();
     await page.keyboard.press('End');
     await expectActive(trendsTab, trendsView);
+    await scrollDown();
     await analysisTab.click();
     await expectActive(analysisTab, analysisView);
   } finally {

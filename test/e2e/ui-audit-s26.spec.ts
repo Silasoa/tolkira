@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { summarizeReport } from '../../src/index.js';
@@ -92,6 +92,24 @@ const DEEP_RUN = legacyRun([
     ],
   },
 ]);
+
+function withoutIncidentPanel(html: string): string {
+  const marker = html.indexOf('id="incident"');
+  if (marker < 0) throw new Error('incident panel not found in report');
+  const start = html.lastIndexOf('<section', marker);
+  if (start < 0) throw new Error('incident section start not found');
+  let depth = 0;
+  let end = -1;
+  for (const match of html.slice(start).matchAll(/<section\b|<\/section>/g)) {
+    depth += match[0] === '</section>' ? -1 : 1;
+    if (depth === 0) {
+      end = start + match.index + match[0].length;
+      break;
+    }
+  }
+  if (end < 0) throw new Error('incident section end not found');
+  return `${html.slice(0, start)}${html.slice(end)}`;
+}
 
 const BASELINE_OLD = legacyRun([
   {
@@ -1347,24 +1365,95 @@ test('skips focus and scroll without force-showing when the incident panel is hi
     'hidden panel was not scrolled into view',
   ).toBe(0);
 
-  await page.addInitScript(() => {
-    document.addEventListener(
-      'DOMContentLoaded',
-      () => document.getElementById('incident')?.remove(),
-      { once: true },
-    );
-  });
-  await freshGoto(page, reportUrl(output, `#${rowId}`));
-  await expect(page.locator('#incident')).toHaveCount(0);
-  expect(await page.evaluate(() => document.activeElement?.id ?? '')).not.toBe(
-    'incident',
+  const noIncidentDir = await mkdtemp(
+    path.join(tmpdir(), 'tolkira-s26-no-incident-'),
   );
-  const rowFocused = await page.evaluate((id) => {
-    const target = document.getElementById(id);
-    return target !== null && document.activeElement === target;
-  }, rowId);
-  expect(rowFocused).toBe(false);
-  expect(errors).toEqual([]);
+  try {
+    const html = await readFile(output, 'utf8');
+    const stripped = withoutIncidentPanel(html);
+    expect(stripped).not.toContain('id="incident"');
+    const noIncidentOutput = path.join(noIncidentDir, 'report.html');
+    await writeFile(noIncidentOutput, stripped, 'utf8');
+
+    await page.addInitScript(() => {
+      const calls: string[] = [];
+      (window as unknown as { tolkiraSpyCalls: string[] }).tolkiraSpyCalls =
+        calls;
+      const label = (element: Element): string =>
+        `${element.tagName}:${element.id}`;
+      const originalFocus = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        'focus',
+      )?.value;
+      HTMLElement.prototype.focus = function (
+        this: HTMLElement,
+        options?: FocusOptions,
+      ) {
+        calls.push(`focus:${label(this)}`);
+        Reflect.apply(originalFocus, this, [options]);
+      };
+      const originalScrollIntoView = Object.getOwnPropertyDescriptor(
+        Element.prototype,
+        'scrollIntoView',
+      )?.value;
+      Element.prototype.scrollIntoView = function (
+        this: Element,
+        arg?: boolean | ScrollIntoViewOptions,
+      ) {
+        calls.push(`scrollIntoView:${label(this)}`);
+        Reflect.apply(originalScrollIntoView, this, [arg]);
+      };
+    });
+    await freshGoto(page, reportUrl(noIncidentOutput, `#${rowId}`));
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          setTimeout(resolve, 80);
+        }),
+    );
+
+    await expect(page.locator('#incident')).toHaveCount(0);
+    const row = page.locator(`[data-scenario][id="${rowId}"]`);
+    await expect(row).toBeVisible();
+    expect(await row.evaluate((element) => element.tagName)).toBe('DIV');
+    const calls = await page.evaluate(
+      () =>
+        (window as unknown as { tolkiraSpyCalls: string[] }).tolkiraSpyCalls,
+    );
+    expect(
+      calls.filter((call) => call.startsWith('focus:')),
+      'no focus call on absent incident or scenario row',
+    ).not.toContain(`focus:DIV:${rowId}`);
+    expect(
+      calls.filter((call) => call.startsWith('focus:')),
+      'no section got focus',
+    ).not.toContain('focus:SECTION:incident');
+    expect(
+      calls.filter((call) => call.startsWith('scrollIntoView:')),
+      'no JS scrollIntoView on scenario row',
+    ).not.toContain(`scrollIntoView:DIV:${rowId}`);
+    const activeId = await page.evaluate(
+      () => document.activeElement?.id ?? '',
+    );
+    expect(activeId).not.toBe('incident');
+    expect(activeId).not.toBe(rowId);
+    const rowFocused = await page.evaluate((id) => {
+      const target = document.getElementById(id);
+      return target !== null && document.activeElement === target;
+    }, rowId);
+    expect(rowFocused).toBe(false);
+    const parts = await urlParts(page);
+    expect(parts).toMatchObject({
+      query: null,
+      hide: [],
+      tag: null,
+      change: null,
+      hash: `#${rowId}`,
+    });
+    expect(errors).toEqual([]);
+  } finally {
+    await rm(noIncidentDir, { recursive: true, force: true });
+  }
 });
 
 test('reveals a rich-attachment scenario deep link with open ancestors and no network requests', async ({
