@@ -261,7 +261,7 @@ The published npm tarball SHALL omit all `.map` files via explicit positive `fil
 #### Scenario: Packed-map pins and local map tests stay scoped
 
 - **WHEN** source-map, parity and packed-entry tests run after the packaging change
-- **THEN** only tests pinning the packed 100-entry/81-dist membership change to 97 entries/78 `dist/` entries; `distEntries` length 81, `EXPECTED_JS_BUNDLES`, `EXPECTED_SOURCE_MAPS` and local `dist` map/`sourceMappingURL` assertions stay unchanged
+- **THEN** only tests pinning the packed 100-entry/81-dist membership or literal `package.json` `files` array change to 97 entries/78 `dist/` entries and the four positive dist globs; `distEntries` length 81, `EXPECTED_JS_BUNDLES`, `EXPECTED_SOURCE_MAPS` and local `dist` map/`sourceMappingURL` assertions stay unchanged
 - **AND** no `src/`, report, client script, CSS, declaration or bundle file changes, and no GitHub Release debug zip is created or referenced by the release workflow or docs
 
 #### Scenario: Maintainer decision and implementation evidence

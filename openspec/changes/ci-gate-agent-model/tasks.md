@@ -4191,6 +4191,12 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
     entries) while `distEntries` stays 81 and the non-`dist/` count 19 stays;
     keep `EXPECTED_JS_BUNDLES`, `EXPECTED_SOURCE_MAPS`, 74 declarations/hashes/
     manifest, bundle sizes/ceilings and report hash pins unchanged.
+  - `test/build-parity.test.ts:584-604` (`pkg.files` literal pin at ~:585) and
+    test title at ~:559: change `pkg.files` expectation to the four positive
+    dist globs first (`dist/**/*.js`, `dist/**/*.cjs`, `dist/**/*.d.ts`,
+    `dist/**/*.d.cts`) followed by the unchanged 18 non-`dist` entries
+    (no bare `'dist'` entry; adjust title wording from `files` unchanged to
+    `files` positive dist globs). This also fails Red before 29.7.
   - `test/compat-cjs.test.ts:350-370`: `toHaveLength(100)` -> 97 and packed
     `dist/` count 81 -> 78; compare `files` to sorted
     `parityFixture.tarballEntries`, assert the 4 compat/index entry files stay
@@ -4239,7 +4245,11 @@ Review set: SCR, CR, DAR, STR, SEC, PCA.
     `declarationManifest.sha256` `bb66aef7…`, public declaration hashes,
     bundles `495,084`/`421,271` and compat `18,696`/`300`, report `79bfda0b…`
     stay byte-identical; revert any unintended diff).
-  - `docs/CHANGELOG.md` `[0.9.0]`: add a Changed bullet and concise Security
+  - `docs/CHANGELOG.md` `[0.9.0]`: update the existing S20 release-prep bullet
+    that currently says `81 dist entries and 100 packed tarball entries` to
+    state `81 local dist entries and 97 packed tarball entries (source maps
+    excluded)` so the release section has no contradictory counts, and add a
+    Changed bullet and concise Security
     note that the published npm tarball omits dev-only `dist/*.map` source
     maps (97 entries vs 100; ~416.6 kB vs 884,259 B, ~43% smaller than 0.8.0's
     736,314 B), local `npm run build` still emits the 3 maps and
