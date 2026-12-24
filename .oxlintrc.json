@@ -95,12 +95,6 @@
       }
     },
     {
-      "files": ["test/root-pattern-redos-s28.test.ts"],
-      "rules": {
-        "typescript/no-implied-eval": "off"
-      }
-    },
-    {
       "files": ["src/stream.ts", "src/compat/cucumber-html-reporter.ts"],
       "rules": {
         "promise/no-callback-in-promise": "off"

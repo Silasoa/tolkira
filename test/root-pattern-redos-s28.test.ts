@@ -51,6 +51,7 @@ function functionJavaScript(name: string): string {
     .replaceAll(/:\s*RegExp\s*\|\s*undefined/g, '');
 }
 
+// oxlint-disable-next-line typescript/no-implied-eval -- unit-tests the actual extracted private rootPattern source without widening the public module surface
 const rootPattern = new Function(
   `${functionJavaScript('escapeRegExp')}\n${functionJavaScript('rootPattern')}\nreturn rootPattern;`,
 )() as RootPattern;
