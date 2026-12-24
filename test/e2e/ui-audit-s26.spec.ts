@@ -296,6 +296,26 @@ async function scenarioIdByName(
   return id;
 }
 
+async function expectTargetBelowTopbar(
+  page: Page,
+  selector: string,
+  label: string,
+): Promise<void> {
+  await expect
+    .poll(async () => {
+      const bar = await page.locator('.topbar').boundingBox();
+      const target = await page.locator(selector).boundingBox();
+      return bar && target ? target.y - (bar.y + bar.height) : -999;
+    }, label)
+    .toBeGreaterThanOrEqual(-1);
+}
+
+function pageOverflow(page: Page): Promise<number> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+}
+
 test('treats whitespace-only search input as empty across rows, triage, sources, URL, note and highlight', async ({
   page,
 }) => {
@@ -521,6 +541,95 @@ test('keeps focus on fresh-load scenario deep-link targets across passed, failed
     'aria-expanded',
     'true',
   );
+});
+
+test('focuses the incident panel below the topbar for the non-details incident row hash', async ({
+  page,
+}) => {
+  const deepOutput = report(deepReport).output;
+  const incidentRowId = 'scenario-1-1';
+  const panel = page.locator('#incident');
+  const toggle = panel.locator('button[aria-expanded]').first();
+
+  await freshGoto(page, reportUrl(deepOutput, `#${incidentRowId}`));
+  const row = page.locator(`#${incidentRowId}`);
+  await expect(row).toBeVisible();
+  await expect(row).toHaveJSProperty('tagName', 'DIV');
+  expect(
+    await row.evaluate((element) => element.hasAttribute('data-scenario')),
+  ).toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.id ?? ''))
+    .toBe('incident');
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveJSProperty('hidden', false);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expectTargetBelowTopbar(page, '#incident', 'incident below topbar');
+  expect(new URL(page.url()).hash).toBe(`#${incidentRowId}`);
+  expect(await page.evaluate(() => window.location.hash)).toBe(
+    `#${incidentRowId}`,
+  );
+  expect(await pageOverflow(page), 'desktop overflow').toBeLessThanOrEqual(1);
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await freshGoto(page, reportUrl(deepOutput, `#${incidentRowId}`));
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '32px';
+  });
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).fontSize,
+    ),
+  ).toBe('32px');
+  await page.evaluate((id) => {
+    location.hash = '';
+    location.hash = `#${id}`;
+  }, incidentRowId);
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.id ?? ''))
+    .toBe('incident');
+  await expect(panel).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expectTargetBelowTopbar(
+    page,
+    '#incident',
+    'incident below topbar at 320/200%',
+  );
+  expect(new URL(page.url()).hash).toBe(`#${incidentRowId}`);
+  expect(await pageOverflow(page), '320 at 200% overflow').toBeLessThanOrEqual(
+    1,
+  );
+});
+
+test('keeps the incident panel hidden and unfocused for a filter-hidden #incident hash', async ({
+  page,
+}) => {
+  const deepOutput = report(deepReport).output;
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await freshGoto(page, reportUrl(deepOutput, '?hide=failed#incident'));
+  const panel = page.locator('#incident');
+  await expect(panel).toBeHidden();
+  await expect(panel).toHaveJSProperty('hidden', true);
+  await expect(page.locator('#tolkira-live')).toHaveText(
+    '15 of 17 scenarios visible',
+  );
+  const focused = await page.evaluate(() => {
+    const active = document.activeElement;
+    return {
+      id: active?.id ?? '',
+      insideIncident:
+        active instanceof Element
+          ? active.closest('#incident') !== null
+          : false,
+    };
+  });
+  expect(focused.id).not.toBe('incident');
+  expect(focused.insideIncident).toBe(false);
+  const parts = await urlParts(page);
+  expect(parts.hide).toEqual(['failed']);
+  expect(parts.hash).toBe('#incident');
+  expect(errors).toEqual([]);
 });
 
 test('keeps S24-hidden deep-link targets hidden and unfocused on fresh load', async ({
