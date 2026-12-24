@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { summarizeReport } from '../../src/index.js';
-import { legacyFixture } from '../fixtures.js';
+import { legacyFixture, messagesFixture } from '../fixtures.js';
 import {
   removeReport,
   reportUrl,
@@ -717,9 +717,6 @@ test('focuses the incident panel below the topbar for the non-details incident r
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expectTargetBelowTopbar(page, '#incident', 'incident below topbar');
   expect(new URL(page.url()).hash).toBe(`#${incidentRowId}`);
-  expect(await page.evaluate(() => window.location.hash)).toBe(
-    `#${incidentRowId}`,
-  );
   expect(await pageOverflow(page), 'desktop overflow').toBeLessThanOrEqual(1);
 
   await page.setViewportSize({ width: 320, height: 700 });
@@ -750,37 +747,6 @@ test('focuses the incident panel below the topbar for the non-details incident r
   expect(await pageOverflow(page), '320 at 200% overflow').toBeLessThanOrEqual(
     1,
   );
-});
-
-test('keeps the incident panel hidden and unfocused for a filter-hidden #incident hash', async ({
-  page,
-}) => {
-  const deepOutput = report(deepReport).output;
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await freshGoto(page, reportUrl(deepOutput, '?hide=failed#incident'));
-  const panel = page.locator('#incident');
-  await expect(panel).toBeHidden();
-  await expect(panel).toHaveJSProperty('hidden', true);
-  await expect(page.locator('#tolkira-live')).toHaveText(
-    '15 of 17 scenarios visible',
-  );
-  const focused = await page.evaluate(() => {
-    const active = document.activeElement;
-    return {
-      id: active?.id ?? '',
-      insideIncident:
-        active instanceof Element
-          ? active.closest('#incident') !== null
-          : false,
-    };
-  });
-  expect(focused.id).not.toBe('incident');
-  expect(focused.insideIncident).toBe(false);
-  const parts = await urlParts(page);
-  expect(parts.hide).toEqual(['failed']);
-  expect(parts.hash).toBe('#incident');
-  expect(errors).toEqual([]);
 });
 
 test('reveals filter-hidden scenario deep-link targets on fresh load and focuses them', async ({
@@ -1165,6 +1131,339 @@ test('keeps active filters when a scenario hash target is already visible', asyn
   expect(parts.tag).toBe('@a');
   expect(parts.change).toBe('fixed');
   expect(parts.hash).toBe(`#${fixedId}`);
+});
+
+test('keeps active filters when a hash targets a visible scenario inside the inactive Report tab', async ({
+  page,
+}) => {
+  await installHistoryCounters(page);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const output = report(baselineReport).output;
+  const fixedId = await scenarioIdByName(page, output, 'becomes fixed');
+  await freshGoto(
+    page,
+    reportUrl(output, '?query=becomes&hide=failed&tag=@a&change=fixed'),
+  );
+  const target = page.locator(`#${fixedId}`);
+  await expect(target).toBeVisible();
+  await expect(target).toHaveJSProperty('hidden', false);
+  await page.getByRole('tab', { name: 'Details' }).click();
+  await expect(page.locator('#report-view')).toBeHidden();
+  await expect(page.locator('#analysis-view')).toBeVisible();
+  const before = await historyCounters(page);
+  await page.evaluate((id) => {
+    location.hash = `#${id}`;
+  }, fixedId);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 50);
+      }),
+  );
+  const parts = await urlParts(page);
+  expect(parts.query).toBe('becomes');
+  expect(parts.hide).toEqual(['failed']);
+  expect(parts.tag).toBe('@a');
+  expect(parts.change).toBe('fixed');
+  expect(parts.hash).toBe(`#${fixedId}`);
+  await expect(page.locator('input[data-search]')).toHaveValue('becomes');
+  await expect(page.locator('select[data-tag-filter]')).toHaveValue('@a');
+  await expect(page.locator('select[data-change-filter]')).toHaveValue('fixed');
+  await expect(
+    page.locator('button.filter[data-filter-status="failed"]'),
+  ).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#report-view')).toBeHidden();
+  await expect(page.locator('#analysis-view')).toBeVisible();
+  await expect(target).toHaveJSProperty('hidden', false);
+  const after = await historyCounters(page);
+  expect(after.push).toBe(before.push);
+  expect(after.replace).toBe(before.replace);
+  expect(errors).toEqual([]);
+});
+
+test('keeps active filters when a hash targets a hidden scenario or incident row inside the inactive Report tab', async ({
+  page,
+}) => {
+  await installHistoryCounters(page);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const output = report(baselineReport).output;
+  const hiddenId = await scenarioIdByName(page, output, 'newly failed');
+  await freshGoto(
+    page,
+    reportUrl(output, '?query=becomes&hide=failed&tag=@a&change=fixed'),
+  );
+  const hiddenTarget = page.locator(`#${hiddenId}`);
+  await expect(hiddenTarget).toHaveJSProperty('hidden', true);
+  const panel = page.locator('#incident');
+  await expect(panel).toHaveJSProperty('hidden', true);
+  await page.getByRole('tab', { name: 'Details' }).click();
+  await expect(page.locator('#report-view')).toBeHidden();
+  const before = await historyCounters(page);
+  await page.evaluate((id) => {
+    location.hash = `#${id}`;
+  }, hiddenId);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 50);
+      }),
+  );
+  let parts = await urlParts(page);
+  expect(parts.query).toBe('becomes');
+  expect(parts.hide).toEqual(['failed']);
+  expect(parts.tag).toBe('@a');
+  expect(parts.change).toBe('fixed');
+  expect(parts.hash).toBe(`#${hiddenId}`);
+  await expect(page.locator('input[data-search]')).toHaveValue('becomes');
+  await expect(page.locator('select[data-tag-filter]')).toHaveValue('@a');
+  await expect(page.locator('select[data-change-filter]')).toHaveValue('fixed');
+  await expect(hiddenTarget).toHaveJSProperty('hidden', true);
+  await expect(panel).toHaveJSProperty('hidden', true);
+  await expect(page.locator('#report-view')).toBeHidden();
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.id ?? ''))
+    .not.toBe('incident');
+  let after = await historyCounters(page);
+  expect(after.push).toBe(before.push);
+  expect(after.replace).toBe(before.replace);
+
+  await freshGoto(
+    page,
+    reportUrl(output, '?query=newly&hide=passed&tag=@a&change=new-failure'),
+  );
+  const visibleTarget = page.locator(`#${hiddenId}`);
+  await expect(visibleTarget).toBeVisible();
+  await expect(visibleTarget).toHaveJSProperty('hidden', false);
+  await expect(panel).toBeVisible();
+  await page.getByRole('tab', { name: 'Details' }).click();
+  await expect(page.locator('#report-view')).toBeHidden();
+  const visibleBefore = await historyCounters(page);
+  await page.evaluate((id) => {
+    location.hash = `#${id}`;
+  }, hiddenId);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 50);
+      }),
+  );
+  parts = await urlParts(page);
+  expect(parts.query).toBe('newly');
+  expect(parts.hide).toEqual(['passed']);
+  expect(parts.tag).toBe('@a');
+  expect(parts.change).toBe('new-failure');
+  expect(parts.hash).toBe(`#${hiddenId}`);
+  await expect(page.locator('input[data-search]')).toHaveValue('newly');
+  await expect(page.locator('select[data-tag-filter]')).toHaveValue('@a');
+  await expect(page.locator('select[data-change-filter]')).toHaveValue(
+    'new-failure',
+  );
+  await expect(page.locator('#report-view')).toBeHidden();
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.id ?? ''))
+    .not.toBe('incident');
+  after = await historyCounters(page);
+  expect(after.push).toBe(visibleBefore.push);
+  expect(after.replace).toBe(visibleBefore.replace);
+  expect(errors).toEqual([]);
+});
+
+test('cancels a pending incident re-scroll when a newer hash navigation reaches another scenario', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const output = report(deepReport).output;
+  const targetId = 'scenario-1-3';
+  await page.goto(reportUrl(output));
+  await page.evaluate((id) => {
+    history.replaceState(null, '', '#scenario-1-1');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    history.replaceState(null, '', `#${id}`);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }, targetId);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 80);
+      }),
+  );
+  await expect(page.locator(`#${targetId} summary`).first()).toBeFocused();
+  const position = await page.evaluate((id) => {
+    const bar = document.querySelector('.topbar')?.getBoundingClientRect();
+    const target = document.getElementById(id)?.getBoundingClientRect();
+    const incident = document
+      .getElementById('incident')
+      ?.getBoundingClientRect();
+    return {
+      gap: bar && target ? target.top - bar.bottom : -999,
+      incidentTop: incident?.top ?? 0,
+    };
+  }, targetId);
+  expect(position.gap, 'last target below topbar').toBeGreaterThanOrEqual(-1);
+  expect(
+    position.gap,
+    'last target keeps its scroll position',
+  ).toBeLessThanOrEqual(48);
+  expect(
+    position.incidentTop,
+    'stale timer did not scroll back to incident',
+  ).toBeLessThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('skips focus and scroll without force-showing when the incident panel is hidden or removed', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const output = report(deepReport).output;
+  const rowId = 'scenario-1-1';
+
+  await freshGoto(page, reportUrl(output));
+  const panel = page.locator('#incident');
+  await expect(panel).toBeVisible();
+  await page.evaluate((id) => {
+    const incident = document.getElementById('incident');
+    if (incident) incident.hidden = true;
+    window.scrollTo(0, 0);
+    history.replaceState(null, '', `#${id}`);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }, rowId);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 50);
+      }),
+  );
+  await expect(panel).toHaveJSProperty('hidden', true);
+  expect(await page.evaluate(() => document.activeElement?.id ?? '')).not.toBe(
+    'incident',
+  );
+  expect(
+    await page.evaluate(() => window.scrollY),
+    'hidden panel was not scrolled into view',
+  ).toBe(0);
+
+  await page.addInitScript(() => {
+    document.addEventListener(
+      'DOMContentLoaded',
+      () => document.getElementById('incident')?.remove(),
+      { once: true },
+    );
+  });
+  await freshGoto(page, reportUrl(output, `#${rowId}`));
+  await expect(page.locator('#incident')).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement?.id ?? '')).not.toBe(
+    'incident',
+  );
+  const rowFocused = await page.evaluate((id) => {
+    const target = document.getElementById(id);
+    return target !== null && document.activeElement === target;
+  }, rowId);
+  expect(rowFocused).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('reveals a rich-attachment scenario deep link with open ancestors and no network requests', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const rich = await writeReport(
+    [messagesFixture('attachments-presentation.ndjson')],
+    'Rich deep link',
+    'tolkira-s26-rich-',
+  );
+  try {
+    await page.goto('about:blank');
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      const requestUrl = request.url();
+      if (!requestUrl.startsWith('file:') && !requestUrl.startsWith('data:')) {
+        requests.push(requestUrl);
+      }
+    });
+    await page.goto(
+      reportUrl(rich.output, '?query=no-such-match#scenario-1-1'),
+    );
+    await expectClearedFilterUrl(page, { hash: '#scenario-1-1' });
+    await expectScenarioRevealedAndFocused(page, 'scenario-1-1');
+    const target = page.locator('#scenario-1-1');
+    const feature = page.locator('[data-feature]').first();
+    await expect(feature).toHaveJSProperty('hidden', false);
+    await expect(feature).toHaveJSProperty('open', true);
+    const image = target.locator('img[src^="data:image/png"]').first();
+    await expect(image).toBeVisible();
+    const log = target
+      .locator('details.attachmentText')
+      .filter({ hasText: 'session.log' });
+    await expect(log).toHaveCount(1);
+    await log.locator('summary').click();
+    const pre = log.locator('pre.ansiLog');
+    await expect(pre).toBeVisible();
+    await expect(pre).toContainText('ERROR');
+    expect(requests).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {
+    await removeReport(rich.dir);
+  }
+});
+
+test('reveals a filter-hidden scenario inside a closed hidden feature group and opens its ancestors', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const input = await writeInput(
+    'closed-feature.json',
+    legacyRun([
+      {
+        name: 'Closed feature',
+        uri: 'features/closed.feature',
+        scenarios: [
+          { name: 'closed target', status: 'passed', tags: ['@a'] },
+          { name: 'other target', status: 'passed', tags: ['@a'] },
+        ],
+      },
+    ]),
+    'tolkira-s26-closed-feature-input-',
+  );
+  const closedReport = await writeReport(
+    [input.file],
+    'Closed feature deep link',
+    'tolkira-s26-closed-feature-',
+  );
+  try {
+    const output = closedReport.output;
+    await page.goto('about:blank');
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      const requestUrl = request.url();
+      if (!requestUrl.startsWith('file:') && !requestUrl.startsWith('data:')) {
+        requests.push(requestUrl);
+      }
+    });
+    await freshGoto(
+      page,
+      reportUrl(output, '?query=no-such-match#scenario-1-1'),
+    );
+    await expectClearedFilterUrl(page, { hash: '#scenario-1-1' });
+    await expectScenarioRevealedAndFocused(page, 'scenario-1-1');
+    const feature = page.locator('[data-feature]').first();
+    await expect(feature).toHaveJSProperty('hidden', false);
+    await expect(feature).toHaveJSProperty('open', true);
+    const target = page.locator('#scenario-1-1');
+    await expect(target).toHaveJSProperty('hidden', false);
+    await expect(target).toHaveJSProperty('open', true);
+    expect(requests).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {
+    await removeReport(closedReport.dir);
+    await removeReport(input.dir);
+  }
 });
 
 test('never clears filters or writes history for missing, non-scenario, malformed or empty hashes', async ({

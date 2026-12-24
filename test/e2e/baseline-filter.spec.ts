@@ -1293,6 +1293,90 @@ test.describe('baseline change filter', () => {
     await expect(incidentRow(page)).toBeVisible();
     await expect(panel).toBeVisible();
   });
+
+  test('hides and restores the incident panel at 320 px, 200 % text and dark mode when ?change= excludes its row', async ({
+    page,
+  }) => {
+    const output = report(mainReport).output;
+    const panel = page.locator('#incident');
+    const select = page.locator('select[data-change-filter]');
+    const incident = incidentRow(page);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(reportUrl(output));
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '32px';
+    });
+    await expect(panel).toBeVisible();
+    const before = await panel.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        backgroundColor: style.backgroundColor,
+        color: style.color,
+        height: element.getBoundingClientRect().height,
+      };
+    });
+    expect(before.height).toBeGreaterThan(0);
+    expect(before.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+
+    await page.goto(reportUrl(output, '?change=fixed'));
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '32px';
+    });
+    await expect(select).toHaveValue('fixed');
+    await expect(incident).toHaveAttribute('data-change', 'new-failure');
+    await expect(incident).toBeHidden();
+    await expect(panel).toBeHidden();
+    await expect(panel).toHaveJSProperty('hidden', true);
+    const hidden = await panel.evaluate((element) => ({
+      height: element.getBoundingClientRect().height,
+      offsetParent:
+        element instanceof HTMLElement ? element.offsetParent : null,
+    }));
+    expect(hidden.height).toBe(0);
+    expect(hidden.offsetParent).toBeNull();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+    const hiddenFocusable = await page.evaluate(() => {
+      const button = document.querySelector<HTMLElement>(
+        '#incident [data-copy-failure], #incident button, #incident a',
+      );
+      if (!button) return false;
+      button.focus();
+      return document.activeElement === button;
+    });
+    expect(hiddenFocusable).toBe(false);
+
+    await select.selectOption('all');
+    await expect(select).toHaveValue('all');
+    await expect(incident).toBeVisible();
+    await expect(panel).toBeVisible();
+    await expect.poll(() => urlState(page)).toMatchObject({ change: null });
+    const after = await panel.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        backgroundColor: style.backgroundColor,
+        color: style.color,
+        height: element.getBoundingClientRect().height,
+      };
+    });
+    expect(after.height).toBeGreaterThan(0);
+    expect(after.backgroundColor).toBe(before.backgroundColor);
+    expect(after.color).toBe(before.color);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(1);
+  });
 });
 
 test.describe('static baseline change filter', () => {

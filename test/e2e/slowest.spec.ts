@@ -587,6 +587,122 @@ test.describe('slowest panel under shared filters', () => {
     await expect(panel).toBeVisible();
     await expect(change).toHaveValue('all');
   });
+
+  test('hides and restores the incident and slowest panels at 320 px, 200 % text and dark mode under ?change=', async ({
+    page,
+  }) => {
+    const output = report(baselineReport).output;
+    const panel = panelSection(page);
+    const incident = page.locator('#incident');
+    const change = page.locator('select[data-change-filter]');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(reportUrl(output));
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '32px';
+    });
+    await expect(panel).toBeVisible();
+    await expect(incident).toBeVisible();
+    const before = await incident.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        backgroundColor: style.backgroundColor,
+        color: style.color,
+        height: element.getBoundingClientRect().height,
+      };
+    });
+    expect(before.height).toBeGreaterThan(0);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
+    await page.goto(reportUrl(output, '?change=fixed'));
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '32px';
+    });
+    await expect(change).toHaveValue('fixed');
+    await expect(panel).toBeHidden();
+    await expect(incident).toBeHidden();
+    await expect(panel).toHaveAttribute('hidden', '');
+    await expect(incident).toHaveAttribute('hidden', '');
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
+    await change.selectOption('all');
+    await expect(change).toHaveValue('all');
+    await expect(panel).toBeVisible();
+    await expect(incident).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => new URLSearchParams(location.search).get('change')),
+      )
+      .toBeNull();
+    const after = await incident.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        backgroundColor: style.backgroundColor,
+        color: style.color,
+        height: element.getBoundingClientRect().height,
+      };
+    });
+    expect(after.height).toBeGreaterThan(0);
+    expect(after.backgroundColor).toBe(before.backgroundColor);
+    expect(after.color).toBe(before.color);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+  });
+
+  test('keeps incident and slowest hidden when Baseline All is chosen while a shared filter is still active', async ({
+    page,
+  }) => {
+    const output = report(baselineReport).output;
+    const panel = panelSection(page);
+    const incident = page.locator('#incident');
+    const change = page.locator('select[data-change-filter]');
+    const search = page.locator('input[data-search]');
+    const failedChip = page.locator(
+      'button.filter[data-filter-status="failed"]',
+    );
+
+    await page.goto(reportUrl(output, '?query=nomatch&change=fixed'));
+    await expect(change).toHaveValue('fixed');
+    await expect(search).toHaveValue('nomatch');
+    await expect(panel).toBeHidden();
+    await expect(incident).toBeHidden();
+    await change.selectOption('all');
+    await expect(change).toHaveValue('all');
+    await expect
+      .poll(() =>
+        page.evaluate(() => new URLSearchParams(location.search).get('change')),
+      )
+      .toBeNull();
+    await expect
+      .poll(() =>
+        page.evaluate(() => new URLSearchParams(location.search).get('query')),
+      )
+      .toBe('nomatch');
+    await expect(panel).toBeHidden();
+    await expect(incident).toBeHidden();
+    await expect(page.locator('#empty-results')).toBeVisible();
+    await search.fill('');
+    await expect(panel).toBeVisible();
+    await expect(incident).toBeVisible();
+
+    await page.goto(reportUrl(output, '?change=changed'));
+    await expect(change).toHaveValue('changed');
+    await expect(incident).toBeVisible();
+    await failedChip.click();
+    await expect(panel).toBeHidden();
+    await expect(incident).toBeHidden();
+    await change.selectOption('all');
+    await expect(change).toHaveValue('all');
+    await expect
+      .poll(() =>
+        page.evaluate(() => new URLSearchParams(location.search).get('change')),
+      )
+      .toBeNull();
+    await expect(panel).toBeHidden();
+    await expect(incident).toBeHidden();
+    await failedChip.click();
+    await expect(panel).toBeVisible();
+    await expect(incident).toBeVisible();
+  });
 });
 
 test('emits no slowest section when --slowest is omitted', async ({ page }) => {

@@ -30,7 +30,7 @@ const skippedOnly = messagesFixture('skipped-only.ndjson');
 const secondFixture = messagesFixture('second.ndjson');
 const outlineFixture = messagesFixture('examples-tables.ndjson');
 
-// Post-S26 default render bytes for the legacy fixture (S14 adds no slowest markup/CSS).
+// Non-static default render bytes (re-pinned on client changes) for the legacy fixture (S14 adds no slowest markup/CSS).
 const PLAIN_REPORT_SHA256 =
   '065b2c602527810f2d7b31216922e973da0f9fbe6ec338f69321c0d053f12fce';
 const CLIENT_SCRIPT_SHA256 =

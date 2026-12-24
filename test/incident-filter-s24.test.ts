@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { readHistory } from '../src/history.js';
 import { renderReport } from '../src/index.js';
 import { buildReportModel } from '../src/report/model.js';
 import { orderFeatures } from '../src/render/format.js';
@@ -12,6 +14,9 @@ import {
 } from './render-incident-fixtures.js';
 
 const screenshotFixture = messagesFixture('screenshot.ndjson');
+const historyFile = fileURLToPath(
+  new URL('./fixtures/history/two-runs.json', import.meta.url),
+);
 
 function sha256(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex');
@@ -60,6 +65,22 @@ describe('incident panel static bytes (S24)', () => {
       '<button class="view" id="view-analysis" type="button" role="tab" data-view="analysis" aria-selected="false" aria-controls="analysis-view">',
     );
     for (const tag of tabButtons) {
+      expect(tag).not.toMatch(/\btabindex\s*=/);
+    }
+
+    const history = await readHistory(historyFile);
+    const trendsHtml = await renderReport(screenshotFixture, {
+      title: 'Scripted tabs with trends',
+      history,
+    });
+    const trendsButtons = [
+      ...trendsHtml.matchAll(/<button class="view"[^>]*>/g),
+    ].map((match) => match[0]);
+    expect(trendsButtons).toHaveLength(3);
+    expect(trendsButtons).toContain(
+      '<button class="view" id="view-trends" type="button" role="tab" data-view="trends" aria-selected="false" aria-controls="trends-view">',
+    );
+    for (const tag of trendsButtons) {
       expect(tag).not.toMatch(/\btabindex\s*=/);
     }
   });

@@ -139,6 +139,7 @@ test('initializes roving tabindex on report tabs and keeps Tab inside the active
     await expect(reportTab).toHaveAttribute('tabindex', '-1');
     await expect(analysisView).toBeVisible();
     await expect(reportView).toBeHidden();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
     await page.keyboard.press('Tab');
     await expect(analysisView).toBeFocused();
@@ -188,6 +189,7 @@ test('keeps roving tabindex, selection and focus synchronized across three tabs'
       for (const view of [reportView, analysisView, trendsView]) {
         if (view !== panel) await expect(view).toBeHidden();
       }
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
     };
 
     await reportTab.focus();
@@ -204,6 +206,9 @@ test('keeps roving tabindex, selection and focus synchronized across three tabs'
     await page.keyboard.press('End');
     await expectActive(trendsTab, trendsView);
 
+    await page.evaluate(() => window.scrollTo(0, 200));
+    await page.keyboard.press('End');
+    await expectActive(trendsTab, trendsView);
     await analysisTab.click();
     await expectActive(analysisTab, analysisView);
   } finally {

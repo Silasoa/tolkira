@@ -216,7 +216,7 @@ describe('build parity fixture', () => {
     };
     for (const [file, budget] of Object.entries(fixture.bundles)) {
       const measuredSize = statSync(path.join(repoRoot, file)).size;
-      expect(budget.preChangeBytes, `${file} measured 0.9.0`).toBe(
+      expect(budget.preChangeBytes, `${file} measured baseline`).toBe(
         expectedPreChangeBytes[file],
       );
       expect(budget.preChangeBytes, `${file} current build`).toBe(measuredSize);

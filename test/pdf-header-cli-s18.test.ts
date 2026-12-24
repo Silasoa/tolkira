@@ -32,7 +32,7 @@ const fixture = fileURLToPath(
   new URL('./fixtures/messages/screenshot.ndjson', import.meta.url),
 );
 
-// Default report/summary bytes of the fixture on the pre-S18 tree.
+// Non-static default report/summary bytes of the fixture (report re-pinned on client changes).
 const DEFAULT_REPORT_SHA256 =
   '624fc2aced67a3153a71e2442e5ffa9731c6dfb6a9ce5b51ee7f3a30a4ad99a1';
 const DEFAULT_SUMMARY_SHA256 =
