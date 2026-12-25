@@ -165,7 +165,7 @@ lines.
 
 ## 3. Slice 2 — `src/` internal refactors, seams and moves
 
-- [ ] 3.1 TDD-Red A1: add `test/report/report-facts.test.ts` importing
+- [x] 3.1 TDD-Red A1: add `test/report/report-facts.test.ts` importing
   `../../src/report/facts.js` (missing → Red) and pinning status mapping
   (`unknown` fallback), duration rounding/bounds (undefined, NaN, negative,
   sub-ms rounding), empty counts, `countStatus` totals/buckets, scenario
