@@ -753,8 +753,8 @@ internal module moves), following Red commits `8e45670`, `973d966`, `6c3bf25`,
   remain present.
 - `test/tooling/tooling-config.test.ts` (moved to `test/tooling/`): `new
   URL('..', import.meta.url)` auto-rebased to `new URL('../..',
-  import.meta.url)`; suppression map root paths (9 entries / 10 root-path
-  tokens incl. duplicate `output-chunks`) remapped to their domain paths;
+  import.meta.url)`; suppression map root paths (9 root-path lines: 8 distinct
+  paths incl. duplicate `output-chunks`) remapped to their domain paths;
   `i18n:check` pin changed to `vitest run test/i18n/i18n-catalog.test.ts`
   (also updated `package.json`); smoke probe path changed to
   `test/render/smoke.test.ts` and local `matched` renamed to `hit` on lines
@@ -798,3 +798,58 @@ internal module moves), following Red commits `8e45670`, `973d966`, `6c3bf25`,
   97 vs 105 tarball entries). `test/tooling/package-manifest.test.ts` and
   `test/report/display-uri-hardening-s9.test.ts` pass; zero other failures.
   No new disable comments, no docs/parity edits, no push.
+
+#### Task 4.4 — Slice 3 handover
+
+- Layout/contract suites green after the 4.3 commit:
+  `test/tooling/module-layout.test.ts`, `test/tooling/governance-rules.test.ts`,
+  `test/tooling/size-ratchet.test.ts` — **3 files / 110 tests passed**
+  (`governance-rules.test.ts` 37/37); `npm run hygiene` exits 0 (`ratchet: ok
+  (349 files checked, 18 allowlisted, 51 over soft)`).
+- Allowlist invariants verified programmatically:
+  - `rootEntries.test` = `[]`.
+  - `rootEntries.src` = exact sorted 20 final entries.
+  - `overLimit` = **18** entries (sorted, unique), all `maxLines <=` their
+    initial ceiling: the **14 final non-e2e entries** (2 `src` +
+    `test/tooling/bench-compare.test.ts` 1399, `test/ci/ci.test.ts` 1258,
+    `test/cli/cli-execute.test.ts` 1503,
+    `test/input/featureless-messages-s8.test.ts` 1243,
+    `test/input/parser-properties-s22.test.ts` 2053,
+    `test/input/playwright.test.ts` 2191,
+    `test/report/display-uri-hardening-s9.test.ts` 2069,
+    `test/report/model.test.ts` 1665,
+    `test/summary/summary-details.test.ts` 2177,
+    `test/tooling/scorecard-workflow.test.ts` 1981,
+    `test/tooling/tooling-config.test.ts` 1451,
+    `test/tooling/visual-gallery-s27.test.ts` 1788 — exactly
+    `overlimit-unit-remap.json.expectedFinalAllowlistPaths`) plus the **4 e2e
+    entries** (`baseline-filter.spec.ts` 1401, `incident.spec.ts` 1223,
+    `slowest.spec.ts` 1008, `ui-audit-s26.spec.ts` 1982) which remain until
+    Slice 4 tasks 5.2–5.4 split/remove them. Note for Slice 4: task 4.4 prose
+    says "overLimit exactly the 14 final entries" (the post-e2e-split state);
+    at Slice 3 handover the 4 e2e specs are still tracked over-limit files and
+    deleting their pins now would fail the ratchet, so the handover state is 18
+    entries = the exact final 14 + the 4 e2e entries. Tasks 5.2–5.4 remove the
+    e2e entries as those specs drop under 1000 lines.
+- Fresh `npm run build` + `node research-internal/structure-ratchet-baseline/check-byte-hashes.mjs`:
+  **99/99 checks PASS** (exit 0) — public declaration SHA-256s, built CLI
+  report SHA `b4418979...`/96,428 B, all characterization/chunk-option/golden
+  renders, summary/CI/email/manifest/history artifacts and all four asset
+  constants are unchanged; `src/` has zero diff after build. Bundle sizes:
+  `dist/cli.js` 493,700 B (ceiling 505,807), `dist/index.js` 421,295 B
+  (430,518), compat ESM 18,761 B (19,069), compat CJS 300 B (306) — all PASS.
+- Unit title evidence (from task 4.3 full JSON run, preserved at handover):
+  **209 files / 4,433 collected tests**, **4,365 passed / 4 failed / 64
+  skipped**; sorted full-title multiset **100% identical** to
+  `vitest-titles-pre-slice3.json` (4,433/4,433); baseline `vitest-titles.json`
+  (4,265) has **0 missing/renamed** titles and **+168** added titles, all from
+  the 7 enumerated new files (67 + 37 + 22 + 8 + 15 + 13 + 6). Only failing
+  suites are the stale-parity pins `test/tooling/build-parity.test.ts` (3) and
+  `test/compat/compat-cjs.test.ts` (1); `package-manifest` and
+  `display-uri-hardening-s9` pass; zero other failures.
+- `npm run format:check` and `npm run hygiene` green after the handover edits;
+  `test/fixtures/**` has zero diff (172 tracked fixture files), `parity.json`,
+  `src/`, docs and e2e specs untouched; no new disable comments and no push.
+  Slice 3 local commit series: `e49bcef` (workflow test split), `a5e0ad4`
+  (helper moves + workflow helper split), `526c70a` (unit domain moves with
+  AST codemod), and this handover commit.

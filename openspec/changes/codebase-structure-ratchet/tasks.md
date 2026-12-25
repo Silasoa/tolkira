@@ -471,7 +471,7 @@ lines.
      Run `test/tooling/governance-rules.test.ts`, typecheck, lint, lint:dead,
      format check, assets and hygiene; commit locally with explicit staging
      before 4.4.
-- [ ] 4.4 Slice 3 handover: verify layout tests green, `rootEntries.test`
+- [x] 4.4 Slice 3 handover: verify layout tests green, `rootEntries.test`
   empty, `rootEntries.src` exactly the 20 final entries and `overLimit`
   exactly the 14 final entries (2 src + 12 unit tests) with every `maxLines`
   `<=` its initial ceiling; record unit title-multiset evidence in
