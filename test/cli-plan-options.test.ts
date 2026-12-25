@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { planOptions, type CliOptionsResult } from '../src/cli/plan.js';
+import { planOptions, type CliOptionsResult } from '../src/cli/options.js';
 
 type CliOptions = Extract<CliOptionsResult, { options: unknown }>['options'];
 

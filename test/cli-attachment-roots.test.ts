@@ -29,7 +29,8 @@ vi.mock('../src/pdf.js', () => ({
 import { buildRunManifest, serializeRunManifest } from '../src/artifacts.js';
 import { formatCiOutput } from '../src/ci.js';
 import { runCli, type CliIO } from '../src/cli.js';
-import { planCli, planOptions, type CliPlan } from '../src/cli/plan.js';
+import { planOptions } from '../src/cli/options.js';
+import { planCli, type CliPlan } from '../src/cli/plan.js';
 import { renderEmail } from '../src/email.js';
 import {
   renderReport,

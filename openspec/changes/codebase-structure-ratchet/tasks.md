@@ -218,7 +218,7 @@ lines.
   test/path-identity.test.ts test/parser-properties-s22.test.ts` green; new
   files stay <=600 soft; `npm run typecheck`, `npm run lint`, `npm run
   hygiene`; report/summary hashes unchanged via temporary build.
-- [ ] 3.5 TDD-Red A3: update ONLY `test/cli-plan-options.test.ts` and
+- [x] 3.5 TDD-Red A3: update ONLY `test/cli-plan-options.test.ts` and
   `test/cli-attachment-roots.test.ts` (still at the `test/` root in Slice 2)
   to import `planOptions` / `CliOptionsResult` from
   `../src/cli/options.js` (missing → Red); `test/cli-index-paths.test.ts`
