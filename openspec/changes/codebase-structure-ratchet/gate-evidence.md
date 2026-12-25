@@ -948,3 +948,79 @@ Task 5.2 helper extraction (four flat `*-helpers.ts` modules):
   **5,510 ms**; per file `search` 12 passed, `deeplink` 15 passed,
   `reveal` 7 passed (= pre-split `ui-audit-s26.spec.ts` 34 passed). Raw JSON:
   `slice4-post-53-chromium.json`.
+
+#### Task 5.4 — split baseline-filter, incident and slowest specs
+
+- All test blocks moved verbatim; describe titles, `test.use` modifiers and
+  in-test `test.skip` modifiers preserved:
+  - `baseline-filter.spec.ts` **809** lines / 14 tests (13 filter/UI/URL/
+    keyboard/responsive/print/German tests + `static baseline change filter`
+    describe with its `test.use({ javaScriptEnabled: false })`);
+    `baseline-filter-incident.spec.ts` **415** lines / 7 incident-panel tests
+    reopening `test.describe('baseline change filter')` so full titles stay
+    identical. 14 + 7 = 21 = pre-split baseline-filter Chromium tests.
+    `beforeAll` partition: core builds `mainReport`, `staticReport`,
+    `noBaselineReport`, `rulesReport`, `outlineReport`, `retryReport`,
+    `germanReport`, `multiReport`, `manyReport`; incident builds `mainReport`
+    and `sameBaselineReport`; `baselineFile` is local to each `beforeAll`;
+    each `afterAll` removes exactly its built reports/temp dirs.
+  - `incident.spec.ts` **408** lines / 11 tests (panel render, row link, copy,
+    collapse scoping, static/print, German, dark, wrap, plural, no-evidence);
+    `incident-toggle.spec.ts` **647** lines / 10 tests (toggle keyboard/labels/
+    static+JS, hash/deep links/reload, filters, expand-all, clipboard+lightbox).
+    11 + 10 = 21 = pre-split incident Chromium tests. Both PDF tests keep their
+    `test.skip(browserName !== 'chromium', ...)` modifier verbatim. Fixture
+    partition: core builds `main`, `long`, `longSeven`, `german`,
+    `staticReport`; toggle builds `main`, `german`, `staticReport`, `filtered`,
+    `evidence`; reference scan confirmed `evidence` is used only in toggle.
+  - `slowest.spec.ts` **462** lines / 7 tests (top three/full rows/hostile/
+    German/plural/print/no-flag/empty/skipped); `slowest-filters.spec.ts`
+    **548** lines / 11 tests (shared filters describe, unfiltered baseline
+    print test, change-filter-hidden print test, no-scripting describe with
+    `test.use({ javaScriptEnabled: false })`, feature style). 7 + 11 = 18 =
+    pre-split slowest Chromium tests. Fixture partition: core builds `top`,
+    `full`, `german`, `germanOne`, `germanSingle`, `plain`, `empty`, `skipped`;
+    filters builds `top`, `staticReport`, `baselineReport`,
+    `staticBaselineReport`, `tagged` (+ local `baselineDir` tracked in its
+    cleanup list); baseline reports are built ONLY in the filter file, so the
+    baseline-dependent unfiltered print test (source line 751) moved to the
+    filter file while the plain print test stays in core.
+- Fixture AST/reference checker (`check-split-references.mjs`, TS7 AST,
+  gitignored) PASS for all three pairs; declared fixture vars equal test refs
+  and `afterAll` refs, and no file references a fixture built only in its
+  sibling:
+  - baseline-filter core declared/ref =
+    `germanReport,mainReport,manyReport,multiReport,noBaselineReport,outlineReport,retryReport,rulesReport,staticReport` (14 tests);
+    incident = `mainReport,sameBaselineReport` (7 tests).
+  - incident core = `german,long,longSeven,main,staticReport` (11 tests);
+    toggle = `evidence,filtered,german,main,staticReport` (10 tests).
+  - slowest core = `empty,full,german,germanOne,germanSingle,plain,skipped,top`
+    (7 tests); filters =
+    `baselineReport,staticBaselineReport,staticReport,tagged,top` (11 tests).
+- All six files <= 1000 hard (no `overLimit` entries); removed the remaining
+  e2e allowlist entries (`baseline-filter.spec.ts`, `incident.spec.ts`;
+  `slowest.spec.ts` removed at 5.2) -> `overLimit` = **14** entries (2 src +
+  12 unit), sorted, `rootEntries.src` 20 / `rootEntries.test` `[]` unchanged.
+- Gates: `npm run typecheck`, `npm run lint` (0 warnings), `npm run lint:dead`
+  (knip exit 0, same 2 configuration hints), `npm run format:check` (404
+  files), `npm run hygiene` exit 0 (`ratchet: ok (358 files checked, 14
+  allowlisted, 50 over soft)`; 1253 tracked files) all pass.
+- Collection after split: `npx playwright test --list --reporter=json` ->
+  **870 tests in exactly 43 spec files** (38 - 4 + 9), per-project chromium 290
+  / firefox 290 / webkit 290; sorted `[projectName, describeChain...,
+  testTitle]` multiset **100% identical** to baseline `playwright-titles.json`
+  (zero missing / added / renamed).
+- Real three-engine run of all 9 split files (Chromium, Firefox, WebKit; 6
+  workers; foreground): **282 tests, 278 passed / 4 skipped / 0 failed / 0
+  flaky**, Playwright `stats.duration` 81,300 ms, wall **82,641 ms** (reported
+  1.4m). Per-project vs baseline for the same 94 pre-split tests (from
+  `playwright-results-raw.json`):
+  - chromium: baseline 94 passed / 0 skipped / 0 failed; post-split 94 / 0 / 0
+  - firefox: baseline 92 passed / 2 skipped / 0 failed; post-split 92 / 2 / 0
+  - webkit: baseline 92 passed / 2 skipped / 0 failed; post-split 92 / 2 / 0
+  Post-split per-file pass/skip: baseline-filter 14/0, baseline-filter-incident
+  7/0, incident 10/1 (firefox/webkit) + 11/0 chromium, incident-toggle 9/1
+  (firefox/webkit) + 10/0 chromium, slowest 7/0, slowest-filters 11/0,
+  ui-audit search/deeplink/reveal 12/0, 15/0, 7/0 on all engines. Skips are
+  exactly the two Chromium-only PDF tests per non-Chromium engine. Raw JSON:
+  `slice4-post-54-all-engines.json`.

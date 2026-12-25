@@ -525,7 +525,7 @@ lines.
   report build beyond the documented partition (`deepReport` in deeplink +
   reveal; `baselineReport` in all three), remove the old allowlist entry and
   run `npx playwright test --list --reporter=json` plus `npm run hygiene`.
-- [ ] 5.4 Split `baseline-filter.spec.ts` into `baseline-filter.spec.ts` +
+- [x] 5.4 Split `baseline-filter.spec.ts` into `baseline-filter.spec.ts` +
   `baseline-filter-incident.spec.ts`, `incident.spec.ts` into
   `incident.spec.ts` + `incident-toggle.spec.ts`, and `slowest.spec.ts` into
   `slowest.spec.ts` + `slowest-filters.spec.ts` using the planned fixture

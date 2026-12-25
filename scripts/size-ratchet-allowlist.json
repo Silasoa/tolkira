@@ -42,14 +42,6 @@
       "maxLines": 1503
     },
     {
-      "path": "test/e2e/baseline-filter.spec.ts",
-      "maxLines": 1176
-    },
-    {
-      "path": "test/e2e/incident.spec.ts",
-      "maxLines": 1020
-    },
-    {
       "path": "test/input/featureless-messages-s8.test.ts",
       "maxLines": 1243
     },
