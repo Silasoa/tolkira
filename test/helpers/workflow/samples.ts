@@ -1,0 +1,23 @@
+export const fixtureFile = '.github/workflows/fixture.yml';
+export const compliantWorkflow = [
+  'name: Fixture',
+  '',
+  'on:',
+  '  pull_request:',
+  '',
+  'permissions:',
+  '  contents: read',
+  '',
+  'concurrency:',
+  '  group: fixture-${{ github.ref }}',
+  '  cancel-in-progress: true',
+  '',
+  'jobs:',
+  '  build:',
+  '    runs-on: ubuntu-latest',
+  '    timeout-minutes: 5',
+  '    steps:',
+  '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+  '        with:',
+  '          persist-credentials: false',
+].join('\n');

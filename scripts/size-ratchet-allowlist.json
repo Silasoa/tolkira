@@ -235,8 +235,7 @@
       "tooling-config.test.ts",
       "ui-audit-s26.test.ts",
       "visual-gallery-s27.test.ts",
-      "workflow-config-helpers.ts",
-      "workflow-config.test.ts"
+      "workflow-config-helpers.ts"
     ]
   },
   "overLimit": [
@@ -315,10 +314,6 @@
     {
       "path": "test/workflow-config-helpers.ts",
       "maxLines": 1692
-    },
-    {
-      "path": "test/workflow-config.test.ts",
-      "maxLines": 3601
     }
   ]
 }
