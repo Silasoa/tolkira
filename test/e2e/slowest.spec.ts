@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,14 @@ import {
   writeReport,
   type ReportFile,
 } from './helpers.js';
+import {
+  collapse,
+  pageOverflow,
+  panelSection,
+  report,
+  slowestFeatureStyle,
+  slowestList,
+} from './slowest-helpers.js';
 
 const fixture = legacyFixture('slowest-s14.json');
 const minimalFixture = legacyFixture('minimal.json');
@@ -30,53 +38,6 @@ let baselineDir: string | undefined;
 let empty: ReportFile | undefined;
 let skipped: ReportFile | undefined;
 let tagged: ReportFile | undefined;
-
-function report(file: ReportFile | undefined): ReportFile {
-  if (!file) throw new Error('report was not written');
-  return file;
-}
-
-function slowestList(page: Page, label = 'Slowest scenarios') {
-  return page.locator(`ol[aria-label="${label}"], ul[aria-label="${label}"]`);
-}
-
-function panelSection(page: Page, label = 'Slowest scenarios') {
-  return slowestList(page, label).locator('xpath=ancestor::section[1]');
-}
-
-function pageOverflow(page: Page): Promise<number> {
-  return page.evaluate(
-    () =>
-      document.documentElement.scrollWidth -
-      document.documentElement.clientWidth,
-  );
-}
-
-function collapse(value: string): string {
-  return value.replaceAll(/\s+/g, ' ').trim();
-}
-
-async function slowestFeatureStyle(page: Page) {
-  return slowestList(page)
-    .locator('li a.triageFeature')
-    .first()
-    .evaluate((anchor) => {
-      const spans = anchor.querySelectorAll(':scope > span');
-      const label = spans[1];
-      const feature = spans[2];
-      if (!label || !feature) throw new Error('slowest row spans missing');
-      const labelComputed = getComputedStyle(label);
-      const featureComputed = getComputedStyle(feature);
-      const px = (value: string): number => Number(value.replace(/px$/u, ''));
-      return {
-        labelColor: labelComputed.color,
-        featureColor: featureComputed.color,
-        labelSize: px(labelComputed.fontSize),
-        featureSize: px(featureComputed.fontSize),
-        featureClass: feature.className,
-      };
-    });
-}
 
 test.beforeAll(async () => {
   top = await writeReport(

@@ -480,14 +480,14 @@ lines.
 
 ## 5. Slice 4 — e2e splits and canonical render byte pins (B-084)
 
-- [ ] 5.1 Record e2e pre-split evidence again if not already fresh:
+- [x] 5.1 Record e2e pre-split evidence again if not already fresh:
   `npx playwright test --list --reporter=json` parsed to the sorted multiset
   of `[projectName, describeChain..., testTitle]` (strip `file:line:col`)
   plus per-project totals (870 tests in 38 files), runtime machine/worker
   data, current e2e helper sizes; verify `test/e2e/helpers.ts` is at or below
   600 lines (509) and the target split count is 43 spec files (4 original
   specs → 9 files).
-- [ ] 5.2 Extract shared e2e helper modules
+- [x] 5.2 Extract shared e2e helper modules
   (`test/e2e/ui-audit-s26-helpers.ts`, `baseline-filter-helpers.ts`,
   `incident-helpers.ts`, `slowest-helpers.ts`) with test fixtures/builders
   moved out of the specs, keeping every current spec green on Chromium and

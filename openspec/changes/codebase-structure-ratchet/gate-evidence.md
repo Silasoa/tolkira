@@ -853,3 +853,55 @@ internal module moves), following Red commits `8e45670`, `973d966`, `6c3bf25`,
   Slice 3 local commit series: `e49bcef` (workflow test split), `a5e0ad4`
   (helper moves + workflow helper split), `526c70a` (unit domain moves with
   AST codemod), and this handover commit.
+
+### Slice 4 — tasks 5.1–5.2 (e2e pre-split evidence and shared helpers)
+
+Tasks 5.1–5.2 pre-split verification (clean tree on `main` at `351a947`):
+
+- `npx playwright test --list --reporter=json` with
+  `PLAYWRIGHT_JSON_OUTPUT_FILE=research-internal/structure-ratchet-baseline/pw-list-pre-slice4.json`
+  wrote the JSON file (exit 0): **870 tests in 38 spec files**, per-project
+  chromium 290 / firefox 290 / webkit 290. Extracted with the baseline
+  `extract-playwright-titles.mjs`: sorted `[projectName, describeChain...,
+  testTitle]` multiset **100% identical** to `playwright-titles.json`
+  (870/870, 38 files, zero missing/added/renamed).
+- Pre-split Chromium sanity run:
+  `npx playwright test test/e2e/ui-audit-s26.spec.ts test/e2e/baseline-filter.spec.ts test/e2e/incident.spec.ts test/e2e/slowest.spec.ts --project=chromium`
+  (foreground, 6 workers): **94 passed / 0 skipped / 0 failed**, Playwright
+  reported 9.5s, wall **10,860 ms**; per file: `ui-audit-s26.spec.ts` 34,
+  `baseline-filter.spec.ts` 21, `incident.spec.ts` 21, `slowest.spec.ts` 18.
+  Raw JSON: `slice4-pre-sanity-chromium.json` (gitignored).
+- `test/e2e/helpers.ts` physical lines: **509** (<=600 hard, untouched);
+  target after split 38 - 4 + 9 = **43** spec files.
+
+Task 5.2 helper extraction (four flat `*-helpers.ts` modules):
+
+| Helper | Physical lines | Hard 600 / target 400 |
+| --- | ---: | --- |
+| `test/e2e/ui-audit-s26-helpers.ts` | 371 | <=400 soft |
+| `test/e2e/baseline-filter-helpers.ts` | 271 | <=400 soft |
+| `test/e2e/incident-helpers.ts` | 226 | <=400 soft |
+| `test/e2e/slowest-helpers.ts` | 49 | <=400 soft |
+
+- Extracted shared run builders/constants and DOM/filter/scroll/toggle
+  helpers from the four specs with every test title, hook and assertion body
+  unchanged; post-extraction spec physical lines (after `oxfmt`):
+  `ui-audit-s26.spec.ts` **1639**, `baseline-filter.spec.ts` **1176**,
+  `incident.spec.ts` **1020**, `slowest.spec.ts` **969**.
+- `scripts/size-ratchet-allowlist.json`: `overLimit` lowered to the exact new
+  counts (`ui-audit-s26.spec.ts` 1982 -> **1639**, `baseline-filter.spec.ts`
+  1401 -> **1176**, `incident.spec.ts` 1223 -> **1020**) and the
+  `slowest.spec.ts` entry removed (now 969 <= 1000 hard); 17 entries remain
+  (2 src + 12 unit + 3 e2e), sorted. `test/e2e/helpers.ts` unchanged at 509.
+- Gates after extraction: `npm run typecheck` exit 0, `npm run lint` exit 0
+  (0 warnings), `npm run lint:dead` exit 0 (knip, same 2 configuration hints),
+  `npm run hygiene` exit 0 (`ratchet: ok (349 files checked, 17 allowlisted,
+  51 over soft)` before staging the four new helpers).
+- Post-extraction collection: `npx playwright test --list --reporter=json`
+  still **870 tests in 38 files** (chromium 290, firefox 290, webkit 290),
+  sorted title multiset **100% identical** to baseline `playwright-titles.json`.
+- Post-extraction Chromium run of the four specs: **94 passed / 0 skipped /
+  0 failed**, Playwright reported 9.2s, wall **10,493 ms**; per file identical
+  to pre-split (34 / 21 / 21 / 18). Raw JSON:
+  `slice4-post-52-chromium.json`. No `src/`, `test/fixtures/**`, `parity.json`,
+  `test/tooling/*` ratchet/governance/tooling files or disable comments changed.
