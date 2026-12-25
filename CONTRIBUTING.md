@@ -43,8 +43,8 @@ emits all declarations in one `tsc -p tsconfig.build.json` pass; `esbuild` stays
 a development dependency for the style/search asset generators,
 `scripts/bench-ansi.mjs` and test harnesses.
 `test/fixtures/build/parity.json` is the committed build baseline checked by
-`test/build-parity.test.ts`; `npm run parity:update` regenerates it from the
-current `dist/` build. Run it only for an intentional re-baseline (the next
+`test/tooling/build-parity.test.ts`; `npm run parity:update` regenerates it
+from the current `dist/` build. Run it only for an intentional re-baseline (the next
 release/version bump or an approved build-contract change, with lead approval),
 update the parity test's pinned expectations (baseline commit label, version
 literal and any changed hashes) and record the new baseline and reason in the
@@ -60,10 +60,13 @@ and `attw`); it is a required CI check and runs before a release, not inside
 the fast local gate. The required root files include `THIRD-PARTY-NOTICES.md`,
 which carries the bundled component's MIT notice and must travel with the
 tarball. `npm run hygiene` checks tracked generated/local files,
-absolute local paths in docs and commit trailers; CI runs the same check on the
-committed tree. actionlint runs in the CI `workflows` job with shellcheck on
-`PATH`; if a local actionlint has no shellcheck, install it, because the CI
-job is the authoritative proof. `npm run bench:ansi`
+absolute local paths in docs, commit trailers and the size ratchet (unit tests
+under `test/<domain>/` mirroring `src/`, helpers in `test/helpers/`, e2e specs
+in `test/e2e/` with local `*-helpers.ts`, frozen `test/fixtures/` and per-file
+soft/hard line budgets; see `AGENTS.md` `Code health and test layout`); CI runs
+the same check on the committed tree. actionlint runs in the CI `workflows` job
+with shellcheck on `PATH`; if a local actionlint has no shellcheck, install it,
+because the CI job is the authoritative proof. `npm run bench:ansi`
 measures `stripAnsi` on fixed message corpora and fails on the 500 ms production
 budget. For report-shell, client or CSS inspection, the local visual-history
 workflow (`npm run build && npm run visual:gallery -- --tag <change>`, optional
@@ -96,16 +99,18 @@ stale disabled default-setup #3/#6, **twelve new golden-fixture alert numbers**
 after S24–S26 byte changes (not covered by the earlier 12-alert dismissal
 approval and not dismissed), and high-severity #87
 (`js/incomplete-multi-character-sanitization`) on test helper
-`test/pdf-header-s18.test.ts:94`. Ten separate Scorecard alerts are open
+`test/pdf/pdf-header-s18.test.ts:94`. Ten separate Scorecard alerts are open
 (#37–#43, #45–#47; FuzzingID #44 is now `state: fixed` after S22 `fast-check`
 tests). Full current inventory and dispositions: `SECURITY.md`,
 `docs/BACKLOG.md` (B-073) and `openspec/changes/ci-gate-agent-model/s20-evidence.md`
 (S23 dispositions remain in `s23-evidence.md`).
-`test/workflow-config.test.ts` scans every YAML workflow for 40-hex action pins
-with version comments, checkout `persist-credentials: false`, least-privilege
-permissions and approved secret/token scopes; release job boundaries are
-pinned in `test/release-workflow.test.ts` and the Scorecard contract in
-`test/scorecard-workflow.test.ts`. Default setup and advanced
+The six `test/tooling/workflow-config*.test.ts` files (using the shared
+`test/helpers/workflow/*.ts` modules) scan every YAML workflow for 40-hex
+action pins with version comments, checkout `persist-credentials: false`,
+least-privilege permissions and approved secret/token scopes; release job
+boundaries are pinned in `test/tooling/release-workflow.test.ts` and the
+Scorecard contract in `test/tooling/scorecard-workflow.test.ts`. Default setup
+and advanced
 configuration cannot coexist; if default setup is ever re-enabled, a
 repository owner must disable it in **Settings > Security and quality >
 Advanced Security > CodeQL analysis** (**Switch to advanced** then **Disable

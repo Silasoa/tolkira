@@ -2,9 +2,9 @@
 
 2026-12-20. "Tested" means a real producer output is checked in under
 `test/fixtures/legacy/` or `test/fixtures/behave/` and parsed and rendered by the fixture tests
-(`test/legacy.test.ts`, `test/legacy-version.test.ts`, `test/legacy-jvm.test.ts`,
-`test/legacy-ruby.test.ts`, `test/behave-producers.test.ts` and
-`test/messages-producers.test.ts`). The cucumber-js, cucumber-jvm and
+(`test/input/legacy.test.ts`, `test/input/legacy-version.test.ts`, `test/input/legacy-jvm.test.ts`,
+`test/input/legacy-ruby.test.ts`, `test/input/behave-producers.test.ts` and
+`test/input/messages-producers.test.ts`). The cucumber-js, cucumber-jvm and
 cucumber-ruby fixtures are two-scenario features: one passes and one fails with
 a producer-specific error (the cucumber-js fixtures use `Error: boom`). The
 Behave producer fixture is a three-scenario real run described below.

@@ -1,6 +1,6 @@
 // Verbatim MIT notice of the one component bundled into the report client.
 // The installed license and THIRD-PARTY-NOTICES.md are kept in step by
-// test/third-party-notice.test.ts.
+// test/render/third-party-notice.test.ts.
 export const THIRD_PARTY_NOTICE =
   [
     'Third-party notice: @cucumber/tag-expressions 11.2.0 (MIT)',

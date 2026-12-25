@@ -2,9 +2,9 @@
 // Re-baselines test/fixtures/build/parity.json from the current `dist/` build.
 // Run only with lead approval for an intentional baseline change (next
 // release/version bump or an approved build-contract change); update the pinned
-// expectations in test/build-parity.test.ts and the change gate record in the
-// same commit. If the parity contract is replaced, retire the fixture and its
-// tests together.
+// expectations in test/tooling/build-parity.test.ts and the change gate record
+// in the same commit. If the parity contract is replaced, retire the fixture
+// and its tests together.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {

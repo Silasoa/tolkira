@@ -46,7 +46,7 @@ table with inline styles. It stays opt-in; without the flag the one-file report
 default is unchanged.
 
 An opt-in run manifest (`--manifest <file>`) is the run's trail:
-`src/artifacts.ts` copies the summary status, counts and attachments, adds the
+`src/report/artifacts.ts` copies the summary status, counts and attachments, adds the
 skipped-attachment count and the artifacts written before it, and lists the first
 10 failed rows. The CLI writes it last, after report, PDF, email, history,
 `--ci-out` and `--index`, through the same atomic `0600` writer; it stays opt-in
@@ -60,7 +60,7 @@ write order and a planned manifest link; it is written atomically with mode
 as a `--baseline`/`--details` surface, and rejects cross-volume links and path
 collisions at plan time before any read or write.
 
-`--capabilities` is the discoverability door: `src/capabilities.ts` prints one
+`--capabilities` is the discoverability door: `src/cli/capabilities.ts` prints one
 schema-1 JSON document with the installed version, Node range, accepted inputs,
 outputs, summary schema, locales, limits, defaults and exit codes. Limits and
 schema values come from the modules that enforce them, so the document cannot
@@ -135,6 +135,21 @@ and is covered by real producer fixtures.
   feature names, HTML grouping and baseline identity follow the chosen mode; a
   baseline needs the same grouping mode, otherwise re-baseline.
 
+### `src/input/playwright`
+
+- Entry `src/input/playwright.ts` (265 lines) exports `parsePlaywrightJson` and
+  the option/result types and normalises one Playwright JSON reporter file
+  into Cucumber Messages; retries stay separate attempts and the latest attempt
+  is rendered. The adapter is split one-way into five internal modules under
+  `src/input/playwright/`: `types.ts` (171 lines) holds option/result and plan
+  types, `validate.ts` (347) holds object guards and validators, `paths.ts`
+  (367) holds the linear root pattern and URI/status/timestamp helpers,
+  `attachments.ts` (359) resolves path attachments through `isContained` from
+  `src/path-identity.ts`, and `plan.ts` (457) walks suites, errors and retry
+  evidence into the ordered plan. The entry imports all five; no internal
+  module imports the entry, and every file stays within the 600-line soft
+  budget.
+
 ### `src/attachment`
 
 - Shared leaf module used by the input layer, the report model, the summary and
@@ -177,6 +192,20 @@ and is covered by real producer fixtures.
   the `status.*` label keys, the display order and the severity ranking. Every
   other module derives its status sets, pair lists and orders from it; only
   `src/input/legacy.ts` adds its three legacy-only input statuses on top.
+- `src/report/types.ts` owns the 14 report view-model interfaces
+  (`ReportModel`, `ReportFeature`, `ReportScenario`, `ReportStep`,
+  `ReportAttachment`, `ReportHook`, `ReportRunHook`, `ReportOutline`,
+  `ReportBackground`, `ReportRule`, `ReportEarlierAttempt`, `ReportCounts`,
+  `ReportCi` and `ReportEnvironment`); `src/report/facts.ts` owns the shared
+  facts used by `model.ts`, `summary.ts`, `report/index-run.ts` and the
+  renderers (`StatusCounts`, `statusOf`, `durationMs`, `finiteDuration`,
+  `emptyStatusCounts`, `countStatus`, `scenarioStatus` and
+  `outlineCoordinate`). `src/report/result-message.ts` owns the shared
+  step-result error-message selection and
+  `src/report/attempt-diagnostics.ts` owns the WeakMap/WeakSet Playwright
+  skip-attachment and retry-evidence marks. `src/report/model.ts` keeps
+  `buildReportModel` (752 lines) and `src/summary.ts` builds the summary (588
+  lines) on the same facts and re-exports `StatusCounts`.
 - Builds a `ReportModel` from Messages: features, scenarios, steps, statuses,
   durations, tags, descriptions, doc strings, data tables, errors and
   attachments. Messages pickles without a feature document get the shared
@@ -766,7 +795,7 @@ and is covered by real producer fixtures.
   stays intact, no temp remains and later outputs are skipped; `--pdf` and
   string APIs receive joined identical HTML bytes.
 
-### `src/capabilities`
+### `src/cli/capabilities`
 
 - Owns the schema-1 capabilities document that `--capabilities` prints: name,
   version, Node range, accepted input kinds in detection order, outputs (report,
@@ -777,7 +806,7 @@ and is covered by real producer fixtures.
   lists are proven against the detector and the `CiFormat` union. The document
   is deterministic, has no timestamp or local path and stays under 4,096 bytes.
 
-### `src/artifacts`
+### `src/report/artifacts`
 
 - Owns the schema-1 run manifest: the summary status, counts and attachments,
   the skipped-attachment count, the artifacts written before it (including
@@ -939,17 +968,23 @@ The CLI is a thin entry over one planning step and one execution step:
 
 ```text
 src/cli.ts                  entry: USAGE, DEFAULT_IO, CliIO re-export, runCli, main guard
+  ├── src/cli/capabilities.ts  capabilitiesJson (+ warnings.ts)
   ├── src/cli/plan.ts       planCli + CliPlan
+  │     ├── src/cli/options.ts  CliOptions, planOptions, fail/fromError -> ../render/i18n.js
   │     ├── src/cli/args.ts     parseArgs + scalar parsers
   │     ├── src/cli/paths.ts    collision checks + manifest expressibility
   │     └── src/cli/logo.ts     logo handle/bounded read/type/content -> data URI
   └── src/cli/execute.ts    executePlan + CliIO + writers + stdout
-        └── src/cli/plan.ts (type import only)
+        ├── src/cli/plan.ts (type import only)
+        ├── src/cli/warnings.ts  warning thresholds and copy
+        └── src/report/artifacts.ts  manifest builder and artifact ledger
 ```
 
-- Dependency direction: `cli.ts -> {plan, execute}`, `plan -> {args, paths,
-  logo}`, `execute -> plan` (type only). `plan` and `execute` are peers and never
-  import each other's implementation.
+- Dependency direction: `cli.ts -> {plan, execute, capabilities}`,
+  `plan -> {options, args, paths, logo}`, `options -> {args, render/i18n}`,
+  `execute -> {plan (type only), args, warnings, report/artifacts}`; `args` and
+  `capabilities` read `warnings` constants, and `cli/warnings.ts` is a leaf.
+  `plan` and `execute` are peers and never import each other's implementation.
 - `planCli` turns argv and the process cwd into a validated `CliPlan` or a
   structured usage failure. It never writes, prints, mutates argv or uses the
   network. It reads filesystem metadata and the logo because the usage contract
@@ -1160,43 +1195,80 @@ Test names, metadata, file names and attachments are untrusted input.
 
 ## Testing
 
+- Test layout and size ratchet: unit tests live under `test/<domain>/` mirroring
+  `src/` (`attachment`, `baseline`, `ci`, `cli`, `compat`, `docs`, `email`,
+  `history`, `i18n`, `input`, `pdf`, `render`, `report`, `summary`, `tooling`);
+  non-e2e helpers live in `test/helpers/` (with workflow scanner helpers split
+  under `test/helpers/workflow/`), Playwright specs are flat in `test/e2e/`
+  (43 spec files, 870 runs across chromium, firefox and webkit) with e2e-local
+  `test/e2e/helpers.ts` and `*-helpers.ts` modules, and `test/fixtures/` stays
+  frozen. No unit test or helper sits at the `test/` root. The size ratchet in
+  `npm run hygiene` applies first-match soft/hard limits:
+
+  | Class | Soft | Hard |
+  | --- | ---: | ---: |
+  | source (`src/**/*.ts`, `.cts`) | 600 | 900 |
+  | unit `*.test.ts` | 800 | 1200 |
+  | e2e `test/e2e/**/*.spec.ts` | 600 | 1000 |
+  | helpers (`test/helpers/`, e2e helpers, stray specs) | 400 | 600 |
+
+  Soft limits are advisory; hard limits fail hygiene (a file exactly at its
+  hard limit passes). `rootEntries.src` pins the 20 allowed `src/` root
+  basenames, `rootEntries.test` is empty, and generated
+  `src/render/client-bundle.ts`, `src/i18n/catalogs.ts`,
+  `src/render/styles.ts`, `src/i18n/locales/*.json`, `test/fixtures/**` and
+  `package-lock.json` are exempt. `overLimit` pins the 14 tracked files still
+  above their hard limit (`src/display-path.ts`, `src/input/legacy.ts` and 12
+  unit tests) with `maxLines` ceilings that may only be lowered or removed.
 - Unit tests: Vitest. Attachment byte counting, cap boundaries, the allowlist,
   fallback names, kinds and text presentation are pinned in
-  `test/attachment.test.ts` and `test/sanitize.test.ts`; the model/summary
-  cross-check keeps both consumers equal. `test/history.test.ts` pins the
-  sidecar schema, validation, dedupe, retention and atomic write;
-  `test/history-window.test.ts` and `test/cli-history-window.test.ts` pin the
-  configurable window, schema 1/2 choice, 1 MiB prune and the CLI errors;
-  `test/cli-history.test.ts` and `test/render-trends.test.ts` cover the
-  `--history` flow and the Trends view; `test/e2e/trends.spec.ts` covers the
-  two-run browser flow at 320, 390, 1440 and 200 % text zoom.
-  `test/baseline-reader.test.ts`, `test/baseline-matcher.test.ts`,
-  `test/baseline-summary.test.ts`, `test/baseline-lists.test.ts`,
-  `test/ci-baseline.test.ts`, `test/ci-baseline-lists.test.ts`,
-  `test/cli-baseline.test.ts`, `test/render-baseline.test.ts`,
-  `test/render-baseline-lists.test.ts`, `test/render-baseline-filter.test.ts`
-  and `test/e2e/baseline.spec.ts`/`test/e2e/baseline-filter.spec.ts` pin the
+  `test/attachment/attachment.test.ts` and `test/input/sanitize.test.ts`; the
+  model/summary cross-check keeps both consumers equal.
+  `test/history/history.test.ts` pins the sidecar schema, validation, dedupe,
+  retention and atomic write; `test/history/history-window.test.ts` and
+  `test/cli/cli-history-window.test.ts` pin the configurable window, schema
+  1/2 choice, 1 MiB prune and the CLI errors; `test/cli/cli-history.test.ts`
+  and `test/render/render-trends.test.ts` cover the `--history` flow and the
+  Trends view; `test/e2e/trends.spec.ts` covers the two-run browser flow at
+  320, 390, 1440 and 200 % text zoom.
+  `test/baseline/baseline-reader.test.ts`,
+  `test/baseline/baseline-matcher.test.ts`,
+  `test/baseline/baseline-summary.test.ts`,
+  `test/baseline/baseline-lists.test.ts`, `test/ci/ci-baseline.test.ts`,
+  `test/ci/ci-baseline-lists.test.ts`, `test/cli/cli-baseline.test.ts`,
+  `test/render/render-baseline.test.ts`,
+  `test/render/render-baseline-lists.test.ts`,
+  `test/render/render-baseline-filter.test.ts` and
+  `test/e2e/baseline.spec.ts`/`test/e2e/baseline-filter.spec.ts` pin the
   untrusted reader, two-pass identity, classification and reconciliation, JSON
   block and named lists, Markdown CI line and inert lists, panel/badges,
-  conditional assets, change filter and the two-run browser flows. `test/email.test.ts`,
-  `test/cli-email.test.ts`, `test/email-catalog.test.ts` and
-  `test/e2e/email.spec.ts` pin the email template, metrics, escaping, locale,
-  size, CLI composition and 600/320 px rendering. `test/pdf.test.ts` and
-  `test/pdf-header-s18.test.ts` mock `playwright-core` and pin the print
+  conditional assets, change filter and the two-run browser flows.
+  `test/email/email.test.ts`, `test/cli/cli-email.test.ts`,
+  `test/email/email-catalog.test.ts` and `test/e2e/email.spec.ts` pin the
+  email template, metrics, escaping, locale, size, CLI composition and
+  600/320 px rendering. `test/pdf/pdf.test.ts` and
+  `test/pdf/pdf-header-s18.test.ts` mock `playwright-core` and pin the print
   options, header/footer templates, title escaping/sanitization/cap,
   validation, deadline, eager lazy images, HTTP(S) abort, cwd fallback,
   fonts/images, browser close and install errors without launching a browser;
-  `test/cli-pdf.test.ts` and `test/pdf-header-cli-s18.test.ts` pin `--pdf`/
-  `--pdf-format`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`, order,
-  paths, atomic binary write, option forwarding and failure; the
+  `test/cli/cli-pdf.test.ts` and `test/cli/pdf-header-cli-s18.test.ts` pin
+  `--pdf`/`--pdf-format`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`,
+  order, paths, atomic binary write, option forwarding and failure; the
   Chromium-only `test/e2e/pdf.spec.ts` asserts the real `%PDF`, page count, A4
-  MediaBox, 12 mm
-  inset, German text and embedded screenshots, plus the opt-in Letter MediaBox,
-  header/page-number footer and API/CLI parity.
-- `test/path-identity.test.ts` pins the file-identity leaf directly: symlink,
-  junction, case, dot-dot, alias-leaf, out-link and missing-tail rows on Windows
-  and Linux, plus a structural pin that each of the four declarations exists
-  only in `src/path-identity.ts`.
+  MediaBox, 12 mm inset, German text and embedded screenshots, plus the
+  opt-in Letter MediaBox, header/page-number footer and API/CLI parity.
+- `test/input/path-identity.test.ts` pins the file-identity leaf directly:
+  symlink, junction, case, dot-dot, alias-leaf, out-link and missing-tail rows
+  on Windows and Linux, plus a structural pin that each of the four
+  declarations exists only in `src/path-identity.ts`.
+- `test/render/render-characterization.test.ts` holds the canonical
+  full-document byte table: 9 fixture rows titled `Characterization`, the 10
+  option-row hashes titled `Chunk parity`, the outline summary-minus-example
+  pin and the default two-run Trends pin; `test/helpers/asset-pins.ts` shares
+  the `CLIENT_SCRIPT_SHA256` and `REPORT_CSS_SHA256` pins, while
+  `test/render/render-golden.test.ts` and
+  `test/render/render-incident-html.test.ts` keep targeted golden, artifact
+  and summary pins.
 - Fixtures: cucumber-js legacy JSON, Behave 1.3.3 real runs (statuses, doc
   strings, tables and inline images), cucumber-jvm and cucumber-ruby real runs,
   and a hand-built Messages stream with passing/failing scenarios and
@@ -1218,7 +1290,7 @@ Test names, metadata, file names and attachments are untrusted input.
   (`scripts/build-i18n.mjs` is pure Node; `scripts/build-styles.mjs` and
   `scripts/build-search.mjs` use esbuild), bundles the four JavaScript entry
   points with tsdown 0.23.11 (`dist/index.js`, `dist/cli.js`, the ESM
-  compatibility shim and the CJS compatibility wrapper) and emits all 74
+  compatibility shim and the CJS compatibility wrapper) and emits all 82
   declarations in one `tsc -p tsconfig.build.json` pass. `esbuild` remains a
   development dependency for the style/search asset generators,
   `scripts/bench-ansi.mjs` and test harnesses; runtime dependencies and the
@@ -1227,8 +1299,8 @@ Test names, metadata, file names and attachments are untrusted input.
   and pedantic as warning, type-aware rules through the pinned
   `oxlint-tsgolint`, and `--max-warnings=0`. Global exceptions are named in
   `.oxlintrc.json`; a per-line suppression carries its rule and a reason and is
-  pinned by `test/tooling-config.test.ts`, so a silent weakening fails the
-  suite.
+  pinned by `test/tooling/tooling-config.test.ts`, so a silent weakening fails
+  the suite.
 - Oxfmt 0.80.0 for formatting, landed in isolated formatting-only commits;
   `format:check` ignores generated sources, the report CSS, fixtures, goldens,
   Markdown and `openspec/`.
@@ -1281,12 +1353,14 @@ Test names, metadata, file names and attachments are untrusted input.
   alert #87 on `test/pdf-header-s18.test.ts:94`) plus 10 open Scorecard alerts
   (#37–#43/#45–#47; FuzzingID #44 `state: fixed` after S22 fast-check tests).
   Full current inventory: `SECURITY.md` and `docs/BACKLOG.md` (B-073).
-  `test/workflow-config.test.ts` with `test/workflow-config-helpers.ts` scans
+  `test/tooling/workflow-config.test.ts` and its five sibling
+  `test/tooling/workflow-config-*.test.ts` files (the workflow contract scanner
+  split into six bounded files, importing `test/helpers/workflow/*.ts`) scan
   every workflow for pins, checkout credentials, permissions and approved
   secret/token scopes; release job boundaries live in
-  `test/release-workflow.test.ts` and the Scorecard contract in
-  `test/scorecard-workflow.test.ts` (folded out in S20 per the S11 trigger); the
-  CI `workflows` job runs actionlint 1.7.12 and zizmor 1.33.1.
+  `test/tooling/release-workflow.test.ts` and the Scorecard contract in
+  `test/tooling/scorecard-workflow.test.ts` (folded out in S20 per the S11
+  trigger); the CI `workflows` job runs actionlint 1.7.12 and zizmor 1.33.1.
 - OpenSSF Scorecard: `.github/workflows/scorecard.yml` runs on push to `main`
   and `workflow_dispatch` only (upstream-experimental for publishing; dispatch
   on `main`, enforced by the default-branch job guard) with no weekly cron

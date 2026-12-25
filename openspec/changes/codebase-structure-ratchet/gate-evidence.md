@@ -1232,3 +1232,114 @@ Task 5.2 helper extraction (four flat `*-helpers.ts` modules):
     `97-entry` title) = 4,265 + 170 - 1 = **4,434**. Vs
     `vitest-titles-pre-slice3.json` (4,433): only that 1 rename + 1 B-084
     addition, net +1.
+
+#### Task 6.3 — documentation, backlog and stale comment updates
+
+- `docs/ARCHITECTURE.md`:
+  - Moved module paths and headings updated: `src/report/artifacts.ts`
+    (overview and `### src/report/artifacts` section), `src/cli/capabilities.ts`
+    (overview and `### src/cli/capabilities` section).
+  - Added `### src/input/playwright` subsection: 265-line entry preserving
+    `parsePlaywrightJson` and option/result types plus the one-way five-module
+    internal seam (`types.ts` 171, `validate.ts` 347, `paths.ts` 367,
+    `attachments.ts` 359 using `isContained` from `src/path-identity.ts`,
+    `plan.ts` 457; all `<= 600` soft).
+  - Added `### src/report` facts/types bullets: 14 interfaces in
+    `src/report/types.ts`; shared `src/report/facts.ts`
+    (`StatusCounts`, `statusOf`, `durationMs`, `finiteDuration`,
+    `emptyStatusCounts`, `countStatus`, `scenarioStatus`,
+    `outlineCoordinate`) used by `model.ts`, `summary.ts`,
+    `report/index-run.ts` and renderers; `result-message.ts` and
+    `attempt-diagnostics.ts` ownership notes; `buildReportModel` in
+    `model.ts` 752 lines and `summary.ts` 588 lines re-exporting
+    `StatusCounts`.
+  - CLI module tree and dependency-direction bullet now show
+    `src/cli/capabilities.ts`, `src/cli/options.ts` (`CliOptions`,
+    `planOptions`, `fail`/`fromError`, imports `../render/i18n.js`),
+    `src/cli/warnings.ts` and `src/cli/execute.ts` importing
+    `src/report/artifacts.ts`; verified against current `src/cli/` imports.
+  - `## Testing` now opens with the final test layout (15 domain folders;
+    `test/helpers/` + `test/helpers/workflow/`; flat `test/e2e/` 43 spec
+    files / 870 runs across 3 projects; `test/e2e/helpers.ts` and
+    `*-helpers.ts`; frozen `test/fixtures/`; no root tests/helpers) and the
+    size-ratchet table (source 600/900, unit 800/1200, e2e 600/1000, helper
+    400/600; soft advisory, hard fails, exact hard passes; root allowlists
+    20 src / 0 test; 14 `overLimit` pins with removable/lowerable-only
+    `maxLines` ceilings; exemption list) and the canonical characterization
+    note (9 `Characterization` rows + 10 `Chunk parity` option rows +
+    summary-minus-example + two-run Trends; shared
+    `test/helpers/asset-pins.ts`; targeted golden/incident pins).
+  - Updated the `all 74 declarations` line to `all 82 declarations`.
+  - Rewrote 29 moved test/helper paths via `test-domain-map.json` (all
+    Testing-section and tooling-config references now point to
+    `test/<domain>/...` and `test/tooling/...`); workflow scanner paragraph
+    now names the six `test/tooling/workflow-config*.test.ts` files, the
+    `test/helpers/workflow/*.ts` modules, `test/tooling/release-workflow.test.ts`
+    and `test/tooling/scorecard-workflow.test.ts`.
+  - Historical dated alert snapshots intentionally left as written:
+    `docs/ARCHITECTURE.md:1336` (`test/baseline-s4-helpers.ts:52`, S23
+    2026-12-22 snapshot) and `docs/ARCHITECTURE.md:1353`
+    (`test/pdf-header-s18.test.ts:94`, 2026-12-23 S20-B re-check snapshot).
+- `CONTRIBUTING.md`:
+  - `test/build-parity.test.ts` -> `test/tooling/build-parity.test.ts`;
+    `test/pdf-header-s18.test.ts:94` -> `test/pdf/pdf-header-s18.test.ts:94`
+    (line 94 still the templateText strip loop); six
+    `test/tooling/workflow-config*.test.ts` files + `test/helpers/workflow/*.ts`
+    named; `test/tooling/release-workflow.test.ts` and
+    `test/tooling/scorecard-workflow.test.ts` updated; added a concise
+    test-layout and size-ratchet sentence in the `npm run hygiene` guidance
+    linking `AGENTS.md` `Code health and test layout`. Dependency currency
+    section preserved intact. Historical S23 snapshot line
+    `test/baseline-s4-helpers.ts:52` (now `CONTRIBUTING.md:87`) intentionally
+    left as dated history.
+- `docs/BACKLOG.md`:
+  - Removed rows B-051, B-079, B-081, B-082 and B-084 from `## Open work`.
+  - Added 5 resolved bullets at the top of `## Resolved` (2026-12-25 in #44
+    `codebase-structure-ratchet`) with no archive-bound `openspec/changes/...`
+    paths.
+  - Added the structure-ratchet allowlist follow-up bullet at the top of
+    `## Decisions (do not re-open without a trigger)`: 14 remaining
+    `overLimit` pins (`src/display-path.ts` 1118, `src/input/legacy.ts` 1062
+    and 12 unit tests), non-growing `maxLines` ceilings, lower/remove only,
+    `display-path.ts` split deferred. Historical dated blocks untouched.
+- Packed docs (grepped for moved `src/` and root `test/` paths; updated genuine
+  current internal-path references only):
+  - `DESIGN.md`: `src/cli/capabilities.ts`, `src/report/artifacts.ts`.
+  - `SECURITY.md`: alert-inventory paths `test/helpers/baseline-s4-helpers.ts`
+    and `test/pdf/pdf-header-s18.test.ts`.
+  - `docs/CUCUMBER-COMPATIBILITY.md`: 6 producer test paths (including the
+    runnable `npx vitest run` example) mapped to `test/input/`.
+  - `docs/I18N.md`: `test/render/render-print.test.ts`.
+  - `docs/JUNIT-XML.md`: `test/input/junit-producers.test.ts`,
+    `test/input/junit.test.ts`.
+  - Tarball contents change because packed docs changed; list/count unchanged
+    (105 entries) and 6.4 re-measures packed bytes/SHA-256.
+- `AGENTS.md`: unchanged (no stale moved paths).
+- Stale comments updated (comment-only):
+  - `src/render/third-party-notice.ts:3` `test/third-party-notice.test.ts` ->
+    `test/render/third-party-notice.test.ts`.
+  - `scripts/update-build-parity.mjs:5` `test/build-parity.test.ts` ->
+    `test/tooling/build-parity.test.ts`.
+- Post-comment rebuild verification: `npm run build` exit 0;
+  `check-byte-hashes.mjs` **PASS (99 checks)**; `verify-parity.mjs` **PASS**
+  (all 82 declaration hashes, dist/tarball inventory, public hashes and
+  report sha unchanged).
+- Stale-path scan: `check-docs-paths.mjs` reports **0** moved-path hits in
+  packed docs, `AGENTS.md`, `CONTRIBUTING.md` and `docs/ARCHITECTURE.md` under
+  exact backtick paths; broader grep finds only the 3 intentional dated
+  historical lines above plus untouched `docs/research/**`. No absolute home
+  paths in any edited doc.
+- Verification:
+  - `npx openspec validate codebase-structure-ratchet --strict`:
+    `Change 'codebase-structure-ratchet' is valid` (exit 0).
+  - Targeted run (test/docs, governance-rules, size-ratchet, tooling-config,
+    build-parity, package-manifest, release-housekeeping, report-surfaces,
+    scorecard-workflow, visual-gallery-s27, incident-collapse-s25):
+    **25 files / 358 passed / 1 skipped** (359 collected).
+  - `npm run typecheck`, `npm run lint`, `npm run lint:dead`,
+    `npm run format:check` (405 files) and `npm run hygiene` all exit 0.
+  - Full `npx vitest run --reporter=json
+    --outputFile=research-internal/structure-ratchet-baseline/vitest-post-63.json`:
+    **209 files, 4,434 collected = 4,370 passed / 0 failed / 64 skipped**
+    (exit 0); title multiset identical to post-6.2 (`compare`: 4,434/4,434),
+    baseline math 4,265 + 170 added - 1 removed = 4,434.

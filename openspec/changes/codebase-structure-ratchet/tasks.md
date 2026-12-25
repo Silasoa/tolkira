@@ -616,7 +616,7 @@ lines.
   assertion patterns (`toHaveLength(81|97|78|74)`, `toBe(74|81|97|78)`,
   `78-entry`, `97-entry`, `^d94aa702`) — no broad count grep. Run those four
   suites green.
-- [ ] 6.3 Update documentation and comments: `docs/ARCHITECTURE.md` module tree
+- [x] 6.3 Update documentation and comments: `docs/ARCHITECTURE.md` module tree
   (facts/types, Playwright split modules, CLI options, moved internal
   modules), test layout and size table, moved test paths and canonical
   characterization note; `docs/BACKLOG.md` current closure notes for B-051,

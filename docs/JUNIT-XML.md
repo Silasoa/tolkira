@@ -41,7 +41,7 @@ trusted.
 
 ## Verified producer shapes
 
-`test/junit-producers.test.ts` covers fixtures modelled on common producers.
+`test/input/junit-producers.test.ts` covers fixtures modelled on common producers.
 They are synthetic but real-shaped, and each records its provenance in a
 comment plus `test/fixtures/junit/PROVENANCE.md`:
 
@@ -106,7 +106,7 @@ report is written, and the same text inside CDATA stays data.
   unrecognised element and malformed XML still fail, and a directory whose
   JUnit documents are all zero-test fails with `No supported report files
   found.` The `empty JUnit documents in a directory` block in
-  `test/junit.test.ts` pins these cases.
+  `test/input/junit.test.ts` pins these cases.
 - Grouping follows `<testsuite>` except for a nested-class shape: at least two
   distinct non-empty testcase `classname` values and either a classname with `$`
   or one classname as a dotted outer prefix of another. Such a suite becomes one

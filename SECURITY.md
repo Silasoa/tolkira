@@ -170,7 +170,7 @@ CodeQL alert state at the 2026-12-22 S23 snapshot (GitHub API then: 2 open CodeQ
 
 - **Remaining open (#3/#6).** #3 (`js/bad-tag-filter`, warning, security
   severity high, `src/render/chunks.ts:32`, S21 fix) and #6 (same rule,
-  `test/baseline-s4-helpers.ts:52`, S23 fix) are fixed in the current
+  `test/helpers/baseline-s4-helpers.ts:52`, S23 fix) are fixed in the current
   advanced-run analysis; their overall alert state remains open only because
   the stale disabled default-setup dynamic instance from `d712cdc` is still
   open. Neither was dismissed; no settings or `paths-ignore` change was made.
@@ -204,7 +204,7 @@ earlier S20-B snapshot of 25 open = 15 CodeQL + 10 Scorecard).
 - **CodeQL (0 open).** High-severity alert **#87**
   (`js/incomplete-multi-character-sanitization`) is **`state: fixed`**
   (`fixed_at` `2026-12-23T20:56:02Z`): test commit `b51099a` replaced the
-  `templateText` tag-strip regex in `test/pdf-header-s18.test.ts` with an exact
+  `templateText` tag-strip regex in `test/pdf/pdf-header-s18.test.ts` with an exact
   linear `<`..`>` scan and CodeQL run `51435711274` succeeded on `0164f68` —
   **fixed in code, not dismissed** via API. After explicit user approval on
   2026-12-23, the 12 regenerated golden-fixture alert numbers (#88–#91, #93,
@@ -213,7 +213,7 @@ earlier S20-B snapshot of 25 open = 15 CodeQL + 10 Scorecard).
   line-shifted instances of the static embedded client script; related
   numbers #92/#95 were already `state=fixed`) were dismissed with reason
   `used in tests` and an explanatory comment, and stale disabled-default-setup
-  alerts #3 (`src/render/chunks.ts`) and #6 (`test/baseline-s4-helpers.ts`) were
+  alerts #3 (`src/render/chunks.ts`) and #6 (`test/helpers/baseline-s4-helpers.ts`) were
   dismissed with reason `false positive` and an explicit comment (`Fixed in
   advanced CodeQL analysis; stale instance from disabled default setup`).
   Every dismissal was read back individually (`state: dismissed`, expected

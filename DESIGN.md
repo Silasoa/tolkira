@@ -172,9 +172,9 @@ describe the viewport, not the font.
 `triage.ts`, `matrix.ts`, `tags.ts` and `ci.ts`; below them `scenarios.ts`,
 `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on three further
 layers, in that order. A module imports only from a lower layer.
-`src/capabilities.ts` owns the schema-1 capabilities document and
-`src/artifacts.ts` owns the run manifest builder and artifact ledger; both are
-CLI-side and do not join the renderer layer order.
+`src/cli/capabilities.ts` owns the schema-1 capabilities document and
+`src/report/artifacts.ts` owns the run manifest builder and artifact ledger;
+both are CLI-side and do not join the renderer layer order.
 
 ### Localisation
 
