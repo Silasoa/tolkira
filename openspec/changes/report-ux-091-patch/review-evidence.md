@@ -267,3 +267,40 @@ Scope: full 0.9.1 release-candidate diff through `d6f83d3` (change
   the maintainer-approved disposition of the 12 golden-fixture CodeQL quality
   alerts (#103-#114 on `refs/heads/main` at push time; separate from the 10
   documented expected Scorecard open alerts in `SECURITY.md`).
+
+## Release completion and live verification (2026-12-25)
+
+- **Approval and immutable tag:** explicit maintainer 0.9.1 release approval
+  on 2026-12-25 via lead.digest card `release-approval-091` ("0.9.1 jetzt
+  veröffentlichen"); annotated tag `v0.9.1` (tag object
+  `363339cb70879d3ea441e950e45fcad5d97ad2a2`) stays immutable on commit
+  `1a6cf42b43571177410eca768452011ec0060b1f`.
+- **Pre-tag CI on `1a6cf42`:** run `51682462681` attempt 2 all 9 jobs
+  `success` (including executed green `e2e-macos`); CodeQL `success` with 0
+  open CodeQL alerts (golden-fixture #103-#114 dismissed as `used in tests`
+  with comment after maintainer approval on card `codeql-golden-091`; 10
+  expected open Scorecard alerts documented in `SECURITY.md`; 0
+  secret-scanning and 0 open Dependabot alerts). Pre-tag 5-row packed host
+  matrix on `68ba4bd`: summary JSON, CI/index Markdown and static HTML
+  byte-identical in all 9 cases; default HTML identical after normalizing
+  client script/CSP hash/size footer (Docker/Maven not re-run, disclosed).
+- **Release workflow run `51687681017`** (`release.yml` on tag push): attempt
+  1 `gate-macos` capacity-cancelled (steps=0); attempt 2 `gate-linux`,
+  `gate-macos`, `package` (185 signatures verified, publint clean, 97
+  entries), `attest` and `publish` all `success`. `npm stage publish
+  --provenance --access public` staged `tolkira@0.9.1` (stage ID
+  `0246291e-5b39-4a7d-bba3-55c11aef4604`, Sigstore npm log index
+  `4580456696`, `latest`); maintainer approved with 2FA (`npm-2fa-091`).
+- **Live verification (PASS):** npm registry `0.9.1` (`latest`, `dist.shasum`
+  `065af1d5c9e62e3d1606a8e11821fb9166b30d0d`); registry tarball **418,347 B**,
+  SHA-256 `122f01960d28a924bc11a1a6a1d5101414e315c24c0abae5b1f75fae33983e5c`,
+  byte-identical to the CI tarball, 97 files, 0 `.map`. CI SBOM 15,018 B,
+  SHA-256 `679efdd7e493973ea7c9cfd70cb3b2017a6f49e7a7cbd737cd425b77b63f34ca`
+  (16 production, 0 dev components). GitHub Release `v0.9.1` (ID `496753247`,
+  `https://github.com/Silasoa/tolkira/releases/tag/v0.9.1`) was created as a
+  draft with all 5 assets SHA-verified before publish; read-back confirmed
+  `isDraft: false`, `isPrerelease: false`, `isImmutable: true`, latest, and
+  target commit `1a6cf42`. Online and offline `gh attestation verify` PASS
+  for both tarball and SBOM on freshly downloaded published assets (1
+  attestation per asset per mode). Tracking issue #41 was closed on
+  2026-12-25 after this evidence commit.

@@ -711,6 +711,40 @@ asks or a locale needs them:
   ratchet and combined structure release in the next planned slice after
   archiving `ci-gate-agent-model` (see `## Post-0.9.0 governance and
   structure decisions (2026-12-23)` below).
+- **0.9.1 release and issue #41 closeout (2026-12-25, issue #41):**
+  Tolkira 0.9.1 was released on 2026-12-25 (`npm view tolkira version` =
+  `0.9.1`, `dist-tags latest` = `0.9.1`) and **#41** was closed. Annotated tag
+  `v0.9.1` (tag object `363339cb70879d3ea441e950e45fcad5d97ad2a2`) stays on
+  commit `1a6cf42b43571177410eca768452011ec0060b1f`; explicit maintainer
+  approval was recorded on 2026-12-25 (`release-approval-091`). Pre-tag CI run
+  `51682462681` attempt 2 had all 9 jobs `success` (including executed green
+  `e2e-macos`); CodeQL `success` with 0 open CodeQL alerts (golden-fixture
+  #103-#114 dismissed as `used in tests` with comment; 10 expected open
+  Scorecard alerts in `SECURITY.md`; 0 secret-scanning, 0 Dependabot open
+  alerts). Release workflow run `51687681017` attempt 2 completed
+  `gate-linux`, `gate-macos`, `package`, `attest` and `publish` all `success`
+  (stage ID `0246291e-5b39-4a7d-bba3-55c11aef4604`, Sigstore npm log index
+  `4580456696`, maintainer 2FA approval `npm-2fa-091`). Published tarball
+  418,347 B, SHA-256
+  `122f01960d28a924bc11a1a6a1d5101414e315c24c0abae5b1f75fae33983e5c`,
+  byte-identical to the CI tarball, 97 files, 0 `.map`; SBOM 15,018 B (16
+  production, 0 dev components). GitHub Release `v0.9.1` (ID `496753247`)
+  was created as a draft, all 5 assets attached and SHA-verified before
+  publish, then published with **`isImmutable: true`** and `/releases/latest`
+  -> `v0.9.1`; online and offline `gh attestation verify` PASSed for tarball
+  and SBOM. Pre-tag full 5-row packed host matrix (`68ba4bd`; Docker/Maven not
+  re-run, pinned host inputs reused): summary JSON, CI/index Markdown and
+  static HTML byte-identical across all 9 cases, default HTML identical after
+  normalizing client script/CSP hash/size footer.
+- **Post-0.9.1 sequenced follow-ups (2026-12-25):** **#44** (combined `src/`
+  and `test/` structure + size ratchet + under-the-hood cleanup) is the next
+  approved direction, spec not yet approved; **#42** (filter/print/unit label
+  polish, `accepted`), **#43** (incident panel density/overload, `accepted`)
+  and **#45** (Alpine/slim container smoke, `accepted`) follow in sequence.
+- **Marketing state after 0.9.1 (2026-12-25):** TheJambo PR
+  `TheJambo/awesome-testing#630` opened by the coordinator after 0.9.1 went
+  live; `atinfo` #650 left open untouched; Cucumber docs PR body and SQA
+  answer left to the maintainer personally per AI-posting rules.
 
 - **B-056 Large-report performance (5,000/10,000 scenarios)** — resolved on 2026-12-19 in `2026-12-18-large-report-performance` (spec d43658e, Red eee6e6d, implementation 1aac2c9 + 2661b41, fixer c40431e + d529363 + b25ae0b, gate handover 05b9b0b; archived; performance spec synced). Adopted a buffered chunk renderer (`src/render/chunks.ts`, no true streaming; one new internal module, `dist/render/chunks.d.ts` 580 B, pack 100 entries) + `writeAtomicChunks` (UTF-8 Buffer short-write loop, explicit failure flag, temp `wx` 0600, close before cleanup, previous output intact, render errors untouched vs fs errors wrapped) and a single-pass UTF-8 size accounting; all hashes in `test/render-characterization.test.ts` and both goldens, public declarations and all output surfaces stay byte-identical; bundles +0.568 % / +1.082 % / +0.144 % under the B-088 2 % stop; no new dependency. Binding targets met byte-identically on the 2026-12-18 reference host: 5,000 Messages 213.0 MiB RSS / 571.9 ms generation / 1,546.5 ms load; 10,000 Messages 312.3 / 943.1 / 4,461.9; legacy 5,000 217.6 / 552.7 / 1,538.6 and 10,000 310.1 / 921.8 / 4,468.9. The stop rule fired once (first prototype 10,000 Messages 345.4 MiB > 336) – profiled, chunk flatten fixed before adoption, no partial writer shipped, no target/test weakened. Baseline provenance: targets derived from the protocol baseline `d7e3f11` (22:17Z); post run evaluated against the fixed-harness re-capture `eee6e6d` (23:29Z); both recorded. Process: PIR/DXR FAIL then PASS; two blind review rounds with SCR, CR, DAR, STR, SEC and the mandatory PCA – all PASS (PCA reset the counter); CI run 50420188333 on b25ae0b green incl. e2e and e2e-macos; six Red-test corrections were test-defect fixes, documented in red-run.md; harness fast tests added (`test/bench-compare.test.ts`, 20 tests, `scripts/bench-compare-contract.mjs`). Residuals: browser load is a no-regression ceiling only (a real improvement needs a separate report-byte decision); lower RSS needs an approved input/model-lifetime change; DROP-IN host rows not re-run (byte-identity exception recorded; next release reruns all five).
 

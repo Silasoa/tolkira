@@ -52,8 +52,8 @@ report HTML are byte-identical to 0.9.0.
   runtime dependencies are not grouped) with no version `ignore` rules;
   `npm audit` reports 0 vulnerabilities and 0 open Dependabot alerts.
   The local packed tarball measured 418,338 B (1,477,850 B unpacked, 97
-  entries; +0.42% over the 416,596 B 0.9.0 baseline); the exact release CI
-  artifact size is verified at release time.
+  entries; +0.42% over the 416,596 B 0.9.0 baseline); the verified published
+  release tarball is 418,347 B with 97 entries and 0 `.map` files.
 
 ## [0.9.0] - 2026-12-24
 

@@ -268,3 +268,66 @@ labels are covered by the e2e fixture gate.
   test/featureless-messages-docs-s8.test.ts` (12/12) and `npm run hygiene`
   pass before the local evidence commit. No tag, release, push, npm publish,
   issue close or version change was performed.
+
+## Release completion and live verification (2026-12-25)
+
+- **Maintainer approval and immutable tag:** explicit 0.9.1 release approval
+  was granted by the maintainer on 2026-12-25 via lead.digest card
+  `release-approval-091` ("0.9.1 jetzt veröffentlichen"). Annotated tag
+  `v0.9.1` (tag object `363339cb70879d3ea441e950e45fcad5d97ad2a2`) points to
+  commit `1a6cf42b43571177410eca768452011ec0060b1f` and stays immutable there.
+- **Pre-tag CI on `1a6cf42`:** run `51682462681` attempt 2 had all 9 jobs
+  `success`, including executed green `e2e-macos` (steps verified). CodeQL was
+  `success` with **0 open CodeQL alerts** (the 12 golden-fixture quality alerts
+  #103-#114 were dismissed as `used in tests` with comment after maintainer
+  approval on card `codeql-golden-091`; the 10 expected open Scorecard alerts
+  are documented in `SECURITY.md`; 0 secret-scanning and 0 open Dependabot
+  alerts).
+- **Pre-tag host matrix (`docs/DROP-IN-VALIDATION.md` 0.9.1 pre-tag block,
+  commit `68ba4bd`):** full 5-row packed host matrix compared the packed
+  candidate against the published `tolkira@0.9.0` control across 9 cases;
+  summary JSON, CI Markdown, index Markdown and static HTML were
+  byte-identical in all 9; default HTML was identical after normalizing only
+  the client script, the CSP hash and the size footer. Docker and Maven were
+  not re-run (disclosed; pinned host inputs reused).
+- **Release workflow run `51687681017`** (`release.yml`, triggered by the push
+  of tag `v0.9.1`): attempt 1 `gate-linux` `success`, `gate-macos`
+  capacity-cancelled (steps=0); attempt 2 (`rerun --failed`) `gate-linux`
+  `success`, `gate-macos` `success` (executed), `package` `success` (185
+  package signatures verified via `npm audit signatures`, publint clean, 97
+  tarball entries), `attest` `success` (Sigstore provenance bundles generated
+  for tarball and SBOM) and `publish` `success` (staged `tolkira@0.9.1` via
+  `npm stage publish --provenance --access public`, tag `latest`, Sigstore
+  transparency log `https://search.sigstore.dev/?logIndex=4580456696`, npm
+  stage ID `0246291e-5b39-4a7d-bba3-55c11aef4604`). The maintainer approved
+  the staged package with 2FA (`npm stage approve`, confirmed on card
+  `npm-2fa-091`).
+- **Post-approval live verification (PASS):**
+  - npm registry: `npm view tolkira version` = `0.9.1`, `dist-tags`
+    `{"latest": "0.9.1"}`, `dist.shasum`
+    `065af1d5c9e62e3d1606a8e11821fb9166b30d0d`. The registry tarball
+    downloaded via `npm pack tolkira@0.9.1` is **418,347 B**, **byte-identical**
+    to the CI `package` tarball `tolkira-0.9.1.tgz` (**418,347 B**, SHA-256
+    `122f01960d28a924bc11a1a6a1d5101414e315c24c0abae5b1f75fae33983e5c`,
+    **97 files**, **0 `.map`**).
+  - CI SBOM `tolkira-sbom.cdx.json`: **15,018 B**, SHA-256
+    `679efdd7e493973ea7c9cfd70cb3b2017a6f49e7a7cbd737cd425b77b63f34ca`,
+    CycloneDX with 16 production components and 0 dev components.
+  - GitHub Release `v0.9.1` (`https://github.com/Silasoa/tolkira/releases/tag/v0.9.1`,
+    release ID `496753247`, targeting commit `1a6cf42`): created manually as a
+    **draft** with all **5 assets** attached (`tolkira-0.9.1.tgz` 418,347 B,
+    `tolkira-0.9.1.sha256` 84 B, `tolkira-sbom.cdx.json` 15,018 B,
+    `tolkira-0.9.1.tgz.sigstore.json` 10,584 B,
+    `tolkira-sbom.cdx.json.sigstore.json` 10,545 B) and byte-SHA-verified
+    against local CI downloads before publishing; then published. Read-back
+    via `gh release view --json isDraft,isPrerelease,isImmutable,targetCommitish`:
+    `isDraft: false`, `isPrerelease: false`, `isImmutable: true`,
+    `targetCommitish: "1a6cf42b43571177410eca768452011ec0060b1f"`, and
+    `/releases/latest` returns `v0.9.1`. Short user-facing notes body (~190
+    words, 4 highlights, no-breaking note, CHANGELOG link).
+  - Attestation verification re-run on freshly downloaded published GitHub
+    Release assets: **PASS online** (`gh attestation verify`) and **PASS
+    offline** (`--bundle <.sigstore.json>`) for both `tolkira-0.9.1.tgz` and
+    `tolkira-sbom.cdx.json` (1 attestation per asset per mode). The downloaded
+    GitHub Release tarball SHA-256 matches the published npm tarball
+    (`122f0196…e5c`).
