@@ -48,7 +48,7 @@ lines.
 
 ## 1. Governance, linkage, review and baseline evidence
 
-- [ ] 1.1 Confirm planning state before code: repository on `main` with clean
+- [x] 1.1 Confirm planning state before code: repository on `main` with clean
   tree; the code baseline is `848e458` while `HEAD` may be `ee86dfb` (the
   proposal commit) or later docs/approval commits — verify
   `git merge-base --is-ancestor 848e458 HEAD` and that
@@ -63,7 +63,7 @@ lines.
   exclusivity) ONLY after the maintainer spec approval in task 1.2 is
   recorded and pushed. Verify with `git status`, `gh issue view 44 --repo
   Silasoa/tolkira --json title,labels,state`.
-- [ ] 1.2 Run PIR and DXR blind reviews over this proposal, spec deltas and
+- [x] 1.2 Run PIR and DXR blind reviews over this proposal, spec deltas and
   design; record findings, resolutions, reviewer verdicts and the explicit
   maintainer spec approval in
   `openspec/changes/codebase-structure-ratchet/pir-dxr-evidence.md`. Approval

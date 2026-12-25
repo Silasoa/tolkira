@@ -66,5 +66,40 @@ stay byte-identical.
   `currentLines <= maxLines` rules, strict validation 0 warnings).
 
 **PIR/DXR status before maintainer spec approval: BOTH PASS on `e78d656`.**
-Maintainer spec approval status: pending (to be recorded below before task 1.2
-is marked complete and before any TDD-Red or code change).
+
+## Maintainer spec approval and DROP-IN decision (2026-12-25, task 1.2)
+
+Task 1.1 pre-implementation checks (verified by coordinator on 2026-12-25):
+- Branch `main`, clean working tree; `git merge-base --is-ancestor 848e458 HEAD`
+  exited 0 and `git diff --exit-code 848e458..HEAD -- src/ test/ package.json
+  package-lock.json scripts/` was empty (HEAD `197d626`, docs-only commits).
+- Annotated tag `v0.9.1` peels via `git rev-list -n 1 v0.9.1` to
+  `1a6cf42b43571177410eca768452011ec0060b1f` (untouched).
+- GitHub issue #44 exists (OPEN, labels `accepted`, `priority:p2`, `area:test`);
+  label change from `accepted` to `ready-for-agent` is done by coordinator only
+  after pushing this approval record, before any implementation worker starts.
+
+Explicit maintainer decisions via OpenChamber decision cards on 2026-12-25:
+- Card `spec-approval-44` ("Spec-Freigabe #44"): picked
+  **"Spec #44 freigeben (Empfohlen)"**.
+- Card `dropin-mode-44` ("DROP-IN Host-Prüfung für #44"): picked
+  **"5 Host-Datenbestände prüfen (Empfohlen)"** — the maintainer explicitly
+  chose running the five packed host corpora (task 6.4) and did **not**
+  approve the written byte-identity exception.
+
+This explicit spec approval covers:
+- the zero-behavior scope (public declarations, report HTML, summary JSON,
+  CI/email/history, static HTML and `CLIENT_SCRIPT` byte-identical);
+- the invariant-based declaration/tarball parity re-pin in task 6.2 (no forced
+  absolute future counts; guarded by unchanged public hashes and report hash);
+- the `workflow-config.test.ts` and `workflow-config-helpers.ts` splits and the
+  four e2e spec splits preserving the full test title multisets;
+- the allowlist contract (upper-bound root sets with advisory stale entries,
+  strict `overLimit` `maxLines` ceiling pins that never grow);
+- the DROP-IN choice: run the five pinned packed host rows (Seed-Test,
+  `@cucumber/cucumber@13.3.0`, `debs-obrien/playwright-movies-app`, PetClinic,
+  `cucumber-jvm-examples`) against the pre-change baseline build, with no
+  byte-identity exception.
+
+Maintainer spec approval status: **APPROVED (2026-12-25)**.
+DROP-IN mode: **five packed host rows required (no exception)**.
