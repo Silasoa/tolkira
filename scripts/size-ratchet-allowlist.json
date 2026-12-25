@@ -50,10 +50,6 @@
       "maxLines": 1020
     },
     {
-      "path": "test/e2e/ui-audit-s26.spec.ts",
-      "maxLines": 1639
-    },
-    {
       "path": "test/input/featureless-messages-s8.test.ts",
       "maxLines": 1243
     },

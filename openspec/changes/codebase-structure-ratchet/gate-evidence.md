@@ -905,3 +905,46 @@ Task 5.2 helper extraction (four flat `*-helpers.ts` modules):
   to pre-split (34 / 21 / 21 / 18). Raw JSON:
   `slice4-post-52-chromium.json`. No `src/`, `test/fixtures/**`, `parity.json`,
   `test/tooling/*` ratchet/governance/tooling files or disable comments changed.
+
+#### Task 5.3 — split `ui-audit-s26.spec.ts` into search, deeplink and reveal
+
+- Before split: target files absent; post-5.2 collection was 870 tests / 38
+  files identical to baseline; `ui-audit-s26.spec.ts` had 34 Chromium tests
+  (all passing).
+- Split by test identity (the file had no `test.describe`/modifier wrappers;
+  all tests were top-level `test(...)`), moving blocks verbatim:
+  - `ui-audit-s26-search.spec.ts` **483** lines / 12 tests (6 search/URL-state
+    + 6 cleanup/static; `beforeAll` builds `whitespace`, `whitespaceStatic`,
+    `germanWhitespace`, `tagReport`, `capReport`, `baselineReport`).
+  - `ui-audit-s26-deeplink.spec.ts` **873** lines / 15 tests (`beforeAll`
+    builds `tagReport`, `deepReport`, `baselineReport`).
+  - `ui-audit-s26-deeplink-reveal.spec.ts` **432** lines / 7 tests
+    (`beforeAll` builds `deepReport`, `baselineReport`; tests at source lines
+    1459/1504/1676 keep their inline report builds untouched).
+  - Total 12 + 15 + 7 = **34** tests, same full-title multiset; old
+    `ui-audit-s26.spec.ts` removed with `git rm`.
+- Fixture reference checker (`check-split-references.mjs`, TS7 AST, gitignored)
+  PASS for all three files: declared fixture vars equal test references and
+  `afterAll` cleanup refs, and every `beforeAll`-assigned fixture is referenced
+  by at least one test; no split file references an unbuilt fixture in the
+  group union:
+  - search: declared = testRefs = afterAllRefs =
+    `baselineReport,capReport,germanWhitespace,tagReport,whitespace,whitespaceStatic`
+  - deeplink: `baselineReport,deepReport,tagReport`
+  - reveal: `baselineReport,deepReport`
+- All three files <= 1000 hard (no `overLimit` entries); removed the
+  `test/e2e/ui-audit-s26.spec.ts` allowlist entry -> `overLimit` = **16**
+  entries (2 src + 12 unit + 2 e2e), allowlist unchanged elsewhere.
+- Gates: `npm run typecheck`, `npm run lint` (0 warnings), `npm run lint:dead`
+  (knip exit 0, same 2 configuration hints), `npm run format:check` (401 files),
+  `npm run hygiene` exit 0 (`ratchet: ok (355 files checked, 16 allowlisted, 51
+  over soft)`) all pass.
+- Collection after split: `npx playwright test --list --reporter=json` ->
+  **870 tests in 40 files** (38 - 1 + 3), chromium 290 / firefox 290 / webkit
+  290; sorted `[projectName, describeChain..., testTitle]` multiset **100%
+  identical** to baseline `playwright-titles.json`.
+- Chromium runtime run of the three split files (6 workers, foreground):
+  **34 passed / 0 skipped / 0 failed**, Playwright reported 4.2s, wall
+  **5,510 ms**; per file `search` 12 passed, `deeplink` 15 passed,
+  `reveal` 7 passed (= pre-split `ui-audit-s26.spec.ts` 34 passed). Raw JSON:
+  `slice4-post-53-chromium.json`.

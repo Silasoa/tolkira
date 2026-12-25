@@ -501,7 +501,7 @@ lines.
   the same step, run `oxfmt` + the mandatory format-pin rule, and run `npm
   run hygiene`. Verify the four specs still collect the same title multiset
   and `test/e2e/helpers.ts` did not grow (<=509 target, hard 600).
-- [ ] 5.3 Split e2e contract: verify the collected title multiset/count
+- [x] 5.3 Split e2e contract: verify the collected title multiset/count
   checks before the split and confirm the target filenames are not yet
   present; then split `test/e2e/ui-audit-s26.spec.ts` into
   `ui-audit-s26-search.spec.ts`, `ui-audit-s26-deeplink.spec.ts` and
