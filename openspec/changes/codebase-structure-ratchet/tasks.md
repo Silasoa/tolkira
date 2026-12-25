@@ -173,7 +173,7 @@ lines.
   a structural assertion that `src/report/types.ts` exists and
   `src/report/model.ts` uses the shared facts/types without re-export
   pass-through. Verify Red failure.
-- [ ] 3.2 Implementer A1: create `src/report/facts.ts` and
+- [x] 3.2 Implementer A1: create `src/report/facts.ts` and
   `src/report/types.ts` (importing `SkippedAttachment` from
   `'../attempt-diagnostics.js'` during Slice 2 — task 3.10 re-relativizes it
   to `'./attempt-diagnostics.js'` after moving the module); re-export

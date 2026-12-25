@@ -1,5 +1,5 @@
 import { MAX_TEXT_ATTACHMENT_BYTES } from '../attachment.js';
-import type { ReportAttachment } from '../report/model.js';
+import type { ReportAttachment } from '../report/types.js';
 import { renderAnsiLog } from './ansi.js';
 import { escapeHtml } from './escape.js';
 import { safeHttpUrl } from './format.js';

@@ -1,4 +1,4 @@
-import type { ReportModel } from '../report/model.js';
+import type { ReportModel } from '../report/types.js';
 import { compareText } from '../text.js';
 import { escapeHtml } from './escape.js';
 import type { Translator } from './i18n.js';

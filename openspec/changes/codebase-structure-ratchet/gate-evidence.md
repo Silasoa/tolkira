@@ -335,3 +335,57 @@ measured physical counts and match `INITIAL_OVER_LIMIT_CEILINGS`.
 Post-gate tree: only the expected Slice 1 source/doc/test/evidence files
 changed; `dist/` and `coverage/` remain gitignored; no untracked build noise.
 No Red test assertion was edited, skipped or weakened.
+
+### Slice 2 — internal refactors, seams and moves (tasks 3.1–3.11)
+
+#### Task 3.2 — Implementer A1
+
+- New shared modules: `src/report/facts.ts` (74 physical lines) exports
+  `StatusCounts`, `statusOf`, `durationMs`, `finiteDuration`,
+  `emptyStatusCounts`, `countStatus`, `scenarioStatus`, `outlineCoordinate`;
+  `src/report/types.ts` (186 physical lines) exports all 14 report interfaces
+  and imports `StatusCounts`, `ReportStatus`, `AttachmentKind`,
+  `AttachmentTextFormat`, `BaselineChange` and `SkippedAttachment` (still
+  `'../attempt-diagnostics.js'` until task 3.10). `types.ts` has no
+  `./model.js` import or pass-through.
+- `src/report/model.ts` is now 756 physical lines (below the 900 hard limit)
+  and was removed from the `overLimit` allowlist in the same commit before
+  `npm run hygiene` (now 21 entries). `src/summary.ts` is 588 physical lines
+  (under 600 soft), uses the shared facts and re-exports `StatusCounts`;
+  `dist/index.d.ts` bytes are unchanged. `outlineCoordinate` replaces the four
+  inline `examplesIndex + 1` labels in `index-run.ts`, `format.ts`,
+  `incident.ts`, `scenarios.ts`; no file was added under `src/render/`.
+- All `report/model.js` type importers (12 render modules + 7 test/helper
+  files) now import `report/types.js`. No test assertion was edited; the 7
+  test/helper files only changed type-import specifiers.
+- Targeted suite (9 files: `report/report-facts`, `report-status`, `model`,
+  `model-summary-cross-check`, `render-characterization`, `render-golden`,
+  `render-incident-html`, `summary`, `summary-details`): 9 files passed, 328
+  tests passed.
+- Full vitest after build (200 files): 198 passed, 2 failed; 4315 passed / 4
+  failed / 64 skipped (4383). The only failed files are the expected
+  stale-parity suites: `test/build-parity.test.ts` (3 assertions: cli bundle
+  pin 495890 vs 494830, 81-file dist set vs 83 with the new
+  `dist/report/facts.d.ts` and `dist/report/types.d.ts`, and declaration hash
+  mismatch e.g. `dist/render/attachments.d.ts`) and `test/compat-cjs.test.ts`
+  (1 assertion: 97 tarball entries vs 99). `test/package-manifest.test.ts` and
+  `test/display-uri-hardening-s9.test.ts` still pass because they assert the
+  stale fixture values and will need updating when `parity.json` is repinned
+  in Slice 5. Zero non-parity tests failed.
+- Gates: `npm run typecheck`, `npm run lint`, `npm run lint:dead` (knip exit 0,
+  same 2 pre-existing configuration hints), `npm run format:check`, `npm run
+  hygiene` (`ratchet: ok (327 files checked, 21 allowlisted, 51 over soft)`)
+  all pass.
+- Temporary local build + reusable
+  `research-internal/structure-ratchet-baseline/check-byte-hashes.mjs`:
+  99/99 checks PASS — 3 public declaration hashes (`1a222efa...`,
+  `cfc76693...`, `eaf9f492...`), built CLI report (`96428` B, `b4418979...`),
+  9 characterization hashes, summary-minus-example, trends, 10 chunk-option
+  hashes, 2 golden files, summary/CI/email/manifest/history artifacts and all 4
+  asset constants (`CLIENT_SCRIPT` 17,492 B `68d10a20...`) unchanged.
+- Bundle sizes after build: `dist/cli.js` 494,830 B (ceiling 505,807),
+  `dist/index.js` 421,017 B (ceiling 430,518),
+  `dist/compat/cucumber-html-reporter.js` 18,696 B (ceiling 19,069), `.cjs`
+  300 B (ceiling 306); all within the +2% ceilings.
+- `test/report/report-facts.test.ts` Red file untouched; no new
+  `eslint-disable`/`oxlint-disable` comments anywhere.

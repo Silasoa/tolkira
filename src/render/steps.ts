@@ -3,7 +3,7 @@ import type {
   ReportModel,
   ReportRunHook,
   ReportStep,
-} from '../report/model.js';
+} from '../report/types.js';
 import { renderAttachment } from './attachments.js';
 import { escapeHtml } from './escape.js';
 import {

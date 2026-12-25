@@ -13,22 +13,22 @@ import type {
   TestCaseStarted,
 } from '@cucumber/messages';
 
-import {
-  MAX_RETRY_EVIDENCE_BYTES,
-  attachmentMetadata,
-  type AttachmentKind,
-  type AttachmentTextFormat,
-} from '../attachment.js';
-import type { BaselineChange } from '../baseline.js';
+import { MAX_RETRY_EVIDENCE_BYTES, attachmentMetadata } from '../attachment.js';
 import {
   isRetryEvidence,
   skippedAttachmentEntriesOf,
   skippedAttachmentsOf,
-  type SkippedAttachment,
 } from '../attempt-diagnostics.js';
 import { stepResultMessage } from '../result-message.js';
 import { stripAnsi, stripBidiControls } from '../text.js';
 import { positiveInteger } from '../validation.js';
+import {
+  countStatus,
+  durationMs,
+  emptyStatusCounts,
+  finiteDuration,
+  statusOf,
+} from './facts.js';
 import {
   definitionSourceOf,
   earlierExecutedStarts,
@@ -51,215 +51,22 @@ import {
   type RunStepDefinition,
   type SanitizedCiFields,
 } from './index-run.js';
-import {
-  type ReportStatus,
-  isReportStatus,
-  worstExecutedStatus,
-} from './status.js';
-
-export interface ReportAttachment {
-  fileName: string;
-  mediaType: string;
-  kind: AttachmentKind;
-  /** Internal text presentation; never written to HTML or the summary. */
-  textFormat: AttachmentTextFormat;
-  dataUri?: string;
-  text?: string;
-  bytes: number;
-}
-
-export interface ReportStep {
-  id: string;
-  order: number;
-  keyword: string;
-  text: string;
-  status: ReportStatus;
-  durationMs: number;
-  message?: string;
-  docString?: string;
-  dataTable?: string[][];
-  suggestions?: Array<{ language?: string; code: string }>;
-  definitions?: Array<{ pattern: string; source?: string }>;
-  parameters?: Array<{ start: number; value: string; type: string }>;
-  attachments: ReportAttachment[];
-}
-
-export interface ReportHook {
-  id: string;
-  order: number;
-  type: string;
-  name?: string;
-  status: ReportStatus;
-  durationMs: number;
-  message?: string;
-  attachments: ReportAttachment[];
-}
-
-export interface ReportRunHook {
-  id: string;
-  type: string;
-  name?: string;
-  status: ReportStatus;
-  durationMs: number;
-  message?: string;
-  attachments: ReportAttachment[];
-}
-
-export interface ReportOutline {
-  id: string;
-  keyword: string;
-  name: string;
-  description: string;
-  tags: string[];
-  examplesId: string;
-  examplesKeyword: string;
-  examplesName: string;
-  examplesDescription: string;
-  examplesTags: string[];
-  examplesIndex: number;
-  exampleIndex: number;
-}
-
-export interface ReportBackground {
-  id: string;
-  keyword: string;
-  name: string;
-  description: string;
-}
-
-export interface ReportRule {
-  id: string;
-  keyword: string;
-  name: string;
-  description: string;
-  tags: string[];
-  backgrounds: ReportBackground[];
-}
-
-interface ReportEarlierAttempt {
-  /** Display number from the executed earlier starts, oldest first. */
-  attempt: number;
-  status: ReportStatus;
-  durationMs: number;
-  message?: string;
-  attachments: ReportAttachment[];
-}
-
-export interface ReportScenario {
-  id: string;
-  name: string;
-  keyword: string;
-  description: string;
-  uri: string;
-  /** Pickle location line; render metadata only, never in the summary. */
-  line?: number;
-  featureName: string;
-  ruleName?: string;
-  rule?: ReportRule;
-  status: ReportStatus;
-  /** True when the selected test case reported at least one raw result. */
-  executed: boolean;
-  /** Baseline classification joined by pickle id; absent without a baseline. */
-  change?: BaselineChange;
-  durationMs: number;
-  attempt: number;
-  startedAt?: string;
-  /** Scenario tags from the AST; examples-block tags for outline rows. */
-  ownTags: string[];
-  /** Inherited pickle tags, kept for filtering and search. */
-  tags: string[];
-  outline?: ReportOutline;
-  steps: ReportStep[];
-  hooks: ReportHook[];
-  attachments: ReportAttachment[];
-  extraAttachments: ReportAttachment[];
-  /** Path attachments skipped on this scenario's final attempt. */
-  skippedAttachments?: number;
-  /** Up to three sanitized names and reasons for those skips. */
-  skippedAttachmentEntries?: SkippedAttachment[];
-  /** Up to three executed earlier attempts, oldest first; report-only. */
-  earlierAttempts?: ReportEarlierAttempt[];
-  /** Executed earlier attempts before the three-item display cap. */
-  earlierAttemptTotal?: number;
-}
-
-export interface ReportFeature {
-  id: string;
-  name: string;
-  keyword: string;
-  uri: string;
-  description: string;
-  tags: string[];
-  backgrounds: ReportBackground[];
-  status: ReportStatus;
-  durationMs: number;
-  scenarios: ReportScenario[];
-  attachments: number;
-  sourceFile?: string;
-}
-
-interface ReportCounts {
-  features: number;
-  scenarios: Record<ReportStatus, number> & { total: number };
-  steps: Record<ReportStatus, number> & { total: number };
-  hooks: Record<ReportStatus, number> & { total: number };
-  attachments: number;
-  attachmentBytes: number;
-}
-
-interface ReportCi {
-  name?: string;
-  url?: string;
-  remote?: string;
-  revision?: string;
-  branch?: string;
-  tag?: string;
-}
-
-interface ReportEnvironment {
-  producer?: string;
-  runtime?: string;
-  os?: string;
-  cpu?: string;
-  protocol?: string;
-  ci?: ReportCi;
-}
-
-export interface ReportModel {
-  features: ReportFeature[];
-  counts: ReportCounts;
-  durationMs: number;
-  startedAt?: string;
-  finishedAt?: string;
-  source: string;
-  environment?: ReportEnvironment;
-  scenarios: ReportScenario[];
-  runHooks: ReportRunHook[];
-  runAttachments: ReportAttachment[];
-}
-
-function statusOf(status: unknown): ReportStatus {
-  const value = typeof status === 'string' ? status.toLowerCase() : '';
-  return isReportStatus(value) ? value : 'unknown';
-}
-
-function durationMs(
-  duration: { seconds: number; nanos: number } | undefined,
-): number {
-  if (!duration) return 0;
-  const seconds = Number.isFinite(duration.seconds) ? duration.seconds : 0;
-  const nanos = Number.isFinite(duration.nanos) ? duration.nanos : 0;
-  const milliseconds = seconds * 1000 + nanos / 1_000_000;
-  if (!Number.isFinite(milliseconds) || milliseconds <= 0) return 0;
-  const rounded = Math.round(milliseconds * 1000) / 1000;
-  return Number.isFinite(rounded) ? rounded : 0;
-}
-
-function finiteDuration(value: number): number {
-  if (!Number.isFinite(value) || value <= 0) return 0;
-  const rounded = Math.round(value * 1000) / 1000;
-  return Number.isFinite(rounded) ? rounded : 0;
-}
+import { worstExecutedStatus } from './status.js';
+import type {
+  ReportAttachment,
+  ReportBackground,
+  ReportCi,
+  ReportEarlierAttempt,
+  ReportEnvironment,
+  ReportFeature,
+  ReportHook,
+  ReportModel,
+  ReportOutline,
+  ReportRule,
+  ReportRunHook,
+  ReportScenario,
+  ReportStep,
+} from './types.js';
 
 export function positiveLine(value: number | undefined): number | undefined {
   return positiveInteger(value);
@@ -389,27 +196,6 @@ function stepData(step: Step | undefined): {
         }
       : {}),
   };
-}
-
-function emptyStatusCounts(): Record<ReportStatus, number> & { total: number } {
-  return {
-    total: 0,
-    passed: 0,
-    failed: 0,
-    skipped: 0,
-    pending: 0,
-    undefined: 0,
-    ambiguous: 0,
-    unknown: 0,
-  };
-}
-
-function count(
-  counts: Record<ReportStatus, number> & { total: number },
-  status: ReportStatus,
-): void {
-  counts.total += 1;
-  counts[status] += 1;
 }
 
 function backgroundRow(background: Background): ReportBackground {
@@ -803,9 +589,9 @@ export function buildReportModel(
     };
     scenarioRows.push(row);
     if (executed) {
-      count(scenarioCounts, status);
-      for (const step of stepRows) count(stepCounts, step.status);
-      for (const hook of hookRows) count(hookCounts, hook.status);
+      countStatus(scenarioCounts, status);
+      for (const step of stepRows) countStatus(stepCounts, step.status);
+      for (const hook of hookRows) countStatus(hookCounts, hook.status);
     }
     if (feature) {
       const list = featureScenarios.get(feature) ?? [];
@@ -931,7 +717,7 @@ export function buildReportModel(
       attachments: mapAttachments(index.runHookAttachments.get(start.id) ?? []),
     });
   }
-  for (const hook of runHooks) count(hookCounts, hook.status);
+  for (const hook of runHooks) countStatus(hookCounts, hook.status);
 
   const attachmentRows = scenarioRows.flatMap(
     (scenario) => scenario.attachments,

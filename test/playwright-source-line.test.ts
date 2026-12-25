@@ -5,7 +5,7 @@ import { renderEmail } from '../src/email.js';
 import { renderReport, summarizeReport } from '../src/index.js';
 import { parseLegacyJson } from '../src/input/legacy.js';
 import { parsePlaywrightJson } from '../src/input/playwright.js';
-import type { ReportFeature, ReportScenario } from '../src/report/model.js';
+import type { ReportFeature, ReportScenario } from '../src/report/types.js';
 import { createTranslator } from '../src/render/i18n.js';
 import { featureSourceLabel } from '../src/render/format.js';
 import { renderHtml } from '../src/render/html.js';

@@ -7,7 +7,8 @@ import { renderEmail } from '../src/email.js';
 import { generateReport, summarizeReport } from '../src/index.js';
 import { loadEnvelopes } from '../src/input/load.js';
 import { parseMessages } from '../src/input/messages.js';
-import { buildReportModel, type ReportScenario } from '../src/report/model.js';
+import { buildReportModel } from '../src/report/model.js';
+import type { ReportScenario } from '../src/report/types.js';
 import { renderHtml } from '../src/render/html.js';
 import {
   SKIP_REASON,

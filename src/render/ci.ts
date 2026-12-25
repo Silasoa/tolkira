@@ -1,4 +1,4 @@
-import type { ReportModel } from '../report/model.js';
+import type { ReportModel } from '../report/types.js';
 import { safeCiUrl } from '../report/index-run.js';
 import { stripBidiControls } from '../text.js';
 import { escapeHtml } from './escape.js';

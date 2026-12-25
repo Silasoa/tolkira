@@ -12,7 +12,7 @@ import { generateReport, summarizeReport } from '../src/index.js';
 import { parsePlaywrightJson } from '../src/input/playwright.js';
 import { indexRun } from '../src/report/index-run.js';
 import { buildReportModel } from '../src/report/model.js';
-import type { ReportScenario } from '../src/report/model.js';
+import type { ReportScenario } from '../src/report/types.js';
 import { renderHtml } from '../src/render/html.js';
 import { playwrightFixture } from './fixtures.js';
 import {

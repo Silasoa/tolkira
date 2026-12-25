@@ -16,10 +16,8 @@ import { renderEmail } from '../src/email.js';
 import { generateReport, renderReport, summarizeReport } from '../src/index.js';
 import { loadInputs } from '../src/input/load.js';
 import { parseMessages } from '../src/input/messages.js';
-import {
-  buildReportModel,
-  type ReportAttachment,
-} from '../src/report/model.js';
+import { buildReportModel } from '../src/report/model.js';
+import type { ReportAttachment } from '../src/report/types.js';
 import { renderAttachment } from '../src/render/attachments.js';
 import { REPORT_BYTES_MARKER } from '../src/render/details.js';
 import { escapeHtml } from '../src/render/escape.js';

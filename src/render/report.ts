@@ -1,5 +1,5 @@
 import { displayUri } from '../display-path.js';
-import type { ReportModel } from '../report/model.js';
+import type { ReportModel } from '../report/types.js';
 import { compareText } from '../text.js';
 import { applyBaselineChanges, renderBaselinePanel } from './baseline.js';
 import { ciHeaderMarkup } from './ci.js';

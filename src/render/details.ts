@@ -1,4 +1,4 @@
-import type { ReportAttachment, ReportModel } from '../report/model.js';
+import type { ReportAttachment, ReportModel } from '../report/types.js';
 import type { ReportSummary } from '../summary.js';
 import { renderAttachment } from './attachments.js';
 import { ciDetailRows } from './ci.js';

@@ -4,7 +4,7 @@ import type {
   BaselineComparison,
   BaselineScenario,
 } from '../baseline.js';
-import type { ReportModel } from '../report/model.js';
+import type { ReportModel } from '../report/types.js';
 import { stripAnsi, stripBidiControls } from '../text.js';
 import { escapeHtml } from './escape.js';
 import { statusClass, statusLabel } from './format.js';

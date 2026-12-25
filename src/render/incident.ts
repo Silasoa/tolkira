@@ -1,4 +1,5 @@
-import type { ReportFeature, ReportScenario } from '../report/model.js';
+import { outlineCoordinate } from '../report/facts.js';
+import type { ReportFeature, ReportScenario } from '../report/types.js';
 import type { ReportStatus } from '../report/status.js';
 import { displayUri } from '../summary.js';
 import { baselineBadge } from './baseline.js';
@@ -148,7 +149,7 @@ export function renderIncident(
     `data-copy-scenario="${escapeHtml(scenarioDisplayName(scenario, t))}"`,
     `data-copy-uri="${escapeHtml(displayUri(scenario.uri))}"`,
     scenario.outline
-      ? `data-copy-example="#${scenario.outline.examplesIndex + 1}.${scenario.outline.exampleIndex + 1}"`
+      ? `data-copy-example="${outlineCoordinate(scenario.outline)}"`
       : '',
     scenario.outline?.examplesName
       ? `data-copy-examples-name="${escapeHtml(scenario.outline.examplesName)}"`

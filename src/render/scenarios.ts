@@ -1,11 +1,12 @@
+import type { SkippedAttachment } from '../attempt-diagnostics.js';
+import { outlineCoordinate } from '../report/facts.js';
 import type {
   ReportBackground,
   ReportFeature,
   ReportOutline,
   ReportRule,
   ReportScenario,
-} from '../report/model.js';
-import type { SkippedAttachment } from '../attempt-diagnostics.js';
+} from '../report/types.js';
 import type { ReportStatus } from '../report/status.js';
 import { worstExecutedStatus } from '../report/status.js';
 import { displayUri } from '../summary.js';
@@ -79,9 +80,7 @@ function ruleSearchText(rule: ReportRule): string {
 
 function scenarioText(scenario: ReportScenario, displayName: string): string {
   const outline = scenario.outline;
-  const example = outline
-    ? `#${outline.examplesIndex + 1}.${outline.exampleIndex + 1}`
-    : '';
+  const example = outline ? outlineCoordinate(outline) : '';
   // Grouped rows share outline metadata; index only the per-row names and the
   // inherited tags so a large outline does not repeat its descriptions per row.
   return [
@@ -322,10 +321,7 @@ function renderScenario(
 ): string {
   const outline = scenario.outline;
   const displayName = scenarioDisplayName(scenario, t);
-  const example =
-    grouped && outline
-      ? `#${outline.examplesIndex + 1}.${outline.exampleIndex + 1}`
-      : '';
+  const example = grouped && outline ? outlineCoordinate(outline) : '';
   const heading = grouped ? 'h5' : inRule ? 'h4' : 'h3';
   const image = scenario.attachments.find(
     (attachment) => attachment.kind === 'image' && attachment.dataUri,

@@ -2,7 +2,7 @@
 // fixture covers the failed-then-passed case; these builders cover the variants
 // (no image, five retries, two scenarios, budget) without more fixture files.
 
-import type { ReportScenario } from '../src/report/model.js';
+import type { ReportScenario } from '../src/report/types.js';
 
 /** Pinned by openspec/changes/retry-evidence/design.md ("Budget and planning"). */
 export const RETRY_EVIDENCE_BUDGET = 10 * 1024 * 1024;

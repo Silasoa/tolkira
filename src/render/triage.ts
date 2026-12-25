@@ -1,4 +1,4 @@
-import type { ReportFeature, ReportModel } from '../report/model.js';
+import type { ReportFeature, ReportModel } from '../report/types.js';
 import { worstExecutedStatus } from '../report/status.js';
 import { featureId, scenarioId } from './dom-contract.js';
 import { escapeHtml } from './escape.js';

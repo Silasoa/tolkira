@@ -1,4 +1,4 @@
-import type { ReportModel } from '../report/model.js';
+import type { ReportModel } from '../report/types.js';
 import type { ReportStatus } from '../report/status.js';
 import { escapeHtml } from './escape.js';
 import {

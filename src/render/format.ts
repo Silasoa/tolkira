@@ -1,11 +1,12 @@
+import { outlineCoordinate } from '../report/facts.js';
+import { positiveLine } from '../report/model.js';
 import type {
   ReportFeature,
   ReportHook,
   ReportModel,
   ReportRunHook,
   ReportScenario,
-} from '../report/model.js';
-import { positiveLine } from '../report/model.js';
+} from '../report/types.js';
 import {
   STATUS_DISPLAY_ORDER,
   STATUS_LABEL_KEYS,
@@ -175,7 +176,7 @@ export function scenarioLabel(scenario: ReportScenario, t: Translator): string {
   const name = scenarioDisplayName(scenario, t);
   const outline = scenario.outline;
   if (!outline) return name;
-  const number = `#${outline.examplesIndex + 1}.${outline.exampleIndex + 1}`;
+  const number = outlineCoordinate(outline);
   const examples = outline.examplesName ? `${outline.examplesName} ` : '';
   return `${examples}${number} · ${name}`.trim();
 }

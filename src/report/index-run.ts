@@ -22,6 +22,7 @@ import { displayUri } from '../display-path.js';
 import { isSyntheticBackground } from '../input/background.js';
 import { sanitizeSingleLineText, truncateCodePoints } from '../text.js';
 import { positiveInteger } from '../validation.js';
+import { outlineCoordinate } from './facts.js';
 
 const MAX_DETAIL_LABEL = 200;
 export const MAX_DETAIL_BACKGROUNDS = 20;
@@ -284,7 +285,7 @@ export function exampleCoordinateFor(
   pickle: Pickle,
 ): string | undefined {
   const row = outlineExampleFor(index, pickle);
-  return row ? `#${row.examplesIndex + 1}.${row.exampleIndex + 1}` : undefined;
+  return row ? outlineCoordinate(row) : undefined;
 }
 
 export function realBackgrounds(

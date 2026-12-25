@@ -1,6 +1,6 @@
 import type { BaselineComparison } from '../baseline.js';
 import type { HistoryRun } from '../history.js';
-import type { ReportFeature, ReportScenario } from '../report/model.js';
+import type { ReportFeature, ReportScenario } from '../report/types.js';
 import type { ReportStatus } from '../report/status.js';
 
 export interface RenderOptions {

@@ -258,10 +258,6 @@
       "maxLines": 1870
     },
     {
-      "path": "src/report/model.ts",
-      "maxLines": 970
-    },
-    {
       "path": "test/bench-compare.test.ts",
       "maxLines": 1399
     },

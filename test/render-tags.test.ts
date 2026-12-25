@@ -7,11 +7,8 @@ import { generateReport, summarizeReport } from '../src/index.js';
 import { parseLegacyJson } from '../src/input/legacy.js';
 import { parseMessages } from '../src/input/messages.js';
 import type { Envelope } from '@cucumber/messages';
-import {
-  buildReportModel,
-  type ReportModel,
-  type ReportScenario,
-} from '../src/report/model.js';
+import { buildReportModel } from '../src/report/model.js';
+import type { ReportModel, ReportScenario } from '../src/report/types.js';
 import type { ReportStatus } from '../src/report/status.js';
 import { renderHtml } from '../src/render/html.js';
 import { createTranslator, formatMessage } from '../src/render/i18n.js';

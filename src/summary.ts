@@ -1,7 +1,5 @@
-import { getWorstTestStepResult } from '@cucumber/messages';
 import type {
   Attachment,
-  Duration,
   Envelope,
   Feature,
   Pickle,
@@ -44,8 +42,16 @@ import {
   type SanitizedCiFields,
 } from './report/index-run.js';
 import {
+  countStatus,
+  durationMs,
+  emptyStatusCounts,
+  finiteDuration,
+  scenarioStatus,
+  statusOf,
+  type StatusCounts,
+} from './report/facts.js';
+import {
   type ReportStatus,
-  isReportStatus,
   statusSeverity,
   worstExecutedStatus,
 } from './report/status.js';
@@ -54,18 +60,9 @@ export { displayUri };
 
 export const SUMMARY_SCHEMA_VERSION = 2;
 
-export type SummaryStatus = ReportStatus;
+export type { StatusCounts };
 
-export interface StatusCounts {
-  total: number;
-  passed: number;
-  failed: number;
-  skipped: number;
-  pending: number;
-  undefined: number;
-  ambiguous: number;
-  unknown: number;
-}
+export type SummaryStatus = ReportStatus;
 
 export interface SummaryStep {
   keyword: string;
@@ -182,72 +179,6 @@ export interface ReportSummary {
   /** Present only when a baseline was supplied. */
   baseline?: BaselineBlock;
   scenarios: SummaryScenario[];
-}
-
-function toStatus(status: unknown): SummaryStatus {
-  const normalized = typeof status === 'string' ? status.toLowerCase() : '';
-  return isReportStatus(normalized) ? normalized : 'unknown';
-}
-
-function emptyCounts(): StatusCounts {
-  return {
-    total: 0,
-    passed: 0,
-    failed: 0,
-    skipped: 0,
-    pending: 0,
-    undefined: 0,
-    ambiguous: 0,
-    unknown: 0,
-  };
-}
-
-function countStatus(counts: StatusCounts, status: SummaryStatus): void {
-  counts.total += 1;
-  switch (status) {
-    case 'passed':
-      counts.passed += 1;
-      break;
-    case 'failed':
-      counts.failed += 1;
-      break;
-    case 'skipped':
-      counts.skipped += 1;
-      break;
-    case 'pending':
-      counts.pending += 1;
-      break;
-    case 'undefined':
-      counts.undefined += 1;
-      break;
-    case 'ambiguous':
-      counts.ambiguous += 1;
-      break;
-    default:
-      counts.unknown += 1;
-      break;
-  }
-}
-
-function durationMs(duration: Duration | undefined): number {
-  if (!duration) return 0;
-  const seconds = Number.isFinite(duration.seconds) ? duration.seconds : 0;
-  const nanos = Number.isFinite(duration.nanos) ? duration.nanos : 0;
-  const milliseconds = seconds * 1000 + nanos / 1_000_000;
-  if (!Number.isFinite(milliseconds) || milliseconds <= 0) return 0;
-  const rounded = Math.round(milliseconds * 1000) / 1000;
-  return Number.isFinite(rounded) ? rounded : 0;
-}
-
-function finiteDuration(value: number): number {
-  if (!Number.isFinite(value) || value <= 0) return 0;
-  const rounded = Math.round(value * 1000) / 1000;
-  return Number.isFinite(rounded) ? rounded : 0;
-}
-
-function scenarioStatus(results: TestStepResult[]): SummaryStatus {
-  if (results.length === 0) return 'unknown';
-  return toStatus(getWorstTestStepResult(results).status);
 }
 
 function projectCi(
@@ -397,8 +328,8 @@ export function summarizeIndex(
   const details = options.details === true;
   const metadata =
     details && options.envelopes ? runMetadata(options.envelopes) : {};
-  const scenarioCounts = emptyCounts();
-  const stepCounts = emptyCounts();
+  const scenarioCounts = emptyStatusCounts();
+  const stepCounts = emptyStatusCounts();
   const scenarios: SummaryScenario[] = [];
   const countedAttachments = new Set<Attachment>();
   const featureSet = new Set<Feature>();
@@ -451,7 +382,7 @@ export function summarizeIndex(
       if (testStep.pickleStepId) {
         const pickleStep = pickleSteps.get(testStep.pickleStepId);
         const astNodeId = pickleStep?.astNodeIds[0];
-        const status = toStatus(result.status);
+        const status = statusOf(result.status);
         const stepSuggestions =
           status === 'undefined'
             ? (index.suggestions.get(testStep.pickleStepId) ?? [])
@@ -491,7 +422,7 @@ export function summarizeIndex(
           keyword: 'Hook',
           text: hook?.type ?? 'hook',
           ...(hook?.name ? { name: hook.name } : {}),
-          status: toStatus(result.status),
+          status: statusOf(result.status),
           durationMs: durationMs(result.duration),
           ...(message ? { message: stripAnsi(message) } : {}),
         });
