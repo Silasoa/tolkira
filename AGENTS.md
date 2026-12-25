@@ -37,8 +37,10 @@ Spec first, tests first, small vertical slices.
   The TDD-Red worker covers these explicitly; the implementer may add tests
   but may not delete, skip or loosen a Red test to pass.
 - Keep the dependency surface small. Prefer Node built-ins and the official
-  Cucumber packages. A new runtime dependency needs a written reason in the
-  change.
+  Cucumber packages. Every new runtime or dev dependency package name needs
+  explicit maintainer approval recorded in the OpenSpec change plus a
+  written alternatives analysis (including not adding it: platform feature,
+  existing dependency or built-in; see Code health and test layout).
 - Performance and report size are product requirements, not polish.
 - The user's creativity and judgement channel is the grilling pass. Product
   and scope questions are explicit user decisions; the coordinator decides only
@@ -59,24 +61,34 @@ Spec first, tests first, small vertical slices.
   e2e 600/1000; helper 400/600; source 600/900.
 - Soft limits are advisory and never fail hygiene alone. Hard limits fail
   hygiene; a file exactly at its hard limit passes.
-- Root allowlist (`rootEntries.src`, `rootEntries.test`) holds bare root
-  filenames as sorted, duplicate-free, upper-bound sets. Every tracked file
-  directly under `src/` or `test/` must be listed; duplicates or unsorted
-  entries fail hygiene. A stale root entry is advisory and non-fatal; prune it
-  when convenient.
-- `overLimit` is a strict ceiling pin: each entry names a tracked in-scope
-  file above its hard limit with an integer `maxLines` greater than the hard
-  limit and at or above the current line count. Over-limit growth above
-  `maxLines` fails; entries may only be removed or lowered, never added or
-  raised.
+- Root allowlist (`rootEntries.src`, `rootEntries.test` in
+  `scripts/size-ratchet-allowlist.json`) is a closed upper-bound set of bare
+  root filenames: every tracked file directly under `src/` or `test/` must
+  be listed, but new root filenames cannot be added (move the file into a
+  subfolder). Entries stay sorted and duplicate-free; duplicates or
+  unsorted entries fail hygiene. A stale root entry is advisory and
+  non-fatal; prune it when convenient.
+- `overLimit` in `scripts/size-ratchet-allowlist.json` is a strict ceiling
+  pin: entries are sorted by path and unique, and each entry names a
+  tracked in-scope file above its hard limit with an integer `maxLines`
+  greater than the hard limit and at or above the current line count.
+  Growth above `maxLines` fails; entries may only be removed or lowered,
+  never added or raised (apart from updating `path` when a pinned file
+  moves). When moving a pinned file, also add its new-to-old path entry in
+  `OVER_LIMIT_ORIGIN_BY_DEST` in `test/tooling/size-ratchet.test.ts` in the
+  same commit and keep `maxLines` at or below its original ceiling. The
+  pure ratchet lives in `scripts/size-ratchet.mjs` (wired into
+  `scripts/check-hygiene.mjs`).
 - Exempt from size findings: `test/fixtures/**`, generated
   `src/render/client-bundle.ts`, `src/i18n/catalogs.ts`, `src/render/styles.ts`,
   locale JSON under `src/i18n/locales/` (`*.json`) and `package-lock.json`.
 - Dependency approval: every new runtime or dev dependency package name
   requires explicit maintainer approval recorded in the OpenSpec change plus
-  a written alternatives analysis. Existing dependencies keep tracking
-  current stable through the currency policy and Dependabot; compatible updates
-  that keep the package name set unchanged are not new dependencies.
+  a written alternatives analysis (including not adding it: platform
+  feature, existing dependency or built-in). Existing dependencies keep
+  tracking current stable through the currency policy and Dependabot;
+  compatible updates that keep the package name set unchanged are
+  not new dependencies.
 
 ## Roles
 
@@ -134,7 +146,7 @@ Spec first, tests first, small vertical slices.
 
 `npm run hygiene` and `npm run check` must be green:
 
-- hygiene (tracked artifacts, local paths, commit trailers)
+- hygiene (tracked artifacts, local paths, commit trailers, size ratchet)
 - typecheck
 - lint
 - dead-code check (knip)

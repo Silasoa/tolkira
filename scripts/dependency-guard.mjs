@@ -25,6 +25,15 @@ export function dependencyNameSets(pkg) {
 
 export function evaluateDependencyNames(pkg, approved) {
   const findings = [];
+  if (isRecord(pkg)) {
+    for (const section of SECTIONS) {
+      if (pkg[section] !== undefined && !isRecord(pkg[section])) {
+        findings.push(
+          `malformed ${section} section: expected an object of package names`,
+        );
+      }
+    }
+  }
   const names = dependencyNameSets(pkg);
   for (const section of SECTIONS) {
     const allowed = new Set(

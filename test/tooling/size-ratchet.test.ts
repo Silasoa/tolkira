@@ -495,6 +495,10 @@ describe('root allowlist behavior', () => {
     });
     expect(result.findings).toEqual([]);
     expect(result.summary).toContain('ratchet:');
+    expect(result.advisories.join('\n')).toContain('gone-src.ts');
+    expect(result.advisories.join('\n')).toContain('gone-test.test.ts');
+    expect(result.summary).toContain('src/gone-src.ts');
+    expect(result.summary).toContain('test/gone-test.test.ts');
   });
 
   it('fails on duplicate root entries in src and test', async () => {
@@ -694,6 +698,7 @@ describe('real allowlist snapshot invariants', () => {
     const allowlist = readAllowlist();
     expect(Array.isArray(allowlist.rootEntries.src)).toBe(true);
     expect(Array.isArray(allowlist.rootEntries.test)).toBe(true);
+    expect(allowlist.rootEntries.test).toEqual([]);
     expect(Array.isArray(allowlist.overLimit)).toBe(true);
 
     for (const [label, list] of [

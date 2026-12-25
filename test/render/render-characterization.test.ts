@@ -1,5 +1,5 @@
-// An intentional output change runs `npx vitest run -u test/render-golden.test.ts`,
-// then replaces the failing hashes from the failure output.
+// Intentional output change: run
+// `npx vitest run -u test/render/render-golden.test.ts` and update hashes.
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';

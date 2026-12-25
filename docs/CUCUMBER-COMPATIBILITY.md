@@ -1,8 +1,9 @@
 # Cucumber input compatibility
 
 2026-12-20. "Tested" means a real producer output is checked in under
-`test/fixtures/legacy/` or `test/fixtures/behave/` and parsed and rendered by the fixture tests
-(`test/input/legacy.test.ts`, `test/input/legacy-version.test.ts`, `test/input/legacy-jvm.test.ts`,
+`test/fixtures/legacy/` or `test/fixtures/behave/` and parsed and rendered by
+the fixture tests (`test/input/legacy.test.ts`,
+`test/input/legacy-version.test.ts`, `test/input/legacy-jvm.test.ts`,
 `test/input/legacy-ruby.test.ts`, `test/input/behave-producers.test.ts` and
 `test/input/messages-producers.test.ts`). The cucumber-js, cucumber-jvm and
 cucumber-ruby fixtures are two-scenario features: one passes and one fails with
@@ -301,7 +302,7 @@ legacy steps without a result remain executed.
 ## Reproduce
 
 ```shell
-npx vitest run test/legacy-version.test.ts test/legacy.test.ts test/behave-producers.test.ts
+npx vitest run test/input/legacy-version.test.ts test/input/legacy.test.ts test/input/behave-producers.test.ts
 ```
 
 The Behave rich run is recorded in `test/fixtures/behave/`; its

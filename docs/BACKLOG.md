@@ -126,16 +126,19 @@ asks or a locale needs them:
 
 ## Resolved
 
-- **B-051 shared outline-coordinate helper** — resolved on 2026-12-25 in #44
-  `codebase-structure-ratchet`: the duplicated outline-coordinate helper now
-  lives as `outlineCoordinate` in the shared `src/report/facts.ts` module, used
-  by `src/report/model.ts`, `src/summary.ts`, `src/report/index-run.ts` and the
-  renderers; both labels stay equal.
+- **B-051 outline-coordinate helper** — resolved on 2026-12-25 in #44
+  `codebase-structure-ratchet`: outline coordinate formatting lives as
+  `outlineCoordinate` in shared `src/report/facts.ts` (which also hosts shared
+  status/count/duration fact helpers used by `model.ts` and `summary.ts`);
+  `outlineCoordinate` is called by `exampleCoordinateFor` in
+  `src/report/index-run.ts` (used by `summary.ts`), `src/render/format.ts`,
+  `src/render/incident.ts` and `src/render/scenarios.ts`, keeping labels equal.
 - **B-079 CLI options extraction** — resolved on 2026-12-25 in #44
   `codebase-structure-ratchet`: `planOptions` and `CliOptions` moved out of
   `src/cli/plan.ts` into `src/cli/options.ts` (291 lines), leaving `plan.ts`
   at 326 lines with `CliPlan` and `planCli`; `src/cli/execute.ts` deduplicates
-  its write-warning wrappers and manifest artifact loops.
+  its write-error wrappers through one `writeOutput` helper and merges the
+  manifest artifact loops (`fileArtifactsFor`/`writeManifestFor`).
 - **B-081 typed `STATUS_CLASSES` map** — resolved on 2026-12-25 in #44
   `codebase-structure-ratchet`: `STATUS_CLASSES` in `src/render/trends.ts` is
   typed `Record<ReportStatus, string>`, the `?? 'unknown'` fallback is
@@ -1206,10 +1209,65 @@ asks or a locale needs them:
 - **Structure-ratchet allowlist follow-up.** The 14 remaining `overLimit` pins
   (`src/display-path.ts` 1118, `src/input/legacy.ts` 1062 and the 12 unit test
   files in `scripts/size-ratchet-allowlist.json`) keep non-growing `maxLines`
-  ceilings: an entry may only be lowered or removed, never raised. Splitting
+  ceilings: entries may only be removed or lowered, never added or raised
+  (`path` may update when a pinned file moves, adding the new-to-old mapping in
+  `OVER_LIMIT_ORIGIN_BY_DEST` in `test/tooling/size-ratchet.test.ts` in the
+  same commit, with `maxLines` at or below the original ceiling). Splitting
   `src/display-path.ts` is deferred to a future change; lower or remove a pin
   when a substantive change touches its file. See `AGENTS.md` `Code health and
   test layout` and `docs/ARCHITECTURE.md`.
+- **Review dispositions for #44 structure ratchet (2026-12-25)** —
+  deliberate deferrals, each with an explicit revisit trigger:
+  - **Stale count/symbol test titles (CR-1, SCR-6).**
+    `test/tooling/build-parity.test.ts` titles
+    `'emits the exact 81-file dist set with no chunks'` and
+    `'keeps all 74 declarations byte-identical and pins the manifest hash'`,
+    and `test/report/report-status.test.ts` describe
+    `'REPORT_STATUSES and REPORT_STATUS_SET'`, stay unchanged to preserve the
+    exact unit title-multiset contract (`+2` unit titles per rename would break
+    the pinned multiset). Revisit trigger: the next deliberate test-title
+    cleanup change that updates and records the title-multiset delta (or the
+    next parity/allowlist test-title batch update).
+  - **Static inventory tests for e2e/B-084/static `expect(` (SCR-3).**
+    Title-multiset and `expect(` preservation are verified in CI, Playwright
+    e2e runs and recorded in `gate-evidence.md`, and workflow `it` counts are
+    pinned in `governance-rules.test.ts`; extra self-referential static
+    `expect(` count tests would be brittle without adding behavioral
+    protection. Revisit trigger: a future report or e2e refactor that drops a
+    test or assertion despite diff review.
+  - **Soft-limit advisories printed as count only in hygiene (SCR-5).** The
+    summary prints `M over soft` (and stale root names) per the approved
+    design summary example, while `evaluateSizeRatchet` already returns the
+    per-file `advisories` array for callers. Revisit trigger: a user or
+    maintainer asks for named soft-limit file lists in commit output, or a
+    `--verbose` hygiene flag is proposed.
+  - **Duplicated `namedImports` helper in six new structural contract tests
+    (STR-1).** The small test-local helper (~15 lines) stays local so the six
+    test files remain self-contained and pass their original Red checks
+    unmodified. Revisit trigger: the next new structural source-scan test
+    needs `namedImports` or any of those six files is refactored.
+  - **Other non-action notes accepted as designed.** Zero-headroom 14
+    `overLimit` pins (`current == maxLines`, STR-3) are expected ratchet
+    behavior; revisit trigger: an approved change must grow a pinned file,
+    then compact or split by seam instead of raising. Soft-limit file sizes on
+    `workflow/scan.ts` (576) and `yaml.ts` (476) (STR-4); revisit trigger: the
+    next growth beyond the soft limit, then split by seam.
+    `jobPermissionBlockOf` private in `queries.ts` (STR-5) matches its actual
+    sole caller and keeps the DAG acyclic; revisit trigger: a second caller
+    outside `queries.ts` needs it, then export it inside the helper module.
+    The `top` report built in both `slowest` split files (STR-6) is a small
+    build with full e2e wall time +0.77% vs baseline; revisit trigger:
+    measured e2e build cost grows, then share a fixture helper.
+    `loaded-run.test.ts` in `test/render/` follows the approved mapping table
+    (STR-7); revisit trigger: the next test layout mapping change touching
+    `loaded-run.test.ts`. `test/fixtures/**` `PROVENANCE.md` pre-move paths
+    stay frozen by contract (DAR-10; do not edit fixtures); revisit trigger:
+    an explicit fixture-contract revision. Doc/source literal-phrase pins
+    (STR-2) cover spec-mandated clauses; revisit trigger: the next deliberate
+    wording change, updating the pins with it. Dependency-currency configs and
+    config hints stay unchanged (PCA-1/PCA-2/PCA-4; hygiene ratchet costs ~45
+    ms in-process, linear pipeline, bundle sizes smaller); revisit trigger: a
+    measured gate slowdown or bundle-size regression.
 - **G13 external attachments / split assets.** Resolved by
   [ADR 0006](adr/0006-inline-attachments.md): one inline file only, no remote
   URLs, CDN defaults or split-assets mode. Revisit only when a user cannot share
@@ -1280,7 +1338,7 @@ asks or a locale needs them:
   than reintroducing a bounded pass scheme.
 - **Featureless synthetic display name cap.** The synthetic feature name is
   `displayUri(uri)`, uncapped: the 100 MB input cap bounds it and
-  `test/featureless-messages-s8.test.ts` pins 2,000-character retention
+  `test/input/featureless-messages-s8.test.ts` pins 2,000-character retention
   (2,050-character synthetic display name retained). B-067 display-URI
   hardening landed in S9. Trigger: a hard output-size bound
   applies or a user report shows an oversized synthetic feature heading; then
@@ -1928,20 +1986,22 @@ asks or a locale needs them:
   availability in tasks/DROP-IN/BACKLOG per task 21.2 (not in CHANGELOG).
 - **S23 non-blocking review residuals (2026-12-22).** Recorded without code
   changes (full detail in `openspec/changes/ci-gate-agent-model/s23-evidence.md`):
-  dead `writeFileFn` seam in `test/bench-compare.test.ts` deps (next change to
-  `scripts/bench-compare-contract.mjs` or its tests: remove it); about 140
-  lines of duplicated handle test harness in `test/input-handle-read-s23.test.ts`
-  and `test/compat-ignore-bad-handle-s23.test.ts` (next change to either suite
-  or another handle test: extract a shared helper); inverted `stripBom` option
-  JSDoc at `src/sidecar.ts:19` (next `src/sidecar.ts` or declaration-doc
+  dead `writeFileFn` seam in `test/tooling/bench-compare.test.ts` deps (next
+  change to `scripts/bench-compare-contract.mjs` or its tests: remove it);
+  about 140 lines of duplicated handle test harness in
+  `test/input/input-handle-read-s23.test.ts` and
+  `test/compat/compat-ignore-bad-handle-s23.test.ts` (next change to either
+  suite or another handle test: extract a shared helper); inverted `stripBom`
+  option JSDoc at `src/sidecar.ts:19` (next `src/sidecar.ts` or declaration-doc
   change: correct the comment, no behavior change); stress source probe allows
   one path `readFile(output)` (next `scripts/stress.mjs` or probe change:
   require zero path reads and pin the handle open/read/close); B-087 residual
-  unhoisted probes in `test/playwright-attachment-roots.test.ts` and the
+  unhoisted probes in `test/input/playwright-attachment-roots.test.ts` and the
   inline junction/symlink try/catch copies listed in `red-run-s23.md` (next
   change touching a listed file or adding another probe copy: hoist into
-  `test/fs-probes.ts` keeping skip guards); POSIX-only loader/bench tests skip
-  on Windows and rely on Ubuntu CI; compat bundle headroom was 19 B at S23 (superseded at the S20-B 0.9.0
+  `test/helpers/fs-probes.ts` keeping skip guards); POSIX-only loader/bench
+  tests skip on Windows and rely on Ubuntu CI; compat bundle headroom was 19 B
+  at S23 (superseded at the S20-B 0.9.0
   re-baseline by standard +2% compat ceiling 19,069 B over 18,696 B = 373 B
   headroom; any growth beyond the +2% ceiling still needs trimming or explicit
   user approval).

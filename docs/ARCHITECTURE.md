@@ -1213,13 +1213,18 @@ Test names, metadata, file names and attachments are untrusted input.
   | helpers (`test/helpers/`, e2e helpers, stray specs) | 400 | 600 |
 
   Soft limits are advisory; hard limits fail hygiene (a file exactly at its
-  hard limit passes). `rootEntries.src` pins the 20 allowed `src/` root
-  basenames, `rootEntries.test` is empty, and generated
+  hard limit passes). The pure ratchet lives in `scripts/size-ratchet.mjs`
+  (wired into `scripts/check-hygiene.mjs`) with the allowlist data in
+  `scripts/size-ratchet-allowlist.json`. `rootEntries.src` pins the 20
+  allowed `src/` root basenames, `rootEntries.test` is empty, and generated
   `src/render/client-bundle.ts`, `src/i18n/catalogs.ts`,
   `src/render/styles.ts`, `src/i18n/locales/*.json`, `test/fixtures/**` and
   `package-lock.json` are exempt. `overLimit` pins the 14 tracked files still
   above their hard limit (`src/display-path.ts`, `src/input/legacy.ts` and 12
-  unit tests) with `maxLines` ceilings that may only be lowered or removed.
+  unit tests) with `maxLines` ceilings that may only be lowered or removed;
+  when a pinned file moves, also add its new-to-old path entry in
+  `OVER_LIMIT_ORIGIN_BY_DEST` in `test/tooling/size-ratchet.test.ts` in the
+  same commit and keep `maxLines` at or below its original ceiling.
 - Unit tests: Vitest. Attachment byte counting, cap boundaries, the allowlist,
   fallback names, kinds and text presentation are pinned in
   `test/attachment/attachment.test.ts` and `test/input/sanitize.test.ts`; the
@@ -1333,8 +1338,8 @@ Test names, metadata, file names and attachments are untrusted input.
   processing while default setup was enabled). Current CodeQL alert inventory
   (GitHub API, 2026-12-22 after S23; 2 open CodeQL alerts): #3
   (`js/bad-tag-filter`, security severity high, `src/render/chunks.ts:32`, S21
-  fix) and #6 (same rule, `test/baseline-s4-helpers.ts:52`, S23 fix) remain
-  open only on the stale disabled default-setup dynamic instance from
+  fix) and #6 (same rule, `test/helpers/baseline-s4-helpers.ts:52`, S23 fix)
+  remain open only on the stale disabled default-setup dynamic instance from
   `d712cdc`; both current advanced-run instances are fixed and neither was
   dismissed. S23 fixed #7–#23/#34/#48–#50; #2/#4/#5 remain dismissed
   test-only; #1 (SVG logo ReDoS) remains fixed from S7; the 12 user-approved
@@ -1350,9 +1355,9 @@ Test names, metadata, file names and attachments are untrusted input.
   15 open CodeQL alerts (stale default-setup #3/#6, twelve new
   golden-fixture numbers #88–#91/#93/#94/#96–#101 from S24–S26 fixture line
   shifts not covered by the prior dismissal approval, and high test-helper
-  alert #87 on `test/pdf-header-s18.test.ts:94`) plus 10 open Scorecard alerts
-  (#37–#43/#45–#47; FuzzingID #44 `state: fixed` after S22 fast-check tests).
-  Full current inventory: `SECURITY.md` and `docs/BACKLOG.md` (B-073).
+  alert #87 on `test/pdf/pdf-header-s18.test.ts:94`) plus 10 open Scorecard
+  alerts (#37–#43/#45–#47; FuzzingID #44 `state: fixed` after S22 fast-check
+  tests). Full current inventory: `SECURITY.md` and `docs/BACKLOG.md` (B-073).
   `test/tooling/workflow-config.test.ts` and its five sibling
   `test/tooling/workflow-config-*.test.ts` files (the workflow contract scanner
   split into six bounded files, importing `test/helpers/workflow/*.ts`) scan

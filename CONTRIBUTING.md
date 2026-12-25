@@ -63,8 +63,10 @@ tarball. `npm run hygiene` checks tracked generated/local files,
 absolute local paths in docs, commit trailers and the size ratchet (unit tests
 under `test/<domain>/` mirroring `src/`, helpers in `test/helpers/`, e2e specs
 in `test/e2e/` with local `*-helpers.ts`, frozen `test/fixtures/` and per-file
-soft/hard line budgets; see `AGENTS.md` `Code health and test layout`); CI runs
-the same check on the committed tree. actionlint runs in the CI `workflows` job
+soft/hard line budgets; the pure rules live in `scripts/size-ratchet.mjs` with
+allowlist data in `scripts/size-ratchet-allowlist.json`; see `AGENTS.md`
+`Code health and test layout`); CI runs the same check on the committed tree.
+actionlint runs in the CI `workflows` job
 with shellcheck on `PATH`; if a local actionlint has no shellcheck, install it,
 because the CI job is the authoritative proof. `npm run bench:ansi`
 measures `stripAnsi` on fixed message corpora and fails on the 500 ms production
@@ -84,14 +86,15 @@ and advanced workflow run `50934069483` on `3e815ed` succeeded with SARIF
 uploaded. See `SECURITY.md` for the full CodeQL alert inventory: after S23
 (2026-12-22; advanced run `51088208895` on `d5908ac`) 2 open CodeQL alerts
 remain — #3 (`js/bad-tag-filter`, `src/render/chunks.ts:32`, S21 fix) and #6
-(same rule, `test/baseline-s4-helpers.ts:52`, S23 fix) — both fixed in the
-current advanced-run instance and open only on the stale disabled default-setup
-dynamic instance from `d712cdc`; neither was dismissed. S23 fixed #7–#23, #34
-and follow-up #48–#50; the 12 user-approved golden-fixture alerts
-#24–#33/#35–#36 were dismissed as `used in tests` with the recorded comment
-after post-push verification; #2/#4/#5 remain dismissed test-only and #1 was
-fixed by S7 (verified fixed 2026-12-20). That is the 2026-12-22 S23 snapshot. A
-read-only API re-check on 2026-12-23 (S20-B) found **15 open CodeQL alerts**:
+(same rule, `test/helpers/baseline-s4-helpers.ts:52`, S23 fix) — both fixed
+in the current advanced-run instance and open only on the stale disabled
+default-setup dynamic instance from `d712cdc`; neither was dismissed. S23
+fixed #7–#23, #34 and follow-up #48–#50; the 12 user-approved golden-fixture
+alerts #24–#33/#35–#36 were dismissed as `used in tests` with the recorded
+comment after post-push verification; #2/#4/#5 remain dismissed test-only and
+#1 was fixed by S7 (verified fixed 2026-12-20). That is the 2026-12-22 S23
+snapshot. A read-only API re-check on 2026-12-23 (S20-B) found **15 open CodeQL
+alerts**:
 stale disabled default-setup #3/#6, **twelve new golden-fixture alert numbers**
 (#88–#91, #93, #94, #96–#101; `js/use-before-declaration` ×4,
 `js/useless-assignment-to-local` ×6, `js/automatic-semicolon-insertion` ×2) on
@@ -146,7 +149,11 @@ actionlint 1.7.12 and zizmor 1.33.1 lint the workflow with the rest.
 - Keep the change focused; one change per PR.
 - Include tests for new behaviour and edge cases.
 - Update docs, glossary and changelog when behaviour changes.
-- Do not add a runtime dependency without a written reason.
+- Do not add a new runtime or dev dependency package name without
+  explicit maintainer approval recorded in the OpenSpec change plus a
+  written alternatives analysis (including not adding it: platform
+  feature, existing dependency or built-in; see Dependency currency and
+  Dependabot).
 - Do not commit secrets, customer test data or screenshots from private apps.
 - The review gate is blind: reviewers see the spec and the diff, not your
   self-report.
@@ -165,9 +172,11 @@ actionlint 1.7.12 and zizmor 1.33.1 lint the workflow with the rest.
   the trigger resolves.
 - Every new runtime or dev dependency package name requires
   explicit maintainer approval recorded in the OpenSpec change plus a written
-  alternatives analysis. Existing dependencies keep tracking current stable
-  through the currency policy and Dependabot; compatible updates that keep the
-  package name set unchanged are not new dependencies.
+  alternatives analysis (including not adding it: platform feature, existing
+  dependency or built-in). Existing dependencies keep tracking
+  current stable through the currency policy and Dependabot;
+  compatible updates that keep the package name set unchanged are
+  not new dependencies.
 
 ## Commit messages
 

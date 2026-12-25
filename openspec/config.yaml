@@ -57,9 +57,12 @@ context: |
   - TDD; every task includes at least one test.
   - ISTQB-inspired edge cases: equivalence classes, boundaries, decision tables,
     state transitions.
-  - Gate: typecheck + lint + unit tests + build + browser test.
+  - Gate: hygiene + typecheck + lint + dead-code + unit tests + build + browser test.
   - Blind review: SCR, CR, DAR; triggered SEC, UXR, ILA, PCA, PSA.
-  - No new runtime dependency without a written justification in the change.
+  - No new runtime or dev dependency package name without explicit maintainer
+    approval recorded in the OpenSpec change plus a written alternatives
+    analysis; compatible updates that keep the package name set unchanged are
+    not new dependencies.
 
 rules:
   proposal:

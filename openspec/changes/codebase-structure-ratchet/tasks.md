@@ -632,7 +632,7 @@ lines.
   dated blocks of `docs/BACKLOG.md` / `docs/DROP-IN-VALIDATION.md`. Verify doc
   tests and `npm run hygiene` pass (no absolute home paths); targeted grep
   finds no moved-path reference in current packed docs/AGENTS/CONTRIBUTING.
-- [ ] 6.4 Run the full local gate and DROP-IN validation: `npm run hygiene`,
+- [x] 6.4 Run the full local gate and DROP-IN validation: `npm run hygiene`,
   `npm run check` (typecheck, lint, knip, format, build, coverage), `npm run
   test:e2e` (Chromium/Firefox/WebKit, existing viewports incl. 320px/200%
   text), `npm run package:check` (measured map-free entries, 0 `.map`,

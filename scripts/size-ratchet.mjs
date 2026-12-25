@@ -124,7 +124,7 @@ export function evaluateSizeRatchet({ files, readFile, allowlist }) {
     for (const file of rootFiles) {
       if (file.kind === kind && !allowed.has(file.name)) {
         findings.push(
-          `${file.path} is not listed in rootEntries.${kind} (add it to the upper-bound allowlist or move it into a subfolder)`,
+          `${file.path} is not listed in rootEntries.${kind} (root allowlist in scripts/size-ratchet-allowlist.json is closed; move the file into a subfolder)`,
         );
       }
     }
@@ -208,7 +208,7 @@ export function evaluateSizeRatchet({ files, readFile, allowlist }) {
     }
     if (lines > hard && !pins.has(path)) {
       findings.push(
-        `${path}: ${lines} lines exceeds hard limit ${hard} (${bucket} bucket; add an overLimit maxLines ceiling above the hard limit)`,
+        `${path}: ${lines} lines exceeds hard limit ${hard} (${bucket} bucket; overLimit in scripts/size-ratchet-allowlist.json only shrinks; compact or split instead)`,
       );
     }
   }

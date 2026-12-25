@@ -58,12 +58,27 @@ const allowlist = JSON.parse(
     'utf8',
   ),
 );
+const unreadableFiles = [];
 const ratchet = evaluateSizeRatchet({
   files,
-  readFile: (path) => readFileSync(path, 'utf8'),
+  readFile: (path) => {
+    try {
+      return readFileSync(path, 'utf8');
+    } catch {
+      unreadableFiles.push(path);
+      return '';
+    }
+  },
   allowlist,
 });
 findings.push(...ratchet.findings);
+for (const path of unreadableFiles) {
+  report(
+    path,
+    0,
+    'tracked file is missing or unreadable in working tree (restore or stage deletion)',
+  );
+}
 
 // Absolute home paths leak machine and user names. Fixtures may legitimately
 // contain producer paths, so they are excluded. Placeholders such as
