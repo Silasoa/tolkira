@@ -83,52 +83,6 @@ be uploaded as `tolkira-sbom` with `if-no-files-found: error`.
 - **THEN** no schedule runs the signature check or the SBOM
 - **AND** both run only in the release workflow
 
-### Requirement: Pin and lint the workflow dependencies
-
-Every `uses:` SHALL reference a 40-hex commit with a version comment.
-Dependabot SHALL keep pins current with a seven-day cooldown. CI SHALL run
-actionlint and zizmor; findings SHALL fail without a written reason. Checkouts
-SHALL set `persist-credentials: false`; `id-token: write` SHALL appear only in
-release publish, release attest and Scorecard analysis; `attestations: write`
-(and `artifact-metadata: write` if verified required) only in release attest;
-no package-manager cache in release.
-
-#### Scenario: An unpinned action fails the config test
-
-- **WHEN** a workflow adds `uses: owner/action@v1`
-- **THEN** the workflow config test fails
-- **AND** the same holds for a pin without a version comment
-
-#### Scenario: A workflow finding fails CI
-
-- **WHEN** actionlint or zizmor reports a finding
-- **THEN** the workflows job fails
-- **AND** a suppression without a reason does not pass review
-
-#### Scenario: Pins stay current
-
-- **WHEN** Dependabot opens an action update
-- **THEN** it updates the commit SHA and the version comment
-- **AND** the workflow config test still passes
-
-#### Scenario: Approved workflow token scopes
-
-- **WHEN** all workflows are scanned for secrets and token permissions
-- **THEN** `id-token: write` appears only in the release publish job, the
-  release attest job and the Scorecard analysis job
-- **AND** `attestations: write` (and `artifact-metadata: write` only if
-  upstream-verified required) appears only in the release attest job
-- **AND** only the release publish job references `NPM_TOKEN` or other secrets
-- **AND** the Scorecard analysis and release attest jobs have no npm token or
-  secrets
-
-#### Scenario: Dependabot ignores Playwright 1.66 minor updates while keeping the 1.65 pin
-
-- **WHEN** `.github/dependabot.yml` is parsed by the workflow config test
-- **THEN** the npm update entry contains `ignore` entries with `dependency-name: "playwright"` and `dependency-name: "@playwright/test"` whose `versions` equal `[">=1.66.0 <2.0.0"]`
-- **AND** `package.json` devDependencies `playwright` (`^1.65.0`) and `@playwright/test` (`^1.64.1`) and `peerDependencies` `playwright-core` (`^1.65.0`) remain unchanged (lockfile Playwright packages stay `1.65.x`)
-- **AND** the 7-day cooldown and github-actions entry contract remain unchanged
-
 ### Requirement: Keep the release surface unchanged
 
 A release-surface change SHALL NOT add a runtime dependency, change a package
@@ -541,3 +495,59 @@ Workflow tests SHALL scan every YAML workflow for 40-hex action pins with versio
 
 - **WHEN** the `B-018` backlog note is read after S28
 - **THEN** it distinguishes legacy-shape validation from CR-only `B-098` and names the S28 target/commit reference plus remaining unvalidated field triggers
+
+### Requirement: Keep dependencies current and lint the workflows
+
+Every `uses:` SHALL use a 40-hex commit with a version comment. Dependabot SHALL keep a 7-day cooldown, no version `ignore` rules and `minor`/`patch`-only grouped dev updates (majors separate). CI SHALL run actionlint and zizmor; findings SHALL fail without a written reason. Checkouts SHALL set `persist-credentials: false` and least-privilege token scopes; no package-manager cache in release.
+
+#### Scenario: An unpinned action fails the config test
+
+- **WHEN** a workflow adds `uses: owner/action@v1`
+- **THEN** the workflow config test fails
+- **AND** the same holds for a pin without a version comment
+
+#### Scenario: A workflow finding fails CI
+
+- **WHEN** actionlint or zizmor reports a finding
+- **THEN** the workflows job fails
+- **AND** a suppression without a reason does not pass review
+
+#### Scenario: Pins stay current
+
+- **WHEN** Dependabot opens an action update
+- **THEN** it updates the commit SHA and the version comment
+- **AND** the workflow config test still passes
+
+#### Scenario: Approved workflow token scopes
+
+- **WHEN** all workflows are scanned for secrets and token permissions
+- **THEN** `id-token: write` appears only in the release publish job, the
+  release attest job and the Scorecard analysis job
+- **AND** `attestations: write` (and `artifact-metadata: write` only if
+  upstream-verified required) appears only in the release attest job
+- **AND** only the release publish job references `NPM_TOKEN` or other secrets
+- **AND** the Scorecard analysis and release attest jobs have no npm token or
+  secrets
+
+#### Scenario: Dependabot keeps current dependencies without ignore rules and isolates majors from minor/patch groups
+
+- **WHEN** `.github/dependabot.yml` is parsed by `test/workflow-config.test.ts`
+- **THEN** the npm update entry (`package-ecosystem: npm`, `directory: /`) has `ignore` omitted or an empty array (`expect(npmEntry.ignore ?? []).toEqual([])`), with neither `playwright`/`@playwright/test` nor `fast-check` ignore rules present, and its `groups['dev-dependencies']` contains `dependency-type: development` and `update-types` equal to `['minor', 'patch']`
+- **AND** the 7-day cooldown (`default-days: 7`) on both the npm and `github-actions` entries and the `github-actions` update entry structure remain unchanged
+
+### Requirement: Reflect runtime patch bumps in the CycloneDX SBOM without bundling them
+
+The release CycloneDX SBOM generated from the production lockfile tree SHALL record the exact bumped `fast-xml-parser` lockfile component versions (`fast-xml-parser` `5.12.2` and transitive lock versions), while `fast-xml-parser` remains an external runtime dependency (not bundled into `dist` JS and not listed in `THIRD-PARTY-NOTICES.md` unless its code is bundled) and dev-only packages stay excluded from the production SBOM.
+
+#### Scenario: SBOM components and external boundary match the bumped lockfile
+
+- **WHEN** `npm sbom --sbom-format cyclonedx --omit=dev --package-lock-only` runs on the release lockfile and `dist` bundles are audited for external imports
+- **THEN** the SBOM `components` list includes `fast-xml-parser` at `5.12.2` and its resolved transitive versions (`fast-xml-builder` `1.3.4`, `is-unsafe` `2.0.4`, `xml-naming` `0.3.1` per the recorded lockfile, or exact lockfile-resolved values if npm deduplication changes before release — always asserted equal to lockfile `node_modules/<pkg>.version`), with zero dev-only components (`fast-check`, `playwright-core`, `@playwright/test`, `playwright`)
+- **AND** `dist/index.js` and `dist/cli.js` import `fast-xml-parser` as a bare external package (not inlined) and `THIRD-PARTY-NOTICES.md` is unchanged by the dependency bump
+- **AND** packed tarball contents keep the 97-entry manifest allowlist with 0 `.map` files (0.9.1 keeps 97 entries) and version literals updated to `0.9.1`
+
+#### Scenario: Stale grouped PR #40 is closed only after the superseding changes land
+
+- **WHEN** the 0.9.1 dependency and Dependabot configuration commits have landed on `main`
+- **THEN** the coordinator closes PR #40 with `gh pr close 40 --comment ...` explaining that 1.66.1, `fast-check` 5.0.1 and `fast-xml-parser` 5.12.2 landed directly and that minor/patch grouping now separates major updates, and confirms no stale `dev-dependencies` branch blocks new Dependabot runs
+- **AND** closing PR #40 never closes tracking issue #38 or any unrelated issue and is never performed by implementation workers

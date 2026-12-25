@@ -284,7 +284,7 @@ The report and email SHALL render the new visible labels from the active locale 
   | `baseline.filterFixed` | `Fixed` | `Behoben` |
   | `baseline.filterChanged` | `Changed` | `Geändert` |
   | `report.slowestHeading` | `Slowest scenarios` | `Langsamste Szenarien` |
-  | `report.slowestNote` | `Top {count} by scenario duration.` | `Die {count} langsamsten nach Szenariodauer.` (`{count}` is the number of rows actually shown, i.e. min(requested n, executed, non-skipped scenarios), not the requested n) |
+  | `report.slowestNote` | `Top {count} by scenario duration.` | `{count, plural, one {Das # langsamste Szenario nach Szenariodauer.} other {Die # langsamsten nach Szenariodauer.}}` (`{count}` is the number of rows actually shown, i.e. min(requested n, executed, non-skipped scenarios), not the requested n) |
   | `report.slowestList` | `Slowest scenarios` | `Langsamste Szenarien` |
   | `report.finalAttemptMeta` | `Final attempt` | `Letzter Versuch` |
   | `email.errorLabel` | `Error` | `Fehler` |
@@ -299,12 +299,13 @@ The report and email SHALL render the new visible labels from the active locale 
 
 #### Scenario: Slowest panel and final-attempt label
 
-- **WHEN** `--slowest 3` is used on a retried scenario report with `--locale de`
-- **THEN** the slowest heading, note and accessible label are German with the
-  shown-row count interpolated (for example `Die 2 langsamsten ...` when only
-  two scenarios executed, not the requested 3)
-- **AND** the retried scenario metadata shows `Letzter Versuch`
-- **AND** an English report uses the English equivalents
+- **WHEN** `--slowest 5` is used on a report with exactly one executed non-skipped scenario and `--locale de`
+- **THEN** the slowest note renders `Das 1 langsamste Szenario nach Szenariodauer.` (never `Die 1 langsamsten ...`)
+- **WHEN** `--slowest 3` is used on a retried scenario report with two executed non-skipped scenarios and `--locale de`
+- **THEN** the slowest heading, note and accessible label are German with the shown-row count interpolated (`Die 2 langsamsten nach Szenariodauer.`, not the requested 3)
+- **WHEN** `--slowest 3` is used with one executed non-skipped scenario and English locale
+- **THEN** the note renders `Top 1 by scenario duration.` (English copy unchanged)
+- **AND** the retried scenario metadata shows `Letzter Versuch` and an English report uses `Final attempt`
 
 #### Scenario: Email error snippet label
 
@@ -314,9 +315,7 @@ The report and email SHALL render the new visible labels from the active locale 
 
 #### Scenario: Catalog validation and machine surfaces
 
-- **WHEN** `npm run i18n:check` and catalog parity tests run
-- **THEN** every new key exists in both catalogs with matching placeholders and
-  sorted keys
-- **AND** the English catalog carries descriptions
-- **AND** JSON summary, CI text, CLI and index bytes are identical across
-  report locales
+- **WHEN** `npm run i18n:check` (24 tests) and catalog parity tests run after `npm run assets` regenerates `src/i18n/catalogs.ts`
+- **THEN** every key exists in both catalogs with matching placeholders (`count`), active German plural categories (`one` and `other` only, with `other` present), sorted keys and no `=N`/`select`/HTML syntax
+- **AND** the English `report.slowestNote` description is updated to document the count and singular/plural note, while the German value-only catalog stays value-only
+- **AND** JSON summary, CI text, CLI and index bytes are identical across report locales
