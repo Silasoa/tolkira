@@ -229,7 +229,7 @@ lines.
   render-error and cause behavior, manifest artifact order in summary and
   generate modes, index artifact order with manifest last, and unchanged
   manifest JSON bytes. Verify Red failure.
-- [ ] 3.6 Implementer A3: extract `src/cli/options.ts` exporting
+- [x] 3.6 Implementer A3: extract `src/cli/options.ts` exporting
   `CliOptions`, `CliOptionsResult`, `CliFailure`, `fail`, `fromError` and
   `planOptions`; `options.ts` imports `resolveLocale` from
   `../render/i18n.js` directly (no duplicated locale logic; its only caller

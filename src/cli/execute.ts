@@ -53,69 +53,31 @@ function errorCode(error: unknown): string | undefined {
     : undefined;
 }
 
+async function writeOutput(
+  file: string,
+  content: string | Uint8Array,
+  label: string,
+  includeCode = true,
+): Promise<void> {
+  try {
+    await writeAtomic(file, content);
+  } catch (error) {
+    const code = includeCode ? errorCode(error) : undefined;
+    // Name the target, never the atomic temporary file.
+    throw new Error(
+      `Cannot write ${label} to ${oneLine(file)}${code ? ` (${code})` : ''}`,
+      { cause: error },
+    );
+  }
+}
+
 async function writeEmailSummary(
   file: string,
   summary: ReportSummary,
   options: EmailOptions,
 ): Promise<void> {
   const html = renderEmail(summary, options);
-  try {
-    await writeAtomic(file, html);
-  } catch (error) {
-    // Name the target, never the atomic temporary file.
-    const code = errorCode(error);
-    throw new Error(
-      `Cannot write email to ${oneLine(file)}${code ? ` (${code})` : ''}`,
-      { cause: error },
-    );
-  }
-}
-
-async function writeReport(file: string, html: string): Promise<void> {
-  try {
-    await writeAtomic(file, html);
-  } catch (error) {
-    const code = errorCode(error);
-    throw new Error(
-      `Cannot write report to ${oneLine(file)}${code ? ` (${code})` : ''}`,
-      { cause: error },
-    );
-  }
-}
-
-async function writeCiOutput(file: string, text: string): Promise<void> {
-  try {
-    await writeAtomic(file, text);
-  } catch (error) {
-    const code = errorCode(error);
-    throw new Error(
-      `Cannot write CI output to ${oneLine(file)}${code ? ` (${code})` : ''}`,
-      { cause: error },
-    );
-  }
-}
-
-async function writeManifest(file: string, text: string): Promise<void> {
-  try {
-    await writeAtomic(file, text);
-  } catch (error) {
-    // Name the target, never the atomic temporary file.
-    throw new Error(`Cannot write manifest to ${oneLine(file)}`, {
-      cause: error,
-    });
-  }
-}
-
-async function writeIndex(file: string, text: string): Promise<void> {
-  try {
-    await writeAtomic(file, text);
-  } catch (error) {
-    const code = errorCode(error);
-    throw new Error(
-      `Cannot write index to ${oneLine(file)}${code ? ` (${code})` : ''}`,
-      { cause: error },
-    );
-  }
+  await writeOutput(file, html, 'email');
 }
 
 const INDEX_LABEL_LIMIT = 200;
@@ -175,12 +137,13 @@ function formatIndexOutput(
   return text;
 }
 
-function indexArtifactsFor(
+function fileArtifactsFor(
   plan: CliPlan,
   ciText: string | undefined,
   generatedHistory: readonly HistoryRun[] | undefined,
-): IndexArtifact[] {
-  const artifacts: IndexArtifact[] = [];
+  extras: readonly ManifestArtifact[] = [],
+): ManifestArtifact[] {
+  const artifacts: ManifestArtifact[] = [];
   if (plan.report !== undefined) {
     artifacts.push({ kind: 'report', path: plan.report });
   }
@@ -196,10 +159,21 @@ function indexArtifactsFor(
   if (ciText !== undefined && plan.ciOut !== undefined) {
     artifacts.push({ kind: 'ci-markdown', path: plan.ciOut });
   }
-  if (plan.manifest !== undefined) {
-    artifacts.push({ kind: 'manifest', path: plan.manifest });
-  }
+  artifacts.push(...extras);
   return artifacts;
+}
+
+function indexArtifactsFor(
+  plan: CliPlan,
+  ciText: string | undefined,
+  generatedHistory: readonly HistoryRun[] | undefined,
+): IndexArtifact[] {
+  return [
+    ...fileArtifactsFor(plan, ciText, generatedHistory),
+    ...(plan.manifest === undefined
+      ? []
+      : [{ kind: 'manifest' as const, path: plan.manifest }]),
+  ];
 }
 
 async function writeIndexOutput(
@@ -213,13 +187,14 @@ async function writeIndexOutput(
     ...(plan.title === undefined ? {} : { title: plan.title }),
     ...(plan.details ? { details: true } : {}),
   });
-  await writeIndex(
+  await writeOutput(
     plan.index,
     formatIndexOutput(
       body,
       plan.index,
       indexArtifactsFor(plan, ciText, generatedHistory),
     ),
+    'index',
   );
 }
 
@@ -252,15 +227,7 @@ async function writePdf(
       { cause: error },
     );
   }
-  try {
-    await writeAtomic(file, bytes);
-  } catch (error) {
-    const code = errorCode(error);
-    throw new Error(
-      `Cannot write PDF to ${oneLine(file)}${code ? ` (${code})` : ''}`,
-      { cause: error },
-    );
-  }
+  await writeOutput(file, bytes, 'PDF');
 }
 
 function ciTextFor(summary: ReportSummary, plan: CliPlan): string | undefined {
@@ -299,6 +266,30 @@ function gateState(plan: CliPlan, summary: ReportSummary): GateState {
     matched,
     manifestGate: { failOn: [...plan.failOn], triggered: matched.length > 0 },
   };
+}
+
+async function writeManifestFor(
+  plan: CliPlan,
+  summary: ReportSummary,
+  skippedAttachments: number,
+  artifacts: readonly ManifestArtifact[],
+  gate: GateState,
+): Promise<void> {
+  if (plan.manifest === undefined) return;
+  await writeOutput(
+    plan.manifest,
+    serializeRunManifest(
+      buildRunManifest(
+        summary,
+        skippedAttachments,
+        artifacts,
+        plan.manifest,
+        gate.manifestGate,
+      ),
+    ),
+    'manifest',
+    false,
+  );
 }
 
 function exitAfterGate(plan: CliPlan, gate: GateState, io: CliIO): number {
@@ -443,31 +434,22 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
       }
       const ciText = ciTextFor(summary, plan);
       if (ciText !== undefined && plan.ciOut !== undefined) {
-        await writeCiOutput(plan.ciOut, ciText);
+        await writeOutput(plan.ciOut, ciText, 'CI output');
       }
       await writeIndexOutput(plan, summary, ciText, undefined);
       if (plan.manifest !== undefined) {
-        const artifacts: ManifestArtifact[] = [];
-        if (plan.email !== undefined) {
-          artifacts.push({ kind: 'email', path: plan.email });
-        }
-        if (ciText !== undefined && plan.ciOut !== undefined) {
-          artifacts.push({ kind: 'ci-markdown', path: plan.ciOut });
-        }
-        if (plan.index !== undefined) {
-          artifacts.push({ kind: 'index', path: plan.index });
-        }
-        await writeManifest(
-          plan.manifest,
-          serializeRunManifest(
-            buildRunManifest(
-              summary,
-              skippedAttachments,
-              artifacts,
-              plan.manifest,
-              gate.manifestGate,
-            ),
-          ),
+        const artifacts = fileArtifactsFor(
+          plan,
+          ciText,
+          undefined,
+          plan.index === undefined ? [] : [{ kind: 'index', path: plan.index }],
+        );
+        await writeManifestFor(
+          plan,
+          summary,
+          skippedAttachments,
+          artifacts,
+          gate,
         );
       }
       printMachine(plan, summary, ciText, io);
@@ -522,7 +504,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
       inputBytes = generated.inputBytes;
       html = generated.html;
       if (plan.report !== undefined) {
-        await writeReport(plan.report, html);
+        await writeOutput(plan.report, html, 'report');
       }
       if (plan.pdf !== undefined) {
         await writePdf(
@@ -569,42 +551,24 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
 
     const ciText = ciTextFor(summary, plan);
     if (ciText !== undefined && plan.ciOut !== undefined) {
-      await writeCiOutput(plan.ciOut, ciText);
+      await writeOutput(plan.ciOut, ciText, 'CI output');
     }
     await writeIndexOutput(plan, summary, ciText, generatedHistory);
 
     const gate = gateState(plan, summary);
     if (plan.manifest !== undefined) {
-      const artifacts: ManifestArtifact[] = [];
-      if (plan.report !== undefined) {
-        artifacts.push({ kind: 'report', path: plan.report });
-      }
-      if (plan.pdf !== undefined) {
-        artifacts.push({ kind: 'pdf', path: plan.pdf });
-      }
-      if (plan.email !== undefined) {
-        artifacts.push({ kind: 'email', path: plan.email });
-      }
-      if (plan.history !== undefined && generatedHistory) {
-        artifacts.push({ kind: 'history', path: plan.history });
-      }
-      if (ciText !== undefined && plan.ciOut !== undefined) {
-        artifacts.push({ kind: 'ci-markdown', path: plan.ciOut });
-      }
-      if (plan.index !== undefined) {
-        artifacts.push({ kind: 'index', path: plan.index });
-      }
-      await writeManifest(
-        plan.manifest,
-        serializeRunManifest(
-          buildRunManifest(
-            summary,
-            skippedAttachments,
-            artifacts,
-            plan.manifest,
-            gate.manifestGate,
-          ),
-        ),
+      const artifacts = fileArtifactsFor(
+        plan,
+        ciText,
+        generatedHistory,
+        plan.index === undefined ? [] : [{ kind: 'index', path: plan.index }],
+      );
+      await writeManifestFor(
+        plan,
+        summary,
+        skippedAttachments,
+        artifacts,
+        gate,
       );
     }
 

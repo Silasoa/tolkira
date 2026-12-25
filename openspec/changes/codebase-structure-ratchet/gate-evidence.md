@@ -439,3 +439,52 @@ No Red test assertion was edited, skipped or weakened.
   `test/root-pattern-redos-s28.test.ts`, `test/path-identity.test.ts` and
   `test/tooling-config.test.ts` untouched; no fixtures or `parity.json`
   changed; no new disable comments.
+
+#### Task 3.6 — Implementer A3
+
+- New `src/cli/options.ts` (291 physical lines) exports `CliOptions`,
+  `CliOptionsResult`, `CliFailure`, `fail`, `fromError` and `planOptions`;
+  imports `resolveLocale` directly from `../render/i18n.js`.
+- `src/cli/plan.ts` is 326 physical lines and keeps `CliOutputKind`,
+  `CliConfirmationKind`, `CliPlan`, `CliAction`, `CliPlanResult` and `planCli`;
+  it imports `{ fail, fromError, planOptions }` from `./options.js` and drops
+  `resolveLocale` plus the moved parse imports. No local
+  `function planOptions`/`fail`/`fromError` remains. `CliPlan.json` and
+  `CliPlan.writes` are unchanged.
+- `src/cli/execute.ts` is 583 physical lines (below 600 soft): the write
+  wrappers are merged into `writeOutput(file, content, label, includeCode =
+  true)` preserving every exact message and `{ cause: error }` (manifest passes
+  `includeCode = false` and keeps no `(EACCES)` suffix); email remains
+  render-then-write; PDF keeps its render-error catch before writing bytes. The
+  duplicated manifest artifact loops are merged into `fileArtifactsFor` and
+  `writeManifestFor`, `indexArtifactsFor` reuses `fileArtifactsFor`; artifact
+  order and manifest JSON bytes are unchanged.
+- Targeted CLI suite (14 files): 14 passed, 372 tests passed.
+- Full vitest after build (202 files): 200 passed, 2 failed; 4338 passed / 4
+  failed / 64 skipped (4406). Only the stale-parity files failed:
+  `test/build-parity.test.ts` (3 assertions: cli bundle pin 495890 vs 493673,
+  81-file dist set vs 89 with the A1/A2/A3 declarations, declaration hash
+  mismatch first shown at `dist/cli/plan.d.ts`) and `test/compat-cjs.test.ts`
+  (1 assertion: 97 tarball entries vs 105).
+  `test/package-manifest.test.ts` and `test/display-uri-hardening-s9.test.ts`
+  still pass on stale fixture values; zero non-parity failures.
+- Gates: `npm run typecheck`, `npm run lint`, `npm run lint:dead` (knip exit 0,
+  same 2 pre-existing configuration hints), `npm run format:check`, `npm run
+  hygiene` (`ratchet: ok (336 files checked, 20 allowlisted, 48 over soft)`)
+  pass; no allowlist change in this task.
+- Temporary build + `check-byte-hashes.mjs`: **99/99 checks PASS** — 3 public
+  declaration hashes (`1a222efa...`, `cfc76693...`, `eaf9f492...`), built CLI
+  report (`96428` B, `b4418979...`), all characterization/chunk/golden and
+  summary/CI/email/manifest/history hashes, `CLIENT_SCRIPT` 17,492 B
+  (`68d10a20...`) unchanged. `dist/cli.d.ts` equals parity `39d03902...`;
+  `dist/cli/execute.d.ts` and `dist/cli/args.d.ts` are unchanged;
+  `dist/cli/plan.d.ts` and new `dist/cli/options.d.ts` drift as expected for
+  Slice 5 re-pin (82 declarations / 89 dist entries).
+- Bundle sizes after build: `dist/cli.js` 493,673 B (ceiling 505,807),
+  `dist/index.js` 421,195 B (ceiling 430,518),
+  `dist/compat/cucumber-html-reporter.js` 18,702 B (ceiling 19,069), `.cjs`
+  300 B (ceiling 306); all within +2% ceilings.
+- Red files `test/cli/cli-options-execute.test.ts`,
+  `test/cli-plan-options.test.ts`, `test/cli-attachment-roots.test.ts` and
+  `test/tooling-config.test.ts` untouched; no fixtures or `parity.json`
+  changed; no new disable comments.
