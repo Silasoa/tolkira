@@ -352,10 +352,11 @@ describe('compat package build', () => {
           .filter(Boolean)
           .sort();
 
-        expect(files).toHaveLength(97);
+        expect(files).toHaveLength(parityFixture.tarballEntries.length);
         expect(files).toEqual([...parityFixture.tarballEntries].sort());
         expect(files.filter((file) => file.startsWith('dist/'))).toHaveLength(
-          78,
+          parityFixture.distEntries.filter((file) => !file.endsWith('.map'))
+            .length,
         );
         expect(files.filter((file) => file.startsWith('dist/'))).toEqual(
           parityFixture.distEntries

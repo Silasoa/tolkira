@@ -129,7 +129,7 @@ describe('packed manifest', () => {
     expect(literalEntries).toHaveLength(18);
   });
 
-  it('rejects packed source maps and accepts the 97-entry map-free list', () => {
+  it('rejects packed source maps and accepts the map-free parity list', () => {
     const real = JSON.parse(
       readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
     ) as { files: string[] };
@@ -138,7 +138,7 @@ describe('packed manifest', () => {
         new URL('../fixtures/build/parity.json', import.meta.url),
         'utf8',
       ),
-    ) as { distEntries: string[] };
+    ) as { distEntries: string[]; tarballEntries: string[] };
     const distWithoutMaps = parity.distEntries.filter(
       (file) => !file.endsWith('.map'),
     );
@@ -153,11 +153,13 @@ describe('packed manifest', () => {
         ].includes(entry) &&
         !/[*?[\]{}!]/.test(entry),
     );
-    const clean97 = ['package.json', ...literalFiles, ...distWithoutMaps];
-    expect(distWithoutMaps).toHaveLength(78);
-    expect(clean97).toHaveLength(97);
+    const cleanList = ['package.json', ...literalFiles, ...distWithoutMaps];
+    expect(distWithoutMaps).toHaveLength(
+      parity.tarballEntries.filter((file) => file.startsWith('dist/')).length,
+    );
+    expect(cleanList).toHaveLength(parity.tarballEntries.length);
     // Positive control passes before and after the package.json files update.
-    expect(verifyPackList(clean97, real)).toEqual([]);
+    expect(verifyPackList(cleanList, real)).toEqual([]);
 
     const mapPaths = [
       'dist/cli.js.map',
@@ -166,7 +168,7 @@ describe('packed manifest', () => {
     ];
     for (const mapPath of mapPaths) {
       for (const packedPath of [mapPath, `package/${mapPath}`]) {
-        const errors = verifyPackList([...clean97, packedPath], real);
+        const errors = verifyPackList([...cleanList, packedPath], real);
         expect(
           errors.some(
             (error) =>
@@ -176,7 +178,10 @@ describe('packed manifest', () => {
         ).toBe(true);
       }
       // Bare dist directory manifests must not whitelist packed maps either.
-      const bareDistErrors = verifyPackList([...clean97, mapPath], packageJson);
+      const bareDistErrors = verifyPackList(
+        [...cleanList, mapPath],
+        packageJson,
+      );
       expect(
         bareDistErrors.some(
           (error) =>

@@ -572,13 +572,13 @@ lines.
 
 ## 6. Slice 5 — parity re-pin, docs, full gate, reviews and evidence
 
-- [ ] 6.1 Build and record the new bundle sizes vs old 495,890 / 422,077 /
+- [x] 6.1 Build and record the new bundle sizes vs old 495,890 / 422,077 /
   18,696 / 300 and the 2% ceilings (505,807 / 430,518 / 19,069 / 306); if
   any exceeds, diagnose/shrink before continuing. Run post five-run build
   wall-time median and compare with baseline (<=1.2x recorded). Verify all
   report/summary/CI/email/history/characterization/golden/public declaration
   hashes still equal baseline.
-- [ ] 6.2 Guarded parity re-pin: BEFORE
+- [x] 6.2 Guarded parity re-pin: BEFORE
   `npm run parity:update -- "--baseline=structure ratchet over 0.9.1 on 0.9.0 release baseline 2b57000"`,
   record the 3 current `publicDeclarationHashes` values and current
   `report.sha256` (`b4418979...`) from

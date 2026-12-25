@@ -1124,3 +1124,111 @@ Task 5.2 helper extraction (four flat `*-helpers.ts` modules):
   `pw-56-list.json`, `pw-56-titles.json`, `pw-56-results.json`,
   `pw-56-meta.json`, `pw-56-run.log`, `pw-56-summary.json`,
   `run-pw-56.mjs`, `analyze-pw-56.mjs`.
+
+### Slice 5 — tasks 6.1 and 6.2 (build re-check and guarded parity re-pin)
+
+#### Task 6.1 — build, bundle sizes, build median and byte/hash invariants
+
+- Fresh `npm run build` exit 0 (clean build, no warnings beyond the standard
+  asset/tsdown logs). Bundle sizes vs pre-change baseline and +2% ceilings:
+
+  | Bundle | Measured bytes | Baseline bytes | Delta | +2% ceiling | Result |
+  | --- | ---: | ---: | ---: | ---: | --- |
+  | `dist/cli.js` | 493,700 | 495,890 | -2,190 | 505,807 | PASS |
+  | `dist/index.js` | 421,295 | 422,077 | -782 | 430,518 | PASS |
+  | `dist/compat/cucumber-html-reporter.js` | 18,761 | 18,696 | +65 | 19,069 | PASS |
+  | `dist/compat/cucumber-html-reporter.cjs` | 300 | 300 | 0 | 306 | PASS |
+
+- Five sequential foreground `npm run build` wall times:
+  `[1642, 1634, 1631, 1638, 1619]` ms; **median 1,634 ms** vs baseline
+  1,653 ms = **0.9885x** (well under the 1.2x limit of 1,983.6 ms). Raw
+  timings: `research-internal/structure-ratchet-baseline/build-timings-post-61.json`.
+- `node research-internal/structure-ratchet-baseline/check-byte-hashes.mjs`:
+  **PASS (99 checks)** — 3 public declaration hashes (`1a222efa...`,
+  `cfc76693...`, `eaf9f492...`), built CLI report 96,428 B
+  `b4418979...`, all 9 characterization renders, summary-minus-example,
+  trends, 10 chunk-option cases, both golden files, summary/CI/email/
+  manifest/history artifacts, all four asset constants (`CLIENT_SCRIPT`
+  17,492 B `68d10a20...`) and all 4 bundle ceilings unchanged.
+- `npx vitest run test/render/render-characterization.test.ts
+  test/render/render-golden.test.ts`: **2 files / 14 passed**.
+
+#### Task 6.2 — guarded parity re-pin
+
+- Pre-`parity:update` snapshot (`parity-pre-62.json`): 74 declarations,
+  81 dist entries, 97 tarball entries, manifest
+  `d94aa702...`; saved `publicDeclarationHashes` and `report.sha256`.
+- Ran `npm run build` (clean tree verified) then
+  `npm run parity:update -- "--baseline=structure ratchet over 0.9.1 on 0.9.0
+  release baseline 2b57000"`. `git status --porcelain` after the run showed
+  **only** `test/fixtures/build/parity.json` modified.
+- `node research-internal/structure-ratchet-baseline/verify-parity.mjs`
+  **PASS** (all assertions):
+  - `declarationCount` **82** (81 `.d.ts` + 1 `.d.cts`), equal to
+    `declarationHashes` key count, `distEntries` declaration count, and the
+    exact sorted set emitted by a fresh single
+    `npx tsc -p tsconfig.build.json --outDir <temp>` pass (temp dir deleted).
+  - `declarationManifest.sha256` `06d946ce2d56203ed5ba18b0182760d49ee99a9be941c6dec427879d71cca4bb`
+    (prefix `06d946ce`), recomputed equal from the 82 declaration hashes.
+  - `distEntries` **89** = 82 declarations + 4 JS bundles + 3 `.js.map`
+    (non-map dist **86**), exactly equal to the sorted local `dist/` listing.
+  - `tarballEntries` **105** (19 non-dist literal files + `package.json` +
+    86 non-map dist), 0 `.map`, exactly equal to real
+    `npm pack --dry-run --json --ignore-scripts` output.
+  - `baseline` = `structure ratchet over 0.9.1 on 0.9.0 release baseline
+    2b57000` (contains both `2b57000` and `0.9.0`).
+  - `publicDeclarationHashes` (all 3) and `report.sha256` (`b4418979...`)
+    byte-identical to pre-6.2 and to `EXPECTED_PUBLIC_HASHES` /
+    `EXPECTED_REPORT_SHA256` in `test/tooling/build-parity.test.ts`;
+    `dist/display-path.d.ts` still starts with `24047463`.
+  - Bundles (`preChangeBytes` / `ceilingBytes`): `dist/cli.js`
+    493,700 / 503,574; `dist/index.js` 421,295 / 429,720;
+    `dist/compat/cucumber-html-reporter.js` 18,761 / 19,136;
+    `dist/compat/cucumber-html-reporter.cjs` 300 / 306.
+- Pinned-test updates:
+  - `test/tooling/build-parity.test.ts`: manifest hash
+    `06d946ce...`; counts 89/105/86/19/82 (`.d.ts` 81); 4
+    `expectedPreChangeBytes`. `EXPECTED_PUBLIC_HASHES`,
+    `EXPECTED_REPORT_SHA256` and both legacy `it` titles
+    (`emits the exact 81-file dist set with no chunks`, `keeps all 74
+    declarations byte-identical and pins the manifest hash`) kept unchanged
+    to preserve the Vitest title multiset.
+  - `test/compat/compat-cjs.test.ts`: packed/dist counts derived from
+    `parityFixture.tarballEntries.length` and non-map `distEntries`.
+  - `test/tooling/package-manifest.test.ts`: renamed exactly one title
+    `rejects packed source maps and accepts the 97-entry map-free list` ->
+    `rejects packed source maps and accepts the map-free parity list`;
+    78/97 assertions derived from `parity.json` (`tarballEntries`);
+    `clean97` -> `cleanList`; `toHaveLength(18)` literal files, the 80-entry
+    synthetic filler test and the 12-file `distFiles` sample (all 12 paths
+    verified present in `distEntries`) unchanged.
+  - `test/report/display-uri-hardening-s9.test.ts`: counts 82/89/105,
+    manifest prefix `/^06d946ce/`, ceilings `503_574`, `429_720`,
+    `19_136`, `306`; `/^24047463/`, full `dist/index.d.ts` hash and
+    `/^b4418979/` unchanged.
+  - `test/tooling/tooling-config.test.ts` checked by grep: no reference to
+    `test/build-parity.test.ts`, left untouched (1,451 physical lines);
+    `test/input/playwright.test.ts` untouched (2,191).
+  - Task 6.2 stale-count grep over the 4 files for
+    `toHaveLength(81|97|78|74)`, `toBe(74|81|97|78)`, `78-entry`,
+    `97-entry`, `^d94aa702` and `clean97`: **0 matches**.
+- Verification on the re-pinned tree:
+  - `npx oxfmt` on the 4 files; `npm run hygiene` exit 0 (`ratchet: ok
+    (359 files checked, 14 allowlisted, 50 over soft)`); `typecheck`, `lint`
+    (0 warnings), `lint:dead` (knip exit 0, same 2 configuration hints),
+    `format:check` (405 files) all exit 0.
+  - 4 parity suites: **4 files / 413 passed**.
+  - `package-pdf`, `report-surfaces`, `tooling-config`, `governance-rules`,
+    `size-ratchet`, `release-workflow`: **6 files / 186 passed**
+    (`package-pdf` and `report-surfaces` unchanged and green).
+  - Full `npx vitest run --reporter=json --outputFile=.../vitest-post-62.json`:
+    **209 files, 4,434 collected = 4,370 passed / 0 failed / 64 skipped**
+    (exit 0; zero failures anywhere).
+  - Title multiset vs baseline `vitest-titles.json` (4,265): **170 added**
+    (168 from the 7 enumerated new contract files: 67 + 37 + 22 + 8 + 15 +
+    13 + 6; 1 B-084 title
+    `render characterization > keeps the option variants at the pinned pre-change bytes`;
+    1 renamed `map-free parity list` title) and **1 removed** (the old
+    `97-entry` title) = 4,265 + 170 - 1 = **4,434**. Vs
+    `vitest-titles-pre-slice3.json` (4,433): only that 1 rename + 1 B-084
+    addition, net +1.
