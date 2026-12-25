@@ -71,8 +71,11 @@ lines.
   declaration/tarball parity re-pin (no forced absolute counts), the
   workflow-config test split, the allowlist contract (upper-bound root sets
   with advisory stale entries, strict `overLimit` ceiling pins) and the
-  DROP-IN host rows or written byte-identity exception option. No production
-  code, TDD-Red tests, moves or code changes start before this file records
+  DROP-IN decision: the five packed host rows are the default; using the
+  written byte-identity exception requires explicit maintainer approval
+  surfaced by the coordinator at 1.2 (or at latest before 6.4) and recorded
+  in `pir-dxr-evidence.md` (approving this spec covers the option, not
+  automatic exception approval). No production code, TDD-Red tests, moves or code changes start before this file records
   PASS plus approval and the coordinator has pushed it and updated the label.
 - [ ] 1.3 Capture the pre-change baseline evidence before any code edit, in
   `openspec/changes/codebase-structure-ratchet/gate-evidence.md`: build once
@@ -377,8 +380,14 @@ lines.
      design using `git mv` (the 6 workflow split files already live under
      `test/tooling/`; the 197 original tests are all accounted for).
   2. Apply the design codemod rules with the installed `typescript` AST
-     (`ts.createSourceFile`): rewrite ONLY real import/export declarations and
-     literal dynamic imports, never regex over raw text (leave strings like
+     (`ts.createSourceFile`): rewrite ONLY AST module-specifier positions:
+     real import/export declarations, literal dynamic imports,
+     `ts.ImportTypeNode` literals (`typeof import('...')`, including in
+     generic type arguments) and string-literal module arguments to
+     `vi.mock`/`vi.doMock`/`vi.unmock`/`vi.doUnmock`/`vi.importActual`/
+     `vi.importMock` (32 relative mock specifiers in 15 root tests, e.g.
+     `vi.mock` of `../src/render/report.js` becomes `../../src/render/report.js`
+     after the move); never regex over raw text (leave strings like
      `test/compat-cjs.test.ts:301-307` `'./summary.js'`/`'./input/load.js'`
      and `test/tooling-config.test.ts:1399` `'./measured.ts'` untouched);
      resolve `.js` specifiers to `.ts`/`.tsx`/`.cts`/`index.ts` twins via
@@ -393,7 +402,10 @@ lines.
      `test/helpers/`); handle `new URL(..., import.meta.url)` static and
      dynamic template paths and multiline calls by static-prefix resolution
      without requiring `${...}` targets to exist; handle relative
-     string-literal `readFileSync`/`existsSync`/`readDoc`/`readText` args.
+     string-literal `readFileSync`/`existsSync`/`readDoc`/`readText` args; rewrite
+      indirect fixture object-property literals in
+      `test/messages-producers.test.ts:15,20` (`path: './fixtures/messages/...'`)
+      to `'../fixtures/messages/...'` at its mapped `test/input/` path.
      Update `src` module import targets in moved tests. Update
      `test/tooling-config.test.ts` (now `test/tooling/tooling-config.test.ts`):
      suppression map paths for all moved test files, the `i18n:check` pin,
@@ -431,10 +443,14 @@ lines.
      new inline `oxlint-disable` comments.
   4. Post-codemod verification immediately in this task: `npx tsc --noEmit`,
      `npm run lint`, `npm run format:check`, `npm run hygiene`, grep checks in
-     the moved folders for stale single-level bases (e.g.
-     `import.meta.dirname, '..')` without a following `'..'`, or
-     `new URL('../src/` / `new URL('../package.json` inside `test/<domain>/`),
-     and confirm `test/fixtures/**` has zero diff. Run the full unit suite
+     the moved folders for stale single-level bases (`import.meta.dirname, '..')`
+     without a following `'..'` or `new URL('../src/` inside `test/<domain>/`),
+     unrebased mock specifiers starting with `'../` (or `"../`) in
+     `vi.mock`/`vi.doMock`/`vi.unmock`/`vi.importActual`, unrebased
+     `typeof import('../` type imports, and leftover `path: './fixtures/`
+     literals in moved domain tests such as
+     `test/input/messages-producers.test.ts` (expect 0 matches each), and
+     confirm `test/fixtures/**` has zero diff. Run the full unit suite
      with `npx vitest run --reporter=json`: compare the sorted multiset of
      test full titles (file path stripped) before vs after the move — must be
      identical (every moved title exactly once); relative to the task 1.3
@@ -477,9 +493,11 @@ lines.
   moved out of the specs, keeping every current spec green on Chromium and
   each helper <=600 hard (target <=400 soft). After extraction, immediately
   update each of the four e2e `overLimit` entries to the new `maxLines`
-  ceilings (equal to or lower than the new physical counts; lower pins for
-  specs still >1000; remove any spec now <=1000 — `slowest.spec.ts` is
-  expected to drop at/below 1000 and its entry removed; never raise a pin) in
+  ceilings (equal to the new physical count for specs still >1000 — i.e.
+  at or above the new physical count and never above the previous pin;
+  never lower below the current count and never raise above the previous pin;
+  remove any spec now <=1000 - `slowest.spec.ts` is expected to drop at/below
+  1000 and its entry removed) in
   the same step, run `oxfmt` + the mandatory format-pin rule, and run `npm
   run hygiene`. Verify the four specs still collect the same title multiset
   and `test/e2e/helpers.ts` did not grow (<=509 target, hard 600).
@@ -632,11 +650,14 @@ lines.
   outputs against the pre-change baseline build (committed `main` parent) for
   byte identity; record host/pin/result plus packed tarball bytes/SHA-256
   under release-pinned npm 12.2.3 (record host-default npm smoke version and
-  any variance if tested; npm 10.8.2 is not required or installed). ONLY if
-  the maintainer pre-approved a written exception for this pure
-  non-behavior refactor in `pir-dxr-evidence.md`, record that maintainer-
-  approved byte-identity exception instead of host rows. Strict OpenSpec
-  validation for this change is the coordinator's step.
+  any variance if tested; npm 10.8.2 is not required or installed). Run the
+  five packed host rows by default; use the written byte-identity exception
+  instead ONLY if the coordinator surfaced this choice to the maintainer and
+  the maintainer explicitly approved the exception (either recorded at 1.2 or
+  at latest before 6.4), with that explicit approval recorded in
+  `pir-dxr-evidence.md` — do not treat the 1.2 'option' approval alone as
+  exception approval. Strict OpenSpec validation for this change is the
+  coordinator's step.
 - [ ] 6.5 Finalize `gate-evidence.md` (after 6.4) with every result verified
   against command output: actual measured parity inventory
   (declarations/dist/tarball counts, manifest hash prefix), bundle sizes and

@@ -404,13 +404,20 @@ title additions: `test/tooling/size-ratchet.test.ts`,
 
 `git mv` keeps history. A temporary Node codemod script (not committed) holds
 the old→new file map for test files, helper files and moved `src` modules. It
-uses the installed `typescript` package (`ts.createSourceFile` AST / lexical
-token parsing — no new dependency) to rewrite ONLY real import/export
-declarations (`import ... from '...'`, `export ... from '...'`, literal
-`import('...')` dynamic imports), never regex across raw text, so import-like
-strings inside string or template literals such as
-`test/compat-cjs.test.ts:301-307` (`'./summary.js'`, `'./input/load.js'`) and
-`test/tooling-config.test.ts:1399` (`'./measured.ts'`) are never touched.
+uses the installed `typescript` package (`ts.createSourceFile` AST — no new
+dependency) to rewrite ONLY module-specifier positions on AST nodes:
+`import ... from '...'`, `export ... from '...'`, literal `import('...')`
+dynamic imports, `ts.ImportTypeNode` literals (`typeof import('...')`, also
+inside generic type arguments like `vi.importActual<typeof import('...')>`),
+and string-literal module arguments to `vi.mock`, `vi.doMock`, `vi.unmock`,
+`vi.doUnmock`, `vi.importActual` and `vi.importMock` (32 relative mock
+specifiers across 15 root tests — e.g. `vi.mock('../src/render/report.js',
+{ spy: true })` in `test/render-chunks.test.ts` becomes
+`'../../src/render/report.js'` once moved to `test/render/`). It never
+regex-replaces across raw text, so import-like strings inside string or
+template literals such as `test/compat-cjs.test.ts:301-307`
+(`'./summary.js'`, `'./input/load.js'`) and `test/tooling-config.test.ts:1399`
+(`'./measured.ts'`) are never touched.
 
 Relative specifiers are resolved against the old file directory, mapped
 through the `src`/helper move map, and re-relativized from the new directory
@@ -451,6 +458,16 @@ Path bases need explicit handling:
   `existsSync`, `readDoc` or `readText` helpers are rewritten by the same
   resolution when they point at a moved file; verify by running the full
   Vitest suite.
+- Indirect fixture-path literals used through `new URL(var, import.meta.url)`
+  must be rewritten at their literal definition too:
+  `test/messages-producers.test.ts:15,20` (mapped to
+  `test/input/messages-producers.test.ts`) stores object properties
+  `path: './fixtures/messages/...'` later read via
+  `new URL(fixture.path, import.meta.url)` — rewrite those object-property
+  literals to `'../fixtures/messages/...'` when moving into `test/<domain>/`
+  (or handle object-literal properties named `path` with relative
+  `./fixtures/` or `./` values in the codemod), and verify with the full
+  Vitest run.
 
 Known scale (measured on the 197 root tests): 184/197 have relative imports;
 102 use `new URL` with 241 expressions and 27 dynamic templates; 46 are
@@ -808,7 +825,7 @@ commit before `npm run hygiene`; the new entry module is ~265 lines, well below
 Seam constraints: keep module paths/exports of `src/render/report.ts`,
 `details.ts`, `trends.ts` (and `renderReportView`/`renderAnalysisView`/
 `renderTrendsView`) because `test/render/render-chunks.test.ts` uses
-`vi.mock('../src/render/report.js', { spy: true })` etc.; no `src/render/`
+`vi.mock('../../src/render/report.js', { spy: true })` etc. after the move; no `src/render/`
 file additions.
 
 ### 5. Parity, manifest and declaration re-pin (one final slice)
@@ -1053,8 +1070,12 @@ byte identity. The gate record captures host/pin/result and packed tarball
 bytes/SHA-256 under the release-pinned npm 12.2.3 (plus a host-default npm
 smoke with its version and any variance if available; npm 10.8.2 is no longer
 installed or required). If the maintainer pre-approves a written exception for
-this pure non-behavior refactor, a maintainer-approved byte-identity exception
-recorded in `pir-dxr-evidence.md` is equally acceptable and recorded in
+this pure non-behavior refactor AND the coordinator explicitly surfaces that
+choice to the maintainer and receives explicit exception approval recorded in
+`pir-dxr-evidence.md` (either at spec-approval card time in 1.2 or at latest
+before 6.4 — task approval of the *option* alone is not exception approval),
+a maintainer-approved byte-identity exception recorded in
+`pir-dxr-evidence.md` is equally acceptable and recorded in
 `gate-evidence.md`.
 
 **Review set:** Slice 6 runs SCR, CR, DAR, STR, SEC, PCA and **PSA**
