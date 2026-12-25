@@ -192,7 +192,7 @@ lines.
   typecheck`, `npm run lint`, `npm run hygiene`; run a temporary build and
   confirm public declaration hashes, report SHA and summary hashes equal
   baseline.
-- [ ] 3.3 TDD-Red A2: add `test/input/playwright-split.test.ts` asserting
+- [x] 3.3 TDD-Red A2: add `test/input/playwright-split.test.ts` asserting
   `src/input/playwright/{types,validate,paths,attachments,plan}.ts` exist and
   are each <=600 physical lines, entry `src/input/playwright.ts` still
   exports `parsePlaywrightJson` and option/result types, and the validation /

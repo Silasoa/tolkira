@@ -10,7 +10,7 @@ import {
 } from '../src/input/playwright.js';
 
 const playwrightSource = readFileSync(
-  new URL('../src/input/playwright.ts', import.meta.url),
+  new URL('../src/input/playwright/paths.ts', import.meta.url),
   'utf8',
 );
 const TRAILING_SEPARATOR_PATTERN = String.raw`/[\\/]+$/`;

@@ -153,9 +153,12 @@ describe('path identity structure', () => {
 
   it('moves the attachment predicate out of input/playwright.ts', () => {
     expect(
-      importedNames('src/input/playwright.ts', '../path-identity.js'),
+      importedNames(
+        'src/input/playwright/attachments.ts',
+        '../../path-identity.js',
+      ),
     ).toContain('isContained');
-    expect(source('src/input/playwright.ts')).not.toMatch(
+    expect(source('src/input/playwright/attachments.ts')).not.toMatch(
       /\bfunction\s+isInside\s*\(/,
     );
   });
