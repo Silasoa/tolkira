@@ -560,7 +560,7 @@ lines.
   canonical rows + asset pins), no hash coverage dropped, the render suites
   pass, and record before/after static `expect(` counts in
   `gate-evidence.md` with the B-084 delta.
-- [ ] 5.6 Run the full browser suite on Chromium, Firefox and WebKit and
+- [x] 5.6 Run the full browser suite on Chromium, Firefox and WebKit and
   record wall clock + per-test duration sum + per-project
   passed/skipped/failed totals on the same machine/workers vs the task 1.3
   baseline; any >20% wall-time increase on the same host/workers stops the

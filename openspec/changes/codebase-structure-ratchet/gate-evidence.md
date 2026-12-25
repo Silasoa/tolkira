@@ -1082,3 +1082,45 @@ Task 5.2 helper extraction (four flat `*-helpers.ts` modules):
   **PASS (99 checks)** — all public declarations, report/summary/CI/email/
   manifest/history/characterization/golden/chunk-option/asset bytes unchanged;
   4 bundle sizes within ceilings. `git diff --stat -- test/fixtures` empty.
+
+#### Task 5.6 — full three-engine browser suite verification
+
+- Fresh `npm run build` exit 0 (dist unchanged). Host: AMD Ryzen 5 5600
+  6-Core Processor (12 logical CPUs), 15.92 GB, Windows 11 Pro
+  10.0.26300 x64, Node v26.15.1, npm 12.2.3, Playwright 1.66.1
+  (`@playwright/test` `^1.66.1`). Workers **6** (raw report
+  `config.workers = 6`, same as baseline). Exact command:
+  `npm run test:e2e -- --reporter=dot,json` with
+  `PLAYWRIGHT_JSON_OUTPUT_FILE=research-internal/structure-ratchet-baseline/pw-56-results.json`;
+  exit code 0.
+- Collection: `npx playwright test --list --reporter=json` (`pw-56-list.json`)
+  reports **870 tests in 43 spec files** (per-project chromium 290 / firefox
+  290 / webkit 290; 290 test definitions, 870 distinct titles). Sorted
+  `[projectName, describeChain..., testTitle]` multiset **100% identical** to
+  baseline `playwright-titles.json` (0 missing / 0 added / 0 renamed); the
+  actual executed-run multiset (`pw-56-results.json`) is also **100%
+  identical** to baseline.
+- Per-project results vs baseline (identical):
+  - chromium: **290 passed / 0 skipped / 0 failed**
+  - firefox: **280 passed / 10 skipped / 0 failed**
+  - webkit: **280 passed / 10 skipped / 0 failed**
+  - total: **850 passed / 20 skipped / 0 failed / 0 flaky** (0 failures/
+    flakes, so no isolated re-runs needed; per-test status equivalence
+    verified against baseline: all 870 titles have the same pass/skip status
+    and the 20-test skipped set is identical).
+- Wall clock: **190,917 ms** vs baseline **201,659 ms** = **0.9467x**
+  (**−5.33%**, −10,742 ms). The +20% stop threshold (241,991 ms) was not
+  reached, so no repeat run was required. Raw Playwright `stats.duration`:
+  189,647.513 ms vs baseline 200,416.718 ms.
+- Sum of per-test last-result durations (same formula as baseline
+  `playwright-results.json`): **907,255 ms including skipped result entries**
+  (baseline 956,518 ms) and **904,651 ms excluding skipped** (passed/failed/
+  timedOut only; baseline 951,296 ms). Per project incl skipped: chromium
+  134,599 ms (baseline 139,525), firefox 455,828 ms (baseline 502,442),
+  webkit 316,828 ms (baseline 314,551).
+- Cleanup: removed ignored `test-results/`; `playwright-report/` and
+  `blob-report/` were not created; `git status --porcelain` clean and
+  `git diff --stat -- test/fixtures` empty. Gitignored artifacts:
+  `pw-56-list.json`, `pw-56-titles.json`, `pw-56-results.json`,
+  `pw-56-meta.json`, `pw-56-run.log`, `pw-56-summary.json`,
+  `run-pw-56.mjs`, `analyze-pw-56.mjs`.
