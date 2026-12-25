@@ -536,7 +536,7 @@ lines.
   identical project-qualified title multiset, 870 tests in **43** files
   (38 - 4 + 9), remove the three allowlist entries (any still present after
   5.2), and run `npm run hygiene`.
-- [ ] 5.5 TDD-Red B-084: add canonical option-variant rows to
+- [x] 5.5 TDD-Red B-084: add canonical option-variant rows to
   `test/render/render-characterization.test.ts` covering all
   `CHUNK_OPTION_CASES` exactly once (rename `CHUNK_OPTION_MATRIX` →
   `CHUNK_OPTION_CASES` in `test/helpers/chunk-fixtures.ts` and both consumer

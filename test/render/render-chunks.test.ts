@@ -104,10 +104,6 @@ async function loadedRunFor(
   });
 }
 
-function sha256(value: string): string {
-  return createHash('sha256').update(value, 'utf8').digest('hex');
-}
-
 function chunkBytes(chunks: readonly string[]): number {
   return chunks.reduce(
     (sum, chunk) => sum + Buffer.byteLength(chunk, 'utf8'),
@@ -175,8 +171,6 @@ describe('buffered chunk renderer', () => {
         ...(needsBaseline ? { baseline } : {}),
       };
       const expected = await renderReport(file, renderOptions);
-
-      expect(sha256(expected), row.name).toBe(row.sha256);
 
       const callOptions = {
         title: 'Chunk parity',

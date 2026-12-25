@@ -1024,3 +1024,61 @@ Task 5.2 helper extraction (four flat `*-helpers.ts` modules):
   ui-audit search/deeplink/reveal 12/0, 15/0, 7/0 on all engines. Skips are
   exactly the two Chromium-only PDF tests per non-Chromium engine. Raw JSON:
   `slice4-post-54-all-engines.json`.
+
+#### Task 5.5 — B-084 canonical render byte pins
+
+- Created `test/helpers/asset-pins.ts` (6 physical lines, helper soft 400)
+  exporting the canonical asset SHA-256 pins:
+  - `CLIENT_SCRIPT_SHA256 = '68d10a207e1b519218acc68fcdc3234e4049cabaa4ae333872d3982451c45604'`
+  - `REPORT_CSS_SHA256 = '45e9071847cc5be5ada5ed7cf61b1623bb39ea8a5cbf7732ba9827f9cc25c492'`
+  All 3 Red consumers (`test/render/render-baseline-filter.test.ts`,
+  `test/render/slowest-s14.test.ts`, `test/render/render-incident-html.test.ts`)
+  import the shared constants; both values equal the baseline
+  `hashes-baseline.json` assets and `check-byte-hashes.mjs` PASS entries; knip
+  reports 0 unused exports.
+- `test/render/render-characterization.test.ts` holds the 10 option-row pins
+  (all `CHUNK_OPTION_CASES` names exactly once, checked in one coverage
+  `expect` plus one per-row hash `expect`) in the new canonical test full title
+  `render characterization > keeps the option variants at the pinned pre-change bytes`;
+  the file's 9 fixture rows + outline summary + Trends + 10 option rows = 21
+  canonical pinned render rows, all hash values preserved.
+- Dropped exactly the 3 duplicate `row.sha256` static `expect(` lines:
+  `test/render/render-chunks.test.ts` (1) and
+  `test/cli/report-chunks-cli.test.ts` (2). Cleaned newly unused locals: local
+  `sha256()` helper removed from both files; `createHash` import removed from
+  `report-chunks-cli.test.ts`; `createHash` kept in `render-chunks.test.ts` for
+  `scriptHash`. All other assertions and test titles unchanged; Red test
+  changes untouched.
+- Static `expect(` inventory (regex `\bexpect\(`), before HEAD -> after Red ->
+  after Implementer:
+  - `test/render/render-characterization.test.ts`: 5 -> 7 -> **7** (+2)
+  - `test/render/render-chunks.test.ts`: 87 -> 87 -> **86** (−1)
+  - `test/cli/report-chunks-cli.test.ts`: 10 -> 10 -> **8** (−2)
+  - `test/render/render-baseline-filter.test.ts`: 49 -> 49 -> **49** (0)
+  - `test/render/slowest-s14.test.ts`: 142 -> 142 -> **142** (0)
+  - `test/render/render-incident-html.test.ts`: 54 -> 54 -> **54** (0)
+  - Net across the 3 B-084 hash-table/chunk files: 102 -> **101** (**−1**).
+- Targeted Vitest: 7 files (characterization, render-chunks,
+  report-chunks-cli, render-baseline-filter, slowest-s14,
+  render-incident-html, render-golden), **63 passed / 0 failed**.
+- Gates: `npm run typecheck` exit 0, `npm run lint` exit 0 (0 warnings),
+  `npm run lint:dead` (knip) exit 0 (same 2 configuration hints),
+  `npm run format:check` pass (405 files), `npm run hygiene` exit 0.
+- Full unit suite (`npm run build` exit 0, then
+  `npx vitest run --reporter=json
+  --outputFile=research-internal/structure-ratchet-baseline/vitest-post-55.json`):
+  **209 test files, 4,434 tests collected = 4,366 passed / 4 failed / 64
+  skipped**. Failing assertions are ONLY the known stale-parity pins:
+  `test/compat/compat-cjs.test.ts` (1: tarball length 97 vs 105) and
+  `test/tooling/build-parity.test.ts` (3: `dist/cli.js` 495,890 vs 493,700;
+  dist set 81 vs 89; missing `dist/artifacts.d.ts`). `test/tooling/package-manifest.test.ts`
+  and `test/report/display-uri-hardening-s9.test.ts` PASS.
+- Unit title multiset: sorted 4,433 pre-slice3 titles (`vitest-titles-pre-slice3.json`)
+  plus the exact 1 new title
+  `render characterization > keeps the option variants at the pinned pre-change bytes`
+  equals the 4,434 current sorted titles (multiset equality true, 0 other
+  additions/removals).
+- `node research-internal/structure-ratchet-baseline/check-byte-hashes.mjs`:
+  **PASS (99 checks)** — all public declarations, report/summary/CI/email/
+  manifest/history/characterization/golden/chunk-option/asset bytes unchanged;
+  4 bundle sizes within ceilings. `git diff --stat -- test/fixtures` empty.
