@@ -9,6 +9,7 @@ import {
   type SummaryStatus,
 } from './summary.js';
 import { excerpt, oneLine, sanitizeSingleLineText } from './text.js';
+import { isRecord } from './validation.js';
 
 /** The default write version; schema 2 only marks a wider window. */
 export const HISTORY_SCHEMA_VERSION = 1;
@@ -105,10 +106,6 @@ function amount(value: unknown, reject: Reject, field: string): number {
     reject(`${field} must be a non-negative number`);
   }
   return value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 function errorCode(error: unknown): string | undefined {

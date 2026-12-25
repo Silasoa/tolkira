@@ -7,6 +7,11 @@ export function positiveInteger(value: unknown): number | undefined {
     : undefined;
 }
 
+/** Inclusive record guard; callers that reject arrays check Array.isArray. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 export function isValidAccent(value: string | undefined): value is string {
   return value !== undefined && ACCENT_PATTERN.test(value);
 }

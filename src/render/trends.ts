@@ -1,6 +1,7 @@
 import type { HistoryRun } from '../history.js';
 import { type ReportStatus, isReportStatus } from '../report/status.js';
 import type { StatusCounts } from '../summary.js';
+import { isRecord } from '../validation.js';
 import { DOM_IDS } from './dom-contract.js';
 import { escapeHtml } from './escape.js';
 import { dateLabel, durationLabel, passRate, statusLabel } from './format.js';
@@ -14,7 +15,7 @@ const SPARK_MARKER_LIMIT = 60;
 
 // The Trends shell fixes only matter when the third tab/table exists. Keeping
 // them out of the always-on stylesheet keeps the Trends CSS out of a
-// no-history report; the scroll-offset script is a separate release-wide delta.
+// no-history report; scroll padding lives in the shared inline client script.
 export const TRENDS_SHELL_CSS =
   '@media screen{' +
   '.views{flex-wrap:wrap;overflow-x:visible}' +
@@ -34,7 +35,7 @@ export const TRENDS_SHELL_CSS =
   '#trends-view .trendsTable .currentTag{font-size:6pt}' +
   '}';
 
-const STATUS_CLASSES: Record<string, string> = {
+const STATUS_CLASSES: Record<ReportStatus, string> = {
   passed: 'pass',
   failed: 'fail',
   skipped: 'skipped',
@@ -48,10 +49,6 @@ function whole(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0
     ? Math.trunc(value)
     : 0;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 function safeCounts(value: unknown): StatusCounts {

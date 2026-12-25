@@ -1,5 +1,6 @@
 import type { ReportFeature, ReportModel } from '../report/types.js';
 import { worstExecutedStatus } from '../report/status.js';
+import { firstLine } from '../text.js';
 import { featureId, scenarioId } from './dom-contract.js';
 import { escapeHtml } from './escape.js';
 import {
@@ -60,9 +61,9 @@ function renderTriageRow(
       ? hookLabel(failedHook)
       : '';
   const reasonMessage = failedStep?.message ?? failedHook?.message ?? '';
-  const firstLine = reasonMessage.split(/\r?\n/)[0] ?? '';
+  const reasonFirstLine = firstLine(reasonMessage);
   const reason = reasonSource
-    ? `${reasonSource} — ${firstLine.trim().slice(0, 120)}${firstLine.trim().length > 120 ? '…' : ''}`
+    ? `${reasonSource} — ${reasonFirstLine.slice(0, 120)}${reasonFirstLine.length > 120 ? '…' : ''}`
     : '';
   const sourceLabel = featureSourceLabel(feature, t);
   const title =

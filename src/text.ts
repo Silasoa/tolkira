@@ -32,6 +32,11 @@ export function oneLine(value: string): string {
   );
 }
 
+/** First line only, trimmed; a leading empty line does not fall through. */
+export function firstLine(message: string): string {
+  return message.split(/\r?\n/)[0]?.trim() ?? '';
+}
+
 /** A short, control-free rendering of an unexpected value for an error message. */
 export function excerpt(value: unknown): string {
   let text: string;

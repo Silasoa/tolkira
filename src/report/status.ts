@@ -20,9 +20,8 @@ export const REPORT_STATUSES = [
   'unknown',
 ] as const satisfies readonly ReportStatus[];
 
-export const REPORT_STATUS_SET: ReadonlySet<ReportStatus> = new Set(
-  REPORT_STATUSES,
-);
+/** Internal exact-match set behind isReportStatus. */
+const REPORT_STATUS_SET: ReadonlySet<ReportStatus> = new Set(REPORT_STATUSES);
 
 /** Exact-match guard; callers keep their own lowercasing. */
 export function isReportStatus(value: string): value is ReportStatus {

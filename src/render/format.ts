@@ -1,5 +1,4 @@
 import { outlineCoordinate } from '../report/facts.js';
-import { positiveLine } from '../report/model.js';
 import type {
   ReportFeature,
   ReportHook,
@@ -15,6 +14,7 @@ import {
 } from '../report/status.js';
 import { displayUri, type StatusCounts } from '../summary.js';
 import { stripBidiControls } from '../text.js';
+import { positiveInteger } from '../validation.js';
 import { escapeHtml } from './escape.js';
 import type { MessageKey, Translator } from './i18n.js';
 import type { DisplayStatus, OrderedFeature } from './types.js';
@@ -159,7 +159,7 @@ export function featureBar(scenarios: ReportScenario[]): string {
 export function scenarioSourceLabel(scenario: ReportScenario): string {
   const uri = displayUri(scenario.uri);
   if (!uri) return '';
-  const line = positiveLine(scenario.line);
+  const line = positiveInteger(scenario.line);
   return line === undefined ? uri : `${uri}:${line}`;
 }
 
@@ -188,7 +188,7 @@ export function featureSourceLabel(
   const sources = feature.scenarios
     .map((scenario) => ({
       uri: displayUri(scenario.uri),
-      line: positiveLine(scenario.line),
+      line: positiveInteger(scenario.line),
     }))
     .filter((source) => source.uri);
   const uris = new Set(sources.map((source) => source.uri));

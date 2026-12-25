@@ -7,6 +7,7 @@ import {
 import { isReportStatus } from './report/status.js';
 import { readCappedText } from './sidecar.js';
 import { compareText, excerpt, oneLine } from './text.js';
+import { isRecord } from './validation.js';
 
 /** A baseline summary is one JSON document; the input cap does not apply. */
 export const BASELINE_MAX_BYTES = 10_485_760;
@@ -74,10 +75,6 @@ function fail(file: string, reason: string): never {
 function readError(file: string, error: unknown): Error {
   const detail = error instanceof Error ? error.message : String(error);
   return new Error(`Cannot read baseline ${oneLine(file)}: ${oneLine(detail)}`);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 async function readText(file: string): Promise<string> {

@@ -68,10 +68,6 @@ import type {
   ReportStep,
 } from './types.js';
 
-export function positiveLine(value: number | undefined): number | undefined {
-  return positiveInteger(value);
-}
-
 // Only a trusted, serialisable count may reach the report; malformed Messages
 // must never fabricate a notice.
 function safePositiveInteger(value: unknown): number {
@@ -541,7 +537,7 @@ export function buildReportModel(
           exampleIndex: outlineExample.exampleIndex,
         }
       : undefined;
-    const pickleLine = positiveLine(pickle.location?.line);
+    const pickleLine = positiveInteger(pickle.location?.line);
     const skippedAttachments = safePositiveInteger(
       skippedAttachmentsOf(latest),
     );

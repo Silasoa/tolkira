@@ -2,6 +2,7 @@ import { outlineCoordinate } from '../report/facts.js';
 import type { ReportFeature, ReportScenario } from '../report/types.js';
 import type { ReportStatus } from '../report/status.js';
 import { displayUri } from '../summary.js';
+import { firstLine } from '../text.js';
 import { baselineBadge } from './baseline.js';
 import { escapeHtml } from './escape.js';
 import {
@@ -61,10 +62,6 @@ type IncidentCause =
   | { kind: 'failed'; label: string; message: string }
   | { kind: 'diagnostic'; label: string; lead: string }
   | { kind: 'status' };
-
-function firstLine(message: string): string {
-  return message.split(/\r?\n/)[0]?.trim() ?? '';
-}
 
 function incidentCause(scenario: ReportScenario): IncidentCause {
   const events = [

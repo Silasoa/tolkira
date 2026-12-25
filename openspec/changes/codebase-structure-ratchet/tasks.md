@@ -261,7 +261,7 @@ lines.
   include a source assertion that `src/report/status.ts` no longer exports the
   set and still has its JSDoc and that `src/render/incident.ts`/`triage.ts`
   share `firstLine` while markup byte tests stay green.
-- [ ] 3.8 Implementer A4: apply `B-081` typed map + corrected stale comment
+- [x] 3.8 Implementer A4: apply `B-081` typed map + corrected stale comment
   (run `npm run typecheck` and `npm run lint`; if type-aware lint flags
   `?? 'unknown'` as unnecessary on the typed lookup, use
   `Object.hasOwn(STATUS_CLASSES, status) ? STATUS_CLASSES[status] : 'unknown'`

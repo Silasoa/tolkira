@@ -488,3 +488,54 @@ No Red test assertion was edited, skipped or weakened.
   `test/cli-plan-options.test.ts`, `test/cli-attachment-roots.test.ts` and
   `test/tooling-config.test.ts` untouched; no fixtures or `parity.json`
   changed; no new disable comments.
+
+#### Task 3.8 — Implementer A4
+
+- `src/text.ts` (278 lines) exports `firstLine(message)` (first line, trimmed,
+  no fall-through); `render/incident.ts` (159 lines) and `render/triage.ts`
+  (168 lines) import it and their local split/first-line helpers are removed.
+  Triage computes `reasonFirstLine = firstLine(reasonMessage)` and keeps the
+  `.slice(0, 120)` / `length > 120` ellipsis behavior; render bytes unchanged.
+- `src/validation.ts` (27 lines) exports inclusive `isRecord`; `src/baseline.ts`
+  (520 lines), `src/history.ts` (441 lines) and `src/render/trends.ts` (229
+  lines) import it and drop their local copies. `src/input/legacy.ts` keeps
+  its array-excluding guard untouched.
+- `src/report/status.ts` (99 lines): `REPORT_STATUS_SET` is private with a
+  single-line JSDoc immediately above the column-0 declaration; `isReportStatus`
+  JSDoc/overload comment unchanged; no runtime export remains.
+- `src/render/trends.ts`: `STATUS_CLASSES` typed `Record<ReportStatus, string>`
+  and keeps `STATUS_CLASSES[status] ?? 'unknown'` — both `npm run typecheck`
+  (`noUncheckedIndexedAccess`) and type-aware `npm run lint` pass with the `??`
+  fallback, so no `Object.hasOwn` rewrite or disable was needed. The
+  `TRENDS_SHELL_CSS` comment now names the shared inline client script; all CSS
+  strings unchanged.
+- `positiveLine` pass-through removed: `src/report/model.ts` (752 lines) uses
+  `positiveInteger` directly and `src/render/format.ts` (316 lines) imports
+  `positiveInteger` from `../validation.js` for both line computations; no
+  `../report/model.js` import remains in format.
+- Targeted suite (13 files): 13 passed, 427 passed.
+- Full vitest after build (203 files): 201 passed, 2 failed; 4351 passed / 4
+  failed / 64 skipped (4419). Only the stale-parity files failed:
+  `test/build-parity.test.ts` (3 assertions: cli bundle pin 495890 vs 493671,
+  81-file dist set vs 89, declaration hash mismatch first shown at
+  `dist/cli/plan.d.ts`) and `test/compat-cjs.test.ts` (1 assertion: 97 tarball
+  entries vs 105). `test/package-manifest.test.ts` and
+  `test/display-uri-hardening-s9.test.ts` pass; zero non-parity failures.
+- Gates: `npm run typecheck`, `npm run lint`, `npm run lint:dead` (knip exit 0,
+  same 2 pre-existing configuration hints), `npm run format:check` (384 files),
+  `npm run hygiene` (`ratchet: ok (338 files checked, 20 allowlisted, 48 over
+  soft)`) all pass; no allowlist change.
+- Temporary build + `check-byte-hashes.mjs`: **99/99 checks PASS** — 3 public
+  declaration hashes (`1a222efa...`, `cfc76693...`, `eaf9f492...`), built CLI
+  report (`96428` B, `b4418979...`), all characterization/chunk/golden and
+  summary/CI/email/manifest/history hashes, `CLIENT_SCRIPT` 17,492 B
+  (`68d10a20...`) unchanged; `dist/text.d.ts`, `dist/validation.d.ts`,
+  `dist/report/status.d.ts`, `dist/report/model.d.ts` drifted as expected for
+  Slice 5 re-pin (82 declarations / 89 dist entries).
+- Bundle sizes after build: `dist/cli.js` 493,671 B (ceiling 505,807),
+  `dist/index.js` 421,281 B (ceiling 430,518),
+  `dist/compat/cucumber-html-reporter.js` 18,757 B (ceiling 19,069), `.cjs`
+  300 B (ceiling 306); all within +2% ceilings.
+- Red files `test/render/render-cleanups.test.ts`,
+  `test/report-status.test.ts` and `test/tooling-config.test.ts` untouched; no
+  fixtures or `parity.json` changed; no new disable comments.
