@@ -39,7 +39,7 @@ import {
 import { renderTrendsView } from '../../src/render/trends.js';
 import { projectSummary } from '../helpers/baseline-helpers.js';
 import {
-  CHUNK_OPTION_MATRIX,
+  CHUNK_OPTION_CASES,
   writeChunkMessages,
 } from '../helpers/chunk-fixtures.js';
 import { fixturePath, messagesFixture } from '../helpers/fixtures.js';
@@ -163,7 +163,7 @@ describe('buffered chunk renderer', () => {
       await summarizeReport(messagesFixture('screenshot.ndjson')),
     );
 
-    for (const row of CHUNK_OPTION_MATRIX) {
+    for (const row of CHUNK_OPTION_CASES) {
       const file = messagesFixture(row.fixture);
       const needsBaseline = row.baseline === true;
       const needsHistory = row.history === true;

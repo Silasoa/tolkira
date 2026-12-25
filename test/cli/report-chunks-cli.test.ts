@@ -14,7 +14,7 @@ import {
 import { resolveInputFiles } from '../../src/input/load.js';
 import { generateReportChunksFromResolved } from '../../src/run.js';
 import { projectSummary } from '../helpers/baseline-helpers.js';
-import { CHUNK_OPTION_MATRIX } from '../helpers/chunk-fixtures.js';
+import { CHUNK_OPTION_CASES } from '../helpers/chunk-fixtures.js';
 import { fixturePath, messagesFixture } from '../helpers/fixtures.js';
 
 const FROZEN = new Date('2026-12-18T12:00:00.000Z');
@@ -62,7 +62,7 @@ describe('CLI chunk report bytes', () => {
     const history = await readHistory(fixturePath('history', 'two-runs.json'));
     const baseline = projectSummary(await summarizeReport(shot));
 
-    for (const row of CHUNK_OPTION_MATRIX) {
+    for (const row of CHUNK_OPTION_CASES) {
       const dir = await tempDir();
       const file = messagesFixture(row.fixture);
       const output = path.join(dir, 'report.html');

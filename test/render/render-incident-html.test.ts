@@ -18,6 +18,7 @@ import { summarizeReport } from '../../src/index.js';
 import { CLIENT_SCRIPT } from '../../src/render/client-bundle.js';
 import { renderHtml } from '../../src/render/html.js';
 import { REPORT_CSS } from '../../src/render/styles.js';
+import { CLIENT_SCRIPT_SHA256 } from '../helpers/asset-pins.js';
 import { messagesFixture } from '../helpers/fixtures.js';
 import {
   incidentEnvelopes,
@@ -439,8 +440,6 @@ describe('unchanged artifacts', () => {
     expect(CLIENT_SCRIPT).toContain('data-copy-scope');
     expect(CLIENT_SCRIPT).toContain('client.empty');
     expect(CLIENT_SCRIPT).toContain('data-expand');
-    expect(hash(CLIENT_SCRIPT)).toBe(
-      '68d10a207e1b519218acc68fcdc3234e4049cabaa4ae333872d3982451c45604',
-    );
+    expect(hash(CLIENT_SCRIPT)).toBe(CLIENT_SCRIPT_SHA256);
   });
 });
