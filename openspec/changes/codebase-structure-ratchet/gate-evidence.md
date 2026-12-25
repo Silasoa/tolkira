@@ -1,0 +1,302 @@
+# Gate evidence — codebase-structure-ratchet (#44)
+
+Baseline tree: `main` at `3dee7d4` (`docs(openspec): record maintainer spec
+approval for structure ratchet (#44)`), clean working tree before any
+production/test change. All measurements below were captured on that tree with
+no `src/`, `test/`, `scripts/` or `package.json` edits. Gitignored working data
+and extraction scripts live in `research-internal/structure-ratchet-baseline/`.
+
+Machine/tool baseline: AMD Ryzen 5 5600 6-Core Processor (12 logical CPUs),
+Windows 11 Pro `10.0.26300` (`win32`/`x64`), Node `v26.15.1`, npm `12.2.3`,
+Playwright `1.66.1`, Vitest `5.1.2`, esbuild `0.28.2` (used only for the
+temporary hash-verification bundle), oxfmt `0.84.0`.
+
+## Task 1.3 — Pre-change baseline (commit `3dee7d4`)
+
+### Public declarations, manifest, dist and parity
+
+`npm run build` exit 0 (81 files in `dist/`, 74 declarations: 73 `.d.ts` + 1
+`.d.cts`). `test/fixtures/build/parity.json` matches the measured build in
+every field checked (`declarationCount`, all 74 `declarationHashes`,
+`declarationManifest.sha256`, 81 `distEntries`, 3
+`publicDeclarationHashes`, `report.sha256`, and all 4 bundle sizes).
+
+| Public declaration | SHA-256 |
+| --- | --- |
+| `dist/index.d.ts` | `1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d` |
+| `dist/compat/cucumber-html-reporter.d.ts` | `cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723` |
+| `dist/compat/cucumber-html-reporter.d.cts` | `eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd` |
+
+- `declarationCount`: **74**; full 74-entry `declarationHashes` map is in
+  `research-internal/structure-ratchet-baseline/hashes-baseline.json` (equal
+  to `parity.json`).
+- `declarationManifest.sha256`: `d94aa702b79ef2dcaad0f8537bf5a31099d3af58d50543b7631f2509cf330192`
+  (algorithm per `parity.json`: POSIX-normalized dist-relative paths, sorted
+  `"<path> <sha256>"` lines joined by newline, no trailing newline, UTF-8).
+- `distEntries`: 81 (74 declarations + 4 JS bundles + 3 `.js.map`); tarball
+  entries: 97 with 0 `.map` packed.
+
+### Built CLI report
+
+Command (built CLI, output written to a temp dir outside the repo and deleted
+after hashing):
+
+```text
+node dist/cli.js test/fixtures/legacy/happy.json --title Characterization --out <temp>/report.html
+```
+
+- Output size: **96,428 bytes**.
+- SHA-256: `b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad`
+  (`EXPECTED_REPORT_SHA256`; equals `parity.json` `report.sha256` and the
+  characterization `legacy happy` row).
+
+### Characterization and chunk-option hashes (21 total)
+
+Rendered title `Characterization`; fixture paths relative to `test/fixtures/`.
+Matching pins in `test/render-characterization.test.ts`; actual output verified
+by the passing test suites below.
+
+| Fixture | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `messages/screenshot.ndjson` | 104,508 | `2bd2dd92150954bdf379ccb03ff0054b73170c43136716b3962e8a57c50e06f8` |
+| `messages/all-statuses.ndjson` | 91,084 | `e0f874b93b83510932dc31e5fc8224b37c1b14bab2a641266cbb23b3c82ae5fd` |
+| `messages/empty-statuses.ndjson` | 79,916 | `87a1d2ef650ec65d9f86c4333fa7d66d72bf80141af2db68b79bfbde0a674149` |
+| `messages/examples-tables.ndjson` | 97,838 | `92122f590dd14a3f093046c7645703e223beda04e8617577741e3b00751b261e` |
+| `legacy/happy.json` | 96,428 | `b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad` |
+| `legacy/failed.json` | 99,661 | `8e6837159ba9d196be76945a66da8bbe8a615f6db0cafd751a2c45dfbaf0fb7d` |
+| `playwright/real-run.json` | 116,111 | `cbc3c9c9fe9dc68aecb20286252b10d5ed85475f63e90a688ae37037cf75fd16` |
+| `playwright/two-files.json` | 80,291 | `6c638526102b3984f5b5ac77de088611bae4bc97b9ceb5e3639a74a3d601c350` |
+| `playwright/skipped-no-steps.json` | 82,612 | `2c4c9744fc4dcc02758e60787d49c8334f079bfbe15c8858ef734cb3dc5150a4` |
+
+Additional characterization pins (2 of the 21):
+
+- Outline summary minus example (`messages/examples-tables.ndjson`, bytes
+  **6,152**, `JSON.stringify(summary, null, 2) + '\n'`):
+  `88c7fb2528ac1647267ab8cc141ab5ad8427797aab87418480c7916a21d1c6b4`.
+- Default two-run Trends HTML (`messages/screenshot.ndjson` with
+  `history/two-runs.json`, title `Characterization`): 108,259 bytes, one
+  `<main>`; SHA-256
+  `c72ef3afe66fa43ae44821c98b7a64d69a02a9d84b57e7f89a1b0b202c9442cf`.
+
+Chunk-option hashes (10 of the 21; `CHUNK_OPTION_MATRIX` in
+`test/chunk-fixtures.ts`, rendered with title `Chunk parity`; all equal to
+the matrix pins):
+
+| Case | Fixture (under `test/fixtures/messages/`) | Options | Bytes | SHA-256 |
+| --- | --- | --- | ---: | --- |
+| default | `screenshot.ndjson` | none | 104,496 | `d0a91ae3f5692bfbd59efe47d8fb393cf57255e40f0de29c218eda44237c2794` |
+| static | `screenshot.ndjson` | `static` | 81,696 | `d4a7cd4ca622ae0d32382a1c5be965f93203bf7a68e82ba4b18deefb5b0fee12` |
+| German locale | `screenshot.ndjson` | `locale: 'de'` | 106,540 | `74ae11e4904ade9483c2c97579a47d2b8ffc6eaf686282510997b1741269eba9` |
+| baseline | `screenshot.ndjson` | `baseline` | 109,929 | `d60835c0ed915ee48773f08214031bd0e5a4434948d1f1bb88a60126cb9218fb` |
+| history and Trends | `screenshot.ndjson` | `history` | 108,247 | `f5a442486b2ddf5f6f14d283458c4454c82607bfb54bc416faa34ae7bf5d1d5a` |
+| attachments | `attachments-presentation.ndjson` | none | 78,748 | `e6f474fd0c3f6d5a4919b8f05ad2b97cd45ef9fa5cbe67bd16c6a284a2560945` |
+| empty run | `empty.ndjson` | none | 75,067 | `1d1349cf31a99a0c7f073ece8dda9e9921ffde27d6531708f687fd578906ba85` |
+| static + locale | `screenshot.ndjson` | `static`, `locale: 'de'` | 83,429 | `d97ceea86f2417c199fb2f136ae9aead76b44bb11b024a7bb2ce1b7809134c60` |
+| baseline + history | `screenshot.ndjson` | `baseline`, `history` | 113,680 | `c14921c18cef88ff132624e5b7d43b9eb94c73e018d7b23ee5e383c8b90137c2` |
+| static + attachments | `attachments-presentation.ndjson` | `static` | 56,443 | `24f5c4d22f676a8d00a87fe03ac1755f332963193b17f67530b0f9f778176dbf` |
+
+Targeted verification command (all pass, 9 files / 78 tests):
+
+```text
+npx vitest run test/render-characterization.test.ts test/render-golden.test.ts test/render-chunks.test.ts test/report-chunks-cli.test.ts test/render-incident-html.test.ts test/render-baseline-filter.test.ts test/slowest-s14.test.ts test/styles.test.ts test/build-parity.test.ts
+```
+
+### Golden HTML files
+
+Both match freshly rendered output (`matchesRendered: true`) and
+`test/render-golden.test.ts` passes.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `test/fixtures/render-golden/minimal.html` | 74,756 | `2075faf37b2973c53e044f348779e69654ce0d407d6c2389a84381e5e11fe8e5` |
+| `test/fixtures/render-golden/attachments-presentation.html` | 79,040 | `d493bdfe757cbf253d68f9cced310bb24b4f8f5c620ab5d01c2894ef1ae44113` |
+
+### Summary, CI, email, manifest and history hashes
+
+From `test/render-incident-html.test.ts` (`unchanged artifacts`, fixture
+`messages/screenshot.ndjson`); independently recomputed equal and the test
+suite passes.
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| summary JSON (`JSON.stringify(summary, null, 2) + '\n'`) | 1,519 | `09c4be0d7b20f5f9981521956e94d3b7cffc7a932856850090d49c3cce9b2da8` |
+| CI markdown (`formatMarkdownSummary`) | 481 | `0897dcedd73399f5c24056d64c7e6b0c501349582434eec12095152a8137e8ca` |
+| email (`now: 2026-01-01T00:00:00.000Z`) | 4,922 | `181a24b5bd5e9a79360c586000eceb5ac3b030786a82439669344c73cc3f0f17` |
+| manifest (`run.json`, version `0.9.1`) | 791 | `352835b09fcde223112fbd6316846ab7654fd6d9c641353e89bda00b52fc3033` |
+| history (`buildHistoryRun` title `Parity`, same timestamp) | 847 | `25b0d65a4d88d4b72086ddc602ecab4855919a2dd4a94f25dc4179950e6c3416` |
+
+### Asset pins and lengths
+
+`test/helpers/asset-pins.ts` does not exist at baseline (introduced in Slice 4);
+current pins live in `test/render-baseline-filter.test.ts`,
+`test/slowest-s14.test.ts` and `test/render-incident-html.test.ts`. Constants
+were read from built/generated `src/render/client-bundle.ts` and
+`src/render/styles.ts`; all values match those pins/ceilings and the `assets`
+step output (`styles.ts 46074 + 1350 bytes`, `client-bundle.ts 17492 bytes
+(budget 17500), baseline 3353 bytes (budget 6000)`).
+
+| Constant | Characters | UTF-8 bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| `CLIENT_SCRIPT` | 17,492 | 17,492 | `68d10a207e1b519218acc68fcdc3234e4049cabaa4ae333872d3982451c45604` |
+| `REPORT_CSS` | 46,074 | 46,074 | `45e9071847cc5be5ada5ed7cf61b1623bb39ea8a5cbf7732ba9827f9cc25c492` |
+| `BASELINE_SCRIPT` | 3,353 | 3,353 | `90da237bb9ad652b65f4cfc700bb7bfb9070a332459fbdaa70f089570b6ef03b` |
+| `BASELINE_CSS` | 1,350 | 1,350 | `adb8640706d16395ca56e66faf561ca3e706e51176051cc88c703753568062d1` |
+
+### Runtime JS bundle sizes (vs pre-change and +2% ceilings)
+
+| Bundle | Measured bytes | `preChangeBytes` | Ceiling `floor(old * 1.02)` |
+| --- | ---: | ---: | ---: |
+| `dist/cli.js` | 495,890 | 495,890 | 505,807 |
+| `dist/index.js` | 422,077 | 422,077 | 430,518 |
+| `dist/compat/cucumber-html-reporter.js` | 18,696 | 18,696 | 19,069 |
+| `dist/compat/cucumber-html-reporter.cjs` | 300 | 300 | 306 |
+
+### Packed tarball
+
+Command: `npm pack --ignore-scripts --json --pack-destination <temp dir
+outside repo>`; tarball deleted afterwards.
+
+- File: `tolkira-0.9.1.tgz`; **418,338 bytes** (npm-reported `size` 418,338;
+  97 entries); SHA-256
+  `be9a59086f65ffe079c8ec6f87294019fd043fea0f8d57e125ecd9e7077a987d`;
+  npm `12.2.3`.
+- Housekeeping baseline is 416,596 B with a 10% growth limit (458,255.6 B);
+  418,338 B is **+1,742 B (+0.42%)**, within the limit.
+
+### Five-run build wall-time median
+
+Command per run: `npm run build` (foreground, sequential, all exit 0).
+
+| Run | Wall ms |
+| --- | ---: |
+| 1 | 2,669 |
+| 2 | 1,674 |
+| 3 | 1,653 |
+| 4 | 1,643 |
+| 5 | 1,641 |
+
+- Runs: `[2669, 1674, 1653, 1643, 1641]` ms; **median 1,653 ms**. Per-run logs
+  and JSON: `research-internal/structure-ratchet-baseline/build-timings.json`.
+
+### Playwright collected baseline
+
+Command: `npx playwright test --list --reporter=json`.
+
+- Collected: **870 tests in 38 spec files**; 290 test definitions × 3 projects;
+  870 distinct project-qualified title arrays; errors 0.
+- Per-project collected: chromium 290, firefox 290, webkit 290.
+- Normalization (no file path/location): recursive walk of `suites`; the
+  top-level suite title (spec file name) is omitted; each entry is
+  `[test.projectName, ...nestedSuiteTitles, spec.title]` (describe chain then
+  test title; trailing `file:line:col` stripped if present — none matched at
+  baseline); sorted multiset preserving duplicates by UTF-16 code-unit order
+  using a NUL-joined array comparator.
+- Saved: `research-internal/structure-ratchet-baseline/playwright-titles.json`
+  (exact sorted array + metadata), raw list in `playwright-list-raw.json`.
+
+### Real Playwright three-engine baseline run
+
+- Command (counted as the task 1.4 `npm run test:e2e` execution; only extra
+  CLI args are reporters, config/projects/workers unchanged):
+  `npm run test:e2e -- --reporter=dot,json` with environment
+  `PLAYWRIGHT_JSON_OUTPUT_FILE=research-internal/structure-ratchet-baseline/playwright-results-raw.json`.
+- Exit 0; **wall clock 201,659 ms** (includes `pretest:e2e` assets and the
+  Playwright CLI); raw Playwright `stats.duration` 200,416.718 ms; retries 0
+  (local config `retries: process.env.CI ? 1 : 0`).
+- Worker count: **6** (Playwright default 50% of 12 logical CPUs; matches
+  `config.workers: 6` in the list/config JSON).
+- Machine/tools: see header above (same host for all slices); Playwright
+  `1.66.1`, Node `v26.15.1`, npm `12.2.3`.
+
+| Project | Collected | Passed | Skipped | Failed | Flaky | Sum of test durations (ms) | Executed-only sum (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| chromium | 290 | 290 | 0 | 0 | 0 | 139,525 | 139,525 |
+| firefox | 290 | 280 | 10 | 0 | 0 | 502,442 | 498,326 |
+| webkit | 290 | 280 | 10 | 0 | 0 | 314,551 | 313,445 |
+| **Total** | **870** | **850** | **20** | **0** | **0** | **956,518** | **951,296** |
+
+- Raw Playwright stats: `expected` 850, `skipped` 20, `unexpected` 0,
+  `flaky` 0; run title multiset equals the `--list` multiset (870 entries,
+  870 distinct).
+- Duration formulas: `sumTestDurationsMs` = sum of the last result `duration`
+  across all 870 collected tests (includes the 20 skipped tests, whose results
+  carry 5,222 ms total); `sumExecutedTestDurationsMs` = same sum excluding
+  last-result status `skipped` (passed/failed/timedOut only).
+- Saved: `research-internal/structure-ratchet-baseline/playwright-results.json`
+  (summary, per-project stats, per-test title -> duration/status) plus
+  `playwright-results-raw.json`, `playwright-run-meta.json`,
+  `playwright-run.log`.
+
+### Vitest collected baseline
+
+Command: `npx vitest run --reporter=json
+--outputFile=research-internal/structure-ratchet-baseline/vitest-raw.json`
+(exit 0, wall clock 71,533 ms).
+
+- Test files: **197** (197 passed files); `numTotalTestSuites` 658 passed,
+  0 failed.
+- Collected tests: **4265** total — **4201 passed**, **0 failed**,
+  **64 skipped** (`numPendingTests` 64, assertion status `skipped`), **0
+  todo**; `success: true`. `npm run check` (`test:coverage`) independently
+  reported `197 passed (197)` files and `4201 passed | 64 skipped (4265)`.
+- Title normalization (no file path): for each assertion result,
+  `[...assertionResult.ancestorTitles, assertionResult.title].join(' > ')`
+  (`testResults[].name` file path omitted); sorted multiset preserving
+  duplicates (4,265 entries; 21 duplicate full-title strings preserved) by
+  UTF-16 code-unit order with an explicit comparator.
+- Reusable script: `research-internal/structure-ratchet-baseline/extract-vitest-titles.mjs`
+  (task 4.3 should reuse it unchanged); exact sorted array saved to
+  `research-internal/structure-ratchet-baseline/vitest-titles.json`.
+
+### Saved baseline files
+
+All under `research-internal/structure-ratchet-baseline/` (gitignored):
+
+- `hashes-baseline.json` — combined machine-readable baseline: 74 declaration
+  hashes/count, manifest, 3 public declaration hashes, dist entries, 4 bundle
+  sizes/ceilings, built report hash/size, tarball bytes/SHA-256/npm version,
+  all 21 characterization/chunk hashes, both golden hashes, summary/CI/email/
+  manifest/history hashes, 4 asset constants lengths/bytes/hashes, parity
+  cross-check flags.
+- `playwright-titles.json`, `playwright-results.json` (+ raw list/result and
+  meta/log files), `vitest-raw.json`, `vitest-titles.json`,
+  `extract-vitest-titles.mjs`, `extract-playwright-titles.mjs`,
+  `build-timings.json`.
+
+## Task 1.4 — Pre-change gate verification (commit `3dee7d4`)
+
+All commands ran foreground/sequential on the clean baseline tree. Only
+gitignored `research-internal/` evidence files were created during measurement;
+no tracked file changed until this evidence/tasks documentation commit.
+
+| Command | Exit | Wall ms | Recorded result |
+| --- | ---: | ---: | --- |
+| `npm run hygiene` | 0 | 682 | `hygiene: checked 1213 tracked files and 998 commits`; `hygiene: ok` |
+| `npm run check` | 0 | 83,460 | `i18n:check` 24 passed; `assets`; `typecheck`; `lint`; `knip` (exit 0, 2 configuration hints only); `format:check` (365 files); `build`; `test:coverage` 197 files passed, 4201 passed / 64 skipped (4265), coverage 96.5% statements / 92% branches / 97.34% functions / 97.54% lines (thresholds 93/86/95/95) |
+| `npm run test:e2e -- --reporter=dot,json` (counts as `npm run test:e2e`) | 0 | 201,659 | Chromium/Firefox/WebKit, 6 workers: 870 tests, 850 passed / 20 skipped / 0 failed / 0 flaky; per-project chromium 290/0/0, firefox 280/10/0, webkit 280/10/0; see real baseline run above. Executed during baseline capture before the remaining gate commands on the same clean tree; reporter args/env only redirect JSON outside tracked dirs. |
+| `npm run package:check` | 0 | 4,703 | build + package-check; 97 entries; publint `All good!`; attw green for node16 (CJS/ESM) and bundler (node10 ignored); temp tarball cleaned |
+| `npm run build` | 0 | 1,805 | clean + assets + tsdown + `tsc -p tsconfig.build.json`; 81 dist files |
+| `npm run release:housekeeping` | 0 | 1,445 | `tarball: 97 entries, 418338 bytes; tracked files: 1213`; `release:housekeeping: ok` |
+
+Post-gate tree verification:
+
+- `git status --porcelain`: empty (before this evidence/tasks documentation
+  edit).
+- `test/fixtures/**`: `git diff --stat -- test/fixtures` empty; `git ls-files
+  test/fixtures` returns **172** tracked files, equal to the baseline list.
+- After all builds, public declaration hashes, all 74 declaration hashes and
+  all 4 bundle sizes still equal the baseline values.
+- Generated `coverage/` and `test-results/` directories appeared during the
+  gate (`git check-ignore` confirms both are ignored) and were removed; no
+  untracked report directories remain. `dist/` remains gitignored.
+
+Note for later slices: after Slice 2 adds internal modules, the four
+parity-consuming suites (`test/tooling/build-parity.test.ts`,
+`test/compat/compat-cjs.test.ts`, `test/tooling/package-manifest.test.ts`,
+`test/report/display-uri-hardening-s9.test.ts` at their post-move paths)
+intentionally go stale until Slice 5; intermediate commits use the targeted
+gate list in `tasks.md` and Slice 5 restores full green `npm run check`.
+
+## Slice evidence (appended by later workers)
+
+_No later-slice evidence recorded yet._

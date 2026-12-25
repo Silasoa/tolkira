@@ -77,7 +77,7 @@ lines.
   in `pir-dxr-evidence.md` (approving this spec covers the option, not
   automatic exception approval). No production code, TDD-Red tests, moves or code changes start before this file records
   PASS plus approval and the coordinator has pushed it and updated the label.
-- [ ] 1.3 Capture the pre-change baseline evidence before any code edit, in
+- [x] 1.3 Capture the pre-change baseline evidence before any code edit, in
   `openspec/changes/codebase-structure-ratchet/gate-evidence.md`: build once
   and record the three public declaration SHA-256 hashes, built CLI report
   SHA-256 (`b4418979...`, legacy happy `--title Characterization`), all 21
@@ -94,7 +94,7 @@ lines.
   versions, worker count, exact command), and the collected Vitest total and
   sorted multiset of test full titles from `npx vitest run --reporter=json`.
   Verify every recorded number by re-reading the artifact/test output.
-- [ ] 1.4 Verify the pre-change gate is green on `main` with `npm run
+- [x] 1.4 Verify the pre-change gate is green on `main` with `npm run
   hygiene`, `npm run check`, `npm run test:e2e`, `npm run package:check` and
   `npm run release:housekeeping`; record results (or note that later slices
   use targeted gates while parity pins stay stale until Slice 5). Verify
