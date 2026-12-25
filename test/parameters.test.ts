@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parseMessages } from '../src/input/messages.js';
 import { buildReportModel } from '../src/report/model.js';
 import { renderHtml } from '../src/render/html.js';
-import { messagesFixture } from './fixtures.js';
+import { messagesFixture } from './helpers/fixtures.js';
 
 const fixture = messagesFixture('parameters.ndjson');
 

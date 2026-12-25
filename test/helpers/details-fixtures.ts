@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Envelope } from '@cucumber/messages';
-import type { SummaryOptions } from '../src/index.js';
+import type { SummaryOptions } from '../../src/index.js';
 
 export function withDetailsFlag(
   details: boolean,

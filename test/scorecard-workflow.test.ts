@@ -1,24 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatViolation,
+  isPinnedUse,
+  readText,
+  requireWorkflow,
+  splitLines,
+  workflowSources,
+  type WorkflowJob,
+} from './helpers/workflow/source.js';
+import {
   actionNames,
   actionUses,
-  formatViolation,
-  isApprovedWrite,
-  isPinnedUse,
   jobPermissionBlock,
   parseConcurrency,
   parseJobs,
   parseTriggers,
   permissionMap,
-  readText,
-  requireWorkflow,
-  scanWorkflow,
-  splitLines,
   topPermissionBlock,
   workflowKeys,
-  workflowSources,
-  type WorkflowJob,
-} from './workflow-config-helpers.js';
+} from './helpers/workflow/queries.js';
+import { isApprovedWrite, scanWorkflow } from './helpers/workflow/policy.js';
 
 describe('OpenSSF Scorecard workflow', () => {
   const scorecardFile = '.github/workflows/scorecard.yml';
@@ -53,7 +54,6 @@ describe('OpenSSF Scorecard workflow', () => {
     'security-events': 'write',
     'id-token': 'write',
   };
-
   function scorecardWorkflow(): string {
     return requireWorkflow('scorecard.yml');
   }

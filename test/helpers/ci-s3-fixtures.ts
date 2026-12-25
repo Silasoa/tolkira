@@ -1,13 +1,13 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { CiFormat, CiFormatOptions } from '../src/ci.js';
-import { formatCiOutput } from '../src/ci.js';
+import type { CiFormat, CiFormatOptions } from '../../src/ci.js';
+import { formatCiOutput } from '../../src/ci.js';
 import type {
   ReportSummary,
   StatusCounts,
   SummaryScenario,
   SummaryStep,
-} from '../src/index.js';
+} from '../../src/index.js';
 import { messagesEnvelopes, writeEnvelopes } from './details-fixtures.js';
 
 export function detailsCiOptions(

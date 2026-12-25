@@ -7,7 +7,7 @@ import {
   CLI_HINT,
   attachmentWarning,
   writeAttachmentReport,
-} from './attachments.js';
+} from './helpers/attachments.js';
 
 const tempDirs: string[] = [];
 

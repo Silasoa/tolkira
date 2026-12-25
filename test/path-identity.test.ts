@@ -18,7 +18,7 @@ import {
   realPathOf,
   samePath,
 } from '../src/path-identity.js';
-import { tryFileSymlink } from './fs-probes.js';
+import { tryFileSymlink } from './helpers/fs-probes.js';
 
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs')>();

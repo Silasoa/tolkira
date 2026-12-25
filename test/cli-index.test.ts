@@ -20,8 +20,8 @@ const pdf = vi.hoisted(() => ({
 vi.mock('../src/pdf.js', () => ({ renderPdf: pdf.renderPdf }));
 
 import { runCli } from '../src/cli.js';
-import { writeAttachmentReport } from './attachments.js';
-import { snapshotFile } from './fs-snapshot.js';
+import { writeAttachmentReport } from './helpers/attachments.js';
+import { snapshotFile } from './helpers/fs-snapshot.js';
 import {
   cleanupTempDirs,
   makeTempDir,
@@ -29,10 +29,13 @@ import {
   mixedFeatures,
   writeLegacyRun,
   writeText,
-} from './baseline-helpers.js';
-import { writeHookOnlyFailed } from './ci-s3-fixtures.js';
-import { messagesEnvelopes, writeEnvelopes } from './details-fixtures.js';
-import { fixturePath } from './fixtures.js';
+} from './helpers/baseline-helpers.js';
+import { writeHookOnlyFailed } from './helpers/ci-s3-fixtures.js';
+import {
+  messagesEnvelopes,
+  writeEnvelopes,
+} from './helpers/details-fixtures.js';
+import { fixturePath } from './helpers/fixtures.js';
 
 const screenshot = fixturePath('messages', 'screenshot.ndjson');
 const legacyFailed = fixturePath('legacy', 'failed.json');

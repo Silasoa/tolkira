@@ -60,8 +60,8 @@ import {
   writeResultsJson,
   writeRunners,
 } from '../scripts/bench-compare-contract.mjs';
-import { symlinkSupported } from './fs-probes.js';
-import { snapshotFile } from './fs-snapshot.js';
+import { symlinkSupported } from './helpers/fs-probes.js';
+import { snapshotFile } from './helpers/fs-snapshot.js';
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>();

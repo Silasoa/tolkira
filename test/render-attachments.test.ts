@@ -14,8 +14,8 @@ import {
   SKIP_WHERE,
   skipNotice,
   writeAttachmentReport,
-} from './attachments.js';
-import { messagesFixture } from './fixtures.js';
+} from './helpers/attachments.js';
+import { messagesFixture } from './helpers/fixtures.js';
 
 const tempDirs: string[] = [];
 

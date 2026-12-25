@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { HistoryRun } from '../src/history.js';
 import { renderHtml } from '../src/render/html.js';
 import type { StatusCounts } from '../src/summary.js';
-import { syntheticRun } from './render-helpers.js';
+import { syntheticRun } from './helpers/render-helpers.js';
 
 const TOTAL = 1234;
 const envelopes = syntheticRun([

@@ -24,7 +24,7 @@ import { escapeHtml } from '../src/render/escape.js';
 import { exactSizeLabel, sizeLabel } from '../src/render/format.js';
 import { renderHtml } from '../src/render/html.js';
 import { createTranslator } from '../src/render/i18n.js';
-import { applyReportSize } from './render-helpers.js';
+import { applyReportSize } from './helpers/render-helpers.js';
 
 const messages = (name: string): string =>
   fileURLToPath(new URL(`./fixtures/messages/${name}`, import.meta.url));

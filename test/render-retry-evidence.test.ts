@@ -13,14 +13,14 @@ import {
   legacyFixture,
   messagesFixture,
   playwrightFixture,
-} from './fixtures.js';
+} from './helpers/fixtures.js';
 import {
   attemptResult,
   earlierBlocks,
   retryReport,
   retrySpec,
-} from './retry-reports.js';
-import { scenarioSummary } from './render-helpers.js';
+} from './helpers/retry-reports.js';
+import { scenarioSummary } from './helpers/render-helpers.js';
 
 const retryFixture = playwrightFixture('retry-evidence.json');
 

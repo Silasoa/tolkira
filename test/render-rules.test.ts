@@ -5,14 +5,14 @@ import { parseMessages } from '../src/input/messages.js';
 import { renderHtml } from '../src/render/html.js';
 import { buildReportModel } from '../src/report/model.js';
 import { summarizeEnvelopes } from '../src/summary.js';
-import { legacyFixture, messagesFixture } from './fixtures.js';
+import { legacyFixture, messagesFixture } from './helpers/fixtures.js';
 import {
   failPickle,
   matrixTable,
   renderMessagesFile,
   scenarioSummary,
   sectionAt,
-} from './render-helpers.js';
+} from './helpers/render-helpers.js';
 
 const tagsFixture = messagesFixture('tags.ndjson');
 const rulesFixture = messagesFixture('rules.ndjson');

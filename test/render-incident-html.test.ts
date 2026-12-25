@@ -18,12 +18,12 @@ import { summarizeReport } from '../src/index.js';
 import { CLIENT_SCRIPT } from '../src/render/client-bundle.js';
 import { renderHtml } from '../src/render/html.js';
 import { REPORT_CSS } from '../src/render/styles.js';
-import { messagesFixture } from './fixtures.js';
+import { messagesFixture } from './helpers/fixtures.js';
 import {
   incidentEnvelopes,
   LOG_BODY,
   step,
-} from './render-incident-fixtures.js';
+} from './helpers/render-incident-fixtures.js';
 
 const fixture = messagesFixture('screenshot.ndjson');
 

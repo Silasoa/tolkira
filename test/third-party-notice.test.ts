@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { renderReport } from '../src/index.js';
 import { THIRD_PARTY_NOTICE } from '../src/render/third-party-notice.js';
-import { legacyFixture } from './fixtures.js';
+import { legacyFixture } from './helpers/fixtures.js';
 
 const COMPONENT = '@cucumber/tag-expressions';
 const SENTINEL = `Third-party notice: ${COMPONENT}`;

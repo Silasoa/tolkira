@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import path from 'node:path';
-import { legacyFixture } from '../fixtures.js';
+import { legacyFixture } from '../helpers/fixtures.js';
 import { removeReport, reportUrl, writeReport } from './helpers.js';
 
 const unhappyFixture = legacyFixture('unhappy.json');

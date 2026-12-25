@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { messagesFixture } from '../fixtures.js';
+import { messagesFixture } from '../helpers/fixtures.js';
 import {
   readClipboard,
   removeReport,

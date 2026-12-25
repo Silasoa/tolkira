@@ -2,19 +2,20 @@ import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import {
-  actionUses,
   formatViolation,
-  isApprovedWrite,
   isPinnedUse,
-  jobPermissionBlock,
-  parseJobs,
   readText,
-  scanWorkflow,
   splitLines,
   workflowsDir,
   workflowSources,
   type WorkflowRule,
-} from '../workflow-config-helpers.js';
+} from '../helpers/workflow/source.js';
+import {
+  actionUses,
+  jobPermissionBlock,
+  parseJobs,
+} from '../helpers/workflow/queries.js';
+import { isApprovedWrite, scanWorkflow } from '../helpers/workflow/policy.js';
 
 const ci = readText('.github/workflows/ci.yml');
 const release = readText('.github/workflows/release.yml');

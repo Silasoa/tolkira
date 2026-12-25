@@ -4,7 +4,7 @@ import { parseMessages } from '../src/input/messages.js';
 import { renderHtml } from '../src/render/html.js';
 import { buildReportModel } from '../src/report/model.js';
 import { summarizeEnvelopes } from '../src/summary.js';
-import { ESC, HOSTILE_ANSI, VISIBLE_ANSI } from './ansi-payload.js';
+import { ESC, HOSTILE_ANSI, VISIBLE_ANSI } from './helpers/ansi-payload.js';
 
 function envelopes(): Envelope[] {
   const lines: unknown[] = [

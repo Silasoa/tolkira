@@ -4,8 +4,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readBaseline } from '../src/baseline.js';
 import { summarizeReport } from '../src/index.js';
-import { legacyFixture, messagesFixture } from './fixtures.js';
-import { symlinkSupported } from './fs-probes.js';
+import { legacyFixture, messagesFixture } from './helpers/fixtures.js';
+import { symlinkSupported } from './helpers/fs-probes.js';
 import {
   BASELINE_MAX_BYTES,
   baselineBlock,
@@ -16,7 +16,7 @@ import {
   parsedSummary,
   validBaseline,
   writeText,
-} from './baseline-helpers.js';
+} from './helpers/baseline-helpers.js';
 
 afterEach(cleanupTempDirs);
 

@@ -4,7 +4,11 @@ import type { BaselineSummary } from '../src/index.js';
 import { renderReport } from '../src/index.js';
 import { buildLoadedRun } from '../src/loaded-run.js';
 import { renderHtml, renderRun } from '../src/render/html.js';
-import { cleanupTempDirs, makeTempDir, writeText } from './baseline-helpers.js';
+import {
+  cleanupTempDirs,
+  makeTempDir,
+  writeText,
+} from './helpers/baseline-helpers.js';
 import {
   failedIncident,
   fixtureEnvelopes,
@@ -21,8 +25,12 @@ import {
   type IncidentRunSpec,
   type IncidentScenario,
   type IncidentStatus,
-} from './render-incident-fixtures.js';
-import { featureList, failPickle, sectionAt } from './render-helpers.js';
+} from './helpers/render-incident-fixtures.js';
+import {
+  featureList,
+  failPickle,
+  sectionAt,
+} from './helpers/render-helpers.js';
 
 afterEach(cleanupTempDirs);
 

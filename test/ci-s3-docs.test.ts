@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { runCli } from '../src/cli.js';
-import { fixturePath } from './fixtures.js';
+import { fixturePath } from './helpers/fixtures.js';
 
 const ciDocs = readFileSync(new URL('../docs/CI.md', import.meta.url), 'utf8');
 const agentInterface = readFileSync(

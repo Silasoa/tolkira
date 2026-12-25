@@ -5,19 +5,19 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { formatMarkdownSummary } from '../src/ci.js';
 import { runCli } from '../src/cli.js';
 import { summarizeReport } from '../src/index.js';
-import { writeAttachmentReport } from './attachments.js';
+import { writeAttachmentReport } from './helpers/attachments.js';
 import {
   detailsCiOptions,
   formatCiAs,
   makeSummary,
   scenario,
-} from './ci-s3-fixtures.js';
+} from './helpers/ci-s3-fixtures.js';
 import {
   messagesEnvelopes,
   writeEnvelopes,
   writeJsonFile,
-} from './details-fixtures.js';
-import { fixturePath } from './fixtures.js';
+} from './helpers/details-fixtures.js';
+import { fixturePath } from './helpers/fixtures.js';
 
 const dirs: string[] = [];
 

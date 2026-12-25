@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { renderReport, summarizeReport } from '../src/index.js';
-import { junitFixture } from './fixtures.js';
+import { junitFixture } from './helpers/fixtures.js';
 
 describe('JUnit producer fixtures', () => {
   it('maps jest-junit suites, statuses and suite output tolerance', async () => {

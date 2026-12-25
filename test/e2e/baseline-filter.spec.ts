@@ -8,7 +8,7 @@ import {
   messagesEnvelopes,
   writeEnvelopes,
   type RunSpec,
-} from '../details-fixtures.js';
+} from '../helpers/details-fixtures.js';
 import {
   removeReport,
   reportUrl,

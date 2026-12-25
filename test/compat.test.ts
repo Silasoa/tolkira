@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { generate } from '../src/compat/cucumber-html-reporter.js';
-import { directoryLinksSupported } from './fs-probes.js';
+import { directoryLinksSupported } from './helpers/fs-probes.js';
 
 const legacy = fileURLToPath(
   new URL('./fixtures/legacy/happy.json', import.meta.url),

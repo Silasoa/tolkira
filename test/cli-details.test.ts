@@ -16,14 +16,14 @@ import {
 } from '../src/report/artifacts.js';
 import { runCli } from '../src/cli.js';
 import { summarizeReport, type ReportSummary } from '../src/index.js';
-import { writeAttachmentReport } from './attachments.js';
+import { writeAttachmentReport } from './helpers/attachments.js';
 import {
   messagesEnvelopes,
   withDetails,
   writeEnvelopes,
   writeJsonFile,
-} from './details-fixtures.js';
-import { fixturePath } from './fixtures.js';
+} from './helpers/details-fixtures.js';
+import { fixturePath } from './helpers/fixtures.js';
 
 interface ManifestFailure {
   feature: string;

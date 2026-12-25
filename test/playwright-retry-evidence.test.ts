@@ -14,7 +14,7 @@ import { indexRun } from '../src/report/index-run.js';
 import { buildReportModel } from '../src/report/model.js';
 import type { ReportScenario } from '../src/report/types.js';
 import { renderHtml } from '../src/render/html.js';
-import { playwrightFixture } from './fixtures.js';
+import { playwrightFixture } from './helpers/fixtures.js';
 import {
   RETRY_EVIDENCE_BUDGET,
   SMALL_PNG,
@@ -25,7 +25,7 @@ import {
   inlineImage,
   retryReport,
   retrySpec,
-} from './retry-reports.js';
+} from './helpers/retry-reports.js';
 
 const retryFixture = playwrightFixture('retry-evidence.json');
 const tempDirs: string[] = [];

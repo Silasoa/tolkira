@@ -11,7 +11,7 @@ import {
   type SummaryStep,
 } from '../src/summary.js';
 import { summarizeReport } from '../src/index.js';
-import { messagesFixture } from './fixtures.js';
+import { messagesFixture } from './helpers/fixtures.js';
 
 const NOW = new Date('2026-11-20T09:30:00.000Z');
 const TITLE = 'Nightly run';

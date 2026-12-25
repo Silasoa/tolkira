@@ -19,10 +19,13 @@ import { CLIENT_SCRIPT } from '../src/render/client-bundle.js';
 import { escapeHtml } from '../src/render/escape.js';
 import { renderHtml } from '../src/render/html.js';
 import { BASELINE_CSS, REPORT_CSS } from '../src/render/styles.js';
-import { styleBlock } from './baseline-helpers.js';
-import { javascriptScripts, scriptBlocks } from './baseline-s4-helpers.js';
-import { legacyFixture, messagesFixture } from './fixtures.js';
-import { sectionAt } from './render-helpers.js';
+import { styleBlock } from './helpers/baseline-helpers.js';
+import {
+  javascriptScripts,
+  scriptBlocks,
+} from './helpers/baseline-s4-helpers.js';
+import { legacyFixture, messagesFixture } from './helpers/fixtures.js';
+import { sectionAt } from './helpers/render-helpers.js';
 
 const slowestFixture = legacyFixture('slowest-s14.json');
 const emptyAllUnexecuted = messagesFixture('empty-all-unexecuted.ndjson');

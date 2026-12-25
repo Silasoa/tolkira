@@ -7,11 +7,11 @@ import { buildReportModel } from '../src/report/model.js';
 import { orderFeatures } from '../src/render/format.js';
 import { createTranslator } from '../src/render/i18n.js';
 import { renderIncident, selectIncident } from '../src/render/incident.js';
-import { messagesFixture } from './fixtures.js';
+import { messagesFixture } from './helpers/fixtures.js';
 import {
   failedIncident,
   incidentEnvelopes,
-} from './render-incident-fixtures.js';
+} from './helpers/render-incident-fixtures.js';
 
 const screenshotFixture = messagesFixture('screenshot.ndjson');
 const historyFile = fileURLToPath(

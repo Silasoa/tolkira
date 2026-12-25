@@ -13,8 +13,11 @@ import {
   styleBlock,
   writeLegacyRun,
   type BaselineSummary,
-} from './baseline-helpers.js';
-import { javascriptScripts, scriptBlocks } from './baseline-s4-helpers.js';
+} from './helpers/baseline-helpers.js';
+import {
+  javascriptScripts,
+  scriptBlocks,
+} from './helpers/baseline-s4-helpers.js';
 
 afterEach(cleanupTempDirs);
 

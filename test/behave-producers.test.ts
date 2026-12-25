@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { parseLegacyJson } from '../src/input/legacy.js';
 import { renderReport, summarizeReport } from '../src/index.js';
-import { behaveProducerFixture } from './fixtures.js';
-import { scenarioOpeningTag } from './render-helpers.js';
+import { behaveProducerFixture } from './helpers/fixtures.js';
+import { scenarioOpeningTag } from './helpers/render-helpers.js';
 
 const behaveAttachments = behaveProducerFixture('behave-real-attachments.json');
 const behaveSampleImage = behaveProducerFixture(

@@ -33,9 +33,9 @@ import {
   writeEnvelopes,
   writeJsonFile,
   type RunSpec,
-} from './details-fixtures.js';
-import { writeAttachmentReport } from './attachments.js';
-import { fixturePath } from './fixtures.js';
+} from './helpers/details-fixtures.js';
+import { writeAttachmentReport } from './helpers/attachments.js';
+import { fixturePath } from './helpers/fixtures.js';
 
 const tempDirs: string[] = [];
 

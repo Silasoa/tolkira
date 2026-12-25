@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { legacyFixture, messagesFixture } from '../fixtures.js';
+import { legacyFixture, messagesFixture } from '../helpers/fixtures.js';
 import {
   removeReport,
   reportUrl,

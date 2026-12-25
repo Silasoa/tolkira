@@ -14,8 +14,8 @@ import {
   type BaselineCounts,
   type BaselineScenario,
   type BaselineSummary,
-} from './baseline-helpers.js';
-import { comparisonWithLists } from './baseline-s4-helpers.js';
+} from './helpers/baseline-helpers.js';
+import { comparisonWithLists } from './helpers/baseline-s4-helpers.js';
 
 afterEach(cleanupTempDirs);
 

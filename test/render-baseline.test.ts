@@ -17,7 +17,7 @@ import {
   type BaselineRenderOptions,
   type BaselineScenario,
   type BaselineSummary,
-} from './baseline-helpers.js';
+} from './helpers/baseline-helpers.js';
 
 afterEach(cleanupTempDirs);
 

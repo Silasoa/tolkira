@@ -4,7 +4,7 @@ import { renderReport } from '../src/index.js';
 import { CLIENT_SCRIPT } from '../src/render/client-bundle.js';
 import { inlineScriptHashes } from '../src/render/html.js';
 import { PRINT_SCRIPT } from '../src/render/print-script.js';
-import { messagesFixture } from './fixtures.js';
+import { messagesFixture } from './helpers/fixtures.js';
 
 function scriptHash(content: string): string {
   return `'sha256-${createHash('sha256').update(content, 'utf8').digest('base64')}'`;

@@ -12,8 +12,8 @@ import {
   makeTempDir,
   validBaseline,
   writeText,
-} from './baseline-helpers.js';
-import { symlinkSupported } from './fs-probes.js';
+} from './helpers/baseline-helpers.js';
+import { symlinkSupported } from './helpers/fs-probes.js';
 
 afterEach(cleanupTempDirs);
 

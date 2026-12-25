@@ -7,7 +7,11 @@ import {
 
 const byCodeUnit = (a: string | undefined, b: string | undefined): number =>
   (a ?? '') < (b ?? '') ? -1 : (a ?? '') > (b ?? '') ? 1 : 0;
-import { junitFixture, legacyFixture, messagesFixture } from './fixtures.js';
+import {
+  junitFixture,
+  legacyFixture,
+  messagesFixture,
+} from './helpers/fixtures.js';
 import {
   baselineBlock,
   changeOf,
@@ -22,7 +26,7 @@ import {
   writeLegacyRun,
   type BaselineScenario,
   type BaselineSummary,
-} from './baseline-helpers.js';
+} from './helpers/baseline-helpers.js';
 
 afterEach(cleanupTempDirs);
 

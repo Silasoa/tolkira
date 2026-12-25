@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { compareBaseline, readBaseline } from '../src/baseline.js';
 import { summarizeReport } from '../src/index.js';
 import type { SummaryScenarioIdentity } from '../src/summary.js';
-import { fixturePath, messagesFixture } from './fixtures.js';
+import { fixturePath, messagesFixture } from './helpers/fixtures.js';
 import {
   baselineBlock,
   cleanupTempDirs,
@@ -19,8 +19,8 @@ import {
   writeText,
   type BaselineScenario,
   type BaselineSummary,
-} from './baseline-helpers.js';
-import { listsOf } from './baseline-s4-helpers.js';
+} from './helpers/baseline-helpers.js';
+import { listsOf } from './helpers/baseline-s4-helpers.js';
 
 afterEach(cleanupTempDirs);
 

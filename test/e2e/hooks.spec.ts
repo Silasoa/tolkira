@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { messagesFixture } from '../fixtures.js';
+import { messagesFixture } from '../helpers/fixtures.js';
 import {
   readClipboard,
   removeReport,

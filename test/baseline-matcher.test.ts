@@ -6,7 +6,7 @@ import {
   type SummaryScenario,
 } from '../src/index.js';
 import type { SummaryScenarioIdentity } from '../src/summary.js';
-import { messagesFixture } from './fixtures.js';
+import { messagesFixture } from './helpers/fixtures.js';
 import {
   baselineBlock,
   changeOf,
@@ -18,7 +18,7 @@ import {
   type BaselineScenario,
   type BaselineSummary,
   type SyntheticFeature,
-} from './baseline-helpers.js';
+} from './helpers/baseline-helpers.js';
 
 afterEach(cleanupTempDirs);
 

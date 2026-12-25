@@ -22,7 +22,7 @@ import {
   SKIP_REASON,
   attachmentReport,
   attachmentTexts,
-} from './attachments.js';
+} from './helpers/attachments.js';
 import {
   SMALL_PNG,
   SMALL_PNG_BYTES,
@@ -31,7 +31,7 @@ import {
   earlierBlocks,
   retryReport,
   retrySpec,
-} from './retry-reports.js';
+} from './helpers/retry-reports.js';
 
 const tempDirs: string[] = [];
 

@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { rm } from 'node:fs/promises';
-import { messagesEnvelopes } from '../details-fixtures.js';
+import { messagesEnvelopes } from '../helpers/details-fixtures.js';
 import {
   incidentJson,
   type IncidentRunSpec,
-} from '../render-incident-fixtures.js';
+} from '../helpers/render-incident-fixtures.js';
 import {
   removeReport,
   reportUrl,

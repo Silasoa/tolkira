@@ -25,8 +25,8 @@ import { buildRunManifest } from '../src/report/artifacts.js';
 import { runCli } from '../src/cli.js';
 import { summarizeReport, version } from '../src/index.js';
 import type { ReportSummary } from '../src/summary.js';
-import { writeAttachmentReport } from './attachments.js';
-import { fixturePath } from './fixtures.js';
+import { writeAttachmentReport } from './helpers/attachments.js';
+import { fixturePath } from './helpers/fixtures.js';
 
 interface ManifestArtifact {
   kind: string;

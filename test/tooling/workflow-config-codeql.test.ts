@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
-  actionNames,
-  actionUses,
   formatViolation,
   isPinnedUse,
+  requireWorkflow,
+  splitLines,
+  type WorkflowJob,
+} from '../helpers/workflow/source.js';
+import {
+  actionNames,
+  actionUses,
   jobPermissionBlock,
   parseConcurrency,
   parseJobs,
   parseTriggers,
   permissionMap,
-  requireWorkflow,
-  scanWorkflow,
-  splitLines,
   topPermissionBlock,
-  type WorkflowJob,
-} from '../workflow-config-helpers.js';
+} from '../helpers/workflow/queries.js';
+import { scanWorkflow } from '../helpers/workflow/policy.js';
 
 // Slice a job from its two-space `name:` line to the next job declaration.
 function jobBlock(workflow: string, name: string): string {

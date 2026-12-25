@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runCli, type CliIO } from '../src/cli.js';
 import { planCli, type CliPlan } from '../src/cli/plan.js';
 import { version } from '../src/index.js';
-import { legacyFixture } from './fixtures.js';
+import { legacyFixture } from './helpers/fixtures.js';
 
 const fixture = legacyFixture('slowest-s14.json');
 const PLAIN_CLI_REPORT_SHA256 =

@@ -7,11 +7,11 @@ import {
 } from '../src/ci.js';
 import { renderEmail } from '../src/email.js';
 import { summarizeReport } from '../src/index.js';
-import { legacyFixture, messagesFixture } from './fixtures.js';
+import { legacyFixture, messagesFixture } from './helpers/fixtures.js';
 import {
   summaryWithBaseline,
   type BaselineScenario,
-} from './baseline-helpers.js';
+} from './helpers/baseline-helpers.js';
 
 const failedInput = legacyFixture('failed.json');
 const emptyInput = messagesFixture('empty-none.ndjson');

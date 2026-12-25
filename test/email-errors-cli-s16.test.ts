@@ -7,7 +7,7 @@ import { runCli, type CliIO } from '../src/cli.js';
 import { planCli, type CliPlan } from '../src/cli/plan.js';
 import { renderEmail, type EmailOptions } from '../src/email.js';
 import { summarizeReport, version } from '../src/index.js';
-import { legacyFixture } from './fixtures.js';
+import { legacyFixture } from './helpers/fixtures.js';
 
 const fixture = legacyFixture('email-errors-s16.json');
 const FROZEN = new Date('2026-11-20T09:30:00.000Z');

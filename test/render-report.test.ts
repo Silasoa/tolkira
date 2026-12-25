@@ -16,7 +16,7 @@ import {
   legacyFixture,
   messagesFixture,
   playwrightFixture,
-} from './fixtures.js';
+} from './helpers/fixtures.js';
 
 const fixture = messagesFixture('screenshot.ndjson');
 const legacyTableFixture = legacyFixture('happy.json');

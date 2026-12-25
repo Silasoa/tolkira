@@ -24,8 +24,8 @@ import {
   defaultMeta,
   messagesEnvelopes,
   writeEnvelopes,
-} from './details-fixtures.js';
-import { snapshotFile } from './fs-snapshot.js';
+} from './helpers/details-fixtures.js';
+import { snapshotFile } from './helpers/fs-snapshot.js';
 
 const dirs: string[] = [];
 const NOW = new Date('2026-12-20T00:00:00.000Z');

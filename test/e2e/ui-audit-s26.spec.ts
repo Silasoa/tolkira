@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { summarizeReport } from '../../src/index.js';
-import { legacyFixture, messagesFixture } from '../fixtures.js';
+import { legacyFixture, messagesFixture } from '../helpers/fixtures.js';
 import {
   removeReport,
   reportUrl,

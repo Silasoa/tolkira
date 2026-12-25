@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatViolation,
-  isApprovedWrite,
+  requireWorkflow,
+  splitLines,
+  workflowSources,
+} from '../helpers/workflow/source.js';
+import {
   jobPermissionBlock,
   parseJobs,
   permissionMap,
-  requireWorkflow,
-  scanWorkflow,
-  splitLines,
-  workflowSources,
-} from '../workflow-config-helpers.js';
+} from '../helpers/workflow/queries.js';
+import { isApprovedWrite, scanWorkflow } from '../helpers/workflow/policy.js';
 
 describe('release attestation workflow scope', () => {
   const releaseFile = '.github/workflows/release.yml';

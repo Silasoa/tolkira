@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { rm } from 'node:fs/promises';
-import { featurelessNdjson } from '../featureless-messages-helpers.js';
-import { legacyFixture, messagesFixture } from '../fixtures.js';
+import { featurelessNdjson } from '../helpers/featureless-messages-helpers.js';
+import { legacyFixture, messagesFixture } from '../helpers/fixtures.js';
 import {
   readClipboard,
   removeReport,

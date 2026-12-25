@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readLogo } from '../src/cli/logo.js';
-import { runReadLogoInChild } from './logo-child.js';
+import { runReadLogoInChild } from './helpers/logo-child.js';
 
 const VALID_SVG_PREFIXES = [
   [

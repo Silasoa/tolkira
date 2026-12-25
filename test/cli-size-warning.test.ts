@@ -22,7 +22,7 @@ import {
   resolveInputFiles,
   scanInputBytes,
 } from '../src/input/load.js';
-import { legacyFixture } from './fixtures.js';
+import { legacyFixture } from './helpers/fixtures.js';
 
 vi.mock('../src/input/load.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/input/load.js')>();

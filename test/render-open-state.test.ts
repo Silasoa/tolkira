@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { renderReport } from '../src/index.js';
 import { renderHtml } from '../src/render/html.js';
-import { junitFixture, legacyFixture, messagesFixture } from './fixtures.js';
+import {
+  junitFixture,
+  legacyFixture,
+  messagesFixture,
+} from './helpers/fixtures.js';
 import {
   featureOpeningTag,
   scenarioOpeningTag,
   syntheticRun,
-} from './render-helpers.js';
+} from './helpers/render-helpers.js';
 
 const allStatusesFixture = messagesFixture('all-statuses.ndjson');
 const minimalFixture = legacyFixture('minimal.json');

@@ -18,7 +18,7 @@ import {
 } from '../src/history.js';
 import { summarizeReport } from '../src/index.js';
 import type { ReportSummary, StatusCounts } from '../src/summary.js';
-import { snapshotFile } from './fs-snapshot.js';
+import { snapshotFile } from './helpers/fs-snapshot.js';
 
 const execFileAsync = promisify(execFile);
 const fixtures = fileURLToPath(new URL('./fixtures/history/', import.meta.url));

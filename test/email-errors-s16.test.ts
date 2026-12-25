@@ -14,7 +14,7 @@ import {
   type SummaryStatus,
   type SummaryStep,
 } from '../src/summary.js';
-import { fixturePath, legacyFixture } from './fixtures.js';
+import { fixturePath, legacyFixture } from './helpers/fixtures.js';
 
 const NOW = new Date('2026-11-20T09:30:00.000Z');
 const ERROR_LABEL = 'Error';

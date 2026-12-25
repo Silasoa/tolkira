@@ -19,8 +19,8 @@ import {
   tagOverviewRows,
 } from '../src/render/tags.js';
 import { de, en } from '../src/i18n/catalogs.js';
-import { fixturePath, messagesFixture } from './fixtures.js';
-import { cells, tableRow, tagTable } from './render-helpers.js';
+import { fixturePath, messagesFixture } from './helpers/fixtures.js';
+import { cells, tableRow, tagTable } from './helpers/render-helpers.js';
 
 const english = createTranslator('en');
 const german = createTranslator('de');

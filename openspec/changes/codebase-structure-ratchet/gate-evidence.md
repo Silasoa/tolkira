@@ -634,3 +634,89 @@ internal module moves), following Red commits `8e45670`, `973d966`, `6c3bf25`,
   edited; no new disable comments were added. No e2e run in Slice 2 (`npm run
   check`/full DROP-IN matrix remains for later slices after the Slice 5
   parity re-pin).
+
+#### Task 4.2 — helper moves, workflow helper split and workflow test split
+
+- Two local commits on `main`: `e49bcef`
+  (`test(tooling): split workflow config tests into six files (#44)`) and this
+  commit (`refactor(test): move helpers and split workflow config helpers
+  (#44)`); nothing pushed.
+- Workflow test split (intermediate commit while the helper was still one
+  module): `test/workflow-config.test.ts` (3,601 lines, 97 `it`, 425
+  `expect(`) split into six files under `test/tooling/`, removing the old file
+  and its `rootEntries.test`/`overLimit` entries. Post-`oxfmt` physical lines,
+  `it(` and `expect(` counts exactly match `workflow-inventory.json`:
+  - `workflow-config.test.ts` 416 lines / 26 `it` / 90 `expect`
+  - `workflow-config-scanner.test.ts` 584 / 13 / 52
+  - `workflow-config-scanner-shapes.test.ts` 891 / 14 / 72
+  - `workflow-config-scanner-secrets.test.ts` 968 / 19 / 103
+  - `workflow-config-codeql.test.ts` 317 / 17 / 64
+  - `workflow-config-attestation.test.ts` 464 / 8 / 44
+  - totals preserved: **97 `it`, 425 `expect(`**; all six `<= 1200` hard.
+    `test/helpers/workflow/samples.ts` (23 lines) exports `fixtureFile` and
+    `compliantWorkflow` lifted verbatim (leading two-space describe indentation
+    stripped); all three scanner files reopen `describe('workflow contract
+    scanner')` and import both from `../helpers/workflow/samples.js`. Sorted
+    full workflow title snapshot equals `vitest-workflow-titles-pre-slice3.json`
+    (97/97 titles identical, targeted run 122/122 tests passed including
+    scorecard).
+- 16 non-workflow helpers were moved with `git mv` to `test/helpers/` per
+  `test-domain-map.json`; helper-internal targets stay identical (checked by a
+  temporary `verify-helper-paths.mjs` script: module targets preserved for all
+  16, `fixturesRoot` resolves to `test/fixtures/`, `logo-child.ts` and
+  `display-uri-perf-child-s9.ts` resolve the same `src/` files).
+  `test/workflow-config-helpers.ts` was split into
+  `test/helpers/workflow/{source,yaml,scan,queries,policy}.ts` with
+  `samples.ts` already in place and the old module removed (no barrel).
+  Post-`oxfmt` module lines: source 128, yaml 476, scan 576, queries 224,
+  policy 377 — all `<= 600` hard. DAG is acyclic (`source <- yaml <- scan <-
+  queries`; `policy -> source/yaml/scan`); `jobPermissionBlockOf` lives as an
+  internal helper in `queries.ts` because only `jobPermissionBlock` uses it
+  (avoids a queries -> policy import), and the YAML parser core/duplicate-key/
+  anchor/merge/comment checks are byte-identical moves.
+- All module-specifier positions in 145 files under `test/` (root tests, e2e
+  specs, six split tooling files, scorecard, moved helpers, sibling workflow
+  modules) were rewritten with an AST-based temporary script
+  (`research-internal/structure-ratchet-baseline/rewrite-helper-imports.mjs`);
+  no old helper imports remain outside intentional path-string assertions in
+  the untouched Red/ratchet/tooling-config files. The six workflow test files
+  and `scorecard-workflow.test.ts` import from `source`/`queries`/`policy`
+  only; `type WorkflowJob` comes from `source.js`. One redundant blank line
+  was removed in `scorecard-workflow.test.ts` so its formatted count stays at
+  its **1,981** pin after import growth (titles/assertions untouched).
+- `scripts/size-ratchet-allowlist.json`: `rootEntries.test` = **196** sorted
+  unique entries (197 original tests minus the split `workflow-config.test.ts`;
+  all 17 helper basenames removed), `overLimit` = **18** entries (2 `src` + 12
+  unit tests + 4 e2e specs; `test/workflow-config-helpers.ts` removed). Every
+  `overLimit` file is `<= maxLines` after `oxfmt`; `test/scorecard-workflow.test.ts`
+  is 1,981/1,981. `test/tooling/size-ratchet.test.ts`,
+  `test/tooling/governance-rules.test.ts`, `test/tooling-config.test.ts`,
+  `parity.json` and `test/fixtures/**` were not edited (fixtures diff empty).
+- Targeted verification: six workflow files + `test/scorecard-workflow.test.ts`
+  + `test/tooling/size-ratchet.test.ts` all pass; `governance-rules.test.ts`
+  is **35 passed / 2 failed**, with both remaining failures strictly caused by
+  task 4.3 not being done yet:
+  - `removes every unit test and helper from the test root` (196 root unit
+    tests still at `test/` root; helpers are gone)
+  - `has every domain test folder and the shared folders` (e.g. missing
+    `test/attachment/`)
+  All workflow-helper/workflow-split Red assertions now pass (helpers moved,
+  six bounded modules, six bounded test files, scanner describe reopen/samples/
+  module imports).
+- Full `npx vitest run --reporter=json` after `npm run build`: **209 files /
+  4,433 collected tests** (204 + 5 net split files), **4,363 passed / 6 failed
+  / 64 skipped**. Sorted full title multiset is **100% identical** to
+  `vitest-titles-pre-slice3.json` (4,433/4,433, zero added/removed); workflow
+  97-title multiset identical. Only 3 failing suites, all expected:
+  - `test/build-parity.test.ts` (3 stale parity pins: CLI bundle 495890 vs
+    493700, 81 vs 89 dist entries, missing `dist/artifacts.d.ts`)
+  - `test/compat-cjs.test.ts` (1 stale parity pin: 97 vs 105 tarball entries)
+  - `test/tooling/governance-rules.test.ts` (2 task-4.3 blockers listed above)
+  Zero other failures; `test/package-manifest.test.ts` and
+  `test/display-uri-hardening-s9.test.ts` still pass. Build left `src/`
+  byte-identical (no diff).
+- Gates: `npm run hygiene` exits 0 (`ratchet: ok (349 files checked, 18
+  allowlisted, 50 over soft)`), `npm run typecheck`, `npm run lint`,
+  `npm run lint:dead` (knip exit 0, same 2 pre-existing hints),
+  `npm run format:check` (395 files) all exit 0. No new disable comments, no
+  model names, no push; e2e suite not run in 4.2.

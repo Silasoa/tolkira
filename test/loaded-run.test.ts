@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { summarizeReport } from '../src/index.js';
 import { buildLoadedRun, type LoadedRun } from '../src/loaded-run.js';
-import { projectSummary } from './baseline-helpers.js';
-import { messagesFixture } from './fixtures.js';
-import { parseFile, remoteImageEnvelopes } from './render-helpers.js';
+import { projectSummary } from './helpers/baseline-helpers.js';
+import { messagesFixture } from './helpers/fixtures.js';
+import { parseFile, remoteImageEnvelopes } from './helpers/render-helpers.js';
 
 describe('buildLoadedRun', () => {
   it('builds an empty run with the documented defaults', () => {

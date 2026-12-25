@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { parseMessages } from '../src/input/messages.js';
 import { renderHtml } from '../src/render/html.js';
-import { messagesFixture } from './fixtures.js';
-import { renderMessagesFile } from './render-helpers.js';
+import { messagesFixture } from './helpers/fixtures.js';
+import { renderMessagesFile } from './helpers/render-helpers.js';
 
 const examplesTables = messagesFixture('examples-tables.ndjson');
 

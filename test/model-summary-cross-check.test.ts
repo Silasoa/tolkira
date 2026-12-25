@@ -6,7 +6,7 @@ import { parseJUnitXml } from '../src/input/junit.js';
 import { parseLegacyJson } from '../src/input/legacy.js';
 import { loadEnvelopes } from '../src/input/load.js';
 import { parseMessages } from '../src/input/messages.js';
-import { playwrightFixture } from './fixtures.js';
+import { playwrightFixture } from './helpers/fixtures.js';
 import { buildReportModel } from '../src/report/model.js';
 import type { ReportModel } from '../src/report/types.js';
 import { renderHtml } from '../src/render/html.js';

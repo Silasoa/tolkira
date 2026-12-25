@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runCli } from '../src/cli.js';
-import { legacyFixture } from './fixtures.js';
+import { legacyFixture } from './helpers/fixtures.js';
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const PNG = Buffer.from(

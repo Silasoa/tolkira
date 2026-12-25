@@ -6,7 +6,7 @@ import { runCli, type CliIO } from '../src/cli.js';
 import { planCli, type CliPlan } from '../src/cli/plan.js';
 import { version } from '../src/index.js';
 import type { ReportSummary } from '../src/summary.js';
-import { legacyFixture, playwrightFixture } from './fixtures.js';
+import { legacyFixture, playwrightFixture } from './helpers/fixtures.js';
 
 const fixture = playwrightFixture('file-grouping.json');
 const legacy = legacyFixture('minimal.json');

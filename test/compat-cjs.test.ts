@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { snapshotFile } from './fs-snapshot.js';
+import { snapshotFile } from './helpers/fs-snapshot.js';
 
 // Harness assumption: `npm run build` has produced dist/ before this file runs.
 // `check` must build before the unit tests so the CJS fixture resolves the

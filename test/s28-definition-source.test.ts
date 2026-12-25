@@ -16,7 +16,7 @@ import {
   defaultMeta,
   messagesEnvelopes,
   writeEnvelopes,
-} from './details-fixtures.js';
+} from './helpers/details-fixtures.js';
 
 const tempDirs: string[] = [];
 

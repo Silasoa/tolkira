@@ -13,9 +13,9 @@ import {
 } from '../src/index.js';
 import { resolveInputFiles } from '../src/input/load.js';
 import { generateReportChunksFromResolved } from '../src/run.js';
-import { projectSummary } from './baseline-helpers.js';
-import { CHUNK_OPTION_MATRIX } from './chunk-fixtures.js';
-import { fixturePath, messagesFixture } from './fixtures.js';
+import { projectSummary } from './helpers/baseline-helpers.js';
+import { CHUNK_OPTION_MATRIX } from './helpers/chunk-fixtures.js';
+import { fixturePath, messagesFixture } from './helpers/fixtures.js';
 
 const FROZEN = new Date('2026-12-18T12:00:00.000Z');
 const tempDirs: string[] = [];

@@ -17,10 +17,14 @@ import type { RenderReportOptions } from '../src/options.js';
 import { renderHtml, renderRun } from '../src/render/html.js';
 import { indexRun } from '../src/report/index-run.js';
 import { summarizeIndex } from '../src/summary.js';
-import { writeAttachmentReport } from './attachments.js';
-import { projectSummary } from './baseline-helpers.js';
-import { fixturePath, legacyFixture, messagesFixture } from './fixtures.js';
-import { parseFile, remoteImageEnvelopes } from './render-helpers.js';
+import { writeAttachmentReport } from './helpers/attachments.js';
+import { projectSummary } from './helpers/baseline-helpers.js';
+import {
+  fixturePath,
+  legacyFixture,
+  messagesFixture,
+} from './helpers/fixtures.js';
+import { parseFile, remoteImageEnvelopes } from './helpers/render-helpers.js';
 
 vi.mock('../src/input/sanitize.js', { spy: true });
 vi.mock('../src/report/index-run.js', { spy: true });

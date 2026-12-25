@@ -15,19 +15,19 @@ import {
   makeTempDir,
   parsedSummary,
   writeText,
-} from './baseline-helpers.js';
+} from './helpers/baseline-helpers.js';
 import {
   defaultMeta,
   messagesEnvelopes,
   writeEnvelopes,
-} from './details-fixtures.js';
+} from './helpers/details-fixtures.js';
 import {
   featurelessEnvelopes,
   featurelessNdjson,
-} from './featureless-messages-helpers.js';
-import { messagesFixture } from './fixtures.js';
-import { fixtureEnvelopes } from './render-incident-fixtures.js';
-import { featureNames } from './render-helpers.js';
+} from './helpers/featureless-messages-helpers.js';
+import { messagesFixture } from './helpers/fixtures.js';
+import { fixtureEnvelopes } from './helpers/render-incident-fixtures.js';
+import { featureNames } from './helpers/render-helpers.js';
 
 const fixture = messagesFixture('display-uri-s9.ndjson');
 const EXPECTED_FEATURES = [

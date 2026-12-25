@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { test } from '@fast-check/vitest';
 import * as fc from 'fast-check';
-import { fixturePath } from './fixtures.js';
+import { fixturePath } from './helpers/fixtures.js';
 import { ENVELOPE_KEYS, parseMessages } from '../src/input/messages.js';
 import { parseJUnitXml } from '../src/input/junit.js';
 import { parseLegacyJson, parseLegacyValue } from '../src/input/legacy.js';

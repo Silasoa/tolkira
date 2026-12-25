@@ -17,9 +17,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runCli } from '../src/cli.js';
 import { readLogo } from '../src/cli/logo.js';
 import { renderReport } from '../src/index.js';
-import { legacyFixture } from './fixtures.js';
-import { symlinkSupported } from './fs-probes.js';
-import { runReadLogoInChild } from './logo-child.js';
+import { legacyFixture } from './helpers/fixtures.js';
+import { symlinkSupported } from './helpers/fs-probes.js';
+import { runReadLogoInChild } from './helpers/logo-child.js';
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 

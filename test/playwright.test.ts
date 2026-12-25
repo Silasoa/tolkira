@@ -23,13 +23,13 @@ import { parsePlaywrightJson } from '../src/input/playwright.js';
 import type { PlaywrightParseResult } from '../src/input/playwright.js';
 import { buildReportModel } from '../src/report/model.js';
 import type { ReportSummary, SummaryScenario } from '../src/summary.js';
-import { attachmentTexts } from './attachments.js';
+import { attachmentTexts } from './helpers/attachments.js';
 import {
   junitFixture,
   legacyFixture,
   messagesFixture,
   playwrightFixture,
-} from './fixtures.js';
+} from './helpers/fixtures.js';
 
 const realRun = playwrightFixture('real-run.json');
 const nestedDescribes = playwrightFixture('nested-describes.json');

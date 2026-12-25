@@ -5,9 +5,9 @@ import { displayUri } from '../src/summary.js';
 import { renderBaselinePanel } from '../src/render/baseline.js';
 import { createTranslator } from '../src/render/i18n.js';
 import { summarizeReport } from '../src/index.js';
-import { legacyFixture } from './fixtures.js';
-import { summaryWithBaseline } from './baseline-helpers.js';
-import { comparisonWithLists, listsOf } from './baseline-s4-helpers.js';
+import { legacyFixture } from './helpers/fixtures.js';
+import { summaryWithBaseline } from './helpers/baseline-helpers.js';
+import { comparisonWithLists, listsOf } from './helpers/baseline-s4-helpers.js';
 
 const failedInput = legacyFixture('failed.json');
 

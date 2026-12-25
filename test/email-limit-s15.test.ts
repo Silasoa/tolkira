@@ -15,7 +15,7 @@ import {
   type SummaryStatus,
   type SummaryStep,
 } from '../src/summary.js';
-import { fixturePath } from './fixtures.js';
+import { fixturePath } from './helpers/fixtures.js';
 
 const NOW = new Date('2026-11-20T09:30:00.000Z');
 const ORDERED_DURATIONS = [5000, 1000, 8000, 2000, 7000, 3000, 6000, 4000];

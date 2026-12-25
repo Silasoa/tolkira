@@ -2,12 +2,12 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect } from 'vitest';
-import { runCli } from '../src/cli.js';
+import { runCli } from '../../src/cli.js';
 import type {
   BaselineBlock,
   BaselineCounts,
   BaselineScenario,
-} from '../src/baseline.js';
+} from '../../src/baseline.js';
 import {
   SUMMARY_SCHEMA_VERSION,
   summarizeReport,
@@ -15,7 +15,7 @@ import {
   type BaselineSummary,
   type ReportSummary,
   type SummaryScenario,
-} from '../src/index.js';
+} from '../../src/index.js';
 
 export type {
   BaselineBlock,

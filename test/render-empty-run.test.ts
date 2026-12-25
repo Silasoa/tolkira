@@ -4,12 +4,12 @@ import { renderReport } from '../src/index.js';
 import { parseMessages } from '../src/input/messages.js';
 import { buildLoadedRun } from '../src/loaded-run.js';
 import { renderRun } from '../src/render/html.js';
-import { messagesFixture } from './fixtures.js';
+import { messagesFixture } from './helpers/fixtures.js';
 import {
   featureList,
   matrixTable,
   scenarioOpeningTag,
-} from './render-helpers.js';
+} from './helpers/render-helpers.js';
 
 const emptyFixture = messagesFixture('empty.ndjson');
 const emptyNoneFixture = messagesFixture('empty-none.ndjson');

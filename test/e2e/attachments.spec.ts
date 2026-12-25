@@ -7,8 +7,8 @@ import {
   SKIP_REASON,
   SKIP_WHERE,
   skipNotice,
-} from '../attachments.js';
-import { legacyFixture, messagesFixture } from '../fixtures.js';
+} from '../helpers/attachments.js';
+import { legacyFixture, messagesFixture } from '../helpers/fixtures.js';
 import { removeReport, reportUrl, writeInput, writeReport } from './helpers.js';
 
 const xssFixture = legacyFixture('xss.json');

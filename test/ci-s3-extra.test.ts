@@ -6,7 +6,7 @@ import {
   makeSummary,
   scenario,
   step,
-} from './ci-s3-fixtures.js';
+} from './helpers/ci-s3-fixtures.js';
 
 describe('S3 CI edge coverage', () => {
   it('omits GitHub source properties without --details even when locations exist', () => {

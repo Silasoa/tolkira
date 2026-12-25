@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { renderPdf } from '../../src/pdf.js';
-import { messagesFixture } from '../fixtures.js';
+import { messagesFixture } from '../helpers/fixtures.js';
 import {
   readPdf,
   removeReport,

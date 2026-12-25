@@ -5,7 +5,7 @@ import { buildLoadedRun } from '../src/loaded-run.js';
 import { renderRun } from '../src/render/html.js';
 import { renderSourceStrip } from '../src/render/triage.js';
 import { buildReportModel } from '../src/report/model.js';
-import { legacyEnvelopes, syntheticRun } from './render-helpers.js';
+import { legacyEnvelopes, syntheticRun } from './helpers/render-helpers.js';
 
 describe('source strip', () => {
   const provenance = new Map([

@@ -14,8 +14,8 @@ import {
   makeSummary,
   scenario,
   step,
-} from './ci-s3-fixtures.js';
-import { fixturePath } from './fixtures.js';
+} from './helpers/ci-s3-fixtures.js';
+import { fixturePath } from './helpers/fixtures.js';
 
 const dirs: string[] = [];
 

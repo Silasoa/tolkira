@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { TestStepResultStatus, type Envelope } from '@cucumber/messages';
-import { parseLegacyJson } from '../src/input/legacy.js';
-import { parseMessages } from '../src/input/messages.js';
+import { parseLegacyJson } from '../../src/input/legacy.js';
+import { parseMessages } from '../../src/input/messages.js';
 import { messagesFixture } from './fixtures.js';
 
 /**

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { legacyFixture, messagesFixture } from '../fixtures.js';
+import { legacyFixture, messagesFixture } from '../helpers/fixtures.js';
 import { removeReport, reportUrl, writeInput, writeReport } from './helpers.js';
 
 const emptyStatusesFixture = messagesFixture('empty-statuses.ndjson');

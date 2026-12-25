@@ -24,7 +24,7 @@ vi.mock('../src/pdf.js', () => ({ renderPdf: pdf.renderPdf }));
 
 import { runCli } from '../src/cli.js';
 import { planCli } from '../src/cli/plan.js';
-import { fixturePath } from './fixtures.js';
+import { fixturePath } from './helpers/fixtures.js';
 
 const fixture = fixturePath('messages', 'screenshot.ndjson');
 const historyFixture = fixturePath('history', 'two-runs.json');

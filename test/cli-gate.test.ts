@@ -16,8 +16,8 @@ import {
 } from '../src/report/artifacts.js';
 import { runCli } from '../src/cli.js';
 import { summarizeReport, type ReportSummary } from '../src/index.js';
-import { writeHookOnlyFailed } from './ci-s3-fixtures.js';
-import { fixturePath } from './fixtures.js';
+import { writeHookOnlyFailed } from './helpers/ci-s3-fixtures.js';
+import { fixturePath } from './helpers/fixtures.js';
 
 type GateStatus =
   | 'passed'

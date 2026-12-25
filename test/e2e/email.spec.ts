@@ -7,7 +7,11 @@ import {
   writeInput,
   type EmailFile,
 } from './helpers.js';
-import { fixturePath, legacyFixture, messagesFixture } from '../fixtures.js';
+import {
+  fixturePath,
+  legacyFixture,
+  messagesFixture,
+} from '../helpers/fixtures.js';
 
 const screenshotInput = messagesFixture('screenshot.ndjson');
 const germanInput = fixturePath('i18n', 'german-testdata.json');

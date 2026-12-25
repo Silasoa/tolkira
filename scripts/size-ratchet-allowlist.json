@@ -24,20 +24,16 @@
     ],
     "test": [
       "agent-interface-docs.test.ts",
-      "ansi-payload.ts",
       "ansi-stripping.test.ts",
       "ansi.test.ts",
       "attachment-diagnostics.test.ts",
       "attachment-roots.test.ts",
       "attachment.test.ts",
-      "attachments.ts",
       "baseline-docs.test.ts",
-      "baseline-helpers.ts",
       "baseline-lists.test.ts",
       "baseline-matcher.test.ts",
       "baseline-reader.test.ts",
       "baseline-s4-edges.test.ts",
-      "baseline-s4-helpers.ts",
       "baseline-s4-script-scanner.test.ts",
       "baseline-summary.test.ts",
       "behave-producers.test.ts",
@@ -46,7 +42,6 @@
       "boundaries.test.ts",
       "build-parity.test.ts",
       "capabilities.test.ts",
-      "chunk-fixtures.ts",
       "ci-baseline-lists.test.ts",
       "ci-baseline.test.ts",
       "ci-generic.test.ts",
@@ -55,7 +50,6 @@
       "ci-markdown-details.test.ts",
       "ci-s3-docs.test.ts",
       "ci-s3-extra.test.ts",
-      "ci-s3-fixtures.ts",
       "ci-source-annotations.test.ts",
       "ci.test.ts",
       "cli-artifacts.test.ts",
@@ -90,12 +84,10 @@
       "compat-sidecar.test.ts",
       "compat.test.ts",
       "csp-inline-script-s21.test.ts",
-      "details-fixtures.ts",
       "display-uri-cli-s9.test.ts",
       "display-uri-docs-s9.test.ts",
       "display-uri-extra-s9.test.ts",
       "display-uri-hardening-s9.test.ts",
-      "display-uri-perf-child-s9.ts",
       "display-uri-perf-s9.test.ts",
       "display-uri-s9.test.ts",
       "display-uri-utf8-s9.test.ts",
@@ -110,14 +102,10 @@
       "email.test.ts",
       "featureless-messages-cli-s8.test.ts",
       "featureless-messages-docs-s8.test.ts",
-      "featureless-messages-helpers.ts",
       "featureless-messages-s8.test.ts",
       "final-attempt-docs-s19.test.ts",
       "final-attempt-s19.test.ts",
-      "fixtures.ts",
       "flaky-visibility.test.ts",
-      "fs-probes.ts",
-      "fs-snapshot.ts",
       "gate-docs.test.ts",
       "history-error-detail-s23.test.ts",
       "history-revision-s6.test.ts",
@@ -141,7 +129,6 @@
       "legacy.test.ts",
       "loaded-run.test.ts",
       "logo-bounded-read-s7.test.ts",
-      "logo-child.ts",
       "logo-cli-s7.test.ts",
       "logo-handle-extra-s7.test.ts",
       "logo-read-handle-s7.test.ts",
@@ -185,9 +172,7 @@
       "render-empty-run.test.ts",
       "render-feature-matrix.test.ts",
       "render-golden.test.ts",
-      "render-helpers.ts",
       "render-hooks.test.ts",
-      "render-incident-fixtures.ts",
       "render-incident-html.test.ts",
       "render-incident.test.ts",
       "render-locale-css.test.ts",
@@ -212,7 +197,6 @@
       "report-chunks-cli.test.ts",
       "report-status.test.ts",
       "report-surfaces.test.ts",
-      "retry-reports.ts",
       "root-pattern-redos-s28.test.ts",
       "s28-ci-url-parity.test.ts",
       "s28-definition-source.test.ts",
@@ -234,8 +218,7 @@
       "third-party-notice.test.ts",
       "tooling-config.test.ts",
       "ui-audit-s26.test.ts",
-      "visual-gallery-s27.test.ts",
-      "workflow-config-helpers.ts"
+      "visual-gallery-s27.test.ts"
     ]
   },
   "overLimit": [
@@ -310,10 +293,6 @@
     {
       "path": "test/visual-gallery-s27.test.ts",
       "maxLines": 1788
-    },
-    {
-      "path": "test/workflow-config-helpers.ts",
-      "maxLines": 1692
     }
   ]
 }

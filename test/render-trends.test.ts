@@ -4,7 +4,7 @@ import type { HistoryRun } from '../src/history.js';
 import { renderHtml } from '../src/render/html.js';
 import type { RenderReportOptions } from '../src/options.js';
 import type { StatusCounts } from '../src/summary.js';
-import { syntheticRun } from './render-helpers.js';
+import { syntheticRun } from './helpers/render-helpers.js';
 
 const envelopes = syntheticRun([
   { name: 'Trends feature', scenarios: [{ name: 'Passes', status: 'passed' }] },

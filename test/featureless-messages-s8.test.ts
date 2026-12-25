@@ -17,8 +17,8 @@ import {
 import {
   featurelessEnvelopes,
   type FeaturelessScenarioSpec,
-} from './featureless-messages-helpers.js';
-import { messagesFixture } from './fixtures.js';
+} from './helpers/featureless-messages-helpers.js';
+import { messagesFixture } from './helpers/fixtures.js';
 import {
   cells,
   featureList,
@@ -26,7 +26,7 @@ import {
   matrixTable,
   tableRow,
   tagTable,
-} from './render-helpers.js';
+} from './helpers/render-helpers.js';
 
 const featurelessFixture = messagesFixture('featureless.ndjson');
 const CHECKOUT = 'features/featureless/checkout.feature';

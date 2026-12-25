@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runCli } from '../../src/cli.js';
-import { legacyFixture, messagesFixture } from '../fixtures.js';
+import { legacyFixture, messagesFixture } from '../helpers/fixtures.js';
 import { removeReport, reportUrl, writeReport } from './helpers.js';
 
 const fixture = messagesFixture('screenshot.ndjson');

@@ -12,8 +12,8 @@ import { buildReportModel } from '../src/report/model.js';
 import {
   failedIncident,
   incidentEnvelopes,
-} from './render-incident-fixtures.js';
-import { sectionAt } from './render-helpers.js';
+} from './helpers/render-incident-fixtures.js';
+import { sectionAt } from './helpers/render-helpers.js';
 
 const COLLAPSE_EN = 'Hide details';
 const EXPAND_EN = 'Show details';

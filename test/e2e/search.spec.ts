@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { legacyFixture, messagesFixture } from '../fixtures.js';
+import { legacyFixture, messagesFixture } from '../helpers/fixtures.js';
 import {
   removeReport,
   reportUrl,

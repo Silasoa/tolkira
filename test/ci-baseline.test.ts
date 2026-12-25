@@ -6,8 +6,8 @@ import {
   formatGitHubAnnotations,
   formatMarkdownSummary,
 } from '../src/ci.js';
-import { legacyFixture, messagesFixture } from './fixtures.js';
-import { summaryWithBaseline } from './baseline-helpers.js';
+import { legacyFixture, messagesFixture } from './helpers/fixtures.js';
+import { summaryWithBaseline } from './helpers/baseline-helpers.js';
 
 const failedInput = legacyFixture('failed.json');
 const emptyInput = messagesFixture('empty-none.ndjson');

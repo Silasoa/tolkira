@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { planCli, type CliPlan } from '../src/cli/plan.js';
-import { tryDirectorySymlink } from './fs-probes.js';
+import { tryDirectorySymlink } from './helpers/fs-probes.js';
 
 const fixture = fileURLToPath(
   new URL('./fixtures/messages/screenshot.ndjson', import.meta.url),

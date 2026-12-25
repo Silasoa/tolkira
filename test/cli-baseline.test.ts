@@ -9,8 +9,8 @@ import { Readable } from 'node:stream';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { legacyFixture, messagesFixture } from './fixtures.js';
-import { snapshotFile } from './fs-snapshot.js';
+import { legacyFixture, messagesFixture } from './helpers/fixtures.js';
+import { snapshotFile } from './helpers/fs-snapshot.js';
 import {
   baselineBlock,
   cleanupTempDirs,
@@ -24,7 +24,7 @@ import {
   writeLegacyRun,
   writeText,
   type BaselineRenderOptions,
-} from './baseline-helpers.js';
+} from './helpers/baseline-helpers.js';
 import {
   CucumberHtmlStream,
   generateReport,

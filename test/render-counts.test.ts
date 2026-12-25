@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderReport } from '../src/index.js';
-import { messagesFixture } from './fixtures.js';
-import { featureList } from './render-helpers.js';
+import { messagesFixture } from './helpers/fixtures.js';
+import { featureList } from './helpers/render-helpers.js';
 
 const runRatioFixture = messagesFixture('run-ratio.ndjson');
 const skippedOnlyFixture = messagesFixture('skipped-only.ndjson');

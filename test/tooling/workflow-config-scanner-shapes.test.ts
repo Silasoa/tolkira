@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatViolation,
-  parseJobs,
-  scanWorkflow,
   workflowSources,
-} from '../workflow-config-helpers.js';
+} from '../helpers/workflow/source.js';
+import { parseJobs } from '../helpers/workflow/queries.js';
+import { scanWorkflow } from '../helpers/workflow/policy.js';
 import { compliantWorkflow, fixtureFile } from '../helpers/workflow/samples.js';
 
 describe('workflow contract scanner', () => {

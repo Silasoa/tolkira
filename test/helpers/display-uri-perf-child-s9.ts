@@ -6,6 +6,7 @@ import { build } from 'esbuild';
 const entry = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
+  '..',
   'src',
   'display-path.ts',
 );

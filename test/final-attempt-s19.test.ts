@@ -14,19 +14,19 @@ import { createTranslator } from '../src/render/i18n.js';
 import { renderIncident } from '../src/render/incident.js';
 import { renderScenarioDetail } from '../src/render/scenarios.js';
 import { en } from '../src/i18n/catalogs.js';
-import { messagesEnvelopes } from './details-fixtures.js';
+import { messagesEnvelopes } from './helpers/details-fixtures.js';
 import {
   legacyFixture,
   messagesFixture,
   playwrightFixture,
-} from './fixtures.js';
-import { retryIncidentEnvelopes } from './render-incident-fixtures.js';
+} from './helpers/fixtures.js';
+import { retryIncidentEnvelopes } from './helpers/render-incident-fixtures.js';
 import {
   earlierBlocks,
   attemptResult,
   retryReport,
   retrySpec,
-} from './retry-reports.js';
+} from './helpers/retry-reports.js';
 
 const playwrightRetry = playwrightFixture('retry-evidence.json');
 const messagesRetry = messagesFixture('retry-evidence.ndjson');

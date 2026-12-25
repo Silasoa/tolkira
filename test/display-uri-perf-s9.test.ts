@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runPerfChild } from './display-uri-perf-child-s9.js';
+import { runPerfChild } from './helpers/display-uri-perf-child-s9.js';
 
 const USER = 'alice';
 const BASE = `file:///home/${USER}/proj/`;

@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runCli } from '../../src/cli.js';
-import { legacyFixture } from '../fixtures.js';
+import { legacyFixture } from '../helpers/fixtures.js';
 import { reportUrl } from './helpers.js';
 
 const LONG_URL =

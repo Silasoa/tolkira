@@ -6,6 +6,7 @@ import { build } from 'esbuild';
 const logoSource = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
+  '..',
   'src',
   'cli',
   'logo.ts',

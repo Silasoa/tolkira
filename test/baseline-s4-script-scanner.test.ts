@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { javascriptScripts, scriptBlocks } from './baseline-s4-helpers.js';
+import {
+  javascriptScripts,
+  scriptBlocks,
+} from './helpers/baseline-s4-helpers.js';
 
 describe('baseline HTML script scanner', () => {
   it.each([

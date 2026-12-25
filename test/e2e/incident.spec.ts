@@ -16,7 +16,7 @@ import {
   PNG_1X1,
   step,
   type IncidentRunSpec,
-} from '../render-incident-fixtures.js';
+} from '../helpers/render-incident-fixtures.js';
 
 const TITLE = 'Incident E2E';
 const HEADING = 'What happened';

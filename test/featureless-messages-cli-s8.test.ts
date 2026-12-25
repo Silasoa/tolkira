@@ -7,10 +7,14 @@ import {
   summarizeReport,
   type ReportSummary,
 } from '../src/index.js';
-import { featurelessNdjson } from './featureless-messages-helpers.js';
-import { cleanupTempDirs, makeTempDir, writeText } from './baseline-helpers.js';
-import { messagesFixture } from './fixtures.js';
-import { featureNames } from './render-helpers.js';
+import { featurelessNdjson } from './helpers/featureless-messages-helpers.js';
+import {
+  cleanupTempDirs,
+  makeTempDir,
+  writeText,
+} from './helpers/baseline-helpers.js';
+import { messagesFixture } from './helpers/fixtures.js';
+import { featureNames } from './helpers/render-helpers.js';
 
 const featurelessFixture = messagesFixture('featureless.ndjson');
 const CHECKOUT = 'features/featureless/checkout.feature';

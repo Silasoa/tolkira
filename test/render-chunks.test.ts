@@ -37,15 +37,18 @@ import {
   renderRunChunks,
 } from '../src/render/html.js';
 import { renderTrendsView } from '../src/render/trends.js';
-import { projectSummary } from './baseline-helpers.js';
-import { CHUNK_OPTION_MATRIX, writeChunkMessages } from './chunk-fixtures.js';
-import { fixturePath, messagesFixture } from './fixtures.js';
+import { projectSummary } from './helpers/baseline-helpers.js';
+import {
+  CHUNK_OPTION_MATRIX,
+  writeChunkMessages,
+} from './helpers/chunk-fixtures.js';
+import { fixturePath, messagesFixture } from './helpers/fixtures.js';
 import {
   applyReportSize,
   legacyEnvelopes,
   parseFile,
-} from './render-helpers.js';
-import { writeAttachmentReport } from './attachments.js';
+} from './helpers/render-helpers.js';
+import { writeAttachmentReport } from './helpers/attachments.js';
 
 vi.mock('../src/render/html.js', { spy: true });
 vi.mock('../src/render/report.js', { spy: true });

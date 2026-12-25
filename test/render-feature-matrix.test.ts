@@ -5,7 +5,7 @@ import {
   legacyEnvelopes,
   matrixTable,
   syntheticRun,
-} from './render-helpers.js';
+} from './helpers/render-helpers.js';
 
 describe('feature overview and matrix', () => {
   async function mixedReport(): Promise<string> {

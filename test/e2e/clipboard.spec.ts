@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { ESC, HOSTILE_ANSI, VISIBLE_ANSI } from '../ansi-payload.js';
-import { legacyFixture, messagesFixture } from '../fixtures.js';
-import { incidentJson } from '../render-incident-fixtures.js';
+import { ESC, HOSTILE_ANSI, VISIBLE_ANSI } from '../helpers/ansi-payload.js';
+import { legacyFixture, messagesFixture } from '../helpers/fixtures.js';
+import { incidentJson } from '../helpers/render-incident-fixtures.js';
 import {
   readClipboard,
   removeReport,

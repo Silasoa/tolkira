@@ -7,8 +7,12 @@ import { parsePlaywrightJson } from '../src/input/playwright.js';
 import { buildLoadedRun } from '../src/loaded-run.js';
 import { renderHtml, renderRun } from '../src/render/html.js';
 import type { RenderReportOptions } from '../src/options.js';
-import { fixturePath, messagesFixture, playwrightFixture } from './fixtures.js';
-import { scenarioOpeningTag, syntheticRun } from './render-helpers.js';
+import {
+  fixturePath,
+  messagesFixture,
+  playwrightFixture,
+} from './helpers/fixtures.js';
+import { scenarioOpeningTag, syntheticRun } from './helpers/render-helpers.js';
 
 const standardFixture = messagesFixture('screenshot.ndjson');
 const historyFile = fixturePath('history', 'two-runs.json');

@@ -1,13 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { TestStepResultStatus, type Envelope } from '@cucumber/messages';
 import { expect } from 'vitest';
-import { parseLegacyJson } from '../src/input/legacy.js';
-import { parseMessages } from '../src/input/messages.js';
-import { REPORT_BYTES_MARKER } from '../src/render/details.js';
-import { escapeHtml } from '../src/render/escape.js';
-import { exactSizeLabel } from '../src/render/format.js';
-import { renderHtml } from '../src/render/html.js';
-import type { Translator } from '../src/render/i18n.js';
+import { parseLegacyJson } from '../../src/input/legacy.js';
+import { parseMessages } from '../../src/input/messages.js';
+import { REPORT_BYTES_MARKER } from '../../src/render/details.js';
+import { escapeHtml } from '../../src/render/escape.js';
+import { exactSizeLabel } from '../../src/render/format.js';
+import { renderHtml } from '../../src/render/html.js';
+import type { Translator } from '../../src/render/i18n.js';
 import { legacyFixture, messagesFixture } from './fixtures.js';
 
 /** Pre-change single-string report-size oracle kept as a test reference. */

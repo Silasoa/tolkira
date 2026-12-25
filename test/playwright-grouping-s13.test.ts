@@ -25,8 +25,8 @@ import {
   legacyFixture,
   messagesFixture,
   playwrightFixture,
-} from './fixtures.js';
-import { featureNames } from './render-helpers.js';
+} from './helpers/fixtures.js';
+import { featureNames } from './helpers/render-helpers.js';
 
 const fixture = playwrightFixture('file-grouping.json');
 const inheritedFixture = playwrightFixture('inherited-file.json');

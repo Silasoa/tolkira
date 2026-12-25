@@ -18,7 +18,7 @@ import {
   CLI_HINT,
   attachmentWarning,
   writeAttachmentReport,
-} from './attachments.js';
+} from './helpers/attachments.js';
 
 const legacy = fileURLToPath(
   new URL('./fixtures/legacy/happy.json', import.meta.url),

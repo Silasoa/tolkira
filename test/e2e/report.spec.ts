@@ -3,7 +3,7 @@ import {
   legacyFixture,
   messagesFixture,
   playwrightFixture,
-} from '../fixtures.js';
+} from '../helpers/fixtures.js';
 import { removeReport, reportUrl, writeReport } from './helpers.js';
 
 const fixture = messagesFixture('screenshot.ndjson');

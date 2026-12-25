@@ -331,7 +331,7 @@ lines.
   Verify the Red failures and record the existing workflow test
   title/`it(`/`expect(` assertion inventory (97 `it` blocks: 26 + 46 + 17 + 8)
   for parity.
-- [ ] 4.2 Implementer helper moves, workflow helper split AND workflow-config
+- [x] 4.2 Implementer helper moves, workflow helper split AND workflow-config
   test split in one ordered subsequence (one logical commit, or ordered
   commits with `npm run hygiene` green after each; `git mv` keeps history):
   1. FIRST split `test/workflow-config.test.ts` (while

@@ -3,7 +3,7 @@ import type {
   BaselineComparison,
   BaselineCounts,
   BaselineScenario,
-} from '../src/baseline.js';
+} from '../../src/baseline.js';
 
 export interface BaselineLists {
   newFailures: BaselineScenario[];

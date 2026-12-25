@@ -21,7 +21,7 @@ import {
   type RenderReportOptions,
 } from '../src/index.js';
 import { oneLine } from '../src/text.js';
-import { SKIP_REASON, writeAttachmentReport } from './attachments.js';
+import { SKIP_REASON, writeAttachmentReport } from './helpers/attachments.js';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const tempDirs: string[] = [];

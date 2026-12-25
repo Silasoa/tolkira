@@ -7,7 +7,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { renderReport } from '../src/index.js';
 import { renderDescription } from '../src/render/markdown.js';
 import { createTranslator } from '../src/render/i18n.js';
-import { messagesEnvelopes, writeEnvelopes } from './details-fixtures.js';
+import {
+  messagesEnvelopes,
+  writeEnvelopes,
+} from './helpers/details-fixtures.js';
 
 const rootDir = path.resolve(import.meta.dirname, '..');
 const tempDirs: string[] = [];

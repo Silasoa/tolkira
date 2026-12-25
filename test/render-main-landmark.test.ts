@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readHistory } from '../src/history.js';
 import { renderReport } from '../src/index.js';
 import { REPORT_CSS } from '../src/render/styles.js';
-import { messagesFixture } from './fixtures.js';
+import { messagesFixture } from './helpers/fixtures.js';
 
 const fixture = messagesFixture('screenshot.ndjson');
 const historyFile = fileURLToPath(

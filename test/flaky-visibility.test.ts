@@ -5,7 +5,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { renderEmail, renderReport, summarizeReport } from '../src/index.js';
 import { formatCiOutput } from '../src/ci.js';
 import { REPORT_CSS } from '../src/render/styles.js';
-import { scenarioOpeningTag, scenarioSummary } from './render-helpers.js';
+import {
+  scenarioOpeningTag,
+  scenarioSummary,
+} from './helpers/render-helpers.js';
 
 const FLAKY_NAME = 'passes on retry';
 const LEGACY_NAME = 'legacy tagged pass';

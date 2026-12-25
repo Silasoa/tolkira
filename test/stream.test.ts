@@ -11,7 +11,7 @@ import {
 } from '../src/index.js';
 import { parseMessages } from '../src/input/messages.js';
 import { createTranslator } from '../src/render/i18n.js';
-import { messagesFixture } from './fixtures.js';
+import { messagesFixture } from './helpers/fixtures.js';
 
 const fixture = messagesFixture('second.ndjson');
 const en = createTranslator('en');

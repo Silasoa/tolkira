@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  formatViolation,
-  readText,
-  scanWorkflow,
-} from '../workflow-config-helpers.js';
+import { formatViolation, readText } from '../helpers/workflow/source.js';
+import { scanWorkflow } from '../helpers/workflow/policy.js';
 import { compliantWorkflow, fixtureFile } from '../helpers/workflow/samples.js';
 
 const release = readText('.github/workflows/release.yml');

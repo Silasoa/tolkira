@@ -6,8 +6,8 @@ import { indexRun } from '../src/report/index-run.js';
 import { buildReportModel } from '../src/report/model.js';
 import { renderHtml } from '../src/render/html.js';
 import { summarizeEnvelopes } from '../src/summary.js';
-import { legacyFixture, messagesFixture } from './fixtures.js';
-import { earlierAttemptsOf, earlierBlocks } from './retry-reports.js';
+import { legacyFixture, messagesFixture } from './helpers/fixtures.js';
+import { earlierAttemptsOf, earlierBlocks } from './helpers/retry-reports.js';
 
 const retryFixture = messagesFixture('retry-evidence.ndjson');
 

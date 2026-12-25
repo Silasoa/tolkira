@@ -47,7 +47,7 @@ import {
   SKIP_REASON,
   attachmentWarning,
   writeAttachmentReport,
-} from './attachments.js';
+} from './helpers/attachments.js';
 
 const fixture = fileURLToPath(
   new URL('./fixtures/messages/screenshot.ndjson', import.meta.url),

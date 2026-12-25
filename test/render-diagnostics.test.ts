@@ -5,8 +5,8 @@ import { parseMessages } from '../src/input/messages.js';
 import { renderHtml } from '../src/render/html.js';
 import { buildReportModel } from '../src/report/model.js';
 import { summarizeEnvelopes } from '../src/summary.js';
-import { legacyFixture, messagesFixture } from './fixtures.js';
-import { scenarioOpeningTag } from './render-helpers.js';
+import { legacyFixture, messagesFixture } from './helpers/fixtures.js';
+import { scenarioOpeningTag } from './helpers/render-helpers.js';
 
 const undefinedFixture = messagesFixture('undefined.ndjson');
 const ambiguousFixture = messagesFixture('ambiguous.ndjson');

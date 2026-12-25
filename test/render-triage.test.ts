@@ -8,7 +8,7 @@ import {
   legacyEnvelopes,
   matrixTable,
   syntheticRun,
-} from './render-helpers.js';
+} from './helpers/render-helpers.js';
 
 describe('triage overview', () => {
   it('lists non-passing features and scenarios first', async () => {

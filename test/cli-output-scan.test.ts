@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runCli } from '../src/cli.js';
 import { generateReport, type ReportSummary } from '../src/index.js';
 import { resolveInputFiles, type ResolvedInputs } from '../src/input/load.js';
-import { directoryLinksSupported } from './fs-probes.js';
+import { directoryLinksSupported } from './helpers/fs-probes.js';
 
 const screenshot = fileURLToPath(
   new URL('./fixtures/messages/screenshot.ndjson', import.meta.url),

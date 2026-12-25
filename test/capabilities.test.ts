@@ -22,7 +22,7 @@ import { DEFAULT_TIMEOUT_MS } from '../src/pdf.js';
 import { SUPPORTED_LOCALES } from '../src/render/i18n.js';
 import { SUMMARY_SCHEMA_VERSION } from '../src/summary.js';
 import { DEFAULT_MAX_SIZE_MB, INPUT_WARN_BYTES } from '../src/cli/warnings.js';
-import { fixturePath } from './fixtures.js';
+import { fixturePath } from './helpers/fixtures.js';
 
 interface CapabilitiesDocument {
   schemaVersion: number;

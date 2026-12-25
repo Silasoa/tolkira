@@ -3,8 +3,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runCli } from '../src/cli.js';
-import { messagesEnvelopes, writeEnvelopes } from './details-fixtures.js';
-import { fixturePath } from './fixtures.js';
+import {
+  messagesEnvelopes,
+  writeEnvelopes,
+} from './helpers/details-fixtures.js';
+import { fixturePath } from './helpers/fixtures.js';
 import {
   detailsCiOptions,
   formatCiAs,
@@ -12,7 +15,7 @@ import {
   scenario,
   step,
   writeHostileFailed,
-} from './ci-s3-fixtures.js';
+} from './helpers/ci-s3-fixtures.js';
 
 const dirs: string[] = [];
 
