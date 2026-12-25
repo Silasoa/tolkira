@@ -306,7 +306,7 @@ lines.
   are expected to fail on stale parity pins until Slice 5 while all other
   suites pass. Commit locally with explicit staging (logical commits,
   message prefix `refactor:`/`chore:` with `Refs #44`, no push).
-- [ ] 3.11 Slice 2 handover: run `npm run build` and compare the three public
+- [x] 3.11 Slice 2 handover: run `npm run build` and compare the three public
   declaration hashes, `report.sha256`, summary/CI/email/history hashes,
   characterization/golden pins and all four bundle sizes against the old
   values/2% ceilings; record measurements in `gate-evidence.md`. Only VERIFY

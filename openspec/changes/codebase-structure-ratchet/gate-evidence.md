@@ -539,3 +539,98 @@ No Red test assertion was edited, skipped or weakened.
 - Red files `test/render/render-cleanups.test.ts`,
   `test/report-status.test.ts` and `test/tooling-config.test.ts` untouched; no
   fixtures or `parity.json` changed; no new disable comments.
+
+### Slice 2 handover (tasks 3.1–3.11)
+
+Slice 2 implementation commits (local, unpushed): `f2bcd7c` (3.2 report
+facts/types), `cf12e17` (3.4 Playwright split), `aa1ef4c` (3.6 CLI options and
+execute lean pass), `d1e38e4` (3.8 render/type cleanups) and `113cc2a` (3.10
+internal module moves), following Red commits `8e45670`, `973d966`, `6c3bf25`,
+`011c940` and `d66bf1b`.
+
+#### Task 3.10 — internal moves
+
+- All five moves used `git mv` and preserved history:
+  `src/result-message.ts` -> `src/report/result-message.ts`,
+  `src/artifacts.ts` -> `src/report/artifacts.ts`,
+  `src/attempt-diagnostics.ts` -> `src/report/attempt-diagnostics.ts`,
+  `src/capabilities.ts` -> `src/cli/capabilities.ts`,
+  `src/warnings.ts` -> `src/cli/warnings.ts`.
+- All internal imports in the moved modules and every `src/`/`test/` importer
+  were re-relativized; fresh grep confirmed no old root specifiers remain
+  (only the intentional old-path assertions in untouched
+  `test/tooling/module-layout.test.ts`). `test/cli-execute.test.ts` was
+  compacted by three blank lines around its import blocks to stay at its
+  1,503-line pin after `oxfmt` wrapped the longer artifacts import; no test
+  title or assertion changed.
+- `scripts/size-ratchet-allowlist.json`: five moved root entries removed;
+  `rootEntries.src` is the exact sorted 20-entry final list (physical root
+  matches via `git ls-files src`), `rootEntries.test` remains 214 and
+  `overLimit` remains 20 entries. `src/input/playwright.ts` and
+  `src/report/model.ts` are absent from `overLimit` (removed in 3.4/3.2); all
+  20 over-limit files are `<= maxLines` (`ratchet: ok (339 files checked, 20
+  allowlisted, 48 over soft)`).
+- `npx vitest run test/tooling/module-layout.test.ts`: 6 passed. Full vitest
+  after build (204 files): 202 passed, 2 failed; 4357 passed / 4 failed / 64
+  skipped (4425); only stale-parity files failed.
+- Gates: `npm run typecheck`, `npm run lint`, `npm run lint:dead` (knip exit 0,
+  same 2 pre-existing configuration hints), `npm run format:check`,
+  `npm run hygiene` all pass.
+
+#### Task 3.11 — fresh build handover verification
+
+- Fresh `npm run build` + `node research-internal/structure-ratchet-baseline/check-byte-hashes.mjs`:
+  **99/99 checks PASS** (exit 0):
+  - Public declarations: `dist/index.d.ts` `1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d`,
+    `dist/compat/cucumber-html-reporter.d.ts`
+    `cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723`,
+    `dist/compat/cucumber-html-reporter.d.cts`
+    `eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd`.
+  - Built CLI report: 96,428 B, SHA-256
+    `b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad`.
+  - All 9 characterization renders, summary-minus-example, trends, 10
+    chunk-option cases, both golden files, summary/CI/email/manifest/history
+    artifacts and all four asset constants unchanged (`CLIENT_SCRIPT` 17,492 B
+    `68d10a20...`).
+  - `render-characterization.test.ts` and `render-golden.test.ts` passed again
+    on the fresh build (4-file run with size-ratchet/module-layout: 86 passed).
+- Runtime JS bundle sizes vs baseline and ceilings:
+
+  | Bundle | Handover bytes | Baseline bytes | Delta | +2% ceiling | Result |
+  | --- | ---: | ---: | ---: | ---: | --- |
+  | `dist/cli.js` | 493,700 | 495,890 | -2,190 | 505,807 | PASS |
+  | `dist/index.js` | 421,295 | 422,077 | -782 | 430,518 | PASS |
+  | `dist/compat/cucumber-html-reporter.js` | 18,761 | 18,696 | +65 | 19,069 | PASS |
+  | `dist/compat/cucumber-html-reporter.cjs` | 300 | 300 | 0 | 306 | PASS |
+
+- Declaration inventory after Slice 2: **82 declarations** (74 baseline + 8 net
+  new: `report/facts`, `report/types`, five `input/playwright/*` modules,
+  `cli/options`; five moved declaration paths replaced their root paths),
+  **89 dist entries** (82 declarations + 4 JS + 3 maps). All public declaration
+  hashes are byte-identical; internal declaration drift and fixture pins wait
+  for the Slice 5 re-pin.
+- Full vitest on the fresh build (204 files): **202 passed / 2 failed; 4357
+  passed / 4 failed / 64 skipped (4425)**. Every failure is a stale-parity pin:
+  - `test/build-parity.test.ts` (3 assertions):
+    - `build parity fixture > pins the approved pre-change baseline without local paths`
+      — CLI bundle pin expected 495890, got 493700.
+    - `built dist parity > emits the exact 81-file dist set with no chunks`
+      — expected 81 entries, got 89.
+    - `built dist parity > keeps all 74 declarations byte-identical and pins the manifest hash`
+      — stale fixture path `dist/artifacts.d.ts` missing (ENOENT; it moved to
+      `dist/report/artifacts.d.ts`).
+  - `test/compat-cjs.test.ts` (1 assertion):
+    - `compat package build > packs the CJS wrapper, declarations and bundles`
+      — expected 97 tarball entries, got 105.
+  - `test/package-manifest.test.ts` and
+    `test/display-uri-hardening-s9.test.ts` currently pass because they assert
+    only the stale `parity.json` fixture values; all four parity-consuming
+    suites will be aligned in Slice 5 with the parity re-pin. Zero behavior or
+    non-parity failures; `test/tooling/module-layout.test.ts` 6 passed.
+- `npm run hygiene` exits 0 (`ratchet: ok (339 files checked, 20 allowlisted,
+  48 over soft)`); `npm run format:check` passes (385 files); `typecheck`,
+  `lint` and `lint:dead` (knip exit 0, 2 pre-existing configuration hints) are
+  green. No fixtures, `parity.json`, `docs/ARCHITECTURE.md` or Red tests were
+  edited; no new disable comments were added. No e2e run in Slice 2 (`npm run
+  check`/full DROP-IN matrix remains for later slices after the Slice 5
+  parity re-pin).
