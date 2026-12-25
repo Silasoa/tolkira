@@ -84,7 +84,7 @@ rules:
     - "Implementation starts with TDD (RED -> GREEN) and vertical slices"
     - "Every task includes at least one test or fixture"
     - "Include fixture, security and browser-test work"
-    - "Run npm run check before handover"
+    - "Run npm run hygiene and npm run check before handover"
 
 operations:
   apply:

@@ -1343,3 +1343,267 @@ Task 5.2 helper extraction (four flat `*-helpers.ts` modules):
     **209 files, 4,434 collected = 4,370 passed / 0 failed / 64 skipped**
     (exit 0); title multiset identical to post-6.2 (`compare`: 4,434/4,434),
     baseline math 4,265 + 170 added - 1 removed = 4,434.
+
+## Tasks 6.4 and 6.5 — Full local gate, 5-host DROP-IN and final evidence
+
+Consolidated by the coordinator after tasks 6.1–6.3, task 6.4 full gate + 5-host
+DROP-IN, task 6.6 blind reviews and fixer commit `96686d9`. All measurements
+below were verified against command outputs and JSON result files. Machine
+paths use `%TEMP%\...` notation (never absolute home paths, per hygiene).
+
+### Full local gate before blind review (commit `0709d55`, 2026-12-25)
+
+Host/tools: AMD Ryzen 5 5600 (6 cores / 12 logical CPUs), Windows 11 Pro
+`10.0.26300` x64, Node `v26.15.1`, npm `12.2.3` (both release-pinned and
+host-default npm), Playwright `1.66.1`, Vitest `5.1.2`. All commands ran
+sequentially in foreground.
+
+| Gate command | Exit | Wall (ms) | Verified result |
+| --- | ---: | ---: | --- |
+| `npm run hygiene` | 0 | 644 | `hygiene: checked 1254 tracked files and 1024 commits`; `ratchet: ok (359 files checked, 14 allowlisted, 50 over soft)`; `hygiene: ok` |
+| `npm run check` | 0 | 81,770 | All stages green (i18n:check 24 passed, assets, typecheck, lint 0 warnings, knip exit 0 with the same 2 pre-existing hints, format:check 405 files, build, coverage). Unit suite: **209 files, 4,370 passed / 64 skipped (4,434 total), 0 failed**. |
+| `npm run test:e2e` (run as `npm run test:e2e -- --reporter=dot,json` with `PLAYWRIGHT_JSON_OUTPUT_FILE` into gitignored folder) | 0 | 203,202 | **870 tests in 43 spec files**, **850 passed / 20 skipped / 0 failed / 0 flaky**; 6 workers; sorted title multiset 100% identical to baseline (870/870). |
+| `npm run package:check` | 0 | 4,317 | Build green, **105 entries**, publint v0.3.25 strict `All good!`, attw v0.18.6 green (node16 CJS/ESM + bundler green; node10 ignored per existing config). |
+| `npm run release:housekeeping` | 0 | 1,348 | `release:housekeeping: tarball: 105 entries, 420256 bytes; tracked files: 1254`; `release:housekeeping: ok`. |
+
+- Coverage (thresholds 93 statements / 86 branches / 95 functions / 95 lines):
+  statements **96.47%** (6,614/6,856), branches **92.24%** (5,565/6,033),
+  functions **97.32%** (1,093/1,123), lines **97.51%** (5,898/6,048).
+- Browser per-project results (unchanged vs baseline):
+  chromium **290 / 0 / 0**, firefox **280 / 10 / 0**, webkit **280 / 10 / 0**
+  (passed / skipped / failed). Viewports (320, 390, 768, 1024, 1440 px) and
+  320 px at 200% text zoom run inside specs and passed in all three engines.
+  Wall **203,202 ms** vs baseline **201,659 ms** = **1.0077x (+0.77%)** (isolated
+  run in task 5.6 measured **190,917 ms**, −5.33%). Per-test duration sum:
+  **938,812 ms** incl. skipped (baseline 956,518 ms) / **934,250 ms**
+  executed-only (baseline 951,296 ms). 0 flakes, 0 retries.
+- Post-gate tree clean (`git status --porcelain` empty, `test/fixtures/**` zero
+  diff with 172 tracked fixture files).
+
+### DROP-IN validation — five packed host rows (task 6.4, NO exception)
+
+Maintainer explicitly approved running the five packed host rows (recorded in
+`pir-dxr-evidence.md` and spec approval); no byte-identity exception was
+requested or used. Verdict: **PASS — all 5 host rows pass with byte identity.**
+
+- Method:
+  - Pre-change baseline source exported via `git archive` of
+    **`848e4588b6173060418427e93253818b514f6daa`** (`848e458`, pre-#44 code
+    baseline, `package.json` version `0.9.1`).
+  - Candidate source exported via `git archive` of **`0709d55972c2cc816e8cf87d133e2f06163df753`**
+    (also version `0.9.1` — version bump deliberately excluded from #44).
+  - `package-lock.json` byte-identical between ctrl and cand (SHA-256
+    `4296e589…a38c`). Each extracted into a separate directory under
+    `%TEMP%\tolkira-44-dropin-20261225\`, installed with `npm ci --ignore-scripts`
+    and built with `npm run build`.
+  - Both packed with **npm 12.2.3** (`npm pack --ignore-scripts`; host-default
+    `npm --version` is also `12.2.3`, so no variance between release-pinned and
+    host-default npm). Tarballs installed with `npm install --ignore-scripts`
+    into two fresh isolated environments (`ctrl-env`, `cand-env`; 17 packages
+    each, all installed package versions identical; optional peer
+    `playwright-core` not auto-installed and absent in both — CLI/report runs
+    unaffected, PDF out of scope).
+- Tarballs:
+  - **Control (`848e458`)**: `tolkira-0.9.1.tgz`, **418,338 B**, **97 entries**, **0 `.map`**, SHA-256 **`be9a59086f65ffe079c8ec6f87294019fd043fea0f8d57e125ecd9e7077a987d`** — byte-identical to the published `0.9.1` npm tarball.
+  - **Candidate (`0709d55`)**: `tolkira-0.9.1.tgz`, **420,256 B**, **105 entries**, **0 `.map`**, SHA-256 **`baad6bdf9461f81cc18dd8755b1b035be1a073c215f2c664a68db5ff529137cd`** (after fixer `96686d9` tarball is 420,260 B / 105 entries / SHA-256 `ee7465da…9d`, see below — only packed doc changed).
+- Input corpora (pinned host captures, no host/Maven/Docker re-run):
+  fresh copy from `%TEMP%\tolkira-091-matrix-20261224\cand\inputs` to
+  `%TEMP%\tolkira-44-dropin-20261225\inputs`. **46/46 input files verified by
+  SHA-256 and byte size** against `evidence-inputs.json` (`copiedIdentically:
+  true`, aggregate `640a64e939f4a2d89e7015da2130d8d24ff57fce0f4d81c7ce26f1fd456dd664`).
+- Host pins and per-row results (all 9 cases across the 5 rows run in both
+  packed packages with identical CLI argument strings and identical relative
+  working-directory output paths, comparing `Buffer.compare === 0`):
+
+| Row | Host and pin | Cases run | Compared files (default `report.html`, `static.html`, `summary.json` from `--json --details`, `ci.md` from `--ci markdown --ci-out`, `report.md` from `--index`) | Result |
+| --- | --- | ---: | ---: | --- |
+| 1 | Seed-Test `adessoSE/Seed-Test` `ce2cad890bfda23f49cb9b2c47182f49df846f20` | 2 (`row1-story`, `row1-group`) | 10 | **Pass** — 10/10 byte-identical ctrl vs cand (and match cached 0.9.1 candidate); exits 0, stderr empty/equal. Compat shim `tolkira/compat/cucumber-html-reporter` (ESM `import` and CJS `require`) also byte-identical on `shim-story.html` (100,404 B), `shim-group.html` (119,102 B) and group sidecar `.json` (21,579 B, `f2dcd170…`). |
+| 2 | Official `@cucumber/cucumber@13.3.0` (`13.3.0`) | 4 (`row2-legacy`, `row2-messages`, `row2-alt-legacy`, `row2-alt-messages`) | 20 | **Pass** — 20/20 byte-identical; exits 0, stderr empty/equal. |
+| 3 | `debs-obrien/playwright-movies-app` `5d2cdf08e12a454132b6c86b3f72718d257ca460` | 1 (`row3-playwright`) | 5 | **Pass** — 5/5 byte-identical; exit 0, stderr empty/equal. |
+| 4 | `spring-projects/spring-petclinic` (JUnit XML) `500158f732419217507c7656904b8e6aa1bcc0d6` | 1 (`row4-junit`) | 5 | **Pass** — 5/5 byte-identical; exit 0, stderr empty/equal. |
+| 5 | `cucumber/cucumber-jvm-examples` `f71480fba12239cc10c8d1a87fab69cfcf31686c` | 1 (`row5-cucumber-jvm`) | 5 | **Pass** — 5/5 byte-identical; exit 0, stderr empty/equal. |
+
+- Total **45/45 output files byte-identical** across all 5 host rows. Additional
+  CLI parity checks: `--version` identical (`0.9.1`, 6 B) and `--capabilities`
+  identical (1,463 B). Per-file SHA-256 values recorded in gitignored
+  `research-internal/structure-ratchet-baseline/dropin-44/dropin-results.json`.
+
+### Final parity inventory and pinned invariants (task 6.2 re-pinned, unchanged after 6.3/fix)
+
+- `declarationCount` = **82** (81 `.d.ts` + 1 `.d.cts`) — matches
+  `declarationHashes` keys, declaration entries in `distEntries` and the exact
+  sorted set emitted by a single clean `npx tsc -p tsconfig.build.json
+  --outDir <temp>` pass (verified via `research-internal/structure-ratchet-baseline/verify-parity.mjs`).
+  The +8 declarations vs baseline 74 are the new internal modules:
+  `src/report/facts.ts`, `src/report/types.ts`, the five new Playwright internal
+  modules under `src/input/playwright/` and `src/cli/options.ts` (entry files
+  unchanged count).
+- `distEntries` = **89** (82 declarations + 4 JS/CJS bundles + 3 `.js.map`
+  files; non-map dist entries **86**), equals local `dist/`.
+- `tarballEntries` = **105** (86 non-map dist entries + 19 non-dist entries
+  including `package.json`), **0 `.map`**, exact match to real
+  `npm pack --dry-run --json --ignore-scripts`.
+- `declarationManifest.sha256` = **`06d946ce2d56203ed5ba18b0182760d49ee99a9be941c6dec427879d71cca4bb`**
+  (prefix `06d946ce`).
+- `baseline` = `"structure ratchet over 0.9.1 on 0.9.0 release baseline 2b57000"` (contains `2b57000` and `0.9.0`).
+- Unchanged hard invariants (asserted programmatically before and after
+  `parity:update` and after task 6.3 comment-only edit):
+  - `publicDeclarationHashes` byte-identical to baseline and pinned in
+    `EXPECTED_PUBLIC_HASHES`:
+    `dist/index.d.ts` `1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d`,
+    `dist/compat/cucumber-html-reporter.d.ts` `cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723`,
+    `dist/compat/cucumber-html-reporter.d.cts` `eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd`.
+  - `report.sha256` = `b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad` (`EXPECTED_REPORT_SHA256` unchanged).
+  - `dist/display-path.d.ts` hash still starts with `24047463`.
+  - Reusable byte checker `check-byte-hashes.mjs`: **99/99 checks PASS** (all
+    9 fixture + 10 chunk-option + summary-minus-example + two-run Trends
+    hashes, both goldens, summary/CI/email/manifest/history, `CLIENT_SCRIPT`
+    17,492 B `68d10a20…`, `REPORT_CSS` 46,074 B, `BASELINE_SCRIPT`/`BASELINE_CSS`).
+- Bundles (`preChangeBytes` / new `ceilingBytes` vs old baseline and old ceiling):
+  - `dist/cli.js`: **493,700** / **503,574** (old 495,890 / old ceiling 505,807)
+  - `dist/index.js`: **421,295** / **429,720** (old 422,077 / old ceiling 430,518)
+  - `dist/compat/cucumber-html-reporter.js`: **18,761** / **19,136** (old 18,696 / old ceiling 19,069)
+  - `dist/compat/cucumber-html-reporter.cjs`: **300** / **306** (old 300 / old ceiling 306)
+- Build wall-time medians: baseline 5-run median **1,653 ms**; post 5-run times
+  `[1642, 1634, 1631, 1638, 1619]` ms -> median **1,634 ms** = **0.9885x** (limit
+  1.2x = 1,983.6 ms). Independent interleaved temp builds by PCA: 1,938.9 ms vs
+  2,009.0 ms baseline (both −3.5% and task 1.3 same-host medians consistent).
+
+### Final packed tarball evidence (post-fixer commit `96686d9`, npm 12.2.3)
+
+Measured after review fixer (only packed doc `docs/CUCUMBER-COMPATIBILITY.md`
+changed in fixer relative to `0709d55`; `dist/` unchanged):
+
+- Size: **420,260 B** (npm-reported `size` matches actual `.tgz` byte length).
+- Entries: **105** (all unique), **0 `.map`**, entry set 100% equal to
+  `parity.json` `tarballEntries` (82 declarations + 4 JS/CJS bundles = 86 non-map
+  `dist/` entries, plus 19 non-dist entries).
+- SHA-256: **`ee7465daac1c88bdcdc5a659ce7106d1d55fdf49ecdfcd49ee1b522fdc9c839d`**
+  (deterministic on repeated `npm pack` of the same tree with npm 12.2.3).
+- Growth vs published 0.9.0 baseline 416,596 B: **+3,664 B (+0.88%)** — well
+  under the +10% limit (**458,255 B** max). Growth vs task 1.3 baseline 418,338 B:
+  **+1,922 B (+0.46%)**, explained by the +8 net new `.d.ts` files plus updated
+  moved test paths in packed docs.
+- `package:check` on `96686d9`: **PASS** (publint `All good!`, attw green,
+  105 entries). `release:housekeeping` on `96686d9`: **PASS**
+  (`105 entries, 420260 bytes`, growth within 10%).
+
+### Unit title-multiset evidence (task 1.3 baseline -> final)
+
+Using `[...assertionResult.ancestorTitles, assertionResult.title].join(' > ')`
+(without file path, sorted UTF-16 multiset) via reusable gitignored extractor
+`extract-vitest-titles.mjs`:
+
+- Task 1.3 baseline: **197 files, 4,265 tests** (4,201 passed + 64 skipped).
+- After Slice 1 and Slice 2 additions, before Slice 3 moves (task 4.1):
+  **4,433 tests** — **0 baseline titles missing or renamed**, **+168 added**
+  titles, all belonging to exactly the **7 enumerated new contract test
+  files**: `size-ratchet.test.ts` (67), `governance-rules.test.ts` (37 — final
+  count after 4.1 additions), `report-facts.test.ts` (22),
+  `playwright-split.test.ts` (8), `cli-options-execute.test.ts` (15),
+  `render-cleanups.test.ts` (13), `module-layout.test.ts` (6) = 67+37+22+8+15+13+6
+  = **168**.
+- After task 4.2 (helper move + workflow split): sorted title multiset
+  **4,433/4,433 identical** to pre-Slice-3 snapshot.
+- After task 4.3 (AST move of 196 root tests into domain folders): sorted
+  title multiset **4,433/4,433 identical** to pre-Slice-3 snapshot (and
+  `findModuleSpecifiers` count preserved per file 196/196).
+- Workflow split title & assertion preservation: old
+  `test/workflow-config.test.ts` had **97 tests / 97 distinct full titles**
+  and **97 `it(` / 425 `expect(`** static counts. The six files in
+  `test/tooling/` have per-file `it(` counts **26 / 13 / 14 / 19 / 17 / 8** (= 97)
+  and `expect(` counts **90 / 52 / 72 / 103 / 64 / 44** (= 425); the 3 scanner
+  files reopen `describe('workflow contract scanner')` holding 13+14+19 = 46
+  distinct titles. Vitest run of the 6 files: **97 passed, 97 distinct titles,
+  0 duplicates**, sorted multiset **100% identical** to the pre-split 97
+  titles.
+- B-084 (task 5.5) and task 6.2 mandated title rename:
+  - +1 new test title: `render characterization > keeps the option variants at the pinned pre-change bytes` (10 option hashes now canonical in one row loop).
+  - Exactly 1 mandated test title rename in `package-manifest.test.ts`:
+    `rejects packed source maps and accepts the 97-entry map-free list` ->
+    `rejects packed source maps and accepts the map-free parity list` (only
+    title removed from baseline multiset; its replacement title is 1 added).
+  - Final collected unit count after all slices and fixer: **209 files, 4,434
+    tests** (4,370 passed + 64 skipped, **0 failed** — full suite green after
+    parity re-pin, including all 4 parity suites). Multiset reconciliation vs
+    1.3 baseline (4,265): 4,265 − 1 (renamed-away `97-entry` title) + 168 (7
+    new files) + 1 (B-084 new title) + 1 (new `map-free parity list` title) =
+    **4,434**; zero unexplained missing or changed baseline titles.
+  - `test/tooling/tooling-config.test.ts` is exactly **1,451** formatted
+    lines (`overLimit` pin 1,451, suppression map updated for moved paths).
+  - Allowlist final state: `rootEntries.src` = 20 entries, `rootEntries.test` = `[]`, `overLimit` = **14** entries (2 `src` + 12 unit tests), all with
+    `maxLines` equal to or below initial ceilings (all at margin 0, never raised).
+
+### Playwright counts, assertion inventories and e2e runtime
+
+- Collection: **870 tests in 43 spec files** (38 − 4 + 9), per project
+  chromium 290 / firefox 290 / webkit 290. Sorted project-qualified title
+  multiset `[projectName, describeChain..., testTitle]` (file:line stripped)
+  is **100% identical** to the 870-entry task 1.3 baseline multiset at every
+  checkpoint (`--list` post 5.2, 5.3, 5.4, post 5.5, task 6.4 gate and
+  post-fixer run, and executed-run JSON).
+- E2E static `expect(` totals across the 4 split groups (incl. extracted
+  helper assertions where moved): SCR independently verified preservation:
+  ui-audit 358 -> 128+162+54+14 = 358; baseline-filter 220 -> 86+134 = 220;
+  incident 337 -> 91+245+1 = 337; slowest 245 -> 95+150 = 245. Test callback
+  bodies AST-verified identical by CR (94/94 test bodies across the 4 original
+  groups preserved ignoring whitespace/comments/trailing commas).
+- `test/e2e/helpers.ts` unchanged at **509** lines (hard limit 600).
+- E2E wall-time before vs after on same machine and workers (6 workers):
+  baseline **201,659 ms**; isolated post runs **190,917 ms** (task 5.6, −5.33%)
+  and **203,202 ms** (task 6.4 gate, +0.77%, duration sum 938,812 ms incl.
+  skipped vs baseline 956,518 ms). After fixer `96686d9` (test/doc-only
+  changes, no browser code changes): **224,290 ms** (+11.2% vs baseline) —
+  measured while two parallel review subagents were running Vitest and temp
+  worktree checks on the same host (contention; result quality still 850
+  passed / 20 skipped / 0 failed / 0 flaky, 0 retries, title multiset 100%
+  identical, duration sum 1,011,400 ms). All wall measurements are below the
+  +20% stop threshold (**241,991 ms**); clean isolated CI runs verify again.
+
+### B-084 static `expect(` inventory (recorded after task 5.5)
+
+Static `expect(` counts (regex `\bexpect\(`):
+
+| File | Baseline (pre-5.5) | Final | Delta |
+| --- | ---: | ---: | ---: |
+| `test/render/render-characterization.test.ts` | 5 | 7 | +2 (row coverage + per-row hash) |
+| `test/render/render-chunks.test.ts` | 87 | 86 | −1 (removed duplicate `row.sha256` line) |
+| `test/cli/report-chunks-cli.test.ts` | 10 | 8 | −2 (removed 2 duplicate `row.sha256` lines) |
+| **Net across 3 B-084 files** | **102** | **101** | **−1** |
+| `test/render/render-baseline-filter.test.ts` | 49 | 49 | 0 |
+| `test/render/slowest-s14.test.ts` | 142 | 142 | 0 |
+| `test/render/render-incident-html.test.ts` | 54 | 54 | 0 |
+
+All 10 option hashes (`name`, `fixture`, `static`, `locale`, `history`,
+`baseline` flags unchanged, rendered with title `'Chunk parity'`) are
+preserved verbatim in the canonical table and pass. `test/helpers/asset-pins.ts`
+holds `CLIENT_SCRIPT_SHA256` (`68d10a20…`) and `REPORT_CSS_SHA256` (`45e90718…`),
+shared by the 3 consumer suites without dropping any of their assertions.
+
+### Post-fix gate re-verification (fixer commit `96686d9`)
+
+- `npm run check` (run by fixer): exit 0 — 209 files, **4,370 passed / 64
+  skipped / 0 failed** (4,434), coverage 96.47 / 92.24 / 97.32 / 97.51.
+- `npm run package:check` and `npm run release:housekeeping` (coordinator):
+  both exit 0 (results and tarball SHA `ee7465da…` above).
+- Full `npm run test:e2e` on `96686d9`: exit 0 — 870 in 43 files, **850
+  passed / 20 skipped / 0 failed / 0 flaky**, title multiset 100% identical,
+  `build-parity.test.ts` 11/11 before and after, tree clean.
+- `npm run hygiene` and `npx openspec validate codebase-structure-ratchet
+  --strict`: exit 0 (0 warnings). Review re-runs and verdicts in
+  `review-evidence.md`.
+
+### Final task 6.7 handover packet
+
+- Local commits only by all workers; **nothing pushed by workers**, no
+  `Co-authored-by`, no `Closes #44` / `Fixes #44`, no model names in files.
+- `npm run hygiene` and `npm run format:check` green before the task 6.7
+  commit (coordinator). Full review set PASS (PSA initial FAIL resolved in
+  `96686d9` and verified PASS on re-review; SCR/CR/DAR/STR/PCA/SEC PASS;
+  CMP not triggered, UXR/ILA applicability notes and MKT release timing
+  recorded in `review-evidence.md`).
+- Coordinator next steps (outside worker scope): push once to `origin/main`,
+  verify GitHub CI (all jobs including an actually executed `e2e-macos` and
+  CodeQL with 0 new open alerts) on the exact pushed commit, then present the
+  release decision to the maintainer (patch `0.9.2` vs minor `0.10.0`).
+  No tag, stage, publish, issue close or archive without maintainer decision.

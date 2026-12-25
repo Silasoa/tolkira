@@ -658,7 +658,7 @@ lines.
   `pir-dxr-evidence.md` — do not treat the 1.2 'option' approval alone as
   exception approval. Strict OpenSpec validation for this change is the
   coordinator's step.
-- [ ] 6.5 Finalize `gate-evidence.md` (after 6.4) with every result verified
+- [x] 6.5 Finalize `gate-evidence.md` (after 6.4) with every result verified
   against command output: actual measured parity inventory
   (declarations/dist/tarball counts, manifest hash prefix), bundle sizes and
   ceilings, build wall-time medians, packed tarball bytes/SHA-256 under npm
@@ -672,7 +672,7 @@ lines.
   net −1 static `expect(`), DROP-IN host rows/pins/results or the written
   maintainer-approved byte-identity exception, and `release:housekeeping`
   result.
-- [ ] 6.6 Blind reviewer batch over the full diff: SCR, CR, DAR, STR, PCA, SEC
+- [x] 6.6 Blind reviewer batch over the full diff: SCR, CR, DAR, STR, PCA, SEC
   and **PSA** (`AGENTS.md`/`CONTRIBUTING.md` edits); CMP is explicitly not
   triggered (zero user-facing report feature; report markup/CSS/client bytes
   unchanged), MKT applies only before a public release, and UXR/ILA
@@ -680,7 +680,7 @@ lines.
   `review-evidence.md`; a separate Fixer worker resolves every blocker and
   every finding is fixed, filed or recorded, then re-run the affected checks;
   no worker pushes or archives.
-- [ ] 6.7 Slice 5 local commit and final coordinator handover packet: stage
+- [x] 6.7 Slice 5 local commit and final coordinator handover packet: stage
   explicit paths (including `test/fixtures/build/parity.json`, the four
   post-move parity-pin test files, `package.json`, updated docs/scripts/comment
   files, `pir-dxr-evidence.md`, `gate-evidence.md` and `review-evidence.md`),
