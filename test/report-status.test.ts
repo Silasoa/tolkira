@@ -6,7 +6,6 @@ import {
 import { createTranslator } from '../src/render/i18n.js';
 import {
   REPORT_STATUSES,
-  REPORT_STATUS_SET,
   STATUS_DISPLAY_ORDER,
   STATUS_LABEL_KEYS,
   isReportStatus,
@@ -34,10 +33,11 @@ describe('REPORT_STATUSES and REPORT_STATUS_SET', () => {
   });
 
   it('builds the set from exactly those members', () => {
-    for (const status of CANONICAL) {
-      expect(REPORT_STATUS_SET.has(status), status).toBe(true);
-    }
-    expect(REPORT_STATUS_SET.size).toBe(CANONICAL.length);
+    const accepted = CANONICAL.filter((status) => isReportStatus(status));
+    expect(accepted).toEqual([...CANONICAL]);
+    expect(accepted).toHaveLength(CANONICAL.length);
+    expect(new Set(REPORT_STATUSES).size).toBe(REPORT_STATUSES.length);
+    expect(new Set(REPORT_STATUSES).size).toBe(CANONICAL.length);
   });
 });
 
@@ -53,6 +53,7 @@ describe('isReportStatus', () => {
       '',
       'PASSED',
       'passed ',
+      'undefined ',
       'error',
       'hook_error',
       'timedOut',

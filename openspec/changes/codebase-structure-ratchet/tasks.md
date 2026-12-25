@@ -250,7 +250,7 @@ lines.
   test/pdf-format-cli-s17.test.ts test/pdf-header-cli-s18.test.ts
   test/slowest-cli-s14.test.ts` and report/summary/CI/email/history bytes
   unchanged; run `npm run typecheck`, `npm run lint`, `npm run hygiene`.
-- [ ] 3.7 TDD-Red A4: add `test/render/render-cleanups.test.ts` (or extend
+- [x] 3.7 TDD-Red A4: add `test/render/render-cleanups.test.ts` (or extend
   existing render/text tests) asserting `firstLine` behavior from
   `src/text.ts` (LF, CRLF, no newline, empty, whitespace trim), shared
   `isRecord` export from `src/validation.ts` (objects accepted, arrays
