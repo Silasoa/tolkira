@@ -275,7 +275,7 @@ lines.
   `test/report-status.test.ts`, `test/legacy.test.ts`,
   `test/parser-properties-s22.test.ts`, render incident/triage/trends tests,
   golden/byte suites and `npm run lint` / `npm run hygiene` green.
-- [ ] 3.9 TDD-Red internal moves + root ratchet: add
+- [x] 3.9 TDD-Red internal moves + root ratchet: add
   `test/tooling/module-layout.test.ts` asserting
   `src/report/result-message.ts`, `src/report/artifacts.ts`,
   `src/report/attempt-diagnostics.ts`, `src/cli/capabilities.ts` and
