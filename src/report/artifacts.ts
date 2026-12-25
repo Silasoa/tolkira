@@ -1,6 +1,6 @@
 import path from 'node:path';
-import type { ReportSummary } from './summary.js';
-import { version } from './version.js';
+import type { ReportSummary } from '../summary.js';
+import { version } from '../version.js';
 
 const MANIFEST_SCHEMA_VERSION = 1;
 const MANIFEST_FAILURE_LIMIT = 10;

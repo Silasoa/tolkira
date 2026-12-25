@@ -3,7 +3,7 @@ import { isFeatureLike } from '../input/detect.js';
 import { generateReport } from '../index.js';
 import { outputOverwritesInput, writeAtomic } from '../output.js';
 import { normalizeAttachmentRoots, samePath } from '../path-identity.js';
-import { ATTACHMENT_HINT, attachmentWarning } from '../warnings.js';
+import { ATTACHMENT_HINT, attachmentWarning } from '../cli/warnings.js';
 import {
   flattenMetadata,
   inputRoot,

@@ -22,7 +22,10 @@ import {
   it,
   vi,
 } from 'vitest';
-import { buildRunManifest, serializeRunManifest } from '../src/artifacts.js';
+import {
+  buildRunManifest,
+  serializeRunManifest,
+} from '../src/report/artifacts.js';
 import { readBaseline } from '../src/baseline.js';
 import { formatCiOutput } from '../src/ci.js';
 import { renderEmail } from '../src/email.js';

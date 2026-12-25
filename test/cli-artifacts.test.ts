@@ -21,7 +21,7 @@ const pdf = vi.hoisted(() => ({
 }));
 vi.mock('../src/pdf.js', () => ({ renderPdf: pdf.renderPdf }));
 
-import { buildRunManifest } from '../src/artifacts.js';
+import { buildRunManifest } from '../src/report/artifacts.js';
 import { runCli } from '../src/cli.js';
 import { summarizeReport, version } from '../src/index.js';
 import type { ReportSummary } from '../src/summary.js';

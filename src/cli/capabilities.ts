@@ -1,19 +1,19 @@
 import {
   MAX_ATTACHMENT_BYTES,
   MAX_TOTAL_ATTACHMENT_BYTES,
-} from './attachment.js';
-import { BASELINE_MAX_BYTES } from './baseline.js';
-import type { CiFormat } from './ci.js';
+} from '../attachment.js';
+import { BASELINE_MAX_BYTES } from '../baseline.js';
+import type { CiFormat } from '../ci.js';
 import {
   HISTORY_LIMIT,
   HISTORY_LIMIT_MAX,
   HISTORY_MAX_BYTES,
-} from './history.js';
-import { MAX_TOTAL_INPUT_BYTES } from './input/load.js';
-import { DEFAULT_TIMEOUT_MS } from './pdf.js';
-import { SUPPORTED_LOCALES } from './render/i18n.js';
-import { SUMMARY_SCHEMA_VERSION } from './summary.js';
-import { version } from './version.js';
+} from '../history.js';
+import { MAX_TOTAL_INPUT_BYTES } from '../input/load.js';
+import { DEFAULT_TIMEOUT_MS } from '../pdf.js';
+import { SUPPORTED_LOCALES } from '../render/i18n.js';
+import { SUMMARY_SCHEMA_VERSION } from '../summary.js';
+import { version } from '../version.js';
 import { DEFAULT_MAX_SIZE_MB, INPUT_WARN_BYTES } from './warnings.js';
 
 const CAPABILITIES_SCHEMA_VERSION = 1;

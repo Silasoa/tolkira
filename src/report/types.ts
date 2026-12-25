@@ -1,5 +1,5 @@
 import type { AttachmentKind, AttachmentTextFormat } from '../attachment.js';
-import type { SkippedAttachment } from '../attempt-diagnostics.js';
+import type { SkippedAttachment } from './attempt-diagnostics.js';
 import type { BaselineChange } from '../baseline.js';
 import type { StatusCounts } from './facts.js';
 import type { ReportStatus } from './status.js';

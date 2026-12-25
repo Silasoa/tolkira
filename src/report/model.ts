@@ -18,8 +18,8 @@ import {
   isRetryEvidence,
   skippedAttachmentEntriesOf,
   skippedAttachmentsOf,
-} from '../attempt-diagnostics.js';
-import { stepResultMessage } from '../result-message.js';
+} from './attempt-diagnostics.js';
+import { stepResultMessage } from './result-message.js';
 import { stripAnsi, stripBidiControls } from '../text.js';
 import { positiveInteger } from '../validation.js';
 import {

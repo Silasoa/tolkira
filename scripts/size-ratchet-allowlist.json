@@ -1,11 +1,8 @@
 {
   "rootEntries": {
     "src": [
-      "artifacts.ts",
       "attachment.ts",
-      "attempt-diagnostics.ts",
       "baseline.ts",
-      "capabilities.ts",
       "ci.ts",
       "cli.ts",
       "display-path.ts",
@@ -17,15 +14,13 @@
       "output.ts",
       "path-identity.ts",
       "pdf.ts",
-      "result-message.ts",
       "run.ts",
       "sidecar.ts",
       "stream.ts",
       "summary.ts",
       "text.ts",
       "validation.ts",
-      "version.ts",
-      "warnings.ts"
+      "version.ts"
     ],
     "test": [
       "agent-interface-docs.test.ts",

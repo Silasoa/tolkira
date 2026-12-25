@@ -13,7 +13,7 @@ import { stripAnsi, stripBidiControls } from '../../text.js';
 import type {
   AttachmentSkipReason,
   SkippedAttachment,
-} from '../../attempt-diagnostics.js';
+} from '../../report/attempt-diagnostics.js';
 import { FAILED } from './paths.js';
 import type {
   PlanContext,

@@ -3,7 +3,10 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildRunManifest, serializeRunManifest } from '../src/artifacts.js';
+import {
+  buildRunManifest,
+  serializeRunManifest,
+} from '../src/report/artifacts.js';
 import { formatMarkdownSummary } from '../src/ci.js';
 import { renderEmail } from '../src/email.js';
 import {

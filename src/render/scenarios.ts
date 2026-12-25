@@ -1,4 +1,4 @@
-import type { SkippedAttachment } from '../attempt-diagnostics.js';
+import type { SkippedAttachment } from '../report/attempt-diagnostics.js';
 import { outlineCoordinate } from '../report/facts.js';
 import type {
   ReportBackground,

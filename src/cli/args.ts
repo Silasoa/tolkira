@@ -7,7 +7,7 @@ import {
   truncateCodePoints,
 } from '../text.js';
 import { ACCENT_PATTERN } from '../validation.js';
-import { DEFAULT_MAX_SIZE_MB } from '../warnings.js';
+import { DEFAULT_MAX_SIZE_MB } from './warnings.js';
 
 /** Canonical order for --fail-on, manifest gate.failOn and the stderr line. */
 export const FAIL_ON_STATUSES = [

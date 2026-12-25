@@ -4,7 +4,7 @@ import {
   serializeRunManifest,
   type ManifestArtifact,
   type ManifestGate,
-} from '../artifacts.js';
+} from '../report/artifacts.js';
 import { readBaseline, type BaselineSummary } from '../baseline.js';
 import { formatCiOutput } from '../ci.js';
 import { renderEmail, type EmailOptions } from '../email.js';
@@ -36,7 +36,7 @@ import {
   attachmentWarning,
   earlyInputWarning,
   formatMegabytes,
-} from '../warnings.js';
+} from './warnings.js';
 import { FAIL_ON_STATUSES, type FailOnStatus } from './args.js';
 import type { CliPlan } from './plan.js';
 

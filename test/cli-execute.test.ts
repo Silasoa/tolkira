@@ -1,6 +1,9 @@
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildRunManifest, serializeRunManifest } from '../src/artifacts.js';
+import {
+  buildRunManifest,
+  serializeRunManifest,
+} from '../src/report/artifacts.js';
 import type { BaselineSummary } from '../src/baseline.js';
 import { formatCiOutput } from '../src/ci.js';
 import type { CliPlan } from '../src/cli/plan.js';
@@ -18,8 +21,7 @@ import {
   attachmentWarning,
   earlyInputWarning,
   formatMegabytes,
-} from '../src/warnings.js';
-
+} from '../src/cli/warnings.js';
 interface GeneratedChunks {
   chunks: string[];
   bytes: number;
@@ -102,9 +104,7 @@ vi.mock('../src/baseline.js', () => ({
   readBaseline: mocks.readBaseline,
 }));
 vi.mock('../src/email.js', () => ({ renderEmail: mocks.renderEmail }));
-
 import { executePlan } from '../src/cli/execute.js';
-
 const FROZEN = new Date('2026-11-26T12:00:00.000Z');
 const PDF_BYTES = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
 

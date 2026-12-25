@@ -10,7 +10,7 @@ import type {
 import {
   markRetryEvidence,
   recordSkippedAttachments,
-} from '../attempt-diagnostics.js';
+} from '../report/attempt-diagnostics.js';
 import { planRetryEvidence } from './playwright/attachments.js';
 import {
   FAILED,

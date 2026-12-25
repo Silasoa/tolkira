@@ -10,7 +10,10 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildRunManifest, serializeRunManifest } from '../src/artifacts.js';
+import {
+  buildRunManifest,
+  serializeRunManifest,
+} from '../src/report/artifacts.js';
 import { runCli } from '../src/cli.js';
 import { summarizeReport, type ReportSummary } from '../src/index.js';
 import { writeAttachmentReport } from './attachments.js';

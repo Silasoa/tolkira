@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Envelope } from '@cucumber/messages';
 import { afterEach, describe, expect, it } from 'vitest';
-import { recordSkippedAttachments } from '../src/attempt-diagnostics.js';
+import { recordSkippedAttachments } from '../src/report/attempt-diagnostics.js';
 import { generateReport } from '../src/index.js';
 import { parseMessages } from '../src/input/messages.js';
 import { buildReportModel } from '../src/report/model.js';

@@ -1,6 +1,6 @@
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { capabilitiesJson } from './capabilities.js';
+import { capabilitiesJson } from './cli/capabilities.js';
 import { executePlan, type CliIO } from './cli/execute.js';
 import { planCli } from './cli/plan.js';
 import { HISTORY_LIMIT, HISTORY_LIMIT_MAX } from './history.js';

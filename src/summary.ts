@@ -15,7 +15,7 @@ import { attachmentBytes } from './attachment.js';
 import { displayUri } from './display-path.js';
 import { sanitizeEnvelopes } from './input/sanitize.js';
 import { compareText, stripAnsi } from './text.js';
-import { stepResultMessage } from './result-message.js';
+import { stepResultMessage } from './report/result-message.js';
 import { positiveInteger } from './validation.js';
 import {
   backgroundLabelsOf,

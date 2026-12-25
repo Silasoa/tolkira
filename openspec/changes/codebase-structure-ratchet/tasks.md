@@ -283,7 +283,7 @@ lines.
   20-entry `src/` root allowlist is enforced with sorted unique entries and
   no new file was added under `src/render/`; verify the Red failure (files
   still at root).
-- [ ] 3.10 Implementer internal moves: `git mv` the five modules, update
+- [x] 3.10 Implementer internal moves: `git mv` the five modules, update
   their internal imports and re-relativize imports in every moved `src/`
   module and every `src/`/`test/` importer still at the `test/` root. In
   `src/report/types.ts` change `'../attempt-diagnostics.js'` to

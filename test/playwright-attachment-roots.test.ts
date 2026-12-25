@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Envelope } from '@cucumber/messages';
 import { afterEach, describe, expect, it } from 'vitest';
-import { skippedAttachmentEntriesOf } from '../src/attempt-diagnostics.js';
+import { skippedAttachmentEntriesOf } from '../src/report/attempt-diagnostics.js';
 import { generateReport } from '../src/index.js';
 import { parsePlaywrightJson } from '../src/input/playwright.js';
 import { renderHtml } from '../src/render/html.js';

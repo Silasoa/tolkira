@@ -2,7 +2,7 @@ import { mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { skippedAttachmentEntriesOf } from '../src/attempt-diagnostics.js';
+import { skippedAttachmentEntriesOf } from '../src/report/attempt-diagnostics.js';
 import {
   MAX_RETRY_EVIDENCE_BYTES,
   MAX_TOTAL_ATTACHMENT_BYTES,

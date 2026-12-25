@@ -21,7 +21,7 @@ import { MAX_TOTAL_INPUT_BYTES } from '../src/input/load.js';
 import { DEFAULT_TIMEOUT_MS } from '../src/pdf.js';
 import { SUPPORTED_LOCALES } from '../src/render/i18n.js';
 import { SUMMARY_SCHEMA_VERSION } from '../src/summary.js';
-import { DEFAULT_MAX_SIZE_MB, INPUT_WARN_BYTES } from '../src/warnings.js';
+import { DEFAULT_MAX_SIZE_MB, INPUT_WARN_BYTES } from '../src/cli/warnings.js';
 import { fixturePath } from './fixtures.js';
 
 interface CapabilitiesDocument {

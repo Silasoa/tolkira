@@ -26,7 +26,10 @@ vi.mock('../src/pdf.js', () => ({
   DEFAULT_TIMEOUT_MS: 300_000,
 }));
 
-import { buildRunManifest, serializeRunManifest } from '../src/artifacts.js';
+import {
+  buildRunManifest,
+  serializeRunManifest,
+} from '../src/report/artifacts.js';
 import { formatCiOutput } from '../src/ci.js';
 import { runCli, type CliIO } from '../src/cli.js';
 import { planOptions } from '../src/cli/options.js';

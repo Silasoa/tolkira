@@ -7,7 +7,7 @@ import type {
   TestStepResultStatus,
   Timestamp,
 } from '@cucumber/messages';
-import type { SkippedAttachment } from '../../attempt-diagnostics.js';
+import type { SkippedAttachment } from '../../report/attempt-diagnostics.js';
 
 export const FAILED_STATUSES = new Set(['failed', 'timedOut', 'interrupted']);
 export const KNOWN_ANNOTATIONS = new Set(['skip', 'fixme', 'fail', 'slow']);

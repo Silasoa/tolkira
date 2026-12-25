@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { capabilitiesJson } from '../src/capabilities.js';
+import { capabilitiesJson } from '../src/cli/capabilities.js';
 import { version } from '../src/version.js';
 
 const agentInterface = readFileSync(

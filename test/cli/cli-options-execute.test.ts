@@ -4,7 +4,7 @@ import {
   buildRunManifest,
   serializeRunManifest,
   type ManifestArtifact,
-} from '../../src/artifacts.js';
+} from '../../src/report/artifacts.js';
 import { parseCliArgs } from '../../src/cli/args.js';
 import type { CliPlan } from '../../src/cli/plan.js';
 import type { HistoryRun } from '../../src/history.js';
