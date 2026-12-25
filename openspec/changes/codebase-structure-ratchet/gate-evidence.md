@@ -389,3 +389,53 @@ No Red test assertion was edited, skipped or weakened.
   300 B (ceiling 306); all within the +2% ceilings.
 - `test/report/report-facts.test.ts` Red file untouched; no new
   `eslint-disable`/`oxlint-disable` comments anywhere.
+
+#### Task 3.4 — Implementer A2
+
+- Split `src/input/playwright.ts` (1,870 lines) into five internal modules
+  under `src/input/playwright/` with verbatim function bodies and a slim entry.
+  Physical line counts: entry `src/input/playwright.ts` **265**,
+  `types.ts` **171**, `validate.ts` **347**, `paths.ts` **367**,
+  `attachments.ts` **359**, `plan.ts` **457** (all <= 600 soft).
+- Entry keeps `export async function parsePlaywrightJson` and re-exports
+  `PlaywrightJsonOptions`/`PlaywrightParseResult` from `./playwright/types.js`
+  without redeclaring them; `load.ts`, `detect.ts` and all 11 entry-importing
+  tests are unchanged. Internal modules never import `../playwright.js`;
+  dependency order is `types` <- `validate`/`paths` <- `attachments` <- `plan`
+  <- entry. `attachments.ts` imports `isContained` from
+  `'../../path-identity.js'`; `paths.ts` keeps the linear
+  `escapeRegExp`/`rootPattern` bodies verbatim; `PlannedAttempt` stays
+  non-exported in `types.ts` so knip reports zero unused exports.
+- `scripts/size-ratchet-allowlist.json`: removed the `src/input/playwright.ts`
+  `overLimit` pin (1,870) in the same commit before hygiene; 20 `overLimit`
+  entries remain, sorted.
+- Targeted Playwright suite (9 files: `input/playwright-split`,
+  `playwright`, `playwright-attachment-roots`, `playwright-retry-evidence`,
+  `playwright-source-line`, `playwright-grouping-s13`,
+  `root-pattern-redos-s28`, `path-identity`, `parser-properties-s22`):
+  9 files passed, 206 passed / 12 skipped (218).
+- Full vitest after build (201 files): 199 passed, 2 failed; 4323 passed / 4
+  failed / 64 skipped (4391). Only the stale-parity files failed:
+  `test/build-parity.test.ts` (3 assertions: cli bundle pin 495890 vs 495008,
+  81-file dist set vs 88 with the new A1/A2 declarations, declaration hash
+  mismatch first shown at `dist/input/playwright.d.ts`) and
+  `test/compat-cjs.test.ts` (1 assertion: 97 tarball entries vs 104).
+  `test/package-manifest.test.ts` and `test/display-uri-hardening-s9.test.ts`
+  still pass on stale fixture values; no non-parity test failed.
+- Gates: `npm run typecheck`, `npm run lint`, `npm run lint:dead` (knip exit 0,
+  same 2 pre-existing configuration hints), `npm run format:check`, `npm run
+  hygiene` (`ratchet: ok (330 files checked, 20 allowlisted, 50 over soft)`)
+  all pass.
+- Temporary build + `check-byte-hashes.mjs`: **99/99 checks PASS** — 3 public
+  declaration hashes (`1a222efa...`, `cfc76693...`, `eaf9f492...`), built CLI
+  report (`96428` B, `b4418979...`), all characterization/chunk/golden and
+  summary/CI/email/manifest/history hashes, `CLIENT_SCRIPT` 17,492 B
+  (`68d10a20...`) unchanged.
+- Bundle sizes after build: `dist/cli.js` 495,008 B (ceiling 505,807),
+  `dist/index.js` 421,195 B (ceiling 430,518),
+  `dist/compat/cucumber-html-reporter.js` 18,702 B (ceiling 19,069), `.cjs`
+  300 B (ceiling 306); all within +2% ceilings.
+- Red files `test/input/playwright-split.test.ts`,
+  `test/root-pattern-redos-s28.test.ts`, `test/path-identity.test.ts` and
+  `test/tooling-config.test.ts` untouched; no fixtures or `parity.json`
+  changed; no new disable comments.

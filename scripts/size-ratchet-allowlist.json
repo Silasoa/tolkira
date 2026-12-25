@@ -254,10 +254,6 @@
       "maxLines": 1062
     },
     {
-      "path": "src/input/playwright.ts",
-      "maxLines": 1870
-    },
-    {
       "path": "test/bench-compare.test.ts",
       "maxLines": 1399
     },

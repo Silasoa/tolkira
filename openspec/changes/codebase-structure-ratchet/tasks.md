@@ -203,7 +203,7 @@ lines.
   `importedNames('src/input/playwright/attachments.ts', '../../path-identity.js')`
   contains `isContained` (explicit specifier assertion) and that file does
   not define `isInside`. Verify Red failure (missing files).
-- [ ] 3.4 Implementer A2: split Playwright into the five internal modules
+- [x] 3.4 Implementer A2: split Playwright into the five internal modules
   and entry per design, preserving export surface, error strings, envelope
   order, budget order, skip/retry marks, containment guards and the linear
   root pattern; update internal/test importers via the module map. Because
