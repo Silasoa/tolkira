@@ -50,7 +50,7 @@ The release CycloneDX SBOM generated from the production lockfile tree SHALL rec
 - **WHEN** `npm sbom --sbom-format cyclonedx --omit=dev --package-lock-only` runs on the release lockfile and `dist` bundles are audited for external imports
 - **THEN** the SBOM `components` list includes `fast-xml-parser` at `5.12.2` and its resolved transitive versions (`fast-xml-builder` `1.3.4`, `is-unsafe` `2.0.4`, `xml-naming` `0.3.1` per the recorded lockfile, or exact lockfile-resolved values if npm deduplication changes before release — always asserted equal to lockfile `node_modules/<pkg>.version`), with zero dev-only components (`fast-check`, `playwright-core`, `@playwright/test`, `playwright`)
 - **AND** `dist/index.js` and `dist/cli.js` import `fast-xml-parser` as a bare external package (not inlined) and `THIRD-PARTY-NOTICES.md` is unchanged by the dependency bump
-- **AND** packed tarball contents keep the current map-free manifest allowlist (105 entries after the structure change, 0 `.map` files) and version literals match the package version
+- **AND** packed tarball contents keep the map-free entry set pinned in `test/fixtures/build/parity.json` `tarballEntries` (measured from real pack output, 0 `.map` files) and version literals match the package version
 
 #### Scenario: Stale grouped PR #40 is closed only after the superseding changes land
 

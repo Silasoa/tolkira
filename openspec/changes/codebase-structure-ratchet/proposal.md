@@ -23,12 +23,14 @@ behavior or markup change).
   runtime **and** dev dependency, coexisting with the current-stable/Dependabot
   currency policy in `CONTRIBUTING.md`.
 - **Deterministic size ratchet in `npm run hygiene`:** physical-line soft/hard
-  thresholds (`src` 600/900, unit tests 800/1200, e2e specs 600/1000, helpers
-  400/600; soft is advisory, hard fails), no new root files in `src/` or
-  `test/` beyond committed root allowlists that only shrink, no new file over
-  its hard limit, and a committed over-limit allowlist pinned to exact line
-  counts that may only shrink or be removed. Generated sources, locale JSON,
-  `test/fixtures/**` and lockfiles are exempt.
+  thresholds with a total, first-match precedence (`src` 600/900, unit tests
+  800/1200, e2e specs 600/1000, helpers 400/600; soft is advisory, hard fails),
+  no new root files in `src/` or `test/` beyond committed upper-bound root
+  allowlists (stale root entries are advisory to prune), no new file over its
+  hard limit, and a committed over-limit allowlist that pins each over-hard file
+  to a `maxLines` ceiling (`current <= maxLines`; the path must stay tracked, in
+  scope and over hard; stale entries fail) that may only be lowered or removed.
+  Generated sources, locale JSON, `test/fixtures/**` and lockfiles are exempt.
 - **Test layout, helper and e2e consolidation:** move all root helper files to
   `test/helpers/`, split `test/workflow-config-helpers.ts` by concern, move all
   197 unit tests into domain folders mirroring `src/` (`test/cli/`,
@@ -83,7 +85,7 @@ behavior or markup change).
 
 - `test-infrastructure`: new code-health, test-layout, dependency-approval and
   deterministic size-ratchet requirements; updated moved test paths, helper
-  paths, declaration/tarball/parity counts and canonical characterization
+  paths, declaration/tarball/parity invariants and canonical characterization
   baseline wording.
 - `input-formats`: moved source/test path references for the Playwright root
   pattern and the legacy validation pin.
@@ -107,9 +109,13 @@ behavior or markup change).
   `report.sha256`, summary, CI, email, history, manifest, capabilities, help
   and version bytes stay identical; `CLIENT_SCRIPT`/`REPORT_CSS` pins stay
   identical.
-- Package layout: internal declarations grow from 74 to 82, local `dist` from
-  81 to 89 files and packed tarball entries from 97 to 105 (no `.map` in the
-  tarball); JS bundles may drift only within the approved B-088 2% stop rule
-  and are re-pinned via `parity:update` with gate evidence.
+- Package layout: the added internal modules change the emitted declaration set
+  and therefore the local `dist/` and packed tarball entry sets. The declaration
+  manifest, `declarationCount`, `distEntries` and `tarballEntries` re-pin once
+  from the single `tsc -p tsconfig.build.json` emit and real `npm pack` output
+  via `npm run parity:update`, while public declaration bytes and
+  `report.sha256` stay byte-identical and the tarball contains zero `.map`
+  files; JS bundles may drift only within the approved B-088 2% stop rule and
+  are re-pinned via `parity:update` with gate evidence.
 - Dependencies: none added, removed or changed.
 - Tracking: GitHub issue #44 (existing; no new tracking issue or remote).

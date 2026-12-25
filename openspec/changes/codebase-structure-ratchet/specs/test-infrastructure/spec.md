@@ -19,18 +19,49 @@ The render unit suite under `test/render/` SHALL be split into focused files tha
 - **THEN** its header states the single flow it covers
 - **AND** the file stays below the 1200-line hard limit or is on the pinned over-limit allowlist
 
+### Requirement: Organize browser tests by user journey
+
+The browser report suite SHALL be split by user journey instead of one report spec. The journey set SHALL cover the core report, search and filters, triage, attachments, clipboard, hooks, outlines, diagnostics, rules, empty runs, keyboard, no-JS, responsive layout and performance. Moving a test SHALL move its enclosing `test.describe` wrapper and every block-level modifier (`test.use`, `test.slow`, `test.setTimeout`) with it.
+
+#### Scenario: Journey lookup
+
+- **WHEN** a reader looks for the browser test of triage, attachments, search,
+  keyboard or no-JS
+- **THEN** a spec named for that journey contains the test
+- **AND** the test title still describes the user-visible behaviour
+
+#### Scenario: Block-level fixture survives
+
+- **WHEN** the `without scripting` tests move to `no-js.spec.ts`
+- **THEN** the file contains `test.use({ javaScriptEnabled: false })` around
+  all four tests
+- **AND** the performance test keeps `test.slow()` and its own budgets
+- **AND** the no-JS block in `parity-metadata.spec.ts` stays in place with its
+  `test.use` wrapper intact
+
+#### Scenario: Every original test survives
+
+- **WHEN** the original report spec is compared with the split specs
+- **THEN** every original test title appears exactly once in the
+  project-excluded definition multiset
+- **AND** the 273 per-project runs match the historical S9 baseline
+- **AND** the structure ratchet change preserves its recorded pre-change
+  Playwright multiset: 870 collected project-qualified runs in 38 spec files
+  before the e2e split and 870 in 43 spec files after, compared as sorted
+  `[projectName, describeChain..., testTitle]` entries with file and line
+  stripped
+
 ### Requirement: Preserve assertion inventory
 
-Moving a test SHALL NOT delete, skip, merge away or weaken an existing
-assertion. The static assertion inventory SHALL be preserved except for the
-two named moves in the change tasks. No matcher SHALL be loosened.
+Moving a test SHALL NOT delete, skip, merge away or weaken an existing assertion. The static assertion inventory SHALL be preserved except for the named moves in the change tasks and the B-084 duplicate-pin consolidation: B-084 replaces three duplicate `row.sha256` assertions (`render-chunks.test.ts` once, `report-chunks-cli.test.ts` twice) with two canonical option-table assertion lines (row completeness plus the per-row hash) in `render-characterization.test.ts`. No matcher SHALL be loosened.
 
 #### Scenario: Assertion inventory
 
 - **WHEN** the old render suite and browser report spec are compared with the
   split files
 - **THEN** the render suite stays at 485 static `expect(` lines: 484 in the
-  ten split files plus 1 in `test/helpers/render-helpers.ts`
+  ten split files plus 1 in `test/helpers/render-helpers.ts` (historical S9
+  split inventory)
 - **AND** the browser report spec has 466 static `expect(` lines before; after,
   the split spec files contain 417 and the shared `writeReport` helper contains
   1, for 418 across the moved suite
@@ -43,6 +74,12 @@ two named moves in the change tasks. No matcher SHALL be loosened.
   touched browser specs total 472 because `responsive.spec.ts` already had 55
   viewport assertions
 - **AND** no matcher changes from a strong form to a weaker one
+- **AND** for B-084 the static `expect(` inventory loses exactly 3 duplicate
+  `row.sha256` lines (`test/render/render-chunks.test.ts` line 176;
+  `test/cli/report-chunks-cli.test.ts` lines 109 and 111) and gains exactly 2
+  canonical lines in `test/render/render-characterization.test.ts` (row
+  completeness plus the single per-row hash assertion over all 10 option
+  cases), net −1 static `expect(` line; all other assertions are preserved
 - **AND** a reviewer verifies every moved assertion
 
 #### Scenario: Documented data change
@@ -51,29 +88,32 @@ two named moves in the change tasks. No matcher SHALL be loosened.
 - **THEN** the change tasks record the old value, the new value and the reason
 - **AND** the test still asserts the same behaviour class
 
-### Requirement: Share fixture paths
+### Requirement: Preserve test counts and titles
 
-Fixture paths in the touched suites SHALL use `test/helpers/fixtures.ts`.
+The collected unit and browser test totals SHALL equal the recorded change baseline, except for intentionally enumerated new test files in the change tasks. Browser parity compares the sorted project-qualified title multiset (`[projectName, describeChain..., testTitle]`, file and line stripped) plus per-project totals; platform-specific pass and skip splits SHALL NOT be used as the parity rule. Counts 659, 91 definitions, 273 per-project runs and 38 -> 47 files are historical S9 baselines.
 
-#### Scenario: Fixture helper
+#### Scenario: Test count parity
 
-- **WHEN** a moved test needs a Messages, legacy, JUnit or Playwright fixture
-- **THEN** it imports the matching helper from `test/helpers/fixtures.ts`
-- **AND** no moved test builds the path with `new URL('./fixtures/...')`
+- **WHEN** the split is complete
+- **THEN** the collected unit total equals the baseline recorded before the
+  split (659 was the historical S9 split baseline; the structure change
+  preserves the pre-change unit title multiset plus its enumerated new test
+  files)
+- **AND** the 91 browser definition titles appear exactly once each in the
+  project-excluded multiset (historical S9 baseline; the structure change
+  preserves the recorded 870-run project-qualified multiset in 43 spec files)
+- **AND** the 273 per-project runs contain each definition once per project
+  (historical S9 baseline)
+- **AND** the 38 -> 47 unit file count was the historical S9 split; the
+  structure change's unit file count is recorded in `gate-evidence.md`
+- **AND** any difference has a written reason in the change tasks
 
-### Requirement: Share the ANSI payload
+#### Scenario: Platform skip is not a regression
 
-The hostile terminal payload SHALL have one shared source for the unit and
-browser tests.
-
-#### Scenario: One ANSI payload
-
-- **WHEN** the unit stripping test and the browser copy test need hostile
-  terminal input
-- **THEN** both import `test/helpers/ansi-payload.ts`
-- **AND** both assert the shared visible text and their forbidden escape
-  families
-- **AND** the visible-sample change is recorded in the change tasks
+- **WHEN** the same commit runs on Windows, Linux or macOS
+- **THEN** the collected total is compared, not the platform-specific
+  passed/skipped split
+- **AND** the conditional skips already in the suite are named in the tasks
 
 ### Requirement: Keep the characterization baseline
 
@@ -102,9 +142,33 @@ The committed render characterization hashes and golden HTML files SHALL stay un
   `core.autocrlf`
 - **AND** the hashes are never re-recorded to hide the mismatch
 
+### Requirement: Share fixture paths
+
+Fixture paths in the touched suites SHALL use `test/helpers/fixtures.ts`.
+
+#### Scenario: Fixture helper
+
+- **WHEN** a moved test needs a Messages, legacy, JUnit or Playwright fixture
+- **THEN** it imports the matching helper from `test/helpers/fixtures.ts`
+- **AND** no moved test builds the path with `new URL('./fixtures/...')`
+
+### Requirement: Share the ANSI payload
+
+The hostile terminal payload SHALL have one shared source for the unit and
+browser tests.
+
+#### Scenario: One ANSI payload
+
+- **WHEN** the unit stripping test and the browser copy test need hostile
+  terminal input
+- **THEN** both import `test/helpers/ansi-payload.ts`
+- **AND** both assert the shared visible text and their forbidden escape
+  families
+- **AND** the visible-sample change is recorded in the change tasks
+
 ### Requirement: Keep all emitted declarations byte-identical
 
-After the structure change, 82 declarations — 81 `dist/**/*.d.ts` files including `dist/index.d.ts` and `dist/compat/cucumber-html-reporter.d.ts`, plus `dist/compat/cucumber-html-reporter.d.cts` — SHALL be emitted by one `tsc -p tsconfig.build.json` pass from `src/**/*.ts` and `src/**/*.cts` with `rootDir: "src"`. Public declarations stay byte-identical; internal declaration paths, hashes and manifest re-pin through `npm run parity:update`.
+A single `tsc -p tsconfig.build.json` pass from `src/**/*.ts` and `src/**/*.cts` with `rootDir: "src"` SHALL emit the declaration set; its files SHALL equal the keys of `test/fixtures/build/parity.json` `declarationHashes` and `declarationCount`. Public declarations stay byte-identical; internal declaration paths, hashes and manifest re-pin through `npm run parity:update` only after confirming public hashes and report SHA unchanged.
 
 #### Scenario: Public declaration hashes are pinned
 
@@ -115,10 +179,12 @@ After the structure change, 82 declarations — 81 `dist/**/*.d.ts` files includ
   `cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723`
 - **AND** `dist/compat/cucumber-html-reporter.d.cts` has SHA-256
   `eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd`
-- **AND** the declaration manifest hash over all 82 declarations is re-pinned in
-  `test/fixtures/build/parity.json` and `EXPECTED_MANIFEST_SHA256` by
-  `npm run parity:update`, while `publicDeclarationHashes` stay unchanged at
-  the three hashes above
+- **AND** the declaration manifest hash over all emitted declarations is
+  re-pinned in `test/fixtures/build/parity.json` and
+  `EXPECTED_MANIFEST_SHA256` by `npm run parity:update` only after confirming
+  `publicDeclarationHashes` stay byte-identical at the three hashes above and
+  `report.sha256` is unchanged; a changed public hash or report SHA stops the
+  re-pin
 
 #### Scenario: One declaration pass emits the unchanged set
 
@@ -127,28 +193,35 @@ After the structure change, 82 declarations — 81 `dist/**/*.d.ts` files includ
   with declaration-only emit to `dist`
 - **AND** `tsconfig.compat-cjs.json`, `scripts/copy-compat-cjs.mjs` and the
   `postbuild` script are absent
-- **AND** the emitted declaration set is 82 files (81 `.d.ts` and one `.d.cts`)
-  and public declaration bytes match the pre-change hashes above; internal
-  declaration paths and manifest re-pin via `npm run parity:update` and
-  `dist/version.d.ts` stays byte-identical because no version bump occurs
+- **AND** the emitted declaration set equals `parity.json.declarationHashes`
+  keys (one `.d.cts` and the rest `.d.ts`) and `parity.json.declarationCount`
+  equals that set's size, with public declaration bytes matching the
+  pre-change hashes above
+- **AND** internal declaration paths and manifest re-pin via
+  `npm run parity:update` and `dist/version.d.ts` stays byte-identical because
+  no version bump occurs
 
 ### Requirement: Keep the tarball set, bin and exports unchanged
 
-The packed tarball SHALL contain 105 entries: 19 root/documentation files and 86 `dist` files (82 declarations and 4 JavaScript bundles, no source maps). `package.json` `files` SHALL keep the four positive globs `dist/**/*.js`, `dist/**/*.cjs`, `dist/**/*.d.ts`, `dist/**/*.d.cts`; `bin`, `exports` and `types` SHALL stay unchanged, version changes only on approved release bumps, and `package:check` SHALL pass `publint --strict` and `attw`.
+The packed tarball SHALL match the map-free `test/fixtures/build/parity.json` `tarballEntries` measured from real `npm pack` output; `dist/` entries equal `distEntries` without `.map` files. `package.json` `files` SHALL keep the four positive globs `dist/**/*.js`, `dist/**/*.cjs`, `dist/**/*.d.ts`, `dist/**/*.d.cts`; `bin`, `exports` and `types` stay unchanged, version changes only on approved release bumps, and `package:check` SHALL pass `publint --strict` and `attw`.
 
 #### Scenario: Tarball file set is unchanged
 
 - **WHEN** the built package is packed
-- **THEN** the tarball contains 8 root files, 11 listed `docs/*.md` files and 86 `dist` files
-- **AND** the 86 `dist` files are exactly the 82 declarations and 4 JavaScript bundles, with no `.map` file
-- **AND** local `dist/` contains 89 files (82 declarations, 4 JavaScript bundles and 3 ESM source maps) with no stray bundle, map, chunk or config file
+- **THEN** the tarball contains 8 root files, 11 listed `docs/*.md` files and
+  `dist/` entries equal to `parity.json.distEntries` without `.map` (the
+  emitted declarations and 4 JavaScript bundles), with no `.map` file
+- **AND** `parity.json.tarballEntries` equals the actual packed entry list and
+  local `dist/` equals `parity.json.distEntries` (declarations, 4 JavaScript
+  bundles and 3 ESM source maps), with no stray bundle, map, chunk or config
+  file
 
 #### Scenario: Bin, exports and packed CLI smoke
 
 - **WHEN** the package metadata and installed tarball are inspected
 - **THEN** `bin.tolkira` remains `./dist/cli.js`, and `exports` and `types` stay unchanged (only `files` uses the four positive `dist/**/*` globs); approved release bumps update `version` as specified elsewhere
 - **AND** the packed CLI smoke follows the CI package smoke: the installed bin prints help containing `Usage: tolkira`, and the minimal-fixture report (`test/fixtures/legacy/minimal.json`, title `Package smoke test`) is generated via the installed package's `dist/cli.js` as CI does; `--version` is verified on the built CLI, not claimed for the packed smoke
-- **AND** the exact packed-file assertion normalizes both the npm 10 array and npm 12 object-keyed `npm pack --json` shapes (for example via `Object.values`/`packEntries`) so the 105-entry/86-dist assertion cannot silently skip
+- **AND** the exact packed-file assertion normalizes both the npm 10 array and npm 12 object-keyed `npm pack --json` shapes (for example via `Object.values`/`packEntries`) so the `tarballEntries`/map-free `distEntries` assertion cannot silently skip
 
 ### Requirement: Keep report and machine output bytes unchanged
 
@@ -156,11 +229,11 @@ The structure change SHALL leave every report characterization hash, both golden
 
 #### Scenario: Report bytes and golden files stay unchanged
 
-- **WHEN** the characterization and golden suites run after the S28 build change
+- **WHEN** the characterization and golden suites run after the structure change
 - **THEN** every canonical `test/render/render-characterization.test.ts`
-  SHA-256 literal (nine fixture rows, summary minus example, Trends and the
-  absorbed option-variant rows) and both golden HTML files are unchanged from
-  the pre-change tree
+  SHA-256 literal (nine fixture rows, summary minus example, two-run Trends
+  and the absorbed ten option-variant rows) and both golden HTML files are
+  unchanged from the pre-change tree
 - **AND** default, static, locale, baseline, history, attachments, summary,
   CI, email, manifest, capabilities, help and version outputs are unchanged
   (later approved client-script, catalog and version changes re-pin affected
@@ -171,8 +244,8 @@ The structure change SHALL leave every report characterization hash, both golden
 - **WHEN** the parity test invokes the built CLI (or packed bin) on
   `test/fixtures/legacy/happy.json` with `--title Characterization` and an
   explicit output file
-- **THEN** at the S28 build-change baseline the output report has SHA-256
-  `d941cd76accfc56927ecc68d4c548d2c4fdebcc9b5f80b72070246a7868b3701`; later
+- **THEN** at the structure change baseline the output report has SHA-256
+  `b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad`; later
   approved client-script, catalog or version changes re-pin
   `EXPECTED_REPORT_SHA256` via `npm run parity:update`, never by weakening the
   parity test
@@ -180,12 +253,16 @@ The structure change SHALL leave every report characterization hash, both golden
 
 ### Requirement: Prove build parity with tests and budgets
 
-A committed parity fixture and tests SHALL assert the 89-file `dist` set, the 105-entry packed set (no maps), declaration hashes and manifest, CLI-only shebang, source maps, externals/chunks, the built CLI report SHA-256 and metadata/script/config invariants. Tests SHALL pin each JS bundle within its pre-change size plus 2 % (B-088 stop); pre/post five-run build wall-time medians SHALL be recorded in the gate record within the approved budget.
+A committed parity fixture and tests SHALL assert the local `dist` set, map-free packed set, declaration hashes and manifest, CLI-only shebang, source maps, externals/chunks, built CLI report SHA-256 and metadata/config invariants. Expected counts SHALL derive from measured `parity.json` (single `tsc` emit, real `npm pack` output, local `dist`); tests SHALL pin each JS bundle within its pre-change size plus 2 % and the gate record SHALL hold pre/post five-run build wall-time medians.
 
 #### Scenario: Parity tests exercise the built tree
 
 - **WHEN** `npm run check` runs (build followed by `test:coverage`)
-- **THEN** the parity tests check the exact 89-file `dist` and 105-file packed sets, declaration hashes and manifest, built CLI report SHA-256, shebang, local `dist` maps, imports, bundle-size ceilings and metadata
+- **THEN** the parity tests check the `dist` set equal to
+  `parity.json.distEntries`, the packed set equal to
+  `parity.json.tarballEntries` (no maps), declaration hashes and manifest,
+  built CLI report SHA-256, shebang, local `dist` maps, imports, bundle-size
+  ceilings and metadata
 - **AND** `package:check` is the packed publint/attw gate (`npm run build && node scripts/package-check.mjs`: build, pack, `verifyPackList`, `publint --strict`, `attw`) and does not run the parity tests
 - **AND** `test/tooling/tooling-config.test.ts` pins the tsdown version, config shape and script wiring, including `dts: false` and `exports: false`
 - **AND** `test/tooling/package-pdf.test.ts` checks `tsdown.config.mjs` for the `playwright-core` and compat externals
@@ -201,17 +278,14 @@ A committed parity fixture and tests SHALL assert the 89-file `dist` set, the 10
 
 ### Requirement: Preserve default outputs for parser property tests
 
-Property tests SHALL NOT change default output bytes, fixtures or bundles on
-the no-bug path; on that path the packed tarball SHALL keep 105 entries (no
-source maps) with only `package.json` metadata changed. Real parser bugs SHALL
-be fixed in the same or next cycle with a narrowed deterministic regression;
-output/bundle changes SHALL re-pin affected tests and document affected
-input-adapter host rows or an approved exception.
+For dependency-only parser property-test changes (not structural refactors), property tests SHALL NOT change default output bytes, fixtures or bundles on the no-bug path; the packed tarball keeps its map-free `parity.json` entry set with only `package.json` metadata changed. Parser bugs SHALL be fixed in the same or next cycle with a narrowed deterministic regression; output/bundle changes re-pin affected tests and document affected input-adapter host rows or an approved exception.
 
 #### Scenario: No product/runtime change for valid inputs
 
-- **WHEN** the dependency change and property tests land without a discovered
-  product bug
+- **WHEN** the dependency-only change and property tests land without a
+  discovered product bug (structural refactors such as
+  `codebase-structure-ratchet` are governed by the dedicated report-byte and
+  parity requirements, not this scenario)
 - **THEN** no `src/` file changes, bundles are byte-identical, `THIRD-PARTY-
   NOTICES.md` is unchanged and existing fixture/report/summary/CI bytes stay
   unchanged
@@ -260,32 +334,42 @@ The repository SHALL use exact devDependencies `fast-check` `5.0.1` and `@fast-c
 
 ### Requirement: Publish runtime bundles and declarations without source maps
 
-The npm tarball SHALL omit all `.map` files via four positive `files` globs (`dist/**/*.js`, `dist/**/*.cjs`, `dist/**/*.d.ts`, `dist/**/*.d.cts`) replacing `dist`; no source-map debug zip SHALL be published. Local `npm run build` and `dist/` SHALL still emit the three `.js.map` files and keep `//# sourceMappingURL=...` comments in `dist/*.js` unchanged. Counts and zero packed `.map` stay; later approved changes re-pin via `npm run parity:update`.
+The npm tarball SHALL omit all `.map` files via four positive `files` globs (`dist/**/*.js`, `dist/**/*.cjs`, `dist/**/*.d.ts`, `dist/**/*.d.cts`) replacing `dist`; no source-map debug zip SHALL be published. Local `npm run build` and `dist/` SHALL still emit the three `.js.map` files and keep `//# sourceMappingURL=...` comments in `dist/*.js` unchanged. The packed entry set equals `parity.json.tarballEntries` with zero `.map`; later approved changes re-pin via `npm run parity:update`.
 
 #### Scenario: Packed set excludes source maps without changing runtime bytes
 
 - **WHEN** the built tree is packed after the structure change
-- **THEN** the tarball has 105 entries: 19 non-`dist/` entries plus 82 declarations and 4 runtime bundles (86 `dist/` entries), with no `.map` path
-- **AND** local `dist/` holds all 89 entries including the 3 `.js.map` files and the 4 bundles keep their `sourceMappingURL` comments
-- **AND** declaration count, hashes and manifest re-pin deliberately via `npm run parity:update` while public declaration hashes stay `1a222efa…`, `cfc76693…` and `eaf9f492…`, `CLIENT_SCRIPT`/`REPORT_CSS`, report hash `b4418979…` and runtime outputs stay byte-identical (the 0.9.0 packaging baseline was 97 entries, 74 declarations and 81 local `dist/` entries, with the packed tarball about 416.6 kB vs 0.8.0's 736,314 B)
+- **THEN** the tarball contains 19 non-`dist/` entries (8 root files and 11
+  listed `docs/*.md`) plus `dist/` entries equal to `parity.json.distEntries`
+  without `.map` (the emitted declarations and 4 runtime bundles), with no
+  `.map` path
+- **AND** local `dist/` holds all `parity.json.distEntries` entries including
+  the 3 `.js.map` files and the 4 bundles keep their `sourceMappingURL`
+  comments
+- **AND** declaration count, hashes and manifest re-pin deliberately via
+  `npm run parity:update` while public declaration hashes stay `1a222efa…`,
+  `cfc76693…` and `eaf9f492…`, `CLIENT_SCRIPT`/`REPORT_CSS`, report hash
+  `b4418979…` and runtime outputs stay byte-identical (historical 0.9.0
+  packaging baseline: 97 entries, 74 declarations and 81 local `dist/` entries,
+  packed tarball about 416.6 kB vs 0.8.0's 736,314 B)
 
 #### Scenario: Publish guard rejects packed maps and parity reads real pack output
 
 - **WHEN** `scripts/package-check.mjs` `verifyPackList` inspects a list containing any `.map` path and `scripts/update-build-parity.mjs` computes `tarballEntries`
-- **THEN** `verifyPackList` rejects the map with an explicit error and accepts the 105-entry packed list
-- **AND** `scripts/update-build-parity.mjs` derives `tarballEntries` from actual packed output (`npm pack --dry-run --json --ignore-scripts` in a temp pack destination, extracting `files[].path`, sorting/deduping with `compareStrings`, confirming `package.json`), not by `statSync` on `files` globs, while `distEntries` keeps all 89 `dist/` files
+- **THEN** `verifyPackList` rejects the map with an explicit error and accepts the map-free packed list matching `parity.json.tarballEntries`
+- **AND** `scripts/update-build-parity.mjs` derives `tarballEntries` from actual packed output (`npm pack --dry-run --json --ignore-scripts` in a temp pack destination, extracting `files[].path`, sorting/deduping with `compareStrings`, confirming `package.json`), not by `statSync` on `files` globs, while `distEntries` keeps all local `dist/` files (single-pass declarations, 4 bundles and 3 maps), and the script writes only `test/fixtures/build/parity.json`, never test constants
 - **AND** `package.json` `files` contains the four positive `dist/**/*` globs and neither `dist` nor any `.map` pattern
 
 #### Scenario: Packed-map pins and local map tests stay scoped
 
 - **WHEN** source-map, parity and packed-entry tests run after the structure change
-- **THEN** only tests pinning packed membership change to 105 entries / 86 `dist/` entries and the four positive dist globs; `distEntries` length 89, `EXPECTED_JS_BUNDLES`, `EXPECTED_SOURCE_MAPS` and local `dist` map/`sourceMappingURL` assertions stay unchanged
+- **THEN** only tests pinning packed membership update to the measured map-free `parity.json` entry set and the four positive dist globs; `distEntries` equals local `dist/`, `EXPECTED_JS_BUNDLES`, `EXPECTED_SOURCE_MAPS` and local `dist` map/`sourceMappingURL` assertions stay unchanged
 - **AND** no public report, client script, CSS, public declaration or runtime bundle contract changes beyond the approved 2% stop rule and parity re-pin, and no GitHub Release debug zip is created or referenced by the release workflow or docs
 
 #### Scenario: Maintainer decision and implementation evidence
 
 - **WHEN** the structure change lands and its gate record is written
-- **THEN** the 2026-12-24 maintainer decision on slim tarballs and omitted map assets is recorded in `docs/BACKLOG.md`, and the structure gate record records exact packed tarball bytes/entries/SHA-256 for npm 12.2.3 and host npm 10.8.2, `package:check` on 105 entries, packed host rows 1–5 smoke, and the review set SCR, CR, DAR, STR, SEC and PCA
+- **THEN** the 2026-12-24 maintainer decision on slim tarballs and omitted map assets is recorded in `docs/BACKLOG.md`, and the structure gate record records exact packed tarball bytes/entries/SHA-256 under release-pinned npm 12.2.3 (host-default npm smoke version and variance recorded if tested; no npm 10.8.2 requirement), `package:check` on the measured map-free entry set, packed host rows 1–5 smoke for the five pinned hosts listed in `docs/DROP-IN-VALIDATION.md` (or a written maintainer-approved byte-identity exception recorded in `pir-dxr-evidence.md`), and the review set SCR, CR, DAR, STR, SEC, PCA and PSA (CMP not triggered: zero user-facing report feature, report/markup/CSS/client bytes unchanged; MKT release-only; UXR/ILA notes recorded)
 
 ### Requirement: Keep dependency pins, PDF peer metadata and Dependabot groups aligned
 
@@ -329,7 +413,7 @@ The repository SHALL provide `scripts/visual-gallery.mjs`, its strict TypeScript
 #### Scenario: No product or gate change
 
 - **WHEN** the script, npm entry and tests land
-- **THEN** no dependency, runtime, dist bundle or report bytes change and packed entries keep the current map-free count pinned in `test/fixtures/build/parity.json` (105 after the structure change, no source maps)
+- **THEN** no dependency, runtime, dist bundle or report bytes change and packed entries keep the map-free set pinned in `test/fixtures/build/parity.json` `tarballEntries` (no source maps)
 - **AND** `npm run check`, `npm test`, `npm run test:e2e` and CI do not invoke the gallery or launch its browser
 
 ### Requirement: Keep test filesystem probes shared
@@ -338,8 +422,8 @@ Filesystem capability probes and silent skip guards SHALL be hoisted into one
 shared test helper without weakening skip conditions. `isContained` SHALL have
 a scoped `node:fs`/`node:fs/promises` passthrough wrapper test pinning zero
 filesystem calls without mocking the module under test. The history reader's
-accepted at-cap boundary SHALL remain pinned by the existing
-existing `test/history/history-window.test.ts` accepted at-cap row without adding a duplicate.
+accepted at-cap boundary SHALL remain pinned by the `test/history/history-window.test.ts`
+accepted at-cap row without adding a duplicate.
 
 #### Scenario: Shared probes preserve skip guards
 
@@ -370,7 +454,7 @@ existing `test/history/history-window.test.ts` accepted at-cap row without addin
 
 ### Requirement: Enforce the deterministic file-size and root-entry ratchet
 
-`npm run hygiene` SHALL enforce physical-line thresholds — `src` 600/900, unit tests 800/1200, e2e specs 600/1000, helpers 400/600 — with soft as advisory and hard as failure. New root files in `src/` or `test/` SHALL be rejected beyond committed shrinking root allowlists; each over-hard file SHALL be on a committed allowlist pinned to its exact line count, which may only shrink or be removed. Generated sources, `test/fixtures/**` and lockfiles SHALL be exempt.
+`npm run hygiene` SHALL classify `.ts`/`.cts` files by first-match precedence: fixtures, generated sources and lockfiles exempt; any `*.test.ts` under `test/` 800/1200; `test/e2e/**/*.spec.ts` 600/1000; remaining `test/**` `.ts` 400/600; `src/**` 600/900 (soft advisory, hard fails). `scripts/size-ratchet-allowlist.json` SHALL hold sorted unique upper-bound root allowlists and `overLimit` `{path,maxLines}` ceilings pinned above hard and at or above current lines; invalid or stale entries fail.
 
 #### Scenario: Hard limit failure and boundary
 
@@ -383,54 +467,57 @@ existing `test/history/history-window.test.ts` accepted at-cap row without addin
 - **WHEN** an in-scope file is above its soft threshold and at or below its hard threshold
 - **THEN** `npm run hygiene` exits zero and reports it only as advisory
 - **AND** threshold boundaries use the physical line-count formula for LF, CRLF, missing trailing newline and empty files
+- **AND** every in-scope file is classified by exactly one first-match rule: fixtures/generated/lockfiles exempt; any `*.test.ts` under `test/` (including under `test/e2e/`) unit; `test/e2e/**/*.spec.ts` e2e; remaining `test/**` `.ts` helper; `src/**` `.ts`/`.cts` source
 
-#### Scenario: Root allowlist only shrinks
+#### Scenario: Root allowlist is an upper-bound set
 
 - **WHEN** a tracked file directly at the `src/` or `test/` root is not in the committed root allowlist
 - **THEN** hygiene exits non-zero naming the file
-- **AND** an allowlisted root path that is no longer present as a tracked root file also fails
-- **AND** the post-change test root allowlist is empty because all unit tests live in domain folders and all helpers in `test/helpers/`
+- **AND** an allowlisted root path that is no longer present as a tracked root file is allowed and reported only as an advisory stale entry to prune
+- **AND** duplicate or unsorted root allowlist entries fail hygiene
+- **AND** the post-change test root allowlist is empty because all unit tests live in domain folders and all helpers in `test/helpers/` or `test/e2e/`
 
-#### Scenario: Over-limit allowlist pins exact lines
+#### Scenario: Over-limit allowlist pins line ceilings
 
-- **WHEN** an allowlisted file grows by one line above its pinned count, shrinks without lowering its pin, or drops to or below its hard threshold while still listed
-- **THEN** hygiene exits non-zero with an actionable message
-- **AND** an allowlisted file at exactly its pinned count above the hard threshold passes
+- **WHEN** an `overLimit` allowlist entry is valid, grows above `maxLines`, shrinks below its pin, drops to or below its hard threshold, names an untracked/nonexistent path, is duplicated, is out of scope (including exempt files), or has `maxLines` at or below the hard limit
+- **THEN** a valid entry above the hard threshold with current lines `<= maxLines` passes, and shrinking below the pin is allowed so normal compaction never fails
+- **AND** growth above `maxLines`, a file now at or below hard (stale entry), nonexistent/untracked paths, duplicate entries, out-of-scope entries and `maxLines <= hard` all exit non-zero with an actionable message naming the entry
+- **AND** the dedicated ratchet tests pin the initial 22-path ceiling snapshot so `maxLines` can only be lowered or entries removed, never raised or newly added
 
 #### Scenario: Generated sources and fixtures are exempt
 
-- **WHEN** generated sources (`src/render/client-bundle.ts`, `src/i18n/catalogs.ts`, `src/render/styles.ts`, locale JSON) or any file under `test/fixtures/**` is over a threshold or root rule
-- **THEN** the size ratchet reports no finding
+- **WHEN** generated sources (`src/render/client-bundle.ts`, `src/i18n/catalogs.ts`, `src/render/styles.ts`), locale JSON (`src/i18n/locales/*.json`), `package-lock.json` or any file under `test/fixtures/**` is over a threshold or root rule
+- **THEN** the size ratchet reports no finding and such a path is invalid as an `overLimit` entry
 
 #### Scenario: Ratchet positive and negative cases are tested
 
 - **WHEN** the dedicated ratchet unit tests run
-- **THEN** they cover each threshold class at soft-1/soft/soft+1 and hard-1/hard/hard+1, the line-count formula edge cases, new and stale root entries, allowlist growth/shrink/stale-under-hard cases, generated/fixture exemptions and the current tree passing hygiene with exit 0
+- **THEN** they cover each threshold class at soft-1/soft/soft+1 and hard-1/hard/hard+1, the line-count formula edge cases, first-match precedence and exemptions, root allowlist (unlisted, advisory stale root, duplicate/unsorted), `overLimit` (valid pin, growth, shrink, stale under hard, untracked/nonexistent, duplicate, out-of-scope, `maxLines <= hard`), the initial ceiling snapshot invariant, and the current tree passing `node scripts/check-hygiene.mjs` with exit 0 plus structural allowlist invariants (never an initial-entry-count snapshot)
 
 ### Requirement: Document code-health and test-layout rules
 
-`AGENTS.md` SHALL state KISS, DRY, SOLID and YAGNI, splitting by seam rather than line count, deep modules with small honest interfaces and no thin pass-through wrapper files, the `test/` layout (domain folders mirroring `src/`, helpers in `test/helpers/`, frozen `test/fixtures/**`, e2e specs under `test/e2e/`), the ratchet thresholds and a reference to the dependency-approval rule.
+`AGENTS.md` SHALL state KISS, DRY, SOLID and YAGNI, splitting by seam rather than line count, deep modules with small honest interfaces and no thin pass-through wrapper files, the `test/` layout (domain folders mirroring `src/`, non-e2e helpers in `test/helpers/`, e2e-local helpers in `test/e2e/`, frozen `test/fixtures/**`, e2e specs under `test/e2e/`), the ratchet precedence/thresholds/allowlist contract and a reference to the dependency-approval rule.
 
 #### Scenario: Agent rules state code health and test layout
 
 - **WHEN** `AGENTS.md` is inspected
-- **THEN** it states KISS, DRY, SOLID and YAGNI, split by seam not line count, deep modules with small honest interfaces and no pass-through wrappers, domain test folders mirroring `src/`, helpers under `test/helpers/`, frozen `test/fixtures/**` paths, the `test/e2e/` role with subfolders allowed, the soft/hard thresholds and that thresholds are review/budget signals enforced by the ratchet, not a reason to add pass-through files
+- **THEN** it states KISS, DRY, SOLID and YAGNI, split by seam not line count, deep modules with small honest interfaces and no pass-through wrappers, domain test folders mirroring `src/`, non-e2e helpers under `test/helpers/`, e2e-local helpers under `test/e2e/`, frozen `test/fixtures/**` paths, the `test/e2e/` role with subfolders allowed, the ratchet precedence and soft/hard thresholds, the upper-bound root allowlist and strict over-limit ceiling model, and that thresholds are review/budget signals enforced by the ratchet, not a reason to add pass-through files
 - **AND** the rule is pinned by a documentation/tooling test so removing a clause fails `npm run check`
 
 #### Scenario: Layout rule matches the tracked tree
 
 - **WHEN** tracked test files and tooling configs are inspected
-- **THEN** no unit `*.test.ts` or helper `.ts` remains at the `test/` root, unit tests live in domain folders, helpers under `test/helpers/` (workflow helpers split by concern), fixtures stay under `test/fixtures/**`, e2e specs stay under `test/e2e/`, `playwright.config.ts` still sets `testDir: './test/e2e'` and `testMatch: '**/*.spec.ts'`, and `knip.json` still covers `test/**/*.test.ts` and `test/e2e/**/*.spec.ts` recursively
+- **THEN** no unit `*.test.ts` or helper `.ts` remains at the `test/` root, unit tests live in domain folders, non-e2e helpers under `test/helpers/` (workflow helpers split by concern), e2e-local helpers under `test/e2e/` with `test/e2e/helpers.ts` <=600 lines, fixtures stay under `test/fixtures/**`, e2e specs stay under `test/e2e/`, `playwright.config.ts` still sets `testDir: './test/e2e'` and `testMatch: '**/*.spec.ts'`, and `knip.json` still covers `test/**/*.test.ts` and `test/e2e/**/*.spec.ts` recursively
 
 ### Requirement: Require maintainer approval for new dependencies
 
-Every new runtime or dev dependency package name SHALL require explicit maintainer approval recorded in the OpenSpec change with a written alternatives analysis (including not adding it: platform feature, existing dependency or built-in). Updating an existing dependency to a compatible newer version stays under the current-stable/Dependabot policy and is not a new dependency. Dependency name-set guards SHALL fail the check gate when a new package name appears without that approval.
+Every new runtime or dev dependency package name SHALL require explicit maintainer approval recorded in the OpenSpec change with a written alternatives analysis (including not adding it: platform feature, existing dependency or built-in). Compatible updates to existing dependencies stay under the current-stable/Dependabot policy and are not new dependencies. Dependency name-set guards SHALL be pure executable code invoked by tests so a synthetic new package name fails the check gate.
 
 #### Scenario: New dependency requires recorded approval
 
 - **WHEN** a change adds a new package name to `dependencies`, `devDependencies`, `peerDependencies` or `optionalDependencies`
 - **THEN** the OpenSpec change SHALL record explicit maintainer approval and a written alternatives analysis
-- **AND** `npm run check` dependency name-set guards fail until the approved change record and guard update land
+- **AND** `npm run check` dependency name-set guards fail until the approved change record and guard update land, and a synthetic new package name demonstrably fails the pure guard
 
 #### Scenario: Currency updates do not need new-dependency approval
 
@@ -449,16 +536,16 @@ Test reorganizations, splits and byte-pin consolidation SHALL preserve the colle
 #### Scenario: Moved and split tests keep their titles and assertions
 
 - **WHEN** unit tests, helper modules or e2e specs are moved or split
-- **THEN** the collected unit and Playwright test title multiset retains every moved title exactly once, the 870 collected Playwright runs from 38 files stay 870, and static expect/assertion inventory is compared before and after with every assertion still covered
-- **AND** split security workflow files keep every `it` title, fixture and policy assertion from `test/workflow-config.test.ts`
+- **THEN** the collected unit title multiset retains every moved title exactly once (Vitest JSON reporter; relative to the recorded baseline the only additions are the seven enumerated new test files: `test/tooling/size-ratchet.test.ts`, `test/tooling/governance-rules.test.ts`, `test/report/report-facts.test.ts`, `test/input/playwright-split.test.ts`, `test/cli/cli-options-execute.test.ts`, `test/render/render-cleanups.test.ts`, `test/tooling/module-layout.test.ts`), the 870 collected Playwright runs stay 870 across the 38 -> 43 spec files (up from 38) with an identical sorted `[projectName, describeChain..., testTitle]` multiset (file/line stripped) and per-project totals, and static expect/assertion inventory is compared before and after with every assertion still covered (B-084's exact +2/−3 static `expect(` delta is recorded)
+- **AND** split security workflow files keep every `it` title, fixture and policy assertion from the pre-split workflow-config suite (six `test/tooling/workflow-config*.test.ts` files; the three scanner files reopen `describe('workflow contract scanner')`)
 
 #### Scenario: Canonical render byte table keeps every pin
 
 - **WHEN** render byte suites are consolidated
-- **THEN** one canonical full-document hash table in `test/render/render-characterization.test.ts` pins the nine fixture rows, summary minus example, Trends row and all ten absorbed chunk option variants, while `render-golden` readable snapshots and chunk/CLI equality checks remain
-- **AND** no hash value changes or is dropped, and repeated `CLIENT_SCRIPT`/`REPORT_CSS` hash literals use one shared test constant module
+- **THEN** one canonical full-document hash table in `test/render/render-characterization.test.ts` pins the nine fixture rows, summary minus example, Trends row and all ten absorbed chunk option variants (rendered with the `'Chunk parity'` title and option construction matching the former `CHUNK_OPTION_MATRIX`, renamed `CHUNK_OPTION_CASES`), while `render-golden` readable snapshots and chunk/CLI equality checks remain
+- **AND** no hash value changes or is dropped, and repeated `CLIENT_SCRIPT`/`REPORT_CSS` hash literals use one shared test constant module (`test/helpers/asset-pins.ts`)
 
 #### Scenario: Ratchets and splits are evidenced
 
 - **WHEN** implementation handover runs
-- **THEN** before/after unit and Playwright collected totals (870 browser tests), e2e runtime on the baseline machine (at most 20% increase or investigated), bundle sizes against the 2% stop rule, public declaration hashes, report hash and summary/CI/email/history hashes are recorded in tasks and the gate record
+- **THEN** before/after unit and Playwright collected totals and title multisets (870 browser tests in 43 files, per-project totals and pass/skip/fail baseline), e2e runtime on the baseline machine (at most 20% increase or investigated), bundle sizes against the 2% stop rule, public declaration hashes, report hash and summary/CI/email/history hashes, the measured parity inventory and the 4-value byte-identity guard are recorded in tasks and the gate record
