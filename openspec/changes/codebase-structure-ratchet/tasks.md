@@ -103,7 +103,7 @@ lines.
 
 ## 2. Slice 1 — deterministic ratchet and governance rules first
 
-- [ ] 2.1 TDD-Red: add `test/tooling/size-ratchet.test.ts` covering the
+- [x] 2.1 TDD-Red: add `test/tooling/size-ratchet.test.ts` covering the
   physical-line formula (LF, CRLF, missing trailing newline, empty file),
   first-match threshold precedence and every class at soft-1/soft/soft+1 and
   hard-1/hard/hard+1 (`src` 600/900, unit `*.test.ts` 800/1200 including a
@@ -132,7 +132,7 @@ lines.
   passes and a synthetic new package name must fail. Verify the Red run fails
   for missing `scripts/size-ratchet.mjs`, `scripts/dependency-guard.mjs`,
   allowlist data and docs rules (record failures).
-- [ ] 2.2 Implementer: add pure `scripts/size-ratchet.mjs` (`LINE_LIMITS`,
+- [x] 2.2 Implementer: add pure `scripts/size-ratchet.mjs` (`LINE_LIMITS`,
   `countLines`, `evaluateSizeRatchet`), add pure
   `scripts/dependency-guard.mjs` (`dependencyNameSets`,
   `evaluateDependencyNames`), add `scripts/size-ratchet-allowlist.json` with
@@ -146,7 +146,7 @@ lines.
   `test/release-housekeeping.test.ts` and `test/tooling-config.test.ts`
   hygiene expectations stay green (governance doc assertions may stay Red
   until 2.3).
-- [ ] 2.3 Update `AGENTS.md` (code-health, split-by-seam/deep-module,
+- [x] 2.3 Update `AGENTS.md` (code-health, split-by-seam/deep-module,
   test-layout with non-e2e helpers in `test/helpers/` and e2e-local helpers
   in `test/e2e/`, ratchet precedence/thresholds/allowlist contract and
   dependency-approval rules) and `CONTRIBUTING.md` (new-dependency approval +
@@ -155,7 +155,7 @@ lines.
   test/tooling/governance-rules.test.ts` and the doc tests pass; verify `npm
   run hygiene` reports no absolute home path in the new docs (keep doc tests
   green).
-- [ ] 2.4 Run `npm run hygiene`, `npm run typecheck`, `npm run lint`, `npm
+- [x] 2.4 Run `npm run hygiene`, `npm run typecheck`, `npm run lint`, `npm
   run lint:dead`, `npm run format:check`, `npm run assets`, and the full `npm
   run check` (must be green at Slice 1: no `dist`/parity change yet); stage
   explicit paths (including `pir-dxr-evidence.md` if the approval record is

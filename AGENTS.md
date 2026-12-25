@@ -44,6 +44,40 @@ Spec first, tests first, small vertical slices.
   and scope questions are explicit user decisions; the coordinator decides only
   small, reversible things.
 
+## Code health and test layout
+
+- KISS, DRY, SOLID and YAGNI. Split by seam, not by line count.
+- Deep modules with small honest interfaces and no thin pass-through wrapper
+  files. Thresholds are review/budget signals enforced by the ratchet, never
+  an excuse to add pass-through files.
+- Test layout: domain test folders mirror `src/`; non-e2e helpers live in
+  `test/helpers/`; e2e-local helpers live under `test/e2e/`, including
+  `test/e2e/helpers.ts` and `*-helpers.ts`; `test/fixtures/` stays frozen;
+  `test/e2e/` is the Playwright `testDir` with flat files or subfolders
+  allowed.
+- Ratchet thresholds (soft/hard), first-match precedence: unit 800/1200;
+  e2e 600/1000; helper 400/600; source 600/900.
+- Soft limits are advisory and never fail hygiene alone. Hard limits fail
+  hygiene; a file exactly at its hard limit passes.
+- Root allowlist (`rootEntries.src`, `rootEntries.test`) holds bare root
+  filenames as sorted, duplicate-free, upper-bound sets. Every tracked file
+  directly under `src/` or `test/` must be listed; duplicates or unsorted
+  entries fail hygiene. A stale root entry is advisory and non-fatal; prune it
+  when convenient.
+- `overLimit` is a strict ceiling pin: each entry names a tracked in-scope
+  file above its hard limit with an integer `maxLines` greater than the hard
+  limit and at or above the current line count. Over-limit growth above
+  `maxLines` fails; entries may only be removed or lowered, never added or
+  raised.
+- Exempt from size findings: `test/fixtures/**`, generated
+  `src/render/client-bundle.ts`, `src/i18n/catalogs.ts`, `src/render/styles.ts`,
+  locale JSON under `src/i18n/locales/` (`*.json`) and `package-lock.json`.
+- Dependency approval: every new runtime or dev dependency package name
+  requires explicit maintainer approval recorded in the OpenSpec change plus
+  a written alternatives analysis. Existing dependencies keep tracking
+  current stable through the currency policy and Dependabot; compatible updates
+  that keep the package name set unchanged are not new dependencies.
+
 ## Roles
 
 - **Coordinator (root):** plans, decides small things, spawns workers,

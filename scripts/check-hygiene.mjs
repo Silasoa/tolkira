@@ -3,7 +3,9 @@
 // values that may be sensitive (local paths, trailers) are reported by category,
 // never echoed.
 import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { FORBIDDEN_TOOL_DIRS } from './release-housekeeping.mjs';
+import { evaluateSizeRatchet } from './size-ratchet.mjs';
 
 const git = (...args) =>
   execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -49,6 +51,19 @@ for (const file of files) {
     if (hit) report(file, 0, rule);
   }
 }
+
+const allowlist = JSON.parse(
+  readFileSync(
+    new URL('./size-ratchet-allowlist.json', import.meta.url),
+    'utf8',
+  ),
+);
+const ratchet = evaluateSizeRatchet({
+  files,
+  readFile: (path) => readFileSync(path, 'utf8'),
+  allowlist,
+});
+findings.push(...ratchet.findings);
 
 // Absolute home paths leak machine and user names. Fixtures may legitimately
 // contain producer paths, so they are excluded. Placeholders such as
@@ -114,6 +129,7 @@ for (const record of records) {
 console.log(
   `hygiene: checked ${files.length} tracked files and ${commits} commits`,
 );
+console.log(ratchet.summary);
 if (findings.length > 0) {
   console.error(`hygiene: ${findings.length} finding(s)`);
   for (const finding of findings) console.error(`  ${finding}`);

@@ -299,4 +299,39 @@ gate list in `tasks.md` and Slice 5 restores full green `npm run check`.
 
 ## Slice evidence (appended by later workers)
 
-_No later-slice evidence recorded yet._
+### Slice 1 — deterministic size ratchet and governance rules (tasks 2.1–2.4)
+
+TDD-Red (task 2.1) evidence:
+
+- `npx vitest run test/tooling/size-ratchet.test.ts test/tooling/governance-rules.test.ts --reporter=dot`:
+  96 tests, 94 failed, 2 pre-existing baseline passes
+  (`test/tooling/size-ratchet.test.ts` 67 failed; `test/tooling/governance-rules.test.ts`
+  27 failed / 2 passed). Expected failures only: 64 size-ratchet module tests
+  (`Cannot find module .../scripts/size-ratchet.mjs`), 2 real-allowlist
+  snapshot tests (ENOENT `scripts/size-ratchet-allowlist.json`), 1 real-tree
+  hygiene integration test (exit 0 but missing `ratchet:` output), 15 AGENTS
+  doc tests, 3 CONTRIBUTING doc tests, and 9 dependency-guard tests
+  (`Cannot find module .../scripts/dependency-guard.mjs`).
+
+Slice 1 green verification (pre-commit, foreground/sequential):
+
+| Command | Result |
+| --- | --- |
+| `npx vitest run test/tooling/size-ratchet.test.ts test/tooling/governance-rules.test.ts test/tooling-config.test.ts test/release-housekeeping.test.ts` | 4 files passed, 173 tests passed |
+| `npm run typecheck` | pass (`tsc --noEmit` and `tsc --noEmit -p tsconfig.client.json`) |
+| `npm run lint` | pass (`oxlint --type-aware --max-warnings=0 .`, 0 warnings) |
+| `npm run lint:dead` | pass (knip exit 0; same 2 pre-existing configuration hints) |
+| `npm run format:check` | pass (372 files) |
+| `npm run assets` | pass (`catalogs.ts 231 keys, 2 locales`; `styles.ts 46074 + 1350 bytes`; `client-bundle.ts 17492 bytes (budget 17500)`) |
+| `npm run hygiene` | pass (`hygiene: checked 1216 tracked files and 999 commits`; `ratchet: ok (326 files checked, 22 allowlisted, 52 over soft)`; `hygiene: ok`) |
+| `npm run check` | exit 0: `i18n:check` 24 passed; assets; typecheck; lint; knip; format; build (dist bytes unchanged from baseline); `test:coverage` 199 files passed, 4297 passed / 64 skipped (4361); coverage 96.5% statements / 92% branches / 97.34% functions / 97.54% lines |
+
+Allowlist (`scripts/size-ratchet-allowlist.json`) was generated mechanically
+from `git ls-files src test` with the exact `countLines` formula: 25 sorted
+unique `rootEntries.src` basenames, 214 sorted unique `rootEntries.test`
+basenames, and 22 sorted unique `overLimit` entries whose `maxLines` equal the
+measured physical counts and match `INITIAL_OVER_LIMIT_CEILINGS`.
+
+Post-gate tree: only the expected Slice 1 source/doc/test/evidence files
+changed; `dist/` and `coverage/` remain gitignored; no untracked build noise.
+No Red test assertion was edited, skipped or weakened.

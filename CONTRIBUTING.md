@@ -158,6 +158,11 @@ actionlint 1.7.12 and zizmor 1.33.1 lint the workflow with the rest.
   hold a dependency back. A version hold needs a measured reproduction and a
   concrete lift trigger recorded in `docs/BACKLOG.md`, and it is removed once
   the trigger resolves.
+- Every new runtime or dev dependency package name requires
+  explicit maintainer approval recorded in the OpenSpec change plus a written
+  alternatives analysis. Existing dependencies keep tracking current stable
+  through the currency policy and Dependabot; compatible updates that keep the
+  package name set unchanged are not new dependencies.
 
 ## Commit messages
 
