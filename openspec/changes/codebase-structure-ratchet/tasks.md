@@ -318,7 +318,7 @@ lines.
 
 ## 4. Slice 3 — helper moves, workflow split, unit test domain moves
 
-- [ ] 4.1 TDD-Red layout and split contracts: extend
+- [x] 4.1 TDD-Red layout and split contracts: extend
   `test/tooling/governance-rules.test.ts` with tracked-tree assertions (no
   unit `*.test.ts` or helper `.ts` at `test/` root, domain folders present,
   non-e2e helpers in `test/helpers/`, e2e-local helpers under `test/e2e/`,

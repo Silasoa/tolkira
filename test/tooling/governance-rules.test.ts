@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -23,6 +24,40 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 function readRepoFile(relative: string): string {
   return readFileSync(new URL(`../../${relative}`, import.meta.url), 'utf8');
+}
+
+function repoUrl(relative: string): URL {
+  return new URL(`../../${relative}`, import.meta.url);
+}
+
+function trackedTestFiles(): string[] {
+  return execFileSync('git', ['ls-files', 'test'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  })
+    .split(/\r?\n/)
+    .filter((line) => line.length > 0);
+}
+
+function countLines(text: string): number {
+  if (text.length === 0) return 0;
+  return text.split(/\r?\n/).length - (text.endsWith('\n') ? 1 : 0);
+}
+
+function namedImports(source: string, specifier: string): string[] {
+  const names: string[] = [];
+  const pattern = /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"]([^'"]+)['"]/g;
+  for (const match of source.matchAll(pattern)) {
+    if (match[2] !== specifier) continue;
+    for (const entry of (match[1] ?? '').split(',')) {
+      const name = entry
+        .trim()
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+/)[0];
+      if (name !== undefined && name.length > 0) names.push(name);
+    }
+  }
+  return names;
 }
 
 let guardModulePromise: Promise<DependencyGuardModule> | undefined;
@@ -351,5 +386,214 @@ describe('dependency name-set guard', () => {
     );
     expect(findings.length).toBeGreaterThan(0);
     expect(findings.join('\n')).toContain('vitest');
+  });
+});
+
+const DOMAIN_TEST_FOLDERS = [
+  'attachment',
+  'baseline',
+  'ci',
+  'cli',
+  'compat',
+  'docs',
+  'email',
+  'history',
+  'i18n',
+  'input',
+  'pdf',
+  'render',
+  'report',
+  'summary',
+  'tooling',
+];
+
+const MOVED_HELPERS = [
+  'ansi-payload.ts',
+  'attachments.ts',
+  'baseline-helpers.ts',
+  'baseline-s4-helpers.ts',
+  'chunk-fixtures.ts',
+  'ci-s3-fixtures.ts',
+  'details-fixtures.ts',
+  'display-uri-perf-child-s9.ts',
+  'featureless-messages-helpers.ts',
+  'fixtures.ts',
+  'fs-probes.ts',
+  'fs-snapshot.ts',
+  'logo-child.ts',
+  'render-helpers.ts',
+  'render-incident-fixtures.ts',
+  'retry-reports.ts',
+];
+
+const WORKFLOW_HELPERS = [
+  'source.ts',
+  'yaml.ts',
+  'scan.ts',
+  'queries.ts',
+  'policy.ts',
+  'samples.ts',
+];
+
+const WORKFLOW_TEST_SPLITS: Array<[string, number]> = [
+  ['workflow-config.test.ts', 26],
+  ['workflow-config-scanner.test.ts', 13],
+  ['workflow-config-scanner-shapes.test.ts', 14],
+  ['workflow-config-scanner-secrets.test.ts', 19],
+  ['workflow-config-codeql.test.ts', 17],
+  ['workflow-config-attestation.test.ts', 8],
+];
+
+describe('test layout and workflow split contracts', () => {
+  it('removes every unit test and helper from the test root', () => {
+    const tracked = trackedTestFiles();
+    const rootTests = tracked.filter(
+      (file) => file.split('/').length === 2 && file.endsWith('.test.ts'),
+    );
+    const rootTs = tracked.filter(
+      (file) => file.split('/').length === 2 && file.endsWith('.ts'),
+    );
+    expect(rootTests).toEqual([]);
+    expect(rootTs).toEqual([]);
+  });
+
+  it('has every domain test folder and the shared folders', () => {
+    for (const folder of [
+      ...DOMAIN_TEST_FOLDERS,
+      'helpers',
+      'e2e',
+      'fixtures',
+    ]) {
+      expect(
+        statSync(repoUrl(`test/${folder}/`)).isDirectory(),
+        `test/${folder}`,
+      ).toBe(true);
+    }
+  });
+
+  it('moves non-e2e helpers to test/helpers and keeps e2e helpers under test/e2e', () => {
+    for (const name of MOVED_HELPERS) {
+      expect(
+        existsSync(repoUrl(`test/helpers/${name}`)),
+        `test/helpers/${name}`,
+      ).toBe(true);
+    }
+    expect(existsSync(repoUrl('test/e2e/helpers.ts'))).toBe(true);
+    expect(existsSync(repoUrl('test/helpers/helpers.ts'))).toBe(false);
+    const tracked = trackedTestFiles();
+    expect(
+      tracked.filter(
+        (file) => file.endsWith('.spec.ts') && !file.startsWith('test/e2e/'),
+      ),
+    ).toEqual([]);
+    for (const file of tracked.filter(
+      (entry) => entry.startsWith('test/e2e/') && entry.endsWith('.ts'),
+    )) {
+      expect(
+        file === 'test/e2e/helpers.ts' ||
+          file.endsWith('.spec.ts') ||
+          file.endsWith('-helpers.ts'),
+        file,
+      ).toBe(true);
+    }
+  });
+
+  it('keeps the fixtures tree frozen under test/fixtures', () => {
+    expect(statSync(repoUrl('test/fixtures/')).isDirectory()).toBe(true);
+    const fixtures = trackedTestFiles().filter((file) =>
+      file.startsWith('test/fixtures/'),
+    );
+    expect(fixtures).toHaveLength(172);
+  });
+
+  it('keeps the recursive Vitest, Playwright and knip config globs', () => {
+    expect(readRepoFile('vitest.config.ts')).toMatch(
+      /include\s*:\s*\[\s*['"]test\/\*\*\/\*\.test\.ts['"]/,
+    );
+    const playwrightConfig = readRepoFile('playwright.config.ts');
+    expect(playwrightConfig).toMatch(/testDir\s*:\s*['"]\.\/test\/e2e['"]/);
+    expect(playwrightConfig).toMatch(
+      /testMatch\s*:\s*['"]\*\*\/\*\.spec\.ts['"]/,
+    );
+    const knip = JSON.parse(readRepoFile('knip.json')) as {
+      entry?: string[];
+      project?: string[];
+    };
+    expect(knip.entry).toContain('test/**/*.test.ts');
+    expect(knip.entry).toContain('test/e2e/**/*.spec.ts');
+    expect(knip.project).toContain('test/**/*.ts');
+  });
+
+  it('splits the workflow helper into six bounded modules', () => {
+    for (const name of WORKFLOW_HELPERS) {
+      expect(
+        existsSync(repoUrl(`test/helpers/workflow/${name}`)),
+        `test/helpers/workflow/${name}`,
+      ).toBe(true);
+    }
+    expect(existsSync(repoUrl('test/workflow-config-helpers.ts'))).toBe(false);
+    expect(existsSync(repoUrl('test/helpers/workflow-config-helpers.ts'))).toBe(
+      false,
+    );
+    for (const name of WORKFLOW_HELPERS) {
+      expect(
+        countLines(readRepoFile(`test/helpers/workflow/${name}`)),
+        `${name} <= 600 lines`,
+      ).toBeLessThanOrEqual(600);
+    }
+  });
+
+  it('writes the six workflow test files under test/tooling with bounded sizes', () => {
+    for (const [file, itCount] of WORKFLOW_TEST_SPLITS) {
+      expect(
+        existsSync(repoUrl(`test/tooling/${file}`)),
+        `test/tooling/${file}`,
+      ).toBe(true);
+      const source = readRepoFile(`test/tooling/${file}`);
+      expect(countLines(source), `${file} <= 1200 lines`).toBeLessThanOrEqual(
+        1200,
+      );
+      expect((source.match(/\bit\(/g) ?? []).length, `${file} it count`).toBe(
+        itCount,
+      );
+    }
+    expect(existsSync(repoUrl('test/workflow-config.test.ts'))).toBe(false);
+    expect(
+      WORKFLOW_TEST_SPLITS.reduce((sum, [, count]) => sum + count, 0),
+    ).toBe(97);
+  });
+
+  it('reopens the scanner describe, shares samples and imports workflow modules', () => {
+    const scanners: Array<[string, number]> = [
+      ['workflow-config-scanner.test.ts', 13],
+      ['workflow-config-scanner-shapes.test.ts', 14],
+      ['workflow-config-scanner-secrets.test.ts', 19],
+    ];
+    for (const [file, itCount] of scanners) {
+      const source = readRepoFile(`test/tooling/${file}`);
+      expect(source, `${file} describe`).toMatch(
+        /describe\(\s*['"]workflow contract scanner['"]/,
+      );
+      expect((source.match(/\bit\(/g) ?? []).length, `${file} it count`).toBe(
+        itCount,
+      );
+      const samples = namedImports(source, '../helpers/workflow/samples.js');
+      expect(samples, `${file} fixtureFile`).toContain('fixtureFile');
+      expect(samples, `${file} compliantWorkflow`).toContain(
+        'compliantWorkflow',
+      );
+    }
+    for (const [file] of WORKFLOW_TEST_SPLITS) {
+      const source = readRepoFile(`test/tooling/${file}`);
+      expect(source, `${file} workflow module import`).toMatch(
+        /from\s+['"]\.\.\/helpers\/workflow\/(?:source|yaml|scan|queries|policy|samples)\.js['"]/,
+      );
+      expect(source, `${file} old helper import`).not.toContain(
+        "'../workflow-config-helpers.js'",
+      );
+      expect(source, `${file} old moved helper import`).not.toContain(
+        "'../helpers/workflow-config-helpers.js'",
+      );
+    }
   });
 });
