@@ -128,6 +128,24 @@ const INITIAL_OVER_LIMIT_CEILINGS: readonly OverLimitEntry[] = [
   { path: 'test/workflow-config.test.ts', maxLines: 3601 },
 ];
 
+const OVER_LIMIT_ORIGIN_BY_DEST: Readonly<Record<string, string>> = {
+  'test/tooling/bench-compare.test.ts': 'test/bench-compare.test.ts',
+  'test/ci/ci.test.ts': 'test/ci.test.ts',
+  'test/cli/cli-execute.test.ts': 'test/cli-execute.test.ts',
+  'test/report/display-uri-hardening-s9.test.ts':
+    'test/display-uri-hardening-s9.test.ts',
+  'test/input/featureless-messages-s8.test.ts':
+    'test/featureless-messages-s8.test.ts',
+  'test/report/model.test.ts': 'test/model.test.ts',
+  'test/input/parser-properties-s22.test.ts':
+    'test/parser-properties-s22.test.ts',
+  'test/input/playwright.test.ts': 'test/playwright.test.ts',
+  'test/tooling/scorecard-workflow.test.ts': 'test/scorecard-workflow.test.ts',
+  'test/summary/summary-details.test.ts': 'test/summary-details.test.ts',
+  'test/tooling/tooling-config.test.ts': 'test/tooling-config.test.ts',
+  'test/tooling/visual-gallery-s27.test.ts': 'test/visual-gallery-s27.test.ts',
+};
+
 const INITIAL_SRC_ROOT_FILES = new Set(
   `artifacts.ts attachment.ts attempt-diagnostics.ts baseline.ts capabilities.ts
   ci.ts cli.ts display-path.ts email.ts history.ts index.ts loaded-run.ts options.ts
@@ -664,9 +682,10 @@ describe('real allowlist snapshot invariants', () => {
     );
     expect(INITIAL_OVER_LIMIT_CEILINGS).toHaveLength(22);
     for (const entry of allowlist.overLimit) {
-      expect(ceilings.has(entry.path), entry.path).toBe(true);
+      const initialPath = OVER_LIMIT_ORIGIN_BY_DEST[entry.path] ?? entry.path;
+      expect(ceilings.has(initialPath), entry.path).toBe(true);
       expect(entry.maxLines, entry.path).toBeLessThanOrEqual(
-        ceilings.get(entry.path) ?? 0,
+        ceilings.get(initialPath) ?? 0,
       );
     }
   });

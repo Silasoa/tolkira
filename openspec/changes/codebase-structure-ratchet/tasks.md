@@ -374,7 +374,7 @@ lines.
      `it(`/`expect(` counts before/after, no weakening/skipping); helper
      files stay <=600 hard (target <=400 soft where possible). Commit locally
      with explicit staging before 4.3.
-- [ ] 4.3 Implementer unit domain moves with the deterministic TypeScript-AST
+- [x] 4.3 Implementer unit domain moves with the deterministic TypeScript-AST
   codemod:
   1. Move the remaining 196 root unit tests into the mapped folders from
      design using `git mv` (the 6 workflow split files already live under

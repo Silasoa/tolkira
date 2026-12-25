@@ -100,7 +100,7 @@
     "package:check": "npm run build && node scripts/package-check.mjs",
     "assets": "node scripts/build-i18n.mjs && node scripts/build-styles.mjs && node scripts/build-search.mjs",
     "styles": "node scripts/build-styles.mjs",
-    "i18n:check": "vitest run test/i18n-catalog.test.ts",
+    "i18n:check": "vitest run test/i18n/i18n-catalog.test.ts",
     "parity:update": "node scripts/update-build-parity.mjs",
     "prestress": "npm run build",
     "stress": "node scripts/stress.mjs",

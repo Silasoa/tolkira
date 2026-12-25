@@ -720,3 +720,81 @@ internal module moves), following Red commits `8e45670`, `973d966`, `6c3bf25`,
   `npm run lint:dead` (knip exit 0, same 2 pre-existing hints),
   `npm run format:check` (395 files) all exit 0. No new disable comments, no
   model names, no push; e2e suite not run in 4.2.
+
+#### Task 4.3 — unit domain moves with deterministic AST codemod
+
+- `git mv` moved all **196** tracked root `*.test.ts` files into their mapped
+  `test/<domain>/` folders from `test-domain-map.json` (`test/` now has zero
+  tracked direct `.ts` files; `test/workflow-config.test.ts` is absent and the
+  split files stay under `test/tooling/`). No destination collisions.
+- Pre-move reference snapshot (`pre43-targets.json`, temporary script) and
+  post-move verification (`verify-post-43.mjs`): **0 mismatches** across 196
+  files. Module specifiers: `findModuleSpecifiers` count preserved **196/196**
+  vs `pre43-module-specifiers.json` (1,620 entries); robust AST extraction
+  including the extra `vi.importActual<typeof import(...)>('...')` arg in
+  `test/cli/cli-output-scan.test.ts` found **32/32 relative vi-mock
+  specifiers across 15 root tests** (the helper's first-SyntaxList lookup
+  missed that one type-arg call; codemod used the last argument SyntaxList).
+  Total robust specifiers after move = **1,621** (1,620 reference + that one
+  extra vi-mock arg), all resolved targets identical after mapping. Path
+  bases: **214** static `new URL(..., import.meta.url)` literals, **27**
+  template heads, **1** `path.resolve(import.meta.dirname, ...)` base
+  (`test/tooling/s28-dependency-pins.test.ts` line 15 now
+  `'..', '..'`), **2** indirect `path:` fixture literals in
+  `test/input/messages-producers.test.ts` (`./fixtures/...` ->
+  `../fixtures/...`), **0** relative read-helper literal args; every
+  replacement asserted identical absolute resolution before/after. Codemod:
+  **1,110 edits across 196 files** (866 module specifiers, 214 static URLs,
+  27 templates, 1 dirname base insertion, 2 path-property literals), using
+  the verified `ts7-ast-lib.mjs` + temporary `codemod-43-lib.mjs` / `codemod-43.mjs`
+  (gitignored); no raw-text regex replacement. Untouched script-like strings
+  verified: `test/compat/compat-cjs.test.ts` `'./summary.js'` /
+  `'./input/load.js'` and `test/tooling/tooling-config.test.ts` `'./measured.ts'`
+  remain present.
+- `test/tooling/tooling-config.test.ts` (moved to `test/tooling/`): `new
+  URL('..', import.meta.url)` auto-rebased to `new URL('../..',
+  import.meta.url)`; suppression map root paths (9 entries / 10 root-path
+  tokens incl. duplicate `output-chunks`) remapped to their domain paths;
+  `i18n:check` pin changed to `vitest run test/i18n/i18n-catalog.test.ts`
+  (also updated `package.json`); smoke probe path changed to
+  `test/render/smoke.test.ts` and local `matched` renamed to `hit` on lines
+  1367-1370; missing probe and historical `test/baseline-helpers.ts` assertion
+  unchanged. File stays at **1,451** physical lines after `oxfmt`;
+  `tooling-config.test.ts` passes.
+- `scripts/size-ratchet-allowlist.json`: `rootEntries.test` = **`[]`**;
+  `rootEntries.src` stays 20; `overLimit` = **18** entries (2 `src` + 12
+  remapped unit tests with same initial ceilings + 4 unchanged e2e specs),
+  sorted; every file is `<= maxLines` after `oxfmt`. `size-ratchet.test.ts`
+  added `OVER_LIMIT_ORIGIN_BY_DEST` (12 destinations -> initial paths) and the
+  integer snapshot test resolves `ceilings` via that map; title and
+  `INITIAL_OVER_LIMIT_CEILINGS` length 22 untouched. `test/input/playwright.test.ts`
+  was compacted by four top-level blank lines (2,195 -> **2,191** pin) after
+  the longer `../../src/index.js` import wrapped; titles/assertions unchanged.
+- Post-codemod grep checks (196 moved files): single-level `new URL('../src/`,
+  `from '../src/`, `import('../src/`, `typeof import('../`, single-level
+  `vi.*('../`, `path: './fixtures/`, `from './helpers/` all **0 matches**;
+  `import.meta.dirname` only at `test/tooling/s28-dependency-pins.test.ts`
+  with `'..', '..'`; `test/fixtures/**` zero diff (status and `git diff HEAD`
+  empty); `src/`, `docs/`, `parity.json`, `test/e2e/` untouched.
+- Gate results: `npx tsc --noEmit`, `npm run lint`, `npm run format:check`
+  (395 files), `npm run lint:dead` (knip exit 0, 2 pre-existing hints),
+  `npm run assets` (src unchanged), `npm run i18n:check` (24 passed),
+  `npm run build`, `npm run hygiene` (`ratchet: ok (349 files checked, 18
+  allowlisted, 51 over soft)`) all exit 0. Target suites
+  `test/tooling/governance-rules.test.ts` (**37/37 passed**),
+  `test/tooling/size-ratchet.test.ts`, `test/tooling/tooling-config.test.ts`:
+  **3 files / 148 tests passed**.
+- Full `npx vitest run --reporter=json` after build: **209 files / 4,433
+  collected tests**; **4,365 passed / 4 failed / 64 skipped**. Sorted full
+  title multiset is **100% identical** to `vitest-titles-pre-slice3.json`
+  (4,433/4,433). Versus task 1.3 baseline (`vitest-titles.json`, 4,265
+  entries): **0 baseline titles missing/renamed**, **+168 added entries**,
+  100% claimed by the 7 enumerated new files — size-ratchet 67,
+  governance-rules 37, report-facts 22, playwright-split 8,
+  cli-options-execute 15, render-cleanups 13, module-layout 6 (= 168). Only 2
+  failing suites, both stale parity pins: `test/tooling/build-parity.test.ts`
+  (3 assertions: CLI bundle 495890 vs 493700, 81 vs 89 dist entries, missing
+  `dist/artifacts.d.ts`) and `test/compat/compat-cjs.test.ts` (1 assertion:
+  97 vs 105 tarball entries). `test/tooling/package-manifest.test.ts` and
+  `test/report/display-uri-hardening-s9.test.ts` pass; zero other failures.
+  No new disable comments, no docs/parity edits, no push.
