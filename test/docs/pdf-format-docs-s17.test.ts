@@ -150,7 +150,7 @@ describe('S17 PDF paper format help and documentation', () => {
     expect(stderr).toBe('');
     expect(Buffer.byteLength(stdout, 'utf8')).toBe(1463);
     expect(sha256(stdout)).toBe(
-      '29d1e6dbecdb01d1a22e95cb6ffc5457669cea30f8c7f78d21560cf999239a05',
+      '7ae63b079e930379dd55f8b815b80d755988a1a2674ad64e2dc35f5b7f3e8071',
     );
     expect(stdout).not.toMatch(/pdf-format|pdfFormat/i);
   });

@@ -184,7 +184,11 @@ CodeQL alert state at the 2026-12-22 S23 snapshot (GitHub API then: 2 open CodeQ
   bench serve read-only open mode `0o600`), verified by post-push run
   `51088208895` on `d5908ac`.
 - **Dismissed (#2/#4/#5, #24–#33/#35–#36).** #2/#4/#5 remain dismissed
-  test-only. On 2026-12-22, after the test-code fixes were verified post-push,
+  test-only. After their files moved into domain folders in #44, CodeQL opened
+  the same three unchanged test-only lines under new numbers #115/#116/#117 on
+  ef2555b (2026-12-25); those three were dismissed the same day via API as used
+  in tests with maintainer approval and GET read-back, pointing back to
+  #2/#4/#5. On 2026-12-22, after the test-code fixes were verified post-push,
   the 12 user-approved golden-fixture alerts #24–#33/#35–#36 were dismissed via
   API with `state=dismissed`, `dismissed_reason=used in tests` and comment
   `Static render-golden HTML fixture containing the report's embedded client
@@ -200,6 +204,10 @@ Fuzzing, Maintained, CodeReview, CIIBestPractices).
 **10 open code-scanning alerts total — 0 CodeQL and 10 Scorecard** (superseding
 the S20-C pre-dismissal snapshot of 24 open = 14 CodeQL + 10 Scorecard and the
 earlier S20-B snapshot of 25 open = 15 CodeQL + 10 Scorecard).
+
+After the #44 structure move and approved 2026-12-25 dismissal of renumbered
+test-only alerts #115–#117, a fresh state=open read-back again returned
+0 open CodeQL alerts (10 Scorecard alerts remain).
 
 - **CodeQL (0 open).** High-severity alert **#87**
   (`js/incomplete-multi-character-sanitization`) is **`state: fixed`**

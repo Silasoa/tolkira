@@ -397,16 +397,17 @@ criterion holds; otherwise the single-string renderer stays.
 
 Unless the user explicitly approves a report-byte change, the renderer/writer
 change SHALL produce HTML byte-identical to pre-change output for every existing
-input and option. All hashes in `test/render-characterization.test.ts`
-(including the summary minus-example and two-run Trends hashes) and both golden
+input and option. All hashes in `test/render/render-characterization.test.ts`
+(including the summary minus-example, two-run Trends and absorbed
+option-variant rows) and both golden
 HTML files SHALL stay unchanged; CSP script hashes and the
 report-size marker value SHALL match current output.
 
 #### Scenario: Characterization unchanged
 
 - **WHEN** the change is complete without an approved report-byte change
-- **THEN** all hashes in `test/render-characterization.test.ts` (including the
-  summary minus-example and two-run Trends hashes) and both golden HTML files
+- **THEN** all hashes in `test/render/render-characterization.test.ts` (including the
+  summary minus-example, two-run Trends and absorbed option-variant rows) and both golden HTML files
   are unchanged and `git diff` shows no re-pin
 - **AND** the default, static, German locale, baseline, history/Trends,
   attachment, empty-run and pairwise `static+locale`, `baseline+history`,

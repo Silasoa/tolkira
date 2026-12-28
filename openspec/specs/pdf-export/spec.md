@@ -66,7 +66,7 @@ The PDF SHALL use Playwright Chromium through an optional `playwright-core` peer
 #### Scenario: Missing engine
 
 - **WHEN** `--pdf` runs without `playwright-core` or a Chromium browser
-- **THEN** the CLI exits 1 with the install guidance containing `In your project: npm i -D playwright-core@^1.66.0` and `Then: npx playwright-core install chromium-headless-shell` (matching `.github/workflows/ci.yml` `grep -qF` and `test/cli-pdf.test.ts` / `test/package-pdf.test.ts`)
+- **THEN** the CLI exits 1 with the install guidance containing `In your project: npm i -D playwright-core@^1.66.0` and `Then: npx playwright-core install chromium-headless-shell` (matching `.github/workflows/ci.yml` `grep -qF` and `test/cli/cli-pdf.test.ts` / `test/tooling/package-pdf.test.ts`)
 - **AND** no partial PDF remains
 
 #### Scenario: Default install
@@ -86,7 +86,7 @@ The PDF SHALL use Playwright Chromium through an optional `playwright-core` peer
 
 - **WHEN** `package.json` and `package-lock.json` are checked
 - **THEN** `peerDependencies['playwright-core']` equals `'^1.65.0 || ^1.66.0'`, `peerDependenciesMeta['playwright-core']` is `{ optional: true }`, `devDependencies['playwright']` is `'^1.66.1'` and lockfile `node_modules/playwright-core` resolves to `1.66.1` with matching version in `node_modules/playwright` and `node_modules/@playwright/test` (`1.66.1`)
-- **AND** `test/package-pdf.test.ts` lockfile alignment checks (`engine === core === testRunner` and matching family `1.66`) pass without reintroducing a `1.65.x` lockfile regex, and project-local peers on either 1.65.x or 1.66.x satisfy the declared optional peer range
+- **AND** `test/tooling/package-pdf.test.ts` lockfile alignment checks (`engine === core === testRunner` and matching family `1.66`) pass without reintroducing a `1.65.x` lockfile regex, and project-local peers on either 1.65.x or 1.66.x satisfy the declared optional peer range
 
 ### Requirement: Keep the PDF render offline
 

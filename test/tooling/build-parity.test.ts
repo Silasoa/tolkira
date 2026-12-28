@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  '06d946ce2d56203ed5ba18b0182760d49ee99a9be941c6dec427879d71cca4bb';
+  '9c3d3c88f154783fcdfaf0546671d447f146e406dceac26367724186d55a5688';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
@@ -563,7 +563,7 @@ describe('published metadata invariants', () => {
     const pkg = JSON.parse(read('package.json')) as PackageJson;
 
     expect(pkg.name).toBe('tolkira');
-    expect(pkg.version).toBe('0.9.1');
+    expect(pkg.version).toBe('0.9.2');
     expect(pkg.type).toBe('module');
     expect(pkg.bin).toEqual({ tolkira: './dist/cli.js' });
     expect(pkg.types).toBe('./dist/index.d.ts');

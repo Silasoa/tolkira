@@ -4765,7 +4765,7 @@ interactive mode emits them.
   catalog keys `client.incidentToggleCollapse` and `client.incidentToggleExpand`
   with key parity and descriptions, embedded by `clientMessages()` because they
   are `client.*` keys, and no untranslated fallback appears
-- **AND** the `client.*` count pin in `test/render-print.test.ts` is updated
+- **AND** the `client.*` count pin in `test/render/render-print.test.ts` is updated
   from 19 to 21
 - **AND** the toggle is reachable and operable by keyboard with visible focus
   at 320 px and 200 % text zoom without horizontal overflow or a layout

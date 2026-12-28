@@ -1,8 +1,8 @@
 # Comparison raster provenance
 
-All `new-shell-*.png` images and `tolkira-report.png` were captured on
-2026-11-27 from the 0.7 Incident review development snapshot at HEAD after the
-row-link and status-token fixes.
+All 13 `new-shell-*.png` images and `tolkira-report.png` were regenerated on
+2026-12-25 from the 0.9.2 release candidate build on HEAD `ef2555b` plus the
+docs refresh. The `new-shell-*` file names are retained as stable links.
 
 - Host: Windows, Chromium via the repository's Playwright dev dependency.
 - Viewport: 1440 × 900, device scale factor 1, light colour scheme unless the
@@ -24,23 +24,35 @@ row-link and status-token fixes.
   inline PNG moved from the passing scenario's step to the failing scenario's
   failed step so the incident panel shows the screenshot as evidence. The base
   fixture itself attaches the image to the passing scenario. Reproduce the
-  derived input and report end to end:
+  derived input end to end:
 
   ```sh
   node -e 'const fs=require("node:fs");const lines=fs.readFileSync("test/fixtures/messages/screenshot.ndjson","utf8").trim().split(/\r?\n/).map((line)=>JSON.parse(line));const failed=lines.find((line)=>line.testStepFinished?.testStepResult?.status==="FAILED").testStepFinished;const attachment=lines.find((line)=>line.attachment).attachment;attachment.testCaseStartedId=failed.testCaseStartedId;attachment.testStepId=failed.testStepId;fs.writeFileSync("screenshot-failed.ndjson",lines.map((line)=>JSON.stringify(line)).join("\n")+"\n")'
-  node dist/cli.js screenshot-failed.ndjson --out report.html --title "Tolkira report"
+  node dist/cli.js screenshot-failed.ndjson --out report.html \
+    --title "Tolkira report"
   ```
+
 - `tolkira-report.png` is the byte-identical viewport capture of
-  `new-shell-screenshot.png`; it is a development snapshot, not a release hero.
-- `overview.png` is the 0.6-era composite from 2026-11-04. It predates the
-  incident panel and is not part of the 0.7 comparison.
+  `new-shell-screenshot.png` and is the README release hero image.
 
-Reproduce with the built CLI and a Playwright Chromium page:
+## Reproducing the rasters
 
-```sh
-npm run build
-node dist/cli.js test/fixtures/messages/screenshot.ndjson --out report.html --title "Tolkira report"
-```
+1. Run `npm run build`. Copy the four legacy fixtures into a clean temporary
+   folder and generate `screenshot-failed.ndjson` there with the derivation
+   command above.
+2. Generate each report with the built CLI from that folder, passing the fixture
+   files listed for the image and the matching `--title`:
+   `node <repo>/dist/cli.js <inputs> --out <report>.html --title "<title>"`.
+   For the group image pass `happy.json`, `unhappy.json` and `minimal.json`
+   together.
+3. Open each report file URL in Playwright Chromium with
+   `viewport: { width: 1440, height: 900 }`, `deviceScaleFactor: 1` and
+   `colorScheme: 'light'`; use `colorScheme: 'dark'` for `new-shell-dark.png`
+   and an offline browser context for `new-shell-story-offline.png`. Wait for
+   load and fonts, click `Details` for `new-shell-story-analysis.png`, click
+   `Expand all scenarios` for `*expanded`, then capture with `fullPage: true`
+   for `*expanded` and viewport-only otherwise.
+4. Copy `new-shell-screenshot.png` byte-for-byte to `tolkira-report.png`.
 
 The `old-*.png` images are the unchanged `cucumber-html-reporter@7.2.0`
 captures from the 0.6.0 comparison and were not regenerated.

@@ -426,7 +426,7 @@ describe('unchanged artifacts', () => {
       );
       // The manifest carries tool.version, so this hash is re-pinned at a release.
       expect(hash(manifest)).toBe(
-        '352835b09fcde223112fbd6316846ab7654fd6d9c641353e89bda00b52fc3033',
+        '32f08d69be6d2df24405939c389558bc1ada840d97eb31e97cb2fe291f88a076',
       );
       expect(hash(history)).toBe(
         '25b0d65a4d88d4b72086ddc602ecab4855919a2dd4a94f25dc4179950e6c3416',

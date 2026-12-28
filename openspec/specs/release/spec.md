@@ -294,7 +294,7 @@ record group dispositions without claiming unfixed alerts are resolved.
   Scorecard findings, not CodeQL/B-097 findings
 - **AND** inherited #1 (logo ReDoS) is fixed by S7 (verified fixed 2026-12-20);
   #3 (CSP script end-tag parser, `src/render/chunks.ts:32`) is open until S21;
-  #6 (`js/bad-tag-filter` at `test/baseline-s4-helpers.ts:52`) is open test-only
+  #6 (`js/bad-tag-filter` at `test/helpers/baseline-s4-helpers.ts`) is open test-only
   and scheduled for fix in S23 (not fixed by S21's `src` change); #2/#4/#5 are
   dismissed test-only
 - **AND** advanced-run #7–#36 (created 2026-12-22T00:23:08Z,
@@ -488,8 +488,8 @@ Workflow tests SHALL scan every YAML workflow for 40-hex action pins with versio
 #### Scenario: Open backlog and tracker identifiers are unique and closure notes are current
 
 - **WHEN** `docs/BACKLOG.md` open-table IDs and maintained release status notes are inspected after S28
-- **THEN** CR-only text has a unique unused ID (`B-098`) distinct from legacy-shape `B-018`, and B-001/B-002 state their `0.4.0` release while B-007 states its archive and B-079 states the current `plan.ts` line count (~610)
-- **AND** the 2026-12-23 post-0.9.0 governance-ratchet and one combined structure release decisions are recorded as post-0.9.0 items (not S28 code), with the archive-time doc-test path decoupling note recorded
+- **THEN** CR-only text has a unique unused ID (`B-098`) distinct from legacy-shape `B-018`, and B-001/B-002 state their `0.4.0` release while B-007 states its archive and B-079 records its resolution (the options/action block moved to `src/cli/options.ts`)
+- **AND** the 2026-12-23 post-0.9.0 governance-ratchet and one combined structure release decisions are recorded as post-0.9.0 items (not S28 code), with the archive-time doc-test path decoupling note recorded and closure notes for B-051, B-079, B-081, B-082 and B-084 recorded
 
 #### Scenario: Legacy-shape B-018 keeps an explicit S28 target and residual trigger
 
@@ -531,7 +531,7 @@ Every `uses:` SHALL use a 40-hex commit with a version comment. Dependabot SHALL
 
 #### Scenario: Dependabot keeps current dependencies without ignore rules and isolates majors from minor/patch groups
 
-- **WHEN** `.github/dependabot.yml` is parsed by `test/workflow-config.test.ts`
+- **WHEN** `.github/dependabot.yml` is parsed by `test/tooling/workflow-config.test.ts`
 - **THEN** the npm update entry (`package-ecosystem: npm`, `directory: /`) has `ignore` omitted or an empty array (`expect(npmEntry.ignore ?? []).toEqual([])`), with neither `playwright`/`@playwright/test` nor `fast-check` ignore rules present, and its `groups['dev-dependencies']` contains `dependency-type: development` and `update-types` equal to `['minor', 'patch']`
 - **AND** the 7-day cooldown (`default-days: 7`) on both the npm and `github-actions` entries and the `github-actions` update entry structure remain unchanged
 
@@ -544,7 +544,7 @@ The release CycloneDX SBOM generated from the production lockfile tree SHALL rec
 - **WHEN** `npm sbom --sbom-format cyclonedx --omit=dev --package-lock-only` runs on the release lockfile and `dist` bundles are audited for external imports
 - **THEN** the SBOM `components` list includes `fast-xml-parser` at `5.12.2` and its resolved transitive versions (`fast-xml-builder` `1.3.4`, `is-unsafe` `2.0.4`, `xml-naming` `0.3.1` per the recorded lockfile, or exact lockfile-resolved values if npm deduplication changes before release — always asserted equal to lockfile `node_modules/<pkg>.version`), with zero dev-only components (`fast-check`, `playwright-core`, `@playwright/test`, `playwright`)
 - **AND** `dist/index.js` and `dist/cli.js` import `fast-xml-parser` as a bare external package (not inlined) and `THIRD-PARTY-NOTICES.md` is unchanged by the dependency bump
-- **AND** packed tarball contents keep the 97-entry manifest allowlist with 0 `.map` files (0.9.1 keeps 97 entries) and version literals updated to `0.9.1`
+- **AND** packed tarball contents keep the map-free entry set pinned in `test/fixtures/build/parity.json` `tarballEntries` (measured from real pack output, 0 `.map` files) and version literals match the package version
 
 #### Scenario: Stale grouped PR #40 is closed only after the superseding changes land
 

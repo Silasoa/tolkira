@@ -5,6 +5,24 @@ Keep a Changelog and the project uses semantic versioning.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-28
+
+Patch release with internal structure work behind a deterministic size ratchet
+and a refreshed README; no runtime or report behaviour changes.
+
+### Added
+
+- Deterministic file-size ratchet in `npm run hygiene` behind an internal
+  `src/` and `test/` reorganization (#44): zero runtime behavior change; public
+  TypeScript declarations, HTML report bytes, JSON summary, static output and
+  browser script remain byte-identical.
+- Explicit maintainer approval plus a written alternatives analysis for every
+  new runtime or dev dependency package name in `AGENTS.md`, `CONTRIBUTING.md`
+  and `openspec/config.yaml`.
+- Refreshed README with a Node API quick start, shorter package description
+  without a trailing period, and updated screenshots showing the current shell
+  (#47).
+
 ## [0.9.1] - 2026-12-24
 
 Patch release fixing the 0.9.0 report UX follow-ups and refreshing dependencies.

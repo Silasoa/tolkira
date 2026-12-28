@@ -1576,7 +1576,7 @@ Playwright root pattern trailing `/` or `\` separator removal SHALL use linear c
 
 #### Scenario: No trailing-separator regex in rootPattern
 
-- **WHEN** the `rootPattern` source in `src/input/playwright.ts` is inspected
+- **WHEN** the `rootPattern` source in `src/input/playwright/paths.ts` is inspected
 - **THEN** it contains no quantified trailing-separator regex
 - **AND** long separator runs are handled in linear time
 
@@ -1848,7 +1848,7 @@ In legacy JSON validation, `arguments` elements SHALL be a non-null, non-array o
 
 - **WHEN** a legacy step has `keyword` equal to `5` or `{}`, an element `keyword` is a number/object, or an element `type` is a non-string
 - **THEN** generation fails with stderr starting `tolkira: Invalid legacy JSON in <source>: ` (CLI `tolkira: ` prefix + exact `Invalid legacy JSON in <source>: ` colon + space) naming `keyword` or the failing field and exit code `1`
-- **AND** non-string `element.keyword` gets a clean `keyword must be a string.` message, non-string `element.type` failures strip leading `TypeError:` via the clean catch, and stderr contains no `TypeError:` text with no target output file written (existing `test/legacy.test.ts:741` `Invalid legacy JSON` pin stays green)
+- **AND** non-string `element.keyword` gets a clean `keyword must be a string.` message, non-string `element.type` failures strip leading `TypeError:` via the clean catch, and stderr contains no `TypeError:` text with no target output file written (the existing `Invalid legacy JSON` pin in `test/input/legacy.test.ts` stays green)
 
 #### Scenario: Valid legacy shapes and screenshot embeddings stay unchanged
 
