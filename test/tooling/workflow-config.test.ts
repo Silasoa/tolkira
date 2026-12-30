@@ -1,6 +1,17 @@
-import { readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { isDocsOnly } from '../../scripts/change-scope.mjs';
 import {
   formatViolation,
   isPinnedUse,
@@ -64,6 +75,264 @@ function stepAround(workflow: string, marker: string): string[] {
     while (end < lines.length && !/^\s*-\s/.test(lines[end] ?? '')) end += 1;
     return [lines.slice(start, end).join('\n')];
   });
+}
+
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
+const changeScopeScript = path.join(repoRoot, 'scripts', 'change-scope.mjs');
+const CHANGE_SCOPE_ENV = [
+  'EVENT_NAME',
+  'PR_BASE_SHA',
+  'PUSH_BEFORE_SHA',
+  'HEAD_SHA',
+] as const;
+
+function expectDocsOnlyDecisionTable(): void {
+  const docsOnly = [
+    ['README.md'],
+    ['docs/guide.md'],
+    ['openspec/specs/x/spec.md'],
+    ['openspec/changes/c/tasks.md'],
+    ['openspec/changes/c/.openspec.yaml'],
+    ['openspec/.gitkeep'],
+    ['README.md', 'docs/guide.md', 'openspec/changes/c/tasks.md'],
+  ];
+  for (const paths of docsOnly) {
+    expect(isDocsOnly(paths), `docs-only: ${paths.join(', ')}`).toBe(true);
+  }
+
+  const notDocsOnly = [
+    [],
+    ['src/a.ts'],
+    ['scripts/a.mjs'],
+    ['test/tooling/a.test.ts'],
+    ['package.json'],
+    ['.github/workflows/ci.yml'],
+    ['docs/image.png'],
+    ['openspec'],
+    ['README.md', 'src/a.ts'],
+  ];
+  for (const paths of notDocsOnly) {
+    expect(isDocsOnly(paths), `not docs-only: ${JSON.stringify(paths)}`).toBe(
+      false,
+    );
+  }
+}
+
+function runGit(cwd: string, args: string[]): string {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', env });
+  if (result.status !== 0) {
+    throw new Error(
+      `git ${args.join(' ')} failed: ${result.stderr ?? 'no stderr'}`,
+    );
+  }
+  return (result.stdout ?? '').trim();
+}
+
+function runChangeScope(
+  cwd: string,
+  overrides: Record<string, string>,
+): { status: number | null; stdout: string; stderr: string } {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const key of [...CHANGE_SCOPE_ENV, 'GIT_DIR', 'GIT_WORK_TREE']) {
+    delete env[key];
+  }
+  for (const [key, value] of Object.entries(overrides)) {
+    env[key] = value;
+  }
+  const result = spawnSync(process.execPath, [changeScopeScript], {
+    cwd,
+    encoding: 'utf8',
+    env,
+    timeout: 30_000,
+  });
+  return {
+    status: result.status,
+    stdout: result.stdout ?? '',
+    stderr: result.stderr ?? '',
+  };
+}
+
+function expectChangeScopeCli(): void {
+  const dir = mkdtempSync(path.join(tmpdir(), 'tolkira-change-scope-'));
+  try {
+    const git = (args: string[]): string => runGit(dir, args);
+    const write = (relativePath: string, content: string): void => {
+      const fullPath = path.join(dir, relativePath);
+      mkdirSync(path.dirname(fullPath), { recursive: true });
+      writeFileSync(fullPath, content, 'utf8');
+    };
+    const commit = (message: string): string => {
+      git(['add', '-A']);
+      git(['commit', '--allow-empty', '-m', message]);
+      return git(['rev-parse', 'HEAD']);
+    };
+
+    git(['init', '-b', 'main']);
+    git(['config', 'user.name', 'Change Scope Test']);
+    git(['config', 'user.email', 'change-scope@example.invalid']);
+    git(['config', 'commit.gpgsign', 'false']);
+
+    const base = commit('base');
+    write('README.md', '# Readme\n');
+    write('docs/guide.md', '# Guide\n');
+    write('openspec/changes/c/tasks.md', '- [ ] task\n');
+    write('openspec/changes/c/.openspec.yaml', 'schema: spec-driven\n');
+    write('openspec/.gitkeep', '');
+    const docsCommit = commit('docs only');
+    write('src/a.ts', 'export const a = 1;\n');
+    const codeCommit = commit('code');
+    write('docs/guide.md', '# Guide\n\nUpdated.\n');
+    write('scripts/a.mjs', 'export const a = 1;\n');
+    const mixedCommit = commit('mixed');
+    const emptyCommit = commit('empty');
+    write('src/old.ts', 'export const old = 1;\n');
+    const preRenameCommit = commit('before rename');
+    git(['mv', 'src/old.ts', 'old.md']);
+    const renameCommit = commit('rename code to markdown');
+
+    const cases: Array<{
+      name: string;
+      env: Record<string, string>;
+      expected: 'true' | 'false';
+    }> = [
+      {
+        name: 'push docs-only',
+        env: {
+          EVENT_NAME: 'push',
+          PUSH_BEFORE_SHA: base,
+          HEAD_SHA: docsCommit,
+        },
+        expected: 'true',
+      },
+      {
+        name: 'pull_request docs-only',
+        env: {
+          EVENT_NAME: 'pull_request',
+          PR_BASE_SHA: base,
+          HEAD_SHA: docsCommit,
+        },
+        expected: 'true',
+      },
+      {
+        name: 'push code commit',
+        env: {
+          EVENT_NAME: 'push',
+          PUSH_BEFORE_SHA: docsCommit,
+          HEAD_SHA: codeCommit,
+        },
+        expected: 'false',
+      },
+      {
+        name: 'pull_request mixed docs and code',
+        env: {
+          EVENT_NAME: 'pull_request',
+          PR_BASE_SHA: codeCommit,
+          HEAD_SHA: mixedCommit,
+        },
+        expected: 'false',
+      },
+      {
+        name: 'push empty commit',
+        env: {
+          EVENT_NAME: 'push',
+          PUSH_BEFORE_SHA: mixedCommit,
+          HEAD_SHA: emptyCommit,
+        },
+        expected: 'false',
+      },
+      {
+        name: 'push zero before SHA',
+        env: {
+          EVENT_NAME: 'push',
+          PUSH_BEFORE_SHA: '0'.repeat(40),
+          HEAD_SHA: docsCommit,
+        },
+        expected: 'false',
+      },
+      {
+        name: 'pull_request non-40-hex base',
+        env: {
+          EVENT_NAME: 'pull_request',
+          PR_BASE_SHA: 'abc123',
+          HEAD_SHA: docsCommit,
+        },
+        expected: 'false',
+      },
+      {
+        name: 'push missing before SHA',
+        env: {
+          EVENT_NAME: 'push',
+          HEAD_SHA: docsCommit,
+        },
+        expected: 'false',
+      },
+      {
+        name: 'push unknown 40-hex base commit',
+        env: {
+          EVENT_NAME: 'push',
+          PUSH_BEFORE_SHA: 'f'.repeat(40),
+          HEAD_SHA: docsCommit,
+        },
+        expected: 'false',
+      },
+      {
+        name: 'pull_request invalid head SHA',
+        env: {
+          EVENT_NAME: 'pull_request',
+          PR_BASE_SHA: base,
+          HEAD_SHA: 'not-a-sha',
+        },
+        expected: 'false',
+      },
+      {
+        name: 'workflow_dispatch',
+        env: {
+          EVENT_NAME: 'workflow_dispatch',
+          HEAD_SHA: docsCommit,
+        },
+        expected: 'false',
+      },
+      {
+        name: 'unknown event',
+        env: {
+          EVENT_NAME: 'schedule',
+          PUSH_BEFORE_SHA: base,
+          HEAD_SHA: docsCommit,
+        },
+        expected: 'false',
+      },
+      {
+        name: 'code-to-markdown rename',
+        env: {
+          EVENT_NAME: 'push',
+          PUSH_BEFORE_SHA: preRenameCommit,
+          HEAD_SHA: renameCommit,
+        },
+        expected: 'false',
+      },
+    ];
+
+    for (const testCase of cases) {
+      const result = runChangeScope(dir, testCase.env);
+      expect(
+        result.status,
+        `${testCase.name} exit status (${result.stderr})`,
+      ).toBe(0);
+      expect(result.stdout, `${testCase.name} stdout`).toMatch(
+        testCase.expected === 'true' ? /^true\r?\n?$/ : /^false\r?\n?$/,
+      );
+    }
+  } finally {
+    rmSync(dir, {
+      recursive: true,
+      force: true,
+      maxRetries: 3,
+      retryDelay: 100,
+    });
+  }
 }
 
 describe('action pins', () => {
@@ -360,7 +629,9 @@ describe('workflow contract across all workflow files', () => {
     for (const source of sources) {
       expect(source.text.trim(), source.name).not.toBe('');
     }
-  });
+    expectDocsOnlyDecisionTable();
+    expectChangeScopeCli();
+  }, 60_000);
 
   it('keeps top-level permissions at contents read only', () => {
     expect(violationsFor('top-level-permissions')).toEqual([]);
