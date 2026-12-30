@@ -5,6 +5,16 @@ Keep a Changelog and the project uses semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in email metadata block via `--email-meta` and
+  `EmailOptions.includeMetadata` / `metadata` (#48, B-025): off by default,
+  requires `--email`, renders explicit `--meta` entries between the metrics and
+  failed list as sanitized, 200-code-point-capped, HTML-escaped plain text with
+  no links under the localized `email.metadataLabel` (`Metadata` / `Metadaten`);
+  empty entries are omitted and default outputs stay byte-identical.
+  `--capabilities` stays schema-1 byte-identical.
+
 ## [0.9.2] - 2026-12-28
 
 Patch release with internal structure work behind a deterministic size ratchet

@@ -22,6 +22,9 @@ tolkira test-results/ --email email.html --email-limit 10
 # Add one short failure snippet per listed failed row
 tolkira test-results/ --email email.html --email-errors
 
+# Include explicit --meta entries in the email (off by default; needs --email)
+tolkira test-results/ --email email.html --email-meta --meta Branch=main --meta Build=42 --meta PR=17
+
 # Email plus machine output; stdout stays JSON only
 tolkira test-results/ --out report.html --email email.html --json > summary.json
 
@@ -92,6 +95,45 @@ still change `counts.features` and `scenario.feature` email text); 50 long
 rows with typical 200-code-point snippets stay under the 100 KB budget, while
 escape-heavy names or failure messages can exceed it.
 
+`--email-meta` adds one optional metadata block to the email from the existing
+`--meta key=value` map. It is a boolean flag, off by default (opt-in), and needs
+`--email`; using it without `--email` or with a value such as
+`--email-meta=false` is a usage error: the CLI exits 2 before any input is read
+or output written. It composes with every output like `--email-errors`, does not
+satisfy the at-least-one-output rule and never probes git, environment variables
+or CI metadata: only explicit `--meta` / API `metadata` entries reach the block.
+The `--meta` parser is unchanged (split at the first `=`, keys and values not
+trimmed, duplicate keys last-wins in the parsed map, empty values allowed and
+omitted from the email, `=` in a value preserved), and without `--email-meta`
+`--meta` still renders in the HTML report while the email bytes stay identical
+to a run without `--meta`.
+
+Library callers use `EmailOptions.includeMetadata` (boolean, default false) and
+`EmailOptions.metadata` (`Record<string, string>`, ignored unless
+`includeMetadata` is true). Both are validated before rendering: a non-boolean
+`includeMetadata` throws an error naming `includeMetadata`, and `metadata` that
+is null, an array, a non-object or a record with any non-string own enumerable
+value throws an error naming `metadata`, even when metadata is disabled. Only
+own enumerable string entries are iterated; empty/whitespace-only or
+control-only keys and values are omitted. With `includeMetadata` absent or
+false, or with no remaining entries (no `--meta`, `{}` or all entries omitted),
+no heading or block is emitted and the email bytes equal the default output.
+
+When enabled with at least one entry, the block sits between the metrics and the
+failed-scenarios list: each row is plain `key: value` text in map order under
+the localized `email.metadataLabel` heading (`Metadata` in English,
+`Metadaten` in German). Keys and values are sanitized with the shared
+single-line rule (ANSI/OSC sequences, bidi marks and C0/C1 controls including CR
+stripped; tabs, newlines, repeated spaces, U+2028 and U+2029 collapsed to single
+spaces; edges trimmed), capped at 200 code points in total with an ellipsis
+when truncated without splitting surrogate pairs, and HTML-escaped. Values are
+plain escaped text with no links even for absolute http(s) URLs: there is no
+`href`, `<a>`, script, image or attribute. Metadata values are unredacted
+producer text (not redacted), so they can contain branches, build numbers, PR
+links, paths or tokens; enable `--email-meta` only when the recipient may see
+that text. Typical 50-row emails with typical metadata stay under the 100 KB
+budget; escape-heavy keys/values or many entries can exceed it.
+
 The email path is validated like the other outputs. It must not be empty, must
 not collide with an input, the logo, `--out`, `--ci-out`, `--history`, `--pdf`,
 `--manifest` or `--index` (resolved and case-aware on Windows and macOS), and
@@ -133,6 +175,8 @@ const html = renderEmail(summary, {
 | `now` | Generation time, labelled `Generated`; default current time |
 | `maxFailed` | Failed scenarios listed; integer 1 to 50, default 5 |
 | `includeErrors` | Include one short unredacted failure snippet per listed failed row; boolean, default false |
+| `includeMetadata` | Include one escaped metadata block between the metrics and failed list; boolean, default false (non-boolean throws) |
+| `metadata` | Key/value entries for that block (`Record<string, string>`); ignored unless `includeMetadata` is true; invalid records or non-string values throw |
 
 `renderEmail` writes nothing, sends nothing and makes no request. An unrecognised
 summary status falls back to the localized `Unknown` label and colour, an invalid
@@ -160,6 +204,12 @@ and mail clients clip or strip it.
   run`. English digits are grouped (`8,509 bytes`) and durations are human
   (`12 ms`, `12.3 s`, `1 min 5 s`, `1 h 2 min`); the report helpers and the JSON
   summary keep their existing numbers.
+- With `--email-meta` / `includeMetadata: true` and at least one non-empty
+  entry, one metadata block between the metrics and failed-scenarios list with
+  the localized `Metadata` / `Metadaten` heading and escaped plain `key: value`
+  rows (no links, 200-code-point cap, controls/bidi stripped and whitespace
+  collapsed). With no remaining entries the heading and block are omitted. See
+  above for validation, duplicate-key and privacy rules.
 - The first five failed scenarios in summary order by default (or the first
   `--email-limit <n>` / `maxFailed` from 1 to 50), with feature, scenario name,
   status and duration. The heading, note and failed names wrap anywhere, and
@@ -218,9 +268,14 @@ attachment content, and by default it has no filesystem paths. With
 unredacted producer failure snippet per listed failed row, which may contain
 producer text with paths, user names or tokens: sanitization strips controls
 and bidi marks, collapses whitespace and escapes HTML, but it does not redact
-paths, user names, tokens or other sensitive producer failure text. There is no redaction mode: if names or
-failure text are sensitive, do not enable snippets or generate the email, or
-treat the file like the report. The footer states
+paths, user names, tokens or other sensitive producer failure text. With
+`--email-meta` / `includeMetadata: true`, the email also contains the explicit
+`--meta` keys and values as sanitized, escaped plain text with no links; those
+values are unredacted too and may contain branch, build, PR, path or token
+text, so enable metadata only when the recipient may see it. There is no
+redaction mode: if names, metadata or failure text are sensitive, do not enable
+those options or generate the email, or treat the file like the report. The
+footer states
 that the file makes no network requests and has no tracking. Tolkira adds no
 tracking pixel, remote image, font or stylesheet.
 
@@ -236,7 +291,10 @@ email-local human form with the locale's decimal separator (`12.3 s` in English,
 `12,3 s` in German). German uses `20.11.2026, 09:30 UTC`, comma decimals and
 German labels, including `Vollständiger Bericht: …` and `Es ist kein vollständiger
 Bericht angehängt.`. A test guards that the German report note stays fully German.
-Test data and the default `Tolkira report` title render verbatim. The JSON
+The opt-in metadata heading is localized too: `Metadata` in English and
+`Metadaten` in German (`email.metadataLabel`), while metadata keys and values
+render verbatim after sanitization and escaping, never translated. Test data and
+the default `Tolkira report` title render verbatim. The JSON
 summary, CI text and CLI messages stay English. See [`I18N.md`](I18N.md) for the
 catalog rules.
 
@@ -248,8 +306,8 @@ catalog rules.
   differ in CSS support; the table carries the layout when `<style>` is stripped.
 - Gmail clips large HTML bodies at about 102 KB. A standard summary with typical
   names stays under 100 KB because it lists at most 50 failures (default 5),
-  not every scenario, and caps long names; escape-heavy names or opted-in
-  failure snippets can still exceed it.
+  not every scenario, and caps long names; escape-heavy names, opted-in
+  failure snippets or many/escape-heavy metadata entries can still exceed it.
 - Images are often blocked; the email has no image at all, so it renders
   completely without them.
 - There is no hidden preheader. A pasted or attached body often
@@ -327,8 +385,9 @@ generic SMTP step and attach the same files.
   (B-023); the shipped format is an HTML body because that is what CI mail steps
   consume.
 - **Logo or any image:** omitted; a small capped variant is B-024.
-- **`--meta` in the email:** not included; build/branch/PR metadata is B-025
-  (short failure snippets are the opt-in `--email-errors` flag above).
+- **Automatic metadata:** the email never guesses git, environment or CI
+  metadata; explicit build/branch/PR metadata is the opt-in `--email-meta` flag
+  above (short failure snippets are the opt-in `--email-errors` flag above).
 - **Hidden preheader:** deferred with `.eml` or a sending path, not impossible.
 - **Error snippets:** opt-in via `--email-errors` / `EmailOptions.includeErrors`
   (unredacted producer failure text, default off; the report has the full

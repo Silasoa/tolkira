@@ -247,10 +247,16 @@ it. The gap is the combination.
   `--email-errors` / `EmailOptions.includeErrors` opt in to one short unredacted
   failure snippet per listed failed row (controls/bidi stripped, whitespace
   collapsed, 200-code-point cap, HTML-escaped; default off with unchanged
-  bytes). It follows `--locale`, names the report basename or states that no
-  full report is attached, has no image, script, link or remote asset, keeps a
-  standard summary with typical names under 100 KB and never sends mail. The
-  full report, when generated, is attached or shared separately.
+  bytes). `--email-meta` / `EmailOptions.includeMetadata` opt in (off by
+  default, needs `--email`) to one metadata block from explicit `--meta`
+  entries between the metrics and failed list, rendered as sanitized, escaped
+  plain text with no links (200-code-point cap, unredacted values, empty entries
+  omitted, default bytes unchanged when off or empty). It follows `--locale`,
+  names the report basename or states that no full report is attached, has no
+  image, script, link or remote asset, keeps a standard summary with typical
+  names under 100 KB (escape-heavy or many metadata entries can exceed it) and
+  never sends mail. The full report, when generated, is attached or shared
+  separately.
 
 ### Deferred and later
 
@@ -261,9 +267,9 @@ it. The gap is the combination.
   (B-029), custom paper (B-030) and custom print footer text (B-022);
   landscape is unscheduled. The Chromium engine, the A4/Letter archive and the
   opt-in header/page numbers are available.
-- An `.eml` draft with a real subject (B-023), a capped logo (B-024) and
-  optional email metadata (B-025); short failure snippets are the opt-in
-  `--email-errors` flag above.
+- An `.eml` draft with a real subject (B-023) and a capped logo (B-024); short
+  failure snippets use the opt-in `--email-errors` flag and metadata uses the
+  opt-in `--email-meta` flag above.
 - Deeper dashboard and custom themes.
 
 ### Non-goals

@@ -216,8 +216,14 @@ stay unchanged. `--email-errors` / `EmailOptions.includeErrors` opt in to one
 short unredacted failure snippet per listed failed row (shared failure-message
 selection, controls/bidi stripped, whitespace collapsed, 200-code-point cap
 with an ellipsis, HTML-escaped under the localized `email.errorLabel`), with
-default bytes unchanged. A standard summary with typical names stays under
-100 KB; escape-heavy names or messages can exceed it.
+default bytes unchanged. `--email-meta` / `EmailOptions.includeMetadata`
+(off by default) adds one metadata block between the metrics and failed list
+from explicit `--meta`/`metadata` entries, using the localized
+`email.metadataLabel` heading (`Metadata` / `Metadaten`) and sanitized,
+200-code-point-capped, HTML-escaped plain `key: value` rows with no links;
+empty entries are omitted and off/empty bytes stay unchanged. A standard
+summary with typical names stays under 100 KB; escape-heavy names, messages or
+metadata entries can exceed it.
 
 ## Interaction rules
 
@@ -305,9 +311,9 @@ default bytes unchanged. A standard summary with typical names stays under
   to 17,000 B by user approval on 2026-12-22, then stepwise to 17,500 B for the
   S26 review fix under the recorded lead budget decision and fresh 2026-12-22
   public-safe market comparison; S26 SHA-256 `a93999cb…`, 0.9.1 SHA-256
-  `68d10a20…`; measured bundles `dist/cli.js` 495,890 B (ceiling 505,807 B)
-  and `dist/index.js` 422,077 B (ceiling 430,518 B), and compat stays
-  18,696/300 B under 19,069/306 B ceilings (pre-hardening `26c2a3b` CI fix
+  `68d10a20…`; measured bundles `dist/cli.js` 495,696 B (ceiling 505,609 B)
+  and `dist/index.js` 422,868 B (ceiling 431,325 B), and compat stays
+  18,761/300 B under 19,136/306 B ceilings (pre-hardening `26c2a3b` CI fix
   measured 492,634/418,821 B and 45,979 B CSS, historical; the post-S26 CI
   fix adds 23 B to shared `REPORT_CSS` for `.triageCounts`, and post-S26 CSS
   hardening adds a further 95 B: final `REPORT_CSS` 46,074 B, SHA-256
@@ -436,8 +442,9 @@ Direction A is implemented in production:
 - an opt-in 600 px HTML email summary from the same status and counts, with the
   first five failed scenarios in summary order by default (1 to 50 via
   `--email-limit`/`EmailOptions.maxFailed`), opt-in short failure snippets via
-  `--email-errors`/`EmailOptions.includeErrors` and the report basename (or a
-  no-report note), but no image or script.
+  `--email-errors`/`EmailOptions.includeErrors`, the opt-in escaped metadata
+  block via `--email-meta`/`EmailOptions.includeMetadata` (off by default, no
+  links) and the report basename (or a no-report note), but no image or script.
 
 CSS lives in `src/render/report.css`; `scripts/build-styles.mjs` generates
 `src/render/styles.ts` for the inline report.

@@ -233,9 +233,9 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
   outputs were written.
 - The document is deterministic: no timestamp, cwd, environment value or
   unbounded array. It stays under 4,096 bytes.
-- `--static`, `--attachment-root`, `--details` and the other modifiers are not
-  enumerated in schema 1; `--help` and this document own them. A future additive
-  schema can add them.
+- `--static`, `--attachment-root`, `--details`, `--email-meta` and the other
+  modifiers are not enumerated in schema 1; `--help` and this document own
+  them. A future additive schema can add them.
 
 ## Run manifest
 
@@ -603,6 +603,7 @@ still requires `--ci markdown`):
 tolkira test-results/ --out report.html --email email.html
 tolkira test-results/ --json --email email.html > summary.json
 tolkira test-results/ --email email.html --locale de
+tolkira test-results/ --email email.html --email-meta --meta Branch=main --meta Build=42
 ```
 
 - The file is a 600 px table with an inline system font stack and a small style
@@ -650,6 +651,28 @@ tolkira test-results/ --email email.html --locale de
   fallback text); 50 long rows with
   typical snippets stay under the 100 KB budget (escape-heavy names or messages
   can exceed it).
+- `--email-meta` adds one escaped metadata block to the email from the existing
+  `--meta key=value` map. It is a boolean flag, off by default (opt-in), and
+  needs `--email`; using it without `--email` or with a value exits 2 before
+  reads or writes. Without the flag, `--meta` stays out of the email (the
+  report still renders metadata). `EmailOptions.includeMetadata` is a boolean
+  (default false) and `EmailOptions.metadata` is a `Record<string, string>`;
+  non-boolean `includeMetadata` throws naming `includeMetadata`, and invalid
+  `metadata` (null, array, non-object or non-string own value) throws naming
+  `metadata` even when disabled. The block sits between the metrics and failed
+  list under the localized `email.metadataLabel` heading (`Metadata` /
+  `Metadaten`), renders `key: value` rows in map order as sanitized,
+  HTML-escaped plain text with no links even for http(s) values, strips
+  ANSI/OSC/bidi/C0/C1 controls, collapses whitespace and caps each key/value
+  at 200 code points with an ellipsis without splitting surrogate pairs. Empty
+  or whitespace/control-only entries are omitted; with no remaining entries no
+  block is emitted and email bytes equal the default output. Values are
+  unredacted producer text, so opt in only when the recipient may see them;
+  typical 50-row emails with typical metadata stay under 100 KB, while
+  escape-heavy or many entries can exceed it. `--meta` keeps its last-wins
+  duplicate behavior and preserves `=` in values; no git, environment or CI
+  metadata is probed. `--capabilities` stays schema-1 byte-identical and does
+  not enumerate `--email-meta`; `--capabilities --email-meta` exits 2.
 - `--title` sets the heading and suggested subject; `--accent` sets the top
   border even without `--out`. With `--out`, the report note names only the
   report basename and says to attach or share it separately. Without `--out`
@@ -670,7 +693,9 @@ tolkira test-results/ --email email.html --locale de
   network access. Feature and scenario names, the title (which may carry a
   branch or build name) and the report basename are included and not redacted.
   With `--email-errors`, the failure snippets are unredacted producer failure
-  text too. See [`EMAIL.md`](EMAIL.md).
+  text too. With `--email-meta`, the explicit `--meta` keys and values are
+  sanitized, escaped plain text with no links and are unredacted as well. See
+  [`EMAIL.md`](EMAIL.md).
 
 ## PDF export
 
@@ -823,19 +848,28 @@ const email = renderEmail(summary, {
   now: new Date('2026-11-20T09:30:00.000Z'),
   maxFailed: 10,
   includeErrors: true,
+  includeMetadata: true,
+  metadata: { Branch: 'main', Build: '42', PR: '17' },
 });
 const pdf = await renderPdf(html, { timeoutMs: 300_000 });
 ```
 
 `renderEmail(summary, options)` is synchronous and returns the same HTML the CLI
 writes for the same summary, options and clock. `EmailOptions` has `title`,
-`locale`, `reportName`, `accent`, `now`, `maxFailed` and `includeErrors`; there
-is no logo option. `maxFailed` is an integer from 1 to 50 (default 5, same as
-`--email-limit`); invalid values throw an error naming `maxFailed` and the
-range, and default bytes stay unchanged. `includeErrors` is a boolean (default
-false, same as `--email-errors`); any non-boolean throws naming `includeErrors`,
-and `false` or `undefined` leaves the default bytes unchanged. It writes
-nothing and sends nothing.
+`locale`, `reportName`, `accent`, `now`, `maxFailed`, `includeErrors`,
+`includeMetadata` and `metadata`; there is no logo option. `maxFailed` is an
+integer from 1 to 50 (default 5, same as `--email-limit`); invalid values throw
+an error naming `maxFailed` and the range, and default bytes stay unchanged.
+`includeErrors` is a boolean (default false, same as `--email-errors`); any
+non-boolean throws naming `includeErrors`, and `false` or `undefined` leaves the
+default bytes unchanged. `includeMetadata` is a boolean (default false, same as
+`--email-meta`) and `metadata` is a `Record<string, string>`; non-boolean
+`includeMetadata` throws naming `includeMetadata`, and invalid `metadata`
+throws naming `metadata` even when metadata is disabled. Only own enumerable
+string entries render; when `includeMetadata` is false/undefined or no entries
+remain, default bytes stay unchanged. Rendered entries are sanitized,
+200-code-point-capped, HTML-escaped plain `key: value` rows with no links (not
+redacted; opt-in only). It writes nothing and sends nothing.
 Invalid accents are ignored, an unrecognised summary status falls back to the
 `Unknown` label and colour, and an invalid `now` omits the generated date. The
 title, test names and report name are escaped; the report note keeps only the
@@ -1030,7 +1064,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | slowest panel | `--slowest <n>` (strict integer 1 to 50; needs `--out` or `--pdf`; invalid or missing values exit 2 before reads/writes) | `slowest?: number` on `ReportFileOptions` for `renderReport` and `GenerateReportOptions` for `generateReport`; eligible executed, non-skipped rows only; sort `durationMs` descending, ties display URI then name; cap `n`; rank/feature/label/status/duration/source; `#scenario` anchors; `{count}` = shown rows; omitted when no eligible row; server-rendered, no new script/stylesheet (shared CSS wraps heading/lead, counts/status, labels, feature names and sources, and shrinks/wraps row statuses and scenario-link columns at narrow widths/200% text), shared client hides the whole panel under active shared search/tag/status/preset/URL filters and restores when cleared; the conditional baseline script also hides it under any non-`all` change filter (`?change=` or toolbar select) and restores it on `All` when no shared filter is active; static/no-JS reports ignore `?change=`, visible in static/no-JS/unfiltered print/PDF (a filter-hidden panel stays hidden in print); validated before input resolution; not on `RenderReportOptions`, `SummaryOptions`, `summarizeReport`, `renderHtml`, `CucumberHtmlStream` or the compat shim; unset emits no slowest markup or option-specific CSS, while shared report-shell CSS is option-independent and pinned with the default report (so no-flag bytes change only on an intentional shared-shell/CSS revision) |
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
-| email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short unredacted failure snippet per listed failed row | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); no-option bytes unchanged; 50 long rows with typical names/snippets stay under 100 KB, escape-heavy text can exceed it |
+| email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short unredacted failure snippet per listed failed row; `--email-meta` (boolean, off by default, needs `--email`) adds one escaped plain-text metadata block from `--meta` entries (no links, unredacted; `--capabilities` stays schema-1 byte-identical) | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); `EmailOptions.includeMetadata` (boolean, default false; non-boolean throws) and `EmailOptions.metadata` (`Record<string, string>`; invalid throws); no-option bytes unchanged; 50 long rows with typical names/snippets/metadata stay under 100 KB, escape-heavy or many entries can exceed it |
 | pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-format <a4\|letter>` selects the paper (default `a4`, needs `--pdf`); `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline; `--pdf-header` and `--pdf-page-numbers` opt in to the escaped/capped title header (default `Tolkira report`) and language-neutral page numbers (needs `--pdf`) | `renderPdf(html, { timeoutMs, format, header, pageNumbers, title })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
@@ -2118,6 +2152,9 @@ baseline fallbacks may still render stale user-name text until re-baselined.
   basename (or the no-report note) is the only path-like content.
   `--email-errors` / `includeErrors` opts in to one short unredacted failure
   snippet per listed failed row, which can contain paths or tokens.
+  `--email-meta` / `includeMetadata` opts in to sanitized, escaped plain-text
+  `--meta` entries with no links; those values are unredacted too, and no git,
+  environment or CI metadata is probed.
 - PDF export is opt-in, Chromium-only and file-only. It is A4 portrait by
   default or Letter via `--pdf-format letter`/`format: 'letter'`, with opt-in
   `--pdf-header`/`header` (escaped/capped title, default `Tolkira report`) and

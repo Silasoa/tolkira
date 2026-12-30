@@ -148,3 +148,94 @@ Date: 2026-12-30. Host: Windows `win32`/x64, Node `v26.15.1`, npm `12.2.3`.
   3,467 to 3,558 B (4.2 re-pin); `test/docs/email-metadata-docs.test.ts` stays
   red until docs 4.1; build-parity declaration/bundle re-pin is 4.3.
 - `git diff src/render/client-bundle.ts` is empty after `npm run assets`.
+
+## Tasks 4.1–4.4 — Docs, doc pins, parity re-pin and packaging (2026-12-30)
+
+### Docs updated (4.1)
+
+`docs/EMAIL.md` (CLI example with `--email-meta --meta Branch=main --meta
+Build=42 --meta PR=17`; CLI/API semantics and validation; options table
+`includeMetadata`/`metadata`; block placement/content; escaped plain text no
+links; empty/duplicate behavior; unredacted opt-in privacy; `Metadata`/
+`Metadaten`; 100 KB caveat; stale `--meta` out-of-scope removed),
+`docs/AGENT-INTERFACE.md` (email/API sections, options table email row,
+`--email-meta` named with the schema-1 modifiers-not-enumerated rule, capability
+JSON example untouched, privacy note/opt-in flags), `docs/I18N.md`
+(`email.metadataLabel` row and verbatim metadata note), `README.md`,
+`docs/LIMITATIONS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`,
+`docs/AGENT-SNIPPET.md`, `DESIGN.md` (email summary and email bullet),
+`docs/COMPATIBILITY.md` (keeps `no per-feature cards, metadata or logo` and
+notes explicit `--email-meta`), `SECURITY.md` (opt-in plain escaped text, no
+links, no ambient probing, unredacted), `docs/CHANGELOG.md` `[Unreleased]`,
+and `docs/BACKLOG.md` (B-025 row updated, resolved entry added referencing
+`email-metadata` and evidence; S16 history kept).
+
+`npx vitest run test/docs/email-metadata-docs.test.ts
+test/docs/email-errors-docs-s16.test.ts test/docs/email-limit-docs-s15.test.ts
+test/docs/display-uri-docs-s9.test.ts test/docs/featureless-messages-docs-s8.test.ts`
+→ exit 0, 5 files, **41 passed**.
+
+### Doc byte pins (4.2)
+
+Measured from a temporary esbuild CLI bundle matching the test harness:
+
+| Command | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `--help` | 3,558 | `6e563ca301c96d0fe637619f7d0449e160bace6a4aac784763651e0c806fbcff` |
+| bare usage (stderr) | 3,558 | `6e563ca301c96d0fe637619f7d0449e160bace6a4aac784763651e0c806fbcff` |
+| `--capabilities` | 1,463 | `7ae63b079e930379dd55f8b815b80d755988a1a2674ad64e2dc35f5b7f3e8071` |
+| `--version` | 6 | `f34248c2449a022d41c918d1e995ad85859a1e9f0e6f89d0af23ae4a55519f71` |
+
+Only the `--help` and bare-usage rows in `test/cli/cli-equivalence.test.ts`
+were re-pinned (3,467 → 3,558 B); `--capabilities` and `--version` stayed at
+the pre-change baseline. `test/cli/cli-attachment-roots.test.ts`,
+`test/docs/pdf-format-docs-s17.test.ts`, `test/docs/pdf-header-docs-s18.test.ts`
+and the `docs/AGENT-INTERFACE.md` capability example were unchanged and stay
+green. Targeted run (`cli-equivalence`, `cli-attachment-roots`, the four
+pdf/i18n/index/ci/gate doc guards) → exit 0, 8 files, **75 passed, 1 skipped**.
+
+### Build parity re-pin (4.3)
+
+After `npm run build`, `npm run parity:update -- "--baseline=0.10.0 email
+metadata over 0.9.2 on 0.9.0 release baseline 2b57000"` reported **82
+declarations, 89 dist entries, 105 tarball entries** — equal to the measured
+pre-change baseline (no new source/dist/tarball file). The
+`test/fixtures/build/parity.json` diff contains only:
+
+- `baseline`: `0.10.0 email metadata over 0.9.2 on 0.9.0 release baseline
+  2b57000`
+- `declarationManifest.sha256`: `9c3d3c88...` → `823551d0...`
+- Declaration hashes changed for exactly the expected files:
+  `dist/cli/args.d.ts` (`98408243...` → `9e1d2bde...`),
+  `dist/cli/options.d.ts` (`299da9da...` → `2057511d...`),
+  `dist/cli/plan.d.ts` (`37bdcfbb...` → `1c1614e8...`),
+  `dist/email.d.ts` (`2f3e6dc2...` → `22373588...`),
+  `dist/i18n/catalogs.d.ts` (`dfba0cac...` → `9e2a2128...`); all other 77
+  declaration hashes unchanged.
+- Bundles: `dist/cli.js` 493,700 → **495,696 B** (+1,996 B; ceiling 503,574 →
+  **505,609 B**), `dist/index.js` 421,295 → **422,868 B** (+1,573 B; ceiling
+  429,720 → **431,325 B**); compat unchanged 18,761/19,136 and 300/306 B.
+- Public declarations unchanged (`dist/index.d.ts` `1a222efa...`,
+  compat `.d.ts` `cfc76693...`, `.d.cts` `eaf9f492...`), report `sha256`
+  unchanged (`b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad`).
+
+Updated pins in `test/tooling/build-parity.test.ts` (manifest hash, expected
+pre-change bundle bytes) and `test/report/display-uri-hardening-s9.test.ts`
+(manifest prefix `823551d0`, cli/index ceilings; `display-path` prefix, report
+prefix and public index hash unchanged); `test/tooling/report-surfaces.test.ts`
+needed no change (`dist/index.d.ts` hash unchanged). Updated the stale recorded
+bundle sizes in `DESIGN.md` to the measured 495,696/505,609 and 422,868/431,325
+and compat 18,761/300 under 19,136/306. Targeted run (`build-parity`,
+`display-uri-hardening-s9`, `report-surfaces`, `render-characterization`) →
+exit 0, 4 files, **399 passed**.
+
+### Packaging and dependency verification (4.4)
+
+`npm run package:check` → exit 0 (`All good!`; tarball **105 entries**, publint
+and attw green); `git diff --exit-code package.json package-lock.json
+THIRD-PARTY-NOTICES.md` → exit 0 (no dependency or notices change; no new
+dependency approval needed). No new source/test root file was added; generated
+`dist/` stays untracked/ignored and no local path or generated artifact is
+staged. Sibling untracked change folders (`incident-panel-density`,
+`opt-in-path-redaction`, `report-filter-print-polish`,
+`strip-ansi-cr-fast-path`) remain untouched.

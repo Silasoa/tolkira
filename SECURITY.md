@@ -128,6 +128,16 @@ line breaks are stripped or collapsed and the text is HTML-escaped and capped
 at 200 code points, but paths, user names, tokens and other sensitive text are
 not redacted; enable snippets only when the recipient may see that text.
 
+Email metadata is opt-in only: without `--email-meta` /
+`EmailOptions.includeMetadata: true`, `--meta` entries never enter the email.
+When enabled, the block renders explicit `--meta`/`metadata` keys and values as
+HTML-escaped plain text with no links or URL normalization, stripping
+ANSI/OSC/controls and bidi marks and capping at 200 code points. The values are
+unredacted and can contain branch, build, PR, path or token text, so opt in
+only when the recipient may see that text. Nothing ambient is read: no git
+command, environment variable or CI environment probing runs; only the
+explicit `--meta` map reaches the block.
+
 Tolkira does not send telemetry and does not make network requests. A report
 should remain fully offline.
 

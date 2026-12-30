@@ -45,7 +45,7 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | B-022 | Report | P3 | Custom print footer text (language-neutral page numbers resolved in S18 via `--pdf-page-numbers`/`pageNumbers`) | A user needs custom footer text beyond the fixed page numbers; the browser footer stays off because it can expose local paths. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-023 | Email | P3 | `.eml` draft with a real subject | A user needs a ready-to-open draft or a subject that travels with the file; the HTML body cannot set one. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-024 | Email | P3 | Small capped CID or inline logo in the email | A brand requirement shows the text header is not enough and the added bytes stay inside the 100 KB budget and client limits. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
-| B-025 | Email | P3 | Build/branch/PR metadata in the email (short error snippets resolved in S16 via `--email-errors` / `EmailOptions.includeErrors`) | Recipients need build/branch/PR metadata in the body itself, or the mail is the only artifact; `--meta` in the email is the remaining candidate. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
+| B-025 | Email | P3 | Build/branch/PR metadata in the email (resolved in 0.10.0 `email-metadata` (#48) via `--email-meta` / `EmailOptions.includeMetadata` and `metadata`; short error snippets resolved in S16 via `--email-errors` / `EmailOptions.includeErrors`) | No open work remains; see the Resolved entry for the `email-metadata` contract and evidence. | [#48](https://github.com/Silasoa/tolkira/issues/48) |
 | B-027 | Report | P3 | Tagged PDF/accessibility | A user has an accessibility or compliance requirement for a tagged PDF or reading order; start with Chromium's `tagged` option and verify the text order with a screen reader. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-028 | Report | P3 | PDF size cap, warning or streaming | A large suite produces a PDF that exceeds a CI artifact, mail or memory limit; the five-minute deadline and print volume limits apply first. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-029 | Report | P3 | Chromium OS sandbox for PDF renders | A CI runner or container supports the Chromium OS sandbox and the PDF path processes untrusted attachments; until then the accepted `--no-sandbox` risk is documented in PDF.md. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
@@ -124,6 +124,16 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **B-025 email metadata** — resolved on 2026-12-30 in `email-metadata` (#48;
+  implementation `491575a`, evidence
+  [`evidence.md`](../openspec/changes/email-metadata/evidence.md)): opt-in
+  `--email-meta` / `EmailOptions.includeMetadata` with `metadata` adds one
+  sanitized, 200-code-point-capped, HTML-escaped plain-text metadata block from
+  explicit `--meta` entries between the metrics and failed list under the
+  localized `email.metadataLabel` (`Metadata` / `Metadaten`), with no links, no
+  ambient git/CI probing, unredacted opt-in documented, empty entries omitted,
+  duplicate keys last-wins, default bytes and `--capabilities` unchanged; the
+  earlier S16 failure-snippet subset stays resolved below.
 - **B-088 Internal-seam template wording** — resolved on 2026-12-30 in
   `seam-template-doc-wording`: added the maintained template doc
   `docs/agents/internal-seam-template.md` (linked from `AGENTS.md` and

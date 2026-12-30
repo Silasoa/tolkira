@@ -609,7 +609,17 @@ and is covered by real producer fixtures.
   shared failure-message selection, ANSI/OSC/C0/C1/bidi stripped, whitespace
   collapsed, 200-code-point cap with an ellipsis, HTML-escaped under the
   localized `email.errorLabel`, no attachment content or step bodies; default
-  bytes stay unchanged. The empty and all-unexecuted states are distinct. The
+  bytes stay unchanged. `--email-meta` / `EmailOptions.includeMetadata`
+  (boolean, default false, validated before rendering with `metadata` as a
+  `Record<string, string>`) adds one block between the metrics and failed list
+  under the localized `email.metadataLabel` heading (`Metadata` / `Metadaten`):
+  `key: value` rows in map order, sanitized with `sanitizeSingleLineText`
+  (ANSI/OSC/C0/C1/bidi stripped, whitespace collapsed), capped at 200 code
+  points with an ellipsis without splitting surrogate pairs, and HTML-escaped
+  as plain text with no links even for http(s) values; empty entries are
+  omitted, invalid `includeMetadata`/`metadata` throw before rendering, and
+  with the flag off or no entries remaining the bytes stay unchanged. The
+  empty and all-unexecuted states are distinct. The
   heading, note and failed names wrap anywhere, and displayed names are capped at 200 characters with an ellipsis.
   The report note keeps only the basename, or states that no full report is
   attached.
@@ -824,7 +834,7 @@ and is covered by real producer fixtures.
 ### `src/cli`
 
 - `tolkira <input...> [--out <file>] [--static] [--pdf <file>]`
-  `[--pdf-format a4|letter] [--pdf-timeout <ms>] [--pdf-header] [--pdf-page-numbers] [--email <file>] [--email-limit <n>] [--email-errors] [--json] [--details]`
+  `[--pdf-format a4|letter] [--pdf-timeout <ms>] [--pdf-header] [--pdf-page-numbers] [--email <file>] [--email-limit <n>] [--email-errors] [--email-meta] [--json] [--details]`
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
@@ -880,7 +890,11 @@ and is covered by real producer fixtures.
   generate modes. `--email-errors` is a boolean flag that requires `--email`
   and invalid usage exits 2 before reads or writes; the plan carries
   `emailErrors: true` only when enabled, and `executePlan` passes
-  `includeErrors` only when enabled. The order is report, PDF, email, history, `--ci-out`,
+  `includeErrors` only when enabled. `--email-meta` is a boolean modifier that
+  requires `--email` (else exit 2 before reads/writes); the plan carries
+  `emailMeta: true` only when enabled, `executePlan` passes `includeMetadata:
+  true` and `metadata: plan.metadata` only when enabled, and `--capabilities`
+  stays schema-1 byte-identical (the flag is not enumerated). The order is report, PDF, email, history, `--ci-out`,
   index, manifest, stdout. An email write failure exits 1, names the email path, keeps
   the report and skips later outputs; no temporary file remains.
 - `--pdf <file>` is an output and can be the only one; the report HTML is then
@@ -1116,9 +1130,10 @@ Test names, metadata, file names and attachments are untrusted input.
   and after opening, a 10 MiB cap, prototype-key and depth rejection, no file
   reads, links or rewrites from its content, and escaped, control-stripped
   feature/name/example text in the panel. The path is never embedded.
-- The email summary escapes the title, feature/scenario names and report name,
-  ignores an invalid accent, wraps and caps long names, and contains no script,
-  image, link or remote URL. Its path is contained: it cannot overwrite an input
+- The email summary escapes the title, feature/scenario names, report name and
+  opt-in metadata keys/values, ignores an invalid accent, wraps and caps long
+  names, and contains no script, image, link or remote URL (metadata values
+  stay escaped plain text, no links, with no ambient git/CI probing). Its path is contained: it cannot overwrite an input
   or the logo, or land inside an input directory. It is opt-in, written atomically
   and never sent.
 - A restrictive CSP is injected into every report; `inlineScriptHashes` hashes

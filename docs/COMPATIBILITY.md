@@ -253,7 +253,8 @@ copying MCHR's bare flag exits 2. MCHR renders a 960 px Tailwind/CDN page with
 per-feature statistic cards, metadata/logo and the five **slowest** scenarios.
 Tolkira writes a 600 px inline, offline mail body with aggregate counts and the
 first five **failed** scenarios in summary order by default (`--email-limit`
-1–50), with no per-feature cards, metadata or logo. MCHR and Allure 3's `mail`
+1–50), with no per-feature cards, metadata or logo; an explicit `--email-meta`
+opt-in adds one metadata block as escaped plain text with no links. MCHR and Allure 3's `mail`
 plugin both only generate the file and leave delivery to a mail step: no
 sending is shared, not a Tolkira
 difference. Attach the report separately.

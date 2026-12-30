@@ -121,7 +121,12 @@ Read `status` from `summary.json` for a mail subject. `--email` writes an
 optional small HTML mail body and never sends mail. By default the email adds
 no source-location fields; `--email-errors` / `EmailOptions.includeErrors` opts
 in to one short unredacted producer failure snippet per listed failed row,
-which may contain paths or tokens. See [`docs/EMAIL.md`](docs/EMAIL.md).
+which may contain paths or tokens. `--email-meta` / `EmailOptions.includeMetadata`
+opts in (off by default) to one sanitized, escaped plain-text metadata block
+between the metrics and failed scenarios from explicit `--meta` entries (no
+links, 200-code-point cap, unredacted values, no git or CI probing); typical
+emails stay under 100 KB while escape-heavy or many entries can exceed it. See
+[`docs/EMAIL.md`](docs/EMAIL.md).
 
 ### CI annotations and step summaries
 
@@ -295,8 +300,11 @@ Tolkira's takes a file path. See
   never its path; the file is read-only and capped at 10 MiB. Use one per suite;
   `renderHtml` and `CucumberHtmlStream` keep their current-run options.
 - The opt-in email summary contains feature and scenario names, statuses, counts,
-  durations, title and basename; Tolkira never sends mail or makes network
-  requests. PDF export is opt-in and Chromium-only via `playwright-core`.
+  durations, title and basename; with `--email-meta` it also contains explicit
+  `--meta` keys/values as sanitized escaped plain text with no links
+  (unredacted, off by default, no ambient git/CI metadata). Tolkira never sends
+  mail or makes network requests. PDF export is opt-in and Chromium-only via
+  `playwright-core`.
   One report is one file; see [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).
 
 ## Documentation
