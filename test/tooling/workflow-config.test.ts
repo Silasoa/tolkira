@@ -420,7 +420,7 @@ function expectCiBrowserMatrixContract(): void {
   expect(workflows).toContain('zizmor==1.33.1');
   const sectionAfter = (text: string, heading: string): string =>
     text
-      .replaceAll(/\r\n/g, '\n')
+      .replaceAll('\r\n', '\n')
       .split(`\n## ${heading}\n`)[1]
       ?.split('\n## ')[0] ?? '';
   const ciDocs = readText('docs/CI.md');
