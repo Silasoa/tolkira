@@ -1969,8 +1969,9 @@ by the newer workflow_dispatch run under the workflow's shared concurrency
 group `container-smoke-${{ github.ref }}` (`cancel-in-progress: true`); the
 dispatch run is the green evidence.
 
-- Tarball: `/tmp/pack/tolkira-0.9.2.tgz`, **105 entries, 0 `.map`** from the
-  workflow log (`package:check`); the standalone workflow does not print or
+- Tarball: `/tmp/pack/tolkira-0.9.2.tgz`, **105 entries** from the workflow log
+  (`package:check`); **0 `.map`** is enforced by `verifyPackList` and
+  `test/fixtures/build/parity.json`. The standalone workflow does not print or
   upload a digest. The same-commit local Docker Desktop pack was 411,350 B with
   SHA-256
   `31f91a4b2b6b78d0b0256f20a646c3a596dc98ec5f3b6d6ba9a02b09df914497`.
@@ -1978,11 +1979,12 @@ dispatch run is the green evidence.
   29.10.2 Linux engine; temp outputs not committed) passed the same commit and
   tarball with identical versions and exit results, and removed its named
   volumes.
-- Workflow environment: `ubuntu-latest` GitHub-hosted Linux runner, actionlint
-  1.7.12 + zizmor 1.33.1 green in CI run `52842054063`; non-PDF and no browser
-  or Chromium engine is installed, launched or required. Only the install
-  container has network access (`npm install`); every verification container
-  runs with `--network none`.
+- Workflow environment: `ubuntu-latest` GitHub-hosted Linux runner; the
+  `workflows` job of CI run `52842054063` passed actionlint 1.7.12 + zizmor
+  1.33.1 (that CI run's overall conclusion was failure on the pre-docs check
+  jobs). Non-PDF and no browser or Chromium engine is installed, launched or
+  required. Only the install container has network access (`npm install`);
+  every verification container runs with `--network none`.
 
 | Image digest | Node | npm | legacy-minimal | messages-all-statuses | junit-basic | Messages `--fail-on failed` |
 | --- | --- | --- | --- | --- | --- | --- |

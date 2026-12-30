@@ -68,7 +68,9 @@ global tarball install smoke. Docs-only changes skip the browser jobs
 and `workflows` still run;
 `workflow_dispatch` always runs the browsers. Release tags keep the full
 release gates in `.github/workflows/release.yml` (all three engines, unfiltered
-`npm run test:e2e`).
+`npm run test:e2e`). A dedicated container install smoke runs on the checked
+tarball off the pull-request path; see
+[Container install smoke](#container-install-smoke).
 
 GitHub only reads workflow commands from stdout. Run `--ci github` as a normal
 step and do not redirect its stdout:
@@ -723,8 +725,8 @@ failure prints the image, phase and failing command/status. The smoke is
 non-PDF: it installs no browser engine, launches no Chromium and makes no PDF
 or general Alpine/musl support claim.
 
-Run it locally with Docker (Linux containers on Linux, macOS, Docker Desktop
-or WSL):
+Run it locally with Docker and its Linux container engine on Linux, macOS,
+WSL or Docker Desktop:
 
 ```shell
 npm ci
@@ -732,5 +734,6 @@ TOLKIRA_PACK_DIR=/tmp/pack npm run package:check
 node scripts/container-smoke.mjs --tarball "/tmp/pack/tolkira-$(node -p "require('./package.json').version").tgz"
 ```
 
-On Windows the shell command needs Docker Desktop with Linux containers or
-WSL. Unit tests cover the script helpers and never invoke Docker.
+On Windows, Docker Desktop alone does not run the POSIX shell syntax above;
+run the recipe from WSL or another POSIX shell with Docker Desktop's Linux
+containers. Unit tests cover the script helpers and never invoke Docker.

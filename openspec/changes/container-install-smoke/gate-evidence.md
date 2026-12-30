@@ -518,3 +518,37 @@ coordinator-owned.
   pins 105 entries / 0 `.map`.
 - No real Docker or network used by the unit tests; no release/tag/push,
   issue close or archive performed.
+
+## 7. Final real-path re-verification and handoff (task 7.2)
+
+Re-verified the default real-Docker path on fixer commit `f3bf3ee` on
+2026-12-30T22:45:40+01:00 (Windows 11, Docker Desktop 29.10.2 Linux engine,
+x86_64, host Node v26.15.1 / npm 12.2.3):
+
+- `TOLKIRA_PACK_DIR=<host temp>/opencode/tolkira-container-smoke-72/pack npm
+  run package:check`: exit 0; build, 105-entry pack, publint `--strict`
+  `All good!` and attw green. Tarball `tolkira-0.9.2.tgz`: 412,487 B, SHA-256
+  `61a7bdad98bd7f565dfc556bb67ae8ba35ec2b819a56705c959c9bb436da3d5c`,
+  `tar -tzf` 105 entries / 0 `.map` (the byte size/SHA differs from the
+  `bced563` pack because the docs changed before this commit).
+- `node scripts/container-smoke.mjs --tarball "<host temp>/.../tolkira-0.9.2.tgz"`:
+  **exit 0**:
+  - `node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 node v22.24.0 npm 10.9.9 legacy-minimal=0 messages-all-statuses=0 junit-basic=0 messages-all-statuses --fail-on failed=3`
+  - `node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e node v22.24.0 npm 10.9.9 legacy-minimal=0 messages-all-statuses=0 junit-basic=0 messages-all-statuses --fail-on failed=3`
+- In-container `--network none`, non-empty HTML/marker and host schema-2
+  summary checks passed; named volumes were removed and `docker volume ls
+  --filter name=tolkira-smoke-` is empty. Host temp directory removed; `git
+  status --short` shows only the expected untracked sibling `openspec/changes/*`
+  directories plus intended changes.
+- Blind review evidence is recorded in `review-evidence.md`: SCR initial FAIL
+  (2 blockers) -> fixer `f3bf3ee` -> SCR PASS (30/30 tests); CR PASS; DAR PASS
+  with wording follow-ups fixed in this handoff; SEC triggered PASS; STR
+  triggered PASS; CMP not triggered. All blockers fixed by the separate fixer;
+  no new BACKLOG entries. DAR wording edits re-verified with `npx vitest run
+  test/tooling/container-smoke.test.ts test/tooling/workflow-config.test.ts
+  test/docs`: 17 files passed, 143 tests passed.
+- Final validation commands: `openspec validate container-install-smoke
+  --strict` exit 0 (`Change 'container-install-smoke' is valid`, zero
+  warnings); `openspec validate --specs` exit 0 (`Totals: 10 passed, 0 failed
+  (10 items)`); `npm run hygiene` exit 0. Task 7.2 ticked; issue #45 and the
+  change folder remain open for coordinator closeout.

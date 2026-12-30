@@ -185,7 +185,7 @@ implementation start; 0.9.2 values are historical/indicative only.
   untouched and green); confirm `package.json`/lockfile/tarball entry set and
   all pinned budgets unchanged; no version bump, tag, stage or publish. Test/fixture:
   the full gate output and all pinned workflow/ratchet/fixture counts recorded.
-- [ ] 7.2 Blind review round and fixer: run SCR (spec compliance: every
+- [x] 7.2 Blind review round and fixer: run SCR (spec compliance: every
   acceptance criterion exercised by a failing-on-drift test), CR (code review),
   DAR (docs/agent readability), plus triggered SEC (Docker mounts, network
   isolation, pinned images, shell hygiene) and STR (structure/test health and
