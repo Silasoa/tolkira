@@ -221,7 +221,7 @@ changes concurrently.
   `--help` check, minimal fixture report with title `Package smoke test` and
   `Minimal feature`); clean temp outputs and leave no tracked artifacts. No
   source or test change in this task.
-- [ ] 5.3 Real GitHub Actions verification (coordinator; max 2 h): on a
+- [x] 5.3 Real GitHub Actions verification (coordinator; max 2 h): on a
   non-release push/PR run, verify:
   - a docs-only change (only `**/*.md` and/or `openspec/**`) makes `changes`
     report `docs_only=true`, skips `e2e` and `e2e-macos` cleanly, keeps

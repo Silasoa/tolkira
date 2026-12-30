@@ -639,3 +639,55 @@ run sub-bullet remains open: the next coordinator push (a commit touching only
 `e2e`/`e2e-macos`, green `hygiene`/`check` (22/24/26)/`check-windows`/`package`/
 `workflows`, and no skipped-job `needs` block. Task 5.3 stays open (`[ ]`) until
 that follow-up is recorded.
+
+## 9. Real GitHub Actions evidence — docs-only push run (task 5.3)
+
+Run: CI run `52833599462` (run number 734, attempt 1), URL
+`https://github.com/Silasoa/tolkira/actions/runs/52833599462`, event `push` to
+`main`, head `ce67708bd5a4eff4f4941427f69402a5b0469b5c`, conclusion `success`,
+started 2026-12-30T20:27:32Z, completed 2026-12-30T20:30:14Z (wall **2m42s**).
+
+### `changes` classifier job
+
+- Job `changes` (id `163549245625`): completed/success, started 20:27:47Z,
+  completed 20:27:58Z (**11 s**).
+- Step log shows env `EVENT_NAME: push`, `PR_BASE_SHA:` empty,
+  `PUSH_BEFORE_SHA: bd435922044b4cab06bdb2da4f60093871dcd6c8`,
+  `HEAD_SHA: ce67708bd5a4eff4f4941427f69402a5b0469b5c`, ran
+  `node scripts/change-scope.mjs`, and logged `Set output 'docs_only'`.
+- `docs_only` value: **`true`** — rerunning the classifier locally with the
+  exact env contract and commit range prints `true` (the range
+  `bd43592..ce67708` changes only
+  `openspec/changes/ci-browser-matrix/gate-evidence.md` and
+  `openspec/changes/ci-browser-matrix/tasks.md`), and both browser jobs were
+  skipped cleanly.
+
+### Per-job results and wall times
+
+| Job | Job ID | Result | Start → end (UTC, 2026-12-30) | Wall |
+| --- | --- | --- | --- | --- |
+| `hygiene` | 163549245246 | success | 20:27:40 → 20:27:48 | 8 s |
+| `check (22)` | 163549245791 | success | 20:27:39 → 20:29:45 | 2m06s |
+| `check (24)` | 163549245684 | success | 20:27:39 → 20:29:25 | 1m46s |
+| `check (26)` | 163549245795 | success | 20:27:39 → 20:29:06 | 1m27s |
+| `check-windows` | 163549246283 | success | 20:27:35 → 20:30:08 | 2m33s |
+| `changes` | 163549245625 | success | 20:27:47 → 20:27:58 | 11 s |
+| `package` | 163550463778 | success | 20:29:53 → 20:30:13 | 20 s |
+| `workflows` | 163549245661 | success | 20:27:39 → 20:27:48 | 9 s |
+| `e2e` | 163550466751 | completed / **skipped** | 20:29:45 → 20:29:45 | 0 s (0 steps) |
+| `e2e-macos` | 163550467090 | completed / **skipped** | 20:29:45 → 20:29:45 | 0 s (0 steps) |
+
+- Both browser jobs skipped cleanly with zero steps (the
+  `needs.changes.outputs.docs_only != 'true'` condition evaluated false; started
+  and completed timestamps coincide at 20:29:45Z after the `check` matrix
+  finished).
+- No job was blocked by the skipped browser jobs: `hygiene`, `check-windows`
+  and `workflows` have no `needs`, `package` needs only `check` and succeeded
+  (20:29:53 → 20:30:13), all three `check` matrix jobs succeeded, and neither
+  `e2e` nor `e2e-macos` has a downstream dependent. Overall run conclusion:
+  `success`.
+- Wall-time context: the docs-only push finished in 2m42s total (vs 7m53s for
+  the code/config run `52831841290`) with the browser jobs skipped.
+
+Task 5.3 is complete: both the code/config push run `52831841290` (section 8)
+and this docs-only push run `52833599462` are verified and recorded.
