@@ -1,16 +1,29 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   FIXTURE_CASES,
   PINNED_IMAGES,
   assertPinnedImage,
   buildInstallArgs,
   buildVerifyArgs,
+  formatFailure,
+  main,
   parseSmokeArgs,
+  runContainerSmoke,
   verifySummary,
+  type DockerResult,
+  type DockerRunner,
+  type SmokeOptions,
 } from '../../scripts/container-smoke.mjs';
 import { formatViolation, readText } from '../helpers/workflow/source.js';
 import {
@@ -113,6 +126,10 @@ function expectFlag(args: string[], flag: string, value: string): void {
   expect(args[at + 1], flag).toBe(value);
 }
 
+function expectContains(text: string, tokens: readonly string[]): void {
+  for (const token of tokens) expect(text, token).toContain(token);
+}
+
 function sectionAfter(text: string, heading: string): string {
   return (
     text
@@ -130,6 +147,68 @@ function tableRow(text: string, area: string): string {
 
 function sentencesOf(text: string): string[] {
   return text.replaceAll('\n', ' ').split(/(?<=\.)\s+/);
+}
+
+let tempDir = '';
+let tempTarball = '';
+
+beforeAll(() => {
+  tempDir = mkdtempSync(path.join(tmpdir(), 'tolkira-smoke-test-'));
+  tempTarball = path.join(tempDir, 'tolkira-0.9.2.tgz');
+  writeFileSync(tempTarball, 'checked-tarball');
+});
+
+afterAll(() => rmSync(tempDir, { recursive: true, force: true }));
+
+type FixtureCase = (typeof FIXTURE_CASES)[number];
+
+function scriptOf(args: readonly string[]): string {
+  return args[args.indexOf('-c') + 1] ?? '';
+}
+
+function fixtureFromArgs(args: readonly string[]): FixtureCase | undefined {
+  const script = scriptOf(args);
+  return FIXTURE_CASES.find((entry) =>
+    script.includes(
+      `/fixtures/${entry.fixture.replace(/^test\/fixtures\//, '')}`,
+    ),
+  );
+}
+
+function fakeDocker(
+  calls: string[][],
+  override?: (args: readonly string[]) => DockerResult | undefined,
+): DockerRunner {
+  return (args) => {
+    calls.push([...args]);
+    const custom = override?.(args);
+    if (custom !== undefined) return custom;
+    const script = scriptOf(args);
+    if (args[0] === 'volume') return { status: 0 };
+    if (!args.includes('--network')) {
+      return { status: 0, stdout: 'v22.24.0\n10.9.9\n' };
+    }
+    if (script.includes('--fail-on failed')) return { status: 0 };
+    const fixture = fixtureFromArgs(args);
+    return fixture === undefined
+      ? { status: 1, stderr: `unexpected verify: ${script}` }
+      : { status: 0, stdout: JSON.stringify(summaryFor(fixture.expected)) };
+  };
+}
+
+function runMain(argv: readonly string[], options: SmokeOptions = {}) {
+  const errors: string[] = [];
+  const spy = vi
+    .spyOn(console, 'error')
+    .mockImplementation((...args: unknown[]) => {
+      errors.push(args.map(String).join(' '));
+    });
+  const previous = process.exitCode;
+  const code = main(argv, options);
+  const exitCode = process.exitCode;
+  spy.mockRestore();
+  process.exitCode = previous;
+  return { code, exitCode, errors };
 }
 
 describe('pinned images', () => {
@@ -275,7 +354,343 @@ describe('docker argument builders', () => {
     expect(script).toContain('test -s');
     expect(script).toContain(legacy.marker);
     expect(script).toMatch(/\.includes\(/);
+    expect(script).not.toContain('--fail-on');
     expect(script).not.toMatch(/--pdf|playwright|chromium|browser/i);
+  });
+
+  it('builds the fail-on verification container with exit-3, HTML/JSON and marker checks', () => {
+    const messages = FIXTURE_CASES.find(
+      (entry) => entry.id === 'messages-all-statuses',
+    )!;
+    const args = buildVerifyArgs(image, volume, fixturesDir, messages, {
+      failOn: true,
+    });
+    expect(args[0]).toBe('run');
+    expectFlag(args, '--network', 'none');
+    expectFlag(args, '-v', `${volume}:/work`);
+    expectFlag(
+      args,
+      '--mount',
+      `type=bind,source=${fixturesDir},target=/fixtures,readonly`,
+    );
+    expectFlag(args, '-w', '/work');
+    expect(args).toContain(image);
+    const script = scriptOf(args);
+    expectContains(script, [
+      './node_modules/.bin/tolkira /fixtures/messages/all-statuses.ndjson',
+      '--fail-on failed',
+      'set +e',
+      'code=$?',
+      'set -e',
+      'test "$code" -eq 3',
+      'expected --fail-on failed exit 3, observed $code',
+      `test -s /work/${messages.id}.html`,
+      `test -s /work/${messages.id}-failon.json`,
+      messages.marker,
+    ]);
+    expect(script).toMatch(/\.includes\(/);
+    expect(script).not.toMatch(/--pdf|playwright|chromium|browser/i);
+  });
+});
+
+describe('runContainerSmoke driver', () => {
+  const fixturesDir = path.join(repoRoot, 'test', 'fixtures');
+  const mount = (source: string, target: string) =>
+    `type=bind,source=${source},target=${target},readonly`;
+
+  it('installs, verifies every fixture, checks fail-on and cleans up in both pinned images', () => {
+    const calls: string[][] = [];
+    const logged: string[] = [];
+    const logSpy = vi
+      .spyOn(console, 'log')
+      .mockImplementation((...args: unknown[]) => {
+        logged.push(args.map(String).join(' '));
+      });
+    try {
+      runContainerSmoke(tempTarball, { docker: fakeDocker(calls) });
+    } finally {
+      logSpy.mockRestore();
+    }
+    expect(calls).toHaveLength(14);
+    const created = calls.filter(
+      (args) => args[0] === 'volume' && args[1] === 'create',
+    );
+    const removed = calls.filter(
+      (args) => args[0] === 'volume' && args[1] === 'rm',
+    );
+    const runs = calls.filter((args) => args[0] === 'run');
+    expect(created).toHaveLength(2);
+    expect(runs).toHaveLength(10);
+    const volumes = created.map((args) => args[2] ?? '');
+    expect(new Set(volumes).size).toBe(2);
+    for (const volume of volumes) {
+      expect(volume).toMatch(/^tolkira-smoke-/);
+      expect(removed).toContainEqual(['volume', 'rm', '-f', volume]);
+    }
+    const expectedLogs: string[] = [];
+    for (const image of PINNED_IMAGES) {
+      const imageRuns = runs.filter((args) => args.includes(image.ref));
+      const install = imageRuns.find((args) => !args.includes('--network'));
+      const verify = imageRuns.filter((args) => args.includes('--network'));
+      expect(install, image.id).toBeDefined();
+      expect(verify, image.id).toHaveLength(4);
+      const volume = install![install!.indexOf('-v') + 1]?.split(':')[0] ?? '';
+      expect(volumes).toContain(volume);
+      expectFlag(
+        install!,
+        '--mount',
+        mount(path.resolve(tempTarball), '/pkg/tolkira.tgz'),
+      );
+      const failOn = verify.filter((args) =>
+        scriptOf(args).includes('--fail-on failed'),
+      );
+      expect(failOn).toHaveLength(1);
+      expect(fixtureFromArgs(failOn[0]!)?.id).toBe('messages-all-statuses');
+      expect(
+        verify
+          .filter((args) => !failOn.includes(args))
+          .map((args) => fixtureFromArgs(args)?.id),
+      ).toEqual(FIXTURE_CASES.map((entry) => entry.id));
+      for (const args of verify) {
+        expectFlag(args, '--network', 'none');
+        expectFlag(args, '-v', `${volume}:/work`);
+        expectFlag(args, '--mount', mount(fixturesDir, '/fixtures'));
+      }
+      const createdIndex = calls.findIndex(
+        (args) =>
+          args[0] === 'volume' && args[1] === 'create' && args[2] === volume,
+      );
+      const firstRun = calls.findIndex(
+        (args) => args[0] === 'run' && args.includes(image.ref),
+      );
+      const failOnIndex = calls.findIndex(
+        (args) =>
+          args[0] === 'run' &&
+          args.includes(image.ref) &&
+          scriptOf(args).includes('--fail-on failed'),
+      );
+      const removedIndex = calls.findIndex(
+        (args) =>
+          args[0] === 'volume' && args[1] === 'rm' && args[3] === volume,
+      );
+      expect(createdIndex).toBeGreaterThan(-1);
+      expect(firstRun).toBeGreaterThan(createdIndex);
+      expect(failOnIndex).toBeGreaterThan(firstRun);
+      expect(removedIndex).toBeGreaterThan(failOnIndex);
+      expectedLogs.push(
+        `${image.ref} node v22.24.0 npm 10.9.9 legacy-minimal=0 messages-all-statuses=0 junit-basic=0 messages-all-statuses --fail-on failed=3`,
+      );
+    }
+    expect(logged).toEqual(expectedLogs);
+  });
+
+  it('fails with fixture diagnostics on summary mismatch and still removes the volume', () => {
+    const calls: string[][] = [];
+    const mismatchDocker = fakeDocker(calls, (args) => {
+      if (
+        !args.includes('--network') ||
+        scriptOf(args).includes('--fail-on failed') ||
+        fixtureFromArgs(args)?.id !== 'messages-all-statuses'
+      ) {
+        return undefined;
+      }
+      const summary = summaryFor(fixtureFromArgs(args)!.expected);
+      summary.status = 'passed';
+      return { status: 0, stdout: JSON.stringify(summary) };
+    });
+    const message = thrownMessage(() =>
+      runContainerSmoke(tempTarball, { docker: mismatchDocker }),
+    );
+    expect(message).toContain(`[alpine ${ALPINE_REF}]`);
+    expect(message).toContain('phase=verify messages-all-statuses');
+    expect(message).toContain('alpine/messages-all-statuses');
+    expect(message).toMatch(/expected failed/i);
+    expect(message).toMatch(/observed "passed"/i);
+    const created = calls.filter(
+      (args) => args[0] === 'volume' && args[1] === 'create',
+    );
+    expect(created).toHaveLength(1);
+    expect(calls).toContainEqual(['volume', 'rm', '-f', created[0]?.[2]]);
+    expect(
+      calls.some((args) => scriptOf(args).includes('--fail-on failed')),
+    ).toBe(false);
+  });
+
+  it('fails with image, phase, command, status and cleanup on a failed container step', () => {
+    const calls: string[][] = [];
+    const failingDocker = fakeDocker(calls, (args) => {
+      if (
+        args.includes('--network') &&
+        scriptOf(args).includes('--fail-on failed')
+      ) {
+        return {
+          status: 1,
+          stderr: 'expected --fail-on failed exit 3, observed 0\n',
+        };
+      }
+      return undefined;
+    });
+    const message = thrownMessage(() =>
+      runContainerSmoke(tempTarball, { docker: failingDocker }),
+    );
+    expect(message).toContain(`[alpine ${ALPINE_REF}]`);
+    expect(message).toContain('phase=fail-on messages-all-statuses');
+    expect(message).toContain('command=docker run ');
+    expect(message).toContain('status=1');
+    expect(message).toContain('expected --fail-on failed exit 3, observed 0');
+    const created = calls.filter(
+      (args) => args[0] === 'volume' && args[1] === 'create',
+    );
+    expect(created).toHaveLength(1);
+    expect(calls).toContainEqual(['volume', 'rm', '-f', created[0]?.[2]]);
+  });
+
+  it('rejects tag-only images through builders and driver before any Docker call', () => {
+    const calls: string[][] = [];
+    const tagOnly = { id: 'alpine' as const, ref: 'node:22-alpine' };
+    const legacy = FIXTURE_CASES[0]!;
+    expect(() =>
+      buildInstallArgs(tagOnly.ref, 'tolkira-smoke-test', tempTarball),
+    ).toThrow(/node:22-alpine/);
+    expect(() =>
+      buildVerifyArgs(tagOnly.ref, 'vol', fixturesDir, legacy),
+    ).toThrow(/node:22-alpine/);
+    expect(() =>
+      runContainerSmoke(tempTarball, {
+        docker: fakeDocker(calls),
+        images: [tagOnly],
+      }),
+    ).toThrow(/node:22-alpine/);
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('formatFailure', () => {
+  const fixturesDir = path.join(repoRoot, 'test', 'fixtures');
+
+  it('reports image, phase, command, status, expected-versus-observed and failure modes', () => {
+    const alpine = PINNED_IMAGES[0]!;
+    const slim = PINNED_IMAGES[1]!;
+    const failOnCase = FIXTURE_CASES.find(
+      (entry) => entry.id === 'messages-all-statuses',
+    )!;
+    const args = buildVerifyArgs(slim.ref, 'vol', fixturesDir, failOnCase, {
+      failOn: true,
+    });
+    const message = formatFailure(
+      alpine,
+      'fail-on messages-all-statuses',
+      args,
+      {
+        status: 1,
+        stderr: 'expected --fail-on failed exit 3, observed 0\n',
+      },
+    );
+    expectContains(message, [
+      `[${alpine.id} ${alpine.ref}]`,
+      'phase=fail-on messages-all-statuses',
+      `command=docker ${args.join(' ')}`,
+      'status=1',
+      'expected --fail-on failed exit 3, observed 0',
+    ]);
+    const emptyHtml = formatFailure(
+      slim,
+      'verify legacy-minimal',
+      buildVerifyArgs(slim.ref, 'vol', fixturesDir, FIXTURE_CASES[0]!),
+      { status: 1, stdout: '', stderr: '' },
+    );
+    expectContains(emptyHtml, [
+      `[${slim.id} ${slim.ref}]`,
+      'phase=verify legacy-minimal',
+      'command=docker run ',
+      'status=1',
+    ]);
+    expect(emptyHtml).not.toContain(': ');
+    const noExit = formatFailure(
+      slim,
+      'install',
+      buildInstallArgs(slim.ref, 'vol', '/tmp/t.tgz'),
+      { status: null, signal: 'SIGTERM', stdout: 'out', stderr: 'err' },
+    );
+    expectContains(noExit, ['status=no-exit signal=SIGTERM', 'err | out']);
+    const errored = formatFailure(
+      slim,
+      'volume-create',
+      ['volume', 'create', 'vol'],
+      { status: null, error: new Error('docker not found') },
+    );
+    expectContains(errored, ['status=no-exit', 'docker not found']);
+  });
+});
+
+describe('main entry outcomes', () => {
+  it('exits 2 for usage and 1 for missing tarball or tag-only images before Docker runs', () => {
+    const calls: string[][] = [];
+    const usage = runMain([], { docker: fakeDocker(calls) });
+    expect(usage.code).toBe(2);
+    expect(usage.exitCode).toBe(2);
+    expect(usage.errors[0]).toContain(
+      'Usage: node scripts/container-smoke.mjs --tarball <path>',
+    );
+    const missingPath = path.join(tempDir, 'missing.tgz');
+    const missing = runMain(['--tarball', missingPath], {
+      docker: fakeDocker(calls),
+    });
+    expect(missing.code).toBe(1);
+    expect(missing.exitCode).toBe(1);
+    expect(missing.errors[0]).toContain('tarball not found');
+    expect(missing.errors[0]).toContain(missingPath);
+    const tagOnly = runMain(['--tarball', tempTarball], {
+      docker: fakeDocker(calls),
+      images: [{ id: 'slim', ref: 'node:22-slim' }],
+    });
+    expect(tagOnly.code).toBe(1);
+    expect(tagOnly.exitCode).toBe(1);
+    expect(tagOnly.errors[0]).toMatch(/pinned Node 22 digest/);
+    expect(tagOnly.errors[0]).toContain('node:22-slim');
+    expect(calls).toEqual([]);
+  });
+
+  it('exits 1 with image and phase diagnostics when a container step fails', () => {
+    const calls: string[][] = [];
+    const failingDocker = fakeDocker(calls, (args) => {
+      if (args[0] === 'run' && !args.includes('--network')) {
+        return { status: 1, stderr: 'npm ERR! install failed\n' };
+      }
+      return undefined;
+    });
+    const result = runMain(['--tarball', tempTarball], {
+      docker: failingDocker,
+    });
+    expect(result.code).toBe(1);
+    expect(result.exitCode).toBe(1);
+    expectContains(result.errors[0] ?? '', [
+      `[alpine ${ALPINE_REF}]`,
+      'phase=install',
+      'status=1',
+      'npm ERR! install failed',
+    ]);
+    const created = calls.find(
+      (args) => args[0] === 'volume' && args[1] === 'create',
+    );
+    expect(calls).toContainEqual(['volume', 'rm', '-f', created?.[2]]);
+  });
+
+  it('returns process exit codes 2 and 1 from the real CLI entry', () => {
+    const usage = spawnSync(process.execPath, [scriptPath], {
+      encoding: 'utf8',
+    });
+    expect(usage.status).toBe(2);
+    expect(usage.stderr).toContain(
+      'Usage: node scripts/container-smoke.mjs --tarball <path>',
+    );
+    const missing = spawnSync(
+      process.execPath,
+      [scriptPath, '--tarball', path.join(tempDir, 'missing.tgz')],
+      { encoding: 'utf8' },
+    );
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain('tarball not found');
   });
 });
 

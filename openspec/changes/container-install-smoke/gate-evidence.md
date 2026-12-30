@@ -450,3 +450,71 @@ Post-run checks:
   `test/fixtures/**` 172 files; `package.json`/lockfile unchanged.
 - Task 7.2 (blind reviews SCR, CR, DAR, SEC, STR plus fixer) remains open for
   the coordinator.
+
+## 6. Fixer round — SCR blockers (task 7.2)
+
+Fixer worker for the SCR blockers from the blind review of #45 (all other
+reviews PASS); not the implementer of record. No task box ticked; 7.2 stays
+coordinator-owned.
+
+### Blockers fixed
+
+1. **Driver and fail-on path untested:** `scripts/container-smoke.mjs` gained
+   an optional injected Docker runner and image list on
+   `runContainerSmoke(tarball, { docker, images })` (defaults stay the real
+   Docker spawn and `PINNED_IMAGES`; CLI behaviour unchanged). Tests now
+   exercise `buildVerifyArgs(..., { failOn: true })` (`--network none`,
+   read-only mounts, `--fail-on failed`, `set +e`/`code=$?`/exit-3 check with
+   expected-versus-observed message, non-empty HTML and JSON `test -s`, marker)
+   and `runContainerSmoke` with a fake Docker runner covering both pinned
+   images, install, all three fixture summaries, fail-on invocation,
+   create-before-run/remove-after-run volume ordering and cleanup, summary
+   mismatch diagnostics plus cleanup, failed container step diagnostics plus
+   cleanup, and tag-only rejection through both builders and the driver
+   entry before any Docker call.
+2. **Failure diagnostics and CLI exit codes untested:** `formatFailure` is now
+   exported and tested for image id/ref, phase, failing command, exit status,
+   stderr detail (expected-versus-observed), empty-HTML exit status, no-exit
+   signal, and spawn error message. `main(argv, options)` is exported and
+   returns/sets exit 2 for invalid arguments and exit 1 for missing tarball,
+   tag-only invariant failure and smoke failure (before/with Docker), plus a
+   real CLI spawn check for process exit codes 2 and 1. The type declarations
+   in `scripts/container-smoke.d.mts` cover the new exports and options.
+
+### Files and pins
+
+- `scripts/container-smoke.mjs`: 391 physical lines; Node built-ins only,
+  existing exports and CLI behaviour intact, entry guard unchanged.
+- `scripts/container-smoke.d.mts`: 85 physical lines.
+- `test/tooling/container-smoke.test.ts`: 1,196 physical lines (over the 800
+  soft advisory, <= 1,200 hard limit); 30 tests (was 21, +9), all green.
+- Pinned budgets unchanged: six `workflow-config*.test.ts` `it` counts
+  26 / 13 / 14 / 19 / 17 / 8 = 97; `test/fixtures/**` 172 tracked files;
+  `scorecard-workflow.test.ts` 1,980 <= 1,981 physical lines;
+  `package.json` and `package-lock.json` unchanged; no new fixtures.
+
+### Fixer verification
+
+- `npx vitest run test/tooling/container-smoke.test.ts`: 1 file passed,
+  **30 tests passed (30/30)**.
+- Workflow suites (`workflow-config.test.ts`,
+  `workflow-config-scanner-shapes.test.ts`, `scorecard-workflow.test.ts`,
+  `release-workflow.test.ts`, `governance-rules.test.ts`): 5 files passed,
+  **131 tests passed (131/131)**.
+- `npx tsc --noEmit`: exit 0.
+- `npm run lint`: exit 0 (0 warnings).
+- `npm run lint:dead`: exit 0 (only the two pre-existing configuration hints).
+- `npm run format:check`: exit 0 (411 files).
+- `npm run hygiene` (before commit): exit 0, `hygiene: ok`, ratchet ok
+  (360 files checked, 14 allowlisted, 53 over soft; the container smoke unit
+  suite is the advisory over-soft addition and stays under the 1,200 hard
+  limit), 1,277 tracked files / 1,039 commits.
+- `npm run check`: **exit 0** — `i18n:check` 24/24, assets, typecheck, lint,
+  knip, format:check and build green; `test:coverage`: **210 test files
+  passed; 4,401 passed, 64 skipped (4,465 total)**; coverage 96.47 % statements,
+  92.24 % branches, 97.32 % functions, 97.51 % lines (floors 93/86/95/95).
+- `npm run package:check`: **exit 0**; 105 tarball entries, 0 `.map`; publint
+  `--strict` `All good!`, attw green; `test/fixtures/build/parity.json` still
+  pins 105 entries / 0 `.map`.
+- No real Docker or network used by the unit tests; no release/tag/push,
+  issue close or archive performed.

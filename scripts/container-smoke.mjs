@@ -232,7 +232,7 @@ function docker(args) {
   });
 }
 
-function formatFailure(image, phase, args, result) {
+export function formatFailure(image, phase, args, result) {
   const status =
     result.status === null
       ? `no-exit${result.signal === null ? '' : ` signal=${result.signal}`}`
@@ -250,8 +250,8 @@ function formatFailure(image, phase, args, result) {
   return detail === '' ? base : `${base}: ${detail}`;
 }
 
-function runChecked(image, phase, args) {
-  const result = docker(args);
+function runChecked(runDocker, image, phase, args) {
+  const result = runDocker(args);
   if (result.error !== undefined || result.status !== 0) {
     throw new Error(formatFailure(image, phase, args, result));
   }
@@ -275,16 +275,23 @@ function validateTarball(tarball) {
   return absolute;
 }
 
-export function runContainerSmoke(tarball) {
+export function runContainerSmoke(tarball, options = {}) {
   const absoluteTarball = validateTarball(tarball);
-  for (const image of PINNED_IMAGES) assertPinnedImage(image.ref);
-  for (const image of PINNED_IMAGES) {
+  const images = options.images ?? PINNED_IMAGES;
+  const runDocker = options.docker ?? docker;
+  for (const image of images) assertPinnedImage(image.ref);
+  for (const image of images) {
     const volume = `tolkira-smoke-${randomUUID()}`;
     let volumeCreated = false;
     try {
-      runChecked(image, 'volume-create', ['volume', 'create', volume]);
+      runChecked(runDocker, image, 'volume-create', [
+        'volume',
+        'create',
+        volume,
+      ]);
       volumeCreated = true;
       const install = runChecked(
+        runDocker,
         image,
         'install',
         buildInstallArgs(image.ref, volume, absoluteTarball),
@@ -297,6 +304,7 @@ export function runContainerSmoke(tarball) {
       for (const fixtureCase of FIXTURE_CASES) {
         const phase = `verify ${fixtureCase.id}`;
         const result = runChecked(
+          runDocker,
           image,
           phase,
           buildVerifyArgs(image.ref, volume, fixturesDir, fixtureCase),
@@ -332,6 +340,7 @@ export function runContainerSmoke(tarball) {
       }
       const failOnPhase = `fail-on ${failOnCase.id}`;
       runChecked(
+        runDocker,
         image,
         failOnPhase,
         buildVerifyArgs(image.ref, volume, fixturesDir, failOnCase, {
@@ -344,7 +353,7 @@ export function runContainerSmoke(tarball) {
       );
     } finally {
       if (volumeCreated) {
-        const removed = docker(['volume', 'rm', '-f', volume]);
+        const removed = runDocker(['volume', 'rm', '-f', volume]);
         if (removed.error !== undefined || removed.status !== 0) {
           console.error(
             `warning: failed to remove Docker volume ${volume}: ${removed.error?.message ?? (removed.stderr ?? '').trim()}`,
@@ -355,21 +364,23 @@ export function runContainerSmoke(tarball) {
   }
 }
 
-function main() {
-  let options;
+export function main(argv = process.argv.slice(2), options = {}) {
+  let parsed;
   try {
-    options = parseSmokeArgs(process.argv.slice(2));
+    parsed = parseSmokeArgs(argv);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 2;
-    return;
+    return 2;
   }
   try {
-    runContainerSmoke(options.tarball);
+    runContainerSmoke(parsed.tarball, options);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
+    return 1;
   }
+  return 0;
 }
 
 if (

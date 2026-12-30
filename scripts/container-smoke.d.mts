@@ -55,4 +55,31 @@ export function verifySummary(
   expected: ExpectedSummary,
 ): void;
 
-export function runContainerSmoke(tarball: string): void;
+export interface DockerResult {
+  readonly status: number | null;
+  readonly signal?: string | null;
+  readonly stdout?: string | null;
+  readonly stderr?: string | null;
+  readonly error?: Error;
+}
+
+export type DockerRunner = (args: readonly string[]) => DockerResult;
+
+export interface SmokeOptions {
+  readonly docker?: DockerRunner;
+  readonly images?: readonly PinnedImage[];
+}
+
+export function formatFailure(
+  image: PinnedImage,
+  phase: string,
+  args: readonly string[],
+  result: DockerResult,
+): string;
+
+export function runContainerSmoke(
+  tarball: string,
+  options?: SmokeOptions,
+): void;
+
+export function main(argv?: readonly string[], options?: SmokeOptions): number;
