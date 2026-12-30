@@ -236,7 +236,7 @@ changes concurrently.
   - record run IDs, per-job statuses and wall times against run `51819096609`
     (`e2e` 19m50s, `e2e-macos` 13m43s) in `gate-evidence.md`, and verify
     `git diff 0883aae -- .github/workflows/release.yml` is empty.
-- [ ] 5.4 Reviews (coordinator; max 2 h): run the blind standard review set
+- [x] 5.4 Reviews (coordinator; max 2 h): run the blind standard review set
   SCR (spec compliance), CR (code/workflow), DAR (docs/agent readability) and
   STR (structure/test health) over the spec and diff; record verdicts and
   findings in `openspec/changes/ci-browser-matrix/review-evidence.md`; spawn a
@@ -244,7 +244,7 @@ changes concurrently.
   trigger assessment: no report/UI/i18n change (no CMP/UXR/ILA), release-only
   MKT not applicable, no dependency/input-adapter change (SEC limited to
   workflow security checks already covered).
-- [ ] 5.5 Evidence and handoff (coordinator; max 1 h): complete
+- [x] 5.5 Evidence and handoff (coordinator; max 1 h): complete
   `gate-evidence.md` (change-time pre/post collected counts, local hygiene/check, local
   per-project e2e results, Actions run IDs/statuses/wall times, docs/DROP-IN
   verification, release workflow diff empty, no version/package/dependency

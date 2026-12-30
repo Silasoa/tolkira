@@ -722,3 +722,90 @@ Pinned `it` counts stay 26/13/14/19/17/8 = 97 (`release-workflow.test.ts` 28,
 `scorecard-workflow.test.ts` 1,981 lines unchanged. `workflow-config.test.ts`
 is 826 lines, above its 800-line soft limit (advisory only, hard limit 1,200 not
 exceeded).
+
+## 12. Final handoff — post-fix Actions run and closeout evidence (tasks 5.4 and 5.5)
+
+### Post-fix GitHub Actions run
+
+Run: CI run `52835805806` (run number 735, attempt 1), URL
+`https://github.com/Silasoa/tolkira/actions/runs/52835805806`, event `push` to
+`main`, head `f9230f006fba8cc652929aa2b4f844604a651465`, conclusion `success`,
+started 2026-12-30T20:40:47Z, completed 2026-12-30T20:49:21Z (wall **8m34s**).
+
+`changes` job (id `163556718540`): completed/success, started 20:40:54Z,
+completed 20:41:01Z (**7 s**). Step log shows env `EVENT_NAME: push`,
+`PR_BASE_SHA:` empty,
+`PUSH_BEFORE_SHA: ce67708bd5a4eff4f4941427f69402a5b0469b5c`,
+`HEAD_SHA: f9230f006fba8cc652929aa2b4f844604a651465`, ran
+`node scripts/change-scope.mjs`, and logged `Set output 'docs_only'`.
+`docs_only` value: **`false`** — rerunning the classifier locally with the exact
+env contract and commit range prints `false` (the range changes
+`docs/ARCHITECTURE.md`, `docs/PDF.md`, `gate-evidence.md` and two
+`test/tooling/` files), and all browser jobs executed rather than being skipped.
+
+### Per-job results and wall times
+
+| Job | Job ID | Result | Start → end (UTC, 2026-12-30) | Wall |
+| --- | --- | --- | --- | --- |
+| `hygiene` | 163556718330 | success | 20:40:54 → 20:41:00 | 6 s |
+| `check (22)` | 163556718579 | success | 20:41:06 → 20:43:09 | 2m03s |
+| `check (24)` | 163556718649 | success | 20:40:56 → 20:43:31 | 2m35s |
+| `check (26)` | 163556718637 | success | 20:40:55 → 20:42:50 | 1m55s |
+| `check-windows` | 163556718597 | success | 20:40:51 → 20:42:55 | 2m04s |
+| `changes` | 163556718540 | success | 20:40:54 → 20:41:01 | 7 s |
+| `package` | 163558239489 | success | 20:43:38 → 20:43:59 | 21 s |
+| `workflows` | 163556718560 | success | 20:40:54 → 20:41:03 | 9 s |
+| `e2e (chromium)` | 163558239523 | success | 20:43:38 → 20:44:59 | 1m21s |
+| `e2e (firefox)` | 163558239598 | success | 20:43:48 → 20:46:31 | 2m43s |
+| `e2e (webkit)` | 163558239569 | success | 20:43:40 → 20:48:52 | 5m12s |
+| `e2e-macos` | 163558239563 | success | 20:43:37 → 20:49:20 | 5m43s |
+
+Browser execution confirmation from job logs:
+
+- `e2e (chromium)`: `Running 290 tests using 2 workers`,
+  `290 passed (50.2s)`; installed only
+  `npx playwright install --with-deps chromium` and ran
+  `npm run test:e2e -- --project=chromium`.
+- `e2e (firefox)`: `Running 290 tests using 2 workers`, `10 skipped`,
+  `280 passed (2.1m)`; installed only `firefox` and ran `--project=firefox`.
+- `e2e (webkit)`: `Running 290 tests using 2 workers`, `10 skipped`,
+  `280 passed (4.4m)`; installed only `webkit` and ran `--project=webkit`.
+- `e2e-macos`: success on `macos-latest`; log shows
+  `Running 290 tests using 1 worker`, `10 skipped`, `280 passed (5.0m)`; all
+  steps success including `npx playwright install --with-deps webkit`,
+  `npm run test:e2e -- --project=webkit`, `npm run build`,
+  `npm pack --pack-destination /tmp`, global tarball install, `--help` check,
+  `Package smoke test` / `Minimal feature` report check and artifact upload.
+- `workflows`: success; all steps success including ShellCheck print,
+  actionlint 1.7.12 install/run and zizmor 1.33.1 run.
+- Overall run conclusion: `success`.
+
+### Final change state
+
+- `git diff 0883aae -- .github/workflows/release.yml`: empty (0 lines). No new
+  workflow added: `.github/workflows/` contains exactly `ci.yml`, `codeql.yml`,
+  `release.yml`, `scorecard.yml`.
+- No version/package/dependency change: `git diff 0883aae -- package.json
+  package-lock.json` is empty; version stays `0.9.2`; no dependency added or
+  removed.
+- Changed tracked paths vs `0883aae` are intended only: `.github/workflows/ci.yml`,
+  `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/CI.md`, `docs/PDF.md`,
+  `openspec/changes/ci-browser-matrix/**` (including this evidence and
+  `review-evidence.md`), `scripts/change-scope.mjs`,
+  `scripts/change-scope.d.mts`, and the three edited `test/tooling/` suites.
+- Docs/DROP-IN verification: `docs/DROP-IN-VALIDATION.md` is unchanged from
+  `0883aae`; its CI summary remains accurate and the host rows stay local and
+  unaffected (section 7). `docs/PDF.md` CI browser-install wording was corrected
+  by the fixer pass (section 11).
+- Final `openspec validate ci-browser-matrix --strict`: exit 0,
+  `Change 'ci-browser-matrix' is valid`, zero warnings.
+- Final `openspec validate --specs`: exit 0, `Totals: 10 passed, 0 failed
+  (10 items)`; only pre-existing long-requirement warnings in other specs, none
+  in `ci-browser-matrix` deltas.
+- Final `git status --short`: after committing this evidence, only the expected
+  untracked sibling `openspec/changes/*/` directories remain; no tracked
+  modifications and no generated/tracked artifacts (local `dist/`, `coverage/`
+  and `.vitest/` outputs remain ignored).
+- Review verdicts and non-blocking dispositions: see `review-evidence.md`.
+- Issue #46 and this OpenSpec change remain open for coordinator archive/release
+  closeout; no archive, tag, stage or publish was performed.
