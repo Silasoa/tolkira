@@ -12,6 +12,8 @@ file, screenshots included, no CDN, no server, no telemetry.
 - `docs/I18N.md` — report locales, catalog rules and the translation checklist;
   read it for any localisation change.
 - `docs/agents/review.md` — review and audit protocol.
+- `docs/agents/internal-seam-template.md` — internal-seam template wording and
+  per-bundle delta rule.
 - `docs/agents/issue-tracker.md` — GitHub issue conventions.
 - `docs/agents/triage-labels.md` — label vocabulary.
 - `GLOSSARY.md` — shared language.

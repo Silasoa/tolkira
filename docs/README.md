@@ -33,5 +33,7 @@ Start here for product, architecture, compatibility and agent-facing docs.
 - [Backlog](BACKLOG.md) — open findings and decisions.
 - [Issue and commit workflow](agents/issue-tracker.md) — issue vs backlog,
   labels, templates and commit hygiene.
+- [Internal-seam template](agents/internal-seam-template.md) — byte-identical
+  internal-seam wording and per-bundle delta rule.
 - [Visual history](agents/visual-history.md) — local visual gallery, run
   history and optional Chromium pixel diff.
