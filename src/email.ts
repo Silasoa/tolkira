@@ -280,6 +280,8 @@ export function renderEmail(
     : '';
   const note = reportNote(options, t);
   const metadata = includeMetadata ? metadataSection(options.metadata, t) : '';
+  // Opt-in metadata emails wrap the shared failed-section h2 on narrow viewports.
+  const metadataStyle = metadata ? 'h2{overflow-wrap:anywhere}\n' : '';
 
   return `<!doctype html>
 <html lang="${escapeHtml(t.lang)}" dir="${t.dir}">
@@ -292,7 +294,7 @@ body{margin:0;padding:0;background-color:#f3f4f6;font-family:${FONT_FAMILY}}
 table{border-collapse:collapse}
 @media (max-width:480px){.shell{padding:12px 8px !important}.metric{display:block;width:100% !important}}
 @media (forced-colors:active){body{background-color:Canvas}table{background-color:Canvas}}
-</style>
+${metadataStyle}</style>
 </head>
 <body style="margin:0;padding:0;background-color:#f3f4f6;font-family:${FONT_FAMILY}">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;background-color:#f3f4f6">

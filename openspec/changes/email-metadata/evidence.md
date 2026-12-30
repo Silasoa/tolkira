@@ -266,8 +266,10 @@ count guard kept, no weakening) and the full gate re-ran green.
 
 Measured surface values after the full gate:
 
-- Bundle sizes/headroom: `dist/cli.js` **495,696 B / ceiling 505,609 B**
-  (9,913 B headroom); `dist/index.js` **422,868 B / 431,325 B** (8,457 B);
+- Bundle sizes/headroom (post-CI-fix re-pin; pre-fix values were `dist/cli.js`
+  495,696/505,609 B and `dist/index.js` 422,868/431,325 B):
+  `dist/cli.js` **495,783 B / ceiling 505,698 B** (9,915 B headroom);
+  `dist/index.js` **422,955 B / 431,414 B** (8,459 B);
   `dist/compat/cucumber-html-reporter.js` **18,761 B / 19,136 B** (375 B);
   `dist/compat/cucumber-html-reporter.cjs` **300 B / 306 B** (6 B).
 - `--help` and bare usage: **3,558 B**, SHA-256
@@ -299,12 +301,12 @@ Fixed clock `2026-11-20T09:30:00.000Z`, title `Host email`, explicit metadata
 
 | Variant | Host pin | Input (relative to `%TEMP%\tolkira-0.8.0-host-row<N>\`) | Counts | Default email (CLI = installed 0.9.2 API) | Opted-in email | Result |
 | --- | --- | --- | --- | --- | --- | --- |
-| row1 story | `adessoSE/Seed-Test` `ce2cad890bfda23f49cb9b2c47182f49df846f20` | `artifacts\reporting_507f1f77bcf86cd799439011_1795375101243.json` 9,782 B `6bf468020d7d59af5de1889ecb4a2f2149841b18c575c08592cbc59d8e11584c` | 1 feature / 3 scenarios (2 passed, 1 failed) / 12 steps | 4,929 B `6c807ba61f69…` | 5,910 B `664270b0d37f…`; de 6,002 B | OK |
-| row2 legacy | official `@cucumber/cucumber@13.3.0` | `cases\cucumber-js-json\input\out.json` 3,302 B `6a76cacc6a7119c2ab17832100cd4d9d15dd8ddaa013d24c8e21d0c693cebc66` | 1 / 2 (1 passed, 1 failed) / 5 steps | 4,963 B `b6b4a9c86287…` | 5,944 B `19f897c47770…`; de 6,037 B | OK |
-| row2 Messages | same | `cases\cucumber-js-ndjson\input\out.ndjson` 9,974 B `765ba5049f56fef25fa3a88e64632a1b32090ed6d9d4c025cf3d729de31e1de6` | 1 / 2 (1 passed, 1 failed) / 5 steps | 4,963 B `b6b4a9c86287…` | 5,944 B `19f897c47770…`; de 6,037 B | OK |
-| row3 Playwright | `debs-obrien/playwright-movies-app` `5d2cdf08e12a454132b6c86b3f72718d257ca460` (host Playwright 1.62.1) | `report-check\playwright.json` 234,816 B `03ecec3b4156befa286560b4b8cb813cf352dbc532317573dd898b500a84de9b` | 3 / 123 (121 passed, 2 skipped) / 236 steps | 4,699 B `8a43b7eea5fe…` | 5,680 B `2d1809e71aeb…`; de 5,776 B | OK |
-| row4 JUnit XML | `spring-projects/spring-petclinic` `500158f732419217507c7656904b8e6aa1bcc0d6` | `host\target\surefire-reports` directory, 18 `TEST-*.xml` (938,743 B) | 20 / 79 (77 passed, 2 skipped) / 79 steps | 4,697 B `24c37590102f…` | 5,678 B `dfd2c04064a1…`; de 5,774 B | OK |
-| row5 Cucumber-JVM | `cucumber/cucumber-jvm-examples` `f71480fba12239cc10c8d1a87fab69cfcf31686c` | `input\cucumber.json` 14,774 B `186394cc85e5fb2100eee95b7b9af31b80b65e8b761e90d23da09b78c9c03095` | 3 / 8 (8 passed) / 54 step results | 4,476 B `17ae046c90f4…` | 5,457 B `1fbcac51b133…`; de 5,532 B | OK |
+| row1 story | `adessoSE/Seed-Test` `ce2cad890bfda23f49cb9b2c47182f49df846f20` | `artifacts\reporting_507f1f77bcf86cd799439011_1795375101243.json` 9,782 B `6bf468020d7d59af5de1889ecb4a2f2149841b18c575c08592cbc59d8e11584c` | 1 feature / 3 scenarios (2 passed, 1 failed) / 12 steps | 4,929 B `6c807ba61f69…` | 5,937 B `4c8e901806a0…`; de 6,029 B | OK |
+| row2 legacy | official `@cucumber/cucumber@13.3.0` | `cases\cucumber-js-json\input\out.json` 3,302 B `6a76cacc6a7119c2ab17832100cd4d9d15dd8ddaa013d24c8e21d0c693cebc66` | 1 / 2 (1 passed, 1 failed) / 5 steps | 4,963 B `b6b4a9c86287…` | 5,971 B `fea453d969e4…`; de 6,064 B | OK |
+| row2 Messages | same | `cases\cucumber-js-ndjson\input\out.ndjson` 9,974 B `765ba5049f56fef25fa3a88e64632a1b32090ed6d9d4c025cf3d729de31e1de6` | 1 / 2 (1 passed, 1 failed) / 5 steps | 4,963 B `b6b4a9c86287…` | 5,971 B `fea453d969e4…`; de 6,064 B | OK |
+| row3 Playwright | `debs-obrien/playwright-movies-app` `5d2cdf08e12a454132b6c86b3f72718d257ca460` (host Playwright 1.62.1) | `report-check\playwright.json` 234,816 B `03ecec3b4156befa286560b4b8cb813cf352dbc532317573dd898b500a84de9b` | 3 / 123 (121 passed, 2 skipped) / 236 steps | 4,699 B `8a43b7eea5fe…` | 5,707 B `acc94b54fe46…`; de 5,803 B | OK |
+| row4 JUnit XML | `spring-projects/spring-petclinic` `500158f732419217507c7656904b8e6aa1bcc0d6` | `host\target\surefire-reports` directory, 18 `TEST-*.xml` (938,743 B) | 20 / 79 (77 passed, 2 skipped) / 79 steps | 4,697 B `24c37590102f…` | 5,705 B `7ee8b1056272…`; de 5,801 B | OK |
+| row5 Cucumber-JVM | `cucumber/cucumber-jvm-examples` `f71480fba12239cc10c8d1a87fab69cfcf31686c` | `input\cucumber.json` 14,774 B `186394cc85e5fb2100eee95b7b9af31b80b65e8b761e90d23da09b78c9c03095` | 3 / 8 (8 passed) / 54 step results | 4,476 B `17ae046c90f4…` | 5,484 B `5bcad807b120…`; de 5,559 B | OK |
 
 Every variant passed all checks (`row1-story` through `row5-cucumber-jvm`:
 `result: OK`): default CLI email equals installed `tolkira@0.9.2`
@@ -377,3 +379,55 @@ to the product.
   already exist in the backlog: B-023 (`.eml`/subject), B-024 (logo) and B-068
   (redaction); no new GitHub issue is required or opened (issue creation left
   to coordinator if desired).
+
+## CI failure fix — German metadata email overflow at 320 px / 200% (2026-12-31)
+
+GitHub Actions run `52856266811` on `974806e` failed `e2e (chromium)`,
+`e2e (firefox)` and `e2e (webkit)` only on
+`test/e2e/email-metadata.spec.ts:46`: the German metadata email at 320 px and
+200% text had `pageOverflow` 6 px (expected ≤1); English and normal German
+passed.
+
+Diagnosis with temporary scripts outside the repo
+(`%TEMP%\tolkira-email-meta-diag`, not committed) injecting
+`*{font-family:'DejaVu Sans',sans-serif !important}` before doubling computed
+font sizes at 320×900: the overflow was the **pre-existing shared failed-section
+`<h2>`** (`Fehlgeschlagene Szenarien`, 32px bold at 200%) whose unbreakable
+German word `Fehlgeschlagene` forced the presentation table wider than the
+viewport. The German metadata-free email showed the same pre-existing 49 px
+overflow under the Windows DejaVu simulation (CI Linux metrics produced 6 px);
+English `Failed scenarios` wrapped at the space. Applying
+`h2{overflow-wrap:anywhere}` in the diagnostic reduced overflow to 0 in
+Chromium, Firefox and WebKit.
+
+Fix (scoped to opted-in metadata emails so default bytes stay identical): in
+`src/email.ts`, when `metadataSection` produces a block, append the conditional
+style rule `h2{overflow-wrap:anywhere}` to the existing `<style>` block;
+metadata off, empty metadata and all default emails emit the original style
+bytes unchanged. The pre-existing German default-email overflow was not changed
+because default email bytes are pinned by D4. No test assertions were weakened.
+
+Measurements after the fix (DejaVu injection at 320×900, 200% text):
+German metadata email overflow **49 px → 0 px** on Windows DejaVu simulation
+(Chromium, Firefox, WebKit); English metadata email 0 px; German metadata-free
+email unchanged at 49 px (pre-existing, default bytes untouched). Default email
+pins remain unchanged (`1a9290eb…`, `74fb89bb…`, `b73186e4…`); opted-in host-row
+emails gained +27 B each (row 1 5,910→5,937 B / row 2 5,944→5,971 B / row 3
+5,680→5,707 B / row 4 5,678→5,705 B / row 5 5,457→5,484 B), reflected in the
+5.2 table above. `dist/cli.js` 495,696→**495,783 B** (ceiling 505,609→**505,698
+B**) and `dist/index.js` 422,868→**422,955 B** (ceiling 431,325→**431,414 B**);
+compat bundles, declarations (82/89/105), manifest `823551d0…`, report
+`b4418979…`, client/CSS assets, `--help` (3,558 B `6e563ca3…`), `--capabilities`
+(1,463 B `7ae63b07…`) and `--version` are unchanged. Parity fixture re-run
+with `npm run parity:update -- "--baseline=0.10.0 email metadata over 0.9.2 on
+0.9.0 release baseline 2b57000"` changed only the two bundle budgets.
+
+Verification after fix (all green): targeted `npx vitest run test/email
+test/cli/email-metadata-cli.test.ts test/cli/cli-equivalence.test.ts
+test/tooling/build-parity.test.ts test/docs test/report/display-uri-hardening-s9.test.ts`
+→ 25 files, 583 passed, 1 skipped; focused
+`npx playwright test test/e2e/email-metadata.spec.ts --reporter=line` → 6
+passed (2 tests × Chromium/Firefox/WebKit); full `npm run check` → 213 files,
+**4,433 passed, 64 skipped (4,497 tests)**, coverage 96.48% statements / 92.28%
+branches / 97.33% functions / 97.52% lines (the extra test vs 5.1 is the review
+commit `3cbe995` doc guard); `npm run hygiene` → ok.

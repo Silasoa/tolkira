@@ -209,8 +209,8 @@ describe('build parity fixture', () => {
     // 0.10.0 email metadata re-baseline: each bundle baseline is the measured
     // size and its ceiling is the standard +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 495696,
-      'dist/index.js': 422868,
+      'dist/cli.js': 495783,
+      'dist/index.js': 422955,
       'dist/compat/cucumber-html-reporter.js': 18761,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };

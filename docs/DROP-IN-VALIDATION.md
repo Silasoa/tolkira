@@ -2024,8 +2024,9 @@ byte-for-byte (row 1 4,929 B `6c807ba6…`; row 2 JSON/NDJSON 4,963 B
 4,476 B `17ae046c…`), as did candidate API default, `includeMetadata: false`
 and empty `{}` paths. `--meta` without `--email-meta` and `--email-meta` with no
 `--meta` left email bytes equal to default; opted-in emails added one
-`Metadata`/`Metadaten` block between metrics and failed list (row 1 5,910 B,
-row 2 5,944 B, row 3 5,680 B, row 4 5,678 B, row 5 5,457 B) with ordered
+`Metadata`/`Metadaten` block between metrics and failed list (row 1 5,937 B,
+row 2 5,971 B, row 3 5,707 B, row 4 5,705 B, row 5 5,484 B; post-CI-fix
+conditional wrap style included) with ordered
 escaped plain rows, hostile key/value escaped, http(s) plain text with no
 links, no script/image/attribute, under 100 KB, CLI equal to API for en/de,
 valid `--email-errors --email-limit 1` composition, identical report and

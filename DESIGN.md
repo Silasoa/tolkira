@@ -311,8 +311,8 @@ metadata entries can exceed it.
   to 17,000 B by user approval on 2026-12-22, then stepwise to 17,500 B for the
   S26 review fix under the recorded lead budget decision and fresh 2026-12-22
   public-safe market comparison; S26 SHA-256 `a93999cb…`, 0.9.1 SHA-256
-  `68d10a20…`; measured bundles `dist/cli.js` 495,696 B (ceiling 505,609 B)
-  and `dist/index.js` 422,868 B (ceiling 431,325 B), and compat stays
+  `68d10a20…`; measured bundles `dist/cli.js` 495,783 B (ceiling 505,698 B)
+  and `dist/index.js` 422,955 B (ceiling 431,414 B), and compat stays
   18,761/300 B under 19,136/306 B ceilings (pre-hardening `26c2a3b` CI fix
   measured 492,634/418,821 B and 45,979 B CSS, historical; the post-S26 CI
   fix adds 23 B to shared `REPORT_CSS` for `.triageCounts`, and post-S26 CSS

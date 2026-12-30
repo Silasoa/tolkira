@@ -294,8 +294,8 @@
   },
   "bundles": {
     "dist/cli.js": {
-      "preChangeBytes": 495696,
-      "ceilingBytes": 505609
+      "preChangeBytes": 495783,
+      "ceilingBytes": 505698
     },
     "dist/compat/cucumber-html-reporter.cjs": {
       "preChangeBytes": 300,
@@ -306,8 +306,8 @@
       "ceilingBytes": 19136
     },
     "dist/index.js": {
-      "preChangeBytes": 422868,
-      "ceilingBytes": 431325
+      "preChangeBytes": 422955,
+      "ceilingBytes": 431414
     }
   },
   "sourceMaps": [
