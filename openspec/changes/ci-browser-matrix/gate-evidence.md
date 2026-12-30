@@ -540,3 +540,102 @@ the temp tree:
   shows only the expected untracked `openspec/changes/*/` directories and no
   tracked modifications. `git diff 0883aae -- .github/workflows/release.yml`
   is empty (0 lines).
+
+## 8. Real GitHub Actions evidence — code/config push run (tasks 3.3 and 5.3)
+
+Run: CI run `52831841290` (run number 733, attempt 1), URL
+`https://github.com/Silasoa/tolkira/actions/runs/52831841290`, event `push` to
+`main`, head `bd435922044b4cab06bdb2da4f60093871dcd6c8`, conclusion `success`,
+started 2026-12-30T20:17:08Z, completed 2026-12-30T20:25:01Z (wall **7m53s**).
+
+### `changes` classifier job
+
+- Job `changes` (id `163543267057`): completed/success, started 20:17:17Z,
+  completed 20:17:25Z (**8 s**).
+- Step log shows env `EVENT_NAME: push`, `PR_BASE_SHA:` empty,
+  `PUSH_BEFORE_SHA: 0883aaec8354f7b88e4089ed6c77cb5b4e991318`,
+  `HEAD_SHA: bd435922044b4cab06bdb2da4f60093871dcd6c8`, ran
+  `node scripts/change-scope.mjs`, and logged `Set output 'docs_only'` (the
+  command redirects the value to `$GITHUB_OUTPUT`, so the value is not echoed
+  in the log).
+- `docs_only` value: **`false`** — rerunning the classifier locally with the
+  exact env contract and commit range prints `false` (the pushed range
+  `0883aae..bd43592` mixes workflow, script, test, doc and `openspec/` changes,
+  18 files), and all browser jobs executed rather than being skipped.
+
+### Per-job results and wall times
+
+| Job | Job ID | Result | Start → end (UTC, 2026-12-30) | Wall |
+| --- | --- | --- | --- | --- |
+| `hygiene` | 163543267066 | success | 20:17:15 → 20:17:20 | 5 s |
+| `check (22)` | 163543267081 | success | 20:17:17 → 20:19:56 | 2m39s |
+| `check (24)` | 163543266982 | success | 20:17:15 → 20:19:24 | 2m09s |
+| `check (26)` | 163543267136 | success | 20:17:16 → 20:19:24 | 2m08s |
+| `check-windows` | 163543266914 | success | 20:17:12 → 20:19:44 | 2m32s |
+| `changes` | 163543267057 | success | 20:17:17 → 20:17:25 | 8 s |
+| `package` | 163544838248 | success | 20:20:03 → 20:20:26 | 23 s |
+| `workflows` | 163543267152 | success | 20:17:17 → 20:17:27 | 10 s |
+| `e2e (chromium)` | 163544838302 | success | 20:20:02 → 20:21:14 | 1m12s |
+| `e2e (firefox)` | 163544838457 | success | 20:20:02 → 20:22:40 | 2m38s |
+| `e2e (webkit)` | 163544838226 | success | 20:20:04 → 20:23:39 | 3m35s |
+| `e2e-macos` | 163544838173 | success | 20:20:00 → 20:25:01 | 5m01s |
+
+The three Linux e2e jobs ran in parallel (20:20:02–20:23:39 span ≈ 3m37s).
+Comparison against reference run `51819096609` (pre-change: `e2e` 19m50s on
+one Linux job, `e2e-macos` 13m43s): Linux browser wall time dropped from 19m50s
+to a longest matrix job of 3m35s; macOS dropped from 13m43s to 5m01s.
+
+### Linux browser matrix execution
+
+- `e2e (chromium)`: log `Running 290 tests using 2 workers`,
+  `290 passed (46.8s)`; installed only
+  `npx playwright install --with-deps chromium` and ran
+  `npm run test:e2e -- --project=chromium`; artifact
+  `playwright-visual-linux-chromium` uploaded.
+- `e2e (firefox)`: log `Running 290 tests using 2 workers`, `10 skipped`,
+  `280 passed (2.2m)`; installed only `firefox` and ran
+  `--project=firefox`; artifact `playwright-visual-linux-firefox` uploaded.
+- `e2e (webkit)`: log `Running 290 tests using 2 workers`, `10 skipped`,
+  `280 passed (2.7m)`; installed only `webkit` and ran `--project=webkit`;
+  artifact `playwright-visual-linux-webkit` uploaded.
+- Run artifacts API lists exactly `playwright-visual-linux-chromium`,
+  `playwright-visual-linux-firefox`, `playwright-visual-linux-webkit` and
+  `playwright-visual-macos`.
+
+### `e2e-macos` execution
+
+- Job `e2e-macos` (id `163544838173`): completed/success on runner label
+  `["macos-latest"]`, started 20:20:00Z, completed 20:25:01Z — executed, not
+  skipped or cancelled. Steps all success:
+  - `Run npx playwright install --with-deps webkit` (only Playwright install
+    step; no chromium/firefox).
+  - `Run npm run test:e2e -- --project=webkit`; log
+    `Running 290 tests using 1 worker`, `10 skipped`, `280 passed (4.4m)`.
+  - `Run npm run build`; `Run npm pack --pack-destination /tmp`;
+    `Install the freshly packed tarball`
+    (`npm install -g --prefix /tmp/global /tmp/tolkira-*.tgz`);
+    `/tmp/global/bin/tolkira --help | grep -q "Usage: tolkira"`;
+    minimal-fixture report with
+    `--out /tmp/report.html --title "Package smoke test"`;
+    `test -s /tmp/report.html && grep -q "Minimal feature" /tmp/report.html`.
+  - Artifact `playwright-visual-macos` uploaded.
+
+### `workflows` job
+
+- Job `workflows` (id `163543267152`): success, 20:17:17Z → 20:17:27Z. Log
+  shows ShellCheck 0.11.0, actionlint 1.7.12 download with SHA-256 check
+  (`OK`) and clean run, and zizmor `v1.33.1` (`--offline --persona=regular
+  --format=plain .`) reporting `No findings to report. Good job!`
+  (6 ignored, 18 suppressed).
+- Static security check previously recorded in section 5 remains valid;
+  task 3.3 is complete. `git diff 0883aae -- .github/workflows/release.yml` is
+  empty (0 lines).
+
+### Task 5.3 status
+
+Code/config push run sub-bullets are verified and recorded above. The docs-only
+run sub-bullet remains open: the next coordinator push (a commit touching only
+`openspec/changes/ci-browser-matrix/`) must verify `docs_only=true`, skipped
+`e2e`/`e2e-macos`, green `hygiene`/`check` (22/24/26)/`check-windows`/`package`/
+`workflows`, and no skipped-job `needs` block. Task 5.3 stays open (`[ ]`) until
+that follow-up is recorded.

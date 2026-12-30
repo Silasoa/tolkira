@@ -154,7 +154,7 @@ changes concurrently.
   without adding a new workflow or touching scorecard/tooling-config files.
   Dry-run the classifier against the decision table using temp git repos (same
   env contract as the workflow); run `npm run hygiene`; commit locally.
-- [ ] 3.3 GREEN security/workflow check (Implementer/coordinator; max 1 h):
+- [x] 3.3 GREEN security/workflow check (Implementer/coordinator; max 1 h):
   verify the edited `ci.yml` has no secrets or `NPM_TOKEN`, no job write
   permissions or `id-token: write`, no `pull_request_target`, no
   `${{ github.event... }}` expression interpolated into a `run:` command, and
