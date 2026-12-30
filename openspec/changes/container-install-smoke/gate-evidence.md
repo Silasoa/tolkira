@@ -245,6 +245,7 @@ the approved multi-arch index digests unchanged (no pin/test update needed):
   task 6.1's test/fixture and were not edited in this slice (design D8: the
   `docs/LIMITATIONS.md` date comes from the green recorded run in task 5.x).
   Not weakening/skipping them; recorded as the blocker for the later 6.x slice.
+  Resolved in section 5 (task 6.1 docs); final run 21/21 green.
 - Workflow/release suites
   (`workflow-config.test.ts`, `workflow-config-scanner.test.ts`,
   `workflow-config-scanner-shapes.test.ts`,
@@ -293,8 +294,8 @@ Unit-observable probes on the host (no probe files added, no skip guards):
   `scanWorkflow` and report **zero violations** (all 10 suites above pass; the
   explicit `scanWorkflow('.github/workflows/container-smoke.yml', ...)`
   assertion passes).
-- Task 4.2 remains open: the CI `workflows` job result (and lint output) arrives
-  after the coordinator pushes; verify it green before merge.
+- Task 4.2 stayed open at this slice; closed in section 5 on the green CI
+  `workflows` job result.
 
 ## 4. Local real container verification (task 5.1)
 
@@ -331,3 +332,121 @@ Post-run checks:
   `openspec/changes/*/` directories; no generated artifacts in the tree.
 - `docker volume ls --filter name=tolkira-smoke-` returned no volumes (both
   named volumes removed by the script's `finally` cleanup).
+
+## 5. CI runs, docs, evidence and full gate (tasks 4.2, 5.2, 6.1, 6.2, 7.1)
+
+### Workflow linter proof (task 4.2)
+
+- CI run `52842054063` on `bced563` (push, `main`): `workflows` job
+  `163577929219` completed **success**. Its steps printed ShellCheck **0.11.0**,
+  installed pinned actionlint **1.7.12** (SHA-256 verified), and ran
+  `pipx run --spec zizmor==1.33.1 ...` -> `zizmor v1.33.1` over
+  `.github/dependabot.yml` and all five workflows including
+  `.github/workflows/container-smoke.yml`, reporting `No findings to report.
+  Good job! (6 ignored, 19 suppressed)`. The same CI run's `check` and
+  `check-windows` jobs failed only on the four pre-docs container-smoke
+  documentation assertions; `changes`, `hygiene` and `workflows` succeeded and
+  `e2e`, `e2e-macos`, `package` were skipped. Those doc failures were resolved
+  in this slice's docs edits; the next coordinator push re-runs CI.
+- Local actionlint/shellcheck/zizmor are not installed on this host; the local
+  `scanWorkflow` suites pass with zero violations (10 workflow suites / 195
+  tests, included in `npm run check` below). Task 4.2 closed on the CI
+  `workflows` job result.
+
+### Green workflow run and push-run nuance (task 5.2)
+
+- Green run: `Container smoke` workflow_dispatch run **52842081387**
+  (https://github.com/Silasoa/tolkira/actions/runs/52842081387, job
+  `container-smoke` **163578063002**) on commit
+  `bced5630ed44e46d1a1a2f397044ddf6ce069dca`, created 2026-12-30T21:19:07Z and
+  completed **success** 2026-12-30T21:19:55Z. Log: `package:check` packed
+  `/tmp/pack/tolkira-0.9.2.tgz (105 entries)`; step `Run container install and
+  report smoke` printed:
+  - `node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 node v22.24.0 npm 10.9.9 legacy-minimal=0 messages-all-statuses=0 junit-basic=0 messages-all-statuses --fail-on failed=3`
+  - `node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e node v22.24.0 npm 10.9.9 legacy-minimal=0 messages-all-statuses=0 junit-basic=0 messages-all-statuses --fail-on failed=3`
+- The standalone workflow log does not print or upload a tarball SHA-256; the
+  tarball digest record is the same-commit local smoke pack from section 4:
+  411,350 B, SHA-256
+  `31f91a4b2b6b78d0b0256f20a646c3a596dc98ec5f3b6d6ba9a02b09df914497`,
+  105 entries / 0 `.map`; the workflow log independently confirms 105 entries.
+  Versions and per-fixture exits match the local 5.1 smoke.
+- Push-triggered run **52842054124** (event=push, same commit `bced563`)
+  was created 2026-12-30T21:18:56Z, started its `container-smoke` job
+  21:19:05Z, and was **cancelled** (job `163577928410`, updated 21:19:12Z;
+  checkout cancelled, later steps skipped). Workflow_dispatch run 52842081387
+  was created 21:19:07Z and started 21:19:19Z. Both runs share the workflow's
+  concurrency group `container-smoke-${{ github.ref }}` with
+  `cancel-in-progress: true`, so the newer workflow_dispatch run superseded
+  and cancelled the in-flight push run. The push trigger was confirmed started;
+  the dispatch run is the green evidence, not the cancelled push run. Task 5.2
+  ticked.
+
+### Documentation and evidence (tasks 6.1, 6.2)
+
+- 6.1 docs updated:
+  - `docs/CI.md`: new `## Container install smoke` section covering workflow
+    and release placement, `push` to `main` + `workflow_dispatch` only with no
+    pull requests or `schedule` per B-073, shared `scripts/container-smoke.mjs`,
+    both full pinned digests, `--network none` verification, non-PDF/no
+    browser/Chromium scope, failure diagnostics, local-run command, Docker
+    Desktop/WSL requirement, and that unit tests never invoke Docker.
+  - `docs/LIMITATIONS.md`: dated `Container smoke` row `2026-12-30` with the
+    verified limits and no general Alpine/musl claim. The document header
+    `Last verified: **2026-12-20**` stays pinned by
+    `test/docs/featureless-messages-docs-s8.test.ts`; changing it failed the
+    first full gate, so it was reverted and the container smoke verified date
+    is its own row date (run date 2026-12-30).
+  - `docs/ARCHITECTURE.md` Toolchain: standalone workflow bullet and release
+    `package` container-smoke bullet; `CONTRIBUTING.md` Releases step 2 names
+    the container smoke after digest recording and before SBOM/upload, keeping
+    the six `workflow-config*.test.ts` sentence accurate. `README.md` and
+    compatibility docs untouched.
+  - `npx vitest run test/tooling/container-smoke.test.ts`: **21 tests passed
+    (21/21)**, all four documentation-contract assertions pass as written; no
+    Red assertion weakened or skipped.
+- 6.2 evidence recorded: `docs/DROP-IN-VALIDATION.md` new
+  `## Container smoke (2026-12-30, commit bced563)` record (not a producer host
+  row) with run id/URL, commit, tarball entries/0 `.map` plus same-commit
+  SHA-256 provenance, both image digests, Node v22.24.0 / npm 10.9.9,
+  per-fixture exit results and `--fail-on failed` exit 3, non-PDF/no-browser
+  note, local control consistency and the push-run concurrency nuance.
+  `docs/BACKLOG.md`: B-053 removed from Open work and recorded under Resolved
+  with the change, commits and run evidence; issue #45 closure stays with the
+  coordinator.
+
+### Full gate (task 7.1)
+
+- `npx vitest run test/tooling/container-smoke.test.ts`: 1 file passed, **21
+  tests passed (21/21)**.
+- Workflow suites (`workflow-config.test.ts`,
+  `workflow-config-scanner.test.ts`, `workflow-config-scanner-shapes.test.ts`,
+  `workflow-config-scanner-secrets.test.ts`,
+  `workflow-config-attestation.test.ts`, `workflow-config-codeql.test.ts`,
+  `release-workflow.test.ts`, `scorecard-workflow.test.ts`,
+  `governance-rules.test.ts`, `package-pdf.test.ts`): 10 files passed, **195
+  tests passed (195/195)**.
+- `npm run check`: **exit 0**. `i18n:check` 24/24 passed; assets, typecheck,
+  lint (0 warnings), knip, format:check and build green; `test:coverage`: **210
+  test files passed; 4,392 passed, 64 skipped (4,456 total)**; coverage 96.47 %
+  statements, 92.24 % branches, 97.32 % functions, 97.51 % lines (floors
+  93/86/95/95).
+- `npm run package:check`: **exit 0**; 105 tarball entries, 0 `.map`
+  (`verifyPackList` rejects source maps), publint `--strict` `All good!`, attw
+  green; `test/fixtures/build/parity.json` still pins 105 entries / 0 `.map`.
+- `npm run hygiene` (before commit): **exit 0**, `hygiene: ok`, ratchet ok
+  (360 files checked, 14 allowlisted, 52 over soft), 1,277 tracked files /
+  1,038 commits.
+- `openspec validate container-install-smoke --strict`: exit 0, `Change
+  'container-install-smoke' is valid`, zero warnings.
+- `openspec validate --specs`: exit 0, `Totals: 10 passed, 0 failed (10
+  items)`; only pre-existing long-requirement warnings in unchanged specs.
+- Scope and pins unchanged: `git diff --exit-code -- src scripts test
+  package.json package-lock.json .github README.md docs/COMPATIBILITY.md
+  docs/CUCUMBER-COMPATIBILITY.md` exit 0; only the six documentation files
+  plus this change folder changed; no version bump (0.9.2), tag, stage or
+  publish; no browser gate
+  change (`ci.yml` untouched); workflow test `it` counts
+  26/13/14/19/17/8 = 97; `scorecard-workflow.test.ts` 1,980 <= 1,981 lines;
+  `test/fixtures/**` 172 files; `package.json`/lockfile unchanged.
+- Task 7.2 (blind reviews SCR, CR, DAR, SEC, STR plus fixer) remains open for
+  the coordinator.

@@ -127,7 +127,7 @@ implementation start; 0.9.2 values are historical/indicative only.
   and `test/tooling/package-pdf.test.ts` pass; `workflow-config*.test.ts` `it`
   counts stay 26/13/14/19/17/8, total 97; `scorecard-workflow.test.ts` stays
   <= 1,981 lines; `npm run hygiene` passes.
-- [ ] 4.2 Run the workflow linter proof: run actionlint 1.7.12 with shellcheck
+- [x] 4.2 Run the workflow linter proof: run actionlint 1.7.12 with shellcheck
   and zizmor 1.33.1 over all workflows locally if available, or verify the CI
   `workflows` job output on the pull request is green before merge; record
   tool versions and result. Test/fixture: `scanWorkflow` over every workflow
@@ -145,7 +145,7 @@ implementation start; 0.9.2 values are historical/indicative only.
   and no generated artifacts enter the working tree. Test/fixture: the three
   existing fixtures executed in both containers; output recorded as ephemeral
   evidence for task 6.2 (not committed artifacts).
-- [ ] 5.2 After the change is pushed by the coordinator, trigger
+- [x] 5.2 After the change is pushed by the coordinator, trigger
   `workflow_dispatch` on `main` and confirm a green `container-smoke` workflow
   run; capture run URL/id, commit, image digests, Node/npm versions and exit
   results for task 6.2. Verify the `push` to `main` trigger also ran or is
@@ -155,7 +155,7 @@ implementation start; 0.9.2 values are historical/indicative only.
 
 ## 6. Documentation and evidence
 
-- [ ] 6.1 Update documentation: `docs/CI.md` "Container install smoke" section
+- [x] 6.1 Update documentation: `docs/CI.md` "Container install smoke" section
   (placement, triggers, shared script, pinned image digests, `--network none`
   verification, non-PDF/no-browser scope, local-run command, Docker
   requirement); `docs/LIMITATIONS.md` dated `Container smoke` row with verified
@@ -165,7 +165,7 @@ implementation start; 0.9.2 values are historical/indicative only.
   sentence accurate); leave `README.md` and compatibility docs unchanged. Test/fixture:
   doc-string assertions in `test/tooling/container-smoke.test.ts` pass; `npm
   run hygiene` passes.
-- [ ] 6.2 Record evidence and closure: add the green run record to
+- [x] 6.2 Record evidence and closure: add the green run record to
   `docs/DROP-IN-VALIDATION.md` (date, commit, workflow run, tarball SHA-256,
   entry count/0 maps, both image digests, Node/npm versions, per-fixture exit
   results, non-PDF/no-browser note), set the `docs/LIMITATIONS.md` verified date
@@ -176,7 +176,7 @@ implementation start; 0.9.2 values are historical/indicative only.
 
 ## 7. Gate, review and handover
 
-- [ ] 7.1 Run the full gate and record results in the change evidence file:
+- [x] 7.1 Run the full gate and record results in the change evidence file:
   `npm run hygiene`, `npm run check` (typecheck, lint, knip, format, build,
   unit/coverage), `npm run package:check`, `openspec validate
   container-install-smoke --strict`, `openspec validate --specs`. Confirm no

@@ -696,3 +696,41 @@ material, write the CI output to a restricted artifact instead of the job log.
 
 The formatter never fetches a remote asset and never calls a CI provider API.
 The text is derived from the in-memory summary only.
+
+## Container install smoke
+
+Repository CI also runs a container install smoke from
+`.github/workflows/container-smoke.yml` and as a step in the release
+`.github/workflows/release.yml` `package` job. The standalone workflow runs
+only on `push` to `main` and `workflow_dispatch`, never on pull requests (PRs),
+and has no `schedule` trigger (B-073 keeps new weekly jobs off the repository;
+CodeQL keeps its recorded override). The release `package` job runs the same
+smoke on the checked tarball after digest recording and before SBOM generation
+and artifact upload, so an install or report failure blocks staging.
+
+Both places call the shared Node-built-ins script
+`scripts/container-smoke.mjs` on the tarball checked by `package:check`. It
+installs the tarball into a clean project inside the pinned multi-architecture
+images `node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400`
+(musl) and
+`node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e`;
+the install container has network access for `npm install` only. Each
+verification container then runs with `--network none`, mounts the fixtures
+read-only and runs the installed CLI on legacy JSON, Messages and JUnit
+fixtures with `--json`, checking exit codes, summary schema/counts and
+non-empty HTML markers; a Messages `--fail-on failed` run must exit 3. A
+failure prints the image, phase and failing command/status. The smoke is
+non-PDF: it installs no browser engine, launches no Chromium and makes no PDF
+or general Alpine/musl support claim.
+
+Run it locally with Docker (Linux containers on Linux, macOS, Docker Desktop
+or WSL):
+
+```shell
+npm ci
+TOLKIRA_PACK_DIR=/tmp/pack npm run package:check
+node scripts/container-smoke.mjs --tarball "/tmp/pack/tolkira-$(node -p "require('./package.json').version").tgz"
+```
+
+On Windows the shell command needs Docker Desktop with Linux containers or
+WSL. Unit tests cover the script helpers and never invoke Docker.

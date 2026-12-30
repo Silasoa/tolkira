@@ -243,9 +243,12 @@ release-asset attestation steps.
 2. The non-privileged `package` job verifies dependency signatures, installs
    the pinned npm 12.2.3 and runs `npm run package:check`, which builds, packs
    once and checks that exact tarball. It smokes the same
-   `tolkira-<version>.tgz`, records its bare-name SHA-256 and uploads the
-   tarball plus digest as `tolkira-release`. The job runs with
-   `contents: read` and has no npm token or OIDC.
+   `tolkira-<version>.tgz`, records its bare-name SHA-256, runs the container
+   smoke (the shared `scripts/container-smoke.mjs` in digest-pinned
+   `node:22-alpine` and `node:22-slim` containers) after digest recording and
+   before SBOM generation and artifact upload, and uploads the tarball plus
+   digest as `tolkira-release`. The job runs with `contents: read` and has no
+   npm token or OIDC.
 3. The job generates a CycloneDX SBOM with
    `npm sbom --sbom-format cyclonedx --omit=dev --package-lock-only`, writes
    the fixed `tolkira-sbom.cdx.json`, and uploads it as `tolkira-sbom`; the

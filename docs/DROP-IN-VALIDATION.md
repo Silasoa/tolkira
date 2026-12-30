@@ -1955,3 +1955,42 @@ comparison, not a fresh producer run. Row 3's pinned input has no retried
 attempts (retry labels covered by the e2e fixture gate). Full pre-release audit
 evidence is in
 [`release-gate-evidence.md`](../openspec/changes/report-ux-091-patch/release-gate-evidence.md).
+
+## Container smoke (2026-12-30, commit `bced563`)
+
+This is a container-host verification record, not a producer host row. The
+`Container smoke` workflow_dispatch run
+[`52842081387`](https://github.com/Silasoa/tolkira/actions/runs/52842081387)
+(`container-smoke` job `163578063002`) completed green on commit
+`bced5630ed44e46d1a1a2f397044ddf6ce069dca`. The push-triggered run
+[`52842054124`](https://github.com/Silasoa/tolkira/actions/runs/52842054124)
+was created for the same commit and started, then was cancelled as superseded
+by the newer workflow_dispatch run under the workflow's shared concurrency
+group `container-smoke-${{ github.ref }}` (`cancel-in-progress: true`); the
+dispatch run is the green evidence.
+
+- Tarball: `/tmp/pack/tolkira-0.9.2.tgz`, **105 entries, 0 `.map`** from the
+  workflow log (`package:check`); the standalone workflow does not print or
+  upload a digest. The same-commit local Docker Desktop pack was 411,350 B with
+  SHA-256
+  `31f91a4b2b6b78d0b0256f20a646c3a596dc98ec5f3b6d6ba9a02b09df914497`.
+- Local control run (2026-12-30T22:17:29+01:00, Windows 11, Docker Desktop
+  29.10.2 Linux engine; temp outputs not committed) passed the same commit and
+  tarball with identical versions and exit results, and removed its named
+  volumes.
+- Workflow environment: `ubuntu-latest` GitHub-hosted Linux runner, actionlint
+  1.7.12 + zizmor 1.33.1 green in CI run `52842054063`; non-PDF and no browser
+  or Chromium engine is installed, launched or required. Only the install
+  container has network access (`npm install`); every verification container
+  runs with `--network none`.
+
+| Image digest | Node | npm | legacy-minimal | messages-all-statuses | junit-basic | Messages `--fail-on failed` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400` | v22.24.0 | 10.9.9 | exit 0 | exit 0 | exit 0 | exit 3 |
+| `node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e` | v22.24.0 | 10.9.9 | exit 0 | exit 0 | exit 0 | exit 3 |
+
+Each default fixture run exited 0, wrote non-empty HTML containing its fixture
+marker and emitted a schema-2 summary matching the pinned legacy/Messages/JUnit
+counts; the Messages `--fail-on failed` run exited 3 after writing non-empty
+HTML and JSON. Evidence details:
+`openspec/changes/container-install-smoke/gate-evidence.md`.

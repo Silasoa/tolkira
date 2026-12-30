@@ -1328,6 +1328,18 @@ Test names, metadata, file names and attachments are untrusted input.
   tags are not narrowed: `release.yml` keeps the full release gates on
   `gate-linux` and `gate-macos` with all three engines and unfiltered
   `npm run test:e2e`.
+- Container install smoke: `.github/workflows/container-smoke.yml` runs on
+  `push` to `main` and `workflow_dispatch` only, without pull requests or a
+  schedule (B-073), with `contents: read`, concurrency, pinned actions and one
+  bounded Ubuntu job; it checks the packed tarball and runs the shared smoke in
+  digest-pinned `node:22-alpine` and `node:22-slim` containers, with network
+  access only for the install container and `--network none` for verification,
+  non-PDF and no browser engine.
+- Release package container smoke: the release `package` job runs
+  `scripts/container-smoke.mjs` on the checked tarball after recording its
+  SHA-256 digest and before SBOM generation and artifact upload, so an install
+  or report failure stops the job before staging; no new job, permission,
+  secret, action or artifact is added.
 - CI security tooling: `.github/workflows/codeql.yml` is the committed CodeQL
   advanced configuration (`javascript-typescript` and `actions`,
   `security-and-quality`) on push and pull requests to `main`, a weekly Monday
