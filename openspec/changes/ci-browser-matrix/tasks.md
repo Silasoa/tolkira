@@ -167,7 +167,7 @@ changes concurrently.
 
 ## 4. Slice 3 — documentation and governance guard (test-first)
 
-- [ ] 4.1 RED (TDD-Red worker; test files only; max 2 h): add failing doc
+- [x] 4.1 RED (TDD-Red worker; test files only; max 2 h): add failing doc
   guards:
   - in `test/tooling/governance-rules.test.ts`, assert the `AGENTS.md` Browser
     gate section states the gate shape: Linux runs Chromium, Firefox and WebKit
@@ -186,7 +186,7 @@ changes concurrently.
   Record the change-time 290/290/290 (870 total, 43 files) collection in
   `gate-evidence.md`, not in maintained docs or guard assertions. Run these
   targeted tests and record RED.
-- [ ] 4.2 GREEN (Implementer; docs only; max 2 h): update `AGENTS.md` Browser
+- [x] 4.2 GREEN (Implementer; docs only; max 2 h): update `AGENTS.md` Browser
   gate paragraph (gate shape only; no frozen collected totals or spec-file
   counts), `docs/ARCHITECTURE.md` Toolchain/CI notes (include
   `scripts/change-scope.mjs`, `changes` job, matrix, WebKit-only macOS,

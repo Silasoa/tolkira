@@ -58,6 +58,18 @@ and generic annotations always own stdout and reject `--ci-out`.
 
 ## GitHub Actions
 
+Repository CI (this repository's `.github/workflows/ci.yml`, separate from the
+`--ci` output contract): Linux runs the browser gate as three parallel
+Playwright project jobs (`chromium`, `firefox`, `webkit`), each installing only
+its own engine; macOS runs WebKit in `e2e-macos` plus the build, `npm pack` and
+global tarball install smoke. Docs-only changes skip the browser jobs
+(`**/*.md` or `openspec/**`) through the `changes` job and
+`scripts/change-scope.mjs` while `hygiene`, `check`, `check-windows`, `package`
+and `workflows` still run;
+`workflow_dispatch` always runs the browsers. Release tags keep the full
+release gates in `.github/workflows/release.yml` (all three engines, unfiltered
+`npm run test:e2e`).
+
 GitHub only reads workflow commands from stdout. Run `--ci github` as a normal
 step and do not redirect its stdout:
 

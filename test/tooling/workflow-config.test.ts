@@ -345,42 +345,28 @@ function expectCiBrowserMatrixContract(): void {
   ]);
   expect(triggers[0]?.branches, 'push branches').toEqual(['main']);
   expect(ci).not.toMatch(/^[ \t]+paths(?:-ignore)?:/m);
-
   const changes = jobBlock(ci, 'changes');
-  expect(changes).toMatch(/^ {4}timeout-minutes:[ \t]*[1-9]\d*[ \t]*$/m);
-  expect(changes).toContain('outputs:');
-  expect(changes).toContain('docs_only: ${{ steps.filter.outputs.docs_only }}');
-  expect(changes).toMatch(/^[ \t]+id:[ \t]*filter[ \t]*$/m);
-  expect(changes).toContain('node scripts/change-scope.mjs');
-  expect(changes).toContain('$GITHUB_OUTPUT');
-  expect(changes).toMatch(/^[ \t]+fetch-depth:[ \t]*0[ \t]*$/m);
-  expect(changes).toMatch(/^[ \t]+persist-credentials:[ \t]*false[ \t]*$/m);
-  for (const name of [
-    'EVENT_NAME',
-    'PR_BASE_SHA',
-    'PUSH_BEFORE_SHA',
-    'HEAD_SHA',
+  for (const pattern of [
+    /^ {4}timeout-minutes:[ \t]*[1-9]\d*[ \t]*$/m,
+    /outputs:/,
+    /docs_only: \$\{\{ steps\.filter\.outputs\.docs_only \}\}/,
+    /^[ \t]+id:[ \t]*filter[ \t]*$/m,
+    /node scripts\/change-scope\.mjs/,
+    /\$GITHUB_OUTPUT/,
+    /^[ \t]+fetch-depth:[ \t]*0[ \t]*$/m,
+    /^[ \t]+persist-credentials:[ \t]*false[ \t]*$/m,
+    /(?=[\s\S]*EVENT_NAME:[ \t]+\S)(?=[\s\S]*PR_BASE_SHA:[ \t]+\S)(?=[\s\S]*PUSH_BEFORE_SHA:[ \t]+\S)(?=[\s\S]*HEAD_SHA:[ \t]+\S)/,
   ]) {
-    expect(changes, name).toMatch(
-      new RegExp(`^[ \\t]+${name}:[ \\t]+\\S+`, 'm'),
-    );
+    expect(changes, String(pattern)).toMatch(pattern);
   }
-
+  const gatedIf = "if: needs.changes.outputs.docs_only != 'true'";
   const e2e = jobBlock(ci, 'e2e');
-  expect(e2e, 'ci.yml e2e job').not.toBe('');
-  expect(e2e).toMatch(
-    /^ {4}needs:[ \t]*\[[ \t]*check,[ \t]*changes[ \t]*\][ \t]*$/m,
-  );
-  expect(e2e).toContain("if: needs.changes.outputs.docs_only != 'true'");
+  expect(e2e).toContain('needs: [check, changes]');
+  expect(e2e).toContain(gatedIf);
   expect(e2e).toMatch(/^[ \t]+fail-fast:[ \t]*false[ \t]*$/m);
+  expect(e2e).toContain('project: [chromium, firefox, webkit]');
   expect(e2e).toMatch(
-    /^[ \t]+project:[ \t]*\[[ \t]*chromium,[ \t]*firefox,[ \t]*webkit[ \t]*\][ \t]*$/m,
-  );
-  expect(e2e).toContain(
-    'run: npx playwright install --with-deps ${{ matrix.project }}',
-  );
-  expect(e2e).toContain(
-    'run: npm run test:e2e -- --project=${{ matrix.project }}',
+    /run: npx playwright install --with-deps \$\{\{ matrix\.project \}\}[\s\S]*run: npm run test:e2e -- --project=\$\{\{ matrix\.project \}\}/,
   );
   expect(e2e).not.toMatch(
     /run: npx playwright install --with-deps (?:chromium|firefox|webkit)\b/,
@@ -388,19 +374,12 @@ function expectCiBrowserMatrixContract(): void {
   expect(e2e).not.toMatch(/^[ \t]+(?:-\s+)?run:[ \t]+npm run test:e2e[ \t]*$/m);
   const e2eUploads = stepBlocks(e2e, 'actions/upload-artifact');
   expect(e2eUploads).toHaveLength(1);
-  expect(e2eUploads[0]).toContain('if: always()');
-  expect(e2eUploads[0]).toContain(
-    'name: playwright-visual-linux-${{ matrix.project }}',
+  expect(e2eUploads[0]).toMatch(
+    /if: always\(\)[\s\S]*name: playwright-visual-linux-\$\{\{ matrix\.project \}\}[\s\S]*path: test-results\/[\s\S]*retention-days: 14/,
   );
-  expect(e2eUploads[0]).toContain('path: test-results/');
-  expect(e2eUploads[0]).toContain('retention-days: 14');
-
   const macos = jobBlock(ci, 'e2e-macos');
-  expect(macos, 'ci.yml e2e-macos job').not.toBe('');
-  expect(macos).toMatch(
-    /^ {4}needs:[ \t]*\[[ \t]*check,[ \t]*changes[ \t]*\][ \t]*$/m,
-  );
-  expect(macos).toContain("if: needs.changes.outputs.docs_only != 'true'");
+  expect(macos).toContain('needs: [check, changes]');
+  expect(macos).toContain(gatedIf);
   expect(macos).toContain('run: npx playwright install --with-deps webkit');
   expect(macos).toContain('run: npm run test:e2e -- --project=webkit');
   expect(macos).not.toMatch(/chromium|firefox/);
@@ -416,11 +395,9 @@ function expectCiBrowserMatrixContract(): void {
   }
   const macosUploads = stepBlocks(macos, 'actions/upload-artifact');
   expect(macosUploads).toHaveLength(1);
-  expect(macosUploads[0]).toContain('if: always()');
-  expect(macosUploads[0]).toContain('name: playwright-visual-macos');
-  expect(macosUploads[0]).toContain('path: test-results/');
-  expect(macosUploads[0]).toContain('retention-days: 14');
-
+  expect(macosUploads[0]).toMatch(
+    /if: always\(\)[\s\S]*name: playwright-visual-macos[\s\S]*path: test-results\/[\s\S]*retention-days: 14/,
+  );
   for (const match of ci.matchAll(/^ {4}needs:[ \t]*(.*(?:\n {6,}.*)*)/gm)) {
     expect(match[0], 'browser jobs must be leaves').not.toMatch(
       /\be2e(?:-macos)?\b/,
@@ -430,7 +407,6 @@ function expectCiBrowserMatrixContract(): void {
   for (const id of ['hygiene', 'check-windows', 'workflows']) {
     expect(jobBlock(ci, id), id).not.toMatch(/^ {4}needs:/m);
   }
-
   const pins = [
     'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
     'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0',
@@ -442,6 +418,32 @@ function expectCiBrowserMatrixContract(): void {
   const workflows = jobBlock(ci, 'workflows');
   expect(workflows).toContain('actionlint_1.7.12');
   expect(workflows).toContain('zizmor==1.33.1');
+  const sectionAfter = (text: string, heading: string): string =>
+    text
+      .replaceAll(/\r\n/g, '\n')
+      .split(`\n## ${heading}\n`)[1]
+      ?.split('\n## ')[0] ?? '';
+  const ciDocs = readText('docs/CI.md');
+  const toolchain = sectionAfter(readText('docs/ARCHITECTURE.md'), 'Toolchain');
+  const ciActions = sectionAfter(ciDocs, 'GitHub Actions');
+  expect(toolchain).toMatch(/Linux[^.]{0,240}(?:matrix|parallel)/i);
+  expect(toolchain).toMatch(/chromium[\s\S]{0,120}firefox[\s\S]{0,120}webkit/i);
+  expect(toolchain).toMatch(/\bmacOS\b/);
+  expect(toolchain).toMatch(/WebKit[- ]only/i);
+  expect(toolchain).toMatch(/\bsmoke\b/i);
+  expect(toolchain).toContain('scripts/change-scope.mjs');
+  expect(toolchain).toMatch(/\bchanges\b/);
+  expect(toolchain).toMatch(/docs-only[^.]{0,200}skip/i);
+  expect(toolchain).toMatch(/full[^.]{0,80}release|release[^.]{0,80}full/i);
+  expect(ciActions).toMatch(/Linux[^.]{0,200}(?:parallel|matrix)/i);
+  expect(ciActions).toMatch(/macOS[^.]{0,200}WebKit/i);
+  expect(ciActions).toMatch(/macOS[^.]{0,240}(?:smoke|pack)/i);
+  expect(ciActions).toMatch(/docs-only[^.]{0,200}skip/i);
+  expect(ciActions).toContain('hygiene');
+  expect(ciActions).toContain('check');
+  expect(ciActions).toMatch(/full[^.]{0,80}release|release[^.]{0,80}full/i);
+  expect(ciDocs).toContain('GitHub only reads workflow commands');
+  expect(ciDocs).toContain('scenarios with results:');
 }
 
 describe('action pins', () => {

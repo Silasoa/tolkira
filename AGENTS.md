@@ -156,7 +156,15 @@ Spec first, tests first, small vertical slices.
 
 Browser gate:
 
-- Linux and macOS run Chromium, Firefox and WebKit on every PR and push.
+- Linux runs Chromium, Firefox and WebKit as three parallel Playwright project
+  jobs on every push to `main` and pull request except docs-only changes;
+  macOS runs WebKit only plus the build, `npm pack` and global tarball install
+  smoke.
+- Docs-only changes skip the browser jobs (`**/*.md` or `openspec/**`) while
+  `hygiene`, `check`, `check-windows`, `package` and `workflows` still run;
+  `workflow_dispatch` always runs the browser jobs.
+- Release tags are not narrowed: `release.yml` `gate-linux` and `gate-macos`
+  install all three engines and run full `npm run test:e2e`.
 - Viewports: 320, 390, 768, 1024 and 1440 px, plus 320 px at 200 % text zoom.
 - WebKit covers Safari and Apple WebView; Chromium covers Chrome, Edge and
   WebView2; Firefox is the third engine. There is no separate Playwright

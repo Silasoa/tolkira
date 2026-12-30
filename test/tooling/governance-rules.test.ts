@@ -257,6 +257,45 @@ describe('AGENTS.md code health and test layout rules', () => {
   });
 });
 
+describe('AGENTS.md browser gate contract', () => {
+  const agents = readRepoFile(AGENTS);
+  const gateSection = extractSection(agents, /^##+ .*Gate before merge/i);
+  const gate = gateSection.replaceAll(/\s+/g, ' ');
+
+  it('states the browser gate shape without freezing collected totals', () => {
+    expect(gateSection.length, 'Gate before merge section').toBeGreaterThan(0);
+    expect(gate).not.toMatch(
+      /Linux and macOS run Chromium, Firefox and WebKit on every PR and push/i,
+    );
+    expect(gate).toMatch(
+      /Linux[^.]{0,260}Chromium[^.]{0,100}Firefox[^.]{0,100}WebKit/i,
+    );
+    expect(gate).toMatch(
+      /Linux[^.]{0,300}(?:three|3) parallel[^.]{0,160}(?:Playwright )?project jobs?/i,
+    );
+    expect(gate).toMatch(/macOS[^.]{0,240}WebKit[- ]only/i);
+    expect(gate).toMatch(/macOS[^.]{0,340}\bbuild\b/i);
+    expect(gate).toMatch(/macOS[^.]{0,400}\bnpm pack\b/i);
+    expect(gate).toMatch(/tarball install smoke/i);
+    expect(gate).toContain('**/*.md');
+    expect(gate).toContain('openspec/**');
+    expect(gate).toMatch(/docs-only[^.]{0,260}skip[^.]{0,100}browser jobs?/i);
+    expect(gate).toMatch(
+      /(?=[^.]*\bhygiene\b)(?=[^.]*\bcheck\b)[^.]*still run/i,
+    );
+    expect(gate).toMatch(
+      /workflow_dispatch[^.]{0,180}(?:always )?runs?[^.]{0,100}browser/i,
+    );
+    expect(gate).toMatch(/release tags?[^.]{0,220}(?:not narrowed|full)/i);
+    expect(gate).toMatch(/\bgate-linux\b[^.]{0,220}\bgate-macos\b/i);
+    expect(gate).toMatch(/all three engines|three engines/i);
+    expect(gate).toContain('npm run test:e2e');
+    expect(gate).toMatch(/Viewports?: 320, 390, 768, 1024 and 1440 px/i);
+    expect(gate).toMatch(/320 px at 200 % text zoom/i);
+    expect(gate).toMatch(/WebKit covers Safari and Apple WebView/i);
+  });
+});
+
 describe('CONTRIBUTING.md dependency rules', () => {
   const contributing = readRepoFile(CONTRIBUTING);
   const currencySection = extractSection(

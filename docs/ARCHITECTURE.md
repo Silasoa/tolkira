@@ -1317,6 +1317,17 @@ Test names, metadata, file names and attachments are untrusted input.
 - `npm run check` runs i18n:check, assets, typecheck, lint, lint:dead,
   format:check, build and the coverage suite, in that order; CI and the release
   workflow call it unchanged.
+- CI browser gate: Linux runs the Playwright matrix as three parallel project
+  jobs (`chromium`, `firefox`, `webkit`), each installing only its own engine;
+  macOS runs WebKit-only (`npx playwright install --with-deps webkit`) over the
+  full WebKit project plus the build, `npm pack`, global tarball install and
+  CLI report smoke. A `changes` job runs `scripts/change-scope.mjs` and exposes
+  `docs_only`; docs-only changes (`**/*.md` or `openspec/**`) skip the browser
+  jobs while `hygiene`, `check` and the other jobs still run, with fail-safe
+  behavior otherwise, and `workflow_dispatch` always runs the browsers. Release
+  tags are not narrowed: `release.yml` keeps the full release gates on
+  `gate-linux` and `gate-macos` with all three engines and unfiltered
+  `npm run test:e2e`.
 - CI security tooling: `.github/workflows/codeql.yml` is the committed CodeQL
   advanced configuration (`javascript-typescript` and `actions`,
   `security-and-quality`) on push and pull requests to `main`, a weekly Monday
@@ -1362,10 +1373,12 @@ Test names, metadata, file names and attachments are untrusted input.
   `test/tooling/workflow-config-*.test.ts` files (the workflow contract scanner
   split into six bounded files, importing `test/helpers/workflow/*.ts`) scan
   every workflow for pins, checkout credentials, permissions and approved
-  secret/token scopes; release job boundaries live in
+  secret/token scopes and pin the CI browser matrix, docs-only skip and
+  unfiltered release gates; release job boundaries live in
   `test/tooling/release-workflow.test.ts` and the Scorecard contract in
   `test/tooling/scorecard-workflow.test.ts` (folded out in S20 per the S11
-  trigger); the CI `workflows` job runs actionlint 1.7.12 and zizmor 1.33.1.
+  trigger; both pins stay unchanged); the CI `workflows` job runs actionlint
+  1.7.12 and zizmor 1.33.1.
 - OpenSSF Scorecard: `.github/workflows/scorecard.yml` runs on push to `main`
   and `workflow_dispatch` only (upstream-experimental for publishing; dispatch
   on `main`, enforced by the default-branch job guard) with no weekly cron
