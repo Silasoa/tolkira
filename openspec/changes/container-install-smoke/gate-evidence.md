@@ -295,3 +295,39 @@ Unit-observable probes on the host (no probe files added, no skip guards):
   assertion passes).
 - Task 4.2 remains open: the CI `workflows` job result (and lint output) arrives
   after the coordinator pushes; verify it green before merge.
+
+## 4. Local real container verification (task 5.1)
+
+Run: 2026-12-30T22:17:29+01:00 on Windows 11, Docker Desktop 29.10.2 (linux
+engine, x86_64), host Node v26.15.1 / npm 12.2.3. `node_modules` was already
+present, so `npm ci` was not needed.
+
+- Pack: `TOLKIRA_PACK_DIR=<host temp>/opencode/tolkira-container-smoke-51/pack
+  npm run package:check` — exit 0 (`publint --strict` and `attw` green; tarball
+  reported 105 entries). Host temp directory was removed afterwards; no
+  tarball or artifact was committed.
+- Checked tarball: `tolkira-0.9.2.tgz`, size 411,350 bytes, SHA-256
+  `31f91a4b2b6b78d0b0256f20a646c3a596dc98ec5f3b6d6ba9a02b09df914497`;
+  `tar -tzf` confirms **105 entries / 0 `.map`** entries (matches
+  `test/fixtures/build/parity.json`).
+- Smoke command: `node scripts/container-smoke.mjs --tarball
+  "<host temp>/opencode/tolkira-container-smoke-51/pack/tolkira-0.9.2.tgz"` —
+  exit 0. No script or test fix was required on this host.
+
+| Image | Digest | Node | npm | legacy-minimal | messages-all-statuses | junit-basic | Messages `--fail-on failed` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `node:22-alpine` | `sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400` | v22.24.0 | 10.9.9 | exit 0 | exit 0 | exit 0 | exit 3 |
+| `node:22-slim` | `sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e` | v22.24.0 | 10.9.9 | exit 0 | exit 0 | exit 0 | exit 3 |
+
+For every fixture run in both images, the verification container ran with
+`--network none` and passed the in-container non-empty HTML (`test -s`) and
+marker assertions, and the host parsed the schema-2 `--json` summary and
+verified status and exact feature/scenario counts with `verifySummary`. The
+Messages `--fail-on failed` run exited 3 after non-empty HTML and JSON capture.
+
+Post-run checks:
+
+- `git status --short`: only the expected untracked sibling
+  `openspec/changes/*/` directories; no generated artifacts in the tree.
+- `docker volume ls --filter name=tolkira-smoke-` returned no volumes (both
+  named volumes removed by the script's `finally` cleanup).

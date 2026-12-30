@@ -135,7 +135,7 @@ implementation start; 0.9.2 values are historical/indicative only.
 
 ## 5. Real container verification
 
-- [ ] 5.1 Run the real smoke on a Docker host (Linux, macOS, WSL or Docker
+- [x] 5.1 Run the real smoke on a Docker host (Linux, macOS, WSL or Docker
   Desktop Linux containers): `npm ci`, `TOLKIRA_PACK_DIR=/tmp/pack npm run
   package:check`, then
   `node scripts/container-smoke.mjs --tarball "/tmp/pack/tolkira-<version>.tgz"`.
