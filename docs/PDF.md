@@ -49,10 +49,11 @@ helpers (ffmpeg ~3.8 MB, winldd ~0.2 MB); roughly 303 MB unpacked all together,
 and the download is smaller. The shell-only command was verified manually on
 Windows on 2026-11-21. `npx playwright install chromium` would add both the full
 Chromium build and the headless shell (about 736 MB unpacked) and is not required
-for PDF. The CI browser jobs install engines per job for their tests: each
-Linux matrix project installs only its own engine, and macOS installs WebKit
-only. The default runtime dependencies, report, email, JSON and CI output do
-not change without `--pdf`.
+for PDF. In `ci.yml` the browser jobs install engines per job for their tests:
+each Linux matrix project installs only its own engine, and `e2e-macos`
+installs WebKit only. The release `gate-linux` and `gate-macos` gates still
+install all three engines. The default runtime dependencies, report, email, JSON
+and CI output do not change without `--pdf`.
 
 If `playwright-core` or the headless shell is missing, the CLI exits 1 with the
 install command; no partial PDF remains. The error also says to omit `--pdf` to
@@ -265,9 +266,10 @@ remains.
 
 ## CI example
 
-The browser gate already installs Chromium, so a job that runs Tolkira's e2e
-suite pays no extra download. The CI e2e job still installs the full browsers for
-its tests; that is test tooling, not the PDF install path. A PDF-only job needs
+The CI browser jobs install one engine per job for their tests: each Linux matrix
+job installs only its project's engine and `e2e-macos` installs WebKit only;
+only the release `gate-linux` and `gate-macos` gates install all three engines.
+Those installs are test tooling, not the PDF install path. A PDF-only job needs
 the peer and the headless shell:
 
 ```yaml

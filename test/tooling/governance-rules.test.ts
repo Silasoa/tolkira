@@ -293,6 +293,10 @@ describe('AGENTS.md browser gate contract', () => {
     expect(gate).toMatch(/Viewports?: 320, 390, 768, 1024 and 1440 px/i);
     expect(gate).toMatch(/320 px at 200 % text zoom/i);
     expect(gate).toMatch(/WebKit covers Safari and Apple WebView/i);
+    expect(gate, 'change-time run totals').not.toMatch(/\b(?:290|870)\b/);
+    expect(gate, 'change-time spec-file count').not.toMatch(
+      /\b43\s+(?:spec\s+files?|files?)\b/i,
+    );
   });
 });
 

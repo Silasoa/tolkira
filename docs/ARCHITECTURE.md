@@ -1200,9 +1200,9 @@ Test names, metadata, file names and attachments are untrusted input.
   `history`, `i18n`, `input`, `pdf`, `render`, `report`, `summary`, `tooling`);
   non-e2e helpers live in `test/helpers/` (with workflow scanner helpers split
   under `test/helpers/workflow/`), Playwright specs are flat in `test/e2e/`
-  (43 spec files, 870 runs across chromium, firefox and webkit) with e2e-local
-  `test/e2e/helpers.ts` and `*-helpers.ts` modules, and `test/fixtures/` stays
-  frozen. No unit test or helper sits at the `test/` root. The size ratchet in
+  with e2e-local `test/e2e/helpers.ts` and `*-helpers.ts` modules, and
+  `test/fixtures/` stays frozen. No unit test or helper sits at the `test/`
+  root. The size ratchet in
   `npm run hygiene` applies first-match soft/hard limits:
 
   | Class | Soft | Hard |
@@ -1373,8 +1373,8 @@ Test names, metadata, file names and attachments are untrusted input.
   `test/tooling/workflow-config-*.test.ts` files (the workflow contract scanner
   split into six bounded files, importing `test/helpers/workflow/*.ts`) scan
   every workflow for pins, checkout credentials, permissions and approved
-  secret/token scopes and pin the CI browser matrix, docs-only skip and
-  unfiltered release gates; release job boundaries live in
+  secret/token scopes and pin the CI browser matrix and docs-only skip; release
+  job boundaries and the unfiltered full-matrix release gates live in
   `test/tooling/release-workflow.test.ts` and the Scorecard contract in
   `test/tooling/scorecard-workflow.test.ts` (folded out in S20 per the S11
   trigger; both pins stay unchanged); the CI `workflows` job runs actionlint

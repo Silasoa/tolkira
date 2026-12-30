@@ -243,68 +243,6 @@ Pins after edit:
   `release-workflow.test.ts` 800 lines (soft 800 / hard 1200).
 - `npx oxfmt --check` on both changed test files: PASS.
 
-## 5. Slice 3 — task 4.1 RED evidence
-
-Command: `npx vitest run test/tooling/governance-rules.test.ts test/tooling/workflow-config.test.ts test/docs/gate-docs.test.ts`.
-
-Result: FAIL (exit 1, 3.95 s) as expected — maintained docs still carry
-pre-change wording/missing notes:
-
-```
-FAIL test/tooling/governance-rules.test.ts > AGENTS.md browser gate contract >
-  states the browser gate shape without freezing collected totals
-AssertionError: expected gate section not to match
-  /Linux and macOS run Chromium, Firefox and WebKit on every PR and push/i
-FAIL test/tooling/workflow-config.test.ts > workflow contract across all workflow files >
-  scans every YAML workflow under .github/workflows
-AssertionError: expected Toolchain section to match
-  /Linux[^.]{0,240}(?:matrix|parallel)/i
- Test Files  2 failed | 1 passed (3)
-      Tests  2 failed | 68 passed (70)
-```
-
-- `test/tooling/governance-rules.test.ts`: 38 tests, 1 failed (new AGENTS
-  browser-gate guard); remaining 37 pass.
-- `test/tooling/workflow-config.test.ts`: 26 tests, 1 failed (existing
-  workflow-contract host block now also runs CI contract + doc guards);
-  remaining 25 pass.
-- `test/docs/gate-docs.test.ts`: PASS (6/6); the `--ci` output contract text
-  remains intact.
-
-Test additions:
-
-- `test/tooling/governance-rules.test.ts`: new
-  `describe('AGENTS.md browser gate contract')` with one guard test (not a
-  pinned workflow file) asserting the `Gate before merge` section:
-  old "Linux and macOS run Chromium, Firefox and WebKit on every PR and push"
-  wording absent; Linux runs Chromium/Firefox/WebKit as three parallel project
-  jobs; macOS WebKit-only plus build, `npm pack` and tarball install smoke;
-  docs-only changes (`**/*.md`, `openspec/**`) skip browser jobs while
-  `hygiene` and `check` still run; `workflow_dispatch` runs the browser jobs;
-  release tags full gates (`gate-linux`, `gate-macos`, all three engines,
-  `npm run test:e2e`); existing viewport and WebKit/Chromium/Firefox coverage
-  bullets stay. No collected totals or spec-file counts (290/870/43) appear in
-  guard assertions or maintained AGENTS text; those stay change-time evidence
-  in this file.
-- `test/tooling/workflow-config.test.ts` (inside the existing workflow-contract
-  `it` block only; no new `it` blocks): `docs/ARCHITECTURE.md` Toolchain section
-  describes the Linux matrix with Chromium/Firefox/WebKit, WebKit-only macOS
-  with smoke, `changes` + `scripts/change-scope.mjs`, docs-only skip and full
-  release gates; `docs/CI.md` `## GitHub Actions` section carries the
-  repository-CI note (Linux parallel/matrix, macOS WebKit + smoke/pack,
-  docs-only skip, `hygiene` and `check`, full release gates) while existing
-  `--ci` output text anchors (`GitHub only reads workflow commands`,
-  `scenarios with results:`) stay intact.
-
-Pins after edit:
-
-- `it(` counts: `workflow-config.test.ts` 26; six pinned workflow test files
-  26/13/14/19/17/8 = 97 total. `governance-rules.test.ts` 30 (was 29; not in
-  `WORKFLOW_TEST_SPLITS`, new browser-gate guard test only).
-- File lengths: `workflow-config.test.ts` 799 lines (soft 800 / hard 1200);
-  `governance-rules.test.ts` 638 lines (soft 800 / hard 1200).
-- `npx oxfmt` formatted both changed test files.
-
 ## 5. Slice 2 — task 3.2 GREEN and task 3.3 static check
 
 Task 3.2 edited only `.github/workflows/ci.yml` (no test/helper edits were
@@ -391,10 +329,73 @@ Static inspection of `.github/workflows/ci.yml`:
   with placeholders (`0` failures).
 - Local `actionlint` is not installed (`Get-Command actionlint` absent;
   `npx --no-install actionlint` has no local executable); the CI `workflows`
-  job runs actionlint 1.7.12 + zizmor 1.33.1. Its result is pending the
-  coordinator's real Actions run; task 3.3 remains open until then.
+  job runs actionlint 1.7.12 + zizmor 1.33.1. At the time of this static check
+  the result was pending the coordinator's real Actions run and task 3.3
+  remained open; the later run (section 9) passed and closed task 3.3.
 
-## 6. Slice 3 — task 4.2 GREEN evidence
+## 6. Slice 3 — task 4.1 RED evidence
+
+Command: `npx vitest run test/tooling/governance-rules.test.ts test/tooling/workflow-config.test.ts test/docs/gate-docs.test.ts`.
+
+Result: FAIL (exit 1, 3.95 s) as expected — maintained docs still carry
+pre-change wording/missing notes:
+
+```
+FAIL test/tooling/governance-rules.test.ts > AGENTS.md browser gate contract >
+  states the browser gate shape without freezing collected totals
+AssertionError: expected gate section not to match
+  /Linux and macOS run Chromium, Firefox and WebKit on every PR and push/i
+FAIL test/tooling/workflow-config.test.ts > workflow contract across all workflow files >
+  scans every YAML workflow under .github/workflows
+AssertionError: expected Toolchain section to match
+  /Linux[^.]{0,240}(?:matrix|parallel)/i
+ Test Files  2 failed | 1 passed (3)
+      Tests  2 failed | 68 passed (70)
+```
+
+- `test/tooling/governance-rules.test.ts`: 38 tests, 1 failed (new AGENTS
+  browser-gate guard); remaining 37 pass.
+- `test/tooling/workflow-config.test.ts`: 26 tests, 1 failed (existing
+  workflow-contract host block now also runs CI contract + doc guards);
+  remaining 25 pass.
+- `test/docs/gate-docs.test.ts`: PASS (6/6); the `--ci` output contract text
+  remains intact.
+
+Test additions:
+
+- `test/tooling/governance-rules.test.ts`: new
+  `describe('AGENTS.md browser gate contract')` with one guard test (not a
+  pinned workflow file) asserting the `Gate before merge` section:
+  old "Linux and macOS run Chromium, Firefox and WebKit on every PR and push"
+  wording absent; Linux runs Chromium/Firefox/WebKit as three parallel project
+  jobs; macOS WebKit-only plus build, `npm pack` and tarball install smoke;
+  docs-only changes (`**/*.md`, `openspec/**`) skip browser jobs while
+  `hygiene` and `check` still run; `workflow_dispatch` runs the browser jobs;
+  release tags full gates (`gate-linux`, `gate-macos`, all three engines,
+  `npm run test:e2e`); existing viewport and WebKit/Chromium/Firefox coverage
+  bullets stay. No collected totals or spec-file counts (290/870/43) appear in
+  guard assertions or maintained AGENTS text; those stay change-time evidence
+  in this file.
+- `test/tooling/workflow-config.test.ts` (inside the existing workflow-contract
+  `it` block only; no new `it` blocks): `docs/ARCHITECTURE.md` Toolchain section
+  describes the Linux matrix with Chromium/Firefox/WebKit, WebKit-only macOS
+  with smoke, `changes` + `scripts/change-scope.mjs`, docs-only skip and full
+  release gates; `docs/CI.md` `## GitHub Actions` section carries the
+  repository-CI note (Linux parallel/matrix, macOS WebKit + smoke/pack,
+  docs-only skip, `hygiene` and `check`, full release gates) while existing
+  `--ci` output text anchors (`GitHub only reads workflow commands`,
+  `scenarios with results:`) stay intact.
+
+Pins after edit:
+
+- `it(` counts: `workflow-config.test.ts` 26; six pinned workflow test files
+  26/13/14/19/17/8 = 97 total. `governance-rules.test.ts` 30 (was 29; not in
+  `WORKFLOW_TEST_SPLITS`, new browser-gate guard test only).
+- File lengths: `workflow-config.test.ts` 799 lines (soft 800 / hard 1200);
+  `governance-rules.test.ts` 638 lines (soft 800 / hard 1200).
+- `npx oxfmt` formatted both changed test files.
+
+## 7. Slice 3 — task 4.2 GREEN evidence
 
 Task 4.2 edited documentation only; the Implementer did not change the Red test
 files (`test/tooling/governance-rules.test.ts`,
@@ -467,7 +468,7 @@ Pins and checks:
   old all-engine single job or docs-only filtering, and the host rows stay local
   and unaffected; no update needed now (re-verify after merge per the design).
 
-## 7. Local gate, e2e and smoke evidence (tasks 5.1 and 5.2)
+## 8. Local gate, e2e and smoke evidence (tasks 5.1 and 5.2)
 
 Lint-fix prerequisite commit `2202b54`: in
 `test/tooling/workflow-config.test.ts` the Red-worker helper line
@@ -541,7 +542,7 @@ the temp tree:
   tracked modifications. `git diff 0883aae -- .github/workflows/release.yml`
   is empty (0 lines).
 
-## 8. Real GitHub Actions evidence — code/config push run (tasks 3.3 and 5.3)
+## 9. Real GitHub Actions evidence — code/config push run (tasks 3.3 and 5.3)
 
 Run: CI run `52831841290` (run number 733, attempt 1), URL
 `https://github.com/Silasoa/tolkira/actions/runs/52831841290`, event `push` to
@@ -640,7 +641,7 @@ run sub-bullet remains open: the next coordinator push (a commit touching only
 `workflows`, and no skipped-job `needs` block. Task 5.3 stays open (`[ ]`) until
 that follow-up is recorded.
 
-## 9. Real GitHub Actions evidence — docs-only push run (task 5.3)
+## 10. Real GitHub Actions evidence — docs-only push run (task 5.3)
 
 Run: CI run `52833599462` (run number 734, attempt 1), URL
 `https://github.com/Silasoa/tolkira/actions/runs/52833599462`, event `push` to
@@ -689,5 +690,35 @@ started 2026-12-30T20:27:32Z, completed 2026-12-30T20:30:14Z (wall **2m42s**).
 - Wall-time context: the docs-only push finished in 2m42s total (vs 7m53s for
   the code/config run `52831841290`) with the browser jobs skipped.
 
-Task 5.3 is complete: both the code/config push run `52831841290` (section 8)
+Task 5.3 is complete: both the code/config push run `52831841290` (section 9)
 and this docs-only push run `52833599462` are verified and recorded.
+
+## 11. Fixer pass — SCR/DAR review findings
+
+A fixer worker addressed the blind review blockers without changing any
+workflow, script or production file:
+
+- `test/tooling/workflow-config.test.ts`: `changes` env variables pinned to
+  their exact GitHub event expressions; `e2e` (`ubuntu-latest`, Node 22) and
+  `e2e-macos` (`macos-latest`, Node 22) runner/Node asserted; docs-only gating
+  pinned to `e2e`/`e2e-macos` only with `hygiene`, `check`, `check-windows`,
+  `package` and `workflows` ungated, and `check` Node matrix `[22, 24, 26]`
+  pinned.
+- `test/tooling/governance-rules.test.ts`: AGENTS browser-gate guard rejects
+  frozen change-time totals (`290`, `870`, `43` spec files).
+- `docs/PDF.md`: browser-install wording now describes per-job engine installs
+  in `ci.yml` and the full three-engine release gates.
+- `docs/ARCHITECTURE.md`: removed frozen change-time counts and attributed the
+  unfiltered release-gates pin to `test/tooling/release-workflow.test.ts`.
+- This file: reordered Slice 2 GREEN before Slice 3 RED and renumbered sections
+  (content preserved).
+
+Review verdicts and findings stay in the coordinator's `review-evidence.md`.
+Checks: targeted Vitest suites (20 files, 248 tests), `npm run typecheck`,
+`npm run lint`, `npx oxfmt --check` on the changed TS files, `npm run hygiene`
+and full `npm run check` (209 files, 4,371 passed / 64 skipped) all green.
+Pinned `it` counts stay 26/13/14/19/17/8 = 97 (`release-workflow.test.ts` 28,
+`governance-rules.test.ts` 30); `tooling-config.test.ts` 1,451 lines and
+`scorecard-workflow.test.ts` 1,981 lines unchanged. `workflow-config.test.ts`
+is 826 lines, above its 800-line soft limit (advisory only, hard limit 1,200 not
+exceeded).

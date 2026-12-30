@@ -359,10 +359,20 @@ function expectCiBrowserMatrixContract(): void {
   ]) {
     expect(changes, String(pattern)).toMatch(pattern);
   }
+  for (const mapping of [
+    'EVENT_NAME: ${{ github.event_name }}',
+    'PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}',
+    'PUSH_BEFORE_SHA: ${{ github.event.before }}',
+    'HEAD_SHA: ${{ github.sha }}',
+  ]) {
+    expect(changes, mapping).toContain(mapping);
+  }
   const gatedIf = "if: needs.changes.outputs.docs_only != 'true'";
   const e2e = jobBlock(ci, 'e2e');
   expect(e2e).toContain('needs: [check, changes]');
   expect(e2e).toContain(gatedIf);
+  expect(e2e).toMatch(/^ {4}runs-on:[ \t]*ubuntu-latest[ \t]*$/m);
+  expect(e2e).toMatch(/^[ \t]+node-version:[ \t]*22[ \t]*$/m);
   expect(e2e).toMatch(/^[ \t]+fail-fast:[ \t]*false[ \t]*$/m);
   expect(e2e).toContain('project: [chromium, firefox, webkit]');
   expect(e2e).toMatch(
@@ -380,6 +390,8 @@ function expectCiBrowserMatrixContract(): void {
   const macos = jobBlock(ci, 'e2e-macos');
   expect(macos).toContain('needs: [check, changes]');
   expect(macos).toContain(gatedIf);
+  expect(macos).toMatch(/^ {4}runs-on:[ \t]*macos-latest[ \t]*$/m);
+  expect(macos).toMatch(/^[ \t]+node-version:[ \t]*22[ \t]*$/m);
   expect(macos).toContain('run: npx playwright install --with-deps webkit');
   expect(macos).toContain('run: npm run test:e2e -- --project=webkit');
   expect(macos).not.toMatch(/chromium|firefox/);
@@ -406,6 +418,21 @@ function expectCiBrowserMatrixContract(): void {
   expect(jobBlock(ci, 'package')).toMatch(/^ {4}needs:[ \t]*check[ \t]*$/m);
   for (const id of ['hygiene', 'check-windows', 'workflows']) {
     expect(jobBlock(ci, id), id).not.toMatch(/^ {4}needs:/m);
+  }
+  expect(jobBlock(ci, 'check')).toMatch(
+    /^[ \t]+node:[ \t]*\[22, 24, 26\][ \t]*$/m,
+  );
+  expect(ci.split(gatedIf)).toHaveLength(3);
+  for (const id of [
+    'hygiene',
+    'check',
+    'check-windows',
+    'package',
+    'workflows',
+  ]) {
+    const block = jobBlock(ci, id);
+    expect(block, `${id} job-level if`).not.toMatch(/^ {4}if:/m);
+    expect(block, `${id} docs-only gate`).not.toContain('docs_only');
   }
   const pins = [
     'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
