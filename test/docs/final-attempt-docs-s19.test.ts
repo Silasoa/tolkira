@@ -55,8 +55,8 @@ describe('S19 final-attempt catalog and documentation', () => {
     >;
     const de = readJson('src/i18n/locales/de.json') as Record<string, string>;
 
-    expect(Object.keys(en)).toHaveLength(231);
-    expect(Object.keys(de)).toHaveLength(231);
+    expect(Object.keys(en)).toHaveLength(232);
+    expect(Object.keys(de)).toHaveLength(232);
     expect(Object.keys(en)).toEqual(Object.keys(en).sort());
     expect(Object.keys(de)).toEqual(Object.keys(de).sort());
     expect(Object.keys(de)).toEqual(Object.keys(en));

@@ -1996,3 +1996,45 @@ marker and emitted a schema-2 summary matching the pinned legacy/Messages/JUnit
 counts; the Messages `--fail-on failed` run exited 3 after writing non-empty
 HTML and JSON. Evidence details:
 `openspec/changes/container-install-smoke/gate-evidence.md`.
+
+## Email metadata host-row check (2026-12-30, `email-metadata` B-025 / #48)
+
+**`email-metadata` (opt-in email metadata block) host-row check (2026-12-30,
+implementation tree `6614228` plus the S19 catalog-count guard update; built
+`dist/cli.js`).** All five required rows were checked on the built CLI with the
+pinned 0.8.0 host inputs reused from `%TEMP%\tolkira-0.8.0-host-row1` through
+`%TEMP%\tolkira-0.8.0-host-row5` (host suites, Maven and Docker were not
+re-invoked; evidence root `%TEMP%\tolkira-email-metadata-hosts`, outputs,
+script and `results.json` not committed; built CLI, not a packed tarball; full
+packed matrix at release). Six input variants were checked: row 1 story JSON
+(`artifacts\reporting_507f1f77bcf86cd799439011_1795375101243.json`, 9,782 B /
+`6bf46802…`), row 2 legacy `cases\cucumber-js-json\input\out.json` (3,302 B /
+`6a76cacc…`) and Messages `cases\cucumber-js-ndjson\input\out.ndjson` (9,974 B
+/ `765ba504…`), row 3 Playwright `report-check\playwright.json` (234,816 B /
+`03ecec3b…`), row 4 Surefire directory `host\target\surefire-reports` (18
+`TEST-*.xml`, 938,743 B) and row 5 Cucumber-JSON `input\cucumber.json` (14,774 B
+/ `186394cc…`). Fixed clock `2026-11-20T09:30:00.000Z`, title `Host email`,
+explicit `--meta` entries `Branch=main`, `Build=42`, `PR=17`,
+`Link=https://example.test/build/42`, `Hostile=<b>Build</b> & "q"` and
+`<i>Tag</i>=x & y`. All six variants passed (`row1-story` through
+`row5-cucumber-jvm` `result: OK`): default CLI emails matched installed
+`tolkira@0.9.2` (`sha512-i1LB3u…`, shasum `4546dd58…`) `renderEmail`
+byte-for-byte (row 1 4,929 B `6c807ba6…`; row 2 JSON/NDJSON 4,963 B
+`b6b4a9c8…`; row 3 4,699 B `8a43b7ee…`; row 4 4,697 B `24c37590…`; row 5
+4,476 B `17ae046c…`), as did candidate API default, `includeMetadata: false`
+and empty `{}` paths. `--meta` without `--email-meta` and `--email-meta` with no
+`--meta` left email bytes equal to default; opted-in emails added one
+`Metadata`/`Metadaten` block between metrics and failed list (row 1 5,910 B,
+row 2 5,944 B, row 3 5,680 B, row 4 5,678 B, row 5 5,457 B) with ordered
+escaped plain rows, hostile key/value escaped, http(s) plain text with no
+links, no script/image/attribute, under 100 KB, CLI equal to API for en/de,
+valid `--email-errors --email-limit 1` composition, identical report and
+`--json` stdout with vs without `--email-meta`, German label `Metadaten` with no
+English `Metadata`, and row 1 with `GITHUB_ACTIONS`/`GITHUB_REF`/`BUILD_NUMBER`/
+`CI_COMMIT_BRANCH` sentinels equal to default with no leaked sentinel.
+Limitations: built CLI, not packed tarball; host suites/Maven/Docker not
+re-run; inputs are reused pinned native corpora (English plus the German CLI
+variant); host data has 0–1 failed rows, so multi-row/hostile behavior is
+covered by unit/CLI/e2e tests; no host browser smoke for the new email files
+(fixture e2e covers Chromium, Firefox and WebKit at 600/320 px and 320 px at
+200% text). Evidence details: `openspec/changes/email-metadata/evidence.md`.

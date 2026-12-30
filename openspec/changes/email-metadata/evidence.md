@@ -239,3 +239,137 @@ dependency approval needed). No new source/test root file was added; generated
 staged. Sibling untracked change folders (`incident-panel-density`,
 `opt-in-path-redaction`, `report-filter-print-polish`,
 `strip-ansi-cr-fast-path`) remain untouched.
+
+## Tasks 5.1–5.2 — Full gate, host rows and CMP (2026-12-30)
+
+### 5.1 Full gate
+
+Host: Windows 11 Pro 10.0.26300 (`win32`/x64), Node `v26.15.1`, npm `12.2.3`,
+Playwright `1.66.1`. All commands ran in the foreground and exited 0.
+
+| Command | Result |
+| --- | --- |
+| `npm run hygiene` | exit 0; 1,298 tracked files, 1,044 commits; ratchet ok (364 files checked, 14 allowlisted, 54 over soft) |
+| `npm run check` | exit 0; i18n 24 passed; assets `client-bundle.ts` 17,492 B (budget 17,500 B, 8 B headroom; baseline 3,353 B), `styles.ts` 46,074 B + 1,350 B; typecheck, lint, knip, format:check, build all green; `test:coverage` **213 files, 4,432 passed, 64 skipped (4,496 tests)**, coverage 96.48% statements / 92.28% branches / 97.33% functions / 97.52% lines |
+| `npm run test:e2e` | exit 0 in 4.4m; **876 collected, 856 passed, 20 skipped, 0 failed** |
+
+E2E per engine: Chromium **292 collected / 292 passed / 0 skipped**;
+Firefox **292 collected / 282 passed / 10 skipped**; WebKit **292 collected /
+282 passed / 10 skipped**. This includes the new
+`test/e2e/email-metadata.spec.ts` (2 tests × 3 engines = 6 passed); previous
+suite was 870 tests (290 per engine), now 876 (292 per engine).
+
+Gate fix during 5.1: the full unit run caught the S19 stale catalog length guard
+`test/docs/final-attempt-docs-s19.test.ts` expecting 231 keys after the approved
+`email.metadataLabel` addition; both expectations were updated to 232 (exact
+count guard kept, no weakening) and the full gate re-ran green.
+
+Measured surface values after the full gate:
+
+- Bundle sizes/headroom: `dist/cli.js` **495,696 B / ceiling 505,609 B**
+  (9,913 B headroom); `dist/index.js` **422,868 B / 431,325 B** (8,457 B);
+  `dist/compat/cucumber-html-reporter.js` **18,761 B / 19,136 B** (375 B);
+  `dist/compat/cucumber-html-reporter.cjs` **300 B / 306 B** (6 B).
+- `--help` and bare usage: **3,558 B**, SHA-256
+  `6e563ca301c96d0fe637619f7d0449e160bace6a4aac784763651e0c806fbcff`;
+  `--capabilities`: **1,463 B**, SHA-256
+  `7ae63b079e930379dd55f8b815b80d755988a1a2674ad64e2dc35f5b7f3e8071`
+  (unchanged); `--version`: 6 B `f34248c2…` unchanged.
+- Parity counts **82 declarations / 89 dist entries / 105 tarball entries**;
+  declaration manifest `823551d0…`; report `sha256` `b4418979…`; client script
+  SHA `68d10a20…`; CSS SHA `45e90718…`; default email pins `1a9290eb…`,
+  `74fb89bb…`, `b73186e4…` — all equal to the measured pre-change baseline.
+
+### 5.2 Host validation (DROP-IN-VALIDATION email rows 1–5)
+
+Protocol: built `dist/cli.js` used directly; host suites, Maven and Docker
+were not re-invoked (precedent S15/S16/S17/S18/S20: pinned native host inputs
+reused from `%TEMP%\tolkira-0.8.0-host-row1`..`row5`). Evidence root
+`%TEMP%\tolkira-email-metadata-hosts` (outputs, `results.json`, host script and
+fixed-clock preload not committed). Previous release pinned from the npm
+registry and installed in a clean temp project: **`tolkira@0.9.2`**, integrity
+`sha512-i1LB3u35yr3R1woVTSdNhmRlYvRuGIo4vgBGtXDKDkUEB7SiFKnKF8uRrfTKG7z6N3pcmw7ZB/VY0S13P/iQPw==`,
+shasum `4546dd583b0296a2e4b4075811e8daef189ada2d`, tarball
+`https://registry.npmjs.org/tolkira/-/tolkira-0.9.2.tgz`.
+
+Fixed clock `2026-11-20T09:30:00.000Z`, title `Host email`, explicit metadata
+`Branch=main`, `Build=42`, `PR=17`, `Link=https://example.test/build/42`,
+`Hostile=<b>Build</b> & "q"` and `<i>Tag</i>=x & y` (passed through
+`--meta`/`metadata`). Six variants were checked across all five rows:
+
+| Variant | Host pin | Input (relative to `%TEMP%\tolkira-0.8.0-host-row<N>\`) | Counts | Default email (CLI = installed 0.9.2 API) | Opted-in email | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| row1 story | `adessoSE/Seed-Test` `ce2cad890bfda23f49cb9b2c47182f49df846f20` | `artifacts\reporting_507f1f77bcf86cd799439011_1795375101243.json` 9,782 B `6bf468020d7d59af5de1889ecb4a2f2149841b18c575c08592cbc59d8e11584c` | 1 feature / 3 scenarios (2 passed, 1 failed) / 12 steps | 4,929 B `6c807ba61f69…` | 5,910 B `664270b0d37f…`; de 6,002 B | OK |
+| row2 legacy | official `@cucumber/cucumber@13.3.0` | `cases\cucumber-js-json\input\out.json` 3,302 B `6a76cacc6a7119c2ab17832100cd4d9d15dd8ddaa013d24c8e21d0c693cebc66` | 1 / 2 (1 passed, 1 failed) / 5 steps | 4,963 B `b6b4a9c86287…` | 5,944 B `19f897c47770…`; de 6,037 B | OK |
+| row2 Messages | same | `cases\cucumber-js-ndjson\input\out.ndjson` 9,974 B `765ba5049f56fef25fa3a88e64632a1b32090ed6d9d4c025cf3d729de31e1de6` | 1 / 2 (1 passed, 1 failed) / 5 steps | 4,963 B `b6b4a9c86287…` | 5,944 B `19f897c47770…`; de 6,037 B | OK |
+| row3 Playwright | `debs-obrien/playwright-movies-app` `5d2cdf08e12a454132b6c86b3f72718d257ca460` (host Playwright 1.62.1) | `report-check\playwright.json` 234,816 B `03ecec3b4156befa286560b4b8cb813cf352dbc532317573dd898b500a84de9b` | 3 / 123 (121 passed, 2 skipped) / 236 steps | 4,699 B `8a43b7eea5fe…` | 5,680 B `2d1809e71aeb…`; de 5,776 B | OK |
+| row4 JUnit XML | `spring-projects/spring-petclinic` `500158f732419217507c7656904b8e6aa1bcc0d6` | `host\target\surefire-reports` directory, 18 `TEST-*.xml` (938,743 B) | 20 / 79 (77 passed, 2 skipped) / 79 steps | 4,697 B `24c37590102f…` | 5,678 B `dfd2c04064a1…`; de 5,774 B | OK |
+| row5 Cucumber-JVM | `cucumber/cucumber-jvm-examples` `f71480fba12239cc10c8d1a87fab69cfcf31686c` | `input\cucumber.json` 14,774 B `186394cc85e5fb2100eee95b7b9af31b80b65e8b761e90d23da09b78c9c03095` | 3 / 8 (8 passed) / 54 step results | 4,476 B `17ae046c90f4…` | 5,457 B `1fbcac51b133…`; de 5,532 B | OK |
+
+Every variant passed all checks (`row1-story` through `row5-cucumber-jvm`:
+`result: OK`): default CLI email equals installed `tolkira@0.9.2`
+`renderEmail` byte-for-byte (and candidate API default / `includeMetadata:
+false` / empty `{}` equal default); `--meta` without `--email-meta` and
+`--email-meta` with no `--meta` leave email bytes equal to default; opted-in
+emails contain exactly one localized block (`Metadata` / `Metadaten`) between
+metrics and failed list with ordered escaped plain `key: value` rows including
+hostile key/value and http(s) plain text, no `<a>`/`href`/script/image/onerror,
+under 100 KB; CLI equals API for en/de; `--email-errors --email-limit 1`
+composition retains the block and error label on rows 1–2 (rows 3–5 have no
+failures); report bytes and `--json` stdout are byte-identical with vs without
+`--email-meta` (report still renders `--meta`, differs from no-`--meta` default);
+row 1 with `GITHUB_ACTIONS`/`GITHUB_REF`/`BUILD_NUMBER`/`CI_COMMIT_BRANCH`
+sentinels equals default email/report and leaks no sentinel. CLI measurements on
+the same build: help 3,558 B `6e563ca3…`, capabilities 1,463 B `7ae63b07…`,
+version 6 B `f34248c2…`.
+
+No blocker and no approved exception needed (all rows PASS). Limitations: built
+CLI, not a packed tarball; host suites/Maven/Docker not re-run; inputs are reused
+pinned native corpora (English plus the German CLI variant); host data has 0–1
+failed rows, so multi-row/hostile cases are covered by unit/CLI/e2e tests; no
+host browser smoke for the new email files (fixture e2e covers Chromium, Firefox
+and WebKit at 600/320 px and 320 px at 200% text). Recorded in
+`docs/DROP-IN-VALIDATION.md` dated 2026-12-30.
+
+### CMP — competitor parity comparison
+
+Sources: `docs/research/cucumber-html-parity.md` (metadata/CI rows and gap
+analysis) and `docs/research/email-report-practices.md` (MCHR, Allure 2/3,
+Playwright, Cucumber, pytest-html, CI mail research). No network probe was added
+to the product.
+
+- **Official Cucumber HTML formatter / classic `cucumber-html-reporter`:** no
+  email artifact; the official formatter links only structured CI/git metadata,
+  while classic cucumber-html-reporter prints arbitrary `metadata` as text in
+  its report. Tolkira's email block reuses the same explicit `--meta` map as
+  the report, as plain escaped text, with no linkifier; the default report
+  metadata-link behavior is unchanged and no regression was found.
+- **Allure 3 `plugin-mail`:** produces a 640 px `mail.html` with status,
+  counts, duration, a report link, CI build/branch/PR info, failed/broken names
+  with short errors (default `maxFailed` 20), MJML preheader and no locale.
+  Tolkira intentionally differs: explicit `--email-meta` opt-in instead of
+  ambient git/CI probing, no hosted report/CI links, no preheader without a
+  sending/`.eml` path, default failed list 5 (1–50 via `--email-limit`), 600 px
+  offline table and `en`/`de` localization. Do not copy: automatic CI/git
+  probing, report links, preheader, 20-row default or MJML dependency.
+- **MCHR 4.6 / metadata:** `emailReport`/`--email` writes `email-report.html`
+  with KPIs, statistics table and top-five slowest, follows `language` incl.
+  RTL, 960 px container with Tailwind/CDN Font Awesome; report metadata prints
+  as text. Tolkira's email metadata block is an explicit opt-in block from
+  `--meta` (escaped, capped, unredacted, no links), not automatic metadata,
+  with no per-feature cards, slowest list, logo/remote assets or RTL. Do not
+  copy: CDN/Tailwind shell, automatic metadata, per-feature cards or new locale
+  behavior beyond `en`/`de`.
+- **Playwright:** no official email reporter; third-party
+  `playwright-mail-reporter` sends SMTP with a default subject and optional
+  result link/error details, and Playwright's report linkifies `ci`/`gitCommit`
+  and some metadata. Tolkira writes one local file only (no SMTP/network) and
+  renders explicit metadata as plain escaped text with no linkifier. Do not
+  copy: SMTP/sending, result links or metadata linkification in email.
+- **Findings/gaps:** no regression or blocker; deliberate gaps are documented
+  non-goals in `proposal.md`/`docs/EMAIL.md`/`docs/COMPATIBILITY.md` (no ambient
+  metadata, no links, no per-feature cards/slowest list, no SMTP/`.eml`, no
+  logo, no RTL, no compat-shim email option). Adjacent durable follow-ups
+  already exist in the backlog: B-023 (`.eml`/subject), B-024 (logo) and B-068
+  (redaction); no new GitHub issue is required or opened (issue creation left
+  to coordinator if desired).
