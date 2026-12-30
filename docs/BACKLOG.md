@@ -231,8 +231,9 @@ asks or a locale needs them:
   under localized `email.errorLabel` `Error`/`Fehler`, empty messages omitted,
   unredacted producer text documented, default bytes unchanged, 50 typical
   long rows under 100 KB, escape-heavy names or messages can exceed it);
-  `--meta` in the email remains open under B-025. Details in
-  [`s16-evidence.md`](../openspec/changes/ci-gate-agent-model/s16-evidence.md).
+  `--meta` in the email was left open under B-025 at that point (now resolved
+  in 0.10.0 `email-metadata` (#48); see the Resolved B-025 entry above). Details
+  in [`s16-evidence.md`](../openspec/changes/ci-gate-agent-model/s16-evidence.md).
 - **B-026 Configurable failed-scenario cap** — resolved on 2026-12-22 in S15
   of `ci-gate-agent-model` (meta-issue #38; Red `07fd355`): `--email-limit <n>`
   (strict integer 1–50, default 5, requires `--email`, invalid exits 2 before

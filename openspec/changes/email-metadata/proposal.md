@@ -9,10 +9,10 @@ the opt-in failure-snippet slice of B-025, but `--meta` stays out of the email
 today. This change closes B-025 with an explicit opt-in metadata block, without
 ambient git/CI probing, links, network access or a new dependency.
 
-Tracking issue: #13 is closed provenance for the email/PDF work; no new remote
-tracking issue exists yet. The coordinator opens one after independent IR review
-before implementation (see `docs/agents/review.md` and
-`docs/agents/issue-tracker.md`).
+Tracking issue: #48 is the remote tracking issue for this change (opened after
+an independent IR review; see `docs/agents/review.md` and
+`docs/agents/issue-tracker.md`); #13 is closed provenance for the email/PDF
+work.
 
 ## What Changes
 

@@ -362,14 +362,18 @@ to the product.
   behavior beyond `en`/`de`.
 - **Playwright:** no official email reporter; third-party
   `playwright-mail-reporter` sends SMTP with a default subject and optional
-  result link/error details, and Playwright's report linkifies `ci`/`gitCommit`
-  and some metadata. Tolkira writes one local file only (no SMTP/network) and
-  renders explicit metadata as plain escaped text with no linkifier. Do not
-  copy: SMTP/sending, result links or metadata linkification in email.
+  result link/error details, and Playwright's report links `ci`/`gitCommit`
+  values directly while other metadata is hidden by default and rendered and
+  linkified only with `?show-metadata-other`. Tolkira writes one local file
+  only (no SMTP/network) and renders explicit metadata as plain escaped text
+  with no linkifier. Do not copy: SMTP/sending, result links or metadata
+  linkification in email.
 - **Findings/gaps:** no regression or blocker; deliberate gaps are documented
   non-goals in `proposal.md`/`docs/EMAIL.md`/`docs/COMPATIBILITY.md` (no ambient
   metadata, no links, no per-feature cards/slowest list, no SMTP/`.eml`, no
-  logo, no RTL, no compat-shim email option). Adjacent durable follow-ups
+  logo, no compat-shim email option); no RTL layout is stated in
+  `docs/PRODUCT.md:182`, `docs/LIMITATIONS.md:32` and the `localisation` spec
+  delta (`specs/localisation/spec.md`). Adjacent durable follow-ups
   already exist in the backlog: B-023 (`.eml`/subject), B-024 (logo) and B-068
   (redaction); no new GitHub issue is required or opened (issue creation left
   to coordinator if desired).

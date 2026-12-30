@@ -247,11 +247,12 @@ it. The gap is the combination.
   `--email-errors` / `EmailOptions.includeErrors` opt in to one short unredacted
   failure snippet per listed failed row (controls/bidi stripped, whitespace
   collapsed, 200-code-point cap, HTML-escaped; default off with unchanged
-  bytes). `--email-meta` / `EmailOptions.includeMetadata` opt in (off by
-  default, needs `--email`) to one metadata block from explicit `--meta`
-  entries between the metrics and failed list, rendered as sanitized, escaped
-  plain text with no links (200-code-point cap, unredacted values, empty entries
-  omitted, default bytes unchanged when off or empty). It follows `--locale`,
+  bytes). `--email-meta` / `EmailOptions.includeMetadata` with
+  `EmailOptions.metadata` (`Record<string, string>`) opt in (off by default,
+  needs `--email`) to one metadata block from explicit `--meta` entries between
+  the metrics and failed list, rendered as sanitized, escaped plain text with
+  no links (200-code-point cap, unredacted values, empty entries omitted,
+  default bytes unchanged when off or empty). It follows `--locale`,
   names the report basename or states that no full report is attached, has no
   image, script, link or remote asset, keeps a standard summary with typical
   names under 100 KB (escape-heavy or many metadata entries can exceed it) and

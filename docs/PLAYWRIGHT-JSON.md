@@ -73,10 +73,11 @@ not part of the JSON summary, manifest, CI text or email; with `--details` the
 JSON summary scenario, manifest failure rows and source-aware GitHub/generic CI
 annotations add positive `line`/`column` when the test has them, while email
 adds no source-location fields (by default it adds no filesystem paths; opted-in
-`--email-errors` snippets may contain producer text with paths) and
-Azure/Markdown CI carry no source line. When a spec omits
-`file`, its scenario URI uses the enclosing suite's file and, in the default
-`project` mode, so does its rule name; an explicit spec `file` still wins.
+`--email-errors` snippets and `--email-meta` metadata values may contain
+producer text with paths) and Azure/Markdown CI carry no source line. When a
+spec omits `file`, its scenario URI uses the enclosing suite's file and, in the
+default `project` mode, so does its rule name; an explicit spec `file` still
+wins.
 In the default `project` mode, without a project the feature name follows that
 inherited file and with a project the project is the feature grouping; `file`
 mode is described under Grouping below.

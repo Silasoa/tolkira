@@ -54,6 +54,7 @@ const docs = {
   readme: normalized(readText('README.md')),
   i18n: normalized(readText('docs/I18N.md')),
   limitations: normalized(readText('docs/LIMITATIONS.md')),
+  playwright: normalized(readText('docs/PLAYWRIGHT-JSON.md')),
   product: normalized(readText('docs/PRODUCT.md')),
   architecture: normalized(readText('docs/ARCHITECTURE.md')),
   snippet: normalized(readText('docs/AGENT-SNIPPET.md')),
@@ -154,6 +155,9 @@ describe('email metadata documentation', () => {
     expect(option).toMatch(/exit 2|exits 2|usage error/i);
     expect(option).toMatch(/200/);
     expect(option).toMatch(/code points?|characters?/i);
+    expect(option).toMatch(/per key and per value/i);
+    expect(option).toContain('B-098');
+    expect(docs.email).not.toContain('C0/C1 controls including CR');
     expect(option).toMatch(/100 KB/i);
     expect(option).toMatch(/sanit|strip|ANSI|bidi|control/i);
     expect(option).toMatch(/escap/i);
@@ -197,6 +201,7 @@ describe('email metadata documentation', () => {
     expect(option).toMatch(/unredacted|not redacted/i);
     expect(option).toMatch(/metadata/i);
     expect(option).toMatch(/no links?|plain text|escap/i);
+    expect(option).toContain('EmailOptions.metadata');
 
     const modifiers = contextsFor(docs.agent, ['not enumerated'], 700, 700);
     expect(modifiers).toContain('--email-meta');
@@ -206,6 +211,15 @@ describe('email metadata documentation', () => {
     expect(tableRow).toContain('--email-meta');
     expect(tableRow).toContain('includeMetadata');
     expect(tableRow).toMatch(/--meta|metadata/i);
+  });
+
+  it('scopes the report metadata-link unchanged clause and the opt-in link-free email block', () => {
+    expect(docs.agent).not.toContain(
+      'JSON summary, CI text and email stay unchanged',
+    );
+    expect(docs.agent).toContain(
+      'while the JSON summary and CI text stay unchanged. The email stays unchanged by `--meta` alone; only the opt-in `--email-meta` / `EmailOptions.includeMetadata` adds a metadata block, rendered as escaped plain text with no links',
+    );
   });
 
   it('documents email metadata opt-in in README.md and email.metadataLabel in I18N.md', () => {
@@ -220,6 +234,8 @@ describe('email metadata documentation', () => {
     expect(readme).toMatch(/off by default|default false|opt-in/i);
     expect(readme).toMatch(/unredacted|not redacted/i);
     expect(readme).toMatch(/--meta|metadata/i);
+    expect(docs.readme).toContain('EmailOptions.metadata');
+    expect(readme).toContain('Record<string, string>');
 
     expect(docs.i18n).toContain('email.metadataLabel');
     const label = contextsFor(docs.i18n, ['email.metadataLabel'], 500, 1600);
@@ -243,6 +259,8 @@ describe('email metadata documentation', () => {
     expect(limitations).toMatch(
       /unredacted|not redacted|no links?|plain text|escap/i,
     );
+    expect(docs.limitations).toContain('EmailOptions.metadata');
+    expect(limitations).toContain('Record<string, string>');
 
     expect(docs.product).toContain('--email-meta');
     const product = contextsFor(
@@ -254,6 +272,8 @@ describe('email metadata documentation', () => {
     expect(product).toMatch(/metadata/i);
     expect(product).toMatch(/off by default|opt-in|default false/i);
     expect(product).toMatch(/escap|saniti[sz]|no links?|plain text/i);
+    expect(docs.product).toContain('EmailOptions.metadata');
+    expect(product).toContain('Record<string, string>');
 
     expect(docs.architecture).toContain('--email-meta');
     expect(docs.architecture).toContain('includeMetadata');
@@ -281,6 +301,8 @@ describe('email metadata documentation', () => {
     expect(snippet).toMatch(/metadata/i);
     expect(snippet).toMatch(/off by default|opt-in|default false/i);
     expect(snippet).toMatch(/--meta|metadata/i);
+    expect(docs.snippet).toContain('EmailOptions.metadata');
+    expect(snippet).toContain('Record<string, string>');
 
     expect(docs.design).toContain('--email-meta');
     expect(docs.design).toContain('includeMetadata');
@@ -303,6 +325,9 @@ describe('email metadata documentation', () => {
     expect(compatibility).toMatch(/metadata/i);
     expect(compatibility).toMatch(/opt-in|explicit/i);
     expect(compatibility).toContain('no per-feature cards, metadata or logo');
+    expect(docs.compatibility).toContain(
+      'unredacted metadata block as escaped plain text with no links',
+    );
   });
 
   it('documents opt-in unredacted metadata in SECURITY.md, the Unreleased changelog and B-025 resolution in BACKLOG.md', () => {
@@ -335,6 +360,9 @@ describe('email metadata documentation', () => {
     expect(backlog).toContain('email-metadata');
     expect(docs.backlog).toContain('s16-evidence.md');
     expect(docs.backlog).toMatch(/B-025 error-snippets subset/i);
+    expect(docs.backlog).toContain(
+      'now resolved in 0.10.0 `email-metadata` (#48)',
+    );
   });
 
   it('removes stale claims that the email has no --meta or metadata content', () => {
@@ -347,5 +375,14 @@ describe('email metadata documentation', () => {
     expect(docs.compatibility).toMatch(
       /no per-feature cards, metadata or logo/i,
     );
+    for (const [name, text] of Object.entries({
+      agent: docs.agent,
+      limitations: docs.limitations,
+      playwright: docs.playwright,
+    })) {
+      expect(text, name).toContain(
+        '`--email-errors` snippets and `--email-meta` metadata values may contain producer text with paths',
+      );
+    }
   });
 });

@@ -109,7 +109,8 @@ five failed scenarios in summary order by default, `--email-limit <n>` 1–50 or
 `EmailOptions.maxFailed`, opt-in short failure snippets with `--email-errors` or
 `EmailOptions.includeErrors` (unredacted producer text, default off), opt-in
 escaped plain-text metadata from `--meta` entries with `--email-meta` or
-`EmailOptions.includeMetadata` (off by default, needs `--email`, no links,
+`EmailOptions.includeMetadata` and `EmailOptions.metadata`
+(`Record<string, string>`) (off by default, needs `--email`, no links,
 unredacted, no ambient git/CI probing), no
 sending, no images/scripts/links, typically under 100 KB (escape-heavy text can
 exceed it), follows `--locale en|de`); `--pdf <file>` writes the complete print

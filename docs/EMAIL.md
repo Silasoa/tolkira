@@ -123,10 +123,12 @@ When enabled with at least one entry, the block sits between the metrics and the
 failed-scenarios list: each row is plain `key: value` text in map order under
 the localized `email.metadataLabel` heading (`Metadata` in English,
 `Metadaten` in German). Keys and values are sanitized with the shared
-single-line rule (ANSI/OSC sequences, bidi marks and C0/C1 controls including CR
-stripped; tabs, newlines, repeated spaces, U+2028 and U+2029 collapsed to single
-spaces; edges trimmed), capped at 200 code points in total with an ellipsis
-when truncated without splitting surrogate pairs, and HTML-escaped. Values are
+single-line rule (ANSI/OSC sequences and bidi marks stripped; C0/C1 controls
+handled by the shared sanitizer, with a lone CR currently collapsing to a space
+until B-098 strips it consistently; tabs, newlines, repeated spaces, U+2028 and
+U+2029 collapsed to single spaces; edges trimmed), capped at 200 code points
+per key and per value including the ellipsis when truncated without splitting
+surrogate pairs, and HTML-escaped. Values are
 plain escaped text with no links even for absolute http(s) URLs: there is no
 `href`, `<a>`, script, image or attribute. Metadata values are unredacted
 producer text (not redacted), so they can contain branches, build numbers, PR

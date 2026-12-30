@@ -1712,7 +1712,10 @@ Field contract:
   line feed or carriage return stay escaped text. Pass the full URL (for example
   under `CI run` or `Commit`), not a raw SHA. The summary keeps no metadata
   field; this link appears only in the HTML report (and the print/PDF derived
-  from it), while the JSON summary, CI text and email stay unchanged.
+  from it), while the JSON summary and CI text stay unchanged. The email stays
+  unchanged by `--meta` alone; only the opt-in `--email-meta` /
+  `EmailOptions.includeMetadata` adds a metadata block, rendered as escaped
+  plain text with no links (see Email summary).
 
 ## Extended details (`--details`)
 
@@ -1847,9 +1850,10 @@ are omitted when absent; `warnings` and `flaky` are always present under
 - With `--details`, manifest failure rows may add optional positive safe `line`
   and `column` after `uri`; manifest schema stays 1 and default manifest bytes
   are unchanged. Email adds no source-location fields (by default it adds no
-  filesystem paths; opted-in `--email-errors` snippets may contain producer
-  text with paths), and older schema-2 baseline readers ignore all additive
-  fields without changing comparison identity or output.
+  filesystem paths; opted-in `--email-errors` snippets and `--email-meta`
+  metadata values may contain producer text with paths), and older schema-2
+  baseline readers ignore all additive fields without changing comparison
+  identity or output.
 
 ## Migrating to schema version 2
 
