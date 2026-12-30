@@ -25,6 +25,7 @@ import {
   actionUses,
   jobPermissionBlock,
   parseJobs,
+  parseTriggers,
 } from '../helpers/workflow/queries.js';
 import { isApprovedWrite, scanWorkflow } from '../helpers/workflow/policy.js';
 
@@ -335,6 +336,114 @@ function expectChangeScopeCli(): void {
   }
 }
 
+function expectCiBrowserMatrixContract(): void {
+  const triggers = parseTriggers(ci);
+  expect(triggers.map((trigger) => trigger.name)).toEqual([
+    'push',
+    'pull_request',
+    'workflow_dispatch',
+  ]);
+  expect(triggers[0]?.branches, 'push branches').toEqual(['main']);
+  expect(ci).not.toMatch(/^[ \t]+paths(?:-ignore)?:/m);
+
+  const changes = jobBlock(ci, 'changes');
+  expect(changes).toMatch(/^ {4}timeout-minutes:[ \t]*[1-9]\d*[ \t]*$/m);
+  expect(changes).toContain('outputs:');
+  expect(changes).toContain('docs_only: ${{ steps.filter.outputs.docs_only }}');
+  expect(changes).toMatch(/^[ \t]+id:[ \t]*filter[ \t]*$/m);
+  expect(changes).toContain('node scripts/change-scope.mjs');
+  expect(changes).toContain('$GITHUB_OUTPUT');
+  expect(changes).toMatch(/^[ \t]+fetch-depth:[ \t]*0[ \t]*$/m);
+  expect(changes).toMatch(/^[ \t]+persist-credentials:[ \t]*false[ \t]*$/m);
+  for (const name of [
+    'EVENT_NAME',
+    'PR_BASE_SHA',
+    'PUSH_BEFORE_SHA',
+    'HEAD_SHA',
+  ]) {
+    expect(changes, name).toMatch(
+      new RegExp(`^[ \\t]+${name}:[ \\t]+\\S+`, 'm'),
+    );
+  }
+
+  const e2e = jobBlock(ci, 'e2e');
+  expect(e2e, 'ci.yml e2e job').not.toBe('');
+  expect(e2e).toMatch(
+    /^ {4}needs:[ \t]*\[[ \t]*check,[ \t]*changes[ \t]*\][ \t]*$/m,
+  );
+  expect(e2e).toContain("if: needs.changes.outputs.docs_only != 'true'");
+  expect(e2e).toMatch(/^[ \t]+fail-fast:[ \t]*false[ \t]*$/m);
+  expect(e2e).toMatch(
+    /^[ \t]+project:[ \t]*\[[ \t]*chromium,[ \t]*firefox,[ \t]*webkit[ \t]*\][ \t]*$/m,
+  );
+  expect(e2e).toContain(
+    'run: npx playwright install --with-deps ${{ matrix.project }}',
+  );
+  expect(e2e).toContain(
+    'run: npm run test:e2e -- --project=${{ matrix.project }}',
+  );
+  expect(e2e).not.toMatch(
+    /run: npx playwright install --with-deps (?:chromium|firefox|webkit)\b/,
+  );
+  expect(e2e).not.toMatch(/^[ \t]+(?:-\s+)?run:[ \t]+npm run test:e2e[ \t]*$/m);
+  const e2eUploads = stepBlocks(e2e, 'actions/upload-artifact');
+  expect(e2eUploads).toHaveLength(1);
+  expect(e2eUploads[0]).toContain('if: always()');
+  expect(e2eUploads[0]).toContain(
+    'name: playwright-visual-linux-${{ matrix.project }}',
+  );
+  expect(e2eUploads[0]).toContain('path: test-results/');
+  expect(e2eUploads[0]).toContain('retention-days: 14');
+
+  const macos = jobBlock(ci, 'e2e-macos');
+  expect(macos, 'ci.yml e2e-macos job').not.toBe('');
+  expect(macos).toMatch(
+    /^ {4}needs:[ \t]*\[[ \t]*check,[ \t]*changes[ \t]*\][ \t]*$/m,
+  );
+  expect(macos).toContain("if: needs.changes.outputs.docs_only != 'true'");
+  expect(macos).toContain('run: npx playwright install --with-deps webkit');
+  expect(macos).toContain('run: npm run test:e2e -- --project=webkit');
+  expect(macos).not.toMatch(/chromium|firefox/);
+  for (const marker of [
+    'npm run build',
+    'npm pack --pack-destination /tmp',
+    'npm install -g --prefix /tmp/global /tmp/tolkira-*.tgz',
+    '--help | grep -q "Usage: tolkira"',
+    'Package smoke test',
+    'Minimal feature',
+  ]) {
+    expect(macos, marker).toContain(marker);
+  }
+  const macosUploads = stepBlocks(macos, 'actions/upload-artifact');
+  expect(macosUploads).toHaveLength(1);
+  expect(macosUploads[0]).toContain('if: always()');
+  expect(macosUploads[0]).toContain('name: playwright-visual-macos');
+  expect(macosUploads[0]).toContain('path: test-results/');
+  expect(macosUploads[0]).toContain('retention-days: 14');
+
+  for (const match of ci.matchAll(/^ {4}needs:[ \t]*(.*(?:\n {6,}.*)*)/gm)) {
+    expect(match[0], 'browser jobs must be leaves').not.toMatch(
+      /\be2e(?:-macos)?\b/,
+    );
+  }
+  expect(jobBlock(ci, 'package')).toMatch(/^ {4}needs:[ \t]*check[ \t]*$/m);
+  for (const id of ['hygiene', 'check-windows', 'workflows']) {
+    expect(jobBlock(ci, id), id).not.toMatch(/^ {4}needs:/m);
+  }
+
+  const pins = [
+    'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+    'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0',
+    'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2',
+  ];
+  for (const pin of pins) expect(ci).toContain(pin);
+  const used = actionUses(ci).map((line) => line.trim().slice(8));
+  expect([...new Set(used)].sort()).toEqual(pins.slice().sort());
+  const workflows = jobBlock(ci, 'workflows');
+  expect(workflows).toContain('actionlint_1.7.12');
+  expect(workflows).toContain('zizmor==1.33.1');
+}
+
 describe('action pins', () => {
   it('pins every action to a 40-hex commit with a version comment', () => {
     const sources = workflowSources();
@@ -631,6 +740,7 @@ describe('workflow contract across all workflow files', () => {
     }
     expectDocsOnlyDecisionTable();
     expectChangeScopeCli();
+    expectCiBrowserMatrixContract();
   }, 60_000);
 
   it('keeps top-level permissions at contents read only', () => {

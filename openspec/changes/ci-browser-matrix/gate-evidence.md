@@ -177,3 +177,157 @@ workflow-contract `it` block only). Pinned `it(` counts unchanged:
 - Changed files (`scripts/change-scope.mjs`, `scripts/change-scope.d.mts`,
   `test/tooling/workflow-config.test.ts`): no model-name tokens found.
 - No further code changes after task 2.2.
+
+## 4. Slice 2 — task 3.1 RED evidence
+
+Command: `npx vitest run test/tooling/workflow-config.test.ts test/tooling/release-workflow.test.ts`.
+
+Result: FAIL (exit 1, 3.18 s) as expected — current `.github/workflows/ci.yml`
+still has the pre-change `e2e`/`e2e-macos` jobs and no `changes` job:
+
+```
+FAIL test/tooling/workflow-config.test.ts > workflow contract across all workflow files >
+  scans every YAML workflow under .github/workflows
+AssertionError: expected '' to match /^ {4}timeout-minutes:[ \t]*[1-9]\d*…/m
+  at expectCiBrowserMatrixContract test/tooling/workflow-config.test.ts:350:19
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 53 passed (54)
+```
+
+`test/tooling/release-workflow.test.ts` passed 28/28 with the new gate
+assertions (gate-linux and gate-macos must install all three engines and run
+the unfiltered `npm run test:e2e`; current release.yml already satisfies it).
+
+Test additions:
+
+- `test/tooling/workflow-config.test.ts` (inside the existing workflow-contract
+  `it` block; no new `it` blocks, helper called there):
+  - `on` still has `push` with `branches: [main]`, `pull_request`,
+    `workflow_dispatch`, and no `paths`/`paths-ignore`;
+  - `changes` job has `timeout-minutes`, `outputs` with `docs_only` from
+    `steps.filter.outputs.docs_only`, step `id: filter`, `$GITHUB_OUTPUT`,
+    `node scripts/change-scope.mjs`, checkout `fetch-depth: 0` and
+    `persist-credentials: false`, and env names `EVENT_NAME`, `PR_BASE_SHA`,
+    `PUSH_BEFORE_SHA`, `HEAD_SHA`;
+  - `e2e` has `needs: [check, changes]`,
+    `if: needs.changes.outputs.docs_only != 'true'`, matrix projects exactly
+    `chromium`, `firefox`, `webkit`, `fail-fast: false`, only
+    `npx playwright install --with-deps ${{ matrix.project }}`, only
+    `npm run test:e2e -- --project=${{ matrix.project }}`, and one
+    `actions/upload-artifact` step named
+    `playwright-visual-linux-${{ matrix.project }}` with `if: always()`,
+    `path: test-results/` and `retention-days: 14`;
+  - `e2e-macos` has `needs: [check, changes]`, the same fail-safe `if`, only
+    `npx playwright install --with-deps webkit`, only
+    `npm run test:e2e -- --project=webkit`, no `chromium`/`firefox`, keeps
+    `npm run build`, `npm pack --pack-destination /tmp`, global tarball install,
+    `Usage: tolkira` help check, `Package smoke test` / `Minimal feature` report
+    smoke and the `playwright-visual-macos` upload with `if: always()`,
+    `test-results/` and 14-day retention;
+  - every job-level `needs` excludes `e2e`/`e2e-macos`; `package` needs only
+    `check`; `hygiene`, `check-windows` and `workflows` have no `needs`;
+  - existing pins for checkout v7.0.1, setup-node v7.2.0 and upload-artifact
+    v7.0.2 stay exact with no other action used; `workflows` still runs
+    actionlint 1.7.12 and zizmor 1.33.1.
+- `test/tooling/release-workflow.test.ts` (inside both existing gate `it`
+  blocks): each gate's browser commands are exactly
+  `npx playwright install --with-deps chromium firefox webkit` and
+  `npm run test:e2e` (no `--project`, path filter, extra browser command or
+  bypass; existing `continue-on-error` / `|| true` checks stay).
+
+Pins after edit:
+
+- `it(` counts: `workflow-config.test.ts` 26; six pinned workflow test files
+  26/13/14/19/17/8 = 97 total; `release-workflow.test.ts` 28 unchanged.
+- File lengths: `workflow-config.test.ts` 797 lines (soft 800 / hard 1200);
+  `release-workflow.test.ts` 800 lines (soft 800 / hard 1200).
+- `npx oxfmt --check` on both changed test files: PASS.
+
+## 5. Slice 2 — task 3.2 GREEN and task 3.3 static check
+
+Task 3.2 edited only `.github/workflows/ci.yml` (no test/helper edits were
+needed; the Red assertions passed as written):
+
+- Added `changes` job before `package` (ubuntu-latest, timeout 5, output
+  `docs_only` from `steps.filter.outputs.docs_only`, checkout `fetch-depth: 0`
+  and `persist-credentials: false`, setup-node 22, env-driven
+  `node scripts/change-scope.mjs` writing `$GITHUB_OUTPUT`).
+- Replaced `e2e` with the three-project matrix (`chromium`, `firefox`,
+  `webkit`), `needs: [check, changes]`,
+  `if: needs.changes.outputs.docs_only != 'true'`, `fail-fast: false`, only
+  `npx playwright install --with-deps ${{ matrix.project }}` and
+  `npm run test:e2e -- --project=${{ matrix.project }}`, artifact
+  `playwright-visual-linux-${{ matrix.project }}` with `if: always()`,
+  `test-results/` and 14-day retention.
+- Narrowed `e2e-macos` to `needs: [check, changes]`, the same fail-safe `if`,
+  `npx playwright install --with-deps webkit` and
+  `npm run test:e2e -- --project=webkit`, retaining the build, `npm pack`,
+  global tarball install, `--help` check, minimal-fixture report smoke and
+  `playwright-visual-macos` artifact.
+- Left `on`, permissions, concurrency, `hygiene`, `check` (Node 22/24/26),
+  `check-windows`, `package` (`needs: check`), `workflows` and all action pins
+  unchanged; job order is `hygiene`, `check`, `check-windows`, `changes`,
+  `package`, `e2e`, `e2e-macos`, `workflows`.
+
+### Targeted suite (task 3.2)
+
+Command:
+
+```
+npx vitest run test/tooling/workflow-config.test.ts \
+  test/tooling/workflow-config-scanner.test.ts \
+  test/tooling/workflow-config-scanner-shapes.test.ts \
+  test/tooling/workflow-config-scanner-secrets.test.ts \
+  test/tooling/workflow-config-attestation.test.ts \
+  test/tooling/workflow-config-codeql.test.ts \
+  test/tooling/release-workflow.test.ts \
+  test/tooling/scorecard-workflow.test.ts \
+  test/tooling/package-pdf.test.ts
+```
+
+Result: PASS (exit 0) — 9 test files passed, 157 tests passed (157/157),
+3.24 s. Canonical workflow scan reports zero violations for all four workflow
+files (`ci.yml`, `codeql.yml`, `release.yml`, `scorecard.yml`).
+
+Additional checks:
+
+- Classifier decision table dry-run in a temp git repo with the workflow env
+  contract: 13/13 cases PASS (exit 0; one `true`/`false` line): push and
+  pull_request docs-only -> `true`; push code, pull_request mixed, push
+  config/workflow files, empty diff, zero SHA, missing/invalid/unknown base,
+  invalid head, `workflow_dispatch` and code-to-Markdown rename -> `false`.
+- `npm run typecheck`: PASS (exit 0).
+- `npm run lint`: PASS (exit 0).
+- `npx oxfmt --check test/tooling/workflow-config.test.ts
+  test/tooling/release-workflow.test.ts`: PASS.
+- `git diff --check`: clean (exit 0).
+- `git diff 0883aae -- .github/workflows/release.yml`: empty (0 lines).
+- Pinned workflow `it(` counts unchanged: 26 / 13 / 14 / 19 / 17 / 8 = 97
+  total; `release-workflow.test.ts` stays at 28.
+
+### Task 3.3 static security and workflow check
+
+Static inspection of `.github/workflows/ci.yml`:
+
+- No `secrets.` references and no `NPM_TOKEN`.
+- No `pull_request_target`.
+- Top-level permissions remain exactly `contents: read`; no job has a
+  permissions block; no `id-token: write` / `attestations` / write permission.
+- `${{ github.event... }}` appears only as `env:` values of the `changes`
+  classifier step (`github.event_name`, `github.event.pull_request.base.sha`,
+  `github.event.before`), never inside a `run:` command.
+- `run:` expressions are only the designed `matrix.project` fields in the
+  `e2e` install and test commands (`npx playwright install --with-deps
+  ${{ matrix.project }}`, `npm run test:e2e -- --project=${{ matrix.project }}`);
+  `steps.filter.outputs.docs_only` is used in `changes.outputs` only.
+- Workflow directory still contains exactly four files (`ci.yml`, `codeql.yml`,
+  `release.yml`, `scorecard.yml`); unique action set is still the three pinned
+  actions (checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2);
+  `release.yml` has no diff from `0883aae`.
+- Local YAML/shell sanity: `yaml` parse clean; all 37 `run:` steps in
+  `ci.yml` pass `bash -n` after substituting GitHub `${{ ... }}` expressions
+  with placeholders (`0` failures).
+- Local `actionlint` is not installed (`Get-Command actionlint` absent;
+  `npx --no-install actionlint` has no local executable); the CI `workflows`
+  job runs actionlint 1.7.12 + zizmor 1.33.1. Its result is pending the
+  coordinator's real Actions run; task 3.3 remains open until then.

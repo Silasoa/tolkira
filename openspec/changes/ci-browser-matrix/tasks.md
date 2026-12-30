@@ -96,7 +96,7 @@ changes concurrently.
 
 ## 3. Slice 2 — CI matrix, macOS WebKit and docs-only gating (test-first)
 
-- [ ] 3.1 RED (TDD-Red worker; test files only; max 2 h): add failing assertions
+- [x] 3.1 RED (TDD-Red worker; test files only; max 2 h): add failing assertions
   inside existing `it` blocks in `test/tooling/workflow-config.test.ts` (no new
   `it` blocks; add at most a scanner fixture inside an existing `it` block if
   needed) that pin:
@@ -134,7 +134,7 @@ changes concurrently.
   add a task to update `WORKFLOW_TEST_SPLITS`/total in
   `test/tooling/governance-rules.test.ts` and coordinate
   `container-install-smoke`; prefer keeping the 26/13/14/19/17/8 counts.
-- [ ] 3.2 GREEN (Implementer; `.github/workflows/ci.yml` only; max 2 h): edit
+- [x] 3.2 GREEN (Implementer; `.github/workflows/ci.yml` only; max 2 h): edit
   `ci.yml` per the design: add `changes` before `package`; replace `e2e` with
   the three-project matrix gated on `needs.changes.outputs.docs_only !=
   'true'`; narrow `e2e-macos` to WebKit-only install/run plus the retained

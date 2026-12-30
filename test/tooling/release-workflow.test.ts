@@ -74,6 +74,16 @@ function expectStep(jobText: string, command: string): void {
   expect(runCommands(jobText)).toContain(command);
 }
 
+// Both release gates must install all three engines and run the unfiltered
+// browser suite with no extra browser command, --project or path filter.
+function expectUnfilteredBrowserGate(jobText: string): void {
+  const runs = runCommands(jobText);
+  expect(runs.filter((run) => /playwright|test:e2e/.test(run))).toEqual([
+    'npx playwright install --with-deps chromium firefox webkit',
+    'npm run test:e2e',
+  ]);
+}
+
 function usesLines(jobText: string): string[] {
   return jobText.split(/\r?\n/).flatMap((line) => {
     if (line.trim().startsWith('#')) return [];
@@ -257,6 +267,7 @@ describe('release workflow gate', () => {
       'npx playwright install --with-deps chromium firefox webkit',
     );
     expectStep(linux, 'npm run test:e2e');
+    expectUnfilteredBrowserGate(linux);
     expect(linux).not.toContain('continue-on-error');
     expect(activeCommands(linux)).not.toContain('|| true');
   });
@@ -267,6 +278,7 @@ describe('release workflow gate', () => {
     // The runner OS is this gate's contract: WebKit on the macOS host.
     expect(macos).toContain('runs-on: macos-latest');
     expectStep(macos, 'npm run test:e2e');
+    expectUnfilteredBrowserGate(macos);
     expect(macos).not.toContain('continue-on-error');
     expect(activeCommands(macos)).not.toContain('|| true');
   });
