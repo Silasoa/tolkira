@@ -895,7 +895,12 @@ describe('OpenSSF Scorecard workflow', () => {
         ),
       ),
     ).toEqual([]);
-    for (const name of ['ci.yml', 'codeql.yml', 'release.yml']) {
+    for (const name of [
+      'ci.yml',
+      'codeql.yml',
+      'container-smoke.yml',
+      'release.yml',
+    ]) {
       expect(
         scanWorkflow(`.github/workflows/${name}`, requireWorkflow(name)),
         name,
@@ -962,7 +967,6 @@ describe('OpenSSF Scorecard workflow', () => {
         ]);
       }
     }
-
     const withoutDispatch = removeWorkflowDispatch(workflow);
     expect(withoutDispatch).not.toBe(workflow);
     const onLine = lineNumber(withoutDispatch, /^on:[ \t]*(?:#.*)?$/);
@@ -973,7 +977,6 @@ describe('OpenSSF Scorecard workflow', () => {
         'missing workflow_dispatch trigger (upstream-experimental)',
       ),
     ]);
-
     for (const [branches, got] of [
       ['[dev]', 'dev'],
       ['[main, dev]', 'main, dev'],
@@ -998,7 +1001,6 @@ describe('OpenSSF Scorecard workflow', () => {
         'push trigger must target main only, got all branches',
       ),
     ]);
-
     for (const [filter, line] of [
       ['branches-ignore', 'branches-ignore: [dev]'],
       ['tags', "tags: ['v*']"],
@@ -1080,7 +1082,6 @@ describe('OpenSSF Scorecard workflow', () => {
     ).toEqual([
       `${scorecardFile}:${contentsLine}: [top-level-permissions] top-level permission must be contents: read only, got contents: write`,
     ]);
-
     const writeAll = replaceTopPermissions(
       workflow,
       'permissions: write-all\n',
@@ -1094,7 +1095,6 @@ describe('OpenSSF Scorecard workflow', () => {
     ).toEqual([
       `${scorecardFile}:${permissionsLine}: [top-level-permissions] top-level permissions must be the contents: read block, got write-all`,
     ]);
-
     const mutations: [string, string[], string][] = [
       [
         'env',
@@ -1138,7 +1138,6 @@ describe('OpenSSF Scorecard workflow', () => {
         scorecardViolation('scorecard-restriction', line, detail),
       ]);
     }
-
     const quotedEnv = injectBeforeJobs(workflow, ['"env":', '  X: y']);
     expect(quotedEnv).not.toBe(workflow);
     const quotedLine = lineNumber(quotedEnv, /^"env":[ \t]*$/m);

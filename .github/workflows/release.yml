@@ -97,6 +97,8 @@ jobs:
       - run: node "$TOLKIRA_ROOT/tolkira/dist/cli.js" --help
       - run: node "$TOLKIRA_ROOT/tolkira/dist/cli.js" test/fixtures/legacy/minimal.json --out /tmp/report.html --title "Package smoke test"
       - run: test -s /tmp/report.html && grep -q "Minimal feature" /tmp/report.html
+      - name: Run container install and report smoke
+        run: node scripts/container-smoke.mjs --tarball "/tmp/pack/tolkira-$TOLKIRA_VERSION.tgz"
       - name: Generate the CycloneDX SBOM
         run: npm sbom --sbom-format cyclonedx --omit=dev --package-lock-only > /tmp/pack/tolkira-sbom.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

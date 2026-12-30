@@ -286,7 +286,9 @@ describe('release workflow gate', () => {
 
 describe('release job graph', () => {
   it('builds and checks in a package job after both gate jobs', async () => {
-    const packageJob = job(await workflowJobs(), 'package');
+    const jobs = await workflowJobs();
+    const packageJob = job(jobs, 'package');
+    const workflow = await readFile(workflowFile, 'utf8');
 
     expect(needsOf(packageJob).sort()).toEqual(['gate-linux', 'gate-macos']);
     expect(packageJob).not.toContain('id-token');
@@ -295,6 +297,37 @@ describe('release job graph', () => {
     expect(activeCommands(packageJob)).not.toMatch(/npm stage publish/);
     expect(packageJob).not.toContain('continue-on-error');
     expect(activeCommands(packageJob)).not.toContain('|| true');
+    expect([...jobs.keys()].sort()).toEqual([
+      'attest',
+      'gate-linux',
+      'gate-macos',
+      'package',
+      'publish',
+    ]);
+    expect(usesLines(packageJob)).toEqual([
+      'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+      'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0',
+      'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2',
+      'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2',
+    ]);
+    expect(
+      [
+        ...new Set(
+          usesLines(workflow).map((line) => line.split('@')[0] ?? line),
+        ),
+      ].sort(),
+    ).toEqual([
+      'actions/attest',
+      'actions/checkout',
+      'actions/download-artifact',
+      'actions/setup-node',
+      'actions/upload-artifact',
+    ]);
+    expect(
+      [...workflow.matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map(
+        (match) => match[1],
+      ),
+    ).toEqual(['NPM_TOKEN']);
   });
 
   it('runs the tag guards before any install in the package job', async () => {
@@ -331,7 +364,7 @@ describe('release job graph', () => {
     );
   });
 
-  it('uploads both artifacts after signatures, check, smoke and SBOM', async () => {
+  it('uploads both artifacts after signatures, check, smoke, container smoke and SBOM', async () => {
     const packageJob = job(await workflowJobs(), 'package');
     const anchor = (needle: string): number => {
       const index = packageJob.indexOf(needle);
@@ -343,8 +376,12 @@ describe('release job graph', () => {
     const smoke = anchor(
       'test/fixtures/legacy/minimal.json --out /tmp/report.html',
     );
+    const containerSmokeCommand =
+      'node scripts/container-smoke.mjs --tarball "/tmp/pack/tolkira-$TOLKIRA_VERSION.tgz"';
+    const containerSmoke = anchor(containerSmokeCommand);
+    expect(packageJob.split(containerSmokeCommand)).toHaveLength(2);
     const sbom = anchor('npm sbom --sbom-format cyclonedx');
-    const lastGate = Math.max(signatures, check, smoke, sbom);
+    const lastGate = Math.max(signatures, check, smoke, containerSmoke, sbom);
 
     for (const marker of ['name: tolkira-release', 'name: tolkira-sbom']) {
       expect(anchor(marker), marker).toBeGreaterThan(lastGate);
@@ -375,7 +412,7 @@ describe('release job graph', () => {
     );
   });
 
-  it('checks, smokes and records the digest in order', async () => {
+  it('checks, smokes, records the digest and runs container smoke in order', async () => {
     const commands = runCommands(job(await workflowJobs(), 'package'));
     const at = (label: string, match: (command: string) => boolean): number => {
       const index = commands.findIndex((command) => match(command));
@@ -418,6 +455,12 @@ describe('release job graph', () => {
         command ===
         'npm sbom --sbom-format cyclonedx --omit=dev --package-lock-only > /tmp/pack/tolkira-sbom.cdx.json',
     );
+    const containerSmoke = at(
+      'container smoke',
+      (command) =>
+        command ===
+        'node scripts/container-smoke.mjs --tarball "/tmp/pack/tolkira-$TOLKIRA_VERSION.tgz"',
+    );
 
     expect(pin).toBeGreaterThan(ci);
     expect(signatures).toBeGreaterThan(pin);
@@ -426,6 +469,8 @@ describe('release job graph', () => {
     expect(install).toBeGreaterThan(digest);
     expect(smoke).toBeGreaterThan(install);
     expect(sbom).toBeGreaterThan(smoke);
+    expect(containerSmoke).toBeGreaterThan(digest);
+    expect(containerSmoke).toBeLessThan(sbom);
 
     // The digest stays valid after the artifact round trip: bare file name.
     expect(commands).toContain(

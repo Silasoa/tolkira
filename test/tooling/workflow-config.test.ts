@@ -630,15 +630,18 @@ describe('quoted versioned tarball path', () => {
   const bareTarballPath =
     /(?:^|\s)\/tmp\/pack\/tolkira-\$TOLKIRA_VERSION\.tgz(?![\w./-])/;
 
-  it('forbids the bare absolute path word in both workflows', () => {
+  it('forbids the bare absolute path word in workflow files', () => {
+    const containerSmoke = readText('.github/workflows/container-smoke.yml');
     expect(ci, 'ci.yml').not.toMatch(bareTarballPath);
     expect(release, 'release.yml').not.toMatch(bareTarballPath);
+    expect(containerSmoke, 'container-smoke.yml').not.toMatch(bareTarballPath);
   });
 
-  it('accepts the quoted digest, verify and stage forms', () => {
+  it('accepts the quoted digest, verify, smoke and stage forms', () => {
     const lookalikes = [
       'sha256sum "/tmp/pack/tolkira-$TOLKIRA_VERSION.tgz"',
       'echo "$TOLKIRA_SHA256  tolkira-$TOLKIRA_VERSION.tgz" | sha256sum -c -',
+      'node scripts/container-smoke.mjs --tarball "/tmp/pack/tolkira-$TOLKIRA_VERSION.tgz"',
       'npm stage publish "/tmp/pack/tolkira-$TOLKIRA_VERSION.tgz" --provenance --access public',
     ];
     expect(lookalikes.filter((line) => bareTarballPath.test(line))).toEqual([]);
@@ -761,6 +764,7 @@ describe('workflow contract across all workflow files', () => {
     expect(sources.map((source) => source.name)).toEqual([
       'ci.yml',
       'codeql.yml',
+      'container-smoke.yml',
       'release.yml',
       'scorecard.yml',
     ]);

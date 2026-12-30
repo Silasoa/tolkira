@@ -13,6 +13,7 @@ describe('workflow contract scanner', () => {
     expect(sources.map((source) => source.name)).toEqual([
       'ci.yml',
       'codeql.yml',
+      'container-smoke.yml',
       'release.yml',
       'scorecard.yml',
     ]);
