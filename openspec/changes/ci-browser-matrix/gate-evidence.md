@@ -466,3 +466,77 @@ Pins and checks:
   package checks"). It remains accurate at summary level, does not imply the
   old all-engine single job or docs-only filtering, and the host rows stay local
   and unaffected; no update needed now (re-verify after merge per the design).
+
+## 7. Local gate, e2e and smoke evidence (tasks 5.1 and 5.2)
+
+Lint-fix prerequisite commit `2202b54`: in
+`test/tooling/workflow-config.test.ts` the Red-worker helper line
+`.replaceAll(/\r\n/g, '\n')` became `.replaceAll('\r\n', '\n')` (equivalence
+preserving, no assertion change) to satisfy
+`unicorn(prefer-string-replace-all)`. `npx vitest run
+test/tooling/workflow-config.test.ts` passed 26/26 (3.79 s) and `npm run lint`
+passed (exit 0).
+
+### Task 5.1 — full local gate
+
+Host: Windows 11 Pro (Microsoft Windows NT 10.0.26300.0), Node v26.15.1,
+npm 12.2.3.
+
+| Command | Result | Details |
+| --- | --- | --- |
+| `npm run hygiene` | PASS (exit 0) | 1,264 tracked files, 1,031 commits (HEAD `2202b54`); ratchet ok: 359 files checked, 14 allowlisted, 50 over soft |
+| `npm run check` | PASS (exit 0, 94.1 s total) | i18n check 1 file / 24 tests passed; assets `catalogs.ts` 231 keys / 2 locales, `styles.ts` 46074 + 1350 B, `client-bundle.ts` 17492 B (budget 17500); typecheck, lint, knip (2 pre-existing config hints only), format:check (407 files), build OK; coverage run 209 files passed, **4,371 passed / 64 skipped (4,435 total)**, 83.80 s test duration; coverage statements 96.47%, branches 92.24%, functions 97.32%, lines 97.51% |
+| Targeted workflow/doc suites | PASS (exit 0, 6.16 s) | 12 files, 245/245 tests passed: `workflow-config*.test.ts` (6 files), `release-workflow.test.ts`, `scorecard-workflow.test.ts`, `tooling-config.test.ts`, `governance-rules.test.ts`, `package-pdf.test.ts`, `test/docs/gate-docs.test.ts` |
+
+Unit test count delta vs the task 1.3 baseline (`209 files, 4,370 passed, 64
+skipped, 4,434 total`): **+1 passed / +1 total** (4,371 passed, 64 skipped,
+4,435 total), from the new `AGENTS.md browser gate contract` test in
+`governance-rules.test.ts`; pinned workflow test `it` counts stay
+26/13/14/19/17/8 = 97 and coverage percentages are unchanged.
+
+### Task 5.2 — Playwright collection and per-project e2e
+
+Host/tooling: Windows 11 Pro (NT 10.0.26300.0), Node v26.15.1, Playwright
+1.66.1; Playwright used 6 workers per project (default list reporter).
+
+Collection (`npx playwright test --list --project=<project>`):
+
+| Project | Tests | Spec files |
+| --- | --- | --- |
+| chromium | 290 | 43 |
+| firefox | 290 | 43 |
+| webkit | 290 | 43 |
+| **Total** | **870** | **43 per project** |
+
+Per-project runs (`npm run test:e2e -- --project=<project>`):
+
+| Project | Wall clock | Playwright summary | Passed | Skipped | Failed | Workers |
+| --- | --- | --- | --- | --- | --- | --- |
+| chromium | 59.1 s | `290 passed (52.8s)` | 290 | 0 | 0 | 6 |
+| firefox | 143.1 s | `280 passed (2.4m)` + `10 skipped` | 280 | 10 | 0 | 6 |
+| webkit | 94.7 s | `280 passed (1.5m)` + `10 skipped` | 280 | 10 | 0 | 6 |
+| **Total** | — | — | **850** | **20** | **0** | — |
+
+All three projects exited 0; 870 collected runs remain covered (850 passed +
+20 conditional skips, no failures, no missing tests).
+
+### macOS package-smoke mirror (local temp directories)
+
+Ran from the repository root in a `mkdtemp`-style temp directory, then removed
+the temp tree:
+
+- `npm run build`: OK.
+- `npm pack --pack-destination <temp>`: produced `tolkira-0.9.2.tgz`
+  (411,320 B).
+- `npm install -g --prefix <temp>\global <tarball>`: OK; `tolkira.cmd --help`
+  output contains `Usage: tolkira`.
+- Minimal fixture report:
+  `node <prefix>\node_modules\tolkira\dist\cli.js
+  test/fixtures/legacy/minimal.json --out <temp>\report.html --title
+  "Package smoke test"` exited 0; report is 74,768 B and contains
+  `Minimal feature`.
+- Total smoke wall clock 27.2 s; temp directory cleaned. Playwright
+  `test-results/` output from the e2e runs was removed; `git status --short`
+  shows only the expected untracked `openspec/changes/*/` directories and no
+  tracked modifications. `git diff 0883aae -- .github/workflows/release.yml`
+  is empty (0 lines).

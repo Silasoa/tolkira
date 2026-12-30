@@ -203,14 +203,14 @@ changes concurrently.
 
 ## 5. Gate, real Actions verification, review and evidence
 
-- [ ] 5.1 Local full gate (Implementer/coordinator; max 2 h): run
+- [x] 5.1 Local full gate (Implementer/coordinator; max 2 h): run
   `npm run hygiene`, `npm run check`, and the targeted workflow/doc suites
   (`test/tooling/workflow-config*.test.ts`, `release-workflow.test.ts`,
   `scorecard-workflow.test.ts`, `tooling-config.test.ts`,
   `governance-rules.test.ts`, `package-pdf.test.ts`, `test/docs/gate-docs.test.ts`);
   record results and unit test count delta. Run `npm run check` on the host;
   `check-windows` behavior is covered by `npm run check` on Windows CI.
-- [ ] 5.2 Local browser and macOS-smoke equivalents (Implementer; max 2 h):
+- [x] 5.2 Local browser and macOS-smoke equivalents (Implementer; max 2 h):
   run `npx playwright test --list --project=chromium|firefox|webkit` (change-time
   evidence: expect 290 in 43 files each, 870 total) and run
   `npm run test:e2e -- --project=chromium`, `--project=firefox` and
