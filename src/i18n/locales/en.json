@@ -391,6 +391,10 @@
     "message": "Generated: {date}",
     "description": "Email generation timestamp; date is the locale-formatted generation time"
   },
+  "email.metadataLabel": {
+    "message": "Metadata",
+    "description": "Heading above the optional metadata block in the email"
+  },
   "email.moreFailures": {
     "message": "{count, plural, one {# more failed scenario} other {# more failed scenarios}}",
     "description": "Email count of failed scenarios beyond the configured list length"

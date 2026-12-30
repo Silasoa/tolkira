@@ -71,6 +71,8 @@ export interface CliPlan {
   emailLimit?: number;
   /** Include short failure snippets in the email; absent unless enabled. */
   emailErrors?: boolean;
+  /** Include --meta entries in the email; absent unless enabled. */
+  emailMeta?: boolean;
   /** Declared file order, stdout excluded. */
   writes: readonly CliOutputKind[];
   /** Who owns stdout, and which confirmations print when it is free. */
@@ -322,5 +324,6 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
     plan.emailLimit = options.emailLimit;
   }
   if (options.emailErrors) plan.emailErrors = true;
+  if (options.emailMeta) plan.emailMeta = true;
   return { ok: true, action: { kind: 'run', plan } };
 }

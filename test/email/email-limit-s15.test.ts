@@ -453,7 +453,7 @@ describe('S15 email failure cap API and rendering', () => {
     expect(text).not.toMatch(/more failed scenario/i);
   });
 
-  it('uses the existing email catalog keys without adding a new key', async () => {
+  it('pins the email catalog key list including email.metadataLabel', async () => {
     const en = JSON.parse(
       await readFile(
         new URL('../../src/i18n/locales/en.json', import.meta.url),
@@ -475,6 +475,7 @@ describe('S15 email failure cap API and rendering', () => {
       'email.features',
       'email.footer',
       'email.generated',
+      'email.metadataLabel',
       'email.moreFailures',
       'email.noFailures',
       'email.noFailuresStatus',

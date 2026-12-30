@@ -97,6 +97,7 @@
   "email.features": "Features",
   "email.footer": "Erstellt von Tolkira. Eine Datei. Keine Netzwerkanfragen. Kein Tracking.",
   "email.generated": "Erstellt: {date}",
+  "email.metadataLabel": "Metadaten",
   "email.moreFailures": "{count, plural, one {# weiteres fehlgeschlagenes Szenario} other {# weitere fehlgeschlagene Szenarien}}",
   "email.noFailures": "Keine fehlgeschlagenen Szenarien.",
   "email.noFailuresStatus": "Keine fehlgeschlagenen Szenarien. Laufstatus: {status}.",

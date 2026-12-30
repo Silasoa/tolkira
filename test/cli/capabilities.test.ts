@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -63,6 +64,9 @@ const packageJson = JSON.parse(
 ) as { version: string; engines: { node: string } };
 
 const fixture = fixturePath('messages', 'screenshot.ndjson');
+const CAPABILITIES_BYTES = 1463;
+const CAPABILITIES_SHA =
+  '7ae63b079e930379dd55f8b815b80d755988a1a2674ad64e2dc35f5b7f3e8071';
 
 const dirs: string[] = [];
 
@@ -260,6 +264,7 @@ describe('CLI --capabilities', () => {
       }
     }
     expect(help.stdout).toContain('--capabilities');
+    expect(help.stdout).toContain('--email-meta');
   });
 
   it('proves the documented exit codes with success, usage, input and gate failures', async () => {
@@ -309,6 +314,7 @@ describe('CLI --capabilities', () => {
       ['--pdf', ['--pdf', pdfPath]],
       ['--pdf-timeout', ['--pdf-timeout', '1000']],
       ['--email', ['--email', email]],
+      ['--email-meta', ['--email-meta']],
       ['--title', ['--title', 'ignored']],
       ['--locale', ['--locale', 'de']],
       ['--meta', ['--meta', 'key=value']],
@@ -388,10 +394,16 @@ describe('CLI --capabilities', () => {
 
     expect(first.code, first.stderr).toBe(0);
     expect(second.code, second.stderr).toBe(0);
+    expect(Buffer.byteLength(first.stdout, 'utf8')).toBe(CAPABILITIES_BYTES);
     expect(Buffer.byteLength(first.stdout, 'utf8')).toBeLessThan(4096);
+    expect(createHash('sha256').update(first.stdout).digest('hex')).toBe(
+      CAPABILITIES_SHA,
+    );
     expect(second.stdout).toBe(first.stdout);
     expect(first.stdout).not.toContain(sentinel);
     expect(first.stdout).not.toContain(process.cwd());
+    expect(first.stdout).not.toContain('--email-meta');
+    expect(first.stdout).not.toContain('"modifiers"');
     expect(first.stdout).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
 
     vi.unstubAllEnvs();

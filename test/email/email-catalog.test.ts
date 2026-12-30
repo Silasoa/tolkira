@@ -13,6 +13,7 @@ const REQUIRED_EMAIL_KEYS = [
   'email.features',
   'email.footer',
   'email.generated',
+  'email.metadataLabel',
   'email.moreFailures',
   'email.noFailures',
   'email.noFailuresStatus',
@@ -120,5 +121,8 @@ describe('email catalog keys', () => {
       'Email document title and heading',
     );
     expect(en['email.duration']?.description).toContain('summed test time');
+    expect(en['email.metadataLabel']?.message).toBe('Metadata');
+    expect(en['email.metadataLabel']?.description).toMatch(/metadata/i);
+    expect(de['email.metadataLabel']).toBe('Metadaten');
   });
 });

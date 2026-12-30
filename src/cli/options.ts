@@ -35,6 +35,7 @@ export interface CliOptions {
   historyLimit?: number;
   emailLimit?: number;
   emailErrors?: boolean;
+  emailMeta?: boolean;
   meta?: string[];
   maxSize?: string;
   accent?: string;
@@ -145,6 +146,9 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (email === '') return fail('--email requires a file path');
   if (parsed.values['email-errors'] && email === undefined) {
     return fail('--email-errors requires --email');
+  }
+  if (parsed.values['email-meta'] && email === undefined) {
+    return fail('--email-meta requires --email');
   }
   if (emailLimit !== undefined && email === undefined) {
     return fail('--email-limit requires --email');
@@ -276,6 +280,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (historyLimit !== undefined) options.historyLimit = historyLimit;
   if (emailLimit !== undefined) options.emailLimit = emailLimit;
   if (parsed.values['email-errors']) options.emailErrors = true;
+  if (parsed.values['email-meta']) options.emailMeta = true;
   if (parsed.values.meta !== undefined) options.meta = parsed.values.meta;
   if (parsed.values['max-size'] !== undefined) {
     options.maxSize = parsed.values['max-size'];

@@ -90,6 +90,7 @@ describe('S16 email-errors help, catalogs and documentation', () => {
       'email.features',
       'email.footer',
       'email.generated',
+      'email.metadataLabel',
       'email.moreFailures',
       'email.noFailures',
       'email.noFailuresStatus',

@@ -26,6 +26,10 @@ export interface EmailOptions {
   maxFailed?: number;
   /** Include one short unredacted failure snippet per listed failed row; default false. */
   includeErrors?: boolean;
+  /** Include metadata entries in the email; default false. */
+  includeMetadata?: boolean;
+  /** Metadata key/value entries; rendered only when includeMetadata is true. */
+  metadata?: Record<string, string>;
 }
 
 const DEFAULT_TITLE = 'Tolkira report';
@@ -56,6 +60,20 @@ function failureSnippet(message: string | undefined): string {
   const clean = sanitizeSingleLineText(message ?? '').replaceAll(/\s+/g, ' ');
   const cut = truncateCodePoints(clean, MAX_TEXT);
   return cut === clean ? cut : `${cut}…`;
+}
+
+function isMetadataRecord(value: unknown): value is Record<string, string> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  return Object.values(value).every((entry) => typeof entry === 'string');
+}
+
+function clampMetadataText(value: string): string {
+  const clean = sanitizeSingleLineText(value).replaceAll(/\s+/g, ' ');
+  return truncateCodePoints(clean, MAX_TEXT) === clean
+    ? clean
+    : `${truncateCodePoints(clean, MAX_TEXT - 1)}…`;
 }
 
 /**
@@ -141,6 +159,23 @@ function metricSection(summary: ReportSummary, t: Translator): string {
   return `<tr><td style="padding:0 24px 8px"><div style="padding:12px 0;border-top:1px solid #e5e7eb"><div style="font-size:13px;line-height:1.4;color:#6b7280">${escapeHtml(t.t('email.passRate'))}</div><div style="font-size:24px;line-height:1.3;font-weight:700;color:#111827">${escapeHtml(rateValue)}</div>${passRateNote}</div><div style="padding:4px 0 2px">${pills}</div><p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:#111827">${escapeHtml(countText('report.scenarioWithResults', counts.total, t, format))}</p>${emptyNote}<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;margin-top:8px"><tr>${metricCell(escapeHtml(t.t('email.features')), escapeHtml(countText('report.featureCount', summary.counts.features, t, format)))}${metricCell(escapeHtml(t.t('email.steps')), escapeHtml(countText('report.stepCount', summary.counts.steps.total, t, format)))}</tr><tr>${metricCell(escapeHtml(t.t('email.duration')), escapeHtml(humanDuration(summary.durationMs, format)))}${metricCell(escapeHtml(t.t('email.attachments')), `${escapeHtml(countText('report.attachmentCount', summary.attachments.total, t, format))}<div style="font-size:12px;line-height:1.4;color:#6b7280">${escapeHtml(countText('format.bytes', summary.attachments.bytes, t, format))}</div>`)}</tr></table></td></tr>`;
 }
 
+function metadataSection(
+  metadata: Record<string, string> | undefined,
+  t: Translator,
+): string {
+  const rows: string[] = [];
+  for (const [rawKey, rawValue] of Object.entries(metadata ?? {})) {
+    const key = clampMetadataText(rawKey);
+    const value = clampMetadataText(rawValue);
+    if (!key || !value) continue;
+    rows.push(
+      `<div style="padding:4px 0;font-size:13px;line-height:1.5;color:#111827;overflow-wrap:anywhere"><strong>${escapeHtml(key)}</strong>: ${escapeHtml(value)}</div>`,
+    );
+  }
+  if (rows.length === 0) return '';
+  return `<tr><td style="padding:16px 24px 0"><h2 style="margin:0;font-size:16px;line-height:1.4;color:#111827">${escapeHtml(t.t('email.metadataLabel'))}</h2>${rows.join('')}</td></tr>`;
+}
+
 function failedSection(
   summary: ReportSummary,
   t: Translator,
@@ -216,6 +251,16 @@ export function renderEmail(
   ) {
     throw new Error('Invalid includeErrors: use true or false.');
   }
+  const includeMetadata = options.includeMetadata === true;
+  if (
+    options.includeMetadata !== undefined &&
+    typeof options.includeMetadata !== 'boolean'
+  ) {
+    throw new Error('Invalid includeMetadata: use true or false.');
+  }
+  if (options.metadata !== undefined && !isMetadataRecord(options.metadata)) {
+    throw new Error('Invalid metadata: use a record of string values.');
+  }
   const t = createTranslator(options.locale);
   const title = options.title ?? DEFAULT_TITLE;
   const overall = knownStatus(summary.status);
@@ -234,6 +279,7 @@ export function renderEmail(
     ? `<div style="margin-top:12px;font-size:13px;line-height:1.4;color:#6b7280">${escapeHtml(t.t('email.generated', { date: generatedAt }))}</div>`
     : '';
   const note = reportNote(options, t);
+  const metadata = includeMetadata ? metadataSection(options.metadata, t) : '';
 
   return `<!doctype html>
 <html lang="${escapeHtml(t.lang)}" dir="${t.dir}">
@@ -259,7 +305,7 @@ table{border-collapse:collapse}
 ${generated}
 </td></tr>
 ${metricSection(summary, t)}
-${failedSection(summary, t, maxFailed, includeErrors)}
+${metadata}${failedSection(summary, t, maxFailed, includeErrors)}
 <tr><td style="padding:16px 24px"><p style="margin:0;font-size:13px;line-height:1.5;color:#111827;overflow-wrap:anywhere">${escapeHtml(note)}</p></td></tr>
 <tr><td style="padding:16px 24px 24px;border-top:1px solid #e5e7eb"><p style="margin:0;font-size:12px;line-height:1.5;color:#6b7280">${escapeHtml(t.t('email.footer'))}</p></td></tr>
 </table>
