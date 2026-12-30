@@ -431,3 +431,112 @@ passed (2 tests × Chromium/Firefox/WebKit); full `npm run check` → 213 files,
 **4,433 passed, 64 skipped (4,497 tests)**, coverage 96.48% statements / 92.28%
 branches / 97.33% functions / 97.52% lines (the extra test vs 5.1 is the review
 commit `3cbe995` doc guard); `npm run hygiene` → ok.
+
+## Tasks 5.3–5.4 — Review rounds, final CI, contract validation and issue update (2026-12-31)
+
+### 5.3 Blind reviews and fixer rounds
+
+Inputs: approved contract + diff `a86d620..363a083`, blind reviews and fixer
+rounds. No model names are recorded in project files.
+
+- **SCR — PASS.** All 13 acceptance criteria were exercised; default surfaces
+  and pins stayed unchanged; guards were preserved; the row-order test fix is a
+  genuine test-defect correction (markup `<strong>key</strong>: value` vs
+  contiguous text index), not weakening; the S19 231→232 catalog count update
+  is a legitimate exact-count update for the approved new key. After the
+  fixer/DAR fixes and CI overflow fix `363a083`, SCR re-review PASS: pins
+  verified — capabilities 1,463 B `7ae63b07…`, help 3,558 B `6e563ca3…`,
+  version 6 B, parity counts 82/89/105, bundle budgets 495,783/505,698 and
+  422,955/431,414, report `b4418979…`, client/CSS/default email pins unchanged;
+  no test weakened.
+- **CR — PASS, no blockers.** Independent blind review. Non-blocking notes
+  disposition (accepted with reasons; no deferred work): stale Red-phase
+  typecheck scaffolding/comments in new tests (accepted; consistent with
+  S15/S16 pattern and strict runtime tests; cleanup candidate);
+  `test/email/email-metadata.test.ts` is 833 lines, over the 800 soft limit
+  (hard 1,200 respected; advisory accepted); pre-existing `--meta __proto__`
+  plain-object behavior unchanged (accepted pre-existing); `EMAIL.md` CR
+  wording fixed in `3cbe995`.
+- **DAR — initial FAIL (2 blockers) → fixer `3cbe995` → re-review PASS.**
+  Blockers: `docs/AGENT-INTERFACE.md:1713-1715` stale "email stay unchanged"
+  contradiction and `docs/AGENT-SNIPPET.md:110-112` missing
+  `EmailOptions.metadata`. Fixer `3cbe995` applied scoped wording + snippet
+  metadata + aligned README/LIMITATIONS/PRODUCT + guard assertions +
+  non-blocking precision fixes (`EMAIL.md` per-key/value cap +
+  lone-CR/B-098 current-behavior wording, COMPATIBILITY unredacted, BACKLOG S16
+  pointer, path caveats, proposal #48 note, evidence Playwright/RTL wording).
+  DAR re-review PASS (16 files / 98 tests; no new contradictions).
+- **STR — PASS, no blockers.** Note dispositions: 833-line soft advisory
+  accepted (hard limit ok); stale Red-phase helpers/comments accepted; wide
+  doc-guard context windows accepted (existing style); proposal omitted
+  S15/S19 intentional pin updates accepted (evidence/red-run cover them); small
+  sanitize/cap duplication deliberate accepted; red-run line counts historical
+  accepted.
+- **ILA — PASS, no blockers.** Note: I18N glossary entry optional, accepted
+  (not required by docs rules).
+- **UXR — PASS, no blockers.** Notes: `EMAIL.md` cap wording fixed in
+  `3cbe995`; e2e long-key-at-200% low-risk accepted; `div`/`strong` rows
+  consistent with failed rows accepted; no dark-mode consistency accepted.
+  After CI gate failure on `974806e` (e2e Linux/DejaVu German metadata email
+  320 px + 200% overflow 6 px from pre-existing failed-section `<h2>` word
+  `Fehlgeschlagene`), fix `363a083` emits conditional
+  `<style>h2{overflow-wrap:anywhere}</style>` only when a metadata block
+  renders (default/off/empty emails byte-identical; opted-in host-row emails
+  +27 B; bundles re-pinned; e2e assertions untouched) → UXR re-review PASS.
+  The pre-existing German metadata-free default email overflow at 320 px / 200%
+  under DejaVu is left untouched because default email bytes are pinned by D4;
+  recorded as accepted pre-existing risk and ledgered as **B-099** in
+  `docs/BACKLOG.md` (open-work table; trigger: next intentional default email
+  byte change or email shell change).
+- **SEC — PASS, no blockers.** Notes disposition: COMPATIBILITY unredacted
+  fixed in `3cbe995`; sentinel test does not spy on `child_process`/env but code
+  inspection confirms no probes (accepted; defence-in-depth note); pre-existing
+  `parseMetadata` malformed-entry echo unchanged accepted; lone-CR behavior
+  noted (docs fixed in `3cbe995`).
+- **CMP — PASS, no blockers.** Notes: evidence Playwright/RTL citation
+  precision fixed in `3cbe995`; CMP is an offline desk comparison from research
+  notes (accepted; no network); no new durable issue needed (B-023/B-024/B-068
+  cover adjacent follow-ups).
+- **PCA — not triggered.** Small static block covered by size-budget tests;
+  bundle deltas are within the +2% stop and parity budgets were re-pinned.
+- **Trigger assessment:** ILA/UXR/SEC/CMP triggered and PASS; SCR/CR/DAR/STR
+  PASS; no CMP regression; no new dependency.
+
+### 5.4 Final CI, contract validation and issue update
+
+- Prior CI run `52856266811` on `974806e` failed `e2e (chromium)`,
+  `e2e (firefox)` and `e2e (webkit)` only on the new
+  `test/e2e/email-metadata.spec.ts` German 320 px/200% DejaVu overflow (6 px);
+  cause and fix are recorded in the 2026-12-31 CI failure fix section above;
+  `e2e-macos` was cancelled by runner capacity on that run.
+- Final CI run **`52860115862`** on `363a083`
+  (`fix(email): keep metadata email within 320px at 200% text (#48)`):
+  **completed / success**, created `2026-12-30T23:14:46Z`, updated
+  `2026-12-30T23:27:23Z` (12m37s): `hygiene` success 7 s; `check (22)` success
+  2m08s; `check (26)` success 1m31s; `check (24)` success 2m12s;
+  `check-windows` success 3m12s; `changes` success 10 s; `workflows` success
+  7 s; `e2e (chromium)` success 1m45s; `e2e (firefox)` success 2m46s;
+  `e2e (webkit)` success 5m17s; `e2e-macos` success 5m14s (no capacity
+  cancellation); `package` success 25 s.
+  URL: https://github.com/Silasoa/tolkira/actions/runs/52860115862.
+- Container smoke run **`52860115760`** on `363a083`: **completed / success**,
+  created `2026-12-30T23:14:46Z`, updated `2026-12-30T23:15:22Z` (36 s);
+  `container-smoke` job success 27 s.
+  URL: https://github.com/Silasoa/tolkira/actions/runs/52860115760.
+- `openspec validate email-metadata --strict`: exit 0, `Change
+  'email-metadata' is valid`, zero warnings.
+- `openspec validate --specs`: exit 0, `Totals: 10 passed, 0 failed (10 items)`;
+  only the 16 pre-existing >500-character long-requirement warnings in unchanged
+  main specs remain (cli-api 3, compatibility 1, input-formats 3,
+  report-rendering 9); no new warnings or failures.
+- `docs/BACKLOG.md`: added **B-099** after B-098 in the open-work table with
+  the pre-existing German metadata-free DejaVu overflow and the trigger "Next
+  intentional default email byte change or email shell change"; honest scope
+  note that default bytes are pinned by D4 and it is out of B-025 scope.
+- Tracking issue **#48** progress comment posted:
+  https://github.com/Silasoa/tolkira/issues/48#issuecomment-8237993256
+  (comment id `8237993256`). Issue remains `OPEN` with labels `area:cli-api`,
+  `priority:p2`, `accepted`; no label changes, no closure, no archive/push/tag.
+- Worktree confirmed clean apart from the expected untracked sibling
+  `openspec/changes/{incident-panel-density,opt-in-path-redaction,report-filter-print-polish,strip-ansi-cr-fast-path}/`
+  directories; no generated artifacts or local paths are tracked.
