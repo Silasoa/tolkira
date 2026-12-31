@@ -282,6 +282,27 @@ describe('email path-redacted snippets', () => {
     expect(plainText(fromRedacted)).not.toContain('/home/alice');
   });
 
+  it('redacts mixed drive and file URL tokens in one snippet', () => {
+    const summary = summaryFor(
+      'Error at C:\\Users\\alice\\proj\\app.js:1 and file:///home/alice/proj/lib.js:2 plus /home/alice',
+    );
+    const html = renderEmail(summary, {
+      includeErrors: true,
+      redactPaths: true,
+      now: FIXED_NOW,
+    });
+    const text = plainText(html);
+
+    expect(text).toContain(
+      'Error: Error at proj/app.js:1 and proj/lib.js:2 plus [redacted-path]',
+    );
+    expect(html).not.toContain('/home/alice');
+    expect(html).not.toContain('C:\\Users\\alice');
+    expect(html).not.toContain('file://');
+    expect(html).not.toContain('alice');
+    expect(text).not.toContain('&#');
+  });
+
   it('redacts before the 200-code-point cap', () => {
     const raw = `/home/alice/proj/${'x'.repeat(180)} TAIL`;
     const summary = summaryFor(raw);

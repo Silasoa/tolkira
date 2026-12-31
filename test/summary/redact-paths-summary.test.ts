@@ -13,7 +13,7 @@ import {
   buildRunManifest,
   serializeRunManifest,
 } from '../../src/report/artifacts.js';
-import { loadRedactText } from '../helpers/redact-text-module.js';
+import { redactTextPaths } from '../../src/report/redact-text.js';
 import {
   HOOK_MESSAGE,
   REDACTED_HOOK_MESSAGE,
@@ -184,7 +184,6 @@ describe('JSON summary path redaction', () => {
     const dir = await tempDir();
     const file = await writeRedactionFixture(dir);
     const redacted = await summarizeReport(file, withRedactPaths({}, true));
-    const { redactTextPaths } = await loadRedactText();
 
     for (const step of redacted.scenarios[0]?.steps ?? []) {
       if (step.message !== undefined) {

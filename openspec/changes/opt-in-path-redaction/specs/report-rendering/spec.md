@@ -5,12 +5,12 @@
 ### Requirement: Redact producer paths in report text on request
 
 When `redactPaths` is true (`--redact-paths`), the report SHALL replace home and
-absolute path tokens in producer-written failure, hook, earlier-attempt, log and
-text-attachment text with the canonical display-path result, or
-`[redacted-path]` when empty. Redacted text SHALL feed visible errors,
-`data-search`, copy-failure/copy-log text, static reports and PDFs. Default
-reports, display URIs, names, tags, test data, media and secrets SHALL stay
-unchanged; media is not OCR-scrubbed.
+absolute path tokens in producer failure, hook, earlier-attempt, log and
+text-attachment text with the stable canonical display path, or
+`[redacted-path]` when empty or unstable. Redacted text SHALL feed visible
+errors, `data-search`, copy actions, static reports and PDFs. Default reports,
+display URIs, names, tags, test data, media and secrets SHALL stay unchanged;
+media is not OCR-scrubbed.
 
 #### Scenario: Default report stays raw and byte-identical
 
@@ -76,7 +76,8 @@ unchanged; media is not OCR-scrubbed.
 - **THEN** only literal absolute/home path tokens at a token boundary (POSIX
   `/.../...`, Windows drive `X:\` or `X:/`, `file:` with an immediate `/` or
   `\`, UNC `\\server\share` or `//server/share`) are replaced using the shared
-  display-path rules, and empty display results become `[redacted-path]`
+  display-path rules, and empty or non-stable display results become
+  `[redacted-path]`
 - **AND** relative paths (`features/login.feature`,
   `./features/login.feature`, `home/alice/proj/login.feature`), URLs
   (`http://host/path`, `https://example.com/home/<user>`), `and/or`, `1/2`,

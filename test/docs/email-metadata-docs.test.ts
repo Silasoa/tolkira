@@ -381,7 +381,7 @@ describe('email metadata documentation', () => {
       playwright: docs.playwright,
     })) {
       expect(text, name).toContain(
-        '`--email-errors` snippets and `--email-meta` metadata values may contain producer text with paths',
+        '`--email-errors` snippets are unredacted producer text by default and are path-redacted only with `--redact-paths` / `EmailOptions.redactPaths` before the 200-code-point cap; `--email-meta` metadata values remain unredacted',
       );
     }
   });

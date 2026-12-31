@@ -217,11 +217,12 @@ English email digits are grouped (`8,509 bytes`) and durations use a human form
 (`12 ms`, `12.3 s`, `1 min 5 s`, `1 h 2 min`) through email-local helpers; German
 counts and dates reuse the report translator, and the report helpers
 stay unchanged. `--email-errors` / `EmailOptions.includeErrors` opt in to one
-short unredacted failure snippet per listed failed row (shared failure-message
-selection, controls/bidi stripped, whitespace collapsed, 200-code-point cap
-with an ellipsis, HTML-escaped under the localized `email.errorLabel`), with
-default bytes unchanged; `--redact-paths` / `EmailOptions.redactPaths` opts in
-to path-only home/absolute redaction of those snippets before the cap. `--email-meta` / `EmailOptions.includeMetadata`
+short failure snippet per listed failed row, unredacted by default (shared
+failure-message selection, controls/bidi stripped, whitespace collapsed,
+200-code-point cap with an ellipsis, HTML-escaped under the localized
+`email.errorLabel`), with default bytes unchanged; `--redact-paths` /
+`EmailOptions.redactPaths` opts in to path-only home/absolute redaction of
+those snippets before the cap. `--email-meta` / `EmailOptions.includeMetadata`
 (off by default) adds one metadata block between the metrics and failed list
 from explicit `--meta`/`metadata` entries, using the localized
 `email.metadataLabel` heading (`Metadata` / `Metadaten`) and sanitized,
@@ -317,8 +318,8 @@ metadata entries can exceed it.
   S26 review fix under the recorded lead budget decision and fresh 2026-12-22
   public-safe market comparison; S26 SHA-256 `a93999cb…`, 0.9.1 SHA-256
   `68d10a20…`; after the 0.10.0 `opt-in-path-redaction` re-baseline measured
-  bundles `dist/cli.js` 503,378 B (ceiling 513,445 B) and `dist/index.js`
-  430,582 B (ceiling 439,193 B), and compat stays 18,761/300 B under
+  bundles `dist/cli.js` 507,098 B (ceiling 517,239 B) and `dist/index.js`
+  434,302 B (ceiling 442,988 B), and compat stays 18,761/300 B under
   19,136/306 B ceilings (pre-hardening `26c2a3b` CI fix
   measured 492,634/418,821 B and 45,979 B CSS, historical; the post-S26 CI
   fix adds 23 B to shared `REPORT_CSS` for `.triageCounts`, and post-S26 CSS

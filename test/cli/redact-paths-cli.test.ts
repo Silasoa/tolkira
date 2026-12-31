@@ -25,7 +25,13 @@ vi.mock('../../src/pdf.js', () => ({
 
 import { runCli, type CliIO } from '../../src/cli.js';
 import { planCli, type CliPlan } from '../../src/cli/plan.js';
-import { summarizeReport, version } from '../../src/index.js';
+import {
+  renderEmail,
+  renderReport,
+  summarizeReport,
+  version,
+  type ReportSummary,
+} from '../../src/index.js';
 import {
   REDACTED_HOOK_MESSAGE,
   writeRedactionFixture,
@@ -422,6 +428,106 @@ describe('CLI --redact-paths contract', () => {
     expect(capabilities.stdout).not.toContain('"modifiers"');
     const again = await cli(['--capabilities']);
     expect(again.stdout).toBe(capabilities.stdout);
+  });
+
+  it('writes byte-identical HTML through --out and renderReport under --redact-paths', async () => {
+    const dir = await tempDir();
+    const fixture = await writeRedactionFixture(dir);
+    const out = path.join(dir, 'report.html');
+    const run = await cli([
+      fixture,
+      '--out',
+      out,
+      '--redact-paths',
+      '--title',
+      'Redaction synthetic',
+    ]);
+
+    expect(run.code, run.stderr).toBe(0);
+    const cliHtml = await readFile(out, 'utf8');
+    const apiHtml = await renderReport(fixture, {
+      title: 'Redaction synthetic',
+      redactPaths: true,
+    });
+    expect(cliHtml).toBe(apiHtml);
+    expect(cliHtml).toContain('proj/steps/login.js:18:9');
+    expect(cliHtml).not.toContain('/home/alice');
+  });
+
+  it('keeps CLI JSON summary and email snippets identical across double application', async () => {
+    const dir = await tempDir();
+    const input = path.join(dir, 'repro.json');
+    const emailFile = path.join(dir, 'email.html');
+    const title = 'Redaction synthetic';
+    await writeFile(
+      input,
+      JSON.stringify([
+        {
+          uri: 'features/repro.feature',
+          name: 'Repro feature',
+          elements: [
+            {
+              keyword: 'Scenario',
+              type: 'scenario',
+              name: 'repro path',
+              steps: [
+                {
+                  keyword: 'Given ',
+                  name: 'fails',
+                  result: {
+                    status: 'failed',
+                    duration: 1,
+                    error_message:
+                      'Error at /home/alice/a!/b/c and C:\\Users\\alice\\proj\\app.js',
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ]),
+      'utf8',
+    );
+    const jsonRun = await cli([
+      input,
+      '--json',
+      '--redact-paths',
+      '--title',
+      title,
+    ]);
+    expect(jsonRun.code, jsonRun.stderr).toBe(0);
+    const summary = JSON.parse(jsonRun.stdout) as ReportSummary;
+    const rawSummary = await summarizeReport(input);
+    const emailOptions = {
+      title,
+      includeErrors: true,
+      redactPaths: true,
+      now: FROZEN,
+    };
+    const rawEmail = renderEmail(rawSummary, emailOptions);
+    const redactedEmail = renderEmail(summary, emailOptions);
+    const emailRun = await cli([
+      input,
+      '--email',
+      emailFile,
+      '--email-errors',
+      '--redact-paths',
+      '--title',
+      title,
+    ]);
+
+    expect(emailRun.code, emailRun.stderr).toBe(0);
+    expect(summary.scenarios[0]?.steps[0]?.message).toBe(
+      'Error at a!/b/c and proj/app.js',
+    );
+    expect(rawSummary.scenarios[0]?.steps[0]?.message).toContain('/home/alice');
+    expect(redactedEmail).toBe(rawEmail);
+    expect(await readFile(emailFile, 'utf8')).toBe(redactedEmail);
+    const text = plainText(redactedEmail);
+    expect(text).toContain('Error at a!/b/c and proj/app.js');
+    expect(text).not.toContain('a!b/c');
+    expect(text).not.toContain('/home/alice');
+    expect(text).not.toContain('C:\\Users\\alice');
   });
 
   it('lists --redact-paths in help with default-off scope and keeps help/version precedence', async () => {

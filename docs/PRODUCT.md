@@ -242,8 +242,12 @@ it. The gap is the combination.
   text, JSON step messages, CI/index output and email snippets with the
   canonical display path or `[redacted-path]` when empty. Raw producer text
   stays the default evidence and default bytes stay unchanged; the filter is
-  path-only (no secrets/tokens, OCR/screenshots/media, relative paths, URLs, `~/`
-  or single-backslash roots).
+  path-only (no secrets/tokens, OCR/screenshots/media, relative paths, URLs with
+  a scheme, `~/` or single-backslash roots). Bare slash-led tokens with at
+  least two segments (`GET /api/users` becomes `GET api`, `/foo/i` becomes
+  `foo/i`) and space-continued path-like words are treated as path shapes and
+  shortened; JSON-escaped UNC, four-slash `////`, host retention, attachment
+  names and Playwright annotation/scenario descriptions stay raw.
 
 ### Email summary
 
@@ -255,11 +259,11 @@ it. The gap is the combination.
   cap from 1 to 50 (default 5; `--email-limit` needs `--email`), with default
   bytes unchanged and 50 rows with typical long names still under the 100 KB
   budget (escape-heavy names or messages can exceed it).
-  `--email-errors` / `EmailOptions.includeErrors` opt in to one short unredacted
-  failure snippet per listed failed row (controls/bidi stripped, whitespace
-  collapsed, 200-code-point cap, HTML-escaped; default off with unchanged
-  bytes); `--redact-paths` / `EmailOptions.redactPaths` opts in to path-only
-  home/absolute redaction of those snippets before the cap. `--email-meta` / `EmailOptions.includeMetadata` with
+  `--email-errors` / `EmailOptions.includeErrors` opt in to one short failure
+  snippet per listed failed row, unredacted by default (controls/bidi stripped,
+  whitespace collapsed, 200-code-point cap, HTML-escaped; default off with
+  unchanged bytes); `--redact-paths` / `EmailOptions.redactPaths` opts in to
+  path-only home/absolute redaction of those snippets before the cap. `--email-meta` / `EmailOptions.includeMetadata` with
   `EmailOptions.metadata` (`Record<string, string>`) opt in (off by default,
   needs `--email`) to one metadata block from explicit `--meta` entries between
   the metrics and failed list, rendered as sanitized, escaped plain text with

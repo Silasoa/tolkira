@@ -9,11 +9,13 @@ Playwright grouping; default `project`; baselines need the same grouping mode),
 `--slowest <n>` (1–50, needs `--out` or `--pdf`) and the optional sanitized
 history `revision`
 (`--details` with `--history` requires `--json`, `--ci`, `--manifest` or
-`--index`). `--capabilities` and `--manifest` are also installed surfaces; run
-`tolkira --capabilities` alone for the installed facts.
+`--index`). `--redact-paths` and `--email-meta` are new in 0.10.0 and need
+Tolkira 0.10 or newer. `--capabilities` and `--manifest` are also installed
+surfaces; run `tolkira --capabilities` alone for the installed facts.
 
 ```text
-Use Tolkira (npm: `tolkira`, version 0.9 or newer, installed in the project) for
+Use Tolkira (npm: `tolkira`, version 0.9 or newer; 0.10 or newer for
+`--redact-paths` and `--email-meta`; installed in the project) for
 test results. It reads Cucumber legacy JSON, Cucumber Messages (NDJSON), JUnit
 XML and Playwright JSON, and writes one self-contained offline HTML report
 (CSS/JS and attachments inline where available; no CDN, server or telemetry).
@@ -68,11 +70,17 @@ DevOps logging commands and `--ci generic` plain-text `tolkira: error:` /
 writes it with `--ci-out <file>`. GitHub, Azure and generic own stdout and
 reject `--ci-out`; `--ci markdown` shares stdout with `--json` only with
 `--ci-out`. By default producer messages, logs and attachment text stay raw and
-unredacted as evidence. `--redact-paths` / `redactPaths` opts in (off by
-default) to path-only home/absolute token redaction in the report, JSON step
-messages, CI/index output and opt-in email snippets (`[redacted-path]` when
-empty), replacing them with canonical display paths; it does not redact
-secrets/tokens, relative paths, URLs, `~/` or OCR/screenshots/media. Tolkira 0.9
+unredacted as evidence. `--redact-paths` / `redactPaths` (Tolkira 0.10 or newer)
+opts in (off by default) to path-only home/absolute token redaction in the
+report, JSON step messages, CI/index output and opt-in email snippets
+(`[redacted-path]` when empty or when the display result would match the rule
+again), replacing them with canonical display paths; it does not redact
+secrets/tokens, relative paths, URLs with a scheme, `~/` or OCR/screenshots/media.
+Bare slash-led tokens with at least two segments (`GET /api/users` becomes
+`GET api`, `/foo/i` becomes `foo/i`) and space-continued path-like words are
+treated as path shapes and shortened; JSON-escaped UNC, four-slash `////`
+forms, `//example.com/home/...` and `\\server\share` host retention, attachment
+names and Playwright annotation/scenario descriptions stay raw. Tolkira 0.9
 aligns CI labels
 (`Test time` in Markdown, `scenarios with results` in GitHub, Azure and
 generic); `--details` adds source locations to GitHub/generic annotations and
@@ -113,11 +121,12 @@ and PDF output; omitted when no eligible scenario exists).
 Email and PDF: `--email <file>` writes a self-contained HTML mail summary (first
 five failed scenarios in summary order by default, `--email-limit <n>` 1–50 or
 `EmailOptions.maxFailed`, opt-in short failure snippets with `--email-errors` or
-`EmailOptions.includeErrors` (unredacted producer text, default off), opt-in
+`EmailOptions.includeErrors` (unredacted producer text by default, path-redacted
+with `--redact-paths` / `EmailOptions.redactPaths`, default off), opt-in
 escaped plain-text metadata from `--meta` entries with `--email-meta` or
 `EmailOptions.includeMetadata` and `EmailOptions.metadata`
 (`Record<string, string>`) (off by default, needs `--email`, no links,
-unredacted, no ambient git/CI probing), no
+unredacted values, no ambient git/CI probing), no
 sending, no images/scripts/links, typically under 100 KB (escape-heavy text can
 exceed it), follows `--locale en|de`); `--pdf <file>` writes the complete print
 archive (A4 portrait by default, or Letter with `--pdf-format letter`) through
@@ -145,6 +154,8 @@ stays evidence and display URIs are de-homed/shortened, not a secrecy boundary.
 snippets) opts in, off by default, to replacing home/absolute path tokens in
 producer failure/log/attachment text, JSON step messages, CI/index and email
 snippets with the canonical display path or `[redacted-path]`; it is path-only
-(no secrets/tokens or OCR/screenshots/media; relative paths, URLs, `~/` and
-single-backslash roots stay unchanged). Keep credentials out of test data.
+(no secrets/tokens or OCR/screenshots/media; relative paths, URLs with a scheme,
+`~/` and single-backslash roots stay unchanged; bare slash-led tokens with at
+least two segments and space-continued path-like words are shortened). Keep
+credentials out of test data.
 ```

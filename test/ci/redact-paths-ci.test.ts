@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -174,6 +174,79 @@ describe('CI and index path redaction', () => {
     await expect(readFile(ciOut, 'utf8')).resolves.toBe(
       formatCiOutput(redacted, 'markdown', { title: FIXED_TITLE }),
     );
+  });
+
+  it('keeps Markdown heading, counts, 500-code-point cap and code-fence escaping with redaction on', async () => {
+    const dir = await tempDir();
+    const input = path.join(dir, 'long.json');
+    const message =
+      'Error at /home/alice/proj/big.js:1 <script>alert("boom")</script> ' +
+      '`tick` ' +
+      'x'.repeat(520) +
+      ' TAIL';
+    await writeFile(
+      input,
+      JSON.stringify([
+        {
+          uri: 'features/long.feature',
+          name: 'Long feature',
+          elements: [
+            {
+              keyword: 'Scenario',
+              type: 'scenario',
+              name: 'long markup failure',
+              steps: [
+                {
+                  keyword: 'Given ',
+                  name: 'fails with long markup',
+                  result: {
+                    status: 'failed',
+                    duration: 1,
+                    error_message: message,
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ]),
+      'utf8',
+    );
+    const raw = await summarizeReport(input);
+    const redacted = await summarizeReport(input, withRedactPaths({}, true));
+    const title = 'Heading /home/alice/proj *raw*';
+    const rawOut = formatCiOutput(raw, 'markdown', { title });
+    const redactedOut = formatCiOutput(redacted, 'markdown', { title });
+    const metricsStart = redactedOut.indexOf('| Metric | Value |');
+    const failedStart = redactedOut.indexOf('### Failed scenarios');
+    const rawMetricsStart = rawOut.indexOf('| Metric | Value |');
+    const rawFailedStart = rawOut.indexOf('### Failed scenarios');
+
+    expect(redactedOut.split('\n')[0]).toBe(
+      '## Heading /home/alice/proj \\*raw\\*',
+    );
+    expect(
+      redactedOut.slice(metricsStart, failedStart),
+      'counts stay unchanged',
+    ).toBe(rawOut.slice(rawMetricsStart, rawFailedStart));
+    const failedSection = redactedOut.slice(failedStart);
+    expect(failedSection).not.toContain('/home/alice');
+    expect(redactedOut).toContain('Error at proj/big.js:1');
+    const lines = failedSection.split('\n');
+    const fenceLine = lines.find((line) => line.startsWith('```'));
+    expect(fenceLine).toBeDefined();
+    const fence = fenceLine ?? '';
+    expect(fence.length).toBeGreaterThanOrEqual(3);
+    const fenceIndex = lines.indexOf(fence);
+    const content = lines[fenceIndex + 1] ?? '';
+    const closing = lines[fenceIndex + 2] ?? '';
+    expect(closing.startsWith('```')).toBe(true);
+    expect(content.endsWith('[truncated]')).toBe(true);
+    expect(Array.from(content.replace(/\[truncated\]$/, '')).length).toBe(500);
+    expect(content).toContain('<script>alert("boom")</script>');
+    expect(content).toContain('`tick`');
+    expect(content).not.toContain('TAIL');
+    expect(failedSection).not.toContain('\n<script>');
   });
 
   it('redacts the --index body, keeps links/labels and pins the default index bytes', async () => {

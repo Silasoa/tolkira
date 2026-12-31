@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { displayUri } from '../../src/display-path.js';
-import { loadRedactText } from '../helpers/redact-text-module.js';
+import {
+  REDACTED_PATH_TOKEN,
+  redactTextPaths,
+} from '../../src/report/redact-text.js';
 import {
   HOOK_MESSAGE,
   LOG_ATTACHMENT,
@@ -12,17 +15,15 @@ import {
   SYSTEM_OUT_ATTACHMENT,
 } from '../helpers/redact-fixtures.js';
 
-async function redact(text: string): Promise<string> {
-  return (await loadRedactText()).redactTextPaths(text);
+function redact(text: string): string {
+  return redactTextPaths(text);
 }
 
 describe('redactTextPaths token rule', () => {
-  it('exposes the internal leaf and the fixed sentinel', async () => {
-    const module = await loadRedactText();
-
-    expect(module.REDACTED_PATH_TOKEN).toBe('[redacted-path]');
-    expect(typeof module.redactTextPaths).toBe('function');
-    expect(module.redactTextPaths('plain text')).toBe('plain text');
+  it('exposes the internal leaf and the fixed sentinel', () => {
+    expect(REDACTED_PATH_TOKEN).toBe('[redacted-path]');
+    expect(typeof redactTextPaths).toBe('function');
+    expect(redactTextPaths('plain text')).toBe('plain text');
   });
 
   it.each([
@@ -88,7 +89,7 @@ describe('redactTextPaths token rule', () => {
     ],
     ['lowercase drive', 'd:/Users/alice/proj/file.js', 'proj/file.js'],
   ])('redacts %s', async (_name, input, expected) => {
-    const redacted = await redact(input);
+    const redacted = redact(input);
 
     expect(redacted).toBe(expected);
     expect(redacted).toBe(displayUri(input) || '[redacted-path]');
@@ -140,7 +141,7 @@ describe('redactTextPaths token rule', () => {
   ])(
     'keeps prose wrapper or delimiter intact for %s',
     async (_name, input, expected) => {
-      expect(await redact(input)).toBe(expected);
+      expect(redact(input)).toBe(expected);
     },
   );
 
@@ -182,9 +183,35 @@ describe('redactTextPaths token rule', () => {
       'My Projects/and sub/file.js',
     ],
     [
+      'unquoted Documents and Settings path',
+      'C:\\Documents and Settings\\alice\\proj\\file.js',
+      'proj/file.js',
+    ],
+    [
+      'unquoted three-word user path',
+      '/Users/Alice Marie Smith/proj/file.js',
+      'proj/file.js',
+    ],
+    [
+      'unquoted UNC Documents and Settings path',
+      '\\\\server\\Documents and Settings\\alice\\proj\\file.js',
+      'server/proj/file.js',
+    ],
+    [
+      'single quoted apostrophe path',
+      "'/Users/O'Brien/proj/file'",
+      "'proj/file'",
+    ],
+    ['unquoted apostrophe path', "/Users/O'Brien/proj/file", 'proj/file'],
+    [
       'space stops before ordinary prose',
       '/home/alice/proj/file.js our test failed',
       'proj/file.js our test failed',
+    ],
+    [
+      'sentence punctuation stops prose before a later path',
+      '/home/alice/proj/file.js our test failed. Next /tmp/other.js',
+      'proj/file.js our test failed. Next tmp/other.js',
     ],
     [
       'tab does not continue a token',
@@ -197,7 +224,8 @@ describe('redactTextPaths token rule', () => {
       'proj/file name.js',
     ],
   ])('handles token extent for %s', async (_name, input, expected) => {
-    expect(await redact(input)).toBe(expected);
+    expect(redact(input)).toBe(expected);
+    expect(redact(redact(input))).toBe(redact(input));
   });
 
   it.each([
@@ -209,7 +237,7 @@ describe('redactTextPaths token rule', () => {
   ])(
     'uses [redacted-path] for empty display result: %s',
     async (_name, input) => {
-      expect(await redact(input)).toBe('[redacted-path]');
+      expect(redact(input)).toBe('[redacted-path]');
       expect(displayUri(input)).toBe('');
     },
   );
@@ -243,23 +271,31 @@ describe('redactTextPaths token rule', () => {
     ['blocked single-segment slash', '/api'],
     ['sentence without paths', 'Expected 1 to equal 2'],
   ])('leaves %s unchanged', async (_name, input) => {
-    expect(await redact(input)).toBe(input);
+    expect(redact(input)).toBe(input);
   });
 
   it('documents the accepted slash-led and space-continuation trade-offs', async () => {
-    expect(await redact('Get /api/orders')).toBe('Get api/orders');
-    expect(await redact('pattern /foo/i')).toBe('pattern foo/i');
-    expect(await redact('/home/alice/proj and/or')).toBe('proj and/or');
-    expect(await redact('/home/alice/proj/file(1).js')).toBe('proj/file(1).js');
+    expect(redact('Get /api/orders')).toBe('Get api/orders');
+    expect(redact('Get /api/users')).toBe('Get api');
+    expect(redact('pattern /foo/i')).toBe('pattern foo/i');
+    expect(redact('/home/alice/proj and/or')).toBe('proj and/or');
+    expect(redact('/home/alice/proj/file(1).js')).toBe('proj/file(1).js');
   });
 
   it('keeps raw controls in place and scans tokens between them', async () => {
     const input = '\u001b[31mred\u001b[0m\n/home/alice/proj/file.js\u0001tail';
-    const result = await redact(input);
+    const result = redact(input);
 
     expect(result).toBe('\u001b[31mred\u001b[0m\nproj/file.js\u0001tail');
     expect(result).toContain('\u001b[31m');
     expect(result).toContain('\u0001');
+  });
+
+  it('scans paths inside ANSI color spans while keeping the escape codes', () => {
+    const input = '\u001b[31m/home/alice/proj/err.log\u001b[0m';
+
+    expect(redact(input)).toBe('\u001b[31mproj/err.log\u001b[0m');
+    expect(redact(redact(input))).toBe('\u001b[31mproj/err.log\u001b[0m');
   });
 
   it('is deterministic and idempotent on the pinned rule cases', async () => {
@@ -269,24 +305,52 @@ describe('redactTextPaths token rule', () => {
       'plain features/login.feature http://host/path //comment at /home/alice/proj/file.js.',
     ];
     for (const input of cases) {
-      const once = await redact(input);
-      const again = await redact(input);
+      const once = redact(input);
+      const again = redact(input);
       expect(again).toBe(once);
-      expect(await redact(once)).toBe(once);
+      expect(redact(once)).toBe(once);
     }
   });
 
   it('stops a space continuation before a separate path token', async () => {
-    expect(await redact('/home/alice/proj/file.js /tmp/other.js')).toBe(
+    expect(redact('/home/alice/proj/file.js /tmp/other.js')).toBe(
       'proj/file.js tmp/other.js',
     );
   });
 
-  it('treats prose delimiters as token boundaries and stays idempotent', async () => {
-    const once = await redact('/home/alice/proj/a=/home/alice/proj/b');
+  it('keeps + and = inside path segments and before paths intact and idempotent', () => {
+    const cases: Array<[string, string]> = [
+      ['/home/alice/c++/src/main.cpp', 'c++/src/main.cpp'],
+      ['C:\\Users\\alice\\c++\\src\\main.cpp', 'c++/src/main.cpp'],
+      ['/home/alice/proj/a=b/file.js', 'proj/a=b/file.js'],
+      ['/home/alice/proj/file.js?env=prod', 'proj/file.js?env=prod'],
+      ['seen=/home/alice/proj/file.js', 'seen=proj/file.js'],
+      ['+/home/alice/proj/file.js', '+proj/file.js'],
+      ['=/home/alice/proj/file.js', '=proj/file.js'],
+      ['/home/alice/proj/a = /home/alice/proj/b', 'proj/a = proj/b'],
+    ];
+    for (const [input, expected] of cases) {
+      const once = redact(input);
+      expect(once, input).toBe(expected);
+      expect(redact(once), input).toBe(once);
+    }
+  });
 
-    expect(once).toBe('proj/a=proj/b');
-    expect(await redact(once)).toBe(once);
+  it('keeps replacements that would re-match the rule as a fixed point', () => {
+    const cases: Array<[string, string]> = [
+      ['/home/alice/a!/b/c', 'a!/b/c'],
+      ['/Users/bob/?C:\\Users\\carl\\foo', '[redacted-path]'],
+      ['"/home/alice/a=/b/c"', '"[redacted-path]"'],
+      ['/home/alice/proj/a=/home/alice/proj/b', '[redacted-path]'],
+      ['/home/alice/proj/file.js?x=1&y=/a/b', '[redacted-path]'],
+    ];
+    for (const [input, expected] of cases) {
+      const once = redact(input);
+      expect(once, input).toBe(expected);
+      expect(redact(once), input).toBe(once);
+      expect(once, input).not.toContain('/home/alice');
+      expect(once, input).not.toContain('C:\\Users\\carl');
+    }
   });
 });
 
@@ -315,7 +379,7 @@ describe('synthetic before/after table', () => {
   ] as const;
 
   it.each(table)('redacts $name', async ({ raw, redacted }) => {
-    const result = await redact(raw);
+    const result = redact(raw);
 
     expect(result).toBe(redacted);
     expect(result).not.toBe(raw);
@@ -328,7 +392,9 @@ describe('synthetic before/after table', () => {
     const digest = createHash('sha256')
       .update(JSON.stringify(table), 'utf8')
       .digest('hex');
-    expect(digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(digest).toBe(
+      '77148990256508017acd316148813c90214ecbc9d5ef8bdfec49c655a8491a39',
+    );
   });
 });
 
@@ -361,7 +427,105 @@ describe('bounded property tests', () => {
     .array(pieceArb, { maxLength: 24 })
     .map((parts) => parts.join(''));
 
+  const segmentCharArb = fc.constantFrom(
+    'a',
+    'b',
+    'c',
+    '1',
+    '2',
+    '-',
+    '_',
+    '!',
+    '?',
+    '@',
+    ':',
+    '(',
+    ')',
+    '=',
+    '+',
+    '%',
+    '.',
+    '~',
+    '!',
+    '\uD83D\uDE00',
+    '\uD800',
+    '\uDC00',
+  );
   const segmentArb = fc
+    .array(segmentCharArb, { minLength: 1, maxLength: 5 })
+    .map((parts) => parts.join(''));
+  const segmentsArb = fc
+    .array(segmentArb, { minLength: 1, maxLength: 4 })
+    .map((parts) => parts.join('/'));
+  const generatedPathArb = fc
+    .tuple(
+      fc.constantFrom(
+        '/home/alice/',
+        '/Users/alice/',
+        'C:\\Users\\alice\\',
+        'file:///home/alice/',
+        '\\\\server\\share\\',
+        '///home/alice/',
+        '/a/',
+      ),
+      segmentsArb,
+    )
+    .map(([prefix, rest]) => prefix + rest.replaceAll('/', '\\'));
+  const generatedDelimiterArb = fc.constantFrom(
+    ' ',
+    '\n',
+    '\t',
+    '(',
+    '[',
+    '{',
+    '<',
+    '"',
+    "'",
+    '`',
+    ';',
+    ',',
+    '=',
+    '+',
+    '!',
+    '?',
+    '@',
+    ':',
+    '\uD83D\uDE00',
+    '\uD800',
+    '\uDC00',
+    'plain',
+  );
+  const generatedMixedArb = fc
+    .array(
+      fc.oneof(
+        { weight: 2, arbitrary: generatedPathArb },
+        { weight: 1, arbitrary: generatedDelimiterArb },
+      ),
+      { maxLength: 10 },
+    )
+    .map((parts) => parts.join(''));
+
+  function expectIdempotent(text: string): void {
+    const once = redactTextPaths(text);
+    expect(redactTextPaths(text)).toBe(once);
+    expect(redactTextPaths(once)).toBe(once);
+  }
+
+  it('is idempotent and deterministic on bounded mixed text', async () => {
+    await fc.assert(fc.property(mixedArb, expectIdempotent), {
+      seed: 20261228,
+      numRuns: 150,
+    });
+  });
+
+  it('is idempotent on segment-level punctuation, astral and surrogate combinations', async () => {
+    await fc.assert(fc.property(generatedMixedArb, expectIdempotent), {
+      seed: 20261228,
+      numRuns: 300,
+    });
+  });
+
+  const safeSegmentArb = fc
     .array(fc.constantFrom('a', 'b', 'c', '1', '2', '-', '_'), {
       minLength: 1,
       maxLength: 8,
@@ -370,38 +534,23 @@ describe('bounded property tests', () => {
   const relativeArb = fc
     .tuple(
       fc.constantFrom('features/', './', 'home/', '../', '~/'),
-      segmentArb,
-      segmentArb,
+      safeSegmentArb,
+      safeSegmentArb,
     )
     .map(([prefix, first, second]) => `${prefix}${first}/${second}`);
   const urlArb = fc
     .tuple(
       fc.constantFrom('http://', 'https://'),
-      segmentArb,
-      segmentArb,
-      segmentArb,
+      safeSegmentArb,
+      safeSegmentArb,
+      safeSegmentArb,
     )
     .map(
       ([scheme, host, first, second]) =>
         `${scheme}${host}.example/${first}/${second}`,
     );
 
-  it('is idempotent and deterministic on bounded mixed text', async () => {
-    const { redactTextPaths } = await loadRedactText();
-
-    await fc.assert(
-      fc.property(mixedArb, (text) => {
-        const once = redactTextPaths(text);
-        expect(redactTextPaths(text)).toBe(once);
-        expect(redactTextPaths(once)).toBe(once);
-      }),
-      { seed: 20261228, numRuns: 150 },
-    );
-  });
-
   it('leaves bounded relative paths and URLs unchanged', async () => {
-    const { redactTextPaths } = await loadRedactText();
-
     await fc.assert(
       fc.property(relativeArb, (text) => {
         expect(redactTextPaths(text)).toBe(text);
@@ -418,37 +567,34 @@ describe('bounded property tests', () => {
 });
 
 describe('linear and ReDoS bounds', () => {
-  async function timed<T>(fn: () => T): Promise<{ value: T; ms: number }> {
+  function timed<T>(fn: () => T): { value: T; ms: number } {
     const start = performance.now();
     const value = fn();
     return { value, ms: performance.now() - start };
   }
 
-  it('handles long non-path prose within a bounded time', async () => {
-    const { redactTextPaths } = await loadRedactText();
+  it('handles long non-path prose within a bounded time', () => {
     const input = 'plain prose without paths '.repeat(20_000);
 
-    const result = await timed(() => redactTextPaths(input));
+    const result = timed(() => redactTextPaths(input));
 
     expect(result.ms).toBeLessThan(4000);
     expect(result.value).toBe(input);
     expect(result.value.length).toBe(input.length);
   });
 
-  it('handles many path tokens within a bounded time', async () => {
-    const { redactTextPaths } = await loadRedactText();
+  it('handles many path tokens within a bounded time', () => {
     const token = '/home/alice/proj/file.js ';
     const input = token.repeat(5_000);
 
-    const result = await timed(() => redactTextPaths(input));
+    const result = timed(() => redactTextPaths(input));
 
     expect(result.ms).toBeLessThan(4000);
     expect(result.value).toBe('proj/file.js '.repeat(5_000));
     expect(result.value).not.toContain('/home/alice');
   });
 
-  it('handles malformed markers and unmatched quotes within a bounded time', async () => {
-    const { redactTextPaths } = await loadRedactText();
+  it('handles malformed markers and unmatched quotes within a bounded time', () => {
     const input =
       '"//comment '.repeat(20_000) +
       'file:relative '.repeat(20_000) +

@@ -43,6 +43,8 @@ const docs = {
   architecture: normalized(readText('docs/ARCHITECTURE.md')),
   snippet: normalized(readText('docs/AGENT-SNIPPET.md')),
   llms: normalized(readText('llms.txt')),
+  product: normalized(readText('docs/PRODUCT.md')),
+  design: normalized(readText('DESIGN.md')),
 } as const;
 
 describe('path redaction documentation pins', () => {
@@ -248,5 +250,89 @@ describe('path redaction documentation pins', () => {
     expect(context).toMatch(/off by default|opt-in|default/i);
     expect(context).toMatch(/path|home|absolute/i);
     expect(context).toMatch(/secret|relative|URL|OCR/i);
+    expect(context).toMatch(/0\.10 or newer/);
+    expect(context).toContain('GET /api/users');
+    expect(context).toContain('GET api');
+    expect(context).toContain('/foo/i');
+  });
+
+  it('documents slash-led trade-offs and residual out-of-scope forms', () => {
+    for (const [name, text] of Object.entries({
+      security: docs.security,
+      limitations: docs.limitations,
+      readme: docs.readme,
+      agent: docs.agent,
+      snippet: docs.snippet,
+      llms: docs.llms,
+      product: docs.product,
+    })) {
+      expect(text, name).toContain('GET /api/users');
+      expect(text, name).toContain('GET api');
+      expect(text, name).toContain('/foo/i');
+      expect(text, name).toMatch(/space-continued/i);
+    }
+    for (const [name, text] of Object.entries({
+      security: docs.security,
+      limitations: docs.limitations,
+      readme: docs.readme,
+    })) {
+      expect(text, name).toMatch(/JSON-escaped UNC/i);
+      expect(text, name).toMatch(/four-slash|\\\\/);
+      expect(text, name).toMatch(/host retention|retained/i);
+      expect(text, name).toMatch(/attachment.*names?|fileName/i);
+      expect(text, name).toMatch(/Playwright annotation/i);
+    }
+    expect(docs.security).toMatch(
+      /JSON-escaped UNC strings \(`\\+server\\+share/,
+    );
+    expect(docs.security).toContain('//example.com/home/...');
+    expect(docs.security).toMatch(/bare `\\+server\\+share` input/);
+    expect(docs.readme).toMatch(/bare `\\+server\\+share`/);
+    expect(docs.readme).toContain('//example.com/home/...');
+    expect(docs.limitations).toContain('//example.com/home/...');
+    expect(docs.limitations).toMatch(/bare `\\+server\\+share`/);
+  });
+
+  it('removes stale unredacted and annotation claims in docs', () => {
+    expect(docs.playwright).not.toMatch(
+      /redaction also applies to[^.]*annotation text/,
+    );
+    expect(docs.playwright).toMatch(
+      /annotation and scenario descriptions remain raw/i,
+    );
+    expect(docs.agent).not.toContain(
+      'the failure snippets are unredacted producer failure text too',
+    );
+    expect(docs.agent).not.toContain(
+      'attachment or log bodies (never scrubbed)',
+    );
+    expect(docs.limitations).not.toContain(
+      'opted-in `--email-errors` snippets and `--email-meta` metadata values may contain producer text with paths',
+    );
+    expect(docs.agent).not.toContain(
+      'opted-in `--email-errors` snippets and `--email-meta` metadata values may contain producer text with paths',
+    );
+    expect(docs.playwright).not.toContain(
+      'opted-in `--email-errors` snippets and `--email-meta` metadata values may contain producer text with paths',
+    );
+    expect(docs.agent).toContain('unredacted producer failure text by default');
+    expect(docs.backlog).toContain(
+      '`--email-errors` snippets are unredacted producer text by default',
+    );
+    expect(docs.snippet).toMatch(/0\.10 or newer/);
+    expect(docs.snippet).toContain(
+      'unredacted producer text by default, path-redacted',
+    );
+  });
+
+  it('cleans the duplicated modifier clause in ARCHITECTURE.md and pins 0.10 notes', () => {
+    expect(docs.architecture).toContain(
+      'Both `--email-meta` and `--redact-paths` are modifiers',
+    );
+    expect(docs.architecture).not.toMatch(
+      /stays schema-1 byte-identical \(the flag is not enumerated\)\.[\s\S]{0,500}stays schema-1 byte-identical \(the flag is not enumerated\)/,
+    );
+    expect(docs.snippet).toContain('new in 0.10.0');
+    expect(docs.llms).toContain('--email-meta` is also 0.10 or newer');
   });
 });

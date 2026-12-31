@@ -685,7 +685,8 @@ tolkira test-results/ --email email.html --email-meta --meta Branch=main --meta 
   `RenderReportOptions`, inherited by the file/summary options, and accepted by
   `CucumberHtmlStream`; `EmailOptions.redactPaths` for snippets) opt in to
   replacing home and absolute path tokens in producer text with the canonical
-  display path or `[redacted-path]` when empty. For email it redacts
+  display path, or `[redacted-path]` when that result is empty or would match
+  the rule again. For email it redacts
   `--email-errors` snippets after controls/bidi/whitespace sanitisation and
   before the 200-code-point cap; scope and limits are the same path-only rule
   (no secrets/tokens, OCR/screenshots/media, relative paths or URLs). It works
@@ -693,9 +694,12 @@ tolkira test-results/ --email email.html --email-meta --meta Branch=main --meta 
   and `--index`, does not satisfy the at-least-one-output rule itself, rejects
   `--redact-paths=false`/`=true`/`=1`/`=` with exit 2 before reads/writes, and a
   non-boolean API value rejects or throws naming `redactPaths` before inputs
-  are read or the email is rendered. `--redact-paths` is a modifier: `--capabilities`
-  stays schema-1 byte-identical and does not enumerate it, while
-  `--capabilities --redact-paths` exits 2.
+  are read or the email is rendered. Bare slash-led tokens with at least two
+  segments (for example `GET /api/users` becomes `GET api`, and `/foo/i`
+  becomes `foo/i`), and space-continued path-like words, are treated as path
+  shapes and shortened; URLs with a scheme stay unchanged. `--redact-paths` is a
+  modifier: `--capabilities` stays schema-1 byte-identical and does not
+  enumerate it, while `--capabilities --redact-paths` exits 2.
 - `--title` sets the heading and suggested subject; `--accent` sets the top
   border even without `--out`. With `--out`, the report note names only the
   report basename and says to attach or share it separately. Without `--out`
@@ -716,8 +720,10 @@ tolkira test-results/ --email email.html --email-meta --meta Branch=main --meta 
   network access. Feature and scenario names, the title (which may carry a
   branch or build name) and the report basename are included and not redacted.
   With `--email-errors`, the failure snippets are unredacted producer failure
-  text too. With `--email-meta`, the explicit `--meta` keys and values are
-  sanitized, escaped plain text with no links and are unredacted as well. See
+  text by default and are path-redacted only with `--redact-paths` /
+  `EmailOptions.redactPaths` before the 200-code-point cap. With
+  `--email-meta`, the explicit `--meta` keys and values are sanitized, escaped
+  plain text with no links and remain unredacted. See
   [`EMAIL.md`](EMAIL.md).
 
 ## PDF export
@@ -1115,7 +1121,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | path redaction | `--redact-paths` (boolean, off by default; `=false`/`=true`/`=1`/`=` exit 2 before reads/writes; works with `--out`, `--pdf`, `--json`, `--ci`/`--ci-out`, `--email`, `--manifest`, `--index`; modifier not enumerated in schema 1, `--capabilities --redact-paths` exits 2) replaces home/absolute path tokens in producer failure/hook/earlier-attempt/log/attachment text with the canonical display path or `[redacted-path]`; path-only (no secrets/OCR/relative/URL) | `redactPaths?: boolean` on `RenderReportOptions` (default false; inherited by `BaselineRenderOptions`, `SummaryOptions`, `ReportFileOptions` and `GenerateReportOptions`; accepted by `CucumberHtmlStream`) and `EmailOptions.redactPaths` for snippets; non-boolean rejects/throws naming `redactPaths` before reads/rendering; default bytes unchanged |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
-| email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short unredacted failure snippet per listed failed row (`--redact-paths` path-redacts them); `--email-meta` (boolean, off by default, needs `--email`) adds one escaped plain-text metadata block from `--meta` entries (no links, unredacted; `--capabilities` stays schema-1 byte-identical) | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); `EmailOptions.redactPaths` (boolean, default false; non-boolean throws; `[redacted-path]` when empty); `EmailOptions.includeMetadata` (boolean, default false; non-boolean throws) and `EmailOptions.metadata` (`Record<string, string>`; invalid throws); no-option bytes unchanged; 50 long rows with typical names/snippets/metadata stay under 100 KB, escape-heavy or many entries can exceed it |
+| email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short failure snippet per listed failed row (unredacted by default; `--redact-paths` path-redacts it); `--email-meta` (boolean, off by default, needs `--email`) adds one escaped plain-text metadata block from `--meta` entries (no links, unredacted; `--capabilities` stays schema-1 byte-identical) | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); `EmailOptions.redactPaths` (boolean, default false; non-boolean throws; `[redacted-path]` when empty); `EmailOptions.includeMetadata` (boolean, default false; non-boolean throws) and `EmailOptions.metadata` (`Record<string, string>`; invalid throws); no-option bytes unchanged; 50 long rows with typical names/snippets/metadata stay under 100 KB, escape-heavy or many entries can exceed it |
 | pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-format <a4\|letter>` selects the paper (default `a4`, needs `--pdf`); `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline; `--pdf-header` and `--pdf-page-numbers` opt in to the escaped/capped title header (default `Tolkira report`) and language-neutral page numbers (needs `--pdf`) | `renderPdf(html, { timeoutMs, format, header, pageNumbers, title })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
@@ -1901,8 +1907,11 @@ are omitted when absent; `warnings` and `flaky` are always present under
 - With `--details`, manifest failure rows may add optional positive safe `line`
   and `column` after `uri`; manifest schema stays 1 and default manifest bytes
   are unchanged. Email adds no source-location fields (by default it adds no
-  filesystem paths; opted-in `--email-errors` snippets and `--email-meta`
-  metadata values may contain producer text with paths), and older schema-2
+  filesystem paths; `--email-errors` snippets are unredacted producer text by
+  default and are path-redacted only with `--redact-paths` /
+  `EmailOptions.redactPaths` before the 200-code-point cap; `--email-meta`
+  metadata values remain unredacted and may contain producer text with paths),
+  and older schema-2
   baseline readers ignore all additive fields without changing comparison
   identity or output.
 
@@ -2081,8 +2090,12 @@ removed control or terminal escape span; a `GAP` is never emitted:
   `definitionSource` labels, and `--details` environment de-homing. Decoded
   display URIs may contain spaces or Unicode; GitHub's workspace `file=`
   mapping is best-effort (see `CI.md`).
-- `ReportModel` raw URIs, attachment or log bodies (never scrubbed) and
-  compatibility sidecar raw URIs stay unchanged. Stored baseline URIs are
+- `ReportModel` raw URIs and raw envelopes, manifest and history stay raw, and
+  compatibility sidecar raw URIs stay unchanged. With `redactPaths` absent or
+  false, attachment or log bodies are never scrubbed; with `redactPaths: true`,
+  report presentation text and log/HTML/JSON/uri-list/CSV attachment bodies are
+  redacted only at the presentation boundary while raw envelopes and attachment
+  bytes stay unchanged. Stored baseline URIs are
   re-normalised through `displayUri` when compared, so not every old baseline
   is a different identity: mismatches arise where the fallback feature changed
   or the old display text differs after re-normalisation, and old baseline
@@ -2206,12 +2219,14 @@ baseline fallbacks may still render stale user-name text until re-baselined.
   scheduling, `.eml` draft or logo; by default the report basename (or the
   no-report note) is the only path-like content. `--email-errors` /
   `includeErrors` opts in to one short unredacted failure snippet per listed
-  failed row, which can contain paths or tokens; `--redact-paths` /
-  `EmailOptions.redactPaths` opts in (off by default) to path-token redaction of
-  those snippets before the 200-code-point cap (`[redacted-path]` when empty;
-  path-only, no secrets/OCR/relative/URL). `--email-meta` / `includeMetadata`
-  opts in to sanitized, escaped plain-text `--meta` entries with no links; those
-  values are unredacted too, and no git, environment or CI metadata is probed.
+  failed row, which can contain paths or tokens by default; `--redact-paths` /
+  `EmailOptions.redactPaths` opts in (off by default) to path-token redaction
+  of them before the 200-code-point cap (`[redacted-path]` when empty or when
+  the display result would match the rule again; path-only,
+  no secrets/OCR/relative/URL).
+  `--email-meta` / `includeMetadata` opts in to sanitized, escaped plain-text
+  `--meta` entries with no links; those values remain unredacted too, and no
+  git, environment or CI metadata is probed.
 - PDF export is opt-in, Chromium-only and file-only. It is A4 portrait by
   default or Letter via `--pdf-format letter`/`format: 'letter'`, with opt-in
   `--pdf-header`/`header` (escaped/capped title, default `Tolkira report`) and

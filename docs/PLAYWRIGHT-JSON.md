@@ -72,9 +72,12 @@ a run-level error pseudo-pickle have no line. Without `--details`, the line is
 not part of the JSON summary, manifest, CI text or email; with `--details` the
 JSON summary scenario, manifest failure rows and source-aware GitHub/generic CI
 annotations add positive `line`/`column` when the test has them, while email
-adds no source-location fields (by default it adds no filesystem paths; opted-in
-`--email-errors` snippets and `--email-meta` metadata values may contain
-producer text with paths) and Azure/Markdown CI carry no source line. When a
+adds no source-location fields (by default it adds no filesystem paths;
+`--email-errors` snippets are unredacted producer text by default and are
+path-redacted only with `--redact-paths` / `EmailOptions.redactPaths` before
+the 200-code-point cap; `--email-meta` metadata values remain unredacted and
+may contain producer text with paths) and Azure/Markdown CI carry no source
+line. When a
 spec omits `file`, its scenario URI uses the enclosing suite's file and, in the
 default `project` mode, so does its rule name; an explicit spec `file` still
 wins.
@@ -187,11 +190,14 @@ text without path scrubbing.
 
 With the opt-in report option `redactPaths: true` (CLI `--redact-paths`, off by
 default), the shared presentation path redaction also applies to Playwright
-failure/error step messages, earlier attempts, annotation text and
-`stdout`/`stderr` attachments at the model/summary boundary, without changing
-the default error scrub, attachment bytes/counts/names/media or default report
-bytes. The opt-in step is idempotent on already scrubbed error text and uses the
-same path-only limits (no secrets/OCR; relative paths and URLs stay unchanged).
+failure/error step messages, earlier attempts and `stdout`/`stderr` attachments
+at the model/summary boundary, without changing the default error scrub,
+attachment bytes/counts/names/media or default report bytes. Playwright
+annotation and scenario descriptions remain raw and out of scope. The opt-in
+step is idempotent on already scrubbed error text and uses the same path-only
+limits (no secrets/OCR; relative paths and URLs with a scheme stay unchanged;
+bare slash-led tokens with at least two segments and space-continued path-like
+words are shortened as documented in `SECURITY.md`).
 
 ## Attachments
 

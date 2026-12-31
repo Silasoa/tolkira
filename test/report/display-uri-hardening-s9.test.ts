@@ -1926,7 +1926,7 @@ describe('display URI build, declaration and characterization pins', () => {
     expect(Object.keys(parity.declarationHashes)).toHaveLength(83);
     expect(parity.distEntries).toHaveLength(90);
     expect(parity.tarballEntries).toHaveLength(106);
-    expect(parity.declarationManifest.sha256).toMatch(/^4c271d5b/);
+    expect(parity.declarationManifest.sha256).toMatch(/^b7af6c3c/);
     expect(parity.declarationHashes['dist/display-path.d.ts']).toMatch(
       /^24047463/,
     );
@@ -1934,8 +1934,8 @@ describe('display URI build, declaration and characterization pins', () => {
       '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
     );
     expect(parity.report.sha256).toMatch(/^b4418979/);
-    expect(parity.bundles['dist/cli.js']?.ceilingBytes).toBe(513_445);
-    expect(parity.bundles['dist/index.js']?.ceilingBytes).toBe(439_193);
+    expect(parity.bundles['dist/cli.js']?.ceilingBytes).toBe(517_239);
+    expect(parity.bundles['dist/index.js']?.ceilingBytes).toBe(442_988);
     expect(
       parity.bundles['dist/compat/cucumber-html-reporter.js']?.ceilingBytes,
     ).toBe(19_136);

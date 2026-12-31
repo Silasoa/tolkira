@@ -143,12 +143,21 @@ reject or throw naming `redactPaths` before inputs are read or email is rendered
 This is a best-effort path-shape filter, not a secrecy boundary: it does not
 redact secrets, tokens, passwords or credentials and makes no guarantee that
 sensitive text is removed; it does not OCR or scrub screenshots, images, video,
-audio or binary attachments; relative paths, URLs, `~/` paths, single-backslash
-root paths and percent-encoded leading separators in free prose are out of scope
-and stay unchanged; feature/scenario/step names, tags, Gherkin descriptions, doc
-strings, data tables, metadata, titles, environment strings, definitions,
-suggestions and test data are also out of scope. Review a report before it
-leaves the machine or workspace that produced it.
+audio or binary attachments; relative paths, URLs with a scheme, `~/` paths,
+single-backslash root paths and percent-encoded leading separators in free prose
+are out of scope and stay unchanged; feature/scenario/step names, tags, Gherkin
+descriptions, doc strings, data tables, metadata, titles, environment strings,
+definitions, suggestions and test data are also out of scope. Further residual
+out-of-scope forms stay raw: JSON-escaped UNC strings (`\\\\server\\share...`
+in a JSON string), four-slash `////...` forms, `//example.com/home/...`
+authority forms (the host is retained in the canonical display path), bare
+`\\server\share` input (canonical host retention), attachment `fileName` and
+attachment names, and Playwright annotation and scenario descriptions. Accepted
+trade-offs from the slash-led shape rule: bare slash-led tokens with at least
+two segments (for example `GET /api/users` becomes `GET api` because `users` is
+a home marker, and `/foo/i` becomes `foo/i`) and space-continued path-like words
+are treated as path shapes and shortened; review output for those shapes. Review
+a report before it leaves the machine or workspace that produced it.
 
 Email failure snippets are opt-in only: without `--email-errors` /
 `EmailOptions.includeErrors: true`, the email contains no failure text. When the

@@ -5,6 +5,15 @@ and `b5a005d` (docs/help/parity 3.x–4.1); this slice adds the focused browser
 spec, host/perf/DROP-IN records and gate evidence. Not pushed, tagged, staged
 for publish, archived or closed. No model names, dependency or version bump.
 
+> **Historical snapshot note:** the tables below record the implementation
+> gate before the task 5.2 fixer pass. Scanner hardening, docs corrections and
+> missing tests in the fixer pass re-pinned bundles (`dist/cli.js` 507,098 B /
+> ceiling 517,239 B; `dist/index.js` 434,302 B / ceiling 442,988 B; declaration
+> manifest `b7af6c3c...`) and re-ran the full gate; see
+> [`evidence.md`](evidence.md#task-52--fixer-pass-after-blind-review-findings-2026-12-31).
+> Task 5.2 (independent blind reviews and fix loop) remains open for the
+> coordinator; the fixer did not close it.
+
 ## Commands and results
 
 | Command | Result |
@@ -104,3 +113,34 @@ spawned by the implementer; no review verdict is claimed here). Evidence root
 artifacts stay in the temporary directory; only the change folder, e2e spec
 and DROP-IN record are committed. Handover is ready for coordinator review,
 merge/archive approval and any fixes from the 5.2 review batch.
+
+## Fixer pass refresh (after 5.2 findings)
+
+The fixer pass (see `evidence.md` final section) re-ran the gates on the
+updated tree and keeps task 5.2 open for coordinator re-reviews:
+
+| Command | Refreshed result |
+| --- | --- |
+| `openspec validate opt-in-path-redaction --strict` | exit 0, valid, **zero warnings** (delta requirement shortened under 500 chars after adding the stable-fallback rule) |
+| `openspec validate --specs` | exit 0, **10 passed, 0 failed** (same 16 pre-existing main-spec long-requirement warnings) |
+| `npm run hygiene` | exit 0, `hygiene: ok`, `ratchet: ok` (after staging: 1,322 tracked files, 1,051 commits; 172 fixtures preserved) |
+| `npm run check` | exit 0: i18n 24 passed; assets unchanged; typecheck/lint/knip/format pass; build pass; coverage **224 files, 4,597 passed, 64 skipped (4,661 total)**, lines **97.58%** |
+| `npm run test:e2e` | exit 0: **894 tests, 872 passed, 22 skipped** |
+| `npm run package:check` | exit 0; tarball **106 entries**; publint/attw pass |
+
+- Measured fixer build hashes/sizes: default report 96,428 B /
+  `b4418979...`, `--help` 3,678 B / `1e5776a8...`, `--version` 6 B /
+  `f34248c2...`, `--capabilities` 1,463 B / `7ae63b07...`, `CLIENT_SCRIPT`
+  17,492 B / `68d10a20...`, `REPORT_CSS` 46,074 B / `45e90718...` — all equal
+  the pre-change baseline / intentional prior pins.
+- Bundles re-measured via `npm run parity:update -- "--baseline=opt-in path
+  redaction over email metadata on 0.9.2 release on 0.9.0 baseline 2b57000"`:
+  `dist/cli.js` **507,098 B / ceiling 517,239 B**, `dist/index.js` **434,302 B
+  / ceiling 442,988 B**, compat **18,761/19,136** and **300/306**; counts
+  **83 declarations / 90 dist entries / 106 tarball entries** unchanged;
+  declaration manifest SHA-256 `b7af6c3c...`; `dist/report/redact-text.d.ts`
+  `75bf672f...`.
+- Fixer scanner/docs/test changes and pre-fixer host/perf historical note are
+  recorded in `evidence.md`; no model names, dependencies, version bump,
+  `src/display-path.ts` edit, main-spec edit, generated asset change, new
+  fixture files or push/tag/archive/close were made. Task 5.2 stays unticked.

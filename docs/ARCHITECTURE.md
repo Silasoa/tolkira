@@ -622,7 +622,8 @@ and is covered by real producer fixtures.
   integer 1–50, validated before rendering; invalid values throw naming
   `maxFailed`, and the default 5 bytes stay unchanged). `--email-errors` /
   `EmailOptions.includeErrors` (boolean, default false, validated before
-  rendering) adds one short unredacted failure snippet per listed failed row:
+  rendering) adds one short failure snippet per listed failed row, unredacted by
+  default:
   shared failure-message selection, ANSI/OSC/C0/C1/bidi stripped, whitespace
   collapsed, 200-code-point cap with an ellipsis, HTML-escaped under the
   localized `email.errorLabel`, no attachment content or step bodies; default
@@ -914,14 +915,16 @@ and is covered by real producer fixtures.
   `emailErrors: true` only when enabled, and `executePlan` passes
   `includeErrors` only when enabled. `--email-meta` is a boolean modifier that
   requires `--email` (else exit 2 before reads/writes); the plan carries
-  `emailMeta: true` only when enabled, `executePlan` passes `includeMetadata:
-  true` and `metadata: plan.metadata` only when enabled, and `--capabilities`
-  stays schema-1 byte-identical (the flag is not enumerated). `--redact-paths`
-  is a boolean modifier (off by default) that works with every output surface,
-  rejects value forms (`=false`/`=true`/`=1`/`=`) and `--capabilities --redact-paths`
-  with exit 2 before reads/writes, and is forwarded to `generateOptions`,
-  summary-only `summarizeRunFromResolved` and email options; `--capabilities`
-  stays schema-1 byte-identical (the flag is not enumerated). The order is report, PDF, email, history, `--ci-out`,
+  `emailMeta: true` only when enabled, and `executePlan` passes
+  `includeMetadata: true` and `metadata: plan.metadata` only when enabled.
+  `--redact-paths` is a boolean modifier (off by default) that works with every
+  output surface, rejects value forms (`=false`/`=true`/`=1`/`=`) and
+  `--capabilities --redact-paths` with exit 2 before reads/writes, and is
+  forwarded to `generateOptions`, summary-only `summarizeRunFromResolved` and
+  email options. Both `--email-meta` and `--redact-paths` are modifiers:
+  `--capabilities` stays schema-1 byte-identical (neither flag is enumerated),
+  and `--capabilities --email-meta` / `--capabilities --redact-paths` exit 2.
+  The order is report, PDF, email, history, `--ci-out`,
   index, manifest, stdout. An email write failure exits 1, names the email path, keeps
   the report and skips later outputs; no temporary file remains.
 - `--pdf <file>` is an output and can be the only one; the report HTML is then

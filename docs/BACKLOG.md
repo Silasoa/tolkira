@@ -135,8 +135,13 @@ asks or a locale needs them:
   CI/index output and opt-in email snippets, with `[redacted-path]` for empty
   display results. Raw producer text stays the default evidence and default
   output bytes stay identical; the filter is path-only (no secrets/tokens,
-  OCR/media, relative paths, URLs, `~/` or single-backslash roots) and
-  `--capabilities` stays schema-1. The approved 0.6.1 limit (reports shared with
+  OCR/media, relative paths, URLs with a scheme, `~/` or single-backslash
+  roots). Bare slash-led tokens with at least two segments (for example
+  `GET /api/users` -> `GET api`, `/foo/i` -> `foo/i`) and space-continued
+  path-like words are accepted path-shape trade-offs; JSON-escaped UNC,
+  four-slash `////`, host retention, attachment names and Playwright
+  annotation/scenario descriptions stay raw. `--capabilities` stays schema-1.
+  The approved 0.6.1 limit (reports shared with
   an untrusted audience, a user asks for scrubbing, or a CI provider flags the
   path) drove this opt-in trigger; evidence used inline synthetic before/after
   inputs (Cucumber-js failure stack and PetClinic-style `system-out` lines).
@@ -1107,8 +1112,11 @@ asks or a locale needs them:
   path) and `<display URI>:<line>[:<column>]: ` prefixes to `--ci generic`
   lines when a positive line exists. The default summary adds no location
   fields, CI without `--details` adds no location properties and email adds no
-  source-location fields (by default it adds no filesystem paths; opted-in
-  `--email-errors` snippets may contain producer text with paths). Remaining
+  source-location fields (by default it adds no filesystem paths;
+  `--email-errors` snippets are unredacted producer text by default and are
+  path-redacted only with `--redact-paths` / `EmailOptions.redactPaths` before
+  the 200-code-point cap; `--email-meta` metadata values remain unredacted and
+  may contain producer text with paths). Remaining
   trigger: only a future request for source locations in email bodies (or
   location properties without `--details`) would revisit that default.
 - **B-038 Synthetic adapter source lines** — fixed on 2026-11-22 in the

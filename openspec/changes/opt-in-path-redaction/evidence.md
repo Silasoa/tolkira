@@ -147,13 +147,20 @@ under `test/fixtures/**` and no fixture input was edited (172-fixture pin
 preserved). No root-level test files were added (helpers in `test/helpers/`,
 tests in domain subfolders).
 
-### Files created
+### Files created (historical TDD-Red snapshot, 2026-12-31)
+
+The Red snapshot recorded 10 files / 141 tests below. `test/report/redact-text.test.ts`
+was **452 physical lines / 88 tests at Red**; the committed implementation
+baseline (`4b3794d`) had **465 physical lines / 90 tests** because the
+implementer added 13 lines for two edge tests. The fixer pass later changed that
+file to **611 physical lines / 99 tests** and removed the thin dynamic-loader
+helper; see the fixer section below.
 
 | File | Physical lines | Tests | Purpose |
 | --- | ---: | ---: | --- |
-| `test/helpers/redact-fixtures.ts` | 399 | — | Inline synthetic Messages builder, raw/redacted text and attachment constants (no fixture files) |
-| `test/helpers/redact-text-module.ts` | 13 | — | Dynamic loader for the not-yet-existing `src/report/redact-text.ts` leaf |
-| `test/report/redact-text.test.ts` | 452 | 88 | Token forms, boundary/extent, quotes/spaces, sentinel, unchanged inputs, trade-offs, idempotence/determinism, bounded fast-check properties, ReDoS/linear bounds, inline before/after table |
+| `test/helpers/redact-fixtures.ts` | 399 | — | Inline synthetic Messages builder, raw/redacted text and attachment constants (no fixture files); unchanged by the fixer pass |
+| `test/helpers/redact-text-module.ts` (removed by fixer) | 13 | — | Dynamic loader for the not-yet-existing `src/report/redact-text.ts` leaf; converted to a static import in 2.x and deleted in the fixer pass (tests import the leaf directly) |
+| `test/report/redact-text.test.ts` | 452 (Red) | 88 | Token forms, boundary/extent, quotes/spaces, sentinel, unchanged inputs, trade-offs, idempotence/determinism, bounded fast-check properties, ReDoS/linear bounds, inline before/after table |
 | `test/report/redact-paths-report.test.ts` | 403 | 8 | Default report raw + baseline pin, visible step/hook/run-hook/earlier text, `data-search`, all text attachment bodies/copy sources, attachment accounting, static/no-JS, model boundary/raw envelopes, asset pins |
 | `test/report/redact-paths-playwright.test.ts` | 135 | 3 | Default Playwright error scrub unchanged, opt-in stdout/stderr redaction, attachment counts/bytes/names/media |
 | `test/report/redact-paths-api.test.ts` | 244 | 5 | Option declarations, non-boolean validation before read/stream/email, `generateReport`/`renderReport`/`summarizeReport` parity, stream equals `renderReport`, unchanged runtime exports |
@@ -230,11 +237,13 @@ not started; docs and `--help` pin rows intentionally remain Red.
 - Test adjustments (no Red assertions weakened or removed): added two
   implementation edge tests to `test/report/redact-text.test.ts` (space
   continuation stops before a separate path token; prose delimiter `=` splits
-  tokens and stays idempotent) — 90 tests total. Updated
-  `test/helpers/redact-text-module.ts` to a static import (same async
-  `loadRedactText()` interface, satisfies knip) and removed unused `export`
-  keywords from two internal-only symbols in `test/helpers/redact-fixtures.ts`
-  (knip dead-code check; no behavior change).
+  tokens and stays idempotent) — 465 lines / 90 tests total (13 lines over the
+  452-line Red file). Updated `test/helpers/redact-text-module.ts` to a static
+  import (same async `loadRedactText()` interface, satisfies knip) and removed
+  unused `export` keywords from two internal-only symbols in
+  `test/helpers/redact-fixtures.ts` (knip dead-code check; no behavior change).
+  Historical note: the original `=` delimiter test was wrong per spec §D3 and
+  was corrected in the fixer pass; see the fixer section below.
 
 ### Scanner edge decisions recorded during implementation
 
@@ -301,9 +310,11 @@ failed, 0 skipped**.
 - No new dependency, no version bump, no docs/parity/fixture edits, no
   tag/stage/publish/archive.
 
-## Tasks 3.1–3.2 and 4.1 — Docs, help and build-parity re-pin (2026-12-31)
+## Tasks 3.1–3.2 and 4.1 — Docs, help and build-parity re-pin (historical snapshot, 2026-12-31)
 
-Tasks 3.1, 3.2 and 4.1 completed; 4.2 (e2e), 5.x (host/perf/review) and 6.1
+This section records the implementation-time snapshot before the task 5.2
+fixer pass; bundle sizes and manifest hashes below were superseded by the
+fixer's measured re-pin (see final section). Tasks 3.1, 3.2 and 4.1 completed; 4.2 (e2e), 5.x (host/perf/review) and 6.1
 (final gate) remain open. No model names, version bump, dependency, tag/stage/
 publish/archive or fixture input change.
 
@@ -389,10 +400,12 @@ publish/archive or fixture input change.
 - Fixtures: no new files under `test/fixtures/` and no fixture inputs edited;
   only `test/fixtures/build/parity.json` changed (172-fixture governance pin
   passed in `test/tooling/governance-rules.test.ts`).
-- Hygiene placeholder pass: synthetic `alice` examples in the tracked markdown
-  contract/evidence files were normalized to `<user>` placeholders to satisfy
-  the absolute-local-path hygiene rule; test files keep the synthetic `alice`
-  inputs unchanged.
+- Earlier hygiene note (corrected in the fixer pass): an earlier summary said
+  synthetic `alice` examples in all tracked markdown were normalized to `<user>`
+  placeholders. That was an overstatement. The change contract, design/spec and
+  evidence and several long-standing docs still carry clearly synthetic
+  examples such as `alice`, `Alice Smith` and `bob`, and `npm run hygiene`
+  passes; test files keep their synthetic `alice` inputs unchanged.
 
 ### Green test and gate results
 
@@ -417,9 +430,11 @@ publish/archive or fixture input change.
   pre-existing `publint`/compat-entry configuration hints);
   `npx oxfmt --check` on changed source/test files: exit 0.
 
-## Tasks 4.2, 5.1 and 6.1 — Browser spec, host/perf and final gate (2026-12-31)
+## Tasks 4.2, 5.1 and 6.1 — Browser spec, host/perf and final gate (historical snapshot before fixer, 2026-12-31)
 
-Tasks 4.2, 5.1 and 6.1 are ticked; task 5.2 (independent blind review batch)
+This section records the implementation-time snapshot before the task 5.2
+fixer pass (host/perf measurements and bundle-growth figures are historical;
+the fixer re-ran the full gates and re-measured bundles below). Tasks 4.2, 5.1 and 6.1 are ticked; task 5.2 (independent blind review batch)
 stays open for the coordinator. Full command output, hashes and counts are in
 [`gate-evidence.md`](gate-evidence.md); host/perf details are also recorded in
 `docs/DROP-IN-VALIDATION.md` (dated 2026-12-31).
@@ -468,3 +483,149 @@ stays open for the coordinator. Full command output, hashes and counts are in
   bare usage (3,678 B `1e5776a8...`) plus build-parity 83/90/106
   (`4c271d5b...` manifest) remain the intentional re-pins. No blocker; task
   5.2 reviews remain for the coordinator.
+
+## Task 5.2 — Fixer pass after blind review findings (2026-12-31)
+
+Fixer worker addressed the blind review blockers and non-blocking findings
+(CR B1/B2, SEC B1/B2, SCR B2/B3, DAR/PSA/CMP docs/tests, D1/D12 evidence)
+without changing defaults, adding dependencies, editing `src/display-path.ts`
+(1,118-line cap), main specs, generated client/CSS/catalogs or fixture files.
+Task **5.2 stays open** for coordinator re-reviews; no tag/stage/publish/push/
+archive/close occurred.
+
+### Scanner and scanner tests
+
+- Removed the non-spec `+`/`=` terminators from `isTerminator`; `+`/`=` inside
+  segments (`c++`, `a=b`, `?env=prod`) and delimiter-before-path forms
+  (`seen=/...`, `+/...`, `=/...`) stay intact. The incorrect Red assertion
+  `'proj/a=proj/b'` was replaced with spec-correct fixed-point expectations.
+- Unquoted space continuation now spans consecutive words until the first word
+  with `/` or `\` when the candidate prefix is already a path form, stopping
+  before sentence punctuation, URL words and separate literal path tokens (the
+  malformed `//comment` token does not become an UNC token on a later pass).
+  This closes the leaks: `C:\Documents and Settings\<user>\proj\file.js` ->
+  `proj/file.js`, `/Users/<user> Marie Smith/proj/file.js` -> `proj/file.js`,
+  `\\server\Documents and Settings\<user>\proj\file.js` -> `server/proj/file.js`.
+- Single-quote apostrophes inside words no longer close quoted paths
+  (`'/Users/O'Brien/proj/file'` -> `'proj/file'`) and stay in unquoted path
+  candidates (`/Users/O'Brien/proj/file` -> `proj/file`).
+- Idempotence is guaranteed for arbitrary segment content: punctuation
+  delimiters attached to path/word characters are contextual boundaries
+  (`c++/src/main.cpp` stays), a completed ANSI CSI sequence before a token is
+  transparent (colored log spans scan inside while ESC codes stay preserved),
+  and the scanner checks each non-empty `displayUri` output against its own
+  scan; an output that would match again emits `[redacted-path]`. Repro
+  before/after: `/home/<user>/a!/b/c` (was `a!/b/c` -> `a!b/c`) now `a!/b/c`
+  stable; `/Users/<user>/?C:\Users\<user>\foo` (was `?C:/foo` -> `?foo`) now
+  `[redacted-path]` stable; `"/home/<user>/a=/b/c"` (was `a=/b/c` -> `a=b/c`)
+  now `"[redacted-path]"` stable; `/home/<user>/proj/c++/src/main.cpp` keeps
+  `proj/c++/src/main.cpp`; `/home/<user>/proj/a=b/file.js` keeps
+  `proj/a=b/file.js`. The fast-check arbitrary now generates segment-level
+  combinations including `! ? @ : ( = +` with astral characters and lone
+  surrogates (300 bounded runs) and asserts idempotence; a CLI-shaped summary +
+  email double-application test pins `/home/<user>/a!/b/c` + drive path equality
+  across HTML/JSON/CI/email paths.
+- Literal sha256 pin for the inline table:
+  `77148990256508017acd316148813c90214ecbc9d5ef8bdfec49c655a8491a39`.
+  Deleted the thin `test/helpers/redact-text-module.ts` and switched tests to
+  direct `src/report/redact-text.ts` imports (knip/tooling/hygiene clean).
+  `src/report/redact-text.ts` now 435 physical lines (under 600/900).
+
+### Docs fixes
+
+- `docs/PLAYWRIGHT-JSON.md`: removed the false "annotation text" opt-in claim;
+  states failure/error step messages, earlier attempts and `stdout`/`stderr`
+  attachments are redacted when opted in, while annotation and scenario
+  descriptions remain raw; qualified email snippets.
+- Stale unredacted claims qualified in `docs/AGENT-INTERFACE.md` (lines
+  717-720, 1903-1905, 2084-2085, table row, limits), `docs/LIMITATIONS.md` rows
+  31/46, `docs/PLAYWRIGHT-JSON.md`, `README.md`, `docs/AGENT-SNIPPET.md`,
+  `docs/ARCHITECTURE.md`, `docs/PRODUCT.md`, `DESIGN.md`, `docs/BACKLOG.md`:
+  snippets are unredacted by default and path-redacted with `--redact-paths` /
+  `EmailOptions.redactPaths` before the 200-code-point cap; metadata values
+  stay unredacted; `ReportModel` raw URIs/raw envelopes/manifest/history stay
+  raw, and attachment/log bodies are never scrubbed only while `redactPaths`
+  is off.
+- `docs/ARCHITECTURE.md` duplicated `--capabilities stays schema-1
+  byte-identical (the flag is not enumerated)` clause cleaned into one
+  sentence covering `--email-meta` and `--redact-paths` as modifiers.
+- Slash-led trade-offs and residual bypasses documented consistently in
+  `SECURITY.md`, `docs/LIMITATIONS.md`, `README.md` (plus `AGENT-INTERFACE`,
+  `AGENT-SNIPPET`, `llms.txt`, `PRODUCT`, `BACKLOG`, `DESIGN.md` and the
+  change `design.md`): URLs with a scheme stay unchanged; bare slash-led tokens
+  with >=2 segments (`GET /api/users` -> `GET api` per the real `displayUri`
+  rule where `users` is a home marker, `/foo/i` -> `foo/i`) and space-continued
+  path-like words are shortened; residual single-backslash roots, percent-
+  encoded leading separators, JSON-escaped UNC, four-slash `////`,
+  `//example.com/home/...` host retention, bare `\\server\share` canonical host
+  retention, attachment `fileName`/names and Playwright annotation/scenario
+  descriptions stay raw.
+- Version notes: `AGENT-SNIPPET.md` and `llms.txt` state `--redact-paths` and
+  `--email-meta` need 0.10 or newer; existing required docs sentences kept and
+  affected docs tests updated additively. Design §D3 and the report-rendering
+  delta spec now state the stable-fixed-point replacement rule; the delta
+  requirement was shortened to stay under 500 chars (`openspec validate
+  --strict` zero warnings).
+- `DESIGN.md` bundle sizes updated to the measured fixer build; `docs/DROP-IN-
+  VALIDATION.md` bundle growth updated to the same measured build. Earlier
+  host/perf probe numbers in that record are the pre-fixer scanner snapshot
+  (historical; no new perf probe committed).
+
+### Missing redaction-on tests added
+
+- New `test/report/redact-paths-surfaces.test.ts` (391 physical lines, 5 tests):
+  out-of-scope metadata/title/names/tags/descriptions/doc strings/data
+  tables/definition patterns/suggestion snippets/video-image-binary/audio-media
+  attachments unchanged with media bytes/data URIs equal; multiword/UNC/
+  apostrophe paths rendered and summarized; ANSI-colored log attachment
+  redaction with colors preserved; script-tagged HTML attachment escaped with
+  no active markup.
+- `test/ci/redact-paths-ci.test.ts`: Markdown heading/counts/500-code-point
+  cap/code-fence escaping with long markup-bearing failure message under
+  redaction on.
+- `test/email/redact-paths-email.test.ts`: mixed drive + `file://` snippet
+  redaction.
+- `test/cli/redact-paths-cli.test.ts`: exact CLI `--out` vs `renderReport`
+  HTML byte equality under `--redact-paths`, and CLI JSON summary + CLI email
+  snippet double-application equality on an `a!/b/c` repro fixture.
+- Redaction-specific suites now total **11 files, 164 tests, 164 passed**
+  (`test/report/redact-text.test.ts` 99, report 8, playwright 3, api 5,
+  surfaces 5, summary 6, ci 5, email 7, cli 9, compat 2, docs 15). All files
+  stay under unit soft 800 / hard 1,200 and helper soft 400 / hard 600
+  thresholds. `test/fixtures/` stays at 172 files with only
+  `test/fixtures/build/parity.json` intentionally edited.
+
+### Re-pinned parity and gate results after fixer
+
+- `npm run parity:update -- "--baseline=opt-in path redaction over email
+  metadata on 0.9.2 release on 0.9.0 baseline 2b57000"` (through npm):
+  declaration/dist/tarball counts stayed **83 / 90 / 106**; declaration manifest
+  SHA-256 `4c271d5b...` -> `b7af6c3c18184e0210d92cf1cec1b3c162f85f1a21c7998fd425f57c7450a302`;
+  only `dist/report/redact-text.d.ts` changed (`75bf672f338e12fcff5102b5bf4ed013265c269e73eb27c26cac3deefb1c1700`);
+  `dist/index.d.ts`, compat and public hashes unchanged. Bundles re-measured:
+  `dist/cli.js` **507,098 B** / ceiling **517,239 B** (+3,720 B / +0.74% over
+  the pre-fixer slice re-pin, +11,315 B / +2.28% over the pre-change 495,783 B
+  baseline); `dist/index.js` **434,302 B** / ceiling **442,988 B** (+3,720 B /
+  +0.86% over slice, +11,347 B / +2.68% over 422,955 B); compat unchanged
+  18,761/19,136 and 300/306. Re-pinned in `parity.json`,
+  `test/tooling/build-parity.test.ts`, `test/report/display-uri-hardening-s9.test.ts`
+  and `DESIGN.md`/`docs/DROP-IN-VALIDATION.md`.
+- `openspec validate opt-in-path-redaction --strict`: exit 0, valid, zero
+  warnings; `openspec validate --specs`: 10 passed, 0 failed (same 16
+  pre-existing main-spec long-requirement warnings).
+- `npm run hygiene`: exit 0 (`hygiene: ok`, ratchet ok; after staging the
+  fixer changes 1,322 tracked files / 1,051 commits; untracked sibling change
+  folders remain). `git diff --check`: clean. `npx oxfmt --check` changed files
+  and `npm run format:check`: pass.
+- `npm run check`: exit 0 — `i18n:check` 24 passed; assets unchanged (232
+  keys / 2 locales, styles 46,074 B, client 17,492 B); typecheck/lint/knip
+  pass; format 429 files pass; build pass; `test:coverage` **224 files, 4,597
+  passed, 64 skipped (4,661 total)**, coverage lines **97.58%**.
+- `npm run test:e2e`: exit 0 — **894 tests, 872 passed, 22 skipped** (same
+  Chromium/Firefox/WebKit totals; redaction e2e passed).
+- `npm run package:check`: exit 0; publint/attw pass; tarball **106 entries**.
+- Default hashes/pins unchanged: report `b4418979...`, `--help` 3,678 B
+  `1e5776a8...`, `--version` 6 B `f34248c2...`, `--capabilities` 1,463 B
+  `7ae63b07...`, client `68d10a20...` 17,492 B, CSS `45e90718...` 46,074 B; no
+  new dependency, version bump or generated asset change. Task 5.2 remains
+  unticked for coordinator re-reviews.

@@ -218,7 +218,12 @@ Unicode code point is not one of the ASCII blocking characters: `A–Z`, `a–z`
 `0–9`, `_`, `.`, `-`, `~`, `/`, `\`, `:`, `%`. This keeps URLs, relative paths,
 percent-encoded text and words/path fragments from starting mid-token while
 allowing starts after whitespace, quotes, `(`, `[`, `{`, `=`, `,`, `;`, `+`
-and similar prose delimiters.
+and similar prose delimiters. A punctuation delimiter directly attached to a
+path/word character (`c++/src`, `a!/b/c`, `a(b)/c`, `a)/b`) is part of a
+relative path segment, not a new token boundary; `=` stays a delimiter after
+ident-like text (`seen=/path`). An ANSI CSI sequence immediately before a
+token is a transparent boundary so raw colored log text scans paths inside SGR
+spans while the escape codes stay outside the candidate and are preserved.
 
 **Recognised literal forms** (the token itself must begin with one of these):
 
@@ -240,37 +245,49 @@ and similar prose delimiters.
   or a backtick and a matching same quote occurs before the next line
   break/control or end of text, the candidate runs to that quote (spaces and
   delimiters inside the quote are part of the candidate, quote characters are
-  not).
+  not). A single quote between two path/word characters is an apostrophe, not
+  the closing quote (`'/Users/O'Brien/proj/file'`), so the rest of the path is
+  not leaked; unquoted apostrophes inside a word stay in the candidate too.
 - Otherwise the candidate stops before: any Unicode whitespace, C0/C1 control
   or line break, `"`, `'`, backtick, `<`, `>`, `|`, `(`, `)`, `[`, `]`, `{`,
   `}`, `,` or `;`.
 - Space continuation for unquoted paths: an ASCII space U+0020 is included in
-  the candidate only when the next non-space run (up to whitespace/terminator)
-  contains `/` or `\`; this allows `/Users/Alice Smith/proj/file.js`,
-  `C:\Users\Alice Smith\proj\file.js` and `C:\Program Files\nodejs\node.exe`
-  while stopping prose after a path when the next word has no separator. A
-  continuation can repeat for another path-like word. Other whitespace and all
-  terminators never continue a token.
+  the candidate only when the candidate prefix is already a path form and a
+  later space-separated word contains `/` or `\`; continuation spans the
+  consecutive words up to and including the first word with a separator. This
+  allows `/Users/Alice Marie Smith/proj/file.js`,
+  `C:\Documents and Settings\alice\proj\file.js`,
+  `\\server\Documents and Settings\alice\proj\file.js` and
+  `C:\Program Files\nodejs\node.exe` while stopping before ordinary trailing
+  prose (no separator before end, sentence punctuation at the end of a
+  prose word, a URL word or a separate literal path token). Other whitespace
+  and all terminators never continue a token.
 - Colons stay inside the token for drive prefixes, `file:` and `path:line:col`
   suffixes; percent escapes stay; `.`/`!`/`?` stay attached when not delimited
   (punctuation after a delimiter is preserved outside the token).
 - Controls/ANSI: message paths are stripped with `stripAnsi` before
-  `redactTextPaths`; raw attachment text is scanned as stored (control codes
-  are terminators, so ANSI sequences wrapping a path stay outside and are
-  preserved). No Unicode normalization is performed.
+  `redactTextPaths`; raw attachment text is scanned as stored (ESC/C0 controls
+  terminate the candidate, and a completed CSI/SGR sequence before a token is a
+  transparent boundary, so ANSI sequences wrapping a path stay outside and are
+  preserved while paths inside colored log spans are still redacted). No
+  Unicode normalization is performed.
 
 **Replacement.** For a structurally matched candidate, replace it with
 `displayUri(candidate)` using the shared canonical display-path pipeline. If
 `displayUri` returns `""` (home-only/root-only/drive-root forms), replace with
-the fixed literal `[redacted-path]`. Replacement text is a plain relative
-display path or the sentinel; no raw drive/home/file/authority marker is
-retained.
+the fixed literal `[redacted-path]`. If the non-empty display output would
+itself match the rule again under a further pass (for example a segment ending
+in `=` before `/`, or a drive marker exposed after punctuation), emit
+`[redacted-path]` instead so canonical de-homing is preserved. Replacement text
+is a plain relative display path or the sentinel; no raw drive/home/file/
+authority marker is retained.
 
-**Idempotence.** The replacement either contains no path-start token at a
-boundary (relative display path; separators are preceded by path characters)
-or is `[redacted-path]`; re-running the scan on the result therefore produces
-the same string. Applications in the summary and again in the email option are
-therefore safe. The scanner never rescans replacement output.
+**Idempotence.** Every emitted replacement is either `[redacted-path]` or a
+display path that is a fixed point of the scanner (checked before emission,
+contextual boundaries keep `c++/src` and `a!/b/c` stable); re-running the scan
+on the result therefore produces the same string. Applications in the summary
+and again in the email option are therefore safe. The scanner never applies
+its transform to replacement output.
 
 **Examples (pinned in tests):**
 
@@ -287,32 +304,52 @@ therefore safe. The scanner never rescans replacement output.
 | `(/home/<user>/proj/file.js:1:2)` | `(proj/file.js:1:2)` |
 | `"/Users/Alice Smith/proj/file.txt"` | `"proj/file.txt"` |
 | `C:\Users\Alice Smith\proj\file.txt` | `proj/file.txt` |
+| `C:\Documents and Settings\<user>\proj\file.js` | `proj/file.js` |
+| `/Users/Alice Marie Smith/proj/file.js` | `proj/file.js` |
+| `\\server\Documents and Settings\<user>\proj\file.js` | `server/proj/file.js` |
+| `'/Users/O'Brien/proj/file'` | `'proj/file'` |
+| `/home/<user>/c++/src/main.cpp` | `c++/src/main.cpp` |
+| `/home/<user>/proj/a=b/file.js` | `proj/a=b/file.js` |
+| `seen=/home/<user>/proj/file.js` | `seen=proj/file.js` |
+| `+/home/<user>/proj/file.js`, `=/home/<user>/proj/file.js` | `+proj/file.js`, `=proj/file.js` |
 | `/home/<user>` | `[redacted-path]` |
 | `C:\Users\<user>` | `[redacted-path]` |
+| `/home/<user>/a!/b/c` | `a!/b/c` (fixed point) |
+| `/home/<user>/proj/a=/b/c` | `[redacted-path]` (display output would re-match) |
 | `features/login.feature`, `./features/login.feature`, `home/alice/proj/login.feature` | unchanged |
 | `http://host/path`, `https://example.com/home/<user>` | unchanged |
 | `and/or`, `1/2`, `2026/12/28`, `//comment` | unchanged |
 | `///home/<user>/proj` | `proj` (three-slash absolute form) |
 | `file: not a path`, `file:relative` | unchanged (no immediate `/` or `\`) |
-| `Get /api/users` | `Get api/users` (slash-led token is an absolute path shape; documented trade-off) |
+| `Get /api/users` | `Get api` (slash-led token is an absolute path shape; `users` is a home marker in the shared display rule) |
+| `Get /api/orders`, `pattern /foo/i` | `Get api/orders`, `pattern foo/i` (documented trade-off) |
 | `~/proj/file`, `\Windows\System32` | unchanged (out of scope) |
 
 **Accepted trade-offs** (documented in `SECURITY.md`/`LIMITATIONS.md`):
 
 - Any slash-led token meeting the POSIX/UNC forms is treated as a path shape,
-  so a bare HTTP request path (`GET /api/users`) or a slash-delimited regex
-  with at least two slash-separated segments (`/foo/i`) can be shortened. This
-  is rare in failure/log text and follows the "absolute-path shape" rule.
+  so a bare HTTP request path (`GET /api/users` -> `GET api`) or a
+  slash-delimited regex with at least two slash-separated segments (`/foo/i`
+  -> `foo/i`) can be shortened. This is rare in failure/log text and follows
+  the "absolute-path shape" rule.
 - A space followed by a path-like word containing a separator can extend a
-  token (`/home/<user>/proj and/or` -> `proj and/or`); the display output keeps
-  the words, so this does not hide unrelated prose.
+  token across consecutive words until the separator appears
+  (`/home/<user>/proj and/or` -> `proj and/or`,
+  `/Users/Alice Marie Smith/proj/file.js` -> `proj/file.js`); the display
+  output keeps the words, so this does not hide unrelated prose. Continuation
+  stops at sentence punctuation, URL words and separate literal path tokens.
 - Paths containing unquoted path terminators (`(`, `)`, `,`, `;`, `<`, `>`,
-  quotes) are only redacted up to that delimiter, and unquoted spaces only
-  continue under the path-like lookahead rule.
-- Free prose with percent-encoded leading separators, entities, escaped JSON
-  backslashes beyond literal backslash normalization, `~/` paths or
-  single-backslash root paths is not recognised; structured URI fields use the
-  existing display-URI pipeline unchanged.
+  quotes except apostrophes inside a word) are only redacted up to that
+  delimiter, and unquoted spaces only continue under the path-like lookahead
+  rule.
+- Residual out-of-scope forms stay unchanged and are documented in
+  `SECURITY.md`: percent-encoded leading separators, `~/` paths,
+  single-backslash root paths, JSON-escaped UNC strings, four-slash `////`
+  forms, `//example.com/home/...` authority paths (host retained in the
+  display output), bare `\\server\share` input (canonical host retained),
+  attachment `fileName` and names, and Playwright annotation/scenario
+  descriptions. Structured URI fields use the existing display-URI pipeline
+  unchanged.
 - Matched paths inside quoted JSON/HTML source are literal substrings; redaction
   happens before JSON pretty-printing/HTML escaping, keeps quotes intact (the
   scanner stops at quotes), and does not parse entities.
