@@ -2099,8 +2099,12 @@ only (no secret/OCR/media scrubbing).
 
 Performance guard (temporary uncommitted `perf-guard.mjs` + esbuild bundle and
 `perf-results.json` under the temp evidence root, Node `v26.15.1`, Windows
-`win32`/x64, `--expose-gc`; no probe artifact committed): the scanner uses a
-single linear pass and no regular expressions. Long non-path prose 3.9 MB:
+`win32`/x64, `--expose-gc`; no probe artifact committed): the pre-fixer probe
+measured a single linear pass and no regular expressions; the final scanner
+uses bounded deterministic linear passes (at most eight stabilisation passes
+plus a verified sentinel fallback, at most about ten linear passes) and the
+fixer pass measured 1.2 MB adversarial input at ~375 ms (`evidence.md`). Long
+non-path prose 3.9 MB:
 27.81–33.61 ms (median 31.65 ms), unchanged, RSS delta 3.9 MB. 100,000 path
 tokens (2.5 MB in, 1.3 MB out): 265.76–291.67 ms (median 269.53 ms), RSS delta
 82.3 MB peak RSS 161 MB. 5.76 MB mixed log input (60,000 line/token repeats):
@@ -2119,7 +2123,34 @@ including both task 5.2 fixer passes): `dist/cli.js` 495,783 → **510,935 B**
 `.cjs` **300 B** / ceiling **306 B**. The parity fixture re-baselines the
 current measured build with the standard floor(×1.02) ceiling; the second
 fixer pass moved each consumer bundle +3,837 B (+0.76% cli, +0.88% index) over
-the first fixer re-pin, under the 2% stop. The performance probe above is the
-pre-fixer scanner snapshot (historical; no new probe committed; the second
-fixer pass measured its own scaling in `evidence.md`). Evidence details:
-`openspec/changes/opt-in-path-redaction/evidence.md`.
+the first fixer re-pin and stays under the **re-based parity ceiling only**
+(521,153 / 446,901 B), not under the original +2% stop. The performance probe
+above is the pre-fixer scanner snapshot (historical; no new probe committed;
+the second fixer pass measured its own scaling in `evidence.md`; the
+post-fixer host/perf end-to-end re-measure was accepted as a non-blocking note
+with the trigger to re-run it at release).
+
+**B-068 bundle-budget exception (approved 2026-12-31).** The original B-068
+pre-change baseline was `dist/cli.js` 495,783 B and `dist/index.js` 422,955 B,
+with floor(×1.02) +2% ceilings of 505,698 B and 431,414 B. The final measured
+bundles are `dist/cli.js` **510,935 B (+3.06%, +5,237 B over the original +2%
+ceiling)** and `dist/index.js` **438,139 B (+3.59%, +6,725 B over ceiling)**;
+compat stays unchanged at 18,761/19,136 B and 300/306 B. Parity
+`preChangeBytes`/ceilings now record the measured end sizes 510,935/521,153
+and 438,139/446,901 per design D4. The maintainer explicitly approved this
+measured bundle ceiling exception on 2026-12-31 via card `b068-bundle-budget`
+("Ausnahme freigeben (Empfohlen)"); the change stays under the re-based parity
+ceiling only, and the PCA blocker disposition is resolved by that user
+approval. Measured need (public-safe): the internal `src/report/redact-text.ts`
+leaf (594 TS lines) compiles to roughly 13–15 KB extra in both bundles and is
+required for the approved opt-in free-text path scanner with structural
+idempotence (bounded fixed-point closure, ≤8 stabilisation passes plus verified
+sentinel fallback, max ~10 linear passes), separator retention, incremental
+O(1) space continuation, and quoted/unquoted/UNC/`file:`/drive/apostrophe
+handling; 1.2 MB adversarial input measures ~375 ms and stays linear, while
+the flag-off path performs no scan and keeps default bytes unchanged.
+Public-safe market comparison from the CMP review: the official Cucumber HTML
+formatter, classic cucumber-html-reporter, MCHR, Allure and Playwright have no
+equivalent opt-in free-text path redaction (Playwright only has an allowlisted
+error-text scrub); details stay in the review evidence/public-safe summary.
+Evidence details: `openspec/changes/opt-in-path-redaction/evidence.md`.

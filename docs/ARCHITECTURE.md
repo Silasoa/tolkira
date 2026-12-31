@@ -228,11 +228,12 @@ and is covered by real producer fixtures.
 - `src/report/redact-text.ts` is the shared internal presentation redaction leaf
   for opt-in `redactPaths` / `--redact-paths`: it imports `displayUri` from
   `src/display-path.ts` (which stays unchanged at its pinned size), scans
-  producer-written text in one linear deterministic pass with no backtracking
-  regular expressions, and replaces home/absolute path tokens with the canonical
-  relative display path or `[redacted-path]` when that result is empty or
-  unstable. A bounded fixed-point closure guarantees repeated application is a
-  no-op. The transformations are applied at presentation boundaries: `src/summary.ts`
+  producer-written text in bounded deterministic linear passes with no
+  backtracking regular expressions, and replaces home/absolute path tokens with
+  the canonical relative display path or `[redacted-path]` when that result is
+  empty or unstable. A bounded fixed-point closure (at most eight stabilisation
+  passes plus a verified sentinel fallback, at most about ten linear passes)
+  guarantees repeated application is a no-op. The transformations are applied at presentation boundaries: `src/summary.ts`
   redacts `steps[].message` after `stripAnsi` (CI and `--index` inherit the
   redacted summary), `buildReportModel` redacts step/hook/run-hook/
   earlier-attempt messages and text attachment bodies after decoding base64

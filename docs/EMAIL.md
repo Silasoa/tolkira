@@ -105,7 +105,7 @@ marker, so a redacted summary followed by `redactPaths: true` stays idempotent.
 This is a path-shape filter with the same limits as
 [`../SECURITY.md`](../SECURITY.md): secrets/tokens/passwords/credentials are not
 redacted, OCR and media are not scrubbed, relative paths, network URLs (http,
-https, ftp and other non-`file:` schemes) and `~/` paths and single-backslash
+https, ftp and other non-`file:` schemes), `~/` paths and single-backslash
 roots stay unchanged, while `file:` URL paths are in scope. With `--redact-paths` absent, false or with `includeErrors: false`,
 snippet bytes stay unchanged.
 

@@ -11,8 +11,8 @@ for publish, archived or closed. No model names, dependency or version bump.
 > ceiling 517,239 B; `dist/index.js` 434,302 B / ceiling 442,988 B; declaration
 > manifest `b7af6c3c...`) and re-ran the full gate; see
 > [`evidence.md`](evidence.md#task-52--fixer-pass-after-blind-review-findings-2026-12-31).
-> Task 5.2 (independent blind reviews and fix loop) remains open for the
-> coordinator; the fixer did not close it.
+> Task 5.2 was open at this historical snapshot; the final disposition section
+> below records all eight reviews PASS and task 5.2 ticked.
 
 ## Commands and results
 
@@ -51,8 +51,11 @@ for publish, archived or closed. No model names, dependency or version bump.
   `dist/index.d.ts` and compat declarations unchanged. Bundles:
   `dist/cli.js` **503,378 B** / ceiling **513,445 B**; `dist/index.js`
   **430,582 B** / ceiling **439,193 B**; compat ESM **18,761 B** / ceiling
-  **19,136 B** and CJS **300 B** / ceiling **306 B** (all under the 2% stop;
-  +1.53% / +1.80% / 0 / 0 respectively over the post-email-metadata baseline).
+  **19,136 B** and CJS **300 B** / ceiling **306 B** (within the re-based
+  ceilings of this pre-fixer snapshot; +1.53% / +1.80% / 0 / 0 respectively
+  over the post-email-metadata baseline. Cumulative fixer growth later exceeded
+  the original +2% ceiling and is explicitly approved by the maintainer on
+  2026-12-31, card `b068-bundle-budget`; see final disposition below).
 - Default-byte comparison: synthetic report 80,790 B / `7bd74f61...`, summary
   1,373 B / `3efe28ed...`, CI github/azure/generic/markdown, email 4,771 B /
   `0273cddf...`, email errors 4,940 B / `d6920f2b...`, manifest 795 B /
@@ -107,17 +110,18 @@ after GC for the 4 MB attachment redaction). No probe artifacts committed.
 
 ## Task 6.1 and handover status
 
-Final gate is green for tasks 4.2, 5.1 and 6.1. **Task 5.2 independent blind
-reviews remain open for the coordinator** (reviews were intentionally not
-spawned by the implementer; no review verdict is claimed here). Evidence root
-artifacts stay in the temporary directory; only the change folder, e2e spec
-and DROP-IN record are committed. Handover is ready for coordinator review,
-merge/archive approval and any fixes from the 5.2 review batch.
+Final gate is green for tasks 4.2, 5.1 and 6.1. Task 5.2 was open at this
+historical snapshot (reviews were intentionally not spawned by the implementer
+at that point); the final disposition section below records the review batch,
+all eight reviews PASS and task 5.2 ticked. Evidence root artifacts stay in the
+temporary directory; only the change folder, e2e spec and DROP-IN record are
+committed. Handover is ready for coordinator merge/archive approval.
 
 ## Fixer pass refresh (after 5.2 findings)
 
 The fixer pass (see `evidence.md` final section) re-ran the gates on the
-updated tree and keeps task 5.2 open for coordinator re-reviews:
+updated tree; task 5.2 was open at this historical pass (final disposition
+below):
 
 | Command | Refreshed result |
 | --- | --- |
@@ -143,13 +147,14 @@ updated tree and keeps task 5.2 open for coordinator re-reviews:
 - Fixer scanner/docs/test changes and pre-fixer host/perf historical note are
   recorded in `evidence.md`; no model names, dependencies, version bump,
   `src/display-path.ts` edit, main-spec edit, generated asset change, new
-  fixture files or push/tag/archive/close were made. Task 5.2 stays unticked.
+  fixture files or push/tag/archive/close were made. Task 5.2 was unticked at
+  this historical pass (final disposition below).
 
 ## Second fixer pass refresh (after re-reviews)
 
 Re-review findings (CR B1/B2/B3, SEC B1/B2, PSA B1/B2 and minor docs) were
 fixed in a second local fixer pass; the prior sections above remain historical
-snapshots. Task 5.2 stays open for coordinator re-reviews.
+snapshots. Task 5.2 was open at this historical pass (final disposition below).
 
 | Command | Second-pass result |
 | --- | --- |
@@ -180,3 +185,71 @@ snapshots. Task 5.2 stays open for coordinator re-reviews.
   sentinel condition, and run-hook/plain attachment wording corrected across
   the docs and pinned by 18 `redact-paths-docs` tests (116 docs tests pass).
 - All redaction-specific suites: **12 files, 174 tests passed**.
+
+## Task 5.2 final disposition and approved bundle-budget exception (2026-12-31)
+
+Task 5.2 is complete and ticked: all eight independent blind reviews are PASS
+after two fixer rounds (`99e453c`, `2c4cac3`) and the only failing axis, PCA's
+bundle-budget blocker against the original +2% stop, is resolved by explicit
+maintainer approval card `b068-bundle-budget` on 2026-12-31 ("Ausnahme
+freigeben (Empfohlen)").
+
+### Review outcomes
+
+- SCR — PASS; re-review PASS twice.
+- CR — FAIL round 1 (B1 `+`/`=` terminators; B2 non-idempotence/double-
+  application) -> fixer `99e453c` -> FAIL round 2 (context/junction
+  idempotence, quote-adjacent separator loss, quadratic continuation, "when
+  empty" sentinel wording inconsistency) -> fixer `2c4cac3` -> PASS.
+- DAR — PASS after fixer round 1; re-review PASS after round 2.
+- SEC — FAIL round 1 (multi-word path leak, Playwright annotation
+  over-promise) -> fixer -> FAIL round 2 (quadratic continuation, apostrophe
+  continuation leak) -> fixer `2c4cac3` -> PASS.
+- CMP — FAIL round 1 (Playwright annotation over-promise, slash-led trade-off
+  undocumented) -> fixer -> PASS round 2 and PASS after `2c4cac3`.
+- PSA — FAIL round 1 (stale unredacted claims) -> fixer -> FAIL round 2
+  (`file:` URL/host-retention wording) -> fixer `2c4cac3` -> PASS.
+- STR — PASS.
+- PCA — PASS scanner core; FAIL only bundle budget versus the original +2%
+  stop -> resolved by explicit user approval card `b068-bundle-budget`
+  (2026-12-31); PCA blocker disposition = resolved by user approval.
+- Trigger assessment: SCR/CR/DAR/STR PASS; SEC/CMP/PSA/PCA triggered PASS (PCA
+  now PASS via the approval record).
+
+### Approved bundle-budget exception
+
+- Original B-068 pre-change baseline: `dist/cli.js` 495,783 B, `dist/index.js`
+  422,955 B -> +2% ceilings 505,698 / 431,414 B. Final measured bundles:
+  `dist/cli.js` **510,935 B (+3.06%, +5,237 B over the original +2% ceiling)**,
+  `dist/index.js` **438,139 B (+3.59%, +6,725 B over ceiling)**; compat
+  unchanged 18,761/19,136 B and 300/306 B. Parity `preChangeBytes`/ceilings now
+  record the measured end sizes 510,935/521,153 and 438,139/446,901 per design
+  D4. The cumulative change stays under the **re-based parity ceiling only**;
+  exceeding the original +2% ceiling is explicitly approved by the maintainer
+  on 2026-12-31 (card `b068-bundle-budget`).
+- Measured need (public-safe): the internal `src/report/redact-text.ts` leaf
+  (594 lines TS) compiles to ~13–15 KB extra in both bundles and is required
+  for the approved opt-in free-text path scanner with structural idempotence
+  (bounded fixed-point closure, ≤8 stabilisation passes plus verified sentinel
+  fallback, max ~10 linear passes), separator retention, incremental O(1)
+  space continuation, quoted/unquoted/UNC/file:/drive/apostrophe handling;
+  1.2 MB adversarial input ~375 ms, linear; flag-off path unchanged (no scan,
+  no default byte change).
+- Public-safe market comparison (CMP review evidence): official Cucumber HTML
+  formatter, classic cucumber-html-reporter, MCHR, Allure and Playwright have
+  no equivalent opt-in free-text path redaction (Playwright only has an
+  allowlisted error-text scrub); details stay in the review evidence/cited
+  public-safe summary (no research-internal paths cited).
+- Accepted non-blocking notes: `/My Dir/file.txt` first-space segment edge
+  (space-continuation trade-off, revisit on user report); post-fixer
+  host/perf end-to-end re-measure note (pre-fixer probe historical; fixer 1.2
+  MB scaling recorded; re-run end-to-end at release); proposal/tasks initial
+  "when empty" shorthand is historical with a note added pointing to the live
+  "empty or unstable" rule; `docs/EMAIL.md` doubled "and" fixed;
+  `docs/ARCHITECTURE.md` wording corrected to bounded deterministic linear
+  passes.
+- Final validation after the record: `openspec validate opt-in-path-redaction
+  --strict` exit 0 (zero warnings), `openspec validate --specs` exit 0 (10
+  passed, 0 failed), `npx vitest run test/docs
+  test/docs/redact-paths-docs.test.ts` passed, `npm run hygiene` passed; no
+  push/tag/archive/close.

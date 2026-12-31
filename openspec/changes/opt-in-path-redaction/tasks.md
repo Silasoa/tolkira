@@ -10,6 +10,10 @@ changes concurrently. The pre-change baseline is the tree measured at
 implementation start (after `email-metadata`); 0.9.2 values are
 historical/indicative only.
 
+Historical wording note: the `[redacted-path]` "when empty" shorthand in
+tasks 1.1/2.1 below is superseded by the live "empty or unstable (would match
+the rule again)" rule in `design.md` §D3 and the `report-rendering` delta spec.
+
 Each task is a small vertical slice (about 2 hours or less), test-first. No
 production code starts before task 1.1's spec gate and maintainer approval.
 Workers never tag, stage, publish, close issues, archive changes or push a
@@ -221,7 +225,7 @@ skipping or loosening Red tests.
   `docs/DROP-IN-VALIDATION.md` and this change's evidence. Include the
   linear/perf guard evidence for long prose/log/attachment input and many
   tokens (no backtracking, bounded time/memory), plus bundle growth figures.
-- [ ] 5.2 Independent blind review and fix loop: after the gate is green,
+- [x] 5.2 Independent blind review and fix loop: after the gate is green,
   spawn SCR (spec compliance, every criterion tested), CR (correctness,
   security, edge cases), DAR (docs/agent readability), STR (module/test
   health), SEC (path privacy, XSS/escaping, no network), CMP (user-facing

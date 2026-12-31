@@ -35,7 +35,9 @@ opened later it needs the usual IR review first.
   output and the artifact index body, and the opt-in `--email-errors` snippets.
   Structured display URIs are already de-homed and stay unchanged. The
   replacement is the canonical display-path result, or a fixed
-  `[redacted-path]` marker when that result is empty.
+  `[redacted-path]` marker when that result is empty or unstable (would match
+  the rule again; the live rule is in `design.md` §D3 and the
+  `report-rendering` delta spec).
 - Recognise only deterministic home/absolute path tokens in prose; relative
   paths, ordinary text, URLs and structured fields stay unchanged. The
   transformation is deterministic, idempotent and linear, and adds no

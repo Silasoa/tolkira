@@ -389,9 +389,11 @@ publish/archive or fixture input change.
     `dist/index.js` **430,582 B** (ceiling **439,193 B**, +7,627 B over 422,955
     baseline); compat unchanged `dist/compat/cucumber-html-reporter.js`
     **18,761 B** / ceiling **19,136 B** and `.cjs` **300 B** / ceiling **306 B**.
-    The parser/plumbing leaf grew the two consumer bundles by ~1.5% (under the
-    2% stop); sizes recorded in `DESIGN.md` (no `docs/ARCHITECTURE.md` size
-    pin).
+    In this pre-fixer snapshot the parser/plumbing leaf grew the two consumer
+    bundles by ~1.5% over the original baseline; cumulative fixer passes later
+    exceeded the original +2% ceiling, explicitly approved by the maintainer on
+    2026-12-31 (see final disposition below). Sizes recorded in `DESIGN.md` (no
+    `docs/ARCHITECTURE.md` size pin).
   - re-pinned in `test/fixtures/build/parity.json`,
     `test/tooling/build-parity.test.ts` and
     `test/report/display-uri-hardening-s9.test.ts` (counts, manifest prefix,
@@ -434,8 +436,8 @@ publish/archive or fixture input change.
 
 This section records the implementation-time snapshot before the task 5.2
 fixer pass (host/perf measurements and bundle-growth figures are historical;
-the fixer re-ran the full gates and re-measured bundles below). Tasks 4.2, 5.1 and 6.1 are ticked; task 5.2 (independent blind review batch)
-stays open for the coordinator. Full command output, hashes and counts are in
+the fixer re-ran the full gates and re-measured bundles below). Tasks 4.2, 5.1 and 6.1 are ticked; task 5.2 was open at this historical snapshot and is
+ticked in the final disposition section below. Full command output, hashes and counts are in
 [`gate-evidence.md`](gate-evidence.md); host/perf details are also recorded in
 `docs/DROP-IN-VALIDATION.md` (dated 2026-12-31).
 
@@ -482,7 +484,8 @@ stays open for the coordinator. Full command output, hashes and counts are in
   version `f34248c2...` (6 B) match the measured baseline; only `--help` and
   bare usage (3,678 B `1e5776a8...`) plus build-parity 83/90/106
   (`4c271d5b...` manifest) remain the intentional re-pins. No blocker; task
-  5.2 reviews remain for the coordinator.
+  5.2 reviews were pending at this historical snapshot (final disposition
+  below).
 
 ## Task 5.2 — Fixer pass after blind review findings (2026-12-31)
 
@@ -490,7 +493,8 @@ Fixer worker addressed the blind review blockers and non-blocking findings
 (CR B1/B2, SEC B1/B2, SCR B2/B3, DAR/PSA/CMP docs/tests, D1/D12 evidence)
 without changing defaults, adding dependencies, editing `src/display-path.ts`
 (1,118-line cap), main specs, generated client/CSS/catalogs or fixture files.
-Task **5.2 stays open** for coordinator re-reviews; no tag/stage/publish/push/
+Task 5.2 was open at this historical pass for coordinator re-reviews; it is
+now ticked in the final disposition section below. No tag/stage/publish/push/
 archive/close occurred.
 
 ### Scanner and scanner tests
@@ -627,15 +631,16 @@ archive/close occurred.
 - Default hashes/pins unchanged: report `b4418979...`, `--help` 3,678 B
   `1e5776a8...`, `--version` 6 B `f34248c2...`, `--capabilities` 1,463 B
   `7ae63b07...`, client `68d10a20...` 17,492 B, CSS `45e90718...` 46,074 B; no
-  new dependency, version bump or generated asset change. Task 5.2 remains
-  unticked for coordinator re-reviews.
+  new dependency, version bump or generated asset change. Task 5.2 was unticked
+  at this historical pass for coordinator re-reviews (final disposition below).
 
 ## Task 5.2 — Second fixer pass after re-reviews (2026-12-31)
 
 Addressed CR B1/B2, SEC B1/B2, PSA B1/B2, CR B3 and the minor docs gaps.
 The previous fixer section is a historical snapshot: its `507,098`/`434,302`
 bundles and `b7af6c3c...` manifest were superseded by this pass (below).
-Task **5.2 stays open** for coordinator re-reviews; no push/tag/stage/archive/
+Task 5.2 was open at this historical pass for coordinator re-reviews; it is
+now ticked in the final disposition section below. No push/tag/stage/archive/
 close, no new dependency, no main-spec or `src/display-path.ts` edit, no new
 fixture files (172 fixtures; `parity.json` only intentional fixture edit).
 
@@ -757,3 +762,94 @@ fixture files (172 fixtures; `parity.json` only intentional fixture edit).
   `1e5776a8...`, `--version` 6 B `f34248c2...`, `--capabilities` 1,463 B
   `7ae63b07...`, client `68d10a20...` 17,492 B, CSS `45e90718...` 46,074 B;
   no new fixture files (172 fixtures, only `parity.json` edited).
+
+## Task 5.2 — Final review disposition and B-068 bundle-budget exception (2026-12-31)
+
+Task 5.2 is complete and ticked: the independent blind reviews and fixer loop
+finished on 2026-12-31 with all eight reviews PASS after two fixer rounds. The
+only failing axis was PCA's bundle-budget blocker against the original +2%
+stop, resolved by explicit user decision on card `b068-bundle-budget` on
+2026-12-31; no push, tag, stage, publish, archive or close occurred.
+
+### Review outcomes
+
+- **SCR (Spec Compliance)** — PASS; re-review PASS twice.
+- **CR (Code Review, independent second-model reviewer)** — FAIL round 1 (B1
+  `+`/`=` terminators; B2 non-idempotence/double-application) -> fixer
+  `99e453c` -> re-review FAIL round 2 (context/junction idempotence,
+  quote-adjacent separator loss, quadratic continuation, "when empty" sentinel
+  wording inconsistency) -> fixer `2c4cac3` -> CR re-review PASS.
+- **DAR (Documentation & Agent-Readability)** — PASS after fixer round 1;
+  re-review PASS after round 2.
+- **SEC (Security)** — FAIL round 1 (multi-word path leak, Playwright
+  annotation over-promise) -> fixer -> re-review FAIL round 2 (quadratic
+  continuation, apostrophe continuation leak) -> fixer `2c4cac3` -> re-review
+  PASS.
+- **CMP (Competitor/Parity)** — FAIL round 1 (Playwright annotation
+  over-promise, slash-led trade-off undocumented) -> fixer -> PASS round 2 and
+  PASS after `2c4cac3`.
+- **PSA (Prompt/Skill Auditor)** — FAIL round 1 (stale unredacted claims) ->
+  fixer -> FAIL round 2 (`file:` URL/host-retention wording) -> fixer
+  `2c4cac3` -> PASS.
+- **STR (Structure/Test-Health)** — PASS.
+- **PCA (Performance/Complexity)** — PASS scanner core; FAIL only the bundle
+  budget versus the original +2% stop -> resolved by explicit user approval card
+  `b068-bundle-budget` (2026-12-31). PCA blocker disposition = resolved by user
+  approval.
+- Trigger assessment: SCR/CR/DAR/STR PASS; SEC/CMP/PSA/PCA triggered PASS (PCA
+  now PASS via the approval record).
+
+### Approved bundle-budget exception (user decision card `b068-bundle-budget`)
+
+The user answered card `b068-bundle-budget` on 2026-12-31 with "Ausnahme
+freigeben (Empfohlen)": explicit maintainer approval of the measured bundle
+ceiling exception for B-068.
+
+- Original B-068 pre-change baseline: `dist/cli.js` 495,783 B, `dist/index.js`
+  422,955 B -> +2% ceilings 505,698 B / 431,414 B. Final measured bundles:
+  `dist/cli.js` **510,935 B (+3.06%, +5,237 B over the original +2% ceiling)**,
+  `dist/index.js` **438,139 B (+3.59%, +6,725 B over ceiling)**; compat stays
+  unchanged at 18,761/19,136 B and 300/306 B. Parity
+  `preChangeBytes`/ceilings now record the measured end sizes 510,935/521,153
+  and 438,139/446,901 per design D4. The cumulative change stays under the
+  re-based parity ceiling only; exceeding the original +2% ceiling is
+  explicitly approved by the maintainer on 2026-12-31 (card
+  `b068-bundle-budget`).
+- Measured need (public-safe): the internal path-redaction leaf
+  `src/report/redact-text.ts` (594 lines TS) compiles to roughly 13–15 KB extra
+  in both bundles and is required for the approved opt-in free-text path
+  scanner with structural idempotence (bounded fixed-point closure, ≤8
+  stabilisation passes plus verified sentinel fallback, max ~10 linear passes),
+  separator retention, incremental O(1) space continuation, and
+  quoted/unquoted/UNC/file:/drive/apostrophe handling; 1.2 MB adversarial input
+  ~375 ms, linear; flag-off path unchanged (no scan, no default byte change).
+- Public-safe market comparison: CMP review evidence records that the official
+  Cucumber HTML formatter, classic cucumber-html-reporter, MCHR, Allure and
+  Playwright have no equivalent opt-in free-text path redaction (Playwright
+  only has an allowlisted error-text scrub); details stay in the review
+  evidence / cited public-safe summary (no research-internal paths cited).
+- Qualify/remove "under the 2% stop" claims: the cumulative change is under the
+  re-based parity ceiling only; exceeding the original +2% ceiling is
+  explicitly approved by the maintainer on 2026-12-31 (card
+  `b068-bundle-budget`).
+
+### Accepted non-blocking notes and final wording fixes
+
+- Accepted with reasons: `/My Dir/file.txt` first-space segment edge
+  (documented space-continuation trade-off; revisit only if a user reports);
+  post-fixer host/perf end-to-end re-measure note (the pre-fixer probe is
+  historical, the fixer's 1.2 MB scaling measurement is in this evidence, and
+  end-to-end host/perf re-run is deferred to release while the host rows and
+  full gate were re-run); proposal/tasks initial "when empty" shorthand is
+  historical, with a one-line note added in `proposal.md` and `tasks.md`
+  pointing to the live "empty or unstable (would match the rule again)" rule
+  in `design.md` §D3 and the report-rendering delta spec.
+- Minor wording fixes: `docs/EMAIL.md` doubled "and" corrected;
+  `docs/ARCHITECTURE.md` "one linear deterministic pass" corrected to bounded
+  deterministic linear passes (≤8 stabilisation passes plus sentinel fallback,
+  max ~10 linear passes).
+- Final validation after this record: `openspec validate
+  opt-in-path-redaction --strict` exit 0 (valid, zero warnings); `openspec
+  validate --specs` exit 0 (10 passed, 0 failed); `npx vitest run test/docs
+  test/docs/redact-paths-docs.test.ts` passed; `npm run hygiene` passed; no
+  push/tag/archive/close.
