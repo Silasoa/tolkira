@@ -1,0 +1,176 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Verify the opt-in Chromium sandbox for PDF
+
+Unit and CLI tests SHALL cover the sandbox with mocked engines: omitted/`false` keeps `{ headless: true }`; `true` maps once to the sandbox launch with no fallback; invalid types reject before launch; failure and install guidance, CLI write order and no partial output are asserted. Default PDF smoke SHALL stay unchanged. Windows/macOS behavior SHALL be recorded. No dependency SHALL be added.
+
+#### Scenario: Launch mapping without a browser
+
+- **WHEN** the mocked-engine PDF unit and CLI tests run in `npm run check`
+- **THEN** `chromiumSandbox` omitted or `false` launches exactly
+  `{ headless: true }` with unchanged print options and bytes
+- **AND** `chromiumSandbox: true` launches exactly
+  `{ headless: true, chromiumSandbox: true }` once and combines with existing
+  and landed sibling print/timeout/header/footer/paper/tagged options without
+  changing them; the CLI-only PDF size warning remains a post-write behavior,
+  not a launch/print option
+- **AND** a non-boolean `chromiumSandbox` rejects naming the option before
+  launch
+- **AND** a launch failure with sandbox enabled rejects with the guidance and
+  the launch call count is one with no un-sandboxed call; missing
+  `playwright-core` fails before launch with install guidance, while a missing
+  Chromium browser detected by the single sandboxed launch maps to install
+  guidance with no retry or fallback
+- **AND** CLI tests cover plan/forwarding (including the execute-time option
+  guard for lone `--pdf-sandbox`), flag validation, help/capabilities stability
+  and the failure write order with no partial PDF
+- **AND** no browser is launched by the unit/CLI suite
+
+#### Scenario: Default browser gate stays unchanged
+
+- **WHEN** `npm run test:e2e` runs without the sandbox gate enabled
+- **THEN** the existing Chromium-only `test/e2e/pdf.spec.ts` default PDF smoke
+  passes unchanged on the unsandboxed default path
+- **AND** the sandbox e2e smoke is skipped unless explicitly enabled for a
+  supported host via `TOLKIRA_PDF_SANDBOX_E2E=1`
+- **AND** even when enabled it skips non-Chromium projects
+  (`browserName !== 'chromium'`) because the PDF engine is Chromium-only
+- **AND** no new CI job or privileged container is required by this change
+
+#### Scenario: Windows and macOS behavior recorded
+
+- **WHEN** the sandbox smoke runs on Windows or macOS (or a host is
+  unavailable)
+- **THEN** the change evidence records the version/command/result or the
+  explicit not-run reason
+- **AND** it notes that Windows/macOS use their OS sandbox without the Linux
+  root/user-namespace constraint
+- **AND** this evidence is supplementary to the Linux proof, never a
+  substitute
+
+### Requirement: Prove the opt-in sandbox on Linux and record DROP-IN evidence
+
+Implementation SHALL record a non-root Linux host or container run with the supported Playwright/Chromium engine proving the sandbox is active (not merely requested), and a root or sandbox-restricted negative control SHALL fail clearly per the contract where reproducible. PDF DROP-IN host rows SHALL be run; a written exception is permitted only for a red host with explicit maintainer approval. Evidence SHALL record host pins, commands and results.
+
+#### Scenario: Active non-root Linux sandbox proof
+
+- **WHEN** the gated sandbox smoke/CLI runs on a pinned non-root Linux host or
+  container with `playwright-core` `1.66.1` and the Chromium headless shell
+  and working Linux sandbox support (for example unprivileged user namespaces,
+  or another verified host-supported mechanism, with a container/runtime
+  policy that permits it)
+- **THEN** `--pdf --pdf-sandbox` and `renderPdf(html, { chromiumSandbox: true
+  })` exit/return successfully with a valid PDF and unchanged archive/options,
+  and no fallback launch occurs
+- **AND** the change evidence in `openspec/changes/pdf-os-sandbox/` records
+  the host/container pin, OS/kernel, non-root uid, user-namespace or verified
+  mechanism setup, container/seccomp note, Node, `playwright-core` and
+  Chromium versions, exact commands and results
+- **AND** the evidence proves the sandbox is active (for example the Chromium
+  process command line has no `--no-sandbox` and/or renderer isolation/seccomp
+  status is recorded), not merely that the option was passed
+- **AND** SUID-helper wording stays provisional and is not documented as
+  available unless this proof verifies that mechanism; if the proof verifies
+  another mechanism, docs describe only verified behavior
+- **AND** if the pinned headless shell cannot run sandboxed on an available
+  supported Linux host, the change stops and reports a blocker instead of
+  falling back, weakening the contract or claiming support
+
+#### Scenario: Root or sandbox-restricted negative control
+
+- **WHEN** `--pdf --pdf-sandbox` runs as root or in a Linux environment whose
+  sandbox privileges (user namespaces or verified mechanism) are removed (for
+  example a restricted container) where that environment is reproducible
+- **THEN** the CLI exits 1, names the PDF path and sandbox/host guidance on
+  stderr, keeps an already written report, skips email/history/`--ci-out`/
+  index/manifest/stdout and leaves no partial or temporary PDF
+- **AND** no silent no-sandbox fallback occurs
+- **AND** if no such environment is reproducible in the change, the evidence
+  records why and the mocked launch-failure test remains the failure contract
+  proof
+
+#### Scenario: DROP-IN host rows
+
+- **WHEN** the required `docs/DROP-IN-VALIDATION.md` host rows are run for
+  the PDF launch change, or a written exception is recorded only for a red host
+  with explicit maintainer approval per the protocol
+- **THEN** the host pins and PASS results are recorded in the change evidence
+  and `docs/DROP-IN-VALIDATION.md`
+- **AND** default `--pdf` shape/page count/images/insets/text are unchanged
+  from the previous baseline, with optional `--pdf-sandbox` evidence on a
+  supported host
+- **AND** no host screenshots, generated artifacts or local paths are
+  committed
+
+### Requirement: Keep sandbox-off surfaces unchanged and re-pin only measured surfaces
+
+Relative to measured baseline, sandbox-off output SHALL keep report HTML, summary, CI, email, history, manifest, index, default PDF bytes, capabilities and client/CSS/catalog/i18n bytes unchanged. Only intentional `dist/pdf.d.ts`, declaration manifest, help text and measured bundle sizes SHALL be re-pinned in one guarded parity update. No pin or guard SHALL be weakened; no runtime/dev dependency or new dist, tarball or package entry SHALL be added (enumerated test files are permitted).
+
+#### Scenario: Unchanged default surfaces
+
+- **WHEN** build outputs and fixtures before and after the change are compared
+  on the measured pre-change baseline
+- **THEN** report HTML, summary JSON, CI, email, history, manifest, index,
+  default PDF options/bytes, client/CSS/catalog assets and capabilities are
+  byte-identical
+- **AND** `declarationCount`, `distEntries`, `tarballEntries`, public
+  declaration hashes (unless measured/inspected) and report hashes equal the
+  baseline
+- **AND** the enumerated new test files (`test/pdf/pdf-sandbox.test.ts`,
+  `test/cli/pdf-sandbox-cli.test.ts`, `test/docs/pdf-sandbox-docs.test.ts` and
+  the gated Chromium sandbox e2e) are permitted and are not dist, tarball or
+  package entries
+- **AND** `package.json`, `package-lock.json` and `THIRD-PARTY-NOTICES.md` show
+  no new or changed dependency
+- **AND** only `dist/pdf.d.ts`/declaration manifest, help text and measured
+  `dist/cli.js`/`dist/index.js` bundle sizes differ, within the existing
+  bundle rule
+
+#### Scenario: Guarded parity re-pin
+
+- **WHEN** `npm run build` then `npm run parity:update` runs with the
+  coordinator-approved 0.11.0 baseline label, keeping required baseline tokens
+  and never invoking the script directly on Windows
+- **THEN** the pre-update declaration/public/report hashes and dist/tarball
+  counts are recorded and verified after the update, with only the measured
+  declaration hash, declaration manifest, bundle sizes/ceilings and baseline
+  label changing
+- **AND** `test/tooling/build-parity.test.ts` gets the measured manifest,
+  public hashes (only if measured changed), `expectedPreChangeBytes` and report
+  hash (unchanged unless measured), and
+  `test/report/display-uri-hardening-s9.test.ts` keeps its
+  report/declaration/public prefixes equal to measured values
+- **AND** every changed pin names its inspected cause; no pin is dropped,
+  skipped or loosened
+
+#### Scenario: Help, docs and capabilities guards
+
+- **WHEN** doc and CLI guard tests run
+- **THEN** `test/docs/pdf-sandbox-docs.test.ts` pins the help line and the
+  required updates across every canonical current-doc surface (`README.md`,
+  `llms.txt`, `docs/README.md`, `docs/AGENT-SNIPPET.md`, `docs/PDF.md`,
+  `docs/AGENT-INTERFACE.md` including the `renderPdf` option table,
+  `docs/CI.md` PDF flags/write order, `docs/COMPATIBILITY.md` PDF flags/limit
+  summary preserving landed sibling paper/footer/tagged claims,
+  `docs/LIMITATIONS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `DESIGN.md`,
+  `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`,
+  `docs/adr/0007-optional-pdf-engine.md`, plus `SECURITY.md`) for the
+  documented default boundary, opt-in sandbox, no-fallback, root/container
+  limits, no unproven Linux helper (including SUID) presented as available,
+  Windows/macOS behavior and unchanged offline/escaping invariants, noting
+  packaged docs; exact new-claim assertions exclude `GLOSSARY.md`, which is
+  stale-list/term-checked only
+- **AND** a stale-list scan over those current-doc surfaces including
+  `docs/CI.md`, `docs/COMPATIBILITY.md` and `GLOSSARY.md` finds no open-B-029,
+  "not OS-sandboxed", "no opt-in OS sandbox", "custom paper unsupported",
+  "no custom paper", "no custom footer" or "only deviations" claims, excluding
+  historical `docs/CHANGELOG.md` sections and `docs/research/**`
+- **AND** `test/cli/cli-equivalence.test.ts` re-pins both `--help` and bare
+  usage to the same measured changed bytes/SHA while `--version` stays
+  unchanged
+- **AND** `test/cli/capabilities.test.ts`, `test/docs/pdf-format-docs-s17.test.ts`
+  and `test/docs/pdf-header-docs-s18.test.ts` keep capabilities bytes/SHA equal
+  to the measured baseline and reject `--capabilities --pdf-sandbox`
+- **AND** the default remains documented as unsandboxed

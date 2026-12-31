@@ -1,0 +1,278 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Generate an opt-in PDF
+
+The CLI SHALL accept `--pdf <file>` and `renderPdf(html, options)` SHALL return bytes; without the flag no PDF is created and HTML default stays unchanged. Default PDF SHALL contain the complete archive (all views/details, screenshots, light palette, fitted tables, A4 portrait, 12 mm margins, no header/footer); opt-in PDF options extend it additively while defaults stay unchanged.
+
+#### Scenario: PDF next to a report
+
+- **WHEN** `--pdf run.pdf` is used with `--out report.html`
+- **THEN** the report and the PDF are written
+- **AND** the PDF contains Report, Details and Trends as present and every detail
+- **AND** default options remain A4, 12 mm margins and no browser header/footer
+
+#### Scenario: PDF alone
+
+- **WHEN** `--pdf run.pdf` is the only report output
+- **THEN** the report HTML is rendered in memory for the PDF without being
+  written
+- **AND** the PDF is written
+- **AND** no report file is left behind
+
+#### Scenario: PDF option composition
+
+- **WHEN** supported opt-in PDF options (including footer text where enabled)
+  are combined with a PDF-only run
+- **THEN** the options apply to the in-memory HTML archive
+- **AND** the footer text renders in the generated PDF
+- **AND** no report file is created
+- **AND** landed sibling PDF options keep their contracts (rebase this scenario
+  on landed siblings before implementation and archive)
+
+### Requirement: State the PDF content limits
+
+The PDF SHALL use a fresh report page with no CLI filter state; browser print remains the filtered route. Default paper is A4 portrait with 12 mm margins; Letter and other paper options are additive; video/audio do not print and wide matrices may need browser landscape. Opt-in PDF templates add only requested escaped text/page numbers, never URL/date/path/title/chrome.
+
+#### Scenario: Complete archive
+
+- **WHEN** a report has screenshots and a wide matrix
+- **THEN** the PDF contains the screenshots and fits the standard matrix at the
+  selected paper size
+- **AND** video/audio are documented as not printable
+
+#### Scenario: No CLI filter
+
+- **WHEN** the browser report has an active filter and the PDF is generated
+- **THEN** the PDF contains the complete archive
+- **AND** the browser print remains the filtered route
+
+#### Scenario: Paper and header limits
+
+- **WHEN** `--pdf-format` has an unsupported value or a caller passes another
+  invalid PDF option value through the CLI or API
+- **THEN** the CLI exits 2 or the API rejects as invalid usage naming the option
+- **AND** default A4 and Letter printing remain portrait with no browser
+  URL/date header or footer
+- **WHEN** `--pdf-footer`/`footer` is combined with `--pdf-page-numbers`/
+  `pageNumbers` or `--pdf-header`/`header`
+- **THEN** the footer shows only the requested literal escaped footer text
+  and/or the page numbers, and the header shows only the requested title
+- **AND** no URL, date, local path or report title is auto-added to the footer
+- **AND** landed sibling paper options and scenarios are preserved by rebasing
+  this block before implementation and archive
+
+### Requirement: Keep the PDF A4 and header-free
+
+By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackground`, `preferCSSPageSize` and no header/footer/URL/page number. Without any opt-in PDF option the 0.8.0 A4/header-free print state and unit-tested default bytes stay unchanged; opt-in PDF options extend this default additively without changing it when absent. The engine SHALL remain Chromium-only; paper and landscape behavior follows the active PDF requirements.
+
+#### Scenario: A4 and margins
+
+- **WHEN** the PDF is generated without opt-in PDF options
+- **THEN** the A4 MediaBox and 12 mm @page inset are asserted in the PDF test
+- **AND** no browser header, footer, URL or page number is added
+- **AND** `displayHeaderFooter` is false
+
+#### Scenario: Opt-in Letter and header/footer
+
+- **WHEN** `--pdf-format letter` is used
+- **THEN** Chromium receives `format: 'Letter'` and the Letter page box is
+  asserted in the PDF test
+- **WHEN** `--pdf-header`, `--pdf-page-numbers` or `--pdf-footer` is enabled
+- **THEN** `displayHeaderFooter` is true and only the requested templates are
+  populated (unrequested templates stay empty, except that footer text and
+  page numbers compose when both are requested)
+- **AND** A4 remains the default when no paper/format option is present
+- **AND** landed sibling paper options and assertions are preserved by rebasing
+  this block before implementation and archive
+
+#### Scenario: Chromium-only
+
+- **WHEN** a PDF is exported
+- **THEN** the engine is Chromium
+- **AND** the documentation names the Chromium-only limits
+- **AND** an unsupported format or invalid paper option exits 2 or rejects in
+  the API naming the option
+- **AND** paper dimensions and landscape scope follow the active PDF
+  requirements (including landed sibling `pdf-paper-size` when present), with
+  no landscape claim added by this requirement
+
+### Requirement: Add optional PDF header title and page numbers
+
+The CLI SHALL accept `--pdf-header` and `--pdf-page-numbers` (booleans requiring `--pdf`; else exit 2 before writes); `renderPdf` SHALL accept `header?`, `pageNumbers?` and `title?`, all default off. Enabled options SHALL set `displayHeaderFooter: true` with a centered escaped/capped title header and/or language-neutral pageNumber/totalPages footer, composing with footer text per `Add optional PDF footer text`; no template SHALL add URL, date or path; otherwise options/bytes stay unchanged.
+
+#### Scenario: Default unchanged
+
+- **WHEN** `--pdf run.pdf` runs without any opt-in PDF chrome option (no
+  header, page numbers or footer text)
+- **THEN** Chromium receives `displayHeaderFooter: false` with existing options
+- **AND** existing PDF behavior and tests are unchanged
+
+#### Scenario: Header and page-number templates
+
+- **WHEN** `--pdf run.pdf --title "Nightly <Checkout>" --pdf-header
+  --pdf-page-numbers` is used
+- **THEN** Chromium receives `displayHeaderFooter: true`
+- **AND** the header template contains the escaped title text (no raw markup)
+  and the footer template contains pageNumber/totalPages spans
+- **AND** without footer text, enabling only one of the two options leaves the
+  other template empty
+- **AND** no URL, date or column number appears in either template
+
+#### Scenario: Hostile title and API
+
+- **WHEN** a title contains HTML/script, ANSI/bidi controls, newlines or more
+  than 200 code points (CLI or API `title`)
+- **THEN** the template contains only sanitized escaped text capped at 200
+  code points with an ellipsis, without splitting a surrogate
+- **AND** the API defaults to `Tolkira report` when `header: true` and no
+  title is given
+- **AND** `title` is ignored without `header` and the header template stays
+  empty unless header is enabled
+- **AND** no injected element or attribute is possible
+
+#### Scenario: Validation and composability
+
+- **WHEN** either flag is used without `--pdf`
+- **THEN** the CLI exits 2 naming the option and writes nothing
+- **AND** the flags compose with other PDF and output options (including
+  report/email/JSON/CI/index/manifest, locale, format/paper and timeout as
+  supported) without changing their contracts or dropping landed sibling
+  behavior
+
+### Requirement: Keep the PDF API small
+
+`renderPdf(html, options)` SHALL return PDF bytes without writing files or launching a server and SHALL use the same optional engine. Options SHALL include optional `timeoutMs` plus additive PDF options (including `format`, `header`, `pageNumbers`, `title`, `footer?: string` and landed sibling options such as `paper`); invalid values reject before launch/render, defaults preserve 0.8.0, and CLI/API PDFs SHALL match.
+
+#### Scenario: Library use
+
+- **WHEN** a caller passes rendered report HTML
+- **THEN** it receives the PDF bytes
+- **AND** no output file is written by the function
+
+#### Scenario: Defaults and option validation
+
+- **WHEN** a caller omits the new options
+- **THEN** the call uses A4, no header/footer/page numbers and the existing
+  timeout default
+- **AND** `title` is ignored without `header`
+- **AND** `footer` absent, `''` or sanitized-empty leaves the default print
+  options and deterministic fake-engine bytes unchanged (Chromium e2e compares
+  text and page shape, not raw PDF hashes)
+- **WHEN** a caller passes an invalid option type or value (including a
+  non-string `footer`, or invalid landed sibling options such as `paper`/
+  `format` conflict once landed)
+- **THEN** the call rejects with a clear error naming the option
+- **AND** no file, server or browser launch occurs for the rejected call
+
+## ADDED Requirements
+
+### Requirement: Add optional PDF footer text
+
+The CLI SHALL accept `--pdf-footer <text>` and `renderPdf` SHALL accept `footer?: string` as opt-in PDF-only literal footer text, default off. Use the header-title sanitize/cap/escape rules; no placeholder expands, no catalog key is added, and a defined non-string `footer` rejects before launch. Without footer text, defaults and existing header/page-number templates stay unchanged; non-empty text sets `displayHeaderFooter: true` and composes per its scenarios. CLI/API PDFs SHALL match.
+
+#### Scenario: Footer text alone
+
+- **WHEN** `--pdf run.pdf --pdf-footer "Confidential – nightly build"` or
+  `renderPdf(html, { footer: 'Confidential – nightly build' })` runs without
+  `--pdf-page-numbers`/`pageNumbers`
+- **THEN** Chromium receives `displayHeaderFooter: true` and a centered 8px
+  footer template containing only the escaped/capped literal footer text
+- **AND** the footer template contains no `pageNumber` or `totalPages` span
+- **AND** the PDF contains the footer text on every page and no page number,
+  URL, date, local path or report title is added
+- **AND** the header template stays empty unless `header` is enabled
+- **AND** the footer text is literal user text, the same in English and
+  German locales, with no catalog key
+- **AND** CLI and API produce equivalent PDFs for the same HTML and engine
+
+#### Scenario: Footer text composes with page numbers and header
+
+- **WHEN** `--pdf-footer "Confidential"` is combined with
+  `--pdf-page-numbers` and/or `--pdf-header` (or API
+  `footer: 'Confidential'` with `pageNumbers: true` and/or `header: true`)
+- **THEN** Chromium receives `displayHeaderFooter: true`
+- **AND** the footer template is one full-width 8px flex row with the footer
+  text left (`min-width:0`, `overflow-wrap:anywhere`) and the unbroken
+  `pageNumber` / `totalPages` spans right (`flex:none`, `white-space:nowrap`)
+  in that order, so the two template regions do not overlap
+- **AND** realistic footer text fits A4/Letter, while very long or wide text
+  may wrap or clip in Chromium's fixed footer area; on narrow custom paper
+  (for example 30 mm width = 6 mm content after 12 mm margins) footer text may
+  clip or overflow (accepted limit, checked in UXR/evidence when
+  `pdf-paper-size` has landed)
+- **AND** page-number order and format, and the centered `/` footer when only
+  page numbers are enabled, stay unchanged
+- **WHEN** footer text is enabled without `pageNumbers`
+- **THEN** no `pageNumber` or `totalPages` span appears
+- **WHEN** header text is also enabled
+- **THEN** the header keeps only the escaped/capped title template and footer
+  text never duplicates or replaces it
+
+#### Scenario: Footer off and empty stay unchanged
+
+- **WHEN** `--pdf-footer`/`footer` is absent, or supplied as `''`,
+  whitespace-only, control-only or bidi-only text that sanitizes empty
+- **THEN** no footer text is rendered; when header and pageNumbers are also off,
+  Chromium receives the default print options with `displayHeaderFooter:
+  false`, no template keys and unchanged A4/Letter print options and
+  deterministic fake-engine bytes (Chromium e2e compares text and page shape,
+  not raw PDF hashes)
+- **AND** when `pageNumbers` is enabled, the footer template equals the existing
+  page-number-only template
+- **AND** when `header` is enabled, the header-only output is unchanged
+- **WHEN** `--pdf-header --title ''` is used (existing header behavior)
+- **THEN** `displayHeaderFooter` is true with an empty header template, showing
+  that header empty-enablement differs from sanitized-empty footer text (which
+  is footer off and leaves defaults unchanged when no other chrome option is on)
+- **WHEN** `--pdf-footer ''` or a whitespace-only value is passed on the CLI
+- **THEN** it is accepted as a valid string value, still requires `--pdf`, and
+  behaves as footer off
+
+#### Scenario: Sanitization, escaping and injection hardening
+
+- **WHEN** footer text contains ANSI/OSC sequences, C0/C1 controls, bidi
+  marks, tabs, newlines, CRLF, repeated spaces, U+2028/U+2029, markup, quotes,
+  ampersands, `</span><img src=x onerror="alert(1)">`, `<script>`,
+  `<span class="pageNumber"></span>`, `${page}`, `{page}`, `%p` or a local path
+- **THEN** the ANSI/OSC/controls/bidi are stripped, remaining whitespace
+  collapses to single spaces and edges are trimmed
+- **AND** the result is HTML-escaped and hardened so the raw footer template
+  contains no injected element, attribute, comment or ` onerror=` sequence
+- **AND** markup, placeholder-like syntax and path text render as literal text;
+  no Chromium placeholder is added from user text and no `${...}`, `{...}` or
+  `%...` is expanded
+- **AND** the footer template contains only Tolkira's own `pageNumber`/
+  `totalPages` spans when pageNumbers is enabled, and never a URL, date or
+  local path
+- **AND** footer template construction adds no network request, file read or
+  telemetry
+
+#### Scenario: Cap and Unicode boundaries
+
+- **WHEN** footer text has exactly 200 Unicode code points (ASCII, accented
+  non-ASCII characters, CJK or emoji)
+- **THEN** it renders unchanged without an ellipsis
+- **WHEN** footer text has 201 or more code points, including an ASCII tail, a
+  surrogate-pair emoji at the cap boundary or markup that escapes to longer
+  HTML
+- **THEN** it renders the first 200 code points plus `…` (201 rendered code
+  points including the ellipsis, matching the header title), without splitting
+  a surrogate pair
+- **AND** no U+FFFD, lone surrogate or tail text appears
+- **WHEN** footer text contains non-ASCII Unicode such as German umlauts, CJK
+  or emoji
+- **THEN** it is preserved as literal UTF-8 text without transliteration or
+  normalization in the same form for English and German locales
+
+#### Scenario: API validation and parity
+
+- **WHEN** `renderPdf` receives `footer` as null, a number, boolean, object,
+  array or function, with or without other chrome options
+- **THEN** it rejects with an error naming `footer` and string before launching
+  the Chromium engine, browser or print
+- **AND** no PDF is returned or written
+- **WHEN** the CLI uses `--pdf-footer <text>` and `renderPdf` is called with
+  `footer: <text>`, the same HTML, other options and engine
+- **THEN** the resulting PDFs are equivalent
