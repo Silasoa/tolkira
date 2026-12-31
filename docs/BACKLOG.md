@@ -1462,16 +1462,18 @@ asks or a locale needs them:
   which currently show their raw earlier failures. Trigger: a user asks for flake
   forensics, a group needs more than one earlier image, or an expected-failure
   retry misleads a reader.
-- **B-098 CR-only message text — resolved in `strip-ansi-cr-fast-path` on 2026-12-31 (see the Resolved entry; originally logged as B-018 in the archived benchmark change).** The fast-path probe excludes CR while the scan strips
-  it, so a CR-only message is returned unchanged and a message with CR plus
-  another control loses CR. This predates #17; the benchmark excludes CR to keep
-  the change behaviour-neutral. Trigger: when `stripAnsi` logic or its tests are
-  next changed (a comment-only edit does not fire it), or a CR-only message is
-  reported. Promote to an issue then.
+- **B-098 CR-only message text — resolved in `strip-ansi-cr-fast-path` on 2026-12-31 (see the Resolved entry; originally logged as B-018 in the archived benchmark change).** Before the fix, the fast-path probe excluded CR while the scan stripped
+  it, so a CR-only message was returned unchanged and a message with CR plus
+  another control lost CR. This predated #17; the benchmark excluded CR to keep
+  the original change behaviour-neutral. The Resolved entry records the fixed
+  probe (CR included), CRLF/mixed handling, updated pins/docs and benchmark
+  output equivalence. Trigger: the next `stripAnsi` logic or test change (a
+  comment-only edit does not fire it), or a new CR-only report; promote to an
+  issue then.
   Spec-sync debt (recorded 2026-12-31, resolved in the 0.10.0 archive sync on
-  2026-12-31): `openspec/specs/cli-api/spec.md` listed CR among the escaped
+  2026-12-31): `openspec/specs/cli-api/spec.md` had listed CR among the escaped
   Azure annotation characters while CR is now stripped before escaping; the
-  synced requirement now states that ANSI sequences and C0/C1 controls including
+  synced requirement states that ANSI sequences and C0/C1 controls including
   CR are stripped before escaping and keeps `src/ci.ts:300`'s unreachable CR ->
   `%0D` branch as harmless defense.
 - **ANSI benchmark follow-ups.** Deferred from #17: caching the quick benchmark

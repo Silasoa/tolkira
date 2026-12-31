@@ -39,9 +39,10 @@ Release or issue closure was performed.
   schema or baseline-identity breaking change; the intentional default report
   byte change and CR normalization are stated in the release intro, and B-099
   remains the open German metadata-free email overflow window. The local release
-  tarball measured **436,550 B** (106 entries, 0 `.map`), +4.79 % over the
-  416,596 B 0.9.0 baseline and +6.24 % over the 410,903 B 0.9.2 tarball (under
-  the 10 % housekeeping limit).
+  tarball measured **436,969 B** (106 entries, 0 `.map`), +4.89 % over the
+  416,596 B 0.9.0 baseline and +6.34 % over the 410,903 B 0.9.2 tarball (under
+  the 10 % housekeeping limit; re-measured after the SCR/DAR docs-only wording
+  fixes; the pre-review measurement was 436,550 B).
 - Version-bearing and report-byte test pins updated from measured output only:
   `test/tooling/build-parity.test.ts`, `test/report/display-uri-hardening-s9.test.ts`,
   `test/render/smoke.test.ts`, `test/render/render-incident-html.test.ts`,
@@ -51,10 +52,12 @@ Release or issue closure was performed.
   `test/docs/{email-metadata-docs,pdf-format-docs-s17,pdf-header-docs-s18,featureless-messages-docs-s8}.test.ts`,
   plus the #120 report-byte re-pins in `test/helpers/asset-pins.ts`,
   `test/render/render-characterization.test.ts`,
-  `test/render/{slowest-s14,render-golden,render-incident-html}.test.ts`,
+  `test/render/slowest-s14.test.ts`,
   `test/cli/{slowest-cli-s14,pdf-format-cli-s17,pdf-header-cli-s18,logo-bounded-read-s7}.test.ts`,
   `test/report/{redact-paths-report,s28-ci-url-parity}.test.ts` and
-  `test/fixtures/build/parity.json`. No assertion was dropped, skipped or
+  `test/fixtures/build/parity.json`; the two golden snapshots were updated as
+  snapshots (`test/fixtures/render-golden/{minimal,attachments-presentation}.html`),
+  not as a `render-golden.test.ts` change. No assertion was dropped, skipped or
   weakened.
 
 ## OpenSpec archive and spec sync
@@ -79,10 +82,15 @@ Release or issue closure was performed.
   `docs/BACKLOG.md` records the debt as resolved during this archive sync.
 - `openspec list`: no active changes found (only `archive/` remains).
 - `openspec validate --specs`: 10 passed, 0 failed (10 items). Strict
-  `openspec validate --specs --strict`: 6 passed, 4 failed due only to the 16
-  pre-existing long-requirement warnings (cli-api 4, compatibility 1,
-  input-formats 3, report-rendering 8; no errors, same 16-warning count as the
-  pre-archive baseline; strict was already warning-failing before this prep).
+  `openspec validate --specs --strict`: 6 passed, 4 failed due only to 16
+  long-requirement warnings (cli-api 4, compatibility 1, input-formats 3,
+  report-rendering 8; no errors; same 4 failing specs and same 16-warning total
+  as the pre-archive baseline, but the warning set swapped by one: cli-api's
+  `Keep Azure annotations bounded and inert` is newly over 500 characters after
+  the synced CR sentence, while report-rendering's `Show the exact report HTML
+  size` dropped below 500 when its requirement was shortened. The other 15
+  warnings are pre-existing; strict was already warning-failing before this
+  prep).
 
 ## BACKLOG, current-state docs and screenshots
 
@@ -118,12 +126,13 @@ Release or issue closure was performed.
 ## Pre-release housekeeping and audit
 
 - `npm run build` then `npm run release:housekeeping`: **PASS**
-  (`release:housekeeping: tarball: 106 entries, 436550 bytes; tracked files:
-  1357`, `release:housekeeping: ok`). Tarball has 106 entries, 0 `.map`; growth
-  +4.79 % over the 416,596 B 0.9.0 baseline and +6.24 % over the 410,903 B
-  0.9.2 tarball, below 10 %. No tracked tool-cache folders, duplicate root
-  `PRODUCT.md`, unexpected root directories, source maps or forbidden allowlist
-  entries were found.
+  (`release:housekeeping: tarball: 106 entries, 436969 bytes; tracked files:
+  1357`, `release:housekeeping: ok`, re-measured after the docs-only review
+  wording fixes; pre-review 436550 bytes). Tarball has 106 entries, 0 `.map`;
+  growth +4.89 % over the 416,596 B 0.9.0 baseline and +6.34 % over the
+  410,903 B 0.9.2 tarball, below 10 %. No tracked tool-cache folders, duplicate
+  root `PRODUCT.md`, unexpected root directories, source maps or forbidden
+  allowlist entries were found.
 - **Commit identities:** 4 distinct author identities across 1,083 commits
   (`Silas Meilbeck`, `Silasoa`, `Tolkira`, `dependabot[bot]`); author emails
   classify as 2 GitHub noreply + 1 project-local alias; committer emails add 1
@@ -194,9 +203,10 @@ Re-pin cascade from the follow-up:
   (was 79,388 B). Verified diff: only the inline client script text, its CSP
   `sha256-` hash header and the report-size footer digits changed; no CSS or
   other markup changed.
-- 20 characterization hashes re-pinned (summary-minus-example stays 6,152 B /
-  `88c7fb25…`; static/static+locale/static+attachments option hashes stay
-  unchanged because static reports embed no script). Report hash pins updated:
+- 17 characterization hash values changed while 3 static option hashes
+  (static, static+locale, static+attachments) stayed intentionally unchanged
+  because static reports embed no script; summary-minus-example stays 6,152 B /
+  `88c7fb25…`. Report hash pins updated:
   `slowest-s14`/`slowest-cli-s14` plain report `fc3de17b…`; PDF S17
   `d34196f5…`; PDF S18 `52b49cbe…`; logo `2c89b26f…`; S28 CI full
   `e82aa4f9…`, url-only `04a101e5…`, unsafe `ba1e1c50…`; redaction report
@@ -229,13 +239,15 @@ Re-pin cascade from the follow-up:
   expected ignore).
 - `npx vitest run test/docs`: **PASS** — 18 files passed, 121 tests passed.
 - `openspec validate --specs`: **PASS** 10 passed, 0 failed. Strict validation
-  exit 1 only on the 16 pre-existing long-requirement warnings described above.
+  exit 1 only on the 16 long-requirement warnings (same 4 specs, no errors; the
+  warning-set swap is described above).
 - `npx oxfmt --check` on changed files and `git diff --check`: **PASS**.
 - `npm run hygiene` after staging: **PASS** — checked 1,357 tracked files and
   1,072 commits; ratchet ok (386 files checked, 14 allowlisted, 55 over soft);
   `hygiene: ok`.
 - `npm run build` + `npm run release:housekeeping`: **PASS** — 106 entries,
-  436,550 B, `release:housekeeping: ok`.
+  436,969 B, `release:housekeeping: ok` (re-measured after the docs-only review
+  wording fixes).
 
 ## GitHub Release description draft (user-facing)
 

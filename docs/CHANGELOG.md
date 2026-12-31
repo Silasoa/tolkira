@@ -15,8 +15,8 @@ message text containing CR now strips CR consistently (CRLF becomes LF). Inputs
 without CR or terminal controls keep their bytes; other machine surfaces stay
 unchanged apart from version-bearing `--version`/capabilities/manifest outputs,
 the documented CR normalization and opt-in fields when enabled. The local
-packed release tarball measured **436,550 B** (106 entries, 0 `.map` files;
-+4.79 % over the 416,596 B 0.9.0 baseline and +6.24 % over the 410,903 B 0.9.2
+packed release tarball measured **436,969 B** (106 entries, 0 `.map` files;
++4.89 % over the 416,596 B 0.9.0 baseline and +6.34 % over the 410,903 B 0.9.2
 tarball, below the 10 % housekeeping limit).
 
 ### Added
@@ -47,12 +47,15 @@ tarball, below the 10 % housekeeping limit).
   of scope; host-retention forms are shortened with the canonical host kept
   while `file:` URL paths are in scope. The transformation is deterministic,
   idempotent and linear. Measured bundle growth for the redaction leaf moved
-  `dist/cli.js` to 511,680 B (ceiling 521,913 B; +3.06 % over the 495,783 B
-  pre-change baseline) and `dist/index.js` to 438,884 B (ceiling 447,661 B;
-  +3.59 %); the maintainer approved that measured ceiling exception on
-  2026-12-31; the 0.10.0 version bump adds 1 B and the pre-release CodeQL #120
-  copy-helper cleanup removes 3 B, for final release bundles 511,678/521,911 B
-  and 438,882/447,659 B.
+  `dist/cli.js` to 510,935 B (+3.06 % over the 495,783 B pre-change baseline;
+  ceiling 521,153 B) and `dist/index.js` to 438,139 B (+3.59 % over the
+  422,955 B pre-change baseline; ceiling 446,901 B); the maintainer approved
+  that measured ceiling exception on 2026-12-31. Later 0.10.0 changes (CR
+  stripping, incident density and report polish) moved the bundles to
+  511,680/521,913 B (`cli`) and 438,884/447,661 B (`index`); the 0.10.0
+  version bump adds 1 B and the pre-release CodeQL #120 copy-helper cleanup
+  removes 3 B, for final release bundles 511,678/521,911 B and
+  438,882/447,659 B.
 - CI browser matrix and docs-only fast path (#46): Linux runs the browser gate
   as three parallel `chromium`, `firefox` and `webkit` jobs, each installing
   only its engine and running its project's full collected set; macOS
@@ -89,8 +92,9 @@ tarball, below the 10 % housekeeping limit).
   a visible sibling copy control; `--static`/print open disclosures and hide
   controls, and default no-JS keeps native closed disclosures operable. No new
   catalog key, script or dependency is added: `client.*` stays 21, the client
-  bundle stays 17,492 B (0 B growth) and `REPORT_CSS` is 46,298 B (+224 B);
-  report/golden/asset pins are re-pinned from the measured pre-change baseline.
+  bundle stayed 17,492 B (0 B growth at that change) and `REPORT_CSS` became
+  46,298 B (+224 B); report/golden/asset pins were re-pinned from that measured
+  pre-change baseline.
 - Report filter, print and unit polish (#42, B-070): the native tag `<select>`
   keeps option values, `?tag=` state and the localized `report.tag` accessible
   name while exposing the full active tag via `title` (empty when inactive,
@@ -105,11 +109,13 @@ tarball, below the 10 % housekeeping limit).
   and `details.matrixHint` uses the reported-results copy with 320 px/200 %
   wrapping. Measured `CLIENT_SCRIPT` 17,487 B after the pre-release #120
   cleanup (17,490 B at polish, −2 B vs the 17,492 B pre-polish baseline; final
-  13 B below the 17,500 B budget, 12 B strict margin), `REPORT_CSS` 46,394 B
-  (+96 B: slowest print selector +13 B, grouped count wrap +60 B, matrix-hint
-  wrap +23 B); no catalog key or declaration is added, and 20 characterization
-  hashes, both golden snapshots and report pins were re-checked and re-pinned in
-  one inspected pass.
+  −5 B vs that baseline and 13 B below the 17,500 B budget, 12 B strict
+  margin), `REPORT_CSS` 46,394 B (+96 B: slowest print selector +13 B, grouped
+  count wrap +60 B, matrix-hint wrap +23 B); no catalog key or declaration is
+  added; at polish all 20 characterization hashes, both golden snapshots and
+  report pins were re-checked and re-pinned in one inspected pass, and the
+  later #120 cleanup changes 17 characterization values while the 3 static
+  option hashes stay unchanged.
 - Internal-seam template wording (B-088, docs only): added the maintained
   `docs/agents/internal-seam-template.md` (linked from `AGENTS.md` and
   `docs/README.md`) with the corrected per-bundle bundle-delta expectation:
@@ -134,8 +140,9 @@ tarball, below the 10 % housekeeping limit).
   (`cli`) and 438,882/447,659 B (`index`), compat unchanged; parity report
   SHA-256 moves `72ef10f5…` -> `eba3e404…`, and both golden snapshots re-pin
   (`minimal.html` 75,075 B / `56074ccf…`, `attachments-presentation.html`
-  79,385 B / `2cf87707…`), with 20 characterization hashes, report/redaction
-  pins and current-state docs updated. Alert #120 stays open from the prior
+  79,385 B / `2cf87707…`), with 17 characterization hash values changed (the
+  3 static option hashes stay unchanged), report/redaction pins and
+  current-state docs updated. Alert #120 stays open from the prior
   analysis until the next CodeQL analysis on push; this source change is
   expected to close it.
 - Consistent CR stripping (B-098, `strip-ansi-cr-fast-path`): the `stripAnsi`

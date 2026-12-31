@@ -255,15 +255,17 @@ Scorecard SARIF uploads originally created 11 code-scanning alerts #37–#47
 (created 2026-12-22T12:17:23Z: BranchProtection, PinnedDependencies ×6,
 Fuzzing, Maintained, CodeReview, CIIBestPractices).
 
-**Current open alert inventory after the approved 2026-12-23 dispositions
-(read back via `gh api` per alert and fresh `state=open&per_page=100` query):**
+**Open alert inventory after the approved 2026-12-23 dispositions (historical;
+superseded for CodeQL #120 by the 2026-12-31 release-prep snapshot below; read
+back via `gh api` per alert and fresh `state=open&per_page=100` query):**
 **10 open code-scanning alerts total — 0 CodeQL and 10 Scorecard** (superseding
 the S20-C pre-dismissal snapshot of 24 open = 14 CodeQL + 10 Scorecard and the
 earlier S20-B snapshot of 25 open = 15 CodeQL + 10 Scorecard).
 
-After the #44 structure move and approved 2026-12-25 dismissal of renumbered
-test-only alerts #115–#117, a fresh state=open read-back again returned
-0 open CodeQL alerts (10 Scorecard alerts remain).
+At the 2026-12-25 check after the #44 structure move and approved dismissal of
+renumbered test-only alerts #115–#117, a fresh state=open read-back again
+returned 0 open CodeQL alerts (10 Scorecard alerts remain); this predates the
+2026-12-31 #120 snapshot below.
 
 Release-prep audit snapshot (read-only API check, 2026-12-31): 0 open
 secret-scanning alerts, 0 open Dependabot alerts, and 11 open code-scanning
@@ -278,7 +280,8 @@ alert; #120 remains open from the prior analysis until the next CodeQL
 analysis on push and is expected fixed by this change. `gh secret list` names
 only `NPM_TOKEN`. No other open production-code CodeQL alert is in the set.
 
-- **CodeQL (0 open).** High-severity alert **#87**
+- **CodeQL (0 open at the 2026-12-23 snapshot; CodeQL #120 remains open until
+  the next push analysis as recorded above).** High-severity alert **#87**
   (`js/incomplete-multi-character-sanitization`) is **`state: fixed`**
   (`fixed_at` `2026-12-23T20:56:02Z`): test commit `b51099a` replaced the
   `templateText` tag-strip regex in `test/pdf/pdf-header-s18.test.ts` with an exact
@@ -297,13 +300,13 @@ only `NPM_TOKEN`. No other open production-code CodeQL alert is in the set.
   `dismissed_reason`) and the fresh `state=open` query returned zero CodeQL
   alerts. No production code was changed to chase golden-fixture alerts and no
   CodeQL `paths-ignore` or analysis configuration was changed.
-- **Scorecard (10 open, documented as expected/accepted open for 0.9.0).**
+- **Scorecard (10 open, documented as expected/accepted open for 0.10.0).**
   Only `BranchProtectionID` #37 is due to unprotected `main` (accepted
   expectation). `PinnedDependenciesID` #38–#43 (6 alerts on `ci.yml` and
   `release.yml`) are Scorecard `npmCommand` findings: Scorecard's model flags
   npm commands (`npm ci`, `npm install -g npm@12.2.3`, `npm pack`/`npm sbom`)
   that are not pinned by a package integrity hash (versions are pinned, hashes
-  are not) — these are not unpinned action SHAs; acceptable/expected for 0.9.0
+  are not) — these are not unpinned action SHAs; acceptable/expected for 0.10.0
   with a review trigger if the upstream model or workflow changes.
   `MaintainedID` #45 reflects a repository younger than 90 days (automatic
   over time). `CodeReviewID` #46 reflects 0/30 reviewed/approved changesets in

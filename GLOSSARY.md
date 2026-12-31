@@ -185,20 +185,26 @@ points at the incident panel; the rest point at their scenario rows.
 
 **Incident panel** — the tinted, full-border block below the toolbar and above
 the baseline and triage for the first executed scenario in the ordered list
-whose final status is `failed`, `undefined`, `ambiguous` or `pending`. It names
-the feature, scenario, status, first failing step or diagnostic lead, the first
-error line, tags, source, attempt (`Final attempt` when earlier attempts exist,
-otherwise `Attempt: <n>`), start and baseline badge, then reuses the
-existing scenario detail. It is server-rendered, follows its incident row under
-the shared toolbar filters (search, tag, status chips, failed-only preset and
-URL-restored state: hidden while the row is hidden and restored when visible) and
-has no call to action into the filtered index. It opens expanded and has a
-localized header toggle (`Hide details`/`Show details`, `Details ausblenden`/
-`Details einblenden`) that collapses it to the compact header/status summary;
-state is in-memory only, `#incident` links/hash expand a visible collapsed
-panel, and static, print, PDF and no-JavaScript reports keep it expanded (static
-markup omits the toggle, detail id and new attributes). `skipped` and `unknown`
-alone do not trigger it.
+whose final status is `failed`, `undefined`, `ambiguous` or `pending`. Its
+compact summary names the feature, scenario, status, step count, duration, tags,
+source, attempt (`Final attempt` when earlier attempts exist, otherwise
+`Attempt: <n>`), start date, rule label when present, baseline badge and the
+failing step or hook label (or diagnostic/status lead), with no error preview or
+duplicated detail metadata. It then reuses the shared scenario detail
+(chronological steps/hooks, full errors once, diagnostics, tables, earlier
+attempts, attachments and copy actions) without repeating detail metadata;
+non-screenshot incident text/JSON/URI-list/log attachments start collapsed in
+scripted reports. It is server-rendered, follows its incident row under the
+shared toolbar filters (search, tag, status chips, failed-only preset and
+URL-restored state) and the baseline change filter (hidden while the row is
+hidden and restored when visible) and has no call to action into the filtered
+index. It opens expanded and has a localized header toggle (`Hide details`/
+`Show details`, `Details ausblenden`/`Details einblenden`) that collapses it to
+the compact header/status summary; state is in-memory only, `#incident`
+links/hash expand a visible collapsed panel, and static, print, PDF and
+no-JavaScript reports keep it expanded (static markup omits the toggle, detail
+id and new attributes; static/print open attachment disclosures and print hides
+copy/toggle controls). `skipped` and `unknown` alone do not trigger it.
 
 **Incident row link** — the index row of the scenario resolved by the incident
 panel. It keeps its status, name, tags, thumbnail, duration and `scenarioId`
@@ -465,8 +471,11 @@ visible detail remains.
 Whitespace-only queries behave like empty/unfiltered and fresh-load whitespace
 URLs leave the live region empty until an input or filter event runs `apply()`.
 Fresh-load scenario deep links defer `revealHash()` to window `load` unless
-`document.readyState` is `complete`, focus the target summary and skip hidden
-targets without auto-unhide (UI-6 deferred).
+`document.readyState` is `complete`, focus the target summary, and when a
+scenario target is hidden by filters clear the conflicting `query`/`hide`/`tag`/
+`change` state once (via `replaceState`) before revealing and focusing it;
+non-scenario hashes such as `#incident` never clear filters, and targets inside
+inactive hidden tab panels are skipped without clearing filters.
 
 **Slowest scenarios panel** — the opt-in `--slowest <n>` / `slowest` Report
 panel after the incident/baseline panels and before triage; it lists at most `n`
@@ -474,10 +483,12 @@ executed non-skipped rows by duration with rank, feature, scenario, status,
 duration and source anchors. The shared client hides the whole panel (the
 `<section>` ancestor of `#slowest-heading`) while any shared search/tag/status/
 preset/URL filter state is active and restores it when cleared, like triage and
-sources; `?change=` alone leaves it visible, combined active shared filters hide
-it, and independent baseline-script awareness is excluded. Static, no-JS,
-unfiltered print and reports without `--slowest` keep it visible or absent
-unchanged.
+sources; the conditional baseline script also hides it for any non-`all`
+baseline change filter (`?change=` or the toolbar select), alone or combined
+with shared filters, and restores it on `All` when no shared filter is active.
+Static and no-JS reports ignore `?change=` and keep it visible; unfiltered print
+keeps it visible while a filter-hidden panel stays hidden; reports without
+`--slowest` keep it absent unchanged.
 
 **Provenance** — the input file a feature came from. Tolkira only uses it when
 the feature URI belongs to exactly one input; shared or missing provenance

@@ -1382,7 +1382,7 @@ Relative to the measured post-#43 pre-change baseline, public and internal decla
 
 #### Scenario: Guarded parity update
 
-- **WHEN** `npm run build` then `npm run parity:update -- "--baseline=report-filter-print-polish over incident density on 0.9.2 release on 0.9.1 on 0.9.0 baseline 2b57000"` runs
+- **WHEN** `npm run build` then `npm run parity:update -- "--baseline=0.10.0 release on report-filter-print-polish over incident density on 0.9.2 release on 0.9.1 on 0.9.0 baseline 2b57000"` runs
 - **THEN** the pre-update public declaration hashes, declaration manifest hash, report fixture/title and dist/tarball counts are recorded and verified unchanged after the update, except the deliberately changed `report.sha256`, bundle `preChangeBytes`/`ceilingBytes` and `baseline` label
 - **AND** `test/tooling/build-parity.test.ts` gets the new `EXPECTED_REPORT_SHA256` and measured `expectedPreChangeBytes` while `EXPECTED_MANIFEST_SHA256`, `EXPECTED_PUBLIC_HASHES` and the counts stay equal to the measured pre-change baseline
 - **AND** `test/report/display-uri-hardening-s9.test.ts` gets the new report prefix and bundle ceilings while its declaration manifest and public hashes stay equal to the measured pre-change baseline

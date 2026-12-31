@@ -365,13 +365,14 @@ metadata entries can exceed it.
   (ceiling 521,911 B) and `dist/index.js` 438,882 B (ceiling 447,659 B) with
   compat unchanged 18,761/300 B under 19,136/306 B, parity report SHA-256
   `eba3e404…`; the sequence was report polish 511,680/438,884 B, +1 B for the
-  0.10.0 version bump, then −3 B for the pre-release CodeQL #120 copy-helper
-  cleanup to the final values, with the declaration manifest `b72678b5…`
-  (version literal only) and public declaration hashes unchanged; the 20
-  characterization hashes and goldens re-pin
-  (`minimal.html` 75,075 B / `56074ccf…`, `attachments-presentation.html`
-  79,385 B / `2cf87707…`) while summary-minus-example stays 6,152 B /
-  `88c7fb25…` and declarations/manifest stay baseline.
+  0.10.0 version bump (which changes only the `dist/version.d.ts` version
+  literal in the declaration manifest `b72678b5…` and leaves public declaration
+  hashes unchanged), then −3 B for the pre-release CodeQL #120 copy-helper
+  cleanup to the final values; the characterization hashes and goldens re-pin
+  for the #120 script cleanup (`minimal.html` 75,075 B / `56074ccf…`,
+  `attachments-presentation.html` 79,385 B / `2cf87707…`; 17 values changed,
+  the 3 static option hashes stay unchanged) while summary-minus-example stays
+  6,152 B / `88c7fb25…`.
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the
@@ -498,8 +499,10 @@ Direction A is implemented in production:
   took the client to 17,490 B (pre-#120 historical, SHA `ce8f86cf…`), and the
   pre-release CodeQL #120 copy-helper cleanup (unused result initializer
   removed, no behavior change) takes it to 17,487 B (SHA `fb906f80…`, 13 B
-  below the cap); re-pins characterization, goldens and parity bytes and keeps
-  declaration hashes/manifest unchanged per
+  below the cap); re-pins characterization, goldens and parity bytes; the
+  0.10.0 version bump changes only the `dist/version.d.ts` version literal in
+  the declaration manifest (`b72678b5…`) while public declaration hashes stay
+  unchanged, per
   `openspec/changes/archive/2026-12-31-report-filter-print-polish/gate-evidence.md`
   and `release-prep-evidence.md`);
 - screenshot lightbox with a close button and Escape support;

@@ -537,11 +537,12 @@ and is covered by real producer fixtures.
   438,882 B (ceiling 447,659 B), compat 18,761/300 B under 19,136/306 B,
   declaration manifest `b72678b5…` (version literal only), public declaration
   hashes unchanged; report polish measured +201 B each over the pre-change
-  bundles (+0.039 % cli, +0.046 % index, well inside the 2 % stop rule); the 20
-  characterization hashes and two golden snapshots are re-pinned for the #120
-  script cleanup (`minimal.html` 75,075 B / `56074ccf…`,
-  `attachments-presentation.html` 79,385 B / `2cf87707…`); the
-  summary-minus-example pin stays 6,152 B / `88c7fb25…`.
+  bundles (+0.039 % cli, +0.046 % index, well inside the 2 % stop rule); 17 of
+  the 20 characterization hash values and two golden snapshots are re-pinned
+  for the #120 script cleanup (the 3 static option hashes stay unchanged:
+  `minimal.html` 75,075 B / `56074ccf…`, `attachments-presentation.html`
+  79,385 B / `2cf87707…`); the summary-minus-example pin stays 6,152 B /
+  `88c7fb25…`.
 - Adds a small shell: visible title, optional logo and accent colour, system
   dark mode.
 - No CDN, no external fonts, no network requests.
