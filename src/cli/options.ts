@@ -36,6 +36,7 @@ export interface CliOptions {
   emailLimit?: number;
   emailErrors?: boolean;
   emailMeta?: boolean;
+  redactPaths?: boolean;
   meta?: string[];
   maxSize?: string;
   accent?: string;
@@ -281,6 +282,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (emailLimit !== undefined) options.emailLimit = emailLimit;
   if (parsed.values['email-errors']) options.emailErrors = true;
   if (parsed.values['email-meta']) options.emailMeta = true;
+  if (parsed.values['redact-paths']) options.redactPaths = true;
   if (parsed.values.meta !== undefined) options.meta = parsed.values.meta;
   if (parsed.values['max-size'] !== undefined) {
     options.maxSize = parsed.values['max-size'];

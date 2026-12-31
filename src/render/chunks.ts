@@ -145,7 +145,12 @@ export function renderRunChunks(
   const viewOptions = runRenderOptions(run, options);
   if (slowest !== undefined) viewOptions.slowest = slowest;
   const t = createTranslator(viewOptions.locale);
-  const model = buildReportModel(run.envelopes, run.provenance, run.index);
+  const model = buildReportModel(
+    run.envelopes,
+    run.provenance,
+    run.index,
+    viewOptions.redactPaths === true,
+  );
   const history = Array.isArray(viewOptions.history) ? viewOptions.history : [];
   const staticMode = viewOptions.static === true;
   const logo = isLogoDataUri(viewOptions.logo)

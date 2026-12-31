@@ -15,6 +15,7 @@ import { attachmentBytes } from './attachment.js';
 import { displayUri } from './display-path.js';
 import { sanitizeEnvelopes } from './input/sanitize.js';
 import { compareText, stripAnsi } from './text.js';
+import { redactTextPaths } from './report/redact-text.js';
 import { stepResultMessage } from './report/result-message.js';
 import { positiveInteger } from './validation.js';
 import {
@@ -304,6 +305,7 @@ export function countFlakyScenarios(scenarios: readonly FlakyFields[]): number {
 
 export interface SummarizeIndexOptions {
   details?: boolean;
+  redactPaths?: boolean;
   skippedAttachments?: number;
   envelopes?: readonly Envelope[];
 }
@@ -326,6 +328,10 @@ export function summarizeIndex(
   options: SummarizeIndexOptions = {},
 ): ReportSummary {
   const details = options.details === true;
+  const messageOf = (message: string): string => {
+    const stripped = stripAnsi(message);
+    return options.redactPaths === true ? redactTextPaths(stripped) : stripped;
+  };
   const metadata =
     details && options.envelopes ? runMetadata(options.envelopes) : {};
   const scenarioCounts = emptyStatusCounts();
@@ -410,7 +416,7 @@ export function summarizeIndex(
           text: pickleStep?.text ?? '',
           status,
           durationMs: durationMs(result.duration),
-          ...(message ? { message: stripAnsi(message) } : {}),
+          ...(message ? { message: messageOf(message) } : {}),
           ...(stepSuggestions.length > 0
             ? { suggestions: stepSuggestions }
             : {}),
@@ -424,7 +430,7 @@ export function summarizeIndex(
           ...(hook?.name ? { name: hook.name } : {}),
           status: statusOf(result.status),
           durationMs: durationMs(result.duration),
-          ...(message ? { message: stripAnsi(message) } : {}),
+          ...(message ? { message: messageOf(message) } : {}),
         });
       }
     }

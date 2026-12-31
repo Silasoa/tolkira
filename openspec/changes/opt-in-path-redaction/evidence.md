@@ -1,0 +1,302 @@
+# Evidence — opt-in-path-redaction (B-068)
+
+## Task 0.1 — PIR + DXR spec gate (2026-12-28)
+
+All 8 0.10.0 contracts were reviewed on 2026-12-28; the fixer applied the
+blockers and the blind re-review returned **PASS 8/8** (no blockers).
+
+- **PIR (Parity & Vision) — PASS after fixes.** Initial blocker: stale
+  hardcoded report/asset baseline literals after sibling report changes.
+  Resolved by measured pre-change baseline wording at implementation start
+  (after `email-metadata`); 0.9.2 literals are historical/indicative only.
+  Non-blocking verified notes: `src/display-path.ts` 1,118-line cap;
+  `displayUri` UNC/WSL outputs match model tests; options inheritance and the
+  stream constructor exist; the summary carries producer text in
+  `steps[].message`; the manifest carries no producer messages; base64 text
+  bodies are decoded; CI/email paths exist; no peer formatter offers free-text
+  path redaction; slash-led >=2-segment tokens are treated as path shape
+  (documented trade-off); secrets, OCR, `~/`, single-backslash and URLs are out
+  of scope.
+- **DXR (Developer Experience & Integration) — PASS after fixes.** Initial
+  blockers: (a) adding files under `test/fixtures/` breaks governance's
+  172-fixture pin / AGENTS freeze — fixed by inline or temporary-directory
+  synthetic inputs; `test/fixtures/build/parity.json` is the only intentional
+  edit under `test/fixtures/`, in task 4.1; (b) hardcoded 0.9.2 report/CSS/client
+  pins collide with report-byte changes — fixed by the measured pre-change
+  baseline at implementation start after `email-metadata` and the landing order
+  before report-byte changes. Non-blocking: concrete parity `--baseline=`
+  command added; `src/run.ts` positional summarizer parameter note added.
+
+Validation at baseline HEAD `a5f5e43`:
+
+- `openspec validate opt-in-path-redaction --strict`: exit 0,
+  `Change 'opt-in-path-redaction' is valid`, **zero warnings**.
+- `openspec validate --specs`: exit 0, `Totals: 10 passed, 0 failed`
+  (10 items); only the 16 pre-existing >500-character long-requirement warnings
+  in unchanged main specs remain (cli-api 3, compatibility 1, input-formats 3,
+  report-rendering 9); none is introduced by this change.
+
+No GitHub tracking issue exists or was opened; this change is tracked locally
+by backlog item B-068 and this OpenSpec change. If an issue is opened later it
+needs the usual IR review first.
+
+## Task 0.2 — Maintainer approval (2026-12-28)
+
+OpenChamber user card **`spec-approval-010`** on **2026-12-28**: the maintainer
+picked **"Alle 8 Specs freigeben (Empfohlen)"**, covering this contract:
+
+- opt-in CLI `--redact-paths`, API `RenderReportOptions.redactPaths` (inherited
+  by file/summary options and accepted by `CucumberHtmlStream`) and
+  `EmailOptions.redactPaths`;
+- default stays raw and byte-identical; opt-in presentation-boundary leaf
+  `src/report/redact-text.ts` reusing `displayUri` rules with the
+  `[redacted-path]` empty-display fallback;
+- exact report, summary, CI/index and email surfaces and the out-of-scope list
+  (secrets, OCR/media, relative paths, URLs, `~/`, single-backslash root paths,
+  percent-encoded prose markers);
+- no new runtime or dev dependency; measured pre-change baseline pins; no new
+  files under `test/fixtures/` (inline or temporary-directory synthetic inputs);
+- no tracking GitHub issue opened (task 0.1 requires IR first if one is opened).
+
+Approval status: **APPROVED (2026-12-28)**. It precedes any production commit:
+baseline HEAD `a5f5e43` has no `opt-in-path-redaction` implementation commit
+(`git log --all --grep=opt-in-path-redaction --grep=B-068 --oneline` returned
+no commits), and no production code, docs, workflows or package files were
+changed in this Red slice. Package stays at the measured pre-change version
+`0.9.2`; no version bump.
+
+## Measured pre-change baseline (HEAD `a5f5e43`, 2026-12-31)
+
+Baseline tree: branch `main`, HEAD
+`a5f5e43dde558701c349dab94a45521773a6b045` (`docs(email): record review
+evidence, CI results and finalize #48`). `git status --short` showed only the
+untracked sibling change folders; `git diff --exit-code -- src scripts test
+.github package.json package-lock.json` exited 0 before any test edit. Host:
+Windows `win32`/x64, Node `v26.15.1`, npm `12.2.3`. Gitignored `dist/` is
+present (89 files); all 82 declaration hashes in
+`test/fixtures/build/parity.json` verified against the baseline build (**0
+mismatches**).
+
+### Build parity fixture (`test/fixtures/build/parity.json`)
+
+| Field | Baseline value |
+| --- | --- |
+| `baseline` | `0.10.0 email metadata over 0.9.2 on 0.9.0 release baseline 2b57000` |
+| `report.fixture` / `title` | `test/fixtures/legacy/happy.json` / `Characterization` |
+| `report.sha256` | `b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad` |
+| Built CLI report size | 96,428 B (measured via `dist/cli.js`; hash matches `report.sha256`) |
+| `declarationCount` | 82 |
+| `declarationManifest.sha256` | `823551d0ec692bda3588f41442eb7a1d7b89046199e2087c7a5b45df36b5fcf9` |
+| `distEntries` | 89 |
+| `tarballEntries` | 105 |
+| `publicDeclarationHashes['dist/index.d.ts']` | `1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d` |
+| `publicDeclarationHashes['dist/compat/cucumber-html-reporter.d.ts']` | `cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723` |
+| `publicDeclarationHashes['dist/compat/cucumber-html-reporter.d.cts']` | `eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd` |
+| `bundles['dist/cli.js']` preChange / ceiling | 495,783 / 505,698 B |
+| `bundles['dist/index.js']` preChange / ceiling | 422,955 / 431,414 B |
+| `bundles['dist/compat/cucumber-html-reporter.js']` preChange / ceiling | 18,761 / 19,136 B |
+| `bundles['dist/compat/cucumber-html-reporter.cjs']` preChange / ceiling | 300 / 306 B |
+
+### Built CLI baseline (`node dist/cli.js ...`)
+
+| Command | Exit | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| `--help` | 0 | 3,558 | `6e563ca301c96d0fe637619f7d0449e160bace6a4aac784763651e0c806fbcff` |
+| `--capabilities` | 0 | 1,463 | `7ae63b079e930379dd55f8b815b80d755988a1a2674ad64e2dc35f5b7f3e8071` |
+| `--version` | 0 | 6 | `f34248c2449a022d41c918d1e995ad85859a1e9f0e6f89d0af23ae4a55519f71` |
+| bare usage (stderr) | 2 | 3,558 | `6e563ca301c96d0fe637619f7d0449e160bace6a4aac784763651e0c806fbcff` |
+
+### Assets and default email pins
+
+| Item | Baseline value |
+| --- | --- |
+| `CLIENT_SCRIPT` | 17,492 B / `68d10a207e1b519218acc68fcdc3234e4049cabaa4ae333872d3982451c45604` (budget 17,500 B) |
+| `REPORT_CSS` | 46,074 B / `45e9071847cc5be5ada5ed7cf61b1623bb39ea8a5cbf7732ba9827f9cc25c492` |
+| Default email S15 (`screenshot.ndjson`, title `S15 default`, reportName `report.html`, accent `#1b5e20`, now `2026-11-20T09:30:00.000Z`) | 4,945 B / `1a9290eb7075c073a766cacc5812b5069b79f4296ddb5fce41863c794c08dba5` |
+| Default email S16 (`email-errors-s16.json`, title `Email errors`, now `2026-11-20T09:30:00.000Z`) | 6,274 B / `74fb89bbf30a79ee9c399c58260d13dfa5cbb881253ad9eff8ad4ef7def80f0e` |
+| Default email S15 eight-failure summary (same S15 options) | 6,253 B / `b73186e48138c2150ef154a1fa00e85bbe5ec60f309c8af825f3425ee5b720bb` (`b73186e4…` pinned by `test/email/email-limit-s15.test.ts`, green in the baseline suite run) |
+
+### Synthetic Red-slice default baselines (measured at HEAD; synthetic input inline/temp only)
+
+| Case | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Synthetic report HTML (`Redaction synthetic`) | 80,790 | `7bd74f61c0dd365ea1996b1bd3cbf289556ed23ae4203adddceec450da28102e` |
+| Synthetic summary JSON (`JSON.stringify(summary, null, 2) + '\n'`) | 1,373 | `3efe28eda13544630bc5f46c7845eafb57228381447b908a89fa543cfed2b626` |
+| Synthetic CI github | 212 | `5a4d30087c653c468df2b4dbaa5b8c2d8907e2c4f3886d4be5e1a035fb40d4a3` |
+| Synthetic CI azure | 226 | `578d237c85265dd2197de8e1dd9361fd9bf58b07c1a9308f3a7336aa6c8aa2d6` |
+| Synthetic CI generic | 206 | `bbcd0ce77a1e38c14696b6ff0ec3aa9288d7d7466f2011c7710c9b546a7b7cc0` |
+| Synthetic CI markdown (`Redaction synthetic`) | 539 | `b38e89ad9a2ca1c4a669f440eed2bf6687de089a4104e705af1c7c253083c58b` |
+| Synthetic email default | 4,771 | `0273cddf975369eb4b3106112d9d248031b942c377bd8ca4676ee49e5a3fe704` |
+| Synthetic email default with `includeErrors: true` | 4,940 | `d6920f2b5cb0ab79ca4e0ace51926f9809eebd3ce06d1af657a78c2f23a744d3` |
+| Synthetic manifest (`run.json`, no artifacts) | 795 | `30edbc96a1d80d5ec5fff26c7266dc8b10e257b5a3194dce5de40e1b3347cdc2` |
+| Synthetic history (title `Redaction synthetic`, fixed `2026-11-20T09:30:00.000Z`) | 854 | `0c58479bd2fdf4dbbbda93ef514a575aa483de1faba7e7598aac042382ecaa44` |
+| Synthetic CLI index (`report.html`, `ci.md`, title `Redaction synthetic`) | 621 | `4b2764395dde4d4ab0c41c63c134fd1323e14f06cb5738e20c170b7b3a2b5874` |
+
+Synthetic attachment fixture baseline: **8 attachments, 461 bytes** (7 text/
+HTML/log/JSON/uri-list/CSV/base64-text attachments + 1 PNG). Synthetic step
+messages include the hook pseudo-step (`HOOK_MESSAGE`) and clicked step
+(`STEP_MESSAGE`); CI failure selection uses the hook pseudo-step (the first
+error-status message), while the JSON summary and report model carry both.
+
+## Tasks 1.1–1.4 — TDD-Red tests (2026-12-31)
+
+No production code, catalog, generated asset, CLI help, documentation, workflow
+or package file was changed. Only test files and this change folder's
+evidence/task records were written; nothing was committed. No files were added
+under `test/fixtures/**` and no fixture input was edited (172-fixture pin
+preserved). No root-level test files were added (helpers in `test/helpers/`,
+tests in domain subfolders).
+
+### Files created
+
+| File | Physical lines | Tests | Purpose |
+| --- | ---: | ---: | --- |
+| `test/helpers/redact-fixtures.ts` | 399 | — | Inline synthetic Messages builder, raw/redacted text and attachment constants (no fixture files) |
+| `test/helpers/redact-text-module.ts` | 13 | — | Dynamic loader for the not-yet-existing `src/report/redact-text.ts` leaf |
+| `test/report/redact-text.test.ts` | 452 | 88 | Token forms, boundary/extent, quotes/spaces, sentinel, unchanged inputs, trade-offs, idempotence/determinism, bounded fast-check properties, ReDoS/linear bounds, inline before/after table |
+| `test/report/redact-paths-report.test.ts` | 403 | 8 | Default report raw + baseline pin, visible step/hook/run-hook/earlier text, `data-search`, all text attachment bodies/copy sources, attachment accounting, static/no-JS, model boundary/raw envelopes, asset pins |
+| `test/report/redact-paths-playwright.test.ts` | 135 | 3 | Default Playwright error scrub unchanged, opt-in stdout/stderr redaction, attachment counts/bytes/names/media |
+| `test/report/redact-paths-api.test.ts` | 244 | 5 | Option declarations, non-boolean validation before read/stream/email, `generateReport`/`renderReport`/`summarizeReport` parity, stream equals `renderReport`, unchanged runtime exports |
+| `test/summary/redact-paths-summary.test.ts` | 260 | 6 | Summary `steps[].message` incl. hook pseudo-step, schema-2/key order, non-path parity, idempotence, default summary pin, manifest/history unchanged pins |
+| `test/ci/redact-paths-ci.test.ts` | 241 | 4 | GitHub/Azure/generic/Markdown redaction, default CI pins, CLI `--ci`/`--ci-out`, `--index` body/links + default index pin |
+| `test/email/redact-paths-email.test.ts` | 299 | 6 | `includeErrors` + `redactPaths`, default unredacted pins, existing default pins, invalid option throw, idempotence, redact-before-cap |
+| `test/cli/redact-paths-cli.test.ts` | 454 | 7 | Flag plan/absence/output rule, every output surface (incl. mocked PDF source HTML), value forms, capabilities rejection/pins, help line/precedence, manifest/history/snippet-free email bytes |
+| `test/compat/redact-paths-compat.test.ts` | 111 | 2 | Compat warning/ignored default bytes, unchanged option interface |
+| `test/docs/redact-paths-docs.test.ts` | 252 | 12 | Docs/pin statements in all 12 required files (`SECURITY.md`, `LIMITATIONS.md`, `AGENT-INTERFACE.md`, `EMAIL.md`, `CI.md`, `README.md`, `BACKLOG.md`, `CHANGELOG.md`, `PLAYWRIGHT-JSON.md`, `ARCHITECTURE.md`, `AGENT-SNIPPET.md`, `llms.txt`) |
+
+All files are under the unit soft 800 / hard 1,200 and helper soft 400 / hard
+600 thresholds.
+
+### Red run summary
+
+See `red-run-redact-text.md` (task 1.1, 88 tests: 1 passed / 87 failed) and
+`red-run.md` (tasks 1.2–1.4, 53 tests: 12 passed / 41 failed). Combined:
+**10 files, 141 tests: 13 passed, 128 failed, 0 skipped** (expected missing
+behavior/module; no setup or type errors). Passing tests are default-off /
+default-baseline guards and existing-behavior guards (compat notice, runtime
+export list, default report/summary/CI/email/manifest/history/index/Playwright
+scrub, asset pins, table digest).
+
+### Static checks
+
+- `npx tsc --noEmit`: exit 0 (Red tree typechecks; missing option types are
+  reached through cast helpers, and the missing leaf uses a dynamic loader).
+- `npm run lint`: exit 0 (`oxlint --type-aware --max-warnings=0 .`).
+- `npx oxfmt --check` on all 12 new files: exit 0.
+- `git diff --check`: exit 0 (no tracked-file whitespace errors).
+- Existing related suites (167 files: `test/email test/cli test/docs
+  test/summary test/report test/render test/ci test/compat test/tooling`,
+  excluding the new Red files): exit 0, **167 files, 3,394 passed, 41 skipped**
+  (existing baseline skips); `npm run i18n:check` exit 0 (24 passed). No
+  existing suite was broken by the additions.
+
+## Tasks 2.1–2.3 — Implementation GREEN slice (2026-12-31)
+
+Implemented tasks 2.1 (shared internal redaction leaf), 2.2 (model/summary
+presentation plumbing and validation), and 2.3 (CLI flag, email option/help)
+only. Tasks 3.x (docs), 4.1 (parity/help re-pin), 4.2 (e2e), 5.x and 6.x were
+not started; docs and `--help` pin rows intentionally remain Red.
+
+### Files added / edited
+
+- Added `src/report/redact-text.ts` (276 physical lines, below the src 600/900
+  thresholds): `redactTextPaths(text)` linear single-pass scanner using
+  `displayUri` from `src/display-path.ts` and `REDACTED_PATH_TOKEN =
+  '[redacted-path]'`; not exported from `src/index.ts`; no root file.
+  `src/display-path.ts` stays untouched at 1,118 physical lines.
+- Plumbing: `src/options.ts` (`RenderReportOptions.redactPaths`,
+  `renderOptions`), `src/render/types.ts` (`RenderOptions.redactPaths`),
+  `src/index.ts` (`prepare` non-boolean validation before input reads and
+  `summarizeReport` forwarding), `src/run.ts` (`loadRun` trailing
+  `redactPaths = false`; `summarizeRunFromResolved` /
+  `summarizeReportFromResolved` optional trailing `redactPaths = false`; all
+  existing callers unchanged), `src/loaded-run.ts`
+  (`LoadedRunFacts.redactPaths`, summary branch), `src/summary.ts`
+  (`SummarizeIndexOptions.redactPaths`, step and hook message redaction after
+  `stripAnsi`), `src/report/model.ts` (optional 4th `buildReportModel`
+  parameter; step/hook/run-hook/earlier-attempt messages and text attachment
+  bodies redacted, base64 text decoded first; raw envelopes, bytes, counts,
+  names and media unchanged), `src/render/chunks.ts`
+  (`viewOptions.redactPaths === true`), `src/stream.ts` (constructor
+  validation and facts/summary coherence).
+- CLI/email: `src/cli/args.ts` (`--redact-paths` boolean),
+  `src/cli/options.ts`, `src/cli/plan.ts`,
+  `src/cli/execute.ts` (forwarded to generate options, summary-only
+  `summarizeRunFromResolved` and email options), `src/cli.ts` (one usage line
+  per design D6), `src/email.ts` (`EmailOptions.redactPaths`,
+  `Invalid redactPaths: use true or false.`, redaction after sanitize/collapse
+  and before the 200-code-point cap). `--capabilities` and the compat shim are
+  unchanged.
+- Test adjustments (no Red assertions weakened or removed): added two
+  implementation edge tests to `test/report/redact-text.test.ts` (space
+  continuation stops before a separate path token; prose delimiter `=` splits
+  tokens and stays idempotent) — 90 tests total. Updated
+  `test/helpers/redact-text-module.ts` to a static import (same async
+  `loadRedactText()` interface, satisfies knip) and removed unused `export`
+  keywords from two internal-only symbols in `test/helpers/redact-fixtures.ts`
+  (knip dead-code check; no behavior change).
+
+### Scanner edge decisions recorded during implementation
+
+- Space continuation does not absorb a following non-space run that already
+  starts a path literal (`/...`, `\\...`, `X:\`/`X:/`, `file:/`/`file:\`), so
+  adjacent path tokens separated by a space stay separate tokens (pinned by
+  the many-token test and the added regression test).
+- ASCII prose delimiters `=` and `+` terminate unquoted candidates (as the
+  design's prose-delimiter list intends); this keeps composite inputs such as
+  `/home/alice/proj/file.js=/home/alice/proj/file.js` idempotent (Red bounded
+  fast-check property) and is pinned by the added test.
+- Linear single pass, no regular expressions in the scanner; quoted extent
+  bounded by the next control/line break/end; rejected candidates skipped as a
+  whole; no rescan of replacement output; 460k-char prose, 5,000 tokens and
+  malformed-marker/quoted inputs finish well inside the 4 s test bound.
+
+### GREEN test results
+
+Focused non-doc Red suites (exit 0): **9 files, 131 tests: 131 passed, 0
+failed, 0 skipped**.
+
+| Suite | Passed | Failed |
+| --- | ---: | ---: |
+| `test/report/redact-text.test.ts` | 90 | 0 |
+| `test/report/redact-paths-report.test.ts` | 8 | 0 |
+| `test/report/redact-paths-playwright.test.ts` | 3 | 0 |
+| `test/report/redact-paths-api.test.ts` | 5 | 0 |
+| `test/summary/redact-paths-summary.test.ts` | 6 | 0 |
+| `test/ci/redact-paths-ci.test.ts` | 4 | 0 |
+| `test/email/redact-paths-email.test.ts` | 6 | 0 |
+| `test/cli/redact-paths-cli.test.ts` | 7 | 0 |
+| `test/compat/redact-paths-compat.test.ts` | 2 | 0 |
+
+- `test/docs/redact-paths-docs.test.ts`: **12 failed** as expected (docs not
+  edited in this slice; task 3.x).
+- Related existing suites (`npx vitest run test/report test/render
+  test/summary test/ci test/email test/cli test/compat`): **138 files: 137
+  passed, 1 failed; 2,938 passed, 38 skipped, 1 failed (2,977 total)**. The
+  only failure is the intentional `test/cli/cli-equivalence.test.ts` built-CLI
+  `--help` byte pin (expected 3,558, received 3,678 = +120 B for the new help
+  line); bare usage shares the same pin. Help/bare usage re-pin stays in task
+  4.1; no pin was edited here.
+- Default output and asset pins stayed equal to the measured pre-change
+  baseline in the passing suites: synthetic report 80,790 B /
+  `7bd74f61…`, summary 1,373 B / `3efe28ed…`, CI github/azure/generic/markdown,
+  email 4,771 B / `0273cddf…` and errors 4,940 B / `d6920f2b…`, manifest 795 B
+  / `30edbc96…`, history 854 B / `0c58479b…`, index 621 B / `4b276439…`,
+  `CLIENT_SCRIPT` 17,492 B / `68d10a20…`, `REPORT_CSS` 46,074 B /
+  `45e90718…`, and the S15/S16 email pins. `false` and `undefined` option
+  values produce bytes equal to the default.
+
+### Static and hygiene checks
+
+- `npx tsc --noEmit`: exit 0.
+- `npm run lint`: exit 0.
+- `npm run lint:dead` (knip): exit 0 (only the two pre-existing configuration
+  hints for `publint` and the compat entry pattern).
+- `npx oxfmt --check` on all changed source/test files: exit 0.
+- `npm run hygiene`: exit 0 (`hygiene: ok`, ratchet ok; 1,298 tracked files,
+  1,048 commits).
+- `git diff -- src/display-path.ts src/render/report-client.ts
+  src/render/styles.ts src/render/client-bundle.ts src/i18n/catalogs.ts`:
+  empty; `git diff --check`: empty.
+- No new dependency, no version bump, no docs/parity/fixture edits, no
+  tag/stage/publish/archive.

@@ -24,6 +24,8 @@ export interface LoadedRunFacts {
   skippedAttachments?: number;
   /** Add optional detail fields to the summary. */
   details?: boolean;
+  /** Redact home/absolute path tokens in summary step messages; default false. */
+  redactPaths?: boolean;
   /** Unique processed input files; absent omits the Details row. */
   inputFiles?: number;
   /** Total input bytes; absent omits the Details row. */
@@ -84,14 +86,18 @@ export function buildLoadedRun(
     facts.baseline === undefined
       ? undefined
       : compareBaseline(facts.baseline, scenarioIdentities(index));
+  const redactPaths = facts.redactPaths === true;
   const summary =
     facts.details === true
       ? summarizeIndex(index, comparison, {
           details: true,
+          ...(redactPaths ? { redactPaths: true } : {}),
           skippedAttachments: facts.skippedAttachments ?? 0,
           envelopes: safeEnvelopes,
         })
-      : summarizeIndex(index, comparison);
+      : redactPaths
+        ? summarizeIndex(index, comparison, { redactPaths: true })
+        : summarizeIndex(index, comparison);
   return new LoadedRunValue({
     envelopes: safeEnvelopes,
     index,

@@ -14,6 +14,12 @@ export class CucumberHtmlStream extends Transform {
 
   constructor(private readonly options: RenderReportOptions = {}) {
     super({ objectMode: true });
+    if (
+      options.redactPaths !== undefined &&
+      typeof options.redactPaths !== 'boolean'
+    ) {
+      throw new Error('Invalid redactPaths: use true or false.');
+    }
   }
 
   override _transform(
@@ -27,7 +33,15 @@ export class CucumberHtmlStream extends Transform {
 
   override _flush(callback: TransformCallback): void {
     Promise.resolve()
-      .then(() => renderRunChunks(buildLoadedRun(this.envelopes), this.options))
+      .then(() =>
+        renderRunChunks(
+          buildLoadedRun(
+            this.envelopes,
+            this.options.redactPaths === true ? { redactPaths: true } : {},
+          ),
+          this.options,
+        ),
+      )
       .then(
         ({ chunks }) => {
           for (const chunk of chunks) this.push(chunk);

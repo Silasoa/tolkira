@@ -71,6 +71,9 @@ async function prepare<T>(
   ) => Promise<T>,
   fileReport = false,
 ): Promise<T> {
+  if (opts.redactPaths !== undefined && typeof opts.redactPaths !== 'boolean') {
+    throw new Error('Invalid redactPaths: use true or false.');
+  }
   if (fileReport) validateSlowest((opts as ReportFileOptions).slowest);
   const g = opts.playwrightGrouping;
   if (g !== undefined && g !== 'project' && g !== 'file') {
@@ -111,6 +114,7 @@ export function summarizeReport(
       opts.baseline,
       opts.attachmentRoots,
       opts.details === true,
+      opts.redactPaths === true,
     ),
   );
 }

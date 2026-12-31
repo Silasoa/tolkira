@@ -6,6 +6,7 @@ import {
   type MessageKey,
   type Translator,
 } from './render/i18n.js';
+import { redactTextPaths } from './report/redact-text.js';
 import type { ReportSummary, SummaryStatus } from './summary.js';
 import { selectFailureMessage } from './summary.js';
 import { sanitizeSingleLineText, truncateCodePoints } from './text.js';
@@ -24,8 +25,10 @@ export interface EmailOptions {
   now?: Date;
   /** Failed scenarios listed; integer 1-50, defaults to 5. */
   maxFailed?: number;
-  /** Include one short unredacted failure snippet per listed failed row; default false. */
+  /** Include one short failure snippet per listed failed row; default false. */
   includeErrors?: boolean;
+  /** Opt-in home/absolute path redaction in failure snippets; default false. */
+  redactPaths?: boolean;
   /** Include metadata entries in the email; default false. */
   includeMetadata?: boolean;
   /** Metadata key/value entries; rendered only when includeMetadata is true. */
@@ -56,10 +59,14 @@ function clampText(value: string): string {
   return value.length > MAX_TEXT ? `${value.slice(0, MAX_TEXT - 1)}…` : value;
 }
 
-function failureSnippet(message: string | undefined): string {
+function failureSnippet(
+  message: string | undefined,
+  redactPaths: boolean,
+): string {
   const clean = sanitizeSingleLineText(message ?? '').replaceAll(/\s+/g, ' ');
-  const cut = truncateCodePoints(clean, MAX_TEXT);
-  return cut === clean ? cut : `${cut}…`;
+  const redacted = redactPaths ? redactTextPaths(clean) : clean;
+  const cut = truncateCodePoints(redacted, MAX_TEXT);
+  return cut === redacted ? cut : `${cut}…`;
 }
 
 function isMetadataRecord(value: unknown): value is Record<string, string> {
@@ -181,6 +188,7 @@ function failedSection(
   t: Translator,
   maxFailed: number,
   includeErrors: boolean,
+  redactPaths: boolean,
 ): string {
   if (summary.scenarios.length === 0) return '';
 
@@ -201,7 +209,7 @@ function failedSection(
       .slice(0, maxFailed)
       .map((scenario) => {
         const snippet = includeErrors
-          ? failureSnippet(selectFailureMessage(scenario))
+          ? failureSnippet(selectFailureMessage(scenario), redactPaths)
           : '';
         const error = snippet
           ? `<div style="font-size:12px;line-height:1.4;color:#b3261e;overflow-wrap:anywhere">${escapeHtml(t.t('email.errorLabel'))}: ${escapeHtml(snippet)}</div>`
@@ -258,6 +266,13 @@ export function renderEmail(
   ) {
     throw new Error('Invalid includeMetadata: use true or false.');
   }
+  const redactPaths = options.redactPaths === true;
+  if (
+    options.redactPaths !== undefined &&
+    typeof options.redactPaths !== 'boolean'
+  ) {
+    throw new Error('Invalid redactPaths: use true or false.');
+  }
   if (options.metadata !== undefined && !isMetadataRecord(options.metadata)) {
     throw new Error('Invalid metadata: use a record of string values.');
   }
@@ -307,7 +322,7 @@ ${metadataStyle}</style>
 ${generated}
 </td></tr>
 ${metricSection(summary, t)}
-${metadata}${failedSection(summary, t, maxFailed, includeErrors)}
+${metadata}${failedSection(summary, t, maxFailed, includeErrors, redactPaths)}
 <tr><td style="padding:16px 24px"><p style="margin:0;font-size:13px;line-height:1.5;color:#111827;overflow-wrap:anywhere">${escapeHtml(note)}</p></td></tr>
 <tr><td style="padding:16px 24px 24px;border-top:1px solid #e5e7eb"><p style="margin:0;font-size:12px;line-height:1.5;color:#6b7280">${escapeHtml(t.t('email.footer'))}</p></td></tr>
 </table>

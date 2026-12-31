@@ -50,6 +50,7 @@ async function loadRun(
   baseline?: BaselineSummary,
   attachmentRoots?: string[],
   details = false,
+  redactPaths = false,
 ): Promise<LoadedRun> {
   const groups = await loadResolvedInputs(resolved, attachmentRoots);
   const provenance = groups.length > 1 ? provenanceFor(groups) : undefined;
@@ -59,6 +60,7 @@ async function loadRun(
       ...(baseline === undefined ? {} : { baseline }),
       ...(provenance === undefined ? {} : { provenance }),
       ...(details ? { details: true } : {}),
+      ...(redactPaths ? { redactPaths: true } : {}),
       skippedAttachments: groups.reduce(
         (sum, group) => sum + group.skippedAttachments,
         0,
@@ -80,6 +82,7 @@ export async function generateReportChunksFromResolved(
     options.baseline,
     options.attachmentRoots,
     options.details === true,
+    options.redactPaths === true,
   );
   const history =
     options.history === undefined
@@ -130,7 +133,13 @@ export async function renderReportFromResolved(
   options: ReportFileOptions = {},
 ): Promise<string> {
   return renderRunChunks(
-    await loadRun(resolved, options.baseline, options.attachmentRoots),
+    await loadRun(
+      resolved,
+      options.baseline,
+      options.attachmentRoots,
+      false,
+      options.redactPaths === true,
+    ),
     {
       ...options,
       ...(options.history === undefined ? {} : { history: options.history }),
@@ -150,8 +159,15 @@ export async function summarizeRunFromResolved(
   baseline?: BaselineSummary,
   attachmentRoots?: string[],
   details = false,
+  redactPaths = false,
 ): Promise<SummarizedRun> {
-  const run = await loadRun(resolved, baseline, attachmentRoots, details);
+  const run = await loadRun(
+    resolved,
+    baseline,
+    attachmentRoots,
+    details,
+    redactPaths,
+  );
   return { summary: run.summary, skippedAttachments: run.skippedAttachments };
 }
 
@@ -161,8 +177,15 @@ export async function summarizeReportFromResolved(
   baseline?: BaselineSummary,
   attachmentRoots?: string[],
   details = false,
+  redactPaths = false,
 ): Promise<ReportSummary> {
   return (
-    await summarizeRunFromResolved(resolved, baseline, attachmentRoots, details)
+    await summarizeRunFromResolved(
+      resolved,
+      baseline,
+      attachmentRoots,
+      details,
+      redactPaths,
+    )
   ).summary;
 }

@@ -14,6 +14,8 @@ export interface RenderOptions {
   history?: HistoryRun[];
   /** Script-free report: stacked views, open details, no dead controls. */
   static?: boolean;
+  /** Opt-in home/absolute path redaction in producer text; default false. */
+  redactPaths?: boolean;
   /** Opt-in slowest-scenarios panel size; absent omits the panel. */
   slowest?: number;
   /** Filled by `renderRun` from the loaded run; absent when it has none. */

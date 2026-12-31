@@ -73,6 +73,8 @@ export interface CliPlan {
   emailErrors?: boolean;
   /** Include --meta entries in the email; absent unless enabled. */
   emailMeta?: boolean;
+  /** Opt-in home/absolute path redaction in producer text; absent unless enabled. */
+  redactPaths?: boolean;
   /** Declared file order, stdout excluded. */
   writes: readonly CliOutputKind[];
   /** Who owns stdout, and which confirmations print when it is free. */
@@ -325,5 +327,6 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   }
   if (options.emailErrors) plan.emailErrors = true;
   if (options.emailMeta) plan.emailMeta = true;
+  if (options.redactPaths) plan.redactPaths = true;
   return { ok: true, action: { kind: 'run', plan } };
 }

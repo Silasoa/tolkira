@@ -14,6 +14,8 @@ export interface RenderReportOptions {
   history?: HistoryRun[];
   /** Opt-in script-free report with every view stacked and every detail open. */
   static?: boolean;
+  /** Opt-in home/absolute path redaction in producer text; default false. */
+  redactPaths?: boolean;
 }
 
 /**
@@ -56,6 +58,9 @@ export function renderOptions(options: RenderReportOptions) {
     ...(options.accent === undefined ? {} : { accent: options.accent }),
     ...(options.locale === undefined ? {} : { locale: options.locale }),
     ...(options.static === undefined ? {} : { static: options.static }),
+    ...(options.redactPaths === undefined
+      ? {}
+      : { redactPaths: options.redactPaths }),
   };
 }
 

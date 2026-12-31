@@ -19,6 +19,7 @@ import {
   skippedAttachmentEntriesOf,
   skippedAttachmentsOf,
 } from './attempt-diagnostics.js';
+import { redactTextPaths } from './redact-text.js';
 import { stepResultMessage } from './result-message.js';
 import { stripAnsi, stripBidiControls } from '../text.js';
 import { positiveInteger } from '../validation.js';
@@ -124,7 +125,10 @@ function mediaDataUri(mediaType: string, body: string): string {
   }
 }
 
-function toAttachment(attachment: Attachment): ReportAttachment {
+function toAttachment(
+  attachment: Attachment,
+  redactPaths: boolean,
+): ReportAttachment {
   const body = attachment.body ?? '';
   const { fileName, mediaType, kind, bytes, textFormat } =
     attachmentMetadata(attachment);
@@ -156,7 +160,9 @@ function toAttachment(attachment: Attachment): ReportAttachment {
       kind,
       textFormat,
       bytes,
-      ...(kind === 'text' ? { text: decoded } : {}),
+      ...(kind === 'text'
+        ? { text: redactPaths ? redactTextPaths(decoded) : decoded }
+        : {}),
       ...(kind === 'binary'
         ? { dataUri: `data:${mediaType};base64,${body}` }
         : {}),
@@ -169,7 +175,7 @@ function toAttachment(attachment: Attachment): ReportAttachment {
     kind,
     textFormat,
     bytes,
-    text: body,
+    text: kind === 'text' && redactPaths ? redactTextPaths(body) : body,
   };
 }
 
@@ -226,7 +232,12 @@ export function buildReportModel(
   envelopes: Envelope[],
   provenance?: Map<string, string>,
   index: RunIndex = indexRun(envelopes),
+  redactPaths = false,
 ): ReportModel {
+  const presentMessage = (message: string): string => {
+    const stripped = stripAnsi(message);
+    return redactPaths ? redactTextPaths(stripped) : stripped;
+  };
   const attachmentCache = new Map<Attachment, ReportAttachment>();
   const ruleCache = new Map<Rule, ReportRule>();
   let startedAt: string | undefined;
@@ -277,7 +288,7 @@ export function buildReportModel(
     list.map((attachment) => {
       const cached = attachmentCache.get(attachment);
       if (cached) return cached;
-      const mapped = toAttachment(attachment);
+      const mapped = toAttachment(attachment, redactPaths);
       attachmentCache.set(attachment, mapped);
       return mapped;
     });
@@ -322,6 +333,9 @@ export function buildReportModel(
           attachments.push(image);
         }
       }
+      const earlierMessage = rawMessage
+        ? stripBidiControls(stripAnsi(rawMessage)).trim()
+        : undefined;
       rows.push({
         attempt: rows.length + 1,
         status,
@@ -331,9 +345,13 @@ export function buildReportModel(
             0,
           ),
         ),
-        ...(rawMessage
-          ? { message: stripBidiControls(stripAnsi(rawMessage)).trim() }
-          : {}),
+        ...(earlierMessage === undefined
+          ? {}
+          : {
+              message: redactPaths
+                ? redactTextPaths(earlierMessage)
+                : earlierMessage,
+            }),
         attachments,
       });
     }
@@ -459,7 +477,7 @@ export function buildReportModel(
           text: pickleStep?.text ?? '',
           status: statusOf(result.status),
           durationMs: durationMs(result.duration),
-          ...(message ? { message: stripAnsi(message) } : {}),
+          ...(message ? { message: presentMessage(message) } : {}),
           ...(data.docString ? { docString: data.docString } : {}),
           ...(data.dataTable ? { dataTable: data.dataTable } : {}),
           ...(stepSuggestions.length > 0
@@ -484,7 +502,7 @@ export function buildReportModel(
           ...(hook?.name ? { name: hook.name } : {}),
           status: statusOf(result.status),
           durationMs: durationMs(result.duration),
-          ...(message ? { message: stripAnsi(message) } : {}),
+          ...(message ? { message: presentMessage(message) } : {}),
           attachments: hookAttachments,
         });
       }
@@ -709,7 +727,7 @@ export function buildReportModel(
       ...(hook?.name ? { name: hook.name } : {}),
       status: result ? statusOf(result.status) : 'unknown',
       durationMs: durationMs(result?.duration),
-      ...(message ? { message: stripAnsi(message) } : {}),
+      ...(message ? { message: presentMessage(message) } : {}),
       attachments: mapAttachments(index.runHookAttachments.get(start.id) ?? []),
     });
   }

@@ -394,6 +394,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
     ...(plan.emailMeta
       ? { includeMetadata: true, metadata: plan.metadata }
       : {}),
+    ...(plan.redactPaths ? { redactPaths: true } : {}),
   };
   try {
     const resolvedInputs = await withoutWrittenOutputs(
@@ -427,6 +428,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
         baseline,
         plan.attachmentRoots,
         plan.details === true,
+        plan.redactPaths === true,
       );
       const gate = gateState(plan, summary);
       if (plan.email !== undefined) {
@@ -477,6 +479,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
         ? {}
         : { attachmentRoots: plan.attachmentRoots }),
       ...(plan.slowest === undefined ? {} : { slowest: plan.slowest }),
+      ...(plan.redactPaths ? { redactPaths: true } : {}),
     };
     const chunkedReport = plan.report !== undefined && plan.pdf === undefined;
     let summary: ReportSummary;
