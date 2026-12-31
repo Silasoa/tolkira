@@ -537,8 +537,8 @@ Date: 2026-12-31. Commands/results on the final tree:
   used), Chromium-only browser smoke on this host; full e2e covers all three
   engines.
 
-Task 5.1 is complete. Task 5.2 (blind review batch and fixer) remains open for
-the coordinator; no push, tag, stage, archive or close was performed.
+Task 5.1 is complete. Task 5.2 is recorded below and complete; no push, tag,
+stage, archive or close was performed.
 
 ## Task 5.2 — Blind review findings fixer and macOS WebKit CI fix
 
@@ -646,3 +646,47 @@ Checks on the fixer tree (HEAD `0d7ff32` plus fixer edits, 2026-12-31):
   --check`: exit 0; `git diff --name-only -- src scripts package.json
   package-lock.json test/fixtures test/helpers`: empty (no production,
   bundle, CSS, parity-fixture or declaration change).
+
+### Review verdicts, CI verification and final handoff (2026-12-31)
+
+- Blind review round: SCR PASS; CR (independent second reviewer) PASS; DAR,
+  STR, ILA and CMP initial FAIL blockers were resolved by one fixer commit
+  `5e9ada3` and re-reviewed PASS (DAR docs tests 135, e2e Chromium 8; STR
+  hygiene 55 over soft vs baseline 54, targeted 472 tests; ILA i18n check 24,
+  71 targeted tests; CMP no remaining overstatement); UXR, SEC and PCA PASS;
+  triggered set UXR/SEC/ILA/CMP/PCA all PASS. Full verdicts, notes and
+  dispositions are in `review-evidence.md`. No blocker remains.
+- CI run `52900868460` on `0d7ff32` failed only `e2e-macos`: 2 WebKit tests in
+  `test/e2e/incident-density.spec.ts` (after `summary.focus()` + `Tab`, the
+  copy button was not focused because Safari's default keyboard navigation
+  skips native buttons). Fixed in `5e9ada3` by `tabToCopyLog` using `Alt+Tab`
+  (Option+Tab) fallback on macOS WebKit, plus Enter opening and narrow-loop
+  state assertions. All other jobs were green (Linux e2e three engines,
+  check, package, workflows, hygiene).
+- Final CI run `52903815193` on `5e9ada3`: success across all 13 jobs,
+  including `e2e (chromium/firefox/webkit)` and `e2e-macos`. Container smoke
+  run `52903815259` succeeded; CodeQL run `52903815140` succeeded. Local
+  fixer-tree gate results remain as recorded above (`npm run check` 228
+  files / 4,641 passed / 64 skipped; `npm run test:e2e` 918 tests / 894
+  passed / 24 skipped; `npm run package:check` 106 entries; hygiene and
+  OpenSpec validations green).
+- CodeQL alert `#118` (`test/report/redact-paths-report.test.ts:72`
+  `visibleText` regex) was fixed in the separate test-only commit `d5381c3`
+  by replacing the regex with an equivalent manual scanner (exhaustive
+  equivalence 488,281 cases). CodeQL runs `52900868427` and `52903815140`
+  succeeded; alert state is `fixed` (`fixed_at` 2026-12-31T04:25:27Z).
+  Cross-reference only: this is outside the #43 contract scope but lies inside
+  the review diff range `2dd248c..0d7ff32`.
+- Handoff validation (2026-12-31): `openspec validate incident-panel-density
+  --strict` exit 0, zero warnings; `openspec validate --specs` exit 0, 10
+  passed / 0 failed (16 pre-existing long-requirement warnings);
+  `npx vitest run test/docs test/docs/incident-density-docs.test.ts` 18 files
+  / 121 tests passed; `npm run hygiene` green (`checked 1343 tracked files and
+  1062 commits`, ratchet ok); `git status --short` clean apart
+  from the expected untracked sibling `openspec/changes/
+  report-filter-print-polish/`. The DROP-IN report-shell row dated 2026-12-31
+  is recorded in `docs/DROP-IN-VALIDATION.md` (built CLI on pinned 0.8.0 host
+  rows; Chromium Windows smoke; packed host matrix still required
+  pre-release). No spec-sync or other open density notes remain; issue #43
+  stays open for release closeout. No push, tag, stage, archive or close was
+  performed.

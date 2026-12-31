@@ -245,7 +245,7 @@ implementation start; 0.9.2 values are historical/indicative only.
   `docs/DROP-IN-VALIDATION.md` and record host, pin and result (full required
   host matrix before any release tag). Record results in `gate-evidence.md`.
   Test/fixture: full gate green on the final tree.
-- [ ] 5.2 Blind review batch and fixer (Coordinator spawns parallel reviewers;
+- [x] 5.2 Blind review batch and fixer (Coordinator spawns parallel reviewers;
   max 2 h coordinator turnaround): run blind SCR (every acceptance criterion
   exercised by failing-on-drift tests, no scope creep), CR, DAR, STR and
   triggered UXR (first viewport, collapsed/expanded, 320/200%, dark), SEC
