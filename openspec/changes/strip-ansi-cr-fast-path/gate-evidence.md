@@ -275,3 +275,53 @@ change:
   exited 0 (no production, parity-fixture/pin or public declaration change).
 - Local fixer commit on `main` (not pushed, tagged, staged, archived or
   closed).
+
+## Task 5.2 — Blind review round (2026-12-31)
+
+Inputs: contract (`proposal.md`, `design.md`,
+`specs/report-rendering/spec.md`) and implementation diff `c100fb7..544f30e`,
+then the fixer diff `d7fe0bc`. Reviewers were read-only. No model names are
+recorded.
+
+| Reviewer | Initial verdict | Fix / re-review |
+| --- | --- | --- |
+| SCR | **FAIL**, 1 blocker: `docs/EMAIL.md:149-152` kept the stale B-025 caveat "lone CR collapsing ... until B-098" and `test/docs/email-metadata-docs.test.ts:159-160` pinned it | Fixed in `d7fe0bc`; **re-review PASS** (targeted 20 files / 213 tests; docs match the shared CR-stripped rule; no assertion weakened). Non-blocking: `openspec/specs/cli-api/spec.md:879` still lists CR as escaped in Azure (outside this change's report-rendering delta; runtime still meets "one inert line"; recorded as spec-sync debt below); bench coherence guard flaked under concurrent host load (host variance, isolated rerun passed) |
+| CR (independent second reviewer) | **PASS**, no blockers | Non-blocking notes accepted with reasons (below) |
+| DAR | **FAIL**, 2 blockers: stale EMAIL caveat/pin; `docs/BACKLOG.md:1450` Decisions entry still described B-098 as open | Fixed in `d7fe0bc`; **re-review PASS** (`test/docs` 17 files / 116 tests; Decisions annotation keeps history and trigger; Azure docs exact; evidence clarified) |
+| STR | **FAIL**, 1 blocker: stale EMAIL doc/pin | Fixed in `d7fe0bc`; **re-review PASS** (`overLimit` files 2,177 / 1,258 / 2,069 lines intact; hygiene ok; no production or pin changes in `d7fe0bc`; docs/test-only diff; B-098 resolved and traceable) |
+| SEC | **FAIL**, 2 blockers: stale EMAIL caveat/pin; Azure escaping docs in `docs/CI.md:175-180` and `docs/AGENT-INTERFACE.md:434-436` still described CR as `%0D` | Fixed in `d7fe0bc`; **re-review PASS**. Residual non-blocking: `openspec/specs/cli-api/spec.md:879` spec-sync debt (recorded with trigger below); `src/ci.ts:300` unreachable CR -> `%0D` branch kept as harmless defense |
+| PCA | **PASS**, no blockers | Probe regex is a linear single character class; fast-path logic unchanged; CR edge rows valid; quick/full bench medians reproduced with `outputIdentical: true` and `keep` decision; +43 B per bundle under the 2 % stop; ceilings consistent with `floor(x * 1.02)`; no dependency; idempotence/linearity covered. Note: CRLF-heavy inputs now take the scan path (intended; undocumented perf risk recorded accepted) |
+
+CR non-blocking notes and disposition:
+
+- JSDoc wording nit ("Newlines and tabs are kept"): skipped to avoid
+  `dist/text.d.ts` / manifest / parity churn; the JSDoc already states CR is
+  stripped without a space. Accepted.
+- Property callbacks use `strictEqual`: matches the repo parser property tests
+  and is strict. Accepted.
+- `hasRetainedControl` mirrors `isControl`: acceptable; the properties also
+  keep an independent explicit CR assertion. Accepted.
+- Reviewer re-ran bench and checks read-only; parity pins/manifest `13e5e7d1…`
+  and +43 B bundles verified. No temp-write suites were re-run; gate evidence
+  was relied on for those. Accepted.
+
+Trigger assessment: SEC and PCA triggered and passed; CR/DAR/SCR/STR
+completed; no report markup/CSS/catalog/client change.
+
+Spec-sync debt ledger (also recorded in the B-098 Decisions entry in
+`docs/BACKLOG.md`): `openspec/specs/cli-api/spec.md` still lists CR among the
+escaped Azure annotation characters while CR is now stripped before escaping;
+reconcile that sentence when the cli-api spec is next synced (trigger:
+archive/spec sync or next Azure annotation change). `src/ci.ts:300` keeps the
+unreachable CR -> `%0D` branch as harmless defense.
+
+### Final CI evidence and handoff
+
+- `544f30e`: CI run **52889889360** succeeded — all 13 jobs green, including
+  the three-engine e2e matrix and `e2e-macos`; Container smoke run
+  **52889889439** succeeded (coordinator verified).
+- `d7fe0bc`: docs/tests-only fixer commit, local only pending coordinator push;
+  the gate rerun after push is CI on the final commit. This task 5.2 handoff
+  commit is docs/evidence-only (no production, test, bundle, declaration or
+  parity-pin change). No tag, stage, archive, issue close or push was done by
+  the implementer; no B-098 tracking issue exists.

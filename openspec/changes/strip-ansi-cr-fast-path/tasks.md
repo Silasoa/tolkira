@@ -107,7 +107,7 @@ pre-change baseline is the tree measured at implementation start (after
 
 - [x] 5.1 Run `npm run hygiene`, `npm run check` and `npm run test:e2e`;
   record results and the benchmark output in the change gate record.
-- [ ] 5.2 Run the review set: SCR, CR, DAR, STR, SEC and PCA (hot-path/fast-path
+- [x] 5.2 Run the review set: SCR, CR, DAR, STR, SEC and PCA (hot-path/fast-path
   change); record verdicts and fix findings.
 - [x] 5.3 Commit with a conventional prefix and B-098/change reference after
   approval; include no model names and no `Co-authored-by` trailer. Workers do

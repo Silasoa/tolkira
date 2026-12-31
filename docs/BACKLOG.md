@@ -1453,6 +1453,11 @@ asks or a locale needs them:
   the change behaviour-neutral. Trigger: when `stripAnsi` logic or its tests are
   next changed (a comment-only edit does not fire it), or a CR-only message is
   reported. Promote to an issue then.
+  Spec-sync debt (recorded 2026-12-31): `openspec/specs/cli-api/spec.md` still
+  lists CR among the escaped Azure annotation characters while CR is now
+  stripped before escaping; reconcile that sentence when the cli-api spec is
+  next synced (trigger: archive/spec sync or next Azure annotation change).
+  `src/ci.ts:300` keeps the unreachable CR -> `%0D` branch as harmless defense.
 - **ANSI benchmark follow-ups.** Deferred from #17: caching the quick benchmark
   document across tests (the suite is about 3 s; not worth the test
   restructuring), a full-mode structural unit test (the Node 22 Linux CI step
