@@ -2305,3 +2305,84 @@ All five rows and the fixture passed (`failures: []`):
   stay unchanged. Host rows were not re-run for this cleanup; the deltas are
   derived from the recorded measurement plus the 3 B client-script delta.
 
+## 0.10.0 candidate host matrix (2026-12-31, HEAD `cc34c3b`)
+
+**`0.10.0` candidate host-matrix validation (2026-12-31, HEAD `cc34c3b`;
+candidate `tolkira-0.10.0.tgz` 436,969 B, 106 entries, 0 `.map`, SHA-256
+`7ccd7a786e20599afbbe897f9b9a25f8285d34122472d293b1a3f98720786996`, shasum
+`efabbfbcb5e160840e6d004a34cac743e2e79eff`).** All five required host rows
+(six variants: row 1 Seed-Test story + group-mode, row 2 legacy JSON +
+Messages, row 3 Playwright JSON, row 4 Surefire directory, row 5 Cucumber-JVM
+JSON) plus the Seed-Test CJS/ESM compat shim passed on the clean-installed
+packed candidate (`npm install <tarball> --ignore-scripts`, 17 packages, no
+repo link; `--version` `0.10.0`, `--help` starts `Usage: tolkira`).
+Environment: Windows 11 Pro `10.0.26300` x64, Node `v26.15.1`, npm `12.2.3`,
+Playwright `1.66.1` / Chromium `161.0.8219.4`. The earlier `5d5e23b` pack
+(436,550 B, SHA-256 `1635c396...`) was validated with the same rows; the final
+`cc34c3b` pack differs only in packed `DESIGN.md`, `GLOSSARY.md` and
+`SECURITY.md` (103/106 entries byte-identical including every `dist/` file and
+`package.json`), and the rows reproduced: 251 deterministic files byte-identical,
+only the expected run-specific history reports/sidecars differing by run
+ids/timestamps, matching PDF pages/MediaBoxes. Host suites, Maven and producer
+Java/Docker hosts were not re-run (pinned native captures reused from
+`%TEMP%\tolkira-0.8.0-host-row1`..`row5`, hash-verified; host is Java 25 / no
+Maven); optional `playwright-core@1.66.1` was installed only after the
+non-PDF matrix for PDF checks. Pinned published `0.9.2` reference tarball
+(410,903 B, shasum `4546dd58...`) was installed in a second isolated sandbox
+with identical resolved dependency versions (17 packages each; fresh installs
+resolved the same newer patch transitives in both sandboxes). Every
+default/static/German/baseline summary, CI Markdown, index and fixed-clock
+default email (title `Host email`, clock `2026-11-20T09:30:00.000Z`) is
+byte-identical to installed `tolkira@0.9.2` for all seven variants; manifests
+differ only in `tool.version` (+1 B); HTML reports carry the intended 0.10.0
+shell deltas.
+
+| Row | Host pin | Input and counts | Candidate evidence and result |
+| --- | --- | --- | --- |
+| 1 — Seed-Test legacy JSON and compat shim | `adessoSE/Seed-Test` branch `AI-integration-prototype` at `ce2cad890bfda23f49cb9b2c47182f49df846f20` | story JSON 9,782 B: 1 feature / 3 scenarios (2 passed, 1 failed) / 12 steps / 1 attachment 5,234 B; group 2 JSONs 17,989 B: 2 / 4 (3 passed, 1 failed) / 16 steps / 2 attachments 10,468 B | **Pass.** Story default 100,212 B (`82B77FDE...`), group 118,911 B (`F580DA38...`); static 77,231 / 95,698 B; German 102,266 / 121,014 B; baseline 106,258 / 124,977 B; plain summaries 3,497 (`114398C0...`) / 4,446 B (`94AE7BD7...`), details 3,675 / 4,641 B, baseline 4,257 / 5,231 B; CI 512 / 513 B; index 637 / 638 B; fixed-clock email 4,935 / 4,934 B. Shim CJS and ESM byte-identical: story 100,795 B (`AE0BDAC2...`), group 119,380 B (`C8A0AEEB...`), sidecar 21,579 B (`F2DCD170...`), JSON-deep-equal to old reporter 21,580 B apart from one trailing LF; rerun with sidecar present keeps 2 / 4 counts and identical bytes. |
+| 2 — Cucumber legacy JSON and Messages | official `@cucumber/cucumber@13.3.0`; `out.json` 3,302 B and `out.ndjson` 9,974 B | both: 1 feature / 2 scenarios (1 passed, 1 failed) / 5 steps / 2 attachments 140 B | **Pass.** Legacy default 82,035 B (`FCB331FF...`), Messages 82,311 B (`202B2DB1...`); static 59,188 / 59,464 B; German 83,936 / 84,234 B; baseline 87,468 / 87,744 B; plain summaries both 2,191 B (`D0DC05EA...`; details 2,350 / 2,582 B), baseline 2,504 B, CI 664 B, index 789 B, email 4,969 B (`FD83A37E...`) both. Legacy/Messages plain summaries, CI, index and email byte-identical. `--redact-paths` report tokens 2 -> 0 (report 81,861 / 82,137 B) and JSON/CI/index 1 -> 0; `--email-errors` snippet token 1 -> 0; `--email-meta` email 5,545 B (German 5,638 B) with escaped plain Metadata/Metadaten; `--details` misuse exits 2 without output, `--details --manifest` exits 0. |
+| 3 — Playwright movies-app | `debs-obrien/playwright-movies-app` at `5d2cdf08e12a454132b6c86b3f72718d257ca460` | Playwright JSON 234,816 B: 3 features / 123 scenarios (121 passed, 2 skipped) / 236 steps / 4 attachments 161 B | **Pass.** Default 292,547 B (`78A0A3BA...`), static 270,571 B, German 297,061 B, baseline 298,742 B; plain summary 73,582 B (`FFCF5697...`; details 87,129 B), baseline 74,539 B, CI 483 B, index 608 B, email 4,705 B (`3F22CB4C...`); redaction unchanged (0 path tokens). |
+| 4 — JUnit XML | `spring-projects/spring-petclinic` at `500158f732419217507c7656904b8e6aa1bcc0d6` | Surefire dir 18 `TEST-*.xml` / 938,743 B (36 files): 20 features / 79 scenarios (77 passed, 2 skipped) / 79 steps / 28 attachments 69,184 B | **Pass.** Default 287,648 B (`5EDB25C2...`), static 266,039 B, German 290,476 B, baseline 301,188 B; plain summary 44,080 B (`77559D16...`; details 44,195 B), baseline 61,322 B, CI 541 B, index 666 B, email 4,703 B (`08B63288...`); zero-test Postgres XML renders no feature/summary entry; `--redact-paths` report 28 -> 0 tokens (report 286,416 B `0DE5113D...`), JSON/CI/index stay 0; `--email-meta` email 5,279 / 5,375 B. |
+| 5 — Cucumber JSON from Cucumber-JVM | `cucumber/cucumber-jvm-examples` at `f71480fba12239cc10c8d1a87fab69cfcf31686c` (`calculator-java-junit-jupiter`) | `cucumber.json` 14,774 B; baseline source 30,440 B: 3 features / 8 scenarios passed / 54 steps / 18 attachments 498 B | **Pass.** Default 104,762 B (`D7CD8603...`), static 82,764 B, German 106,813 B, baseline 110,708 B; plain summary 11,166 B (`808C41C0...`; details 11,432 B), baseline 11,934 B, baseline-source summary 11,167 B (`B57CD001...`), CI 342 B, index 467 B, email 4,482 B (`0C60455E...`). |
+
+- **Offline/HTML/browser/PDF:** all 35 candidate HTML files (7 variants x
+  default/static/German/baseline/email report) pass one `<main>`, matching CSP
+  script hashes/directives (`script-src 'none'` and 0 scripts static), no
+  external resource URLs/CSS imports, inline screenshots for rows 1-2 and no
+  temp-path leak. 42 Chromium checks (21 default at 1440x900, 390x844 and
+  320x700@200% text; 7 static; 7 baseline; German row 1; 2 shim; 3 print;
+  slowest print) pass with 0 page/console errors, 0 non-file/data requests,
+  0 horizontal overflow; search no-match 0/match >=1/restore total; baseline
+  options all/new-failure/fixed/changed (row 1 new-failure 1 row, rows 2-5 0;
+  reset restores totals); static 0 scripts/all details open; print hides
+  topbar/toolbar; slowest rows break-inside avoid in print, auto on screen and
+  for ordinary triage rows. 16 full-page screenshots (1440x900 and 390x844,
+  plus shim 390) stayed in the temp root. All 7 A4 PDFs (with `--pdf-header
+  --pdf-page-numbers`) exit 0 with valid `%PDF-` files: pages row 1 story 5 /
+  group 6, row 2 legacy+Messages 4+4, row 3 45, row 4 63, row 5 10; MediaBox
+  `595.91998x842.88` pt; images 2/2/1/1/0/0/0; row 2 Letter 4 pages `612x792`
+  pt. `--fail-on failed` exits 3 on rows 1-2 and 0 on rows 3-5 with manifest
+  `gate.triggered` true/false; `--history` 2 runs; `--slowest 3` adds 2-3 rows
+  without changing `--json`; `--email-meta` row 1/2/4 en/de escaped block
+  under 100 KB with report and `--json` unchanged; `--redact-paths` keeps
+  summary shape unchanged and removes all path tokens.
+- **Container smoke:** `node scripts/container-smoke.mjs --tarball <candidate>`
+  passed on the final candidate tarball with Docker Desktop `29.10.2` Linux
+  engine: both pinned images
+  `node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400`
+  and `node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e`
+  (Node v22.24.0, npm 10.9.9) exit 0 for legacy-minimal, Messages
+  all-statuses and JUnit basic and 3 for Messages `--fail-on failed`; non-PDF,
+  no browser engine, verification containers `--network none`.
+- **Limitations:** host suites, Maven and producer Docker hosts were not
+  re-run (pinned native captures reused; Maven absent, host Java 25 only);
+  browser/PDF checks are Chromium-only on Windows; row 3 input has no retried
+  attempts; fresh installs resolved identical newer patch transitives in both
+  sandboxes (`markdown-it` 15.3.0, `linkify-it` 6.1.3, `argparse` 0.3.5;
+  lockfile pins 15.2.1/6.1.2/3.0.4); the approved producer-payload exception
+  remains for default row 2/row 4 producer text (2 report / 1 each JSON, CI,
+  index and 28 report path tokens; opt-in `--redact-paths` removes all);
+  manifests differ only in `tool.version` and history/PDF bytes move with run
+  ids/timestamps/Chromium metadata. Full per-row details, full hashes and
+  commands: [`release-host-evidence.md`](../openspec/changes/archive/2026-12-31-report-filter-print-polish/release-host-evidence.md).
+
