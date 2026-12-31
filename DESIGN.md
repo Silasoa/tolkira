@@ -329,12 +329,13 @@ metadata entries can exceed it.
   otherwise collapse the dialog narrower than its button.
 - Print is a CSS mode plus a small static inline script, emitted beside the
   client as a CSP-hashed inline script (after the conditional baseline filter
-  script when present); the interactive client bundle is 17,492 bytes, 8 B to
-  the 17,500 B cap (7 B strict margin below < 17,500 B) (raised from 16,000 B
+  script when present); the interactive client bundle is 17,490 bytes, 10 B to
+  the 17,500 B cap (9 B strict margin below < 17,500 B) (raised from 16,000 B
   to 17,000 B by user approval on 2026-12-22, then stepwise to 17,500 B for the
   S26 review fix under the recorded lead budget decision and fresh 2026-12-22
   public-safe market comparison; S26 SHA-256 `a93999cb…`, 0.9.1 SHA-256
-  `68d10a20…`; 0.10.0 incident density keeps 17,492 B with 0 B growth by
+  `68d10a20…`; the post-#43 baseline is 17,492 bytes with 8 B to the cap and
+  7 B strict margin, kept at 0 B growth by 0.10.0 incident density through
   swapping the equal-length log-copy selector literal, SHA-256 `c1800e45…`;
   after the 0.10.0 incident-density re-baseline measured bundles
   `dist/cli.js` 511,479 B (ceiling 521,708 B) and `dist/index.js` 438,683 B

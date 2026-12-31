@@ -68,8 +68,8 @@ describe('incident density documentation', () => {
     const comparison = doc('docs/COMPARISON.md');
     const readme = doc('README.md');
 
-    expect(comparison).toContain('53,193 B');
-    expect(comparison).toContain('46,298 B');
+    expect(comparison).toContain('53,275 B');
+    expect(comparison).toContain('46,371 B');
     expect(readme).not.toContain(
       'static, no-JavaScript, print and PDF views stay expanded',
     );

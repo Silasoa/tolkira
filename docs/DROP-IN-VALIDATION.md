@@ -2248,7 +2248,7 @@ All five rows and the fixture passed (`failures: []`):
   title `Host email` were byte-identical to the fixed-clock references for all
   six variants (4,929 / 4,963 / 4,963 / 4,699 / 4,697 / 4,476 B).
 - **HTML deltas against post-#43 references:** default reports changed by
-  +76..+83 B (row1 100,109->100,192 +83; row2 JSON 81,932->82,015 +83; row2
+  +77..+83 B (row1 100,109->100,192 +83; row2 JSON 81,932->82,015 +83; row2
   NDJSON 82,208->82,291 +83; row3 292,444->292,527 +83; row4
   287,546->287,628 +82; row5 104,665->104,742 +77; fixture 95,683->95,766 +83),
   static reports by +79..+85 B (row1 77,123->77,208 +85; row2 JSON
@@ -2263,10 +2263,10 @@ All five rows and the fixture passed (`failures: []`):
   301,086->301,168 +82; row5 110,611->110,688 +77). After normalizing the
   expected shared `REPORT_CSS` (+73 B), scripted `CLIENT_SCRIPT` (-2 B), its
   unchanged-length CSP hash, report-size footer digits, `details.matrixHint`
-  copy (+4 B), English singular `triage.lead` word (+2 B where 1 of 2),
-  `format.passedOfAttempted` singular form and count-pair NBSP bytes (2-6 B per
-  report), all 27 host/fixture HTML files were byte-identical to their post-#43
-  references; no MiB row triggered on the host corpus (all reports <1 MiB) and
+  copy (+4 B), English singular `triage.lead` word (+1 B per occurrence, where
+  1 of 2), `format.passedOfAttempted` singular form and count-pair NBSP bytes
+  (2-6 B per report), all 27 host/fixture HTML files were byte-identical to their
+  post-#43 references; no MiB row triggered on the host corpus (all reports <1 MiB) and
   no unexpected diff was found.
 - **Report shell browser smoke:** 21 Chromium page checks (six host defaults at
   1440x900, 390x844 and 320x700 at 200 % text, plus fixture default/static/de at

@@ -358,6 +358,32 @@ test('restores a long active tag title from the URL at 320px with 200% text', as
   await expect(select).toBeFocused();
 });
 
+test('clears the active tag title when a hash reveal resets filters', async ({
+  page,
+}) => {
+  const output = report(wideReport).output;
+  await page.goto(reportUrl(output));
+  const targetId = await page
+    .locator('[data-scenario][data-scenario-name="Long tag scenario 2"]')
+    .getAttribute('id');
+  if (!targetId) throw new Error('hidden scenario target not found');
+
+  const select = page.locator('select[data-tag-filter]');
+  await page.goto('about:blank');
+  await page.goto(
+    reportUrl(
+      output,
+      `?tag=${encodeURIComponent('@scenario-tag-1')}#${targetId}`,
+    ),
+  );
+
+  await expect.poll(() => currentTag(page)).toBeNull();
+  await expect(select).toHaveValue('');
+  await expect(select).toHaveJSProperty('title', '');
+  await expect(page.locator(`#${targetId}`)).toBeVisible();
+  expect(new URL(page.url()).hash).toBe(`#${targetId}`);
+});
+
 test('keeps the panel bounded from 390 to 1440px', async ({ page }) => {
   test.setTimeout(60_000);
   for (const width of [390, 768, 1024, 1440]) {

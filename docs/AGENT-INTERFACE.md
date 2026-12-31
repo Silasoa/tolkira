@@ -1009,8 +1009,10 @@ counts) and `CucumberHtmlStream` omit them, so their panel omits that row.
 `renderRun` and the run facts it reads are internal builder details, not
 package API. The same panel shows the exact final report HTML bytes and the
 three largest attachments by decoded bytes. At 1 MiB and above the report row
-adds one-decimal MB in parentheses after the exact bytes. These are
-contributors, not a sum. The public `RenderReportOptions` is unchanged;
+adds one-decimal MiB in parentheses after the exact bytes (with a non-breaking
+space before the unit); report-shell size labels use binary `MiB` while CLI
+options, caps and warnings keep `MB` elsewhere. These are contributors, not a
+sum. The public `RenderReportOptions` is unchanged;
 `renderReport` computes the values internally.
 
 `history` is the aggregate run list the HTML was rendered with; it already
