@@ -145,7 +145,7 @@ function renderSlowestPanel(
       const status = escapeHtml(statusLabel(scenario.status, t));
       const duration = escapeHtml(durationLabel(scenario.durationMs, t));
       const source = escapeHtml(scenarioSourceLabel(scenario));
-      return `<li class="triageItem"><a class="triageFeature" href="${href}"><span>#${index + 1}</span> <span>${label}</span> <span class="triageMore">${feature}</span></a> <div class="triageCounts"><span class="triageStatus ${statusClass(scenario.status)}">${status}</span> · <span>${duration}</span></div> <span class="scenarioSource">${source}</span></li>`;
+      return `<li class="triageItem slowestItem"><a class="triageFeature" href="${href}"><span>#${index + 1}</span> <span>${label}</span> <span class="triageMore">${feature}</span></a> <div class="triageCounts"><span class="triageStatus ${statusClass(scenario.status)}">${status}</span> · <span>${duration}</span></div> <span class="scenarioSource">${source}</span></li>`;
     })
     .join('');
   return `<section class="triage" aria-labelledby="slowest-heading"><h2 id="slowest-heading">${escapeHtml(t.t('report.slowestHeading'))}</h2><p class="triageLead">${escapeHtml(t.t('report.slowestNote', { count: rows.length }))}</p><ol class="triageList" aria-label="${escapeHtml(t.t('report.slowestList'))}">${items}</ol></section>`;

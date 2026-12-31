@@ -264,10 +264,15 @@ describe('S14 CLI --slowest', () => {
     expect(sha256(plainHtml)).toBe(PLAIN_CLI_REPORT_SHA256);
     expect(plainHtml).not.toContain('Slowest scenarios');
     expect(plainHtml).not.toContain('scenario duration');
+    expect(plainHtml).not.toContain('slowestItem');
     expect(flaggedHtml).not.toBe(plainHtml);
     expect(flaggedHtml).toContain('Slowest scenarios');
     expect(flaggedHtml).toContain('Top 3 by scenario duration.');
     expect(flaggedHtml).toContain('zulu tie');
+    expect(
+      flaggedHtml.match(/<li class="triageItem slowestItem">/g),
+    ).toHaveLength(3);
+    expect(flaggedHtml).toContain('<li class="triageItem">');
 
     const jsonPlain = await cli([fixture, '--out', plainJson, '--json']);
     const jsonSlow = await cli([

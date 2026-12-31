@@ -272,6 +272,23 @@ describe('print stylesheet', () => {
       'printing',
     );
   });
+
+  it('keeps slowest rows whole in print without styling them on screen', () => {
+    const block = printBlock();
+    const avoidSelectors = rules(block)
+      .filter((rule) => /break-inside\s*:\s*avoid/.test(rule.declarations))
+      .flatMap((rule) => selectorParts(rule));
+
+    expect(avoidSelectors).toContain('.scenario');
+    expect(avoidSelectors).toContain('.slowestItem');
+    expect(avoidSelectors).not.toContain('.triageItem');
+
+    const screen = REPORT_CSS.slice(0, REPORT_CSS.indexOf(PRINT_MEDIA));
+    const screenSlowestRules = rules(screen).filter((rule) =>
+      selectorParts(rule).some((part) => part.includes('.slowestItem')),
+    );
+    expect(screenSlowestRules, 'no screen .slowestItem rule').toEqual([]);
+  });
 });
 
 describe('print script', () => {

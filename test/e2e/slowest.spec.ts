@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { legacyFixture, messagesFixture } from '../helpers/fixtures.js';
 import {
+  readPdf,
   removeReport,
   reportUrl,
+  writePdf,
   writeReport,
   type ReportFile,
 } from './helpers.js';
@@ -223,6 +226,13 @@ test('localizes German labels and stays readable at 320 px and 200% text without
   );
   expect(listOverflow, 'panel list overflow').toBeLessThanOrEqual(1);
   await expect(list.locator('li').first()).toBeVisible();
+  const screenBreaks = await list
+    .locator('li')
+    .evaluateAll((rows) =>
+      rows.map((row) => getComputedStyle(row).breakInside),
+    );
+  expect(screenBreaks).toHaveLength(3);
+  expect(screenBreaks.every((value) => value === 'auto')).toBe(true);
 
   const panel = panelSection(page, 'Langsamste Szenarien');
   const panelFit = await panel.evaluate((section) => {
@@ -280,6 +290,11 @@ test('localizes German labels and stays readable at 320 px and 200% text without
   await page.locator('[data-triage] > summary').click();
   await expect(triage).toHaveJSProperty('open', true);
   await expect(triage).toContainText('Fehlgeschlagen');
+  const triageBreak = await triage
+    .locator('li.triageItem')
+    .first()
+    .evaluate((row) => getComputedStyle(row).breakInside);
+  expect(triageBreak).toBe('auto');
   const triageFit = await triage.evaluate((details) => {
     const summary = details.querySelector<HTMLElement>(':scope > summary');
     const triagePanel = details.querySelector<HTMLElement>('.triage');
@@ -427,16 +442,39 @@ test('emits no slowest section when --slowest is omitted', async ({ page }) => {
 
 test('keeps the panel readable in print media', async ({ page }) => {
   await page.setViewportSize({ width: 794, height: 1200 });
-  await page.emulateMedia({ media: 'print' });
   await page.goto(reportUrl(report(full).output));
+
+  const list = slowestList(page);
+  await expect(list).toBeVisible();
+  const screenBreaks = await list
+    .locator('li')
+    .evaluateAll((rows) =>
+      rows.map((row) => getComputedStyle(row).breakInside),
+    );
+  expect(screenBreaks).toHaveLength(8);
+  expect(screenBreaks.every((value) => value === 'auto')).toBe(true);
+  const triageRow = page.locator('[data-triage] li.triageItem').first();
+  await expect(triageRow).toBeVisible();
+
+  await page.emulateMedia({ media: 'print' });
 
   await expect(
     page.getByRole('heading', { name: 'Slowest scenarios', exact: true }),
   ).toBeVisible();
-  const list = slowestList(page);
   await expect(list).toBeVisible();
   await expect(list.locator('li')).toHaveCount(8);
   await expect(list.locator('li').last()).toBeVisible();
+  const printBreaks = await list
+    .locator('li')
+    .evaluateAll((rows) =>
+      rows.map((row) => getComputedStyle(row).breakInside),
+    );
+  expect(printBreaks).toHaveLength(8);
+  expect(printBreaks.every((value) => value === 'avoid')).toBe(true);
+  await expect(triageRow).toBeVisible();
+  expect(
+    await triageRow.evaluate((row) => getComputedStyle(row).breakInside),
+  ).toBe('auto');
   await expect(
     page.getByText('Top 8 by scenario duration.', { exact: true }),
   ).toBeVisible();
@@ -446,6 +484,26 @@ test('keeps the panel readable in print media', async ({ page }) => {
   expect(box, 'print panel box').not.toBeNull();
   expect(box!.x, 'print panel left').toBeGreaterThanOrEqual(-0.5);
   expect(box!.x + box!.width, 'print panel right').toBeLessThanOrEqual(795);
+});
+
+test('renders the slowest section in a Chromium PDF', async ({
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'the PDF engine is Chromium');
+  const file = await writePdf([fixture], {
+    title: 'Slowest PDF',
+    prefix: 'tolkira-slowest-pdf-',
+    extraArgs: ['--slowest', '3'],
+  });
+  try {
+    const info = readPdf(await readFile(file.pdf));
+    const text = info.text.replaceAll(/\s+/g, '');
+    expect(text).toContain('Slowestscenarios');
+    expect(text).toContain('Top3byscenarioduration.');
+    expect(text).toContain('zulutie');
+  } finally {
+    await removeReport(file.dir);
+  }
 });
 
 test('omits the panel without the flag or eligible executed scenarios', async ({

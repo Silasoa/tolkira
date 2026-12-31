@@ -106,6 +106,10 @@ function listRows(listInner: string): string[] {
   );
 }
 
+function listItemTags(listInner: string): string[] {
+  return [...listInner.matchAll(/<li\b[^>]*>/g)].map((match) => match[0] ?? '');
+}
+
 function visibleText(markup: string): string {
   return markup
     .replaceAll(/<[^>]*>/g, ' ')
@@ -502,6 +506,30 @@ describe('S14 slowest panel rendering', () => {
     expectRankedRows(html4, rows4, ALL_ROWS.slice(0, 4));
   });
 
+  it('marks slowest rows with slowestItem and leaves ordinary triage rows unchanged', async () => {
+    const flagged = await renderReport(
+      slowestFixture,
+      withSlowest({ title: 'Slowest markers' }, 3),
+    );
+    const slowestTags = listItemTags(slowestList(panelSection(flagged)));
+
+    expect(slowestTags).toHaveLength(3);
+    for (const tag of slowestTags) {
+      expect(tag).toContain('class="triageItem slowestItem"');
+    }
+
+    const triageMarkup = flagged.slice(flagged.indexOf('data-triage'));
+    const ordinaryClasses = [
+      ...triageMarkup.matchAll(
+        /<li\b[^>]*class="([^"]*\btriageItem\b[^"]*)"[^>]*>/g,
+      ),
+    ].map((match) => match[1] ?? '');
+    expect(ordinaryClasses.length).toBeGreaterThan(0);
+    for (const className of ordinaryClasses) {
+      expect(className).toBe('triageItem');
+    }
+  });
+
   it('excludes unexecuted and skipped rows and omits the panel without eligible scenarios', async () => {
     const html = await renderReport(
       slowestFixture,
@@ -717,6 +745,7 @@ describe('S14 slowest panel rendering', () => {
     expect(sha256(plain)).toBe(PLAIN_REPORT_SHA256);
     expect(plain).not.toContain('Slowest scenarios');
     expect(plain).not.toContain('scenario duration');
+    expect(plain).not.toContain('slowestItem');
     expect(styleBlock(plain)).toBe(REPORT_CSS);
 
     const explicitUndefined = await renderReport(

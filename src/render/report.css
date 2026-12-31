@@ -616,7 +616,7 @@ details[open] > summary.scenarioButton { background: var(--surface-2); }
   #tolkira-live:empty { display: none; }
   #analysis-view, #trends-view { break-before: page; }
   h1, h2, h3, h4 { break-after: avoid; }
-  .scenario, .legendRow, .featureTable tr, .trendsTable tr, summary, .step, .earlierAttempts { break-inside: avoid; }
+  .scenario, .legendRow, .featureTable tr, .trendsTable tr, summary, .step, .earlierAttempts, .slowestItem { break-inside: avoid; }
   .scenario:has(.attachment) { break-inside: auto; }
   pre, .json, .error, .ansiLog { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
   .shot { max-width: 100%; max-height: 16cm; }
