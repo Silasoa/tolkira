@@ -191,7 +191,7 @@ describe('flaky visibility', () => {
     expect(summary).toContain('>Passed</span>');
 
     const counts = countsBlock(html);
-    expect(counts).toContain('<b>1</b> passed');
+    expect(counts).toContain('<b>1</b>\u00a0passed');
     expect(counts).not.toContain('flaky');
     expect(flakyMeta(html)).toBe(
       '<span class="flakyMeta">1 tagged @flaky</span>',
@@ -250,7 +250,7 @@ describe('flaky visibility', () => {
     );
     expect(plain).not.toContain('flakyBadge');
     expect(plain).toContain('>Passed</span>');
-    expect(counts).toContain('<b>2</b> passed');
+    expect(counts).toContain('<b>2</b>\u00a0passed');
     expect(counts).not.toContain('flaky');
     expect(flakyMeta(html)).toBe(
       '<span class="flakyMeta">1 tagged @flaky</span>',

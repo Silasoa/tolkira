@@ -37,7 +37,7 @@ const legacy = (name: string): string =>
 
 const MIB = 1024 * 1024;
 const PLURAL_BYTES = '{count, plural, one {# Byte} other {# Bytes}}';
-const MEGABYTES_MESSAGE = '{count} MB';
+const MEGABYTES_MESSAGE = '{count} MiB';
 const t = createTranslator('en');
 
 const tempDirs: string[] = [];
@@ -377,11 +377,12 @@ describe('exact report HTML size', () => {
 
     expect(bytes).toBeLessThan(MIB);
     expect(displayed).toBe(bytesLabel(bytes));
+    expect(displayed).not.toContain('MiB');
     expect(displayed).not.toContain('MB');
     expect(displayed).not.toContain('(');
   });
 
-  it('leads with exact bytes and adds one-decimal MB above 1 MiB', async () => {
+  it('leads with exact bytes and adds one-decimal MiB above 1 MiB', async () => {
     const file = await writeSizeMessages('Large report', [
       {
         body: 'x'.repeat(1_100_000),
@@ -397,11 +398,11 @@ describe('exact report HTML size', () => {
 
     expect(bytes).toBeGreaterThan(MIB);
     expect(displayed).toBe(
-      `${bytesLabel(bytes)} (${megabytes(bytes)}\u00a0MB)`,
+      `${bytesLabel(bytes)} (${megabytes(bytes)}\u00a0MiB)`,
     );
   });
 
-  it('groups the German byte count and MB value above 1 MiB', async () => {
+  it('groups the German byte count and MiB value above 1 MiB', async () => {
     const file = await writeSizeMessages('Large report', [
       {
         body: 'x'.repeat(1_100_000),
@@ -422,7 +423,7 @@ describe('exact report HTML size', () => {
     }).format(bytes / MIB);
 
     expect(bytes).toBeGreaterThan(MIB);
-    expect(displayed).toBe(`${grouped} Byte (${mb}\u00a0MB)`);
+    expect(displayed).toBe(`${grouped} Byte (${mb}\u00a0MiB)`);
   });
 
   it('replaces the marker once and leaves escaped content unchanged', async () => {
@@ -453,9 +454,9 @@ describe('exact report HTML size', () => {
       t,
     );
     expect(aboveMib).toBe(
-      `${'x'.repeat(MIB - 10)}<dd>1048598 bytes (1.0\u00a0MB)</dd>`,
+      `${'x'.repeat(MIB - 10)}<dd>1048599 bytes (1.0\u00a0MiB)</dd>`,
     );
-    expect(Buffer.byteLength(aboveMib, 'utf8')).toBe(1048598);
+    expect(Buffer.byteLength(aboveMib, 'utf8')).toBe(1048599);
   });
 
   it('keeps the leading count exact across the 1 MiB boundary', () => {
@@ -472,10 +473,10 @@ describe('exact report HTML size', () => {
       expect(leading, `${base} bytes`).toBe(bytes);
       if (bytes >= MIB) {
         above += 1;
-        expect(label, `${base} bytes MB`).toMatch(/\(\d+\.\d\u00a0MB\)$/);
+        expect(label, `${base} bytes MiB`).toMatch(/\(\d+\.\d\u00a0MiB\)$/);
       } else {
         below += 1;
-        expect(label, `${base} bytes no MB`).not.toContain('MB');
+        expect(label, `${base} bytes no MiB`).not.toContain('MiB');
       }
     }
 
@@ -498,17 +499,17 @@ describe('exact report HTML size', () => {
 });
 
 describe('sizeLabel', () => {
-  it('switches from bytes to megabytes at 1 MiB', () => {
+  it('switches from bytes to MiB at 1 MiB', () => {
     const mb = t.t('format.megabytes', { count: oneDecimal(1) });
     expect(sizeLabel(MIB - 1, t)).toBe(bytesLabel(MIB - 1));
     expect(sizeLabel(MIB, t)).toBe(mb.replaceAll(' ', '\u00a0'));
     expect(sizeLabel(MIB, t)).not.toContain('bytes');
   });
 
-  it('formats 1 MiB as 1,0 MB in German', () => {
+  it('formats 1 MiB as 1,0 MiB in German', () => {
     const de = createTranslator('de');
 
-    expect(sizeLabel(MIB, de)).toBe('1,0\u00a0MB');
+    expect(sizeLabel(MIB, de)).toBe('1,0\u00a0MiB');
   });
 
   it('keeps the default German byte text unchanged', () => {
@@ -523,16 +524,17 @@ describe('exactSizeLabel', () => {
   it('keeps the exact bytes alone below 1 MiB', () => {
     expect(exactSizeLabel(MIB - 1, t)).toBe(bytesLabel(MIB - 1));
     expect(exactSizeLabel(MIB - 1, t)).not.toContain('(');
+    expect(exactSizeLabel(MIB - 1, t)).not.toContain('MiB');
     expect(exactSizeLabel(MIB - 1, t)).not.toContain('MB');
   });
 
-  it('adds one-decimal MB at 1 MiB', () => {
-    expect(exactSizeLabel(MIB, t)).toBe('1048576 bytes (1.0\u00a0MB)');
+  it('adds one-decimal MiB at 1 MiB', () => {
+    expect(exactSizeLabel(MIB, t)).toBe('1048576 bytes (1.0\u00a0MiB)');
   });
 
-  it('formats 1 MiB as 1.048.576 Byte (1,0 MB) in German', () => {
+  it('formats 1 MiB as 1.048.576 Byte (1,0 MiB) in German', () => {
     expect(exactSizeLabel(MIB, createTranslator('de'))).toBe(
-      '1.048.576 Byte (1,0\u00a0MB)',
+      '1.048.576 Byte (1,0\u00a0MiB)',
     );
   });
 });
@@ -552,7 +554,7 @@ describe('format.bytes catalog seam', () => {
   });
 
   it('formats German exact and byte labels from the numeric count', () => {
-    expect(exactSizeLabel(MIB, deSeam)).toBe('1.048.576 Bytes (1,0\u00a0MB)');
+    expect(exactSizeLabel(MIB, deSeam)).toBe('1.048.576 Bytes (1,0\u00a0MiB)');
     expect(sizeLabel(MIB - 1, deSeam)).toBe('1.048.575 Bytes');
   });
 
@@ -563,7 +565,7 @@ describe('format.bytes catalog seam', () => {
   });
 
   it('formats the English seam from the numeric count', () => {
-    expect(exactSizeLabel(MIB, enSeam)).toBe('1048576 Bytes (1.0\u00a0MB)');
+    expect(exactSizeLabel(MIB, enSeam)).toBe('1048576 Bytes (1.0\u00a0MiB)');
     expect(sizeLabel(1, enSeam)).toBe('1 Byte');
     expect(sizeLabel(2, enSeam)).toBe('2 Bytes');
     expect(sizeLabel(0, enSeam)).toBe('0 Bytes');

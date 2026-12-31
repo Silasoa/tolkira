@@ -254,7 +254,7 @@ test('keeps the size list inside 320, 390 and 1440 px and 200% text', async ({
   }
 });
 
-test('shows exact bytes with MB above 1 MiB without overflow', async ({
+test('shows exact bytes with MiB above 1 MiB without overflow', async ({
   page,
 }) => {
   const input = await writeInput('size-large.ndjson', sizeMessages(1_100_000));
@@ -264,7 +264,7 @@ test('shows exact bytes with MB above 1 MiB without overflow', async ({
       await readFile(report.output, 'utf8'),
       'utf8',
     );
-    const mb = new Intl.NumberFormat('en', {
+    const mib = new Intl.NumberFormat('en', {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     }).format(bytes / MIB);
@@ -277,7 +277,7 @@ test('shows exact bytes with MB above 1 MiB without overflow', async ({
       await expect(row, `${label} report row`).toBeVisible();
       const text = (await row.textContent())?.trim() ?? '';
       expect(text, `${label} leading count`).toMatch(new RegExp(`^${bytes} `));
-      expect(text, `${label} MB`).toContain(`(${mb}\u00a0MB)`);
+      expect(text, `${label} MiB`).toContain(`(${mib}\u00a0MiB)`);
       await expectNoOverflow(page, label);
     };
 
@@ -321,6 +321,10 @@ test('stacks the German Details run panel and keeps the wide layout', async ({
     );
     expect(bytes).toBeGreaterThan(MIB);
     const grouped = new Intl.NumberFormat('de').format(bytes);
+    const mib = new Intl.NumberFormat('de', {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }).format(bytes / MIB);
 
     await page.setViewportSize({ width: 560, height: 900 });
     await page.goto(reportUrl(report.output));
@@ -406,6 +410,10 @@ test('stacks the German Details run panel and keeps the wide layout', async ({
       .locator('dl.sizeMeta dt', { hasText: 'Bericht-HTML' })
       .locator('xpath=following-sibling::dd[1]');
     await expect(row, '320px German report row').toBeVisible();
+    const rowText = (await row.textContent())?.trim() ?? '';
+    expect(rowText, 'German MiB report row').toBe(
+      `${grouped} Byte (${mib}\u00a0MiB)`,
+    );
     const lines = await row.evaluate((element, text) => {
       const node = [...element.childNodes].find(
         (child) =>

@@ -47,7 +47,7 @@ export function durationLabel(milliseconds: number, t: Translator): string {
 
 const MIB = 1024 * 1024;
 
-/** Contributor size: one-decimal MB at 1 MiB and above, exact bytes below. */
+/** Contributor size: one-decimal MiB at 1 MiB and above, exact bytes below. */
 export function sizeLabel(bytes: number, t: Translator): string {
   if (bytes >= MIB) {
     const megabytes = new Intl.NumberFormat(t.lang, {
@@ -62,7 +62,7 @@ export function sizeLabel(bytes: number, t: Translator): string {
   return t.t('format.bytes', { count: bytes });
 }
 
-/** Report size: the exact byte count, plus MB at 1 MiB and above. */
+/** Report size: the exact byte count, plus MiB at 1 MiB and above. */
 export function exactSizeLabel(bytes: number, t: Translator): string {
   const exact = t.t('format.bytes', { count: bytes });
   return bytes >= MIB ? `${exact} (${sizeLabel(bytes, t)})` : exact;
@@ -129,7 +129,7 @@ export function attentionCounts(
     .sort((a, b) => statusSeverity(b[0]) - statusSeverity(a[0]))
     .map(
       ([status, statusCount]) =>
-        `${t.number(statusCount)} ${lowerLabel(statusLabel(status, t))}`,
+        `${t.number(statusCount)}\u00a0${lowerLabel(statusLabel(status, t))}`,
     )
     .join(', ');
 }
@@ -270,7 +270,7 @@ export function countPills(model: ReportModel, t: Translator): string {
   return `<div class="counts">${displayStatuses(model)
     .map(
       (status) =>
-        `<span class="${statusClass(status)}"><b>${t.number(counts[status])}</b> ${lowerLabel(statusLabel(status, t))}</span>`,
+        `<span class="${statusClass(status)}"><b>${t.number(counts[status])}</b>\u00a0${lowerLabel(statusLabel(status, t))}</span>`,
     )
     .join('')}</div>`;
 }

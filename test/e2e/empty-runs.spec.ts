@@ -130,7 +130,7 @@ test('counts only executed scenarios in a mixed-status run', async ({
       '1 unexecuted',
     );
     await expect(
-      page.getByText('1 passed of 2 attempted · 1 failed'),
+      page.getByText('1 passed of 2 attempted · 1\u00a0failed'),
     ).toBeVisible();
     await expect(
       page.locator('button.filter[data-filter-status="unknown"]'),
@@ -138,7 +138,7 @@ test('counts only executed scenarios in a mixed-status run', async ({
 
     const triage = page.getByRole('navigation', { name: 'Needs attention' });
     await expect(triage).toBeVisible();
-    await expect(triage).toContainText('1 of 2 scenarios need attention.');
+    await expect(triage).toContainText('1 of 2 scenarios needs attention.');
     await expect(triage).toContainText('Failed scenario');
     await expect(triage).not.toContainText('Blank unexecuted scenario');
 
@@ -179,9 +179,9 @@ test('computes the attempted scenario ratio for a run with a skip', async ({
       'executed scenario',
     );
     await expect(report.locator('.featureCounts')).toHaveText(
-      '1 passed of 2 attempted · 1 failed, 1 skipped',
+      '1 passed of 2 attempted · 1\u00a0failed, 1\u00a0skipped',
     );
-    await expect(report.locator('.counts')).toContainText('1 skipped');
+    await expect(report.locator('.counts')).toContainText('1\u00a0skipped');
     await expect(report.locator('.health .bar i.skipped')).toHaveCount(1);
 
     await page.getByRole('tab', { name: 'Details' }).click();

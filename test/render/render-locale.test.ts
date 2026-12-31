@@ -130,8 +130,9 @@ describe('German report rendering', () => {
     expect(german).toContain('<dt>Quelle</dt>');
     expect(german).toContain('>Laufumgebung</h2>');
     expect(german).toContain(
-      'Nur ausgeführte Szenarien. Für alle Statusspalten scrollen.',
+      'Nur Szenarien mit Ergebnissen. Für alle Statusspalten scrollen.',
     );
+    expect(german).not.toContain('Nur ausgeführte Szenarien.');
     expect(german).toContain('aria-label="Feature-Statusmatrix"');
     expect(german).toContain('>Statusverteilung</h2>');
     expect(german).toContain(

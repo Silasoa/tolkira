@@ -211,9 +211,12 @@ describe('messages rendering', () => {
     expect(html).toContain('data-view="analysis"');
     expect(html).toContain('1 feature');
     expect(html).toContain('2 scenarios with results');
-    expect(html).toContain('Executed scenarios only.');
-    expect(html).toContain('>1</b> passed');
-    expect(html).toContain('>1</b> failed');
+    expect(html).toContain(
+      'Only scenarios with results. Scroll for all status columns.',
+    );
+    expect(html).not.toContain('Executed scenarios only.');
+    expect(html).toContain('>1</b>\u00a0passed');
+    expect(html).toContain('>1</b>\u00a0failed');
     expect(html).toContain('1 attachment');
     expect(html).toContain('Screenshot attachment');
     expect(html).toContain('screenshot.png');

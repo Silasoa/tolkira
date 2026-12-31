@@ -315,9 +315,11 @@ describe('incident selection', () => {
     // The triage stays broader: its counts line still lists skipped, and a
     // skipped row within the link limit stays reachable.
     const twoTriage = triageSection(two);
-    expect(twoTriage).toContain('2 failed, 1 skipped');
+    expect(twoTriage).toContain('2\u00a0failed, 1\u00a0skipped');
     expect(twoTriage).toContain('href="#scenario-1-3"');
-    expect(triageSection(three)).toContain('3 failed, 1 skipped, 1 unknown');
+    expect(triageSection(three)).toContain(
+      '3\u00a0failed, 1\u00a0skipped, 1\u00a0unknown',
+    );
     expect(triageSection(three)).not.toContain('· Skipped');
   });
 });

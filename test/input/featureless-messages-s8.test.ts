@@ -273,7 +273,7 @@ describe('featureless Messages fixture', () => {
     expect(html).toContain('<details class="feature has-pass" id="feature-2"');
     expect(html).toContain('<details class="feature has-pass" id="feature-3"');
 
-    expect(html).toContain('1 of 4 scenarios need attention.');
+    expect(html).toContain('1 of 4 scenarios needs attention.');
     const triage = html.slice(
       html.indexOf('class="triageBox"'),
       html.indexOf('id="feature-list"'),
@@ -334,7 +334,7 @@ describe('featureless Messages fixture', () => {
     expect(list).toContain(`<h2>${CHECKOUT}</h2>`);
     expect(list).toContain(`<h2>${SEARCH}</h2>`);
     expect(list).toContain('<h2>Feature</h2>');
-    expect(list).toContain('1 passed of 2 attempted · 1 failed');
+    expect(list).toContain('1 passed of 2 attempted · 1\u00a0failed');
   });
 
   it('renders featureless rows in static mode and keeps history counts aligned', async () => {

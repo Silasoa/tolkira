@@ -35,7 +35,9 @@ describe('feature overview and matrix', () => {
     );
     const list = featureList(html);
 
-    expect(list).toContain('1 passed of 3 attempted · 1 failed, 1 pending');
+    expect(list).toContain(
+      '1 passed of 3 attempted · 1\u00a0failed, 1\u00a0pending',
+    );
     const bar = list.slice(list.indexOf('class="bar"'));
     expect(bar.indexOf('class="pass"')).toBeLessThan(
       bar.indexOf('class="fail"'),
@@ -52,7 +54,7 @@ describe('feature overview and matrix', () => {
       list.indexOf('Happy HTML reporting'),
       list.indexOf('Unhappy HTML reporting'),
     );
-    expect(happy).toContain('5 passed of 6 attempted · 1 failed');
+    expect(happy).toContain('5 passed of 6 attempted · 1\u00a0failed');
     expect(happy.match(/<i class="(pass|fail)"/g) ?? []).toHaveLength(2);
     const bar = happy.slice(happy.indexOf('class="bar"'));
     expect(bar.indexOf('class="pass"')).toBeLessThan(

@@ -503,9 +503,9 @@ describe('buffered chunk renderer', () => {
       expect(applyReportSize(markerRoundTrip(joined), en), marker).toBe(joined);
       expect(joined, marker).not.toContain(REPORT_BYTES_MARKER);
       if (result.bytes >= MIB) {
-        expect(label, `${marker} MB`).toMatch(/\(\d+\.\d\u00a0MB\)$/);
+        expect(label, `${marker} MiB`).toMatch(/\(\d+\.\d\u00a0MiB\)$/);
       } else {
-        expect(label, `${marker} no MB`).not.toContain('MB');
+        expect(label, `${marker} no MiB`).not.toContain('MiB');
       }
       return joined;
     }

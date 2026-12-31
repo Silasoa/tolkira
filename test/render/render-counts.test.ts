@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderReport } from '../../src/index.js';
-import { messagesFixture } from '../helpers/fixtures.js';
+import { REPORT_CSS } from '../../src/render/styles.js';
+import { legacyFixture, messagesFixture } from '../helpers/fixtures.js';
 import { featureList } from '../helpers/render-helpers.js';
 
 const runRatioFixture = messagesFixture('run-ratio.ndjson');
@@ -36,14 +37,29 @@ describe('run presentation counts', () => {
     expect(reportHealth).toContain('1 of 2 attempted scenarios passed');
     expect(detailsHealth).toContain('<strong>50%</strong>');
     expect(detailsHealth).toContain('1 / 2 attempted');
-    expect(html).toContain('1 passed of 2 attempted · 1 failed, 1 skipped');
-    expect(html).toContain('<b>1</b> skipped');
+    expect(html).toContain(
+      '1 passed of 2 attempted · 1\u00a0failed, 1\u00a0skipped',
+    );
+    expect(html).toContain('<b>1</b>\u00a0skipped');
 
     const list = featureList(html);
     expect(list).toContain('<i class="skipped"');
     expect(html).toContain(
       'Pass rate counts attempted (non-skipped) scenarios; counts and bars include skipped.',
     );
+  });
+
+  it('uses singular grammar for one attempted scenario', async () => {
+    const html = await renderReport(legacyFixture('minimal.json'), {
+      title: 'Singular ratio',
+    });
+    const [reportHealth, detailsHealth] = healthTops(html);
+
+    for (const health of [reportHealth, detailsHealth]) {
+      expect(health).toContain('1 / 1 attempted');
+      expect(health).toContain('1 of 1 attempted scenario passed');
+      expect(health).not.toContain('1 of 1 attempted scenarios passed');
+    }
   });
 
   it('shows no ratio when every reported scenario is skipped', async () => {
@@ -58,7 +74,7 @@ describe('run presentation counts', () => {
       expect(health).not.toMatch(/\d+ \/ \d+/);
     }
     expect(html).toMatch(/skipped[^.]*not pass attempts/i);
-    expect(html).toContain('<b>1</b> skipped');
+    expect(html).toContain('<b>1</b>\u00a0skipped');
     expect(featureList(html)).toContain('0 of 0 passed');
   });
 
@@ -104,5 +120,25 @@ describe('run presentation counts', () => {
     expect(meta).toContain(
       'title="Sum of the final attempt per scenario and run hooks"',
     );
+  });
+});
+
+describe('count container wrapping', () => {
+  it('allows long status labels to wrap inside every count container', () => {
+    const screen = REPORT_CSS.slice(0, REPORT_CSS.indexOf('@media print'));
+    const wrapped = [...screen.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((match) => /overflow-wrap\s*:\s*anywhere/.test(match[2] ?? ''))
+      .flatMap((match) =>
+        (match[1] ?? '').split(',').map((selector) => selector.trim()),
+      );
+
+    for (const selector of [
+      '.counts',
+      '.featureCounts',
+      '.sourceCounts',
+      '.triageCounts',
+    ]) {
+      expect(wrapped, selector).toContain(selector);
+    }
   });
 });

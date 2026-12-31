@@ -252,8 +252,8 @@
     "description": "Label for the three largest attachments by decoded bytes in the run details"
   },
   "details.matrixHint": {
-    "message": "Executed scenarios only. Scroll for all status columns.",
-    "description": "Hint above the feature status matrix"
+    "message": "Only scenarios with results. Scroll for all status columns.",
+    "description": "Hint above the feature status matrix for reported results"
   },
   "details.matrixLabel": {
     "message": "Feature status matrix",
@@ -448,16 +448,16 @@
     "description": "Screen-reader pass ratio for an empty run"
   },
   "format.megabytes": {
-    "message": "{count} MB",
-    "description": "Megabyte size with one decimal; count is already locale-formatted"
+    "message": "{count} MiB",
+    "description": "Mebibyte (binary 1 MiB) size with one decimal; count is already locale-formatted"
   },
   "format.noAttempts": {
     "message": "No scenarios attempted",
     "description": "Health message when every reported scenario is skipped"
   },
   "format.passedOfAttempted": {
-    "message": "{passed} of {attempted} attempted scenarios passed",
-    "description": "Screen-reader sentence for the pass ratio"
+    "message": "{passed} of {attempted, plural, one {# attempted scenario} other {# attempted scenarios}} passed",
+    "description": "Screen-reader sentence for the pass ratio with attempted-scenario plural agreement"
   },
   "format.skippedNotAttempts": {
     "message": "Skipped scenarios are results, not pass attempts.",
@@ -896,8 +896,8 @@
     "description": "Label before the first failure message"
   },
   "triage.lead": {
-    "message": "{need} of {total, plural, one {# scenario needs} other {# scenarios need}} attention.",
-    "description": "Triage lead sentence; need and total are scenario counts"
+    "message": "{need} of {total, plural, one {# scenario} other {# scenarios}} {need, plural, one {needs} other {need}} attention.",
+    "description": "Triage lead sentence; need and total are scenario counts with matching noun and verb plurals"
   },
   "triage.moreBelow": {
     "message": "{count, plural, one {# more feature below.} other {# more features below.}}",

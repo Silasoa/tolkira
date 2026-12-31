@@ -75,10 +75,10 @@ describe('visible count formatting', () => {
     const report = view(german, 'report-view', 'id="analysis-view"');
 
     expect(report).toContain('0 / 1.234 ausgeführt');
-    expect(report).toContain('<b>1.234</b> fehlgeschlagen');
+    expect(report).toContain('<b>1.234</b>\u00a0fehlgeschlagen');
     expect(report).toContain('Fehlgeschlagen <b>1.234</b>');
     expect(report).toContain('0 von 1.234 bestanden');
-    expect(report).toContain('1.234 fehlgeschlagen');
+    expect(report).toContain('1.234\u00a0fehlgeschlagen');
     expect(report).toContain(
       '1.234 von 1.234 Szenarien brauchen Aufmerksamkeit.',
     );
@@ -103,7 +103,7 @@ describe('visible count formatting', () => {
 
   it('keeps English counts raw', () => {
     expect(english).toContain('0 / 1234 attempted');
-    expect(english).toContain('<b>1234</b> failed');
+    expect(english).toContain('<b>1234</b>\u00a0failed');
     expect(english).toContain('Failed <b>1234</b>');
     expect(english).toContain('<td class="num">1234</td>');
     expect(english).toContain('1234 of 1234 scenarios need attention.');

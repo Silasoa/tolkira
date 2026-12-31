@@ -126,13 +126,13 @@ describe('empty-run rendering', () => {
       html.indexOf('class="triageBox"'),
       html.indexOf('id="feature-list"'),
     );
-    expect(triage).toContain('1 of 2 scenarios need attention.');
+    expect(triage).toContain('1 of 2 scenarios needs attention.');
     expect(triage).toContain('Failed scenario');
     expect(triage).not.toContain('Blank unexecuted scenario');
     expect(triage).not.toContain('2 of 3 scenarios need attention.');
 
     const list = featureList(html);
-    expect(list).toContain('1 passed of 2 attempted · 1 failed');
+    expect(list).toContain('1 passed of 2 attempted · 1\u00a0failed');
     expect(list).not.toContain('1 unknown');
     const featureSummary = list.slice(
       list.indexOf('Mixed statuses'),

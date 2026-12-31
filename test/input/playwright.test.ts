@@ -541,7 +541,7 @@ describe('Playwright JSON input', () => {
       skipped: 1,
     });
     expect(html).toContain('skips without results');
-    expect(html).toContain('>1</b> skipped');
+    expect(html).toContain('>1</b>\u00a0skipped');
   });
 
   it('labels a feature sourced from two spec files with a file count', async () => {

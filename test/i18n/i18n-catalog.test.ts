@@ -6,7 +6,7 @@ import {
   en as generatedEn,
   type MessageKey,
 } from '../../src/i18n/catalogs.js';
-import { MAX_MESSAGE_LENGTH } from '../../src/render/i18n.js';
+import { formatMessage, MAX_MESSAGE_LENGTH } from '../../src/render/i18n.js';
 
 // Catalog source files; the generated module must mirror these bytes.
 const LOCALES = new URL('../../src/i18n/locales/', import.meta.url);
@@ -427,6 +427,102 @@ describe('attachment skip keys', () => {
     for (const key of ATTACHMENT_SKIP_KEYS) {
       expect(de[key], `de: ${key}`).not.toBe(en[key]);
     }
+  });
+});
+
+describe('report polish catalog copy', () => {
+  const en = generatedEn as unknown as Record<string, string>;
+  const de = generatedDe as unknown as Record<string, string>;
+
+  it('pins details.matrixHint in both locales and drops the old English text', () => {
+    expect(en['details.matrixHint']).toBe(
+      'Only scenarios with results. Scroll for all status columns.',
+    );
+    expect(de['details.matrixHint']).toBe(
+      'Nur Szenarien mit Ergebnissen. Für alle Statusspalten scrollen.',
+    );
+    expect(
+      Object.values(en).some((value) =>
+        value.includes('Executed scenarios only.'),
+      ),
+    ).toBe(false);
+  });
+
+  it('pins binary MiB report sizes and the updated English description', () => {
+    expect(en['format.megabytes']).toBe('{count} MiB');
+    expect(de['format.megabytes']).toBe('{count} MiB');
+    expect(shipped.en['format.megabytes']?.description).toBe(
+      'Mebibyte (binary 1 MiB) size with one decimal; count is already locale-formatted',
+    );
+  });
+
+  it('pins the English triage lead plural table and the unchanged German value', () => {
+    expect(en['triage.lead']).toBe(
+      '{need} of {total, plural, one {# scenario} other {# scenarios}} {need, plural, one {needs} other {need}} attention.',
+    );
+    expect(de['triage.lead']).toBe(
+      '{need} von {total, plural, one {# Szenario} other {# Szenarien}} {need, plural, one {braucht} other {brauchen}} Aufmerksamkeit.',
+    );
+    const englishTable = [
+      [1, 1, '1 of 1 scenario needs attention.'],
+      [1, 2, '1 of 2 scenarios needs attention.'],
+      [2, 2, '2 of 2 scenarios need attention.'],
+      [2, 3, '2 of 3 scenarios need attention.'],
+    ] as const;
+    for (const [need, total, expected] of englishTable) {
+      expect(
+        formatMessage(en['triage.lead'] ?? '', { need, total }, 'en'),
+        `${need}/${total}`,
+      ).toBe(expected);
+    }
+    const germanTable = [
+      [1, 1, '1 von 1 Szenario braucht Aufmerksamkeit.'],
+      [1, 2, '1 von 2 Szenarien braucht Aufmerksamkeit.'],
+      [2, 2, '2 von 2 Szenarien brauchen Aufmerksamkeit.'],
+      [2, 3, '2 von 3 Szenarien brauchen Aufmerksamkeit.'],
+    ] as const;
+    for (const [need, total, expected] of germanTable) {
+      expect(
+        formatMessage(de['triage.lead'] ?? '', { need, total }, 'de'),
+        `${need}/${total}`,
+      ).toBe(expected);
+    }
+  });
+
+  it('pins the English health ratio plural table and the unchanged German value', () => {
+    expect(en['format.passedOfAttempted']).toBe(
+      '{passed} of {attempted, plural, one {# attempted scenario} other {# attempted scenarios}} passed',
+    );
+    expect(de['format.passedOfAttempted']).toBe(
+      '{passed} von {attempted, plural, one {# ausgeführten Szenario} other {# ausgeführten Szenarien}} bestanden',
+    );
+    const englishTable = [
+      [0, 1, '0 of 1 attempted scenario passed'],
+      [1, 1, '1 of 1 attempted scenario passed'],
+      [1, 2, '1 of 2 attempted scenarios passed'],
+      [2, 2, '2 of 2 attempted scenarios passed'],
+    ] as const;
+    for (const [passed, attempted, expected] of englishTable) {
+      expect(
+        formatMessage(
+          en['format.passedOfAttempted'] ?? '',
+          { passed, attempted },
+          'en',
+        ),
+        `${passed}/${attempted}`,
+      ).toBe(expected);
+    }
+  });
+
+  it('keeps catalog key counts and the 21 client keys unchanged', () => {
+    expect(Object.keys(en)).toHaveLength(232);
+    expect(Object.keys(de)).toHaveLength(232);
+    expect(
+      Object.keys(en).filter((key) => key.startsWith('client.')),
+    ).toHaveLength(21);
+    expect(
+      Object.keys(de).filter((key) => key.startsWith('client.')),
+    ).toHaveLength(21);
   });
 });
 

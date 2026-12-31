@@ -37,7 +37,7 @@ describe('source strip', () => {
         (match) => match[1],
       ),
     ).toEqual(['failed.json', 'unhappy.json', 'behave.json']);
-    expect(strip).toContain('1 feature · 6 scenarios · 1 failed');
+    expect(strip).toContain('1 feature · 6 scenarios · 1\u00a0failed');
     expect(strip).toContain('1 feature · 1 scenario');
 
     const model = buildReportModel(envelopes, provenance);

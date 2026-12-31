@@ -75,8 +75,8 @@ describe('triage overview', () => {
     expect(html).toContain('href="#feature-1"');
     expect(html).toContain('href="#incident"');
     expect(html).toContain('href="#scenario-2-1"');
-    expect(html).toContain('1 failed');
-    expect(html).toContain('2 undefined, 1 pending');
+    expect(html).toContain('1\u00a0failed');
+    expect(html).toContain('2\u00a0undefined, 1\u00a0pending');
     expect(html).toContain('triageStatus fail">Failed');
     expect(html).toContain('triageStatus undefined">Undefined');
     expect(html).not.toContain('Behave feature</a>');
@@ -197,8 +197,8 @@ describe('triage overview', () => {
       (match) => match[1],
     );
     expect(names).toEqual(['Mixed feature', 'Passed feature']);
-    expect(html).toContain('1 passed of 2 attempted · 1 unknown');
-    expect(html).toContain('1 of 3 scenarios need attention.');
+    expect(html).toContain('1 passed of 2 attempted · 1\u00a0unknown');
+    expect(html).toContain('1 of 3 scenarios needs attention.');
     expect(html).toContain('<span class="triageStatus unknown">Unknown</span>');
     const sources = html.slice(
       html.indexOf('class="sources"'),
