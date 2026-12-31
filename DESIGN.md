@@ -362,7 +362,12 @@ metadata entries can exceed it.
   +60 B, `.matrixHint` wrap +23 B), parity bundles `dist/cli.js` 511,680 B
   (ceiling 521,913 B) and `dist/index.js` 438,884 B (ceiling 447,661 B) with
   compat unchanged 18,761/300 B under 19,136/306 B, parity report SHA-256
-  `72ef10f5…`; the 20 characterization hashes and goldens re-pin
+  `72ef10f5…`; the 0.10.0 release version bump re-pins the version-bearing
+  parity surfaces: `dist/cli.js` 511,681 B (ceiling 521,914 B), `dist/index.js`
+  438,885 B (ceiling 447,662 B), compat unchanged 18,761/300 B under
+  19,136/306 B, declaration manifest `b72678b5…` (version literal only),
+  public declaration hashes and report SHA unchanged; the 20 characterization
+  hashes and goldens re-pin
   (`minimal.html` 75,078 B / `a106e0de…`, `attachments-presentation.html`
   79,388 B / `c9139ff7…`) while summary-minus-example stays 6,152 B /
   `88c7fb25…` and declarations/manifest stay baseline.
@@ -486,12 +491,12 @@ Direction A is implemented in production:
   baseline wording; UI-6 and BASELINE_SCRIPT items superseded in 0.9.1;
   0.10.0 incident density adds +224 B to `REPORT_CSS` = 46,298 B, keeps the
   client at 17,492 B (0 B growth, SHA `c1800e45…`), and re-pins report/parity
-  bytes per `openspec/changes/incident-panel-density/gate-evidence.md`;
+  bytes per `openspec/changes/archive/2026-12-31-incident-panel-density/gate-evidence.md`;
   0.10.0 report-filter-print-polish adds +96 B to `REPORT_CSS` = 46,394 B
   (`.slowestItem` +13 B, grouped count wrap +60 B, `.matrixHint` wrap +23 B),
   takes the client to 17,490 B (−2 B, SHA `ce8f86cf…`), re-pins characterization,
   goldens and parity bytes and keeps declaration hashes/manifest unchanged per
-  `openspec/changes/report-filter-print-polish/gate-evidence.md`);
+  `openspec/changes/archive/2026-12-31-report-filter-print-polish/gate-evidence.md`);
 - screenshot lightbox with a close button and Escape support;
 - browser print/Save as PDF for the complete text and screenshot archive: all
   views and details by default (an active filter still narrows the Report

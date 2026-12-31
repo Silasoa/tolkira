@@ -27,7 +27,7 @@ describe('incident density documentation', () => {
     expect(architecture).toContain('`0bba59d6…`');
     expect(architecture).toContain('`c1800e45…`');
     expect(architecture).toContain('`01e91040…`');
-    expect(architecture).toContain('`13e5e7d1…`');
+    expect(architecture).toContain('`b72678b5…`');
     expect(architecture).toContain('Static reports stay fully expanded');
     expect(architecture).toContain(
       'default no-JS reports keep the incident panel expanded',

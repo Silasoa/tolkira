@@ -530,11 +530,13 @@ and is covered by real producer fixtures.
   `test/fixtures/build/parity.json` pinned the incident-density baseline (report
   SHA-256 `01e91040…`, `dist/cli.js` 511,479 B, `dist/index.js` 438,683 B) and
   now pins the report-filter-print-polish baseline over incident density: report
-  SHA-256 `72ef10f5…`, `dist/cli.js` 511,680 B (ceiling 521,913 B),
-  `dist/index.js` 438,884 B (ceiling 447,661 B), compat 18,761/300 B under
-  19,136/306 B, declaration manifest `13e5e7d1…` and public declaration hashes
-  unchanged; the measured growth over the pre-change bundle sizes is +201 B each
-  (+0.039 % cli, +0.046 % index, well inside the 2 % stop rule). Report polish re-pinned the 20 characterization hashes and two golden
+  SHA-256 `72ef10f5…`; the 0.10.0 version bump re-pins only the version-bearing
+  surfaces: `dist/cli.js` 511,681 B (ceiling 521,914 B), `dist/index.js`
+  438,885 B (ceiling 447,662 B), compat 18,761/300 B under 19,136/306 B,
+  declaration manifest `b72678b5…` (version literal only), public declaration
+  hashes and report SHA unchanged; report polish measured +201 B each over the
+  pre-change bundles (+0.039 % cli, +0.046 % index, well inside the 2 % stop
+  rule) and re-pinned the 20 characterization hashes and two golden
   snapshots (`minimal.html` 75,078 B / `a106e0de…`,
   `attachments-presentation.html` 79,388 B / `c9139ff7…`); the
   summary-minus-example pin stays 6,152 B / `88c7fb25…`.

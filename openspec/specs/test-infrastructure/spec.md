@@ -1148,3 +1148,267 @@ Test reorganizations, splits and byte-pin consolidation SHALL preserve the colle
 
 - **WHEN** implementation handover runs
 - **THEN** before/after unit and Playwright collected totals and title multisets (870 browser tests in 43 files, per-project totals and pass/skip/fail baseline), e2e runtime on the baseline machine (at most 20% increase or investigated), bundle sizes against the 2% stop rule, public declaration hashes, report hash and summary/CI/email/history hashes, the measured parity inventory and the 4-value byte-identity guard are recorded in tasks and the gate record
+
+### Requirement: Split the Linux browser gate into per-engine parallel jobs
+
+On every non-docs-only push, pull request and `workflow_dispatch`, CI SHALL run the Linux browser gate as three parallel `ubuntu-latest` Node 22 jobs, one per Playwright project (`chromium`, `firefox`, `webkit`). Each job SHALL install only its own engine, run `npm run test:e2e -- --project=<project>`, keep fail-fast off and upload a project-named results artifact. The three jobs together SHALL preserve the full collected run set with no browser test deleted, skipped or moved.
+
+#### Scenario: Three engines run as parallel Linux jobs
+
+- **WHEN** `.github/workflows/ci.yml` runs for a non-docs-only push or pull
+  request
+- **THEN** the `e2e` job expands to a three-project matrix
+  `chromium`, `firefox`, `webkit` on `ubuntu-latest` with Node 22
+- **AND** each matrix job installs only its own engine with
+  `npx playwright install --with-deps <project>`
+- **AND** each matrix job runs `npm run test:e2e -- --project=<project>`
+- **AND** `fail-fast` is `false` and each matrix job uploads `test-results/` as
+  `playwright-visual-linux-<project>`
+- **AND** no single job runs all three engines
+
+#### Scenario: Collected runs match the three-engine baseline
+
+- **WHEN** `npx playwright test --list --project=<project>` runs for chromium,
+  firefox and webkit
+- **THEN** each project reports its full collected set (the change-time
+  measurement is 290 tests in 43 spec files per project and 870 total, recorded
+  as evidence in `gate-evidence.md`, not frozen in maintained docs or guards)
+- **AND** `playwright.config.ts` still defines only the three projects
+- **AND** no browser test is deleted, skipped or moved
+
+#### Scenario: A failing engine still reports the others
+
+- **WHEN** one Linux matrix job fails
+- **THEN** the other two matrix jobs still run to completion because
+  `fail-fast` is `false`
+- **AND** the workflow fails overall
+
+### Requirement: Narrow the macOS CI browser job to WebKit with package smoke
+
+The `e2e-macos` job on `macos-latest` with Node 22 SHALL install only WebKit (`npx playwright install --with-deps webkit`) and run `npm run test:e2e -- --project=webkit` over the full collected WebKit set (290 runs at change time). It SHALL keep the build, `npm pack`, global tarball install, `--help` check and minimal-fixture report smoke (`Package smoke test`, `Minimal feature`), and the `playwright-visual-macos` artifact upload. It SHALL NOT install or run Chromium or Firefox.
+
+#### Scenario: macOS CI runs WebKit only
+
+- **WHEN** the `e2e-macos` job runs for a non-docs-only push or pull request
+- **THEN** it runs on `macos-latest` with Node 22
+- **AND** its only Playwright install command is
+  `npx playwright install --with-deps webkit`
+- **AND** it runs `npm run test:e2e -- --project=webkit`, collecting the full
+  WebKit set (290 runs at change time)
+- **AND** it does not install or run Chromium or Firefox
+
+#### Scenario: macOS package and smoke steps stay
+
+- **WHEN** `e2e-macos` completes the WebKit run
+- **THEN** it still runs `npm run build`, `npm pack --pack-destination /tmp`, a
+  global install of the packed tarball, a `tolkira --help` check containing
+  `Usage: tolkira`, and the `test/fixtures/legacy/minimal.json` report smoke
+  with title `Package smoke test` producing `Minimal feature`
+- **AND** it still uploads `test-results/` as `playwright-visual-macos` with
+  `if: always()` and 14-day retention
+
+### Requirement: Skip browser jobs only for docs-only changes
+
+CI SHALL keep `hygiene`, `check` (Node 22/24/26), `check-windows`, `package` and `workflows` running on every push to `main` and pull request. The Linux browser matrix and `e2e-macos` SHALL skip only when a CI diff check finds every changed path is Markdown (`*.md`) or under `openspec/`; other, mixed or empty diffs, unknown bases and `workflow_dispatch` SHALL run them. The filter applies to push and pull request, uses no workflow-level `paths`/`paths-ignore`, and fails safe.
+
+#### Scenario: Docs-only push and pull request skip browser jobs
+
+- **WHEN** a push to `main` or a pull request changes only Markdown files
+  (`*.md`) and/or paths under `openspec/`
+- **THEN** the change check outputs `docs_only=true`
+- **AND** the Linux browser matrix and `e2e-macos` jobs are skipped
+- **AND** `hygiene`, `check` (Node 22, 24, 26), `check-windows`, `package` and
+  `workflows` still run
+- **AND** the workflow succeeds when those jobs pass, with no skipped-job
+  `needs` failure blocking any job
+
+#### Scenario: Code, config or mixed changes run all browser jobs
+
+- **WHEN** the diff changes any path outside Markdown and `openspec/`,
+  including `src/`, `scripts/`, non-Markdown `test/`, `package.json`,
+  `package-lock.json` or `.github/workflows/`
+- **THEN** the change check outputs `docs_only=false`
+- **AND** all three Linux matrix jobs and `e2e-macos` run
+- **AND** a mixed change (Markdown or `openspec/**` plus any other path) also
+  runs all browser jobs
+
+#### Scenario: Fail-safe on unknown diffs and workflow dispatch
+
+- **WHEN** the changed-path list is empty, the base or head commit is missing
+  or invalid, or the event is `workflow_dispatch`
+- **THEN** the change check outputs `docs_only=false` and all browser jobs run
+- **AND** the browser jobs run unless the docs-only output is exactly `true`
+- **AND** a failed change check job fails the workflow instead of skipping the
+  browser jobs silently
+
+#### Scenario: No skipped-job needs deadlock
+
+- **WHEN** the browser jobs are skipped for docs-only changes
+- **THEN** no job needs `e2e` or `e2e-macos`
+- **AND** `package` still needs only `check`, so `hygiene`, `check`,
+  `check-windows`, `package` and `workflows` start and report normally
+
+#### Scenario: Triggers stay unfiltered
+
+- **WHEN** `.github/workflows/ci.yml` triggers are inspected
+- **THEN** `on` still declares `push` to `branches: [main]`, `pull_request`
+  and `workflow_dispatch`
+- **AND** `on` has no `paths` or `paths-ignore` filter; the docs-only skip
+  happens only on the browser jobs
+- **AND** branch protection stays off, as recorded by the prior decision
+
+### Requirement: Pin the CI browser gate and docs in workflow policy tests
+
+Workflow policy tests SHALL pin the three-project Linux matrix, WebKit-only macOS job with package smoke, docs-only decision and gating, unfiltered triggers, no downstream dependency on browser jobs, and full three-engine release gates. Existing action pins SHALL stay with no new workflow, action or dependency. `AGENTS.md`, `docs/ARCHITECTURE.md` and `docs/CI.md` SHALL describe the gate; `test/tooling/tooling-config.test.ts` SHALL stay within its 1,451-line pin and add no inline suppression.
+
+#### Scenario: Policy tests pin the workflow shape
+
+- **WHEN** `test/tooling/workflow-config*.test.ts`,
+  `test/tooling/release-workflow.test.ts`,
+  `test/tooling/scorecard-workflow.test.ts` and
+  `test/tooling/package-pdf.test.ts` run
+- **THEN** they assert the Linux matrix projects and per-project install/run
+  commands, WebKit-only macOS install/run with retained build, pack, install,
+  help and report smoke, docs-only gating with fail-safe cases, unfiltered
+  `on` triggers, and that no job needs `e2e` or `e2e-macos`
+- **AND** the docs-only decision table covers Markdown, `openspec/**`, code,
+  config, workflow, mixed, empty, invalid-base and dispatch cases
+- **AND** the workflow scanner reports zero violations for every workflow,
+  including the changed `ci.yml`
+
+#### Scenario: Pinned actions and lint job stay
+
+- **WHEN** `.github/workflows/ci.yml` actions and jobs are inspected
+- **THEN** checkout, setup-node and upload-artifact keep their existing 40-hex
+  commit pins and version comments
+- **AND** no new workflow file, action or package dependency is added
+- **AND** the `workflows` job still runs actionlint 1.7.12 and zizmor 1.33.1
+  and must stay green
+
+#### Scenario: Docs and size pins stay accurate
+
+- **WHEN** `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/CI.md` and the test tree
+  are inspected
+- **THEN** the docs describe the Linux per-engine parallel matrix, the
+  WebKit-only macOS job with package smoke, the docs-only skip with `check`
+  and `hygiene` still running, and the full three-engine release gates
+- **AND** an `AGENTS.md` browser-gate guard test fails if the paragraph
+  reverts to the old all-engines-on-both-OSes wording
+- **AND** `test/tooling/tooling-config.test.ts` is at or below 1,451 lines
+  with no new inline suppression, and
+  `test/tooling/scorecard-workflow.test.ts` stays at or below its 1,981-line
+  pin
+
+### Requirement: Keep workflow test counts and gate-shape docs
+
+New assertions in the six pinned `workflow-config*.test.ts` files SHALL go inside existing `it` blocks, keeping counts 26/13/14/19/17/8 (97 total); any unavoidable new `it` SHALL update `WORKFLOW_TEST_SPLITS` and total in `governance-rules.test.ts`, coordinated with `container-install-smoke`. `tooling-config.test.ts` and `scorecard-workflow.test.ts` SHALL not grow past 1,451 and 1,981 lines. `AGENTS.md` and its guard SHALL assert gate shape without freezing collected totals or spec-file counts.
+
+#### Scenario: Pinned workflow test counts stay unchanged
+
+- **WHEN** the six `test/tooling/workflow-config*.test.ts` files are inspected
+- **THEN** their `it` counts remain 26, 13, 14, 19, 17 and 8 (97 total) with new
+  assertions inside existing `it` blocks
+- **AND** `test/tooling/tooling-config.test.ts` and
+  `test/tooling/scorecard-workflow.test.ts` stay at or below 1,451 and 1,981
+  lines with no new inline suppression
+- **AND** if a new `it` block was unavoidable, `WORKFLOW_TEST_SPLITS` and the
+  total in `governance-rules.test.ts` were updated with
+  `container-install-smoke` coordinated
+
+#### Scenario: AGENTS guard asserts gate shape without frozen totals
+
+- **WHEN** `AGENTS.md` and the governance guard test are inspected
+- **THEN** the guard asserts three parallel Linux engine projects, WebKit-only
+  macOS with package smoke, docs-only skip and full release gates
+- **AND** neither the maintained `AGENTS.md` text nor the guard freezes
+  collected run totals or spec-file counts
+- **AND** 290/870/43 appear only as change-time evidence in the change
+  evidence file
+
+### Requirement: Run container smoke off the pull-request path
+
+`.github/workflows/container-smoke.yml` SHALL run container install smoke on `push` to `main` and `workflow_dispatch` only, never on `pull_request` and with no `schedule` trigger. It SHALL build and check the package, run the shared smoke script on the checked tarball, and keep least-privilege permissions, pinned actions, concurrency and a job timeout.
+
+#### Scenario: Triggers and permissions stay least privilege
+
+- **WHEN** `.github/workflows/container-smoke.yml` is inspected
+- **THEN** its only triggers are `push` to `main` and `workflow_dispatch`
+- **AND** it declares top-level `contents: read`, top-level concurrency, and one `ubuntu-latest` job with a positive `timeout-minutes`
+- **AND** it has no secrets, no write permissions, no `id-token: write`, no `pull_request_target`, and no `continue-on-error` or `|| true`
+- **AND** every `uses:` is a 40-hex commit with a version comment and checkout sets `persist-credentials: false`
+
+#### Scenario: The job checks the package before running the smoke
+
+- **WHEN** the container-smoke job runs
+- **THEN** it installs with `npm ci`, runs `TOLKIRA_PACK_DIR=/tmp/pack npm run package:check`, and resolves `TOLKIRA_VERSION` from `package.json`
+- **AND** it runs `node scripts/container-smoke.mjs --tarball "/tmp/pack/tolkira-$TOLKIRA_VERSION.tgz"` with the absolute tarball path quoted as one shell word
+- **AND** a non-zero smoke exit fails the job with the script's image and phase message
+
+#### Scenario: No hot PR path and no browser job change
+
+- **WHEN** the change is compared with `main`
+- **THEN** `.github/workflows/ci.yml` and its browser and e2e jobs are unchanged
+- **AND** `.github/workflows/release.yml` gains only the package-job container smoke step, with no new job, permission, secret, action or artifact
+- **AND** the standalone workflow does not run on pull requests or on a schedule, keeping new weekly jobs off per B-073
+
+### Requirement: Document the container smoke and its limits
+
+Documentation SHALL describe the container smoke workflow, shared script, pinned images, non-PDF scope and local-run command in `docs/CI.md`, add a dated smoke-tested limitation row in `docs/LIMITATIONS.md`, note the workflow and release package step in `docs/ARCHITECTURE.md` and `CONTRIBUTING.md`, and record the green run evidence in `docs/DROP-IN-VALIDATION.md`. README and compatibility support claims SHALL remain unchanged by this change.
+
+#### Scenario: CI and limitation docs are accurate
+
+- **WHEN** `docs/CI.md` and `docs/LIMITATIONS.md` are read after a green smoke run
+- **THEN** `docs/CI.md` names `.github/workflows/container-smoke.yml`, `scripts/container-smoke.mjs`, both pinned image references, the local-run command and the no-PDF/no-browser scope
+- **AND** `docs/LIMITATIONS.md` records the verified `node:22-alpine` (musl) and `node:22-slim` smoke date, the checked fixtures and the explicit limits (no Chromium/PDF, no native binary dependency, no general Alpine/musl support claim beyond the recorded smoke)
+- **AND** `README.md` and compatibility docs make no new container support claim in this change
+
+#### Scenario: Evidence and infrastructure docs match the workflow
+
+- **WHEN** the change is handed over after a green workflow run
+- **THEN** `docs/DROP-IN-VALIDATION.md` contains the recorded container smoke evidence (date, commit, run, tarball SHA-256, both image digests, Node/npm versions and per-fixture exit results)
+- **AND** `docs/ARCHITECTURE.md` and `CONTRIBUTING.md` describe the standalone smoke workflow, the release `package` job step after digest recording and the shared script
+- **AND** a test asserts the documented workflow, script, image references and local-run command so doc drift fails the unit suite
+
+### Requirement: Keep declarations and machine outputs unchanged on report polish
+
+Relative to the measured post-#43 pre-change baseline, public and internal declarations, JSON summary, CI, email, history, manifest, capabilities, help and version output SHALL stay byte-identical. `npm run parity:update` SHALL change only report bytes, bundle baselines/ceilings and the baseline label after inspection; declaration hashes, `declarationCount`, `distEntries`, `tarballEntries` and public declaration hashes SHALL equal that baseline, and no assertion or guard SHALL be weakened.
+
+#### Scenario: Unchanged surfaces
+
+- **WHEN** build outputs before and after the change are compared
+- **THEN** every `dist/**/*.d.ts` and `.d.cts` hash and the declaration manifest, `declarationCount`, `distEntries`, `tarballEntries` and the three public declaration hashes are byte-identical
+- **AND** JSON summary, CI, email, history, manifest, capabilities, help and version output are byte-identical
+- **AND** only report HTML and the measured `dist/cli.js`/`dist/index.js` bundle sizes differ
+
+#### Scenario: Guarded parity update
+
+- **WHEN** `npm run build` then `npm run parity:update -- "--baseline=report-filter-print-polish over incident density on 0.9.2 release on 0.9.1 on 0.9.0 baseline 2b57000"` runs
+- **THEN** the pre-update public declaration hashes, declaration manifest hash, report fixture/title and dist/tarball counts are recorded and verified unchanged after the update, except the deliberately changed `report.sha256`, bundle `preChangeBytes`/`ceilingBytes` and `baseline` label
+- **AND** `test/tooling/build-parity.test.ts` gets the new `EXPECTED_REPORT_SHA256` and measured `expectedPreChangeBytes` while `EXPECTED_MANIFEST_SHA256`, `EXPECTED_PUBLIC_HASHES` and the counts stay equal to the measured pre-change baseline
+- **AND** `test/report/display-uri-hardening-s9.test.ts` gets the new report prefix and bundle ceilings while its declaration manifest and public hashes stay equal to the measured pre-change baseline
+- **AND** `test/fixtures/build/parity.json` keeps both `2b57000` and `0.9.0` in its `baseline` string
+
+### Requirement: Re-pin intentional report bytes in one inspected pass
+
+The intentional report byte change SHALL re-pin the canonical characterization hashes, both golden HTML snapshots, `test/helpers/asset-pins.ts`, all CLI/PDF/logo/third-party/CI-parity report SHA pins and the build-parity report hash in one change step. Each changed pin SHALL name its inspected cause; unchanged pins stay untouched, and no assertion, fixture guard or byte check SHALL be removed, skipped or loosened. The client bundle SHALL stay under 17,500 B.
+
+#### Scenario: Inspected re-pin
+
+- **WHEN** the changed hashes and golden files are re-pinned
+- **THEN** every diff is explained by the shared `REPORT_CSS` slowest print rule or count-container `overflow-wrap` rule, the updated catalog copy, the count-label separator, the client tag-title sync or the slowest-row class
+- **AND** unchanged pins stay byte-identical relative to the measured pre-change baseline: the summary-minus-example hash, static incident fragment, locale shell CSS, `BASELINE_CSS`/`BASELINE_SCRIPT`, and summary/CI/email/history/manifest hashes
+- **AND** no pin is dropped, skipped or weakened
+
+#### Scenario: Browser and print evidence
+
+- **WHEN** the focused unit/e2e tests run on Chromium, Firefox and WebKit
+- **THEN** at 320 px and 200 % text zoom the tag select stays in bounds with the full active tag in `title` and native value, count/status pairs do not split, count containers (`.counts`, `.featureCounts`, `.sourceCounts`, `.triageCounts`) wrap without overflow, and no page overflow appears
+- **AND** a slowest row has computed `break-inside: avoid` in print media while ordinary triage rows stay unchanged
+- **AND** the assertions fail on the pre-change behavior
+
+#### Scenario: Budget and asset regeneration
+
+- **WHEN** `npm run assets` and the client/CSS guard tests run
+- **THEN** `CLIENT_SCRIPT` stays under 17,500 B with the tag-title sync included, `BASELINE_SCRIPT` stays at most 6,000 B, and no cap is raised
+- **AND** `REPORT_CSS` and `CLIENT_SCRIPT` SHA pins in `test/helpers/asset-pins.ts` are re-pinned to the measured regenerated assets
+- **AND** `npm run hygiene` and `npm run check` stay green

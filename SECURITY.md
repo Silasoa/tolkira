@@ -265,6 +265,14 @@ After the #44 structure move and approved 2026-12-25 dismissal of renumbered
 test-only alerts #115–#117, a fresh state=open read-back again returned
 0 open CodeQL alerts (10 Scorecard alerts remain).
 
+Release-prep audit snapshot (read-only API check, 2026-12-31): 0 open
+secret-scanning alerts, 0 open Dependabot alerts, and 11 open code-scanning
+alerts = 10 expected Scorecard alerts (unchanged set) + one CodeQL warning #120
+(`js/useless-assignment-to-local` on the static test golden fixture
+`test/fixtures/render-golden/attachments-presentation.html`, not shipped in the
+package; not dismissed during this release prep). `gh secret list` names only
+`NPM_TOKEN`. No open production-code CodeQL alert is in the set.
+
 - **CodeQL (0 open).** High-severity alert **#87**
   (`js/incomplete-multi-character-sanitization`) is **`state: fixed`**
   (`fixed_at` `2026-12-23T20:56:02Z`): test commit `b51099a` replaced the

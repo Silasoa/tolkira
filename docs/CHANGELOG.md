@@ -5,6 +5,20 @@ Keep a Changelog and the project uses semantic versioning.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
+Pre-1.0 minor release. JSON summary `schemaVersion` stays `2` and
+`--capabilities` stays schema 1. Default report HTML bytes change intentionally
+through the incident-density and report-polish markup, CSS, catalog copy and
+client-script updates (characterization and golden snapshots re-pinned);
+message text containing CR now strips CR consistently (CRLF becomes LF). Inputs
+without CR or terminal controls keep their bytes; other machine surfaces stay
+unchanged apart from version-bearing `--version`/capabilities/manifest outputs,
+the documented CR normalization and opt-in fields when enabled. The local
+packed release tarball measured **436,216 B** (106 entries, 0 `.map` files;
++4.71 % over the 416,596 B 0.9.0 baseline and +6.16 % over the 410,903 B 0.9.2
+tarball, below the 10 % housekeeping limit).
+
 ### Added
 
 - Opt-in email metadata block via `--email-meta` and
@@ -12,8 +26,12 @@ Keep a Changelog and the project uses semantic versioning.
   requires `--email`, renders explicit `--meta` entries between the metrics and
   failed list as sanitized, 200-code-point-capped, HTML-escaped plain text with
   no links under the localized `email.metadataLabel` (`Metadata` / `Metadaten`);
-  empty entries are omitted and default outputs stay byte-identical.
-  `--capabilities` stays schema-1 byte-identical.
+  empty entries are omitted, duplicate keys keep the last value and no git/CI
+  ambient metadata is read. Default outputs stay byte-identical and
+  `--capabilities` stays schema-1 byte-identical (the flag is a modifier, not
+  enumerated); a typical 50-row email with typical metadata stays under 100 KB.
+  The pre-existing German metadata-free default email 320 px/200 % overflow
+  stays open under B-099.
 - Opt-in producer-text path redaction via `--redact-paths` and `redactPaths`
   (B-068, `opt-in-path-redaction`): off by default; replaces home and absolute
   path tokens in failure/hook/run-hook/earlier-attempt messages, plain/text/
@@ -27,7 +45,94 @@ Keep a Changelog and the project uses semantic versioning.
   relative paths, network URLs (http, https, ftp and other non-`file:` schemes),
   `~/`, single-backslash roots and percent-encoded leading separators stay out
   of scope; host-retention forms are shortened with the canonical host kept
-  while `file:` URL paths are in scope.
+  while `file:` URL paths are in scope. The transformation is deterministic,
+  idempotent and linear. Measured bundle growth for the redaction leaf moved
+  `dist/cli.js` to 511,680 B (ceiling 521,913 B; +3.06 % over the 495,783 B
+  pre-change baseline) and `dist/index.js` to 438,884 B (ceiling 447,661 B;
+  +3.59 %); the maintainer approved that measured ceiling exception on
+  2026-12-31, and the 0.10.0 version bump moves the final release bundles one
+  byte each (511,681/521,914 B and 438,885/447,662 B).
+- CI browser matrix and docs-only fast path (#46): Linux runs the browser gate
+  as three parallel `chromium`, `firefox` and `webkit` jobs, each installing
+  only its engine and running its project's full collected set; macOS
+  `e2e-macos` runs WebKit only and keeps build, `npm pack`, global install,
+  `--help` and the minimal-fixture smoke; docs-only changes (`**/*.md` or
+  `openspec/**`) skip the browser jobs while `hygiene`, `check`,
+  `check-windows`, `package` and `workflows` still run, and code, config, mixed,
+  empty or unknown diffs plus `workflow_dispatch` run every browser job.
+  No browser test is deleted, skipped or moved; `.github/workflows/release.yml`
+  keeps the full three-engine `gate-linux` and `gate-macos` gates, and no new
+  workflow, action or dependency is added.
+- Container install smoke (B-053, #45): `scripts/container-smoke.mjs` (Node
+  built-ins only) installs the checked `tolkira-<version>.tgz` into clean
+  projects inside digest-pinned `node:22-alpine` and `node:22-slim` containers
+  and verifies installed-CLI legacy JSON, Messages and JUnit reports with
+  `--network none`, non-empty HTML markers, matching schema-2 summaries and
+  Messages `--fail-on failed` exit 3. The release `package` job runs the smoke
+  after digest recording and before artifact/SBOM upload; the standalone
+  `.github/workflows/container-smoke.yml` runs on `push` to `main` and
+  `workflow_dispatch` only. The non-PDF/no-browser scope is documented; no new
+  dependency, action or tarball change was added by the change.
+- Incident panel density (#43): the Report view gives the incident panel,
+  needs-attention triage and scenario row distinct roles. The compact incident
+  summary keeps identity, metadata (including the rule label when present),
+  attempt/start/baseline facts and the failing step or hook label (or
+  diagnostic/status lead) with no duplicate error preview; the reused
+  `incidentCompact` detail keeps chronological steps/hooks, full errors once,
+  diagnostics, tables, earlier attempts and copy actions without repeated
+  `.detailMeta`. The triage stays a compact feature index (only features other
+  than the incident lead keep the escaped 120-character failure-reason excerpt)
+  and the incident row stays a compact `Shown above` link. Scripted non-
+  screenshot text/JSON/URI-list/log incident attachments default to closed
+  native `<details>` (screenshots/video/audio stay inline); scripted logs keep
+  a visible sibling copy control; `--static`/print open disclosures and hide
+  controls, and default no-JS keeps native closed disclosures operable. No new
+  catalog key, script or dependency is added: `client.*` stays 21, the client
+  bundle stays 17,492 B (0 B growth) and `REPORT_CSS` is 46,298 B (+224 B);
+  report/golden/asset pins are re-pinned from the measured pre-change baseline.
+- Report filter, print and unit polish (#42, B-070): the native tag `<select>`
+  keeps option values, `?tag=` state and the localized `report.tag` accessible
+  name while exposing the full active tag via `title` (empty when inactive,
+  synced on select, URL restore, clear and resets) and staying inside the
+  viewport with no page overflow at 320 px / 200 % text; slowest rows carry
+  `.slowestItem` with print `break-inside: avoid` while ordinary triage rows
+  keep default print breaks; count/status pairs use a non-breaking separator and
+  shared count containers wrap long labels; report-shell binary sizes label
+  `MiB` (`format.megabytes`, `{count} MiB`, non-breaking space, 1 MiB threshold;
+  exact bytes below and CLI `MB` wording unchanged); English `triage.lead` and
+  `format.passedOfAttempted` use ICU plural grammar (German values unchanged);
+  and `details.matrixHint` uses the reported-results copy with 320 px/200 %
+  wrapping. Measured `CLIENT_SCRIPT` 17,490 B (−2 B, 10 B below the 17,500 B
+  budget), `REPORT_CSS` 46,394 B (+96 B: slowest print selector +13 B, grouped
+  count wrap +60 B, matrix-hint wrap +23 B); no catalog key or declaration is
+  added, and 20 characterization hashes, both golden snapshots and report pins
+  were re-checked and re-pinned in one inspected pass.
+- Internal-seam template wording (B-088, docs only): added the maintained
+  `docs/agents/internal-seam-template.md` (linked from `AGENTS.md` and
+  `docs/README.md`) with the corrected per-bundle bundle-delta expectation:
+  state the expected direction per bundle (a consumer bundle shrinks only if it
+  carried both copies of the deduplicated code; esbuild rename cascades can move
+  unrelated bytes), treat ±500 B per bundle as a diagnostic trigger (diagnose
+  and record any leave; PCA runs) and a delta above 2 % per bundle as a hard
+  stop. Acceptance criteria remain in `design.md` with `skip_specs: true`; no
+  runtime, test, package or frozen archive changed.
+
+### Fixed
+
+- Consistent CR stripping (B-098, `strip-ansi-cr-fast-path`): the `stripAnsi`
+  no-control fast-path probe (`ANSI_CONTROLS`) now includes CR (U+000D), so
+  CR-only and CRLF/mixed text take the scan path and CR is stripped without a
+  space like other C0 controls (CRLF becomes LF; tab, LF, the escape grammar,
+  `renderAnsiLog` and public exports stay unchanged). Clean text stays
+  byte-identical on the fast path and inputs without CR or terminal controls
+  keep their bytes across HTML, JSON summary, CI and email. Deliberate pin
+  updates: `Rule\rX` summary text becomes `RuleX` and Azure CRLF escaping
+  becomes `%0A` (GitHub `%0D%0A` stays). `docs/AGENT-INTERFACE.md`, `docs/CI.md`
+  and `docs/EMAIL.md` document the rule; `npm run bench:ansi` reports
+  `outputIdentical: true`, `decision: "keep"` and a production median within
+  the 500 ms budget; each bundle grew 43 B for the probe change (included in
+  the measured 0.10.0 bundles above). The archive-time spec sync reconciles the
+  main `cli-api` Azure wording with this behavior.
 
 ### Security
 

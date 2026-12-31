@@ -1,8 +1,10 @@
 # Comparison raster provenance
 
 All 13 `new-shell-*.png` images and `tolkira-report.png` were regenerated on
-2026-12-25 from the 0.9.2 release candidate build on HEAD `ef2555b` plus the
-docs refresh. The `new-shell-*` file names are retained as stable links.
+2026-12-31 from the 0.10.0 release candidate build on HEAD `55b9da4` plus the
+version bump, docs and OpenSpec archive. The `new-shell-*` file names are
+retained as stable links; the images show the compact incident panel, closed
+non-screenshot incident text/log disclosures and the 0.10.0 report shell.
 
 - Host: Windows, Chromium via the repository's Playwright dev dependency.
 - Viewport: 1440 × 900, device scale factor 1, light colour scheme unless the

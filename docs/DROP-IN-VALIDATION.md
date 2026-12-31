@@ -1995,7 +1995,7 @@ Each default fixture run exited 0, wrote non-empty HTML containing its fixture
 marker and emitted a schema-2 summary matching the pinned legacy/Messages/JUnit
 counts; the Messages `--fail-on failed` run exited 3 after writing non-empty
 HTML and JSON. Evidence details:
-`openspec/changes/container-install-smoke/gate-evidence.md`.
+`openspec/changes/archive/2026-12-31-container-install-smoke/gate-evidence.md`.
 
 ## Email metadata host-row check (2026-12-30, `email-metadata` B-025 / #48)
 
@@ -2038,7 +2038,7 @@ re-run; inputs are reused pinned native corpora (English plus the German CLI
 variant); host data has 0–1 failed rows, so multi-row/hostile behavior is
 covered by unit/CLI/e2e tests; no host browser smoke for the new email files
 (fixture e2e covers Chromium, Firefox and WebKit at 600/320 px and 320 px at
-200% text). Evidence details: `openspec/changes/email-metadata/evidence.md`.
+200% text). Evidence details: `openspec/changes/archive/2026-12-31-email-metadata/evidence.md`.
 
 ## Opt-in path redaction host-row and performance check (2026-12-31, `opt-in-path-redaction` B-068)
 
@@ -2153,7 +2153,7 @@ Public-safe market comparison from the CMP review: the official Cucumber HTML
 formatter, classic cucumber-html-reporter, MCHR, Allure and Playwright have no
 equivalent opt-in free-text path redaction (Playwright only has an allowlisted
 error-text scrub); details stay in the review evidence/public-safe summary.
-Evidence details: `openspec/changes/opt-in-path-redaction/evidence.md`.
+Evidence details: `openspec/changes/archive/2026-12-31-opt-in-path-redaction/evidence.md`.
 
 **`incident-panel-density` report-shell host-row check (2026-12-31, issue #43;
 built `dist/cli.js`, not a packed tarball).** Host: Windows 11 Pro 10.0.26300,

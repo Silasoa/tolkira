@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  '13e5e7d172cb561a403a7310118b847252f1087f094872c1968372e39a5a5653';
+  'b72678b508f8d96835edf119b77a48edad576e5a85c98a6c6f2cb908355e9610';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
@@ -210,8 +210,8 @@ describe('build parity fixture', () => {
     // incident density): each bundle baseline is the measured size and its
     // ceiling is the standard +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 511680,
-      'dist/index.js': 438884,
+      'dist/cli.js': 511681,
+      'dist/index.js': 438885,
       'dist/compat/cucumber-html-reporter.js': 18761,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };
@@ -564,7 +564,7 @@ describe('published metadata invariants', () => {
     const pkg = JSON.parse(read('package.json')) as PackageJson;
 
     expect(pkg.name).toBe('tolkira');
-    expect(pkg.version).toBe('0.9.2');
+    expect(pkg.version).toBe('0.10.0');
     expect(pkg.type).toBe('module');
     expect(pkg.bin).toEqual({ tolkira: './dist/cli.js' });
     expect(pkg.types).toBe('./dist/index.d.ts');

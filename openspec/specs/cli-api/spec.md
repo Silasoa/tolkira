@@ -281,11 +281,12 @@ Tolkira SHALL emit the report summary as GitHub Actions workflow commands: faile
 
 ### Requirement: Emit a Markdown CI summary
 
-Tolkira SHALL format the summary as deterministic Markdown with counts, a
-failed-scenario list, skipped counts and an empty-run message. Dynamic text
-SHALL render as inert code spans or fenced blocks, never active links, images
-or raw HTML. Failure messages SHALL remain verbatim and unredacted; docs SHALL
-state that secrets must be handled by the CI provider.
+Tolkira SHALL format the summary as deterministic Markdown with counts, failed
+scenarios, skipped counts and an empty-run message. Dynamic text SHALL be inert
+code spans or fenced blocks, never active links, images or raw HTML. Failure
+messages SHALL stay verbatim and unredacted by default; with `--redact-paths` or
+a redacted summary they SHALL carry the shared path-redacted message. Secret
+redaction is out of scope; docs SHALL state that CI providers handle secrets.
 
 #### Scenario: Failed and skipped counts
 
@@ -309,6 +310,15 @@ state that secrets must be handled by the CI provider.
   notice for the remainder
 - **AND** the counts remain complete
 - **AND** truncation happens on raw text before escaping
+
+#### Scenario: Opt-in path redaction
+
+- **WHEN** `--ci markdown --redact-paths` runs on a summary whose failure
+  message contains synthetic home/absolute paths
+- **THEN** the fenced failure message contains the redacted text and no raw
+  user name, home root or drive prefix from that token
+- **AND** a run without the flag keeps the message verbatim and unredacted
+- **AND** counts, caps, escaping and the heading stay unchanged
 
 ### Requirement: Add a CI CLI mode
 
@@ -875,9 +885,11 @@ Unexecuted scenarios SHALL be counted only.
 
 Azure mode SHALL cap error annotations at 50 and warning annotations at 20,
 adding one omitted warning line when a cap is reached. Every dynamic annotation
-message SHALL have ANSI sequences stripped and be truncated to 4000 code points
-before escaping. `%`, `]`, CR, LF and Unicode line separators SHALL be escaped
-so every command stays one inert line. `--ci-out` SHALL remain Markdown-only.
+message SHALL have ANSI sequences and C0/C1 controls including CR stripped and
+be truncated to 4000 code points before escaping. The remaining `%`, `]`, LF and
+Unicode line separators SHALL be escaped so every command stays one inert line
+(the internal CR `%0D` branch stays as unreachable defence; CR is already
+stripped). `--ci-out` SHALL remain Markdown-only.
 
 #### Scenario: Annotation cap
 
@@ -2982,7 +2994,11 @@ source every value from the module/type that enforces it.
 
 ### Requirement: Keep default outputs and opt-in boundaries
 
-Without new opt-in flags or `--baseline`, default report HTML, JSON summary, CI, email, PDF, history, manifest and stream HTML SHALL remain byte-identical to 0.8.0 except listed security/bug/label fixes and version surfaces. No new runtime/peer dependency, network call, telemetry or attachment policy change is introduced.
+Without new opt-in flags or `--baseline`, default report HTML, JSON summary, CI,
+email, PDF, history, manifest and stream HTML SHALL remain byte-identical to
+0.8.0 except listed security/bug/label fixes and version surfaces. No new
+runtime/peer dependency, network call, telemetry or attachment policy change is
+introduced.
 
 #### Scenario: Default matrix
 
@@ -2998,9 +3014,10 @@ Without new opt-in flags or `--baseline`, default report HTML, JSON summary, CI,
 
 - **WHEN** the new flags (`--details`, `--fail-on`, `--index`, `--details`-gated
   locations, `--slowest`, `--email-limit`, `--email-errors`, `--pdf-format`,
-  `--pdf-header`, `--pdf-page-numbers`, `--playwright-group-by`) are absent
-- **THEN** no corresponding new field, line, file, panel, annotation property or
-  exit code appears in default outputs
+  `--pdf-header`, `--pdf-page-numbers`, `--playwright-group-by`,
+  `--redact-paths`) are absent
+- **THEN** no corresponding new field, line, file, panel, annotation property,
+  redaction marker or exit code appears in default outputs
 
 ### Requirement: Read a logo through one bounded handle
 
@@ -3095,3 +3112,166 @@ With `--details`, `environment.ci.url` SHALL use the same shared `safeCiUrl` res
 
 - **WHEN** an ambiguous step has a `stepDefinition` with a non-relative raw URI and line `9`
 - **THEN** summary `steps[].definitions[].source` equals `${displayUri(uri)}:9`, matching the HTML definition source label
+
+### Requirement: Add the email metadata option
+
+The CLI SHALL accept `--email-meta` boolean, off by default, and SHALL require `--email`; using it without `--email`, with a value such as `--email-meta=false`, or with `--capabilities` SHALL exit 2 before any read or write. With the flag the CLI SHALL pass the parsed `--meta` map with `includeMetadata: true`; without it `--meta` SHALL NOT enter the email. `--help` SHALL list the flag; `--capabilities` SHALL stay schema 1 byte-identical and not enumerate `--email-meta` or any modifier field.
+
+#### Scenario: Flag validation
+
+- **WHEN** `--email-meta` is used without `--email` (with no other output,
+  `--out`, `--pdf`, `--json`, `--ci github`, `--ci markdown --ci-out`,
+  `--manifest` or `--index`)
+- **THEN** the CLI exits 2, writes nothing and names `--email-meta` and
+  `--email`
+- **WHEN** `--email-meta=false`, `--email-meta=true`, `--email-meta=1` or
+  `--email-meta=` is used
+- **THEN** the CLI exits 2 naming `--email-meta`, not an unknown option, and
+  writes nothing
+- **WHEN** a broken input, an existing report path and `--out` are combined
+  with `--email-meta` without `--email`
+- **THEN** the CLI exits 2 before reading the input or replacing the existing
+  file, with no parse error
+- **WHEN** `--email '' --email-meta` is used
+- **THEN** the CLI exits 2 with the existing empty-path error naming `--email`
+
+#### Scenario: Flag composes with outputs
+
+- **WHEN** `--email email.html --email-meta --meta Branch=main --meta Build=42`
+  runs with `--out`, `--pdf`, `--json`, `--ci`, `--manifest`, `--index` or
+  `--email-errors`/`--email-limit`
+- **THEN** the email contains the metadata block
+- **AND** stdout confirmation or machine stdout behaves as before
+- **AND** the report, PDF, JSON summary, CI text, history, manifest and index
+  bytes equal the same run without `--email-meta`
+- **WHEN** `--email email.html --out report.html --meta Branch=main` runs
+  without `--email-meta`
+- **THEN** the report still renders its metadata as before
+- **AND** the email bytes equal the same run without `--meta`
+
+#### Scenario: Help lists the option and capabilities stays byte-identical
+
+- **WHEN** `--help` is requested
+- **THEN** the usage text lists `--email-meta`, states that it is off by
+  default and that it needs `--email`, and mentions metadata
+- **WHEN** `tolkira --capabilities` runs
+- **THEN** the schema-1 document has the same bytes, SHA-256, outputs, keys and
+  values as the measured pre-change baseline, under 4,096 bytes and
+  deterministic
+- **AND** no `--email-meta` string and no `modifiers` field appears
+- **WHEN** `--capabilities --email-meta` is used
+- **THEN** the CLI exits 2 with the
+  `--capabilities takes no input and no other option` message
+- **AND** `--help --email-meta` and `--version --email-meta` keep their
+  precedence
+
+#### Scenario: Default outputs stay unchanged
+
+- **WHEN** representative fixtures run with `--out`, `--json`, `--ci github`,
+  `--ci azure`, `--ci generic`, `--ci markdown`, `--email`, `--manifest`,
+  `--history` and report API calls without `--email-meta`
+- **THEN** default report HTML, JSON summary, CI, email, PDF, history, manifest
+  and index bytes equal the measured pre-change baseline at implementation
+  start
+- **AND** no metadata block, `email.metadataLabel` copy or `--email-meta`
+  inventory/field appears in default outputs
+- **AND** the existing main-spec opt-in boundaries remain true without a delta
+  change
+
+### Requirement: Add the opt-in path-redaction option
+
+The CLI SHALL accept boolean `--redact-paths` (off by default). The file APIs
+and `CucumberHtmlStream` SHALL accept `redactPaths?: boolean` on
+`RenderReportOptions` (inherited by `BaselineRenderOptions`, `SummaryOptions`,
+`ReportFileOptions` and `GenerateReportOptions`); `EmailOptions` SHALL accept
+`redactPaths?: boolean`. The compat shim SHALL warn and ignore the unknown
+option, `--capabilities` SHALL stay schema 1 and reject the flag, and default
+outputs SHALL stay byte-identical.
+
+#### Scenario: CLI flag parsing and validation
+
+- **WHEN** `--redact-paths` is passed with any valid output surface (`--out`,
+  `--pdf`, `--json`, `--ci`, `--email`, `--manifest` or `--index`)
+- **THEN** the run is accepted and the plan carries `redactPaths: true` only
+  when the flag is present
+- **AND** a run without the flag has no plan `redactPaths` field and
+  byte-identical outputs
+- **WHEN** `--redact-paths=false`, `--redact-paths=true`,
+  `--redact-paths=1` or `--redact-paths=` is passed
+- **THEN** the CLI exits 2 before reads or writes, names `--redact-paths` and
+  rejects the value form
+- **AND** `--help` lists `--redact-paths` as off by default; `--help` and
+  `--version` keep precedence
+- **AND** `--capabilities --redact-paths` exits 2 with the existing
+  capabilities-alone message, while `--capabilities` output stays schema-1
+  byte-identical because this is a modifier, not an enumerated output or default
+  (`--email-meta` and `--redact-paths` are not enumerated in capabilities)
+
+#### Scenario: API option plumbing and validation
+
+- **WHEN** `generateReport`, `renderReport`, `summarizeReport` or
+  `CucumberHtmlStream` receives `redactPaths: true`
+- **THEN** the HTML and/or summary match the CLI result for the same input and
+  options
+- **AND** `renderEmail` with `includeErrors: true, redactPaths: true` redacts
+  raw-summary snippets and stays idempotent on an already redacted summary
+- **AND** a defined non-boolean `redactPaths` is rejected or throws an error
+  naming `redactPaths` before input content is read or email is rendered, and
+  the stream constructor rejects it
+- **AND** no new runtime export is added
+- **AND** the compat shim with `redactPaths: true` generates its default report
+  and warns that the unknown option is ignored
+
+#### Scenario: Default bytes stay unchanged
+
+- **WHEN** any representative fixture runs with the flag absent, `undefined` or
+  `false`
+- **THEN** default report HTML, JSON summary, CI (all modes), email, PDF,
+  history, manifest, index and stream HTML bytes equal the measured pre-change
+  baseline at implementation time (after `email-metadata`)
+- **AND** raw producer text remains available as evidence in every default
+  surface
+- **AND** `report.sha256`, `CLIENT_SCRIPT` and `REPORT_CSS` pins equal the
+  measured pre-change baseline
+
+### Requirement: Redact paths in summary, CI and index outputs
+
+With `redactPaths: true` / `--redact-paths`, `--json`/`summarizeReport` SHALL
+redact home and absolute path tokens in `steps[].message` (including hook
+pseudo-steps), and all CI modes plus `--index` SHALL render those redacted
+failure messages. Schema 2, key order, counts, names, tags, display URIs,
+truncation, escaping, manifest and history SHALL stay unchanged.
+
+#### Scenario: JSON summary step messages
+
+- **WHEN** `--json --redact-paths` or
+  `summarizeReport(inputs, { redactPaths: true })` runs on synthetic input with
+  a Cucumber failure stack and a hook message containing synthetic
+  home/absolute paths
+- **THEN** each `steps[].message` carries the shared redacted text
+  (`proj/...` or `[redacted-path]`) with no synthetic user name, home root or
+  drive prefix
+- **AND** summary schema stays 2, key order and non-message fields stay
+  unchanged, and non-path messages are byte-identical to the default summary
+- **AND** applying redaction to the message again produces the same text and
+  deterministic output
+
+#### Scenario: CI formats and index
+
+- **WHEN** `--ci github`, `--ci azure`, `--ci generic`, `--ci markdown`,
+  `--ci-out` or `--index` runs with `--redact-paths`
+- **THEN** every failure message in the annotation, Markdown or index output
+  uses the redacted summary message
+- **AND** the index body equals the corresponding Markdown CI body; counts,
+  labels, caps, escaping, locations, baseline lists, detail lines and artifact
+  links stay unchanged
+- **AND** without the flag all CI and index bytes equal the measured pre-change
+  baseline at implementation time (messages stay raw and unredacted)
+
+#### Scenario: Manifest, history and other machine fields stay unchanged
+
+- **WHEN** `--manifest` or `--history` runs with `--redact-paths`
+- **THEN** manifest and history bytes are unchanged because they carry no
+  producer failure or log text
+- **AND** manifest failure identities use display URIs, summary schema stays 2,
+  and no redaction marker or path is added to structured fields

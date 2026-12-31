@@ -235,10 +235,7 @@ producer-neutral heading `Run environment`.
 
 ### Requirement: Filter scenarios by tag
 
-The default report SHALL provide a tag filter in the Report toolbar when the run
-contains tags. The filter SHALL combine with text search and status filters and
-SHALL update the visible count and empty state. The static report SHALL omit the
-toolbar and the tag filter; tagged rows stay visible.
+The default report SHALL provide a native tag `<select>` in the Report toolbar when tags exist, combining with text search and status filters and updating the visible count and empty state without changing option values or `?tag=` state. The static report SHALL omit the toolbar and filter; tagged rows stay visible. At 320 px/200 % text the control SHALL stay in the viewport without page overflow and expose the full active tag via `title` and native selected value; clearing clears `title`.
 
 #### Scenario: Filter by one tag
 
@@ -257,6 +254,15 @@ toolbar and the tag filter; tagged rows stay visible.
 - **WHEN** the static report has tagged scenarios
 - **THEN** no tag filter control is rendered
 - **AND** every tagged row stays visible
+
+#### Scenario: Long active tag at 320 px and 200 % text
+
+- **WHEN** a tag whose label is wider than the native control is selected via the control or restored from `?tag=` at 320 px and 200 % text zoom
+- **THEN** the selected value and `?tag=` URL state keep the full tag, the `<select>` stays inside the viewport, and the document has no horizontal overflow
+- **AND** the control's `title` attribute equals the full selected tag and its accessible name stays the `report.tag` label
+- **WHEN** the selection changes to another tag, the placeholder, or is cleared by a filter reset
+- **THEN** the `title` attribute tracks the current selection (empty when no tag is active) and the option list is unchanged
+- **AND** keyboard use of the native `<select>` and URL restoration keep working
 
 ### Requirement: Highlight search matches
 
@@ -349,11 +355,7 @@ pending, skipped, unknown. Input order SHALL be preserved within equal status.
 
 ### Requirement: Show a needs-attention index
 
-When at least one executed scenario is not passed, the Report view SHALL render
-a "Needs attention" index above the feature list. It SHALL list one row per
-feature with executed non-passing scenarios, with the worst executed status,
-counts and up to three links. It SHALL NOT render when every executed scenario
-passed or none executed.
+When at least one executed scenario is not passed, the Report view SHALL render a compact "Needs attention" feature index above the feature list. It SHALL list one row per feature with executed non-passing scenarios, with the worst executed status, counts and up to three links, and SHALL keep the failure-reason excerpt only for features whose failed scenario is not the incident lead. It SHALL NOT render when every executed scenario passed or none executed.
 
 #### Scenario: Index lists non-passing features
 
@@ -363,7 +365,9 @@ passed or none executed.
 
 #### Scenario: Failure reason
 
-- **WHEN** a feature has a failed scenario with a message
+- **WHEN** a feature's failing scenario is the incident lead
+- **THEN** its index row omits the failing-step message excerpt
+- **WHEN** another feature has a failed scenario with a message
 - **THEN** the row shows the failing step and the first message line
 - **AND** the excerpt is escaped and truncated to 120 characters
 
@@ -479,12 +483,7 @@ and name no status.
 
 ### Requirement: Compare features in the Details matrix
 
-The Details view SHALL present one row per feature with the total executed
-scenario count, one count column per status present among executed scenarios in
-the run, and the duration. Status columns SHALL be ordered worst first. Zero
-counts SHALL be rendered as a muted zero, not an empty cell. Unexecuted
-scenarios SHALL NOT contribute to a row's total or cells, and the matrix SHALL
-carry the caption “Executed scenarios only.”
+The Details view SHALL render one row per feature with the total executed scenario count, one column per status present among executed scenarios, and the duration; status columns SHALL be ordered worst first, zero counts muted, and unexecuted scenarios excluded from totals and cells. The matrix hint SHALL read `Only scenarios with results. Scroll for all status columns.` in English and `Nur Szenarien mit Ergebnissen. Für alle Statusspalten scrollen.` in German.
 
 #### Scenario: Mixed run
 
@@ -502,14 +501,20 @@ carry the caption “Executed scenarios only.”
 - **WHEN** a feature has no executed scenarios
 - **THEN** its row total is 0
 - **AND** its cells are muted zeros
-- **AND** no status column appears unless an executed scenario in the run has
-  that status
+- **AND** no status column appears unless an executed scenario in the run has that status
 
 #### Scenario: Narrow viewport
 
 - **WHEN** the matrix is wider than its container
 - **THEN** it scrolls inside its labelled region
 - **AND** the page itself does not scroll horizontally
+
+#### Scenario: Reported-results hint
+
+- **WHEN** the Details matrix renders in English or German
+- **THEN** the hint above it uses the exact reported-results copy for that locale
+- **AND** the old English `Executed scenarios only.` text is absent
+- **AND** at 320 px and 200 % text the hint stays visible, wraps and causes no horizontal overflow
 
 ### Requirement: Show source provenance only when real
 
@@ -2666,14 +2671,7 @@ row without input bytes and the largest row without attachments.
 
 ### Requirement: Show the exact report HTML size
 
-The report-size row SHALL show the exact UTF-8 byte length of the final HTML
-file and SHALL use the same units as the contributor rows above it. At 1 MiB and
-above it SHALL lead with the exact locale-formatted byte count and add
-one-decimal locale-formatted MB in parentheses; below 1 MiB it SHALL show the
-exact byte count alone. The calculation SHALL use one full-document byte
-measurement and a marker pinned to an empty element, so text content cannot
-collide with it. It SHALL NOT alter the CSP, the script hashes or offline
-behaviour.
+The report-size row SHALL show the exact UTF-8 byte length of the final HTML file with the same units as contributor rows: below 1 MiB exact bytes only; at 1 MiB and above the exact locale-formatted byte count plus one-decimal locale-formatted MiB (`format.megabytes`, non-breaking space before the unit) in parentheses. It SHALL use one full-document byte measurement and an empty-element marker, and SHALL NOT alter CSP, script hashes or offline behaviour.
 
 #### Scenario: Size label is exact
 
@@ -2683,20 +2681,18 @@ behaviour.
 #### Scenario: Size label matches the contributor units
 
 - **WHEN** the final HTML is 1 MiB or larger
-- **THEN** the row shows the exact byte count followed by one-decimal MB in
-  parentheses
+- **THEN** the row shows the exact byte count followed by one-decimal MiB in parentheses
 - **AND** the leading byte count equals the file's UTF-8 byte length
 
 #### Scenario: Small report keeps exact bytes
 
 - **WHEN** the final HTML is below 1 MiB
-- **THEN** the row shows the exact byte count and no MB value
+- **THEN** the row shows the exact byte count and no MiB value
 
 #### Scenario: Locale formatting
 
 - **WHEN** the active locale is German and the report is 1 MiB or larger
-- **THEN** the MB value and the byte count use German separators and the
-  `format.megabytes` / `format.bytes` units
+- **THEN** the MiB value and the byte count use German separators and the `format.megabytes` / `format.bytes` units
 
 #### Scenario: Marker token in escaped content
 
@@ -3302,14 +3298,14 @@ viewports the existing two-column, right-aligned layout SHALL remain unchanged.
 
 ### Requirement: Keep the default report budgets and no-JS behaviour
 
-Without the flag, a default report SHALL keep its no-JS behaviour, its client bundle under 17.5 KB (17,500 bytes) and its no-network baseline, except for the one-main wrapper and the narrow metadata rule owned by this change. The committed characterization hashes and golden HTML SHALL be re-pinned to the one-main document. The one-main diff is S14/S26 history; later approved client-script changes re-pin default hashes/bytes within budget/ceiling rules. No runtime dependency SHALL be added.
+Without the flag, a default report SHALL keep its no-JS behaviour, its client bundle under 17.5 KB (17,500 bytes) and its no-network baseline. The committed characterization hashes and golden HTML SHALL be re-pinned deliberately for each approved report-markup or client-script change within budget and ceiling rules; the one-main wrapper and narrow metadata rule are S14/S26 history. No runtime dependency SHALL be added.
 
 #### Scenario: Default characterization
 
 - **WHEN** the standard fixtures are rendered without `--static`
 - **THEN** the committed characterization hashes and golden HTML match the
-  re-pinned baseline document (one-main at S14/S26; later approved client-script
-  changes re-pin deliberately)
+  re-pinned baseline document (one-main at S14/S26; later approved report-
+  markup or client-script changes re-pin deliberately)
 - **AND** the client bundle stays under 17,500 B
 
 #### Scenario: Default no-JS
@@ -3317,19 +3313,27 @@ Without the flag, a default report SHALL keep its no-JS behaviour, its client bu
 - **WHEN** the default report is opened without JavaScript
 - **THEN** the active Report view is visible
 - **AND** Details and Trends stay inert like today
-- **AND** closed details stay closed
+- **AND** closed details stay closed, including default-closed incident text
+  and log disclosures which open natively without script
 
 #### Scenario: No-history default bytes
 
 - **WHEN** a default report without a Trends section is rendered
 - **THEN** its bytes match the re-pinned characterization hash
-- **AND** at the S14/S26 one-main baseline the only diff from the previous hash is the wrapper move (the one `<main>` around the present panels and the `<div class="shell">` inside `#report-view`), the narrow metadata CSS and the matched closing tags; later approved `CLIENT_SCRIPT` changes (including 0.9.1 client fixes) re-pin default report hashes/bytes within the budget and ceiling rules
+- **AND** at the S14/S26 one-main baseline the only diff from the previous hash
+  is the wrapper move (the one `<main>` around the present panels and the
+  `<div class="shell">` inside `#report-view`), the narrow metadata CSS and the
+  matched closing tags; later approved report-markup or `CLIENT_SCRIPT` changes
+  (including incident density and 0.9.1 client fixes) re-pin default report
+  hashes/bytes within the budget and ceiling rules
 
 #### Scenario: History default bytes
 
 - **WHEN** a default report with two history runs is rendered
 - **THEN** it contains the Trends shell CSS
-- **AND** its bytes match the re-pinned history characterization hash (later approved client-script changes re-pin it within the budget/ceiling rules)
+- **AND** its bytes match the re-pinned history characterization hash (later
+  approved report-markup or client-script changes re-pin it within the
+  budget/ceiling rules)
 - **AND** it contains exactly one `<main>` around the three panels
 
 #### Scenario: Dependency surface
@@ -4014,20 +4018,18 @@ inside its panel without overflowing the page.
 
 ### Requirement: Lead the Report view with the first incident
 
-The Report view SHALL render an incident panel when at least one executed
-scenario has final status `failed`, `undefined`, `ambiguous` or `pending`. The
-panel SHALL resolve the first such scenario in the ordered feature/scenario
-list used by the triage and the index. It SHALL be absent when no scenario is
-in that set.
+The Report view SHALL render an incident panel when at least one executed scenario has final status `failed`, `undefined`, `ambiguous` or `pending`, resolving the first such scenario in the ordered feature/scenario list used by the triage and the index. The panel SHALL be absent when no scenario is in that set. It leads with failure context and evidence; the triage stays a compact feature index and the incident row stays a link.
 
 #### Scenario: One failed scenario
 
 - **WHEN** one executed scenario has final status `failed`
 - **THEN** the panel renders below the toolbar and above the baseline panel and
   the triage block
-- **AND** it names the feature and scenario, shows the `Failed` status and the
-  first failing step or hook with the first line of its message
-- **AND** the triage block and the feature index still render
+- **AND** the summary names the feature and scenario, shows the `Failed` status
+  and the failing step or hook label, and the reused detail renders the full
+  error once
+- **AND** the triage block and the feature index still render, with the triage
+  acting as a compact index and omitting the duplicate lead failure excerpt
 
 #### Scenario: All passed
 
@@ -4057,13 +4059,9 @@ in that set.
   their rows; the triage may list additional skipped rows beyond the incident
   set
 - **AND** the others stay reachable through the triage block and the index
-- **AND** no new server selector attribute and no new script are added; the
-  shared client changes are the failure copy scope, scenario-scoped
-  expand/collapse, the list-scoped empty copy, the row highlight guard and the
-  incident-panel visibility follow (S24 locates the incident row through the
-  existing `a[href="#incident"]` link), followed by S25's collapsible panel
-  (behaviour preserved: the incident row is no longer an open `<details>`, so
-  the guard follows the markup)
+- **AND** no new script file is added; the existing shared client and baseline
+  script behavior for filters, copy, expand/collapse, empty state, search note
+  and deep-link reveal stays unchanged
 
 #### Scenario: Mixed skipped and failed rows
 
@@ -4076,11 +4074,12 @@ in that set.
 
 - **WHEN** the panel resolves a scenario
 - **THEN** that scenario's row in the index keeps its status, name, tags,
-  thumbnail, duration and `scenarioId` anchor
+  thumbnail, duration, attachment count and `scenarioId` anchor
 - **AND** its disclosure is replaced by a link to the panel labelled
   `Shown above`, wherever the grouping places it (standalone, under a rule or a
   nested outline/example row)
-- **AND** its detail is not rendered a second time
+- **AND** its detail is not rendered a second time and its row carries no
+  failure message or error block
 - **AND** other rows keep their existing disclosure
 
 #### Scenario: Filters
@@ -4094,7 +4093,9 @@ in that set.
 - **AND** the triage and source strip keep their existing client hiding
 - **AND** the filtered empty state is scoped to the feature index and says no
   scenarios in the list match
-- **AND** server markup and static/no-JavaScript behavior are unchanged
+- **AND** filtering does not rewrite server markup; static/no-JavaScript
+  reports keep the server-rendered incident density content and ignore URL
+  filters
 
 #### Scenario: Expand and collapse controls
 
@@ -4108,7 +4109,9 @@ in that set.
 #### Scenario: Static and print
 
 - **WHEN** the report renders in static, print or PDF form
-- **THEN** the panel renders with the same content and no controls
+- **THEN** the panel renders with the same summary and detail content, static
+  and print forms open every non-screenshot attachment disclosure, and no
+  interactive control (toggle, copy failure or log copy) is rendered
 - **AND** the row link prints as text
 
 #### Scenario: Run-level hook failure
@@ -4120,11 +4123,7 @@ in that set.
 
 ### Requirement: Reuse the scenario detail as the incident evidence
 
-The panel SHALL reuse the existing scenario detail for the incident scenario,
-including chronological steps and hooks, passed-hook grouping, diagnostics,
-doc strings, data tables, step/hook/extra attachments, earlier attempts,
-metadata and the copy actions. It SHALL NOT introduce a parallel evidence
-renderer.
+The panel SHALL reuse the shared scenario detail builder for the incident scenario, keeping chronological steps and hooks, passed-hook grouping, diagnostics, doc strings, data tables, step/hook/extra attachments, earlier attempts and copy actions; it SHALL NOT introduce a parallel evidence renderer. Incident-reused detail SHALL omit repeated feature, attempt, start and grouped-scenario metadata, render each full step or hook error once, and follow the incident attachment default.
 
 #### Scenario: Chronological detail
 
@@ -4136,18 +4135,19 @@ renderer.
 #### Scenario: Copy actions
 
 - **WHEN** the incident detail renders the copy failure or copy log controls
-- **THEN** the failure control copies the failure text from the panel
-- **AND** the copied failure text keeps the feature title, scenario name and
-  facts
-- **AND** the log control keeps its nearest attachment details and copies the
-  log, not the panel's first error block
+- **THEN** the failure control copies the failure text from the panel scope
+- **AND** the copied failure text keeps the feature title, scenario name,
+  example facts and full error message
+- **AND** the log control stays visible beside its collapsed log disclosure and
+  copies the log from that wrapper, not the panel's first error block
 - **AND** the existing client resolves the panel copy scope only for the
   failure text
 
 #### Scenario: Failed step
 
 - **WHEN** a step fails with a message
-- **THEN** the summary and the detail mark that step and render the message
+- **THEN** the summary names the failing step and the detail marks that step
+  and renders the full message once
 - **AND** passed steps keep their markers and durations
 
 #### Scenario: Step without a message
@@ -4164,17 +4164,22 @@ renderer.
 
 #### Scenario: Screenshot evidence
 
-- **WHEN** the scenario has an image attachment
-- **THEN** the panel renders it through the existing safe attachment path
-- **AND** text, video and skipped path attachments keep their existing
-  rendering and notices
+- **WHEN** the scenario has an image attachment and text or log attachments
+- **THEN** the panel renders the image inline through the existing safe
+  attachment path
+- **AND** non-screenshot text, JSON, URI-list and log attachments follow the
+  collapsed-by-default incident contract
+- **AND** video and skipped path attachments keep their existing rendering and
+  notices
 
 #### Scenario: Long scenario
 
 - **WHEN** the scenario has many steps
-- **THEN** the summary (feature, scenario, status, first failing step and the
-  first line of the error or diagnostic lead) is the above-the-fold minimum
-- **AND** the full detail follows in the existing order
+- **THEN** the summary (feature, scenario, status, step count, metadata, first
+  failing step or hook label, diagnostic or status lead and baseline badge) is
+  the above-the-fold minimum
+- **AND** the full detail follows in the existing order with the full error
+  text in the failed step
 - **AND** passed hooks stay collapsed
 
 #### Scenario: Baseline badge
@@ -4186,6 +4191,7 @@ renderer.
 
 - **WHEN** the incident is an outline example
 - **THEN** the panel names the example row and the row anchor still works
+- **AND** the reused detail omits the repeated grouped-scenario metadata line
 
 #### Scenario: Escaping
 
@@ -4198,7 +4204,7 @@ renderer.
 - **THEN** the heading, badges, row label, no-evidence line and remaining count
   are German
 - **AND** plurals use the existing ICU convention
-- **AND** test data stays verbatim
+- **AND** test data stays verbatim and no catalog key is added or changed
 
 ### Requirement: Apply the Incident review visual language
 
@@ -4478,7 +4484,7 @@ When a baseline is supplied, the Report toolbar SHALL offer a localized change f
 
 ### Requirement: Show slowest scenarios when requested
 
-With `--slowest <n>` (or API `slowest: n`), the Report view SHALL render a localized section of at most `n` executed, non-skipped scenarios by `durationMs` descending (ties summary URI/name), with rank, feature, scenario label, status, duration, source and anchor links; `{count}` is rows shown. It SHALL escape text, need no new script and work in static/print/320 px; without it no slowest markup or option CSS is emitted.
+With `--slowest <n>` (or `slowest: n`), the Report SHALL render at most `n` executed non-skipped scenarios by `durationMs` descending with rank, feature, label, status, duration, source, anchors. It SHALL add no script, work in static/print/320 px and keep rows whole in print/PDF without changing screen/triage layout. Without it no slowest markup or option-specific CSS is emitted; shared report-shell CSS changes (including `.slowestItem`) are in `REPORT_CSS` per report and re-pin default bytes.
 
 #### Scenario: Top slowest ordering
 
@@ -4506,12 +4512,21 @@ With `--slowest <n>` (or API `slowest: n`), the Report view SHALL render a local
 #### Scenario: No option and no executed scenarios
 
 - **WHEN** `--slowest` is absent
-- **THEN** no slowest section or option-specific CSS is emitted; report bytes use the pinned shared report-shell CSS (equal to 0.8.0 only at the S14 baseline; later shared-shell CSS revisions re-pin default report bytes)
+- **THEN** no slowest section or option-specific CSS is emitted; shared
+  report-shell CSS changes (including the `.slowestItem` print selector) are
+  part of `REPORT_CSS` in every report and re-pin default report bytes
 - **WHEN** `--slowest 5` is used on a run with no executed scenarios or only
   skipped-status scenarios
 - **THEN** the section is omitted rather than rendering an empty list
 - **WHEN** `--slowest 5` is used on a run with two executed scenarios
 - **THEN** the localized note reports `{count}` = 2 (shown rows), not 5
+
+#### Scenario: Slowest rows avoid print page breaks
+
+- **WHEN** a report with `--slowest` is printed in print media or exported with `--pdf`
+- **THEN** every slowest row is marked with the slowest-scoped class and has computed `break-inside: avoid`
+- **AND** a slowest row does not split across printed pages
+- **AND** ordinary triage rows keep their default print break behavior and screen layout is unchanged
 
 ### Requirement: Render featureless Messages scenarios as a visible feature
 
@@ -4604,7 +4619,7 @@ The HTML report SHALL use the localized `report.unnamedScenario` label (`(unname
 
 ### Requirement: Incident panel follows active filters
 
-When a filter (shared search/tag/status/preset filter OR active baseline change filter) hides the incident row in a scripted report, the report SHALL hide `#incident` with that row and restore it when visible. Server markup, static/no-JS markup and `renderIncident` static bytes stay unchanged; unfiltered print keeps the panel expanded and visible, while a filter-hidden panel stays hidden in print.
+When a filter (shared search/tag/status/preset filter OR active baseline change filter) hides the incident row in a scripted report, the report SHALL hide `#incident` with that row and restore it when visible. Filtering SHALL NOT rewrite server markup; static/no-JS markup keeps the incident density rules; unfiltered print keeps the panel expanded and visible, while a filter-hidden panel stays hidden in print.
 
 #### Scenario: Failed status filter hides and restores the panel
 
@@ -4697,13 +4712,15 @@ When a filter (shared search/tag/status/preset filter OR active baseline change 
 - **WHEN** the report is static, opened without JavaScript or opened with no
   active filter (with `?change=fixed` on a static report, all rows and `#incident`
   stay visible because baseline scripts are omitted)
-- **THEN** the server-rendered `#incident` panel stays visible with unchanged
-  markup and `renderIncident(..., staticMode=true)` output stays byte-identical
-  to HEAD
+- **THEN** the server-rendered `#incident` panel stays visible with the
+  incident density content (compact summary, no repeated detail metadata, full
+  error in detail); static reports open every attachment disclosure, and
+  default no-JS reports keep the native attachment disclosures operable
+- **AND** filtering does not rewrite the server markup
 - **AND** no new script file is added beyond the existing conditional scripts
 - **AND** unfiltered print and PDF behavior are unchanged (print/PDF expands
-  the detail of a visible panel, while a filter-hidden `#incident` stays hidden
-  under `[hidden]`)
+  the detail and attachment disclosures of a visible panel, while a
+  filter-hidden `#incident` stays hidden under `[hidden]`)
 
 #### Scenario: Narrow viewport, text zoom and dark mode
 
@@ -4715,26 +4732,23 @@ When a filter (shared search/tag/status/preset filter OR active baseline change 
 
 #### Scenario: Intentional client bundle and byte pin update
 
-- **WHEN** the fix is implemented and the client bundles are rebuilt
-- **THEN** no server markup, new script file or stylesheet rule is added,
-  `CLIENT_SCRIPT` stays under its 17,500-byte budget and `BASELINE_SCRIPT` stays
-  under its 6,000-byte budget (and combined `BASELINE_CSS + BASELINE_SCRIPT`
-  under 12,000 bytes)
-- **AND** default non-static report/client-script/hash/golden/parity pins are
-  updated intentionally for the client-script delta only, while static report
-  HTML bytes, summary, CI, email, history, help and server markup bytes stay
-  unchanged (capabilities and manifest hashes change only where the version
-  literal or `src/pdf.ts` guidance changed)
+- **WHEN** the incident density change is implemented and the bundles are rebuilt
+- **THEN** no new script file is added, `CLIENT_SCRIPT` stays under its
+  17,500-byte budget with 0 B growth from the measured pre-change client size
+  (expected unchanged 17,492 B because earlier 0.10.0 changes do not touch
+  report assets; verify) and `BASELINE_SCRIPT` stays under its 6,000-byte
+  budget (combined `BASELINE_CSS + BASELINE_SCRIPT` under 12,000 bytes)
+- **AND** `REPORT_CSS`, default and static report HTML, characterization/golden/
+  chunk fixtures, asset hashes and parity report sha/bundle sizes are
+  intentionally re-pinned from the measured pre-change baseline for the
+  incident density markup and CSS
+- **AND** summary, CI, email, history, manifest, capabilities, help and
+  version bytes stay unchanged relative to that measured baseline, and
+  declaration hashes stay unchanged because exported signatures do not change
 
 ### Requirement: Collapse and expand the incident panel
 
-The incident panel SHALL open expanded by default and offer a localized header
-toggle (`aria-expanded`, `aria-controls`, accessible name containing the visible
-label) that collapses it to a compact header/status line and expands it again.
-Static/no-JS/print/PDF stay expanded; toggle state is in-memory only. In
-`staticMode` the toggle, wrapper attributes, detail-region id and other new
-attributes are omitted (`renderIncident(..., staticMode=true)` bytes unchanged);
-interactive mode emits them.
+The incident panel SHALL open expanded by default and offer a localized header toggle (`aria-expanded`, `aria-controls`, accessible name containing the visible label) that collapses it to the compact header/status summary and expands it again; toggle state is in-memory only. Static, print and PDF keep the panel expanded; static mode omits the toggle, wrapper attributes and detail-region id while rendering the density markup; default no-JS attachment disclosures stay native and closed.
 
 #### Scenario: Default expanded and toggle semantics
 
@@ -4765,8 +4779,8 @@ interactive mode emits them.
   catalog keys `client.incidentToggleCollapse` and `client.incidentToggleExpand`
   with key parity and descriptions, embedded by `clientMessages()` because they
   are `client.*` keys, and no untranslated fallback appears
-- **AND** the `client.*` count pin in `test/render/render-print.test.ts` is updated
-  from 19 to 21
+- **AND** the `client.*` count pin in `test/render/render-print.test.ts` stays
+  21 (no new catalog key)
 - **AND** the toggle is reachable and operable by keyboard with visible focus
   at 320 px and 200 % text zoom without horizontal overflow or a layout
   collapse
@@ -4774,16 +4788,18 @@ interactive mode emits them.
 #### Scenario: Static, no-JS, print and PDF stay expanded
 
 - **WHEN** the report is static or opened without JavaScript
-- **THEN** the incident panel shows its full detail expanded with no visible
-  dead toggle control and no script required
-- **AND** in `staticMode` the toggle, wrapper attributes, detail-region id and
-  any other new attributes are omitted so `renderIncident(..., staticMode=true)`
-  output remains byte-identical to HEAD, while interactive mode emits the
-  server-hidden toggle and the detail-region id
+- **THEN** the incident panel shows its compact summary and full detail region
+  expanded with no visible dead toggle control and no script required
+- **AND** in `staticMode` the toggle, wrapper attributes and detail-region id
+  are omitted, every attachment disclosure renders `open`, and the incident
+  density markup is rendered without a script
+- **AND** the default non-static report opened without JavaScript keeps the
+  native text/log `<details>` disclosures closed and operable without script
 - **WHEN** the panel is collapsed on screen and the report is printed or
   exported to PDF
-- **THEN** the printed/PDF incident shows the expanded content and no visible
-  toggle, and the screen state is unchanged afterwards
+- **THEN** the printed/PDF incident shows the expanded detail and open
+  attachment disclosures with no visible toggle or copy controls, and the
+  screen state is unchanged afterwards
 
 #### Scenario: Deep links, same-hash clicks and in-memory state
 
@@ -4826,26 +4842,20 @@ interactive mode emits them.
 
 #### Scenario: Intentional markup, client bundle and byte pins
 
-- **WHEN** S25 is implemented
+- **WHEN** the incident density change is implemented
 - **THEN** no new script file is added, the shared client bundle stays under
-  its then-current 17,000-byte budget (historical for S25; raised from 16,000 B
-  on 2026-12-22 and later stepwise to 17,500 B for the S26 review fix; 15,812 B
-  at S14, 15,977 B at S24; S24+S25 candidate +754 B, 16,566 B) and
-  the client/markup change stays within the 2026-12-22 user-approved ceilings
-  (487,500 B cli, 416,800 B index; compat unchanged; historical for S25 — S16
-  later raised only `dist/cli.js` stepwise to 489,500 B and S17 raised both
-  stepwise to 490,500/417,500 B under the recorded lead budget decision, with
-  historical post-S17 measured sizes cli 489,823/490,500 B (677 B) and index
-  416,989/417,500 B (511 B))
-- **AND** `renderIncident(..., staticMode=true)` static markup bytes stay
-  byte-identical to HEAD, and default non-static report/client-script/golden
-  pins are intentionally re-pinned after S24 as the second of three intentional
-  default report byte changes in 0.9.0 (followed by S26); static reports carry no toggle or new
-  attributes (shared `REPORT_CSS`/`styles.ts` and chunk/golden pins were
-  re-pinned only for intentional incident CSS at S25; later S26 shared-CSS
-  revisions re-pin static and non-static report HTML)
-- **AND** summary, CI, email, history, manifest, capabilities, help and version
-  bytes stay unchanged
+  its 17,500-byte budget with 0 B growth from the measured pre-change client
+  size (expected unchanged 17,492 B because earlier 0.10.0 changes do not touch
+  report assets; verify) and the measured build stays within the current
+  `parity.json` +2% ceilings updated via `npm run parity:update` under the
+  recorded lead budget decision (historical 2026-12-22 ceilings 487,500 B cli
+  and 416,800 B index are non-normative context only)
+- **AND** `renderIncident(..., staticMode=true)` static markup is intentionally
+  re-pinned for the incident density content from the measured pre-change
+  baseline, and default non-static report/client-script/CSS/golden/chunk/parity
+  pins are intentionally re-pinned once from that baseline
+- **AND** summary, CI, email, history, manifest, capabilities, help and
+  version bytes stay unchanged relative to that measured pre-change baseline
 
 ### Requirement: Normalize report search queries consistently
 
@@ -5149,3 +5159,414 @@ On scripted reports with a tablist, the client SHALL initialize `[role="tab"]` b
 
 - **WHEN** reports with new client scripts are rendered and tested under the existing CSP
 - **THEN** every executable inline script's SHA-256 appears in `script-src` via the runtime `inlineScriptHashes` computation (no hardcoded hash constants), `connect-src 'none'`, `default-src 'none'` and attachment escaping are unchanged, and zero external network requests are made during deep-link reveal, filtering, tab keyboard navigation or Expand/Collapse all
+
+### Requirement: Strip terminal controls consistently from message text
+
+`stripAnsi` SHALL remove ANSI/OSC escape sequences and C0/C1 terminal controls, including carriage return (U+000D), consistently on its fast path and scan path while keeping tab (U+0009) and line feed (U+000A). Text without CR or terminal controls SHALL be returned byte-identical. Documentation SHALL state that CR is stripped without a space while tabs, LF and U+2028/U+2029 collapse to single spaces.
+
+#### Scenario: Carriage return is stripped like other controls
+
+- **WHEN** `stripAnsi` receives CR-only text (`"\r"`, `"a\rb"`), CRLF or mixed
+  CR/LF/tab text, or CR together with another control
+- **THEN** every CR is removed with the same output as the scan path
+- **AND** tab and LF are preserved and CRLF becomes LF
+- **AND** CR together with an ANSI escape sequence removes both and preserves
+  the visible text
+
+#### Scenario: Empty and plain text keep the fast path
+
+- **WHEN** text is empty or contains no CR, escape sequence or C0/C1 control
+- **THEN** `stripAnsi` returns it byte-identical
+- **AND** `npm run bench:ansi` reports output equivalence and a production
+  median within its 500 ms budget
+
+#### Scenario: Consumers receive the same normalized text
+
+- **WHEN** message or label text with CR reaches the report HTML, JSON summary,
+  CI text or email through the shared text helpers
+- **THEN** CR is removed there too, while inputs without CR or terminal
+  controls keep their bytes unchanged
+
+#### Scenario: Documentation matches CR handling
+
+- **WHEN** `docs/AGENT-INTERFACE.md` and
+  `test/docs/display-uri-docs-s9.test.ts` are inspected
+- **THEN** the rule prose states that CR is deleted without a space like other
+  C0 controls and that tabs, LF and U+2028/U+2029 collapse to single spaces
+- **AND** lone CR is no longer listed among whitespace that collapses to a
+  space
+
+### Requirement: Redact producer paths in report text on request
+
+When `redactPaths` is true (`--redact-paths`), the report SHALL replace home and
+absolute path tokens in producer failure, hook, earlier-attempt, log and
+text-attachment text with the stable canonical display path, or
+`[redacted-path]` when empty or unstable. Redacted text SHALL feed visible
+errors, `data-search`, copy actions, static reports and PDFs. Default reports,
+display URIs, names, tags, test data, media and secrets SHALL stay unchanged;
+media is not OCR-scrubbed.
+
+#### Scenario: Default report stays raw and byte-identical
+
+- **WHEN** a report is rendered without `redactPaths`/`--redact-paths` from
+  synthetic test input whose step/hook messages and text attachments contain
+  `/home/<user>/...` and `C:\Users\<user>\...` paths
+- **THEN** visible error blocks, `data-search`, attachment bodies and clipboard
+  source text contain the raw producer text
+- **AND** HTML bytes equal the measured pre-change baseline bytes at
+  implementation time for the same input and options
+- **AND** `CLIENT_SCRIPT` and `REPORT_CSS` bytes equal the measured pre-change
+  baseline (stay unchanged)
+
+#### Scenario: Failure, hook and earlier-attempt text is redacted
+
+- **WHEN** redaction is enabled on failure, hook, run-hook and earlier-attempt
+  messages containing POSIX home, Windows drive, `file:` URL, UNC, WSL
+  `/mnt/c/Users` and quoted or unquoted paths with spaces, line/column suffixes
+  and surrounding prose
+- **THEN** visible error blocks, incident/triage excerpts, `data-search` and
+  copied failure text contain canonical display paths, for example
+  `/home/<user>/proj/steps/login.js:18:9` -> `proj/steps/login.js:18:9`,
+  `C:\Users\<user>\proj\steps\login.js:18:9` -> `proj/steps/login.js:18:9` and
+  `/home/<user>` -> `[redacted-path]`
+- **AND** no synthetic user name, drive prefix, `/home/`, `/Users/` or
+  `file://` marker from those tokens remains in those surfaces
+- **AND** step/hook labels, scenario/feature names and display URIs stay
+  unchanged
+
+#### Scenario: Log and text attachment bodies are redacted and copyable
+
+- **WHEN** redaction is enabled and an attachment is `text/plain`, `text/html`,
+  `text/x.cucumber.log+plain`, `application/json` or `text/uri-list` with path
+  tokens in its body
+- **THEN** the visible attachment body and copy-log clipboard text contain the
+  redacted text
+- **AND** attachment count, byte totals, file name, media type and rendering
+  mode stay unchanged
+- **AND** ANSI log coloring and JSON/uri-list formatting still render the
+  redacted body safely with HTML escaped and no script execution
+
+#### Scenario: Copy failure and copy log use redacted DOM text
+
+- **WHEN** the user activates `Copy failure` on a failed scenario or `Copy log`
+  on a log attachment in a report rendered with redaction enabled
+- **THEN** the clipboard receives the redacted failure or log text with the
+  existing labels and display URI
+- **AND** no client-script change is required; `CLIENT_SCRIPT` and the CSP
+  inline-script hashes stay unchanged
+- **AND** static/no-JS reports render no copy controls and show the same
+  redacted visible text
+
+#### Scenario: Static, print and PDF inherit the redaction
+
+- **WHEN** redaction is enabled with `--static` or `--pdf`
+- **THEN** static HTML, print output and the PDF source HTML contain the
+  redacted producer text and no raw home/absolute token from it
+- **AND** no new markup, stylesheet or script is added
+
+#### Scenario: Free-text token rule, idempotence and no false positives
+
+- **WHEN** redaction is enabled on mixed prose
+- **THEN** only literal absolute/home path tokens at a token boundary (POSIX
+  `/.../...`, Windows drive `X:\` or `X:/`, `file:` with an immediate `/` or
+  `\`, UNC `\\server\share` or `//server/share`) are replaced using the shared
+  display-path rules, and empty or non-stable display results become
+  `[redacted-path]`
+- **AND** relative paths (`features/login.feature`,
+  `./features/login.feature`, `home/alice/proj/login.feature`), URLs
+  (`http://host/path`, `https://example.com/home/<user>`), `and/or`, `1/2`,
+  `2026/12/28`, `//comment` and prose without a path start stay byte-identical
+- **AND** applying the transformation twice equals applying it once
+  (idempotent), and a run is deterministic
+- **AND** paths with spaces (`/Users/<user>/My Projects/file.js`,
+  `C:\Users\<user>\My Projects\file.js`) and quoted paths are redacted while
+  delimiters and punctuation (`(`, `)`, quotes, commas, semicolons, `<`, `>`)
+  stay intact
+
+#### Scenario: Out-of-scope surfaces stay unchanged
+
+- **WHEN** redaction is enabled on a run with metadata, title, tags, Gherkin
+  step text/descriptions/doc strings/data tables, definition patterns,
+  suggestions, screenshot/video/binary attachments and custom metadata
+- **THEN** those fields and media bytes stay unchanged
+- **AND** screenshots and media are not OCR-scrubbed, secrets and tokens are
+  not pattern-scrubbed, and only path-shaped tokens are replaced
+
+#### Scenario: Linear and bounded transformation
+
+- **WHEN** very long producer text or many path tokens are redacted
+- **THEN** the scan is linear without backtracking regular expressions and does
+  not change attachment byte accounting
+- **AND** default (off) rendering performs no redaction work
+
+### Requirement: Give the incident, triage and scenario row distinct roles
+
+The Report view SHALL give the failure surfaces distinct roles: the `#incident` panel leads with failure context, evidence and actions; the needs-attention triage stays a compact feature index; the scenario row stays the filterable identity and anchor. A single failed scenario SHALL NOT render the same failure detail expanded in more than one surface, and the incident row SHALL keep its compact summary and `Shown above` link with no detail.
+
+#### Scenario: Single failed scenario
+
+- **WHEN** a run has one executed failed scenario with a step error, tags and screenshot
+- **THEN** the failure detail is expanded only inside `#incident`
+- **AND** the triage lists the feature, counts and scenario link without the
+  failing step message excerpt
+- **AND** the incident scenario row keeps only its compact summary and `Shown
+  above` link with no error or detail
+- **AND** the incident failure message and screenshot are visible in the first
+  viewport without horizontal overflow
+
+#### Scenario: Triage stays a pure index
+
+- **WHEN** several features need attention, or a run has one incident plus
+  skipped, pending or unexecuted rows
+- **THEN** the triage still renders one row per feature with status text, counts
+  and up to three scenario links
+- **AND** the first incident link points at `#incident` and the rest at their
+  row anchors
+- **AND** a non-incident feature with a failed scenario keeps its escaped,
+  120-character failure-reason excerpt
+- **AND** the triage keeps its five-row cap, rest disclosure and hiding under
+  active shared and baseline change filters
+
+#### Scenario: Scenario rows keep their detail rules
+
+- **WHEN** the incident scenario row is rendered standalone, under a rule or as
+  an outline example
+- **THEN** it remains a non-`<details>` `div.scenario` with status, name, tags,
+  thumbnail, duration, attachment count and its `scenarioId` anchor
+- **AND** its disclosure is replaced by the `Shown above` link to `#incident`
+  and no second detail is rendered
+- **AND** other non-passed rows keep their open-by-default detail, passed rows
+  stay collapsed and the static report opens every row
+
+#### Scenario: Roles hold in static and print forms
+
+- **WHEN** the report is rendered static, printed or exported to PDF
+- **THEN** the incident panel remains the single expanded failure detail and
+  the triage keeps the compact index without the incident lead reason
+- **AND** the incident row link prints as text and its detail is not rendered
+  a second time
+- **AND** no interactive control is rendered in the static form
+
+### Requirement: Keep incident panel content once
+
+Inside `#incident`, the summary SHALL carry identity, metadata and a compact failure lead, and the reused detail SHALL carry failure evidence without repeating them. The summary SHALL keep the failing step or hook label (or diagnostic or status lead) and all panel metadata; the reused detail SHALL omit feature, attempt, start and grouped-scenario metadata while keeping chronological steps and hooks, full errors, diagnostics, tables, attachments, earlier attempts and copy actions.
+
+#### Scenario: Failed incident summary and detail split
+
+- **WHEN** the incident scenario has a failed step with a multi-line error
+- **THEN** the summary names the feature, scenario, status, step count,
+  duration, tags, source basename/URI, attempt or final-attempt label, start
+  date, baseline badge when present and the failing step or hook label
+- **AND** the summary contains no error preview, stack line or `Feature:`
+  detail-meta line
+- **AND** the reused incident detail contains no `.detailMeta` block and omits
+  the repeated `Feature:`, `Attempt:`, `Started:` and grouped-scenario metadata
+- **AND** the detail shows the chronological steps and hooks with the full
+  error message and stack once
+
+#### Scenario: Hook and diagnostic incidents
+
+- **WHEN** a failed before or after hook is the incident cause
+- **THEN** the summary names the hook label and the detail renders the full
+  hook error once
+- **WHEN** the incident status is `undefined`, `ambiguous` or `pending`
+- **THEN** the summary keeps the diagnostic lead or status label and the
+  detail keeps the full diagnostic block or pending evidence
+- **AND** non-failed incidents never show the `First failure` label
+
+#### Scenario: Rule, outline and metadata placement
+
+- **WHEN** the incident scenario belongs to a rule or a grouped outline example
+- **THEN** a ruled incident shows the localized rule label in the summary
+  metadata and an outline incident keeps its example label and anchor
+- **AND** the reused detail omits the grouped-scenario metadata line
+- **AND** the summary carries the reason label, no-evidence line and remaining
+  incident line in the active locale
+
+#### Scenario: Failed step without a message
+
+- **WHEN** the first failed step or hook has no error message
+- **THEN** the summary shows the failing step or hook label and status
+- **AND** the detail renders no empty error block
+
+#### Scenario: Long error
+
+- **WHEN** the failed step error contains a long stack trace
+- **THEN** the summary stays compact with the failing step label only
+- **AND** the detail contains the complete error text once without truncation
+- **AND** the copy-failure action copies that complete error text
+
+#### Scenario: German report and escaping
+
+- **WHEN** the report locale is `de` or test data contains HTML or script text
+- **THEN** the heading, badges, cause label, row link, no-evidence line,
+  remaining-incident plural and toggle labels come from the existing catalog
+  keys with no new key or catalog value
+- **AND** names, steps, errors, tags, sources and attachment labels are escaped
+  and rendered verbatim
+
+### Requirement: Preserve incident evidence, copy and anchor behavior
+
+The incident panel SHALL keep copy-failure scope/clipboard text, log copy, screenshot lightbox, row/triage links, the `#incident` anchor, basename/URI display, escaping, S24 filter following, the S25 collapse toggle and static/print/PDF semantics. Incident failure copy SHALL keep feature, scenario, example, URI, failed step or hook and the full error message; in scripted reports copy controls SHALL stay keyboard reachable, while static, print and no-JS states omit or keep them hidden/inert.
+
+#### Scenario: Copy failure from the incident
+
+- **WHEN** the user activates Copy failure in `#incident`
+- **THEN** the clipboard receives the localized feature, scenario, optional
+  example and examples name, URI, failed step or hook and full error message
+- **AND** an incident without an error message omits the error block
+- **AND** success, failure, live-region feedback, 2-second label reset and
+  focus retention stay unchanged
+
+#### Scenario: Lightbox, row link and anchors
+
+- **WHEN** the incident scenario has a screenshot
+- **THEN** the image renders inline and opens the existing lightbox dialog in
+  scripted reports, closing back to the trigger
+- **AND** the incident row `Shown above` link, triage `#incident` link, hash and
+  same-hash activation focus/expand a visible panel as before
+- **AND** S24 filters hide and restore the panel, S25 collapse state stays
+  in-memory and survives filter hide/show, and `?change=` follows the incident
+  row
+
+#### Scenario: Log copy while the log body is collapsed
+
+- **WHEN** a scripted report shows a log attachment inside `#incident` or a
+  scenario detail
+- **THEN** its log copy control is visible and keyboard focusable beside the
+  collapsed log disclosure
+- **AND** activating it copies the full log body from the closed disclosure
+  and shows the existing copied feedback
+- **AND** opening the disclosure keeps the same control and log content
+- **AND** static reports render no log copy control and print hides it
+
+#### Scenario: No network, no external asset and safe output
+
+- **WHEN** a report with hostile names, errors, tags or attachment labels is
+  opened offline
+- **THEN** content is escaped, no script executes and no external resource or
+  network request is introduced
+- **AND** the existing CSP hashes are recomputed only from the changed inline
+  script bytes and static reports keep `script-src 'none'`
+
+### Requirement: Default incident text attachments to collapsed
+
+In default scripted reports, non-screenshot text/JSON/URI-list/log attachments inside `#incident` SHALL render as closed native `<details>`; image/video/audio evidence SHALL stay inline. Static reports SHALL open every attachment disclosure; print/PDF SHALL print them open via print lifecycle; default no-JS reports SHALL keep native disclosures operable. In scripted reports, log copy SHALL stay visible and keyboard reachable while collapsed; static/no-JS copy controls SHALL stay hidden or inert.
+
+#### Scenario: Screenshot and log evidence
+
+- **WHEN** the incident scenario has a PNG screenshot and a text log attachment
+- **THEN** the screenshot and video/audio evidence render inline and the
+  screenshot keeps its lightbox button in scripted reports
+- **AND** the log renders as `details.attachmentText` without `open`
+- **AND** the log body is hidden until its summary is activated by click,
+  Enter or Space
+- **AND** the log copy control remains visible outside the closed details
+
+#### Scenario: JSON and other text attachments stay collapsed
+
+- **WHEN** the incident scenario has JSON, URI-list, plain text, hook or extra
+  scenario attachments
+- **THEN** every non-screenshot attachment disclosure is closed by default in
+  default scripted markup with its file name and media type visible as the
+  summary
+- **AND** opening a disclosure reveals its formatted, escaped or ANSI log body
+- **AND** scenario rows outside the incident panel keep their existing
+  disclosure rules and static reports open every disclosure
+
+#### Scenario: Static, print and PDF forms
+
+- **WHEN** the report is rendered with `--static`, printed with JavaScript or
+  exported to PDF
+- **THEN** static mode renders every incident attachment disclosure with `open`
+  and no script, toggle or copy control
+- **AND** the print lifecycle opens closed text and log disclosures, the print
+  media hides copy controls and toggle, and `afterprint` restores the screen
+  open state
+- **AND** a filter-hidden incident panel stays hidden in print and an
+  unfiltered panel prints expanded
+
+#### Scenario: Default report without JavaScript
+
+- **WHEN** the default non-static report is opened without JavaScript
+- **THEN** the incident detail and full error and screenshot remain visible
+- **AND** text and log disclosures stay closed native `<details>` that open
+  without script
+- **AND** the copy controls stay hidden and inert as before
+
+#### Scenario: Narrow viewport, zoom and dark mode
+
+- **WHEN** the incident with collapsed and opened text/log attachments is
+  viewed at 320 px, 200 % text zoom and in dark mode
+- **THEN** the log summary, copy control and opened body wrap without
+  horizontal page overflow
+- **AND** the copy control is keyboard reachable with visible focus and meets
+  the existing contrast tokens
+- **AND** opening or closing attachments does not change panel visibility,
+  filter state, live count or S25 toggle state
+
+### Requirement: Keep incident density changes server-rendered within the client budget
+
+Incident density changes SHALL be server-rendered markup and shared CSS only, with no new script file, catalog key, dependency or network request; CLIENT_SCRIPT SHALL stay under 17,500 bytes. Client-script, shared-CSS, report, golden and parity pins SHALL be re-pinned from the measured pre-change baseline; summary, CI, email, history, manifest, capabilities, help and version bytes SHALL equal that baseline, and declaration hashes SHALL stay unchanged unless a public type changes.
+
+#### Scenario: Client bundle and catalog stay within budget
+
+- **WHEN** `npm run assets` rebuilds the bundles and catalogs
+- **THEN** `CLIENT_SCRIPT` stays under the strict 17,500-byte budget with 0 B
+  growth from the measured pre-change client size (expected unchanged 17,492 B
+  because earlier 0.10.0 changes do not touch report assets; verify)
+- **AND** no new script file, catalog key, locale or dependency is added, the
+  existing 21 `client.*` keys keep English/German parity and descriptions, and
+  static reports still embed no script
+- **AND** a measured bundle at or above 17,500 B stops implementation for an
+  explicit measured-need ceiling decision with a fresh public-safe market
+  comparison and documentation; no ceiling is raised silently
+
+#### Scenario: Intentional pin re-pin
+
+- **WHEN** the incident density markup and CSS are implemented
+- **THEN** `REPORT_CSS_SHA256`, `CLIENT_SCRIPT_SHA256`, characterization hashes,
+  golden HTML, chunk fixtures and `parity.json` `report.sha256` are re-pinned
+  deliberately from the measured pre-change baseline at implementation time
+- **AND** parity bundle `preChangeBytes` and +2% ceilings are updated from the
+  measured build, `test/tooling/build-parity.test.ts` and the display-URI s9
+  report/ceiling pins match them
+- **AND** `test/fixtures/build/parity.json` declaration manifest, per-file
+  declaration hashes and public declaration hashes equal the measured
+  pre-change baseline because no exported signature changes
+
+#### Scenario: Unchanged machine outputs
+
+- **WHEN** the default and static reports are rendered after the change
+- **THEN** summary JSON, CI, email, history, manifest, capabilities, help and
+  version bytes equal the measured pre-change baseline
+- **AND** report counts, triage membership, anchors, attachment counts and
+  static script-free/CSP guarantees stay unchanged
+- **AND** no runtime or dev dependency, lockfile or tarball entry differs from
+  the measured pre-change baseline
+
+### Requirement: Keep status count pairs readable at narrow widths
+
+Status count summaries SHALL keep each numeric count attached to its following status label with a non-breaking separator in feature rows, triage rows, source cards and Report/Details count pills. Count containers (`.counts`, `.featureCounts`, `.sourceCounts`, `.triageCounts`) SHALL allow wrapping inside long localized labels in shared report CSS, and the page SHALL NOT overflow horizontally at 320 px and 200 % text zoom. Counts, sorting, labels and summary data SHALL stay unchanged.
+
+#### Scenario: Narrow English count pair
+
+- **WHEN** a report renders `1 failed` or `1 skipped` in a feature row, triage row, source card or count pill at 320 px and 200 % text zoom
+- **THEN** the number and its status label share one line
+- **AND** the document has no horizontal overflow
+
+#### Scenario: Narrow German long status label
+
+- **WHEN** German `1 Fehlgeschlagen` appears in a count summary at 320 px and 200 % text zoom
+- **THEN** the number stays attached to the first line of its status label
+- **AND** the count containers (`.counts`, `.featureCounts`, `.sourceCounts`,
+  `.triageCounts`) allow wrapping inside the word in shared report CSS so it
+  stays within its container with no page overflow
+- **AND** the assertion covers feature row, triage row, source card and
+  Report/Details count pill containers, not only the triage row
+
+#### Scenario: Count data stays unchanged
+
+- **WHEN** the rendered count summaries and JSON summary are inspected
+- **THEN** the numeric counts, sort order, status labels and summary values are unchanged
+- **AND** the non-breaking separator is presentation text, not a catalog key or data change

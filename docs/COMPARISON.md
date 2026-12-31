@@ -4,9 +4,9 @@ This is a visual and functional comparison between the older
 `cucumber-html-reporter@7.2.0` (bootstrap theme) and Tolkira, using the Seed-Test
 report options and equivalent scenario, story and group inputs.
 
-**Scope (verified 2026-12-25 for the current `0.9` shell with collapsible
-incident panel).** This page compares the report shell and migration content
-only; `--static`, history and `--baseline` are not compared here (see
+**Scope (verified 2026-12-31 for the current `0.10` shell with compact incident
+panel).** This page compares the report shell and migration content only;
+`--static`, history and `--baseline` are not compared here (see
 [`README.md`](../README.md), [`CI.md`](CI.md) and
 [`AGENT-INTERFACE.md`](AGENT-INTERFACE.md)).
 
@@ -22,7 +22,7 @@ only; `--static`, history and `--baseline` are not compared here (see
   equivalent Cucumber inputs: one scenario (`minimal`), one story (`happy`) and
   a group (`happy` + `unhappy` + `minimal`).
 - Old reporter: `cucumber-html-reporter@7.2.0`, `theme: bootstrap`.
-- Tolkira: `0.9` release shell, simple report shell, no external assets; the
+- Tolkira: `0.10` release shell, simple report shell, no external assets; the
   scope note above applies. Raster provenance is in
   [`comparison/PROVENANCE.md`](comparison/PROVENANCE.md).
 
@@ -44,8 +44,9 @@ All Tolkira images show the current shell; `old-*.png` remain the unchanged
 
 - Scenario, story and group inputs all render one report.
 - Legacy cucumber-js JSON is accepted directly; Messages is accepted too.
-- Screenshots survive; image attachments open automatically and `Expand all`
-  also opens them.
+- Screenshots survive inline and open in the lightbox in scripted reports;
+  non-screenshot incident text/JSON/log attachments start collapsed and open on
+  click, `Expand all` or in the static/print forms.
 - Failed steps show the assertion message; pending, undefined and skipped
   statuses are visible.
 - Search, status filters, tags, doc strings, data tables, hooks and metadata are

@@ -65,9 +65,9 @@ const docs = {
   backlog: normalized(readText('docs/BACKLOG.md')),
 } as const;
 
-const CAPABILITIES_BYTES = 1463;
+const CAPABILITIES_BYTES = 1464;
 const CAPABILITIES_SHA =
-  '7ae63b079e930379dd55f8b815b80d755988a1a2674ad64e2dc35f5b7f3e8071';
+  'fa405b0483a90f8f23a6e55b3485968c8064d890998b377275e07ca0647f6e28';
 
 interface EnglishEntry {
   message: string;

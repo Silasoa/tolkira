@@ -191,12 +191,7 @@ localized report SHALL add at most 10 KB over its English counterpart.
 
 ### Requirement: Localize the email summary
 
-The email SHALL use the active locale catalog for its subject, heading,
-status labels, counts, pass-rate percentage and note, duration, failed-scenario
-labels and report note. It SHALL set `lang`/`dir` and format numbers, percentages,
-durations and dates for the locale. English email digits SHALL be grouped and
-durations SHALL use a short human form. The default title and test data SHALL
-render verbatim; the CLI, JSON and CI text SHALL stay English.
+The email SHALL use the active locale catalog for its subject, heading, status labels, counts, pass-rate percentage and note, duration, failed-scenario labels, report note and metadata label. It SHALL set `lang`/`dir` and format numbers, percentages, durations and dates. English digits SHALL be grouped and durations SHALL use a short human form. The default title, test data and metadata SHALL render verbatim after sanitization/escaping; the CLI, JSON and CI text SHALL stay English.
 
 #### Scenario: German email
 
@@ -205,12 +200,18 @@ render verbatim; the CLI, JSON and CI text SHALL stay English.
   German
 - **AND** `lang="de"` and the German number/date formats are used
 - **AND** the report note uses `Vollständiger Bericht` and no English fallback
+- **WHEN** `--email summary.html --locale de --email-meta --meta Branch=main`
+  is used
+- **THEN** the metadata block heading is `Metadaten`
+- **AND** the key `Branch` and value `main` render verbatim
 
 #### Scenario: English email
 
 - **WHEN** the email is generated without `--locale`
 - **THEN** the email is English
 - **AND** its digits are grouped and its durations use a short human form
+- **WHEN** `--email summary.html --email-meta --meta Branch=main` is used
+- **THEN** the metadata block heading is `Metadata`
 
 #### Scenario: Test data and title
 
@@ -218,12 +219,25 @@ render verbatim; the CLI, JSON and CI text SHALL stay English.
   `Tolkira report` title
 - **THEN** both render verbatim
 - **AND** only the chrome text is translated
+- **AND** metadata keys and values render verbatim after sanitization and
+  escaping, never translated
 
 #### Scenario: Hostile translation and data
 
 - **WHEN** a catalog value or test name contains markup
 - **THEN** the email shows the literal text
 - **AND** no markup or attribute is created
+- **WHEN** metadata keys or values contain markup
+- **THEN** they render as escaped literal text with no markup or attribute
+
+#### Scenario: Metadata label catalog key
+
+- **WHEN** the English and German catalogs are validated
+- **THEN** `email.metadataLabel` is `Metadata` in English with a non-empty
+  description and `Metadaten` in German
+- **AND** the key is sorted and present in both catalogs with no placeholders
+- **AND** `npm run i18n:check` and the email catalog parity test pass
+- **AND** JSON summary, CI text, CLI output and non-email outputs stay English
 
 ### Requirement: Localize the PDF through the report
 
@@ -288,6 +302,7 @@ The report and email SHALL render the new visible labels from the active locale 
   | `report.slowestList` | `Slowest scenarios` | `Langsamste Szenarien` |
   | `report.finalAttemptMeta` | `Final attempt` | `Letzter Versuch` |
   | `email.errorLabel` | `Error` | `Fehler` |
+  | `email.metadataLabel` | `Metadata` | `Metadaten` |
 
 #### Scenario: English and German baseline labels
 
@@ -313,9 +328,79 @@ The report and email SHALL render the new visible labels from the active locale 
 - **THEN** the snippet label is `Fehler` or `Error` respectively
 - **AND** the failure text itself renders escaped verbatim
 
+#### Scenario: Email metadata label
+
+- **WHEN** `--email-meta --meta Branch=main` is used with `--locale de` and
+  with the default English locale
+- **THEN** the metadata block heading is `Metadaten` or `Metadata` respectively
+- **AND** the metadata keys and values render verbatim after sanitization and
+  escaping, not translated
+- **AND** the label comes from `email.metadataLabel` in the active catalog
+
 #### Scenario: Catalog validation and machine surfaces
 
 - **WHEN** `npm run i18n:check` (24 tests) and catalog parity tests run after `npm run assets` regenerates `src/i18n/catalogs.ts`
 - **THEN** every key exists in both catalogs with matching placeholders (`count`), active German plural categories (`one` and `other` only, with `other` present), sorted keys and no `=N`/`select`/HTML syntax
 - **AND** the English `report.slowestNote` description is updated to document the count and singular/plural note, while the German value-only catalog stays value-only
 - **AND** JSON summary, CI text, CLI and index bytes are identical across report locales
+- **AND** `email.metadataLabel` is placeholder-free, sorted, described in
+  English and present in German
+
+### Requirement: Format report sizes in binary MiB
+
+Report shell size labels SHALL use the binary unit `MiB` for 1024² arithmetic. `format.megabytes` SHALL render `{count} MiB` in English and German with the existing one-decimal locale-formatted count, non-breaking space before the unit, and 1 MiB threshold; exact-byte text and `format.bytes` SHALL stay unchanged. CLI options, caps, thresholds and warning text SHALL keep their existing `MB` wording, and the catalog SHALL keep key parity, sorted keys and an updated English description.
+
+#### Scenario: Binary unit label
+
+- **WHEN** a report size or attachment size of at least 1 MiB renders in English or German
+- **THEN** the value uses the active locale's decimal separator with `MiB` as the unit
+- **AND** the number and `MiB` stay on one line with a non-breaking space
+- **AND** `1048576` bytes renders as `1048576 bytes (1.0 MiB)` in English and `1.048.576 Byte (1,0 MiB)` in German
+
+#### Scenario: Exact bytes and threshold unchanged
+
+- **WHEN** a report or attachment size is below 1 MiB
+- **THEN** the size shows exact byte text with no `MiB` or `MB` suffix
+- **AND** the 1 MiB threshold and one-decimal rounding are unchanged
+
+#### Scenario: CLI wording stays MB
+
+- **WHEN** `--max-size`, attachment caps, logo size errors, early input warnings or PDF warnings run
+- **THEN** their existing `MB` wording and bytes are unchanged
+- **AND** no CLI test pin changes for the unit rename
+
+#### Scenario: Catalog validation
+
+- **WHEN** `npm run assets` regenerates `src/i18n/catalogs.ts` and `npm run i18n:check` runs
+- **THEN** `format.megabytes` is `{count} MiB` in both catalogs with an updated English description
+- **AND** keys, placeholders, sort order and plural categories stay valid with no new catalog key
+
+### Requirement: Use English plural grammar and reported-results wording
+
+English messages SHALL use ICU plural branches: `triage.lead` SHALL agree the scenario noun with `{total}` and the verb with `{need}`; `format.passedOfAttempted` SHALL agree the attempted noun with `{attempted}`. German values stay unchanged. `details.matrixHint` SHALL read `Only scenarios with results. Scroll for all status columns.` in English and `Nur Szenarien mit Ergebnissen. Für alle Statusspalten scrollen.` in German. No key or placeholder SHALL be added or removed.
+
+#### Scenario: Triage lead decision table
+
+- **WHEN** the English triage lead renders for `(need, total)` of `(1, 1)`, `(1, 2)`, `(2, 2)` and `(2, 3)`
+- **THEN** it reads `1 of 1 scenario needs attention.`, `1 of 2 scenarios needs attention.`, `2 of 2 scenarios need attention.` and `2 of 3 scenarios need attention.`
+- **AND** the German catalog keeps its existing branches and strings, including `1 von 1 Szenario braucht Aufmerksamkeit.` and `1 von 2 Szenarien braucht Aufmerksamkeit.`
+
+#### Scenario: Health ratio decision table
+
+- **WHEN** the English screen-reader pass sentence renders for `(passed, attempted)` of `(0, 1)`, `(1, 1)`, `(1, 2)` and `(2, 2)`
+- **THEN** it reads `0 of 1 attempted scenario passed`, `1 of 1 attempted scenario passed`, `1 of 2 attempted scenarios passed` and `2 of 2 attempted scenarios passed`
+- **AND** the German catalog keeps its existing attempted-scenario plural value unchanged
+
+#### Scenario: Matrix hint copy
+
+- **WHEN** the Details matrix renders in English or German
+- **THEN** the hint uses the exact reported-results copy for that locale
+- **AND** `Executed scenarios only.` no longer appears
+- **AND** the English descriptions for the changed keys are updated while German stays value-only
+
+#### Scenario: Catalog validation and client keys
+
+- **WHEN** `npm run assets` regenerates `src/i18n/catalogs.ts` and `npm run i18n:check` runs
+- **THEN** key parity, placeholders, sorted keys, plural categories and English descriptions pass
+- **AND** no key is added or removed, the `MessageKey` union is unchanged and the embedded `client.*` key count stays 21
+- **AND** the non-breaking separator between counts and status labels is applied in render code, not in catalog copy
