@@ -66,9 +66,8 @@ function incidentDetail(html: string): string {
 
 function triageSection(html: string): string {
   const start = html.indexOf('data-triage');
-  if (start < 0) return '';
   const end = html.indexOf('id="feature-list"', start);
-  return html.slice(start, end < 0 ? html.length : end);
+  return start < 0 ? '' : html.slice(start, end < 0 ? html.length : end);
 }
 
 function rowFor(html: string, id: string): string {
@@ -155,7 +154,6 @@ describe('incident summary and detail roles', () => {
     const panel = incidentSection(html);
     const summary = incidentSummary(html);
     const detail = incidentDetail(html);
-
     expect(summary).toContain('Checkout');
     expect(summary).toContain('pays an invoice');
     expect(summary).toMatch(/>Failed</);
@@ -592,7 +590,6 @@ describe('incident density locale, static markup and exports', () => {
     );
     const summary = incidentSummary(html);
     const detail = incidentDetail(html);
-
     expect(summary).toContain('Was passiert ist');
     expect(summary).toContain('Lauf fehlgeschlagen');
     expect(summary).toContain('Fehlgeschlagen');
@@ -708,7 +705,6 @@ describe('incident density locale, static markup and exports', () => {
     const staticDetail = staticMarkup.slice(
       staticMarkup.indexOf('incidentDetail'),
     );
-
     expect(interactiveSummary).toContain('Attachment feature');
     expect(interactiveSummary).toContain('has evidence');
     expect(interactiveSummary).toContain('fails with evidence');
@@ -799,60 +795,5 @@ describe('incident density locale, static markup and exports', () => {
     expect(renderIncident(incident, t)).not.toBe(
       renderIncident(incident, t, true),
     );
-  });
-});
-
-describe('incident density documentation', () => {
-  const doc = (path: string): string =>
-    readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
-
-  it('records the density contract, log wrapper and measured assets in DESIGN.md', () => {
-    const design = doc('DESIGN.md');
-
-    expect(design).toContain('`.logBox`');
-    expect(design).toContain('incidentCompact');
-    expect(design).toContain('46,298 B');
-    expect(design).toContain('`0bba59d6…`');
-    expect(design).toContain('17,492 bytes');
-    expect(design).toContain('`c1800e45…`');
-    expect(design).toContain('511,479 B');
-  });
-
-  it('records the incident seam, log wrapper and parity pins in ARCHITECTURE.md', () => {
-    const architecture = doc('docs/ARCHITECTURE.md');
-
-    expect(architecture).toContain('`.logBox`');
-    expect(architecture).toContain('incidentCompact');
-    expect(architecture).toContain('46,298 B');
-    expect(architecture).toContain('`0bba59d6…`');
-    expect(architecture).toContain('`c1800e45…`');
-    expect(architecture).toContain('`01e91040…`');
-    expect(architecture).toContain('`13e5e7d1…`');
-  });
-
-  it('documents collapsed attachments, static/print/no-JS and resolution in LIMITATIONS.md and BACKLOG.md', () => {
-    const limitations = doc('docs/LIMITATIONS.md');
-    const backlog = doc('docs/BACKLOG.md');
-
-    expect(limitations).toContain('closed native');
-    expect(limitations).toContain('`.logBox`');
-    expect(limitations).toContain('17,492 B');
-    expect(limitations).toContain('46,298 B');
-    expect(limitations).toContain('incident-panel-density');
-    expect(backlog).toContain('Resolved in 0.10.0');
-    expect(backlog).toContain('incident-panel-density');
-    expect(backlog).toContain('#43');
-    expect(backlog).toContain('7b37091');
-    expect(backlog).toContain('5953a9b');
-    expect(backlog).toContain('gate-evidence.md');
-  });
-
-  it('keeps existing keys and records the German layout check in I18N.md', () => {
-    const i18n = doc('docs/I18N.md');
-
-    expect(i18n).toContain('incident-panel-density');
-    expect(i18n).toContain('`client.*` key count stays 21');
-    expect(i18n).toContain('reuse existing');
-    expect(i18n).toContain('German and English density labels');
   });
 });

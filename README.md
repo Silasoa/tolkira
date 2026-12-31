@@ -168,7 +168,9 @@ need 0.10 or newer), for an `AGENTS.md`, a skill or a tool description, is in
 - **The failure first.** Failed scenarios are open by default; a collapsible
   "What happened" incident panel shows the failure, evidence and copy action,
   and a triage index lists non-passing rows first. Hide details/Show details
-  collapses the panel; static, no-JavaScript, print and PDF views stay expanded.
+  collapses the panel; static, no-JavaScript, print and PDF views keep the panel
+  expanded, while static and print open attachment disclosures and a default
+  no-JavaScript report keeps those disclosures closed but operable.
 - **Screenshots and attachments.** Images, text, video, audio and files stay
   embedded where available; skipped path attachments are named with a reason,
   and retried scenarios get a collapsed Earlier attempts block.

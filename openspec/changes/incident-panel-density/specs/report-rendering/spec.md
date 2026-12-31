@@ -60,10 +60,10 @@ Inside `#incident`, the summary SHALL carry identity, metadata and a compact fai
 - **THEN** the summary names the feature, scenario, status, step count,
   duration, tags, source basename/URI, attempt or final-attempt label, start
   date, baseline badge when present and the failing step or hook label
-- **AND** the summary contains no error preview, stack line, `Feature:` line,
-  `Attempt:` line or `Started:` line
-- **AND** the reused incident detail contains no `.detailMeta` block and no
-  repeated feature, attempt, start or grouped-scenario metadata
+- **AND** the summary contains no error preview, stack line or `Feature:`
+  detail-meta line
+- **AND** the reused incident detail contains no `.detailMeta` block and omits
+  the repeated `Feature:`, `Attempt:`, `Started:` and grouped-scenario metadata
 - **AND** the detail shows the chronological steps and hooks with the full
   error message and stack once
 

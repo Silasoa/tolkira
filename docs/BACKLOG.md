@@ -1585,7 +1585,7 @@ asks or a locale needs them:
   active shared filters do not hide them. Static and no-JavaScript reports
   ignore `?change=`.
   **Resolved in 0.10.0 (`incident-panel-density`, #43; commits `7b37091`,
-  `5953a9b` and the 4.1–4.3 pin/parity/docs commit; evidence
+  `5953a9b` and `0d7ff32`; evidence
   `openspec/changes/incident-panel-density/gate-evidence.md`):** the panel now
   keeps identity, metadata (including the rule label) and a compact failure
   lead in the summary, while the reused `incidentCompact` detail keeps the full

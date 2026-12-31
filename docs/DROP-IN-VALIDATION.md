@@ -2157,7 +2157,8 @@ Evidence details: `openspec/changes/opt-in-path-redaction/evidence.md`.
 
 **`incident-panel-density` report-shell host-row check (2026-12-31, issue #43;
 built `dist/cli.js`, not a packed tarball).** Host: Windows 11 Pro 10.0.26300,
-Node v26.15.1, npm 12.2.3. All five required host inputs were reused from
+Node v26.15.1, npm 12.2.3; browser smoke Playwright 1.66.1 / Chromium
+161.0.8219.4. All five required host inputs were reused from
 `%TEMP%\tolkira-0.8.0-host-row1` through `%TEMP%\tolkira-0.8.0-host-row5` (host
 suites, Maven, Docker, shim sidecar and pack were not re-invoked; evidence root
 `%TEMP%\tolkira-incident-density-hosts`; `run-host-check.mjs`, outputs, PDFs
@@ -2174,23 +2175,35 @@ summary/CI was byte-identical to the S26 hardening references (row 1 story
 3,497 B, baseline 4,257 B/CI 698 B; row 2 JSON/NDJSON 2,191 B, baseline
 2,504 B/CI 741 B each; row 3 73,582 B, baseline 74,539 B/CI 715 B; row 4
 44,080 B, baseline 61,322 B/CI 3,042 B; row 5 11,166 B, baseline 11,934 B/CI
-552 B); static/German summaries matched default; all report HTML carried
-shared `REPORT_CSS` 46,298 B, matching CSP hashes/directives and self-size
-label, compact incident summary + `incidentCompact` detail without repeated
-`.detailMeta` or summary error preview, omitted triage lead reason, `Shown
-above` row link, closed scripted incident text/log disclosures (screenshots
-inline), and static forms with no scripts/controls/wrappers/open details. New
+552 B); static/German summaries matched default. All six host variants and the
+fixture carried shared `REPORT_CSS` 46,298 B with matching scripted CSP
+hashes/directives (static `script-src 'none'`), the self-size label, the shared
+scripted client markup, and static forms with no scripts/controls/wrappers
+where every attachment disclosure is open. Incident-specific density evidence
+applies only where an incident panel is present (rows 1, 2 and the
+`display-uri-s9` fixture): compact incident summary plus `incidentCompact`
+detail without repeated `.detailMeta` or summary error preview, omitted triage
+lead reason, `Shown above`/`Oben angezeigt` row link, and closed scripted
+incident text/log disclosures with the screenshot inline where present (the
+fixture has the closed `.logBox` log; rows 1/2 have no incident text/log
+attachment and keep their inline screenshot). Rows 3–5 are passed/attention-only
+outputs with no `#incident` panel, no triage lead-reason omission and no
+`Shown above` link (row 5 has no triage); they exercise only the shared CSS,
+client and static-form changes. New
 report HTML bytes (default/static/German/baseline): row 1
 100,109/77,123/102,166/106,155 B; row 2 JSON 81,932/59,080/83,836/87,365 B;
 row 2 NDJSON 82,208/59,356/84,134/87,641 B; row 3
 292,444/270,463/296,959/298,639 B; row 4
 287,546/265,932/290,375/301,086 B; row 5
 104,665/82,662/106,717/110,611 B; fixture 95,683/72,954/97,824 B. Chromium
-browser smoke (54 page checks: six variants x default/static/German x
-1440x900, 390x844, 320x700 at 200 % text) passed with no console/page errors,
-no external requests, overflow <=1 px, incident/collapse/triage/role and
-German labels verified, screenshot lightbox open/close/focus verified on row 1
-story. Fixture log copy: `.logBox` count 1, closed disclosure, visible copy
+browser smoke (Playwright 1.66.1 / Chromium 161.0.8219.4; 54 page checks: six
+variants x default/static/German x 1440x900, 390x844, 320x700 at 200 % text)
+passed with no console/page errors, no external requests, overflow <=1 px;
+German `lang` verified on every German output with incident heading/row link
+and incident/collapse/triage/role checks where present (rows 1, 2 and the
+fixture; rows 3–5 as no-incident attention-only/static pages), and screenshot
+lightbox open/close/focus verified on row 1 story. Fixture log copy: `.logBox`
+count 1, closed disclosure, visible copy
 button with `hidden` cleared, Tab focus with 2 px solid outline, Enter copied
 the full raw three-line log body (Windows path, Unix path and plain line),
 label `Copied`, live

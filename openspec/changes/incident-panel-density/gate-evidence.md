@@ -17,7 +17,8 @@ Files edited or created (line counts after formatting):
 
 | File | Lines | Change |
 | --- | ---: | --- |
-| `test/render/incident-density.test.ts` | 799 | New focused unit suite (soft 800 / hard 1,200; 1 under soft, 401 under hard); 10 tests in `incident summary and detail roles` + 4 in locale/static/exports = 14 |
+| `test/render/incident-density.test.ts` | 799 | New focused unit suite (soft 800 / hard 1,200; 799 lines, 1 under soft, 401 under hard); 10 tests in `incident summary and detail roles` + 4 in locale/static/exports = 14 (the four documentation-pin tests added in task 4.3 were moved to `test/docs/incident-density-docs.test.ts` by the review fixer; see fixer section) |
+| `test/docs/incident-density-docs.test.ts` | 81 | Documentation-pin tests moved from the render suite (unit/docs bucket, well under soft); 5 doc tests |
 | `test/render/render-incident.test.ts` | 1,057 | Deliberate contract updates: summary drops error preview/meta duplicates, detail keeps full error/copy/attachments and omits `.detailMeta`, interactive incident text attachments closed (0 open of 3), earlier-attempt metadata moves to summary |
 | `test/render/render-triage.test.ts` | 316 | Deliberate contract updates: lead feature reason omitted (no `.triageReason`/`First failure:`); added non-lead failed feature keeping escaped 120-character reason with ellipsis |
 | `test/report/final-attempt-s19.test.ts` | 635 | Deliberate contract updates: `Final attempt`/`Letzter Versuch` in incident summary, incident detail `.detailMeta` omitted, incident retry row has no second detail; passed scenario row `detailMeta` stays pinned in the single-attempt/empty-earlier test |
@@ -72,7 +73,9 @@ Hygiene checks on the Red edits:
 - `git diff --check`: exit 0.
 - `npx tsc --noEmit`: exit 0.
 - `npm run hygiene`: exit 0 — `checked 1330 tracked files and 1057 commits`,
-  `ratchet: ok (379 files checked, 14 allowlisted, 54 over soft)`.
+  `ratchet: ok (379 files checked, 14 allowlisted, 54 over soft)` (Red-stage
+  count; the final tree is 55 over soft, see task 3.1/5.1 and the fixer
+  section).
 - `git diff --exit-code -- src scripts package.json package-lock.json`: exit
   0 (no production, script, package or lockfile diff).
 - `git status --short`: only the 3 modified test files, the new
@@ -266,7 +269,8 @@ Test files included from 3.1 Red plus one equivalence-preserving correction:
 - `test/e2e/parity-metadata.spec.ts`
 - `test/e2e/redact-paths.spec.ts`
 - `test/report/redact-paths-report.test.ts` (worker edits kept; `visibleText`
-  untouched)
+  untouched by this slice — later rewritten as an equivalent manual tag scan
+  in separate commit `d5381c3`, the CodeQL #118 fix)
 - `test/render/render-hooks.test.ts`
 
 Measured generated assets after `npm run assets`:
@@ -323,7 +327,9 @@ Date: 2026-12-31. Baseline values measured at implementation start (`2dd248c`,
 recorded in `pir-dxr-evidence.md`) and Slice 1/2 values from task 3.2 were used;
 no 0.9.2 literal was assumed. No production behavior changed after task 3.2.
 No Red test was deleted, skipped or weakened; `visibleText` in
-`test/report/redact-paths-report.test.ts` was untouched.
+`test/report/redact-paths-report.test.ts` was untouched by the density work
+(it was later rewritten as an equivalent manual tag scan in separate commit
+`d5381c3`, the CodeQL #118 fix).
 
 Updated pins/files and measured values:
 
@@ -378,13 +384,13 @@ Updated pins/files and measured values:
   - `test/render/render-cleanups.test.ts`: `firstLine` source assertion now
     checks the shared leaf and triage (incident no longer renders the removed
     error preview and no longer imports it); no helper was moved.
-  - `test/tooling/tooling-config.test.ts`: two earlier `parseFloat` lint
-    suppression entries were reverted, and
-    `test/e2e/incident-density.spec.ts` now uses lint-clean
-    `Number(style.outlineWidth.replace('px', ''))`; this keeps the pinned
-    `tooling-config.test.ts` at its 1,451-line ceiling (no over-limit pin was
-    raised) and preserves the 2 px outline assertion. This supersedes the
-    Slice 2 suppression note above.
+  - `test/tooling/tooling-config.test.ts`: no diff in `2dd248c..0d7ff32`; it
+    stays at its pinned 1,451-line ceiling (no over-limit pin was raised). The
+    `parseFloat` lint suppressions existed only in intermediate commit
+    `5953a9b`'s `test/e2e/incident-density.spec.ts`, and the final tree uses
+    lint-clean `Number(style.outlineWidth.replace('px', ''))`, preserving the
+    2 px outline assertion. This supersedes the Slice 2 suppression note
+    above.
   - Slice 2's e2e no-JS attribute assertions remain as recorded (Firefox
     `toHaveJSProperty` hang); no coverage removed.
 - Summary JSON, CI, email, history, manifest, capabilities, help and version
@@ -506,18 +512,137 @@ Date: 2026-12-31. Commands/results on the final tree:
   `display-uri-s9.ndjson`; all six host input variants and fixture passed
   (`results.json` in `%TEMP%\tolkira-incident-density-hosts`, not committed).
   Default/static/German summaries and baseline summary/CI were byte-identical
-  to the S26 references; report HTML carried shared `REPORT_CSS` 46,298 B,
-  matching CSP/self-size labels, compact incident summary/detail without
-  `.detailMeta`, lead triage reason omitted, closed scripted incident
-  text/log disclosures, static open/no-control forms, German labels, 54
-  Chromium page checks with no errors/external requests and overflow <=1 px,
-  lightbox open/close/focus, log-copy keyboard/clipboard/live-region checks
-  (closed log copied full raw text), print lifecycle open/hide/restore and
-  6-page A4 PDFs (CLI 148,597 B; browser print 129,562 B; PDF bytes
-  non-deterministic). Limitations: built CLI, host suites/Maven/Docker/shim
+  to the S26 references. Uniform evidence on all six host variants and the
+  fixture: shared `REPORT_CSS` 46,298 B, matching scripted CSP
+  hashes/directives (static `script-src 'none'`), self-size label, shared
+  scripted client markup, and static forms with no scripts/controls/wrappers
+  where every attachment disclosure is open. Incident-specific evidence only
+  where an incident panel exists (rows 1, 2 and `display-uri-s9` fixture):
+  compact incident summary/`incidentCompact` detail without `.detailMeta` or
+  summary error preview, omitted triage lead reason, `Shown above`/`Oben
+  angezeigt` row link, and closed scripted incident text/log disclosures with
+  the inline screenshot where present (fixture: closed `.logBox` log; rows 1/2
+  have no incident text/log attachment). Rows 3–5 are passed/attention-only
+  outputs with no `#incident` panel, no triage lead-reason omission and no
+  `Shown above` link (row 5 has no triage), exercising only shared
+  CSS/client/static changes. Browser smoke (Playwright 1.66.1 / Chromium
+  161.0.8219.4): 54 page checks with no errors/external requests and overflow
+  <=1 px; German `lang` on every German output with incident labels/role
+  checks where present, lightbox open/close/focus (row 1 story), log-copy
+  keyboard/clipboard/live-region checks on the fixture (closed log copied full
+  raw text), print lifecycle open/hide/restore and 6-page A4 PDFs (CLI
+  148,597 B; browser print 129,562 B; PDF bytes non-deterministic).
+  Limitations: built CLI, host suites/Maven/Docker/shim
   not re-invoked, host inputs lack log attachments (supplemental fixture
   used), Chromium-only browser smoke on this host; full e2e covers all three
   engines.
 
 Task 5.1 is complete. Task 5.2 (blind review batch and fixer) remains open for
 the coordinator; no push, tag, stage, archive or close was performed.
+
+## Task 5.2 — Blind review findings fixer and macOS WebKit CI fix
+
+Date: 2026-12-31. Fixer worker on HEAD `0d7ff32` (change baseline `2dd248c`),
+not the implementer of record. Fixer commit edits tests, docs, change evidence
+and the change spec only; no production, bundle, CSS, parity fixture or
+declaration file changed.
+
+Blockers fixed:
+
+- **macOS WebKit CI failure** (`test/e2e/incident-density.spec.ts`): added
+  `tabToCopyLog(page, summary, copyLog)` which focuses the summary, presses
+  `Tab`, and on macOS WebKit where default keyboard navigation skips native
+  buttons refocuses the summary and presses `Alt+Tab` (Option+Tab, the
+  platform keyboard route to buttons); it is used by the keyboard copy test
+  and the 320 px/200 %/dark loop. Visible focus outline, contrast and
+  Enter-copy assertions are unchanged; the keyboard test now also activates
+  the log disclosure with Enter before the click path in the German test, and
+  the narrow loop asserts opening/closing a disclosure leaves panel visibility,
+  filter state, live count, URL and S25 toggle state unchanged.
+- **STR unit budget and false evidence**: moved the four documentation-pin
+  tests from `test/render/incident-density.test.ts` to the new
+  `test/docs/incident-density-docs.test.ts` (81 lines, 5 doc tests) and
+  compacted the render suite from 858 lines/18 tests to **799 lines/14 tests**
+  without dropping assertions (one-line ternary helper plus three blank-line
+  compactions; no test consolidated or weakened). The e2e spec is 642 lines
+  (soft 600 advisory, hard 1,000); final ratchet count is 55 over soft because
+  the render suite left over-soft and the e2e spec entered it. Corrected this
+  evidence: line/test counts, the `tooling-config.test.ts` note (no diff in
+  `2dd248c..0d7ff32`; `parseFloat` suppressions existed only in intermediate
+  `5953a9b`, final tree uses lint-clean `Number(...)`), and the `visibleText`
+  note (untouched by density work; later rewritten as an equivalent manual tag
+  scan in separate commit `d5381c3`, CodeQL #118 fix).
+- **ILA + DAR German narrow coverage**: the 320 px/200 % text/dark test now
+  loops over English `main` (`server.log`, `Copy log server.log`,
+  `First failure:`) and German `german` (`kasse.log`,
+  `Protokoll kasse.log kopieren`, `Erster Fehler:`), asserting for both
+  `#incident` and log summary/copy visibility, no page overflow, `.logBox`
+  summary/copy/`.incidentCause` bounds and no overlap, keyboard focus outline
+  >= 1 px, contrast >= 4.5, opened `pre.ansiLog` and reopened bounds. Rewrote
+  `docs/I18N.md` to state both locales are checked at 320 px/200 % in
+  `test/e2e/incident-density.spec.ts`, the English remaining-incident plural
+  is in `test/e2e/incident.spec.ts`, and the host smoke recorded no German
+  overflow. Updated doc pins in the new docs test.
+- **DAR stale docs**: `docs/COMPARISON.md` stylesheet source 53,193 B and
+  embedded 46,298 B; `docs/ARCHITECTURE.md` report-view paragraph now names
+  default no-JS closed native incident disclosures and the S25 paragraph
+  distinguishes static fully expanded from default no-JS expanded panel with
+  closed operable disclosures; `docs/BACKLOG.md` names commit `0d7ff32`;
+  `README.md` narrows "stay expanded" to the panel and attachment rules.
+- **CMP host-row prose**: `docs/DROP-IN-VALIDATION.md` and the task 5.1
+  summary above split uniform evidence verified on all six host variants and
+  fixture (shared `REPORT_CSS` 46,298 B, scripted CSP hashes/static
+  `script-src 'none'`, self-size, shared client markup, static no
+  scripts/controls/wrappers with open disclosures) from incident-specific
+  evidence only where an incident panel exists (rows 1, 2 and
+  `display-uri-s9`: compact summary/`incidentCompact` detail, omitted lead
+  reason, row link, closed incident text/log where present). Rows 3–5 are
+  passed/attention-only outputs with no `#incident`, no lead-reason omission
+  and no `Shown above` link (row 5 has no triage), exercising only shared
+  CSS/client/static changes. Added the recorded Playwright 1.66.1 / Chromium
+  161.0.8219.4 browser-smoke pin.
+- **SCR spec wording**: the change spec "Failed incident summary and detail
+  split" now says the summary has no error preview, stack line or `Feature:`
+  detail-meta line and the reused detail omits repeated `Feature:`,
+  `Attempt:`, `Started:` and grouped-scenario metadata, matching lines 60–62
+  and the design; main specs untouched.
+
+Accepted non-blocking notes (skipped, recorded for coordinator):
+
+- CR local rename `details` → `logBox` in `src/render/report-client.ts` and
+  the `.logTools` margin leftover were not changed: both touch production
+  client/CSS assets and pins; skipped as non-blocking.
+- ILA aria-label label-in-name finding is pre-existing outside this change's
+  new controls; skipped.
+- UXR first-viewport screenshot is a 1x1 PNG fixture whose visible assertion
+  is documented baseline; skipped.
+- UXR no-JS Copy failure button stays visible/inert as pre-existing default
+  markup behavior; skipped.
+- UXR noted `.logTools` print spacing gap; CSS/print changes are out of scope
+  for this fixer and accepted non-blocking.
+
+Checks on the fixer tree (HEAD `0d7ff32` plus fixer edits, 2026-12-31):
+
+- `npx vitest run test/render test/docs`: exit 0 — **74 files, 834 tests
+  passed**.
+- `npm run check`: exit 0 — i18n 24 passed; assets unchanged (`catalogs.ts 232
+  keys, 2 locales`; `styles.ts 46298 + 1350 bytes (53193 + 1830 source)`;
+  `client-bundle.ts 17492 bytes (budget 17500), baseline 3353 bytes (budget
+  6000)`); typecheck, lint, knip, format:check, build passed; coverage tests
+  **228 files, 4,641 passed, 64 skipped (4,705 tests)**, coverage 96.54 %
+  statements / 92.67 % branches / 97.41 % functions / 97.56 % lines.
+- `npm run test:e2e`: exit 0 — **918 tests, 894 passed, 24 skipped, 0 failed**
+  in 3.5 min across Chromium/Firefox/WebKit.
+- `npm run package:check`: exit 0 — build + publint/attw green, 106 entries,
+  `tolkira v0.9.2`.
+- `npm run hygiene`: exit 0 — `checked 1342 tracked files and 1061 commits`,
+  `ratchet: ok (384 files checked, 14 allowlisted, 55 over soft)`,
+  `hygiene: ok` (run after staging the new docs test; rerun before commit).
+- `openspec validate incident-panel-density --strict`: exit 0 — `Change
+  'incident-panel-density' is valid`, zero warnings.
+- `openspec validate --specs`: exit 0 — **10 passed, 0 failed (10 items)**;
+  only the 16 pre-existing long-requirement warnings remain.
+- `npx oxfmt --check` on the three changed/new test files: exit 0; `git diff
+  --check`: exit 0; `git diff --name-only -- src scripts package.json
+  package-lock.json test/fixtures test/helpers`: empty (no production,
+  bundle, CSS, parity-fixture or declaration change).

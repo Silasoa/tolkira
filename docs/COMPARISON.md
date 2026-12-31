@@ -62,8 +62,8 @@ All Tolkira images show the current shell; `old-*.png` remain the unchanged
 
 - Old story report: about 100 kB, but with four remote dependencies.
 - Tolkira story report: one HTML file with CSS and script inline and no
-  network dependency. The stylesheet source is 52,931 B; every report embeds
-  its 46,074 B minified form.
+  network dependency. The stylesheet source is 53,193 B; every report embeds
+  its 46,298 B minified form.
 - Tolkira stress run (`npm run stress -- <count>`):
   - 1,000 scenarios / 3,000 steps: about 0.22 s, 1.4 MB HTML.
   - 5,000 scenarios / 15,000 steps: about 0.42 s, 6.9 MB HTML.

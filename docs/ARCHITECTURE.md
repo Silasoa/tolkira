@@ -257,8 +257,9 @@ and is covered by real producer fixtures.
   fixed thumbnail gutter and scenario details. Default scripted non-screenshot
   incident text/JSON/URI-list/log attachments are closed native disclosures
   while screenshots stay inline; scripted logs carry a visible `.logBox` copy
-  button, static opens all disclosures without wrappers/controls, and print
-  opens closed disclosures via the lifecycle. Scenario
+  button, static opens all disclosures without wrappers/controls, default no-JS
+  keeps the same closed native incident disclosures operable, and print opens
+  closed disclosures via the lifecycle. Scenario
   counts, bars, triage entries and matrix cells cover reported (executed)
   scenarios, including skipped; unexecuted rows stay visible without an outcome,
   except that the failed-only preset's `hide=unexecuted` sentinel hides them
@@ -465,8 +466,10 @@ and is covered by real producer fixtures.
   hash change, incident row link, triage link or same-hash `a[href="#incident"]`
   click expands a collapsed panel while hidden filtered panels stay hidden;
   print CSS hides the toggle and forces the detail visible (collapsed screen
-  state restored after print). Static and no-JS reports stay fully expanded
-  with no visible dead toggle. `BASELINE_SCRIPT` handles the `?change=` filter
+  state restored after print). Static reports stay fully expanded with no
+  visible dead toggle; default no-JS reports keep the incident panel expanded
+  and its native text/log disclosures closed and operable with no visible dead
+  toggle. `BASELINE_SCRIPT` handles the `?change=` filter
   for both panels (`#incident` follows its row and the slowest panel hides for
   non-`all` change filters).
   `src/render/print-script.ts` is the static print lifecycle, imported only by

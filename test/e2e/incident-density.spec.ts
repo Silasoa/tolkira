@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { rm } from 'node:fs/promises';
 import {
   readClipboard,
@@ -37,6 +37,24 @@ const cleanup: string[] = [];
 function report(file: ReportFile | undefined): ReportFile {
   if (!file) throw new Error('incident density report was not written');
   return file;
+}
+
+async function tabToCopyLog(
+  page: Page,
+  summary: Locator,
+  copyLog: Locator,
+): Promise<void> {
+  await summary.focus();
+  await expect(summary).toBeFocused();
+  await page.keyboard.press('Tab');
+  if (!(await copyLog.evaluate((el) => el === document.activeElement))) {
+    // macOS Safari/WebKit default keyboard navigation skips native buttons;
+    // Option+Tab (Alt+Tab) is the platform's keyboard route to buttons.
+    await summary.focus();
+    await expect(summary).toBeFocused();
+    await page.keyboard.press('Alt+Tab');
+  }
+  await expect(copyLog).toBeFocused();
 }
 
 test.beforeAll(async () => {
@@ -169,10 +187,7 @@ test('copies the full log from the collapsed disclosure by keyboard, reveals it 
     false,
   );
 
-  await summary.focus();
-  await expect(summary).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(copyLog).toBeFocused();
+  await tabToCopyLog(page, summary, copyLog);
   const focus = await copyLog.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
@@ -194,7 +209,8 @@ test('copies the full log from the collapsed disclosure by keyboard, reveals it 
     false,
   );
 
-  await summary.click();
+  await summary.focus();
+  await page.keyboard.press('Enter');
   await expect(box.locator('details.attachmentText')).toHaveJSProperty(
     'open',
     true,
@@ -478,92 +494,149 @@ test('renders German density labels, plural and log copy feedback and omits the 
   await expect(logDetails.locator('pre.ansiLog')).toBeVisible();
 });
 
-test('keeps the log summary and copy control readable without overflow at 320px, 200% text and dark mode', async ({
+test('keeps the log summary, copy control and cause readable without overflow at 320px, 200% text and dark mode in both locales', async ({
   page,
 }) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto(reportUrl(report(main).output));
-  const panel = page.locator('#incident');
-  const box = logBox(page, 'server.log');
-  const summary = box.locator('details.attachmentText > summary');
-  const copyLog = box.getByRole('button', { name: 'Copy log server.log' });
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '32px';
-  });
+  const cases = [
+    {
+      name: 'English',
+      file: report(main),
+      logName: 'server.log',
+      copyName: 'Copy log server.log',
+      cause: 'First failure:',
+    },
+    {
+      name: 'German',
+      file: report(german),
+      logName: 'kasse.log',
+      copyName: 'Protokoll kasse.log kopieren',
+      cause: 'Erster Fehler:',
+    },
+  ];
+  for (const entry of cases) {
+    await test.step(entry.name, async () => {
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.setViewportSize({ width: 320, height: 700 });
+      await page.goto(reportUrl(entry.file.output));
+      const panel = page.locator('#incident');
+      const box = logBox(page, entry.logName);
+      const summary = box.locator('details.attachmentText > summary');
+      const copyLog = box.getByRole('button', { name: entry.copyName });
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '32px';
+      });
 
-  await expect(panel).toBeVisible();
-  await expect(summary).toBeVisible();
-  await expect(copyLog).toBeVisible();
-  expect(await documentOverflow(page)).toBeLessThanOrEqual(1);
-  const readBoxes = (): Promise<{
-    box: { left: number; right: number } | null;
-    summary: {
-      left: number;
-      right: number;
-      top: number;
-      bottom: number;
-    } | null;
-    button: { left: number; right: number; top: number; bottom: number } | null;
-  }> =>
-    page.evaluate(() => {
-      const rect = (selector: string) => {
-        const element = document.querySelector(selector);
-        if (!element) return null;
-        const bounds = element.getBoundingClientRect();
+      await expect(panel).toBeVisible();
+      await expect(panel).toContainText(entry.cause);
+      await expect(summary).toBeVisible();
+      await expect(copyLog).toBeVisible();
+      expect(await documentOverflow(page)).toBeLessThanOrEqual(1);
+      const readBoxes = () =>
+        page.evaluate(() => {
+          const rect = (selector: string) => {
+            const element = document.querySelector(selector);
+            if (!element) return null;
+            const bounds = element.getBoundingClientRect();
+            return {
+              left: bounds.left,
+              right: bounds.right,
+              top: bounds.top,
+              bottom: bounds.bottom,
+            };
+          };
+          return {
+            box: rect('.logBox'),
+            summary: rect('.logBox summary'),
+            button: rect('.logBox .copyLog'),
+            cause: rect('.incidentCause'),
+          };
+        });
+      const closed = await readBoxes();
+      expect(closed.box).not.toBeNull();
+      expect(closed.summary).not.toBeNull();
+      expect(closed.button).not.toBeNull();
+      expect(closed.cause).not.toBeNull();
+      expect(closed.box!.left).toBeGreaterThanOrEqual(-1);
+      expect(closed.box!.right).toBeLessThanOrEqual(321);
+      expect(closed.summary!.right).toBeLessThanOrEqual(321);
+      expect(closed.button!.right).toBeLessThanOrEqual(321);
+      expect(closed.cause!.left).toBeGreaterThanOrEqual(-1);
+      expect(closed.cause!.right).toBeLessThanOrEqual(321);
+      const overlap = !(
+        closed.button!.left >= closed.summary!.right - 1 ||
+        closed.button!.right <= closed.summary!.left + 1 ||
+        closed.button!.top >= closed.summary!.bottom - 1 ||
+        closed.button!.bottom <= closed.summary!.top + 1
+      );
+      expect(overlap).toBe(false);
+
+      await tabToCopyLog(page, summary, copyLog);
+      const focus = await copyLog.evaluate((element) => {
+        const style = getComputedStyle(element);
         return {
-          left: bounds.left,
-          right: bounds.right,
-          top: bounds.top,
-          bottom: bounds.bottom,
+          outlineStyle: style.outlineStyle,
+          outlineWidth: Number(style.outlineWidth.replace('px', '')),
         };
+      });
+      expect(focus.outlineStyle).not.toBe('none');
+      expect(focus.outlineWidth).toBeGreaterThanOrEqual(1);
+      expect(await contrast(page, '.logBox .copyLog')).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      expect(await contrast(page, '#incident')).toBeGreaterThanOrEqual(4.5);
+
+      const toggle = incidentToggle(page);
+      const detail = await detailRegion(page, toggle);
+      const live = page.locator('#tolkira-live');
+      const search = page.locator('input[data-search]');
+      const filterState = () =>
+        page
+          .locator('button.filter')
+          .evaluateAll((nodes) =>
+            nodes.map((node) => node.getAttribute('aria-pressed')),
+          );
+      const stateBefore = {
+        expanded: await toggle.getAttribute('aria-expanded'),
+        live: await live.textContent(),
+        search: await search.inputValue(),
+        filters: await filterState(),
+        url: page.url(),
       };
-      return {
-        box: rect('.logBox'),
-        summary: rect('.logBox summary'),
-        button: rect('.logBox .copyLog'),
-      };
+      expect(stateBefore.expanded).toBe('true');
+      if (stateBefore.live === null) throw new Error('live count missing');
+
+      await summary.click();
+      await expect(box.locator('details.attachmentText')).toHaveJSProperty(
+        'open',
+        true,
+      );
+      await expect(box.locator('pre.ansiLog')).toBeVisible();
+      await expect(copyLog).toBeVisible();
+      expect(await documentOverflow(page)).toBeLessThanOrEqual(1);
+      const opened = await readBoxes();
+      expect(opened.box!.right).toBeLessThanOrEqual(321);
+      expect(opened.button!.right).toBeLessThanOrEqual(321);
+      expect(opened.cause!.right).toBeLessThanOrEqual(321);
+      await expect(panel).toBeVisible();
+      await expect(detail).toBeVisible();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(live).toHaveText(stateBefore.live);
+      await expect(search).toHaveValue(stateBefore.search);
+      expect(await filterState()).toEqual(stateBefore.filters);
+      expect(page.url()).toBe(stateBefore.url);
+
+      await summary.click();
+      await expect(box.locator('details.attachmentText')).toHaveJSProperty(
+        'open',
+        false,
+      );
+      await expect(panel).toBeVisible();
+      await expect(detail).toBeVisible();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(live).toHaveText(stateBefore.live);
+      await expect(search).toHaveValue(stateBefore.search);
+      expect(await filterState()).toEqual(stateBefore.filters);
+      expect(page.url()).toBe(stateBefore.url);
     });
-  const closed = await readBoxes();
-  expect(closed.box).not.toBeNull();
-  expect(closed.summary).not.toBeNull();
-  expect(closed.button).not.toBeNull();
-  expect(closed.box!.left).toBeGreaterThanOrEqual(-1);
-  expect(closed.box!.right).toBeLessThanOrEqual(321);
-  expect(closed.summary!.right).toBeLessThanOrEqual(321);
-  expect(closed.button!.right).toBeLessThanOrEqual(321);
-  const overlap = !(
-    closed.button!.left >= closed.summary!.right - 1 ||
-    closed.button!.right <= closed.summary!.left + 1 ||
-    closed.button!.top >= closed.summary!.bottom - 1 ||
-    closed.button!.bottom <= closed.summary!.top + 1
-  );
-  expect(overlap).toBe(false);
-
-  await summary.focus();
-  await page.keyboard.press('Tab');
-  await expect(copyLog).toBeFocused();
-  const focus = await copyLog.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return {
-      outlineStyle: style.outlineStyle,
-      outlineWidth: Number(style.outlineWidth.replace('px', '')),
-    };
-  });
-  expect(focus.outlineStyle).not.toBe('none');
-  expect(focus.outlineWidth).toBeGreaterThanOrEqual(1);
-  expect(await contrast(page, '.logBox .copyLog')).toBeGreaterThanOrEqual(4.5);
-  expect(await contrast(page, '#incident')).toBeGreaterThanOrEqual(4.5);
-
-  await summary.click();
-  await expect(box.locator('details.attachmentText')).toHaveJSProperty(
-    'open',
-    true,
-  );
-  await expect(box.locator('pre.ansiLog')).toBeVisible();
-  await expect(copyLog).toBeVisible();
-  expect(await documentOverflow(page)).toBeLessThanOrEqual(1);
-  const opened = await readBoxes();
-  expect(opened.box!.right).toBeLessThanOrEqual(321);
-  expect(opened.button!.right).toBeLessThanOrEqual(321);
+  }
 });
