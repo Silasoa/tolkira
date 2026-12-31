@@ -123,9 +123,9 @@ no source-location fields; `--email-errors` / `EmailOptions.includeErrors` opts
 in to one short unredacted producer failure snippet per listed failed row,
 which may contain paths or tokens by default. `--redact-paths` / `EmailOptions.redactPaths` opts in (off
 by default) to home/absolute path-token redaction of those failure snippets
-before the 200-code-point cap (`[redacted-path]` when empty or when the display
-result would match the rule again; path-only, not secrets/OCR/relative
-paths/URLs). `--email-meta` / `EmailOptions.includeMetadata`
+before the 200-code-point cap (`[redacted-path]` when empty or unstable;
+path-only, not secrets/OCR/relative paths/network URLs; `file:` URL paths are
+in scope). `--email-meta` / `EmailOptions.includeMetadata`
 with `EmailOptions.metadata` (`Record<string, string>`) opts in (off by default)
 to one sanitized, escaped plain-text metadata block between the metrics and
 failed scenarios from explicit `--meta` entries (no links, 200-code-point cap,
@@ -290,18 +290,22 @@ Tolkira's takes a file path. See
   as evidence and display URIs are de-homed, not a secrecy boundary.
   `--redact-paths` (API `redactPaths: true` / `EmailOptions.redactPaths`) opts
   in, off by default, to home and absolute path-token redaction through the
-  shared display-path rules (`[redacted-path]` when empty) across the HTML report
-  including `data-search` and copy actions, `--json` step messages, CI, index and
-  opt-in `--email-errors` snippets. It does not redact secrets, tokens,
-  passwords or credentials and does not OCR screenshots or media; relative
-  paths, URLs with a scheme, `~/` paths, single-backslash roots and
-  percent-encoded leading separators in prose stay unchanged. Bare slash-led
-  tokens with at least two segments (for example `GET /api/users` becomes
-  `GET api`, and `/foo/i` becomes `foo/i`) and space-continued path-like words
-  are treated as path shapes and shortened. JSON-escaped UNC strings, four-slash
-  `////` forms, `//example.com/home/...` host retention, bare `\\server\share`
-  canonical host retention, attachment names and Playwright annotation/scenario
-  descriptions also stay raw. See [`SECURITY.md`](SECURITY.md).
+  shared display-path rules (`[redacted-path]` when empty or unstable) across
+  the HTML report including `data-search` and copy actions, `--json` step
+  messages, CI, index and opt-in `--email-errors` snippets. It does not redact
+  secrets, tokens, passwords or credentials and does not OCR screenshots or
+  media; relative paths, `~/` paths, single-backslash roots and percent-encoded
+  leading separators in prose stay unchanged; network URLs (http, https, ftp
+  and other non-`file:` schemes) stay unchanged while `file:` URL paths are in
+  scope. Bare slash-led tokens
+  with at least two segments (for example `GET /api/users` becomes `GET api`,
+  and `/foo/i` becomes `foo/i`) and space-continued path-like words are treated
+  as path shapes and shortened. Host-retention forms are shortened with the
+  canonical host kept (`//example.com/home/<user>/proj/file.js` becomes
+  `example.com/proj/file.js`, and bare `\\server\share` becomes
+  `server/share`). JSON-escaped UNC strings, four-slash `////` forms,
+  attachment names and Playwright annotation/scenario descriptions stay raw.
+  See [`SECURITY.md`](SECURITY.md).
 - No network requests, telemetry or CDN; every report embeds a restrictive
   Content Security Policy. Limits: 100 MB input, 50 MB per attachment, 100 MB
   total attachments, 10 MB report warning.

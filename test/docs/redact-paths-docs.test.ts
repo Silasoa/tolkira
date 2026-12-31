@@ -277,20 +277,76 @@ describe('path redaction documentation pins', () => {
       readme: docs.readme,
     })) {
       expect(text, name).toMatch(/JSON-escaped UNC/i);
-      expect(text, name).toMatch(/four-slash|\\\\/);
-      expect(text, name).toMatch(/host retention|retained/i);
+      expect(text, name).toMatch(/four-slash/i);
+      expect(text, name).toMatch(
+        /host-retention forms are shortened with the canonical host kept/i,
+      );
+      expect(text, name).toContain('//example.com/home/<user>/proj/file.js');
+      expect(text, name).toContain('example.com/proj/file.js');
+      expect(text, name).toMatch(
+        /bare `\\+server\\+share` (?:becomes|->) `server\/share`/,
+      );
       expect(text, name).toMatch(/attachment.*names?|fileName/i);
       expect(text, name).toMatch(/Playwright annotation/i);
     }
     expect(docs.security).toMatch(
       /JSON-escaped UNC strings \(`\\+server\\+share/,
     );
-    expect(docs.security).toContain('//example.com/home/...');
-    expect(docs.security).toMatch(/bare `\\+server\\+share` input/);
-    expect(docs.readme).toMatch(/bare `\\+server\\+share`/);
-    expect(docs.readme).toContain('//example.com/home/...');
-    expect(docs.limitations).toContain('//example.com/home/...');
-    expect(docs.limitations).toMatch(/bare `\\+server\\+share`/);
+    expect(docs.security).toMatch(
+      /bare `\\+server\\+share` becomes `server\/share`/,
+    );
+    expect(docs.readme).toMatch(
+      /bare `\\+server\\+share` becomes `server\/share`/,
+    );
+    expect(docs.limitations).toMatch(
+      /bare `\\+server\\+share` -> `server\/share`/,
+    );
+  });
+
+  it('documents network URLs as unchanged and file URL paths in scope', () => {
+    for (const [name, text] of Object.entries({
+      security: docs.security,
+      limitations: docs.limitations,
+      readme: docs.readme,
+      agent: docs.agent,
+      snippet: docs.snippet,
+      playwright: docs.playwright,
+      ci: docs.ci,
+      email: docs.email,
+      architecture: docs.architecture,
+      product: docs.product,
+      backlog: docs.backlog,
+      changelog: docs.changelog,
+      llms: docs.llms,
+      design: docs.design,
+    })) {
+      expect(text, name).toMatch(/network[- ]URLs?/i);
+      expect(text, name).toContain('`file:` URL paths are in scope');
+      expect(text, name).not.toMatch(/URLs with a scheme stay unchanged/i);
+    }
+  });
+
+  it('documents the sentinel when the display result is empty or unstable in core docs', () => {
+    for (const [name, text] of Object.entries({
+      security: docs.security,
+      readme: docs.readme,
+      agent: docs.agent,
+      limitations: docs.limitations,
+    })) {
+      expect(text, name).toMatch(
+        /\[redacted-path\][^.]{0,140}(?:empty or unstable|empty or would match the rule again)/i,
+      );
+      expect(text, name).toContain('empty or unstable');
+    }
+  });
+
+  it('pins the run-hook scope and plain attachment wording in options docs', () => {
+    expect(docs.agent).toContain(
+      'producer failure/hook/run-hook/earlier-attempt/log/attachment text',
+    );
+    expect(docs.agent).toContain(
+      'plain, log, HTML, JSON, uri-list and CSV attachment bodies',
+    );
   });
 
   it('removes stale unredacted and annotation claims in docs', () => {

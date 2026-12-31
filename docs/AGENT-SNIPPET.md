@@ -73,14 +73,17 @@ reject `--ci-out`; `--ci markdown` shares stdout with `--json` only with
 unredacted as evidence. `--redact-paths` / `redactPaths` (Tolkira 0.10 or newer)
 opts in (off by default) to path-only home/absolute token redaction in the
 report, JSON step messages, CI/index output and opt-in email snippets
-(`[redacted-path]` when empty or when the display result would match the rule
-again), replacing them with canonical display paths; it does not redact
-secrets/tokens, relative paths, URLs with a scheme, `~/` or OCR/screenshots/media.
-Bare slash-led tokens with at least two segments (`GET /api/users` becomes
-`GET api`, `/foo/i` becomes `foo/i`) and space-continued path-like words are
-treated as path shapes and shortened; JSON-escaped UNC, four-slash `////`
-forms, `//example.com/home/...` and `\\server\share` host retention, attachment
-names and Playwright annotation/scenario descriptions stay raw. Tolkira 0.9
+(`[redacted-path]` when the display result is empty or unstable), replacing
+them with canonical display paths; it does not redact secrets/tokens, relative
+paths, network URLs (http, https, ftp and other non-`file:` schemes; `file:`
+URL paths are in scope), `~/` or OCR/screenshots/media. Bare slash-led tokens
+with at least two segments (`GET /api/users` becomes `GET api`, `/foo/i`
+becomes `foo/i`) and space-continued path-like words are treated as path shapes
+and shortened; host-retention forms are shortened with the canonical host kept
+(`//example.com/home/<user>/proj/file.js` becomes `example.com/proj/file.js`,
+and bare `\\server\share` becomes `server/share`); JSON-escaped UNC, four-slash
+`////` forms, attachment names and Playwright annotation/scenario descriptions
+stay raw. Tolkira 0.9
 aligns CI labels
 (`Test time` in Markdown, `scenarios with results` in GitHub, Azure and
 generic); `--details` adds source locations to GitHub/generic annotations and
@@ -153,9 +156,11 @@ stays evidence and display URIs are de-homed/shortened, not a secrecy boundary.
 `--redact-paths` (API `redactPaths: true`; `EmailOptions.redactPaths` for email
 snippets) opts in, off by default, to replacing home/absolute path tokens in
 producer failure/log/attachment text, JSON step messages, CI/index and email
-snippets with the canonical display path or `[redacted-path]`; it is path-only
-(no secrets/tokens or OCR/screenshots/media; relative paths, URLs with a scheme,
-`~/` and single-backslash roots stay unchanged; bare slash-led tokens with at
-least two segments and space-continued path-like words are shortened). Keep
-credentials out of test data.
+snippets with the canonical display path, or `[redacted-path]` when the result
+is empty or unstable; it is path-only (no secrets/tokens or
+OCR/screenshots/media; relative paths, network URLs with non-`file:` schemes,
+`~/` and single-backslash roots stay unchanged while `file:` URL paths are in
+scope; bare slash-led tokens with at least two segments and space-continued
+path-like words are shortened; host-retention forms keep the canonical host).
+Keep credentials out of test data.
 ```

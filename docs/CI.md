@@ -694,12 +694,13 @@ in (off by default) to replacing home and absolute path tokens in `--json`
 CI, `--ci-out` and the `--index` artifact index body (the index body is the same
 Markdown CI text plus `## Artifacts` links and labels, which stay unchanged).
 Redaction uses the shared display-path rules (canonical relative display path or
-`[redacted-path]` when empty) and runs before truncation, capping and escaping,
-so counts, names, locations, caps, escaping and links stay unchanged and default
-CI bytes stay identical. It is a path-only filter: Tolkira does not redact
-secrets, tokens, passwords or credentials, and does not OCR media; relative
-paths, URLs, `~/` and single-backslash roots stay unchanged. Do not rely on CI
-masking for annotations:
+`[redacted-path]` when empty or unstable) and runs before truncation, capping
+and escaping, so counts, names, locations, caps, escaping and links stay
+unchanged and default CI bytes stay identical. It is a path-only filter:
+Tolkira does not redact secrets, tokens, passwords or credentials, and does not
+OCR media; relative paths, network URLs (http, https, ftp and other non-`file:`
+schemes; `file:` URL paths are in scope), `~/` and single-backslash roots stay
+unchanged. Do not rely on CI masking for annotations:
 keep credentials out of test data. GitLab does not mask them, a local Markdown
 file never does, GitHub masking applies to registered secrets in the job log,
 and Azure DevOps masking also covers only registered secrets; none is a

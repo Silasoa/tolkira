@@ -144,3 +144,39 @@ updated tree and keeps task 5.2 open for coordinator re-reviews:
   recorded in `evidence.md`; no model names, dependencies, version bump,
   `src/display-path.ts` edit, main-spec edit, generated asset change, new
   fixture files or push/tag/archive/close were made. Task 5.2 stays unticked.
+
+## Second fixer pass refresh (after re-reviews)
+
+Re-review findings (CR B1/B2/B3, SEC B1/B2, PSA B1/B2 and minor docs) were
+fixed in a second local fixer pass; the prior sections above remain historical
+snapshots. Task 5.2 stays open for coordinator re-reviews.
+
+| Command | Second-pass result |
+| --- | --- |
+| `openspec validate opt-in-path-redaction --strict` | exit 0, valid, **zero warnings** |
+| `openspec validate --specs` | exit 0, **10 passed, 0 failed** (same 16 pre-existing main-spec long-requirement warnings) |
+| `npm run check` | exit 0: i18n 24 passed; assets unchanged (styles 46,074 B, client 17,492 B); typecheck/lint/knip/format (430 files) pass; build pass; `test:coverage` **225 files, 4,607 passed, 64 skipped (4,671 total)**, lines **97.55%** |
+| `npm run test:e2e` | exit 0: **894 tests, 872 passed, 22 skipped** |
+| `npm run package:check` | exit 0; tarball **106 entries**; publint/attw pass |
+| `npm run hygiene` | exit 0 (after staging: 1,323 tracked files, 1,052 commits; 172 fixtures; ratchet ok) |
+
+- Idempotence now comes from a bounded 8-pass fixed-point closure plus a
+  sentinel-only fallback and separator-preserving junctions; pairwise context
+  matrix (8,652 cases), explicit 5,000-run bracket/quote/CSI fuzz and external
+  200,000 mixed + 100,000 realistic/SGR fuzz are clean (0 failures).
+- Scaling: incremental path-form state replaced the per-space slice+rescan;
+  1,200,020-byte malformed space-continued input measured 374.7 ms in the
+  uncommitted probe and the committed 1.2 MB scaling test passed under full
+  coverage within the 4 s bound.
+- Final measured pins: default report `b4418979...`, `--help` 3,678 B
+  `1e5776a8...`, version 6 B `f34248c2...`, capabilities 1,463 B
+  `7ae63b07...`, client `68d10a20...`, CSS `45e90718...`. Build parity counts
+  **83 / 90 / 106**, manifest SHA-256 `6ac69a2a...`,
+  `dist/report/redact-text.d.ts` `3647c372...`, bundles `dist/cli.js`
+  **510,935 B / ceiling 521,153 B** and `dist/index.js` **438,139 B / ceiling
+  446,901 B**; compat unchanged 18,761/19,136 and 300/306; no new files under
+  `test/fixtures/` (172 fixtures, only `parity.json` edited).
+- Docs: network URLs vs `file:` URL paths, host-retention shortening examples,
+  sentinel condition, and run-hook/plain attachment wording corrected across
+  the docs and pinned by 18 `redact-paths-docs` tests (116 docs tests pass).
+- All redaction-specific suites: **12 files, 174 tests passed**.

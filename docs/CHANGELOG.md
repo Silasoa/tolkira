@@ -16,15 +16,18 @@ Keep a Changelog and the project uses semantic versioning.
   `--capabilities` stays schema-1 byte-identical.
 - Opt-in producer-text path redaction via `--redact-paths` and `redactPaths`
   (B-068, `opt-in-path-redaction`): off by default; replaces home and absolute
-  path tokens in failure/hook/run-hook/earlier-attempt messages, text/log/HTML/
-  JSON/uri-list/CSV attachment bodies, HTML `data-search` and copy actions,
-  `--json` step messages, CI/GitHub/Azure/generic/Markdown and `--index` output
-  and opt-in `--email-errors` snippets with the canonical display path or
-  `[redacted-path]` when empty. Default report/JSON/CI/email/PDF/history/
-  manifest/index bytes, raw envelopes, attachment counts/bytes/names/media and
-  `--capabilities` stay unchanged. Path shapes only: no secret/token/credential
-  redaction or OCR/media scrubbing; relative paths, URLs, `~/`, single-backslash
-  roots and percent-encoded leading separators stay out of scope.
+  path tokens in failure/hook/run-hook/earlier-attempt messages, plain/text/
+  log/HTML/JSON/uri-list/CSV attachment bodies, HTML `data-search` and copy
+  actions, `--json` step messages, CI/GitHub/Azure/generic/Markdown and
+  `--index` output and opt-in `--email-errors` snippets with the canonical
+  display path or `[redacted-path]` when empty or unstable. Default
+  report/JSON/CI/email/PDF/history/manifest/index bytes, raw envelopes,
+  attachment counts/bytes/names/media and `--capabilities` stay unchanged. Path
+  shapes only: no secret/token/credential redaction or OCR/media scrubbing;
+  relative paths, network URLs (http, https, ftp and other non-`file:` schemes),
+  `~/`, single-backslash roots and percent-encoded leading separators stay out
+  of scope; host-retention forms are shortened with the canonical host kept
+  while `file:` URL paths are in scope.
 
 ### Security
 

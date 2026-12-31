@@ -123,7 +123,8 @@ the `--json` summary and CI Markdown carry attachment counts only.
 APIs and `CucumberHtmlStream`, plus `EmailOptions.redactPaths` for email
 snippets) opt in, off by default, to replacing home and absolute path tokens in
 producer text with the canonical display-path result or the fixed marker
-`[redacted-path]` when that result is empty. The scope is failure, hook,
+`[redacted-path]` when that result is empty or unstable (would match the rule
+again). The scope is failure, hook,
 run-hook and earlier-attempt messages, text/log/HTML/JSON/uri-list/CSV
 attachment bodies (base64 text decoded first), the HTML `data-search` and copy
 actions, static/print/PDF HTML, `--json`/`summarizeReport` `steps[].message`, CI
@@ -143,16 +144,18 @@ reject or throw naming `redactPaths` before inputs are read or email is rendered
 This is a best-effort path-shape filter, not a secrecy boundary: it does not
 redact secrets, tokens, passwords or credentials and makes no guarantee that
 sensitive text is removed; it does not OCR or scrub screenshots, images, video,
-audio or binary attachments; relative paths, URLs with a scheme, `~/` paths,
-single-backslash root paths and percent-encoded leading separators in free prose
-are out of scope and stay unchanged; feature/scenario/step names, tags, Gherkin
-descriptions, doc strings, data tables, metadata, titles, environment strings,
-definitions, suggestions and test data are also out of scope. Further residual
-out-of-scope forms stay raw: JSON-escaped UNC strings (`\\\\server\\share...`
-in a JSON string), four-slash `////...` forms, `//example.com/home/...`
-authority forms (the host is retained in the canonical display path), bare
-`\\server\share` input (canonical host retention), attachment `fileName` and
-attachment names, and Playwright annotation and scenario descriptions. Accepted
+audio or binary attachments; relative paths, network URLs (http, https, ftp and
+other non-`file:` schemes) stay unchanged while `file:` URL paths are in scope,
+`~/` paths, single-backslash root paths and percent-encoded leading separators
+in free prose are out of scope and stay unchanged; feature/scenario/step names,
+tags, Gherkin descriptions, doc strings, data tables, metadata, titles,
+environment strings, definitions, suggestions and test data are also out of
+scope. Host-retention forms are shortened with the canonical host kept:
+`//example.com/home/<user>/proj/file.js` becomes `example.com/proj/file.js`,
+and bare `\\server\share` becomes `server/share`. Further residual out-of-scope
+forms stay raw: JSON-escaped UNC strings (`\\\\server\\share...` in a JSON
+string), four-slash `////...` forms, attachment `fileName` and attachment
+names, and Playwright annotation and scenario descriptions. Accepted
 trade-offs from the slash-led shape rule: bare slash-led tokens with at least
 two segments (for example `GET /api/users` becomes `GET api` because `users` is
 a home marker, and `/foo/i` becomes `foo/i`) and space-continued path-like words
@@ -167,8 +170,9 @@ paths, user names, tokens or other sensitive failure output; with
 `--redact-paths` / `EmailOptions.redactPaths: true` the same path-token
 redaction runs after controls, bidi marks and line breaks are stripped or
 collapsed and before the 200-code-point cap, with HTML escaping after the cap.
-Secrets, relative paths, URLs and other non-path text stay unredacted; enable
-snippets only when the recipient may see the remaining text.
+Secrets, relative paths, network URLs (`file:` URL paths are in scope) and
+other non-path text stay unredacted; enable snippets only when the recipient
+may see the remaining text.
 
 Email metadata is opt-in only: without `--email-meta` /
 `EmailOptions.includeMetadata: true`, `--meta` entries never enter the email.

@@ -230,8 +230,9 @@ and is covered by real producer fixtures.
   `src/display-path.ts` (which stays unchanged at its pinned size), scans
   producer-written text in one linear deterministic pass with no backtracking
   regular expressions, and replaces home/absolute path tokens with the canonical
-  relative display path or `[redacted-path]` when that result is empty. The
-  transformations are applied at presentation boundaries: `src/summary.ts`
+  relative display path or `[redacted-path]` when that result is empty or
+  unstable. A bounded fixed-point closure guarantees repeated application is a
+  no-op. The transformations are applied at presentation boundaries: `src/summary.ts`
   redacts `steps[].message` after `stripAnsi` (CI and `--index` inherit the
   redacted summary), `buildReportModel` redacts step/hook/run-hook/
   earlier-attempt messages and text attachment bodies after decoding base64
@@ -240,8 +241,8 @@ and is covered by real producer fixtures.
   before the 200-code-point cap. Raw envelopes, structured display URIs, names,
   tags, test data, media bytes/counts/names, compatibility shims and default
   (off) output bytes stay unchanged; path shapes only, no secrets/OCR/relative
-  paths/URLs. Each application is idempotent and no option reaches the client
-  bundle, CSS or locale catalogs.
+  paths or network URLs (`file:` URL paths are in scope). Each application is
+  idempotent and no option reaches the client bundle, CSS or locale catalogs.
 
 ### `src/render`
 
@@ -630,8 +631,8 @@ and is covered by real producer fixtures.
   bytes stay unchanged. Opt-in `--redact-paths` / `EmailOptions.redactPaths`
   (boolean, default false, validated before rendering) applies the shared
   `redactTextPaths` presentation leaf to those snippets after sanitize/collapse
-  and before the cap, using `[redacted-path]` when the display result is empty;
-  it is path-only and idempotent on already redacted summaries.
+  and before the cap, using `[redacted-path]` when the display result is empty
+  or unstable; it is path-only and idempotent on already redacted summaries.
   `--email-meta` / `EmailOptions.includeMetadata`
   (boolean, default false, validated before rendering with `metadata` as a
   `Record<string, string>`) adds one block between the metrics and failed list

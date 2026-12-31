@@ -2,6 +2,8 @@ import { displayUri } from '../display-path.js';
 
 export const REDACTED_PATH_TOKEN = '[redacted-path]';
 
+const MAX_STABILISATION_PASSES = 8;
+
 const SLASH = 0x2f;
 const BACKSLASH = 0x5c;
 const SPACE = 0x20;
@@ -25,6 +27,8 @@ const ANGLE_CLOSE = 0x3e;
 const PIPE = 0x7c;
 const COMMA = 0x2c;
 const SEMICOLON = 0x3b;
+const ESC = 0x1b;
+const CSI_FINAL_M = 0x6d;
 
 // Punctuation that ends up inside a path segment when it is attached to a
 // word, but also acts as a prose delimiter when it stands on its own.
@@ -132,6 +136,15 @@ function isTerminator(cp: number): boolean {
   }
 }
 
+function isClosingDelimiter(cp: number): boolean {
+  return (
+    cp === PAREN_CLOSE ||
+    cp === BRACKET_CLOSE ||
+    cp === BRACE_CLOSE ||
+    cp === ANGLE_CLOSE
+  );
+}
+
 function isSentencePunctuation(cp: number): boolean {
   return cp === DOT || cp === BANG || cp === QUESTION || cp === COLON;
 }
@@ -155,10 +168,10 @@ function isAttachedDelimiter(text: string, index: number): boolean {
   return false;
 }
 
+/** SGR (`CSI ... m`) is the colored-log wrapper the scanner understands. */
 function isAnsiCsiEnd(text: string, index: number): boolean {
   if (index <= 0) return false;
-  const final = codeAt(text, index - 1);
-  if (final < 0x40 || final > 0x7e) return false;
+  if (codeAt(text, index - 1) !== CSI_FINAL_M) return false;
   let j = index - 2;
   while (j >= 0) {
     const cp = codeAt(text, j);
@@ -168,7 +181,9 @@ function isAnsiCsiEnd(text: string, index: number): boolean {
     }
     break;
   }
-  return j >= 1 && codeAt(text, j) === 0x5b && codeAt(text, j - 1) === 0x1b;
+  return (
+    j >= 1 && codeAt(text, j) === BRACKET_OPEN && codeAt(text, j - 1) === ESC
+  );
 }
 
 function isTokenBoundary(text: string, index: number): boolean {
@@ -203,16 +218,11 @@ function hasLiteralForm(text: string, start: number): boolean {
   return startsFileScheme(text, start);
 }
 
-interface CandidateExtent {
-  contentEnd: number;
-  next: number;
-}
-
 function isApostropheInWord(text: string, index: number): boolean {
   if (index + 1 >= text.length) return false;
   const previous = previousCodePoint(text, index);
   const next = codeAt(text, index + 1);
-  return isPathWordChar(previous) && isPathWordChar(next) && !isControl(next);
+  return isPathWordChar(previous) && isPathWordChar(next);
 }
 
 function isPathWordChar(cp: number): boolean {
@@ -220,7 +230,6 @@ function isPathWordChar(cp: number): boolean {
     isAsciiLetter(cp) || (cp >= 0x30 && cp <= 0x39) || cp === 0x5f || cp > 0x7f
   );
 }
-
 function looksLikeUrl(text: string, start: number, end: number): boolean {
   let j = start;
   if (!isAsciiLetter(codeAt(text, j))) return false;
@@ -258,6 +267,10 @@ function continuationEnd(text: string, spaceIndex: number): number {
     let hasSeparator = false;
     while (run < n) {
       const cp = codeAt(text, run);
+      if (cp === SINGLE_QUOTE && isApostropheInWord(text, run)) {
+        run += 1;
+        continue;
+      }
       if (isTerminator(cp)) break;
       if (isSeparator(cp)) hasSeparator = true;
       run += cp > 0xffff ? 2 : 1;
@@ -270,6 +283,107 @@ function continuationEnd(text: string, spaceIndex: number): number {
     cursor = run;
   }
   return -1;
+}
+
+type PrefixPathKind = 'always' | 'posix' | 'triple-posix' | 'unc';
+
+interface PrefixPathState {
+  kind: PrefixPathKind;
+  valid: boolean;
+  invalid: boolean;
+  added: number;
+  segmentCount: number;
+  inSegment: boolean;
+  prefixSeen: number;
+  serverChars: boolean;
+  firstSepSeen: boolean;
+  shareChars: boolean;
+}
+
+function createPrefixPathState(text: string, start: number): PrefixPathState {
+  const code = codeAt(text, start);
+  const state: PrefixPathState = {
+    kind: 'posix',
+    valid: false,
+    invalid: false,
+    added: 0,
+    segmentCount: 0,
+    inSegment: false,
+    prefixSeen: 0,
+    serverChars: false,
+    firstSepSeen: false,
+    shareChars: false,
+  };
+  if (isAsciiLetter(code) || startsFileScheme(text, start)) {
+    state.kind = 'always';
+    state.valid = true;
+    return state;
+  }
+  if (code === BACKSLASH) {
+    state.kind = 'unc';
+    return state;
+  }
+  // A leading slash starts POSIX unless it is `//` (UNC or `///` absolute).
+  const second = codeAt(text, start + 1);
+  const third = codeAt(text, start + 2);
+  if (second === SLASH) {
+    if (third === SLASH) {
+      state.kind = 'triple-posix';
+      return state;
+    }
+    state.kind = 'unc';
+  }
+  return state;
+}
+
+function advancePrefixPathState(state: PrefixPathState, cp: number): void {
+  if (state.kind === 'always') return;
+  state.added += 1;
+  if (state.kind === 'unc') {
+    if (state.prefixSeen < 2) {
+      if (isSeparator(cp)) {
+        state.prefixSeen += 1;
+      } else {
+        state.invalid = true;
+      }
+      return;
+    }
+    if (!state.firstSepSeen) {
+      if (isSeparator(cp)) {
+        if (!state.serverChars) state.invalid = true;
+        else state.firstSepSeen = true;
+      } else {
+        state.serverChars = true;
+      }
+    } else if (isSeparator(cp)) {
+      state.invalid ||= !state.shareChars;
+      // A separator after a non-empty share keeps the form valid.
+    } else {
+      state.shareChars = true;
+    }
+    state.valid =
+      !state.invalid &&
+      state.serverChars &&
+      state.firstSepSeen &&
+      state.shareChars;
+    return;
+  }
+  if (state.kind === 'triple-posix' && state.added === 4 && isSeparator(cp)) {
+    state.invalid = true;
+  }
+  if (isSeparator(cp)) {
+    if (state.inSegment) state.segmentCount += 1;
+    state.inSegment = false;
+  } else {
+    state.inSegment = true;
+  }
+  state.valid =
+    !state.invalid && state.segmentCount + (state.inSegment ? 1 : 0) >= 2;
+}
+
+interface CandidateExtent {
+  contentEnd: number;
+  next: number;
 }
 
 function candidateExtent(
@@ -298,26 +412,28 @@ function candidateExtent(
     }
   }
 
+  const state = createPrefixPathState(text, start);
   let end = start;
   while (end < n) {
     const code = codeAt(text, end);
     if (code === SPACE) {
-      if (!isPathForm(text.slice(start, end))) break;
+      if (!state.valid) break;
       const next = continuationEnd(text, end);
       if (next < 0) break;
       end = next;
       continue;
     }
     if (code === SINGLE_QUOTE && isApostropheInWord(text, end)) {
+      advancePrefixPathState(state, code);
       end += 1;
       continue;
     }
     if (isTerminator(code)) break;
+    if (!state.valid && !state.invalid) advancePrefixPathState(state, code);
     end += code > 0xffff ? 2 : 1;
   }
   return { contentEnd: end, next: end };
 }
-
 function isUncForm(candidate: string): boolean {
   const n = candidate.length;
   if (n < 5) return false;
@@ -337,7 +453,6 @@ function isUncForm(candidate: string): boolean {
   while (j < n && !isSeparator(codeAt(candidate, j))) j += 1;
   return j > shareStart;
 }
-
 function posixSegmentCount(candidate: string): number {
   let count = 0;
   let inSegment = false;
@@ -351,7 +466,6 @@ function posixSegmentCount(candidate: string): number {
   }
   return inSegment ? count + 1 : count;
 }
-
 function isPosixForm(candidate: string): boolean {
   if (codeAt(candidate, 0) !== SLASH) return false;
   if (codeAt(candidate, 1) === SLASH) {
@@ -361,7 +475,6 @@ function isPosixForm(candidate: string): boolean {
   }
   return posixSegmentCount(candidate) >= 2;
 }
-
 function isPathForm(candidate: string): boolean {
   if (
     isAsciiLetter(codeAt(candidate, 0)) &&
@@ -375,7 +488,39 @@ function isPathForm(candidate: string): boolean {
   return isPosixForm(candidate);
 }
 
-function scanText(text: string, protect: boolean): string {
+/**
+ * A leading separator is a continuation separator (not an absolute-path marker)
+ * when it follows a closing quote, a closing bracket, or a malformed `ESC [`
+ * fragment in the original text; replacing that candidate must not delete it.
+ */
+function preservesLeadingSeparator(text: string, index: number): boolean {
+  if (index <= 0) return false;
+  const separator = codeAt(text, index);
+  if (!isSeparator(separator)) return false;
+  const previous = previousCodePoint(text, index);
+  if (
+    previous === SINGLE_QUOTE ||
+    previous === DOUBLE_QUOTE ||
+    previous === BACKTICK
+  ) {
+    if (index < 2) return false;
+    const beforeQuote = previousCodePoint(text, index - 1);
+    return isPathWordChar(beforeQuote) || isContextDelimiter(beforeQuote);
+  }
+  if (isClosingDelimiter(previous)) return index >= 2;
+  if (previous === BRACKET_OPEN && index >= 2) {
+    return isControl(previousCodePoint(text, index - 1));
+  }
+  return false;
+}
+
+function leadingSeparatorRun(text: string, start: number): string {
+  let end = start;
+  while (end < text.length && isSeparator(codeAt(text, end))) end += 1;
+  return text.slice(start, end);
+}
+
+function scanText(text: string, guard: boolean, forceSentinel = false): string {
   const n = text.length;
   const out: string[] = [];
   let copied = 0;
@@ -398,18 +543,23 @@ function scanText(text: string, protect: boolean): string {
       const extent = candidateExtent(text, i, quoteCode);
       const candidate = text.slice(i, extent.contentEnd);
       if (isPathForm(candidate)) {
-        const display = displayUri(candidate);
-        let replacement = display === '' ? REDACTED_PATH_TOKEN : display;
-        if (
-          protect &&
-          replacement !== REDACTED_PATH_TOKEN &&
-          scanText(replacement, false) !== replacement
-        ) {
-          // shortcut: display output that would match again (for example a
-          // segment ending in `=` before `/`) collapses to the sentinel until
-          // a stable display form exists; keeps repeated application a fixed
-          // point without rescanning replacements.
-          replacement = REDACTED_PATH_TOKEN;
+        const keptSeparator = preservesLeadingSeparator(text, i)
+          ? leadingSeparatorRun(text, i)
+          : '';
+        let replacement: string;
+        if (keptSeparator !== '' || forceSentinel) {
+          replacement = `${keptSeparator}${REDACTED_PATH_TOKEN}`;
+        } else {
+          const display = displayUri(candidate);
+          if (display === '') {
+            replacement = REDACTED_PATH_TOKEN;
+          } else if (guard && scanText(display, false) !== display) {
+            // Keep every emitted replacement a fixed point: a display path
+            // that would match the rule again collapses to the sentinel.
+            replacement = REDACTED_PATH_TOKEN;
+          } else {
+            replacement = display;
+          }
         }
         out.push(text.slice(copied, i), replacement);
         copied = extent.contentEnd;
@@ -427,9 +577,18 @@ function scanText(text: string, protect: boolean): string {
 
 /**
  * Replaces home/absolute path tokens in free prose with canonical display
- * paths, or `[redacted-path]` when the display result is empty or would match
- * the rule again.
+ * paths, or `[redacted-path]` when the display result is empty or unstable.
+ * A bounded fixed-point closure guarantees repeated application is a no-op;
+ * an unconverged input falls back to sentinel-only redaction.
  */
 export function redactTextPaths(text: string): string {
-  return scanText(text, true);
+  let current = text;
+  for (let pass = 0; pass < MAX_STABILISATION_PASSES; pass += 1) {
+    const next = scanText(current, true);
+    if (next === current) return current;
+    current = next;
+  }
+  const fallback = scanText(text, false, true);
+  if (scanText(fallback, true) === fallback) return fallback;
+  return REDACTED_PATH_TOKEN;
 }

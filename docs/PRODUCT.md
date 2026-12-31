@@ -238,16 +238,20 @@ it. The gap is the combination.
 
 - `--redact-paths` / `redactPaths` (and `EmailOptions.redactPaths` for snippets)
   opt in, off by default, to replacing home and absolute path tokens in producer
-  failure/hook/earlier-attempt/log/attachment text, HTML `data-search`/copy
-  text, JSON step messages, CI/index output and email snippets with the
-  canonical display path or `[redacted-path]` when empty. Raw producer text
-  stays the default evidence and default bytes stay unchanged; the filter is
-  path-only (no secrets/tokens, OCR/screenshots/media, relative paths, URLs with
-  a scheme, `~/` or single-backslash roots). Bare slash-led tokens with at
-  least two segments (`GET /api/users` becomes `GET api`, `/foo/i` becomes
-  `foo/i`) and space-continued path-like words are treated as path shapes and
-  shortened; JSON-escaped UNC, four-slash `////`, host retention, attachment
-  names and Playwright annotation/scenario descriptions stay raw.
+  failure/hook/run-hook/earlier-attempt/log/attachment text, HTML
+  `data-search`/copy text, JSON step messages, CI/index output and email
+  snippets with the canonical display path or `[redacted-path]` when empty or
+  unstable. Raw producer text stays the default evidence and default bytes stay
+  unchanged; the filter is path-only (no secrets/tokens, OCR/screenshots/media,
+  relative paths, network URLs with non-`file:` schemes, `~/` or
+  single-backslash roots; `file:` URL paths are in scope). Bare slash-led
+  tokens with at least two segments (`GET /api/users` becomes `GET api`,
+  `/foo/i` becomes `foo/i`) and space-continued path-like words are treated as
+  path shapes and shortened; host-retention forms are shortened with the
+  canonical host kept (`//example.com/home/<user>/proj/file.js` becomes
+  `example.com/proj/file.js`, and bare `\\server\share` becomes
+  `server/share`); JSON-escaped UNC, four-slash `////`, attachment names and
+  Playwright annotation/scenario descriptions stay raw.
 
 ### Email summary
 

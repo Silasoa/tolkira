@@ -2112,13 +2112,14 @@ redacted (4,397,220 B HTML, zero raw tokens; RSS delta 17.3 MB after GC), all
 well below the 4 s test bounds and linear in input size.
 
 Bundle growth (measured build, re-pinned in `test/fixtures/build/parity.json`,
-including the task 5.2 fixer pass): `dist/cli.js` 495,783 → **507,098 B**
-(+11,315 B, +2.28%; ceiling **517,239 B**), `dist/index.js` 422,955 →
-**434,302 B** (+11,347 B, +2.68%; ceiling **442,988 B**), compat unchanged
+including both task 5.2 fixer passes): `dist/cli.js` 495,783 → **510,935 B**
+(+15,152 B, +3.06%; ceiling **521,153 B**), `dist/index.js` 422,955 →
+**438,139 B** (+15,184 B, +3.59%; ceiling **446,901 B**), compat unchanged
 `dist/compat/cucumber-html-reporter.js` **18,761 B** / ceiling **19,136 B** and
 `.cjs` **300 B** / ceiling **306 B**. The parity fixture re-baselines the
-current measured build with the standard floor(×1.02) ceiling; the fixer pass
-moved each consumer bundle +3,720 B (+0.74% cli, +0.86% index) over the
-pre-fixer slice re-pin, under the 2% stop. The performance probe above is the
-pre-fixer scanner snapshot (historical; no new probe committed). Evidence
-details: `openspec/changes/opt-in-path-redaction/evidence.md`.
+current measured build with the standard floor(×1.02) ceiling; the second
+fixer pass moved each consumer bundle +3,837 B (+0.76% cli, +0.88% index) over
+the first fixer re-pin, under the 2% stop. The performance probe above is the
+pre-fixer scanner snapshot (historical; no new probe committed; the second
+fixer pass measured its own scaling in `evidence.md`). Evidence details:
+`openspec/changes/opt-in-path-redaction/evidence.md`.

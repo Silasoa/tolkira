@@ -195,9 +195,10 @@ at the model/summary boundary, without changing the default error scrub,
 attachment bytes/counts/names/media or default report bytes. Playwright
 annotation and scenario descriptions remain raw and out of scope. The opt-in
 step is idempotent on already scrubbed error text and uses the same path-only
-limits (no secrets/OCR; relative paths and URLs with a scheme stay unchanged;
-bare slash-led tokens with at least two segments and space-continued path-like
-words are shortened as documented in `SECURITY.md`).
+limits (no secrets/OCR; relative paths and network URLs with non-`file:`
+schemes stay unchanged while `file:` URL paths are in scope; bare slash-led
+tokens with at least two segments and space-continued path-like words are
+shortened as documented in `SECURITY.md`).
 
 ## Attachments
 

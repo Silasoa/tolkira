@@ -237,6 +237,8 @@ describe('path redaction out-of-scope surfaces and encoded attachments', () => {
       'windows: C:\\Documents and Settings\\alice\\proj\\file.js',
       'unc: \\\\server\\Documents and Settings\\alice\\proj\\file.js',
       "apostrophe: '/Users/O'Brien/proj/file.js'",
+      "apostrophe-windows: C:\\Users\\Mary O'Brien\\proj\\file.js",
+      "apostrophe-user: /Users/Mary O'Brien Smith/proj/file.js",
     ].join('\n');
     const file = await writeLegacy(dir, [
       {
@@ -283,6 +285,8 @@ describe('path redaction out-of-scope surfaces and encoded attachments', () => {
       'windows: proj/file.js',
       'unc: server/proj/file.js',
       "apostrophe: 'proj/file.js'",
+      'apostrophe-windows: proj/file.js',
+      'apostrophe-user: proj/file.js',
     ];
 
     for (const line of expected) {
@@ -293,6 +297,7 @@ describe('path redaction out-of-scope surfaces and encoded attachments', () => {
       'Documents and Settings',
       'Alice Marie Smith',
       "O'Brien",
+      'Mary',
       'C:\\Users\\alice',
       '/home/alice',
     ]) {

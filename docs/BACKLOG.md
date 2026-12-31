@@ -130,17 +130,21 @@ asks or a locale needs them:
   [`evidence.md`](../openspec/changes/opt-in-path-redaction/evidence.md)):
   `--redact-paths` / `redactPaths` (and `EmailOptions.redactPaths` for snippets)
   opt in (off by default) to canonical display-path redaction of home/absolute
-  tokens in producer failure/hook/earlier-attempt messages, text/log/HTML/JSON/
-  uri-list/CSV attachment bodies, HTML search/copy text, JSON step messages,
-  CI/index output and opt-in email snippets, with `[redacted-path]` for empty
-  display results. Raw producer text stays the default evidence and default
-  output bytes stay identical; the filter is path-only (no secrets/tokens,
-  OCR/media, relative paths, URLs with a scheme, `~/` or single-backslash
-  roots). Bare slash-led tokens with at least two segments (for example
-  `GET /api/users` -> `GET api`, `/foo/i` -> `foo/i`) and space-continued
-  path-like words are accepted path-shape trade-offs; JSON-escaped UNC,
-  four-slash `////`, host retention, attachment names and Playwright
-  annotation/scenario descriptions stay raw. `--capabilities` stays schema-1.
+  tokens in producer failure/hook/run-hook/earlier-attempt messages,
+  plain/text/log/HTML/JSON/uri-list/CSV attachment bodies, HTML search/copy
+  text, JSON step messages, CI/index output and opt-in email snippets, with
+  `[redacted-path]` for empty or unstable display results. Raw producer text
+  stays the default evidence and default output bytes stay identical; the
+  filter is path-only (no secrets/tokens, OCR/media, relative paths, network
+  URLs with non-`file:` schemes, `~/` or single-backslash roots; `file:` URL
+  paths are in scope). Bare slash-led tokens with at least two segments (for
+  example `GET /api/users` -> `GET api`, `/foo/i` -> `foo/i`) and
+  space-continued path-like words are accepted path-shape trade-offs;
+  host-retention forms are shortened with the canonical host kept
+  (`//example.com/home/<user>/proj/file.js` -> `example.com/proj/file.js`, bare
+  `\\server\share` -> `server/share`); JSON-escaped UNC, four-slash `////`,
+  attachment names and Playwright annotation/scenario descriptions stay raw.
+  `--capabilities` stays schema-1.
   The approved 0.6.1 limit (reports shared with
   an untrusted audience, a user asks for scrubbing, or a CI provider flags the
   path) drove this opt-in trigger; evidence used inline synthetic before/after

@@ -27,8 +27,10 @@ optional Details view, never in the way of the failure.
   decoration. Raw producer text stays the default evidence; opt-in
   `--redact-paths` / `redactPaths` path-redacts home/absolute tokens in producer
   failure/log/attachment text across HTML, JSON, CI and email snippets, without
-  changing default bytes; it is path-only (no secrets/tokens, OCR/media or
-  URL/relative-path rewrites).
+  changing default bytes; it is path-only (no secrets/tokens, OCR/media,
+  relative-path or network-URL rewrites; `file:` URL paths are in scope, while
+  host-retention forms such as `//example.com/home/...` and bare
+  `\\server\share` are shortened with the canonical host kept).
 - **Incident first.** The first scenario in the ordered list with status
   failed, undefined, ambiguous or pending is resolved above the index in an
   incident panel; its detail is not duplicated in the row, which becomes a
@@ -318,8 +320,8 @@ metadata entries can exceed it.
   S26 review fix under the recorded lead budget decision and fresh 2026-12-22
   public-safe market comparison; S26 SHA-256 `a93999cb…`, 0.9.1 SHA-256
   `68d10a20…`; after the 0.10.0 `opt-in-path-redaction` re-baseline measured
-  bundles `dist/cli.js` 507,098 B (ceiling 517,239 B) and `dist/index.js`
-  434,302 B (ceiling 442,988 B), and compat stays 18,761/300 B under
+  bundles `dist/cli.js` 510,935 B (ceiling 521,153 B) and `dist/index.js`
+  438,139 B (ceiling 446,901 B), and compat stays 18,761/300 B under
   19,136/306 B ceilings (pre-hardening `26c2a3b` CI fix
   measured 492,634/418,821 B and 45,979 B CSS, historical; the post-S26 CI
   fix adds 23 B to shared `REPORT_CSS` for `.triageCounts`, and post-S26 CSS

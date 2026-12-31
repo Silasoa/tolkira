@@ -629,3 +629,131 @@ archive/close occurred.
   `7ae63b07...`, client `68d10a20...` 17,492 B, CSS `45e90718...` 46,074 B; no
   new dependency, version bump or generated asset change. Task 5.2 remains
   unticked for coordinator re-reviews.
+
+## Task 5.2 — Second fixer pass after re-reviews (2026-12-31)
+
+Addressed CR B1/B2, SEC B1/B2, PSA B1/B2, CR B3 and the minor docs gaps.
+The previous fixer section is a historical snapshot: its `507,098`/`434,302`
+bundles and `b7af6c3c...` manifest were superseded by this pass (below).
+Task **5.2 stays open** for coordinator re-reviews; no push/tag/stage/archive/
+close, no new dependency, no main-spec or `src/display-path.ts` edit, no new
+fixture files (172 fixtures; `parity.json` only intentional fixture edit).
+
+### Scanner core (`src/report/redact-text.ts`, 594 physical lines)
+
+- **Structural idempotence (CR B1/SEC):** `scanOnce` decides each candidate
+  left-to-right; `redactTextPaths` wraps it in a bounded stabilisation closure
+  (`MAX_STABILISATION_PASSES = 8`) and returns only when `scanOnce(output) ===
+  output`. Every non-empty `displayUri` replacement is checked against
+  `scanOnce` before emission (unstable output becomes `[redacted-path]`); a
+  non-converged input falls back to a sentinel-only pass and finally the bare
+  sentinel, which are fixed points. Therefore `T(T(x)) === T(x)` holds by
+  construction for every input, including context/junction effects.
+  Leading-continuation separators are kept when a candidate's separator follows
+  a closing quote, closing bracket or malformed `ESC [` fragment, so
+  replacements never delete a `/` separator between original segments. ANSI
+  CSI boundary recognition is restricted to SGR (`...m`); apostrophe numerals
+  in path words are handled in continuation words too; JSON opening-quote paths
+  after `:` keep canonical display output.
+  - Regression repro before → after:
+    - `/home/<user>/!]/a/a`: `!]/a/a` → `!]a/a` became **`!]/[redacted-path]`** stable
+    - `/a'/a/a`: `/a'a/a` → `a'a/a` became **`/a'/[redacted-path]`** stable
+    - `\u001b[/a/a/a`: `\u001b[a/a/a` → `\u001b[aa/a` became **`\u001b[/[redacted-path]`** stable
+    - `'/Users/<user>'/project/file.js`: lost `/` -> `'[redacted-path]'project/file.js`; now **`'[redacted-path]'/[redacted-path]`**
+    - `/home/<user>/dir'/a/b`: `dir'a/b` lost `/`; now **`dir'/[redacted-path]`**
+    - `C:\Users\<user>\proj\file.js` (with an apostrophe in the multi-word
+      name) and `/Users/<user> Smith/proj/file.js` (with an apostrophe in the
+      continuation word): leaked remainder; now **`proj/file.js`**
+- **Linear space continuation (CR B2/SEC B1):** `candidateExtent` evaluates an
+  incremental `PrefixPathState` (drive/file/UNC/POSIX/triple-slash state) and
+  advances it O(1) per appended word only until valid or invalid; it never
+  slices and rescans the growing prefix per space. CR's 160 KB malformed
+  space-continued token took ~20.5 s before; final uncommitted probe on Node
+  v26.15.1 Windows: 4,000 repeats (16,020 B) **18.6 ms**, 16,000 repeats
+  (64,020 B) **26.5 ms**, 300,000 repeats (1,200,020 B) **374.7 ms**, and the
+  committed scaling test (including a 1.2 MB large input and ratio assertion)
+  passed under full coverage instrumentation inside the 4 s bound.
+- **Apostrophe continuation (SEC B2):** `isApostropheInWord` is applied in
+  `continuationEnd` word scans; scanner and rendered/summary regressions cover
+  the multi-word apostrophe cases above.
+- **Debt comment removed:** the old `// shortcut: ...` block was replaced with a
+  plain why-comment (no new ponytail debt).
+- **Tests:** new `test/report/redact-text-idempotence.test.ts` (180 lines,
+  3 tests): deterministic pairwise context matrix (103 tokens × 42 separators
+  × 2 directions = **8,652 cases**, <4 s), explicit bracket/quote/CSI fuzz
+  (**5,000** fast-check runs), and the linear scaling test. Segment-level
+  fast-check raised to **1,500** runs. External uncommitted fuzz repro (same
+  pools as CR): **200,000 mixed + 100,000 realistic/SGR, 0 non-idempotent**
+  (was 68/200,000 and 6/100,000 before). `test/report/redact-text.test.ts` now
+  656 lines (was 611; 103 tests); all budgets under unit 800/hard 1,200 and
+  source 600/hard 900.
+
+### Docs fixes (PSA B1/B2 + CR B3 + minor)
+
+- Network URL wording corrected everywhere to "network URLs (http, https, ftp
+  and other non-`file:` schemes) stay unchanged; `file:` URL paths are in
+  scope" in `SECURITY.md`, `README.md`, `docs/LIMITATIONS.md`,
+  `docs/PLAYWRIGHT-JSON.md`, `docs/AGENT-INTERFACE.md`, `docs/AGENT-SNIPPET.md`,
+  `docs/CI.md`, `docs/EMAIL.md`, `docs/ARCHITECTURE.md`, `docs/PRODUCT.md`,
+  `docs/BACKLOG.md`, `docs/CHANGELOG.md` (Unreleased), `DESIGN.md`, `llms.txt`;
+  `http://`, `https://`, `ftp://` remain untouched, `file://` paths stay in
+  scope.
+- Host-retention forms moved out of the "stay raw" lists and documented as
+  shortened with the canonical host kept: `//example.com/home/<user>/proj/file.js`
+  → `example.com/proj/file.js`, bare `\\server\share` → `server/share`, in
+  `SECURITY.md`, `docs/LIMITATIONS.md`, `README.md`, `docs/AGENT-SNIPPET.md`,
+  `llms.txt`, `docs/PRODUCT.md`, `docs/BACKLOG.md`, `docs/CHANGELOG.md`,
+  `DESIGN.md` and the change `design.md`; residual raw list now JSON-escaped
+  UNC, four-slash `////`, attachment names and Playwright annotation/scenario
+  descriptions.
+- Sentinel condition updated to "when the display result is empty or unstable
+  (would match the rule again)" in `SECURITY.md`, `README.md`,
+  `docs/AGENT-INTERFACE.md` (paragraph, API type, options table),
+  `docs/LIMITATIONS.md` (rows 33/46), `docs/CI.md`, `docs/EMAIL.md` (prose and
+  table), `docs/ARCHITECTURE.md` (both occurrences), `docs/PRODUCT.md`,
+  `docs/BACKLOG.md`, `docs/CHANGELOG.md`, `docs/AGENT-SNIPPET.md`, `llms.txt`.
+- Minor: `docs/AGENT-INTERFACE.md` `ReportModel` parenthetical now includes
+  plain `text/plain`; options-table path-redaction row includes `run-hook`.
+- Change `design.md` §D3 reconciled with the implemented mechanism (bounded
+  closure, fixed-point guard, separator retention, SGR-only ANSI boundary,
+  incremental path-form state, apostrophe continuation, network URL/file URL
+  and host-retention wording).
+- `test/docs/redact-paths-docs.test.ts` updated additively (18 tests) pinning
+  network URLs/file URL scope, host-retention shortening, sentinel condition in
+  core docs, and run-hook/plain attachment wording; affected existing docs
+  pins kept/updated only where wording intentionally changed. All 116 docs
+  tests pass.
+
+### Re-pinned parity and refreshed gate
+
+- `npm run parity:update -- "--baseline=opt-in path redaction over email
+  metadata on 0.9.2 release on 0.9.0 baseline 2b57000"`: counts stay
+  **83 declarations / 90 dist entries / 106 tarball entries**; manifest SHA-256
+  `6ac69a2a61d3564bf770866ea8ae3b899a79c54e6638a899f5bdb113ec176a91`;
+  `dist/report/redact-text.d.ts`
+  `3647c372b0455279a893e9c5168790959851d6fa900b1b09944305df126d16ef`;
+  `dist/index.d.ts`, compat and public hashes unchanged. Bundles:
+  `dist/cli.js` **510,935 B** / ceiling **521,153 B** (+3,837 B / +0.76% over
+  the first fixer re-pin; +15,152 B / +3.06% over pre-change 495,783 B);
+  `dist/index.js` **438,139 B** / ceiling **446,901 B** (+3,837 B / +0.88%
+  over first fixer re-pin; +15,184 B / +3.59% over 422,955 B); compat
+  unchanged **18,761/19,136** and **300/306**. Re-pinned in `parity.json`,
+  `test/tooling/build-parity.test.ts`, `test/report/display-uri-hardening-s9.test.ts`,
+  `DESIGN.md` and `docs/DROP-IN-VALIDATION.md`.
+- Redaction-specific suites: **12 files, 174 tests, 174 passed**
+  (`redact-text` 103, `redact-text-idempotence` 3, report 8, playwright 3,
+  api 5, surfaces 5, summary 6, ci 5, email 7, cli 9, compat 2, docs 18).
+- `openspec validate opt-in-path-redaction --strict`: exit 0, valid, **zero
+  warnings**; `openspec validate --specs`: 10 passed, 0 failed (same 16
+  pre-existing main-spec warnings).
+- `npm run check`: exit 0 — i18n 24 passed; assets unchanged (232 keys /
+  2 locales, styles 46,074 B, client 17,492 B); typecheck/lint/knip/format
+  (430 files) pass; build pass; `test:coverage` **225 files, 4,607 passed,
+  64 skipped (4,671 total)**, coverage lines **97.55%** (statements 96.51%,
+  branches 92.62%, functions 97.41%).
+- `npm run test:e2e`: exit 0 — **894 tests, 872 passed, 22 skipped** (4.9m).
+- `npm run package:check`: exit 0; publint/attw pass; tarball **106 entries**.
+- Default hashes/pins unchanged: report `b4418979...`, `--help` 3,678 B
+  `1e5776a8...`, `--version` 6 B `f34248c2...`, `--capabilities` 1,463 B
+  `7ae63b07...`, client `68d10a20...` 17,492 B, CSS `45e90718...` 46,074 B;
+  no new fixture files (172 fixtures, only `parity.json` edited).

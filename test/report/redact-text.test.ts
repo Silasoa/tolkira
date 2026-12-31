@@ -204,6 +204,21 @@ describe('redactTextPaths token rule', () => {
     ],
     ['unquoted apostrophe path', "/Users/O'Brien/proj/file", 'proj/file'],
     [
+      'apostrophe continuation Windows path',
+      "C:\\Users\\Mary O'Brien\\proj\\file.js",
+      'proj/file.js',
+    ],
+    [
+      'apostrophe continuation multi-word user path',
+      "/Users/Mary O'Brien Smith/proj/file.js",
+      'proj/file.js',
+    ],
+    [
+      'apostrophe continuation quoted multi-word path',
+      "'/Users/Mary O'Brien Smith/proj/file'",
+      "'proj/file'",
+    ],
+    [
       'space stops before ordinary prose',
       '/home/alice/proj/file.js our test failed',
       'proj/file.js our test failed',
@@ -352,6 +367,28 @@ describe('redactTextPaths token rule', () => {
       expect(once, input).not.toContain('C:\\Users\\carl');
     }
   });
+
+  it('keeps bracket, quote, apostrophe and CSI junctions stable and idempotent', () => {
+    const cases: Array<[string, string]> = [
+      ['/home/alice/!]/a/a', '!]/[redacted-path]'],
+      ["/a'/a/a", "/a'/[redacted-path]"],
+      ['\u001b[/a/a/a', '\u001b[/[redacted-path]'],
+      ["'/Users/Alice'/project/file.js", "'[redacted-path]'/[redacted-path]"],
+      ["/home/alice/dir'/a/b", "dir'/[redacted-path]"],
+      ["C:\\Users\\Mary O'Brien\\proj\\file.js", 'proj/file.js'],
+      ["/Users/Mary O'Brien Smith/proj/file.js", 'proj/file.js'],
+    ];
+    for (const [input, expected] of cases) {
+      const once = redact(input);
+      expect(once, input).toBe(expected);
+      expect(redact(once), input).toBe(once);
+      expect(redact(redact(input)), input).toBe(once);
+      expect(once, input).not.toContain('/home/alice');
+      expect(once, input).not.toContain("/Users/Alice'");
+      expect(once, input).not.toContain('C:\\Users');
+      expect(once, input).not.toContain('alice');
+    }
+  });
 });
 
 describe('synthetic before/after table', () => {
@@ -476,8 +513,11 @@ describe('bounded property tests', () => {
     '\n',
     '\t',
     '(',
+    ')',
     '[',
+    ']',
     '{',
+    '}',
     '<',
     '"',
     "'",
@@ -490,6 +530,12 @@ describe('bounded property tests', () => {
     '?',
     '@',
     ':',
+    ']/',
+    "'/",
+    '\u001b[31m',
+    '\u001b[0m',
+    '\u001b[',
+    '\u001b[/',
     '\uD83D\uDE00',
     '\uD800',
     '\uDC00',
@@ -504,7 +550,6 @@ describe('bounded property tests', () => {
       { maxLength: 10 },
     )
     .map((parts) => parts.join(''));
-
   function expectIdempotent(text: string): void {
     const once = redactTextPaths(text);
     expect(redactTextPaths(text)).toBe(once);
@@ -521,7 +566,7 @@ describe('bounded property tests', () => {
   it('is idempotent on segment-level punctuation, astral and surrogate combinations', async () => {
     await fc.assert(fc.property(generatedMixedArb, expectIdempotent), {
       seed: 20261228,
-      numRuns: 300,
+      numRuns: 1_500,
     });
   });
 

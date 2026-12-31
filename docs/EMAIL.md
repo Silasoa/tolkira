@@ -99,13 +99,14 @@ When enabled with `--email-errors` / `includeErrors: true`, each selected
 snippet applies the shared home/absolute path-token rule after controls/bidi
 stripping and whitespace collapse and before the 200-code-point cap: matched
 tokens become the canonical relative display path (`proj/file.js:1:2`) or the
-fixed marker `[redacted-path]` when the display result is empty, and HTML
-escaping runs after the cap. A replacement is either relative or the marker, so
-a redacted summary followed by `redactPaths: true` stays idempotent. This is a
-path-shape filter with the same limits as [`../SECURITY.md`](../SECURITY.md):
-secrets/tokens/passwords/credentials are not redacted, OCR and media are not
-scrubbed, and relative paths, URLs, `~/` paths and single-backslash roots stay
-unchanged. With `--redact-paths` absent, false or with `includeErrors: false`,
+fixed marker `[redacted-path]` when the display result is empty or unstable,
+and HTML escaping runs after the cap. A replacement is either relative or the
+marker, so a redacted summary followed by `redactPaths: true` stays idempotent.
+This is a path-shape filter with the same limits as
+[`../SECURITY.md`](../SECURITY.md): secrets/tokens/passwords/credentials are not
+redacted, OCR and media are not scrubbed, relative paths, network URLs (http,
+https, ftp and other non-`file:` schemes) and `~/` paths and single-backslash
+roots stay unchanged, while `file:` URL paths are in scope. With `--redact-paths` absent, false or with `includeErrors: false`,
 snippet bytes stay unchanged.
 
 Step bodies, tags, attachment content and definitions stay out. With `--email-errors` absent or
@@ -199,7 +200,7 @@ const html = renderEmail(summary, {
 | `now` | Generation time, labelled `Generated`; default current time |
 | `maxFailed` | Failed scenarios listed; integer 1 to 50, default 5 |
 | `includeErrors` | Include one short failure snippet per listed failed row (unredacted by default); boolean, default false (non-boolean throws) |
-| `redactPaths` | Redact home/absolute path tokens in failure snippets before the 200-code-point cap (`[redacted-path]` when empty; path-only, not secrets/OCR); boolean, default false (non-boolean throws) |
+| `redactPaths` | Redact home/absolute path tokens in failure snippets before the 200-code-point cap (`[redacted-path]` when empty or unstable; path-only, not secrets/OCR); boolean, default false (non-boolean throws) |
 | `includeMetadata` | Include one escaped metadata block between the metrics and failed list; boolean, default false (non-boolean throws) |
 | `metadata` | Key/value entries for that block (`Record<string, string>`); ignored unless `includeMetadata` is true; invalid records or non-string values throw |
 
@@ -296,9 +297,10 @@ producer failure snippet per listed failed row, which is unredacted by default
 and may contain producer text with paths, user names or tokens: sanitization
 strips controls and bidi marks, collapses whitespace and escapes HTML. Opt-in
 `--redact-paths` / `EmailOptions.redactPaths` replaces home/absolute path
-tokens in those snippets (`[redacted-path]` when the display result is empty)
-before the 200-code-point cap; it is path-only and does not redact secrets,
-tokens, relative paths, URLs or media. With `--email-meta` /
+tokens in those snippets (`[redacted-path]` when the display result is empty or
+unstable) before the 200-code-point cap; it is path-only and does not redact
+secrets, tokens, relative paths, network URLs or media (`file:` URL paths are
+in scope). With `--email-meta` /
 `includeMetadata: true`, the email also contains the explicit `--meta` keys and
 values as sanitized, escaped plain text with no links; those values are
 unredacted too and may contain branch, build, PR, path or token text, so enable

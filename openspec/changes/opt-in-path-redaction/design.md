@@ -207,11 +207,12 @@ and JSON/CI/email and keeps default paths untouched.
 
 ### D3 — Free-text path-token rule (exact)
 
-`redactTextPaths(text)` scans `text` once left to right and returns the same
-text with recognised tokens replaced; all other characters are copied
-verbatim. It is stateless, deterministic and linear (no backtracking regular
-expressions; rejected candidates are skipped as a whole so no suffix is
-rescanned).
+`redactTextPaths(text)` applies a deterministic left-to-right `scanOnce` pass
+(logical steps bounded; no backtracking regular expressions) and then a bounded
+fixed-point closure until the whole output is stable; all non-token characters
+are copied verbatim. It is stateless and linear (constant bounded passes; the
+path-form state advances O(1) per appended word and rejected candidates are
+skipped as a whole).
 
 **Token start boundary.** A candidate can start at index 0 or when the previous
 Unicode code point is not one of the ASCII blocking characters: `A–Z`, `a–z`,
@@ -221,9 +222,10 @@ allowing starts after whitespace, quotes, `(`, `[`, `{`, `=`, `,`, `;`, `+`
 and similar prose delimiters. A punctuation delimiter directly attached to a
 path/word character (`c++/src`, `a!/b/c`, `a(b)/c`, `a)/b`) is part of a
 relative path segment, not a new token boundary; `=` stays a delimiter after
-ident-like text (`seen=/path`). An ANSI CSI sequence immediately before a
-token is a transparent boundary so raw colored log text scans paths inside SGR
-spans while the escape codes stay outside the candidate and are preserved.
+ident-like text (`seen=/path`). A completed SGR sequence (`ESC [ params m`)
+immediately before a token is a transparent boundary so raw colored log text
+scans paths inside SGR spans while escape codes stay outside the candidate and
+are preserved; other or malformed CSI fragments do not create a boundary.
 
 **Recognised literal forms** (the token itself must begin with one of these):
 
@@ -247,15 +249,18 @@ spans while the escape codes stay outside the candidate and are preserved.
   delimiters inside the quote are part of the candidate, quote characters are
   not). A single quote between two path/word characters is an apostrophe, not
   the closing quote (`'/Users/O'Brien/proj/file'`), so the rest of the path is
-  not leaked; unquoted apostrophes inside a word stay in the candidate too.
+  not leaked; unquoted apostrophes inside a word stay in the candidate too,
+  including continuation words (`C:\Users\Mary O'Brien\proj\file.js`).
 - Otherwise the candidate stops before: any Unicode whitespace, C0/C1 control
   or line break, `"`, `'`, backtick, `<`, `>`, `|`, `(`, `)`, `[`, `]`, `{`,
   `}`, `,` or `;`.
 - Space continuation for unquoted paths: an ASCII space U+0020 is included in
   the candidate only when the candidate prefix is already a path form and a
   later space-separated word contains `/` or `\`; continuation spans the
-  consecutive words up to and including the first word with a separator. This
-  allows `/Users/Alice Marie Smith/proj/file.js`,
+  consecutive words up to and including the first word with a separator; the
+  prefix path-form state is evaluated incrementally (O(1) per appended word),
+  never by slice+rescanning the growing prefix. This allows
+  `/Users/Alice Marie Smith/proj/file.js`,
   `C:\Documents and Settings\alice\proj\file.js`,
   `\\server\Documents and Settings\alice\proj\file.js` and
   `C:\Program Files\nodejs\node.exe` while stopping before ordinary trailing
@@ -267,27 +272,36 @@ spans while the escape codes stay outside the candidate and are preserved.
   (punctuation after a delimiter is preserved outside the token).
 - Controls/ANSI: message paths are stripped with `stripAnsi` before
   `redactTextPaths`; raw attachment text is scanned as stored (ESC/C0 controls
-  terminate the candidate, and a completed CSI/SGR sequence before a token is a
-  transparent boundary, so ANSI sequences wrapping a path stay outside and are
-  preserved while paths inside colored log spans are still redacted). No
-  Unicode normalization is performed.
+  terminate the candidate, a completed SGR `m` sequence before a token is a
+  transparent boundary, and another/malformed CSI fragment is not). ANSI
+  sequences wrapping a path stay outside and are preserved while paths inside
+  colored log spans are still redacted. No Unicode normalization is performed.
 
 **Replacement.** For a structurally matched candidate, replace it with
 `displayUri(candidate)` using the shared canonical display-path pipeline. If
-`displayUri` returns `""` (home-only/root-only/drive-root forms), replace with
-the fixed literal `[redacted-path]`. If the non-empty display output would
-itself match the rule again under a further pass (for example a segment ending
-in `=` before `/`, or a drive marker exposed after punctuation), emit
-`[redacted-path]` instead so canonical de-homing is preserved. Replacement text
-is a plain relative display path or the sentinel; no raw drive/home/file/
-authority marker is retained.
+`displayUri` returns `""` (home-only/root-only/drive-root forms), or the
+non-empty display output would itself match the rule again under a further pass
+(for example a segment ending in `=` before `/`, or a drive marker exposed
+after punctuation), emit `[redacted-path]` instead so canonical de-homing is
+preserved. When a candidate's leading separator follows a closing quote,
+closing bracket or malformed `ESC [` fragment it is a path continuation
+separator and stays in the output (with the sentinel), never deleted. Host
+retention is canonical shortening: `//example.com/home/<user>/proj/file.js`
+becomes `example.com/proj/file.js` and bare `\\server\share` becomes
+`server/share`. Replacement text is a plain relative display path or the
+sentinel; no raw drive/home/file/authority marker is retained.
 
-**Idempotence.** Every emitted replacement is either `[redacted-path]` or a
-display path that is a fixed point of the scanner (checked before emission,
-contextual boundaries keep `c++/src` and `a!/b/c` stable); re-running the scan
-on the result therefore produces the same string. Applications in the summary
-and again in the email option are therefore safe. The scanner never applies
-its transform to replacement output.
+**Idempotence.** `redactTextPaths` applies `scanOnce` and repeats it up to the
+bounded `MAX_STABILISATION_PASSES = 8` until `scanOnce(output) === output`.
+Every non-empty display replacement is checked against `scanOnce` before
+emission (unstable display output becomes `[redacted-path]`), context-attached
+delimiters and leading continuation separators are stable in the emitted text,
+and an input that fails to converge within the bound falls back to a
+sentinel-only pass (and finally the bare sentinel), which is itself a fixed
+point. Therefore `T(T(x)) === T(x)` holds structurally for all inputs, leading
+separators are not deleted by replacement, and summary-then-email double
+application stays equal. The closure may reclassify a boundary on a pass, but
+it only returns a string that is already a fixed point of `scanOnce`.
 
 **Examples (pinned in tests):**
 
@@ -323,6 +337,12 @@ its transform to replacement output.
 | `file: not a path`, `file:relative` | unchanged (no immediate `/` or `\`) |
 | `Get /api/users` | `Get api` (slash-led token is an absolute path shape; `users` is a home marker in the shared display rule) |
 | `Get /api/orders`, `pattern /foo/i` | `Get api/orders`, `pattern foo/i` (documented trade-off) |
+| `//example.com/home/<user>/proj/file.js` | `example.com/proj/file.js` (host retained, shortened) |
+| `\\server\share` | `server/share` (canonical host retained, shortened) |
+| `/home/<user>/!]/a/a` | `!]/[redacted-path]` (fixed point, separator kept) |
+| `'/Users/<user>'/project/file.js` | `'[redacted-path]'/[redacted-path]` (separator kept) |
+| `/home/<user>/dir'/a/b` | `dir'/[redacted-path]` (separator kept) |
+| `http://host/path`, `https://example.com/home/<user>`, `ftp://host/x` | unchanged (network URLs) |
 | `~/proj/file`, `\Windows\System32` | unchanged (out of scope) |
 
 **Accepted trade-offs** (documented in `SECURITY.md`/`LIMITATIONS.md`):
@@ -342,12 +362,14 @@ its transform to replacement output.
   quotes except apostrophes inside a word) are only redacted up to that
   delimiter, and unquoted spaces only continue under the path-like lookahead
   rule.
-- Residual out-of-scope forms stay unchanged and are documented in
+- Network URLs (`http:`, `https:`, `ftp:` and other non-`file:` schemes) stay
+  unchanged; `file:` URL paths are in scope. Host-retention forms are shortened
+  with the canonical host kept (`//example.com/home/<user>/proj/file.js` ->
+  `example.com/proj/file.js`, bare `\\server\share` -> `server/share`).
+  Residual out-of-scope forms stay unchanged and are documented in
   `SECURITY.md`: percent-encoded leading separators, `~/` paths,
   single-backslash root paths, JSON-escaped UNC strings, four-slash `////`
-  forms, `//example.com/home/...` authority paths (host retained in the
-  display output), bare `\\server\share` input (canonical host retained),
-  attachment `fileName` and names, and Playwright annotation/scenario
+  forms, attachment `fileName` and names, and Playwright annotation/scenario
   descriptions. Structured URI fields use the existing display-URI pipeline
   unchanged.
 - Matched paths inside quoted JSON/HTML source are literal substrings; redaction
