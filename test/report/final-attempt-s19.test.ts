@@ -61,6 +61,13 @@ function incidentMeta(html: string): string {
   );
 }
 
+function incidentDetail(html: string): string {
+  const start = html.indexOf('<div class="incidentDetail"');
+  if (start < 0) return '';
+  const end = html.indexOf('</section>', start);
+  return html.slice(start, end < 0 ? html.length : end);
+}
+
 function earlierListItems(block: string): string[] {
   const list =
     /<ol class="earlierAttemptList">([\s\S]*?)<\/ol>/.exec(block)?.[1] ?? '';
@@ -357,14 +364,14 @@ describe('S19 final attempt label', () => {
       ['Versuch 1', 'Versuch 2'],
     ],
   ] as const)(
-    'labels the incident summary and detail Final attempt (%s)',
+    'labels the incident summary Final attempt and omits the incident detail meta (%s)',
     async (locale, label, raw, summaryLabel, earlierLabels) => {
       const html = await renderHtml(await retryIncidentEnvelopes(), {
         title: 'Retry incident',
         locale,
       });
       const summary = incidentMeta(html);
-      const metas = detailMetas(html);
+      const detail = incidentDetail(html);
       const blocks = earlierBlocks(html);
 
       expect(summary).toContain(label);
@@ -372,8 +379,9 @@ describe('S19 final attempt label', () => {
       expect(summary).not.toMatch(
         new RegExp(`${label.replaceAll(' ', '\\s+')}\\s*[:#]?\\s*\\d+`),
       );
-      expect(metas).toHaveLength(1);
-      expectFinalLabel(metas, label, raw);
+      expect(detailMetas(html)).toHaveLength(0);
+      expect(detail).not.toContain('class="detailMeta"');
+      expect(detail).not.toContain(label);
       expect(html).not.toMatch(raw);
       expect(blocks).toHaveLength(1);
       for (const block of blocks) {
@@ -411,6 +419,10 @@ describe('S19 final attempt label', () => {
     expect(visible(retryDetail)).not.toContain('ATTEMPT_META_SENTINEL');
     expect(visible(retryIncident)).toContain(SENTINEL_FINAL);
     expect(visible(retryIncident)).not.toContain('ATTEMPT_META_SENTINEL');
+    expect(retryIncident).not.toContain('class="detailMeta"');
+    expect(retryIncident.match(new RegExp(SENTINEL_FINAL, 'g'))).toHaveLength(
+      1,
+    );
 
     const singleEnvelopes = parseMessages(
       await readFile(screenshot, 'utf8'),
@@ -431,11 +443,21 @@ describe('S19 final attempt label', () => {
     expect(visible(singleDetail)).not.toContain(SENTINEL_FINAL);
     expect(visible(singleIncident)).toContain('ATTEMPT_META_SENTINEL 1');
     expect(visible(singleIncident)).not.toContain(SENTINEL_FINAL);
+    expect(singleIncident).not.toContain('class="detailMeta"');
   });
 
   it('keeps Attempt: <n> for single-attempt and empty-earlier-attempt scenarios', async () => {
     const singleHtml = await renderReport(screenshot, { title: 'Single' });
-    expect(detailMetas(singleHtml)[0]).toContain('Attempt: 1');
+    const incidentHtml = incidentDetail(singleHtml);
+    expect(incidentHtml).not.toContain('class="detailMeta"');
+    expect(detailMetas(incidentHtml)).toHaveLength(0);
+    expect(detailMetas(singleHtml)).toHaveLength(1);
+    expect(
+      detailMetas(scenarioChunk(singleHtml, 'Attach a screenshot')),
+    ).toHaveLength(1);
+    expect(
+      detailMetas(scenarioChunk(singleHtml, 'Attach a screenshot'))[0],
+    ).toContain('Attempt: 1');
     expect(incidentMeta(singleHtml)).toContain('Attempt: 1');
     expect(singleHtml).not.toContain('Final attempt');
     expect(singleHtml).not.toContain('Letzter Versuch');
@@ -481,6 +503,7 @@ describe('S19 final attempt label', () => {
     );
     expect(incidentMeta(incident)).toContain('Attempt: 1');
     expect(incidentMeta(incident)).not.toContain('Final attempt');
+    expect(incident).not.toContain('class="detailMeta"');
   });
 
   it('labels only retried rows in a mixed report', async () => {

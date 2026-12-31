@@ -337,7 +337,7 @@ details[open] > summary.scenarioButton { background: var(--surface-2); }
 .incidentMeta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin: 0.5rem 0 0; color: var(--muted); font-family: var(--font-mono); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
 .incidentMeta .tags { margin-top: 0; }
 .incidentSource { font-family: var(--font-mono); overflow-wrap: anywhere; }
-.incidentCause { display: grid; gap: 0.125rem; margin: 0.75rem 0 0; padding: 0.5rem 0.625rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-2); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.incidentCause { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.125rem 0.5rem; margin: 0.75rem 0 0; padding: 0.5rem 0.625rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-2); font-size: 0.8125rem; overflow-wrap: anywhere; }
 .incident.fail .incidentCause { border-color: color-mix(in oklab, var(--fail) 24%, var(--line)); background: var(--fail-soft); }
 .incident.pending .incidentCause { border-color: color-mix(in oklab, var(--pending) 24%, var(--line)); background: var(--pending-soft); }
 .incident.undefined .incidentCause { border-color: color-mix(in oklab, var(--undefined) 24%, var(--line)); background: var(--undefined-soft); }

@@ -363,9 +363,12 @@ describe('incident summary', () => {
     expect(summary).toContain('Attempt: 1');
     expect(summary).toContain('Started: 2026-01-05 09:30 UTC');
     expect(summary).toContain('the payment fails');
-    expect(summary).toContain('Expected 200 but got 500');
+    expect(summary).not.toContain('incidentErrorLead');
+    expect(summary).not.toContain('Expected 200 but got 500');
     expect(summary).not.toContain('at checkout.ts:42');
+    expect(detail).toContain('Expected 200 but got 500');
     expect(detail).toContain('at checkout.ts:42');
+    expect(detail).not.toContain('class="detailMeta"');
   });
 
   it('leads with the diagnostic for undefined and ambiguous', async () => {
@@ -400,7 +403,7 @@ describe('incident summary', () => {
     expect(incidentSummary(pendingHtml)).toContain('Needs attention');
   });
 
-  it('names a failed hook and keeps the first error line in the summary', async () => {
+  it('names a failed hook without keeping the error preview in the summary', async () => {
     const html = await render({
       features: [
         {
@@ -423,9 +426,11 @@ describe('incident summary', () => {
     });
 
     expect(incidentSummary(html)).toContain('Before');
-    expect(incidentSummary(html)).toContain('Login setup failed');
+    expect(incidentSummary(html)).not.toContain('Login setup failed');
     expect(incidentSummary(html)).not.toContain('at hooks.ts:7');
+    expect(incidentDetail(html)).toContain('Login setup failed');
     expect(incidentDetail(html)).toContain('at hooks.ts:7');
+    expect(incidentDetail(html)).not.toContain('class="detailMeta"');
   });
 
   it('shows the baseline change badge in the summary', async () => {
@@ -519,9 +524,11 @@ describe('incident evidence reuse', () => {
     });
 
     expect(incidentSummary(html)).toContain('After');
-    expect(incidentSummary(html)).toContain('Browser cleanup failed');
+    expect(incidentSummary(html)).not.toContain('Browser cleanup failed');
     expect(incidentSummary(html)).not.toContain('at hooks.ts:9');
+    expect(incidentDetail(html)).toContain('Browser cleanup failed');
     expect(incidentDetail(html)).toContain('at hooks.ts:9');
+    expect(incidentDetail(html)).not.toContain('class="detailMeta"');
   });
 
   it('keeps doc strings and data tables in the reused detail', async () => {
@@ -627,7 +634,10 @@ describe('incident evidence reuse', () => {
     expect(detail).toContain('hook log');
     expect(detail).toContain('extra.log');
     expect(detail).toContain('extra log');
-    expect(detail.match(/class="attachmentText" open/g) ?? []).toHaveLength(3);
+    expect(detail.match(/class="attachmentText" open/g) ?? []).toHaveLength(0);
+    expect(detail.match(/<details class="attachmentText"/g) ?? []).toHaveLength(
+      3,
+    );
   });
 
   it('shows the no-evidence line above the detail and no empty attachment block', async () => {
@@ -654,10 +664,11 @@ describe('incident evidence reuse', () => {
     expect(html).toContain('See the affected scenarios on the Report tab.');
   });
 
-  it('carries earlier attempts, metadata and both copy actions', async () => {
+  it('carries earlier attempts, summary metadata and both copy actions', async () => {
     const html = await renderHtml(await retryIncidentEnvelopes(), {
       title: 'Retries',
     });
+    const summary = incidentSummary(html);
     const detail = incidentDetail(html);
 
     expect(detail).toContain('class="earlierAttempts"');
@@ -665,8 +676,11 @@ describe('incident evidence reuse', () => {
     expect(detail).toContain('Attempt 1');
     expect(detail).toContain('Attempt 2');
     expect(detail).toContain('&lt;b&gt;first&lt;/b&gt; attempt');
-    expect(detail).toContain('Feature: Retry evidence');
-    expect(detail).toContain('Final attempt');
+    expect(summary).toContain('Retry evidence');
+    expect(summary).toContain('Final attempt');
+    expect(detail).not.toContain('class="detailMeta"');
+    expect(detail).not.toContain('Feature: Retry evidence');
+    expect(detail).not.toContain('Final attempt');
     expect(detail).not.toContain('Attempt: 1');
     expect(detail).toContain('data-copy-failure');
     expect(incidentSection(html)).toContain('data-copy-scope');
@@ -693,10 +707,12 @@ describe('incident evidence reuse', () => {
 
     expect(incidentSummary(html)).toContain('the failing step');
     expect(incidentSummary(html)).toMatch(/>Failed</);
+    expect(incidentSummary(html)).not.toContain('incidentErrorLead');
     expect(panel).not.toContain('<pre class="error">');
+    expect(incidentDetail(html)).not.toContain('class="detailMeta"');
   });
 
-  it('keeps a long error to its first line in the summary and full text in detail', async () => {
+  it('keeps a long error out of the summary and full text in detail', async () => {
     const message = `AssertionError: expected the request to settle\n${'stack frame\n'.repeat(40)}`;
     const html = await render({
       features: [
@@ -712,12 +728,16 @@ describe('incident evidence reuse', () => {
       ],
     });
 
-    expect(incidentSummary(html)).toContain(
+    expect(incidentSummary(html)).not.toContain(
       'AssertionError: expected the request to settle',
     );
     expect(incidentSummary(html)).not.toContain('stack frame');
+    expect(incidentDetail(html)).toContain(
+      'AssertionError: expected the request to settle',
+    );
     expect(incidentDetail(html)).toContain('stack frame');
     expect(incidentDetail(html)).toContain('<pre class="error">');
+    expect(incidentDetail(html)).not.toContain('class="detailMeta"');
   });
 
   it.each([7, 8])(

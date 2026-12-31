@@ -49,10 +49,11 @@ function renderTriageRow(
       ? `<li class="triageMore">${t.t('triage.moreInReport', { count: failing.length - TRIAGE_SCENARIO_LIMIT })}</li>`
       : '';
   const failed = failing.find((scenario) => scenario.status === 'failed');
-  const failedStep = failed?.steps.find(
+  const reasonFailed = failed && failed.id !== incidentId ? failed : undefined;
+  const failedStep = reasonFailed?.steps.find(
     (step) => step.status === 'failed' && step.message,
   );
-  const failedHook = failed?.hooks.find(
+  const failedHook = reasonFailed?.hooks.find(
     (hook) => hook.status === 'failed' && hook.message,
   );
   const reasonSource = failedStep?.message

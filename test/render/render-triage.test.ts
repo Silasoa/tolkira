@@ -84,8 +84,58 @@ describe('triage overview', () => {
       html.indexOf('class="triageBox"'),
       html.indexOf('id="feature-list"'),
     );
-    expect(triage).toContain('First failure:');
-    expect(triage).toContain('Expected values to be strictly equal');
+    expect(triage).not.toContain('class="triageReason"');
+    expect(triage).not.toContain('First failure:');
+    expect(triage).not.toContain('Expected values to be strictly equal');
+  });
+
+  it('omits the lead reason and keeps an escaped 120-character reason for another failed feature', async () => {
+    const long = `<script>alert(1)</script>${'b'.repeat(140)}`;
+    const html = await renderHtml(
+      syntheticRun([
+        {
+          name: 'Lead feature',
+          scenarios: [
+            {
+              name: 'lead failure',
+              status: 'failed',
+              message: 'Lead boom\n  at lead.ts:1',
+            },
+          ],
+        },
+        {
+          name: 'Second feature',
+          scenarios: [
+            {
+              name: 'second failure',
+              status: 'failed',
+              message: long,
+            },
+          ],
+        },
+      ]),
+      { title: 'Triage reasons' },
+    );
+    const triage = html.slice(
+      html.indexOf('class="triageBox"'),
+      html.indexOf('id="feature-list"'),
+    );
+    const items = triage.split('<li class="triageItem">').slice(1);
+
+    expect(items).toHaveLength(2);
+    expect(items[0]).toContain('Lead feature');
+    expect(items[0]).not.toContain('class="triageReason"');
+    expect(items[0]).not.toContain('First failure:');
+    expect(items[0]).not.toContain('Lead boom');
+
+    expect(items[1]).toContain('Second feature');
+    expect(items[1]).toContain('class="triageReason"');
+    expect(items[1]).toContain('First failure:');
+    expect(items[1]).toContain(
+      `&lt;script&gt;alert(1)&lt;/script&gt;${'b'.repeat(95)}…`,
+    );
+    expect(items[1]).not.toContain('b'.repeat(96));
+    expect(items[1]).not.toContain('<script>alert(1)</script>');
   });
 
   it('omits the index when every scenario passed', async () => {

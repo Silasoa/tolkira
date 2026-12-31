@@ -2,7 +2,6 @@ import { outlineCoordinate } from '../report/facts.js';
 import type { ReportFeature, ReportScenario } from '../report/types.js';
 import type { ReportStatus } from '../report/status.js';
 import { displayUri } from '../summary.js';
-import { firstLine } from '../text.js';
 import { baselineBadge } from './baseline.js';
 import { escapeHtml } from './escape.js';
 import {
@@ -59,7 +58,7 @@ export function selectIncident(
 }
 
 type IncidentCause =
-  | { kind: 'failed'; label: string; message: string }
+  | { kind: 'failed'; label: string }
   | { kind: 'diagnostic'; label: string; lead: string }
   | { kind: 'status' };
 
@@ -69,22 +68,16 @@ function incidentCause(scenario: ReportScenario): IncidentCause {
       order: step.order,
       status: step.status,
       label: `${step.keyword.trim()} ${step.text}`.trim(),
-      message: step.message ?? '',
     })),
     ...scenario.hooks.map((hook) => ({
       order: hook.order,
       status: hook.status,
       label: hookLabel(hook),
-      message: hook.message ?? '',
     })),
   ].sort((a, b) => a.order - b.order);
   const failed = events.find((event) => event.status === 'failed');
   if (failed) {
-    return {
-      kind: 'failed',
-      label: failed.label,
-      message: firstLine(failed.message),
-    };
+    return { kind: 'failed', label: failed.label };
   }
   const step = scenario.steps.find(
     (entry) => entry.status === 'undefined' || entry.status === 'ambiguous',
@@ -114,11 +107,14 @@ function incidentSummary(
   const started = scenario.startedAt
     ? `<span>${t.t('report.startedMeta', { date: dateLabel(scenario.startedAt, t) })}</span>`
     : '';
+  const rule = scenario.ruleName
+    ? `<span>${t.t('report.ruleMeta', { name: escapeHtml(scenario.ruleName) })}</span>`
+    : '';
   const tags = tagsMarkup(scenario.ownTags);
   const cause = incidentCause(scenario);
   const failure =
     cause.kind === 'failed'
-      ? `<p class="incidentCause"><span class="incidentCauseLabel">${t.t('triage.firstFailure')}</span> <span class="incidentCauseText">${escapeHtml(cause.label)}</span>${cause.message ? `<span class="incidentErrorLead">${escapeHtml(cause.message)}</span>` : ''}</p>`
+      ? `<p class="incidentCause"><span class="incidentCauseLabel">${t.t('triage.firstFailure')}</span> <span class="incidentCauseText">${escapeHtml(cause.label)}</span></p>`
       : cause.kind === 'diagnostic'
         ? `<p class="incidentCause"><span class="incidentCauseText">${escapeHtml(cause.label)}</span><span class="incidentErrorLead">${t.t(cause.lead === AMBIGUOUS_LEAD ? 'report.diagnostic.ambiguousSummary' : 'report.diagnostic.undefined')}</span></p>`
         : `<p class="incidentCause"><span class="incidentCauseText">${statusLabel(status, t)}</span></p>`;
@@ -132,7 +128,7 @@ function incidentSummary(
   const toggle = staticMode
     ? ''
     : `<button class="incidentToggle" type="button" hidden aria-expanded="true" aria-controls="incident-detail">${t.t('client.incidentToggleCollapse')}</button>`;
-  return `<div class="incidentSummary"><div class="incidentHead"><h2 id="incident-heading">${t.t('report.incidentHeading')}</h2><span class="incidentBadge ${statusClass(status)}">${escapeHtml(badge)}</span>${toggle}</div><p class="incidentFeature">${escapeHtml(feature.name)}</p><p class="incidentScenario">${escapeHtml(scenarioLabel(scenario, t))}</p><p class="incidentMeta"><span class="statusText ${statusClass(status)}">${statusLabel(status, t)}</span>${t.t('report.stepCount', { count: scenario.steps.length })}<span>${durationLabel(scenario.durationMs, t)}</span>${tags}<span class="incidentSource">${escapeHtml(source)}</span><span>${t.t((scenario.earlierAttempts?.length ?? 0) > 0 ? 'report.finalAttemptMeta' : 'report.attemptMeta', { count: scenario.attempt + 1 })}</span>${started}${change}</p>${failure}${remaining}${evidence}</div>`;
+  return `<div class="incidentSummary"><div class="incidentHead"><h2 id="incident-heading">${t.t('report.incidentHeading')}</h2><span class="incidentBadge ${statusClass(status)}">${escapeHtml(badge)}</span>${toggle}</div><p class="incidentFeature">${escapeHtml(feature.name)}</p><p class="incidentScenario">${escapeHtml(scenarioLabel(scenario, t))}</p><p class="incidentMeta"><span class="statusText ${statusClass(status)}">${statusLabel(status, t)}</span>${t.t('report.stepCount', { count: scenario.steps.length })}<span>${durationLabel(scenario.durationMs, t)}</span>${tags}<span class="incidentSource">${escapeHtml(source)}</span><span>${t.t((scenario.earlierAttempts?.length ?? 0) > 0 ? 'report.finalAttemptMeta' : 'report.attemptMeta', { count: scenario.attempt + 1 })}</span>${started}${rule}${change}</p>${failure}${remaining}${evidence}</div>`;
 }
 
 export function renderIncident(
@@ -155,5 +151,5 @@ export function renderIncident(
     .filter(Boolean)
     .join(' ');
   const detailId = staticMode ? '' : ' id="incident-detail"';
-  return `<section class="incident ${statusClass(scenario.status)}" id="incident" tabindex="-1" aria-labelledby="incident-heading">${incidentSummary(incident, t, staticMode)}<div class="incidentDetail"${detailId} data-copy-scope ${facts}>${renderScenarioDetail(scenario, t, staticMode, Boolean(scenario.outline), true, 'scenarioDetail')}</div></section>`;
+  return `<section class="incident ${statusClass(scenario.status)}" id="incident" tabindex="-1" aria-labelledby="incident-heading">${incidentSummary(incident, t, staticMode)}<div class="incidentDetail"${detailId} data-copy-scope ${facts}>${renderScenarioDetail(scenario, t, staticMode, Boolean(scenario.outline), false, 'scenarioDetail incidentCompact')}</div></section>`;
 }
