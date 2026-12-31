@@ -78,6 +78,31 @@ function overviewRows(page: Page): Promise<string[]> {
   return page.locator('#analysis-view .tagTable tbody tr').allInnerTexts();
 }
 
+function tagFilterValues(page: Page): Promise<string[]> {
+  return page
+    .locator('select[data-tag-filter] option')
+    .evaluateAll((options) =>
+      options.map((option) => (option as HTMLOptionElement).value),
+    );
+}
+
+function currentTag(page: Page): string | null {
+  return new URL(page.url()).searchParams.get('tag');
+}
+
+async function expectTagSelectInViewport(page: Page): Promise<void> {
+  const bounds = await page
+    .locator('select[data-tag-filter]')
+    .evaluate((select) => {
+      const box = select.getBoundingClientRect();
+      return { left: box.left, right: box.right, viewport: window.innerWidth };
+    });
+  expect(bounds.left, 'tag filter left edge').toBeGreaterThanOrEqual(0);
+  expect(bounds.right, 'tag filter right edge').toBeLessThanOrEqual(
+    bounds.viewport + 1,
+  );
+}
+
 function tagTableScroll(page: Page): Promise<{
   overflowX: string;
   scrollWidth: number;
@@ -237,6 +262,100 @@ test('scrolls the German table inside its panel at 320px with 200% text', async 
 
   expect(scroll.overflowX).toMatch(/auto|scroll/);
   expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth);
+});
+
+test('exposes a long active tag title without overflow at 320px with 200% text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(reportUrl(report(wideReport).output));
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '32px';
+  });
+
+  const select = page.locator('select[data-tag-filter]');
+  const tagLabel = englishValue('report.tag');
+  const optionValues = await tagFilterValues(page);
+  const scenarioTags = Array.from(
+    { length: 6 },
+    (_, index) => `@scenario-tag-${index + 1}`,
+  );
+  expect(optionValues[0]).toBe('');
+  expect(optionValues.slice(1).sort()).toEqual(
+    [LONG_TAG, ...scenarioTags].sort(),
+  );
+  await expect(select).toHaveAccessibleName(tagLabel);
+  await expect(select).toHaveJSProperty('title', '');
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+  await expectTagSelectInViewport(page);
+
+  await select.focus();
+  await expect(select).toBeFocused();
+  await select.selectOption(LONG_TAG);
+  await expect(select).toHaveValue(LONG_TAG);
+  expect(await select.inputValue()).toBe(LONG_TAG);
+  await expect(select).toHaveAttribute('title', LONG_TAG);
+  await expect(select).toHaveJSProperty('title', LONG_TAG);
+  await expect(select).toHaveAccessibleName(tagLabel);
+  await expect.poll(() => currentTag(page)).toBe(LONG_TAG);
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+  await expectTagSelectInViewport(page);
+  expect(await tagFilterValues(page)).toEqual(optionValues);
+
+  await select.selectOption('@scenario-tag-1');
+  await expect(select).toHaveValue('@scenario-tag-1');
+  await expect(select).toHaveAttribute('title', '@scenario-tag-1');
+  await expect.poll(() => currentTag(page)).toBe('@scenario-tag-1');
+  await expect(page.locator('[data-scenario]:visible')).toHaveCount(1);
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+  await expectTagSelectInViewport(page);
+  expect(await tagFilterValues(page)).toEqual(optionValues);
+
+  await select.selectOption('');
+  await expect(select).toHaveValue('');
+  await expect(select).toHaveJSProperty('title', '');
+  await expect.poll(() => currentTag(page)).toBeNull();
+  await expect(page.locator('[data-scenario]:visible')).toHaveCount(6);
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+  await expectTagSelectInViewport(page);
+  expect(await tagFilterValues(page)).toEqual(optionValues);
+});
+
+test('restores a long active tag title from the URL at 320px with 200% text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(
+    reportUrl(
+      report(wideReport).output,
+      `?tag=${encodeURIComponent(LONG_TAG)}`,
+    ),
+  );
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '32px';
+  });
+
+  const select = page.locator('select[data-tag-filter]');
+  const optionValues = await tagFilterValues(page);
+  const scenarioTags = Array.from(
+    { length: 6 },
+    (_, index) => `@scenario-tag-${index + 1}`,
+  );
+  expect(optionValues[0]).toBe('');
+  expect(optionValues.slice(1).sort()).toEqual(
+    [LONG_TAG, ...scenarioTags].sort(),
+  );
+  await expect(select).toHaveValue(LONG_TAG);
+  expect(await select.inputValue()).toBe(LONG_TAG);
+  await expect(select).toHaveAttribute('title', LONG_TAG);
+  await expect(select).toHaveJSProperty('title', LONG_TAG);
+  await expect(select).toHaveAccessibleName(englishValue('report.tag'));
+  await expect.poll(() => currentTag(page)).toBe(LONG_TAG);
+  await expect(page.locator('[data-scenario]:visible')).toHaveCount(6);
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+  await expectTagSelectInViewport(page);
+  await select.focus();
+  await expect(select).toBeFocused();
 });
 
 test('keeps the panel bounded from 390 to 1440px', async ({ page }) => {

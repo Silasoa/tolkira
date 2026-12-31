@@ -431,13 +431,17 @@ function syncFilterUi(): void {
 }
 
 function syncUrl(): void {
+  if (tagFilter) tagFilter.title = state.tag;
   try {
-    const next = serializeUrlState(location.href, {
-      query: state.query,
-      hidden: [...state.hidden],
-      tag: state.tag,
-    });
-    history.replaceState?.(null, '', next);
+    history.replaceState?.(
+      null,
+      '',
+      serializeUrlState(location.href, {
+        query: state.query,
+        hidden: [...state.hidden],
+        tag: state.tag,
+      }),
+    );
   } catch {}
 }
 
@@ -464,9 +468,7 @@ function clearAllFilters(): void {
 function restoreUrlState(): void {
   const knownStatuses = [...presentStatuses, UNEXECUTED_HIDE];
   const knownTags = tagFilter
-    ? Array.from(tagFilter.options)
-        .map((option) => option.value)
-        .filter(Boolean)
+    ? [...tagFilter.options].map((option) => option.value).filter(Boolean)
     : [];
   let parsed: UrlState;
   try {
@@ -481,10 +483,7 @@ function restoreUrlState(): void {
     state.hidden.add(status);
   }
   syncFilterUi();
-  if (parsed.tag && tagFilter) {
-    state.tag = parsed.tag;
-    tagFilter.value = parsed.tag;
-  }
+  if (parsed.tag && tagFilter) state.tag = tagFilter.value = parsed.tag;
   if (state.query || state.hidden.size || state.tag) apply();
   else {
     const raw = new URLSearchParams(location.search).get('query');

@@ -447,7 +447,20 @@ describe('tag overview placement and styles', () => {
     );
     const html = await renderHtml(envelopes, { title: 'Filter set' });
     const table = tagTable(html);
+    const labelStart = html.indexOf('<label class="tagFilter">');
+    expect(labelStart).toBeGreaterThan(-1);
+    const filterMarkup = html.slice(
+      labelStart,
+      html.indexOf('</label>', labelStart),
+    );
 
+    expect(filterMarkup).toContain(
+      `<span>${englishText('report.tag')}</span><select data-tag-filter>`,
+    );
+    expect(filterMarkup).toContain(
+      `<option value="">${englishText('report.allTags')}</option>`,
+    );
+    expect(filterTags(html)).toEqual(['@smoke', '@wip']);
     expect(filterTags(html)).toContain('@wip');
     expect([...tableTags(table)].sort()).toEqual([...filterTags(html)].sort());
     expect(cells(rowFor(table, '@wip'))).toEqual(['0', '0', '0']);
