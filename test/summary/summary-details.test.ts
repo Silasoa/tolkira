@@ -802,7 +802,7 @@ describe('extended summary model', () => {
     expect(serialized).not.toMatch(HOSTILE_CONTROLS);
   });
 
-  it('drops C0/C1 controls without space and collapses tab, LF, CR and line separators', async () => {
+  it('drops C0/C1 controls including CR without space and collapses tab, LF and line separators', async () => {
     const dir = await tempDir();
     const cases = [
       ['Rule\u0007X', 'RuleX'],
@@ -810,7 +810,7 @@ describe('extended summary model', () => {
       ['Rule\u0085X', 'RuleX'],
       ['Rule\tX', 'Rule X'],
       ['Rule\nX', 'Rule X'],
-      ['Rule\rX', 'Rule X'],
+      ['Rule\rX', 'RuleX'],
       ['Rule\u2028X', 'Rule X'],
       ['Rule\u2029X', 'Rule X'],
     ] as const;

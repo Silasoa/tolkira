@@ -1,7 +1,7 @@
 const BIDI_CONTROLS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
-// ESC, C0 controls other than tab/newline, DEL and C1 controls.
+// ESC, C0 controls other than tab/newline (including CR), DEL and C1 controls.
 // oxlint-disable-next-line no-control-regex -- the C0/C1 control ranges are stripped from report text
-const ANSI_CONTROLS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
+const ANSI_CONTROLS = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/;
 const STRING_INTRODUCERS = new Set([0x90, 0x98, 0x9d, 0x9e, 0x9f]);
 
 export function isBidiControl(code: number): boolean {
@@ -249,8 +249,8 @@ export function truncateCodePoints(text: string, limit: number): string {
 
 /**
  * Removes ANSI escape sequences, including 8-bit C1 escapes, and other terminal
- * controls. Newlines and tabs are kept so copied and summarised text stays
- * readable.
+ * controls; CR is stripped without a space like other C0 controls. Newlines and
+ * tabs are kept so copied and summarised text stays readable.
  */
 export function stripAnsi(text: string): string {
   // Most step and hook messages carry no terminal controls. `npm run bench:ansi`

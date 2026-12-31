@@ -164,6 +164,14 @@ const EDGE_CASES = [
   ['two-byte designator', '\u001b(Btext'],
   ['newline and tab', 'line one\nline\ttwo'],
   ['trailing escape', 'text\u001b'],
+  ['CR-only', '\r'],
+  ['CR around text', 'a\rb\r'],
+  ['CR with control', '\r\u0001X\u0007\r'],
+  ['CRLF and mixed endings', 'a\r\nb\nc\rd\t\r\n'],
+  [
+    'ANSI with CR',
+    '\u001b[31mred\r\nnext\u001b[0m\u001b]0;title\u0007a\r\nb\u009b32mgreen\r\n\u009b0m',
+  ],
 ];
 
 function buildCorpora({ messages, bytesPerMessage }) {

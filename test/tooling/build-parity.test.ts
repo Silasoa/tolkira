@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  '6ac69a2a61d3564bf770866ea8ae3b899a79c54e6638a899f5bdb113ec176a91';
+  '13e5e7d172cb561a403a7310118b847252f1087f094872c1968372e39a5a5653';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
@@ -206,11 +206,12 @@ describe('build parity fixture', () => {
     expect(fixture.declarationManifest.algorithm).toMatch(/POSIX/);
     expect(fixture.publicDeclarationHashes).toEqual(EXPECTED_PUBLIC_HASHES);
     expect(Object.keys(fixture.bundles).sort()).toEqual(EXPECTED_JS_BUNDLES);
-    // 0.10.0 opt-in path redaction re-baseline: each bundle baseline is the
-    // measured size and its ceiling is the standard +2% rule.
+    // 0.10.0 re-baseline (opt-in path redaction, then strip-ansi CR fast path):
+    // each bundle baseline is the measured size and its ceiling is the standard
+    // +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 510935,
-      'dist/index.js': 438139,
+      'dist/cli.js': 510978,
+      'dist/index.js': 438182,
       'dist/compat/cucumber-html-reporter.js': 18761,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };

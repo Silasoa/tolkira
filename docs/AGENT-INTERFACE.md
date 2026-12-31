@@ -1894,8 +1894,8 @@ are omitted when absent; `warnings` and `flaky` are always present under
 - `rule` is the non-empty Rule name when the scenario is under a Rule, after
   sanitisation (ANSI/OSC escape sequences and bidi controls are stripped; C0/C1
   controls other than tab and LF are deleted without a space when the escape
-  strip runs, including CR, NUL, BEL and NEL; tabs, LF, lone CR and
-  U+2028/U+2029 collapse to single spaces; edge whitespace is trimmed) and
+  strip runs, including CR, NUL, BEL and NEL; tabs, LF and U+2028/U+2029
+  collapse to single spaces; edge whitespace is trimmed) and
   capped at 200 code points without splitting a surrogate pair. Labels that
   sanitise to empty are omitted.
   `backgrounds` lists real

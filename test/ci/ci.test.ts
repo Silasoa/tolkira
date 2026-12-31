@@ -920,7 +920,7 @@ describe('Azure DevOps annotations', () => {
     expect(annotationLines(output)).toHaveLength(2);
     expect(annotationLines(output)[0]).toBe(
       '##vso[task.logissue type=error]Rate 50%AZP25, ' +
-        '[v1%5D: line1%0Aline2 — 100%AZP25 %5D %AZP25AZP25%0D%0Anext',
+        '[v1%5D: line1%0Aline2 — 100%AZP25 %5D %AZP25AZP25%0Anext',
     );
     expect(output).not.toContain('%25');
     expect(output).not.toContain('\r');

@@ -1,4 +1,7 @@
+import { strictEqual } from 'node:assert/strict';
 import { describe, expect, it } from 'vitest';
+import { test } from '@fast-check/vitest';
+import * as fc from 'fast-check';
 import { renderAnsiLog } from '../../src/render/ansi.js';
 import {
   isBidiControl,
@@ -10,6 +13,20 @@ import {
 
 function spanCount(html: string): number {
   return (html.match(/<span /g) ?? []).length;
+}
+
+function hasRetainedControl(text: string): boolean {
+  for (const character of text) {
+    const code = character.codePointAt(0) ?? 0;
+    if (
+      code === 0x7f ||
+      (code >= 0x80 && code <= 0x9f) ||
+      (code < 0x20 && code !== 0x09 && code !== 0x0a)
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 describe('renderAnsiLog', () => {
@@ -215,6 +232,132 @@ describe('stripAnsi', () => {
     expect(stripAnsi(input)).toBe('visible');
     expect(performance.now() - started).toBeLessThan(2000);
   });
+
+  it('strips carriage return from CR-only text', () => {
+    expect(stripAnsi('\r')).toBe('');
+    expect(stripAnsi('a\rb')).toBe('ab');
+    expect(stripAnsi('\rleading')).toBe('leading');
+    expect(stripAnsi('trailing\r')).toBe('trailing');
+    expect(stripAnsi('a\r\rb\r')).toBe('ab');
+  });
+
+  it('strips CR together with other C0 and C1 controls', () => {
+    expect(stripAnsi('\r\u0001X')).toBe('X');
+    expect(stripAnsi('\u0007\rX')).toBe('X');
+    expect(stripAnsi('\r\u0085X')).toBe('X');
+    expect(stripAnsi('A\r\u007fB\r\u009fC')).toBe('ABC');
+  });
+
+  it('normalizes CRLF and mixed line endings while keeping LF and tab', () => {
+    expect(stripAnsi('a\r\nb')).toBe('a\nb');
+    expect(stripAnsi('a\nb\rc')).toBe('a\nbc');
+    expect(stripAnsi('a\r\tb\nc\r\nd\n')).toBe('a\tb\nc\nd\n');
+  });
+
+  it('strips CR with 7-bit and 8-bit ANSI escape sequences', () => {
+    expect(stripAnsi('\u001b[31mred\r\nnext\u001b[0m')).toBe('red\nnext');
+    expect(stripAnsi('\u001b]0;title\u0007a\r\nb')).toBe('a\nb');
+    expect(stripAnsi('\u001b]8;;https://example.test\r\n\u001b\\link')).toBe(
+      'link',
+    );
+    expect(stripAnsi('\u009b31mred\r\nnext\u009b0m')).toBe('red\nnext');
+    expect(stripAnsi('\u009d0;title\u009ca\rb')).toBe('ab');
+  });
+
+  it('returns empty and clean text without CR or controls unchanged', () => {
+    for (const text of [
+      '',
+      'plain text',
+      'line one\nline two\ttabbed',
+      'café 😀 [31m literal',
+    ]) {
+      expect(stripAnsi(text)).toBe(text);
+    }
+  });
+
+  const mixedControlTokenArb = fc.constantFrom(
+    '\r',
+    '\n',
+    '\t',
+    'a',
+    'b',
+    ' ',
+    '\u0000',
+    '\u0001',
+    '\u0007',
+    '\u000b',
+    '\u000c',
+    '\u001f',
+    '\u007f',
+    '\u0085',
+    '\u009b',
+    '\u009c',
+    '\u009d',
+    '\u001b',
+    '\u001b[',
+    '[',
+    ']',
+    '\\',
+    '31m',
+    '0;title',
+    ';',
+  );
+  const mixedTextArb = fc
+    .array(mixedControlTokenArb, { maxLength: 24 })
+    .map((parts) => parts.join(''));
+  const cleanTextArb = fc
+    .array(
+      fc.constantFrom(
+        'a',
+        'B',
+        '0',
+        ' ',
+        '\t',
+        '\n',
+        '.',
+        '/',
+        '-',
+        '_',
+        ':',
+        '%',
+        '[',
+        ']',
+        '\\',
+        'é',
+        '😀',
+        '|',
+        '#',
+      ),
+      { maxLength: 24 },
+    )
+    .map((parts) => parts.join(''));
+
+  test.prop([mixedTextArb], { seed: 20261231, numRuns: 200 })(
+    'never retains CR or a control other than LF and tab in mixed text',
+    (text) => {
+      const output = stripAnsi(text);
+
+      strictEqual(output.includes('\r'), false);
+      strictEqual(hasRetainedControl(output), false);
+    },
+  );
+
+  test.prop([mixedTextArb], { seed: 20261231, numRuns: 200 })(
+    'is idempotent on mixed text',
+    (text) => {
+      const once = stripAnsi(text);
+
+      strictEqual(stripAnsi(text), once);
+      strictEqual(stripAnsi(once), once);
+    },
+  );
+
+  test.prop([cleanTextArb], { seed: 20261231, numRuns: 200 })(
+    'returns clean text without CR or controls byte-identical',
+    (text) => {
+      strictEqual(stripAnsi(text), text);
+    },
+  );
 });
 
 describe('bidi controls', () => {

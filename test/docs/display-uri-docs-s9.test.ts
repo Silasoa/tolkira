@@ -86,9 +86,11 @@ describe('S9 display-URI public documentation contract', () => {
     );
     expect(detailsLine).toMatch(/canonical/i);
     expect(ruleLine).toContain('deleted without a space');
+    expect(ruleLine).toContain('including CR');
     expect(ruleLine).toContain(
-      'tabs, LF, lone CR and U+2028/U+2029 collapse to single spaces',
+      'tabs, LF and U+2028/U+2029 collapse to single spaces',
     );
+    expect(ruleLine).not.toContain('lone CR');
     expect(ruleLine).not.toContain('removed or collapsed');
 
     for (const stale of [

@@ -40,7 +40,6 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 
 | ID | Area | Priority | Item | Revisit trigger | Issue |
 | --- | --- | --- | --- | --- | --- |
-| B-098 | Input | P3 | CR-only text keeps CR (fast-path probe ignores CR; pre-existing) | A producer fixture or user report carries CR-only text. | — |
 | B-099 | Email | P3 | Pre-existing German metadata-free default email overflows at 320 px and 200% text under DejaVu/Linux metrics (failed-section h2 `Fehlgeschlagene Szenarien` unbreakable word; opted-in metadata emails are fixed by the conditional wrap style in `363a083`, but default bytes are pinned by D4 and out of B-025 scope) | Next intentional default email byte change or email shell change; then wrap the shared failed-section h2 for all emails and re-pin the default emails. | — |
 | B-020 | Report | P3 | Print button: the browser print command needs no in-report UI or catalog key | A measured usability failure shows users cannot find the browser print command; it then needs a catalog key. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-022 | Report | P3 | Custom print footer text (language-neutral page numbers resolved in S18 via `--pdf-page-numbers`/`pageNumbers`) | A user needs custom footer text beyond the fixed page numbers; the browser footer stays off because it can expose local paths. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
@@ -125,6 +124,24 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **B-098 CR-only message text** — resolved on 2026-12-31 in
+  `strip-ansi-cr-fast-path` (evidence
+  [`gate-evidence.md`](../openspec/changes/strip-ansi-cr-fast-path/gate-evidence.md)):
+  the `stripAnsi` no-control probe (`ANSI_CONTROLS` in `src/text.ts`) now
+  includes CR (U+000D), so CR-only and CRLF/mixed text take the scan path and
+  CR is stripped without a space like other C0 controls (CRLF becomes LF; tab,
+  LF, the escape scanner, `renderAnsiLog` and public exports stay unchanged;
+  clean text stays byte-identical on the fast path, and inputs without CR or
+  controls keep their bytes across HTML, JSON summary, CI and email). Covered
+  by CR-only, CR+control, CRLF/mixed, ANSI+CR,
+  empty/clean identity and bounded `fast-check` property tests in
+  `test/render/ansi.test.ts`, CR edge rows in `scripts/bench-ansi.mjs`,
+  deliberate pre-fix CR pin updates in `test/summary/summary-details.test.ts`
+  (`Rule\rX` -> `RuleX`) and `test/ci/ci.test.ts` (Azure CRLF -> `%0A`; GitHub
+  `%0D%0A` stays), and the `docs/AGENT-INTERFACE.md` /
+  `test/docs/display-uri-docs-s9.test.ts` wording; `npm run bench:ansi`
+  reports `outputIdentical: true`, `decision: "keep"` and a production median
+  within the 500 ms budget.
 - **B-068 opt-in producer-path redaction** — resolved on 2026-12-31 in
   `opt-in-path-redaction` (implementation `87baf8d`, evidence
   [`evidence.md`](../openspec/changes/opt-in-path-redaction/evidence.md)):
@@ -1456,7 +1473,8 @@ asks or a locale needs them:
   with clean `Invalid legacy JSON in <source>: ...` messages (the clean catch
   strips leading `TypeError:`), exit 1 and write no output files; covered by
   `test/s28-legacy-shapes.test.ts` and recorded in `s28-evidence.md`. The
-  CR-only message-text item is separate under B-098. Residual unvalidated step
+  CR-only message-text item is separate under B-098 (resolved in
+  `strip-ansi-cr-fast-path`). Residual unvalidated step
   fields not covered by S28 (`name`/`line` types, custom table cell payloads)
   still fail closed before any report is written. Trigger: a user report or
   untrusted report exchange hits one of those residual fields, or the next
