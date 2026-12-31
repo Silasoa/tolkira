@@ -69,7 +69,19 @@ function decodeHtml(value: string): string {
 }
 
 function visibleText(fragment: string): string {
-  return decodeHtml(fragment.replaceAll(/<[^>]*>/g, ''));
+  // Manual scan avoids a tag-stripping regex pattern.
+  let out = '';
+  for (let i = 0; i < fragment.length; i += 1) {
+    if (fragment[i] === '<') {
+      const end = fragment.indexOf('>', i + 1);
+      if (end !== -1) {
+        i = end;
+        continue;
+      }
+    }
+    out += fragment[i];
+  }
+  return decodeHtml(out);
 }
 
 function scenarioOpeningTag(html: string, name: string): string {
