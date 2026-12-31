@@ -2221,3 +2221,70 @@ Chromium browser smoke only on this Windows host (full Chromium/Firefox/WebKit
 e2e matrix passed separately); PDF byte hash varies with Chromium metadata.
 Evidence script/results in `%TEMP%\tolkira-incident-density-hosts\results.json`
 (not committed).
+
+## Report filter and print polish host-row check (2026-12-31, `report-filter-print-polish` #42)
+
+**`report-filter-print-polish` host-row check (2026-12-31, issue #42; built
+`dist/cli.js`, not a packed tarball).** Host: Windows 11 Pro `10.0.26300`
+(`win32`/x64), Node `v26.15.1`, npm `12.2.3`, Playwright `1.66.1` / Chromium
+`161.0.8219.4`. All five required 0.8.0 host input corpora were reused from
+`%TEMP%\tolkira-0.8.0-host-row1` through `%TEMP%\tolkira-0.8.0-host-row5` (six
+input variants: row 1 Seed-Test story JSON; row 2 `out.json` and `out.ndjson`;
+row 3 Playwright JSON; row 4 Surefire directory; row 5 Cucumber-JVM JSON), plus
+the deterministic `test/fixtures/messages/display-uri-s9.ndjson`,
+`test/fixtures/messages/tags.ndjson` and
+`test/fixtures/messages/all-statuses.ndjson` fixtures. Host suites, Maven,
+Docker, shim sidecar and pack were not re-invoked. Evidence root
+`%TEMP%\tolkira-report-filter-print-polish-hosts`; checker script
+`%TEMP%\opencode\report-polish-host-finalize.mjs` and `results.json` are not
+committed.
+
+All five rows and the fixture passed (`failures: []`):
+
+- **Unchanged machine outputs:** default/static/German/baseline summary JSON
+  and baseline CI Markdown were byte-identical to the post-#43
+  `tolkira-incident-density-hosts` references for all six variants and the
+  fixture; default CLI emails under fixed clock `2026-11-20T09:30:00.000Z`,
+  title `Host email` were byte-identical to the fixed-clock references for all
+  six variants (4,929 / 4,963 / 4,963 / 4,699 / 4,697 / 4,476 B).
+- **HTML deltas against post-#43 references:** default reports changed by
+  +76..+83 B (row1 100,109->100,192 +83; row2 JSON 81,932->82,015 +83; row2
+  NDJSON 82,208->82,291 +83; row3 292,444->292,527 +83; row4
+  287,546->287,628 +82; row5 104,665->104,742 +77; fixture 95,683->95,766 +83),
+  static reports by +79..+85 B (row1 77,123->77,208 +85; row2 JSON
+  59,080->59,165 +85; row2 NDJSON 59,356->59,441 +85; row3
+  270,463->270,548 +85; row4 265,932->266,016 +84; row5 82,662->82,741 +79;
+  fixture 72,954->73,039 +85), German reports by +76..+82 B (row1
+  102,166->102,246 +80; row2 JSON 83,836->83,916 +80; row2 NDJSON
+  84,134->84,214 +80; row3 296,959->297,041 +82; row4 290,375->290,456 +81;
+  row5 106,717->106,793 +76; fixture 97,824->97,904 +80), and baseline reports
+  by +77..+83 B (row1 106,155->106,238 +83; row2 JSON 87,365->87,448 +83; row2
+  NDJSON 87,641->87,724 +83; row3 298,639->298,722 +83; row4
+  301,086->301,168 +82; row5 110,611->110,688 +77). After normalizing the
+  expected shared `REPORT_CSS` (+73 B), scripted `CLIENT_SCRIPT` (-2 B), its
+  unchanged-length CSP hash, report-size footer digits, `details.matrixHint`
+  copy (+4 B), English singular `triage.lead` word (+2 B where 1 of 2),
+  `format.passedOfAttempted` singular form and count-pair NBSP bytes (2-6 B per
+  report), all 27 host/fixture HTML files were byte-identical to their post-#43
+  references; no MiB row triggered on the host corpus (all reports <1 MiB) and
+  no unexpected diff was found.
+- **Report shell browser smoke:** 21 Chromium page checks (six host defaults at
+  1440x900, 390x844 and 320x700 at 200 % text, plus fixture default/static/de at
+  390x844): zero page/console errors, zero non-file/data requests, horizontal
+  overflow <=1 px (measured 0), `data-total` and scenario-row counts matched the
+  summary, current `REPORT_CSS`/client/CSP and report-size labels matched,
+  count pills carried NBSP, static reports stayed script-free, scripted reports
+  loaded the client; zero failures.
+- **Tag filter title behavior:** `tags.ndjson` fixture at 390x844 and
+  320x700 at 200 % text: initial `title` empty; selecting `@feature-tag` set
+  value/title/`?tag=@feature-tag`; accessible label `Tag`; option values
+  unchanged; direct `?tag=@feature-tag` restore set value/title; clearing reset
+  both to empty; select stayed inside the viewport with 0 overflow.
+- **Slowest row and PDF:** `all-statuses.ndjson` with `--slowest 3` rendered 3
+  `triageItem slowestItem` rows and ordinary `triageItem` rows; Chromium
+  computed `breakInside: auto` on screen for both, `avoid` for every slowest row
+  in print and `auto` for the ordinary triage row; the built CLI PDF run
+  (report 92,467 B) produced a valid 6-page A4 PDF (`595.91998x842.88` pt,
+  152,241 B) with header/page numbers; report/PDF bytes are varied by Chromium
+  metadata and not compared as a byte pin.
+
