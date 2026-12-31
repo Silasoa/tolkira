@@ -138,10 +138,13 @@ asks or a locale needs them:
   `test/render/ansi.test.ts`, CR edge rows in `scripts/bench-ansi.mjs`,
   deliberate pre-fix CR pin updates in `test/summary/summary-details.test.ts`
   (`Rule\rX` -> `RuleX`) and `test/ci/ci.test.ts` (Azure CRLF -> `%0A`; GitHub
-  `%0D%0A` stays), and the `docs/AGENT-INTERFACE.md` /
-  `test/docs/display-uri-docs-s9.test.ts` wording; `npm run bench:ansi`
-  reports `outputIdentical: true`, `decision: "keep"` and a production median
-  within the 500 ms budget.
+  `%0D%0A` stays), the `docs/AGENT-INTERFACE.md` /
+  `test/docs/display-uri-docs-s9.test.ts` wording, the `docs/EMAIL.md` metadata
+  rule with its `test/docs/email-metadata-docs.test.ts` pin (C0/C1 controls
+  including CR deleted without a space; CRLF becomes LF), and the Azure
+  escaping notes in `docs/CI.md` and `docs/AGENT-INTERFACE.md`; `npm run
+  bench:ansi` reports `outputIdentical: true`, `decision: "keep"` and a
+  production median within the 500 ms budget.
 - **B-068 opt-in producer-path redaction** — resolved on 2026-12-31 in
   `opt-in-path-redaction` (implementation `87baf8d`, evidence
   [`evidence.md`](../openspec/changes/opt-in-path-redaction/evidence.md)):
@@ -1444,7 +1447,7 @@ asks or a locale needs them:
   which currently show their raw earlier failures. Trigger: a user asks for flake
   forensics, a group needs more than one earlier image, or an expected-failure
   retry misleads a reader.
-- **B-098 CR-only message text** (originally logged as B-018 in the archived benchmark change). The fast-path probe excludes CR while the scan strips
+- **B-098 CR-only message text — resolved in `strip-ansi-cr-fast-path` on 2026-12-31 (see the Resolved entry; originally logged as B-018 in the archived benchmark change).** The fast-path probe excludes CR while the scan strips
   it, so a CR-only message is returned unchanged and a message with CR plus
   another control loses CR. This predates #17; the benchmark excludes CR to keep
   the change behaviour-neutral. Trigger: when `stripAnsi` logic or its tests are

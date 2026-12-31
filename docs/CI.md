@@ -173,11 +173,12 @@ commands at 50 and warnings at 20; one warning line states the total omitted.
 All emitted commands (up to 50 errors and 20 warnings) reach the job log, but
 Azure's Issues view may list at most 10 issues per severity; use the log, the
 final section or the JSON summary for the complete picture. Each complete
-dynamic message is truncated at 4,000 code points before escaping, ANSI
-sequences are stripped first, and `%`, `]`, CR, LF, U+2028 and U+2029 become
-`%AZP25`, `%5D`, `%0D` and `%0A`, so every command stays one inert line. A message of many `%` characters can grow to roughly 24 KB
-after escaping; Azure's per-line limit is provider-specific, so the 4,000 limit
-counts code points, not bytes.
+dynamic message first has ANSI sequences and C0/C1 controls including CR
+stripped, is truncated at 4,000 code points, and then has the remaining `%`,
+`]`, LF and Unicode line separators (U+2028/U+2029) escaped as `%AZP25`, `%5D`
+and `%0A`, so every command stays one inert line. A message of many `%`
+characters can grow to roughly 24 KB after escaping; Azure's per-line limit is
+provider-specific, so the 4,000 limit counts code points, not bytes.
 
 Tolkira emits no `##vso[task.complete]` command and no `sourcepath`: the summary
 URI is report-relative and would mislead Azure's file mapping. Azure annotations
@@ -272,7 +273,9 @@ status, the `Test time` duration row, the failed scenarios and the skipped
 scenario names. Dynamic names,
 URIs and messages are rendered as inert code spans or fenced blocks, never as
 links, images or raw HTML; line breaks in a name, URI or feature collapse to a
-space so they cannot start a new Markdown block. The heading (`--title`
+space after C0/C1 controls including CR are stripped without a space (CRLF
+becomes LF and then a space; lone CR is removed), so they cannot start a new
+Markdown block. The heading (`--title`
 included), each failed feature name, scenario name and URI, and each skipped
 identity are capped at 200 Unicode code points, followed by the literal
 `[truncated]` marker when cut; the cap applies before escaping or code-span

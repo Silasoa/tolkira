@@ -431,8 +431,9 @@ tolkira test-results/ --out report.html --ci markdown --ci-out summary.md
 GitHub mode caps at 50 error and 20 notice annotations and states the
 remainder; the final count notice keeps the exact totals. A failed run status
 without a scenario-level error produces one run-level error annotation. Azure
-mode caps error commands at 50 and warnings at 20, truncates each complete
-message at 4,000 code points and escapes `%`, `]`, CR, LF and Unicode line
+mode caps error commands at 50 and warnings at 20, strips ANSI sequences and
+C0/C1 controls including CR first, then truncates each complete message at
+4,000 code points and escapes the remaining `%`, `]`, LF and Unicode line
 separators into one inert command line. Markdown caps the failed list at 50
 scenarios, each message at 500 raw characters and the skipped name list at 20,
 while the counts and the overall `Status` row stay complete. The GitHub

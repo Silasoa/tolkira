@@ -1,7 +1,9 @@
 # PIR and DXR review evidence
 
 Change: `strip-ansi-cr-fast-path` (backlog **B-098**).
-Branch `main`, baseline HEAD `c100fb7`.
+Branch `main`, pre-implementation baseline HEAD `c100fb7`; implementation
+landed in `544f30e` on 2026-12-31, so the 2026-12-28 review notes below predate
+that commit.
 Predecessor 0.10.0 changes (`ci-browser-matrix` #46,
 `container-install-smoke` #45, `seam-template-doc-wording`, `email-metadata`,
 `opt-in-path-redaction` B-068/B-025) are complete.
@@ -18,8 +20,10 @@ Predecessor 0.10.0 changes (`ci-browser-matrix` #46,
   unchanged. `scripts/bench-ansi.mjs` reference scanners mirror `isControl` and
   will catch the CR edge cases pre-fix. This is a correctness/security-boundary
   sanitizer fix with documented consumer changes; the cross-contract
-  `email-metadata` CR wording is aligned with B-098 (`docs/EMAIL.md` now says a
-  lone CR collapses to a space until B-098 strips it consistently).
+  `email-metadata` CR wording is aligned with B-098 (`docs/EMAIL.md` then said
+  a lone CR collapses to a space until B-098 strips it consistently; that
+  interim caveat was replaced by the shared CR-stripped rule in the 2026-12-31
+  review fix, see [`gate-evidence.md`](gate-evidence.md)).
 - **DXR (Developer Experience & Integration) — initial FAIL**, blockers fixed
   and final blind re-review **PASS 8/8** (no blockers) on 2026-12-28:
   1. Missing `docs/AGENT-INTERFACE.md` wording update (CR deleted without a

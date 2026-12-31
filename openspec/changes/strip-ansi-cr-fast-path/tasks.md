@@ -49,6 +49,12 @@ pre-change baseline is the tree measured at implementation start (after
   (`test/summary/summary-details.test.ts` 2,177 lines,
   `test/ci/ci.test.ts` 1,258 lines; rewrite in place, never grow past
   `maxLines`). All three pins are Red before implementation.
+  - Blind-review fixer addition (2026-12-31): deliberate update of the stale
+    B-025/B-098 caveat in `docs/EMAIL.md` (lone CR "collapsing to a space
+    until B-098") and its pin in `test/docs/email-metadata-docs.test.ts` to the
+    current shared single-line rule (C0/C1 controls including CR deleted
+    without a space; CRLF becomes LF). Ticks unchanged; recorded in
+    `gate-evidence.md`.
 - [x] 2.4 Add CR edge rows to `EDGE_CASES` in `scripts/bench-ansi.mjs`
   (CR-only, CR+control, CRLF/mixed, ANSI+CR) so the equivalence guard fails on
   the pre-fix build; record the Red test output.
@@ -66,6 +72,10 @@ pre-change baseline is the tree measured at implementation start (after
   test/tooling/bench-ansi.test.ts`) and full `npm run check`; if another
   CR-only pin surfaces, update it deliberately with recorded rationale; never
   delete, skip or loosen an assertion.
+  - Post-review fixer re-check (2026-12-31): focused docs/CI/ANSI/parity tests,
+    `npm run hygiene`, `git diff --check` and `npx oxfmt --check` passed after
+    the docs alignment and email-docs pin update; no production, bundle,
+    declaration or parity pin changed.
 - [x] 3.3 Run `npm run bench:ansi -- --quick` and full `npm run bench:ansi`;
   confirm `outputIdentical: true`, coherent full-mode guard, production median
   within 500 ms and the fast-path decision recorded. Do not raise the budget.

@@ -1,8 +1,10 @@
 # Gate evidence — strip-ansi-cr-fast-path (B-098)
 
-Date: 2026-12-31. Branch `main`, baseline HEAD `c100fb7`. Not pushed, tagged,
-staged, archived or closed. No model names, new dependency, version bump or
-production edit in the TDD-Red slice.
+Date: 2026-12-31. Branch `main`, baseline HEAD `c100fb7`; implementation commit
+`544f30e` was pushed by the coordinator to `origin/main` after the original
+record, and the review-fix commit is local only. Not tagged, staged, archived or
+closed. No model names, new dependency, version bump or production edit in the
+TDD-Red slice.
 
 ## Task 1.2 — Measured pre-change baseline (HEAD `c100fb7`, 2026-12-31)
 
@@ -168,10 +170,13 @@ change was made.
 Resolved entry for `strip-ansi-cr-fast-path` naming the probe fix, CR behavior
 (stripped without a space; CRLF becomes LF; clean text and non-CR behavior
 byte-identical) and the covered unit/property/benchmark/docs tests. Historical
-B-018/benchmark notes and B-088 remain intact; only the B-018 entry's B-098
-cross-reference now notes the resolution. `docs/AGENT-INTERFACE.md` keeps the
-Red wording update (CR deleted without a space; tabs, LF and U+2028/U+2029
-collapse to single spaces) and `test/docs/display-uri-docs-s9.test.ts` passes.
+B-018/benchmark notes and B-088 remain intact; the B-018 entry's B-098
+cross-reference notes the resolution, and the Decisions entry for B-098 is
+annotated resolved in `strip-ansi-cr-fast-path` (2026-12-31; see Resolved) with
+its historical B-018/benchmark description and trigger kept.
+`docs/AGENT-INTERFACE.md` keeps the Red wording update (CR deleted without a
+space; tabs, LF and U+2028/U+2029 collapse to single spaces) and
+`test/docs/display-uri-docs-s9.test.ts` passes.
 
 ### 4.2 Build, bundle deltas and measured parity re-pin
 
@@ -225,4 +230,48 @@ GitHub annotations keep their separate `scanCiText` `%0D` handling.
 - `npm run check`: exit 0 (details and counts in task 3.2).
 - `npm run test:e2e`: exit 0 — Playwright Chromium/Firefox/WebKit on Windows:
   **872 passed, 22 skipped (894 total)** in 5.0 min.
-- Task 5.3 local commit per instruction; no push, tag, stage, archive or close.
+- Task 5.3 local commit `544f30e` per instruction; the coordinator pushed it to
+  `origin/main` after this record; no tag, stage, archive or close.
+
+## Review-fix pass (2026-12-31, after `544f30e` was pushed to `origin/main`)
+
+Blind review (SCR, STR, SEC, DAR) flagged the same stale-doc theme; fixed with
+docs/test/evidence edits only, no production, bundle, declaration or parity-pin
+change:
+
+- `docs/EMAIL.md` metadata rule rewritten to the current shared single-line
+  rule: C0/C1 controls including CR are deleted without a space (CRLF becomes
+  LF); tabs, LF, repeated spaces, U+2028 and U+2029 collapse to single spaces;
+  edges trimmed. The stale B-025/B-098 "lone CR currently collapsing to a space
+  until B-098 strips it consistently" caveat is removed.
+- `test/docs/email-metadata-docs.test.ts` pin updated deliberately (task 2.3
+  note): asserts the corrected `C0/C1 controls including CR` and
+  `deleted without a space` wording and the absence of `until B-098` and
+  `lone CR`.
+- `docs/CI.md` Azure section updated: ANSI sequences and C0/C1 controls
+  including CR are stripped first, then the remaining `%`, `]`, LF and Unicode
+  line separators (U+2028/U+2029) are escaped as `%AZP25`, `%5D` and `%0A`, so
+  CRLF yields `%0A`. The Markdown line-break sentence now says CR is stripped
+  without a space before line breaks collapse (CRLF becomes LF then a space;
+  lone CR is removed). `docs/AGENT-INTERFACE.md` Azure section updated the same
+  way; both GitHub `%0D` sections are unchanged and accurate.
+- `docs/BACKLOG.md` Decisions entry for B-098 annotated resolved in
+  `strip-ansi-cr-fast-path` (2026-12-31; see the Resolved entry), keeping the
+  historical B-018/benchmark description and trigger. The Resolved entry now
+  also names the `docs/EMAIL.md` / `test/docs/email-metadata-docs.test.ts` pair
+  and the Azure escaping notes.
+- `src/text.ts` JSDoc nit ("Newlines and tabs are kept" -> clarify LF kept, CR
+  stripped): skipped deliberately so `dist/text.d.ts` declaration hash,
+  manifest hash and parity pins stay unchanged; the same JSDoc already states
+  CR is stripped without a space, so the rule is unambiguous. Accepted nit.
+- `pir-dxr-evidence.md`: pre-implementation baseline and 2026-12-28 review
+  timing clarified; interim `email-metadata` EMAIL caveat marked superseded.
+- Checks after edits: `npx vitest run test/docs test/docs/email-metadata-docs.test.ts test/ci/ci.test.ts test/render/ansi.test.ts test/tooling/build-parity.test.ts`
+  exited 0 — **20 files passed (20); 213 tests passed (213)**;
+  `npm run hygiene` exited 0 — `checked 1330 tracked files and 1055 commits`,
+  `ratchet: ok (379 files checked, 14 allowlisted, 54 over soft)`;
+  `git diff --check` exited 0; `npx oxfmt --check` on the changed files exited
+  0; `git diff --exit-code -- src test/fixtures/build test/tooling/build-parity.test.ts test/report/display-uri-hardening-s9.test.ts dist/index.d.ts`
+  exited 0 (no production, parity-fixture/pin or public declaration change).
+- Local fixer commit on `main` (not pushed, tagged, staged, archived or
+  closed).

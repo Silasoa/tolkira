@@ -156,8 +156,10 @@ describe('email metadata documentation', () => {
     expect(option).toMatch(/200/);
     expect(option).toMatch(/code points?|characters?/i);
     expect(option).toMatch(/per key and per value/i);
-    expect(option).toContain('B-098');
-    expect(docs.email).not.toContain('C0/C1 controls including CR');
+    expect(option).toContain('C0/C1 controls including CR');
+    expect(option).toContain('deleted without a space');
+    expect(option).not.toContain('until B-098');
+    expect(option).not.toContain('lone CR');
     expect(option).toMatch(/100 KB/i);
     expect(option).toMatch(/sanit|strip|ANSI|bidi|control/i);
     expect(option).toMatch(/escap/i);
