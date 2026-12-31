@@ -16,10 +16,6 @@ const statusSource = readFileSync(
   new URL('../../src/report/status.ts', import.meta.url),
   'utf8',
 );
-const incidentSource = readFileSync(
-  new URL('../../src/render/incident.ts', import.meta.url),
-  'utf8',
-);
 const triageSource = readFileSync(
   new URL('../../src/render/triage.ts', import.meta.url),
   'utf8',
@@ -117,10 +113,8 @@ describe('firstLine in src/text.ts', () => {
     }
   });
 
-  it('is declared in text.ts and shared by incident and triage', () => {
+  it('is declared in text.ts and shared by triage', () => {
     expect(textSource).toMatch(/\bexport\s+function\s+firstLine\s*\(/);
-    expect(namedImports(incidentSource, '../text.js')).toContain('firstLine');
-    expect(incidentSource).not.toMatch(/\bfunction\s+firstLine\s*\(/);
     expect(namedImports(triageSource, '../text.js')).toContain('firstLine');
     expect(triageSource).toContain('firstLine(');
     expect(triageSource).not.toContain('split(/\\r?\\n/)[0]');

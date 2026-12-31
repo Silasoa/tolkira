@@ -31,7 +31,7 @@ describe('incident panel static bytes (S24)', () => {
 
     expect(html).toContain('id="incident"');
     expect(sha256(html)).toBe(
-      'f9eb01e64bda17bb2d4a28fe962399ce4e39a79488a5abe99bb02326dc72c99f',
+      '631236e5821ebf1a8625ab674598e718704324721195314fd3bcfd34947ca702',
     );
   });
 

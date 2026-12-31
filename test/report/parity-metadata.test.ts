@@ -502,7 +502,7 @@ describe('parity metadata rendering', () => {
 
   it('renders ANSI SGR, 256 and truecolour safely with a copy action', async () => {
     const html = await renderMessages('attachments-presentation.ndjson');
-    const block = attachmentBlock(html, 'session.log', '</details>');
+    const block = attachmentBlock(html, 'session.log', '</div></div>');
 
     expect(block).not.toContain('\u001b');
     expect(block).not.toContain('\u0007');

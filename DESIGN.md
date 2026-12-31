@@ -127,13 +127,13 @@ describe the viewport, not the font.
 | Run header | `.runHead`, `.health` | Title, metadata, pass rate, segmented status bar |
 | Attachment notice | `.noticeShell`, `.attachmentWarning` | One shared warning above all views when path attachments were skipped; uses the pending tokens; hidden when the count is zero |
 | Toolbar | `.toolbar`, `.search`, `.filter`, `.presetFilter`, `.changeFilter` | Search and status filters; search opens matching features and scenarios; status chips only for present statuses; the `Failed only` preset appears when failed plus another present status, or when an unexecuted row can be hidden; with a baseline, a localized `.changeFilter` select (All/New failures/Fixed/Changed, AND with the other filters, `?change=` URL state, omitted in static) reuses `.tagFilter` chrome. Expand/collapse scopes to scenario rows and leaves the incident panel state unchanged; the incident panel follows active filters |
-| Incident panel | `.incident`, `.incidentToggle`, `.incidentDetail` | First incident in the ordered list; full-border tinted block below the toolbar and above the baseline and triage; summary names feature, scenario, status, first failing step or diagnostic lead, tags, source, attempt (`Final attempt` when earlier attempts exist, otherwise `Attempt: <n>`), start and baseline badge; reuses the shared `renderScenarioDetail` builder from `scenarios.ts`; no index CTA; opens expanded by default with a localized header toggle (`Hide details`/`Show details`, `Details ausblenden`/`Details einblenden`; visible label is the accessible name with `aria-expanded` and `aria-controls`) kept right of the heading and badge, that collapses to the compact header/status summary (with bottom padding when the detail is hidden) and hides the non-focusable detail; in-memory state only (reload/deep link expanded), survives filter hide/show, Expand/Collapse all scenarios leave it unchanged; `#incident` hash/row/triage/same-hash link expands a visible collapsed panel; follows its incident row under shared filters (hidden while the row is hidden, restored when visible); static/no-JS/print/PDF stays expanded (print CSS hides the toggle and forces the detail visible) and `staticMode` omits the toggle, detail id and new attributes so static markup bytes stay identical |
-| Triage index | `.triage` | Needs-attention rows with status text, counts and up to three scenario links; five rows visible, up to fifteen more behind a disclosure; the first incident link points at `#incident`, the rest at their rows |
+| Incident panel | `.incident`, `.incidentToggle`, `.incidentDetail`, `.incidentCompact`, `.logBox` | First incident in the ordered list; full-border tinted block below the toolbar and above the baseline and triage; summary names feature, scenario, status, failing step or hook label (no error preview) or diagnostic/status lead, step count, duration, tags, source, attempt (`Final attempt` when earlier attempts exist, otherwise `Attempt: <n>`), start, rule label when present and baseline badge; reuses the shared `renderScenarioDetail` builder from `scenarios.ts` with the `scenarioDetail incidentCompact` marker so the reused detail keeps chronological steps/hooks, full errors once, diagnostics, tables, attachments, earlier attempts and copy actions but omits repeated feature/attempt/start/grouped-scenario `.detailMeta`; default scripted text/JSON/URI-list/log incident attachments render as closed native `<details class="attachmentText">` while screenshots/video/audio stay inline (earlier-attempt text attachments follow the same rule), and scripted logs wrap the disclosure plus a client-revealed sibling `Copy log` button in `.logBox`/`.logTools`; `--static` opens every disclosure with no wrapper or controls, print/PDF opens closed disclosures through the print lifecycle and hides copy/toggle controls, and default no-JS keeps native closed disclosures operable; no index CTA; opens expanded by default with a localized header toggle (`Hide details`/`Show details`, `Details ausblenden`/`Details einblenden`; visible label is the accessible name with `aria-expanded` and `aria-controls`) kept right of the heading and badge, that collapses to the compact header/status summary (with bottom padding when the detail is hidden) and hides the non-focusable detail; in-memory state only (reload/deep link expanded), survives filter hide/show, Expand/Collapse all scenarios leave it unchanged; `#incident` hash/row/triage/same-hash link expands a visible collapsed panel; follows its incident row under shared filters (hidden while the row is hidden, restored when visible); static/no-JS/print/PDF stays expanded (print CSS hides the toggle and forces the detail visible) and `staticMode` omits the toggle, detail id and wrapper attributes; the static bytes are intentionally re-pinned for incident density |
+| Triage index | `.triage` | Compact unfiltered feature index: needs-attention rows with status text, counts and up to three scenario links; five rows visible, up to fifteen more behind a disclosure; the first incident link points at `#incident`, the rest at their rows; the feature whose failed scenario is the incident lead omits `.triageReason`, while other feature rows keep the escaped 120-character first-failure excerpt |
 | Source strip | `.sources` | Per-input cards for multi-file runs with real provenance; status, counts and a proportion bar; hidden at 560 px or narrower. The Report row's source badge hides at 900 px or narrower, so the Details matrix keeps the source label |
 | Feature | `details.feature` | Native disclosure; status, name, counts, proportion bar, source badge (file path or `N spec files`), URI |
 | Scenario | `details.scenario`, `.scenarioRowLink` | Fixed thumbnail gutter, status, name, tags, steps, duration; the incident row keeps its status, thumbnail and `scenarioId` anchor as a link to the panel with `Shown above` and no second detail |
 | Step | `.step` | Status glyph plus screen-reader label, keyword, text, error, doc string, focusable table, attachments |
-| Attachment | `.shot`, `.fileText`, `.fileLink` | Images inline; text in `<pre>`; binary as download; alt names the scenario and step |
+| Attachment | `.shot`, `.attachmentText`, `.logBox`, `.logTools`, `.copyLog`, `.fileLink` | Images inline (screenshot keeps `.shotButton` lightbox in scripted reports); text/JSON/URI-list/log in `<details class="attachmentText">` (incident default closed, static/print open; scenario rows keep their disclosure defaults); scripted logs wrap the disclosure plus a client-revealed sibling `Copy log` button in `.logBox`/`.logTools` (no wrapper/controls in static); binary as download; alt names the scenario and step |
 | Details | `.analysis` | Feature-by-status matrix, status distribution, Run / Run environment / Custom metadata blocks, tag overview, run attachments, agent summary |
 | Tag overview | `.tagTable`, `.tableWrap` | Details panel after the analysis grid and before the run attachments: one row per tag with executed scenario, failed and skipped counts; failing tags first, then scenario count, then fixed code-unit order; a 50-row cap with the complete tag count above the table; the content-width table (19rem minimum) does not stretch at 1024/1440 px, fits its numeric columns at 390 px and scrolls inside the labelled region at 320 px; repeats its header in print and does not react to the toolbar filter |
 | Trends | `.trendsTable`, `.tableWrap`, `.spark` | Opt-in third view with two or more history runs: newest-first table of recorded time, title, status, passed/failed/skipped counts, scenario total, attempted pass rate, flaky count, flaky share and duration, plus a decorative pass-rate sparkline oldest to newest and a note on the tag-or-retry proxy. The newest row is marked `Current`; old runs without a `flaky` count show `—`; the table sits in a labelled, focusable region, spans the panel, keeps readable numeric cells behind a horizontal scroll at 320 px and prints with fixed columns; the sparkline is `aria-hidden` and skips runs without attempts |
@@ -150,19 +150,27 @@ describe the viewport, not the font.
 - `trends.ts` - Trends header, recorded-runs table with Flaky and Flaky share
   columns and the proxy note, and the pass-rate sparkline.
 - `incident.ts` - incident lead selection (`INCIDENT_STATUSES`), cause
-  classification, summary and panel, reusing the shared detail builder
-  exported by `scenarios.ts` in a copy scope; emits the interactive header
-  toggle/detail id and omits them with any new attributes in `staticMode`.
+  classification, compact summary (identity, metadata, rule label, cause label;
+  no error preview) and panel, reusing the shared detail builder exported by
+  `scenarios.ts` in a copy scope with `openAttachments=false` and the
+  `scenarioDetail incidentCompact` marker; emits the interactive header
+  toggle/detail id and omits them with wrapper attributes in `staticMode`.
 - `scenarios.ts` - the feature-row tree: backgrounds, rule blocks, outlines
   with examples, scenario rows, the shared scenario detail builder and the
-  row search text.
+  row search text; `scenarioBody` omits `.detailMeta` only when `detailClass`
+  contains `incidentCompact` (scenario rows keep their meta).
 - `steps.ts` - step and hook leaf rendering: diagnostics, parameter
   highlighting, data tables and run hooks.
-- `triage.ts` - needs-attention index and source strip.
+- `triage.ts` - needs-attention feature index and source strip; the incident
+  lead feature omits its failure-reason excerpt while other rows keep it.
 - `matrix.ts` - feature-by-status matrix.
 - `tags.ts` - tag overview row builder (dedupe, executed-only counts, sort, cap)
   and the panel, with `TAG_TABLE_CSS` injected only when it renders.
-- `attachments.ts` - image, text, video, log and file rendering.
+- `attachments.ts` - image, text, video, log and file rendering; scripted logs
+  render `<div class="logBox"><details class="attachmentText">…</details>
+  <div class="logTools"><button … hidden>…</button></div></div>` while static
+  mode renders only the open `<details class="attachmentText" open>` with no
+  wrapper or tools.
 - `baseline.ts` - baseline comparison panel, named lists and row badges; joins
   the precomputed change map by pickle id.
 - `ci.ts` - CI header and detail rows.
@@ -319,15 +327,18 @@ metadata entries can exceed it.
   to 17,000 B by user approval on 2026-12-22, then stepwise to 17,500 B for the
   S26 review fix under the recorded lead budget decision and fresh 2026-12-22
   public-safe market comparison; S26 SHA-256 `a93999cb…`, 0.9.1 SHA-256
-  `68d10a20…`; after the 0.10.0 `opt-in-path-redaction` re-baseline measured
-  bundles `dist/cli.js` 510,935 B (ceiling 521,153 B) and `dist/index.js`
-  438,139 B (ceiling 446,901 B), and compat stays 18,761/300 B under
-  19,136/306 B ceilings (pre-hardening `26c2a3b` CI fix
-  measured 492,634/418,821 B and 45,979 B CSS, historical; the post-S26 CI
-  fix adds 23 B to shared `REPORT_CSS` for `.triageCounts`, and post-S26 CSS
-  hardening adds a further 95 B: final `REPORT_CSS` 46,074 B, SHA-256
-  `45e90718…`; `BASELINE_SCRIPT` is 3,353 B; 0.9.1 client re-baseline
-  ceilings recorded in `parity.json`).
+  `68d10a20…`; 0.10.0 incident density keeps 17,492 B with 0 B growth by
+  swapping the equal-length log-copy selector literal, SHA-256 `c1800e45…`;
+  after the 0.10.0 incident-density re-baseline measured bundles
+  `dist/cli.js` 511,479 B (ceiling 521,708 B) and `dist/index.js` 438,683 B
+  (ceiling 447,456 B), and compat stays 18,761/300 B under 19,136/306 B
+  ceilings (pre-hardening `26c2a3b` CI fix measured 492,634/418,821 B and
+  45,979 B CSS, historical; the post-S26 CI fix adds 23 B to shared
+  `REPORT_CSS` for `.triageCounts`, post-S26 CSS hardening adds a further
+  95 B, and incident density adds 224 B for compact `.incidentCause` and
+  `.logBox` layout: final `REPORT_CSS` 46,298 B, SHA-256 `0bba59d6…`;
+  `BASELINE_SCRIPT` is 3,353 B; 0.10.0 re-baseline ceilings recorded in
+  `parity.json`).
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the
@@ -373,7 +384,15 @@ metadata entries can exceed it.
   incident row, restored when that row is visible); static/no-JS and unfiltered
   print/PDF keep the server-rendered panel expanded, while a filter-hidden
   panel (shared filter or `?change=`) stays hidden in print via `[hidden]`, with
-  `staticMode` omitting the toggle, detail id and new attributes. Other non-passing rows keep their native
+  `staticMode` omitting the toggle, detail id and wrapper attributes. The
+  compact summary carries identity, metadata and cause; the reused
+  `incidentCompact` detail carries full evidence once without `.detailMeta`.
+  Default scripted text/JSON/URI-list/log incident attachments are closed native
+  `<details class="attachmentText">` (screenshots stay inline); scripted logs
+  sit in `.logBox` with a visible sibling `.logTools` copy button that reads the
+  closed `<pre>`, while static opens all disclosures and omits wrappers/tools,
+  print opens closed disclosures through the lifecycle and hides copy/toggle
+  controls, and no-JS keeps native disclosures operable. Other non-passing rows keep their native
   disclosure; screenshot-bearing scenarios and their features also open;
   everything else is scannable when collapsed.
 - No right-click-only actions; use visible buttons or a `…` menu. Keyboard and
@@ -385,7 +404,7 @@ metadata entries can exceed it.
 **Plain CSS with tokens, not Tailwind.** The report is generated as one HTML
 string with inline CSS; Tailwind would add a build step, content scanning of
 TypeScript template strings, and safelists for dynamic status classes. The
-report has ~20 components and a 46,074-byte (~46 KB) minified stylesheet. A
+report has ~20 components and a 46,298-byte (~46 KB) minified stylesheet. A
 small, explicit token system is easier for agents to read, test and change than
 utility soup in template strings. A local utility layer is fine when it removes
 repetition.
@@ -412,7 +431,10 @@ Direction A is implemented in production:
 
 - warm paper tokens, hairline sections and monospace measurements;
 - incident panel above the triage for the first failed, undefined, ambiguous
-  or pending scenario, with a link row in the index and shared detail;
+  or pending scenario, with a compact summary/detail split (rule label in the
+  summary, no repeated detail meta), a link row in the index and collapsed
+  non-screenshot incident attachments with a visible log-copy control
+  (`incident-panel-density`, #43);
 - fixed thumbnail gutter on every scenario row, also on mobile;
 - chevrons, failed-first disclosures and search that opens matching features;
 - exception-first Report order, a triage index and a source strip;
@@ -432,9 +454,12 @@ Direction A is implemented in production:
   `overflow-wrap:anywhere` to shared `.triageCounts`, +23 B `REPORT_CSS` =
   45,979 B, historical/pre-hardening and re-pins report bytes; post-S26 CSS
   hardening adds +95 B for `.triage h2`/`.triageLead` wrapping, shrinkable
-  `.triageStatus` and `.triageScenarios a`, final `REPORT_CSS` = 46,074 B,
+  `.triageStatus` and `.triageScenarios a`, S26 final `REPORT_CSS` = 46,074 B,
   re-pinning static and non-static report bytes; see `s26-evidence.md`; S26
-  baseline wording; UI-6 and BASELINE_SCRIPT items superseded in 0.9.1);
+  baseline wording; UI-6 and BASELINE_SCRIPT items superseded in 0.9.1;
+  0.10.0 incident density adds +224 B to `REPORT_CSS` = 46,298 B, keeps the
+  client at 17,492 B (0 B growth, SHA `c1800e45…`), and re-pins report/parity
+  bytes per `openspec/changes/incident-panel-density/gate-evidence.md`);
 - screenshot lightbox with a close button and Escape support;
 - browser print/Save as PDF for the complete text and screenshot archive: all
   views and details by default (an active filter still narrows the Report

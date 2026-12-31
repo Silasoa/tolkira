@@ -177,8 +177,7 @@ test('copies the full log from the collapsed disclosure by keyboard, reveals it 
     const style = getComputedStyle(element);
     return {
       outlineStyle: style.outlineStyle,
-      // oxlint-disable-next-line unicorn/prefer-number-coercion -- CSS length includes a unit
-      outlineWidth: Number.parseFloat(style.outlineWidth),
+      outlineWidth: Number(style.outlineWidth.replace('px', '')),
     };
   });
   expect(focus.outlineStyle).not.toBe('none');
@@ -548,8 +547,7 @@ test('keeps the log summary and copy control readable without overflow at 320px,
     const style = getComputedStyle(element);
     return {
       outlineStyle: style.outlineStyle,
-      // oxlint-disable-next-line unicorn/prefer-number-coercion -- CSS length includes a unit
-      outlineWidth: Number.parseFloat(style.outlineWidth),
+      outlineWidth: Number(style.outlineWidth.replace('px', '')),
     };
   });
   expect(focus.outlineStyle).not.toBe('none');

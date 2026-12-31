@@ -316,3 +316,208 @@ Checks: `npm run typecheck` exit 0; `npm run lint` exit 0;
 `npm run hygiene` exit 0 (recorded before commit). Broader report
 hash/golden/asset-pin tests remain intentionally red until the task 4.1
 re-pins. Task 3.2 is complete.
+
+## Task 4.1 — Intentional pin re-pin (report/CSS/client/golden/characterization)
+
+Date: 2026-12-31. Baseline values measured at implementation start (`2dd248c`,
+recorded in `pir-dxr-evidence.md`) and Slice 1/2 values from task 3.2 were used;
+no 0.9.2 literal was assumed. No production behavior changed after task 3.2.
+No Red test was deleted, skipped or weakened; `visibleText` in
+`test/report/redact-paths-report.test.ts` was untouched.
+
+Updated pins/files and measured values:
+
+| Surface | Pre-change (`2dd248c`) | Slice 2 (`5953a9b`) | Post-change measured |
+| --- | --- | --- | --- |
+| `CLIENT_SCRIPT` | 17,492 B / `68d10a20…` | 17,492 B / `c1800e45…` | **17,492 B / `c1800e457db7837d53406807916230cf9f3ea03a45067ac71ffab2eb4d119309`** (0 B growth; 8 B to 17,500 cap, 7 B strict headroom) |
+| `REPORT_CSS` | 46,074 B / `45e90718…` | 46,298 B / `0bba59d6…` | **46,298 B / `0bba59d69dddc184416ada7fb1f4dcf86b49229bc44ed41bab422c65342e2750`** (+224 B) |
+| `BASELINE_SCRIPT` | 3,353 B / `90da237b…` | 3,353 B | 3,353 B / `90da237bb9ad652b65f4cfc700bb7bfb9070a332459fbdaa70f089570b6ef03b` (unchanged) |
+| `BASELINE_CSS` | 1,350 B | 1,350 B | 1,350 B (unchanged) |
+
+- `test/helpers/asset-pins.ts`: `CLIENT_SCRIPT_SHA256` and
+  `REPORT_CSS_SHA256` re-pinned to the values above.
+- `npx vitest run -u test/render/render-golden.test.ts` updated
+  `test/fixtures/render-golden/minimal.html` and
+  `attachments-presentation.html`. Diff inspection after normalizing style,
+  script and CSP blocks: `minimal.html` changed only the embedded report-size
+  digits; `attachments-presentation.html` changed only the log `.logBox`
+  wrapper/sibling copy button plus report-size digits; both also carry the
+  shared CSS/client-script/CSP-hash delta. No unrelated golden markup changed.
+- `test/render/render-characterization.test.ts`: 9 fixture hashes, the two-run
+  Trends hash and all 10 option-row hashes re-pinned from measured output
+  (legacy happy `01e91040100c16df452291b6498115e1fec1030bf2b348d8ad35539388c4551d`
+  matches the parity report SHA). `test/render/render-chunks.test.ts` computes
+  its expected bytes from the live renderer, so no fixed hash existed there;
+  it passed unchanged.
+- Report hashes re-pinned only where rendered bytes changed:
+  `test/render/incident-filter-s24.test.ts` static incident hash
+  `631236e5821ebf1a8625ab674598e718704324721195314fd3bcfd34947ca702`;
+  `test/render/slowest-s14.test.ts` and
+  `test/cli/slowest-cli-s14.test.ts` plain report
+  `fffb029ae205ad8f2f169e2f23bf303bf2a4e59ed48f755e53c2df99c78b3172`;
+  `test/cli/pdf-format-cli-s17.test.ts` default report
+  `d9a5ccddfbe49ff50cb4acbb652ed88fd0fe58ea14ca410e3deab525f1394b89`;
+  `test/cli/pdf-header-cli-s18.test.ts` default report
+  `4b96ca8b46435fcc1d08a210d3d52428700c98a9cda0654f3a6c1c019c9e7061`;
+  `test/cli/logo-bounded-read-s7.test.ts` report
+  `47b21cb84b69ca02c36565e655ab3dc4799e3655735169260bf91b0f681a6508`;
+  `test/report/s28-ci-url-parity.test.ts` three HTML hashes
+  `ad2cd4d6ee55d5bf1f0800d0b1561ef98ddc4399b82d5e13834bcddd2f250cfc`,
+  `b59b56d3419c0fa2cb3e23d96a665da0dea8eb12e40f4fb627b8305a0abeb54b`,
+  `c0a51eb139bf92d830771fbdb4ee328a9da414a0856075be16160d30f8679346`;
+  `test/render/third-party-notice.test.ts` static report
+  `0a7e7c1de376dbed31b23cac5111042ee39a2f09176b4a4189c2481004c8b4e5`;
+  `test/report/redact-paths-report.test.ts` baseline bytes 80,644, SHA-256
+  `2f05b09e2069cf4097716d0a0841a2c6a8d4c8d75b9723a094b6a5a3aa3d3c8d`, CSS bytes
+  `46_298`. `test/render/render-baseline-filter.test.ts` uses shared pins and
+  live values; no fixed report hash needed changing.
+- Deliberate non-hash test updates for approved contract changes:
+  - `test/report/parity-metadata.test.ts`: log block extraction now ends at the
+    `.logBox` wrapper close (`</div></div>`) so the sibling hidden copy button
+    is still asserted; all escaping/ANSI assertions unchanged.
+  - `test/render/render-cleanups.test.ts`: `firstLine` source assertion now
+    checks the shared leaf and triage (incident no longer renders the removed
+    error preview and no longer imports it); no helper was moved.
+  - `test/tooling/tooling-config.test.ts`: two earlier `parseFloat` lint
+    suppression entries were reverted, and
+    `test/e2e/incident-density.spec.ts` now uses lint-clean
+    `Number(style.outlineWidth.replace('px', ''))`; this keeps the pinned
+    `tooling-config.test.ts` at its 1,451-line ceiling (no over-limit pin was
+    raised) and preserves the 2 px outline assertion. This supersedes the
+    Slice 2 suppression note above.
+  - Slice 2's e2e no-JS attribute assertions remain as recorded (Firefox
+    `toHaveJSProperty` hang); no coverage removed.
+- Summary JSON, CI, email, history, manifest, capabilities, help and version
+  pins were not edited; the 21 `client.*` key count and 232-key catalogs stay
+  unchanged. Full unit suite after the re-pins: `npx vitest run test/` had
+  only the stale `dist` source-map failure (resolved by task 4.2 build), then
+  `npm run check` passed in task 5.1 (227 files, 4,640 passed, 64 skipped).
+
+Task 4.1 is complete.
+
+## Task 4.2 — Build parity and declaration re-baseline
+
+Date: 2026-12-31. Commands: `npm run build`; `npm run parity:update --
+"--baseline=0.10.0 incident density over strip-ansi CR fast path on 0.9.2
+release on 0.9.0 baseline 2b57000"`. Parity fixture baseline token updated
+verbatim (keeps `2b57000`/`0.9.0`). Measured parity changes:
+
+| Fact | Measured pre-change (`2dd248c` baseline) | Post-change |
+| --- | --- | --- |
+| `report.sha256` | `b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad` | `01e91040100c16df452291b6498115e1fec1030bf2b348d8ad35539388c4551d` |
+| `dist/cli.js` preChangeBytes / ceiling | 510,978 B / 521,197 B | **511,479 B / 521,708 B** (+501 B, +0.098% vs baseline; 10,229 B under ceiling) |
+| `dist/index.js` preChangeBytes / ceiling | 438,182 B / 446,945 B | **438,683 B / 447,456 B** (+501 B, +0.114%; 8,773 B under ceiling) |
+| compat `cucumber-html-reporter.js` | 18,761 B / 19,136 B | 18,761 B / 19,136 B (unchanged) |
+| compat `cucumber-html-reporter.cjs` | 300 B / 306 B | 300 B / 306 B (unchanged) |
+| `declarationManifest.sha256` | `13e5e7d172cb561a403a7310118b847252f1087f094872c1968372e39a5a5653` | unchanged |
+| `declarationHashes` | 83 entries | 83 entries unchanged |
+| `publicDeclarationHashes` | 3 entries (`index.d.ts` `1a222e…`, compat `.d.ts` `cfc766…`, `.d.cts` `eaf9f4…`) | unchanged |
+| `tarballEntries` / `distEntries` / `sourceMaps` | 106 / 90 / 3 | unchanged |
+
+Both consumer bundles grew +501 B (well inside the +2 % stop rule; no ceiling
+exception needed). `test/tooling/build-parity.test.ts`
+`EXPECTED_REPORT_SHA256`/`expectedPreChangeBytes` and
+`test/report/display-uri-hardening-s9.test.ts` report prefix + CLI/index
+ceiling literals were updated from the fixture; compat ceilings stayed
+19,136/306. `test/fixtures/build/parity.json` diff contains only the baseline
+text, bundle size/ceiling rows and report SHA (declaration/public hashes,
+entries and source maps unchanged). Focused tests
+`npx vitest run test/tooling/build-parity.test.ts
+test/report/display-uri-hardening-s9.test.ts
+test/tooling/package-manifest.test.ts`: **3 files, 400 tests passed**.
+
+Task 4.2 is complete.
+
+## Task 4.3 — Documentation and doc assertions
+
+Date: 2026-12-31. Documentation edited:
+- `DESIGN.md`: incident/triage/attachment component rows (compact summary/detail
+  split, rule label, lead triage reason omission, collapsed incident
+  attachments, `.logBox` log copy, static/print/no-JS), renderer module notes
+  (`incident.ts`, `scenarios.ts` `incidentCompact`, `triage.ts`,
+  `attachments.ts`), incident behavior bullet, client/CSS/parity sizes and
+  SHA notes (`CLIENT_SCRIPT` 17,492 B `c1800e45…`, `REPORT_CSS` 46,298 B
+  `0bba59d6…`, `dist/cli.js` 511,479/521,708, `dist/index.js`
+  438,683/447,456), styling size and current-status notes.
+- `docs/ARCHITECTURE.md`: report-view role paragraph, incident/scenarios/
+  triage/attachments seam, `.incidentCause`/`.logBox` CSS, client `.logBox`
+  selector, client/CSS sizes/SHAs, and parity pin record (`01e91040…`,
+  bundles, unchanged declarations/public hashes).
+- `docs/LIMITATIONS.md`: Incident panel row (2026-12-31; compact summary/detail,
+  lead triage omission, collapsed narrative/log attachments, visible log copy,
+  static/print/PDF/lifecycle, default no-JS, unchanged filters/collapse,
+  no new keys, 17,492 B/46,298 B, resolved backlog trigger); Print/PDF and
+  Static report rows updated for incident disclosures/log wrappers/controls.
+- `docs/I18N.md`: added Incident density labels (#43) section (no new keys,
+  21 `client.*` keys / 232-key en/de parity, existing key reuse, S24/S25/S26
+  unchanged, German/English layout checked at 320 px/200 %).
+- `docs/BACKLOG.md`: appended resolution for "Incident panel UX follow-ups"
+  with `incident-panel-density`, #43, `7b37091`, `5953a9b`, evidence reference
+  and limits; historical quotes preserved verbatim.
+- `test/render/incident-density.test.ts`: added 4 doc assertions covering the
+  DESIGN/ARCHITECTURE/LIMITATIONS/BACKLOG/I18N density contract, measured
+  assets, parity pins and resolution; `npx vitest run test/docs
+  test/render/incident-collapse-s25.test.ts test/render/incident-density.test.ts`:
+  **19 files, 142 tests passed**.
+
+Task 4.3 is complete.
+
+## Task 4.4 — Implementation evidence
+
+Date: 2026-12-31. The red/green outputs from tasks 2.1/2.2/3.1/3.2 are recorded
+above; the measured pre-change and post-change assets are in task 3.2/4.1;
+parity, bundle sizes/ceilings and unchanged declaration/public hashes are in
+task 4.2; deliberate test updates and reasons are in task 4.1 (including the
+e2e no-JS attribute adaptation and lint-clean px coercion). No untracked
+generated/scratch artifact is part of this change's commit; the only sibling
+untracked folder remains the separate `openspec/changes/
+report-filter-print-polish/` contract, not staged here. `gate-evidence.md` and
+`tasks.md` are updated to match the committed tree.
+
+Task 4.4 is complete.
+
+## Task 5.1 — Final gate, OpenSpec validation and DROP-IN report-shell row
+
+Date: 2026-12-31. Commands/results on the final tree:
+
+- `npm run hygiene`: exit 0 — `checked 1341 tracked files and 1060 commits`,
+  `ratchet: ok (383 files checked, 14 allowlisted, 55 over soft)`,
+  `hygiene: ok` (rerun after final docs/tasks staging before commit).
+- `npm run check`: exit 0 — i18n catalog 24 passed; assets unchanged
+  (`catalogs.ts 232 keys, 2 locales`; `styles.ts 46298 + 1350 bytes`;
+  `client-bundle.ts 17492 bytes (budget 17500), baseline 3353 bytes
+  (budget 6000)`); typecheck, lint, knip, format:check and build passed;
+  coverage tests **227 files, 4,640 passed, 64 skipped (4,704 tests)**;
+  coverage 96.54 % statements / 92.67 % branches / 97.41 % functions / 97.56 %
+  lines.
+- `npm run test:e2e`: exit 0 — **918 tests, 894 passed, 24 skipped, 0 failed**
+  in 3.7 min across Chromium/Firefox/WebKit (full viewport matrix including
+  320 px/200 % text zoom).
+- `npm run package:check`: exit 0 — build + publint/attw green, 106 entries,
+  `tolkira v0.9.2`; no source maps/Sourcemap entries changed.
+- `openspec validate incident-panel-density --strict`: exit 0 — `Change
+  'incident-panel-density' is valid`, zero warnings.
+- `openspec validate --specs`: exit 0 — **10 passed, 0 failed (10 items)**;
+  only the 16 pre-existing long-requirement warnings remain.
+- DROP-IN report-shell row (dated 2026-12-31, recorded in
+  `docs/DROP-IN-VALIDATION.md`): Windows 11 Pro 10.0.26300, Node v26.15.1,
+  npm 12.2.3, built `dist/cli.js` (not packed tarball), pinned host inputs
+  `%TEMP%\tolkira-0.8.0-host-row1..5` + deterministic fixture
+  `display-uri-s9.ndjson`; all six host input variants and fixture passed
+  (`results.json` in `%TEMP%\tolkira-incident-density-hosts`, not committed).
+  Default/static/German summaries and baseline summary/CI were byte-identical
+  to the S26 references; report HTML carried shared `REPORT_CSS` 46,298 B,
+  matching CSP/self-size labels, compact incident summary/detail without
+  `.detailMeta`, lead triage reason omitted, closed scripted incident
+  text/log disclosures, static open/no-control forms, German labels, 54
+  Chromium page checks with no errors/external requests and overflow <=1 px,
+  lightbox open/close/focus, log-copy keyboard/clipboard/live-region checks
+  (closed log copied full raw text), print lifecycle open/hide/restore and
+  6-page A4 PDFs (CLI 148,597 B; browser print 129,562 B; PDF bytes
+  non-deterministic). Limitations: built CLI, host suites/Maven/Docker/shim
+  not re-invoked, host inputs lack log attachments (supplemental fixture
+  used), Chromium-only browser smoke on this host; full e2e covers all three
+  engines.
+
+Task 5.1 is complete. Task 5.2 (blind review batch and fixer) remains open for
+the coordinator; no push, tag, stage, archive or close was performed.

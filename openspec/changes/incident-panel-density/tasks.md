@@ -173,7 +173,7 @@ implementation start; 0.9.2 values are historical/indicative only.
 
 ## 4. Intentional pins, parity, docs and evidence
 
-- [ ] 4.1 Re-pin report/CSS/client/golden/characterization pins from the
+- [x] 4.1 Re-pin report/CSS/client/golden/characterization pins from the
   measured pre-change baseline at implementation time (Implementer; max 2 h):
   update `test/helpers/asset-pins.ts` (`CLIENT_SCRIPT_SHA256` changed content,
   `REPORT_CSS_SHA256` changed CSS) and run `npx vitest run -u
@@ -190,7 +190,7 @@ implementation start; 0.9.2 values are historical/indicative only.
   changed. Verify summary JSON, CI, email, history, manifest, capabilities,
   help and version pins are untouched and `client.*` count stays 21. Test/fixture:
   `npx vitest run test/` (or full unit suite) green with only intentional diffs.
-- [ ] 4.2 Re-baseline build parity and declaration checks (Implementer; max 2 h):
+- [x] 4.2 Re-baseline build parity and declaration checks (Implementer; max 2 h):
   run `npm run build`, then `npm run parity:update -- "--baseline=0.10.0
   incident density over strip-ansi CR fast path on 0.9.2 release on 0.9.0 baseline 2b57000"`
   (keep `2b57000`/`0.9.0` tokens; never invoke update script directly on
@@ -208,7 +208,7 @@ implementation start; 0.9.2 values are historical/indicative only.
   `test/tooling/build-parity.test.ts`,
   `test/report/display-uri-hardening-s9.test.ts`,
   `test/tooling/package-manifest.test.ts` green.
-- [ ] 4.3 Update documentation (Implementer; max 2 h): update `DESIGN.md`
+- [x] 4.3 Update documentation (Implementer; max 2 h): update `DESIGN.md`
   incident/triage/attachment/log rows and recorded `CLIENT_SCRIPT`/`REPORT_CSS`
   sizes/SHAs and budget notes; `docs/ARCHITECTURE.md` renderer module/client
   bundle/CSS/incident/triage/attachment seam and pin records;
@@ -224,7 +224,7 @@ implementation start; 0.9.2 values are historical/indicative only.
   `test/render/incident-density.test.ts` where appropriate. Run
   `npx vitest run test/render/incident-collapse-s25.test.ts` and doc-related
   suites green. Test/fixture: docs tests green and evidence matches files.
-- [ ] 4.4 Record implementation evidence (Implementer/coordinator; max 2 h):
+- [x] 4.4 Record implementation evidence (Implementer/coordinator; max 2 h):
   capture in `gate-evidence.md` the red/green test outputs, measured pre-change
   baseline values (client/CSS bytes and hashes, parity report sha, bundle
   sizes/ceilings, declaration/public hashes) and post-change values with deltas,
@@ -236,7 +236,7 @@ implementation start; 0.9.2 values are historical/indicative only.
 
 ## 5. Gate, review and handover
 
-- [ ] 5.1 Full gate and report-level host validation (Implementer/coordinator;
+- [x] 5.1 Full gate and report-level host validation (Implementer/coordinator;
   max 2 h): run `npm run hygiene`, `npm run check`, `npm run test:e2e` (full
   Chromium/Firefox/WebKit matrix at 320/390/768/1024/1440 plus 320 px at 200 %
   text zoom), `npm run package:check`, `openspec validate

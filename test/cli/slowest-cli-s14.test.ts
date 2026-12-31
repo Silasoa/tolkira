@@ -10,7 +10,7 @@ import { legacyFixture } from '../helpers/fixtures.js';
 
 const fixture = legacyFixture('slowest-s14.json');
 const PLAIN_CLI_REPORT_SHA256 =
-  '90daf3c0c05cc8b578a96b1835393251c9f60c395a49ba6ab385499d8d4fc51c';
+  'fffb029ae205ad8f2f169e2f23bf303bf2a4e59ed48f755e53c2df99c78b3172';
 const tempDirs: string[] = [];
 
 afterEach(async () => {

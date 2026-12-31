@@ -1584,6 +1584,21 @@ asks or a locale needs them:
   `<select>` to `All` re-applies shared filtering and restores both panels when
   active shared filters do not hide them. Static and no-JavaScript reports
   ignore `?change=`.
+  **Resolved in 0.10.0 (`incident-panel-density`, #43; commits `7b37091`,
+  `5953a9b` and the 4.1–4.3 pin/parity/docs commit; evidence
+  `openspec/changes/incident-panel-density/gate-evidence.md`):** the panel now
+  keeps identity, metadata (including the rule label) and a compact failure
+  lead in the summary, while the reused `incidentCompact` detail keeps the full
+  evidence once without repeated `.detailMeta`; the triage stays a pure feature
+  index omitting only the incident-lead feature's failure-reason excerpt, and
+  the incident row stays a compact `Shown above` link. Non-screenshot
+  text/JSON/URI-list/log incident attachments default closed in scripted
+  reports (screenshots stay inline), scripted logs expose a visible sibling
+  `.logBox` copy control, `--static`/print open disclosures, default no-JS
+  keeps native closed disclosures operable, and no new catalog key, script or
+  dependency is added (client 17,492 B with 0 B growth, `REPORT_CSS` 46,298 B,
+  +224 B). The historical "Still open ... incident noise/open-attachments, this
+  entry" note above is superseded by this resolution.
 - **UI-6 hidden-target deep links (2026-12-22 audit, S26 contract) -- resolved
   in 0.9.1 (`report-ux-091-patch`, #41).** Previously a deep-link target hidden
   by URL filter state (`?hide=`, `?query=`, `?tag=`, `?change=`) was skipped by

@@ -1,5 +1,5 @@
 {
-  "baseline": "strip-ansi CR fast path over path redaction on 0.9.2 release on 0.9.0 baseline 2b57000",
+  "baseline": "0.10.0 incident density over strip-ansi CR fast path on 0.9.2 release on 0.9.0 baseline 2b57000",
   "tarballEntries": [
     "DESIGN.md",
     "GLOSSARY.md",
@@ -297,8 +297,8 @@
   },
   "bundles": {
     "dist/cli.js": {
-      "preChangeBytes": 510978,
-      "ceilingBytes": 521197
+      "preChangeBytes": 511479,
+      "ceilingBytes": 521708
     },
     "dist/compat/cucumber-html-reporter.cjs": {
       "preChangeBytes": 300,
@@ -309,8 +309,8 @@
       "ceilingBytes": 19136
     },
     "dist/index.js": {
-      "preChangeBytes": 438182,
-      "ceilingBytes": 446945
+      "preChangeBytes": 438683,
+      "ceilingBytes": 447456
     }
   },
   "sourceMaps": [
@@ -325,6 +325,6 @@
   "report": {
     "fixture": "test/fixtures/legacy/happy.json",
     "title": "Characterization",
-    "sha256": "b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad"
+    "sha256": "01e91040100c16df452291b6498115e1fec1030bf2b348d8ad35539388c4551d"
   }
 }

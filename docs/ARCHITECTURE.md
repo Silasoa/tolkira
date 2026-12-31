@@ -249,9 +249,16 @@ and is covered by real producer fixtures.
 
 - Server-renders the report model into one HTML file; no React runtime.
 - Default Report tab: title, run metadata, pass-rate health panel, search,
-  status filters, exception-first feature and scenario order, a triage index, a
-  source strip for multi-file runs with unambiguous provenance, feature
-  counts/proportion bars, fixed thumbnail gutter and scenario details. Scenario
+  status filters, exception-first feature and scenario order, a compact
+  incident panel (summary plus reused `incidentCompact` detail without repeated
+  `.detailMeta`; the incident row links to it), a triage feature index that
+  omits the incident-lead feature's failure-reason excerpt, a source strip for
+  multi-file runs with unambiguous provenance, feature counts/proportion bars,
+  fixed thumbnail gutter and scenario details. Default scripted non-screenshot
+  incident text/JSON/URI-list/log attachments are closed native disclosures
+  while screenshots stay inline; scripted logs carry a visible `.logBox` copy
+  button, static opens all disclosures without wrappers/controls, and print
+  opens closed disclosures via the lifecycle. Scenario
   counts, bars, triage entries and matrix cells cover reported (executed)
   scenarios, including skipped; unexecuted rows stay visible without an outcome,
   except that the failed-only preset's `hide=unexecuted` sentinel hides them
@@ -307,22 +314,29 @@ and is covered by real producer fixtures.
   the Trends header, the recorded-runs table, the sparkline and the
   `renderTrendsChunks` producer list with `renderTrendsView` as its join
   wrapper; `incident.ts` owns lead
-  selection (`INCIDENT_STATUSES`), the cause classification and the incident
-  panel, reusing the shared scenario detail builder exported by
-  `scenarios.ts` and wrapping it in a copy scope; in interactive mode it emits
-  the server-hidden header toggle (`aria-expanded="true"`,
-  `aria-controls="incident-detail"`, visible label from
+  selection (`INCIDENT_STATUSES`), the cause classification and the compact
+  incident summary (identity, metadata including the rule label, failing
+  step/hook label or diagnostic/status lead with no error preview), reusing the
+  shared scenario detail builder exported by `scenarios.ts` in a copy scope with
+  `openAttachments=false` and the `scenarioDetail incidentCompact` marker; in
+  interactive mode it emits the server-hidden header toggle
+  (`aria-expanded="true"`, `aria-controls="incident-detail"`, visible label from
   `client.incidentToggleCollapse`) and the detail-region id, while `staticMode`
   omits the toggle, detail id, wrapper attributes and any other new attributes
-  so `renderIncident(..., staticMode=true)` bytes stay identical; `scenarios.ts` owns the
+  (static bytes intentionally re-pinned for incident density); `scenarios.ts` owns the
   feature-row tree: backgrounds, rule blocks, outlines with their examples
-  blocks, scenario rows, the shared detail builder and the row search text;
-  `steps.ts` owns the step and hook leaf renderers — diagnostics, step
+  blocks, scenario rows, the shared detail builder and the row search text, and
+  omits `.detailMeta` only when `detailClass` contains `incidentCompact`
+  (scenario rows keep their meta); `steps.ts` owns the step and hook leaf renderers — diagnostics, step
   parameter highlighting, data tables and run hooks; `triage.ts` owns the
-  needs-attention index and source strip, taking the selected incident id as a
-  parameter so its first incident link points at the panel; `matrix.ts` owns the
+  needs-attention feature index and source strip, taking the selected incident id as a
+  parameter so its first incident link points at the panel and the lead
+  feature omits its failure-reason excerpt (other rows keep it); `matrix.ts` owns the
   feature-by-status matrix; `tags.ts` owns the tag overview rows, sort/cap and
-  panel; `attachments.ts` owns image/text/video/log/file rendering; `ci.ts` owns
+  panel; `attachments.ts` owns image/text/video/log/file rendering, wrapping
+  scripted logs in `<div class="logBox">` with the hidden sibling `.logTools`
+  copy button outside `<details class="attachmentText">` and emitting only the
+  open details (no wrapper/tools) in `staticMode`; `ci.ts` owns
   the CI header and detail rows; `baseline.ts` owns the comparison panel
   (counts, New failures, Fixed and Not in this run lists) and the row badges,
   escaping untrusted text through `panelText`, and joins the precomputed change
@@ -356,7 +370,10 @@ and is covered by real producer fixtures.
 - `src/render/report.css` is the stylesheet source; `scripts/build-styles.mjs`
   minifies it into `src/render/styles.ts` for the inline report. The 0.7
   Incident review tokens (paper/ink, 6 px radius, one-pixel rules, compact
-  type) and the incident panel live here; no new stylesheet. The baseline
+  type), the compact `.incidentCause` summary and the `.logBox`/`.logTools`
+  log layout live here (`.logBox` wraps to keep summary and copy control side
+  by side at narrow widths/200 % text, with an `.attachmentText` margin reset;
+  shared `REPORT_CSS` is 46,298 B, SHA-256 `0bba59d6…`); no new stylesheet. The baseline
   panel, named lists, badges and change-filter control live in
   `src/render/baseline.css`, minified into a second `BASELINE_CSS` constant and
   appended only when a comparison is supplied, so adding it does not change
@@ -405,7 +422,9 @@ and is covered by real producer fixtures.
   non-fatal), while `?change=` cleanup stays in `BASELINE_SCRIPT`.
   `src/render/report-client.ts` is the browser script. Its incident
   change resolves the nearest `data-copy-scope` only for the failure text; the
-  log copy keeps its attachment `details`. Expand/collapse scopes to currently
+  log copy reads the full `<pre>` from the nearest `.logBox` wrapper (the
+  equal-length selector swap lets the visible button copy the closed
+  disclosure). Expand/collapse scopes to currently
   visible scenario rows: hidden rows keep their prior/bookkept open state and
   hidden groups stay closed. Tabs initialize roving `tabindex` on the client
   (`0` active, `-1` inactive) without changing server markup. Fresh-load
@@ -463,12 +482,15 @@ and is covered by real producer fixtures.
   17,500-byte client budget (user-approved 2026-12-22, raised from 16,000 B to
   17,000 B for S24/S25 and stepwise to 17,500 B for the S26 review fix under
   the recorded lead budget decision and fresh public-safe market comparison;
-  current 0.9.1 17,492 B, 8 B to the 17,500 B cap (7 B strict margin below
-  < 17,500 B), SHA-256 `68d10a20…`; baseline 3,353 B;
-  shared `REPORT_CSS` 46,074 B, SHA-256 `45e90718…` after the
-  post-S26 CI `.triageCounts` wrapping fix (+23 B to 45,979 B, historical) and
+  current 0.10.0 17,492 B, 8 B to the 17,500 B cap (7 B strict margin below
+  < 17,500 B), SHA-256 `c1800e45…` (0.9.1 `68d10a20…`, historical);
+  incident density keeps the same length with 0 B growth by swapping the
+  equal-length log-copy selector literal; baseline 3,353 B;
+  shared `REPORT_CSS` 46,298 B, SHA-256 `0bba59d6…` after the
+  post-S26 CI `.triageCounts` wrapping fix (+23 B to 45,979 B, historical),
   post-S26 CSS hardening (+95 B: `.triage h2`/`.triageLead` wrap,
-  `.triageStatus` shrink/wrap, shrinkable `.triageScenarios a` column),
+  `.triageStatus` shrink/wrap, shrinkable `.triageScenarios a` column) and
+  incident density (+224 B: compact `.incidentCause` + `.logBox` layout),
   re-pinning static and non-static report bytes), and bundles
   the conditional typed `scripts/baseline-client.ts` entry into a separate
   `BASELINE_SCRIPT` export there with its own size ceiling. `chunks.ts` embeds
@@ -480,6 +502,12 @@ and is covered by real producer fixtures.
   `script-src 'none'`). A scripted report appends the bundled component's MIT
   notice as one comment after the last script; a static report embeds no client
   script and carries none. `npm run assets` regenerates the generated modules.
+  `test/fixtures/build/parity.json` pins the 0.10.0 incident-density baseline:
+  report SHA-256 `01e91040…`, `dist/cli.js` 511,479 B (ceiling 521,708 B),
+  `dist/index.js` 438,683 B (ceiling 447,456 B), compat 18,761/300 B under
+  19,136/306 B, declaration manifest `13e5e7d1…` and public declaration
+  hashes unchanged; the measured growth over the pre-change bundle sizes is
+  +501 B each (well inside the 2 % stop rule).
 - Adds a small shell: visible title, optional logo and accent colour, system
   dark mode.
 - No CDN, no external fonts, no network requests.

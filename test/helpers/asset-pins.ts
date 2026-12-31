@@ -1,6 +1,6 @@
 /** Canonical SHA-256 pins for the inline client script and report stylesheet. */
 export const CLIENT_SCRIPT_SHA256 =
-  '68d10a207e1b519218acc68fcdc3234e4049cabaa4ae333872d3982451c45604';
+  'c1800e457db7837d53406807916230cf9f3ea03a45067ac71ffab2eb4d119309';
 
 export const REPORT_CSS_SHA256 =
-  '45e9071847cc5be5ada5ed7cf61b1623bb39ea8a5cbf7732ba9827f9cc25c492';
+  '0bba59d69dddc184416ada7fb1f4dcf86b49229bc44ed41bab422c65342e2750';

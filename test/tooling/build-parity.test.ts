@@ -28,7 +28,7 @@ const EXPECTED_PUBLIC_HASHES = {
     'eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd',
 } as const;
 const EXPECTED_REPORT_SHA256 =
-  'b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad';
+  '01e91040100c16df452291b6498115e1fec1030bf2b348d8ad35539388c4551d';
 const EXPECTED_JS_BUNDLES = [
   'dist/cli.js',
   'dist/compat/cucumber-html-reporter.cjs',
@@ -206,12 +206,12 @@ describe('build parity fixture', () => {
     expect(fixture.declarationManifest.algorithm).toMatch(/POSIX/);
     expect(fixture.publicDeclarationHashes).toEqual(EXPECTED_PUBLIC_HASHES);
     expect(Object.keys(fixture.bundles).sort()).toEqual(EXPECTED_JS_BUNDLES);
-    // 0.10.0 re-baseline (opt-in path redaction, then strip-ansi CR fast path):
-    // each bundle baseline is the measured size and its ceiling is the standard
-    // +2% rule.
+    // 0.10.0 re-baseline (opt-in path redaction, strip-ansi CR fast path,
+    // incident density): each bundle baseline is the measured size and its
+    // ceiling is the standard +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 510978,
-      'dist/index.js': 438182,
+      'dist/cli.js': 511479,
+      'dist/index.js': 438683,
       'dist/compat/cucumber-html-reporter.js': 18761,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };

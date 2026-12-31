@@ -2154,3 +2154,57 @@ formatter, classic cucumber-html-reporter, MCHR, Allure and Playwright have no
 equivalent opt-in free-text path redaction (Playwright only has an allowlisted
 error-text scrub); details stay in the review evidence/public-safe summary.
 Evidence details: `openspec/changes/opt-in-path-redaction/evidence.md`.
+
+**`incident-panel-density` report-shell host-row check (2026-12-31, issue #43;
+built `dist/cli.js`, not a packed tarball).** Host: Windows 11 Pro 10.0.26300,
+Node v26.15.1, npm 12.2.3. All five required host inputs were reused from
+`%TEMP%\tolkira-0.8.0-host-row1` through `%TEMP%\tolkira-0.8.0-host-row5` (host
+suites, Maven, Docker, shim sidecar and pack were not re-invoked; evidence root
+`%TEMP%\tolkira-incident-density-hosts`; `run-host-check.mjs`, outputs, PDFs
+and `results.json` not committed). Six input variants were checked with the
+built CLI (`node dist/cli.js <input> --out ... --json`, plus `--static`,
+`--locale de`, and each row's existing `--baseline` with `--ci markdown
+--ci-out`): row 1 Seed-Test story JSON; row 2 `out.json` and `out.ndjson`; row
+3 Playwright JSON; row 4 Surefire directory; row 5 Cucumber-JVM JSON; plus the
+deterministic fixture `test/fixtures/messages/display-uri-s9.ndjson` (failed
+incident with `session.log`) because the pinned host inputs contain no log
+attachment. All passed (`ROW 1..5 OK`, fixture OK, zero failures in
+`results.json`): every default/static/German summary JSON and baseline
+summary/CI was byte-identical to the S26 hardening references (row 1 story
+3,497 B, baseline 4,257 B/CI 698 B; row 2 JSON/NDJSON 2,191 B, baseline
+2,504 B/CI 741 B each; row 3 73,582 B, baseline 74,539 B/CI 715 B; row 4
+44,080 B, baseline 61,322 B/CI 3,042 B; row 5 11,166 B, baseline 11,934 B/CI
+552 B); static/German summaries matched default; all report HTML carried
+shared `REPORT_CSS` 46,298 B, matching CSP hashes/directives and self-size
+label, compact incident summary + `incidentCompact` detail without repeated
+`.detailMeta` or summary error preview, omitted triage lead reason, `Shown
+above` row link, closed scripted incident text/log disclosures (screenshots
+inline), and static forms with no scripts/controls/wrappers/open details. New
+report HTML bytes (default/static/German/baseline): row 1
+100,109/77,123/102,166/106,155 B; row 2 JSON 81,932/59,080/83,836/87,365 B;
+row 2 NDJSON 82,208/59,356/84,134/87,641 B; row 3
+292,444/270,463/296,959/298,639 B; row 4
+287,546/265,932/290,375/301,086 B; row 5
+104,665/82,662/106,717/110,611 B; fixture 95,683/72,954/97,824 B. Chromium
+browser smoke (54 page checks: six variants x default/static/German x
+1440x900, 390x844, 320x700 at 200 % text) passed with no console/page errors,
+no external requests, overflow <=1 px, incident/collapse/triage/role and
+German labels verified, screenshot lightbox open/close/focus verified on row 1
+story. Fixture log copy: `.logBox` count 1, closed disclosure, visible copy
+button with `hidden` cleared, Tab focus with 2 px solid outline, Enter copied
+the full raw three-line log body (Windows path, Unix path and plain line),
+label `Copied`, live
+`Log copied to clipboard.`, summary click opened `pre.ansiLog` with full text.
+Print/PDF: Chromium print lifecycle collapsed the panel first, print showed the
+expanded detail, open log/`pre` and hid `.copyLog`/toggle, produced a 6-page
+PDF (129,562 B), and `afterprint` restored the collapsed panel with the log
+closed and copy control visible after re-expand; built CLI `--pdf
+--pdf-header --pdf-page-numbers` produced 6-page A4 MediaBox 595.92x842.88 pt
+(148,597 B; PDF bytes are not deterministic across runs) with report
+95,704 B. Limitations: built CLI, not a packed tarball; host suites/Maven/
+Docker/shim sidecar were not re-invoked; host inputs have no log attachment,
+so log-copy/incident-log and print/PDF log checks used the recorded fixture;
+Chromium browser smoke only on this Windows host (full Chromium/Firefox/WebKit
+e2e matrix passed separately); PDF byte hash varies with Chromium metadata.
+Evidence script/results in `%TEMP%\tolkira-incident-density-hosts\results.json`
+(not committed).
