@@ -133,6 +133,11 @@ it. The gap is the combination.
   pending, undefined and ambiguous results; unexecuted-only tags show zeros.
 - Server-rendered and independent of the toolbar filter; the tag filter still
   offers tags that only appear on unexecuted rows.
+- The native tag `<select>` keeps its option values, `?tag=` state and
+  localized accessible label, and exposes the full active tag through its
+  `title` (empty when no tag is active). It stays inside the viewport with no
+  horizontal page overflow at 320 px with 200 % text, even for a long active
+  tag selected directly or restored from the URL.
 
 ### Agent surface
 
@@ -185,14 +190,18 @@ it. The gap is the combination.
 
 - Browser print/Save as PDF for the complete text and screenshot archive: all
   present views and every detail with JavaScript, a light palette from dark
-  mode, fitted tables and page breaks. An active filter still narrows the Report
-  view, so clear it for the whole run. Without JavaScript the active Report
-  prints with closed details unchanged; use `--static` for a script-free
-  all-expanded print. The failed-only filter plus print is the failures-only
-  archival print. Browser headers/footers and page numbers stay
+  mode, fitted tables and page breaks. Rows in the opt-in `--slowest` panel
+  stay whole in print/PDF (`.slowestItem` print `break-inside: avoid`);
+  ordinary triage rows keep their default print breaks. An active filter still
+  narrows the Report view, so clear it for the whole run. Without JavaScript the
+  active Report prints with closed details unchanged; use `--static` for a
+  script-free all-expanded print. The failed-only filter plus print is the
+  failures-only archival print. Browser headers/footers and page numbers stay
   user-controlled; video/audio do not print and unusually wide matrices may need
-  landscape. The opt-in PDF export adds its own optional escaped title header
-  and language-neutral page numbers without browser chrome. No print button or
+  landscape. Report size rows label binary 1024² values as `MiB` with the
+  existing 1 MiB threshold and exact-byte row; CLI size warnings keep `MB`. The
+  opt-in PDF export adds its own optional escaped title header and
+  language-neutral page numbers without browser chrome. No print button or
   custom page-number formatting.
 
 ### Static no-JS report

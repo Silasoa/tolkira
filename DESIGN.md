@@ -270,7 +270,14 @@ metadata entries can exceed it.
   baseline change filter: the incident panel hides whenever its row is excluded
   and the slowest panel hides for any non-`all` change filter, and both restore
   on `All` when no shared filter is active; static/no-JS reports ignore
-  `?change=`. Recognized lowercase `query`/`hide`/`tag` URL
+  `?change=`. The native tag `<select>` keeps its option values, toolbar markup,
+  localized label and `?tag=` state; `syncUrl()` sets its `title` to the full raw
+  active tag (empty when no tag is active) before `replaceState` so selection,
+  URL restore, clear and filter resets stay in sync, staying inside the viewport
+  with no page overflow at 320 px/200 % text. Same-path client compaction
+  (`[...tagFilter.options]`, chained `tagFilter.value` restore, inline
+  `serializeUrlState` call) keeps `CLIENT_SCRIPT` under 17,500 B.
+  Recognized lowercase `query`/`hide`/`tag` URL
   parameters keep only effective canonical state (trimmed query, valid hide/tag,
   duplicates collapsed, empty/unknown removed) via `replaceState`; case-variant
   `HIDE`/`TAG`/`QUERY`, unrelated parameters and the hash stay untouched and
@@ -338,7 +345,25 @@ metadata entries can exceed it.
   95 B, and incident density adds 224 B for compact `.incidentCause` and
   `.logBox` layout: final `REPORT_CSS` 46,298 B, SHA-256 `0bba59d6…`;
   `BASELINE_SCRIPT` is 3,353 B; 0.10.0 re-baseline ceilings recorded in
-  `parity.json`).
+  `parity.json`). Report polish (report-filter-print-polish, #42) adds slowest
+  rows `triageItem slowestItem` with `.slowestItem` in the shared print
+  `break-inside: avoid` list (no screen rule; ordinary triage rows keep default
+  breaks), joins count/status pairs with U+00A0 in `attentionCounts()`/
+  `countPills()` with grouped `overflow-wrap:anywhere` for `.counts`,
+  `.featureCounts`, `.sourceCounts` and `.triageCounts`, labels binary report
+  sizes `MiB` (`format.megabytes` `{count} MiB`; CLI `MB` unchanged), uses
+  English `triage.lead`/`format.passedOfAttempted` plural agreement (German
+  values unchanged) and the reported-results `details.matrixHint` copy. Measured
+  values relative to the post-#43 baseline: `CLIENT_SCRIPT` 17,490 B
+  (`ce8f86cf…`, −2 B vs 17,492 B, 10 B below the cap), `REPORT_CSS` 46,371 B
+  (`b14c9866…`, +73 B vs 46,298 B: `.slowestItem` +13 B, grouped count wrap
+  +60 B), parity bundles `dist/cli.js` 511,657 B (ceiling 521,890 B) and
+  `dist/index.js` 438,861 B (ceiling 447,638 B) with compat unchanged
+  18,761/300 B under 19,136/306 B, parity report SHA-256 `2d977a76…`; the 20
+  characterization hashes and goldens re-pin (`minimal.html` 75,055 B /
+  `2c7841d3…`, `attachments-presentation.html` 79,365 B / `637c8a3a…`) while
+  summary-minus-example stays 6,152 B / `88c7fb25…` and declarations/manifest
+  stay baseline.
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the
@@ -404,7 +429,7 @@ metadata entries can exceed it.
 **Plain CSS with tokens, not Tailwind.** The report is generated as one HTML
 string with inline CSS; Tailwind would add a build step, content scanning of
 TypeScript template strings, and safelists for dynamic status classes. The
-report has ~20 components and a 46,298-byte (~46 KB) minified stylesheet. A
+report has ~20 components and a 46,371-byte (~46 KB) minified stylesheet. A
 small, explicit token system is easier for agents to read, test and change than
 utility soup in template strings. A local utility layer is fine when it removes
 repetition.
@@ -459,7 +484,11 @@ Direction A is implemented in production:
   baseline wording; UI-6 and BASELINE_SCRIPT items superseded in 0.9.1;
   0.10.0 incident density adds +224 B to `REPORT_CSS` = 46,298 B, keeps the
   client at 17,492 B (0 B growth, SHA `c1800e45…`), and re-pins report/parity
-  bytes per `openspec/changes/incident-panel-density/gate-evidence.md`);
+  bytes per `openspec/changes/incident-panel-density/gate-evidence.md`;
+  0.10.0 report-filter-print-polish adds +73 B to `REPORT_CSS` = 46,371 B, takes
+  the client to 17,490 B (−2 B, SHA `ce8f86cf…`), re-pins characterization,
+  goldens and parity bytes and keeps declaration hashes/manifest unchanged per
+  `openspec/changes/report-filter-print-polish/gate-evidence.md`);
 - screenshot lightbox with a close button and Escape support;
 - browser print/Save as PDF for the complete text and screenshot archive: all
   views and details by default (an active filter still narrows the Report

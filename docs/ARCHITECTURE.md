@@ -343,7 +343,10 @@ and is covered by real producer fixtures.
   escaping untrusted text through `panelText`, and joins the precomputed change
   map by pickle id; `format.ts` owns
   status, duration, date, bar, count, health, pass-rate, tag and shared
-  `scenarioLabel` helpers;
+  `scenarioLabel` helpers, joins count/status pairs with U+00A0 in
+  `attentionCounts()`/`countPills()` and labels binary report sizes `MiB`
+  through `format.megabytes` (1 MiB threshold, one decimal; CLI `MB` wording
+  stays separate);
   `types.ts` owns the view-facing `RenderOptions` (`renderRun` fills
   `comparison` and both input counts from the loaded run), `DisplayStatus` and
   `OrderedFeature`.
@@ -374,7 +377,11 @@ and is covered by real producer fixtures.
   type), the compact `.incidentCause` summary and the `.logBox`/`.logTools`
   log layout live here (`.logBox` wraps to keep summary and copy control side
   by side at narrow widths/200 % text, with an `.attachmentText` margin reset;
-  shared `REPORT_CSS` is 46,298 B, SHA-256 `0bba59d6…`); no new stylesheet. The baseline
+  shared `REPORT_CSS` was 46,298 B, SHA-256 `0bba59d6…` after incident density
+  and is 46,371 B, SHA-256 `b14c9866…` after report polish (+73 B: the
+  `.slowestItem` print selector +13 B and grouped
+  `.counts`/`.featureCounts`/`.sourceCounts` `overflow-wrap:anywhere` rule
+  +60 B)); no new stylesheet. The baseline
   panel, named lists, badges and change-filter control live in
   `src/render/baseline.css`, minified into a second `BASELINE_CSS` constant and
   appended only when a comparison is supplied, so adding it does not change
@@ -393,11 +400,15 @@ and is covered by real producer fixtures.
   `triageMore` class, so it stays visually distinct without `BASELINE_CSS`;
   shared `.triage h2`/`.triageLead`/`.triageCounts`/`.triageFeature`/
   `.scenarioSource` rules wrap anywhere, `.triageStatus` shrinks/wraps and
-  `.triageScenarios a` uses a shrinkable status column), adds no new client
-  script, stylesheet or client state, is visible in static, unfiltered print
-  and PDF reports (a filter-hidden slowest panel stays hidden in print via
-  `[hidden]`), and appends no markup or option-specific CSS when the option is
-  absent; the option-independent shared report-shell CSS is pinned with the
+  `.triageScenarios a` uses a shrinkable status column), marks every slowest
+  row `triageItem slowestItem` and adds `.slowestItem` to the shared `@media
+  print` `break-inside: avoid` list (so slowest rows stay whole in print/PDF
+  while ordinary `.triageItem` rows keep default print breaks; no screen rule),
+  adds no new client script, stylesheet or client state, is visible in static,
+  unfiltered print and PDF reports (a filter-hidden slowest panel stays hidden
+  in print via `[hidden]`), and appends no markup or option-specific CSS when
+  the option is absent; the option-independent shared report-shell CSS is
+  pinned with the
   default report, so no-flag report bytes change only on an intentional
   shared-shell/CSS revision (post-S26 CI fix and CSS hardening). The shared
   client hides the
@@ -420,7 +431,14 @@ and is covered by real producer fixtures.
   manual toggles. URL restore canonicalizes recognized lowercase
   `query`/`hide`/`tag` via `syncUrl` (empty/unknown removed, duplicates
   collapsed, case-variant/unrelated/hash preserved; `replaceState` failures
-  non-fatal), while `?change=` cleanup stays in `BASELINE_SCRIPT`.
+  non-fatal), while `?change=` cleanup stays in `BASELINE_SCRIPT`. `syncUrl()`
+  also sets `tagFilter.title = state.tag` before `replaceState` so the full raw
+  active tag (empty when no tag is active) stays in sync across select, URL
+  restore, clear and filter resets; the server `<select data-tag-filter>`
+  markup, option values, localized label and `?tag=` serialization are
+  unchanged. Client budget compaction stays in that tag-filter path
+  (`[...tagFilter.options]`, chained `tagFilter.value` restore and inline
+  `serializeUrlState` call into `history.replaceState`).
   `src/render/report-client.ts` is the browser script. Its incident
   change resolves the nearest `data-copy-scope` only for the failure text; the
   log copy reads the full `<pre>` from the nearest `.logBox` wrapper (the
@@ -485,15 +503,18 @@ and is covered by real producer fixtures.
   17,500-byte client budget (user-approved 2026-12-22, raised from 16,000 B to
   17,000 B for S24/S25 and stepwise to 17,500 B for the S26 review fix under
   the recorded lead budget decision and fresh public-safe market comparison;
-  current 0.10.0 17,492 B, 8 B to the 17,500 B cap (7 B strict margin below
-  < 17,500 B), SHA-256 `c1800e45…` (0.9.1 `68d10a20…`, historical);
-  incident density keeps the same length with 0 B growth by swapping the
-  equal-length log-copy selector literal; baseline 3,353 B;
-  shared `REPORT_CSS` 46,298 B, SHA-256 `0bba59d6…` after the
+  current 0.10.0 17,490 B, 10 B to the 17,500 B cap (9 B strict margin below
+  < 17,500 B), SHA-256 `ce8f86cf…` (0.9.1 `68d10a20…`, historical);
+  incident density kept 17,492 B with 0 B growth and SHA-256 `c1800e45…`,
+  and report polish adds the tag-title sync while staying 2 B below that
+  baseline; baseline 3,353 B;
+  shared `REPORT_CSS` 46,371 B, SHA-256 `b14c9866…` after the
   post-S26 CI `.triageCounts` wrapping fix (+23 B to 45,979 B, historical),
   post-S26 CSS hardening (+95 B: `.triage h2`/`.triageLead` wrap,
   `.triageStatus` shrink/wrap, shrinkable `.triageScenarios a` column) and
   incident density (+224 B: compact `.incidentCause` + `.logBox` layout),
+  plus report polish (+73 B: `.slowestItem` print selector +13 B and grouped
+  `.counts`/`.featureCounts`/`.sourceCounts` wrap rule +60 B),
   re-pinning static and non-static report bytes), and bundles
   the conditional typed `scripts/baseline-client.ts` entry into a separate
   `BASELINE_SCRIPT` export there with its own size ceiling. `chunks.ts` embeds
@@ -505,12 +526,17 @@ and is covered by real producer fixtures.
   `script-src 'none'`). A scripted report appends the bundled component's MIT
   notice as one comment after the last script; a static report embeds no client
   script and carries none. `npm run assets` regenerates the generated modules.
-  `test/fixtures/build/parity.json` pins the 0.10.0 incident-density baseline:
-  report SHA-256 `01e91040…`, `dist/cli.js` 511,479 B (ceiling 521,708 B),
-  `dist/index.js` 438,683 B (ceiling 447,456 B), compat 18,761/300 B under
-  19,136/306 B, declaration manifest `13e5e7d1…` and public declaration
-  hashes unchanged; the measured growth over the pre-change bundle sizes is
-  +501 B each (well inside the 2 % stop rule).
+  `test/fixtures/build/parity.json` pinned the incident-density baseline (report
+  SHA-256 `01e91040…`, `dist/cli.js` 511,479 B, `dist/index.js` 438,683 B) and
+  now pins the report-filter-print-polish baseline over incident density: report
+  SHA-256 `2d977a76…`, `dist/cli.js` 511,657 B (ceiling 521,890 B),
+  `dist/index.js` 438,861 B (ceiling 447,638 B), compat 18,761/300 B under
+  19,136/306 B, declaration manifest `13e5e7d1…` and public declaration hashes
+  unchanged; the measured growth over the pre-change bundle sizes is +178 B each
+  (+0.035 % cli, +0.041 % index, well inside the 2 % stop rule). Report polish re-pinned the 20 characterization hashes and two golden
+  snapshots (`minimal.html` 75,055 B / `2c7841d3…`,
+  `attachments-presentation.html` 79,365 B / `637c8a3a…`); the
+  summary-minus-example pin stays 6,152 B / `88c7fb25…`.
 - Adds a small shell: visible title, optional logo and accent colour, system
   dark mode.
 - No CDN, no external fonts, no network requests.

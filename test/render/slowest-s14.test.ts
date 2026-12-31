@@ -39,7 +39,7 @@ const outlineFixture = messagesFixture('examples-tables.ndjson');
 
 // Non-static default render bytes (re-pinned on client changes) for the legacy fixture (S14 adds no slowest markup/CSS).
 const PLAIN_REPORT_SHA256 =
-  'fffb029ae205ad8f2f169e2f23bf303bf2a4e59ed48f755e53c2df99c78b3172';
+  '5dc4cc8a61d79a70a6febb56fc0f2a7bddcabc55424f3081600054807e4551a7';
 const SLOWEST_CSS_CEILING = 4_000;
 
 const tempDirs: string[] = [];
@@ -745,7 +745,7 @@ describe('S14 slowest panel rendering', () => {
     expect(sha256(plain)).toBe(PLAIN_REPORT_SHA256);
     expect(plain).not.toContain('Slowest scenarios');
     expect(plain).not.toContain('scenario duration');
-    expect(plain).not.toContain('slowestItem');
+    expect(plain).not.toContain('<li class="triageItem slowestItem">');
     expect(styleBlock(plain)).toBe(REPORT_CSS);
 
     const explicitUndefined = await renderReport(

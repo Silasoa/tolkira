@@ -10,7 +10,7 @@ import { legacyFixture } from '../helpers/fixtures.js';
 
 const fixture = legacyFixture('slowest-s14.json');
 const PLAIN_CLI_REPORT_SHA256 =
-  'fffb029ae205ad8f2f169e2f23bf303bf2a4e59ed48f755e53c2df99c78b3172';
+  '5dc4cc8a61d79a70a6febb56fc0f2a7bddcabc55424f3081600054807e4551a7';
 const tempDirs: string[] = [];
 
 afterEach(async () => {
@@ -264,7 +264,7 @@ describe('S14 CLI --slowest', () => {
     expect(sha256(plainHtml)).toBe(PLAIN_CLI_REPORT_SHA256);
     expect(plainHtml).not.toContain('Slowest scenarios');
     expect(plainHtml).not.toContain('scenario duration');
-    expect(plainHtml).not.toContain('slowestItem');
+    expect(plainHtml).not.toContain('<li class="triageItem slowestItem">');
     expect(flaggedHtml).not.toBe(plainHtml);
     expect(flaggedHtml).toContain('Slowest scenarios');
     expect(flaggedHtml).toContain('Top 3 by scenario duration.');

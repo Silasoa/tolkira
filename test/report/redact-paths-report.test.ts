@@ -33,9 +33,9 @@ import {
 } from '../helpers/redact-fixtures.js';
 
 const FIXED_TITLE = 'Redaction synthetic';
-const REPORT_BASELINE_BYTES = 80_644;
+const REPORT_BASELINE_BYTES = 80_721;
 const REPORT_BASELINE_SHA =
-  '2f05b09e2069cf4097716d0a0841a2c6a8d4c8d75b9723a094b6a5a3aa3d3c8d';
+  '2f753fa311c824bef146749c6dbaf9a9467ec0ad4eb11ed607c9deb1804c3bed';
 
 const dirs: string[] = [];
 
@@ -182,8 +182,8 @@ describe('report path redaction surfaces', () => {
   });
 
   it('pins the client script and report CSS to the measured baseline', () => {
-    expect(Buffer.byteLength(CLIENT_SCRIPT, 'utf8')).toBe(17_492);
-    expect(Buffer.byteLength(REPORT_CSS, 'utf8')).toBe(46_298);
+    expect(Buffer.byteLength(CLIENT_SCRIPT, 'utf8')).toBe(17_490);
+    expect(Buffer.byteLength(REPORT_CSS, 'utf8')).toBe(46_371);
     expect(sha256(CLIENT_SCRIPT)).toBe(CLIENT_SCRIPT_SHA256);
     expect(sha256(REPORT_CSS)).toBe(REPORT_CSS_SHA256);
   });

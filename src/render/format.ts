@@ -47,7 +47,7 @@ export function durationLabel(milliseconds: number, t: Translator): string {
 
 const MIB = 1024 * 1024;
 
-/** Contributor size: one-decimal MiB at 1 MiB and above, exact bytes below. */
+/** Contributor size: one-decimal MB at 1 MiB and above, exact bytes below. */
 export function sizeLabel(bytes: number, t: Translator): string {
   if (bytes >= MIB) {
     const megabytes = new Intl.NumberFormat(t.lang, {
@@ -62,7 +62,7 @@ export function sizeLabel(bytes: number, t: Translator): string {
   return t.t('format.bytes', { count: bytes });
 }
 
-/** Report size: the exact byte count, plus MiB at 1 MiB and above. */
+/** Report size: the exact byte count, plus MB at 1 MiB and above. */
 export function exactSizeLabel(bytes: number, t: Translator): string {
   const exact = t.t('format.bytes', { count: bytes });
   return bytes >= MIB ? `${exact} (${sizeLabel(bytes, t)})` : exact;
