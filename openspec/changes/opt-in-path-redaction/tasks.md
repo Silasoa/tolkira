@@ -195,7 +195,7 @@ skipping or loosening Red tests.
   pin preserved). Record measured sizes/hashes and default-byte evidence in
   the change directory. Run `npm run hygiene` (size ratchet; new module/test
   under thresholds, no root allowlist change) and `npm run package:check`.
-- [ ] 4.2 Add browser/print/PDF checks (e2e): add focused browser coverage
+- [x] 4.2 Add browser/print/PDF checks (e2e): add focused browser coverage
   (for example `test/e2e/redact-paths.spec.ts`, flat file under `test/e2e/`)
   generating a synthetic-path report from inline test input or a temporary
   directory (no new `test/fixtures/` files) with and without `--redact-paths`
@@ -210,7 +210,7 @@ skipping or loosening Red tests.
 
 ## 5. Host, performance and review evidence
 
-- [ ] 5.1 Measure and record host/drop-in validation and performance:
+- [x] 5.1 Measure and record host/drop-in validation and performance:
   exercise the packed/built CLI on the pinned host rows 1–5 inputs (or an
   explicit written approved exception per `docs/DROP-IN-VALIDATION.md`): with
   default options, outputs match the measured pre-change baseline bytes at
@@ -233,7 +233,7 @@ skipping or loosening Red tests.
 
 ## 6. Final gate and handover
 
-- [ ] 6.1 Final gate: run `openspec validate opt-in-path-redaction --strict`
+- [x] 6.1 Final gate: run `openspec validate opt-in-path-redaction --strict`
   (zero warnings), `openspec validate --specs` (clean), `npm run hygiene`,
   `npm run check` (i18n check, assets, typecheck, lint, knip, format, build,
   coverage), `npm run test:e2e` and `npm run package:check`. Record exact

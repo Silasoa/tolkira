@@ -1,0 +1,106 @@
+# Final gate evidence — opt-in-path-redaction (B-068)
+
+Date: 2026-12-31. Branch `main`, local commits `87baf8d` (implementation 2.x)
+and `b5a005d` (docs/help/parity 3.x–4.1); this slice adds the focused browser
+spec, host/perf/DROP-IN records and gate evidence. Not pushed, tagged, staged
+for publish, archived or closed. No model names, dependency or version bump.
+
+## Commands and results
+
+| Command | Result |
+| --- | --- |
+| `openspec validate opt-in-path-redaction --strict` | exit 0, `Change 'opt-in-path-redaction' is valid`, **zero warnings** |
+| `openspec validate --specs` | exit 0, **10 passed, 0 failed (10 items)**; only the 16 pre-existing long-requirement warnings in unchanged main specs (cli-api 3, compatibility 1, input-formats 3, report-rendering 9) |
+| `npm run hygiene` | exit 0, `hygiene: ok`, `ratchet: ok` (1,322 tracked files, 1,050 commits; new e2e spec and gate-evidence tracked after staging; 0 findings) |
+| `npm run check` | exit 0: `i18n:check` 24 passed; `assets` unchanged (232 keys / 2 locales, styles 46,074 B, client 17,492 B); `typecheck` pass; `lint` pass; `lint:dead` pass (only pre-existing `publint`/compat-entry hints); `format:check` 429 files pass; `build` pass; `test:coverage` **223 files, 4,576 passed, 64 skipped (4,640 total)**; coverage lines **97.5%** |
+| `npm run test:e2e` | exit 0: **894 tests, 872 passed, 22 skipped**; per engine: Chromium **298 passed / 0 skipped**, Firefox **287 passed / 11 skipped**, WebKit **287 passed / 11 skipped** (existing minus-pdf-engine skips plus the new Chromium-only PDF test skip on Firefox/WebKit) |
+| focused `npx playwright test test/e2e/redact-paths.spec.ts` | exit 0: **16 passed, 2 skipped**; Chromium **6 passed**, Firefox **5 passed / 1 skipped**, WebKit **5 passed / 1 skipped** |
+| `npm run package:check` | exit 0; build/publint/attw pass; tarball **106 entries**, no source maps |
+
+## Measured hashes and sizes (unchanged baseline vs intentional re-pins)
+
+- Built CLI default report on `test/fixtures/legacy/happy.json`, title
+  `Characterization`: **96,428 B**, SHA-256
+  `b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad` — equal
+  to the measured pre-change baseline, not re-pinned.
+- `--help` stdout and bare-usage stderr: **3,678 B**, SHA-256
+  `1e5776a8ec2c90a1210eb31ef4bba1f9810603102120a3ac0a892fba9ecb9363` (only the
+  intentional D6 help line; re-pinned in `test/cli/cli-equivalence.test.ts`).
+- `--version`: 6 B, `f34248c2449a022d41c918d1e995ad85859a1e9f0e6f89d0af23ae4a55519f71`;
+  `--capabilities`: **1,463 B**,
+  `7ae63b079e930379dd55f8b815b80d755988a1a2674ad64e2dc35f5b7f3e8071`
+  (schema 1 unchanged, not re-pinned, rejects `--redact-paths`).
+- Assets/catalogs: `CLIENT_SCRIPT` 17,492 B /
+  `68d10a207e1b519218acc68fcdc3234e4049cabaa4ae333872d3982451c45604`;
+  `REPORT_CSS` 46,074 B /
+  `45e9071847cc5be5ada5ed7cf61b1623bb39ea8a5cbf7732ba9827f9cc25c492`;
+  232 keys in both locales; no new catalog key.
+- Build parity (`test/fixtures/build/parity.json`): **83 declarations / 90 dist
+  entries / 106 tarball entries** (one new `dist/report/redact-text.d.ts`);
+  declaration manifest SHA-256
+  `4c271d5b1f7c86f363c9a14ef1908b1c6618e6419dcaa487e57e33cdcf9aef32`;
+  `dist/index.d.ts` and compat declarations unchanged. Bundles:
+  `dist/cli.js` **503,378 B** / ceiling **513,445 B**; `dist/index.js`
+  **430,582 B** / ceiling **439,193 B**; compat ESM **18,761 B** / ceiling
+  **19,136 B** and CJS **300 B** / ceiling **306 B** (all under the 2% stop;
+  +1.53% / +1.80% / 0 / 0 respectively over the post-email-metadata baseline).
+- Default-byte comparison: synthetic report 80,790 B / `7bd74f61...`, summary
+  1,373 B / `3efe28ed...`, CI github/azure/generic/markdown, email 4,771 B /
+  `0273cddf...`, email errors 4,940 B / `d6920f2b...`, manifest 795 B /
+  `30edbc96...`, history 854 B / `0c58479b...`, index 621 B / `4b276439...`,
+  S15/S16 email pins and characterization/golden/chunk hashes all passed
+  unchanged in `npm run check` and the focused suites; `false`/`undefined`
+  option values equal default bytes. No default pin was moved.
+
+## Task 4.2 browser/print/PDF coverage
+
+New `test/e2e/redact-paths.spec.ts` (363 lines, under e2e soft 600 / hard
+1,000) writes the synthetic inline Messages fixture to a temporary directory
+(no `test/fixtures/` file) and covers Chromium, Firefox and WebKit with and
+without `--redact-paths`: raw default visible error/attachment text and
+`data-search`; redacted visible step/hook/run-hook/earlier text and text/HTML/
+log/JSON/uri-list/CSV/base64 attachment bodies; search by synthetic user/path
+query finds raw text without the flag and zero rows after redaction while the
+display URI stays searchable; clipboard copy-failure and copy-log via the
+shared clipboard stub contain redacted text; static no-JavaScript report shows
+redacted text with no copy controls or script; print media keeps error/attachment
+content visible and redacted; 320 px / 200% text overflow and key layout widths
+are unchanged between default and redacted; Chromium-only PDF archive text
+contains canonical paths / `[redacted-path]` and no raw user/home tokens (skipped
+on Firefox/WebKit like the existing PDF specs). No implementation gap was
+found, so no production code or byte pin changed beyond the prior slice.
+
+## Task 5.1 host/drop-in and performance
+
+Recorded in `docs/DROP-IN-VALIDATION.md` ("Opt-in path redaction host-row and
+performance check (2026-12-31)") and `evidence.md`. Six input variants from the
+pinned rows 1–5 (`%TEMP%\tolkira-0.8.0-host-row1..5`; host suites/Maven/Docker
+not re-invoked; evidence root `%TEMP%\tolkira-opt-in-path-redaction-hosts`, not
+committed) passed on the built CLI (`dist/cli.js`): default report/email bytes
+matched the saved post-email-metadata baseline and installed `tolkira@0.9.2`,
+default JSON/CI/index/manifest/history bytes equal installed 0.9.2; with
+`--redact-paths` zero home/absolute producer path tokens remained in
+report/JSON/CI/index/`--email-errors` (default producer tokens observed:
+row 2 report 2→0 and JSON/CI/index 1→0, row 2 Messages the same, row 4 report
+28→0; rows 1/3/5 0→0; row 3 Playwright default scrub unchanged/idempotent)
+while display URIs, scenario names, counts, structured summary fields and index
+links stayed identical; email without snippets, manifest and history stayed
+byte-identical. No host exception was needed. The built host CLI (not packed
+tarball) is the recorded limitation; package tarball is checked separately.
+Performance probe (temp uncommitted script/results, Node v26.15.1, Windows
+`win32`/x64, `--expose-gc`): 3.9 MB non-path prose 27.81–33.61 ms unchanged;
+100,000 tokens 2.5 MB→1.3 MB 265.76–291.67 ms; 5.76 MB mixed log 397.81–404.93
+ms; 2.32 MB malformed markers/quotes 66.38–72.70 ms idempotent; built
+`renderReport` with a 4 MB text/log attachment 387.10 ms default (6,017,268 B)
+vs 620.08 ms redacted (4,397,220 B, zero raw tokens); no backtracking regex,
+RSS deltas bounded (max 82.3 MB peak during the 100k-token leaf stress; 17.3 MB
+after GC for the 4 MB attachment redaction). No probe artifacts committed.
+
+## Task 6.1 and handover status
+
+Final gate is green for tasks 4.2, 5.1 and 6.1. **Task 5.2 independent blind
+reviews remain open for the coordinator** (reviews were intentionally not
+spawned by the implementer; no review verdict is claimed here). Evidence root
+artifacts stay in the temporary directory; only the change folder, e2e spec
+and DROP-IN record are committed. Handover is ready for coordinator review,
+merge/archive approval and any fixes from the 5.2 review batch.

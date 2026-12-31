@@ -2039,3 +2039,82 @@ variant); host data has 0–1 failed rows, so multi-row/hostile behavior is
 covered by unit/CLI/e2e tests; no host browser smoke for the new email files
 (fixture e2e covers Chromium, Firefox and WebKit at 600/320 px and 320 px at
 200% text). Evidence details: `openspec/changes/email-metadata/evidence.md`.
+
+## Opt-in path redaction host-row and performance check (2026-12-31, `opt-in-path-redaction` B-068)
+
+**`opt-in-path-redaction` (producer-text path redaction, B-068) host-row and
+performance check (2026-12-31, built `dist/cli.js` from implementation commits
+`87baf8d` + `b5a005d`).** All five required rows were exercised on the built
+CLI with the pinned 0.8.0 host inputs reused from
+`%TEMP%\tolkira-0.8.0-host-row1` through `%TEMP%\tolkira-0.8.0-host-row5`
+(host suites, Maven and Docker were not re-invoked; evidence root
+`%TEMP%\tolkira-opt-in-path-redaction-hosts`, outputs, script and
+`results.json` not committed; built CLI, not a packed tarball; full packed
+matrix at release). Six input variants were checked: row 1 story JSON
+(`artifacts\reporting_507f1f77bcf86cd799439011_1795375101243.json`, 9,782 B /
+`6bf46802...`), row 2 legacy `cases\cucumber-js-json\input\out.json` (3,302 B
+/ `6a76cacc...`) and Messages `cases\cucumber-js-ndjson\input\out.ndjson`
+(9,974 B / `765ba504...`), row 3 Playwright `report-check\playwright.json`
+(234,816 B / `03ecec3b...`), row 4 Surefire directory
+`host\target\surefire-reports` (18 `TEST-*.xml`, 938,743 B) and row 5
+Cucumber-JSON `input\cucumber.json` (14,774 B / `186394cc...`). Host pins:
+Windows 11 Pro `win32`/x64, OS release `10.0.26300`, Node `v26.15.1`, npm
+`12.2.3`; producer pins as listed in the required-host table above. Fixed
+clock `2026-11-20T09:30:00.000Z`, title `Host email`; each complete run wrote
+`--out report.html --email email.html --json --ci markdown --ci-out ci.md
+--index index.md --manifest manifest.json --history history.json`.
+
+All six variants passed (`row1-story` through `row5-cucumber-jvm`
+`result: OK`). Default options matched the measured pre-change baseline
+(after `email-metadata`): report and email bytes equalled the saved B-025
+default files byte-for-byte (`row1` report 100,197 B `aae91a02...`, email
+4,929 B `6c807ba6...`; `row2` legacy report 82,022 B `1f78c8b7...` and
+Messages report 82,340 B `45fab8ac...`, both emails 4,963 B `b6b4a9c8...`;
+`row3` report 292,208 B `6d066cc6...`, email 4,699 B `8a43b7ee...`; `row4`
+report 287,310 B `c16bb319...`, email 4,697 B `24c37590...`; `row5` report
+104,429 B `e743f2ba...`, email 4,476 B `17ae046c...`), and default JSON
+stdout, CI Markdown, index, manifest and history bytes equalled installed
+`tolkira@0.9.2` (`sha512-i1LB3u...`, shasum `4546dd58...`) for every variant.
+With `--redact-paths`: redacted report/JSON/CI/index contained zero
+home/absolute path tokens (row 1 0→0, row 2 legacy report 2→0 and JSON/CI/index
+1→0, row 2 Messages the same, row 3 0→0, row 4 report 28→0 with JSON/CI 0→0,
+row 5 0→0; row 4's JUnit report text was the largest producer-path case and
+all 28 tokens were shortened/de-homed); summary structured fields (counts,
+attachments, names, URIs, features, tags, statuses, durations, step text),
+report scenario names and index artifact links stayed identical; report bytes
+changed only on-path variants (`row2` legacy 82,022→81,848 B, Messages
+82,340→82,166 B, `row4` 287,310→286,123 B; rows 1/3/5 stayed byte-identical);
+email without `--email-errors` stayed byte-identical to default;
+manifest/history bytes stayed identical. With `--email-errors --redact-paths`,
+row 2's failure snippet shortened its host path token to
+`features/steps.js:16:9`, the raw `--email-errors` control carried the path
+while the redacted email carried zero path tokens, and rows with no failed
+scenario added no snippet. Playwright's existing default error scrub stayed
+unchanged and the opt-in run stayed idempotent.
+Limitations: built CLI, not a packed tarball for the host rows (separate
+`npm run package:check` passed); host suites/Maven/Docker were not re-run;
+inputs are reused pinned native corpora; host browser/PDF checks are covered by
+the fixture e2e spec rather than host artifacts; path redaction is path-shape
+only (no secret/OCR/media scrubbing).
+
+Performance guard (temporary uncommitted `perf-guard.mjs` + esbuild bundle and
+`perf-results.json` under the temp evidence root, Node `v26.15.1`, Windows
+`win32`/x64, `--expose-gc`; no probe artifact committed): the scanner uses a
+single linear pass and no regular expressions. Long non-path prose 3.9 MB:
+27.81–33.61 ms (median 31.65 ms), unchanged, RSS delta 3.9 MB. 100,000 path
+tokens (2.5 MB in, 1.3 MB out): 265.76–291.67 ms (median 269.53 ms), RSS delta
+82.3 MB peak RSS 161 MB. 5.76 MB mixed log input (60,000 line/token repeats):
+397.81–404.93 ms, 4.14 MB output with zero raw tokens, RSS delta 13.7 MB. 2.32
+MB malformed marker/unmatched-quote mix: 66.38–72.70 ms, RSS delta 4.7 MB,
+idempotent. End-to-end built `renderReport` with a 4 MB text/log attachment
+plus failing step path: 387.10 ms default (6,017,268 B HTML) vs 620.08 ms
+redacted (4,397,220 B HTML, zero raw tokens; RSS delta 17.3 MB after GC), all
+well below the 4 s test bounds and linear in input size.
+
+Bundle growth (measured build, re-pinned in `test/fixtures/build/parity.json`):
+`dist/cli.js` 495,783 → **503,378 B** (+7,595 B, +1.53%; ceiling **513,445 B**),
+`dist/index.js` 422,955 → **430,582 B** (+7,627 B, +1.80%; ceiling
+**439,193 B**), compat unchanged `dist/compat/cucumber-html-reporter.js`
+**18,761 B** / ceiling **19,136 B** and `.cjs` **300 B** / ceiling **306 B**;
+all under the 2% stop. Evidence details:
+`openspec/changes/opt-in-path-redaction/evidence.md`.

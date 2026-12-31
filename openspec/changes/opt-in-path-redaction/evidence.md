@@ -416,3 +416,55 @@ publish/archive or fixture input change.
 - `npx tsc --noEmit`, `npm run lint`, `npm run lint:dead`: exit 0 (knip only the
   pre-existing `publint`/compat-entry configuration hints);
   `npx oxfmt --check` on changed source/test files: exit 0.
+
+## Tasks 4.2, 5.1 and 6.1 — Browser spec, host/perf and final gate (2026-12-31)
+
+Tasks 4.2, 5.1 and 6.1 are ticked; task 5.2 (independent blind review batch)
+stays open for the coordinator. Full command output, hashes and counts are in
+[`gate-evidence.md`](gate-evidence.md); host/perf details are also recorded in
+`docs/DROP-IN-VALIDATION.md` (dated 2026-12-31).
+
+- **4.2 e2e:** added `test/e2e/redact-paths.spec.ts` (363 lines, flat under
+  `test/e2e/`, synthetic inline Messages fixture written to a temp dir, no new
+  `test/fixtures/` files). Covers raw/redacted visible errors and attachments,
+  `data-search` and search behavior (synthetic user/path query finds raw
+  report, zero matches after redaction, display URI searchable), clipboard
+  copy-failure and copy-log via the shared clipboard stub, static no-JS report
+  with no copy controls/scripts, print output keeping redacted content visible,
+  320 px/200% text layout width/overflow parity, and Chromium-only redacted PDF
+  text. Focused run: **16 passed, 2 skipped** (Chromium 6, Firefox 5+1 skip,
+  WebKit 5+1 skip). Full `npm run test:e2e`: **894 tests, 872 passed, 22
+  skipped** (Chromium 298/0, Firefox 287/11, WebKit 287/11). No implementation
+  gap found; no source/byte pin changed in this slice.
+- **5.1 host/perf:** built `dist/cli.js` ran six variants from the pinned host
+  rows 1–5 inputs under `%TEMP%\tolkira-0.8.0-host-row1..5` (host
+  suites/Maven/Docker not re-invoked; temp evidence root
+  `%TEMP%\tolkira-opt-in-path-redaction-hosts`, not committed). Default
+  report/email bytes equalled the saved post-email-metadata baseline and
+  installed `tolkira@0.9.2`; default JSON/CI/index/manifest/history equalled
+  installed 0.9.2. With `--redact-paths`, producer path tokens dropped to zero
+  in report/JSON/CI/index/`--email-errors` (default tokens: row 2 report 2→0,
+  JSON/CI/index 1→0, row 2 Messages the same, row 4 report 28→0; rows 1/3/5
+  0→0; row 3 default Playwright scrub unchanged); structured fields, names,
+  display paths/URIs, counts, index links, manifest/history and snippet-free
+  email stayed intact/byte-identical. Perf (temp uncommitted probe, Node
+  v26.15.1, Windows `win32`/x64): 3.9 MB prose 27.81–33.61 ms; 100k tokens
+  2.5 MB→1.3 MB 265.76–291.67 ms; 5.76 MB log 397.81–404.93 ms; 2.32 MB
+  malformed 66.38–72.70 ms; 4 MB log attachment `renderReport` 620.08 ms
+  redacted vs 387.10 ms default (4,397,220 B vs 6,017,268 B HTML), bounded
+  memory, no backtracking regex. Bundle growth: cli 495,783→503,378 B
+  (+1.53%, ceiling 513,445), index 422,955→430,582 B (+1.80%, ceiling
+  439,193), compat unchanged 18,761/19,136 and 300/306. Recorded in
+  `docs/DROP-IN-VALIDATION.md`.
+- **6.1 final gate:** `openspec validate opt-in-path-redaction --strict` exit 0
+  zero warnings; `openspec validate --specs` 10 passed / 0 failed (16
+  pre-existing long-requirement warnings); `npm run hygiene` pass (ratchet ok,
+  1,322 tracked files after staging, 1,050 commits); `npm run check` exit 0
+  (223 files, 4,576 passed, 64 skipped, coverage lines 97.5%); `npm run
+  test:e2e` 872 passed / 22 skipped; `npm run package:check` exit 0 (tarball
+  106 entries). Default report `b4418979...`, client `68d10a20...` (17,492 B),
+  CSS `45e90718...` (46,074 B), capabilities `7ae63b07...` (1,463 B) and
+  version `f34248c2...` (6 B) match the measured baseline; only `--help` and
+  bare usage (3,678 B `1e5776a8...`) plus build-parity 83/90/106
+  (`4c271d5b...` manifest) remain the intentional re-pins. No blocker; task
+  5.2 reviews remain for the coordinator.
