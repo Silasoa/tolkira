@@ -830,3 +830,130 @@ test/helpers/asset-pins.ts package.json package-lock.json` empty).
 - `npx oxfmt --check` on changed test files — exit 0; `git diff --check` —
   exit 0; pins/assets/default bytes unchanged (46,371 B CSS, 17,490 B client,
   report/parity hashes unchanged).
+
+## CI fix follow-up — matrix hint wrap at 320 px/200 % (2026-12-31)
+
+All values in the sections above (`REPORT_CSS` 46,371 B / `b14c9866…`, source
+53,275 B, report SHA `2d977a76…`, bundles 511,657/521,890 and 438,861/447,638,
+goldens 75,055/79,365 B, etc.) are historical measurements at `249ead5` before
+this follow-up; current values are recorded below.
+
+### CI failure and product CSS fix
+
+- CI run **52914482896** on `249ead5`: only `e2e (chromium)` failed, at
+  `test/e2e/matrix-hint.spec.ts:105` (`hint overflow` expected `<= 1`, received
+  `12`) for the 320 px/200 % `.matrixHint` check on Chromium Linux fonts;
+  Firefox, WebKit and `e2e-macos` passed. Cause: the base `.matrixHint` rule
+  (`display:none`, shown at `max-width:560px` with `font-size:0.75rem`) had no
+  `overflow-wrap:anywhere`, so a long hint word could overflow the narrow
+  panel. The existing test stays unchanged.
+- Fix in `src/render/report.css:392`:
+  `.matrixHint { display: none; overflow-wrap: anywhere; }` (minimal; hint
+  wording unchanged). Source `src/render/report.css` 53,275 -> **53,300 B**
+  (+25 B); `npm run assets` regenerated `src/render/styles.ts`.
+- Assets after regeneration: `REPORT_CSS` **46,394 B** / SHA-256
+  `6b31180c13d49a138044659802901b3346b8a5fc6db89e441c18873a50fcea35`
+  (+23 B vs 46,371 B, +96 B vs post-#43 46,298 B: `.slowestItem` +13 B,
+  grouped count wrap +60 B, `.matrixHint` wrap +23 B);
+  `CLIENT_SCRIPT` **17,490 B** / `ce8f86cf…` unchanged (10 B under the 17,500 B
+  cap); `BASELINE_CSS` 1,350 B / `adb86407…` and `BASELINE_SCRIPT` 3,353 B /
+  `90da237b…` unchanged.
+
+### Re-pin cascade (measured, inspected)
+
+- `test/helpers/asset-pins.ts`: `REPORT_CSS_SHA256` `b14c9866…` ->
+  `6b31180c13d49a138044659802901b3346b8a5fc6db89e441c18873a50fcea35`.
+- Goldens regenerated with `npx vitest run -u test/render/render-golden.test.ts`
+  (only the two golden files changed): `minimal.html` 75,055 -> **75,078 B**
+  (+23 B) / `a106e0de9844ed6b15b94db594e0de3c181a2698f0cf27c791edfc4895fb5289`;
+  `attachments-presentation.html` 79,365 -> **79,388 B** (+23 B) /
+  `c9139ff74650a1807bcc0c5d1cdb8fad4ef4c670d12b1c40710a0d1790135d95`.
+  Normalized diff verified the only changes are the `.matrixHint`
+  `overflow-wrap:anywhere` CSS addition (+23 B) and the footer report-size
+  digits (`75055 -> 75078`, `79365 -> 79388`).
+- `test/render/render-characterization.test.ts`: re-pinned 20 hashes (9 fixture
+  rows, Trends two-run row, 10 option rows); summary-minus-example stays
+  6,152 B / `88c7fb25…`. New hashes:
+  - fixtures: screenshot `b3c03880…`, all statuses `1a8fc0a7…`, empty statuses
+    `5a8a6770…`, examples tables `69a07dac…`, legacy happy `72ef10f5…`,
+    legacy failed `ba9d7181…`, playwright real run `bddb3b13…`, playwright two
+    files `4260595e…`, playwright skipped no steps `1128342c…`;
+  - Trends: `268ca8a1…`;
+  - options: default `2373165c…`, static `6bb55e7f…`, German locale
+    `b04b5618…`, baseline `7921a510…`, history and Trends `61751bd2…`,
+    attachments `f98aaf94…`, empty run `8ef2865a…`, static + locale
+    `afd09542…`, baseline + history `901a7e81…`, static + attachments
+    `55f234f4…`.
+- Report hash pins: `slowest-s14` / `slowest-cli-s14` `PLAIN_*_REPORT_SHA256`
+  `5dc4cc8a…` -> `2a2990e0…`; PDF S17 `DEFAULT_REPORT_SHA256` `f9715e54…` ->
+  `d2310dab…`; PDF S18 `76a755a3…` -> `613aa280…`; third-party
+  static `e13043e6…` -> `1fdc2584…`; logo report `49ba61e6…` -> `6f3a5727…`;
+  S28 `ci-full` `1725c6e1…` -> `ba6bd79a…`, `ci-url-only` `49f01de2…` ->
+  `6e9441a2…`, `ci-unsafe` `904e4426…` -> `eceb0eed…`;
+  `redact-paths-report.test.ts` baseline 80,721 B / `2f753fa3…` -> **80,744 B**
+  (+23 B) / `943e20f2…` and CSS pin 46,371 -> 46,394 B.
+- Guarded parity update via
+  `npm run parity:update -- "--baseline=report-filter-print-polish over incident
+  density on 0.9.2 release on 0.9.1 on 0.9.0 baseline 2b57000"`: diff only
+  allowed fields — `report.sha256` `2d977a76…` -> `72ef10f5…` (legacy happy),
+  `dist/cli.js` **511,680 / 521,913** (+23 B vs 511,657/521,890; +201 B vs
+  pre-change 511,479), `dist/index.js` **438,884 / 447,661** (+23 B vs
+  438,861/447,638; +201 B vs pre-change 438,683), compat unchanged
+  18,761/300 under 19,136/306; declarations/manifest `13e5e7d1…`/public hashes/
+  counts 83/90/106 unchanged. `test/tooling/build-parity.test.ts`
+  `EXPECTED_REPORT_SHA256`/`expectedPreChangeBytes` and
+  `test/report/display-uri-hardening-s9.test.ts` report prefix `72ef10f5` +
+  ceilings 521,913/447,661 updated; targeted
+  `build-parity.test.ts` + `display-uri-hardening-s9.test.ts` +
+  `report-surfaces.test.ts` **3 files, 387 tests passed**.
+
+### Docs and evidence updated
+
+- `DESIGN.md`: report-polish paragraph and styling-policy/decision notes now
+  record 46,394 B / `6b31180c…` (+96 B), bundles 511,680/521,913 and
+  438,884/447,661, parity report `72ef10f5…`, goldens 75,078/79,388 B and
+  `.matrixHint` wrap.
+- `docs/ARCHITECTURE.md`: both `REPORT_CSS` notes now 46,394 B / `6b31180c…`
+  (+96 B breakdown), parity report `72ef10f5…`, bundles 511,680/438,884 B
+  (+201 B over pre-change) with ceilings 521,913/447,661, goldens 75,078/79,388
+  B.
+- `docs/COMPARISON.md`: source stylesheet 53,300 B (+25), embedded minified
+  46,394 B (+23); `test/docs/incident-density-docs.test.ts` pins updated to
+  `53,300 B` / `46,394 B`.
+- `docs/LIMITATIONS.md`: current report-polish `REPORT_CSS` 46,394 B.
+- `docs/DROP-IN-VALIDATION.md` 2026-12-31 row: added the wrap-fix addendum
+  (46,371 -> 46,394 B adds exactly 23 B to every report HTML; default deltas
+  +100..+106 B, static +102..+108 B, German +99..+105 B, baseline +100..+106 B;
+  listed absolute sizes +23 B; summary/CI/email unchanged; host rows were not
+  re-run, derived from the original measurement plus the 23 B shared-CSS
+  delta).
+- `review-evidence.md` and `tasks.md` were not edited by this fixer.
+
+### Final gate results after CSS fix (all green, 2026-12-31)
+
+- `npm run check` — exit 0: i18n 29 passed; assets 232 keys / 2 locales, styles
+  46,394 + 1,350 B (53,300 + 1,830 source), client 17,490 B / baseline 3,353 B;
+  typecheck; lint; knip exit 0 with 2 pre-existing config hints; format:check
+  437 files; build; `test:coverage` **228 files passed, 4650 passed / 64 skipped
+  (4714)**, coverage 96.54 / 92.67 / 97.41 / 97.56.
+- `npm run test:e2e` — exit 0: **939 tests: 913 passed, 26 skipped (4.6 m)**
+  across Chromium, Firefox and WebKit; `matrix-hint.spec.ts:105` passed on all
+  three engines (Chromium 0.6 s, Firefox 2.2 s, WebKit 1.7 s in the run). The
+  first full run after the fix hit 5 Firefox timeout flakes in unrelated
+  `clipboard.spec.ts`/`count-labels.spec.ts` tests; a targeted Firefox rerun of
+  those specs plus `matrix-hint.spec.ts` passed 12/12 (13.8 s) and the second
+  full run was green.
+- `npm run hygiene` — exit 0: `checked 1346 tracked files and 1069 commits`,
+  `ratchet: ok (386 files checked, 14 allowlisted, 55 over soft)`.
+- `npm run package:check` — exit 0: build, pack 106 entries, publint all good,
+  attw green (expected node10 ignore), no forbidden paths.
+- `npx vitest run test/docs --reporter=dot` — **18 files passed, 121 tests
+  passed**.
+- `openspec validate report-filter-print-polish --strict` — exit 0, change
+  valid, zero warnings; `openspec validate --specs` — exit 0, **10 passed /
+  0 failed** (same 16 pre-existing long-requirement warnings).
+- `npx oxfmt --check` on changed files and `git diff --check` — exit 0. Only
+  three fixture files changed (`parity.json`, `minimal.html`,
+  `attachments-presentation.html`; 172 fixtures preserved); no dependency,
+  package or lockfile change; pins updated only to measured intentional report
+  bytes.

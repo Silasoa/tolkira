@@ -16,47 +16,47 @@ const fixtures = [
   {
     name: 'messages screenshot',
     fixture: 'messages/screenshot.ndjson',
-    sha256: '8d5c6893fef886d245c8250a5c8a9df7568a8b6403cbd826c2c3e38be8479d5c',
+    sha256: 'b3c03880529763aac455ad203ca54da22e304848006d244b5ae681022aa6a4f1',
   },
   {
     name: 'messages all statuses',
     fixture: 'messages/all-statuses.ndjson',
-    sha256: 'ed6f2062c71a63fc00c0bddea6833e6917d9db937c8f6cd456550d26ae8ccd11',
+    sha256: '1a8fc0a791cf61386fc6f7f937948b1b8a2f7ebd16b75d4df1445515d179dc3c',
   },
   {
     name: 'messages empty statuses',
     fixture: 'messages/empty-statuses.ndjson',
-    sha256: 'b7747b74fe3a6923744167c626334f6f80b6fe0ed3c3e52e4227a3c9ba2d0fc7',
+    sha256: '5a8a677009782855ed4f1da8528822ff3a57ec5cad266623f445062b703c8681',
   },
   {
     name: 'messages examples tables',
     fixture: 'messages/examples-tables.ndjson',
-    sha256: 'd5424eec3aaa6e572ccda19771598ffd4d5e71086e13bc7a4e8f2607842a9371',
+    sha256: '69a07dacc2933d87744f1f399536a51fc9b1177a1243e708ed3d82fc25d3e84d',
   },
   {
     name: 'legacy happy',
     fixture: 'legacy/happy.json',
-    sha256: '2d977a762c2efb59c949f3c07bf640db9ac3fc1e0fb2747b967baf50c68038c4',
+    sha256: '72ef10f512ab9a539e4bb83b43a69bee26571ba1efb1b386bbbc4ee423528ce5',
   },
   {
     name: 'legacy failed',
     fixture: 'legacy/failed.json',
-    sha256: '7c31b5f782b894e7c4e930cf24ed0482f3c7cc27149a19d61077139571a6bffd',
+    sha256: 'ba9d71813514026e43112598abe96e8d1416747bf9475c49e03af8f93458b7ae',
   },
   {
     name: 'playwright real run',
     fixture: 'playwright/real-run.json',
-    sha256: '7bd76b53579addd04a9b069a953c07dc27fcf3804b23d7e2539a54e72b3403de',
+    sha256: 'bddb3b13df64dfae1ee34c62830174f4e9ec47491ada7b6f45ba5605e76709a7',
   },
   {
     name: 'playwright two files',
     fixture: 'playwright/two-files.json',
-    sha256: '953fa8d9262f677cca6a02341baf5442292cd3c3f996d35db3490ea50cb05194',
+    sha256: '4260595e3e4332e9d95997a49cada6a9d27a9c0614086c8a8749b526cd4a899e',
   },
   {
     name: 'playwright skipped no steps',
     fixture: 'playwright/skipped-no-steps.json',
-    sha256: 'fc76f108b21fae67dd7c7c1059140fb2b7b7efa6b383bb446307ced202befd20',
+    sha256: '1128342cb634345c1d81e4874e965c3079e2a15b87b13180fd3268040a03495e',
   },
 ];
 
@@ -106,7 +106,7 @@ describe('render characterization', () => {
 
     expect(html.match(/<main\b/g) ?? []).toHaveLength(1);
     expect(createHash('sha256').update(html, 'utf8').digest('hex')).toBe(
-      'e2d67364275557933fa9550933d3b6dfb43ed17e6ed3e942e398fc5e1cf6299f',
+      '268ca8a17bdb295f17bb6ff1de5ab737126995d1e73df9b4437fc62502409ef3',
     );
   });
 
@@ -120,47 +120,47 @@ describe('render characterization', () => {
         name: 'default',
         fixture: 'screenshot.ndjson',
         sha256:
-          'f468ef01fd02866e933eafcfcc69bb6803d3488070326c547dedacfdb3ff47b0',
+          '2373165cc7a012662cb6bdb1ae0a47326c59fe28bc16484065690ae7df245f4a',
       },
       {
         name: 'static',
         fixture: 'screenshot.ndjson',
         static: true,
         sha256:
-          'e84d71582f2c681eae5e7a907b88c922d447353e2af7d55c39b3f01a944ea896',
+          '6bb55e7f7307097b84306b55cd15d6389f8c3d4f839a52a4e830a10594ccb0ed',
       },
       {
         name: 'German locale',
         fixture: 'screenshot.ndjson',
         locale: 'de',
         sha256:
-          '51cc48e9c02637e3f079a3d05f3ea5cf7ab342dceaeb2e9d1baf61c781eb8620',
+          'b04b561888c70ca1d71c975cc351282c7138aa3bf922771c7853b2a9a5c86d35',
       },
       {
         name: 'baseline',
         fixture: 'screenshot.ndjson',
         baseline: true,
         sha256:
-          '1f3dbe57285159fc9707333cea52a9f9151fecb7d7c4abe50d6753cb344034eb',
+          '7921a510a8ef18a04d1af64e4ec40ba9349049b3f367b93461b3ffda21126f0f',
       },
       {
         name: 'history and Trends',
         fixture: 'screenshot.ndjson',
         history: true,
         sha256:
-          '756efb29bd3cd2eca1c4956da96ff95ad03dd82a6dbd8c067266b981a1f3d262',
+          '61751bd27035bd9534484fcb14a56bb82093cc4602809650233123421115ccdf',
       },
       {
         name: 'attachments',
         fixture: 'attachments-presentation.ndjson',
         sha256:
-          '02c9c750eff728b960ac0ccf599f9166c4ab6c28cd85e34fe46c8be9144d3b99',
+          'f98aaf94dd25220a66feb6a72451a0b95b460ca19334e5e2bbdec03c103ec4fc',
       },
       {
         name: 'empty run',
         fixture: 'empty.ndjson',
         sha256:
-          'e44adca3036ce5e8af4aaa09b8366639d037386de653381b6ac34c0a306b53a8',
+          '8ef2865af92e900cb3a38a4be75df464c10fd2d03acd404e85610bd1c0f500e1',
       },
       {
         name: 'static + locale',
@@ -168,7 +168,7 @@ describe('render characterization', () => {
         static: true,
         locale: 'de',
         sha256:
-          'c91d3ab7e9a6c1e6a2d479eb740e073c6cc14b162df9c2939f2da670c52a35fb',
+          'afd095423e0290b19503878f4bc2bdede968a1562c4e7e398d3666cd00583b5f',
       },
       {
         name: 'baseline + history',
@@ -176,14 +176,14 @@ describe('render characterization', () => {
         baseline: true,
         history: true,
         sha256:
-          '9ace6e09ed398709fdda04e825501e21feeb8dbea990a183a84788024c41370e',
+          '901a7e810e28ebf8a424e542d4e277121a17125727360835cdcaeef9598efc50',
       },
       {
         name: 'static + attachments',
         fixture: 'attachments-presentation.ndjson',
         static: true,
         sha256:
-          'd36fc7817ccf216839b5ee38fe0bd5e082b34cef782c77f2f5dbcf8eac7f79de',
+          '55f234f46b61bb4d7245e15f38e964d4a60e06bbd61d417225d68674e635ce5f',
       },
     ];
 

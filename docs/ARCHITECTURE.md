@@ -378,10 +378,11 @@ and is covered by real producer fixtures.
   log layout live here (`.logBox` wraps to keep summary and copy control side
   by side at narrow widths/200 % text, with an `.attachmentText` margin reset;
   shared `REPORT_CSS` was 46,298 B, SHA-256 `0bba59d6…` after incident density
-  and is 46,371 B, SHA-256 `b14c9866…` after report polish (+73 B: the
-  `.slowestItem` print selector +13 B and grouped
+  and is 46,394 B, SHA-256 `6b31180c…` after report polish (+96 B: the
+  `.slowestItem` print selector +13 B, grouped
   `.counts`/`.featureCounts`/`.sourceCounts` `overflow-wrap:anywhere` rule
-  +60 B)); no new stylesheet. The baseline
+  +60 B and `.matrixHint` `overflow-wrap:anywhere` +23 B)); no new stylesheet.
+  The baseline
   panel, named lists, badges and change-filter control live in
   `src/render/baseline.css`, minified into a second `BASELINE_CSS` constant and
   appended only when a comparison is supplied, so adding it does not change
@@ -508,14 +509,14 @@ and is covered by real producer fixtures.
   incident density kept 17,492 B with 0 B growth and SHA-256 `c1800e45…`,
   and report polish adds the tag-title sync while staying 2 B below that
   baseline; baseline 3,353 B;
-  shared `REPORT_CSS` 46,371 B, SHA-256 `b14c9866…` after the
+  shared `REPORT_CSS` 46,394 B, SHA-256 `6b31180c…` after the
   post-S26 CI `.triageCounts` wrapping fix (+23 B to 45,979 B, historical),
   post-S26 CSS hardening (+95 B: `.triage h2`/`.triageLead` wrap,
   `.triageStatus` shrink/wrap, shrinkable `.triageScenarios a` column) and
   incident density (+224 B: compact `.incidentCause` + `.logBox` layout),
-  plus report polish (+73 B: `.slowestItem` print selector +13 B and grouped
-  `.counts`/`.featureCounts`/`.sourceCounts` wrap rule +60 B),
-  re-pinning static and non-static report bytes), and bundles
+  plus report polish (+96 B: `.slowestItem` print selector +13 B, grouped
+  `.counts`/`.featureCounts`/`.sourceCounts` wrap rule +60 B and `.matrixHint`
+  wrap +23 B), re-pinning static and non-static report bytes), and bundles
   the conditional typed `scripts/baseline-client.ts` entry into a separate
   `BASELINE_SCRIPT` export there with its own size ceiling. `chunks.ts` embeds
   `CLIENT_SCRIPT` before `BASELINE_SCRIPT` and embeds `BASELINE_SCRIPT` only
@@ -529,13 +530,13 @@ and is covered by real producer fixtures.
   `test/fixtures/build/parity.json` pinned the incident-density baseline (report
   SHA-256 `01e91040…`, `dist/cli.js` 511,479 B, `dist/index.js` 438,683 B) and
   now pins the report-filter-print-polish baseline over incident density: report
-  SHA-256 `2d977a76…`, `dist/cli.js` 511,657 B (ceiling 521,890 B),
-  `dist/index.js` 438,861 B (ceiling 447,638 B), compat 18,761/300 B under
+  SHA-256 `72ef10f5…`, `dist/cli.js` 511,680 B (ceiling 521,913 B),
+  `dist/index.js` 438,884 B (ceiling 447,661 B), compat 18,761/300 B under
   19,136/306 B, declaration manifest `13e5e7d1…` and public declaration hashes
-  unchanged; the measured growth over the pre-change bundle sizes is +178 B each
-  (+0.035 % cli, +0.041 % index, well inside the 2 % stop rule). Report polish re-pinned the 20 characterization hashes and two golden
-  snapshots (`minimal.html` 75,055 B / `2c7841d3…`,
-  `attachments-presentation.html` 79,365 B / `637c8a3a…`); the
+  unchanged; the measured growth over the pre-change bundle sizes is +201 B each
+  (+0.039 % cli, +0.046 % index, well inside the 2 % stop rule). Report polish re-pinned the 20 characterization hashes and two golden
+  snapshots (`minimal.html` 75,078 B / `a106e0de…`,
+  `attachments-presentation.html` 79,388 B / `c9139ff7…`); the
   summary-minus-example pin stays 6,152 B / `88c7fb25…`.
 - Adds a small shell: visible title, optional logo and accent colour, system
   dark mode.

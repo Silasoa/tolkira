@@ -354,17 +354,18 @@ metadata entries can exceed it.
   `.featureCounts`, `.sourceCounts` and `.triageCounts`, labels binary report
   sizes `MiB` (`format.megabytes` `{count} MiB`; CLI `MB` unchanged), uses
   English `triage.lead`/`format.passedOfAttempted` plural agreement (German
-  values unchanged) and the reported-results `details.matrixHint` copy. Measured
-  values relative to the post-#43 baseline: `CLIENT_SCRIPT` 17,490 B
-  (`ce8f86cf…`, −2 B vs 17,492 B, 10 B below the cap), `REPORT_CSS` 46,371 B
-  (`b14c9866…`, +73 B vs 46,298 B: `.slowestItem` +13 B, grouped count wrap
-  +60 B), parity bundles `dist/cli.js` 511,657 B (ceiling 521,890 B) and
-  `dist/index.js` 438,861 B (ceiling 447,638 B) with compat unchanged
-  18,761/300 B under 19,136/306 B, parity report SHA-256 `2d977a76…`; the 20
-  characterization hashes and goldens re-pin (`minimal.html` 75,055 B /
-  `2c7841d3…`, `attachments-presentation.html` 79,365 B / `637c8a3a…`) while
-  summary-minus-example stays 6,152 B / `88c7fb25…` and declarations/manifest
-  stay baseline.
+  values unchanged) and the reported-results `details.matrixHint` copy with
+  `overflow-wrap:anywhere` for the 320 px/200 % hint wrap. Measured values
+  relative to the post-#43 baseline: `CLIENT_SCRIPT` 17,490 B
+  (`ce8f86cf…`, −2 B vs 17,492 B, 10 B below the cap), `REPORT_CSS` 46,394 B
+  (`6b31180c…`, +96 B vs 46,298 B: `.slowestItem` +13 B, grouped count wrap
+  +60 B, `.matrixHint` wrap +23 B), parity bundles `dist/cli.js` 511,680 B
+  (ceiling 521,913 B) and `dist/index.js` 438,884 B (ceiling 447,661 B) with
+  compat unchanged 18,761/300 B under 19,136/306 B, parity report SHA-256
+  `72ef10f5…`; the 20 characterization hashes and goldens re-pin
+  (`minimal.html` 75,078 B / `a106e0de…`, `attachments-presentation.html`
+  79,388 B / `c9139ff7…`) while summary-minus-example stays 6,152 B /
+  `88c7fb25…` and declarations/manifest stay baseline.
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the
@@ -430,7 +431,7 @@ metadata entries can exceed it.
 **Plain CSS with tokens, not Tailwind.** The report is generated as one HTML
 string with inline CSS; Tailwind would add a build step, content scanning of
 TypeScript template strings, and safelists for dynamic status classes. The
-report has ~20 components and a 46,371-byte (~46 KB) minified stylesheet. A
+report has ~20 components and a 46,394-byte (~46 KB) minified stylesheet. A
 small, explicit token system is easier for agents to read, test and change than
 utility soup in template strings. A local utility layer is fine when it removes
 repetition.
@@ -486,8 +487,9 @@ Direction A is implemented in production:
   0.10.0 incident density adds +224 B to `REPORT_CSS` = 46,298 B, keeps the
   client at 17,492 B (0 B growth, SHA `c1800e45…`), and re-pins report/parity
   bytes per `openspec/changes/incident-panel-density/gate-evidence.md`;
-  0.10.0 report-filter-print-polish adds +73 B to `REPORT_CSS` = 46,371 B, takes
-  the client to 17,490 B (−2 B, SHA `ce8f86cf…`), re-pins characterization,
+  0.10.0 report-filter-print-polish adds +96 B to `REPORT_CSS` = 46,394 B
+  (`.slowestItem` +13 B, grouped count wrap +60 B, `.matrixHint` wrap +23 B),
+  takes the client to 17,490 B (−2 B, SHA `ce8f86cf…`), re-pins characterization,
   goldens and parity bytes and keeps declaration hashes/manifest unchanged per
   `openspec/changes/report-filter-print-polish/gate-evidence.md`);
 - screenshot lightbox with a close button and Escape support;

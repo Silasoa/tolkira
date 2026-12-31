@@ -2287,4 +2287,13 @@ All five rows and the fixture passed (`failures: []`):
   (report 92,467 B) produced a valid 6-page A4 PDF (`595.91998x842.88` pt,
   152,241 B) with header/page numbers; report/PDF bytes are varied by Chromium
   metadata and not compared as a byte pin.
+- **Report-CSS wrap-fix addendum (follow-up after CI run 52914482896):**
+  `.matrixHint { overflow-wrap:anywhere; }` adds 23 B to shared `REPORT_CSS`
+  (46,371 -> 46,394 B), so every report HTML above gains exactly 23 B (the
+  footer report-size digits keep the same width); default deltas become
+  +100..+106 B, static +102..+108 B, German +99..+105 B and baseline
+  +100..+106 B, and each listed absolute size increases by 23 B. Summary JSON,
+  baseline CI Markdown and fixed-clock email bytes stay unchanged. The host rows
+  were not re-run for this follow-up; the deltas are derived from the original
+  host measurement plus the 23 B shared-CSS delta.
 

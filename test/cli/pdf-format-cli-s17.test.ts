@@ -37,7 +37,7 @@ const fixture = fileURLToPath(
 
 // Non-static default report/summary bytes of the fixture (report re-pinned on client changes).
 const DEFAULT_REPORT_SHA256 =
-  'f9715e545b6edb26fca5d511165c47ea4bd68acfa1835d76f62617ba436c6206';
+  'd2310dab46b2e065f8c4dc7d2e3f354984739b7e9e29a407d36cce7df5ead388';
 const DEFAULT_SUMMARY_SHA256 =
   '09c4be0d7b20f5f9981521956e94d3b7cffc7a932856850090d49c3cce9b2da8';
 
