@@ -280,8 +280,14 @@ alert; #120 remains open from the prior analysis until the next CodeQL
 analysis on push and is expected fixed by this change. `gh secret list` names
 only `NPM_TOKEN`. No other open production-code CodeQL alert is in the set.
 
-- **CodeQL (0 open at the 2026-12-23 snapshot; CodeQL #120 remains open until
-  the next push analysis as recorded above).** High-severity alert **#87**
+Post-release verification (2026-12-31, after push and publication): CodeQL run
+52982313739 on `d9f06b0` succeeded and alert **#120** is `state: fixed`
+(`fixed_at` `2026-12-31T14:33:40Z`), fixed in source and not dismissed. A
+fresh `state=open` query returned **10 open code-scanning alerts, all expected
+Scorecard** (0 open CodeQL, 0 open secret-scanning, 0 open Dependabot).
+
+- **CodeQL (0 open at the 2026-12-23 snapshot; #120 fixed after the 2026-12-31
+  push analysis as recorded above).** High-severity alert **#87**
   (`js/incomplete-multi-character-sanitization`) is **`state: fixed`**
   (`fixed_at` `2026-12-23T20:56:02Z`): test commit `b51099a` replaced the
   `templateText` tag-strip regex in `test/pdf/pdf-header-s18.test.ts` with an exact
