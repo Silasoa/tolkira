@@ -28,7 +28,7 @@ const EXPECTED_PUBLIC_HASHES = {
     'eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd',
 } as const;
 const EXPECTED_REPORT_SHA256 =
-  '72ef10f512ab9a539e4bb83b43a69bee26571ba1efb1b386bbbc4ee423528ce5';
+  'eba3e40494b60c50c1ff557daa2191e91156ba9d7ebe24810582d946563b79a3';
 const EXPECTED_JS_BUNDLES = [
   'dist/cli.js',
   'dist/compat/cucumber-html-reporter.cjs',
@@ -210,8 +210,8 @@ describe('build parity fixture', () => {
     // incident density): each bundle baseline is the measured size and its
     // ceiling is the standard +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 511681,
-      'dist/index.js': 438885,
+      'dist/cli.js': 511678,
+      'dist/index.js': 438882,
       'dist/compat/cucumber-html-reporter.js': 18761,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };

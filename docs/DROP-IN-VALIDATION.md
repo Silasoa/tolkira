@@ -2296,4 +2296,12 @@ All five rows and the fixture passed (`failures: []`):
   baseline CI Markdown and fixed-clock email bytes stay unchanged. The host rows
   were not re-run for this follow-up; the deltas are derived from the original
   host measurement plus the 23 B shared-CSS delta.
+- **Client-script copy-helper cleanup addendum (CodeQL #120):** removing the
+  unused result initializer in `src/render/report-client.ts` shrinks
+  `CLIENT_SCRIPT` by 3 B (17,490 -> 17,487 B), so every non-static report HTML
+  above shrinks by exactly 3 B (default, German and baseline rows; static rows
+  embed no script and stay byte-identical; footer report-size digits keep the
+  same width). Summary JSON, baseline CI Markdown and fixed-clock email bytes
+  stay unchanged. Host rows were not re-run for this cleanup; the deltas are
+  derived from the recorded measurement plus the 3 B client-script delta.
 

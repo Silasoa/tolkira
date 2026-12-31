@@ -297,8 +297,8 @@
   },
   "bundles": {
     "dist/cli.js": {
-      "preChangeBytes": 511681,
-      "ceilingBytes": 521914
+      "preChangeBytes": 511678,
+      "ceilingBytes": 521911
     },
     "dist/compat/cucumber-html-reporter.cjs": {
       "preChangeBytes": 300,
@@ -309,8 +309,8 @@
       "ceilingBytes": 19136
     },
     "dist/index.js": {
-      "preChangeBytes": 438885,
-      "ceilingBytes": 447662
+      "preChangeBytes": 438882,
+      "ceilingBytes": 447659
     }
   },
   "sourceMaps": [
@@ -325,6 +325,6 @@
   "report": {
     "fixture": "test/fixtures/legacy/happy.json",
     "title": "Characterization",
-    "sha256": "72ef10f512ab9a539e4bb83b43a69bee26571ba1efb1b386bbbc4ee423528ce5"
+    "sha256": "eba3e40494b60c50c1ff557daa2191e91156ba9d7ebe24810582d946563b79a3"
   }
 }

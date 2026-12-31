@@ -15,8 +15,8 @@ message text containing CR now strips CR consistently (CRLF becomes LF). Inputs
 without CR or terminal controls keep their bytes; other machine surfaces stay
 unchanged apart from version-bearing `--version`/capabilities/manifest outputs,
 the documented CR normalization and opt-in fields when enabled. The local
-packed release tarball measured **436,216 B** (106 entries, 0 `.map` files;
-+4.71 % over the 416,596 B 0.9.0 baseline and +6.16 % over the 410,903 B 0.9.2
+packed release tarball measured **436,550 B** (106 entries, 0 `.map` files;
++4.79 % over the 416,596 B 0.9.0 baseline and +6.24 % over the 410,903 B 0.9.2
 tarball, below the 10 % housekeeping limit).
 
 ### Added
@@ -50,8 +50,9 @@ tarball, below the 10 % housekeeping limit).
   `dist/cli.js` to 511,680 B (ceiling 521,913 B; +3.06 % over the 495,783 B
   pre-change baseline) and `dist/index.js` to 438,884 B (ceiling 447,661 B;
   +3.59 %); the maintainer approved that measured ceiling exception on
-  2026-12-31, and the 0.10.0 version bump moves the final release bundles one
-  byte each (511,681/521,914 B and 438,885/447,662 B).
+  2026-12-31; the 0.10.0 version bump adds 1 B and the pre-release CodeQL #120
+  copy-helper cleanup removes 3 B, for final release bundles 511,678/521,911 B
+  and 438,882/447,659 B.
 - CI browser matrix and docs-only fast path (#46): Linux runs the browser gate
   as three parallel `chromium`, `firefox` and `webkit` jobs, each installing
   only its engine and running its project's full collected set; macOS
@@ -102,11 +103,13 @@ tarball, below the 10 % housekeeping limit).
   exact bytes below and CLI `MB` wording unchanged); English `triage.lead` and
   `format.passedOfAttempted` use ICU plural grammar (German values unchanged);
   and `details.matrixHint` uses the reported-results copy with 320 px/200 %
-  wrapping. Measured `CLIENT_SCRIPT` 17,490 B (−2 B, 10 B below the 17,500 B
-  budget), `REPORT_CSS` 46,394 B (+96 B: slowest print selector +13 B, grouped
-  count wrap +60 B, matrix-hint wrap +23 B); no catalog key or declaration is
-  added, and 20 characterization hashes, both golden snapshots and report pins
-  were re-checked and re-pinned in one inspected pass.
+  wrapping. Measured `CLIENT_SCRIPT` 17,487 B after the pre-release #120
+  cleanup (17,490 B at polish, −2 B vs the 17,492 B pre-polish baseline; final
+  13 B below the 17,500 B budget, 12 B strict margin), `REPORT_CSS` 46,394 B
+  (+96 B: slowest print selector +13 B, grouped count wrap +60 B, matrix-hint
+  wrap +23 B); no catalog key or declaration is added, and 20 characterization
+  hashes, both golden snapshots and report pins were re-checked and re-pinned in
+  one inspected pass.
 - Internal-seam template wording (B-088, docs only): added the maintained
   `docs/agents/internal-seam-template.md` (linked from `AGENTS.md` and
   `docs/README.md`) with the corrected per-bundle bundle-delta expectation:
@@ -119,6 +122,22 @@ tarball, below the 10 % housekeeping limit).
 
 ### Fixed
 
+- Copy helper unused result initializer (CodeQL #120): the legacy clipboard
+  fallback in `src/render/report-client.ts` now declares `let ok: boolean;`
+  (instead of an initial `false` overwritten in both `try` and `catch`), so the
+  copy result is assigned before return with identical behavior: `execCommand`
+  returns its boolean, any throw returns `false`, and `finally` still removes
+  the textarea and restores focus. Fixed at the source, not dismissed.
+  `CLIENT_SCRIPT` shrinks 17,490 -> 17,487 B (−3 B, SHA-256 `ce8f86cf…` ->
+  `fb906f80…`); `REPORT_CSS` (46,394 B / `6b31180c…`) and `BASELINE_SCRIPT`
+  stay unchanged; both consumer bundles shrink 3 B to final 511,678/521,911 B
+  (`cli`) and 438,882/447,659 B (`index`), compat unchanged; parity report
+  SHA-256 moves `72ef10f5…` -> `eba3e404…`, and both golden snapshots re-pin
+  (`minimal.html` 75,075 B / `56074ccf…`, `attachments-presentation.html`
+  79,385 B / `2cf87707…`), with 20 characterization hashes, report/redaction
+  pins and current-state docs updated. Alert #120 stays open from the prior
+  analysis until the next CodeQL analysis on push; this source change is
+  expected to close it.
 - Consistent CR stripping (B-098, `strip-ansi-cr-fast-path`): the `stripAnsi`
   no-control fast-path probe (`ANSI_CONTROLS`) now includes CR (U+000D), so
   CR-only and CRLF/mixed text take the scan path and CR is stripped without a

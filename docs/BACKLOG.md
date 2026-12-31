@@ -123,8 +123,9 @@ asks or a locale needs them:
   `title` (empty when no tag is active, synced on select, URL restore, clear and
   filter resets), and stays inside the viewport with no document horizontal
   overflow at 320 px / 200 % text; `test/e2e/tags.spec.ts` covers the long-tag
-  fixture on Chromium, Firefox and WebKit and the client bundle stays 17,490 B
-  under the 17,500 B cap with same-path compaction.
+  fixture on Chromium, Firefox and WebKit and the client bundle stays 17,487 B
+  under the 17,500 B cap (17,490 B at report polish; −3 B after the pre-release
+  CodeQL #120 copy-helper cleanup) with same-path compaction.
 - **Details matrix caption, MB label for 1024² units, English singular grammar
   in triage/health and slowest row print breaks** — resolved on 2026-12-31 in
   `report-filter-print-polish` (#42; evidence

@@ -566,7 +566,7 @@ function legacyCopy(text: string): boolean {
   field.style.position = 'fixed';
   field.style.top = '-1000px';
   document.body.appendChild(field);
-  let ok = false;
+  let ok: boolean;
   try {
     field.select();
     ok = document.execCommand('copy');

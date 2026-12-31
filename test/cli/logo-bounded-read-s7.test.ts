@@ -100,7 +100,7 @@ describe('readLogo bounded real-file behavior', () => {
     });
 
     expect(createHash('sha256').update(html, 'utf8').digest('hex')).toBe(
-      '6f3a5727e3da0805e3f923cb728e9f0584f58feb6c5b27477dfde11cded0528d',
+      '2c89b26f39c6bb0dd59fc9afb822c54be034fab6d868d24ef5b403bbcb24539f',
     );
   });
 

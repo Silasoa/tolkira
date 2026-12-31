@@ -268,10 +268,15 @@ test-only alerts #115–#117, a fresh state=open read-back again returned
 Release-prep audit snapshot (read-only API check, 2026-12-31): 0 open
 secret-scanning alerts, 0 open Dependabot alerts, and 11 open code-scanning
 alerts = 10 expected Scorecard alerts (unchanged set) + one CodeQL warning #120
-(`js/useless-assignment-to-local` on the static test golden fixture
-`test/fixtures/render-golden/attachments-presentation.html`, not shipped in the
-package; not dismissed during this release prep). `gh secret list` names only
-`NPM_TOKEN`. No open production-code CodeQL alert is in the set.
+(`js/useless-assignment-to-local` reported on the static test golden fixture
+`test/fixtures/render-golden/attachments-presentation.html`). The finding's
+root cause is shipped client code: the legacy copy helper in
+`src/render/report-client.ts` initialized the result boolean and overwrote it
+in both `try` and `catch`. The source was fixed by removing that unused
+initializer (`let ok: boolean;`; behavior unchanged) rather than dismissing the
+alert; #120 remains open from the prior analysis until the next CodeQL
+analysis on push and is expected fixed by this change. `gh secret list` names
+only `NPM_TOKEN`. No other open production-code CodeQL alert is in the set.
 
 - **CodeQL (0 open).** High-severity alert **#87**
   (`js/incomplete-multi-character-sanitization`) is **`state: fixed`**

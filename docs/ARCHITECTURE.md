@@ -504,8 +504,9 @@ and is covered by real producer fixtures.
   17,500-byte client budget (user-approved 2026-12-22, raised from 16,000 B to
   17,000 B for S24/S25 and stepwise to 17,500 B for the S26 review fix under
   the recorded lead budget decision and fresh public-safe market comparison;
-  current 0.10.0 17,490 B, 10 B to the 17,500 B cap (9 B strict margin below
-  < 17,500 B), SHA-256 `ce8f86cf…` (0.9.1 `68d10a20…`, historical);
+  current 0.10.0 17,487 B, 13 B to the 17,500 B cap (12 B strict margin below
+  < 17,500 B; pre-#120 historical 17,490 B / `ce8f86cf…`), SHA-256
+  `fb906f80…` (0.9.1 `68d10a20…`, historical);
   incident density kept 17,492 B with 0 B growth and SHA-256 `c1800e45…`,
   and report polish adds the tag-title sync while staying 2 B below that
   baseline; baseline 3,353 B;
@@ -529,16 +530,17 @@ and is covered by real producer fixtures.
   script and carries none. `npm run assets` regenerates the generated modules.
   `test/fixtures/build/parity.json` pinned the incident-density baseline (report
   SHA-256 `01e91040…`, `dist/cli.js` 511,479 B, `dist/index.js` 438,683 B) and
-  now pins the report-filter-print-polish baseline over incident density: report
-  SHA-256 `72ef10f5…`; the 0.10.0 version bump re-pins only the version-bearing
-  surfaces: `dist/cli.js` 511,681 B (ceiling 521,914 B), `dist/index.js`
-  438,885 B (ceiling 447,662 B), compat 18,761/300 B under 19,136/306 B,
+  now pins the report-filter-print-polish baseline over incident density with
+  report SHA-256 `eba3e404…`; the 0.10.0 version bump (+1 B) and the pre-release
+  CodeQL #120 copy-helper cleanup (−3 B) re-pin the version-bearing surface
+  values: `dist/cli.js` 511,678 B (ceiling 521,911 B), `dist/index.js`
+  438,882 B (ceiling 447,659 B), compat 18,761/300 B under 19,136/306 B,
   declaration manifest `b72678b5…` (version literal only), public declaration
-  hashes and report SHA unchanged; report polish measured +201 B each over the
-  pre-change bundles (+0.039 % cli, +0.046 % index, well inside the 2 % stop
-  rule) and re-pinned the 20 characterization hashes and two golden
-  snapshots (`minimal.html` 75,078 B / `a106e0de…`,
-  `attachments-presentation.html` 79,388 B / `c9139ff7…`); the
+  hashes unchanged; report polish measured +201 B each over the pre-change
+  bundles (+0.039 % cli, +0.046 % index, well inside the 2 % stop rule); the 20
+  characterization hashes and two golden snapshots are re-pinned for the #120
+  script cleanup (`minimal.html` 75,075 B / `56074ccf…`,
+  `attachments-presentation.html` 79,385 B / `2cf87707…`); the
   summary-minus-example pin stays 6,152 B / `88c7fb25…`.
 - Adds a small shell: visible title, optional logo and accent colour, system
   dark mode.

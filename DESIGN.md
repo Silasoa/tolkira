@@ -329,8 +329,9 @@ metadata entries can exceed it.
   otherwise collapse the dialog narrower than its button.
 - Print is a CSS mode plus a small static inline script, emitted beside the
   client as a CSP-hashed inline script (after the conditional baseline filter
-  script when present); the interactive client bundle is 17,490 bytes, 10 B to
-  the 17,500 B cap (9 B strict margin below < 17,500 B) (raised from 16,000 B
+  script when present); the interactive client bundle is 17,487 bytes, 13 B to
+  the 17,500 B cap (12 B strict margin below < 17,500 B; pre-#120 historical
+  17,490 B / SHA `ce8f86cf…`) (raised from 16,000 B
   to 17,000 B by user approval on 2026-12-22, then stepwise to 17,500 B for the
   S26 review fix under the recorded lead budget decision and fresh 2026-12-22
   public-safe market comparison; S26 SHA-256 `a93999cb…`, 0.9.1 SHA-256
@@ -356,20 +357,20 @@ metadata entries can exceed it.
   English `triage.lead`/`format.passedOfAttempted` plural agreement (German
   values unchanged) and the reported-results `details.matrixHint` copy with
   `overflow-wrap:anywhere` for the 320 px/200 % hint wrap. Measured values
-  relative to the post-#43 baseline: `CLIENT_SCRIPT` 17,490 B
-  (`ce8f86cf…`, −2 B vs 17,492 B, 10 B below the cap), `REPORT_CSS` 46,394 B
+  relative to the post-#43 baseline: `CLIENT_SCRIPT` 17,487 B (pre-#120
+  historical 17,490 B / `ce8f86cf…`; final `fb906f80…`, −5 B vs 17,492 B, 13 B
+  below the cap), `REPORT_CSS` 46,394 B
   (`6b31180c…`, +96 B vs 46,298 B: `.slowestItem` +13 B, grouped count wrap
-  +60 B, `.matrixHint` wrap +23 B), parity bundles `dist/cli.js` 511,680 B
-  (ceiling 521,913 B) and `dist/index.js` 438,884 B (ceiling 447,661 B) with
+  +60 B, `.matrixHint` wrap +23 B), parity bundles `dist/cli.js` 511,678 B
+  (ceiling 521,911 B) and `dist/index.js` 438,882 B (ceiling 447,659 B) with
   compat unchanged 18,761/300 B under 19,136/306 B, parity report SHA-256
-  `72ef10f5…`; the 0.10.0 release version bump re-pins the version-bearing
-  parity surfaces: `dist/cli.js` 511,681 B (ceiling 521,914 B), `dist/index.js`
-  438,885 B (ceiling 447,662 B), compat unchanged 18,761/300 B under
-  19,136/306 B, declaration manifest `b72678b5…` (version literal only),
-  public declaration hashes and report SHA unchanged; the 20 characterization
-  hashes and goldens re-pin
-  (`minimal.html` 75,078 B / `a106e0de…`, `attachments-presentation.html`
-  79,388 B / `c9139ff7…`) while summary-minus-example stays 6,152 B /
+  `eba3e404…`; the sequence was report polish 511,680/438,884 B, +1 B for the
+  0.10.0 version bump, then −3 B for the pre-release CodeQL #120 copy-helper
+  cleanup to the final values, with the declaration manifest `b72678b5…`
+  (version literal only) and public declaration hashes unchanged; the 20
+  characterization hashes and goldens re-pin
+  (`minimal.html` 75,075 B / `56074ccf…`, `attachments-presentation.html`
+  79,385 B / `2cf87707…`) while summary-minus-example stays 6,152 B /
   `88c7fb25…` and declarations/manifest stay baseline.
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
@@ -494,9 +495,13 @@ Direction A is implemented in production:
   bytes per `openspec/changes/archive/2026-12-31-incident-panel-density/gate-evidence.md`;
   0.10.0 report-filter-print-polish adds +96 B to `REPORT_CSS` = 46,394 B
   (`.slowestItem` +13 B, grouped count wrap +60 B, `.matrixHint` wrap +23 B),
-  takes the client to 17,490 B (−2 B, SHA `ce8f86cf…`), re-pins characterization,
-  goldens and parity bytes and keeps declaration hashes/manifest unchanged per
-  `openspec/changes/archive/2026-12-31-report-filter-print-polish/gate-evidence.md`);
+  took the client to 17,490 B (pre-#120 historical, SHA `ce8f86cf…`), and the
+  pre-release CodeQL #120 copy-helper cleanup (unused result initializer
+  removed, no behavior change) takes it to 17,487 B (SHA `fb906f80…`, 13 B
+  below the cap); re-pins characterization, goldens and parity bytes and keeps
+  declaration hashes/manifest unchanged per
+  `openspec/changes/archive/2026-12-31-report-filter-print-polish/gate-evidence.md`
+  and `release-prep-evidence.md`);
 - screenshot lightbox with a close button and Escape support;
 - browser print/Save as PDF for the complete text and screenshot archive: all
   views and details by default (an active filter still narrows the Report
