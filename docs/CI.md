@@ -683,12 +683,22 @@ test outcome. A status mail step must derive its subject from
 the summary status, not from the job status, for the same reason. A `--ci-out`
 write failure exits 1 after the HTML report has been written.
 
-## Messages are not redacted
+## Producer text and path redaction
 
-Failure messages, scenario names and URIs are copied from the input without
-additional redaction. Tolkira does not redact secrets. (The native Playwright
+By default failure messages, scenario names and URIs are copied from the summary
+raw and verbatim as evidence without additional redaction. The native Playwright
 adapter already replaces absolute local paths in Playwright error text, as
-documented in [`PLAYWRIGHT-JSON.md`](PLAYWRIGHT-JSON.md).) Do not rely on CI
+documented in [`PLAYWRIGHT-JSON.md`](PLAYWRIGHT-JSON.md). `--redact-paths` opts
+in (off by default) to replacing home and absolute path tokens in `--json`
+`steps[].message` before the summary feeds GitHub, Azure, generic and Markdown
+CI, `--ci-out` and the `--index` artifact index body (the index body is the same
+Markdown CI text plus `## Artifacts` links and labels, which stay unchanged).
+Redaction uses the shared display-path rules (canonical relative display path or
+`[redacted-path]` when empty) and runs before truncation, capping and escaping,
+so counts, names, locations, caps, escaping and links stay unchanged and default
+CI bytes stay identical. It is a path-only filter: Tolkira does not redact
+secrets, tokens, passwords or credentials, and does not OCR media; relative
+paths, URLs, `~/` and single-backslash roots stay unchanged. Do not rely on CI
 masking for annotations:
 keep credentials out of test data. GitLab does not mask them, a local Markdown
 file never does, GitHub masking applies to registered secrets in the job log,

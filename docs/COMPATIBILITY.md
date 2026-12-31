@@ -203,9 +203,12 @@ the sidecar afterwards.
 - The shim has no equivalent of the core flags (`--static`,
   `--history`/`--history-limit`, `--baseline`,
   `--playwright-group-by`/`playwrightGrouping`, `--slowest`/`slowest`,
-  `--capabilities`, `--details` and the CLI-only `--fail-on`) or the core
-  outputs (`--json`, `--ci`, `--email`, `--pdf` and `--manifest`; `--index`
-  from 0.9.0); use the core CLI/API for those. Baseline named lists (HTML
+  `--redact-paths`/`redactPaths`, `--capabilities`, `--details` and the
+  CLI-only `--fail-on`) or the core outputs (`--json`, `--ci`, `--email`,
+  `--pdf` and `--manifest`; `--index` from 0.9.0); use the core CLI/API for
+  those. The compat option interface adds no `redactPaths` field; an unknown
+  truthy `redactPaths` warns that it is ignored and leaves the default report
+  bytes unchanged. Baseline named lists (HTML
   panel, JSON and Markdown sections), the report change filter and the
   slowest-scenarios panel from 0.9.0 are not exposed. `jsonDir`
   group mode and its merged sidecar are supported. The legacy

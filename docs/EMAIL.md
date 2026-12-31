@@ -22,6 +22,9 @@ tolkira test-results/ --email email.html --email-limit 10
 # Add one short failure snippet per listed failed row
 tolkira test-results/ --email email.html --email-errors
 
+# Redact home/absolute path tokens in those failure snippets (off by default)
+tolkira test-results/ --email email.html --email-errors --redact-paths
+
 # Include explicit --meta entries in the email (off by default; needs --email)
 tolkira test-results/ --email email.html --email-meta --meta Branch=main --meta Build=42 --meta PR=17
 
@@ -82,11 +85,30 @@ omits the snippet), strips ANSI/OSC and C0/C1 control characters and bidi
 marks, collapses newlines and whitespace to single spaces, caps the snippet at
 200 content code points and appends an ellipsis when truncated without
 splitting surrogate pairs, and
-HTML-escapes it under the localized `email.errorLabel` label. The snippets are
-unredacted producer failure text (not redacted; see [`../SECURITY.md`](../SECURITY.md)):
-they can contain paths, tokens or other sensitive failure output, so enable
-them only when the recipient may see that text. Step bodies, tags, attachment
-content and definitions stay out. With `--email-errors` absent or
+HTML-escapes it under the localized `email.errorLabel` label. By default the
+snippets are unredacted producer failure text (not redacted; see
+[`../SECURITY.md`](../SECURITY.md)): they can contain paths, tokens or other
+sensitive failure output, so enable them only when the recipient may see that
+text or add `--redact-paths` / `redactPaths: true` for path-only redaction.
+
+`--redact-paths` is a boolean CLI flag, off by default, that works with every
+valid output surface and needs no specific output. `EmailOptions.redactPaths`
+(boolean, default false) is the API equivalent; any non-boolean value throws an
+error naming `redactPaths` before rendering, even when snippets are disabled.
+When enabled with `--email-errors` / `includeErrors: true`, each selected
+snippet applies the shared home/absolute path-token rule after controls/bidi
+stripping and whitespace collapse and before the 200-code-point cap: matched
+tokens become the canonical relative display path (`proj/file.js:1:2`) or the
+fixed marker `[redacted-path]` when the display result is empty, and HTML
+escaping runs after the cap. A replacement is either relative or the marker, so
+a redacted summary followed by `redactPaths: true` stays idempotent. This is a
+path-shape filter with the same limits as [`../SECURITY.md`](../SECURITY.md):
+secrets/tokens/passwords/credentials are not redacted, OCR and media are not
+scrubbed, and relative paths, URLs, `~/` paths and single-backslash roots stay
+unchanged. With `--redact-paths` absent, false or with `includeErrors: false`,
+snippet bytes stay unchanged.
+
+Step bodies, tags, attachment content and definitions stay out. With `--email-errors` absent or
 `includeErrors` false, this option itself leaves email bytes unchanged
 (byte-identical to 0.8.0 on inputs unaffected by S8/S9; S8 fallback feature
 names for featureless or missing/empty/whitespace-only real feature names and
@@ -176,7 +198,8 @@ const html = renderEmail(summary, {
 | `accent` | Hex colour validated with the report rule; invalid values are ignored |
 | `now` | Generation time, labelled `Generated`; default current time |
 | `maxFailed` | Failed scenarios listed; integer 1 to 50, default 5 |
-| `includeErrors` | Include one short unredacted failure snippet per listed failed row; boolean, default false |
+| `includeErrors` | Include one short failure snippet per listed failed row (unredacted by default); boolean, default false (non-boolean throws) |
+| `redactPaths` | Redact home/absolute path tokens in failure snippets before the 200-code-point cap (`[redacted-path]` when empty; path-only, not secrets/OCR); boolean, default false (non-boolean throws) |
 | `includeMetadata` | Include one escaped metadata block between the metrics and failed list; boolean, default false (non-boolean throws) |
 | `metadata` | Key/value entries for that block (`Record<string, string>`); ignored unless `includeMetadata` is true; invalid records or non-string values throw |
 
@@ -220,8 +243,9 @@ and mail clients clip or strip it.
   size budget. By default the email has no step bodies, failure text, tags or
   attachments; with `--email-errors` / `includeErrors: true` each listed failed
   row also shows one escaped failure snippet labelled with the localized
-  `email.errorLabel` (`Error` / `Fehler`), as described above. More failures are
-  a count such as `3 more failed scenarios`.
+  `email.errorLabel` (`Error` / `Fehler`), as described above; with
+  `--redact-paths` / `redactPaths: true` that snippet is path-redacted before the
+  cap. More failures are a count such as `3 more failed scenarios`.
 - A no-failure line keyed off the overall status: a passed run says
   `No failed scenarios.`, while a pending, undefined or unknown run names its
   status and is never called successful. An empty run shows
@@ -238,8 +262,9 @@ Allure 3's `mail` plugin takes a different trade-off: it links the hosted report
 lists up to 20 failed or broken scenarios and adds short errors. Tolkira has no
 link (the email is offline and carries no URL), keeps the default list at five
 to keep the mail small, and leaves failure text out by default; the opt-in
-`--email-errors` flag adds one sanitized, unredacted failure snippet per listed
-row instead.
+`--email-errors` flag adds one sanitized failure snippet per listed row instead,
+unredacted by default and path-redacted only when `--redact-paths` /
+`redactPaths: true` is enabled.
 
 With `--out`, the report note names only the basename (`report.html`) and asks
 the recipient to attach or share it separately. No directory, absolute path or
@@ -266,16 +291,19 @@ The default email contains feature and scenario names, statuses, counts and
 durations, the title (which may carry a branch or build name) and, with `--out`,
 the report basename. It adds no source-location fields, step bodies, tags or
 attachment content, and by default it has no filesystem paths. With
-`--email-errors` / `includeErrors: true`, it also contains one sanitized but
-unredacted producer failure snippet per listed failed row, which may contain
-producer text with paths, user names or tokens: sanitization strips controls
-and bidi marks, collapses whitespace and escapes HTML, but it does not redact
-paths, user names, tokens or other sensitive producer failure text. With
-`--email-meta` / `includeMetadata: true`, the email also contains the explicit
-`--meta` keys and values as sanitized, escaped plain text with no links; those
-values are unredacted too and may contain branch, build, PR, path or token
-text, so enable metadata only when the recipient may see it. There is no
-redaction mode: if names, metadata or failure text are sensitive, do not enable
+`--email-errors` / `includeErrors: true`, it also contains one sanitized
+producer failure snippet per listed failed row, which is unredacted by default
+and may contain producer text with paths, user names or tokens: sanitization
+strips controls and bidi marks, collapses whitespace and escapes HTML. Opt-in
+`--redact-paths` / `EmailOptions.redactPaths` replaces home/absolute path
+tokens in those snippets (`[redacted-path]` when the display result is empty)
+before the 200-code-point cap; it is path-only and does not redact secrets,
+tokens, relative paths, URLs or media. With `--email-meta` /
+`includeMetadata: true`, the email also contains the explicit `--meta` keys and
+values as sanitized, escaped plain text with no links; those values are
+unredacted too and may contain branch, build, PR, path or token text, so enable
+metadata only when the recipient may see it. Names, the title, report names and
+metadata values are not path-redacted; if those are sensitive, do not enable
 those options or generate the email, or treat the file like the report. The
 footer states
 that the file makes no network requests and has no tracking. Tolkira adds no
@@ -392,6 +420,7 @@ generic SMTP step and attach the same files.
   above (short failure snippets are the opt-in `--email-errors` flag above).
 - **Hidden preheader:** deferred with `.eml` or a sending path, not impossible.
 - **Error snippets:** opt-in via `--email-errors` / `EmailOptions.includeErrors`
-  (unredacted producer failure text, default off; the report has the full
-  detail). The failed-scenario cap is configurable with `--email-limit <n>` /
-  `maxFailed` (1 to 50, default 5).
+  (unredacted producer failure text by default, path-redacted only with
+  `--redact-paths` / `EmailOptions.redactPaths`; off by default; the report has
+  the full detail). The failed-scenario cap is configurable with
+  `--email-limit <n>` / `maxFailed` (1 to 50, default 5).

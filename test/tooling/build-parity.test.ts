@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  '823551d0ec692bda3588f41442eb7a1d7b89046199e2087c7a5b45df36b5fcf9';
+  '4c271d5b1f7c86f363c9a14ef1908b1c6618e6419dcaa487e57e33cdcf9aef32';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
@@ -179,24 +179,24 @@ describe('build parity fixture', () => {
   it('pins the approved pre-change baseline without local paths', () => {
     expect(fixture.baseline).toContain('2b57000');
     expect(fixture.baseline).toContain('0.9.0');
-    expect(fixture.distEntries).toHaveLength(89);
+    expect(fixture.distEntries).toHaveLength(90);
     expect(fixture.distEntries).toEqual([...fixture.distEntries].sort());
-    expect(new Set(fixture.distEntries).size).toBe(89);
-    expect(fixture.tarballEntries).toHaveLength(105);
+    expect(new Set(fixture.distEntries).size).toBe(90);
+    expect(fixture.tarballEntries).toHaveLength(106);
     expect(fixture.tarballEntries).toEqual([...fixture.tarballEntries].sort());
-    expect(new Set(fixture.tarballEntries).size).toBe(105);
+    expect(new Set(fixture.tarballEntries).size).toBe(106);
     expect(
       fixture.tarballEntries.filter((file) => file.startsWith('dist/')),
     ).toEqual(fixture.distEntries.filter((file) => !file.endsWith('.map')));
     expect(
       fixture.distEntries.filter((file) => !file.endsWith('.map')),
-    ).toHaveLength(86);
+    ).toHaveLength(87);
     expect(
       fixture.tarballEntries.filter((file) => !file.startsWith('dist/')),
     ).toHaveLength(19);
 
-    expect(fixture.declarationCount).toBe(82);
-    expect(Object.keys(fixture.declarationHashes)).toHaveLength(82);
+    expect(fixture.declarationCount).toBe(83);
+    expect(Object.keys(fixture.declarationHashes)).toHaveLength(83);
     expect(fixture.distEntries.filter((file) => !isDeclaration(file))).toEqual(
       [...EXPECTED_JS_BUNDLES, ...EXPECTED_SOURCE_MAPS].sort((left, right) =>
         left < right ? -1 : 1,
@@ -206,11 +206,11 @@ describe('build parity fixture', () => {
     expect(fixture.declarationManifest.algorithm).toMatch(/POSIX/);
     expect(fixture.publicDeclarationHashes).toEqual(EXPECTED_PUBLIC_HASHES);
     expect(Object.keys(fixture.bundles).sort()).toEqual(EXPECTED_JS_BUNDLES);
-    // 0.10.0 email metadata re-baseline: each bundle baseline is the measured
-    // size and its ceiling is the standard +2% rule.
+    // 0.10.0 opt-in path redaction re-baseline: each bundle baseline is the
+    // measured size and its ceiling is the standard +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 495783,
-      'dist/index.js': 422955,
+      'dist/cli.js': 503378,
+      'dist/index.js': 430582,
       'dist/compat/cucumber-html-reporter.js': 18761,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };
@@ -243,14 +243,14 @@ describe('built dist parity', () => {
     if (skipWithoutDist(context)) return;
     const files = listFiles(distDir, 'dist');
 
-    expect(files).toHaveLength(89);
+    expect(files).toHaveLength(90);
     expect(files).toEqual(fixture.distEntries);
-    expect(new Set(files).size).toBe(89);
+    expect(new Set(files).size).toBe(90);
 
     const declarations = files.filter((file) => isDeclaration(file));
-    expect(declarations).toHaveLength(82);
+    expect(declarations).toHaveLength(83);
     expect(declarations.filter((file) => file.endsWith('.d.ts'))).toHaveLength(
-      81,
+      82,
     );
     expect(declarations.filter((file) => file.endsWith('.d.cts'))).toEqual([
       'dist/compat/cucumber-html-reporter.d.cts',
@@ -281,12 +281,12 @@ describe('built dist parity', () => {
     );
   });
 
-  it('keeps all 74 declarations byte-identical and pins the manifest hash', (context) => {
+  it('keeps all declarations byte-identical and pins the manifest hash', (context) => {
     if (skipWithoutDist(context)) return;
     const declarations = fixture.distEntries.filter((file) =>
       isDeclaration(file),
     );
-    expect(declarations).toHaveLength(82);
+    expect(declarations).toHaveLength(83);
 
     const lines: string[] = [];
     const computed: Record<string, string> = {};

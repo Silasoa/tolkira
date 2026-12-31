@@ -15,8 +15,8 @@ files under `test/fixtures/**`; no root-level test files.
 - `test/helpers/redact-fixtures.ts` (399 lines): synthetic inline Messages
   builder (`redactionNdjson`, `redactionEnvelopes`, `writeRedactionFixture`) and
   pinned raw/redacted constants for the failed step stack (POSIX
-  `/home/alice/proj/...` and Windows `C:\Users\alice\proj\...`), hook message
-  (`/home/alice` sentinel + path), run-hook message, earlier-attempt message,
+  `/home/<user>/proj/...` and Windows `C:\Users\<user>\proj\...`), hook message
+  (`/home/<user>` sentinel + path), run-hook message, earlier-attempt message,
   text/plain system-out, text/html, text/x.cucumber.log+plain, application/json,
   text/uri-list, text/csv and base64 text attachments plus one PNG. No fixture
   files are written into the repository; callers pass a temporary directory.
@@ -24,7 +24,7 @@ files under `test/fixtures/**`; no root-level test files.
   - path forms: POSIX `/home`, `/Users`, `/mnt/c/Users`, generic `/a/b`,
     `/tmp/x`; Windows `C:\` and `C:/`, lowercase drive; `file://`, `file:/`,
     `file:\`, `file:///C:/`, uppercase `FILE:///`; UNC `\\server\share`,
-    `//server/share`, three-slash `///home/alice/proj`; line/column suffixes;
+    `//server/share`, three-slash `///home/<user>/proj`; line/column suffixes;
   - prose wrappers and delimiters `()`, `[]`, `{}`, `<>`, quotes, `|`, `,`,
     `;`, `=`, `+`, and attached `.`/`!`/`?`/`:18:9.` punctuation;
   - quoted paths (double, single, backtick) with spaces; unquoted paths with
@@ -32,8 +32,8 @@ files under `test/fixtures/**`; no root-level test files.
     `C:\Program Files\...`, repeated continuation); tab does not continue;
     percent escape stays in candidate and replacement equals `displayUri`;
     space stops before ordinary prose;
-  - empty-display `[redacted-path]` for `/home/alice`, `/Users/alice`,
-    `C:\Users\alice`, `C:\`, `/home/alice/`;
+  - empty-display `[redacted-path]` for `/home/<user>`, `/Users/<user>`,
+    `C:\Users\<user>`, `C:\`, `/home/<user>/`;
   - unchanged negative matrix: relative paths (`features/...`, `./...`,
     `../...`, `home/alice/...`), URLs (`http:`, `https:`, `ftp:`), `and/or`,
     `1/2`, `2026/12/28`, lone `/`, `//comment`, `file:` prose/relative,
@@ -47,7 +47,7 @@ files under `test/fixtures/**`; no root-level test files.
   - determinism and idempotence on pinned cases;
   - inline before/after table for the failed step stack (POSIX + Windows), hook
     message, text/plain system-out attachment and text/x.cucumber.log+plain
-    attachment, asserting no `/home/alice`, `C:\Users\alice` or `alice` remains;
+    attachment, asserting no `/home/<user>`, `C:\Users\<user>` or `alice` remains;
   - bounded `fast-check` property tests (fixed seeds `20261228`, 150 mixed-text
     runs, 100 relative/URL runs) for idempotence/determinism and unchanged
     relative paths/URLs; `fc.assert` awaited;

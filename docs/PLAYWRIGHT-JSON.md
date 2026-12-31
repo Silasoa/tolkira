@@ -181,8 +181,17 @@ roots (`/Users`, `/home`, `/tmp`, `/var`, `/opt`, `/etc`, `/usr`, `/private`,
 `/mnt`, `/srv`, `/root`, `/workspace`, `/builds`, `/app`, `/data`, `/github`),
 while normal text and URLs stay intact. No absolute local path under these
 roots remains in Playwright error text; paths outside the list are not
-scrubbed. Annotation descriptions and `stdout`/`stderr` payloads are
-user-supplied text and are not path-scrubbed.
+scrubbed. Default Playwright error text keeps this existing scrub, and
+annotation descriptions and `stdout`/`stderr` payloads stay raw user-supplied
+text without path scrubbing.
+
+With the opt-in report option `redactPaths: true` (CLI `--redact-paths`, off by
+default), the shared presentation path redaction also applies to Playwright
+failure/error step messages, earlier attempts, annotation text and
+`stdout`/`stderr` attachments at the model/summary boundary, without changing
+the default error scrub, attachment bytes/counts/names/media or default report
+bytes. The opt-in step is idempotent on already scrubbed error text and uses the
+same path-only limits (no secrets/OCR; relative paths and URLs stay unchanged).
 
 ## Attachments
 

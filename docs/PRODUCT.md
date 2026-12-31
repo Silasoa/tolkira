@@ -234,6 +234,17 @@ it. The gap is the combination.
   dependency surface are unchanged; the package gains the PDF documentation. See
   [`PDF.md`](PDF.md).
 
+### Producer path redaction
+
+- `--redact-paths` / `redactPaths` (and `EmailOptions.redactPaths` for snippets)
+  opt in, off by default, to replacing home and absolute path tokens in producer
+  failure/hook/earlier-attempt/log/attachment text, HTML `data-search`/copy
+  text, JSON step messages, CI/index output and email snippets with the
+  canonical display path or `[redacted-path]` when empty. Raw producer text
+  stays the default evidence and default bytes stay unchanged; the filter is
+  path-only (no secrets/tokens, OCR/screenshots/media, relative paths, URLs, `~/`
+  or single-backslash roots).
+
 ### Email summary
 
 - Opt-in `--email <file>` writes one self-contained HTML mail body from the
@@ -247,7 +258,8 @@ it. The gap is the combination.
   `--email-errors` / `EmailOptions.includeErrors` opt in to one short unredacted
   failure snippet per listed failed row (controls/bidi stripped, whitespace
   collapsed, 200-code-point cap, HTML-escaped; default off with unchanged
-  bytes). `--email-meta` / `EmailOptions.includeMetadata` with
+  bytes); `--redact-paths` / `EmailOptions.redactPaths` opts in to path-only
+  home/absolute redaction of those snippets before the cap. `--email-meta` / `EmailOptions.includeMetadata` with
   `EmailOptions.metadata` (`Record<string, string>`) opt in (off by default,
   needs `--email`) to one metadata block from explicit `--meta` entries between
   the metrics and failed list, rendered as sanitized, escaped plain text with

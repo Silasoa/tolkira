@@ -244,7 +244,7 @@ not started; docs and `--help` pin rows intentionally remain Red.
   the many-token test and the added regression test).
 - ASCII prose delimiters `=` and `+` terminate unquoted candidates (as the
   design's prose-delimiter list intends); this keeps composite inputs such as
-  `/home/alice/proj/file.js=/home/alice/proj/file.js` idempotent (Red bounded
+  `/home/<user>/proj/file.js=/home/<user>/proj/file.js` idempotent (Red bounded
   fast-check property) and is pinned by the added test.
 - Linear single pass, no regular expressions in the scanner; quoted extent
   bounded by the next control/line break/end; rejected candidates skipped as a
@@ -300,3 +300,119 @@ failed, 0 skipped**.
   empty; `git diff --check`: empty.
 - No new dependency, no version bump, no docs/parity/fixture edits, no
   tag/stage/publish/archive.
+
+## Tasks 3.1–3.2 and 4.1 — Docs, help and build-parity re-pin (2026-12-31)
+
+Tasks 3.1, 3.2 and 4.1 completed; 4.2 (e2e), 5.x (host/perf/review) and 6.1
+(final gate) remain open. No model names, version bump, dependency, tag/stage/
+publish/archive or fixture input change.
+
+### Docs edited (3.1 + 3.2)
+
+- 3.1 user/security: `SECURITY.md`, `docs/LIMITATIONS.md`, `docs/EMAIL.md`,
+  `docs/CI.md`, `docs/PLAYWRIGHT-JSON.md`, `README.md`, `docs/CHANGELOG.md`
+  (0.10.0 `[Unreleased]` Added + Security entry), `docs/BACKLOG.md` (B-068
+  marked resolved with `opt-in-path-redaction` link, default/evidence/limit
+  statement and trigger; B-099 and other rows intact).
+- 3.2 agent/architecture: `docs/AGENT-INTERFACE.md` (options table/API
+  type/CLI/email/CI/help/defaults, capabilities modifier rule and
+  `--capabilities --redact-paths` rejection; capabilities example byte-
+  identical), `docs/AGENT-SNIPPET.md`, `llms.txt`, `docs/ARCHITECTURE.md`
+  (display-path and summary/model/email/CI flow, new
+  `src/report/redact-text.ts` internal leaf, updated model/summary line
+  counts), `docs/PRODUCT.md`, `DESIGN.md` (opt-in evidence/privacy note,
+  snippet opt-in, measured bundle sizes), `docs/COMPATIBILITY.md` (compat shim
+  ignores unknown `redactPaths`), `docs/I18N.md` (locale-independent,
+  `[redacted-path]` untranslated, no new keys).
+- Stale claims removed (`Text the producer wrote is not redacted`, `Messages
+  are not redacted`, `no redaction mode`, `Producer payload in reports | Not
+  redacted`); existing pinned sentences required by S6/S9/S15/S16/S19/S28 docs
+  tests were retained, and `test/docs/redact-paths-docs.test.ts` needed no
+  assertion change (all 12 pins green). No new catalog keys: `npm run
+  i18n:check` 1 file / 24 passed; generated assets stayed `styles.ts` 46,074 B,
+  `client-bundle.ts` 17,492 B / `68d10a20…`, 232 keys / 2 locales.
+
+### Measured baseline and intentional re-pins (4.1)
+
+- Built default outputs: `dist/cli.js` on `test/fixtures/legacy/happy.json`
+  `--title Characterization --out` produced **96,428 B**, SHA-256
+  `b4418979791fc19d392a0ee82e025f9e0d73b98dbf8adf8a89d1bf0b9cc204ad` = measured
+  pre-change baseline, unchanged.
+- `--help` stdout and bare-usage stderr: **3,678 B**,
+  SHA-256 `1e5776a8ec2c90a1210eb31ef4bba1f9810603102120a3ac0a892fba9ecb9363`
+  (+120 B for the D6 help line); re-pinned in `test/cli/cli-equivalence.test.ts`
+  (only the `--help` and bare-usage rows). `--version` stayed 6 B
+  `f34248c2…`; `--capabilities` stayed **1,463 B**
+  `7ae63b079e930379dd55f8b815b80d755988a1a2674ad64e2dc35f5b7f3e8071`
+  (not re-pinned; schema-1 unchanged, `--capabilities --redact-paths` rejected by
+  the Red CLI suite).
+- Default report/JSON/CI/email/PDF/history/manifest/index bytes, report
+  `b4418979…`, characterization/golden/chunk hashes, `CLIENT_SCRIPT`
+  17,492 B / `68d10a20…`, `REPORT_CSS` 46,074 B / `45e90718…`, locale catalogs
+  and capability output all equal the measured pre-change baseline and were
+  **not** re-pinned. `test/render/render-characterization.test.ts`,
+  `test/tooling/report-surfaces.test.ts`, `test/cli/capabilities.test.ts`,
+  `test/cli/cli-attachment-roots.test.ts`, `test/docs/pdf-format-docs-s17.test.ts`,
+  `test/docs/pdf-header-docs-s18.test.ts`,
+  `test/docs/agent-interface-docs.test.ts` and the Red baseline pins passed.
+- Build parity (`npm run parity:update -- "--baseline=opt-in path redaction
+  over email metadata on 0.9.2 release on 0.9.0 baseline 2b57000"` run through
+  npm; baseline string keeps `2b57000`/`0.9.0`):
+  - counts measured baseline **82 declarations / 89 dist entries / 105 tarball
+    entries** → **83 / 90 / 106**; the one new entry is
+    `dist/report/redact-text.d.ts` (one new declaration, one new dist entry, one
+    new tarball entry).
+  - changed declaration hashes (11, including the new one):
+    `dist/cli/args.d.ts`, `dist/cli/options.d.ts`, `dist/cli/plan.d.ts`,
+    `dist/email.d.ts`, `dist/loaded-run.d.ts`, `dist/options.d.ts`,
+    `dist/render/types.d.ts`, `dist/report/model.d.ts`,
+    `dist/report/redact-text.d.ts` (new), `dist/run.d.ts`,
+    `dist/summary.d.ts`; `dist/display-path.d.ts` stayed `24047463…`.
+  - `dist/index.d.ts` stayed `1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d`;
+    all three `publicDeclarationHashes` and `dist/compat/*` declarations stayed
+    unchanged; `test/tooling/report-surfaces.test.ts` needed no edit.
+  - declaration manifest SHA-256 `823551d0ec692bda3588f41442eb7a1d7b89046199e2087c7a5b45df36b5fcf9`
+    → `4c271d5b1f7c86f363c9a14ef1908b1c6618e6419dcaa487e57e33cdcf9aef32`.
+  - measured bundles: `dist/cli.js` **503,378 B** (ceiling
+    `floor(×1.02)` = **513,445 B**, +7,595 B over 495,783 baseline);
+    `dist/index.js` **430,582 B** (ceiling **439,193 B**, +7,627 B over 422,955
+    baseline); compat unchanged `dist/compat/cucumber-html-reporter.js`
+    **18,761 B** / ceiling **19,136 B** and `.cjs` **300 B** / ceiling **306 B**.
+    The parser/plumbing leaf grew the two consumer bundles by ~1.5% (under the
+    2% stop); sizes recorded in `DESIGN.md` (no `docs/ARCHITECTURE.md` size
+    pin).
+  - re-pinned in `test/fixtures/build/parity.json`,
+    `test/tooling/build-parity.test.ts` and
+    `test/report/display-uri-hardening-s9.test.ts` (counts, manifest prefix,
+    ceilings) only; `report.sha256` remained `b4418979…`; source maps, shebang
+    and report entry unchanged.
+- Fixtures: no new files under `test/fixtures/` and no fixture inputs edited;
+  only `test/fixtures/build/parity.json` changed (172-fixture governance pin
+  passed in `test/tooling/governance-rules.test.ts`).
+- Hygiene placeholder pass: synthetic `alice` examples in the tracked markdown
+  contract/evidence files were normalized to `<user>` placeholders to satisfy
+  the absolute-local-path hygiene rule; test files keep the synthetic `alice`
+  inputs unchanged.
+
+### Green test and gate results
+
+- Required suites: `npx vitest run test/docs test/cli/cli-equivalence.test.ts
+  test/cli/capabilities.test.ts test/cli/cli-attachment-roots.test.ts
+  test/tooling/build-parity.test.ts
+  test/report/display-uri-hardening-s9.test.ts
+  test/tooling/report-surfaces.test.ts
+  test/render/render-characterization.test.ts`: **24 files, 557 passed,
+  1 skipped** (existing platform skip). `test/docs` alone: **17 files, 110
+  passed** (including all 12 `redact-paths-docs` pins).
+- Additional parity confirmation: `npx vitest run
+  test/tooling/governance-rules.test.ts test/tooling/package-manifest.test.ts
+  test/compat/compat-cjs.test.ts`: **3 files, 67 passed**.
+- Non-doc Red suites (9 files): **131 passed** (unchanged from task 2 slice).
+- `npm run i18n:check`: **1 file, 24 passed**.
+- `npm run package:check`: exit 0; build/publint/attw pass, tarball **106
+  entries**.
+- `npm run hygiene`: exit 0 (`hygiene: ok`, ratchet ok; 1,320 tracked files,
+  1,049 commits).
+- `npx tsc --noEmit`, `npm run lint`, `npm run lint:dead`: exit 0 (knip only the
+  pre-existing `publint`/compat-entry configuration hints);
+  `npx oxfmt --check` on changed source/test files: exit 0.

@@ -45,7 +45,7 @@ skipping or loosening Red tests.
   AGENTS freezes the folder). Build the synthetic input inline in
   test files or generate it in a temporary directory at test time (e.g. via
   `mkdtempSync`, cleaned in `finally`): a synthetic feature/scenario, a failed
-  step stack containing `/home/alice/proj/...` and `C:\Users\alice\proj\...`,
+  step stack containing `/home/<user>/proj/...` and `C:\Users\<user>\proj\...`,
   a hook message, a `text/plain` attachment with synthetic `system-out` lines
   and a `text/x.cucumber.log+plain` log attachment, plus a small inline
   before/after table recording raw vs redacted snippets. Use only synthetic
@@ -138,7 +138,7 @@ skipping or loosening Red tests.
 
 ## 3. Documentation, ledger and docs tests
 
-- [ ] 3.1 Update user/security docs: `SECURITY.md` (Producer payload default
+- [x] 3.1 Update user/security docs: `SECURITY.md` (Producer payload default
   raw + opt-in `--redact-paths`; exact path-only scope, replacement token,
   limits/secrets/OCR/relative/URL exclusions; email snippet opt-in redaction),
   `docs/LIMITATIONS.md` (Producer payload row now opt-in; Email summary row no
@@ -153,7 +153,7 @@ skipping or loosening Red tests.
   with change reference, default/evidence/limits, trigger status). Keep
   existing docs pins green or update only intentional wording in the focused
   docs test; do not remove required sentences still pinned by tests.
-- [ ] 3.2 Update agent/architecture docs: `docs/AGENT-INTERFACE.md` (options
+- [x] 3.2 Update agent/architecture docs: `docs/AGENT-INTERFACE.md` (options
   table/API types/CLI examples/CI/email/defaults; capabilities modifier note;
   `--redact-paths` API rules and default; removal of stale "not redacted"
   claims), `docs/AGENT-SNIPPET.md`, `llms.txt`, `docs/ARCHITECTURE.md`
@@ -165,7 +165,7 @@ skipping or loosening Red tests.
 
 ## 4. Byte, parity, build and ratchet pins
 
-- [ ] 4.1 Verify default bytes and re-pin intentional pins. Record the measured
+- [x] 4.1 Verify default bytes and re-pin intentional pins. Record the measured
   pre-change baseline at implementation start (after `email-metadata`):
   `report.sha256`, declaration/dist/tarball counts, manifest/public hashes,
   client/CSS hashes, bundle sizes. Run `npm run build` and verify default

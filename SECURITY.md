@@ -107,26 +107,59 @@ wording for a vanished resolved path may say `open` instead of `stat`.
 
 ### Producer payload is evidence
 
-The display-URI rule shortens and de-homes the URIs Tolkira renders itself. Text
-the producer wrote is not redacted: failure messages, stack traces,
-`system-out`/`system-err`, log and attachment bodies can contain a local user
-name or an absolute path, and Tolkira shows them as the evidence a failure is
-debugged from (B-068). The one exception is the native Playwright adapter, which
-replaces absolute local paths in Playwright error text with a relative path or
-basename (`docs/PLAYWRIGHT-JSON.md`). A Cucumber failure stack reaches the HTML
-error block and `data-search`, the `--json` step message, CI Markdown and the
-copied failure text; a Spring Boot `system-out` line reaches the HTML attachment
-body and its copy button. The attachment body and its copy button are not in
-the `--json` summary or CI Markdown, which carry attachment counts only. Review
-a report before it leaves the machine or workspace that produced it.
+The display-URI rule shortens and de-homes the URIs Tolkira renders itself.
+Producer-written text is raw by default: failure and hook messages, stack
+traces, `system-out`/`system-err`, log and attachment bodies can contain a local
+user name or an absolute path, and Tolkira shows them as the evidence a failure
+is debugged from (B-068). The native Playwright adapter still replaces absolute
+local paths in its Playwright error text with a relative path or basename
+(`docs/PLAYWRIGHT-JSON.md`), while its `stdout`/`stderr` payloads stay raw by
+default. A Cucumber failure stack reaches the HTML error block and `data-search`,
+the `--json` step message, CI Markdown and the copied failure text; a Spring Boot
+`system-out` line reaches the HTML attachment body and its copy button, while
+the `--json` summary and CI Markdown carry attachment counts only.
+
+`--redact-paths` (CLI) and `redactPaths: true` (`RenderReportOptions` on the file
+APIs and `CucumberHtmlStream`, plus `EmailOptions.redactPaths` for email
+snippets) opt in, off by default, to replacing home and absolute path tokens in
+producer text with the canonical display-path result or the fixed marker
+`[redacted-path]` when that result is empty. The scope is failure, hook,
+run-hook and earlier-attempt messages, text/log/HTML/JSON/uri-list/CSV
+attachment bodies (base64 text decoded first), the HTML `data-search` and copy
+actions, static/print/PDF HTML, `--json`/`summarizeReport` `steps[].message`, CI
+(GitHub, Azure, generic, Markdown), `--ci-out`, the `--index` body and opt-in
+`--email-errors` snippets. Snippets redact after controls/bidi are stripped and
+whitespace collapsed and before the 200-code-point cap; applying the option to
+an already redacted summary stays idempotent. Typical replacements shorten
+`/home/<user>/proj/file.js:1:2` or `C:\Users\<user>\proj\file.js` to
+`proj/file.js:1:2`, and home-only forms such as `/home/<user>` to
+`[redacted-path]`; the rule covers POSIX, Windows drive, `file:`, UNC and the
+`///` form. Default reports, JSON, CI, email, manifest, history and
+`--capabilities` stay byte-identical and raw envelopes are never mutated.
+`--redact-paths=false`/`=true`/`=1`/`=` exit 2 before reads/writes,
+`--capabilities --redact-paths` exits 2, and non-boolean API `redactPaths` values
+reject or throw naming `redactPaths` before inputs are read or email is rendered.
+
+This is a best-effort path-shape filter, not a secrecy boundary: it does not
+redact secrets, tokens, passwords or credentials and makes no guarantee that
+sensitive text is removed; it does not OCR or scrub screenshots, images, video,
+audio or binary attachments; relative paths, URLs, `~/` paths, single-backslash
+root paths and percent-encoded leading separators in free prose are out of scope
+and stay unchanged; feature/scenario/step names, tags, Gherkin descriptions, doc
+strings, data tables, metadata, titles, environment strings, definitions,
+suggestions and test data are also out of scope. Review a report before it
+leaves the machine or workspace that produced it.
 
 Email failure snippets are opt-in only: without `--email-errors` /
 `EmailOptions.includeErrors: true`, the email contains no failure text. When the
-flag is enabled, each listed failed row adds one short snippet of unredacted
-producer failure text (the shared failure message). Controls, bidi marks and
-line breaks are stripped or collapsed and the text is HTML-escaped and capped
-at 200 code points, but paths, user names, tokens and other sensitive text are
-not redacted; enable snippets only when the recipient may see that text.
+flag is enabled, each listed failed row adds one short producer failure snippet.
+By default those snippets are unredacted producer failure text and can contain
+paths, user names, tokens or other sensitive failure output; with
+`--redact-paths` / `EmailOptions.redactPaths: true` the same path-token
+redaction runs after controls, bidi marks and line breaks are stripped or
+collapsed and before the 200-code-point cap, with HTML escaping after the cap.
+Secrets, relative paths, URLs and other non-path text stay unredacted; enable
+snippets only when the recipient may see the remaining text.
 
 Email metadata is opt-in only: without `--email-meta` /
 `EmailOptions.includeMetadata: true`, `--meta` entries never enter the email.

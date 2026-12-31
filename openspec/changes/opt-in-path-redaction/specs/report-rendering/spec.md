@@ -16,7 +16,7 @@ unchanged; media is not OCR-scrubbed.
 
 - **WHEN** a report is rendered without `redactPaths`/`--redact-paths` from
   synthetic test input whose step/hook messages and text attachments contain
-  `/home/alice/...` and `C:\Users\alice\...` paths
+  `/home/<user>/...` and `C:\Users\<user>\...` paths
 - **THEN** visible error blocks, `data-search`, attachment bodies and clipboard
   source text contain the raw producer text
 - **AND** HTML bytes equal the measured pre-change baseline bytes at
@@ -32,9 +32,9 @@ unchanged; media is not OCR-scrubbed.
   and surrounding prose
 - **THEN** visible error blocks, incident/triage excerpts, `data-search` and
   copied failure text contain canonical display paths, for example
-  `/home/alice/proj/steps/login.js:18:9` -> `proj/steps/login.js:18:9`,
-  `C:\Users\alice\proj\steps\login.js:18:9` -> `proj/steps/login.js:18:9` and
-  `/home/alice` -> `[redacted-path]`
+  `/home/<user>/proj/steps/login.js:18:9` -> `proj/steps/login.js:18:9`,
+  `C:\Users\<user>\proj\steps\login.js:18:9` -> `proj/steps/login.js:18:9` and
+  `/home/<user>` -> `[redacted-path]`
 - **AND** no synthetic user name, drive prefix, `/home/`, `/Users/` or
   `file://` marker from those tokens remains in those surfaces
 - **AND** step/hook labels, scenario/feature names and display URIs stay
@@ -79,12 +79,12 @@ unchanged; media is not OCR-scrubbed.
   display-path rules, and empty display results become `[redacted-path]`
 - **AND** relative paths (`features/login.feature`,
   `./features/login.feature`, `home/alice/proj/login.feature`), URLs
-  (`http://host/path`, `https://example.com/home/alice`), `and/or`, `1/2`,
+  (`http://host/path`, `https://example.com/home/<user>`), `and/or`, `1/2`,
   `2026/12/28`, `//comment` and prose without a path start stay byte-identical
 - **AND** applying the transformation twice equals applying it once
   (idempotent), and a run is deterministic
-- **AND** paths with spaces (`/Users/alice/My Projects/file.js`,
-  `C:\Users\alice\My Projects\file.js`) and quoted paths are redacted while
+- **AND** paths with spaces (`/Users/<user>/My Projects/file.js`,
+  `C:\Users\<user>\My Projects\file.js`) and quoted paths are redacted while
   delimiters and punctuation (`(`, `)`, quotes, commas, semicolons, `<`, `>`)
   stay intact
 

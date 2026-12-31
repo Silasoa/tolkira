@@ -204,7 +204,7 @@ and is covered by real producer fixtures.
   step-result error-message selection and
   `src/report/attempt-diagnostics.ts` owns the WeakMap/WeakSet Playwright
   skip-attachment and retry-evidence marks. `src/report/model.ts` keeps
-  `buildReportModel` (752 lines) and `src/summary.ts` builds the summary (588
+  `buildReportModel` (770 lines) and `src/summary.ts` builds the summary (594
   lines) on the same facts and re-exports `StatusCounts`.
 - Builds a `ReportModel` from Messages: features, scenarios, steps, statuses,
   durations, tags, descriptions, doc strings, data tables, errors and
@@ -225,6 +225,23 @@ and is covered by real producer fixtures.
   into data URIs or decoded text. Attachment bytes, names, kinds and text
   presentation come from `src/attachment`.
 - Keeps the report view model separate from the machine-readable summary.
+- `src/report/redact-text.ts` is the shared internal presentation redaction leaf
+  for opt-in `redactPaths` / `--redact-paths`: it imports `displayUri` from
+  `src/display-path.ts` (which stays unchanged at its pinned size), scans
+  producer-written text in one linear deterministic pass with no backtracking
+  regular expressions, and replaces home/absolute path tokens with the canonical
+  relative display path or `[redacted-path]` when that result is empty. The
+  transformations are applied at presentation boundaries: `src/summary.ts`
+  redacts `steps[].message` after `stripAnsi` (CI and `--index` inherit the
+  redacted summary), `buildReportModel` redacts step/hook/run-hook/
+  earlier-attempt messages and text attachment bodies after decoding base64
+  text (model, HTML, `data-search`, copy actions, static/print/PDF), and
+  `src/email.ts` redacts opt-in failure snippets after sanitize/collapse and
+  before the 200-code-point cap. Raw envelopes, structured display URIs, names,
+  tags, test data, media bytes/counts/names, compatibility shims and default
+  (off) output bytes stay unchanged; path shapes only, no secrets/OCR/relative
+  paths/URLs. Each application is idempotent and no option reaches the client
+  bundle, CSS or locale catalogs.
 
 ### `src/render`
 
@@ -609,7 +626,12 @@ and is covered by real producer fixtures.
   shared failure-message selection, ANSI/OSC/C0/C1/bidi stripped, whitespace
   collapsed, 200-code-point cap with an ellipsis, HTML-escaped under the
   localized `email.errorLabel`, no attachment content or step bodies; default
-  bytes stay unchanged. `--email-meta` / `EmailOptions.includeMetadata`
+  bytes stay unchanged. Opt-in `--redact-paths` / `EmailOptions.redactPaths`
+  (boolean, default false, validated before rendering) applies the shared
+  `redactTextPaths` presentation leaf to those snippets after sanitize/collapse
+  and before the cap, using `[redacted-path]` when the display result is empty;
+  it is path-only and idempotent on already redacted summaries.
+  `--email-meta` / `EmailOptions.includeMetadata`
   (boolean, default false, validated before rendering with `metadata` as a
   `Record<string, string>`) adds one block between the metrics and failed list
   under the localized `email.metadataLabel` heading (`Metadata` / `Metadaten`):
@@ -838,7 +860,7 @@ and is covered by real producer fixtures.
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
-  `[--attachment-root <dir>] [--playwright-group-by project|file] [--slowest <n>] [--capabilities] [--locale <tag>] [--title <title>]`
+  `[--attachment-root <dir>] [--playwright-group-by project|file] [--slowest <n>] [--redact-paths] [--capabilities] [--locale <tag>] [--title <title>]`
   `[--meta key=value] [--logo <file>] [--accent <hex>] [--max-size <mb>]`.
 - Auto-detects Messages and legacy JSON by content, not by file extension.
 - Directories are scanned for `.json`, `.jsonl`, `.ndjson` and `.xml`, then
@@ -894,6 +916,11 @@ and is covered by real producer fixtures.
   requires `--email` (else exit 2 before reads/writes); the plan carries
   `emailMeta: true` only when enabled, `executePlan` passes `includeMetadata:
   true` and `metadata: plan.metadata` only when enabled, and `--capabilities`
+  stays schema-1 byte-identical (the flag is not enumerated). `--redact-paths`
+  is a boolean modifier (off by default) that works with every output surface,
+  rejects value forms (`=false`/`=true`/`=1`/`=`) and `--capabilities --redact-paths`
+  with exit 2 before reads/writes, and is forwarded to `generateOptions`,
+  summary-only `summarizeRunFromResolved` and email options; `--capabilities`
   stays schema-1 byte-identical (the flag is not enumerated). The order is report, PDF, email, history, `--ci-out`,
   index, manifest, stdout. An email write failure exits 1, names the email path, keeps
   the report and skips later outputs; no temporary file remains.

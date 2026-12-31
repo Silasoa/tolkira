@@ -232,7 +232,7 @@ and similar prose delimiters.
    form through `displayUri`.
 4. POSIX absolute: `/` at the boundary not starting `//` (except the `///...`
    case), with at least two non-empty `/`/`\`-separated segments (`/a/b`,
-   `/home/alice`, `/tmp/x`). A lone `/` or single-segment `/a` is not a token.
+   `/home/<user>`, `/tmp/x`). A lone `/` or single-segment `/a` is not a token.
 
 **Token extent.**
 
@@ -276,23 +276,23 @@ therefore safe. The scanner never rescans replacement output.
 
 | Input token/text | Output |
 | --- | --- |
-| `/home/alice/proj/steps/login.js:18:9` | `proj/steps/login.js:18:9` |
-| `/Users/alice/proj/file.js` | `proj/file.js` |
-| `C:\Users\alice\proj\steps\login.js:18:9` | `proj/steps/login.js:18:9` |
-| `/mnt/c/Users/alice/proj/login.feature` | `proj/login.feature` |
-| `file:///home/alice/proj/login.feature` | `proj/login.feature` |
-| `file:///C:/Users/alice/proj/login.feature` | `proj/login.feature` |
+| `/home/<user>/proj/steps/login.js:18:9` | `proj/steps/login.js:18:9` |
+| `/Users/<user>/proj/file.js` | `proj/file.js` |
+| `C:\Users\<user>\proj\steps\login.js:18:9` | `proj/steps/login.js:18:9` |
+| `/mnt/c/Users/<user>/proj/login.feature` | `proj/login.feature` |
+| `file:///home/<user>/proj/login.feature` | `proj/login.feature` |
+| `file:///C:/Users/<user>/proj/login.feature` | `proj/login.feature` |
 | `\\server\share\proj\file` | `share/proj/file` |
-| `//server/share/Users/alice/proj/login.feature` | `share/proj/login.feature` |
-| `(/home/alice/proj/file.js:1:2)` | `(proj/file.js:1:2)` |
+| `//server/share/Users/<user>/proj/login.feature` | `share/proj/login.feature` |
+| `(/home/<user>/proj/file.js:1:2)` | `(proj/file.js:1:2)` |
 | `"/Users/Alice Smith/proj/file.txt"` | `"proj/file.txt"` |
 | `C:\Users\Alice Smith\proj\file.txt` | `proj/file.txt` |
-| `/home/alice` | `[redacted-path]` |
-| `C:\Users\alice` | `[redacted-path]` |
+| `/home/<user>` | `[redacted-path]` |
+| `C:\Users\<user>` | `[redacted-path]` |
 | `features/login.feature`, `./features/login.feature`, `home/alice/proj/login.feature` | unchanged |
-| `http://host/path`, `https://example.com/home/alice` | unchanged |
+| `http://host/path`, `https://example.com/home/<user>` | unchanged |
 | `and/or`, `1/2`, `2026/12/28`, `//comment` | unchanged |
-| `///home/alice/proj` | `proj` (three-slash absolute form) |
+| `///home/<user>/proj` | `proj` (three-slash absolute form) |
 | `file: not a path`, `file:relative` | unchanged (no immediate `/` or `\`) |
 | `Get /api/users` | `Get api/users` (slash-led token is an absolute path shape; documented trade-off) |
 | `~/proj/file`, `\Windows\System32` | unchanged (out of scope) |
@@ -304,7 +304,7 @@ therefore safe. The scanner never rescans replacement output.
   with at least two slash-separated segments (`/foo/i`) can be shortened. This
   is rare in failure/log text and follows the "absolute-path shape" rule.
 - A space followed by a path-like word containing a separator can extend a
-  token (`/home/alice/proj and/or` -> `proj and/or`); the display output keeps
+  token (`/home/<user>/proj and/or` -> `proj and/or`); the display output keeps
   the words, so this does not hide unrelated prose.
 - Paths containing unquoted path terminators (`(`, `)`, `,`, `;`, `<`, `>`,
   quotes) are only redacted up to that delimiter, and unquoted spaces only

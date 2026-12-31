@@ -72,7 +72,12 @@ License: MIT
   GitLab file. With `--details` (0.9 or newer), GitHub and generic annotations
   add source locations and Markdown adds count-only `Warnings:`/`Retries:`
   lines. Tolkira 0.9 aligns CI labels in every mode (`Test time`,
-  `scenarios with results`). Messages are not redacted.
+  `scenarios with results`). By default producer messages stay raw and
+  unredacted as evidence; `--redact-paths` / `redactPaths` opts in (off by
+  default) to path-only home/absolute redaction in the report, JSON step
+  messages, CI/index and opt-in email snippets (`[redacted-path]` when empty),
+  replacing them with canonical display paths; it does not redact secrets or
+  tokens, OCR/screenshots/media, relative paths, URLs or `~/`.
 - Attach `report.html` as the human-facing artifact; keep the JSON summary for
   automation.
 - Use `--static` when the report must open without JavaScript (no search,

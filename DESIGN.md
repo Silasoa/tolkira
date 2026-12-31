@@ -24,7 +24,11 @@ optional Details view, never in the way of the failure.
 - **Status is text, not only colour.** Every status has a label; colour is a
   second signal.
 - **Evidence first.** A screenshot or attachment is part of the failure, not
-  decoration.
+  decoration. Raw producer text stays the default evidence; opt-in
+  `--redact-paths` / `redactPaths` path-redacts home/absolute tokens in producer
+  failure/log/attachment text across HTML, JSON, CI and email snippets, without
+  changing default bytes; it is path-only (no secrets/tokens, OCR/media or
+  URL/relative-path rewrites).
 - **Incident first.** The first scenario in the ordered list with status
   failed, undefined, ambiguous or pending is resolved above the index in an
   incident panel; its detail is not duplicated in the row, which becomes a
@@ -216,7 +220,8 @@ stay unchanged. `--email-errors` / `EmailOptions.includeErrors` opt in to one
 short unredacted failure snippet per listed failed row (shared failure-message
 selection, controls/bidi stripped, whitespace collapsed, 200-code-point cap
 with an ellipsis, HTML-escaped under the localized `email.errorLabel`), with
-default bytes unchanged. `--email-meta` / `EmailOptions.includeMetadata`
+default bytes unchanged; `--redact-paths` / `EmailOptions.redactPaths` opts in
+to path-only home/absolute redaction of those snippets before the cap. `--email-meta` / `EmailOptions.includeMetadata`
 (off by default) adds one metadata block between the metrics and failed list
 from explicit `--meta`/`metadata` entries, using the localized
 `email.metadataLabel` heading (`Metadata` / `Metadaten`) and sanitized,
@@ -311,9 +316,10 @@ metadata entries can exceed it.
   to 17,000 B by user approval on 2026-12-22, then stepwise to 17,500 B for the
   S26 review fix under the recorded lead budget decision and fresh 2026-12-22
   public-safe market comparison; S26 SHA-256 `a93999cb…`, 0.9.1 SHA-256
-  `68d10a20…`; measured bundles `dist/cli.js` 495,783 B (ceiling 505,698 B)
-  and `dist/index.js` 422,955 B (ceiling 431,414 B), and compat stays
-  18,761/300 B under 19,136/306 B ceilings (pre-hardening `26c2a3b` CI fix
+  `68d10a20…`; after the 0.10.0 `opt-in-path-redaction` re-baseline measured
+  bundles `dist/cli.js` 503,378 B (ceiling 513,445 B) and `dist/index.js`
+  430,582 B (ceiling 439,193 B), and compat stays 18,761/300 B under
+  19,136/306 B ceilings (pre-hardening `26c2a3b` CI fix
   measured 492,634/418,821 B and 45,979 B CSS, historical; the post-S26 CI
   fix adds 23 B to shared `REPORT_CSS` for `.triageCounts`, and post-S26 CSS
   hardening adds a further 95 B: final `REPORT_CSS` 46,074 B, SHA-256

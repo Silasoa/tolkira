@@ -67,7 +67,13 @@ DevOps logging commands and `--ci generic` plain-text `tolkira: error:` /
 `warning:` / `summary:` lines to stdout; `--ci markdown` prints Markdown or
 writes it with `--ci-out <file>`. GitHub, Azure and generic own stdout and
 reject `--ci-out`; `--ci markdown` shares stdout with `--json` only with
-`--ci-out`. Messages are not redacted. Tolkira 0.9 aligns CI labels
+`--ci-out`. By default producer messages, logs and attachment text stay raw and
+unredacted as evidence. `--redact-paths` / `redactPaths` opts in (off by
+default) to path-only home/absolute token redaction in the report, JSON step
+messages, CI/index output and opt-in email snippets (`[redacted-path]` when
+empty), replacing them with canonical display paths; it does not redact
+secrets/tokens, relative paths, URLs, `~/` or OCR/screenshots/media. Tolkira 0.9
+aligns CI labels
 (`Test time` in Markdown, `scenarios with results` in GitHub, Azure and
 generic); `--details` adds source locations to GitHub/generic annotations and
 Markdown `Warnings:`/`Retries:` lines. Annotation and Markdown names, locations
@@ -133,7 +139,12 @@ data. Keep results and assets trusted, or run untrusted inputs in a container
 or VM; Tolkira is not a full sandbox. For Playwright path attachments bound
 reads with repeatable `--attachment-root <dir>` (API/compat `attachmentRoots`;
 `attachmentRoots: []` denies path reads). Machine outputs (JSON summary,
-manifest, CI text, email and index) are not redacted: producer text stays
-evidence and display URIs are de-homed/shortened, not a secrecy boundary. Keep
-credentials out of test data.
+manifest, CI text, email and index) are unredacted by default: producer text
+stays evidence and display URIs are de-homed/shortened, not a secrecy boundary.
+`--redact-paths` (API `redactPaths: true`; `EmailOptions.redactPaths` for email
+snippets) opts in, off by default, to replacing home/absolute path tokens in
+producer failure/log/attachment text, JSON step messages, CI/index and email
+snippets with the canonical display path or `[redacted-path]`; it is path-only
+(no secrets/tokens or OCR/screenshots/media; relative paths, URLs, `~/` and
+single-backslash roots stay unchanged). Keep credentials out of test data.
 ```

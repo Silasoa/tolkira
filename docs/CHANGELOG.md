@@ -14,6 +14,25 @@ Keep a Changelog and the project uses semantic versioning.
   no links under the localized `email.metadataLabel` (`Metadata` / `Metadaten`);
   empty entries are omitted and default outputs stay byte-identical.
   `--capabilities` stays schema-1 byte-identical.
+- Opt-in producer-text path redaction via `--redact-paths` and `redactPaths`
+  (B-068, `opt-in-path-redaction`): off by default; replaces home and absolute
+  path tokens in failure/hook/run-hook/earlier-attempt messages, text/log/HTML/
+  JSON/uri-list/CSV attachment bodies, HTML `data-search` and copy actions,
+  `--json` step messages, CI/GitHub/Azure/generic/Markdown and `--index` output
+  and opt-in `--email-errors` snippets with the canonical display path or
+  `[redacted-path]` when empty. Default report/JSON/CI/email/PDF/history/
+  manifest/index bytes, raw envelopes, attachment counts/bytes/names/media and
+  `--capabilities` stay unchanged. Path shapes only: no secret/token/credential
+  redaction or OCR/media scrubbing; relative paths, URLs, `~/`, single-backslash
+  roots and percent-encoded leading separators stay out of scope.
+
+### Security
+
+- Opt-in path redaction for shared reports (B-068): `--redact-paths` /
+  `redactPaths` (file/summary/stream APIs and `EmailOptions.redactPaths` for
+  snippets) limits home/absolute path leakage in producer text while keeping raw
+  producer text the default evidence; path-only, no secret redaction and no
+  media scrubbing.
 
 ## [0.9.2] - 2026-12-28
 
