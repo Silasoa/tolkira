@@ -719,7 +719,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
     button,
     translate('client.copyLog'),
     (target) => {
-      const details = target.closest('details');
+      const details = target.closest('.logBox');
       const pre = details?.querySelector('pre');
       return pre?.textContent ?? '';
     },

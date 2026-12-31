@@ -99,9 +99,18 @@ function attachmentBlock(html: string, fileName: string): string {
       '<details class="attachmentText"',
       summaryIndex,
     );
+    const wrapperStart = html.lastIndexOf('<div class="logBox">', summaryIndex);
     const end = html.indexOf('</details>', summaryIndex);
     expect(start, fileName).toBeGreaterThan(-1);
     expect(end, fileName).toBeGreaterThan(start);
+    if (
+      wrapperStart >= 0 &&
+      html.slice(wrapperStart, start) === '<div class="logBox">'
+    ) {
+      const wrapperEnd = html.indexOf('</div></div>', end);
+      expect(wrapperEnd, fileName).toBeGreaterThan(end);
+      return html.slice(wrapperStart, wrapperEnd + '</div></div>'.length);
+    }
     return html.slice(start, end + '</details>'.length);
   }
   const captionIndex = html.indexOf(`<figcaption>${fileName} (`);

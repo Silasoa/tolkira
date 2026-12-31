@@ -74,7 +74,9 @@ describe('hooks rendering', () => {
     expect(html).toContain('class="hook" data-status="failed"');
     expect(html).toContain('hook boom');
     expect(html).toContain('data-copy-failure');
-    expect(html).toContain('Before — hook boom');
+    expect(html).toContain('class="incidentCauseLabel">First failure:');
+    expect(html).toContain('class="incidentCauseText">Before</span>');
+    expect(html).not.toContain('Before — hook boom');
   });
 
   it('renders a hook without Hook metadata with a generic label', async () => {

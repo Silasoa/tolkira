@@ -107,11 +107,7 @@ function uriListBody(text: string): string {
     .join('\n');
 }
 
-function textAttachmentBody(
-  attachment: ReportAttachment,
-  t: Translator,
-  staticMode: boolean,
-): string {
+function textAttachmentBody(attachment: ReportAttachment): string {
   const text = attachment.text ?? '';
   if (attachment.textFormat === 'json') {
     const body =
@@ -122,13 +118,6 @@ function textAttachmentBody(
   }
   if (attachment.textFormat === 'uri-list') {
     return `<pre>${uriListBody(text)}</pre>`;
-  }
-  if (attachment.textFormat === 'log') {
-    const name = escapeHtml(attachment.fileName);
-    const tools = staticMode
-      ? ''
-      : `<div class="logTools"><button class="copyLog" type="button" data-copy-log aria-label="${t.t('attachment.copyLogLabel', { name })}" hidden>${t.t('attachment.copyLog')}</button></div>`;
-    return `${tools}<pre class="ansiLog">${renderAnsiLog(text)}</pre>`;
   }
   return `<pre>${escapeHtml(text)}</pre>`;
 }
@@ -159,7 +148,14 @@ export function renderAttachment(
     return `<figure class="attachment"><audio controls src="${escapeHtml(attachment.dataUri)}"></audio><figcaption>${name} (${media})</figcaption></figure>`;
   }
   if (attachment.kind === 'text' && attachment.text !== undefined) {
-    return `<details class="attachmentText"${staticMode || open ? ' open' : ''}><summary>${name} (${media})</summary>${textAttachmentBody(attachment, t, staticMode)}</details>`;
+    const summary = `<summary>${name} (${media})</summary>`;
+    if (attachment.textFormat === 'log') {
+      const details = `<details class="attachmentText"${staticMode || open ? ' open' : ''}>${summary}<pre class="ansiLog">${renderAnsiLog(attachment.text)}</pre></details>`;
+      if (staticMode) return details;
+      const tools = `<div class="logTools"><button class="copyLog" type="button" data-copy-log aria-label="${t.t('attachment.copyLogLabel', { name })}" hidden>${t.t('attachment.copyLog')}</button></div>`;
+      return `<div class="logBox">${details}${tools}</div>`;
+    }
+    return `<details class="attachmentText"${staticMode || open ? ' open' : ''}>${summary}${textAttachmentBody(attachment)}</details>`;
   }
   const bytes = t.t('format.bytes', { count: attachment.bytes });
   if (attachment.dataUri) {

@@ -111,7 +111,7 @@ implementation start; 0.9.2 values are historical/indicative only.
 
 ## 3. Slice 2 — Collapsed incident attachments and reachable log copy
 
-- [ ] 3.1 RED (TDD-Red worker; test files only; max 2 h): add failing unit and
+- [x] 3.1 RED (TDD-Red worker; test files only; max 2 h): add failing unit and
   e2e tests:
   - Unit: `#incident` interactive text/JSON/URI-list/log attachments render
     `details.attachmentText` without `open`; screenshot remains inline with
@@ -142,7 +142,7 @@ implementation start; 0.9.2 values are historical/indicative only.
   test/e2e/incident.spec.ts test/e2e/incident-toggle.spec.ts
   test/e2e/incident-filters.spec.ts test/e2e/parity-metadata.spec.ts`) and
   record RED failures. Test/fixture: unit + e2e red on `main`.
-- [ ] 3.2 GREEN (Implementer; max 2 h): implement Slice 2:
+- [x] 3.2 GREEN (Implementer; max 2 h): implement Slice 2:
   - `src/render/attachments.ts`: log branch scripted mode wraps `<div
     class="logBox"><details class="attachmentText" [open]><summary>...</summary><pre
     class="ansiLog">...</pre></details><div class="logTools"><button ... hidden>...

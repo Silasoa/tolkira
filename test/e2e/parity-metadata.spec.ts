@@ -79,9 +79,10 @@ test('shows CI metadata and rich attachments without requests', async ({
       0,
     );
 
-    const log = page
-      .locator('details.attachmentText')
-      .filter({ hasText: 'session.log' });
+    const logBox = page.locator('.logBox').filter({ hasText: 'session.log' });
+    const log = logBox.locator('details.attachmentText');
+    await expect(logBox).toHaveCount(1);
+    await expect(log).toHaveCount(1);
     await log.locator('summary').click();
     await expect(log).toContainText('ERROR');
     await expect(log).toContainText('256-colour');
@@ -93,7 +94,7 @@ test('shows CI metadata and rich attachments without requests', async ({
     );
     expect(new Set(colors).size).toBeGreaterThan(1);
 
-    const copyLog = log.getByRole('button', {
+    const copyLog = logBox.getByRole('button', {
       name: 'Copy log session.log',
     });
     await expect(copyLog).toBeVisible();

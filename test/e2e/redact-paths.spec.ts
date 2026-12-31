@@ -64,6 +64,23 @@ function pageOverflow(page: Page): Promise<number> {
   );
 }
 
+async function openAttachment(page: Page, fileName: string): Promise<void> {
+  const details = page
+    .locator('details.attachmentText')
+    .filter({ hasText: fileName });
+  const count = await details.count();
+  expect(count, fileName).toBeGreaterThan(0);
+  for (let index = 0; index < count; index += 1) {
+    const item = details.nth(index);
+    if (
+      !(await item.evaluate((element) => (element as HTMLDetailsElement).open))
+    ) {
+      await item.locator('summary').click();
+    }
+    await expect(item).toHaveJSProperty('open', true);
+  }
+}
+
 test('keeps raw producer paths by default and redacts visible text, attachments and search with --redact-paths', async ({
   page,
 }) => {
@@ -72,6 +89,8 @@ test('keeps raw producer paths by default and redacts visible text, attachments 
 
   try {
     await page.goto(reportUrl(raw.output));
+    await openAttachment(page, SYSTEM_OUT_ATTACHMENT.fileName);
+    await openAttachment(page, LOG_ATTACHMENT.fileName);
     const rawSearch = await page
       .locator(`[data-scenario-name="${SCENARIO_NAME}"]`)
       .getAttribute('data-search');
@@ -102,6 +121,8 @@ test('keeps raw producer paths by default and redacts visible text, attachments 
     await expect(page.locator('#empty-results')).toBeHidden();
 
     await page.goto(reportUrl(redacted.output));
+    await openAttachment(page, SYSTEM_OUT_ATTACHMENT.fileName);
+    await openAttachment(page, LOG_ATTACHMENT.fileName);
     const redactedSearch = await page
       .locator(`[data-scenario-name="${SCENARIO_NAME}"]`)
       .getAttribute('data-search');
@@ -173,12 +194,12 @@ test('copies redacted failure and log text to the clipboard', async ({
     expect(failureText).not.toContain('C:\\Users\\alice');
     expect(failureText).not.toContain('alice');
 
-    const logDetails = page
-      .locator('details.attachmentText')
-      .filter({ hasText: 'server.log' });
+    const logBox = page.locator('.logBox').filter({ hasText: 'server.log' });
+    const logDetails = logBox.locator('details.attachmentText');
+    await expect(logBox).toHaveCount(1);
     await expect(logDetails).toHaveCount(1);
     await expect(logDetails).toBeVisible();
-    const copyLog = logDetails.locator('[data-copy-log]');
+    const copyLog = logBox.locator('[data-copy-log]');
     await expect(copyLog).toBeVisible();
     await copyLog.click();
     await expect(copyLog).toHaveText('Copied');
