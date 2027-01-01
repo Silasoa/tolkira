@@ -119,8 +119,9 @@ Without new opt-in flags or `--baseline`, default report, summary, CI, email, PD
 - **WHEN** the plan is built for `--pdf run.pdf`
 - **THEN** the plan has no `pdfSandbox` property and `renderPdf` receives no
   `chromiumSandbox` key, with exactly the previous options (including
-  `timeoutMs`, `format`, `paper`, `header`, `pageNumbers`, `title` and `footer`
-  combinations)
+  `timeoutMs`, `format`, `paper`, `header`, `pageNumbers`, `footer`
+  combinations and `title` only with `header`; `--title` alone creates no
+  options)
 - **WHEN** the plan is built for `--pdf run.pdf --pdf-sandbox`
 - **THEN** the plan has `pdfSandbox: true` and `renderPdf` receives
   `{ chromiumSandbox: true }`
@@ -139,7 +140,9 @@ Without new opt-in flags or `--baseline`, default report, summary, CI, email, PD
 - **THEN** the execute-time option guard builds `{ chromiumSandbox: true }`
   (not `undefined`) and the guard/forwarding also covers every landed sibling
   option (`paper !== undefined`, `footer !== undefined`, timeout, format,
-  header, page numbers); with the flag absent no `chromiumSandbox` key is
+  header, page numbers); `title` is NOT in the guard, is unchanged and is
+  forwarded only with `header` (adding `title !== undefined` would violate
+  unchanged option behavior); with the flag absent no `chromiumSandbox` key is
   passed even when landed sibling options are enabled
 
 #### Scenario: Sandbox failure write order
@@ -193,7 +196,8 @@ Without new opt-in flags or `--baseline`, default report, summary, CI, email, PD
 - **AND** the PDF keeps the complete archive and paper/header/footer and other
   landed options of the same run without the flag; the CLI-only PDF size
   warning remains a post-write behavior with its shared `--max-size` threshold,
-  exact line, ordering and unchanged outputs; only the launch mode changes
+  exact line, ordering, plain English in every locale and unchanged outputs;
+  only the launch mode changes
 - **AND** `--capabilities` stays schema-1 byte-identical
 - **WHEN** representative runs use `--pdf` without `--pdf-sandbox`
 - **THEN** default report/PDF/JSON/CI/email/history/manifest/index bytes equal

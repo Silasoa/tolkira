@@ -19,11 +19,12 @@ root/container CI.
 
 Spec status: approved 2027-01-01 as part of the six 0.11.0 "PDF delivery
 controls" specs (PIR and DXR pre-review PASS recorded in `pir-dxr-evidence.md`;
-the coordinator's blind PIR/DXR re-review over the rebased artifacts is
-task 1.3); the release decision and 0.11.0 scope/approval stay separate. The
-pre-implementation rebase on landed `pdf-paper-size`, `pdf-footer-text` and
-`pdf-size-warning` is complete at HEAD `8513941` (baseline in
-`baseline-evidence.md`).
+post-approval PIR PASS with non-blocking notes and DXR FAIL with three blockers
+plus notes were addressed in the 2027-01-01 fixer round, with coordinator blind
+re-review remaining task 1.3); the release decision and 0.11.0 scope/approval
+stay separate. The pre-implementation rebase on landed `pdf-paper-size`,
+`pdf-footer-text` and `pdf-size-warning` is complete at HEAD `8513941`
+(baseline in `baseline-evidence.md`).
 
 Tracking issue: [#51](https://github.com/Silasoa/tolkira/issues/51) (opened
 2027-01-01 after an independent IR review passed; labels `area:cli-api`,
@@ -54,10 +55,10 @@ not open issue work.
   (`--pdf-footer <text>`/`footer`, centered alone and the 12 mm-inset combined
   footer row with page numbers, long/wide/narrow accepted limits) and the
   CLI-only advisory PDF size warning (shared `--max-size` default 10 MB,
-  post-write, exact line and ordering, silent API; not a `renderPdf`/print
-  option). It preserves every landed sibling option/behavior and never drops
-  one; the list stays additive for later siblings such as `tagged-pdf` and
-  `email-default-wrap` when they land.
+  post-write, exact line and ordering, plain English in every locale, silent
+  API; not a `renderPdf`/print option). It preserves every landed sibling
+  option/behavior and never drops one; the list stays additive for later
+  siblings such as `tagged-pdf` and `email-default-wrap` when they land.
 - Keep `--capabilities` schema 1 byte-identical and do not enumerate
   `--pdf-sandbox` there (a modifier, like `--pdf-header`, `--pdf-page-numbers`,
   landed `--pdf-paper`/`--pdf-footer` and the shared `--max-size` behavior);
@@ -87,10 +88,16 @@ not open issue work.
   `docs/LIMITATIONS.md`,
   `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `DESIGN.md`, `docs/BACKLOG.md`,
   `docs/DROP-IN-VALIDATION.md`, `docs/adr/0007-optional-pdf-engine.md`,
-  `GLOSSARY.md` (stale-list/term check only; update only if a PDF/sandbox term
-  is defined), `SECURITY.md` and a `docs/CHANGELOG.md` `[Unreleased]` bullet
-  consistent with siblings; note packaged docs, and exclude historical
-  CHANGELOG sections and `docs/research/**` from current-state checks.
+  `GLOSSARY.md` (stale-list/term check only: it already defines the landed "PDF
+  size warning" term, which stays accurate; no new sandbox term is added and
+  no edit is required unless flagged), `SECURITY.md` and a `docs/CHANGELOG.md`
+  `[Unreleased]` bullet consistent with siblings; note packaged docs, and
+  exclude historical CHANGELOG sections and `docs/research/**` from
+  current-state checks. Reword the landed size-warning sentences that say
+  "`PdfOptions` is unchanged and adds no size or warning option" to drop "is
+  unchanged"/"unchanged" while retaining "adds no size or warning option",
+  silent API and CLI-only warning (chromiumSandbox is added); preserve plain
+  English in every locale for the advisory warning.
 - Verify the option without launching a browser in the default suite (mocked
   launch-config and no-fallback tests, CLI plan/forwarding/error-order tests,
   unchanged default PDF smoke), and prove the sandbox is active with a recorded
@@ -181,15 +188,18 @@ None.
   `docs/DROP-IN-VALIDATION.md` (a written exception only for a red host with
   explicit maintainer approval).
 - **Process:** approved 2027-01-01 for implementation as part of the six 0.11.0
-  "PDF delivery controls" specs; tasks `1.2`/`1.4` complete, issue posting
-  (`1.1`) and blind PIR/DXR re-review over the rebased artifacts (`1.3`)
-  coordinator-open. One implementer per change, TDD-Red then implementer;
-  pre-implementation PIR + DXR and blind SCR, CR, DAR, STR plus triggered SEC,
-  CMP and PCA (only if triggered; record not-triggered reason otherwise); a
-  separate fixer resolves blockers. Never run parity/report-pin-changing
-  changes concurrently with siblings. Version bump, release, tag, stage,
-  publish or archive require explicit separate approval; pre-archive sibling
-  rebase is required (never archive dropping a landed sibling option).
+  "PDF delivery controls" specs; tasks `1.1` (issue [#51](https://github.com/Silasoa/tolkira/issues/51)
+  posted after IR PASS), `1.2` and `1.4` are complete; blind PIR/DXR re-review
+  over the rebased/fixed artifacts (`1.3`) remains coordinator-open (PIR PASS
+  with notes; DXR blockers fixed in the fixer round, re-review pending). One
+  implementer per change, TDD-Red then implementer; pre-implementation PIR +
+  DXR and blind SCR, CR, DAR, STR plus triggered SEC, CMP and PCA (only if
+  triggered; record not-triggered reason otherwise); a separate fixer resolves
+  blockers. Never run parity/report-pin-changing changes concurrently with
+  siblings. Version bump, release, tag, stage, publish or archive require
+  explicit separate approval; pre-archive sibling rebase is required (never
+  archive dropping a landed sibling option); 0.11.0 release scope/approval
+  remains separate and not yet approved.
 
 ## Out of Scope (Non-goals)
 

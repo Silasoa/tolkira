@@ -1,15 +1,18 @@
 # Tasks
 
-Tasks `1.2` and `1.4` are complete (recorded in `baseline-evidence.md` and
-`pir-dxr-evidence.md`). Task `1.1` (independent IR review and tracking issue
-posting; draft prepared) and task `1.3` (coordinator blind PIR/DXR re-review
-over the rebased artifacts) remain coordinator-open, and tasks `2.x`–`6.x`
-remain unchecked. The maintainer approved all six 0.11.0 "PDF delivery
-controls" specs on 2027-01-01 (card `spec-approval-011`, "Alle 6 Specs
-freigeben (Empfohlen)"), covering D1–D6; no product decision remains
-unapproved. Workers never post/push/close/archive/tag/stage or publish from
-this change without coordinator direction, and never add `Co-authored-by`,
-model names or secrets. Code, comments, tests, docs and commits are English.
+Tasks `1.1` (tracking issue [#51](https://github.com/Silasoa/tolkira/issues/51)
+posted 2027-01-01 after IR PASS, verified in `pir-dxr-evidence.md`), `1.2` and
+`1.4` are complete (recorded in `baseline-evidence.md` and
+`pir-dxr-evidence.md`). Task `1.3` (coordinator blind PIR/DXR re-review over
+the rebased artifacts) remains coordinator-open until re-review passes (PIR
+PASS with notes; DXR FAIL with three blockers plus notes fixed in the
+2027-01-01 fixer round), and tasks `2.x`–`6.x` remain unchecked. The maintainer
+approved all six 0.11.0 "PDF delivery controls" specs on 2027-01-01 (card
+`spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"), covering D1–D6; no
+product decision remains unapproved. Workers never post/push/close/archive/
+tag/stage or publish from this change without coordinator direction, and never
+add `Co-authored-by`, model names or secrets. Code, comments, tests, docs and
+commits are English.
 
 0.10.0 was released on 2026-12-31. This change is approved for implementation
 as part of the 0.11.0 "PDF delivery controls" batch; 0.11.0 release
@@ -58,12 +61,14 @@ them concurrently with another parity-changing change.
   non-goals and verification; apply one `area:*` label (`area:cli-api`, the
   touched CLI/API/PDF-launcher surface), one `priority:*` label and `accepted`
   until 1.4 (no `ready-for-agent` before explicit approval; 1.4 approval
-  recorded 2027-01-01, so the draft issue proposes `ready-for-agent` with
+  recorded 2027-01-01, so the posted issue carries `ready-for-agent` with
   `area:cli-api`, `priority:p2` like the sibling batch, noting the backlog
   row's Report/P3). Verify with
-  `gh issue view <n> --json number,title,body,labels`
+  `gh issue view 51 --json number,title,body,labels`
   and no duplicate existing issue; remember #13 is closed provenance, not open
-  work. (Draft prepared; not posted; coordinator-open. max 1 h)
+  work. (Posted 2027-01-01 as [#51](https://github.com/Silasoa/tolkira/issues/51)
+  after IR PASS; verified OPEN with matching labels in `pir-dxr-evidence.md`.
+  max 1 h)
 - [x] 1.2 Record the measured pre-change baseline and rebase in
   `openspec/changes/pdf-os-sandbox/baseline-evidence.md` (max 2 h): verify the
   branch/HEAD at implementation time after the already-landed earlier siblings
@@ -96,7 +101,9 @@ them concurrently with another parity-changing change.
   blockers in the artifacts and re-review until both PASS; record verdicts and
   decisions in `openspec/changes/pdf-os-sandbox/pir-dxr-evidence.md`. Verify
   `openspec validate pdf-os-sandbox --strict` exits 0 with zero warnings.
-  (Coordinator-open: prep rebase done; blind re-review not yet run. max 2 h)
+  (Coordinator-open: PIR PASS with notes; DXR FAIL with three blockers plus
+  notes fixed in the 2027-01-01 fixer round; blind re-review over the fixed
+  artifacts still pending, task stays unticked until both PASS. max 2 h)
 - [x] 1.4 Coordinator presents the decisions (D1 names/defaults/validation,
   D2 launch/no-fallback/error guidance and missing-engine/browser split, D3
   mandatory canonical docs surfaces/security claims and provisional SUID
@@ -123,8 +130,8 @@ them concurrently with another parity-changing change.
   - `true`: launch exactly `{ headless: true, chromiumSandbox: true }` once;
     print options/HTML/wait/bytes unchanged compared with the same call without
     it;
-  - composition with `format`, `header`, `pageNumbers`, `title`, `timeoutMs`
-    and every landed sibling print option (`--pdf-paper`/`paper`,
+  - composition with `format`, `header` (`title` with `header`), `pageNumbers`,
+    `timeoutMs` and every landed sibling print option (`--pdf-paper`/`paper`,
     `--pdf-footer`/`footer`; any later sibling such as tagged PDF when it lands
     before implementation): only launch option differs and no sibling value is
     dropped; the CLI-only PDF size warning is a post-write behavior and is
@@ -156,12 +163,15 @@ them concurrently with another parity-changing change.
   - broken input + existing `--out` target untouched before any read/write;
     `--pdf '' --pdf-sandbox` keeps the empty-path `--pdf` error;
   - forwarding and execute guard: no `chromiumSandbox` key absent even with
-    format/header/page numbers/timeout/title/locale and landed sibling options;
-    `--pdf run.pdf --pdf-sandbox` alone passes `{ chromiumSandbox: true }` (not
-    `undefined`; `writePdf` option guard in `src/cli/execute.ts`, currently
-    checking `timeoutMs`/`format`/`paper`/`footer`/`header`/`pageNumbers`,
-    updated for `sandbox !== undefined`), combined with every existing and
-    landed sibling option forwards all values without dropping any;
+    format/header (and `title` only with header)/page numbers/timeout/locale and
+    landed sibling options; `--pdf run.pdf --pdf-sandbox` alone passes
+    `{ chromiumSandbox: true }` (not `undefined`; `writePdf` option guard in
+    `src/cli/execute.ts`, currently checking `timeoutMs`/`format`/`paper`/
+    `footer`/`header`/`pageNumbers`, updated for `sandbox !== undefined` and
+    never `title !== undefined`: `title` stays unchanged and is forwarded only
+    with `header`, `--title` alone creates no options), combined with every
+    existing and landed sibling option in valid combinations forwards all
+    values without dropping any;
   - landed CLI-only PDF size-warning sibling behavior stays post-write and is
     unchanged by `--pdf-sandbox` (success path warning unchanged; sandbox
     failure path writes no PDF/warning, report stays, no partial PDF);
@@ -185,17 +195,22 @@ them concurrently with another parity-changing change.
     `docs/AGENT-SNIPPET.md`, `docs/PDF.md`, `docs/AGENT-INTERFACE.md`
     (including the `renderPdf` option table), `docs/CI.md` (PDF flags and
     write order), `docs/COMPATIBILITY.md` (PDF flags and limit summary
-    preserving landed sibling paper/footer/tagged claims),
-    `docs/LIMITATIONS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`,
-    `DESIGN.md`, `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`,
-    `docs/adr/0007-optional-pdf-engine.md`, `SECURITY.md`, plus the
-    `docs/CHANGELOG.md` `[Unreleased]` bullet; assert default unsandboxed
-    boundary, opt-in OS sandbox, no fallback, root/container limits,
-    provisional SUID wording not documented as available, Windows/macOS
-    behavior, offline/escaping invariants, options/API table and validation;
-    note packaged docs; `GLOSSARY.md` is stale-list/term-checked only (exact
-    new-claim assertions exclude it; update only if a PDF/sandbox term is
-    defined);
+    preserving landed sibling paper/footer claims and leaving later siblings
+    additive), `docs/LIMITATIONS.md`, `docs/PRODUCT.md`,
+    `docs/ARCHITECTURE.md`, `DESIGN.md`, `docs/BACKLOG.md`,
+    `docs/DROP-IN-VALIDATION.md`, `docs/adr/0007-optional-pdf-engine.md`,
+    `SECURITY.md`, plus the `docs/CHANGELOG.md` `[Unreleased]` bullet; assert
+    default unsandboxed boundary, opt-in OS sandbox, no fallback,
+    root/container limits, provisional SUID wording not documented as
+    available, Windows/macOS behavior, offline/escaping invariants, the landed
+    size-warning facts including plain English in every locale, and the
+    reworded `PdfOptions` size-warning sentences retaining "adds no size or
+    warning option"/silent API/CLI-only while no current doc keeps "`PdfOptions`
+    is unchanged" (existing `test/docs/pdf-size-warning-docs.test.ts` stays
+    green); note packaged docs; `GLOSSARY.md` is stale-list/term-checked only
+    (it already defines the landed "PDF size warning" term, which stays
+    accurate and needs no edit; no new sandbox term is added; exact new-claim
+    assertions exclude it);
   - stale-list scan in that test over the current-doc surfaces including
     `docs/CI.md`, `docs/COMPATIBILITY.md` and `GLOSSARY.md` (excluding
     historical `docs/CHANGELOG.md` sections and `docs/research/**`) finds no
@@ -246,7 +261,9 @@ them concurrently with another parity-changing change.
   landed sibling option; keep page/print/timeout/close behavior untouched.
   Verify focused `test/pdf` tests and existing `pdf.test.ts` /
   `pdf-header-s18.test.ts` / `pdf-format-s17.test.ts` plus landed sibling PDF
-  tests are green; confirm no default print-option or launch-call change.
+  tests (`test/pdf/pdf-paper.test.ts`, `test/pdf/pdf-footer.test.ts`,
+  `test/pdf/pdf-size-warning-api.test.ts`) are green; confirm no default
+  print-option or launch-call change.
 - [ ] 3.2 Implement CLI plumbing in `src/cli/args.ts`, `src/cli/options.ts`,
   `src/cli/plan.ts`, `src/cli/execute.ts` and the help line in `src/cli.ts`
   per design D1/D6 (max 2 h): boolean `pdf-sandbox`; `--pdf-sandbox requires
@@ -254,17 +271,20 @@ them concurrently with another parity-changing change.
   `pdfSandbox?: boolean` on `CliOptions`/`CliPlan` only when true; update the
   `writePdf` option guard in `src/cli/execute.ts` (`sandbox !== undefined` plus
   every landed sibling option `timeoutMs`/`format`/`paper`/`footer`/`header`/
-  `pageNumbers`) so lone `--pdf-sandbox` builds `{ chromiumSandbox: true }`
-  and `writePdf` forwards `chromiumSandbox: true` only when enabled while
-  passing no new key otherwise; add the help line after landed sibling PDF
-  flag lines (`--pdf-footer`) with default off and `--pdf` requirement and
-  preserve landed sibling help lines and options. Do not edit
-  `src/cli/capabilities.ts`. Verify `npx vitest run
+  `pageNumbers`; `title` is NOT part of the guard and is forwarded only with
+  `header`, never `title !== undefined`) so lone `--pdf-sandbox` builds
+  `{ chromiumSandbox: true }` and `writePdf` forwards `chromiumSandbox: true`
+  only when enabled while passing no new key otherwise; add the help line
+  after landed sibling PDF flag lines (`--pdf-footer`) with default off and
+  `--pdf` requirement and preserve landed sibling help lines and options. Do
+  not edit `src/cli/capabilities.ts`. Verify `npx vitest run
   test/cli/pdf-sandbox-cli.test.ts test/cli/pdf-header-cli-s18.test.ts
-  test/cli/pdf-format-cli-s17.test.ts test/cli/cli-pdf.test.ts
+  test/cli/pdf-format-cli-s17.test.ts test/cli/pdf-paper-cli.test.ts
+  test/cli/pdf-footer-cli.test.ts test/cli/pdf-size-warning.test.ts
+  test/cli/pdf-size-warning-order.test.ts test/cli/cli-pdf.test.ts
   test/cli/cli-plan-options.test.ts test/cli/cli-options-execute.test.ts
-  test/cli/cli-execute.test.ts test/cli/capabilities.test.ts` and landed
-  sibling CLI tests are green.
+  test/cli/cli-execute.test.ts test/cli/capabilities.test.ts` is green (no
+  separate "landed sibling CLI tests" placeholder remains).
 - [ ] 3.3 Run the focused unit/CLI tests and the gated Chromium sandbox smoke
   on a supported local host (e.g. Windows; non-Chromium projects skip) plus the
   unchanged `test/e2e/pdf.spec.ts` default PDF matrix on Chromium; verify valid
@@ -285,7 +305,14 @@ them concurrently with another parity-changing change.
     wording, root/container limits, no fallback, Windows/macOS behavior,
     unchanged offline/escaping invariants), Limits removal of the open B-029
     wording; preserve landed paper/footer, header/page-number and size-warning
-    docs (including shared `--max-size`, line/order and rounding facts);
+    docs (including shared `--max-size`, line/order, rounding facts and plain
+    English in every locale including `--locale de`); reword the landed
+    size-warning sentence "`PdfOptions` is unchanged and adds no size or
+    warning option; the warning is CLI-only." to drop "is unchanged"/
+    "unchanged" while retaining "adds no size or warning option", silent API
+    and CLI-only warning (for example "`PdfOptions` adds no size or warning
+    option; the warning is CLI-only."), keeping
+    `test/docs/pdf-size-warning-docs.test.ts:263` green;
   - `SECURITY.md`: PDF sandbox paragraph (opt-in, default unchanged, no
     fallback, root/container requirements with provisional helper wording,
     fixed guidance without raw Chromium detail);
@@ -294,12 +321,17 @@ them concurrently with another parity-changing change.
   - `docs/AGENT-INTERFACE.md`: PDF examples/bullets, `PdfOptions` paragraph,
     options table row (preserve landed sibling rows), capabilities modifier
     rule (byte-identical, rejects `--capabilities --pdf-sandbox`), PDF summary
-    limits bullet;
+    limits bullet; reword the landed "`PdfOptions` is unchanged and adds no
+    size or warning option." sentence to drop "is unchanged" while retaining
+    "`PdfOptions` adds no size or warning option", silent API and CLI-only
+    warning, keeping `test/docs/pdf-size-warning-docs.test.ts` green and
+    preserving landed size-warning facts including plain English in every
+    locale;
   - `docs/CI.md`: update the PDF flags list and PDF write-order/security/limit
     summary to add `--pdf-sandbox` (off by default, no fallback, root/container
     limits), remove stale open-B-029/no-opt-in/no-custom-paper/no-custom-footer
-    claims, and preserve landed sibling paper/footer/tagged flags and write
-    order;
+    claims, and preserve landed sibling paper/footer flags, shared `--max-size`
+    warning prose (including plain English in every locale) and write order;
   - `docs/COMPATIBILITY.md`: update the PDF flags list and limit summary to add
     `--pdf-sandbox` and correct stale absence/closed-option claims against the
     landed paper/footer behavior, preserving every landed sibling option/status
@@ -313,20 +345,25 @@ them concurrently with another parity-changing change.
     resolved), `DESIGN.md` PDF fact, `docs/BACKLOG.md` (resolve B-029, update
     PDF slice note without dropping landed sibling resolutions),
     `docs/DROP-IN-VALIDATION.md` host-row record; `GLOSSARY.md` is
-    stale-list/term-checked only (no exact new-claim update required; update
-    only if a PDF/sandbox term is defined or the scan flags it); add
+    stale-list/term-checked only: it already defines the landed "PDF size
+    warning" term (`GLOSSARY.md:34–42`, pinned by the size-warning docs test),
+    which stays accurate and needs no edit; no new sandbox term is added and
+    no edit is required unless the term check or scan flags it; add
     `docs/CHANGELOG.md` `[Unreleased]` bullet describing the opt-in PDF sandbox
     consistent with sibling entries (no version bump/tag); note packaged docs
     (`package.json` `files`, including `docs/CI.md` and
     `docs/COMPATIBILITY.md`) change content but not entry counts.
   - Run `npx vitest run test/docs/pdf-sandbox-docs.test.ts
     test/docs/pdf-format-docs-s17.test.ts test/docs/pdf-header-docs-s18.test.ts
-    test/docs/agent-interface-docs.test.ts` and `npm run format:check`; fix
-    only stale assertions to the approved behavior, never weaken guards;
-    confirm the stale-list scan covers the canonical surfaces including
-    `docs/CI.md`, `docs/COMPATIBILITY.md` and `GLOSSARY.md`, exact new-claim
-    assertions exclude `GLOSSARY.md`, and historical CHANGELOG sections and
-    `docs/research/**` are excluded.
+    test/docs/pdf-paper-docs.test.ts test/docs/pdf-footer-docs.test.ts
+    test/docs/pdf-size-warning-docs.test.ts test/docs/agent-interface-docs.test.ts`
+    and `npm run format:check`; fix only stale assertions to the approved
+    behavior, never weaken guards; confirm the stale-list scan covers the
+    canonical surfaces including `docs/CI.md`, `docs/COMPATIBILITY.md` and
+    `GLOSSARY.md`, exact new-claim assertions exclude `GLOSSARY.md` (existing
+    "PDF size warning" term already defined and owned by the size-warning docs
+    test), and historical CHANGELOG sections and `docs/research/**` are
+    excluded.
 - [ ] 4.2 Update help/doc pins after 3.2/4.1 (max 1 h):
   `test/cli/cli-equivalence.test.ts` pins both `--help` and bare usage to the
   same measured changed bytes and SHA-256; update both pins to that same
@@ -334,7 +371,10 @@ them concurrently with another parity-changing change.
   baseline. Keep `test/cli/capabilities.test.ts` and S17/S18 capabilities
   byte/SHA pins equal to the baseline; verify the `docs/AGENT-INTERFACE.md`
   capabilities JSON example stays byte-equal to `capabilitiesJson()`; run the
-  focused CLI/docs/pin suites green.
+  focused CLI/docs/pin suites green including the landed
+  `test/docs/pdf-{paper,footer,size-warning}-docs.test.ts`,
+  `test/cli/pdf-{paper,footer}-cli.test.ts` and
+  `test/cli/pdf-size-warning*.test.ts` suites.
 - [ ] 4.3 Guarded parity re-pin after `npm run build` (max 2 h): rebase on
   the already-landed sibling parity pins and record the measured baseline and
   pre-update public/declaration/report hashes and counts; run
@@ -351,9 +391,13 @@ them concurrently with another parity-changing change.
   `test/tooling/build-parity.test.ts` (`EXPECTED_MANIFEST_SHA256`,
   `EXPECTED_PUBLIC_HASHES` only if measured, `EXPECTED_REPORT_SHA256` and
   `expectedPreChangeBytes`), `test/report/display-uri-hardening-s9.test.ts`
-  only for measured changes (keep report prefix/public/display-path prefixes
-  equal to baseline unless measured), `test/tooling/report-surfaces.test.ts`
-  only if `dist/index.d.ts` changed, and any recorded bundle sizes in docs.
+  in place/line-neutral only for measured changes: manifest prefix `:1929`
+  (`^6c30b2d7`) and bundle ceilings `:1937–1944` / cited `:1940–1947`
+  (cli `525_873`, index `449_233`, compat `19_136`/`306`; locate by
+  `ceilingBytes`), keeping report prefix/public/display-path prefixes equal to
+  baseline unless measured and the file pinned at **2,069 lines** (allowlist
+  untouched); `test/tooling/report-surfaces.test.ts` only if
+  `dist/index.d.ts` changed, and any recorded bundle sizes in docs.
   Verify no new dist/tarball/package entry and no dependency change
   (`git diff --exit-code package.json package-lock.json
   THIRD-PARTY-NOTICES.md`), enumerated new test files permitted, run
@@ -462,4 +506,4 @@ them concurrently with another parity-changing change.
   dist/tarball/package entry or out-of-scope work crept in, and the
   PR/approval packet references the tracking issue and B-029. Never close the
   issue, archive, tag, stage or publish without explicit user approval; 0.11.0
-  remains pending approval.
+  release scope/approval remains separate and is not yet approved.

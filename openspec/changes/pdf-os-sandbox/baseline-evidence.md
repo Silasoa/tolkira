@@ -366,7 +366,26 @@ batches at `8513941` (not copied from 0.10.0 release literals):
     the size-warning sibling. The rebased wording locates the guard by content
     and covers the landed options; tasks 6.1 names only SCR, CR, DAR, STR plus
     triggered SEC/CMP/PCA (no UXR/ILA/PSA trigger notes in the tasks).
-- Prep status: tasks `1.2` and `1.4` ticked; task `1.1` (issue draft prepared
-  for IR review/post) and `1.3` (blind PIR/DXR re-review over rebased
-  artifacts) remain coordinator-open; `2.x`–`6.x` remain open. No issue was
-  posted; no push/tag/stage/archive/publish.
+- Status: tasks `1.1` (tracking issue
+  [#51](https://github.com/Silasoa/tolkira/issues/51) posted 2027-01-01 after
+  IR PASS, verified in `pir-dxr-evidence.md`), `1.2` and `1.4` are complete;
+  task `1.3` (coordinator blind PIR/DXR re-review over the rebased artifacts)
+  remains coordinator-open pending re-review after the 2027-01-01 fixer round
+  (PIR PASS with non-blocking notes; DXR FAIL with three blockers plus notes
+  fixed in the change artifacts); `2.x`–`6.x` remain open. No production code
+  or current docs were changed by prep or the fixer round; no
+  push/tag/stage/archive/publish.
+- Post-approval fixer round (2027-01-01, change-artifact only; see
+  `pir-dxr-evidence.md`): D1 `writePdf` guard/forwarding corrected to exclude
+  `title` (it is unchanged and forwarded only with `header`); GLOSSARY
+  rationale corrected (it already defines the landed "PDF size warning" term,
+  which stays accurate; no new sandbox term added, stale-list/term check only,
+  exact new-claim assertions excluded); landing docs instructions now reword
+  the landed "`PdfOptions` is unchanged and adds no size or warning option"
+  text in `docs/PDF.md`/`docs/AGENT-INTERFACE.md` to drop `is unchanged` while
+  retaining "adds no size or warning option"/silent API/CLI-only warning;
+  `docs/CHANGELOG.md` `[Unreleased]` added to both spec surface lists;
+  size-warning "plain English in every locale" preservation and landed
+  CLI/docs tests added to D3/tasks focused runs; display-uri line references
+  named; stale 1.1 posting status and 0.11.0 release-approval wording fixed.
+  No production/test/current-doc/sibling files edited.

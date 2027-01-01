@@ -203,15 +203,22 @@ sandbox option.
     `timeoutMs === undefined && format === undefined && paper === undefined &&
     footer === undefined && !header && !pageNumbers`) SHALL be updated to treat
     `sandbox !== undefined` as enabled, so a lone `--pdf-sandbox` builds
-    `{ chromiumSandbox: true }` (not `undefined`). Without the flag, the
-    existing option object/undefined behavior is unchanged and no
-    `chromiumSandbox` key is passed even when `--pdf-format`, `--pdf-timeout`,
-    `--pdf-header`, `--pdf-page-numbers`, `--pdf-paper`/`paper`,
-    `--pdf-footer`/`footer` or later landed sibling options are present. The
-    same guard and forwarding cover every landed sibling option (`paper !==
-    undefined`, `footer !== undefined`, timeout, format, header, page numbers,
-    title); `--pdf-sandbox` forwards `{ chromiumSandbox: true }` without
-    dropping any sibling value.
+    `{ chromiumSandbox: true }` (not `undefined`). The guard set is
+    `sandbox !== undefined` plus `timeoutMs`, `format`, `paper`, `footer`,
+    `header` and `pageNumbers` (and future landed options per the additive
+    rule). `title` is NOT part of the guard and no `title !== undefined` check
+    is added: `title` behavior stays unchanged and is forwarded only with
+    `header` (`...(header ? { header: true, title: title ?? 'Tolkira report' }
+    : {})`), so `--title` alone creates no options; adding `title` to the guard
+    would violate unchanged option behavior. Without the flag, the existing
+    option object/undefined behavior is unchanged and no `chromiumSandbox` key
+    is passed even when `--pdf-format`, `--pdf-timeout`, `--pdf-header`,
+    `--pdf-page-numbers`, `--pdf-paper`/`paper`, `--pdf-footer`/`footer` or
+    later landed sibling options are present. The same guard and forwarding
+    cover every landed sibling option (`paper !== undefined`, `footer !==
+    undefined`, timeout, format, header, page numbers) while preserving the
+    existing `title`-with-`header` behavior; `--pdf-sandbox` forwards
+    `{ chromiumSandbox: true }` without dropping any sibling value.
   - `src/cli.ts` adds one help line after the landed sibling PDF flag lines
     (after `--pdf-footer`):
     `      --pdf-sandbox    Launch Chromium with the OS sandbox (no silent fallback); off by default, needs --pdf`
@@ -329,12 +336,18 @@ sandbox option.
   `docs/LIMITATIONS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `DESIGN.md`,
   `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`,
   `docs/adr/0007-optional-pdf-engine.md`, `GLOSSARY.md` (stale-list/term check
-  only; update only if a PDF/sandbox term is defined), `SECURITY.md` and
-  `docs/CHANGELOG.md` `[Unreleased]`. Historical `docs/CHANGELOG.md` sections
-  and `docs/research/**` are excluded from current-state comparisons. Exact
-  new-claim guards cover the surfaces above except `GLOSSARY.md`, which is
-  stale-list/term-checked only because it defines no PDF/sandbox term today.
-  Packaged docs (`package.json` `files`: `README.md`, `llms.txt`, `DESIGN.md`,
+  only), `SECURITY.md` and `docs/CHANGELOG.md` `[Unreleased]`. Historical
+  `docs/CHANGELOG.md` sections and `docs/research/**` are excluded from
+  current-state comparisons. `GLOSSARY.md` already defines the landed "PDF size
+  warning" term (`GLOSSARY.md:34–42`, pinned by
+  `test/docs/pdf-size-warning-docs.test.ts`) and has no sandbox term; this
+  change adds no new PDF/sandbox glossary term (option names live in
+  help/docs/API), so the term check verifies the existing PDF size warning
+  entry stays accurate and the stale-list scan stays clean, with no glossary
+  edit required unless that check flags one. Exact new-claim guards cover the
+  surfaces above except `GLOSSARY.md`, which is stale-list/term-checked only
+  because the existing term is not a new sandbox claim and is owned by the
+  landed size-warning docs test. Packaged docs (`package.json` `files`: `README.md`, `llms.txt`, `DESIGN.md`,
   `SECURITY.md`, `docs/README.md`, `docs/AGENT-INTERFACE.md`,
   `docs/AGENT-SNIPPET.md`, `docs/PDF.md`, `docs/CI.md`,
   `docs/COMPATIBILITY.md`, `docs/LIMITATIONS.md`, `GLOSSARY.md`) change
@@ -346,10 +359,11 @@ sandbox option.
   without path redaction, centered alone, 12 mm-inset combined footer row,
   long/wide/narrow accepted limits), header/page numbers, the advisory PDF size
   warning (shared `--max-size` default 10 MB, strict above, rounding example,
-  exact line, ordering/suppression, no cap/streaming, silent API),
-  `--capabilities` byte identity/`reportWarnMb` shared prose and resolved
-  B-030/B-022/B-028 entries. The option lists stay additive for later siblings
-  such as tagged PDF and email wrap.
+  exact line, ordering/suppression, plain English in every locale including
+  `--locale de`, no cap/streaming, silent API), `--capabilities` byte
+  identity/`reportWarnMb` shared prose and resolved B-030/B-022/B-028 entries.
+  The option lists stay additive for later siblings such as tagged PDF and
+  email wrap.
   - `docs/PDF.md`: add `--pdf-sandbox` to examples/CLI contract (boolean,
     off by default, needs `--pdf`, `=value`/missing-`--pdf` exit 2, no silent
     fallback, error/exit 1/no partial/report kept/later outputs skipped, no new
@@ -363,6 +377,14 @@ sandbox option.
     offline/escaping invariants; update Limits to remove the stale open B-029
     / "not OS-sandboxed" wording and point at the opt-in path (default still
     unsandboxed), preserving landed paper/footer/size-warning sections.
+    Reword the landed size-warning sentence "`PdfOptions` is unchanged and adds
+    no size or warning option; the warning is CLI-only." (`docs/PDF.md:342–343`)
+    to drop "is unchanged"/"unchanged" (chromiumSandbox is now added) while
+    retaining the true landed fact "adds no size or warning option", the
+    silent API and CLI-only warning (for example "`PdfOptions` adds no size or
+    warning option; the warning is CLI-only."), keeping
+    `test/docs/pdf-size-warning-docs.test.ts:263` green; preserve the landed
+    size-warning facts including plain English in every locale.
   - `SECURITY.md`: add one PDF sandbox paragraph in Scope/security notes: opt-in
     `--pdf-sandbox`/`chromiumSandbox: true` launches Chromium with the OS
     sandbox; off by default with unchanged unsandboxed boundary and
@@ -383,7 +405,13 @@ sandbox option.
     byte-identical, `--capabilities --pdf-sandbox` exits 2 (landed
     `--pdf-paper`/`--pdf-footer`/`--max-size` rejections stay); update the PDF
     summary bullet near the end (default launch still unsandboxed, opt-in
-    sandbox available) preserving landed PDF limits facts.
+    sandbox available) preserving landed PDF limits facts. Reword the landed
+    sentence "`PdfOptions` is unchanged and adds no size or warning option."
+    (`docs/AGENT-INTERFACE.md:891`) to drop "is unchanged" while retaining
+    "`PdfOptions` adds no size or warning option", the silent API and CLI-only
+    warning, keeping `test/docs/pdf-size-warning-docs.test.ts` green;
+    preserve the landed size-warning facts including plain English in every
+    locale.
   - `README.md`, `llms.txt`, `docs/README.md` and `docs/AGENT-SNIPPET.md`:
     update the PDF export/security summaries and any option/default lists to
     state the default unsandboxed boundary, opt-in `--pdf-sandbox` with no
@@ -405,10 +433,11 @@ sandbox option.
     consequence (opt-in sandbox, B-029 resolved, default unchanged),
     `docs/BACKLOG.md` resolve B-029 and update the PDF slice paragraph while
     preserving landed sibling resolutions/statuses, `docs/DROP-IN-VALIDATION.md`
-    host-row record, `GLOSSARY.md` stale-list/term-check only (update only if a
-    PDF/sandbox term is defined), and `docs/CHANGELOG.md` `[Unreleased]` with a
-    bullet describing the opt-in PDF sandbox consistent with sibling entries
-    (no version bump/tag).
+    host-row record, `GLOSSARY.md` stale-list/term-check only (existing "PDF
+    size warning" term is already defined and stays accurate; no new sandbox
+    term is added and no edit is required unless the term check or scan flags
+    it), and `docs/CHANGELOG.md` `[Unreleased]` with a bullet describing the
+    opt-in PDF sandbox consistent with sibling entries (no version bump/tag).
 
 ### D4 - Verification and CI design
 
@@ -423,12 +452,12 @@ sandbox option.
     once; print options/HTML/wait behavior match the same call without it;
     engine bytes are returned as the same view; browser closes.
   - Composition: `true` plus `format`, `paper`, `header`, `pageNumbers`,
-    `title`, `footer`, `timeoutMs` and any later landed sibling print option
-    (for example tagged PDF when present) yields the same print options and
-    timeouts as without sandbox and only the launch option differs; landed
-    sibling options/values are not dropped; the CLI-only PDF size warning
-    remains a post-write behavior, not a `renderPdf` option, and is tested
-    separately at CLI level.
+    `title` (with `header`), `footer`, `timeoutMs` and any later landed sibling
+    print option (for example tagged PDF when present) yields the same print
+    options and timeouts as without sandbox and only the launch option differs;
+    landed sibling options/values are not dropped; the CLI-only PDF size
+    warning remains a post-write behavior, not a `renderPdf` option, and is
+    tested separately at CLI level.
   - Invalid `chromiumSandbox` types reject naming `chromiumSandbox` before
     launch (assert launch not called).
   - Launch failure with `true` (simulated root error, e.g. "Running as root
@@ -452,10 +481,13 @@ sandbox option.
   rejections; help lists the flag after the landed sibling PDF lines and
   preserves every landed sibling help line and `--help`/`--version` precedence;
   forwarding matrix (no key when absent even with other options;
-  `{ chromiumSandbox: true }` alone and combined with format/header/page
-  numbers/timeout/title/locale and landed `paper`/`footer` values without
-  dropping any; guard covers lone `--pdf-sandbox`); landed CLI-only PDF size
-  warning stays post-write and unchanged on success and absent on sandbox
+  `{ chromiumSandbox: true }` alone and combined with format/header (and
+  `title` only with header)/page numbers/timeout/locale and landed
+  `paper`/`footer` values without dropping any; guard covers lone
+  `--pdf-sandbox` plus `timeoutMs`/`format`/`paper`/`footer`/`header`/
+  `pageNumbers`, never `title !== undefined` because `title` is forwarded only
+  with `header` and `--title` alone creates no options); landed CLI-only PDF
+  size warning stays post-write and unchanged on success and absent on sandbox
   failure; mocked sandbox error yields exit 1,
   `tolkira: Cannot render PDF for <path>: <guidance>` stderr, report kept,
   later outputs/stdout skipped, no partial/temp PDF, no PDF size warning;
@@ -464,19 +496,26 @@ sandbox option.
 - **Docs guards (`test/docs/pdf-sandbox-docs.test.ts`):** help line; mandatory
   updates across every canonical current-doc surface listed in D3 (packaged
   docs noted; exact new-claim assertions cover all except `GLOSSARY.md`, which
-  is stale-list/term-checked only); landed sibling facts/statuses preserved
-  (paper, footer, header/page numbers, advisory PDF size warning/shared
-  `--max-size`/line/order, `reportWarnMb` shared prose, resolved
-  B-030/B-022/B-028); stale-list scan over all those surfaces (including
-  `docs/CI.md`, `docs/COMPATIBILITY.md` and `GLOSSARY.md`) for open B-029 /
-  "not OS-sandboxed" / "no opt-in OS sandbox" / "custom paper unsupported" /
-  "no custom paper" / "no custom footer" / "only deviations" claims, excluding
-  historical `docs/CHANGELOG.md` sections and `docs/research/**`; capabilities
-  byte/SHA unchanged and free of the new flag. Existing S17/S18 docs tests and
-  `test/cli/capabilities.test.ts` pins stay equal to the measured baseline;
-  `test/cli/cli-equivalence.test.ts` pins both `--help` and bare usage to the
-  same measured changed bytes/SHA and leaves `--version` unchanged; update only
-  stale assertions, never weaken guards.
+  is stale-list/term-checked only: existing "PDF size warning" term defined and
+  pinned by the size-warning docs test, no new sandbox term added, no edit
+  required unless flagged); landed sibling facts/statuses preserved (paper,
+  footer, header/page numbers, advisory PDF size warning/shared
+  `--max-size`/line/order/plain English in every locale, `reportWarnMb` shared
+  prose, resolved B-030/B-022/B-028); assert the landed
+  "`PdfOptions` is unchanged and adds no size or warning option" text is
+  reworded to remove `is unchanged`/`unchanged` while retaining "adds no size
+  or warning option", silent API and CLI-only warning; stale-list scan over
+  all those surfaces (including `docs/CI.md`, `docs/COMPATIBILITY.md` and
+  `GLOSSARY.md`) for open B-029 / "not OS-sandboxed" / "no opt-in OS sandbox" /
+  "custom paper unsupported" / "no custom paper" / "no custom footer" /
+  "only deviations" claims, excluding historical `docs/CHANGELOG.md` sections
+  and `docs/research/**`; capabilities byte/SHA unchanged and free of the new
+  flag. Existing S17/S18 and `test/docs/pdf-size-warning-docs.test.ts` docs
+  tests (including line 263's API-wording guard, kept green by the rewording)
+  and `test/cli/capabilities.test.ts` pins stay green/equal to the measured
+  baseline; `test/cli/cli-equivalence.test.ts` pins both `--help` and bare
+  usage to the same measured changed bytes/SHA and leaves `--version`
+  unchanged; update only stale assertions, never weaken guards.
 - **E2E:** existing Chromium-only `test/e2e/pdf.spec.ts` matrix and default PDF
   smoke run unchanged (default no-sandbox path, preserving landed sibling
   default options/status). Add a Chromium sandbox smoke (for example
@@ -568,10 +607,11 @@ declarations), declaration manifest, bundle baselines/ceilings and baseline
 label changes appear relative to the latest landed sibling fixture;
 update `test/tooling/build-parity.test.ts`, `test/tooling/package-pdf.test.ts`,
 `test/tooling/report-surfaces.test.ts` only if `dist/index.d.ts` changed, and
-`test/report/display-uri-hardening-s9.test.ts` only for measured
-manifest/bundle changes (in place/line-neutral); re-run focused parity tests
-and record every diff cause in change evidence. No pin is dropped, skipped or
-loosened.
+`test/report/display-uri-hardening-s9.test.ts` in place/line-neutral only for
+measured manifest/bundle changes (manifest prefix `:1929`, bundle ceilings
+`:1937–1944` / cited `:1940–1947`, still 2,069 lines); re-run focused parity
+tests and record every diff cause in change evidence. No pin is dropped,
+skipped or loosened.
 
 ### D6 - 0.11.0 sibling order, single-writer and rebase rules
 

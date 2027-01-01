@@ -8,11 +8,14 @@ siblings `pdf-paper-size` (B-030), `pdf-footer-text` (B-022, issue #49) and
 `85139411e24d3750f1aea14373ad3a915be4fdfa` (`8513941`,
 `docs(openspec): record pdf-size-warning reviews and final check (B-028)`),
 clean tracked tree (see `baseline-evidence.md`). At PIR/DXR review time this
-folder was planning work with no production code; after prep tasks `1.2`
-(baseline/rebase) and `1.4` (approval recorded) are ticked, tasks `1.1`
-(IR review and tracking issue posting) and `1.3` (PIR/DXR re-review over the
-rebased artifacts) remain coordinator-open, and no `pdf-os-sandbox` production
-code or test exists at `8513941`.
+folder was planning work with no production code; after prep and issue posting
+tasks `1.1` (tracking issue
+[#51](https://github.com/Silasoa/tolkira/issues/51) posted, verified below),
+`1.2` (baseline/rebase) and `1.4` (approval recorded) are complete; task `1.3`
+(coordinator blind PIR/DXR re-review over the rebased artifacts) remains
+coordinator-open pending re-review after the 2027-01-01 fixer round, and no
+`pdf-os-sandbox` production code or test exists at `8513941`/`cde86d6`
+(docs-only changes through the issue record).
 
 ## Canonical 0.11.0 sequence and single-writer rule
 
@@ -268,6 +271,85 @@ exists, and the prep commits touch only `openspec/changes/pdf-os-sandbox/**`.
 - Validation after rebase: `openspec validate pdf-os-sandbox --strict` exit 0,
   `Change 'pdf-os-sandbox' is valid`, zero warnings; `openspec validate --specs`
   unchanged 10 passed / 0 failed with only pre-existing main-spec warnings.
-- Prep status: tasks `1.2` and `1.4` ticked; `1.1` (draft prepared, IR review /
-  posting) and `1.3` (blind PIR/DXR re-review over these rebased artifacts)
-  coordinator-open.
+- Prep status: tasks `1.1` (issue #51 posted after IR PASS, verified above),
+  `1.2` and `1.4` complete; `1.3` (blind PIR/DXR re-review over these rebased
+  artifacts) coordinator-open (PIR PASS with notes; DXR FAIL blockers fixed in
+  the 2027-01-01 fixer round; re-review pending).
+
+## Post-approval PIR/DXR re-review and fixer round (2027-01-01)
+
+Coordinator ran blind PIR and DXR over the rebased artifacts after issue #51
+was posted (review base `cde86d6`; change-artifact edits only).
+
+### PIR — PASS with non-blocking notes
+
+Notes fixed in the same round:
+
+- Task 6.3 "0.11.0 remains pending approval." conflicted with the 2027-01-01
+  approval header; clarified as 0.11.0 release scope/approval stays separate
+  and is not yet approved.
+- Add the mandatory `docs/CHANGELOG.md` `[Unreleased]` bullet to the
+  `specs/pdf-export/spec.md` and `specs/test-infrastructure/spec.md` current-doc
+  surface lists (it was already in proposal/design/tasks).
+- Name the landed size-warning "plain English in every locale" preservation in
+  D3/D4, spec scenarios and task 4.1, and include landed size-warning tests in
+  the focused run lists (tasks 3.1/3.2/4.1/4.2).
+- Add landed CLI/docs tests explicitly to tasks 3.2/4.1
+  (`test/cli/pdf-{paper,footer}-cli.test.ts`,
+  `test/cli/pdf-size-warning*.test.ts`,
+  `test/docs/pdf-{paper,footer,size-warning}-docs.test.ts`) and landed PDF API
+  tests to 3.1.
+- Name `test/report/display-uri-hardening-s9.test.ts:1929` (manifest prefix)
+  and the bundle-ceiling pins (`:1937–1944`, reviewer-cited `:1940–1947`;
+  locate by `ceilingBytes`) in task 4.3/design D5, edited in place/line-neutral
+  and pinned at 2,069 lines.
+- Update stale "1.1 draft not posted / coordinator-open" prose to issue #51
+  posted in tasks, proposal, baseline evidence and this evidence; reflect
+  `1.1`/`1.2`/`1.4` complete, `1.3` coordinator-open until re-review passes,
+  and `2.x`–`6.x` open.
+
+### DXR — FAIL (3 blockers + notes)
+
+1. **`writePdf` guard wrongly included `title`.** `design.md` D1 listed
+   `title` in the guard/forwarding set, but `title` is NOT in the current
+   `src/cli/execute.ts` guard and is forwarded only with `header` (`--title`
+   alone creates no options); adding `title !== undefined` would violate
+   unchanged option behavior. Fixed across design D1/D4, the `cli-api`
+   plan/forwarding scenario and tasks 2.1/2.2/3.2: guard set is
+   `sandbox !== undefined` plus `timeoutMs`/`format`/`paper`/`footer`/`header`/
+   `pageNumbers` (and future landed options additively); `title` is unchanged
+   and forwarded only with `header` (`...(header ? { header: true, title:
+   title ?? 'Tolkira report' } : {})`).
+2. **False `GLOSSARY` baseline claim.** `design.md` D3 claimed `GLOSSARY.md`
+   "defines no PDF/sandbox term today", but `GLOSSARY.md:34–42` already defines
+   the landed "PDF size warning" term (pinned by
+   `test/docs/pdf-size-warning-docs.test.ts`). Corrected rationale across
+   proposal, design, tasks and spec scenarios: the term check is triggered for
+   that existing term, which stays accurate and needs no edit; no new
+   sandbox glossary term is added (option names live in help/docs/API);
+   `GLOSSARY.md` remains stale-list/term-checked only with exact new-claim
+   assertions excluded (the existing term is owned by the landed size-warning
+   docs test).
+3. **Landed docs instructions preserved a false claim.** `docs/PDF.md:342–343`
+   and `docs/AGENT-INTERFACE.md:891` say "`PdfOptions` is unchanged and adds no
+   size or warning option", which becomes false once `chromiumSandbox` is
+   added. Fixed design D3/D4, both spec docs scenarios and tasks 2.3/4.1:
+   reword those sentences to drop "is unchanged"/"unchanged" while retaining
+   the true landed fact "adds no size or warning option", the silent API and
+   the CLI-only warning (for example "`PdfOptions` adds no size or warning
+   option; the warning is CLI-only."), keeping
+   `test/docs/pdf-size-warning-docs.test.ts:263` green.
+
+### Fixer round (2027-01-01, change artifacts only)
+
+Applies the three blockers and the notes above in
+`openspec/changes/pdf-os-sandbox/**` only; no production code, tests, scripts,
+current docs, `openspec/specs/**` or sibling folders are edited. Validation:
+`openspec validate pdf-os-sandbox --strict` exit 0 zero warnings;
+`npm run hygiene` PASS; `git diff --exit-code -- src test scripts package.json
+package-lock.json` empty.
+
+### Re-review state
+
+Coordinator blind PIR/DXR re-review over the fixed artifacts is pending; task
+`1.3` remains unticked/coordinator-open until both PASS.

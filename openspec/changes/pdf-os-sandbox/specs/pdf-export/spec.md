@@ -226,9 +226,12 @@ The sandbox option SHALL change only the Chromium launch mode and compose unchan
   `docs/LIMITATIONS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `DESIGN.md`,
   `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`,
   `docs/adr/0007-optional-pdf-engine.md`, `GLOSSARY.md` (stale-list/term check
-  only; exact new-claim assertions exclude it) and `SECURITY.md`, with packaged
-  docs noted; comparisons exclude historical `docs/CHANGELOG.md` sections and
-  `docs/research/**`
+  only; exact new-claim assertions exclude it: the landed "PDF size warning"
+  term is already defined and stays accurate, no new sandbox term is added,
+  and no glossary edit is required unless flagged) and `SECURITY.md`, plus one
+  `docs/CHANGELOG.md` `[Unreleased]` bullet consistent with sibling entries
+  (historical sections untouched), with packaged docs noted; comparisons
+  exclude historical `docs/CHANGELOG.md` sections and `docs/research/**`
 - **AND** they state that the default keeps `chromiumSandbox: false`
   (`--no-sandbox`) with the CSP plus escaped-attachment boundary and
   container/VM advice for untrusted attachments
@@ -247,9 +250,15 @@ The sandbox option SHALL change only the Chromium launch mode and compose unchan
   (sanitize/cap/escape, literal caller-text caveat without path redaction,
   centered alone, 12 mm-inset combined footer row, long/wide/narrow limits),
   header/page numbers, advisory PDF size warning (shared `--max-size`, exact
-  line, order, rounding example, silent API, no cap/streaming),
-  `--capabilities` byte-identity/`reportWarnMb` shared prose and resolved
-  B-030/B-022/B-028 entries
+  line, order, rounding example, plain English in every locale including
+  `--locale de`, silent API, no cap/streaming), `--capabilities`
+  byte-identity/`reportWarnMb` shared prose and resolved B-030/B-022/B-028
+  entries
+- **AND** the landed size-warning text that "`PdfOptions` is unchanged and adds
+  no size or warning option" (`docs/PDF.md`, `docs/AGENT-INTERFACE.md`) is
+  reworded to drop `is unchanged`/`unchanged` while retaining that `PdfOptions`
+  adds no size or warning option, the silent API and the CLI-only warning,
+  keeping `test/docs/pdf-size-warning-docs.test.ts:263` green
 - **AND** a stale-list scan over those surfaces (including `docs/CI.md`,
   `docs/COMPATIBILITY.md` and `GLOSSARY.md`) finds no open-B-029,
   "not OS-sandboxed", "no opt-in OS sandbox", "custom paper unsupported",

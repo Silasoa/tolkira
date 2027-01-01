@@ -162,20 +162,29 @@ Relative to the measured baseline after landed `pdf-paper-size`, `pdf-footer-tex
   summary preserving landed sibling paper/footer claims and any later landed
   sibling, `docs/LIMITATIONS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`,
   `DESIGN.md`, `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`,
-  `docs/adr/0007-optional-pdf-engine.md`, plus `SECURITY.md`) for the
-  documented default boundary, opt-in sandbox, no-fallback, root/container
-  limits, no unproven Linux helper (including SUID) presented as available,
-  Windows/macOS behavior and unchanged offline/escaping invariants, noting
-  packaged docs; exact new-claim assertions exclude `GLOSSARY.md`, which is
-  stale-list/term-checked only
+  `docs/adr/0007-optional-pdf-engine.md`, plus `SECURITY.md`, and the
+  `docs/CHANGELOG.md` `[Unreleased]` bullet) for the documented default
+  boundary, opt-in sandbox, no-fallback, root/container limits, no unproven
+  Linux helper (including SUID) presented as available, Windows/macOS
+  behavior and unchanged offline/escaping invariants, noting packaged docs;
+  exact new-claim assertions exclude `GLOSSARY.md`, which is
+  stale-list/term-checked only (the landed "PDF size warning" term is already
+  defined and stays accurate, no new sandbox term is added, no edit required
+  unless flagged)
 - **AND** those docs preserve landed sibling facts/statuses: `--pdf-paper`/
   `paper` validation/conflict/orientation and narrow 30 mm/6 mm content box,
   `--pdf-footer`/`footer` literal sanitize/cap/escape and literal caller-text
   caveat, 12 mm-inset combined footer row and long/wide/narrow limits, header
   and page numbers, advisory PDF size warning (shared `--max-size`, exact
-  line, ordering, rounding example, silent API, no cap/streaming),
-  `--capabilities` byte-identity/`reportWarnMb` shared prose and resolved
-  B-030/B-022/B-028 entries
+  line, ordering, rounding example, plain English in every locale including
+  `--locale de`, silent API, no cap/streaming), `--capabilities`
+  byte-identity/`reportWarnMb` shared prose and resolved B-030/B-022/B-028
+  entries
+- **AND** the landed "`PdfOptions` is unchanged and adds no size or warning
+  option" text in `docs/PDF.md`/`docs/AGENT-INTERFACE.md` is reworded to drop
+  `is unchanged`/`unchanged` while retaining "adds no size or warning option",
+  silent API and CLI-only warning, keeping
+  `test/docs/pdf-size-warning-docs.test.ts` green
 - **AND** a stale-list scan over those current-doc surfaces including
   `docs/CI.md`, `docs/COMPATIBILITY.md` and `GLOSSARY.md` finds no open-B-029,
   "not OS-sandboxed", "no opt-in OS sandbox", "custom paper unsupported",
@@ -186,8 +195,13 @@ Relative to the measured baseline after landed `pdf-paper-size`, `pdf-footer-tex
   unchanged and landed sibling help lines/order (`--pdf-paper` after
   `--pdf-format`, `--pdf-footer` after `--pdf-page-numbers`, `--max-size` line)
   stay intact
-- **AND** `test/cli/capabilities.test.ts`, `test/docs/pdf-format-docs-s17.test.ts`
-  and `test/docs/pdf-header-docs-s18.test.ts` keep capabilities bytes/SHA equal
-  to the measured baseline and reject `--capabilities --pdf-sandbox` while
-  keeping `--capabilities --max-size 5` and landed sibling rejections
+- **AND** `test/cli/capabilities.test.ts`, `test/docs/pdf-format-docs-s17.test.ts`,
+  `test/docs/pdf-header-docs-s18.test.ts`,
+  `test/docs/pdf-paper-docs.test.ts`, `test/docs/pdf-footer-docs.test.ts`
+  and `test/docs/pdf-size-warning-docs.test.ts` stay green with capabilities
+  bytes/SHA equal to the measured baseline and reject
+  `--capabilities --pdf-sandbox` while keeping `--capabilities --max-size 5`
+  and landed sibling rejections; `test/report/display-uri-hardening-s9.test.ts`
+  is updated only for measured manifest/bundle pins, in place/line-neutral and
+  still 2,069 lines
 - **AND** the default remains documented as unsandboxed
