@@ -37,7 +37,8 @@ License: MIT
   and `renderPdf`, optional Playwright Chromium install in the project, A4
   default, Letter or custom millimetre paper print archive, escaped title
   header, literal escaped/capped footer text and language-neutral page numbers,
-  write order and limits.
+  advisory PDF size warning sharing `--max-size` (default 10 MB), write order
+  and limits.
 - [Drop-in host validation](https://github.com/Silasoa/tolkira/blob/main/docs/DROP-IN-VALIDATION.md):
   real host projects run before releases and major adapter/report changes.
 - [Limitations](https://github.com/Silasoa/tolkira/blob/main/docs/LIMITATIONS.md):
@@ -129,4 +130,7 @@ License: MIT
   inset 12 mm left and right, and very long or wide footer text may wrap upward
   into page content or clip on narrow paper (accepted limit; keep footer text
   short), and it is written before the email; a missing engine exits 1.
-  `--pdf-timeout <ms>` overrides the five-minute render deadline.
+  `--pdf-timeout <ms>` overrides the five-minute render deadline. An advisory
+  PDF size warning shares `--max-size` (default 10 MB) and adds one plain
+  English stderr line when the written PDF exceeds it; there is no hard cap or
+  streaming, and the API stays silent and returns bytes.

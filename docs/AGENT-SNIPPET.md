@@ -149,6 +149,10 @@ option is unscheduled (narrow custom paper may wrap or clip wide matrices);
 `--logo`/`--history` require `--out`. Write
 order is report -> PDF -> email -> history -> `--ci-out` -> index -> manifest ->
 stdout; a failure exits 1 and keeps earlier outputs while skipping later ones.
+An advisory PDF size warning shares `--max-size` (default 10 MB) and adds one
+plain English stderr line when the written PDF is above the threshold; there is
+no hard cap or streaming, and the API (`renderPdf`) stays silent and returns
+bytes.
 `--static` writes a script-free all-expanded report and needs `--out` or `--pdf`;
 bookmarked filter URLs show the full static report.
 

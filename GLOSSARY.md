@@ -26,8 +26,20 @@ input-content read before parsing is the 16-byte output-prefix check, and the
 stat scan reads no content. The filtered list goes to the loader. It counts each
 resolved path once; identical content under two paths counts twice. It names no
 path and changes no output or exit code. The post-render `--max-size` warning
-measures the finished report and the loader's content-deduped input instead, so
-the two totals can differ.
+covers both the report HTML size warning (which measures the finished report
+HTML and the loader's content-deduped input instead, so the two totals can
+differ) and the written PDF size warning (which measures the exact written PDF
+byte length).
+
+**PDF size warning** — the advisory plain English CLI stderr line written after
+a successful `--pdf` write when the written PDF byte length is strictly above
+the shared `--max-size` threshold (default 10 MB). It reports the actual size
+with one-decimal MiB arithmetic labelled MB and the raw threshold (for example
+1,048,577 bytes with `--max-size 1` displays `1.0 MB, above the 1 MB
+threshold`), names no path and carries no HTML, attachment or locale content;
+it is content-free, adds no catalog key, leaves bytes, stdout and exit code
+unchanged, and raising `--max-size` silences it. There is no hard cap, discard or
+streaming; `renderPdf` stays silent.
 
 **Locale catalog** — the flat, sorted ICU message file for one report language
 under `src/i18n/locales/`; English carries descriptions and is the fallback.

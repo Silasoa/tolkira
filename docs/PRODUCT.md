@@ -110,10 +110,15 @@ it. The gap is the combination.
 ### Size warnings
 
 - An early input warning on stderr when the resolved input files total at least
-  50 MiB, plus the existing post-render `--max-size` warning. Both are advisory,
-  name no input path and change no output or exit code. The early total counts
-  each resolved path once; identical content under two paths counts twice, so it
-  can differ from the report-size warning's content-deduped `input` value.
+  50 MiB, plus the existing post-render `--max-size` warning (default 10 MB).
+  The post-render threshold is shared by the report HTML warning and the
+  advisory PDF size warning: a successful PDF write above the threshold adds one
+  plain English stderr line with the actual one-decimal MiB-labelled MB size,
+  the raw threshold and a reduction hint, without a cap or output change. All
+  warnings are advisory, name no input path and change no output or exit code.
+  The early total counts each resolved path once; identical content under two
+  paths counts twice, so it can differ from the report-size warning's
+  content-deduped `input` value.
 
 ### History and trends
 
@@ -302,12 +307,14 @@ it. The gap is the combination.
 - External attachments / split-assets mode: rejected for now (ADR 0006);
   revisit only when a user cannot share a report because of media size, and
   only as an explicitly approved new mode with a new ADR.
-- Tagged PDF/accessibility (B-027), a size cap (B-028) and the Chromium OS
-  sandbox (B-029); landscape as a named option is unscheduled. The Chromium
-  engine, the A4/Letter archive, opt-in custom paper via `--pdf-paper`/`paper`
-  (narrow custom paper may wrap or clip wide matrices), the opt-in
-  header/page numbers and opt-in literal footer text via `--pdf-footer`/`footer`
-  are available.
+- Tagged PDF/accessibility (B-027) and the Chromium OS sandbox (B-029);
+  landscape as a named option is unscheduled. The Chromium engine, the
+  A4/Letter archive, opt-in custom paper via `--pdf-paper`/`paper` (narrow
+  custom paper may wrap or clip wide matrices), the opt-in header/page numbers
+  and opt-in literal footer text via `--pdf-footer`/`footer` are available.
+  The advisory PDF size warning (B-028) is available through the shared
+  `--max-size` (default 10 MB); a hard cap, abort, discard and streaming remain
+  unsupported (deferred).
 - An `.eml` draft with a real subject (B-023) and a capped logo (B-024); short
   failure snippets use the opt-in `--email-errors` flag and metadata uses the
   opt-in `--email-meta` flag above.

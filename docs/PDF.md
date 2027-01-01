@@ -287,8 +287,60 @@ tolkira test-results/ --pdf report.pdf --pdf-footer "Confidential – nightly bu
   points at a missing file.
 - A directory or an unwritable PDF target is a write failure: exit 1, the report
   stays, no temporary file is left behind.
-- The report size warning also covers a PDF-only run; it measures the report
-  HTML, not the PDF file.
+- The report HTML size warning also covers a PDF-only run (it measures the
+  in-memory report HTML), and a successful `--pdf` write emits a separate PDF
+  size warning when the written PDF is above the same `--max-size` threshold.
+
+## Size warnings
+
+`--max-size <mb>` is the shared threshold for both the report HTML warning and
+the advisory PDF size warning (default 10 MB, 1024² bytes per MB; positive
+finite `Number` parsing is unchanged). Raising `--max-size` silences both size
+warnings; there is no separate quiet or disable flag and no PDF size flag.
+Invalid values still exit 2 before any read or write.
+
+The existing report HTML warning measures the finished report HTML (also on a
+PDF-only run); the PDF size warning measures the exact byte length of the
+written PDF after a successful `--pdf` write. The PDF warning fires only when
+the produced PDF byte length is strictly above the threshold
+(`pdfBytes > maxSizeMb * 1024 * 1024`); exactly at the threshold (for example
+`--max-size 1` with a 1,048,576-byte PDF) stays silent. The actual size uses the
+existing one-decimal MiB arithmetic labelled MB (`formatMegabytes`), and the
+threshold is the raw configured number. With `--max-size 1`, a 1,048,577-byte
+PDF warns `PDF is 1.0 MB, above the 1 MB threshold` even though the strict byte
+comparison triggered: 1,048,577 bytes is one byte above the 1,048,576-byte
+threshold and rounds to `1.0 MB` at one decimal. This rounding is display-only,
+not a boundary bug.
+
+When the written PDF is above the threshold, stderr receives exactly one PDF
+size warning line:
+
+`tolkira: warning: PDF is <size> MB, above the <threshold> MB threshold; large screenshots or attachments inflate the PDF and can exceed CI artifact, mail or memory limits. Reduce scope or attachments, or use browser print for a filtered view.`
+
+The line is plain English on stderr in every locale (including `--locale de`),
+names no input or output path and adds no catalog key; `--locale` still applies
+to the report, email and PDF content. Other warnings may appear in the same
+run: the early input warning before parsing, and the post-write warning block
+emits the report HTML size warning first (if any), then the PDF size warning
+(if any), then the skipped-attachment warning (if any). The warning block runs
+after the report, PDF, email and history writes and before `--ci-out`, index,
+manifest and stdout. An email or history write failure after the PDF write
+exits 1 and suppresses the PDF size warning (the warning block is not reached);
+a `--ci-out`, index or manifest write failure happens after the warning block,
+so the PDF size warning has already been emitted before that failure exits 1.
+
+The warning is advisory only and leaves every output byte unchanged: no hard
+cap, abort, discard, refusal, compression, rewrite or streaming, no exit-code
+change, and report HTML, PDF bytes, email, history, JSON and CI stdout stay
+identical to the same run with `--max-size` raised to silence the warning.
+Write order, stdout confirmations and `--fail-on` gate precedence are unchanged.
+Without `--pdf` no PDF size warning appears; a failed PDF render or write exits 1
+with its existing error line, no partial PDF and no PDF size warning.
+
+`renderPdf` returns the PDF bytes without a warning: it emits no stderr output
+and writes no file. Callers can inspect `pdf.byteLength` themselves against
+their own threshold. `PdfOptions` is unchanged and adds no size or warning
+option; the warning is CLI-only.
 
 ## API
 
@@ -353,9 +405,11 @@ with escaped footer text left and unbroken `pageNumber`/`totalPages` spans right
 
 The CLI and `renderPdf` produce equivalent PDFs for the same HTML and engine.
 The API returns a `Uint8Array` view over the engine bytes; it never writes an
-output file. The call is asynchronous because it launches Chromium, loads the
-HTML with `page.setContent` (no temporary report file or `file://` page) and
-waits for fonts and images before printing.
+output file, never emits a warning and adds no size or warning option to
+`PdfOptions`; callers can inspect `byteLength` themselves. The call is
+asynchronous because it launches Chromium, loads the HTML with `page.setContent`
+(no temporary report file or `file://` page) and waits for fonts and images
+before printing.
 
 ## Timeouts and print volume
 
@@ -371,11 +425,13 @@ left for the runner or job to clean up.
 Print volume measured on the maintainer's machine (Chromium, 2026-11-20), not in
 CI: about 5 s for 2,000 scenarios and 670 A4 pages, 21 s for 4,000 and about
 2.7 minutes for 10,000 and about 3,337 pages. CI machines can be slower; raise
-`--pdf-timeout` when a large report needs it. The 10 MB report warning is not a
-PDF size cap; the PDF inherits the print volume limits. Very large reports mean a
-large PDF, more memory and a longer run. Very narrow paper (for example the
-30 mm minimum) can multiply page count and PDF volume on large suites;
-`--pdf-timeout` bounds the rendering time.
+`--pdf-timeout` when a large report needs it. The shared 10 MB `--max-size`
+default also emits an advisory PDF size warning when the written PDF exceeds
+it; it is not a cap and does not abort, discard or compress the PDF. Very large
+reports mean a large PDF, more memory and a longer run; reduce scope or
+attachments, or use browser print for a filtered view, to keep the PDF smaller.
+Very narrow paper (for example the 30 mm minimum) can multiply page count and
+PDF volume on large suites; `--pdf-timeout` bounds the rendering time.
 
 The browser is closed in a `finally` block after success or failure.
 `setContent` keeps report data out of the file system; only the final PDF you
@@ -479,8 +535,16 @@ packages is a normal network step.
   margins) can clip or overflow footer text; unbroken page numbers clip or
   overflow rather than wrap. This wrapping/clipping is an accepted cosmetic
   limit.
-- Tagged PDF/accessibility is B-027, a PDF size cap is B-028 and the Chromium OS
-  sandbox is B-029; custom paper (B-030) is resolved by `--pdf-paper`/`paper`.
+- The PDF size warning is advisory only: it shares `--max-size` (default 10 MB),
+  compares the written PDF byte length strictly above the threshold and displays
+  the actual size with one-decimal MiB arithmetic labelled MB (for example
+  1,048,577 bytes displays `1.0 MB` above a `1 MB` threshold). There is no hard
+  cap, abort, discard, compression, rewrite or streaming; `renderPdf` is silent
+  and returns bytes. Raising `--max-size` silences both size warnings.
+- Tagged PDF/accessibility is B-027 and the Chromium OS sandbox is B-029; custom
+  paper (B-030) is resolved by `--pdf-paper`/`paper`. The advisory PDF size
+  warning resolves B-028; a hard cap, abort, discard and streaming remain
+  unsupported.
 - No CLI search/filter state; the browser print is the filtered route, and
   custom paper dimensions cover landscape-shaped pages without a named landscape
   option.

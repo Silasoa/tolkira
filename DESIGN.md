@@ -421,7 +421,11 @@ metadata entries can exceed it.
   come from `--pdf-paper` dimensions, not a named option). The
   engine is an optional dynamic import (`src/pdf.ts`, resolved beside Tolkira or
   from the project) and never enters the report bundle; the default Chromium
-  launch is not OS-sandboxed (B-029). See [`docs/PDF.md`](docs/PDF.md).
+  launch is not OS-sandboxed (B-029). An advisory PDF size warning shares
+  `--max-size` (default 10 MB): a successfully written PDF strictly above the
+  threshold adds one plain English stderr line; PDF bytes, print options and
+  stdout stay unchanged, and `renderPdf` stays silent. See
+  [`docs/PDF.md`](docs/PDF.md).
 - Status is never colour-only: scenario badges carry text, step markers carry a
   shape glyph plus a screen-reader label, and forced-colours mode keeps the
   glyph, marker border and disclosure chevron visible.
@@ -534,7 +538,8 @@ Direction A is implemented in production:
   language-neutral `pageNumber`/`totalPages`
   footer (default no header/footer/page numbers, unchanged default options/bytes),
   composed with the report, email, history, JSON
-  and CI outputs;
+  and CI outputs; the advisory PDF size warning shares `--max-size` (default
+  10 MB) without changing default bytes or options;
 - an opt-in 600 px HTML email summary from the same status and counts, with the
   first five failed scenarios in summary order by default (1 to 50 via
   `--email-limit`/`EmailOptions.maxFailed`), opt-in short failure snippets via

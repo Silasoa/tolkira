@@ -45,7 +45,7 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | B-023 | Email | P3 | `.eml` draft with a real subject | A user needs a ready-to-open draft or a subject that travels with the file; the HTML body cannot set one. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-024 | Email | P3 | Small capped CID or inline logo in the email | A brand requirement shows the text header is not enough and the added bytes stay inside the 100 KB budget and client limits. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-027 | Report | P3 | Tagged PDF/accessibility | A user has an accessibility or compliance requirement for a tagged PDF or reading order; start with Chromium's `tagged` option and verify the text order with a screen reader. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
-| B-028 | Report | P3 | PDF size cap, warning or streaming | A large suite produces a PDF that exceeds a CI artifact, mail or memory limit; the five-minute deadline and print volume limits apply first. | [#50](https://github.com/Silasoa/tolkira/issues/50) (provenance [#13](https://github.com/Silasoa/tolkira/issues/13)) |
+| B-028 | Report | P3 | PDF size warning — resolved as the advisory warning slice in 0.11.0 `pdf-size-warning`; hard cap, abort, discard and streaming remain unsupported | A large suite produces a PDF that exceeds a CI artifact, mail or memory limit; the advisory PDF size warning reports the written PDF size and the five-minute deadline and print volume limits apply first. | [#50](https://github.com/Silasoa/tolkira/issues/50) (provenance [#13](https://github.com/Silasoa/tolkira/issues/13)) |
 | B-029 | Report | P3 | Chromium OS sandbox for PDF renders | A CI runner or container supports the Chromium OS sandbox and the PDF path processes untrusted attachments; until then the accepted `--no-sandbox` risk is documented in PDF.md. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-031 | Test | P3 | Performance e2e can exceed its 10 s budget under full parallel load | The spec passes alone and on rerun; repeat CI failures or a real slowdown mean isolate the perf spec or recalibrate the budget after measuring. | — |
 | B-057 | Quality | P3 | The architecture review (`docs/research/architecture-2026-11.md`) rates 7 of 14 areas weak: status vocabulary in 8 modules, diverging sidecar readers, a 779-line CLI with a 461-line `runCli` and 38 `return 2` sites, a 14-field `RenderOptions` with double sanitising, path containment in 4 places and 12 files over 400 lines; the ponytail audit adds dead model fields and the `phase` export, copied `excerpt`/`readBounded` helpers, and unused `testRunFinished.success`; a second architecture pass (`docs/research/architecture-session-2026-11.md`) adds the server/browser filter-decision seam and the one ICU message parser, and refines the attachment ledger (at 2026-11-26: 993 lines, a 598-line `runCli`, 42 `return 2` sites; CLI plan/execute slice done 2026-11-26 (`1ee837e`..`b39ba99`): `src/cli.ts` 93 lines, `src/cli/` modules 103/427/336/57/60, total 1,076, all CLI-observable bytes unchanged; report pipeline seam slice done 2026-11-26 (`fc3dfac`..`95a7567` plus the fixer pass): new `src/loaded-run.ts` 95 lines, `src/render/html.ts` 98, `src/stream.ts` 37, caller options reject the three run facts with `never`, 105 unit files / 2,116 passed / 11 skipped, 478 browser passed / 8 skipped, 92 tarball entries, `dist/index.js` 365,512 B (+1,098 B / +0.301 % over 364,414 B), `dist/index.d.ts` byte-identical, report and CLI bytes unchanged; status vocabulary slice done 2026-11-28 (`4bb4868`..`72b6292` plus the handover docs): `src/report/status.ts` is the single authority (canonical tuple, set, guard, label keys, display order; 88 lines; severity keeps its own order), all 12 sites derived, 109 unit files / 2,208 passed / 11 skipped, 518 browser passed / 10 skipped on chromium+firefox+webkit, 94 tarball entries, `dist/index.js` 378,487 B (−579 B / −0.153 % over 379,066 B), `dist/index.d.ts` byte-identical, report, summary, CI, email and history bytes unchanged; report view split slice done 2026-11-28 (`ab737e4`..`ad7812d` plus the handover docs): `src/render/report.ts` 1,076 to 119 lines, new `steps.ts` 150 / `scenarios.ts` 702 / `incident.ts` 156 behind three small interfaces, every output byte unchanged, 109 unit files / 2,212 passed / 11 skipped, 518 browser passed / 10 skipped on chromium+firefox+webkit, 97 tarball entries (94 before, exactly the three new `dist/render/*.d.ts`), `dist/index.js` 378,566 B (+79 B / +0.021 % over 378,487 B), `dist/cli.js` 428,699 B (+79 B / +0.018 % over 428,620 B), `dist/index.d.ts` byte-identical; SCR/CR/DAR/STR all PASS, no blocker); sidecar reader seam slice done 2026-11-29 (`1a841c6`..`0a627bb` plus the handover docs): `src/sidecar.ts` is the one capped-text leaf (`readCappedText`, 68 lines, options reject/cap/capReason/decoding; `RejectSidecar`/`SidecarDecoding` module-private per the knip gate), both readers rewired with their exact messages, caps and decode policies, `excerpt` homed in `src/text.ts`, 110 unit files / 2,224 passed / 15 skipped, 518 browser passed / 10 skipped on chromium+firefox+webkit, 98 tarball entries (exactly `dist/sidecar.d.ts`), `dist/index.js` 378,566 → 379,001 B (+435; baseline's reader was never bundled there), `dist/cli.js` 428,699 → 427,825 B (−874 / −0.20 %, outside the ±500 B soft range, diagnosed as esbuild rename cascade, PCA additionally PASS), `dist/index.d.ts` byte-identical, SCR/CR/DAR/STR/SEC/PCA all PASS, no blocker; findings folded by a separate fixer and ledgered B-085–B-088 | 2026-11-26 user scope decision for 0.7, one change at a time: the feature bundle is done, then CLI plan/execute, then the report pipeline seam, then the redesign last; status vocabulary only if cheap; sidecar reader, input pipeline, filter seam and ICU message parser deferred. Never bundle a refactor with a behaviour or markup change; fold small cleanups into the change that touches the area. | - |
@@ -67,12 +67,14 @@ numbers (B-021/B-022) are resolved in S18 via opt-in
 `Tolkira report` and language-neutral `pageNumber`/`totalPages` footer, browser
 chrome off, defaults unchanged); custom footer text was resolved as B-022 in
 the 0.11.0 `pdf-footer-text` slice via opt-in `--pdf-footer`/`PdfOptions.footer`.
-Tagged PDF/accessibility is B-027, a size
-cap/streaming is B-028 and the Chromium OS sandbox is B-029; custom paper
-(B-030) was resolved in the 0.11.0 `pdf-paper-size` slice via opt-in
-`--pdf-paper`/`PdfOptions.paper` dimensions. US Letter is available via
-`--pdf-format letter`/`format: 'letter'` (S17), and landscape remains
-unscheduled. See [`PDF.md`](PDF.md) and
+Tagged PDF/accessibility is B-027 and the Chromium OS
+sandbox is B-029; custom paper (B-030) was resolved in the 0.11.0
+`pdf-paper-size` slice via opt-in `--pdf-paper`/`PdfOptions.paper` dimensions.
+The advisory PDF size warning was resolved as B-028 in the 0.11.0
+`pdf-size-warning` slice through the shared `--max-size` threshold (default
+10 MB); hard cap, abort, discard and streaming remain unsupported. US Letter is
+available via `--pdf-format letter`/`format: 'letter'` (S17), and landscape
+remains unscheduled. See [`PDF.md`](PDF.md) and
 [ADR 0007](adr/0007-optional-pdf-engine.md).
 
 **Print slice (2026-11-20).** The browser print slice is done: by default it
@@ -134,6 +136,22 @@ asks or a locale needs them:
   `test/cli/pdf-footer-cli.test.ts`, `test/docs/pdf-footer-docs.test.ts`,
   `test/e2e/pdf-footer.spec.ts`. Details in
   [`pdf-footer-text`](../openspec/changes/pdf-footer-text/) (`red-run.md`,
+  `evidence.md`).
+- **B-028 PDF size warning** — resolved on 2027-01-01 in `pdf-size-warning`
+  (backlog B-028, issue #50): the CLI emits one advisory plain English PDF size
+  warning on stderr after a successful PDF write when the written PDF byte
+  length is strictly above the shared `--max-size` threshold (default 10 MB),
+  after the report HTML warning and before the skipped-attachment warning; the
+  actual size uses one-decimal MiB arithmetic labelled MB and the threshold is
+  raw. Raising `--max-size` silences both size warnings; PDF bytes, stdout, exit
+  codes and other outputs stay unchanged; `renderPdf` stays silent and returns
+  bytes. Hard cap, abort, discard, compression, rewrite and streaming remain
+  unsupported. Help re-pins the `--max-size` line; `--capabilities` stays
+  schema-1 byte-identical. Tests: `test/cli/pdf-size-warning.test.ts`,
+  `test/cli/pdf-size-warning-order.test.ts`,
+  `test/pdf/pdf-size-warning-api.test.ts`,
+  `test/docs/pdf-size-warning-docs.test.ts`. Details in
+  [`pdf-size-warning`](../openspec/changes/pdf-size-warning/) (`red-run.md`,
   `evidence.md`).
 - **B-030 custom PDF paper size** — resolved on 2027-01-01 in `pdf-paper-size`
   (local backlog B-030, closed issue #13 provenance): opt-in CLI `--pdf-paper
@@ -1242,10 +1260,12 @@ asks or a locale needs them:
   via opt-in `--pdf-header`/`--pdf-page-numbers` (their limits are documented in
   `docs/PDF.md`); custom footer text was resolved in the 0.11.0 `pdf-footer-text`
   slice via `--pdf-footer`/`PdfOptions.footer`.
-  Tagged PDF, a size cap and the Chromium OS sandbox are B-027, B-028
-  and B-029; custom paper (B-030) was resolved in the 0.11.0 `pdf-paper-size`
-  slice via opt-in `--pdf-paper`/`PdfOptions.paper` dimensions, US Letter was
-  resolved in S17, and landscape is unscheduled. The #13a–#13c slices are complete; #13 is closed and these
+  Tagged PDF and the Chromium OS sandbox are B-027 and B-029; the advisory PDF
+  size warning resolved B-028 in the 0.11.0 `pdf-size-warning` slice via the
+  shared `--max-size` (default 10 MB), with hard cap, abort, discard and
+  streaming still unsupported; custom paper (B-030) was resolved in the 0.11.0
+  `pdf-paper-size` slice via opt-in `--pdf-paper`/`PdfOptions.paper` dimensions,
+  US Letter was resolved in S17, and landscape is unscheduled. The #13a–#13c slices are complete; #13 is closed and these
   remain trigger-based backlog entries.
 - **B-009 German UI and localisation** — implemented on 2026-11-20 in the
   `add-report-localisation` change: `--locale en|de` (default `en`, `de-AT` uses

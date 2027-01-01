@@ -13,6 +13,11 @@ Keep a Changelog and the project uses semantic versioning.
   empty treated as off; composes with `--pdf-page-numbers` (text left, page
   numbers right), existing `--pdf-paper`/`--pdf-header` and existing output options
   without changing default outputs.
+- Advisory PDF size warning for `--pdf` output (B-028, `pdf-size-warning`,
+  issue #50): after a successful PDF write, a PDF above the shared `--max-size`
+  threshold (default 10 MB) adds one plain English stderr warning with its
+  actual size and a reduction hint, without a cap, exit-code or output change;
+  raising `--max-size` silences it.
 
 ## [0.10.0] - 2026-12-31
 

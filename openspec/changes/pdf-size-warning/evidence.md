@@ -261,3 +261,97 @@ batch at `615bf8a` (not copied from 0.10.0 release literals):
 - No pin-changing sibling runs concurrently with this change. This change has
   rebased its contract/docs/help references and parity plan on both landed
   siblings before Red/implementation (recorded in `pir-dxr-evidence.md`).
+
+## Implementation GREEN evidence (tasks 3.1–4.4, 2027-01-01)
+
+Implementation slice committed locally as `2179246`
+(`feat(cli): warn when generated PDF exceeds --max-size threshold (B-028)`).
+`src/cli/execute.ts` (`writePdf` returns the written `bytes.byteLength` after
+the atomic write; `executePlan` emits the single PDF warning line in the
+existing post-write warning block after the report HTML warning and before the
+skipped-attachment warning) and `src/cli.ts` (`--max-size` help line only:
+`      --max-size <mb>  Warn when the report or PDF exceeds this size (default 10)`)
+changed. `src/pdf.ts`, `PdfOptions`, `src/cli/args.ts`, `options.ts`, `plan.ts`,
+`capabilities.ts` and `warnings.ts` stayed untouched. Rationale for the separate
+`test/cli/pdf-size-warning-order.test.ts`: `test/cli/cli-execute.test.ts` is
+pinned at 1,503 lines in the size-ratchet allowlist, so focused `executePlan`
+ordering cases live in the new file (recorded in `red-run.md`).
+
+### Measured CLI surface after implementation
+
+| Invocation | Exit | Stream | Bytes | SHA-256 |
+| --- | ---: | --- | ---: | --- |
+| `--help` | 0 | stdout | **3,929** | `222522416d6fce015cba83edee7a2a2b2ec334363cdfc2a7bddcac4674d1ded2` |
+| bare usage (`[]`) | 2 | stderr | **3,929** | `222522416d6fce015cba83edee7a2a2b2ec334363cdfc2a7bddcac4674d1ded2` |
+| `--version` | 0 | stdout | **7** | `dc24feb5bd35084d8ae32a4eafbec12352707d4662401fcbcc9bbd696cde77a9` (unchanged) |
+| `--capabilities` | 0 | stdout | **1,464** | `fa405b0483a90f8f23a6e55b3485968c8064d890998b377275e07ca0647f6e28` (unchanged) |
+
+- Replacing only the new `--max-size` line back with the baseline wording yields
+  exactly 3,922 B / `401aa092752f19f19485f86161c9ef15d416399d45d1c5e09dd011ea009f6a33`;
+  no landed sibling PDF option line changed or disappeared. `--help` and bare
+  usage pins in `test/cli/cli-equivalence.test.ts` re-pinned to 3,929 B /
+  `22252241…`; capabilities pins, `docs/AGENT-INTERFACE.md` capabilities JSON
+  block (byte-identical to `capabilitiesJson()`) and `--capabilities --max-size 5`
+  rejection stayed at baseline.
+
+### Measured bundles, parity and package surface
+
+| Surface | Bytes | Delta vs baseline | SHA-256 | Ceiling / headroom |
+| --- | ---: | ---: | --- | --- |
+| `dist/cli.js` | **515,562** | +417 B (+0.081 %) | `a7e591caad56dd7101a65065621c21fcd0b274dcd10bf6edbe6126c307b460d6` | 525,873 / 10,311 B |
+| `dist/index.js` | **440,425** | 0 | `57cd06016745fb49be4c8a57f2283ec7a1b73d8f45c35b1cf0f1ad0d481814cd` | 449,233 (unchanged) |
+| `dist/compat/cucumber-html-reporter.js` | **18,761** | 0 | `8278d0da009fbfa8f4449246004c745c28acf9827300f95012be52a66df7df60` | 19,136 (unchanged) |
+| `dist/compat/cucumber-html-reporter.cjs` | **300** | 0 | `9b06de9cca8471d62d8e13a3cde0848f6149ce7f97b48301f36f85de0aa32f64` | 306 (unchanged) |
+
+- `npm run parity:update -- "--baseline=pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000"`
+  updated only the fixture baseline label and `dist/cli.js`
+  `preChangeBytes` (515,145 → 515,562) / `ceilingBytes` (525,447 → 525,873,
+  `floor(515562 * 1.02)`); declarations, manifest hash `6c30b2d7…`, public
+  hashes, report SHA `eba3e404…`, compat/index bundles and counts stayed equal
+  to the implementation-start baseline. `expectedPreChangeBytes['dist/cli.js']`
+  in `test/tooling/build-parity.test.ts` and the `dist/cli.js` ceiling pin in
+  `test/report/display-uri-hardening-s9.test.ts` (2,069 lines, line-neutral)
+  re-pinned to the measured values; no other ceiling pin changed.
+- Declaration manifest SHA-256 `6c30b2d7d30fb979ac4bea0c531cb459ff29030798d65ba35a99644d48d3d955`,
+  `dist/pdf.d.ts` unchanged `cdbf0562…`; **83 declarations** (82 `.d.ts` +
+  1 `.d.cts`), **90 dist entries**, **106 tarball entries** — all equal to
+  baseline. `npm run package:check` passed (publint + attw, 106 tarball
+  entries); `git diff --exit-code package.json package-lock.json
+  THIRD-PARTY-NOTICES.md` exited 0. `catalogs.ts` 34,541 B `69208994…`,
+  `client-bundle.ts` 21,837 B `011a1258…`, `styles.ts` 47,944 B `06b8cc49…` all
+  equal baseline; no new source, declaration, dist or tarball entry; no
+  generated/local artifact tracked.
+- Default report/email/CI/summary/history pins equal baseline: focused pin
+  batch (`email-metadata-cli`, `redact-paths-ci`, `redact-paths-summary`,
+  `pdf-format-cli-s17`, `pdf-header-cli-s18`, `ci-baseline-lists`,
+  `s28-ci-url-parity`, `cli-attachment-roots`, `capabilities`) **9 files,
+  111 passed**; same default hashes as the baseline table above.
+
+### Test results (GREEN)
+
+- Task 3.1 batch (`test/cli/pdf-size-warning.test.ts`,
+  `test/cli/cli-execute.test.ts`, `test/cli/cli-pdf.test.ts`,
+  `test/cli/cli-size-warning.test.ts`, `test/cli/pdf-format-cli-s17.test.ts`,
+  `test/cli/pdf-header-cli-s18.test.ts`, `test/render/size-diagnostics.test.ts`,
+  `test/cli/pdf-size-warning-order.test.ts`, `test/cli/pdf-footer-cli.test.ts`,
+  `test/cli/pdf-paper-cli.test.ts`): **10 files, 173 passed**.
+- Task 3.2 docs test: `test/docs/pdf-size-warning-docs.test.ts` **8 passed**;
+  help delta verified against the rebased baseline (3,922 B / `401aa092…`).
+- Task 3.3 API/PDF/i18n (`pdf-size-warning-api`, `pdf`, `pdf-header-s18`,
+  `package-pdf`, `pdf-footer`, `pdf-paper`): **6 files, 58 passed | 2 skipped**;
+  `npm run i18n:check` **29 passed** (232 keys × 2 locales).
+- Task 4.1 full `test/docs`: **21 files, 143 passed**; intentional guard update
+  only in `test/docs/featureless-messages-docs-s8.test.ts` (`Last verified`
+  date pin 2026-12-31 → 2027-01-01 matching `docs/LIMITATIONS.md`).
+  `DESIGN.md`/`docs/ARCHITECTURE.md` contain only historical 0.10.0 recorded
+  bundle values (with SHAs and historical framing), not the current parity
+  baseline, so those historical numbers were left unchanged.
+- Task 4.2 batch (`cli-equivalence`, `capabilities`,
+  `agent-interface-docs`, `pdf-format-docs-s17`, `pdf-header-docs-s18`,
+  `pdf-size-warning-docs`): **6 files, 45 passed | 1 skipped**.
+- Task 4.3 batch (`build-parity`, `display-uri-hardening-s9`,
+  `report-surfaces`, `render-characterization`): **4 files, 399 passed**.
+- Post-packaging combined pin/new-test batch: **12 files, 136 passed**.
+- Tasks 3.1–4.4 ticked in `tasks.md`; tasks 5.1–5.4 remain open (full gate,
+  host rows 1–5, blind reviews, final contract verification). No push, tag,
+  stage, archive or version bump.

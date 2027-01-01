@@ -234,7 +234,7 @@ describe('S8 featureless fallback documentation', () => {
 
   it('pins the standalone LIMITATIONS featureless, migration, fallback and count row', () => {
     expect(normalized(docs.limitations.slice(0, 300))).toContain(
-      'Last verified: **2026-12-31**',
+      'Last verified: **2027-01-01**',
     );
     const row = normalized(
       docs.limitations

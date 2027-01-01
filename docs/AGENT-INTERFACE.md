@@ -228,9 +228,12 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
   the artifact `index` and the CI formats, including `ci-generic`;
   `ci-markdown` names `--ci-out` as its file form.
   `defaults` (`reportWarnMb`, `pdfTimeoutMs`,
-  `historyLimit`) are overridable option defaults, not caps. `exitCodes`
-  includes `gate: 3` for a run whose `--fail-on` gate triggered after all
-  outputs were written.
+  `historyLimit`) are overridable option defaults, not caps. `reportWarnMb`
+  stays the unchanged schema-1 key and is the shared `--max-size` default
+  (10 MB) now governing both the report HTML size warning and the PDF size
+  warning; no PDF-specific default or field is added and the JSON example above
+  stays byte-identical. `exitCodes` includes `gate: 3` for a run whose
+  `--fail-on` gate triggered after all outputs were written.
 - The document is deterministic: no timestamp, cwd, environment value or
   unbounded array. It stays under 4,096 bytes.
 - `--static`, `--attachment-root`, `--details`, `--email-errors`, `--email-meta`,
@@ -867,6 +870,25 @@ redirection before parsing the JSON.
   manifest → stdout**. A PDF render or write failure exits 1, names the PDF
   path, keeps the report and skips the email/history/`--ci-out`/index/manifest/stdout;
   no partial PDF remains. A missing engine exits 1 with the install command.
+- Size warning: the shared `--max-size <mb>` option (default 10 MB) covers both
+  the report HTML warning and an advisory PDF size warning. After a successful
+  PDF write, when the written PDF byte length is strictly above the threshold,
+  one plain English warning line goes to stderr; CLI warnings stay plain English
+  in every locale (also under `--locale de`, with no catalog key):
+  `tolkira: warning: PDF is <size> MB, above the <threshold> MB threshold; large screenshots or attachments inflate the PDF and can exceed CI artifact, mail or memory limits. Reduce scope or attachments, or use browser print for a filtered view.`
+  Size is one-decimal MiB arithmetic labelled MB and the threshold is the raw
+  number; 1,048,577 bytes with `--max-size 1` displays `PDF is 1.0 MB, above the
+  1 MB threshold`. The post-write warning block emits the report HTML size
+  warning first (if any), then the PDF size warning, then the skipped-attachment
+  warning, after the report/PDF/email/history writes and before
+  `--ci-out`/index/manifest/stdout. An email or history write failure exits 1
+  and suppresses the PDF size warning; a later `--ci-out`, index or manifest
+  failure happens after the warning block, so the warning is already emitted.
+  The warning is advisory: no hard cap, abort, discard, compression, rewrite or
+  streaming, and PDF bytes, stdout, exit codes and other outputs stay unchanged;
+  raising `--max-size` silences both size warnings. `renderPdf` does not warn and
+  returns bytes without a warning; callers can inspect `byteLength` themselves.
+  `PdfOptions` is unchanged and adds no size or warning option.
 - `PDF written to <path>` is printed only when stdout is free, like the report and
   email lines. JSON/CI stdout stays byte-identical; `--json --ci-out` also
   suppresses the PDF line.
@@ -1224,7 +1246,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
 | details | `--details` adds optional detail fields to the schema-2 summary, source locations to GitHub/generic annotations and `Warnings:`/`Retries:` lines to Markdown CI; needs `--json`, `--ci`, `--manifest` or `--index`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
 | fail-on | `--fail-on <statuses>` writes all non-manifest outputs and machine stdout unchanged, adds only the optional manifest `gate`, and exits 3 on a match, else 0; invalid values exit 2 before reads/writes; not an output surface | not applicable; the CLI evaluates the summary |
-| size warning | `--max-size <mb>` (default 10) warns after rendering with the report HTML, report-file and decoded attachment sizes in MB; an advisory early input warning appears before parsing when the resolved inputs total at least 50 MiB | not applicable; the API returns HTML |
+| size warning | `--max-size <mb>` (default 10) warns after rendering when the report HTML or the written PDF is above the shared threshold (strictly above in exact bytes; report HTML and decoded attachment sizes in MB, PDF actual size in one-decimal MiB-labelled MB; raising `--max-size` silences both); an advisory early input warning appears before parsing when the resolved inputs total at least 50 MiB | not applicable; the API returns HTML/PDF bytes |
 | CI output | `--ci github\|azure\|generic\|markdown`, `--ci-out <file>` | not applicable; format the summary yourself |
 
 The CLI validates logo bytes and rejects unsupported types, a size over 2 MB,
@@ -2335,8 +2357,12 @@ baseline fallbacks may still render stale user-name text until re-baselined.
   `footer` (literal escaped/capped footer text, off by default, empty treated as
   off, text left/page numbers right when composed), no tagged PDF, CLI filter,
   named landscape option, PDF-only logo or PDF-only Trends; it needs a separate
-  project-local engine and browser install. The default Chromium launch is not
-  OS-sandboxed; see [`PDF.md`](PDF.md).
+  project-local engine and browser install. A successful PDF write also gets
+  the advisory PDF size warning when the written PDF is above the shared
+  `--max-size` (default 10 MB) threshold, on stderr after the report HTML
+  warning and before the skipped-attachment warning; there is no hard cap,
+  abort, discard or streaming, and `renderPdf` stays silent and returns bytes.
+  The default Chromium launch is not OS-sandboxed; see [`PDF.md`](PDF.md).
 - Playwright path attachments are embedded only when the resolved regular file
   is inside an allowed root: by default the input file's directory and the
   process working directory; `--attachment-root`/`attachmentRoots` replace

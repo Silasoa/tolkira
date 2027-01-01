@@ -613,8 +613,8 @@ describe('built CLI from a temporary esbuild bundle', () => {
         ['--help'],
         0,
         'stdout',
-        3922,
-        '401aa092752f19f19485f86161c9ef15d416399d45d1c5e09dd011ea009f6a33',
+        3929,
+        '222522416d6fce015cba83edee7a2a2b2ec334363cdfc2a7bddcac4674d1ded2',
       ],
       [
         ['--version'],
@@ -634,8 +634,8 @@ describe('built CLI from a temporary esbuild bundle', () => {
         [],
         2,
         'stderr',
-        3922,
-        '401aa092752f19f19485f86161c9ef15d416399d45d1c5e09dd011ea009f6a33',
+        3929,
+        '222522416d6fce015cba83edee7a2a2b2ec334363cdfc2a7bddcac4674d1ded2',
       ],
     ] as const;
 

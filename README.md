@@ -96,7 +96,12 @@ right); all need `--pdf`. `--pdf-timeout <ms>` sets the
 render deadline; the optional engine is a dynamic import, and default install,
 runtime dependencies, report, JSON and CI bytes are unchanged. The write order
 is report → PDF → email → history → `--ci-out` → index → manifest → stdout; a
-PDF failure exits 1, keeps the report and skips later outputs. See
+PDF failure exits 1, keeps the report and skips later outputs. The advisory PDF
+size warning shares `--max-size` (default 10 MB): a written PDF above the
+threshold adds one plain English stderr warning with its one-decimal MiB-labelled
+MB size, while PDF bytes, stdout and exit codes stay unchanged; raising
+`--max-size` silences it. There is no hard cap, abort, discard or streaming; the
+API (`renderPdf`) returns bytes without a warning. See
 [PDF export](docs/PDF.md) for install, API (`renderPdf`), costs and limits.
 
 ## For agents and CI
@@ -316,7 +321,7 @@ Tolkira's takes a file path. See
   See [`SECURITY.md`](SECURITY.md).
 - No network requests, telemetry or CDN; every report embeds a restrictive
   Content Security Policy. Limits: 100 MB input, 50 MB per attachment, 100 MB
-  total attachments, 10 MB report warning.
+  total attachments, 10 MB report/PDF size warning.
 - Playwright path attachments default to the input folder and working
   directory; `--attachment-root <dir>` (repeatable) or `attachmentRoots`
   replaces them with existing directories (empty denies all). Out-of-root,

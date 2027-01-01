@@ -203,7 +203,7 @@ publish is authorized.
 
 ## 4. Documentation and intentional pin updates
 
-- [ ] 4.1 Update docs per design D4 per-document assignments (current surfaces
+- [x] 4.1 Update docs per design D4 per-document assignments (current surfaces
   only; exclude historical CHANGELOG sections and `docs/research/**`):
   `docs/PDF.md` full behavior/line/rounding example 1,048,577 B -> `1.0 MB`
   above `1 MB`/ordering and email-history suppression/later failure timing/
@@ -222,7 +222,7 @@ publish is authorized.
   bullet. Remove stale claims listed in task 2.4 while preserving landed
   `pdf-paper-size`/`pdf-footer-text` options, wording and resolved B-030/B-022
   entries. Verify focused docs tests and existing doc guards green.
-- [ ] 4.2 Re-pin `--help` and bare usage bytes/SHA-256 in
+- [x] 4.2 Re-pin `--help` and bare usage bytes/SHA-256 in
   `test/cli/cli-equivalence.test.ts` to the measured new values after the
   rebase on landed sibling help lines; verify only the `--max-size` line
   differs from the rebased baseline and no landed sibling PDF flag/help line
@@ -235,7 +235,7 @@ publish is authorized.
   test/docs/agent-interface-docs.test.ts test/docs/pdf-format-docs-s17.test.ts
   test/docs/pdf-header-docs-s18.test.ts test/docs/pdf-size-warning-docs.test.ts`
   green.
-- [ ] 4.3 Build and re-pin build parity on the already-landed sibling baseline:
+- [x] 4.3 Build and re-pin build parity on the already-landed sibling baseline:
   run `npm run build`, record measured bundle sizes, then run
   `npm run parity:update -- "--baseline=pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000"`
   through npm (keep the `2b57000` and `0.9.0` tokens asserted by
@@ -256,7 +256,7 @@ publish is authorized.
   test/tooling/build-parity.test.ts test/report/display-uri-hardening-s9.test.ts
   test/tooling/report-surfaces.test.ts test/render/render-characterization.test.ts`
   green.
-- [ ] 4.4 Verify packaging/dependency surface unchanged: `npm run package:check`;
+- [x] 4.4 Verify packaging/dependency surface unchanged: `npm run package:check`;
   `git diff --exit-code package.json package-lock.json THIRD-PARTY-NOTICES.md`;
   confirm no new source file, declaration, dist entry or tarball entry, no
   catalog/client bundle diff, no generated/local artifacts tracked. Record

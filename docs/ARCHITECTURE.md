@@ -775,9 +775,12 @@ and is covered by real producer fixtures.
   route. Chromium-only; A4 default, opt-in Letter or opt-in custom paper
   dimensions (`--pdf-paper`/`paper`, millimetres 30 to 5000 with two decimals,
   width × height sets orientation) while landscape is not a named option; narrow
-  custom paper may wrap or clip wide matrices and footer text. The accepted
-  `--no-sandbox` risk is documented in `docs/PDF.md`; B-029 tracks the OS
-  sandbox. See `docs/PDF.md`.
+  custom paper may wrap or clip wide matrices and footer text. The CLI measures
+  the written PDF byte length and emits the advisory PDF size warning when it is
+  strictly above the shared `--max-size` (default 10 MB) threshold; `renderPdf`
+  itself returns bytes without a warning and the print options/bytes stay
+  unchanged. The accepted `--no-sandbox` risk is documented in `docs/PDF.md`;
+  B-029 tracks the OS sandbox. See `docs/PDF.md`.
 
 ### `src/history`
 
@@ -1119,7 +1122,10 @@ and is covered by real producer fixtures.
   candidate; the stat-only scan reads no content, and the filtered list goes to
   the scan and the loader. The warning is advisory, names no path and changes no
   output or exit code; a later parse or cap error still reports its own message.
-- Warns when the report HTML (also on a PDF-only run) exceeds 10 MB.
+- Warns when the report HTML (also on a PDF-only run) exceeds the shared
+  `--max-size` threshold (default 10 MB), and after a successful PDF write warns
+  when the written PDF exceeds the same threshold; the post-write block order is
+  report HTML warning, PDF size warning, skipped-attachment warning.
 - `node:util parseArgs`; no CLI framework dependency.
 
 The CLI is a thin entry over one planning step and one execution step:
@@ -1411,16 +1417,20 @@ Test names, metadata, file names and attachments are untrusted input.
   `test/email/email-catalog.test.ts` and `test/e2e/email.spec.ts` pin the
   email template, metrics, escaping, locale, size, CLI composition and
   600/320 px rendering. `test/pdf/pdf.test.ts`,
-  `test/pdf/pdf-header-s18.test.ts`, `test/pdf/pdf-paper.test.ts` and
-  `test/pdf/pdf-footer.test.ts` mock `playwright-core` and pin the print
-  options, header/footer templates (including the 12 mm-inset combined footer
-  row), title/footer escaping/sanitization/cap, validation, deadline, eager lazy
-  images, HTTP(S) abort, cwd fallback, fonts/images, browser close and install
-  errors without launching a browser;
+  `test/pdf/pdf-header-s18.test.ts`, `test/pdf/pdf-paper.test.ts`,
+  `test/pdf/pdf-footer.test.ts` and `test/pdf/pdf-size-warning-api.test.ts` mock
+  `playwright-core` and pin the print options, header/footer templates
+  (including the 12 mm-inset combined footer row), title/footer
+  escaping/sanitization/cap, validation, deadline, eager lazy images, HTTP(S)
+  abort, cwd fallback, fonts/images, browser close, install errors and the muted
+  byte-returning API without launching a browser;
   `test/cli/cli-pdf.test.ts`, `test/cli/pdf-header-cli-s18.test.ts`,
-  `test/cli/pdf-paper-cli.test.ts` and `test/cli/pdf-footer-cli.test.ts` pin
+  `test/cli/pdf-paper-cli.test.ts`, `test/cli/pdf-footer-cli.test.ts`,
+  `test/cli/pdf-size-warning.test.ts` and
+  `test/cli/pdf-size-warning-order.test.ts` pin
   `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`/`--pdf-footer`,
-  order, paths, atomic binary write, option forwarding and failure; the
+  order, paths, atomic binary write, option forwarding, failure and the post-write
+  PDF size warning and its ordering; the
   Chromium-only `test/e2e/pdf.spec.ts`, `test/e2e/pdf-paper.spec.ts` and
   `test/e2e/pdf-footer.spec.ts` assert the real `%PDF`, page count, A4/Letter/custom
   MediaBox, 12 mm inset, German text and embedded screenshots, plus footer text,

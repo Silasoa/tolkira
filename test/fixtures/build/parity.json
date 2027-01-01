@@ -1,5 +1,5 @@
 {
-  "baseline": "pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000",
+  "baseline": "pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000",
   "tarballEntries": [
     "DESIGN.md",
     "GLOSSARY.md",
@@ -297,8 +297,8 @@
   },
   "bundles": {
     "dist/cli.js": {
-      "preChangeBytes": 515145,
-      "ceilingBytes": 525447
+      "preChangeBytes": 515562,
+      "ceilingBytes": 525873
     },
     "dist/compat/cucumber-html-reporter.cjs": {
       "preChangeBytes": 300,

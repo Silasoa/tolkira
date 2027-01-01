@@ -89,9 +89,12 @@ is Letter-only by default and puts the local `file://` URL in its footer.
   (`--pdf-paper`/`PdfOptions.paper` dimensions, resolved as B-030 in the 0.11.0
   `pdf-paper-size` slice) and custom footer text (`--pdf-footer`/
   `PdfOptions.footer`, resolved as B-022 in the 0.11.0 `pdf-footer-text`
-  slice); the header/page-number items B-021/B-022 are resolved in 0.9.0 S18,
-  tagged PDF is B-027 and a size cap/streaming is B-028; landscape is
-  unscheduled.
+  slice); the header/page-number items B-021/B-022 are resolved in 0.9.0 S18.
+  The advisory PDF size warning resolved B-028 in the 0.11.0 `pdf-size-warning`
+  slice through the shared `--max-size` threshold (default 10 MB); it adds no
+  engine feature, flag, API/PdfOptions field or print-option change, and a hard
+  cap, discard, abort or streaming remains unsupported. Tagged PDF is B-027 and
+  landscape is unscheduled.
 - Playwright's default `chromiumSandbox: false` (`--no-sandbox`) is kept so
   root/container CI works. The CSP and escaped attachment content are the
   boundary; untrusted attachments belong in a container or VM. B-029 tracks the
