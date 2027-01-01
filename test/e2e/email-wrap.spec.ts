@@ -79,11 +79,11 @@ async function measureHeading(
   word: string,
 ): Promise<WrapMeasurement> {
   return page.evaluate(
-    ({ headingText, word }) => {
+    ({ headingText: targetHeading, word: targetWord }) => {
       const heading = Array.from(document.querySelectorAll('h2')).find(
-        (element) => (element.textContent ?? '').includes(headingText),
+        (element) => (element.textContent ?? '').includes(targetHeading),
       );
-      if (!heading) throw new Error(`missing heading: ${headingText}`);
+      if (!heading) throw new Error(`missing heading: ${targetHeading}`);
       const card = Array.from(document.querySelectorAll('table')).find(
         (element) => getComputedStyle(element).maxWidth === '600px',
       );
@@ -108,16 +108,16 @@ async function measureHeading(
       ) {
         if (current.nodeType !== Node.TEXT_NODE) continue;
         const textNode = current as Text;
-        const index = textNode.data.indexOf(word);
+        const index = textNode.data.indexOf(targetWord);
         if (index >= 0) {
           found = { node: textNode, index };
           break;
         }
       }
-      if (!found) throw new Error(`missing word: ${word}`);
+      if (!found) throw new Error(`missing word: ${targetWord}`);
       const range = document.createRange();
       range.setStart(found.node, found.index);
-      range.setEnd(found.node, found.index + word.length);
+      range.setEnd(found.node, found.index + targetWord.length);
       const wordRects = Array.from(range.getClientRects())
         .filter((box) => box.width > 0 && box.height > 0)
         .map((box) => ({
