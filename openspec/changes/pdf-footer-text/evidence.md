@@ -762,3 +762,30 @@ A4/Letter and does not change path-leak posture or add a parity gap/follow-up.
   `--pdf-format`) and pins are preserved across spec deltas, docs and tests.
   Tracking issue #49 updated and left open until 0.11.0 release closeout;
   change folder stays unarchived until then; no release/version/tag action.
+
+## GitHub Actions evidence (2027-01-01)
+
+- Push of `46d4a5d` (implementation + docs + review/final-check records):
+  CI run
+  [53171343879](https://github.com/Silasoa/tolkira/actions/runs/53171343879)
+  — 12 of 13 jobs green (hygiene, checks 22/24/26, check-windows, package,
+  workflows, changes, e2e Firefox/WebKit, e2e-macos); **e2e (chromium) failed**
+  in 5 footer tests because Linux Chromium PDF extraction returns the `fi`
+  ligature `ﬁ` (U+FB01) for rendered `fi` (e.g. `Conﬁdential` vs expected
+  `Confidential`), reproducible only on the Linux runner. Test-extraction
+  defect only; production output unchanged. Fixed in test-only commit
+  `9207754` (`compact()` applies NFKC before whitespace removal in
+  `test/e2e/pdf-footer.spec.ts`, no assertion weakened).
+- Push of `9207754`: CI run
+  [53172474738](https://github.com/Silasoa/tolkira/actions/runs/53172474738)
+  — **all 13 jobs success** (changes, hygiene, check 22/24/26, check-windows,
+  workflows, package, e2e chromium/firefox/webkit, e2e-macos);
+  Container smoke
+  [53172474742](https://github.com/Silasoa/tolkira/actions/runs/53172474742)
+  success; CodeQL
+  [53172474703](https://github.com/Silasoa/tolkira/actions/runs/53172474703)
+  success; Scorecard
+  [53172474797](https://github.com/Silasoa/tolkira/actions/runs/53172474797)
+  success. Local Windows full gate had already passed on the same code
+  (`47c11f0`; docs/test-only commits after it); CI confirms the full
+  `npm run check` and three-engine `npm run test:e2e` on a clean runner.
