@@ -211,8 +211,9 @@ describe('PDF package metadata', () => {
     }
     const pdfDeclaration = read('dist/pdf.d.ts');
     const optionsBlock =
-      /export interface PdfOptions \{([\s\S]*?)\n\}/.exec(pdfDeclaration)?.[1] ??
-      '';
+      /export interface PdfOptions \{([\s\S]*?)\n\}/.exec(
+        pdfDeclaration,
+      )?.[1] ?? '';
 
     expect(optionsBlock).toMatch(/footer\?:\s*string/);
     expect(optionsBlock).toMatch(
@@ -224,9 +225,9 @@ describe('PDF package metadata', () => {
       "export type { PdfOptions } from './pdf.js';",
     );
     expect(indexDeclaration).toContain("export { renderPdf } from './pdf.js';");
-    expect(
-      createHash('sha256').update(indexDeclaration).digest('hex'),
-    ).toBe('1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d');
+    expect(createHash('sha256').update(indexDeclaration).digest('hex')).toBe(
+      '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
+    );
   });
 
   it('keeps the peer type out of the emitted declarations when built', (context) => {

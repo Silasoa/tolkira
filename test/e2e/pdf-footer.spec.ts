@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { PdfOptions } from '../../src/pdf.js';
 import { renderPdf } from '../../src/pdf.js';
 import { messagesFixture } from '../helpers/fixtures.js';
 import {
@@ -25,8 +24,6 @@ const germanInput = fileURLToPath(
 );
 const fixture = messagesFixture('screenshot.ndjson');
 const presentation = messagesFixture('attachments-presentation.ndjson');
-
-type FooterPdfOptions = PdfOptions & { footer?: string };
 
 const TWO_PAGE_HTML =
   '<!doctype html>\n<html lang="en" dir="ltr"><head><meta charset="utf-8"><title>Footer smoke</title></head><body><main><h1>Inhalt</h1><p>Seite eins</p><div style="page-break-before: always">Seite zwei</div></main></body></html>';
@@ -391,7 +388,7 @@ test.describe('API Chromium PDF footer text', () => {
     const bytes = await renderPdf(TWO_PAGE_HTML, {
       footer: hostileFooter,
       timeoutMs: 120_000,
-    } as FooterPdfOptions);
+    });
 
     expectPdfHeader(bytes);
     const info = readPdf(bytes);
@@ -424,7 +421,7 @@ test.describe('API Chromium PDF footer text', () => {
     const bytes = await renderPdf(TWO_PAGE_HTML, {
       footer: 'Überprüfung 😀',
       timeoutMs: 120_000,
-    } as FooterPdfOptions);
+    });
 
     expectPdfHeader(bytes);
     const info = readPdf(bytes);
@@ -469,7 +466,7 @@ test.describe('API Chromium PDF footer text', () => {
         footer,
         pageNumbers: true,
         timeoutMs: 120_000,
-      } as FooterPdfOptions);
+      });
       expectPdfHeader(apiBytes);
       const apiInfo = readPdf(apiBytes);
       expect(apiInfo.pages, 'API page count parity').toBe(cliInfo.pages);

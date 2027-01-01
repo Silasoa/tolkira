@@ -116,15 +116,9 @@ function hasHostileControls(value: string): boolean {
 }
 
 function hasLoneSurrogate(value: string): boolean {
-  for (let index = 0; index < value.length; index += 1) {
-    const code = value.charCodeAt(index);
-    if (code >= 0xd800 && code <= 0xdbff) {
-      const next = value.charCodeAt(index + 1);
-      if (next < 0xdc00 || next > 0xdfff) return true;
-      index += 1;
-    } else if (code >= 0xdc00 && code <= 0xdfff) {
-      return true;
-    }
+  for (const character of value) {
+    const code = character.codePointAt(0) ?? 0;
+    if (code >= 0xd800 && code <= 0xdfff) return true;
   }
   return false;
 }
@@ -205,7 +199,7 @@ describe('PDF footer text API', () => {
 
     const pdf = await renderPdf(HTML, {
       footer: 'Root footer',
-    } as FooterPdfOptions);
+    });
     expect(Buffer.from(pdf)).toEqual(PDF_BYTES);
     const options = printOptions();
     expect(options.displayHeaderFooter).toBe(true);
@@ -246,7 +240,7 @@ describe('PDF footer text API', () => {
 
     for (const [label, value, expected] of cases) {
       engine.page.pdf.mockClear();
-      await renderPdf(HTML, { footer: value } as FooterPdfOptions);
+      await renderPdf(HTML, { footer: value });
       const raw = asTemplate(printOptions().footerTemplate);
 
       expect(templateText(raw), label).toBe(expected);
@@ -259,7 +253,7 @@ describe('PDF footer text API', () => {
     }
 
     engine.page.pdf.mockClear();
-    await renderPdf(HTML, { footer: '<>&"\'' } as FooterPdfOptions);
+    await renderPdf(HTML, { footer: '<>&"\'' });
     expect(templateText(printOptions().footerTemplate)).toBe(
       '&lt;&gt;&amp;&quot;&#39;',
     );
@@ -277,7 +271,7 @@ describe('PDF footer text API', () => {
     await renderPdf(HTML, {
       footer: hostile,
       title: 'Leaked title',
-    } as FooterPdfOptions);
+    });
 
     const options = printOptions();
     expect(options.displayHeaderFooter).toBe(true);
@@ -322,7 +316,7 @@ describe('PDF footer text API', () => {
 
     for (const [label, value] of exactCases) {
       engine.page.pdf.mockClear();
-      await renderPdf(HTML, { footer: value } as FooterPdfOptions);
+      await renderPdf(HTML, { footer: value });
       const text = templateText(printOptions().footerTemplate);
       expect(text, label).toBe(value);
       expect(text, label).not.toContain('…');
@@ -348,7 +342,7 @@ describe('PDF footer text API', () => {
 
     for (const [label, value, expected, renderedCodePoints] of truncatedCases) {
       engine.page.pdf.mockClear();
-      await renderPdf(HTML, { footer: value } as FooterPdfOptions);
+      await renderPdf(HTML, { footer: value });
       const text = templateText(printOptions().footerTemplate);
       expect(text, label).toBe(expected);
       if (renderedCodePoints !== null) {
@@ -363,9 +357,9 @@ describe('PDF footer text API', () => {
     const renderPdf = await loadRenderPdf();
     const footer = 'Prüfung <nightly> 😀';
 
-    await renderPdf(HTML, { footer } as FooterPdfOptions);
+    await renderPdf(HTML, { footer });
     const english = asTemplate(printOptions(0).footerTemplate);
-    await renderPdf(DE_HTML, { footer } as FooterPdfOptions);
+    await renderPdf(DE_HTML, { footer });
     const german = asTemplate(printOptions(1).footerTemplate);
 
     expect(german).toBe(english);
@@ -560,7 +554,7 @@ describe('PDF footer text API', () => {
       header: true,
       pageNumbers: true,
       title,
-    } as FooterPdfOptions);
+    });
     const baseline = printOptions();
     engine.page.pdf.mockClear();
     await renderPdf(HTML, {
@@ -568,26 +562,26 @@ describe('PDF footer text API', () => {
       pageNumbers: true,
       title,
       footer: '   \u0007 ',
-    } as FooterPdfOptions);
+    });
     expect(printOptions()).toEqual(baseline);
   });
   it('keeps header empty-enablement distinct from sanitized-empty footer off', async () => {
     const renderPdf = await loadRenderPdf();
 
-    await renderPdf(HTML, { header: true, title: '' } as FooterPdfOptions);
+    await renderPdf(HTML, { header: true, title: '' });
     const headerEmpty = printOptions(0);
     expect(headerEmpty.displayHeaderFooter).toBe(true);
     expect(headerEmpty.headerTemplate).toBe(EMPTY_TEMPLATE);
     expect(headerEmpty.footerTemplate).toBe(EMPTY_TEMPLATE);
 
-    await renderPdf(HTML, { footer: '   ' } as FooterPdfOptions);
+    await renderPdf(HTML, { footer: '   ' });
     const footerEmpty = printOptions(1);
     expect(footerEmpty).toEqual(DEFAULT_PRINT_OPTIONS);
     expect(footerEmpty.displayHeaderFooter).toBe(false);
     expect(Object.hasOwn(footerEmpty, 'headerTemplate')).toBe(false);
     expect(Object.hasOwn(footerEmpty, 'footerTemplate')).toBe(false);
 
-    await renderPdf(HTML, { title: '' } as FooterPdfOptions);
+    await renderPdf(HTML, { title: '' });
     expect(printOptions(2)).toEqual(DEFAULT_PRINT_OPTIONS);
   });
   it('keeps default print options, deterministic fake-engine bytes and views unchanged for absent or sanitized-empty footer', async () => {
@@ -632,14 +626,14 @@ describe('PDF footer text API', () => {
     }
 
     engine.page.pdf.mockClear();
-    await renderPdf(HTML, { format: 'letter', footer: '' } as FooterPdfOptions);
+    await renderPdf(HTML, { format: 'letter', footer: '' });
     expect(engine.page.pdf).toHaveBeenLastCalledWith(LETTER_PRINT_OPTIONS);
 
     engine.page.pdf.mockClear();
     await renderPdf(HTML, {
       paper: { widthMm: 100, heightMm: 150 },
       footer: '   ',
-    } as FooterPdfOptions);
+    });
     expect(engine.page.pdf).toHaveBeenLastCalledWith(
       paperPrintOptions(100, 150),
     );
@@ -682,7 +676,7 @@ describe('PDF footer text API', () => {
   it('composes footer with A4, Letter, timeout and landed custom paper while preserving paper validation and conflict', async () => {
     const renderPdf = await loadRenderPdf();
 
-    await renderPdf(HTML, { footer: 'A4 footer' } as FooterPdfOptions);
+    await renderPdf(HTML, { footer: 'A4 footer' });
     expect(printOptions()).toEqual({
       ...DEFAULT_PRINT_OPTIONS,
       displayHeaderFooter: true,
@@ -696,7 +690,7 @@ describe('PDF footer text API', () => {
       format: 'letter',
       timeoutMs: 120_000,
       footer: 'Letter footer',
-    } as FooterPdfOptions);
+    });
     expect(engine.page.setContent).toHaveBeenCalledWith(
       HTML,
       expect.objectContaining({ timeout: 120_000 }),
@@ -717,7 +711,7 @@ describe('PDF footer text API', () => {
       pageNumbers: true,
       title: 'Paper <Title>',
       timeoutMs: 120_000,
-    } as FooterPdfOptions);
+    });
     expect(engine.page.setContent).toHaveBeenCalledWith(
       HTML,
       expect.objectContaining({ timeout: 120_000 }),
@@ -736,7 +730,7 @@ describe('PDF footer text API', () => {
     await renderPdf(HTML, {
       paper: { widthMm: 30, heightMm: 150 },
       footer: 'Narrow footer',
-    } as FooterPdfOptions);
+    });
     expect(printOptions()).toEqual({
       ...paperPrintOptions(30, 150),
       displayHeaderFooter: true,
@@ -767,7 +761,7 @@ describe('PDF footer text API', () => {
   it('keeps S18 header and page-number outputs unchanged without footer text', async () => {
     const renderPdf = await loadRenderPdf();
 
-    await renderPdf(HTML, { header: true } as FooterPdfOptions);
+    await renderPdf(HTML, { header: true });
     expect(printOptions(0)).toEqual({
       ...DEFAULT_PRINT_OPTIONS,
       displayHeaderFooter: true,
@@ -775,7 +769,7 @@ describe('PDF footer text API', () => {
       footerTemplate: EMPTY_TEMPLATE,
     });
 
-    await renderPdf(HTML, { pageNumbers: true } as FooterPdfOptions);
+    await renderPdf(HTML, { pageNumbers: true });
     expect(printOptions(1)).toEqual({
       ...DEFAULT_PRINT_OPTIONS,
       displayHeaderFooter: true,
@@ -787,7 +781,7 @@ describe('PDF footer text API', () => {
       header: true,
       pageNumbers: true,
       title: 'Nightly <Checkout>',
-    } as FooterPdfOptions);
+    });
     expect(printOptions(2)).toEqual({
       ...DEFAULT_PRINT_OPTIONS,
       displayHeaderFooter: true,
