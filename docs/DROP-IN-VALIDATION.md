@@ -2814,3 +2814,154 @@ proof; email compared via fixed-clock `renderEmail` to the recorded S16 host
 baseline; temporary evidence root removed. Full per-row details, exact commands,
 hashes and results in `openspec/changes/pdf-os-sandbox/evidence.md` (task 5.4).
 
+## Tagged PDF host-row check (2027-01-01, `tagged-pdf` B-027, issue #52)
+
+**`tagged-pdf` (opt-in Chromium tagged PDF `--pdf-tagged`/`PdfOptions.tagged`,
+B-027, issue #52) host-row check (2027-01-01, HEAD `a8f96f1`; built
+`dist/cli.js` 517,367 B, SHA-256
+`a0796b0e77ce3a1cc636b4a26b9232063d8850ae4b7f6cded3ff6b46738d9832`, ceiling
+527,714 B; built `dist/index.js` 441,299 B, SHA-256
+`e3e7540c80bba1d06d606f9cb323317498e165bcd30fd571a252563c1f30b603`; built
+compat `dist/compat/cucumber-html-reporter.js` 18,761 B, SHA-256
+`8278d0da009fbfa8f4449246004c745c28acf9827300f95012be52a66df7df60` unchanged;
+not a packed tarball).** All five required rows (six input variants: row 1
+Seed-Test story JSON, row 2 `out.json` and `out.ndjson`, row 3 Playwright JSON,
+row 4 Surefire directory, row 5 Cucumber-JSON) were checked on the built
+`dist/cli.js` copied into a temporary host sandbox with the pinned 0.8.0 host
+inputs reused read-only from `%TEMP%\tolkira-0.8.0-host-row1` through
+`%TEMP%\tolkira-0.8.0-host-row5` (host suites, Maven and Docker were not
+re-invoked because the pinned producer artifacts are unchanged and were
+hash/byte-verified before and after; evidence root
+`%TEMP%\tolkira-0110-tagged-pdf-hosts` temporary, outputs, scripts and
+`results.json` not committed and the temporary root removed after recording; no
+host repo modified). Host: Windows 11 Pro `10.0.26300` x64 (`win32`), Node
+`v26.15.1`, npm `12.2.3`, OpenSpec `2.5.0`, Playwright/`playwright-core`
+`1.66.1`, Chromium headless shell `161.0.8219.4`
+(`chromium_headless_shell-1260`). Host sandbox: temporary `sandbox\` under the
+evidence root with an offline `npm install` of Tolkira's runtime dependencies
+(`@cucumber/messages` `35.0.0`, `fast-xml-parser` `5.12.2`, `markdown-it`
+`15.3.0`) plus the optional peer `playwright-core@1.66.1` (17 packages total),
+and the built `dist/` and `package.json` copied into
+`sandbox\node_modules\tolkira` (copy SHA-256 equals the built CLI above); every
+run executed from that temp copy with cwd in the sandbox (`playwright-core`
+resolved inside `sandbox\node_modules`, headless shell reused from the shared
+pinned Playwright browser cache at `chromium_headless_shell-1260`, no repo
+module resolution, no repo input/output writes) and all outputs stayed under
+the temporary variant directories.
+
+Inputs matched the pinned bytes and full SHA-256 before and after every
+variant: row 1 story JSON 9,782 B
+`6bf468020d7d59af5de1889ecb4a2f2149841b18c575c08592cbc59d8e11584c`; row 2
+`out.json` 3,302 B
+`6a76cacc6a7119c2ab17832100cd4d9d15dd8ddaa013d24c8e21d0c693cebc66` and
+`out.ndjson` 9,974 B
+`765ba5049f56fef25fa3a88e64632a1b32090ed6d9d4c025cf3d729de31e1de6`; row 3
+`playwright.json` 234,816 B
+`03ecec3b4156befa286560b4b8cb813cf352dbc532317573dd898b500a84de9b`; row 4
+Surefire directory 18 `TEST-*.xml` = 938,743 B (36 files = 945,561 B; sorted
+name/per-file-SHA aggregate
+`bbb609ad8245d443923e2ece8244cc128fef494a89df750a0dec4fc1dd459ba6`); row 5
+`cucumber.json` 14,774 B
+`186394cc85e5fb2100eee95b7b9af31b80b65e8b761e90d23da09b78c9c03095`.
+
+Commands (run from the sandbox cwd using the copied built CLI
+`node_modules\tolkira\dist\cli.js`, `<input>` = the pinned input above, `<dir>`
+= `%TEMP%\tolkira-0110-tagged-pdf-hosts\<slug>`, all with
+`--title "Host <PDF>"`):
+
+1. baseline report/summary:
+   `node node_modules\tolkira\dist\cli.js <input> --out <dir>\report.html --json --title "Host <PDF>"`;
+2. default PDF: same with
+   `--out <dir>\report-default.html --pdf <dir>\default.pdf`;
+3. tagged PDF: same with
+   `--out <dir>\report-tagged.html --pdf <dir>\tagged.pdf --pdf-tagged`;
+4. custom paper: same with
+   `--out <dir>\report-100x150.html --pdf <dir>\paper-100x150.pdf --pdf-paper 100x150`;
+5. tagged custom paper: same with
+   `--out <dir>\report-100x150-tagged.html --pdf <dir>\paper-100x150-tagged.pdf --pdf-paper 100x150 --pdf-tagged`;
+6. tagged footer/header/page numbers: same with
+   `--out <dir>\report-footer-tagged.html --pdf <dir>\footer-tagged.pdf --pdf-footer "Confidential Host <PDF>" --pdf-header --pdf-page-numbers --pdf-tagged`;
+7. tagged sandbox: same with
+   `--out <dir>\report-sandbox-tagged.html --pdf <dir>\sandbox-tagged.pdf --pdf-sandbox --pdf-tagged`.
+Row 2 `out.json` additionally ran the narrow-paper pair with
+`--out <dir>\report-30x150.html --pdf <dir>\narrow-30x150.pdf --pdf-paper 30x150`
+and the same tagged `--out <dir>\report-30x150-tagged.html --pdf
+<dir>\narrow-30x150-tagged.pdf --pdf-paper 30x150 --pdf-tagged`. Every CLI
+invocation (44/44 across the six variants) exited 0 with 0-byte stderr and
+stdout equal to the variant's recorded summary JSON (baseline report `--json`
+stdout); every report file matched the recorded baseline report bytes/SHA.
+
+Default `--pdf` matched the pre-change landed baseline: byte length,
+page/image counts, MediaBox, insets and raw extracted text/page texts matched
+the read-only landed `pdf-paper-size` host-row baseline `default.pdf` files
+(also recorded by `pdf-size-warning`/`pdf-os-sandbox`: row 1 124,538 B 5p/2i;
+row 2 JSON 117,264 B 4p/1i; row 2 NDJSON 118,027 B 4p/1i; row 3 286,131 B
+45p/0i; row 4 363,256 B 63p/0i; row 5 148,942 B 10p/0i; A4 MediaBox
+595.91998×842.88 pt; insets left/bottom 33.75 pt, right 34.1817 pt, top
+34.1456 pt, within ±2 pt of 34.0157 pt) and carried zero structure markers
+(`/StructTreeRoot`, `/MarkInfo`, `/Marked true`, `/StructParents`, `/ParentTree`,
+`/StructElem` all 0). Report HTML and `--json` summary bytes/SHA-256 matched the
+recorded baseline on every variant (reports 100,218 B `5c646464…`, 82,041 B
+`c0aec989…`, 82,317 B `0f6229f3…`, 292,553 B `c24e818c…`, 287,654 B `100bc0b6…`,
+104,768 B `9dd4494e…`; summaries 3,497 B `114398c0…`, 2,191 B `d0dc05ea…` for
+both row 2 inputs, 73,582 B `ffcf5697…`, 44,080 B `77559d16…`, 11,166 B
+`808c41c0…`) and stayed identical across every run. No `.tmp`, partial, extra
+or missing files remained: 13 expected files per variant, 17 on row 2
+`out.json`; all 38 PDFs were valid `%PDF-`/`%%EOF`, had 12 mm insets within ±2 pt
+and no `about:blank`, `chrome://`, browser `Page N of M`, evidence/output path
+or file name leak.
+
+| Variant (row) | Input | Default A4 PDF (bytes · pages/images · text SHA-256) | `--pdf-tagged` A4 PDF (bytes · +Δ · pages/images · text SHA-256) | Tagged markers `/StructTreeRoot`/`/MarkInfo`/`/Marked true`/`/StructParents`/`/ParentTree`/`/StructElem` |
+| --- | --- | --- | --- | --- |
+| `row1-story` (1) | story JSON 9,782 B | **124,538** · 5/2 · `fe386af7dfa9a74878191b8a1e696b9dbb9a074e78ba3523b1f8fe7cbd0e3128` | **167,568** (+43,030, +34.6%) · 5/2 · same | 2/2/1/5/3/353 |
+| `row2-out-json` (2) | `out.json` 3,302 B | **117,264** · 4/1 · `a6d9541072ec2f1d128c6d6205e6df78502ee5bae5cfad526142e22ef3e90b9e` | **148,236** (+30,972, +26.4%) · 4/1 · same | 2/2/1/4/3/258 |
+| `row2-out-ndjson` (2) | `out.ndjson` 9,974 B | **118,027** · 4/1 · `6fa67af5cbbf3a029da72e7ba9e04b9566c790badd33f5c9c14444caed1952e4` | **151,218** (+33,191, +28.1%) · 4/1 · same | 2/2/1/4/3/278 |
+| `row3-playwright` (3) | `playwright.json` 234,816 B | **286,131** · 45/0 · `8dd438c27c96f3218a93d2d67781b4956aee5443d61598f832e003184fe1a58f` | **689,000** (+402,869, +140.8%) · 45/0 · same | 2/2/1/45/3/3371 |
+| `row4-surefire` (4) | 18 XMLs 938,743 B | **363,256** · 63/0 · `aa29b2aaa97f0f29dc5fe7f90958154e27006725b77435c506fbd78ee9a092b3` | **640,301** (+277,045, +76.3%) · 63/0 · same | 2/2/1/63/3/2222 |
+| `row5-cucumber` (5) | `cucumber.json` 14,774 B | **148,942** · 10/0 · `3520aeea2885d4f912154864615e3bd6371390c0d400220101904db873ba10c6` | **249,748** (+100,806, +67.7%) · 10/0 · same | 2/2/1/10/3/824 |
+
+All default and tagged PDFs kept the same pages, MediaBox, insets, embedded
+image counts and whitespace-normalized whole/per-page extracted text; tagged
+PDFs added `/StructTreeRoot`, `/MarkInfo` with `/Marked true`, `/StructParents`,
+`/ParentTree` and `/StructElem` markers on every variant (default zero).
+Sibling composition with `--pdf-tagged` also passed on all variants:
+`--pdf-paper 100x150` (untagged/tagged pair; baseline shape 283.91998×426 pt,
+pages/images 12/2, 10/1, 10/1, 141/0, 233/0, 24/0, byte pairs
+133,513->176,185, 125,470->155,904, 125,139->157,835, 405,812->819,192,
+547,676->844,771, 167,451->270,386 B; same normalized text/insets/images, markers
+present only tagged), narrow `--pdf-paper 30x150` on row 2 `out.json` (untagged
+131,634 B -> tagged 164,214 B, both 40p/1i, MediaBox 85.919998×426 pt, same
+normalized text; markers present only tagged; documented narrow-paper limit),
+tagged `--pdf-footer "Confidential Host <PDF>" --pdf-header --pdf-page-numbers`
+(185,695 / 165,882 / 168,873 / 714,369 / 668,931 / 270,568 B; pages/images equal
+default; on every page normalized text equaled default page text plus literal
+escaped header `Host<PDF>`, footer `ConfidentialHost<PDF>` and unbroken `N/M`;
+no double-escaped entities; markers present), and tagged `--pdf-sandbox` on the
+Windows OS sandbox (167,568 / 148,236 / 151,218 / 689,000 / 640,301 / 249,748 B;
+exit 0, empty stderr, same pages/MediaBox/insets/images/normalized text as
+default, markers present, report/summary unchanged).
+
+Tagged PDFs stayed below the default 10 MB advisory warning threshold in these
+host runs, so no size warning was emitted (the shared `--max-size` warning
+composition remains covered by the focused/e2e tests and landed sibling host
+records). Limitations: built CLI not a packed tarball; host suites, Maven and
+Docker were not re-invoked and pinned native 0.8.0 inputs were reused and
+hash-verified; Chromium-only on Windows; host inputs are English (German/API
+parity covered by the e2e fixture specs); `--pdf-tagged` is best-effort Chromium
+structure, not a PDF/UA, WCAG or Section 508 compliance claim, with no guarantee
+of complete/correct reading order, alt text, headings, lists, tables, links,
+attachments or screen-reader behavior and no automatic report-HTML remediation;
+manual reading-order/screen-reader validation remains required; an engine that
+accepts but ignores `tagged` is not runtime-detected (Tolkira parses no PDF
+structure) and the marker assertions apply to the supported Playwright/Chromium
+versions above; Chromium PDF SHA-256 is not deterministic across runs
+(shape/pages/MediaBox/insets/images/bytes/normalized text compared, never
+cross-run hashes); default baseline was compared against the read-only landed
+`pdf-paper-size` host default PDFs and recorded baseline values, not a fresh
+pre-change render; narrow `30x150` composition was run only on row 2 `out.json`;
+no host screenshots/browser smoke were re-run for this PDF-focused row (report
+HTML bytes were unchanged and the three-engine e2e gate covers browsers);
+temporary evidence root removed. Full per-row details, commands, full hashes,
+marker counts and sandbox pins in `openspec/changes/tagged-pdf/evidence.md`
+(task 5.3).
+
