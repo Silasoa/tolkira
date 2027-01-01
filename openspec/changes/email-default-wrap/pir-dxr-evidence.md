@@ -1,9 +1,17 @@
 # PIR and DXR review evidence
 
-Change: `email-default-wrap` (backlog **B-099**). Base: `main`, HEAD `034bdc2`
+Change: `email-default-wrap` (backlog **B-099**). Original PIR/DXR review base
+(2026-12-31): `main`, HEAD `034bdc2`
 (`docs(release): record 0.10.0 live release and verification (#42)`), clean
-tracked tree. This folder is untracked planning work; no production code exists
-and no task in `tasks.md` is ticked.
+tracked tree. At that review this folder was untracked planning work; no
+production code existed and no task in `tasks.md` was ticked. Prep and sibling
+rebase base (2027-01-02): `main`, HEAD
+`ef5634e0c33bb20e17f757ba3b52d0a2bced3b72` (`ef5634e`,
+`docs(openspec): record tagged-pdf reviews and final handover (B-027)`), clean
+tracked tree with all five preceding PDF siblings landed; measurement and
+status details are in `baseline-evidence.md`. No production code, test,
+current-doc or pin change exists; prep edits only under
+`openspec/changes/email-default-wrap/`.
 
 ## Canonical 0.11.0 sequence and single-writer rule
 
@@ -21,7 +29,18 @@ siblings before implementation and before archive, preserving every landed
 sibling option/requirement/status and never archiving a delta that drops a
 landed sibling option. This change is last; it rebases on all five landed
 siblings and shares parity bundle pins (0.10.0 values are historical/indicative
-only).
+only). All five preceding siblings (`pdf-paper-size`, `pdf-footer-text`,
+`pdf-size-warning`, `pdf-os-sandbox`, `tagged-pdf`) are landed on this original
+`main` baseline (HEAD `ef5634e`, clean tree): paper bounds with the narrow 6 mm
+content box, literal footer with 12 mm inset/narrow limits, shared `--max-size`
+advisory ordered English API-silent warning with `reportWarnMb`, sandbox
+default false/no fallback/verified user namespaces/no SUID helper, and tagged
+default off/no outline/no PDF-UA-WCAG claim/size growth/reading-order limits
+with the B-100 quirk trigger, plus resolved B-022/B-028/B-029/B-030/B-027 in
+`docs/BACKLOG.md`, are preserved by this rebase. The rebased parity label is
+`tagged-pdf over pdf-os-sandbox over pdf-size-warning over pdf-footer-text over
+pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000`; measured
+values are in `baseline-evidence.md`.
 
 ## Pre-implementation PIR + DXR review rounds (2026-12-31)
 
@@ -55,6 +74,27 @@ only).
   pre-existing long-requirement (>500 characters) warnings in unchanged main
   specs remain.
 
+## Validation and rebase (2027-01-02, base HEAD `ef5634e`)
+
+- Rebased `proposal.md`, `design.md` and
+  `specs/email-summary/spec.md` on all five landed PDF siblings: every landed
+  sibling option/behavior/status and resolved backlog entry is preserved;
+  stale pending-approval, 0.10.0-only baseline wording and missing landed-PDF
+  surface wording were removed without changing the approved B-099 semantics
+  (shared 27-byte `h2{overflow-wrap:anywhere}` rule in the base email style,
+  rendered non-empty metadata-block emails byte-identical, metadata-free/off/
+  empty default emails +27 B, no new CLI flag/API option/catalog key/schema/
+  dependency, docs/backlog resolution). Measured baseline recorded in
+  `baseline-evidence.md` at HEAD `ef5634e`.
+- `openspec validate email-default-wrap --strict`: exit 0,
+  `Change 'email-default-wrap' is valid`, zero warnings.
+- `openspec validate --specs`: exit 0, totals 10 passed / 0 failed; only
+  pre-existing long-requirement (>500 characters) warnings in unchanged main
+  specs remain.
+- Verification `git diff --exit-code -- src test scripts package.json
+  package-lock.json` was empty before and after prep; no pin, guard or cap
+  changed.
+
 ## Accepted non-blocking notes
 
 - Minor wording nits from DXR re-review remain non-blocking.
@@ -64,9 +104,15 @@ only).
   (record measured per-engine overflow before the fix; fail on the pre-change
   tree and pass after).
 
-## Maintainer spec approval pending
+## Maintainer spec approval (recorded 2027-01-01)
 
-Maintainer spec approval pending. Product-rule decisions awaiting approval:
+Approval status: **approved**. On 2027-01-01 the maintainer approved all six
+0.11.0 "PDF delivery controls" specs using card `spec-approval-011`, option
+"Alle 6 Specs freigeben (Empfohlen)". The approved batch includes
+`email-default-wrap` (backlog **B-099**), so the B-099 trigger is activated and
+B-099 is approved for implementation in the 0.11.0 scope. The approval covers
+the product-rule decisions that were previously pending (now approved; the
+pre-approval pending status is superseded):
 
 - Activate the B-099 trigger now and accept one intentional default-email byte
   change (about 27 UTF-8 bytes, measured at implementation) for metadata-free,
@@ -78,8 +124,14 @@ Maintainer spec approval pending. Product-rule decisions awaiting approval:
   summary, options and clock.
 - Re-pin only measured default-email byte/SHA pins and measured bundle/parity
   values under the existing +2% rule; all other surfaces stay unchanged.
-- If the maintainer declines trigger activation, B-099 stays open and this
-  change is not implemented. Remote tracking issue is optional (could be opened
-  after IR review or the no-remote decision recorded in change evidence).
-- Not approved yet; no task is ticked and no implementation starts before
-  explicit approval.
+- Trigger-activation decision (task 1.3): approved as part of this six-spec
+  approval; no separate trigger-activation record exists beyond card
+  `spec-approval-011`.
+- Tracking issue: no remote tracking issue exists for B-099 (Issue column `—`);
+  per tasks 1.1 and design open question 2, IR review and a remote issue are
+  optional. The coordinator may open one after an IR review or record the
+  no-remote decision in change evidence; this is not blocking after spec
+  approval and no issue task is required here.
+- Tasks 1.1 (measured baseline), 1.2 (PIR/DXR review and strict validation) and
+  1.3 (approval) are ticked by this prep. No production code, test, pin or
+  current-doc edit exists yet; task 2.1 (TDD-Red) is next.

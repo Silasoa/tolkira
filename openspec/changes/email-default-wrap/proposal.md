@@ -16,19 +16,21 @@ were pinned.
 The 0.10.0 release shipped on 2026-12-31. B-099 sits in the open-work table
 with the trigger "next intentional default email byte change or email shell
 change; then wrap the shared failed-section h2 for all emails and re-pin the
-default emails". The maintainer delegated preparing sensible open items
-autonomously, so this proposal treats activating that trigger as a spec
-decision. **Recommended product rule:** activate the trigger now and include
-B-099 in the next batch/version by adding the shared heading wrap rule to every
-email (all locales, metadata on or off), accepting one deliberate default-email
-byte change of about 27 bytes per metadata-free email. Approval of this
-contract is the decision that activates the trigger; no production code is
-written before that approval.
+default emails". The maintainer approved activating that trigger on 2027-01-01
+as part of all six 0.11.0 "PDF delivery controls" specs (card
+`spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"), so B-099 is included
+in the approved 0.11.0 scope. **Approved product rule:** activate the trigger
+now and include B-099 in the 0.11.0 batch by adding the shared heading wrap rule
+to every email (all locales, metadata on or off), accepting one deliberate
+default-email byte change of about 27 bytes per metadata-free email; emails
+that render a non-empty metadata block stay byte-identical. The approval was
+recorded before any production code; no production code exists yet.
 
 No remote tracking issue exists yet for B-099 (the backlog row's Issue column
 is `—`). IR review and a remote issue are optional: the coordinator may open
 one after an IR review if desired, or record the no-remote decision in change
-evidence and proceed with this change alone.
+evidence and proceed with this change alone. This is not blocking after spec
+approval.
 
 ## What Changes
 
@@ -69,24 +71,40 @@ evidence and proceed with this change alone.
   schema version or dependency; `--capabilities`, `--help`, `--version`, JSON
   summary, CI text, HTML report, PDF, history, manifest, index, client script,
   report CSS, goldens and generated catalogs stay byte-identical to the
-  measured pre-change baseline. The metadata email feature stays functionally
-  unchanged, the email stays inline-only/offline, and no new font or asset is
-  added.
-- Sequence: all six 0.11.0 pin-changing changes run strictly sequentially in
-  the canonical order `pdf-paper-size` -> `pdf-footer-text` ->
-  `pdf-size-warning` -> `pdf-os-sandbox` -> `tagged-pdf` ->
+  measured pre-change baseline. The landed sibling PDF options and outputs
+  (`--pdf-paper`, `--pdf-footer`, the shared `--max-size` advisory PDF
+  warning, `--pdf-sandbox`, `--pdf-tagged`) and resolved B-022/B-028/B-029/
+  B-030/B-027 backlog entries stay unchanged. The metadata email feature stays
+  functionally unchanged, the email stays inline-only/offline, and no new font
+  or asset is added.
+- Sequence and landed-sibling rebase: all six 0.11.0 pin-changing changes run
+  strictly sequentially in the canonical order `pdf-paper-size` ->
+  `pdf-footer-text` -> `pdf-size-warning` -> `pdf-os-sandbox` -> `tagged-pdf` ->
   `email-default-wrap` (this change last; independent surfaces but shared
-  parity bundle pins), never concurrent. Shared parity/bundle/help/doc pin
-  files are single-writer; later changes rebase on landed siblings before
-  implementation/archive. Measure the pre-change baseline at implementation
-  start. The email rows in `docs/DROP-IN-VALIDATION.md` apply and the CMP
-  parity comparison runs.
+  parity bundle pins), never concurrent. All five preceding siblings landed on
+  `main` at HEAD `ef5634e` (clean tree) with their options, behavior, docs and
+  resolved backlog entries preserved: paper bounds and narrow 6 mm content box,
+  literal footer/12 mm inset/narrow limits, shared `--max-size` advisory
+  ordered warning/English/API-silent/`reportWarnMb`, sandbox default false/no
+  fallback/verified user namespaces/no SUID helper, and tagged default off/no
+  outline/no PDF-UA-WCAG claim/size growth/reading-order limits/B-100 quirk
+  trigger; resolved B-022/B-028/B-029/B-030/B-027 stay resolved. Shared
+  parity/bundle/help/doc pin files are single-writer; this contract was rebased
+  on the landed siblings before implementation and archive. Measure the
+  pre-change baseline at implementation start on that tree (recorded in
+  `baseline-evidence.md` at `ef5634e`; parity label `tagged-pdf over
+  pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper
+  custom paper on 0.10.0 release on 0.9.0 baseline 2b57000`). The email rows in
+  `docs/DROP-IN-VALIDATION.md` apply and the CMP parity comparison runs.
 
 Out of scope: other email layout, shell or feature changes; SMTP/`.eml`/logo
-(open backlog items); report shell/CSS/PDF/HTML changes; new locales, catalog
-copy, flags, schema or API surface; duplicate/conditional heading rules;
-rewriting archived evidence or released 0.10.0 changelog/host records; release
-version pick, tag, stage or publish decisions (separate per-version approval).
+(open backlog items); report shell/CSS/PDF/HTML changes; changes to the landed
+sibling PDF options/outputs (`--pdf-paper`, `--pdf-footer`, shared `--max-size`
+advisory PDF warning, `--pdf-sandbox`, `--pdf-tagged`) or their resolved
+backlog entries; new locales, catalog copy, flags, schema or API surface;
+duplicate/conditional heading rules; rewriting archived evidence or released
+0.10.0 changelog/host records; release version pick, tag, stage or publish
+decisions (separate per-version approval).
 
 ## Capabilities
 
@@ -130,7 +148,8 @@ None.
   `DESIGN.md`, `README.md`, other canonical current-doc surfaces where claims
   exist, `docs/CHANGELOG.md` `[Unreleased]` and a new dated email host-row
   section in `docs/DROP-IN-VALIDATION.md`; archive links preserved, historical
-  changelog sections and `docs/research/**` excluded.
+  changelog sections and `docs/research/**` excluded, and landed sibling
+  PDF docs/statuses (B-022/B-028/B-029/B-030/B-027, B-100 trigger) preserved.
 - Verification: PIR + DXR before code; standard blind reviews SCR, CR, DAR,
   STR plus triggered UXR (320 px/200 % email layout), ILA (en/de heading wrap,
   no copy change), CMP (user-facing email parity, official Cucumber HTML

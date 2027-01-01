@@ -28,7 +28,7 @@ and the email pin files in 4.1; never run two writers on them at once.
 
 ## 1. Pre-implementation baseline, review and spec approval
 
-- [ ] 1.1 Record the measured pre-change baseline in
+- [x] 1.1 Record the measured pre-change baseline in
   `openspec/changes/email-default-wrap/baseline-evidence.md` (max 2 h): exact
   starting commit/clean tree (all prior siblings landed), default-email
   bytes/SHA for the S15 screenshot and eight-failure summaries, S16 fixture,
@@ -45,12 +45,12 @@ and the email pin files in 4.1; never run two writers on them at once.
   tracking issue exists for B-099 (Issue column `—`); IR review and a remote
   issue are optional, so the coordinator may open one after IR or record the
   no-remote decision in change evidence.
-- [ ] 1.2 Run PIR + DXR as two blind parallel reviewers over `proposal.md`,
+- [x] 1.2 Run PIR + DXR as two blind parallel reviewers over `proposal.md`,
   these spec deltas and `design.md`; record findings/resolutions and verdicts
   in `openspec/changes/email-default-wrap/pir-dxr-evidence.md` (max 2 h).
   Blockers return to the spec before any code. Verify
   `openspec validate email-default-wrap --strict` exits 0 with zero warnings.
-- [ ] 1.3 Coordinator presents the B-099 trigger activation decision and
+- [x] 1.3 Coordinator presents the B-099 trigger activation decision and
   records explicit maintainer spec approval in
   `openspec/changes/email-default-wrap/pir-dxr-evidence.md` (max 1 h): approve
   fixing B-099 now in the next batch/version with the intentional +27 B

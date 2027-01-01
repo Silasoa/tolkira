@@ -4,9 +4,13 @@
 
 See `proposal.md` - Why. B-099 is the pre-existing German default-email overflow
 recorded after the 0.10.0 `email-metadata` change (B-025, #48). The 0.10.0
-release shipped 2026-12-31; the next release/batch is not chosen here.
-Activating the B-099 trigger is the decision surfaced for explicit maintainer
-spec approval.
+release shipped 2026-12-31; the next release/batch is not chosen here. The
+maintainer approved activating the B-099 trigger on 2027-01-01 as part of all
+six 0.11.0 "PDF delivery controls" specs (card `spec-approval-011`, "Alle 6
+Specs freigeben (Empfohlen)"), so B-099 is approved to implement in the 0.11.0
+scope with the intentional +27 B metadata-free/off/empty default-email change
+and measured re-pins; emails rendering a non-empty metadata block stay
+byte-identical.
 
 Relevant ADRs: ADR 0001 (own shell/adapters, do not fork old templates), ADR
 0002 (single package, ESM, Node >=22), ADR 0005 (server-rendered shell, no
@@ -23,15 +27,27 @@ strictly sequentially in the canonical order `pdf-paper-size` ->
 pin-changing changes are sequential and shared parity/bundle/help/doc pin files
 are single-writer; rebase on all landed siblings before implementation and
 archive, and measure the pre-change baseline on the tree with those siblings
-already landed.
+already landed. All five preceding siblings landed on `main` at HEAD `ef5634e`
+(clean tree); this contract was rebased on them on 2027-01-02 and the measured
+pre-change baseline is recorded in `baseline-evidence.md`. Every landed sibling
+option/behavior/status and resolved backlog entry stays unchanged: `--pdf-paper`
+bounds and narrow 6 mm content box; `--pdf-footer` literal text/12 mm inset/
+narrow limits; shared `--max-size` advisory ordered warning/English/API-silent/
+`reportWarnMb`; `--pdf-sandbox` default false/no fallback/verified user
+namespaces/no SUID helper; `--pdf-tagged` default off/no outline/no PDF-UA-WCAG
+claim/size growth/reading-order limits/B-100 quirk trigger; resolved B-022/
+B-028/B-029/B-030/B-027. The rebased parity baseline label is `tagged-pdf over
+pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper custom
+paper on 0.10.0 release on 0.9.0 baseline 2b57000`.
 
 Data flow: unchanged. Input -> normalized summary (`ReportSummary`) ->
 `renderEmail(summary, options)` in `src/email.ts` builds one HTML string ->
 existing atomic email write (order report, PDF, email, history, `--ci-out`,
-index, manifest, stdout). CLI/API options, locale translation, catalog keys,
-metadata block rendering, failed-list rendering, escaping and write paths do
-not change. The only code change is where the existing heading wrap rule is
-emitted in the email `<style>` block.
+index, manifest, stdout; the landed PDF siblings keep their own behavior before
+the email write). CLI/API options, locale translation, catalog keys, metadata
+block rendering, failed-list rendering, escaping and write paths do not change.
+The only code change is where the existing heading wrap rule is emitted in the
+email `<style>` block.
 
 ## Root Cause and Evidence
 
@@ -68,6 +84,17 @@ emitted in the email `<style>` block.
   literal `'h2{overflow-wrap:anywhere}\n'` (27 UTF-8 bytes: 26-byte rule plus
   newline) when metadata renders, or empty; it is interpolated immediately
   before `</style>`.
+- Prep reproduction baseline at HEAD `ef5634e` (`baseline-evidence.md`, via a
+  temporary diagnostic outside the repo): German metadata-free default email
+  (`german-testdata.json`, `--locale de`, no `--email-meta`) at 320x900,
+  injected DejaVu/monospace metrics and 200 % text doubled once gives a 49 px
+  document horizontal overflow on Chromium 161.0.8219.4, Firefox 162.0.1 and
+  WebKit 27.2; the failed h2 computes `overflow-wrap: normal`, its word
+  `Fehlgeschlagene` stays on one line and the heading right edge is 336.08 px.
+  The metadata-rendering German email has 0 px overflow, `overflow-wrap:
+  anywhere`, a word-internal break and one shared rule. The TDD-Red run must
+  confirm the same pre-fix failure on all three engines with measured
+  per-engine values in `red-run.md`.
 
 ## Goals / Non-Goals
 
@@ -89,7 +116,9 @@ emitted in the email `<style>` block.
 - No other email shell/layout/content/design change, no email feature, flag,
   option, catalog key or schema change; no metadata behavior change.
 - No report shell/CSS/PDF/HTML/summary/CI/history/manifest/index/client-script
-  change, no new font or external asset, no network call, no new dependency.
+  change, no new font or external asset, no network call, no new dependency;
+  landed sibling PDF options/outputs and their resolved backlog entries stay
+  unchanged.
 - No rewrite of archived evidence, released 0.10.0 notes or historical host
   rows; no release version pick/tag/stage/publish in this change.
 
@@ -119,9 +148,11 @@ emitted in the email `<style>` block.
   `--email-limit`, `--email-errors`, `--redact-paths`, `--meta` without
   `--email-meta`, empty runs) gain exactly the 27-byte line (0x68 0x32 0x7b ...
   plus `\n`) and equal the new default output. Emails that render a non-empty
-  metadata block are byte-identical to 0.10.0 because the same 27 bytes sit at
-  the same position just before `</style>`; no second rule, override or inline
-  copy is emitted.
+  metadata block are byte-identical to the measured pre-change baseline
+  (unchanged from 0.10.0 because the five landed PDF siblings do not touch
+  `src/email.ts` or email output) because the same 27 bytes sit at the same
+  position just before `</style>`; no second rule, override or inline copy is
+  emitted.
 - Alternatives considered and rejected:
   - Keep the conditional metadata rule and always append the same rule to the
     base style (duplicates `h2{overflow-wrap:anywhere}` in emails rendering a
@@ -146,14 +177,17 @@ emitted in the email `<style>` block.
 
 - Record the measured pre-change baseline at implementation start in
   `openspec/changes/email-default-wrap/baseline-evidence.md`: exact starting
-  commit (with all siblings landed), clean tree, default-email bytes/SHA for the
-  S15 screenshot/8-failure summaries, S16 fixture, S21/S22 redaction synthetic
-  default and errors-default emails, and emails that render a non-empty
-  metadata block (en/de, fixture and summary cases) with pinned clock/options;
-  `dist/cli.js`,
+  commit (with all siblings landed; `ef5634e`), clean tree, default-email
+  bytes/SHA for the S15 screenshot/8-failure summaries, S16 fixture, S21/S22
+  redaction synthetic default and errors-default emails, and emails that render
+  a non-empty metadata block (en/de, fixture and summary cases) with pinned
+  clock/options; `dist/cli.js`,
   `dist/index.js`, compat bundle sizes and ceilings; `parity.json` report
   SHA-256, declaration manifest/public hashes, counts and baseline label; and
   `--capabilities`, `--help`, `--version`, client script/report CSS hashes.
+  The prep baseline is recorded at HEAD `ef5634e` in `baseline-evidence.md`
+  (including the invariant hashes for rendered non-empty metadata-block
+  emails and the German metadata-free default overflow reproduction).
 - Expected post-change byte deltas:
   - Every metadata-free/off/empty/affected default email (including
     `--email-meta`/`includeMetadata: true` with absent, empty or all-omitted
@@ -164,7 +198,8 @@ emitted in the email `<style>` block.
   - Every email that renders a non-empty metadata block: 0 B change; its
     measured pre-change SHA is pinned as an invariant proving byte identity.
   - Metadata-off/empty/`--meta`-without-`--email-meta` emails: equal the
-    metadata-free default output for that build, not the 0.10.0 baseline.
+    metadata-free default output for that build, not the pre-change
+    metadata-free baseline.
   - Email HTML has no report-size footer digits, so no footer digit change
     applies; report bytes and report footer size digits stay identical.
   - `dist/cli.js` and `dist/index.js`: small measured delta from removing the
@@ -172,15 +207,18 @@ emitted in the email `<style>` block.
     re-pin `test/fixtures/build/parity.json` via
     `npm run parity:update -- "--baseline=<label>"` (always via npm on
     Windows) with a baseline label that keeps the asserted `0.9.0` and
-    `2b57000` tokens. Inspect the diff: only the `baseline` label and the
-    measured `bundles['dist/cli.js']` / `bundles['dist/index.js']`
-    `preChangeBytes` and standard `floor(preChangeBytes * 1.02)` ceilings may
-    move (compat bundles unchanged; report SHA, declarations, manifest,
-    declarations counts, dist/tarball entry lists and public declaration
-    hashes must stay equal to the measured baseline; if any other field
-    moves, stop and report). Update expected values in
-    `test/tooling/build-parity.test.ts` and bundle ceilings in
-    `test/report/display-uri-hardening-s9.test.ts`, plus current measured
+    `2b57000` tokens; the rebased pre-change label is `tagged-pdf over
+    pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper
+    custom paper on 0.10.0 release on 0.9.0 baseline 2b57000` and the label
+    must keep all landed-sibling tokens. Inspect the diff: only the `baseline`
+    label and the measured `bundles['dist/cli.js']` /
+    `bundles['dist/index.js']` `preChangeBytes` and standard
+    `floor(preChangeBytes * 1.02)` ceilings may move (compat bundles
+    unchanged; report SHA, declarations, manifest, declarations counts,
+    dist/tarball entry lists and public declaration hashes must stay equal to
+    the measured baseline; if any other field moves, stop and report). Update
+    expected values in `test/tooling/build-parity.test.ts` and bundle ceilings
+    in `test/report/display-uri-hardening-s9.test.ts`, plus current measured
     bundle-size notes in `DESIGN.md`/`docs/ARCHITECTURE.md` only. Never raise
     a ceiling manually.
 - Existing tests that pin default email bytes/SHA and therefore need measured
@@ -201,15 +239,23 @@ emitted in the email `<style>` block.
     `74fb89bb...`.
   - Update stale test titles/comments that claim default email bytes equal
     0.8.0 or are unchanged across releases where that is no longer true;
-    keep behavior assertions intact. Values quoted above are measured 0.10.0
-    starting points for inspection only; implementation records and pins the
-    actual pre-change/post-change measurements.
+    keep behavior assertions intact. Values quoted above are verified
+    unchanged at the prepped baseline `ef5634e` and recorded with bytes and
+    rendered-metadata invariant hashes in `baseline-evidence.md`; they are
+    inspection hints only and implementation records and pins the actual
+    pre-change/post-change measurements.
 - Explicitly unchanged surfaces (verify against the measured baseline, do not
   re-pin): report/characterization/golden snapshots and report footer size
   digits, client script and report CSS asset hashes, catalogs and catalog
   counts, declarations (`dist/email.d.ts` and all public/internal hashes),
   declaration manifest, counts, summary JSON, CI text, PDF, history, manifest,
-  index, capabilities bytes/SHA, help and version output, compat bundles.
+  index, capabilities bytes/SHA (1,464 B / `fa405b04…`), help and bare usage
+  (4,168 B / `8fb22b03…`, already listing the landed five PDF sibling flags;
+  no new flag), version output (7 B / `dc24feb5…`), compat bundles (18,761 B ESM
+  / 300 B CJS). The landed sibling PDF options and outputs (`--pdf-paper`,
+  `--pdf-footer`, shared `--max-size` advisory PDF warning, `--pdf-sandbox`,
+  `--pdf-tagged`) and resolved B-022/B-028/B-029/B-030/B-027 entries plus the
+  B-100 quirk trigger stay equal to the baseline.
 - Docs: update `docs/BACKLOG.md` (remove B-099 open row/trigger; add resolved
   entry naming this change and evidence with archive links preserved), update
   current email facts in `docs/EMAIL.md`, `docs/AGENT-INTERFACE.md`,
@@ -228,7 +274,10 @@ emitted in the email `<style>` block.
   change evidence, archived links, `docs/research/**` or released historical
   host rows. Add a small docs guard test for the resolved B-099, shared heading
   wrap, rendered-metadata byte identity, PRODUCT.md wording and measured
-  byte-delta wording.
+  byte-delta wording. Preserve the landed sibling PDF docs/statuses in those
+  canonical surfaces (`--pdf-paper`, `--pdf-footer`, shared `--max-size`
+  advisory PDF warning and `reportWarnMb`, `--pdf-sandbox`, `--pdf-tagged`,
+  B-022/B-028/B-029/B-030/B-027 resolved, B-100 trigger).
 
 ### D3 - Verification and test strategy
 
@@ -322,9 +371,11 @@ emitted in the email `<style>` block.
 - **Risk: stale docs claiming default email equals 0.8.0 or wraps only with
   metadata.** Mitigation: update current docs/README/changelog/backlog with
   measured facts, preserve guard phrases and archive links, add docs guard.
-- **Risk: maintainer declines activating the B-099 trigger.** Mitigation: no
-  production code before explicit spec approval; if declined, keep B-099 open
-  unchanged and leave this contract unimplemented.
+- **Risk: scope creep beyond the approved B-099 semantics or stale pending/
+  0.10.0-only claims.** Mitigation: maintainer spec approval recorded 2027-01-01
+  (card `spec-approval-011`); implement only the shared 27-byte rule and
+  measured re-pins; keep landed sibling options/statuses and resolved backlog
+  entries intact; if approval is withdrawn, stop and keep B-099 open.
 - **Migration/rollback:** no data migration; outputs are one HTML file.
   Reverting the source move, test re-pins, docs/backlog entry and parity update
   together restores 0.10.0 bytes. Release notes: add `[Unreleased]` bullet
@@ -335,13 +386,16 @@ emitted in the email `<style>` block.
 
 ## Open Questions
 
-1. **Spec approval / trigger activation (maintainer decision):** approve
-   activating B-099's trigger now as recommended (include B-099 in the next
-   batch/version, accepting the deliberate ~27-byte increase for metadata-free,
-   metadata-off and empty/omitted-metadata default emails and measured re-pins,
-   with emails rendering a non-empty metadata block byte-identical). If not
-   approved, B-099 stays open and this change is not implemented.
-2. **Tracking issue:** no remote tracking issue exists for B-099 yet (Issue
-   column `—`). IR review and a remote issue are optional; the coordinator may
-   open one after an IR review if desired or record the no-remote decision in
-   change evidence; not required to implement after spec approval.
+1. **Spec approval / trigger activation (maintainer decision): resolved
+   2027-01-01.** The maintainer approved all six 0.11.0 "PDF delivery
+   controls" specs (card `spec-approval-011`, "Alle 6 Specs freigeben
+   (Empfohlen)"), including B-099: trigger activated, B-099 included in the
+   approved 0.11.0 scope with the deliberate ~27-byte increase for
+   metadata-free, metadata-off and empty/omitted-metadata default emails and
+   measured re-pins, with emails rendering a non-empty metadata block
+   byte-identical. No separate trigger-activation approval exists beyond this
+   card.
+2. **Tracking issue:** no remote tracking issue exists for B-099 (Issue column
+   `—`). IR review and a remote issue are optional; the coordinator may open one
+   after an IR review if desired or record the no-remote decision in change
+   evidence; not required to implement after spec approval.

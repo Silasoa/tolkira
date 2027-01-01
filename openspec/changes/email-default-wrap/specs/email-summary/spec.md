@@ -38,13 +38,14 @@ Every rendered email SHALL include exactly one `h2{overflow-wrap:anywhere}` rule
   heading wrap anywhere
 - **AND** metadata-off and enabled-with-empty, absent or all-omitted metadata
   equal the new metadata-free default output (the added rule only), not the
-  0.10.0 baseline
+  pre-change baseline
 
 #### Scenario: Deliberate default-email bytes
 
 - **WHEN** a metadata-free email (metadata off, or metadata enabled with
   absent/empty/no remaining entries) rendered from the same summary, options
-  and pinned clock is compared with the measured 0.10.0 baseline
+  and pinned clock is compared with the measured pre-change baseline (unchanged
+  from 0.10.0 across the five landed PDF siblings)
 - **THEN** the only HTML difference is the added shared heading rule inside
   `<style>` (about 27 UTF-8 bytes; exact bytes and sizes are measured during
   implementation)
@@ -61,6 +62,9 @@ Every rendered email SHALL include exactly one `h2{overflow-wrap:anywhere}` rule
   goldens and generated catalogs are byte-identical
 - **AND** no catalog key, CLI flag, API option, schema version, dependency or
   network behavior is added
+- **AND** the landed PDF sibling options and outputs (`--pdf-paper`,
+  `--pdf-footer`, the shared `--max-size` advisory PDF warning, `--pdf-sandbox`,
+  `--pdf-tagged`) stay unchanged from the measured pre-change baseline
 - **AND** report footer size digits do not change because report bytes do not
   change
 
@@ -174,7 +178,7 @@ The email SHALL list failed scenarios in summary order (first five by default) w
 
 ### Requirement: Include optional metadata in the email
 
-`--email-meta` SHALL require `--email`; `renderEmail` SHALL accept `includeMetadata?: boolean` (default false) and `metadata?: Record<string, string>`. Enabled with entries, it SHALL render one escaped metadata block under localized `email.metadataLabel` between metrics and failed list; otherwise it SHALL equal default output. Emails rendering a non-empty metadata block SHALL stay byte-identical to measured baseline with one heading wrap rule; typical 50-row metadata bodies stay under 100 KB.
+`--email-meta` SHALL require `--email`; `renderEmail` SHALL accept `includeMetadata?: boolean` (default false) and `metadata?: Record<string, string>`. Enabled with entries, it SHALL render one escaped metadata block under localized `email.metadataLabel` between metrics and failures; otherwise it SHALL equal default output. Emails rendering a non-empty metadata block SHALL stay byte-identical to the pre-change baseline with one heading wrap rule; typical 50-row metadata bodies stay under 100 KB.
 
 #### Scenario: Rendered metadata block
 
@@ -215,7 +219,7 @@ The email SHALL list failed scenarios in summary order (first five by default) w
   `metadata` is absent, `{}` or has only omitted entries
 - **THEN** no metadata heading or block is rendered
 - **AND** the email bytes equal the metadata-free default output for this build
-  (including the shared heading wrap rule), not the 0.10.0 metadata-free
+  (including the shared heading wrap rule), not the pre-change metadata-free
   baseline (+27 B rule only)
 
 #### Scenario: Metadata sanitization and cap
