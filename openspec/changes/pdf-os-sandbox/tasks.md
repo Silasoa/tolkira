@@ -476,7 +476,7 @@ them concurrently with another parity-changing change.
   Record versions, commands, results and that Windows/macOS use their OS
   sandbox without the Linux root/userns constraint in `sandbox-evidence.md`.
   This is supplementary to 5.1, never a substitute.
-- [ ] 5.4 DROP-IN PDF host rows (max 2 h): because the PDF launch path
+- [x] 5.4 DROP-IN PDF host rows (max 2 h): because the PDF launch path
   changes, run the required five pinned host rows from
   `docs/DROP-IN-VALIDATION.md` with the built or packed CLI; a written exception
   is permitted only for a red host with explicit maintainer approval per the
@@ -484,7 +484,14 @@ them concurrently with another parity-changing change.
   the recorded baseline, confirm default report/summary/email/JSON bytes
   unchanged, optionally verify `--pdf-sandbox` on a supported host, and record
   host pins and PASS results in `docs/DROP-IN-VALIDATION.md` and change
-  evidence; commit no host screenshots, artifacts or local paths.
+  evidence; commit no host screenshots, artifacts or local paths. (All six
+  variants/rows passed on the built `dist/cli.js` at HEAD `daff065` on Windows
+  11 Pro `10.0.26300` x64, Node `v26.15.1`, `playwright-core` `1.66.1`,
+  Chromium headless shell `161.0.8219.4`; default report/summary/email/JSON
+  unchanged vs recorded baseline, default PDF shape/bytes/text unchanged, and
+  all six `--pdf-sandbox` smoke runs exited 0 with same shape/bytes/text and
+  unchanged report/summary; recorded in `evidence.md` and
+  `docs/DROP-IN-VALIDATION.md`. Linux proof remains task 5.1/5.2. max 2 h)
 - [ ] 5.5 Full local gate (max 2 h): run in the foreground `npm run hygiene`,
   `npm run check`, `npm run test:e2e` (Chromium/Firefox/WebKit at 320/390/768/
   1024/1440 px plus 320 px at 200% text; default PDF smoke unchanged; gated

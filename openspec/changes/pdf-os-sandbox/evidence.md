@@ -212,3 +212,118 @@ Changed declaration hashes (fixture and built match):
   `npm run test:e2e`, evidence).
 - Tasks 6.x reviews/archive/release. No push/tag/stage/archive/publish; no
   `openspec/specs/**` or sibling change edits; no dependency/tooling changes.
+
+## DROP-IN host validation (task 5.4, 2027-01-01)
+
+Date: 2027-01-01. Branch `main`, HEAD
+`daff065` (production code `596df0e` + docs/parity `dcb8b11`; `daff065` is the
+test-only type-aware lint fix in the sandbox tests; clean tracked tree before
+these docs edits). Host: Windows 11 Pro `10.0.26300` x64 (`win32`, version
+`10.0.26300.10251`), Node `v26.15.1`, npm `12.2.3`,
+Playwright/`playwright-core` `1.66.1`, Chromium headless shell `161.0.8219.4`
+(installed `chromium_headless_shell-1260`). Built artifact state (same build as
+`dcb8b11`; `daff065` changed tests only): `dist/cli.js` **516,719 B** (SHA-256
+`c37980d5abb0f231b76c187bd9e97c3baa247e849ff4fa8da2bf500fc1e8d7bc`, ceiling
+527,053 B), `dist/index.js` 441,094 B (SHA-256
+`f218bdf605cdb17a2df0b98b4a22ceb738ce40aef59b8b3105ea30814f009bde`), built
+compat `dist/compat/cucumber-html-reporter.js` 18,761 B (SHA-256
+`8278d0da009fbfa8f4449246004c745c28acf9827300f95012be52a66df7df60`, unchanged),
+compat CJS 300 B unchanged; built CLI, not a packed tarball.
+
+Evidence root: `%TEMP%\tolkira-0110-pdf-os-sandbox-hosts` (temporary; per-variant
+outputs, copied `pdf-analysis.mjs` mirroring `readPdf` from
+`test/e2e/helpers.ts`, `validate-host-rows.mjs` and `results.json` not
+committed; temporary root removed after recording). Host inputs were reused
+read-only on disk; host repos were not modified; no production code, tests,
+scripts or pins were edited for this record; no generated PDFs/reports/artifacts
+were committed.
+
+### Protocol, pinned inputs, commands and result
+
+All five required rows from `docs/DROP-IN-VALIDATION.md` (rows 1–5), six input
+variants (row 1 Seed-Test story JSON, row 2 `out.json` and `out.ndjson`, row 3
+Playwright JSON, row 4 Surefire directory, row 5 Cucumber-JSON), ran on the
+built `dist/cli.js` with the pinned 0.8.0 host inputs reused read-only from
+`%TEMP%\tolkira-0.8.0-host-row1` through `%TEMP%\tolkira-0.8.0-host-row5`.
+**Host suites, Maven and Docker were not re-invoked because the pinned producer
+artifacts are unchanged**; inputs were hash/byte-verified before each run and
+re-checked unchanged after (row 4 directory counts/sizes included). Input
+verification:
+
+| Variant | Pinned input | Bytes | Verified SHA-256 |
+| --- | --- | ---: | --- |
+| `row1-story` | `row1\artifacts\reporting_507f1f77bcf86cd799439011_1795375101243.json` | 9,782 | `6bf468020d7d59af5de1889ecb4a2f2149841b18c575c08592cbc59d8e11584c` |
+| `row2-out-json` | `row2\cases\cucumber-js-json\input\out.json` | 3,302 | `6a76cacc6a7119c2ab17832100cd4d9d15dd8ddaa013d24c8e21d0c693cebc66` |
+| `row2-out-ndjson` | `row2\cases\cucumber-js-ndjson\input\out.ndjson` | 9,974 | `765ba5049f56fef25fa3a88e64632a1b32090ed6d9d4c025cf3d729de31e1de6` |
+| `row3-playwright` | `row3\report-check\playwright.json` | 234,816 | `03ecec3b4156befa286560b4b8cb813cf352dbc532317573dd898b500a84de9b` |
+| `row4-surefire` | `row4\host\target\surefire-reports\` | 18 XML = 938,743 (36 files = 945,561) | count/sum verified |
+| `row5-cucumber` | `row5\input\cucumber.json` | 14,774 | `186394cc85e5fb2100eee95b7b9af31b80b65e8b761e90d23da09b78c9c03095` |
+
+Commands per variant (all with `--title "Host <PDF>"` to match the landed
+sibling host-row baseline; outputs written inside the temporary evidence root;
+`<input>` is the variant input path above):
+
+1. baseline report and summary:
+   `node dist/cli.js <input> --out report.html --json`;
+2. default PDF:
+   `node dist/cli.js <input> --out report-default.html --pdf default.pdf --json`;
+3. opt-in sandbox PDF:
+   `node dist/cli.js <input> --out report-sandbox.html --pdf sandbox.pdf --json --pdf-sandbox`;
+4. fixed-clock email check from built `dist/index.js`:
+   `renderEmail(parsedSummary, { title: 'Host email', reportName: 'report.html', now: new Date('2026-11-20T09:30:00.000Z') })`
+   on the parsed `--json` summary stdout of each variant.
+
+`results.json`: **0 failures** across all six variants. All 18 CLI runs exited 0
+with empty stderr. Every variant output directory contained exactly five
+expected files (`report.html`, `report-default.html`, `default.pdf`,
+`report-sandbox.html`, `sandbox.pdf`) with no `.tmp`, partial or extra files.
+
+Default `--pdf` was compared against the recorded baseline: the recorded
+implementation-start `pdf-size-warning` host record (HEAD `259f61a`, same tree
+as implementation start) and the recorded default A4 PDFs and report HTML from
+the landed `pdf-paper-size` host row (`%TEMP%\tolkira-0110-pdf-paper-hosts`,
+generated at `3e8de19`, same default tree as implementation start) read
+read-only. Every default PDF was valid (`%PDF-`/`%%EOF`) with A4 MediaBox
+**595.91998×842.88 pt** and content insets left/bottom **33.75 pt**, right
+**34.1817 pt**, top **34.1456 pt** (12 mm nominal 34.0157 pt; all within ±2 pt
+and within 0.05 pt of the baseline PDF insets). Page count, image count,
+MediaBox, insets, byte length and normalized extracted text (whole text and
+per-page) matched the recorded baseline PDF exactly on every variant; Chromium
+PDF SHA-256 is not byte-deterministic across launches and was recorded for
+information only, never asserted equal.
+
+| Variant (row) | Report HTML | JSON summary | Fixed-clock email | Default A4 PDF (bytes · pages/images · normalized text SHA-256 · PDF SHA-256 info) | Sandbox PDF (bytes · pages/images · text SHA-256 · PDF SHA-256 info) | Outputs |
+| --- | --- | --- | --- | --- | --- | ---: |
+| `row1-story` (1) | 100,218 B / `5c646464819fdbc8c6b1cf1aadfcdb7ebc780c51962f3197b3282965746b9ea3` | 3,497 B / `114398c08b7d4c08b44d2e1ad646d67962aa44680823dfa70a1a040015dc542c` | 4,929 B / `6c807ba61f69361af08d996ac6257968031c59b0a154a7675d39343b46f9433a` | **124,538** · 5/2 · `f4d4dd4555910bb909ffe7a3b213f401eaa7e4d2b8c2cae0d419741919961f62` · `630c5de1b496…` | **124,538** · 5/2 · `f4d4dd455591…` · `f84800d4f6f8…` | 5 |
+| `row2-out-json` (2) | 82,041 B / `c0aec98983be648a0e60b88872fba85b210783b87a832bae06b594104bbdd3fb` | 2,191 B / `d0dc05eab64977110303130cc2db370650ad25d0c878f785b6906b93d28ea306` | 4,963 B / `b6b4a9c86287b7cb326452b62bc7ea93ef3a31bb22ee9111f0df2cfcc2f75995` | **117,264** · 4/1 · `f9bf521ddee14ac755515fbc303ee352905c1b848bd096e6e16af9c1ea71b9f7` · `c9621f593308…` | **117,264** · 4/1 · `f9bf521ddee1…` · `e10cdd6e7d8d…` | 5 |
+| `row2-out-ndjson` (2) | 82,317 B / `0f6229f34244b37997289d4d1dd26ba75ece4a51ea34938a0557398394d99d8a` | 2,191 B / `d0dc05eab64977110303130cc2db370650ad25d0c878f785b6906b93d28ea306` | 4,963 B / `b6b4a9c86287b7cb326452b62bc7ea93ef3a31bb22ee9111f0df2cfcc2f75995` | **118,027** · 4/1 · `464a07299fc6ed94752e912199a2aa05894ec8b107e92dfa316dede67c64282e` · `89570c73106a…` | **118,027** · 4/1 · `464a07299fc6…` · `f229dee0e4f6…` | 5 |
+| `row3-playwright` (3) | 292,553 B / `c24e818c100b40c13d62b5662e47eb60e9c64a3cd0141758f4ef496c1c570e8e` | 73,582 B / `ffcf5697e8b6fd8b86f09ecd18ee1bee22a8a0c0b6f9299f0c4bfb292e419623` | 4,699 B / `8a43b7eea5fe1950bfec4c5de723f591d3b0ecb16b67affc59c8a32242d70c70` | **286,131** · 45/0 · `4269e25c7b8cd3f7ab5c911d7f01be4d6ccb8e8867aba0deeadbef01af671328` · `8e10a0b95e66…` | **286,131** · 45/0 · `4269e25c7b8c…` · `1cccf13a8a23…` | 5 |
+| `row4-surefire` (4) | 287,654 B / `100bc0b629e848693e957fabad341867e0bf38a662b7afcfd9ce4fc31f13eee7` | 44,080 B / `77559d167e158acc11d26b5575c346502935d79971f1a2c53fa19d9290ddfb2b` | 4,697 B / `24c37590102f89e707ff64f1647a488da813534e4f6896aa34c32ccfd012d3e1` | **363,256** · 63/0 · `1471ef9d556ac70704837bc3053d540351035a55e44ee85d037bccb74dfa4606` · `bae38505bfe0…` | **363,256** · 63/0 · `1471ef9d556a…` · `319c53207a70…` | 5 |
+| `row5-cucumber` (5) | 104,768 B / `9dd4494e83c6e07a8916fe1ce260dc2d30820a26691f6a252d6f6b7d83482d97` | 11,166 B / `808c41c04c084a52d22acfc7f2dbb335fbf803783359e942fa61668ecdbce212` | 4,476 B / `17ae046c90f49eb43ac4f87eb4954d3a7f90dd04475c287b56dc53b628f53e47` | **148,942** · 10/0 · `07be4c80e83ae7bdfddcc6438efc60db9fb060a3d851439441fa5769c6c0828e` · `fa1471094915…` | **148,942** · 10/0 · `07be4c80e83a…` · `66b88594d2d9…` | 5 |
+
+Every report HTML and `--json` summary size/SHA-256 above was identical across
+the baseline, default-PDF and sandbox runs and equal to the recorded
+implementation-start/landed size-warning baseline. Email sizes/SHA-256 matched
+the recorded S16 host baseline full hashes byte-for-byte. Sandbox runs used the
+supported Windows OS sandbox path (no Linux root/user-namespace constraint):
+all six exited 0 with empty stderr, valid PDFs, same pages/images/MediaBox/
+insets/byte length and normalized text as default, report/summary bytes equal
+to baseline, and no fallback (single launch, no retry path; exit 0 with the
+sandbox requested). Sandbox PDF SHA-256 differs from default only by Chromium
+metadata/IDs (informational, never asserted). Linux non-root proof and negative
+control remain separate tasks 5.1/5.2 evidence (`sandbox-evidence.md`), not part
+of this host-row record.
+
+Surface invariants: `--version` stayed `0.10.0` (7 B); `--capabilities` exited
+0 with 1,464 B / SHA-256
+`fa405b0483a90f8f23a6e55b3485968c8064d890998b377275e07ca0647f6e28` (byte-
+identical to baseline). `docs/DROP-IN-VALIDATION.md` pending section replaced
+with this host-row record; task 5.4 ticked in `tasks.md` only after all rows
+passed. Checks after the docs edits:
+`npx vitest run test/docs/pdf-sandbox-docs.test.ts test/docs/pdf-size-warning-docs.test.ts`
+— **2 files passed, 15 passed**; `git diff --check` — clean; `npm run hygiene`
+and `npm run format:check` — green (run before commit). Local commit only; no
+push, tag, stage, archive or publish; no host screenshots/artifacts/local paths
+committed; temporary evidence root removed. Full per-row commands/results were
+in the uncommitted `results.json` before removal; all measured values are
+recorded above.

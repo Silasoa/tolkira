@@ -2718,11 +2718,99 @@ warning (HTML > PDF); temporary evidence root removed. Full per-row details,
 commands, hashes and CMP findings in `openspec/changes/pdf-size-warning/
 evidence.md` (task 5.2).
 
-## PDF OS sandbox host-row check (pending)
+## PDF OS sandbox host-row check (2027-01-01, `pdf-os-sandbox` B-029, issue #51)
 
-`pdf-os-sandbox` (B-029, issue #51) adds the opt-in `--pdf-sandbox` /
-`chromiumSandbox` launch path and therefore triggers the required PDF host-row
-check. No host row for `--pdf-sandbox` has been run yet in this change; the
-coordinator/host worker records the five pinned host rows, host pins and PASS
-results under task 5.2 before handover.
+**`pdf-os-sandbox` (opt-in Chromium OS sandbox `--pdf-sandbox`/`PdfOptions.chromiumSandbox`,
+B-029, issue #51) host-row check (2027-01-01, HEAD `daff065`; production code
+`596df0e` + docs/parity `dcb8b11`, `daff065` test-only lint fix; built
+`dist/cli.js` 516,719 B, SHA-256
+`c37980d5abb0f231b76c187bd9e97c3baa247e849ff4fa8da2bf500fc1e8d7bc`, ceiling
+527,053 B; built `dist/index.js` 441,094 B, SHA-256
+`f218bdf605cdb17a2df0b98b4a22ceb738ce40aef59b8b3105ea30814f009bde`; built
+compat `dist/compat/cucumber-html-reporter.js` 18,761 B, SHA-256
+`8278d0da009fbfa8f4449246004c745c28acf9827300f95012be52a66df7df60` unchanged;
+not a packed tarball).** All five required rows (six input variants: row 1
+Seed-Test story JSON, row 2 `out.json` and `out.ndjson`, row 3 Playwright JSON,
+row 4 Surefire directory, row 5 Cucumber-JSON) were checked on the built
+`dist/cli.js` with the pinned 0.8.0 host inputs reused read-only from
+`%TEMP%\tolkira-0.8.0-host-row1` through `%TEMP%\tolkira-0.8.0-host-row5` (host
+suites, Maven and Docker were not re-invoked because the pinned producer
+artifacts are unchanged and were hash/byte-verified; evidence root
+`%TEMP%\tolkira-0110-pdf-os-sandbox-hosts` temporary, outputs, scripts and
+`results.json` not committed and the temporary root removed after recording; no
+host repo modified). Host: Windows 11 Pro `10.0.26300` x64 (`win32`), Node
+`v26.15.1`, npm `12.2.3`, Playwright/`playwright-core` `1.66.1`, Chromium
+headless shell `161.0.8219.4` (`chromium_headless_shell-1260`). Inputs matched
+the pinned bytes/SHA-256 (`6bf46802…` row 1 9,782 B; `6a76cacc…`/`765ba504…`
+row 2 3,302/9,974 B; `03ecec3b…` row 3 234,816 B; row 4 18 `TEST-*.xml`/938,743
+B (36 files/945,561 B); `186394cc…` row 5 14,774 B). Every variant ran with
+`--title "Host <PDF>"`: baseline `--out report.html --json`; default PDF
+`--out report-default.html --pdf default.pdf --json`; and opt-in sandbox
+`--out report-sandbox.html --pdf sandbox.pdf --json --pdf-sandbox`. All six
+variants and all 18 CLI runs passed (`PDF SANDBOX ROW 1 OK` through `PDF
+SANDBOX ROW 5 OK`): exit 0, empty stderr, five expected files per variant
+(`report.html`, `report-default.html`, `default.pdf`, `report-sandbox.html`,
+`sandbox.pdf`), no `.tmp`/partial/extra files, and input bytes/SHA unchanged
+before and after each variant.
+
+Default `--pdf` stayed unchanged vs the recorded baseline (implementation-start
+`pdf-size-warning` host record and the recorded paper-host default PDFs): every
+default PDF was valid (`%PDF-`/`%%EOF`), A4 MediaBox **595.91998×842.88 pt**,
+content insets left/bottom **33.75 pt**, right **34.1817 pt**, top **34.1456
+pt** (12 mm nominal 34.0157 pt, within ±2 pt), and matched the recorded
+baseline on page count, image count, MediaBox, insets, byte length and
+normalized extracted text (whole text and per-page; normalized text SHA-256
+equal per variant: row 1 `f4d4dd45…`, row 2 JSON `f9bf521d…`, row 2 NDJSON
+`464a0729…`, row 3 `4269e25c…`, row 4 `1471ef9d…`, row 5 `07be4c80…`). Default
+PDF byte lengths: row 1 **124,538 B** (5 pages / 2 images), row 2 JSON
+**117,264 B** (4/1), row 2 NDJSON **118,027 B** (4/1), row 3 **286,131 B**
+(45/0), row 4 **363,256 B** (63/0), row 5 **148,942 B** (10/0). Chromium PDF
+SHA-256 differs across launches (metadata/IDs) and was not asserted equal.
+Default report HTML and `--json` summary bytes/SHA-256 were byte-identical to
+the recorded baseline and identical across the baseline, default-PDF and
+sandbox runs: reports row 1 100,218 B `5c646464…`, row 2 JSON 82,041 B
+`c0aec989…`, row 2 NDJSON 82,317 B `0f6229f3…`, row 3 292,553 B `c24e818c…`,
+row 4 287,654 B `100bc0b6…`, row 5 104,768 B `9dd4494e…`; summaries 3,497 B
+`114398c0…`, 2,191 B `d0dc05ea…` for both row 2 inputs, 73,582 B `ffcf5697…`,
+44,080 B `77559d16…`, 11,166 B `808c41c0…`. Default email bytes were verified
+with fixed-clock `renderEmail(summary, { title: 'Host email', reportName:
+'report.html', now: 2026-11-20T09:30:00.000Z })` from the built `dist/index.js`
+on each parsed `--json` summary and matched the recorded S16 host baseline full
+SHA-256: row 1 4,929 B `6c807ba61f69…`, row 2 JSON/NDJSON 4,963 B
+`b6b4a9c86287…`, row 3 4,699 B `8a43b7eea5fe…`, row 4 4,697 B
+`24c37590102f…`, row 5 4,476 B `17ae046c90f4…`. `--version` stayed `0.10.0`
+(7 B) and `--capabilities` stayed 1,464 B `fa405b04…`.
+
+Optional `--pdf-sandbox` smoke ran on all six variants on this supported
+Windows host (Windows OS sandbox, no Linux root/user-namespace constraint): all
+six exited 0 with empty stderr and wrote valid `%PDF-`/`%%EOF` PDFs with the
+same pages, images, A4 MediaBox, insets, byte length and normalized extracted
+text as the default run (row 1 124,538 B 5/2; row 2 JSON 117,264 B 4/1; row 2
+NDJSON 118,027 B 4/1; row 3 286,131 B 45/0; row 4 363,256 B 63/0; row 5
+148,942 B 10/0), no fallback (single launch, exit 0 with sandbox requested),
+and report/summary bytes equal to the baseline; sandbox PDF SHA-256 differed
+from default only by Chromium metadata/IDs (recorded for information in
+change evidence, never asserted). Linux non-root proof and the root/sandbox
+-restricted negative control are separate tasks 5.1/5.2 recorded in
+`openspec/changes/pdf-os-sandbox/sandbox-evidence.md`, not part of this
+host-row record.
+
+| Row | Host pin | Input | Result and measured values |
+| --- | --- | --- | --- |
+| 1 — Seed-Test legacy JSON | `adessoSE/Seed-Test` branch `AI-integration-prototype` at `ce2cad890bfda23f49cb9b2c47182f49df846f20` | story JSON 9,782 B | **Pass.** Report 100,218 B `5c646464…`, summary 3,497 B `114398c0…`, email 4,929 B `6c807ba6…`; default and `--pdf-sandbox` PDFs 124,538 B 5p/2i, A4 MediaBox/insets unchanged. |
+| 2 — Cucumber legacy JSON and Messages | official `@cucumber/cucumber@13.3.0`; `out.json` 3,302 B and `out.ndjson` 9,974 B | legacy JSON and Messages | **Pass.** JSON report 82,041 B `c0aec989…`, NDJSON 82,317 B `0f6229f3…`; both summaries 2,191 B `d0dc05ea…`, emails 4,963 B `b6b4a9c8…`; default and `--pdf-sandbox` PDFs 117,264 B / 118,027 B, both 4p/1i. |
+| 3 — Playwright movies-app | `debs-obrien/playwright-movies-app` at `5d2cdf08e12a454132b6c86b3f72718d257ca460` | `playwright.json` 234,816 B | **Pass.** Report 292,553 B `c24e818c…`, summary 73,582 B `ffcf5697…`, email 4,699 B `8a43b7ee…`; default and `--pdf-sandbox` PDFs 286,131 B 45p/0i. |
+| 4 — JUnit XML | `spring-projects/spring-petclinic` at `500158f732419217507c7656904b8e6aa1bcc0d6` | 18 Surefire XMLs / 938,743 B | **Pass.** Report 287,654 B `100bc0b6…`, summary 44,080 B `77559d16…`, email 4,697 B `24c37590…`; default and `--pdf-sandbox` PDFs 363,256 B 63p/0i. |
+| 5 — Cucumber JSON from Cucumber-JVM | `cucumber/cucumber-jvm-examples` at `f71480fba12239cc10c8d1a87fab69cfcf31686c` (`calculator-java-junit-jupiter` module) | `cucumber.json` 14,774 B | **Pass.** Report 104,768 B `9dd4494e…`, summary 11,166 B `808c41c0…`, email 4,476 B `17ae046c…`; default and `--pdf-sandbox` PDFs 148,942 B 10p/0i. |
+
+Limitations: built CLI not packed tarball; host suites/Maven/Docker not re-run
+and pinned native 0.8.0 inputs reused (hash-verified); Chromium-only on Windows;
+host inputs English; Chromium PDF SHA-256 not byte-deterministic (shape/page
+count/images/MediaBox/insets/byte length/normalized text compared, SHA recorded
+for information only); default compared against the recorded implementation-start
+baseline default PDFs and host record, not a freshly re-rendered pre-change
+Chromium PDF; sandbox smoke is supplementary Windows behavior, not the Linux
+proof; email compared via fixed-clock `renderEmail` to the recorded S16 host
+baseline; temporary evidence root removed. Full per-row details, exact commands,
+hashes and results in `openspec/changes/pdf-os-sandbox/evidence.md` (task 5.4).
 
