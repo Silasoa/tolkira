@@ -12,10 +12,16 @@ warning or streaming; this change ships the advisory warning slice only, without
 a hard cap, discard, compression redesign, streaming generation or new
 dependency.
 
-Tracking issue: no new remote tracking issue exists yet. GitHub issue #13 is
-closed provenance for the PDF slice; `docs/BACKLOG.md` row B-028 is the open
-backlog item. Open one tracking issue after an independent IR review before
-implementation (`docs/agents/issue-tracker.md`).
+Spec status: approved 2027-01-01 as part of the six 0.11.0 "PDF delivery
+controls" specs (PIR and DXR PASS recorded in `pir-dxr-evidence.md`); the
+pre-implementation rebase on landed `pdf-paper-size` and `pdf-footer-text` is
+complete.
+
+Tracking issue: issue draft prepared for the lead's independent IR review and
+posting; no new remote tracking issue exists yet. GitHub issue #13 is closed
+provenance for the PDF slice; `docs/BACKLOG.md` row B-028 is the open backlog
+item. Open one tracking issue after the IR review before implementation
+(`docs/agents/issue-tracker.md`).
 
 ## What Changes
 
@@ -47,13 +53,17 @@ implementation (`docs/agents/issue-tracker.md`).
   after the warning block. The warning is plain English in every locale (CLI
   warnings stay English; no catalog key or client change).
 - Update `--help` so the `--max-size` line states that the threshold covers the
-  report or PDF, keeping the `--max-size <mb>` line in its Options block and
-  leaving every other line and the PDF option lines untouched. Intentionally
-  re-pin only `--help`/bare usage and the measured `dist/cli.js` bundle baseline;
-  keep `--capabilities`, `--version` and API declarations unchanged.
-  `--capabilities` stays schema-1 byte-identical; its JSON example in
-  `docs/AGENT-INTERFACE.md` stays byte-identical while the surrounding prose
-  explains `reportWarnMb` now governs both warnings.
+  report or PDF, keeping the `--max-size <mb>` line in its existing Options
+  block position and leaving every other line untouched, including every landed
+  sibling PDF option line (`--pdf-format`, `--pdf-paper`, `--pdf-timeout`,
+  `--pdf-header`, `--pdf-page-numbers`, `--pdf-footer`). Intentionally re-pin
+  only `--help`/bare usage and the measured `dist/cli.js` bundle baseline; keep
+  `--capabilities`, `--version` and API declarations unchanged.
+  `--capabilities` stays schema-1 byte-identical and is not enumerated; its JSON
+  example in `docs/AGENT-INTERFACE.md` stays byte-identical while the
+  surrounding prose explains `reportWarnMb` now governs both warnings, and
+  `--capabilities --max-size 5` keeps exiting 2 with the capabilities-alone
+  message.
 - Update the current documentation surfaces per design D4: `README.md`,
   `llms.txt`, `docs/README.md`, `docs/AGENT-SNIPPET.md`, `docs/PDF.md`,
   `docs/AGENT-INTERFACE.md`, `docs/LIMITATIONS.md`, `docs/PRODUCT.md`,
@@ -61,10 +71,14 @@ implementation (`docs/agents/issue-tracker.md`).
   `docs/DROP-IN-VALIDATION.md` (host result), `docs/I18N.md` and
   `docs/adr/0007-optional-pdf-engine.md`; `GLOSSARY.md`; plus one
   `docs/CHANGELOG.md` `[Unreleased]` bullet. Historical changelog sections and
-  `docs/research/**` are excluded. Remove stale claims that the size warning
-  only measures HTML, that `10 MB report warning is not a PDF size cap`, that
-  there is no separate PDF size cap or no print-size statement applies, and
-  update summary/glossary/ADR/README/llms/snippet lines per D4.
+  `docs/research/**` are excluded. Preserve landed `pdf-paper-size` and
+  `pdf-footer-text` wording and facts in every current-doc surface (custom
+  paper, narrow-paper limits, literal footer caveat, 12 mm footer-row inset,
+  header/page numbers, capabilities prose/byte-identical JSON example, resolved
+  B-030/B-022 entries). Remove stale claims that the size warning only measures
+  HTML, that `10 MB report warning is not a PDF size cap`, that there is no
+  separate PDF size cap or no print-size statement applies, and update
+  summary/glossary/ADR/README/llms/snippet lines per D4.
 - Add focused CLI, warning-order, docs and API tests: mocked PDF renderer and
   deterministic synthetic PDF sizes for CLI tests, a deterministic muted/fake
   engine API test for `renderPdf` silence and options, per-document docs guards
@@ -124,12 +138,16 @@ None.
   stale claim is updated only to the approved behavior without weakening
   unrelated guards.
 - Pins/bytes: default report HTML, default email, JSON summary, CI, history,
-  manifest, index, `--capabilities` (1,464 B schema 1), `--version` and API
-  declarations stay equal to the measured pre-change baseline at implementation
-  start. `--help`/bare usage (the single `--max-size` line) and the
-  `dist/cli.js` bundle size change intentionally and are re-pinned after
-  rebasing on landed sibling changes and measuring. No new runtime or dev
-  dependency, no new source file, no catalog key and no schema bump.
+  manifest, index, `--capabilities` (1,464 B schema 1, `fa405b04…`),
+  `--version` (7 B, `dc24feb5…`) and API declarations stay equal to the
+  measured implementation-start baseline at HEAD `615bf8a` after the landed
+  siblings (`--help`/bare usage 3,922 B `401aa092…`; bundles `dist/cli.js`
+  515,145 B, `dist/index.js` 440,425 B, compat 18,761/300 B; declaration
+  manifest `6c30b2d7…`; report `eba3e404…`; 83/90/106 entries). `--help`/bare
+  usage (the single `--max-size` line) and the `dist/cli.js` bundle size change
+  intentionally and are re-pinned relative to that rebased baseline. No new
+  runtime or dev dependency, no new source file, no catalog key and no schema
+  bump.
 - Sequence, shared files and rebase rule: implementation/archive order for all
   six 0.11.0 PDF-delivery siblings is `pdf-paper-size` → `pdf-footer-text` →
   `pdf-size-warning` → `pdf-os-sandbox` → `tagged-pdf` → `email-default-wrap`,
@@ -139,14 +157,20 @@ None.
   `test/e2e/helpers.ts`, `test/cli/cli-equivalence.test.ts`, parity fixture/
   build-parity/display-uri/report-surfaces pins, `docs/PDF.md`,
   `docs/AGENT-INTERFACE.md`, `docs/LIMITATIONS.md`, `docs/BACKLOG.md`,
-  `docs/DROP-IN-VALIDATION.md`, help/docs surfaces). This change is third, so
-  before implementation and before archive it rebases its docs/help text and
-  parity pins on the already-landed `pdf-paper-size` and `pdf-footer-text`
-  changes, preserving every landed sibling option/status; no delta may drop a
+  `docs/DROP-IN-VALIDATION.md`, help/docs surfaces). This change is third; its
+  docs/help text and parity plan have been rebased before implementation on the
+  already-landed `pdf-paper-size` (B-030 guards: `--pdf-paper`, narrow-paper
+  facts) and `pdf-footer-text` (B-022 guards: `--pdf-footer`, literal footer
+  caveat, 12 mm footer-row inset) changes, preserving every landed sibling
+  option/status, and it re-checks them before archive; no delta may drop a
   landed sibling option. The pre-change baseline is the tree measured at
-  implementation start; 0.10.0 values quoted in this change are
-  historical/indicative only. Nothing here authorizes a version bump, tag,
-  stage or publish.
+  implementation start at HEAD `615bf8a` (recorded in
+  `openspec/changes/pdf-size-warning/evidence.md`); 0.10.0 values quoted in
+  this change are historical only. The parity updater baseline label keeps the
+  `0.9.0` and `2b57000` tokens and follows the landed convention
+  `pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0
+  release on 0.9.0 baseline 2b57000`. Nothing here authorizes a version bump,
+  tag, stage or publish.
 - Review set: pre-implementation PIR + DXR; blind SCR, CR, DAR and STR plus
   triggered SEC, PCA and CMP. `npm run hygiene`, `npm run check` and
   `npm run test:e2e` must be green, and the DROP-IN print/PDF host rows 1–5 in

@@ -32,18 +32,34 @@ The `--max-size <mb>` option (default 10, parsing unchanged) SHALL govern both t
 - **THEN** the `--max-size <mb>` line stays in its existing Options block and
   states that it warns when the report or PDF exceeds the size and keeps the
   default 10
-- **AND** relative to the help text measured after landed sibling changes, only
-  that line's wording changes, every landed sibling PDF flag line stays intact,
+- **AND** relative to the rebased pre-change help text measured at HEAD
+  `615bf8a` after landed `pdf-paper-size`/`pdf-footer-text` (3,922 B /
+  `401aa092…`), only that line's wording changes, every landed sibling PDF flag
+  line (`--pdf-format`, `--pdf-paper`, `--pdf-timeout`, `--pdf-header`,
+  `--pdf-page-numbers`, `--pdf-footer`) stays intact in existing order,
   existing help-line guards stay green, and `--help`/bare usage bytes are
   intentionally re-pinned
 - **WHEN** `tolkira --capabilities` runs
 - **THEN** the schema-1 document keeps the same bytes, SHA-256, keys and values
-  as the measured pre-change baseline (including `defaults.reportWarnMb: 10`)
-  and adds no PDF size field or modifier; prose documents `reportWarnMb` as the
-  shared default for report HTML and PDF warnings
+  as the measured pre-change baseline (1,464 B / `fa405b04…`, including
+  `defaults.reportWarnMb: 10`) and adds no PDF size field or modifier; prose
+  documents `reportWarnMb` as the shared default for report HTML and PDF
+  warnings
+- **AND** it does not enumerate `--max-size` or landed sibling flags
 - **AND** `--capabilities --max-size 5` still exits 2 with the
   `--capabilities takes no input and no other option` message
-- **AND** `--version` stays unchanged
+- **AND** `--version` stays unchanged (7 B / `dc24feb5…`)
+
+#### Scenario: Landed sibling PDF options preserved
+
+- **WHEN** help output, docs or spec deltas are checked for regression
+- **THEN** the landed `pdf-paper-size` and `pdf-footer-text` options
+  (`--pdf-paper`, `--pdf-footer`, `--pdf-format`, `--pdf-header`,
+  `--pdf-page-numbers`, `--pdf-timeout`), their validation/conflict,
+  narrow-paper, literal-footer caveat/12 mm inset facts and `--capabilities`
+  byte-identity/rejection semantics remain intact
+- **AND** no delta drops a landed sibling option or resolved B-030/B-022
+  status
 
 ### Requirement: Place the PDF size warning after the report warning
 
@@ -87,3 +103,5 @@ The PDF size warning SHALL be plain English on stderr in every locale, appear af
 - **AND** report, PDF, email, CI, history, manifest and index bytes are
   unchanged; a failed PDF/email or later write keeps its existing exit 1 and
   stdout behavior
+- **AND** landed sibling PDF options, default print options and their outputs
+  remain unchanged whether the warning fires or stays silent

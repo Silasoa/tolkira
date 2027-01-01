@@ -1,5 +1,14 @@
 # Tasks
 
+Tasks `1.2`, `1.3` and `2.1` are complete: the maintainer approved all six
+0.11.0 "PDF delivery controls" specs on 2027-01-01 (card `spec-approval-011`,
+"Alle 6 Specs freigeben (Empfohlen)"), PIR/DXR PASS and the pre-implementation
+rebase on landed `pdf-paper-size`/`pdf-footer-text` are recorded in
+`pir-dxr-evidence.md`, and the measured implementation-start baseline at HEAD
+`615bf8a` is recorded in `evidence.md`. Task `1.1` remains open (issue draft
+prepared for the lead's IR review and posting; no remote issue posted yet);
+implementation tasks `2.2+` remain unticked for TDD-Red.
+
 Sequence and shared files (canonical for all six 0.11.0 PDF-delivery
 siblings): implementation/archive order is `pdf-paper-size` → `pdf-footer-text`
 → `pdf-size-warning` → `pdf-os-sandbox` → `tagged-pdf` → `email-default-wrap`,
@@ -13,12 +22,13 @@ build-parity/display-uri/report-surfaces pins, `docs/PDF.md`,
 its MODIFIED requirement blocks, docs/help text and parity pins on already-
 landed sibling changes before implementation and before archive, preserving
 every landed sibling option/status; never archive a delta that drops a landed
-sibling option. This change is third, so before implementation and archive it
-rebases on landed `pdf-paper-size` and `pdf-footer-text` (their PDF flags,
-`--help` lines, `docs/PDF.md`/`AGENT-INTERFACE`/`LIMITATIONS`/`BACKLOG` text
-and parity baseline). The pre-change baseline is the tree measured at
-implementation start; 0.10.0 literals quoted here are historical/indicative
-only. No version bump, tag, stage or publish is authorized.
+sibling option. This change is third; its pre-implementation rebase on landed
+`pdf-paper-size` and `pdf-footer-text` (their PDF flags, `--help` lines,
+`docs/PDF.md`/`AGENT-INTERFACE`/`LIMITATIONS`/`BACKLOG` text and parity
+baseline) is complete, and it re-checks them before archive. The pre-change
+baseline is the tree measured at implementation start at HEAD `615bf8a`; 0.10.0
+literals quoted here are historical only. No version bump, tag, stage or
+publish is authorized.
 
 ## 1. Governance, pre-implementation gates and contract approval
 
@@ -28,17 +38,20 @@ only. No version bump, tag, stage or publish is authorized.
   exact D1/D2 semantics in `design.md`, non-goals (no hard cap/abort/discard,
   no streaming, no API option, no new flag) and verification; apply one
   `area:*` (suggest `area:cli-api` or the PDF area), one `priority:*` and
-  `accepted` until 1.3 (no `ready-for-agent` before explicit approval). Verify
-  with `gh issue view <n> --json number,title,body,labels` and no duplicate
-  existing issue. No new remote issue exists at authoring time; #13 is closed
-  provenance.
-- [ ] 1.2 Coordinator runs PIR and DXR as two blind parallel reviewers over
+  `accepted` until 1.3 (no `ready-for-agent` before explicit approval; 1.3
+  approval recorded 2027-01-01, so the draft issue proposes `ready-for-agent`).
+  The issue itself is not posted yet. Verify with `gh issue view <n> --json
+  number,title,body,labels` and no duplicate existing issue. No new remote issue
+  exists at authoring time; #13 is closed provenance.
+- [x] 1.2 Coordinator runs PIR and DXR as two blind parallel reviewers over
   `openspec/changes/pdf-size-warning/{proposal.md,design.md,specs/**/spec.md}`;
   resolve blockers in the artifacts and re-review until both PASS; record
   verdicts and exact decisions in
   `openspec/changes/pdf-size-warning/pir-dxr-evidence.md`. Verify
   `openspec validate pdf-size-warning --strict` exits 0 with zero warnings.
-- [ ] 1.3 Coordinator presents D1 (shared `--max-size` default 10 MB, strict
+  (PIR and DXR PASS recorded in `pir-dxr-evidence.md`; validation re-run after
+  the rebase exits 0 with zero warnings.)
+- [x] 1.3 Coordinator presents D1 (shared `--max-size` default 10 MB, strict
   above, rounding example, no separate PDF flag/API option/quiet mode,
   capabilities unchanged, `reportWarnMb` shared prose), D2/D3 (exact PDF
   warning line, stderr-only English in all locales, ordering/suppression,
@@ -46,11 +59,13 @@ only. No version bump, tag, stage or publish is authorized.
   (per-document docs assignments, stale-claim removal, rows 1–5 host checks) to
   the user and records explicit spec approval in `pir-dxr-evidence.md` before
   any production code is touched. Verify the approval line exists and
-  `git log` shows no production commit predating it.
+  `git log` shows no production commit predating it. (Approved 2027-01-01, card
+  `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"; no
+  `pdf-size-warning` production commit exists at prep HEAD `615bf8a`.)
 
 ## 2. Baseline and TDD-Red (tests only, no production code)
 
-- [ ] 2.1 Verify the canonical sequence: confirm `pdf-paper-size` and
+- [x] 2.1 Verify the canonical sequence: confirm `pdf-paper-size` and
   `pdf-footer-text` are landed (or record the current tree status and do not
   implement concurrently); record the measured implementation-start baseline
   after those siblings (HEAD, package version, `--help` and bare usage
@@ -60,7 +75,8 @@ only. No version bump, tag, stage or publish is authorized.
   `dist/index.js`/compat sizes, declaration manifest/public hashes,
   `report.sha256`, default email/CI/report pins, catalog/client bundle hashes)
   in `openspec/changes/pdf-size-warning/evidence.md`. Do not re-pin historical
-  0.10.0 literals; measure the current tree.
+  0.10.0 literals; measure the current tree. (Landed siblings confirmed; baseline
+  recorded at HEAD `615bf8a`; no concurrent implementation.)
 - [ ] 2.2 Add CLI/API tests before implementation:
   - `test/cli/pdf-size-warning.test.ts` with a mocked `../../src/pdf.js`
     `renderPdf` returning synthetic `Uint8Array` bytes (no browser launch):
@@ -131,14 +147,16 @@ only. No version bump, tag, stage or publish is authorized.
   `GLOSSARY.md`, `DESIGN.md`, `docs/adr/0007-optional-pdf-engine.md` summary/
   agent/glossary/design facts; `docs/BACKLOG.md` B-028 resolution and
   `docs/CHANGELOG.md` `[Unreleased]` entry (historical sections excluded).
-  Stale-claim scan over current canonical surfaces (exclude historical
-  `docs/CHANGELOG.md` sections and `docs/research/**`): `docs/PDF.md`
-  lines 170-171/230-231/311, `docs/LIMITATIONS.md` line 43,
-  `docs/PRODUCT.md` line 296, `README.md` line 313, `GLOSSARY.md` lines 28-30,
-  `docs/AGENT-SNIPPET.md` lines 134-145, `llms.txt`, `docs/README.md`,
-  `DESIGN.md`, ADR 0007. Keep existing doc guards intact; update only
-  intentionally changed assertions without weakening unrelated guards. Run
-  focused docs tests and record RED.
+  Stale-claim scan over current canonical surfaces at HEAD `615bf8a` (exclude
+  historical `docs/CHANGELOG.md` sections and `docs/research/**`): `docs/PDF.md`
+  lines 290-291/374-375/482-483, `docs/LIMITATIONS.md` line 43,
+  `docs/PRODUCT.md` line 305, `README.md` line 319, `GLOSSARY.md` lines 28-30,
+  `docs/AGENT-SNIPPET.md` lines 134-151, `llms.txt` lines 35-40/115-132,
+  `docs/README.md` line 17, `DESIGN.md` lines 392-424/528-533, ADR 0007 lines
+  85-94 (locate by content/tokens after edits). Preserve landed
+  `pdf-paper-size`/`pdf-footer-text` wording and facts. Keep existing doc
+  guards intact; update only intentionally changed assertions without
+  weakening unrelated guards. Run focused docs tests and record RED.
 - [ ] 2.5 Confirm new tests fail for the intended missing behavior (not
   setup/type errors; API guard may pass), record commands, failing/passing
   counts and any corrected test defects in
@@ -163,13 +181,16 @@ only. No version bump, tag, stage or publish is authorized.
   test/cli/cli-pdf.test.ts test/cli/cli-size-warning.test.ts
   test/cli/pdf-format-cli-s17.test.ts test/cli/pdf-header-cli-s18.test.ts
   test/render/size-diagnostics.test.ts` is green.
-- [ ] 3.2 Rebase on landed `pdf-paper-size` and `pdf-footer-text` help lines,
-  then update only the `--max-size` usage line in `src/cli.ts` to
+- [ ] 3.2 Help lines are already rebased on landed `pdf-paper-size` and
+  `pdf-footer-text` (`--pdf-format`, `--pdf-paper`, `--pdf-timeout`,
+  `--pdf-header`, `--pdf-page-numbers`, `--pdf-footer`); update only the
+  `--max-size` usage line in `src/cli.ts` to
   `      --max-size <mb>  Warn when the report or PDF exceeds this size (default 10)`
   in the same Options block with adjacent alignment; preserve every landed
   sibling PDF flag line and add no new flag. Verify relative to the rebased
-  pre-change help output only that line differs; existing help-line guards stay
-  green and doc test passes. Run `npx vitest run test/cli/cli-pdf.test.ts
+  pre-change help output (3,922 B / `401aa092…`) only that line differs;
+  existing help-line guards stay green and doc test passes. Run
+  `npx vitest run test/cli/cli-pdf.test.ts
   test/docs/pdf-size-warning-docs.test.ts` green.
 - [ ] 3.3 Verify API/declaration/catalog/surface invariance: `src/pdf.ts` and
   `PdfOptions` untouched; run `npx vitest run
@@ -198,8 +219,9 @@ only. No version bump, tag, stage or publish is authorized.
   `--max-size` text and PDF warning term; `DESIGN.md` PDF/CLI bullets;
   `docs/adr/0007-optional-pdf-engine.md` advisory slice note; `docs/BACKLOG.md`
   B-028 row/Resolved/PDF slice paragraph; `docs/CHANGELOG.md` `[Unreleased]`
-  bullet. Remove stale claims listed in task 2.4. Verify focused docs tests and
-  existing doc guards green.
+  bullet. Remove stale claims listed in task 2.4 while preserving landed
+  `pdf-paper-size`/`pdf-footer-text` options, wording and resolved B-030/B-022
+  entries. Verify focused docs tests and existing doc guards green.
 - [ ] 4.2 Re-pin `--help` and bare usage bytes/SHA-256 in
   `test/cli/cli-equivalence.test.ts` to the measured new values after the
   rebase on landed sibling help lines; verify only the `--max-size` line
@@ -215,10 +237,10 @@ only. No version bump, tag, stage or publish is authorized.
   green.
 - [ ] 4.3 Build and re-pin build parity on the already-landed sibling baseline:
   run `npm run build`, record measured bundle sizes, then run
-  `npm run parity:update -- "--baseline=0.11.0 pdf size warning over 0.10.0 on 0.9.0 release baseline 2b57000"`
+  `npm run parity:update -- "--baseline=pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000"`
   through npm (keep the `2b57000` and `0.9.0` tokens asserted by
-  `test/tooling/build-parity.test.ts`; never invoke the script directly on
-  Windows). Inspect `test/fixtures/build/parity.json` diff relative to the
+  `test/tooling/build-parity.test.ts` and the landed sibling-label convention;
+  never invoke the script directly on Windows). Inspect `test/fixtures/build/parity.json` diff relative to the
   implementation-start baseline: expect only `dist/cli.js` bundle
   `preChangeBytes`/`ceilingBytes` changes; declaration count/hashes, manifest
   hash, public hashes, report sha, compat and index bundles stay equal to that

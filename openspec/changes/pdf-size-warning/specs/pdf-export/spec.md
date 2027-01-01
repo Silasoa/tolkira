@@ -81,6 +81,8 @@ The documentation SHALL describe the advisory PDF size warning with the shared `
   suppression and later `--ci-out`/index/manifest timing, advisory no-cap/
   discard/compression/no exit-output-stdout change, raising `--max-size`
   silence, silent byte-returning `renderPdf` with no option, and limits
+- **AND** it preserves the landed custom-paper/narrow-paper, header/page-number
+  and literal footer text/12 mm inset wording
 - **WHEN** `docs/AGENT-INTERFACE.md` is read
 - **THEN** it states the CLI/API contract and warning ordering in the PDF export
   section and size-warning contract table row (API "not applicable; the API
@@ -88,6 +90,8 @@ The documentation SHALL describe the advisory PDF size warning with the shared `
   shared default now governing both report HTML and PDF warnings while its JSON
   example stays byte-identical, updates the Current limits PDF bullet and notes
   CLI warnings stay English
+- **AND** it preserves the landed `--pdf-paper`/`--pdf-footer` contract and
+  rejection wording and `--capabilities --max-size` rejection
 - **WHEN** `docs/LIMITATIONS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md` and
   `docs/I18N.md` are read
 - **THEN** `docs/LIMITATIONS.md` Print and PDF row covers the advisory warning,
@@ -97,6 +101,9 @@ The documentation SHALL describe the advisory PDF size warning with the shared `
   the open size-cap item; `docs/ARCHITECTURE.md` updates its CLI warning and
   PDF export/test-layout notes; `docs/I18N.md` states PDF/size warnings stay
   plain English `MB` text with no catalog key
+- **AND** landed custom-paper, narrow-paper (30 mm/6 mm content box), footer
+  text/literal caveat/12 mm inset facts and resolved B-030/B-022 entries stay
+  preserved in those rows/sections
 
 #### Scenario: Summary, agent, glossary and design surfaces stay consistent
 
@@ -111,6 +118,10 @@ The documentation SHALL describe the advisory PDF size warning with the shared `
   PDF size warning in the post-render `--max-size` text, `docs/README.md` and
   `llms.txt` list the warning with the PDF export, and the ADR records the
   advisory slice without adding an engine feature
+- **AND** each surface preserves the landed `pdf-paper-size` and
+  `pdf-footer-text` options/status (`--pdf-paper`, `--pdf-footer`,
+  header/page numbers, narrow-paper and 12 mm inset facts, resolved
+  B-030/B-022 entries) alongside the new warning
 - **AND** `docs/DROP-IN-VALIDATION.md` records the host row result with its
   pins when task 5.2 runs (or the approved exception)
 
@@ -120,7 +131,8 @@ Stale PDF size documentation SHALL be removed and B-028 recorded as resolved: no
 
 #### Scenario: Stale claims removed
 
-- **WHEN** the current documentation surfaces are scanned
+- **WHEN** the current documentation surfaces at the implementation-start tree
+  (after landed `pdf-paper-size` and `pdf-footer-text`) are scanned
 - **THEN** stale claims are removed or corrected in `docs/PDF.md` (the
   "measures the report HTML, not the PDF file" note, the "10 MB report warning
   is not a PDF size cap" sentence and the "a PDF size cap is B-028" line),
@@ -133,6 +145,9 @@ Stale PDF size documentation SHALL be removed and B-028 recorded as resolved: no
 - **AND** no current doc says there is no PDF size warning or that the warning
   measures only HTML; historical `docs/CHANGELOG.md` sections and
   `docs/research/**` are not required to change
+- **AND** landed custom-paper/narrow-paper facts, literal footer caveat/12 mm
+  inset, header/page-number and resolved B-030/B-022 wording remain intact in
+  those surfaces
 - **AND** existing documentation guards stay intact; only assertions for
   intentionally changed copy are updated without weakening unrelated guards
 
@@ -144,5 +159,7 @@ Stale PDF size documentation SHALL be removed and B-028 recorded as resolved: no
   (row, Resolved entry, PDF slice paragraph) with hard cap, abort, discard and
   streaming still unsupported, and `docs/CHANGELOG.md` has one `[Unreleased]`
   bullet without editing historical sections
+- **AND** `docs/BACKLOG.md` preserves the landed B-030 custom-paper and B-022
+  footer-text resolved entries and the existing `[Unreleased]` footer bullet
 - **AND** the `docs/AGENT-INTERFACE.md` capabilities JSON example stays
   byte-identical to `capabilitiesJson()` and no catalog key is added
