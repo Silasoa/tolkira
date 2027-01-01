@@ -686,3 +686,26 @@ A4/Letter and does not change path-leak posture or add a parity gap/follow-up.
 - **Host rows:** all five DROP-IN rows PASS on the current inset build
   (`a4968a5` record above); default report/`--json` hashes unchanged.
 - Tasks `5.1` ticked; `5.3` (reviews) and `5.4` remain open.
+
+## Post-docs-fix verification (final wording commit `f01f192`)
+
+- **Scope:** `f01f192` touches only docs/evidence/tests
+  (`docs/AGENT-INTERFACE.md`, `docs/DROP-IN-VALIDATION.md`, `llms.txt`,
+  `openspec/changes/pdf-footer-text/{evidence,proposal,tasks}.md`,
+  `test/docs/pdf-footer-docs.test.ts`, `test/pdf/pdf-footer.test.ts`); no
+  `src/**`, report, CSS, client, build config or pin changes. The full
+  three-engine e2e pass recorded above on `47c11f0` therefore carries over
+  unchanged (same built artifacts, `dist/cli.js` 515,145 B / `dist/index.js`
+  440,425 B).
+- **`npm run hygiene`: PASS** (1,421 tracked files; ratchet ok).
+- **`npm run check`: environment note.** The chain `i18n:check`/`assets`/
+  `typecheck`/`lint`/`lint:dead`/`format:check`/`build` passed. In
+  `test:coverage`, the pre-existing timing assertion in
+  `test/report/redact-text-idempotence.test.ts` ("handles large malformed
+  space-continued tokens in linear time", `bulk.ms < 4000`) measured
+  4,099–4,723 ms under concurrent local CPU load (an unrelated game process
+  was running); all other 233 files / 4,705 tests passed, and the test passes
+  standalone (3 passed, 759 ms) and in the same coverage suite with
+  `--maxWorkers=4` (**234 files, 4,706 passed | 64 skipped**). No assertion
+  was changed or weakened. CI runs the full `npm run check` on a clean runner.
+- **`npm run package:check`: PASS** — 106 entries, publint all good.
