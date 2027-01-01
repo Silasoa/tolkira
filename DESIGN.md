@@ -409,9 +409,12 @@ metadata entries can exceed it.
   `--pdf-page-numbers`/`pageNumbers` adds a language-neutral
   `pageNumber`/`totalPages` footer; enabling any sets `displayHeaderFooter: true`,
   the disabled template stays empty, footer text alone is centered and with page
-  numbers is one full-width flex row with escaped text left and unbroken page
-  numbers right (long/wide text or narrow paper may wrap or clip, an accepted
-  limit), and no URL/date/path is exposed. The font/image wait and print use an
+  numbers is one full-width flex row inset 12 mm left and right with escaped text
+  left and unbroken page numbers right (long/wide text may wrap or clip and
+  narrow paper may clip or overflow, an accepted limit; keep footer text short),
+  and Tolkira never auto-adds a URL/date/path; caller-supplied header/footer
+  text is literal after sanitization/escaping (including any path/URL/date/secret
+  in it) and is not path-redacted. The font/image wait and print use an
   explicit five-minute deadline (`--pdf-timeout`/`PdfOptions.timeoutMs`), because
   `page.pdf` has no timeout option. It is a fresh page, so the CLI filter does not
   apply; the browser print stays the filtered route (landscape-shaped PDF pages

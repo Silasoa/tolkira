@@ -754,15 +754,19 @@ and is covered by real producer fixtures.
   controls/bidi stripped, whitespace collapsed, 200-code-point cap with
   ellipsis, HTML-escaped), `--pdf-footer`/`footer` (literal footer text using
   the same shared sanitize/cap/escape helper, no placeholder expansion and no
-  auto title/URL/date/path; centered span alone, full-width flex row with
-  escaped text left and unbroken page numbers right when page numbers are on,
-  with long/wide/narrow-paper wrapping/clipping as an accepted limit) and
+  auto title/URL/date/path; centered span alone, full-width flex row inset 12 mm
+  left and right with escaped text left and unbroken page numbers right when
+  page numbers are on, with long/wide text wrapping upward into content or
+  clipping and narrow-paper clipping/overflow of text/page numbers as an
+  accepted limit; keep footer text short) and
   `--pdf-page-numbers`/`pageNumbers` (language-neutral
   `pageNumber`/`totalPages` spans) set `displayHeaderFooter: true` and
-  `headerTemplate`/`footerTemplate` with the disabled template empty and no
-  URL/date/path; header empty-enablement (`header: true`, `title: ''`) differs
-  from sanitized-empty footer text, which is off; default options/bytes stay
-  unchanged. The load uses the `setContent` timeout; the font/image wait and
+  `headerTemplate`/`footerTemplate` with the disabled template empty; Tolkira
+  never auto-adds a URL/date/path or report title, and caller-supplied
+  header/footer text is literal after sanitization/escaping (including any
+  path/URL/date/secret in it) and is not path-redacted; header empty-enablement
+  (`header: true`, `title: ''`) differs from sanitized-empty footer text, which
+  is off; default options/bytes stay unchanged. The load uses the `setContent` timeout; the font/image wait and
   the print are each
   bounded by an explicit five-minute deadline (`--pdf-timeout`/
   `PdfOptions.timeoutMs`), because `page.pdf` has no timeout option. The browser
@@ -941,7 +945,7 @@ and is covered by real producer fixtures.
 ### `src/cli`
 
 - `tolkira <input...> [--out <file>] [--static] [--pdf <file>]`
-  `[--pdf-format a4|letter] [--pdf-paper <width>x<height>] [--pdf-timeout <ms>] [--pdf-header] [--pdf-page-numbers] [--email <file>] [--email-limit <n>] [--email-errors] [--email-meta] [--json] [--details]`
+  `[--pdf-format a4|letter] [--pdf-paper <width>x<height>] [--pdf-timeout <ms>] [--pdf-header] [--pdf-page-numbers] [--pdf-footer <text>] [--email <file>] [--email-limit <n>] [--email-errors] [--email-meta] [--json] [--details]`
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
@@ -1035,7 +1039,20 @@ and is covered by real producer fixtures.
   missing `--pdf` exit 2 before reads/writes, the plan carries `pdfHeader`/
   `pdfPageNumbers` only when enabled, header forwards `{ header: true, title }`
   with the resolved `--title` or `Tolkira report`, page numbers forward
-  `{ pageNumbers: true }`, and no flags pass no new option keys. The PDF is
+  `{ pageNumbers: true }`, and no flags pass no new option keys.
+  `--pdf-footer <text>` is a string option requiring `--pdf`: presence
+  (including `--pdf-footer=`) is checked as `--pdf-footer requires --pdf` and
+  exits 2 before reads/writes; missing, option-followed or ambiguous values fail
+  in `parseArgs`/`planCli` with exit 2 naming `--pdf-footer` even with bare
+  `--help` or `--version` (value-bearing help/version keep precedence). Empty,
+  whitespace-only or sanitized-empty text is accepted with `--pdf` and treated
+  as off; the plan carries own `pdfFooter` only when the flag is present
+  (including `''`), and `writePdf` tests `footer !== undefined` so it forwards
+  `{ footer }` without a truthy check and keeps default/undefined options when
+  absent. The footer template is sanitized/capped/escaped like the header and
+  never auto-adds a URL/date/path/title (caller-supplied text is literal and not
+  path-redacted); `--capabilities` stays schema-1 byte-identical and rejects
+  `--pdf-footer` with exit 2. The PDF is
   written atomically after the report and before the email, history, CI file,
   index and manifest; the path is validated against inputs, the logo, `--out`,
   `--ci-out`, `--history`,
@@ -1394,18 +1411,20 @@ Test names, metadata, file names and attachments are untrusted input.
   `test/email/email-catalog.test.ts` and `test/e2e/email.spec.ts` pin the
   email template, metrics, escaping, locale, size, CLI composition and
   600/320 px rendering. `test/pdf/pdf.test.ts`,
-  `test/pdf/pdf-header-s18.test.ts` and `test/pdf/pdf-paper.test.ts` mock
-  `playwright-core` and pin the print
-  options, header/footer templates, title escaping/sanitization/cap,
-  validation, deadline, eager lazy images, HTTP(S) abort, cwd fallback,
-  fonts/images, browser close and install errors without launching a browser;
-  `test/cli/cli-pdf.test.ts`, `test/cli/pdf-header-cli-s18.test.ts` and
-  `test/cli/pdf-paper-cli.test.ts` pin
-  `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`,
+  `test/pdf/pdf-header-s18.test.ts`, `test/pdf/pdf-paper.test.ts` and
+  `test/pdf/pdf-footer.test.ts` mock `playwright-core` and pin the print
+  options, header/footer templates (including the 12 mm-inset combined footer
+  row), title/footer escaping/sanitization/cap, validation, deadline, eager lazy
+  images, HTTP(S) abort, cwd fallback, fonts/images, browser close and install
+  errors without launching a browser;
+  `test/cli/cli-pdf.test.ts`, `test/cli/pdf-header-cli-s18.test.ts`,
+  `test/cli/pdf-paper-cli.test.ts` and `test/cli/pdf-footer-cli.test.ts` pin
+  `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`/`--pdf-footer`,
   order, paths, atomic binary write, option forwarding and failure; the
-  Chromium-only `test/e2e/pdf.spec.ts` and `test/e2e/pdf-paper.spec.ts` assert the real `%PDF`, page count, A4
-  MediaBox, 12 mm inset, German text and embedded screenshots, plus the
-  opt-in Letter MediaBox, header/page-number footer and API/CLI parity.
+  Chromium-only `test/e2e/pdf.spec.ts`, `test/e2e/pdf-paper.spec.ts` and
+  `test/e2e/pdf-footer.spec.ts` assert the real `%PDF`, page count, A4/Letter/custom
+  MediaBox, 12 mm inset, German text and embedded screenshots, plus footer text,
+  header/page-number footers and API/CLI parity.
 - `test/input/path-identity.test.ts` pins the file-identity leaf directly:
   symlink, junction, case, dot-dot, alias-leaf, out-link and missing-tail rows
   on Windows and Linux, plus a structural pin that each of the four

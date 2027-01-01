@@ -811,8 +811,8 @@ redirection before parsing the JSON.
 - `--pdf-page-numbers` is an opt-in boolean (off by default) that needs `--pdf`;
   invalid values or use without `--pdf` exit 2 with a usage error before
   reads/writes. It prints language-neutral page numbers in the PDF footer using
-  the `pageNumber` and `totalPages` spans, with no catalog key and no URL, date
-  or local path. Without the flag the footer template stays empty.
+  the `pageNumber` and `totalPages` spans, with no catalog key and no auto-added
+  URL, date or local path. Without the flag the footer template stays empty.
 - `--pdf-footer <text>` opts in to literal footer text in the PDF and needs
   `--pdf` (`--pdf-footer requires --pdf`); it is off by default. Missing or
   ambiguous values (for example `--pdf-footer` at the end, `--pdf-footer --out
@@ -829,16 +829,23 @@ redirection before parsing the JSON.
   and placeholder-like syntax stay literal inert text; literals such as
   `${page}`, `{page}` or `%p` are not expanded and no placeholder is added. It
   never auto-adds a URL, date, local path or the report title, adds no catalog
-  key and is the same in every locale (language-neutral literal data). Footer
+  key and is the same in every locale (language-neutral literal data); its own
+  chrome adds only fixed `pageNumber`/`totalPages` spans when page numbers are
+  enabled, browser chrome stays off, and caller-supplied footer text is literal
+  after sanitization/escaping (including any path/URL/date/secret in it) and is
+  not path-redacted. Footer
   text alone uses a centered 8 px footer span; with `--pdf-page-numbers` it
-  uses one full-width flex row with escaped text left and unbroken
-  `pageNumber`/`totalPages` spans right, while the page-numbers-only template
-  stays unchanged (identical). Very long or wide text and narrow custom paper
-  (for example 30 mm/`30x150`) may wrap or clip, an accepted limit. Empty,
-  whitespace-only or sanitized-empty footer text is off and leaves the default
-  print options and deterministic fake-engine bytes unchanged when no other
-  chrome option is enabled; `--pdf-header --title ''` still enables an empty
-  header template, unlike sanitized-empty footer text.
+  uses one full-width flex row inset 12 mm left and right with escaped text left
+  and unbroken `pageNumber`/`totalPages` spans right, while the
+  page-numbers-only template stays unchanged (identical). Chromium renders
+  footer templates at the paper width, so very long or wide text may wrap and
+  extend upward into page content; narrow custom paper (for example
+  30 mm/`30x150`) may clip or overflow footer text and unbroken page numbers
+  clip or overflow rather than wrap, an accepted limit; keep footer text short.
+  Empty, whitespace-only or sanitized-empty footer text is off and leaves the
+  default print options and deterministic fake-engine bytes unchanged when no
+  other chrome option is enabled; `--pdf-header --title ''` still enables an
+  empty header template, unlike sanitized-empty footer text.
 - Enabling `--pdf-header`, `--pdf-page-numbers` or non-empty `--pdf-footer` text
   sets `displayHeaderFooter: true` with `headerTemplate`/`footerTemplate`;
   enabling none keeps `displayHeaderFooter: false`, the default options and the
@@ -999,12 +1006,15 @@ wide matrices. Enabling `header`, `pageNumbers` or non-empty footer text sets
 `displayHeaderFooter: true` with the escaped/capped header and/or footer
 template; otherwise the default options stay unchanged. Footer text is
 sanitized, capped at 200 code points and HTML-escaped like the header title,
-expands no placeholder and adds no URL, date, path or title; an empty or
+expands no placeholder and never auto-adds a URL, date, path or report title;
+caller-supplied header/footer text is literal after sanitization/escaping
+(including any path/URL/date/secret in it) and is not path-redacted; an empty or
 sanitized-empty `footer` string is accepted and treated as off, leaving the
 default options/bytes unchanged, while `header: true` with `title: ''` still
 enables an empty header. Footer text alone uses a centered 8 px span; with
-`pageNumbers` it is one full-width flex row with escaped text left and unbroken
-`pageNumber`/`totalPages` spans right, while page-number-only stays unchanged.
+`pageNumbers` it is one full-width flex row inset 12 mm left and right with
+escaped text left and unbroken `pageNumber`/`totalPages` spans right, while
+page-number-only stays unchanged.
 It
 writes no file, starts no server, aborts HTTP(S) subresources and uses the same
 optional Chromium engine as the CLI; a missing engine throws an install error.

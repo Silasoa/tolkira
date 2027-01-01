@@ -266,6 +266,8 @@ MCHR and Allure 3's `mail`
 plugin both only generate the file and leave delivery to a mail step: no
 sending is shared, not a Tolkira
 difference. Attach the report separately.
+MCHR's `pageFooter` customises the HTML report page (HTML/Tailwind), not PDF
+pages; Tolkira's `--pdf-footer` is PDF-only literal text.
 The dashboard, scenario-level history and the old folder report are not
 reproduced; history is available only as the opt-in aggregate `--history`
 sidecar described in [`AGENT-INTERFACE.md`](AGENT-INTERFACE.md#run-history). The

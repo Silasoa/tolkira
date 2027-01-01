@@ -2496,8 +2496,11 @@ with `--pdf-page-numbers`: the complete escaped footer was extracted exactly
 once and `N/M` on every page (A4/Letter 5/5 pages, 2 images; `30x150` 50/50
 pages, 0 images from pre-existing narrow clipping), with no leaks/added chrome.
 This is a text-layer inspection only, not an overlap-free or full-visibility
-claim: long/wide footer text may wrap or clip inside Chromium's fixed footer
-height and the `30x150` 6 mm content box is the documented accepted limit.
+claim: footer templates render at the paper width, so long/wide footer text may
+wrap and extend upward into page content or clip, and `30x150` narrow paper is
+the documented accepted limit. These host rows ran on the pre-inset template at
+`435d90c`; the combined-row 12 mm inset fix is covered by the Chromium e2e and
+`evidence.md`.
 Narrow `30x150` also clipped report content/screenshots on row 1 (0 images,
 missing `Locked account`; a paper-only `30x150` run without any footer
 reproduced the same 50 pages/0 images/missing marker), row 2 NDJSON (missing

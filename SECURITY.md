@@ -192,8 +192,13 @@ whitespace-collapsed, capped at 200 code points (without splitting a surrogate
 pair), HTML-escaped and hardened against literal ` onerror=` before entering
 Chromium's footer template. User text stays literal escaped text: markup,
 attributes and placeholder-like syntax add no element, class or Chromium
-placeholder, and template construction adds no network request, file read or
-telemetry and emits no URL, date, local path or report title.
+placeholder. Template construction adds no network request, file read or
+telemetry, and Tolkira never auto-adds a URL, date, local path or report title:
+its own chrome adds only fixed `pageNumber`/`totalPages` spans when page numbers
+are enabled, and browser chrome stays off. Caller-supplied header/footer text
+is literal after sanitization and HTML escaping, including any path, URL, date
+or secret in it, and `--redact-paths` does not redact it; keep footer text
+short.
 
 Tolkira does not send telemetry and does not make network requests. A report
 should remain fully offline.

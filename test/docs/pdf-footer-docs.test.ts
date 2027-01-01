@@ -78,6 +78,7 @@ const raw = {
   limitations: readText('docs/LIMITATIONS.md'),
   product: readText('docs/PRODUCT.md'),
   architecture: readText('docs/ARCHITECTURE.md'),
+  dropIn: readText('docs/DROP-IN-VALIDATION.md'),
   compatibility: readText('docs/COMPATIBILITY.md'),
   security: readText('SECURITY.md'),
   ci: readText('docs/CI.md'),
@@ -103,6 +104,7 @@ const surfacesRequiringFlag: Array<[string, string]> = [
   ['docs/LIMITATIONS.md', docs.limitations],
   ['docs/PRODUCT.md', docs.product],
   ['docs/ARCHITECTURE.md', docs.architecture],
+  ['docs/DROP-IN-VALIDATION.md', docs.dropIn],
   ['docs/COMPATIBILITY.md', docs.compatibility],
   ['DESIGN.md', docs.design],
   ['docs/CI.md', docs.ci],
@@ -349,6 +351,7 @@ describe('PDF footer text help, docs and capabilities', () => {
       ['docs/LIMITATIONS.md', docs.limitations],
       ['docs/PRODUCT.md', docs.product],
       ['docs/ARCHITECTURE.md', docs.architecture],
+      ['docs/DROP-IN-VALIDATION.md', docs.dropIn],
       ['docs/COMPATIBILITY.md', docs.compatibility],
       ['README.md', docs.readme],
       ['llms.txt', docs.llms],
@@ -445,6 +448,78 @@ describe('PDF footer text help, docs and capabilities', () => {
       raw.changelog.slice(unreleasedStart).split(/\n## \[/)[0] ?? '';
     expect(unreleased).toMatch(/--pdf-footer|footer text|PdfOptions\.footer/i);
     expect(unreleased).toMatch(/B-022|pdf-footer-text|PDF footer/i);
+  });
+
+  it('keeps the src/cli synopsis, footer contract and test map current in docs/ARCHITECTURE.md', () => {
+    const cliStart = raw.architecture.indexOf('### `src/cli`');
+    expect(cliStart, 'ARCHITECTURE src/cli section').toBeGreaterThanOrEqual(0);
+    const cliSection = normalized(
+      raw.architecture.slice(cliStart).split(/\n### /)[0] ?? '',
+    );
+    const autoIndex = cliSection.indexOf('Auto-detects');
+    expect(autoIndex, 'ARCHITECTURE src/cli contract').toBeGreaterThan(0);
+    const synopsis = cliSection.slice(0, autoIndex);
+    expect(synopsis).toContain('[--pdf-footer <text>]');
+    expect(synopsis).toMatch(
+      /\[--pdf-format a4\|letter\] \[--pdf-paper <width>x<height>\] \[--pdf-timeout <ms>\] \[--pdf-header\] \[--pdf-page-numbers\] \[--pdf-footer <text>\]/,
+    );
+
+    const contract = cliSection.slice(autoIndex);
+    expect(contract).toContain('--pdf-footer requires --pdf');
+    expect(contract).toMatch(
+      /--pdf-footer[\s\S]{0,1200}parseArgs[\s\S]{0,600}exit 2|--pdf-footer[\s\S]{0,1200}exit 2[\s\S]{0,600}parseArgs/,
+    );
+    expect(contract).toContain('pdfFooter');
+    expect(contract).toContain('{ footer }');
+    expect(contract).toMatch(/sanitized-empty[\s\S]{0,200}(?:off|footer off)/i);
+    expect(contract).toMatch(
+      /--pdf-footer[\s\S]{0,1200}capabilities[\s\S]{0,300}reject/i,
+    );
+
+    const testingStart = raw.architecture.indexOf('## Testing');
+    const toolchainStart = raw.architecture.indexOf('## Toolchain');
+    expect(testingStart, 'ARCHITECTURE Testing section').toBeGreaterThanOrEqual(
+      0,
+    );
+    expect(toolchainStart).toBeGreaterThan(testingStart);
+    const testMap = normalized(
+      raw.architecture.slice(testingStart, toolchainStart),
+    );
+    expect(testMap).toContain('test/pdf/pdf-footer.test.ts');
+    expect(testMap).toContain('test/cli/pdf-footer-cli.test.ts');
+    expect(testMap).toContain('test/e2e/pdf-footer.spec.ts');
+    expect(testMap).toContain('--pdf-footer');
+    expect(testMap).toContain('test/pdf/pdf-paper.test.ts');
+    expect(testMap).toContain('test/cli/pdf-paper-cli.test.ts');
+    expect(testMap).toContain('test/e2e/pdf-paper.spec.ts');
+    expect(testMap).toContain('--pdf-paper');
+    expect(testMap).toContain('test/pdf/pdf-header-s18.test.ts');
+    expect(testMap).toContain('test/cli/pdf-header-cli-s18.test.ts');
+    expect(testMap).toContain('test/e2e/pdf.spec.ts');
+  });
+
+  it('records the footer host row in docs/DROP-IN-VALIDATION.md without stale footer claims', () => {
+    const headingIndex = raw.dropIn.indexOf(
+      '## PDF footer text host-row check',
+    );
+    expect(
+      headingIndex,
+      'DROP-IN PDF footer host-row heading',
+    ).toBeGreaterThanOrEqual(0);
+    const section = normalized(
+      raw.dropIn.slice(headingIndex).split(/\n## /)[0] ?? '',
+    );
+    expect(section).toContain('pdf-footer-text');
+    expect(section).toContain('--pdf-footer');
+    expect(section).toContain('PdfOptions.footer');
+    expect(section).toContain('--pdf-header');
+    expect(section).toContain('--pdf-page-numbers');
+    expect(section).toContain('--pdf-paper');
+    expect(section).toContain('B-022');
+    expect(section).toMatch(/Pass\b/);
+    expect(section).not.toMatch(
+      /custom (?:print )?footer text[^.\n|]{0,160}(?:absent|not exposed|deferred|open)/i,
+    );
   });
 
   it('keeps reviewed I18N, glossary and drop-in docs free of stale footer claims and adds no PDF catalog key', () => {

@@ -98,8 +98,12 @@ The header shows the report title (`--title` or API `title`, default `Tolkira
 report`) escaped for HTML and capped at 200 code points with an ellipsis;
 ANSI/OSC, control and bidi characters and newlines are stripped or collapsed to
 spaces first. The footer shows language-neutral page numbers through the
-`pageNumber` and `totalPages` spans. Neither template contains a URL, date or
-local path.
+`pageNumber` and `totalPages` spans. Tolkira never auto-adds a URL, date, local
+path or report title to either template; its own chrome adds only fixed
+`pageNumber`/`totalPages` spans when page numbers are enabled, and browser
+chrome stays off. Caller-supplied header and footer text is literal after
+sanitization and HTML escaping, including any path, URL, date or secret in it,
+and `--redact-paths` does not redact it; keep footer text short.
 
 `--pdf-footer <text>` (API `footer`) adds literal footer text that is off by
 default. It uses the same header-title sanitize/cap/escape rules: ANSI/OSC,
@@ -112,18 +116,23 @@ expanded, and user markup such as `<span class="pageNumber"></span>` prints as
 escaped text rather than becoming a Chromium placeholder. No catalog key is
 added and the literal text is the same in English and German locales. The footer
 never auto-adds the report title, URL, date or local path; only Tolkira emits the
-fixed `pageNumber`/`totalPages` markup when page numbers are requested.
+fixed `pageNumber`/`totalPages` markup when page numbers are requested. Because
+the footer text is literal, any path, URL, date or secret you supply stays in
+it and `--redact-paths` does not redact it; keep footer text short.
 
 Footer text alone prints a centered 8 px footer span with only that escaped text.
-Combined with page numbers, the footer is one full-width 8 px flex row with the
+Combined with page numbers, the footer is one full-width 8 px flex row inset
+12 mm left and right (`width:100%;box-sizing:border-box;padding:0 12mm`) with the
 escaped footer text left (`min-width:0`, `overflow-wrap:anywhere`) and the
 unbroken `pageNumber`/`totalPages` spans right (`flex:none`,
-`white-space:nowrap`), so the template regions do not overlap; the
-page-numbers-only footer template is unchanged (identical) to the existing
-centered string. Very long or wide footer text may wrap or clip inside Chromium's
-fixed footer area, and narrow custom paper (for example `30x150` leaves a 6 mm
-content box after 12 mm margins) may wrap or clip footer text and page numbers;
-this is an accepted limit, not a layout guarantee. Empty, whitespace-only or
+`white-space:nowrap`), so the template regions do not overlap and stay inside
+the 12 mm print margins on A4/Letter; the page-numbers-only footer template is
+unchanged (identical) to the existing centered string. Chromium renders footer
+templates at the paper width, so very long or wide footer text may wrap at the
+paper width and extend upward into page content; narrow custom paper (for
+example `30x150` at 30 mm width) may clip or overflow footer text, and the
+unbroken page numbers clip or overflow rather than wrap. This is an accepted
+limit, not a layout guarantee; keep footer text short. Empty, whitespace-only or
 otherwise sanitized-empty footer text is treated as off: it adds no footer text
 and leaves the default print options and deterministic fake-engine bytes
 unchanged when no other chrome option is enabled. This differs from the existing
@@ -214,8 +223,8 @@ tolkira test-results/ --pdf report.pdf --pdf-footer "Confidential – nightly bu
   header template stays empty.
 - `--pdf-page-numbers` prints language-neutral page numbers in the PDF footer;
   it requires `--pdf` and is off by default (opt-in). The footer uses the
-  `pageNumber` and `totalPages` spans, with no catalog key and no URL, date or
-  local path; without the flag the footer template stays empty.
+  `pageNumber` and `totalPages` spans, with no catalog key and no auto-added
+  URL, date or local path; without the flag the footer template stays empty.
 - `--pdf-footer <text>` opts in to literal footer text in the PDF; it requires
   `--pdf` (`--pdf-footer requires --pdf`) and is off by default. Missing or
   ambiguous values (for example `--pdf-footer` at the end, `--pdf-footer --out
@@ -232,18 +241,26 @@ tolkira test-results/ --pdf report.pdf --pdf-footer "Confidential – nightly bu
   with an ellipsis without splitting a surrogate pair) and HTML-escaped so
   markup, quotes and ` onerror=` stay inert; it is literal only with no
   placeholder or template expansion (`${page}`, `{page}`, `%p` stay literal),
-  no catalog key and the same text in every locale. It never adds a URL, date,
-  local path or `--title` text. Footer text alone uses a centered 8 px footer
-  span; with `--pdf-page-numbers` it uses one full-width 8 px flex row with the
-  escaped text left and unbroken `pageNumber`/`totalPages` spans right, while the
-  page-numbers-only template stays unchanged (identical). Very long or wide text
-  and narrow custom paper (for example `30 mm`/`30x150`, 6 mm content box) may
-  wrap or clip: an accepted limit. Empty or sanitized-empty footer text leaves
-  the default print options and deterministic fake-engine bytes unchanged when
-  no other chrome option is enabled; `--pdf-header --title ''` still enables an
-  empty header, unlike sanitized-empty footer text. Chromium PDF bytes are not
-  byte-deterministic across engines, fonts or OS versions; tests compare print
-  options, fake-engine bytes and extracted text/page shape.
+  no catalog key and the same text in every locale. Tolkira never auto-adds a
+  URL, date, local path or `--title` text; its own chrome adds only fixed
+  `pageNumber`/`totalPages` spans when `--pdf-page-numbers` is enabled, and
+  browser chrome stays off. Footer text is literal after sanitization and HTML
+  escaping, including any path, URL, date or secret you supply, and
+  `--redact-paths` does not redact it. Footer text alone uses a centered 8 px
+  footer span; with `--pdf-page-numbers` it uses one full-width 8 px flex row
+  inset 12 mm left and right with the escaped text left and unbroken
+  `pageNumber`/`totalPages` spans right, while the page-numbers-only template
+  stays unchanged (identical). Chromium renders footer templates at the paper
+  width, so very long or wide text may wrap at the paper width and extend into
+  page content; narrow custom paper (for example `30 mm`/`30x150`) may clip or
+  overflow footer text, and unbroken page numbers clip or overflow rather than
+  wrap: an accepted limit; keep footer text short. Empty or sanitized-empty
+  footer text leaves the default print options and deterministic fake-engine
+  bytes unchanged when no other chrome option is enabled; `--pdf-header --title
+  ''` still enables an empty header, unlike sanitized-empty footer text.
+  Chromium PDF bytes are not byte-deterministic across engines, fonts or OS
+  versions; tests compare print options, fake-engine bytes and extracted
+  text/page shape.
 - `--pdf-header` and `--pdf-page-numbers` are booleans: `=value` forms and
   combinations without `--pdf` exit 2 with a usage error before reads or writes.
   Enabling `--pdf-header`, `--pdf-page-numbers` or non-empty `--pdf-footer` text
@@ -321,14 +338,18 @@ Chromium `width`/`height` mm strings without a `format` key; orientation follows
 width × height and landscape is not a named option. With `header`, `pageNumbers`
 or non-empty `footer` text enabled, `displayHeaderFooter: true` and the
 escaped/capped header and/or footer templates are set; the disabled template
-stays empty and no URL, date or path is exposed. `footer` accepts any string: an
+stays empty. Tolkira never auto-adds a URL, date, local path or report title to
+either template; its own chrome adds only fixed `pageNumber`/`totalPages` spans
+when page numbers are enabled, and browser chrome stays off. Caller-supplied
+header/footer text is literal after sanitization and HTML escaping, including
+any path, URL, date or secret in it, and `--redact-paths` does not redact it;
+keep footer text short. `footer` accepts any string: an
 empty or sanitized-empty value is accepted and treated as off, contributes no
 footer text and leaves the default print options/bytes unchanged when no other
 chrome option is enabled. Non-empty footer text alone sets a centered 8 px span;
-with `pageNumbers` it sets one full-width flex row with escaped footer text left
-and unbroken `pageNumber`/`totalPages` spans right; `header` stays independent.
-Footer text never expands placeholders and never adds a URL, date, local path or
-`title`.
+with `pageNumbers` it sets one full-width flex row inset 12 mm left and right
+with escaped footer text left and unbroken `pageNumber`/`totalPages` spans right;
+`header` stays independent. Footer text never expands placeholders.
 
 The CLI and `renderPdf` produce equivalent PDFs for the same HTML and engine.
 The API returns a `Uint8Array` view over the engine bytes; it never writes an
@@ -372,12 +393,15 @@ Revisit the sandbox when the CI runner supports it (B-029). The optional header
 title is sanitized (ANSI/OSC, control and bidi characters stripped, whitespace
 collapsed, 200-code-point cap) and HTML-escaped before it enters Chromium's
 header template; page numbers use only Chromium's fixed `pageNumber` and
-`totalPages` classes, never the page URL, date or local path. Footer text
-(`--pdf-footer`/`PdfOptions.footer`) goes through the same sanitization,
-200-code-point cap and HTML escaping as the header title, with ` onerror=`
-hardened; markup and placeholder-like syntax stay literal escaped text.
-Template construction is pure string building with no network request, file read
-or telemetry, and emits no URL, date, local path or report title.
+`totalPages` classes rather than Chromium's `url`, `date` or `title` classes.
+Footer text (`--pdf-footer`/`PdfOptions.footer`) goes through the same
+sanitization, 200-code-point cap and HTML escaping as the header title, with
+` onerror=` hardened; markup and placeholder-like syntax stay literal escaped
+text. Template construction is pure string building with no network request,
+file read or telemetry; Tolkira never auto-adds a URL, date, local path or
+report title. Caller-supplied header/footer text is literal after sanitization
+and escaping, including any path, URL, date or secret in it, and
+`--redact-paths` does not redact it; keep footer text short.
 
 ## Missing engine
 
@@ -445,11 +469,16 @@ packages is a normal network step.
   unscheduled.
 - Opt-in footer text (`--pdf-footer <text>` / API `footer`) is literal only (no
   placeholders or auto title/URL/date/path), sanitized, capped at 200 code points
-  and HTML-escaped. Very long or wide footer text may wrap or clip inside
-  Chromium's fixed footer area; narrow custom paper (for example 30 mm width,
-  `30x150`, leaves a 6 mm content box after 12 mm margins) can clip or overflow
-  footer text and page numbers. That wrapping/clipping is an accepted cosmetic
-  limit; keep footer text short.
+  and HTML-escaped. Tolkira never auto-adds a URL, date, local path or report
+  title; caller-supplied header/footer text is literal after sanitization and
+  escaping, including any path, URL, date or secret in it, and `--redact-paths`
+  does not redact it; keep footer text short. Chromium renders footer templates
+  at the paper width; very long or wide footer text may wrap and extend upward
+  into page content, and narrow custom paper (for example 30 mm width,
+  `30x150`, where the report content has a 6 mm content box after 12 mm
+  margins) can clip or overflow footer text; unbroken page numbers clip or
+  overflow rather than wrap. This wrapping/clipping is an accepted cosmetic
+  limit.
 - Tagged PDF/accessibility is B-027, a PDF size cap is B-028 and the Chromium OS
   sandbox is B-029; custom paper (B-030) is resolved by `--pdf-paper`/`paper`.
 - No CLI search/filter state; the browser print is the filtered route, and

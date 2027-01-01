@@ -123,9 +123,12 @@ asks or a locale needs them:
   on missing values or use without `--pdf`. Footer text uses the header-title
   sanitize/cap/escape rules (ANSI/OSC, controls and bidi stripped, 200 code
   points plus ellipsis, HTML-escaped with ` onerror=` hardening), expands no
-  placeholder and adds no URL/date/path/title. It composes with page numbers as
-  text left and unbroken page numbers right, with very long or wide text and
-  narrow custom paper wrapping/clipping as an accepted limit. Default outputs,
+  placeholder and auto-adds no URL/date/path/title; caller-supplied footer text
+  is literal and not path-redacted. It composes with page numbers as text left
+  and unbroken page numbers right (inset 12 mm left/right in the combined
+  template), with very long or wide text wrapping into content or clipping and
+  narrow custom paper clipping/overflowing footer text and page numbers as an
+  accepted limit; keep footer text short. Default outputs,
   `--capabilities` and non-PDF bytes stay unchanged; help is re-pinned and
   capabilities stays at baseline. Tests: `test/pdf/pdf-footer.test.ts`,
   `test/cli/pdf-footer-cli.test.ts`, `test/docs/pdf-footer-docs.test.ts`,
@@ -303,7 +306,8 @@ asks or a locale needs them:
   `Tolkira report`, ignored without header). Enabled options set
   `displayHeaderFooter: true` with a centered 8 px escaped/capped/sanitized
   title header and a language-neutral `pageNumber`/`totalPages` footer; the
-  disabled template stays empty and neither exposes URL/date/path. Default
+  disabled template stays empty and neither auto-adds URL/date/path (caller
+  text is literal and not path-redacted). Default
   A4/Letter print options and bytes, capabilities, default report/summary bytes
   and catalogs stay unchanged. Custom footer text was later resolved in the
   0.11.0 `pdf-footer-text` slice (`--pdf-footer`/`PdfOptions.footer`).
@@ -1235,9 +1239,9 @@ asks or a locale needs them:
   missing-engine exit 1 and the Chromium-only limits. The default install and
   runtime dependency surface, report, JSON, CI and email bytes are unchanged; the
   package gains the PDF docs. Page header and page numbers were resolved in S18
-  via opt-in `--pdf-header`/`--pdf-page-numbers` (fixed page numbers and their
-  limits remain tracked under B-022); custom footer text was resolved in the
-  0.11.0 `pdf-footer-text` slice via `--pdf-footer`/`PdfOptions.footer`.
+  via opt-in `--pdf-header`/`--pdf-page-numbers` (their limits are documented in
+  `docs/PDF.md`); custom footer text was resolved in the 0.11.0 `pdf-footer-text`
+  slice via `--pdf-footer`/`PdfOptions.footer`.
   Tagged PDF, a size cap and the Chromium OS sandbox are B-027, B-028
   and B-029; custom paper (B-030) was resolved in the 0.11.0 `pdf-paper-size`
   slice via opt-in `--pdf-paper`/`PdfOptions.paper` dimensions, US Letter was

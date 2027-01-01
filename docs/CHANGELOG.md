@@ -11,7 +11,7 @@ Keep a Changelog and the project uses semantic versioning.
   (B-022, `pdf-footer-text`, issue #49): literal footer text, sanitized and
   HTML-escaped with the header-title 200-code-point cap, off by default and
   empty treated as off; composes with `--pdf-page-numbers` (text left, page
-  numbers right), landed `--pdf-paper`/`--pdf-header` and existing output options
+  numbers right), existing `--pdf-paper`/`--pdf-header` and existing output options
   without changing default outputs.
 
 ## [0.10.0] - 2026-12-31

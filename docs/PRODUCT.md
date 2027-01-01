@@ -236,8 +236,8 @@ it. The gap is the combination.
   `--pdf-footer <text>` (API `footer`) adds literal escaped/capped footer text
   (off by default; empty or sanitized-empty treated as off; no placeholder
   expansion or auto title/URL/date/path; centered alone and with page numbers a
-  full-width flex row with text left and unbroken page numbers right) and needs
-  `--pdf`. Opt-in
+  full-width flex row inset 12 mm left and right with text left and unbroken
+  page numbers right) and needs `--pdf`. Opt-in
   `--pdf-paper <width>x<height>` (API `paper`) selects custom paper dimensions
   in millimetres (30 to 5000 each, up to two decimals, mutually exclusive with
   `--pdf-format`, needs `--pdf`); width × height determines orientation, narrow

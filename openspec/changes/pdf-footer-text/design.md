@@ -169,9 +169,9 @@ surfaces while adding `--pdf-footer`/`PdfOptions.footer`.
   (landscape remains unscheduled); no tagged PDF, size cap, Chromium sandbox
   change, new catalog key/locale, capabilities schema bump, compat-shim option
   or new runtime/dev dependency.
-- No production code, version bump or release action in this prep/planning
-  work; implementation starts only after the remaining task 1.2 IR review and
-  tracking issue, with the rebase on landed `pdf-paper-size` already complete.
+- No version bump or release action in this change; tracking issue #49 is
+  opened, tasks 1–4 are complete (`c212831`, `0b23efb`, `435d90c`), and the
+  rebase on landed `pdf-paper-size` was completed before implementation.
 
 ## Decisions
 
@@ -317,21 +317,22 @@ are all off/absent. Otherwise `displayHeaderFooter: true` with
 - **Header (always independent):** `templateSpan(header ? bannerText(title ??
   'Tolkira report') : '')`; unchanged from S18.
 - **Footer template selection:**
-  - `hasFooter && pageNumbers` (both): full-width 8px flex row, footer text
-    left, unbroken page-number spans right:
+  - `hasFooter && pageNumbers` (both): full-width 8px flex row inset 12 mm
+    left/right, footer text left, unbroken page-number spans right:
     ```html
-    <div style="width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:8px"><span style="min-width:0;overflow-wrap:anywhere">${escapedFooter}</span><span style="flex:none;white-space:nowrap"><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>
+    <div style="width:100%;box-sizing:border-box;padding:0 12mm;display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:8px"><span style="min-width:0;overflow-wrap:anywhere">${escapedFooter}</span><span style="flex:none;white-space:nowrap"><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>
     ```
-    Template guarantee: the two template regions do not overlap; the left text
-    span wraps inside its available width (`min-width:0`,
-    `overflow-wrap:anywhere`) and the right page-number span stays one piece
-    (`flex:none`, `white-space:nowrap`). This is a layout-structure guarantee,
-    not a promise that arbitrary long/wide text is fully visible: very long or
-    wide text may wrap or clip inside Chromium's fixed footer height, and on
-    narrow custom paper from landed sibling `pdf-paper-size` (minimum 30 mm
-    width, leaving 6 mm content after 12 mm margins) footer text/page numbers
-    may clip or overflow. The page-number markup and order are the same fixed
-    Chromium spans as today.
+    Template guarantee: the two template regions do not overlap and stay
+    inside the 12 mm left/right print margins on A4/Letter; the left text span
+    wraps inside its available width (`min-width:0`, `overflow-wrap:anywhere`)
+    and the right page-number span stays one piece (`flex:none`,
+    `white-space:nowrap`). This is a layout-structure guarantee, not a promise
+    that arbitrary long/wide text is fully visible: Chromium renders footer
+    templates at the paper width, so very long or wide text may wrap at that
+    width and extend upward into page content, and on narrow custom paper from
+    landed sibling `pdf-paper-size` (minimum 30 mm width) footer text may clip
+    or overflow while unbroken page numbers clip/overflow rather than wrap. The
+    page-number markup and order are the same fixed Chromium spans as today.
   - `hasFooter && !pageNumbers`: centered 8px footer text only:
     `templateSpan(escapedFooter)`. No `pageNumber`/`totalPages` span.
   - `!hasFooter && pageNumbers`: exact existing
@@ -363,19 +364,23 @@ Decision table (`displayHeaderFooter` true in every non-default row):
   page-number-only stays exactly as shipped.
 - **Wrapping/content limits and narrow paper:** Chromium renders header/footer
   templates in a separate document with inline styles only (not report
-  CSS/CSP); the footer area height comes from the 12 mm print margin. 200 code
-  points of wide text can wrap onto two or more lines; very long/emoji/CJK
-  text could reach or clip the fixed footer height depending on engine/font.
-  Landed sibling `pdf-paper-size` allows a minimum 30 mm width; 12 mm margins
-  each side leave a 6 mm content width, which can further clip/overflow footer
-  text and page numbers. This is an accepted cosmetic limit; docs recommend
-  short footer text and UXR/evidence checks realistic long text on A4/Letter
-  and a narrow custom paper such as `30x150` mm (6 mm content width). Default
+  CSS/CSP) at the paper width; the combined footer row is inset 12 mm left/right
+  so text/page numbers align with the report margins on A4/Letter. 200 code
+  points of wide text can wrap onto multiple lines and extend upward into page
+  content depending on engine/font. Landed sibling `pdf-paper-size` allows a
+  minimum 30 mm width (6 mm content box after 12 mm margins for report content
+  and the inset combined row); footer text may wrap upward into content and
+  footer text/page numbers may clip or overflow, with unbroken page numbers
+  clipping/overflowing rather than wrapping. This is an accepted cosmetic
+  limit; docs recommend short footer text and UXR/evidence checks realistic
+  long text on A4/Letter and a narrow custom paper such as `30x150` mm. Default
   print options/fake-engine byte invariants are unaffected, and landed custom
   paper behavior remains unchanged.
 - **Offline/security:** template generation is pure string building; no
-  network, file, URL, date or path is read or emitted. HTML-escape plus the
-  fixed spans keep injected markup/attributes/classes inert.
+  network or file read is performed, and Tolkira adds no URL, date, path or
+  report title of its own while caller-supplied text stays literal (including
+  any path/URL/date/secret in it) and is not path-redacted. HTML-escape plus
+  the fixed spans keep injected markup/attributes/classes inert.
 
 ### D4 - Byte, declaration, parity and documentation impact
 
@@ -547,14 +552,14 @@ is authoritative):
 ## Risks / Trade-offs
 
 - **Long/wide footer wrapping/clipping and narrow paper:** the flex template
-  guarantees text-left/numbers-right separation, not universal visibility. 200
-  code points can wrap over lines or, with wide glyphs/emoji, reach or clip
-  the fixed 12 mm footer height; narrow custom paper from landed sibling
-  `pdf-paper-size` (30 mm width = 6 mm content after 12 mm margins) can clip or
-  overflow footer text and page numbers. Keep footer text short; document as
-  an accepted limit and verify realistic long text on A4/Letter and narrow
-  paper in UXR/evidence using landed `--pdf-paper`. The text cap prevents
-  unbounded template growth.
+  guarantees text-left/numbers-right separation inside the 12 mm left/right
+  insets on A4/Letter, not universal visibility. 200 code points can wrap over
+  lines and extend upward into page content; narrow custom paper from landed
+  sibling `pdf-paper-size` (30 mm width = 6 mm content after 12 mm margins) can
+  clip or overflow footer text and unbroken page numbers. Keep footer text
+  short; document as an accepted limit and verify realistic long text on
+  A4/Letter and narrow paper in UXR/evidence using landed `--pdf-paper`. The
+  text cap prevents unbounded template growth.
 - **Escaping ↔ hardening:** HTML escaping is the safety boundary; the
   ` onerror=` break is defense in depth mirrored from the header. Tests assert
   both escaped text and absence of raw tags/attributes/controls. No bespoke
@@ -610,8 +615,8 @@ is authoritative):
 - **Centered combined `text · pageNumber / totalPages` line:** considered;
   rejected in favor of flex text-left/page-numbers-right so the template
   regions do not overlap and long text does not push page numbers onto a later
-  line; clipping/wrapping inside the fixed footer area remains an accepted
-  limit. Page-number-only stays unchanged.
+  line; wrapping at the paper width into content and clipping/overflow on
+  narrow paper remain an accepted limit. Page-number-only stays unchanged.
 - **Add a catalog/locale label or localized default footer:** rejected; footer
   text is user-supplied literal data, language-neutral default off, no catalog
   key needed.

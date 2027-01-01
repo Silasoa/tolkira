@@ -36,7 +36,7 @@ The CLI SHALL accept `--pdf <file>` and `renderPdf(html, options)` SHALL return 
 
 ### Requirement: State the PDF content limits
 
-PDF SHALL use a fresh page with no CLI filter; browser print stays the filtered route. Default paper is A4 portrait, 12 mm margins; opt-in format selects Letter, opt-in paper selects millimetre dimensions (orientation follows width × height), and landscape is not named. Video/audio do not print; wide matrices may need landscape or wider paper; narrow custom paper can wrap or clip. Optional header/page numbers/footer add only requested escaped text, never URL/date/path or unrequested title.
+PDF SHALL use a fresh page with no CLI filter; browser print stays the filtered route. Default paper is A4 portrait, 12 mm margins; opt-in format selects Letter, opt-in paper selects millimetre dimensions (orientation follows width × height), and landscape is not named. Video/audio do not print; wide matrices may need landscape or wider paper; narrow paper can wrap or clip. Optional header/page numbers/footer add only requested escaped text and never auto-add URL/date/path or unrequested title.
 
 #### Scenario: Complete archive
 
@@ -71,7 +71,9 @@ PDF SHALL use a fresh page with no CLI filter; browser print stays the filtered 
   `pageNumbers` or `--pdf-header`/`header`
 - **THEN** the footer shows only the requested literal escaped footer text
   and/or the page numbers, and the header shows only the requested title
-- **AND** no URL, date, local path or report title is auto-added to the footer
+- **AND** no URL, date, local path or report title is auto-added to the footer,
+  while caller-supplied footer text stays literal after escaping (paths, URLs
+  or dates in it are not path-redacted)
 - **WHEN** footer text is a non-string API value or an invalid CLI value
 - **THEN** the API rejects naming `footer` and the CLI exits 2 naming
   `--pdf-footer` as specified in the footer requirements
@@ -115,11 +117,13 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 - **AND** landscape is not a named option; custom paper uses width × height
   dimensions
 - **AND** footer template construction adds no network request, file read or
-  telemetry and never adds a URL, date or local path
+  telemetry and never auto-adds a URL, date or local path; caller-supplied
+  footer text stays literal (including any path/URL/date in it) and is not
+  path-redacted
 
 ### Requirement: Add optional PDF header title and page numbers
 
-The CLI SHALL accept `--pdf-header` and `--pdf-page-numbers` (booleans requiring `--pdf`; else exit 2 before writes); `renderPdf` SHALL accept `header?`, `pageNumbers?` and `title?`, all default off. Enabled options SHALL set `displayHeaderFooter: true` with a centered escaped/capped title header and/or language-neutral pageNumber/totalPages footer, composing with footer text per `Add optional PDF footer text`; no template SHALL add URL, date or path; otherwise options/bytes stay unchanged.
+The CLI SHALL accept `--pdf-header` and `--pdf-page-numbers` (booleans requiring `--pdf`; else exit 2 before writes); `renderPdf` SHALL accept `header?`, `pageNumbers?` and `title?`, all default off. Enabled options SHALL set `displayHeaderFooter: true` with a centered escaped/capped title header and/or language-neutral pageNumber/totalPages footer, composing with footer text per `Add optional PDF footer text`; no template SHALL auto-add URL, date or path; otherwise options/bytes stay unchanged.
 
 #### Scenario: Default unchanged
 
@@ -137,7 +141,8 @@ The CLI SHALL accept `--pdf-header` and `--pdf-page-numbers` (booleans requiring
   and the footer template contains pageNumber/totalPages spans
 - **AND** without footer text, enabling only one of the two options leaves the
   other template empty
-- **AND** no URL, date or column number appears in either template
+- **AND** no URL, date or column number is auto-added to either template;
+  caller-supplied title/footer text stays literal and is not path-redacted
 
 #### Scenario: Hostile title and API
 
@@ -201,7 +206,7 @@ The CLI SHALL accept `--pdf-footer <text>` and `renderPdf` SHALL accept `footer?
   footer template containing only the escaped/capped literal footer text
 - **AND** the footer template contains no `pageNumber` or `totalPages` span
 - **AND** the PDF contains the footer text on every page and no page number,
-  URL, date, local path or report title is added
+  URL, date, local path or report title is auto-added
 - **AND** the header template stays empty unless `header` is enabled
 - **AND** the footer text is literal user text, the same in English and
   German locales, with no catalog key
@@ -213,15 +218,18 @@ The CLI SHALL accept `--pdf-footer <text>` and `renderPdf` SHALL accept `footer?
   `--pdf-page-numbers` and/or `--pdf-header` (or API
   `footer: 'Confidential'` with `pageNumbers: true` and/or `header: true`)
 - **THEN** Chromium receives `displayHeaderFooter: true`
-- **AND** the footer template is one full-width 8px flex row with the footer
+- **AND** the footer template is one full-width 8px flex row inset 12 mm left
+  and right (`width:100%;box-sizing:border-box;padding:0 12mm`) with the footer
   text left (`min-width:0`, `overflow-wrap:anywhere`) and the unbroken
   `pageNumber` / `totalPages` spans right (`flex:none`, `white-space:nowrap`)
-  in that order, so the two template regions do not overlap
-- **AND** realistic footer text fits A4/Letter, while very long or wide text
-  may wrap or clip in Chromium's fixed footer area; on narrow custom paper
-  from landed sibling `pdf-paper-size` (for example 30 mm width = 6 mm content
-  after 12 mm margins) footer text may clip or overflow (accepted limit,
-  checked in UXR/evidence)
+  in that order, so the two template regions do not overlap and stay inside
+  the 12 mm left/right print margins on A4/Letter
+- **AND** realistic footer text fits A4/Letter, while Chromium renders footer
+  templates at the paper width so very long or wide text may wrap at that
+  width and extend upward into page content; on narrow custom paper from landed
+  sibling `pdf-paper-size` (for example 30 mm width) footer text may clip or
+  overflow and unbroken page numbers clip or overflow rather than wrap
+  (accepted limit, checked in UXR/evidence; keep footer text short)
 - **AND** page-number order and format, and the centered `/` footer when only
   page numbers are enabled, stay unchanged
 - **WHEN** footer text is enabled without `pageNumbers`
@@ -270,8 +278,10 @@ The CLI SHALL accept `--pdf-footer <text>` and `renderPdf` SHALL accept `footer?
   no Chromium placeholder is added from user text and no `${...}`, `{...}` or
   `%...` is expanded
 - **AND** the footer template contains only Tolkira's own `pageNumber`/
-  `totalPages` spans when pageNumbers is enabled, and never a URL, date or
-  local path
+  `totalPages` spans when pageNumbers is enabled; Tolkira never auto-adds a
+  URL, date or local path, while caller-supplied footer text stays literal
+  after sanitization/escaping (including any path/URL/date in it) and is not
+  path-redacted
 - **AND** footer template construction adds no network request, file read or
   telemetry
 

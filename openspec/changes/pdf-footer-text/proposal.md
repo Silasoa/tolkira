@@ -50,14 +50,20 @@ delivery controls" minor; no version bump or release decision is made here.
   key is added and the footer text renders the same in every locale.
 - Composition: footer text alone shows a centered 8px footer with only that
   text; page numbers alone keep the existing centered `pageNumber` /
-  `totalPages` footer unchanged; both use one full-width 8px flex row with the
-  footer text left (`min-width:0`/`overflow-wrap:anywhere`) and the unbroken
+  `totalPages` footer unchanged; both use one full-width 8px flex row inset
+  12 mm left and right (`width:100%;box-sizing:border-box;padding:0 12mm`) with
+  the footer text left (`min-width:0`/`overflow-wrap:anywhere`) and the unbroken
   page-number spans right (`flex:none`/`white-space:nowrap`), so the template
-  regions do not overlap. Very long or wide text, and narrow custom paper from
-  the landed sibling `pdf-paper-size` (for example 30 mm width = 6 mm content
-  after 12 mm margins), may wrap or clip inside Chromium's fixed footer area;
-  this is an accepted limit, checked in UXR/evidence. The header stays
-  independent (title only). No title, URL, date or local path is auto-added.
+  regions do not overlap and stay inside the 12 mm print margins on A4/Letter.
+  Chromium renders footer templates at the paper width, so very long or wide
+  text may wrap and extend upward into page content, and narrow custom paper
+  from the landed sibling `pdf-paper-size` (for example 30 mm width) may clip
+  or overflow footer text while unbroken page numbers clip/overflow rather than
+  wrap; this is an accepted limit, checked in UXR/evidence. The header stays
+  independent (title only). Tolkira auto-adds no title, URL, date, local path
+  or report title; caller-supplied footer text is literal after
+  sanitization/escaping (including any path/URL/date/secret in it) and is not
+  path-redacted; keep footer text short.
   Opt-in defaults stay unchanged: without footer text and without other chrome
   options the print options stay identical (deterministic fake-engine bytes
   equal the baseline; Chromium e2e compares text/page shape, not raw PDF
@@ -141,9 +147,10 @@ None.
   header-only/page-number-only outputs stay unchanged; Chromium PDF e2e
   compares text and page shape because raw PDF hashes are not deterministic.
   Footer text is capped to the header rule (first 200 code points plus `…` when
-  longer); very long or wide text, and narrow custom paper from landed
-  `pdf-paper-size`, may wrap or clip inside the fixed print footer margin, so
-  keep it short. Landed sibling `--pdf-paper`/`PdfOptions.paper` defaults,
+  longer); Chromium renders footer templates at the paper width, so very long
+  or wide text may wrap and extend upward into page content, and narrow custom
+  paper from landed `pdf-paper-size` may clip or overflow footer text and
+  unbroken page numbers, so keep it short. Landed sibling `--pdf-paper`/`PdfOptions.paper` defaults,
   validation/conflict behavior, orientation and narrow-paper wording remain
   unchanged.
 - Byte/parity impact: measured expected declaration changes (`dist/pdf.d.ts`
@@ -167,6 +174,7 @@ None.
   triggered SEC, UXR and CMP, with a PCA decision or run; ILA and PSA not
   triggered (no catalog, UI-copy or prompt changes); a failing review spawns a
   separate fixer. Specs approved by the maintainer on 2027-01-01 (card
-  `spec-approval-011`) for the 0.11.0 "PDF delivery controls" minor;
-  implementation still awaits task 1.2's IR review and tracking issue, and no
-  release or version action is taken.
+  `spec-approval-011`) for the 0.11.0 "PDF delivery controls" minor; tracking
+  issue #49 is opened and tasks 1–4 are complete (implementation committed in
+  `c212831`, `0b23efb` and `435d90c`; host rows recorded in `a91dd95`), with no
+  release or version action taken.

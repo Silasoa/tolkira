@@ -1,14 +1,16 @@
 # Tasks
 
-Tasks `1.1`, `1.3`, `1.4` and `1.5` are complete (recorded in
-`baseline-evidence.md` and `pir-dxr-evidence.md`). Task `1.2` remains unchecked
-for the coordinator's IR review and tracking issue, and all implementation
-tasks `2.x`–`5.x` remain unchecked. This is the planning contract for
+Tasks `1.1`–`1.5` are complete, including `1.2` (tracking issue #49 opened
+after IR review; recorded in `baseline-evidence.md` and
+`pir-dxr-evidence.md`). Implementation tasks `2.x`–`4.4` are complete (commits
+`c212831`, `0b23efb`, `435d90c`) and task `5.2` is complete (host rows PASS at
+`a91dd95`). Tasks `5.1`, `5.3` and `5.4` remain coordinator scope: `5.3` review
+rounds are running, `5.1` is the full gate to rerun and record after the fixer
+round, and `5.4` is the final contract/rebase check. This is the contract for
 `pdf-footer-text` (B-022), prepared on 2026-12-31; the maintainer approved all
 six 0.11.0 "PDF delivery controls" specs on 2027-01-01 (card
-`spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"). No production code,
-commit outside this change folder, tag, stage, publish, issue close or archive
-happens before implementation approval/gates.
+`spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"). Workers never tag,
+stage, publish, close issues or archive.
 
 Canonical sequence for all six 0.11.0 PDF-delivery siblings:
 implementation and archive order is `pdf-paper-size` -> `pdf-footer-text` ->

@@ -382,3 +382,91 @@ as accepted limits, not universal visibility).
 Documentation checks: `npm run hygiene`, `git diff --check` green; all six rows
 PASS; task `5.2` ticked in `tasks.md`; tasks `5.1`, `5.3` and `5.4` remain
 unticked. Local commit only; no push, tag, stage, archive or GitHub issue.
+
+## Blind-review fixer round (2027-01-01, B-022, issue #49)
+
+Fixer (not the implementer of record) addressed the blind SCR/CR/DAR/STR/UXR/CMP
+findings in local commit `6ac43fa` (code/tests/pins) and the docs/evidence
+commit that follows; no test, skip or pin was weakened, removed or loosened.
+
+- **UXR footer-row geometry:** the combined footer+pageNumbers flex row in
+  `src/pdf.ts` is now inset by the 12 mm print margins
+  (`width:100%;box-sizing:border-box;padding:0 12mm`); the `margin:0 12mm`
+  alternative was rejected because Chromium collapses `width:auto` there and
+  left-aligns page numbers next to the text instead of at the right inset.
+  Atom-level template expectations and an explicit inset assertion guard it in
+  `test/pdf/pdf-footer.test.ts`; docs/spec/design wording now gives the
+  conservative limit (footer templates render at paper width; very long/wide
+  text may wrap and extend upward into page content; narrow paper may clip or
+  overflow footer text; unbroken page numbers clip/overflow rather than wrap)
+  and the `docs/CHANGELOG.md` `[Unreleased]` wording says "existing" instead of
+  "landed".
+- **Measured Chromium geometry (installed Chromium `161.0.8219.4`,
+  Playwright/`playwright-core` `1.66.1`, built `dist/index.js` `renderPdf` with
+  footer `Confidential` and page numbers, `pdftotext -bbox`):**
+  - A4 (width 595.92 pt, 12 mm = 34.0157 pt): footer text starts at xMin
+    **34.0078 pt** (delta -0.008 pt) and page number ends at xMax
+    **561.993 pt** vs right content edge 561.904 pt (delta +0.089 pt); before
+    the fix the row started at **0 pt** and page numbers ended at **596.001 pt**
+    (paper edge). Both text and page numbers now sit on the 12 mm insets.
+  - `30x150` (width 85.92 pt, 6 mm content box): footer text starts at xMin
+    **34.0078 pt** and `1 / 2` page numbers end at xMax **51.993 pt** vs right
+    content edge 51.904 pt (delta +0.089 pt); before the fix they started at
+    **0 pt** and ended at **86.001 pt**. With 2-digit numbers (`11 / 12`,
+    `12 / 12`) the unbroken page-number span ends at xMax **58.365 pt**, 6.46 pt
+    past the 6 mm content edge but still 27.6 pt inside the paper edge, and
+    footer text wraps one character per line upward into page content: this is
+    the documented accepted narrow-paper limit, not an overlap-free claim.
+- **CMP docs honesty:** public docs (`SECURITY.md`, `docs/PDF.md`,
+  `docs/LIMITATIONS.md`, `DESIGN.md`, `docs/ARCHITECTURE.md`,
+  `docs/AGENT-INTERFACE.md`, `docs/BACKLOG.md`) now say Tolkira never
+  auto-adds a URL/date/local path/report title (Tolkira's own chrome adds only
+  fixed `pageNumber`/`totalPages` spans when enabled; browser chrome stays off)
+  and explicitly caveat that caller-supplied header/footer text is literal
+  after sanitization/escaping — including any path/URL/date/secret in it — and
+  is not path-redacted; footer text should stay short. The spec delta
+  `pdf-export/spec.md` uses the same auto-added wording consistently.
+  `docs/COMPATIBILITY.md` clarifies that MCHR `pageFooter` customises the HTML
+  report page, not PDF pages, and Tolkira `--pdf-footer` is PDF-only literal
+  text. `docs/DROP-IN-VALIDATION.md` keeps the PASS host rows measured at
+  `435d90c` (pre-inset) and records that the inset fix is covered by Chromium
+  e2e and this evidence.
+- **DAR staleness:** `docs/ARCHITECTURE.md` `src/cli` synopsis includes
+  `[--pdf-footer <text>]`, the CLI contract paragraph documents the footer
+  option/presence check/exit 2/parse errors/empty-off/plan field/forwarding and
+  `--capabilities` byte-identity, and the test map lists
+  `pdf-footer.test.ts`, `pdf-footer-cli.test.ts` and
+  `test/e2e/pdf-footer.spec.ts` with landed paper/S17/S18 tests. `test/docs/pdf-footer-docs.test.ts` now asserts the
+  `src/cli` section, the `## Testing` map and the DROP-IN footer host row
+  directly. `openspec/changes/pdf-footer-text/tasks.md` preamble and
+  `proposal.md`/`design.md` status reflect issue #49 and completed tasks 1–4
+  (task 5.2 PASS `a91dd95`); `5.1`/`5.3`/`5.4` remain coordinator scope.
+  `docs/BACKLOG.md:1239` drops the stale B-022 parenthetical and points to
+  `docs/PDF.md`.
+- **Test coverage (STR/SCR/CR):** `test/e2e/pdf-footer.spec.ts` parity now
+  exercises Letter and custom `100x150` with `--pdf-header --pdf-page-numbers
+  --pdf-footer` plus title end-to-end (CLI vs API header/footer/page-number
+  text, MediaBox and image parity); the 30x150 test name was narrowed to its
+  actual geometry/inset scope; the `FooterPdfOptions` redundant type alias was
+  removed; `test/docs/pdf-footer-docs.test.ts` reads
+  `docs/DROP-IN-VALIDATION.md`.
+- **New measured pins after rebuild:** `dist/cli.js` **515,145 B** (ceiling
+  525,447, floor(+2%); +37 B over 515,108), `dist/index.js` **440,425 B**
+  (ceiling 449,233; +37 B over 440,388), compat bundles unchanged
+  (18,761/300 B). Declaration hashes, manifest `6c30b2d7…`, counts
+  (83/90/106), report hash, `dist/index.d.ts`/compat declarations, capabilities
+  (1,464 B / `fa405b04…`), version (7 B / `dc24feb5…`) and `--help`/bare usage
+  (3,922 B / `401aa092…`) are unchanged. `test/fixtures/build/parity.json` diff
+  is only the two bundle baselines/ceilings (baseline label unchanged);
+  `test/tooling/build-parity.test.ts` and line-neutral
+  `test/report/display-uri-hardening-s9.test.ts` (still 2,069 lines) were
+  re-pinned; `test/tooling/report-surfaces.test.ts` needed no change.
+- **Verification run in this round:** focused unit/CLI/docs/parity batch
+  **36 files passed, 674 passed | 1 skipped**; Chromium e2e
+  `pdf-footer.spec.ts` + `pdf.spec.ts` + `pdf-paper.spec.ts` **19 passed**
+  (pdf-footer 9/9); `npm run typecheck`, `npm run lint`, `npm run format:check`,
+  `npm run build` and `npm run hygiene` green. The full `npm run check` /
+  `npm run test:e2e` gate and re-recording of task 5.1 remain coordinator scope;
+  host rows were not re-run after the inset change (built CLI changed by 37 B),
+  so a fresh host-row run remains coordinator scope if required before archive.
+  Local commits only; no push, tag, stage, archive, issue close or publish.
