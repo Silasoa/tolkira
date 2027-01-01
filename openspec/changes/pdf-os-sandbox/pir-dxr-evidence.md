@@ -1,9 +1,18 @@
 # PIR and DXR review evidence
 
-Change: `pdf-os-sandbox` (backlog **B-029**). Base: `main`, HEAD `034bdc2`
-(`docs(release): record 0.10.0 live release and verification (#42)`), clean
-tracked tree. This folder is untracked planning work; no production code exists
-and no task in `tasks.md` is ticked.
+Change: `pdf-os-sandbox` (backlog **B-029**). PIR/DXR review base: `main`,
+HEAD `034bdc2` (`docs(release): record 0.10.0 live release and verification
+(#42)`), clean tracked tree. Current pre-implementation base after landed
+siblings `pdf-paper-size` (B-030), `pdf-footer-text` (B-022, issue #49) and
+`pdf-size-warning` (B-028, issue #50): `main`, HEAD
+`85139411e24d3750f1aea14373ad3a915be4fdfa` (`8513941`,
+`docs(openspec): record pdf-size-warning reviews and final check (B-028)`),
+clean tracked tree (see `baseline-evidence.md`). At PIR/DXR review time this
+folder was planning work with no production code; after prep tasks `1.2`
+(baseline/rebase) and `1.4` (approval recorded) are ticked, tasks `1.1`
+(IR review and tracking issue posting) and `1.3` (PIR/DXR re-review over the
+rebased artifacts) remain coordinator-open, and no `pdf-os-sandbox` production
+code or test exists at `8513941`.
 
 ## Canonical 0.11.0 sequence and single-writer rule
 
@@ -19,8 +28,10 @@ parity fixture/build-parity/display-uri/report-surfaces pins, `docs/PDF.md`,
 MODIFIED requirement blocks, docs/help text and parity pins on already-landed
 siblings before implementation and before archive, preserving every landed
 sibling option/requirement/status and never archiving a delta that drops a
-landed sibling option. This change is fourth; it rebases on the three earlier
-siblings when landed (0.10.0 values are historical/indicative only).
+landed sibling option. This change is fourth; its pre-implementation rebase on
+the landed `pdf-paper-size`, `pdf-footer-text` and `pdf-size-warning` changes
+is complete (see below; 0.10.0 values are historical/indicative only and the
+post-sibling measurements in `baseline-evidence.md` are authoritative).
 
 ## Pre-implementation PIR + DXR review rounds (2026-12-31)
 
@@ -65,25 +76,191 @@ siblings when landed (0.10.0 values are historical/indicative only).
 - Gated sandbox e2e skips non-Chromium engines and is disabled unless
   `TOLKIRA_PDF_SANDBOX_E2E=1`; default PDF smoke stays unchanged.
 
-## Maintainer spec approval pending
+## Maintainer spec approval (approved 2027-01-01)
 
-Maintainer spec approval pending. Product-rule decisions awaiting approval:
+**Approved.** Date 2027-01-01, card `spec-approval-011` ("Alle 6 Specs
+freigeben (Empfohlen)"), maintainer selected **"Alle 6 Specs freigeben
+(Empfohlen)"**, approving the `pdf-os-sandbox` specs (D1–D6 decisions) for
+implementation as part of the 0.11.0 "PDF delivery controls" batch. The
+six-spec approval card covers D1–D6; no product decision remains unapproved.
+0.11.0 release scope/approval stays separate.
 
-- Opt-in CLI `--pdf-sandbox` (boolean, off by default, requires `--pdf`) and API
-  `PdfOptions.chromiumSandbox?: boolean` (default `false`); when enabled launch
-  Chromium with `chromiumSandbox: true`, with no silent fallback or retry in
-  either direction (no sandboxed-to-unsandboxed fallback and no
-  default-to-sandboxed auto-enable).
-- Default unsandboxed path (`chromiumSandbox: false`/`--no-sandbox`) stays
-  unchanged with the CSP plus escaped-attachment boundary and container/VM
-  advice for untrusted attachments; sandbox failure gives fixed guidance and
-  the existing exit 1/no partial PDF/report kept/later outputs skipped contract.
-- Required non-root Linux sandbox proof pending: the feature cannot claim Linux
-  host sandbox success until the recorded non-root proof verifies it; root lacks
-  sandbox privileges and fails clearly; Windows/macOS use OS sandbox mechanisms.
-- `--capabilities` stays schema-1 byte-identical and does not enumerate
-  `--pdf-sandbox`; help and docs own it.
-- B-029 resolved in branch with evidence, preserving landed sibling statuses and
-  options; 0.11.0 release scope/approval stays separate.
-- Not approved yet; no task is ticked and no implementation starts before
-  explicit approval.
+Approved decisions:
+
+- D1: CLI `--pdf-sandbox` (boolean, off by default, requires `--pdf`) and API
+  `PdfOptions.chromiumSandbox?: boolean` (default `false`; `undefined`/`false`
+  equivalent); non-boolean `chromiumSandbox` rejects before engine
+  import/launch; `--pdf-sandbox requires --pdf`; `=value` forms exit 2;
+  `pdfSandbox` on `CliOptions`/`CliPlan` only when true and no plan property
+  by default; `--capabilities` stays schema-1 byte-identical, does not
+  enumerate the flag and `--capabilities --pdf-sandbox` exits 2 with the
+  capabilities-alone message; one help line after the landed sibling PDF flag
+  lines; execute-time guard/forwarding includes `sandbox !== undefined` and
+  every landed sibling option (`paper`, `footer`, timeout, format, header,
+  page numbers).
+- D2: enabled launch is exactly `{ headless: true, chromiumSandbox: true }`
+  once with no silent fallback, retry or unsandboxed relaunch; omitted/`false`
+  keeps exactly `{ headless: true }` with Playwright's default
+  `chromiumSandbox: false`; missing `playwright-core` fails before launch with
+  install guidance; a missing Chromium browser detected by the single
+  sandboxed launch maps to the existing install guidance with launch called
+  once and no retry/fallback; other sandbox launch failures use the fixed
+  single-line sandbox guidance naming non-root, Linux sandbox support (user
+  namespaces or another verified host-supported mechanism), container
+  privileges and the omit option (raw detail stays on `cause`, no raw command
+  line/path echo; SUID helper not presented as available); post-launch failure
+  keeps the existing error/timeout/close behavior with no relaunch.
+- D3: default stays unsandboxed (`chromiumSandbox: false`/`--no-sandbox`) with
+  the CSP plus escaped-attachment boundary and container/VM advice; opt-in OS
+  sandbox is defense-in-depth with no fallback, root/container limits,
+  Windows/macOS OS sandboxes and provisional SUID wording not documented as
+  available; mandatory updates across every canonical current-doc surface
+  (`README.md`, `llms.txt`, `docs/README.md`, `docs/AGENT-SNIPPET.md`,
+  `docs/PDF.md`, `docs/AGENT-INTERFACE.md` including the `renderPdf` option
+  table, `docs/CI.md` PDF flags/write order, `docs/COMPATIBILITY.md`
+  preserving landed sibling paper/footer claims, `docs/LIMITATIONS.md`,
+  `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `DESIGN.md`, `docs/BACKLOG.md`,
+  `docs/DROP-IN-VALIDATION.md`, `docs/adr/0007-optional-pdf-engine.md`,
+  `SECURITY.md` and a `docs/CHANGELOG.md` `[Unreleased]` bullet; `GLOSSARY.md`
+  stale-list/term check only; historical CHANGELOG sections and
+  `docs/research/**` excluded) while preserving unchanged offline/escaping
+  invariants.
+- D4: required non-root Linux sandbox proof with active-sandbox evidence
+  (command line without `--no-sandbox` and/or renderer isolation/seccomp) and a
+  root/sandbox-restricted negative control where reproducible; Windows/macOS
+  behavior record is supplementary and never a substitute; no new CI job
+  required and no privileged containers or CI privilege widening (optional
+  focused gated check only if proven without widening); DROP-IN five PDF host
+  rows run (written exception only for a red host with explicit maintainer
+  approval); gated Chromium-only sandbox e2e smoke
+  (`TOLKIRA_PDF_SANDBOX_E2E=1`) skips non-Chromium projects even when enabled;
+  default `test/e2e/pdf.spec.ts` matrix unchanged.
+- D5: measured baseline and guarded parity re-pin scope: intentional changes
+  only to `dist/pdf.d.ts` and measured CLI declarations (`dist/cli/args.d.ts`,
+  `dist/cli/options.d.ts`, `dist/cli/plan.d.ts`), declaration manifest,
+  `--help` and bare usage (both pins to the same measured changed bytes/SHA),
+  measured bundle baselines/ceilings and the approved baseline label; public
+  declaration hashes, report hash, counts, capabilities and `--version` stay
+  equal to measured baseline; no pin dropped/skipped/loosened and no new
+  dependency or dist/tarball/package entry.
+- D6: canonical sibling order `pdf-paper-size` -> `pdf-footer-text` ->
+  `pdf-size-warning` -> `pdf-os-sandbox` -> `tagged-pdf` -> `email-default-wrap`,
+  never concurrent; single writer for shared files; pre-implementation and
+  pre-archive rebase of MODIFIED requirement blocks, docs/help text and parity
+  pins preserving every landed sibling option/status and docs/backlog
+  resolution; `--pdf-sandbox` in the additive CLI opt-in inventory alongside
+  landed sibling flags; never archive a delta that drops a landed sibling
+  option.
+
+Verified no production commit predates approval: at approval/prep HEAD
+`8513941` the only production changes are the landed siblings
+`pdf-paper-size`, `pdf-footer-text` and `pdf-size-warning`; `git grep` finds
+no `pdf-sandbox`/`chromiumSandbox`/`pdfSandbox`/`pdf-tagged`/`pdfTagged` in
+`src`/`test`/`scripts`/`package.json`, no `pdf-os-sandbox` production commit
+exists, and the prep commits touch only `openspec/changes/pdf-os-sandbox/**`.
+
+## Tracking issue draft (not posted; task 1.1 coordinator-open)
+
+Draft prepared for the coordinator's independent IR review and posting; not
+posted (task 1.1 remains open). Title `feat: add opt-in Chromium OS sandbox for
+PDF export`; proposed labels `area:report`, `priority:p2`, `ready-for-agent`.
+The `docs/BACKLOG.md` row B-029 carries Report/P3, but the approved 0.11.0
+batch schedules this change fourth and sibling issues #49/#50 use
+`priority:p2`; approval recorded 2027-01-01 makes the draft ready-for-agent.
+GitHub issue #13 remains closed provenance, not open issue work; no duplicate
+existing issue was found in the planning notes.
+
+## Validation (2027-01-01, prep base HEAD 8513941 after rebase)
+
+- `openspec validate pdf-os-sandbox --strict`: exit 0,
+  `Change 'pdf-os-sandbox' is valid`, zero warnings.
+- `openspec validate --specs`: exit 0, totals 10 passed / 0 failed; only
+  pre-existing long-requirement (>500 characters) warnings in unchanged main
+  specs remain.
+
+## Pre-implementation rebase on landed `pdf-paper-size`, `pdf-footer-text` and `pdf-size-warning` (2027-01-01)
+
+- Starting tree: branch `main`, HEAD
+  `85139411e24d3750f1aea14373ad3a915be4fdfa`, clean tracked tree;
+  `git diff --exit-code -- src test scripts package.json package-lock.json
+  THIRD-PARTY-NOTICES.md` exit 0 before edits and after prep (only
+  `openspec/changes/pdf-os-sandbox/**` files changed).
+- Validation before edits: `openspec validate pdf-os-sandbox --strict` exit 0,
+  `Change 'pdf-os-sandbox' is valid`, zero warnings.
+- Diff summary (rebased on landed `pdf-paper-size`, `pdf-footer-text` and
+  `pdf-size-warning`):
+  - `specs/pdf-export/spec.md`: rebased MODIFIED `Keep the PDF A4 and
+    header-free` on the landed footer delta text and preserved `format`,
+    `paper` (30–5000 mm, two decimals, width × height orientation, format
+    conflict), `footer` (sanitize/cap/escape, literal caller-text caveat,
+    centered alone, 12 mm-inset combined row, long/wide/narrow limits), header
+    and page numbers, and the CLI-only advisory PDF size warning (shared
+    `--max-size` default 10 MB, line, order, unchanged outputs) plus the
+    additive option list for later siblings (for example tagged PDF when
+    landed); rebased MODIFIED `Keep the PDF API small` on landed `paper?` and
+    `footer?: string` declarations/validation/conflict semantics and added
+    `chromiumSandbox?`; updated `Keep sandbox composition and security claims`
+    to preserve landed sibling options/status, capabilities/`reportWarnMb`
+    shared prose and `docs/COMPATIBILITY.md` landed paper/footer facts; removed
+    stale "tagged PDF as landed" and "rebased on ... later" wording.
+  - `specs/cli-api/spec.md`: rebased MODIFIED `Expose renderPdf` on landed
+    `paper`/`footer` defaults and validation; rebased MODIFIED `Keep default
+    outputs and opt-in boundaries` on landed paper/footer flags, the CLI-only
+    post-write PDF size warning (`--max-size` shared threshold/line/order),
+    capabilities byte-identity and `defaults.reportWarnMb` shared prose,
+    `--capabilities --max-size 5` rejection and the additive opt-in inventory
+    (`--pdf-sandbox` alongside `--pdf-paper`, `--pdf-footer`, later siblings
+    such as tagged/email wrap when landed); ADDED `Add the PDF sandbox option`
+    records help-line placement after the landed sibling PDF flag lines,
+    capability rejection, landed sibling preservation and execute-time
+    guard/forwarding for lone `--pdf-sandbox` plus landed sibling options.
+  - `specs/test-infrastructure/spec.md`: rebased composition/parity/docs guard
+    scenarios on landed sibling options/status (paper, footer, size warning,
+    shared `--max-size`, `reportWarnMb`, `--capabilities` byte identity) and
+    corrected the parity re-pin scope to include measured CLI declarations
+    (`dist/cli/args.d.ts`, `dist/cli/options.d.ts`, `dist/cli/plan.d.ts`) plus
+    `dist/pdf.d.ts`/manifest; gated Chromium sandbox e2e smoke matches task 2.3.
+  - `proposal.md`, `design.md`, `tasks.md`: recorded 2027-01-01 approval and
+    completed pre-implementation rebase at HEAD `8513941`; removed stale
+    pending-approval, "not yet landed"/"as landed at rebase", closed-option
+    list and stale "0.10.0 values indicative only if sibling changes run first"
+    wording while keeping D1–D6 product semantics exact; updated baseline pins
+    (`--help`/bare usage 3,929 B / `22252241…`, capabilities 1,464 B /
+    `fa405b04…`, version 7 B / `dc24feb5…`, bundles 515,562/525,873 B and
+    440,425/449,233 B, compat 18,761/300 B, manifest `6c30b2d7…`, report
+    `eba3e404…`, 83/90/106, current parity label `pdf-size-warning over
+    pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0
+    baseline 2b57000`); fixed stale `--pdf-paper`/`--pdf-footer`/guard line
+    references and `--max-size` help/capabilities facts; ticked `1.2` and
+    `1.4`, left `1.1` and `1.3` coordinator-open, and left `2.x`–`6.x` open.
+  - `baseline-evidence.md`: created measured implementation-start baseline at
+    HEAD `8513941` (canonical sequence/sibling confirmation, CLI outputs/hashes,
+    capabilities schema and JSON-block match, landed sibling docs/help state,
+    bundles/declarations/public hashes, default report/PDF/email/CI/summary/
+    history pins, asset hashes, parity fixture values and focused baseline
+    tests).
+  - Assertion — no landed sibling option/status dropped: landed help lines and
+    order (`--pdf-format`, `--pdf-paper`, `--pdf-timeout`, `--pdf-header`,
+    `--pdf-page-numbers`, `--pdf-footer`; `--max-size` wording and Options-block
+    position), `--pdf-paper` validation/conflict/orientation and 30 mm/6 mm
+    narrow-paper facts, `--pdf-footer` literal/sanitized/capped/escaped behavior,
+    literal caller-text caveat/12 mm-inset combined row/long/wide/narrow limits,
+    header/page numbers, CLI-only advisory PDF size warning (shared
+    `--max-size`, strict-above, line/order/suppression, silent API), capabilities
+    schema-1 byte identity with `reportWarnMb` shared prose and
+    `--capabilities --max-size 5` / landed sibling flag rejections, and resolved
+    B-030/B-022/B-028 backlog statuses are preserved in the delta/docs/design/
+    proposal; no sibling change folder, `docs/DROP-IN-VALIDATION.md` history or
+    `openspec/specs/**` was edited.
+  - Assertion — parity tokens intact: every baseline-label reference keeps both
+    `0.9.0` and `2b57000`; current fixture label
+    `pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0
+    release on 0.9.0 baseline 2b57000` stays untouched; candidate pre-archive
+    updater label keeps the same required tokens and adds `pdf-os-sandbox over`
+    (coordinator approves the exact label at task 4.3).
+- Validation after rebase: `openspec validate pdf-os-sandbox --strict` exit 0,
+  `Change 'pdf-os-sandbox' is valid`, zero warnings; `openspec validate --specs`
+  unchanged 10 passed / 0 failed with only pre-existing main-spec warnings.
+- Prep status: tasks `1.2` and `1.4` ticked; `1.1` (draft prepared, IR review /
+  posting) and `1.3` (blind PIR/DXR re-review over these rebased artifacts)
+  coordinator-open.

@@ -13,9 +13,10 @@ Unit and CLI tests SHALL cover the sandbox with mocked engines: omitted/`false` 
   `{ headless: true }` with unchanged print options and bytes
 - **AND** `chromiumSandbox: true` launches exactly
   `{ headless: true, chromiumSandbox: true }` once and combines with existing
-  and landed sibling print/timeout/header/footer/paper/tagged options without
-  changing them; the CLI-only PDF size warning remains a post-write behavior,
-  not a launch/print option
+  and landed sibling print/timeout/header/footer/paper options (and later
+  landed siblings such as tagged PDF when present) without changing them; the
+  CLI-only PDF size warning remains a post-write behavior, not a
+  launch/print option
 - **AND** a non-boolean `chromiumSandbox` rejects naming the option before
   launch
 - **AND** a launch failure with sandbox enabled rejects with the guidance and
@@ -24,8 +25,9 @@ Unit and CLI tests SHALL cover the sandbox with mocked engines: omitted/`false` 
   Chromium browser detected by the single sandboxed launch maps to install
   guidance with no retry or fallback
 - **AND** CLI tests cover plan/forwarding (including the execute-time option
-  guard for lone `--pdf-sandbox`), flag validation, help/capabilities stability
-  and the failure write order with no partial PDF
+  guard for lone `--pdf-sandbox` and every landed sibling option), flag
+  validation, help/capabilities stability preserving landed sibling behavior
+  and the failure write order with no partial PDF or PDF size warning
 - **AND** no browser is launched by the unit/CLI suite
 
 #### Scenario: Default browser gate stays unchanged
@@ -99,44 +101,48 @@ Implementation SHALL record a non-root Linux host or container run with the supp
 - **THEN** the host pins and PASS results are recorded in the change evidence
   and `docs/DROP-IN-VALIDATION.md`
 - **AND** default `--pdf` shape/page count/images/insets/text are unchanged
-  from the previous baseline, with optional `--pdf-sandbox` evidence on a
-  supported host
+  from the previous baseline, preserving landed sibling defaults (paper,
+  footer, header/page numbers) and the CLI-only advisory PDF size warning
+  behavior, with optional `--pdf-sandbox` evidence on a supported host
 - **AND** no host screenshots, generated artifacts or local paths are
   committed
 
 ### Requirement: Keep sandbox-off surfaces unchanged and re-pin only measured surfaces
 
-Relative to measured baseline, sandbox-off output SHALL keep report HTML, summary, CI, email, history, manifest, index, default PDF bytes, capabilities and client/CSS/catalog/i18n bytes unchanged. Only intentional `dist/pdf.d.ts`, declaration manifest, help text and measured bundle sizes SHALL be re-pinned in one guarded parity update. No pin or guard SHALL be weakened; no runtime/dev dependency or new dist, tarball or package entry SHALL be added (enumerated test files are permitted).
+Relative to the measured baseline after landed `pdf-paper-size`, `pdf-footer-text` and `pdf-size-warning`, sandbox-off output SHALL keep the default surfaces unchanged and preserve landed sibling options/status and the CLI-only PDF size warning. Only measured `dist/pdf.d.ts`, CLI declarations, manifest, help and bundle sizes SHALL be re-pinned in one guarded update. No guard SHALL be weakened; no dependency or new dist/tarball/package entry SHALL be added.
 
 #### Scenario: Unchanged default surfaces
 
 - **WHEN** build outputs and fixtures before and after the change are compared
   on the measured pre-change baseline
 - **THEN** report HTML, summary JSON, CI, email, history, manifest, index,
-  default PDF options/bytes, client/CSS/catalog assets and capabilities are
-  byte-identical
+  default PDF options/bytes, client/CSS/catalog/i18n assets and capabilities
+  are byte-identical
 - **AND** `declarationCount`, `distEntries`, `tarballEntries`, public
-  declaration hashes (unless measured/inspected) and report hashes equal the
-  baseline
+  declaration hashes (unless measured/inspected), report hashes, landed sibling
+  declaration hashes (`paper`, `footer` options and CLI declarations),
+  landed sibling help/capabilities/`--max-size` rejection behavior,
+  capabilities/`reportWarnMb` shared prose and resolved sibling statuses equal
+  the baseline
 - **AND** the enumerated new test files (`test/pdf/pdf-sandbox.test.ts`,
   `test/cli/pdf-sandbox-cli.test.ts`, `test/docs/pdf-sandbox-docs.test.ts` and
   the gated Chromium sandbox e2e) are permitted and are not dist, tarball or
   package entries
 - **AND** `package.json`, `package-lock.json` and `THIRD-PARTY-NOTICES.md` show
   no new or changed dependency
-- **AND** only `dist/pdf.d.ts`/declaration manifest, help text and measured
-  `dist/cli.js`/`dist/index.js` bundle sizes differ, within the existing
-  bundle rule
+- **AND** only `dist/pdf.d.ts`, the measured CLI declaration hashes,
+  declaration manifest, help text and measured `dist/cli.js`/`dist/index.js`
+  bundle sizes differ, within the existing bundle rule
 
 #### Scenario: Guarded parity re-pin
 
 - **WHEN** `npm run build` then `npm run parity:update` runs with the
   coordinator-approved 0.11.0 baseline label, keeping required baseline tokens
-  and never invoking the script directly on Windows
+  (`0.9.0` and `2b57000`) and never invoking the script directly on Windows
 - **THEN** the pre-update declaration/public/report hashes and dist/tarball
   counts are recorded and verified after the update, with only the measured
-  declaration hash, declaration manifest, bundle sizes/ceilings and baseline
-  label changing
+  declaration hashes (`dist/pdf.d.ts` and measured CLI declarations),
+  declaration manifest, bundle sizes/ceilings and baseline label changing
 - **AND** `test/tooling/build-parity.test.ts` gets the measured manifest,
   public hashes (only if measured changed), `expectedPreChangeBytes` and report
   hash (unchanged unless measured), and
@@ -153,15 +159,23 @@ Relative to measured baseline, sandbox-off output SHALL keep report HTML, summar
   `llms.txt`, `docs/README.md`, `docs/AGENT-SNIPPET.md`, `docs/PDF.md`,
   `docs/AGENT-INTERFACE.md` including the `renderPdf` option table,
   `docs/CI.md` PDF flags/write order, `docs/COMPATIBILITY.md` PDF flags/limit
-  summary preserving landed sibling paper/footer/tagged claims,
-  `docs/LIMITATIONS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `DESIGN.md`,
-  `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`,
+  summary preserving landed sibling paper/footer claims and any later landed
+  sibling, `docs/LIMITATIONS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`,
+  `DESIGN.md`, `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`,
   `docs/adr/0007-optional-pdf-engine.md`, plus `SECURITY.md`) for the
   documented default boundary, opt-in sandbox, no-fallback, root/container
   limits, no unproven Linux helper (including SUID) presented as available,
   Windows/macOS behavior and unchanged offline/escaping invariants, noting
   packaged docs; exact new-claim assertions exclude `GLOSSARY.md`, which is
   stale-list/term-checked only
+- **AND** those docs preserve landed sibling facts/statuses: `--pdf-paper`/
+  `paper` validation/conflict/orientation and narrow 30 mm/6 mm content box,
+  `--pdf-footer`/`footer` literal sanitize/cap/escape and literal caller-text
+  caveat, 12 mm-inset combined footer row and long/wide/narrow limits, header
+  and page numbers, advisory PDF size warning (shared `--max-size`, exact
+  line, ordering, rounding example, silent API, no cap/streaming),
+  `--capabilities` byte-identity/`reportWarnMb` shared prose and resolved
+  B-030/B-022/B-028 entries
 - **AND** a stale-list scan over those current-doc surfaces including
   `docs/CI.md`, `docs/COMPATIBILITY.md` and `GLOSSARY.md` finds no open-B-029,
   "not OS-sandboxed", "no opt-in OS sandbox", "custom paper unsupported",
@@ -169,8 +183,11 @@ Relative to measured baseline, sandbox-off output SHALL keep report HTML, summar
   historical `docs/CHANGELOG.md` sections and `docs/research/**`
 - **AND** `test/cli/cli-equivalence.test.ts` re-pins both `--help` and bare
   usage to the same measured changed bytes/SHA while `--version` stays
-  unchanged
+  unchanged and landed sibling help lines/order (`--pdf-paper` after
+  `--pdf-format`, `--pdf-footer` after `--pdf-page-numbers`, `--max-size` line)
+  stay intact
 - **AND** `test/cli/capabilities.test.ts`, `test/docs/pdf-format-docs-s17.test.ts`
   and `test/docs/pdf-header-docs-s18.test.ts` keep capabilities bytes/SHA equal
-  to the measured baseline and reject `--capabilities --pdf-sandbox`
+  to the measured baseline and reject `--capabilities --pdf-sandbox` while
+  keeping `--capabilities --max-size 5` and landed sibling rejections
 - **AND** the default remains documented as unsandboxed

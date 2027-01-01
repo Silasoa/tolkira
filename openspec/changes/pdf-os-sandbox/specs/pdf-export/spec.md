@@ -4,7 +4,7 @@
 
 ### Requirement: Keep the PDF A4 and header-free
 
-By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackground`, `preferCSSPageSize` and no header/footer/URL/page number, keeping the default print state and bytes. Opt-in options SHALL be additive: the sandbox changes only the Chromium launch mode, never HTML, print options or PDF archive, and preserves landed sibling options and defaults. This block SHALL be rebased on landed 0.11.0 siblings and SHALL NOT close the option list or declare siblings unsupported.
+By default the PDF SHALL use A4, 12 mm `@page` margins, background printing and no header/footer/URL/page number. Opt-in format, paper, header, page-number, footer, sandbox and later options SHALL extend it without changing defaults or the 0.8.0 A4/header-free print state/bytes. Custom paper uses Chromium `width`/`height` mm without `format`; Chromium-only; landscape is not named. The sandbox changes only launch mode; the CLI-only size warning is not an option; the list stays additive.
 
 #### Scenario: A4 and margins
 
@@ -12,16 +12,25 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 - **THEN** the A4 MediaBox and 12 mm @page inset are asserted in the PDF test
 - **AND** no browser header, footer, URL or page number is added
 - **AND** `displayHeaderFooter` is false
+- **AND** Chromium receives `format: 'A4'`, `printBackground: true` and
+  `preferCSSPageSize: true`
 
 #### Scenario: Opt-in Letter and header/footer
 
 - **WHEN** `--pdf-format letter` is used
 - **THEN** Chromium receives `format: 'Letter'` and the Letter page box is
   asserted in the PDF test
-- **WHEN** `--pdf-header` or `--pdf-page-numbers` is enabled
+- **WHEN** `--pdf-header` or `--pdf-page-numbers` is enabled without non-empty
+  footer text
 - **THEN** `displayHeaderFooter` is true and only the requested title/page
   number templates are populated (the other template stays empty)
-- **AND** A4 remains the default when `--pdf-format` is absent
+- **WHEN** non-empty `--pdf-footer`/`footer` text is enabled
+- **THEN** `displayHeaderFooter` is true and the footer template contains only
+  the requested escaped/capped literal footer text and, when page numbers are
+  also enabled, the fixed `pageNumber`/`totalPages` spans
+- **AND** the header template stays empty unless `--pdf-header`/`header` is
+  enabled
+- **AND** A4 remains the default when `--pdf-format` and `--pdf-paper` are absent
 
 #### Scenario: Chromium-only
 
@@ -30,8 +39,15 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 - **AND** the documentation names the Chromium-only limits
 - **AND** an invalid paper/format value exits 2 or rejects in the API as
   specified by the landed paper/format requirement
+- **AND** invalid footer text exits 2 or rejects in the API naming the option
+- **AND** landscape is not a named option; custom paper uses width × height
+  dimensions
+- **AND** footer template construction adds no network request, file read or
+  telemetry and never auto-adds a URL, date or local path; caller-supplied
+  footer text stays literal (including any path/URL/date in it) and is not
+  path-redacted
 - **AND** the sandbox adds no paper or layout limit and preserves landed
-  paper/format behavior
+  paper/format/footer behavior
 
 #### Scenario: Sandbox launch keeps the print state
 
@@ -41,19 +57,24 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 - **THEN** Chromium launches with the OS sandbox enabled and `page.setContent`
   receives the same HTML and `page.pdf` receives the same paper, header, footer
   and timeout behavior as the same call without the sandbox
-- **AND** every landed 0.11.0 sibling print option/value present at rebase
-  (paper, custom footer, tagged PDF as landed) maps identically and is
+- **AND** every landed sibling print option/value (`--pdf-paper`/`paper`,
+  `--pdf-footer`/`footer`, `--pdf-format`/`format`, header/page numbers,
+  `--title`, `--pdf-timeout`) and any later sibling that lands before
+  implementation (for example tagged PDF when landed) maps identically and is
   preserved, not dropped
 - **AND** the resulting PDF has the same archive content, paper and
   header/footer as the same options without the sandbox
 - **AND** the CLI-only PDF size warning remains a post-write behavior (not a
-  `renderPdf`/print option) and is unchanged by the sandbox option
+  `renderPdf`/print option) with its shared `--max-size` threshold, exact line,
+  ordering and unchanged outputs, and is unchanged by the sandbox option
 - **AND** default A4/header-free options, sibling defaults and bytes stay
   unchanged when the sandbox option is absent or `false`
+- **AND** the option list stays additive for later siblings (for example
+  tagged PDF when landed) and is never closed or declares siblings unsupported
 
 ### Requirement: Keep the PDF API small
 
-`renderPdf(html, options)` SHALL return PDF bytes without writing files or starting a server using the same optional engine. Options SHALL include `timeoutMs`, `format?` (default `a4`), `header?`, `pageNumbers?`, `title?` (default `Tolkira report`), `chromiumSandbox?: boolean` (default `false`) and every landed sibling option; this list is additive and SHALL NOT drop siblings. Invalid values reject before launch; defaults preserve behavior and CLI/API PDFs match for the same HTML/engine.
+`renderPdf(html, options)` SHALL return PDF bytes without files or a server using the optional engine. Options SHALL include `timeoutMs`, `format?` (default `a4`), `paper?`, `header?`, `pageNumbers?`, `title?` (default `Tolkira report`), `footer?`, `chromiumSandbox?: boolean` (default `false`) and every landed sibling option; the list is additive and SHALL NOT drop siblings. Invalid values reject before launch; defaults preserve behavior; CLI/API PDFs match; the CLI size warning stays CLI-only.
 
 #### Scenario: Library use
 
@@ -63,14 +84,19 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 
 #### Scenario: Defaults and option validation
 
-- **WHEN** a caller omits the new options
-- **THEN** the call uses the existing default A4/header-free print state, no OS
-  sandbox launch option, landed sibling defaults and the existing timeout
-  default
+- **WHEN** a caller omits the new options or passes `footer` absent, `''` or
+  sanitized-empty text
+- **THEN** the call uses the existing default A4/header-free print state
+  (`format` default `a4`, no OS sandbox launch option), `title` default
+  `Tolkira report`, `chromiumSandbox` default `false`, landed sibling defaults
+  (`paper` 30–5000 mm with up to two decimals, `footer` off) and the existing
+  timeout default
 - **AND** `title` is ignored without `header`
-- **WHEN** a caller passes an invalid format/header/pageNumbers/title,
-  `chromiumSandbox`, or landed sibling option value
-- **THEN** the call rejects with a clear error naming the option
+- **WHEN** a caller passes an invalid format/paper/header/pageNumbers/title type
+  or value, a non-string `footer`, `chromiumSandbox`, or landed sibling option
+  value, or combines `format` with `paper`
+- **THEN** the call rejects with a clear error naming the option (both options
+  for the `format`/`paper` conflict; the footer error names `footer` and string)
 - **AND** no file, server or browser launch occurs for the rejected call
 - **AND** `chromiumSandbox: false` behaves exactly like an omitted value with
   unchanged launch config and bytes
@@ -78,7 +104,8 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 #### Scenario: Sandbox option validation and parity
 
 - **WHEN** `renderPdf(html, { chromiumSandbox: true })` runs with the same
-  HTML and options as CLI `--pdf --pdf-sandbox`
+  HTML and options as CLI `--pdf --pdf-sandbox`, including with landed sibling
+  `--pdf-paper`/`paper` and `--pdf-footer`/`footer` options
 - **THEN** both produce equivalent PDFs for the same HTML and engine and
   reject/exit 1 with the sandbox guidance on a host where the sandbox cannot
   start
@@ -156,17 +183,20 @@ CLI `--pdf-sandbox` (off-by-default boolean, only with `--pdf`) and `renderPdf` 
 
 ### Requirement: Keep sandbox composition and security claims
 
-The sandbox option SHALL change only the Chromium launch mode and SHALL compose unchanged with existing and landed sibling options. It SHALL NOT change CSP, escaping, attachment handling or offline guarantees (HTTP(S) subresources aborted; inline `data:` images render). Documentation on canonical current-doc surfaces SHALL state the default boundary, opt-in model, no-fallback rule, root/container limits and Windows/macOS behavior without documenting unproven helpers as available.
+The sandbox option SHALL change only the Chromium launch mode and compose unchanged with landed sibling options, preserving the CLI-only PDF size warning (shared `--max-size`, post-write) and schema-1 `--capabilities` byte-identity. It SHALL NOT change CSP, escaping, attachments or offline guarantees. Docs SHALL state the default boundary, opt-in model, no fallback, root/container limits and Windows/macOS behavior without claiming unproven helpers available; the list stays additive.
 
 #### Scenario: Option composition and invariants
 
 - **WHEN** `--pdf-sandbox` or `chromiumSandbox: true` is combined with
   `--pdf-header`, `--pdf-page-numbers`, `--pdf-format a4|letter`,
+  `--pdf-paper <width>x<height>`/`paper`, `--pdf-footer <text>`/`footer`,
   `--pdf-timeout`, `--title`, `--locale`, `--out`, `--email`, `--json`,
   `--ci`/`--ci-out`, `--history`, `--manifest`, `--index`, `--static`,
   `--baseline`, `--slowest`, `--redact-paths` and any landed 0.11.0 sibling
-  option (paper dimensions, custom footer, tagged PDF, email wrap as landed);
-  the CLI-only PDF size warning remains a post-write behavior, not an option
+  option (`--pdf-paper`/`paper`, `--pdf-footer`/`footer`; later landed
+  siblings such as tagged PDF or email wrap when they land); the CLI-only PDF
+  size warning remains a post-write behavior sharing `--max-size`, not an
+  option or `renderPdf` field
 - **THEN** only the launch mode changes; report HTML, email, JSON summary, CI,
   history, manifest, index and stdout stay equal to the same run without the
   sandbox flag
@@ -174,6 +204,12 @@ The sandbox option SHALL change only the Chromium launch mode and SHALL compose 
   and landed sibling mappings stay exactly as without the flag, and the PDF
   archive content/paper/header/footer match the same options without the
   sandbox
+- **AND** the CLI-only PDF size warning keeps its shared `--max-size` threshold
+  (default 10 MB), exact line, ordering after the report HTML warning and
+  before the skipped-attachment warning, unchanged bytes/stdout/exit and
+  silent `renderPdf`, and `--capabilities` stays schema-1 byte-identical with
+  `defaults.reportWarnMb: 10` described as the shared default and
+  `--capabilities --max-size 5` still rejecting
 - **AND** HTTP(S) subresources in caller HTML are still aborted before load,
   inline `data:` images still render, and escaped attachment content, CSP
   behavior and no-network/no-telemetry guarantees are unchanged
@@ -186,12 +222,13 @@ The sandbox option SHALL change only the Chromium launch mode and SHALL compose 
   `docs/AGENT-SNIPPET.md`, `docs/PDF.md`, `docs/AGENT-INTERFACE.md` (including
   the `renderPdf` option table), `docs/CI.md` (PDF flags and write order),
   `docs/COMPATIBILITY.md` (PDF flags and limit summary, preserving landed
-  sibling paper/footer/tagged claims), `docs/LIMITATIONS.md`,
-  `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `DESIGN.md`, `docs/BACKLOG.md`,
-  `docs/DROP-IN-VALIDATION.md`, `docs/adr/0007-optional-pdf-engine.md`,
-  `GLOSSARY.md` (stale-list/term check only; exact new-claim assertions exclude
-  it) and `SECURITY.md`, with packaged docs noted; comparisons exclude
-  historical `docs/CHANGELOG.md` sections and `docs/research/**`
+  sibling paper/footer claims and any later landed sibling),
+  `docs/LIMITATIONS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `DESIGN.md`,
+  `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`,
+  `docs/adr/0007-optional-pdf-engine.md`, `GLOSSARY.md` (stale-list/term check
+  only; exact new-claim assertions exclude it) and `SECURITY.md`, with packaged
+  docs noted; comparisons exclude historical `docs/CHANGELOG.md` sections and
+  `docs/research/**`
 - **AND** they state that the default keeps `chromiumSandbox: false`
   (`--no-sandbox`) with the CSP plus escaped-attachment boundary and
   container/VM advice for untrusted attachments
@@ -204,6 +241,15 @@ The sandbox option SHALL change only the Chromium launch mode and SHALL compose 
   NOT present it as available until the non-root Linux proof verifies it
 - **AND** they note Windows/macOS use their OS sandbox mechanisms and keep the
   option off by default
+- **AND** they preserve the landed sibling docs facts/statuses: `--pdf-paper`/
+  `paper` (30–5000 mm, two decimals, format conflict, orientation follows
+  width × height, narrow 30 mm/6 mm content box), `--pdf-footer`/`footer`
+  (sanitize/cap/escape, literal caller-text caveat without path redaction,
+  centered alone, 12 mm-inset combined footer row, long/wide/narrow limits),
+  header/page numbers, advisory PDF size warning (shared `--max-size`, exact
+  line, order, rounding example, silent API, no cap/streaming),
+  `--capabilities` byte-identity/`reportWarnMb` shared prose and resolved
+  B-030/B-022/B-028 entries
 - **AND** a stale-list scan over those surfaces (including `docs/CI.md`,
   `docs/COMPATIBILITY.md` and `GLOSSARY.md`) finds no open-B-029,
   "not OS-sandboxed", "no opt-in OS sandbox", "custom paper unsupported",

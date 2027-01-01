@@ -11,19 +11,27 @@ to run untrusted attachments in a container or VM. Backlog item B-029,
 can run the Chromium OS sandbox has no way to opt in, and the accepted
 `--no-sandbox` risk stays the only PDF path.
 
-This change prepares the opt-in Chromium OS sandbox path for PDF export. It is
-a spec-only OpenSpec change prepared after the 0.10.0 release for a possible
-next 0.11.0 "PDF delivery controls" minor; the release decision is pending
-maintainer approval. The default PDF path must stay exactly as it is: no silent
-sandbox enable, no silent fallback in either direction (neither
-sandboxed-to-unsandboxed on failure nor default-to-sandboxed), and no behavior
-or byte change for existing users and root/container CI.
+This change adds the opt-in Chromium OS sandbox path for PDF export. The
+default PDF path must stay exactly as it is: no silent sandbox enable, no silent
+fallback in either direction (neither sandboxed-to-unsandboxed on failure nor
+default-to-sandboxed), and no behavior or byte change for existing users and
+root/container CI.
 
-Tracking: no remote tracking issue exists yet for `pdf-os-sandbox`.
+Spec status: approved 2027-01-01 as part of the six 0.11.0 "PDF delivery
+controls" specs (PIR and DXR pre-review PASS recorded in `pir-dxr-evidence.md`;
+the coordinator's blind PIR/DXR re-review over the rebased artifacts is
+task 1.3); the release decision and 0.11.0 scope/approval stay separate. The
+pre-implementation rebase on landed `pdf-paper-size`, `pdf-footer-text` and
+`pdf-size-warning` is complete at HEAD `8513941` (baseline in
+`baseline-evidence.md`).
+
+Tracking issue: issue draft prepared for the lead's independent IR review and
+posting; no remote tracking issue exists yet for `pdf-os-sandbox`.
 `docs/BACKLOG.md` row B-029 is the local intake record; the linked #13 is
-closed provenance for the earlier PDF slices, not open issue work. A GitHub
-tracking issue still needs one independent IR review before posting, per
-`docs/agents/issue-tracker.md` and `docs/agents/review.md`.
+closed provenance for the earlier PDF slices, not open issue work. One GitHub
+tracking issue is opened after one independent IR review, per
+`docs/agents/issue-tracker.md` and `docs/agents/review.md` (task 1.1 remains
+coordinator-open).
 
 ## What Changes
 
@@ -43,13 +51,24 @@ tracking issue still needs one independent IR review before posting, per
   unchanged with `--pdf-header`, `--pdf-page-numbers`, `--pdf-format`,
   `--pdf-timeout`, `--title`, `--locale`, `--out`, `--email`, `--json`, `--ci`/
   `--ci-out`, `--history`, `--manifest`, `--index`, `--static`, the other
-  existing options and every landed 0.11.0 sibling option (paper dimensions,
-  custom footer, tagged PDF as landed, plus the CLI-only PDF size-warning
-  post-write behavior), which it preserves and never drops.
+  existing options and every landed 0.11.0 sibling option: landed custom paper
+  (`--pdf-paper <width>x<height>`/`paper`), landed literal footer text
+  (`--pdf-footer <text>`/`footer`, centered alone and the 12 mm-inset combined
+  footer row with page numbers, long/wide/narrow accepted limits) and the
+  CLI-only advisory PDF size warning (shared `--max-size` default 10 MB,
+  post-write, exact line and ordering, silent API; not a `renderPdf`/print
+  option). It preserves every landed sibling option/behavior and never drops
+  one; the list stays additive for later siblings such as `tagged-pdf` and
+  `email-default-wrap` when they land.
 - Keep `--capabilities` schema 1 byte-identical and do not enumerate
-  `--pdf-sandbox` there (a modifier, like `--pdf-header` and
-  `--pdf-page-numbers`); `--capabilities --pdf-sandbox` exits 2. List the flag in
-  `--help`.
+  `--pdf-sandbox` there (a modifier, like `--pdf-header`, `--pdf-page-numbers`,
+  landed `--pdf-paper`/`--pdf-footer` and the shared `--max-size` behavior);
+  `--capabilities --pdf-sandbox` exits 2 with the capabilities-alone message
+  and landed `--capabilities --pdf-paper`/`--pdf-footer`/`--max-size 5`
+  rejections stay. Its `defaults.reportWarnMb: 10` key and shared-default prose
+  and the `docs/AGENT-INTERFACE.md` JSON example stay byte-identical. List the
+  flag in `--help` after the landed sibling PDF flag lines, preserving every
+  landed sibling help line.
 - Document the security model and host limits: the default remains unsandboxed
   with the CSP plus escaped-attachment boundary and container/VM advice for
   untrusted attachments; the opt-in path adds the Chromium OS sandbox as
@@ -59,11 +78,15 @@ tracking issue still needs one independent IR review before posting, per
   them; SUID-helper wording stays provisional until the Linux proof), and
   Windows/macOS use their OS sandbox. Update every canonical current-doc
   surface touched by PDF delivery/security claims (mandatory, not
-  check-if-stale): `README.md`, `llms.txt`, `docs/README.md`,
+  check-if-stale) while preserving every landed sibling option and docs/backlog
+  resolution (`--pdf-paper`/`paper`, `--pdf-footer`/`footer`, header/page
+  numbers, advisory PDF size warning, resolved B-030/B-022/B-028 statuses):
+  `README.md`, `llms.txt`, `docs/README.md`,
   `docs/AGENT-SNIPPET.md`, `docs/PDF.md`, `docs/AGENT-INTERFACE.md` (including
   the `renderPdf` option table), `docs/CI.md` (PDF flags and write order),
   `docs/COMPATIBILITY.md` (PDF flags and limit summary, preserving landed
-  sibling paper/footer/tagged claims), `docs/LIMITATIONS.md`,
+  sibling paper/footer claims and any later landed sibling),
+  `docs/LIMITATIONS.md`,
   `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `DESIGN.md`, `docs/BACKLOG.md`,
   `docs/DROP-IN-VALIDATION.md`, `docs/adr/0007-optional-pdf-engine.md`,
   `GLOSSARY.md` (stale-list/term check only; update only if a PDF/sandbox term
@@ -75,8 +98,11 @@ tracking issue still needs one independent IR review before posting, per
   unchanged default PDF smoke), and prove the sandbox is active with a recorded
   non-root Linux host/container run plus a root or sandbox-restricted negative
   control where reproducible. Record Windows/macOS behavior and run the
-  required PDF DROP-IN host row impact check; a written exception is permitted
-  only for a red host with explicit maintainer approval.
+  required PDF DROP-IN host row impact check preserving landed sibling default
+  PDF options/status; a written exception is permitted only for a red host
+  with explicit maintainer approval. Resolve B-029 in the branch with evidence
+  while preserving landed sibling statuses/options; 0.11.0 release
+  scope/approval stays separate.
 
 ## Capabilities
 
@@ -90,16 +116,20 @@ None.
   mapping, no fallback and failure contract, and `Keep sandbox composition and
   security claims` for option composition, offline/escaping invariants and
   documented security claims; MODIFIED `Keep the PDF A4 and header-free` and
-  `Keep the PDF API small` for the opt-in sandbox option and unchanged
-  defaults.
+  `Keep the PDF API small` for the opt-in sandbox option, unchanged defaults
+  and landed sibling options/statuses (paper, footer, CLI-only advisory PDF
+  size warning, later siblings additive).
 - `cli-api`: ADDED `Add the PDF sandbox option` for flag validation, plan and
-  forwarding, help, capabilities stability and composition; MODIFIED
-  `Expose renderPdf` and `Keep default outputs and opt-in boundaries`.
+  forwarding, help placement after landed sibling flags, capabilities
+  stability and composition; MODIFIED `Expose renderPdf` and `Keep default
+  outputs and opt-in boundaries` preserving landed paper/footer options, size
+  warning behavior, capabilities/`reportWarnMb` prose and the additive opt-in
+  inventory.
 - `test-infrastructure`: ADDED `Verify the opt-in Chromium sandbox for PDF`,
   `Prove the opt-in sandbox on Linux and record DROP-IN evidence` and `Keep
   sandbox-off surfaces unchanged and re-pin only measured surfaces` for the
   unit/CLI/e2e matrix, non-root Linux proof, negative control, DROP-IN rows and
-  guarded parity/pin rules.
+  guarded parity/pin rules relative to landed siblings.
 
 ## Impact
 
@@ -111,26 +141,40 @@ None.
   permitted and `playwright-core` peer range and lockfile stay unchanged.
 - **Default behavior:** without the flag/option, Chromium launch, print options,
   PDF bytes and all other outputs stay equal to the measured pre-change
-  baseline; `--capabilities` stays schema-1 byte-identical. With the flag on,
-  report/email/JSON/CI/history/manifest/index/stdout and PDF archive content
-  stay equivalent to the same run without the flag; only the launch mode
-  changes.
+  baseline, preserving landed sibling defaults, the CLI-only advisory PDF size
+  warning (shared `--max-size`, line, order, unchanged outputs) and
+  `--capabilities` schema-1 byte identity with `defaults.reportWarnMb: 10` and
+  its shared prose. With the flag on, report/email/JSON/CI/history/manifest/
+  index/stdout and PDF archive content stay equivalent to the same run without
+  the flag; only the launch mode changes.
 - **Byte/parity impact (intentional, measured):** `dist/pdf.d.ts` gains
-  `chromiumSandbox?: boolean`, so the declaration manifest hash changes; the
-  new help line changes both the `--help` and bare usage pins (re-pinned to the
-  same measured bytes/SHA in `test/cli/cli-equivalence.test.ts`);
+  `chromiumSandbox?: boolean` and the CLI declarations (`dist/cli/args.d.ts`,
+  `dist/cli/options.d.ts`, `dist/cli/plan.d.ts` or measured equivalent) gain
+  the new option field, so the declaration manifest hash changes; the new help
+  line changes both the `--help` and bare usage pins (re-pinned to the same
+  measured bytes/SHA in `test/cli/cli-equivalence.test.ts`);
   `dist/cli.js`/`dist/index.js` bundle sizes change within the existing bundle
   rule. Public declaration hashes, report hashes, declaration/dist/tarball
-  counts and capabilities are expected to stay equal to the measured baseline;
-  re-pin only measured surfaces in one guarded parity update. Canonical
-  0.11.0 implementation/archive order is `pdf-paper-size` -> `pdf-footer-text`
-  -> `pdf-size-warning` -> `pdf-os-sandbox` -> `tagged-pdf` ->
-  `email-default-wrap`, never concurrent; shared files have one writer at a
-  time. Rebase MODIFIED requirement blocks, docs/help text and parity pins on
-  already-landed siblings before implementation and before archive, preserving
-  every landed sibling option/status and docs/backlog resolution; never archive
-  a delta that drops a landed sibling option. Measure the baseline at
-  implementation start, never copy it from this spec.
+  counts, capabilities and `--version` are expected to stay equal to the
+  measured baseline (HEAD `8513941`: `--help`/bare usage 3,929 B /
+  `22252241…`, capabilities 1,464 B / `fa405b04…`, version 7 B / `dc24feb5…`,
+  bundles 515,562/525,873 B and 440,425/449,233 B, compat 18,761/300 B,
+  manifest `6c30b2d7…`, report `eba3e404…`, 83/90/106 entries, parity label
+  `pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0
+  release on 0.9.0 baseline 2b57000`); re-pin only measured surfaces in one
+  guarded parity update keeping the required `0.9.0`/`2b57000` tokens.
+  Canonical 0.11.0 implementation/archive order is `pdf-paper-size` ->
+  `pdf-footer-text` -> `pdf-size-warning` -> `pdf-os-sandbox` -> `tagged-pdf`
+  -> `email-default-wrap`, never concurrent; shared files have one writer at a
+  time. This change is fourth; its pre-implementation rebase of MODIFIED
+  requirement blocks, docs/help text and parity plan on the landed
+  `pdf-paper-size`, `pdf-footer-text` and `pdf-size-warning` changes is
+  complete at HEAD `8513941`, preserving every landed sibling option/status and
+  docs/backlog resolution, and it re-checks them before archive; never archive
+  a delta that drops a landed sibling option. The option list stays additive
+  for later siblings such as `tagged-pdf` and `email-default-wrap`. The
+  measured baseline is recorded in `baseline-evidence.md`; 0.10.0 values quoted
+  in this change are historical only.
 - **Verification:** `npm run hygiene`, `npm run check`, `npm run test:e2e`
   (default PDF smoke unchanged; gated sandbox e2e skips non-Chromium
   projects), `npm run package:check`, mocked sandbox unit/CLI/e2e tests, a
@@ -138,13 +182,16 @@ None.
   reproducible, Windows/macOS behavior notes, and the required PDF host rows in
   `docs/DROP-IN-VALIDATION.md` (a written exception only for a red host with
   explicit maintainer approval).
-- **Process:** planning contract only until maintainer approval and PIR/DXR
-  review. One implementer per change, TDD-Red then implementer; reviews SCR, CR,
-  DAR and triggered SEC/PCA/CMP (plus STR per repo practice); a separate fixer
-  resolves blockers. Never run parity/report-pin-changing changes concurrently
-  with siblings. Version bump, release, tag, stage, publish or archive require
-  explicit separate approval; pre-archive sibling rebase is required (never
-  archive dropping a landed sibling option).
+- **Process:** approved 2027-01-01 for implementation as part of the six 0.11.0
+  "PDF delivery controls" specs; tasks `1.2`/`1.4` complete, issue posting
+  (`1.1`) and blind PIR/DXR re-review over the rebased artifacts (`1.3`)
+  coordinator-open. One implementer per change, TDD-Red then implementer;
+  pre-implementation PIR + DXR and blind SCR, CR, DAR, STR plus triggered SEC,
+  CMP and PCA (only if triggered; record not-triggered reason otherwise); a
+  separate fixer resolves blockers. Never run parity/report-pin-changing
+  changes concurrently with siblings. Version bump, release, tag, stage,
+  publish or archive require explicit separate approval; pre-archive sibling
+  rebase is required (never archive dropping a landed sibling option).
 
 ## Out of Scope (Non-goals)
 
@@ -159,9 +206,13 @@ None.
   behavior change; untrusted attachments still belong in a container or VM.
 - No non-PDF Chromium launches or browser-test sandbox behavior, and no PDF
   tagged/accessibility, size cap, custom paper or custom footer implementation;
-  those belong to sibling changes and their landed options/statuses are
-  preserved at rebase.
+  those belong to sibling changes. Landed sibling options/statuses
+  (`--pdf-paper`/`paper`, `--pdf-footer`/`footer`, the CLI-only advisory PDF
+  size warning and resolved B-030/B-022/B-028) are preserved, and the option
+  list stays additive for upcoming siblings such as `tagged-pdf` and
+  `email-default-wrap`.
 - No new locale, catalog key, capabilities schema bump, `--capabilities` field,
   runtime/dev dependency, dist/tarball/package entry or refactor; enumerated
   test files are permitted. No release, version, tag, stage, publish or
-  archive decision in this change.
+  archive decision in this change; B-029 is resolved in the branch with
+  evidence while 0.11.0 release scope/approval stays separate.
