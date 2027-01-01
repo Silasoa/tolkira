@@ -591,3 +591,38 @@ GitHub issue/backlog follow-up is genuinely needed.
   lengths/pages/MediaBox/insets equal the implementation-start baseline;
   ordered HTML-then-PDF warnings verified.
 - Task `5.1` ticked; `5.3` (reviews/evidence) and `5.4` remain open.
+
+## Blind reviews and final contract check (tasks 5.3–5.4, 2027-01-01)
+
+- **Round 1 at `259f61a`:** SEC PASS (numeric-only stderr, no path/HTML/input,
+  validation unchanged, API silent), CR PASS, PCA PASS (O(1) `byteLength`
+  check, no re-read/re-encode, no hot-path/memory regression; PCA triggered by
+  the PDF-size/memory topic), STR PASS (budgets/ratchet ok; separate order-test
+  file rationale accepted and recorded), CMP PASS (no parity gap; advisory
+  warning honest; notes on LIMITATIONS wording/CI/COMPATIBILITY mentions),
+  SCR FAIL (only task 5.1 gate evidence pending/tick plus stale status header;
+  content/diff compliant), DAR FAIL (stale `tasks.md` header/1.1 text and stale
+  `proposal.md` Impact test surface; docs content accurate). ILA not triggered
+  (no catalog/localized change), UXR not triggered (no report shell/visual
+  change), PSA not triggered (no prompt/skill changes).
+- **Fixer round:** `e8aeec3` (docs/change-artifacts only: tasks header/1.1/2.3
+  status, proposal test surface, clean LIMITATIONS Print/PDF wording, CI and
+  COMPATIBILITY mentions, evidence traceability, concrete B-028 revisit trigger
+  keeping resolved row); host record `226fcad`; coordinator gate record
+  `013be51` (`npm run hygiene`, check 238 files/4,739 passed/64 skipped, e2e
+  927 passed/48 skipped on unchanged build `259f61a`, package 106 entries,
+  measured pins/baseline comparisons; host rows PASS 682 checks).
+- **Re-review at `013be51`:** SCR PASS (blockers/notes resolved; focused
+  docs/warning tests 157 passed); DAR PASS (docs tests 21 files/143 passed;
+  blockers resolved). All seven engaged roles PASS (SCR, CR, DAR, STR, SEC,
+  PCA, CMP); no blockers remain.
+- **Final contract check (5.4):** `openspec validate pdf-size-warning --strict`
+  exit 0 `Change 'pdf-size-warning' is valid`, zero warnings;
+  `openspec validate --specs` 10 passed, 0 failed (only pre-existing
+  requirement-length warnings in unchanged main specs). Parity baseline string
+  `pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0
+  release on 0.9.0 baseline 2b57000` keeps `0.9.0`/`2b57000`. Landed siblings
+  `pdf-paper-size` and `pdf-footer-text` options, wording, help-line order and
+  pins are preserved across deltas/docs/tests/pins. Tracking issue #50 updated
+  and left open until 0.11.0 release closeout; change unarchived; no
+  version/tag/stage/publish action.

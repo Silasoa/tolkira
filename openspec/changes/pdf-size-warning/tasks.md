@@ -15,7 +15,9 @@ is pinned at 1,503 lines; the intentional
 `test/docs/featureless-messages-docs-s8.test.ts` guard update (`Last verified`
 2026-12-31 → 2027-01-01) is recorded. Task `5.2` is complete (host rows 1–5
 PASS, host record `226fcad`). Task `5.1` is complete (full gate evidence in
-`evidence.md`, HEAD `e8aeec3`). Tasks `5.3` and `5.4` remain coordinator open.
+`evidence.md`, HEAD `e8aeec3`). Tasks `5.3` (blind review batch: all seven
+engaged roles PASS after one fixer round) and `5.4` (final contract/rebase/
+evidence check) are complete and recorded in `evidence.md`.
 
 Sequence and shared files (canonical for all six 0.11.0 PDF-delivery
 siblings): implementation/archive order is `pdf-paper-size` → `pdf-footer-text`
@@ -309,7 +311,7 @@ publish is authorized.
   narrower set. Run the CMP parity comparison reviewer per
   `docs/agents/review.md`; file any durable follow-up per
   `docs/agents/issue-tracker.md`.
-- [ ] 5.3 Run the blind review batch on spec + diff: SCR, CR, DAR and STR plus
+- [x] 5.3 Run the blind review batch on spec + diff: SCR, CR, DAR and STR plus
   triggered SEC (numeric-only stderr warning, no path/HTML/input surface), PCA
   (size comparison and formatting path, no hot-path regression) and CMP
   (user-facing PDF/CLI delivery behavior); record why ILA and UXR are not
@@ -317,7 +319,7 @@ publish is authorized.
   FAIL spawns a separate fixer worker (not the implementer of record);
   coordinator re-runs `npm run hygiene`, `npm run check` and `npm run test:e2e`,
   then re-reviews until all PASS; record verdicts in `evidence.md`.
-- [ ] 5.4 Final contract verification: `openspec validate pdf-size-warning
+- [x] 5.4 Final contract verification: `openspec validate pdf-size-warning
   --strict` exits 0 with zero warnings and `openspec validate --specs` reports
   no new warnings or failures; update the tracking issue and B-028 evidence;
   create one logical conventional commit (or per-slice commits) referencing the
