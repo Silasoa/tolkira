@@ -626,3 +626,30 @@ GitHub issue/backlog follow-up is genuinely needed.
   pins are preserved across deltas/docs/tests/pins. Tracking issue #50 updated
   and left open until 0.11.0 release closeout; change unarchived; no
   version/tag/stage/publish action.
+
+## GitHub Actions evidence (2027-01-01)
+
+- Push of `8513941`: CI run
+  [53181891620](https://github.com/Silasoa/tolkira/actions/runs/53181891620)
+  — all 13 jobs success after retrying the macOS job: changes, hygiene, check
+  (22/24/26), check-windows, workflows, package, e2e
+  chromium/firefox/webkit, **e2e-macos success** (earlier attempts were
+  cancelled by GitHub macOS runner capacity without being acquired by a runner;
+  the retry at 20:09Z completed success in 4.6 min; no test/code failure).
+  Container smoke
+  [53181891853](https://github.com/Silasoa/tolkira/actions/runs/53181891853)
+  success; CodeQL
+  [53181891677](https://github.com/Silasoa/tolkira/actions/runs/53181891677)
+  success; Scorecard
+  [53181891595](https://github.com/Silasoa/tolkira/actions/runs/53181891595)
+  success.
+- Docs-only follow-up push `1f38c60` (issue #51/B-029 prep): CI run
+  [53189740412](https://github.com/Silasoa/tolkira/actions/runs/53189740412)
+  success (expected docs-only skip of browser jobs; checks/hygiene/package
+  green); Container smoke
+  [53189740431](https://github.com/Silasoa/tolkira/actions/runs/53189740431),
+  CodeQL
+  [53189740418](https://github.com/Silasoa/tolkira/actions/runs/53189740418),
+  Scorecard
+  [53189740377](https://github.com/Silasoa/tolkira/actions/runs/53189740377)
+  success.
