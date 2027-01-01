@@ -85,7 +85,7 @@ these at once.
   `test/pdf/pdf-paper.test.ts` and `test/cli/pdf-paper-cli.test.ts`) as the
   baseline fixture/test check. Verify `git diff --exit-code -- src test scripts
   package.json package-lock.json` is empty at spec handoff.
-- [ ] 1.2 Coordinator opens one GitHub tracking issue after one independent IR
+- [x] 1.2 Coordinator opens one GitHub tracking issue after one independent IR
   review (`docs/agents/review.md` / `docs/agents/issue-tracker.md`) (max 2 h):
   body cites B-022, this change path, exact semantics from `design.md`,
   non-goals and verification, and notes issue #13 as grouped provenance only;

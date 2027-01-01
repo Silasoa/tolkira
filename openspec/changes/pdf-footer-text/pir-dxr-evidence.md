@@ -197,3 +197,19 @@ and contains no production code.
   remains untouched and also keeps both tokens.
 - Validation after rebase: `openspec validate pdf-footer-text --strict` exit 0,
   `Change 'pdf-footer-text' is valid`, zero warnings.
+
+## Tracking issue (2027-01-01)
+
+- Draft `feat: add opt-in literal PDF footer text`; independent IR review
+  (read-only, `docs/agents/review.md` issue gate) initially FAIL with one
+  blocker: the Verification review-trigger list contradicted the approved
+  contract (it named PCA as triggered and ILA/UXR as "as applicable"). Fixed to
+  triggered SEC, UXR and CMP with an explicit PCA trigger decision; ILA and PSA
+  not triggered (no catalog/UI-copy or prompt changes); also clarified
+  `--pdf-header --title ''` and the concrete file surface; priority label
+  chosen `priority:p2` for the agreed 0.11.0 batch (tasks 1.2 allows the agreed
+  0.11.0 priority). Re-review PASS with no blockers.
+- Posted: [#49](https://github.com/Silasoa/tolkira/issues/49), labels
+  `area:cli-api`, `priority:p2`, `ready-for-agent`; verified with
+  `gh issue view 49 --json number,title,labels,state` (OPEN, labels match).
+  Task 1.2 ticked.

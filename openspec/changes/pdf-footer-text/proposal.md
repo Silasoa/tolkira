@@ -14,10 +14,11 @@ any default output. The sibling `pdf-paper-size` change (B-030) landed first
 with opt-in `--pdf-paper`/`PdfOptions.paper`; this change preserves those
 options, their validation/conflict behavior, narrow-paper facts and pins.
 
-Tracking issue: no dedicated remote tracking issue exists yet. The intake entry
-is B-022 in `docs/BACKLOG.md`; issue #13 is grouped provenance for the
-email/PDF work. The coordinator opens one tracking issue after an independent
-IR review before implementation. This change was prepared on 2026-12-31 and
+Tracking issue: [#49](https://github.com/Silasoa/tolkira/issues/49) (opened
+2027-01-01 after an independent IR review passed; labels `area:cli-api`,
+`priority:p2`, `ready-for-agent`). The intake entry is B-022 in
+`docs/BACKLOG.md`; issue #13 is grouped provenance for the email/PDF work.
+This change was prepared on 2026-12-31 and
 its specs were approved by the maintainer on 2027-01-01 (card
 `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)") for the 0.11.0 "PDF
 delivery controls" minor; no version bump or release decision is made here.
