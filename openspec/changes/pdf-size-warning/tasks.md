@@ -272,7 +272,7 @@ publish is authorized.
   bundle sizes/headroom, help bytes/SHA, capabilities bytes/SHA unchanged
   relative to the measured pre-change baseline, parity declaration counts and
   default report/email/CI hashes equal to the baseline in `evidence.md`.
-- [ ] 5.2 Run the print/PDF checks on the five required DROP-IN rows 1–5 in
+- [x] 5.2 Run the print/PDF checks on the five required DROP-IN rows 1–5 in
   `docs/DROP-IN-VALIDATION.md` on the built `dist/cli.js` with the optional
   `playwright-core`/Chromium engine pin recorded: row 1 Seed-Test legacy JSON +
   compat shim (story/group), row 2 official Cucumber-js legacy JSON + Messages,

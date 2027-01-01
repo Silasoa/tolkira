@@ -2625,3 +2625,96 @@ wrap upward/clip and narrow `30x150` footer text/page numbers clip or overflow
 root removed. Full per-row details, commands, hashes and geometry measurements
 in `openspec/changes/pdf-footer-text/evidence.md` (task 5.2 re-check).
 
+## PDF size warning host-row check (2027-01-01, `pdf-size-warning` B-028, issue #50)
+
+**`pdf-size-warning` (advisory PDF size warning sharing `--max-size`,
+B-028, issue #50) host-row check (2027-01-01, HEAD
+`259f61a4c9dbbb724269318e5e012933fe76cd7e`; built `dist/cli.js` 515,562 B,
+SHA-256 `a7e591caad56dd7101a65065621c21fcd0b274dcd10bf6edbe6126c307b460d6`,
+ceiling 525,873 B; built `dist/index.js` 440,425 B, SHA-256
+`57cd06016745fb49be4c8a57f2283ec7a1b73d8f45c35b1cf0f1ad0d481814cd`; built
+compat `dist/compat/cucumber-html-reporter.js` 18,761 B, SHA-256
+`8278d0da009fbfa8f4449246004c745c28acf9827300f95012be52a66df7df60` unchanged;
+not a packed tarball).** All five required rows (six input variants: row 1
+Seed-Test story JSON + compat shim story/group, row 2 `out.json` and
+`out.ndjson`, row 3 Playwright JSON, row 4 Surefire directory, row 5
+Cucumber-JSON) were checked on the built `dist/cli.js` with the pinned 0.8.0
+host inputs reused from `%TEMP%\tolkira-0.8.0-host-row1` through
+`%TEMP%\tolkira-0.8.0-host-row5` (host suites, Maven and Docker not re-invoked
+because the pinned producer artifacts are unchanged and were hash-verified;
+evidence root `%TEMP%\tolkira-0110-pdf-size-hosts` temporary, outputs, scripts
+and `results.json` not committed and the temporary root removed after
+recording; no host repo modified). Host: Windows 11 Pro `10.0.26300` x64,
+Node `v26.15.1`, npm `12.2.3`, Playwright/`playwright-core` `1.66.1`, Chromium
+`161.0.8219.4`, OpenSpec `2.5.0`. Every variant ran with `--title "Host <PDF>"`
+and `--json`: baseline report/JSON; default `--pdf` (default A4 print options);
+forced warning with `--max-size 0.001`; raised threshold `--max-size 1`;
+German default and forced-warning runs (`--locale de`); no-`--pdf` run with
+`--max-size 0.001`; and a PDF-only threshold between HTML and PDF sizes
+(`--max-size 0.1` on rows 1, 2 JSON/NDJSON and 5; `--max-size 0.3` on row 4;
+row 3 skipped because HTML 292,553 B > PDF 286,131 B makes a PDF-only warning
+impossible). All six variants and the compat shim passed (`results.json`: 682
+checks, 0 failures; every CLI run exit 0; no `.tmp`/leftover files: 14 files
+per variant, 12 on row 3).
+
+Default host PDFs stayed valid (`%PDF-`/`%%EOF`), A4 MediaBox
+**595.91998x842.88 pt**, content insets left/bottom 33.75 pt, right 34.1817 pt,
+top 34.1456 pt (12 mm nominal 34.0157 pt, within ±2 pt), with page counts,
+image counts and byte lengths equal to the implementation-start baseline
+(landed sibling `pdf-footer-text` re-check at `3d1ee38`, same tree as
+`615bf8a`; Chromium SHA-256 is not byte-deterministic and was not asserted
+equal across runs). Default PDF byte lengths: row 1 **124,538 B** (5 pages /
+2 images), row 2 JSON **117,264 B** (4/1), row 2 NDJSON **118,027 B** (4/1),
+row 3 **286,131 B** (45/0), row 4 **363,256 B** (63/0), row 5 **148,942 B**
+(10/0); German default PDFs 130,934 / 122,025 / 123,367 / 289,523 / 365,320 /
+152,117 B. Default report HTML and `--json` summaries were byte-identical to
+the recorded implementation-start baseline (report sizes/hashes: row 1 100,218
+B `5c646464819f…`, row 2 JSON 82,041 B `c0aec98983be…`, row 2 NDJSON 82,317 B
+`0f6229f34244…`, row 3 292,553 B `c24e818c100b…`, row 4 287,654 B
+`100bc0b629e8…`, row 5 104,768 B `9dd4494e83c6…`; summaries 3,497 B
+`114398c08b7d…`, 2,191 B `d0dc05eab649…` for both row 2 inputs, 73,582 B
+`ffcf5697e8b6…`, 44,080 B `77559d167e15…`, 11,166 B `808c41c04c08…`) and
+identical across each variant's baseline, default PDF, warning, raised,
+German and no-PDF runs. Forced `--max-size 0.001` emitted exactly two stderr
+lines in order — the report HTML warning first, then the exact PDF size warning
+`tolkira: warning: PDF is <size> MB, above the 0.001 MB threshold; large
+screenshots or attachments inflate the PDF and can exceed CI artifact, mail or
+memory limits. Reduce scope or attachments, or use browser print for a
+filtered view.` — with exit 0, machine stdout unchanged, report bytes/SHA
+unchanged and PDF shape/page count/MediaBox/insets/text/byte length identical
+to the default run (SHA differs across Chromium launches). `--max-size 1` was
+silent on all variants; no `--pdf` emitted only the report HTML warning and no
+PDF warning; German forced warnings stayed the same plain English copy while
+German report/PDF bytes stayed identical to the German default run.
+Capabilities stayed 1,464 B `fa405b04…` and still reject `--capabilities
+--max-size 5` with exit 2; `--version` 0.10.0. Row 1 compat shim (built compat
+entry, Seed-Test exact options): story 100,795 B `ae0bdac2…`, group 119,380 B
+`c8a0aeeb…`, sidecar 21,579 B `f2dcd170…`, unchanged on rerun with sidecar
+present and deep-equal to the old reporter sidecar apart from the trailing LF;
+zero stdout/stderr bytes and no PDF warning.
+
+| Row | Host pin | Input | Result and measured values |
+| --- | --- | --- | --- |
+| 1 — Seed-Test legacy JSON and compat shim | `adessoSE/Seed-Test` branch `AI-integration-prototype` at `ce2cad890bfda23f49cb9b2c47182f49df846f20` | story JSON 9,782 B; group 2 JSONs 17,989 B | **Pass.** Report 100,218 B, summary 3,497 B (1/3 scenarios, 2 passed 1 failed); default PDF 124,538 B 5p/2i; warning lines HTML `0.1 MB` then PDF `0.1 MB`; `--max-size 0.1` -> PDF-only `0.1 MB` above `0.1 MB`; German PDF 130,934 B; compat shim story 100,795 B / group 119,380 B / sidecar 21,579 B. |
+| 2 — Cucumber legacy JSON and Messages | official `@cucumber/cucumber@13.3.0`; `out.json` 3,302 B and `out.ndjson` 9,974 B | legacy JSON and Messages | **Pass.** JSON report 82,041 B, NDJSON 82,317 B, both summaries 2,191 B (1/2 scenarios, 1 passed 1 failed); default PDFs 117,264 B and 118,027 B, both 4p/1i; warnings HTML `0.1 MB` then PDF `0.1 MB`; `--max-size 0.1` -> PDF-only `0.1 MB` above `0.1 MB`; German PDFs 122,025 B / 123,367 B. |
+| 3 — Playwright movies-app | `debs-obrien/playwright-movies-app` at `5d2cdf08e12a454132b6c86b3f72718d257ca460` | `playwright.json` 234,816 B | **Pass.** Report 292,553 B, summary 73,582 B (3/123 scenarios, 121 passed 2 skipped); default PDF 286,131 B 45p/0i; warning lines HTML `0.3 MB (input 0.2 MB, attachments 0.0 MB decoded)` then PDF `0.3 MB`; German PDF 289,523 B; PDF-only threshold skipped (HTML > PDF). |
+| 4 — JUnit XML | `spring-projects/spring-petclinic` at `500158f732419217507c7656904b8e6aa1bcc0d6` | 18 Surefire XMLs / 938,743 B | **Pass.** Report 287,654 B, summary 44,080 B (20/79 scenarios, 77 passed 2 skipped); default PDF 363,256 B 63p/0i; warning lines HTML `0.3 MB (input 0.9 MB, attachments 0.1 MB decoded)` then PDF `0.3 MB`; `--max-size 0.3` -> PDF-only `0.3 MB` above `0.3 MB`; German PDF 365,320 B. |
+| 5 — Cucumber JSON from Cucumber-JVM | `cucumber/cucumber-jvm-examples` at `f71480fba12239cc10c8d1a87fab69cfcf31686c` (`calculator-java-junit-jupiter` module) | `cucumber.json` 14,774 B | **Pass.** Report 104,768 B, summary 11,166 B (3/8 scenarios, all passed); default PDF 148,942 B 10p/0i; warning lines HTML `0.1 MB` then PDF `0.1 MB`; `--max-size 0.1` -> PDF-only `0.1 MB` above `0.1 MB`; German PDF 152,117 B. |
+
+CMP parity: official `@cucumber/html-formatter@24.4.0` (no bin/CLI, no PDF
+export, print CSS or size threshold), `multiple-cucumber-html-reporter@4.6.0`
+(no PDF/print/size warning; `pageFooter` HTML-only), `allure@3.22.1` (no PDF
+export/print CSS; the agent human-report threshold is result count, not file
+size) and Playwright `1.66.1` (`playwright pdf` has no `--max-size` or size
+warning; `page.pdf` has no size threshold) show no parity gap: Tolkira's
+advisory stderr warning sharing `--max-size`, unchanged PDF bytes/stdout/exit
+and silent API are additive, documented and narrower by design; no new
+follow-up issue/backlog item needed. Limitations: built CLI not packed tarball;
+host suites/Maven/Docker not re-run and pinned native 0.8.0 inputs reused
+(hash-verified); Chromium-only on Windows; host inputs English plus German
+locale; Chromium PDF SHA-256 not byte-deterministic (shape/page count/
+MediaBox/byte length compared); row 3 cannot produce a PDF-only threshold
+warning (HTML > PDF); temporary evidence root removed. Full per-row details,
+commands, hashes and CMP findings in `openspec/changes/pdf-size-warning/
+evidence.md` (task 5.2).
+

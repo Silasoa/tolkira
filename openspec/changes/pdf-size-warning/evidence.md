@@ -355,3 +355,202 @@ ordering cases live in the new file (recorded in `red-run.md`).
 - Tasks 3.1–4.4 ticked in `tasks.md`; tasks 5.1–5.4 remain open (full gate,
   host rows 1–5, blind reviews, final contract verification). No push, tag,
   stage, archive or version bump.
+
+## Host validation and CMP parity evidence (task 5.2, 2027-01-01)
+
+Date: 2027-01-01. Branch `main`, HEAD
+`259f61a4c9dbbb724269318e5e012933fe76cd7e` (`259f61a`, clean tree before these
+docs edits). Fresh `npm run build` (exit 0) produced the built CLI used for
+every row: `dist/cli.js` **515,562 B** (SHA-256
+`a7e591caad56dd7101a65065621c21fcd0b274dcd10bf6edbe6126c307b460d6`, ceiling
+525,873 B), `dist/index.js` 440,425 B (SHA-256
+`57cd06016745fb49be4c8a57f2283ec7a1b73d8f45c35b1cf0f1ad0d481814cd`); built
+compat `dist/compat/cucumber-html-reporter.js` 18,761 B (SHA-256
+`8278d0da009fbfa8f4449246004c745c28acf9827300f95012be52a66df7df60`, unchanged).
+Built CLI, not a packed tarball. Host: Windows 11 Pro `10.0.26300` x64
+(`win32`), Node `v26.15.1`, npm `12.2.3`, Playwright/`playwright-core` `1.66.1`,
+Chromium `161.0.8219.4` (installed `chromium-1260` headless shell), OpenSpec
+`2.5.0`.
+
+Evidence root: `%TEMP%\tolkira-0110-pdf-size-hosts` (temporary; per-variant
+reports/PDFs/JSON, `validate-size.mjs`, copied `pdf-analysis.mjs` and
+`results.json` not committed; temporary root removed after recording). Host
+repos were not modified; no production code, tests, scripts or pins were
+edited; no generated PDFs/reports were committed.
+
+### Protocol, pinned inputs and commands
+
+All five required rows (`docs/DROP-IN-VALIDATION.md` rows 1–5), six input
+variants (row 1 story JSON + compat shim story/group, row 2 `out.json` and
+`out.ndjson`, row 3 Playwright JSON, row 4 Surefire directory, row 5
+Cucumber-JSON), ran on the built `dist/cli.js` with the pinned 0.8.0 host inputs
+reused read-only from `%TEMP%\tolkira-0.8.0-host-row1` through
+`%TEMP%\tolkira-0.8.0-host-row5`. **Host suites, Maven and Docker were not
+re-invoked because the pinned producer artifacts did not change** (all inputs
+were hash/byte-verified before any run; re-run the producer host only if an
+artifact changes). Input verification:
+
+| Variant | Pinned input | Bytes | Verified SHA-256 |
+| --- | --- | ---: | --- |
+| `row1-story` | `row1\artifacts\reporting_507f1f77bcf86cd799439011_1795375101243.json` | 9,782 | `6bf468020d7d59af5de1889ecb4a2f2149841b18c575c08592cbc59d8e11584c` |
+| `row1-group` | `row1\artifacts\group-mode\*.json` (2 files) | 8,956 + 9,033 | `fb673660d4a05f56f385907b60cab70038f4f8e068aeb0387abb5b9bde5fea58`, `91554b1e1e002fa7784645ed712dc38afb603e4b6aa24886bf5fd01dcd22f1bf` |
+| `row2-out-json` | `row2\cases\cucumber-js-json\input\out.json` | 3,302 | `6a76cacc6a7119c2ab17832100cd4d9d15dd8ddaa013d24c8e21d0c693cebc66` |
+| `row2-out-ndjson` | `row2\cases\cucumber-js-ndjson\input\out.ndjson` | 9,974 | `765ba5049f56fef25fa3a88e64632a1b32090ed6d9d4c025cf3d729de31e1de6` |
+| `row3-playwright` | `row3\report-check\playwright.json` | 234,816 | `03ecec3b4156befa286560b4b8cb813cf352dbc532317573dd898b500a84de9b` |
+| `row4-surefire` | `row4\host\target\surefire-reports\` | 18 XML = 938,743 (36 files = 945,561) | count/sum verified |
+| `row5-cucumber` | `row5\input\cucumber.json` | 14,774 | `186394cc85e5fb2100eee95b7b9af31b80b65e8b761e90d23da09b78c9c03095` |
+
+Commands per variant (`<input>` is the variant path above; `--title
+"Host <PDF>"` used throughout to match the landed sibling host-row baseline;
+outputs written inside the temporary evidence root):
+
+1. baseline report/JSON: `<input> --out report.html --json --title "Host <PDF>"`;
+2. default PDF: `<input> --out report-default.html --pdf default.pdf --json
+   --title "Host <PDF>"`;
+3. forced warning: `<input> --out report-warn.html --pdf warn.pdf --json
+   --title "Host <PDF>" --max-size 0.001`;
+4. raised threshold: `<input> --out report-max1.html --pdf max1.pdf --json
+   --title "Host <PDF>" --max-size 1`;
+5. German default: `<input> --out report-de.html --pdf default-de.pdf --json
+   --title "Host <PDF>" --locale de`; German forced warning: same with
+   `--max-size 0.001` writing `report-de-warn.html` / `warn-de.pdf`;
+6. no PDF: `<input> --out report-nopdf.html --json --title "Host <PDF>"
+   --max-size 0.001`;
+7. PDF-only threshold (between HTML and PDF sizes): row 1, row 2 JSON/NDJSON
+   and row 5 with `--max-size 0.1`; row 4 with `--max-size 0.3`, each with
+   `--out report-pdfonly.html --pdf pdfonly.pdf --json --title "Host <PDF>"`.
+   Row 3 skipped: HTML 292,553 B > PDF 286,131 B, so a PDF-only warning is
+   impossible;
+8. row 1 compat shim: built `dist/compat/cucumber-html-reporter.js`
+   `generate(options)` with Seed-Test's exact options (`theme: bootstrap`,
+   `reportSuiteAsScenarios: true`, `launchReport: false`,
+   `storeScreenshots: false`, `screenshotsDirectory`,
+   `metadata: {App Version 1.8.1, Test Environment STAGING, Parallel Scenarios,
+   Executed Remote, Platform win32}`, `name: Seed-Test Report: <name>`, story
+   `jsonFile` and group `jsonDir`), inputs copied into the evidence root; group
+   generated twice (second run with sidecar present).
+
+`results.json`: **682 checks passed, 0 failed**. All CLI runs exited 0. Every
+variant output directory contained only the expected files (14 each for rows
+1, 2 JSON/NDJSON, 4, 5; 12 for row 3 because the PDF-only threshold run is
+impossible) with no `.tmp`/partial leftovers.
+
+### Per-variant PASS and measured values
+
+Every variant passed (`HOST ROWS PASS`). Default report HTML and `--json`
+summary bytes/SHA-256 stayed byte-identical to the implementation-start
+baseline across baseline, default PDF, forced warning, raised threshold, German
+runs and no-PDF runs. Default A4 PDFs stayed valid (`%PDF-` header and `%%EOF`),
+with A4 MediaBox **595.91998x842.88 pt**, content insets left/bottom **33.75
+pt**, right **34.1817 pt**, top **34.1456 pt** (12 mm nominal 34.0157 pt; all
+within ±2 pt), and page counts, image counts and byte lengths equal to the
+landed sibling host-row baseline (`pdf-footer-text` re-check at `3d1ee38`, same
+tree as implementation start `615bf8a`; that is the recorded real-Chromium
+baseline, so no pre-change Chromium PDF was rebuilt separately). Chromium PDF
+SHA-256 differs across separate launches (metadata/IDs) and is recorded for
+information only, never asserted equal.
+
+| Variant (row) | Report HTML | JSON summary | Default A4 PDF (bytes · pages/images) | German default PDF | Forced `--max-size 0.001` stderr (order) | PDF-only threshold | Outputs |
+| --- | --- | --- | --- | --- | --- | --- | ---: |
+| `row1-story` (1) | 100,218 B / `5c646464819fdbc8c6b1cf1aadfcdb7ebc780c51962f3197b3282965746b9ea3` | 3,497 B / `114398c08b7d…` | **124,538** · 5/2 | **130,934** · 5/2 | 2 lines: HTML `0.1 MB` then PDF `0.1 MB` | `--max-size 0.1` -> PDF only `0.1 MB` above `0.1 MB` | 14 |
+| `row2-out-json` (2) | 82,041 B / `c0aec98983be648a0e60b88872fba85b210783b87a832bae06b594104bbdd3fb` | 2,191 B / `d0dc05eab649…` | **117,264** · 4/1 | **122,025** · 4/1 | 2 lines: HTML `0.1 MB` then PDF `0.1 MB` | `--max-size 0.1` -> PDF only `0.1 MB` above `0.1 MB` | 14 |
+| `row2-out-ndjson` (2) | 82,317 B / `0f6229f34244b37997289d4d1dd26ba75ece4a51ea34938a0557398394d99d8a` | 2,191 B / `d0dc05eab649…` | **118,027** · 4/1 | **123,367** · 4/1 | 2 lines: HTML `0.1 MB` then PDF `0.1 MB` | `--max-size 0.1` -> PDF only `0.1 MB` above `0.1 MB` | 14 |
+| `row3-playwright` (3) | 292,553 B / `c24e818c100b40c13d62b5662e47eb60e9c64a3cd0141758f4ef496c1c570e8e` | 73,582 B / `ffcf5697e8b6…` | **286,131** · 45/0 | **289,523** · 45/0 | 2 lines: HTML `0.3 MB (input 0.2 MB, attachments 0.0 MB decoded)` then PDF `0.3 MB` | skipped (HTML > PDF) | 12 |
+| `row4-surefire` (4) | 287,654 B / `100bc0b629e848693e957fabad341867e0bf38a662b7afcfd9ce4fc31f13eee7` | 44,080 B / `77559d167e15…` | **363,256** · 63/0 | **365,320** · 63/0 | 2 lines: HTML `0.3 MB (input 0.9 MB, attachments 0.1 MB decoded)` then PDF `0.3 MB` | `--max-size 0.3` -> PDF only `0.3 MB` above `0.3 MB` | 14 |
+| `row5-cucumber` (5) | 104,768 B / `9dd4494e83c6e07a8916fe1ce260dc2d30820a26691f6a252d6f6b7d83482d97` | 11,166 B / `808c41c04c08…` | **148,942** · 10/0 | **152,117** · 10/0 | 2 lines: HTML `0.1 MB` then PDF `0.1 MB` | `--max-size 0.1` -> PDF only `0.1 MB` above `0.1 MB` | 14 |
+
+Summary counts verified from parsed `--json` stdout and unchanged across runs:
+row 1 1 feature / 3 scenarios (2 passed, 1 failed) / 12 steps / 1 attachment
+5,234 B; row 2 JSON and NDJSON each 1 feature / 2 scenarios (1 passed, 1 failed)
+/ 5 steps / 2 attachments 140 B; row 3 3 features / 123 scenarios (121 passed,
+2 skipped) / 236 steps / 4 attachments 161 B; row 4 20 features / 79 scenarios
+(77 passed, 2 skipped) / 79 steps / 28 attachments 69,184 B; row 5 3 features /
+8 scenarios (8 passed) / 54 steps / 18 attachments 498 B. German report HTML
+sizes (not baseline-pinned; identical between German default and forced-warning
+runs): row 1 102,272 B, row 2 JSON 83,942 B, row 2 NDJSON 84,240 B, row 3
+297,067 B, row 4 290,482 B, row 5 106,819 B.
+
+**Forced warning exact copy and order.** With `--max-size 0.001`, every variant
+emitted exactly two stderr lines in order (report HTML warning first, PDF size
+warning second), exit 0, machine `--json` stdout byte-identical to baseline,
+report HTML bytes/SHA-256 unchanged, and PDF byte length/pages/images/MediaBox/
+insets/extracted text identical to the default run (only Chromium SHA-256
+differs). Example row 1 stderr:
+
+```
+tolkira: warning: report HTML is 0.1 MB (input 0.0 MB, attachments 0.0 MB decoded), above the 0.001 MB threshold; large screenshots or videos inflate the HTML and the PDF.
+tolkira: warning: PDF is 0.1 MB, above the 0.001 MB threshold; large screenshots or attachments inflate the PDF and can exceed CI artifact, mail or memory limits. Reduce scope or attachments, or use browser print for a filtered view.
+```
+
+The same exact two-line English copy (with each variant's measured sizes)
+appeared under `--locale de` too; German CLI warnings stay plain English while
+the German report/PDF content is unchanged between the German default and
+forced-warning runs. `--max-size 1` emitted empty stderr, exit 0, and identical
+stdout/report/PDF bytes on all six variants (no warning when the threshold is
+raised). Without `--pdf`, `--max-size 0.001` emitted only the report HTML
+warning line (no PDF size warning; exit 0; report/summary unchanged). On rows
+1, 2 JSON/NDJSON, 4 and 5 a threshold between HTML and PDF produced only the
+PDF size warning (for example row 1 `--max-size 0.1`: `PDF is 0.1 MB, above the
+0.1 MB threshold; ...`, while HTML stayed below the 104,857.6-byte threshold;
+row 4 `--max-size 0.3`: `PDF is 0.3 MB, above the 0.3 MB threshold; ...`).
+
+**Capabilities and surface invariants.** `--capabilities` stayed **1,464 B**
+(SHA-256 `fa405b0483a90f8f23a6e55b3485968c8064d890998b377275e07ca0647f6e28`);
+`--capabilities --max-size 5` still exits 2 with the capabilities-alone message
+and empty stdout; `--version` prints `0.10.0`; `--help` is 3,929 B / `22252241…`
+(current pin, sibling options preserved).
+
+**Row 1 compat shim.** Built `dist/compat/cucumber-html-reporter.js` (18,761 B,
+`8278d0da…` unchanged) generated: story `100,795 B` (`ae0bdac2…`), group
+`119,380 B` (`c8a0aeeb…`), sidecar `21,579 B` (`f2dcd170…`), byte-identical to
+the local pinned 0.10.0 host-matrix compat baseline (`out-final/compat/cjs`;
+report shell and compat bundle unchanged) and unchanged when the group run
+repeats with the sidecar present. Sidecar JSON is deep-equal to the old
+reporter's 21,580 B sidecar apart from the documented trailing LF; counts/
+status/attachments (story 1 feature / 3 scenarios 2 passed 1 failed / 12 steps /
+1 attachment 5,234 B; group 2 / 4, 3 passed 1 failed / 16 steps / 2 attachments
+10,468 B) and the three expected ignored-option warnings are unchanged; the shim
+emitted zero stdout/stderr bytes and no PDF warning.
+
+### CMP parity comparison (PDF/CLI delivery behavior and size-warning posture)
+
+Per `docs/agents/review.md` CMP (official Cucumber HTML formatter first, then
+MCHR, Allure, Playwright), using local pinned installs/artifacts read-only and
+no network/package installation: official `@cucumber/html-formatter@24.4.0`,
+`multiple-cucumber-html-reporter@4.6.0` and `allure@3.22.1` in `%TEMP%\cmp-*`,
+and repo-installed `playwright`/`playwright-core` `1.66.1` (types and CLI
+help). Findings:
+
+| Peer | Built-in PDF / size-warning posture | Comparison with Tolkira's advisory `--max-size` PDF warning | Gap / what not to copy |
+| --- | --- | --- | --- |
+| Official `@cucumber/html-formatter@24.4.0` | No package `bin`/CLI; HTML formatter only; no built-in PDF export, no `@page`/`@media print`/`window.print`, no header/footer template, no report/PDF size threshold or warning (research notes also record the huge-report issue #62) | Tolkira adds an additive plain-English stderr size warning sharing `--max-size` (default 10 MB) while keeping exit 0, PDF bytes and `--json` stdout unchanged; no official behavior to diverge from | No parity gap. Do not copy React runtime/client-side search index/huge-report architecture or claim pixel/DOM parity; keep Tolkira advisory-only (no hard cap/streaming). |
+| MCHR `multiple-cucumber-html-reporter@4.6.0` | CLI `mchr` (email/messages/language/log-level/silent); generates a Tailwind/CDN HTML folder; no PDF/print CSS or header/footer template; no report/PDF size warning (`max-size` appears only in a types comment for attachment-modal resizing `modalResizable`); `pageFooter` is HTML-only | No MCHR PDF or PDF-size-warning equivalent; Tolkira's shared threshold and silent raising knob are additive CLI delivery semantics | No parity gap. Do not copy folder/CDN/custom-script delivery, browser auto-open, or MCHR `pageFooter`; existing product boundaries cover differences. |
+| Allure `3.22.1` | CLI commands for report generation/history/agent; no `pdf` command, no built-in PDF export, no print stylesheet; `AGENT_HUMAN_REPORT_THRESHOLD` is a result-count mode threshold, not a file-size warning | No Allure PDF-size warning posture to match; Tolkira keeps the warning stderr-only, advisory and CLI-only (API `renderPdf` silent) | No parity gap. Do not copy folder/server defaults, plugin marketplace, history/retries or analytics; no overclaim. |
+| Playwright `1.66.1` | CLI `playwright pdf [options] <url> <filename>` supports `--paper-format`, selector/timeout/browser flags, no `--max-size` and no size warning/cap; `page.pdf` types expose `format`/header/footer templates/`tagged` etc., no size threshold or warning | Tolkira intentionally keeps the warning advisory on the CLI artifact and never refuses/rewrites the PDF or adds a size option to `PdfOptions`; raising `--max-size` silences both HTML/PDF warnings; API stays silent | Deliberately narrower, documented surface; do not copy Playwright's arbitrary header/footer template classes (`url`/`date`/`title`) or add a hard cap/streaming in this slice. |
+
+**CMP conclusion:** no new parity gap and no overclaim found in the shipped
+docs (`docs/PDF.md`, `docs/AGENT-INTERFACE.md`, `docs/LIMITATIONS.md` describe
+the advisory warning, shared `--max-size`, strict-above boundary, one-decimal
+MiB-as-MB rounding, English stderr, unchanged bytes/stdout/exit and silent
+API). Difference posture is covered by existing documented product boundaries
+(no hard cap/discard/compression/streaming, Chromium-only, API silent); no new
+GitHub issue/backlog follow-up is genuinely needed.
+
+### Limitations and checks
+
+- Built `dist/cli.js`/`dist/index.js` at HEAD `259f61a`, not a packed tarball;
+  full packed five-row matrix belongs to release preparation.
+- Host suites, Maven and Docker were not re-invoked because the pinned native
+  0.8.0 artifacts are unchanged (hash-verified on disk).
+- Chromium-only on Windows; host inputs are English plus the German-locale
+  variant. Chromium PDF SHA-256 is not byte-deterministic across launches;
+  shape/page count/MediaBox/insets/text/byte length were compared and byte
+  lengths matched the recorded baseline.
+- Row 3 cannot produce a PDF-only threshold warning because its report HTML is
+  larger than its PDF; the ordered two-line warning and the PDF-only case are
+  covered on the other variants plus the unit/CLI tests.
+- No generated PDFs, reports, scripts or `results.json` were committed; the
+  temporary evidence root was removed after recording. `npm run hygiene`,
+  `git diff --check` and the focused docs guards are green; only task `5.2` was
+  ticked in `tasks.md`, leaving `5.1`, `5.3` and `5.4` untouched. Local commit
+  only; no push, tag, stage, archive or version bump.
