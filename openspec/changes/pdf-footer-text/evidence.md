@@ -709,3 +709,56 @@ A4/Letter and does not change path-leak posture or add a parity gap/follow-up.
   `--maxWorkers=4` (**234 files, 4,706 passed | 64 skipped**). No assertion
   was changed or weakened. CI runs the full `npm run check` on a clean runner.
 - **`npm run package:check`: PASS** — 106 entries, publint all good.
+
+## Blind reviews and final contract check (tasks 5.3–5.4, 2027-01-01)
+
+- **Round 1 at `435d90c`:** SCR FAIL (only task 5.1 full-gate evidence
+  pending; implementation/docs/pins compliant), CR PASS, DAR FAIL (stale
+  `ARCHITECTURE.md` CLI section/contract/test map, stale `tasks.md` preamble,
+  stale `BACKLOG.md` B-022 parenthetical), STR PASS, SEC PASS, UXR FAIL
+  (combined footer+page-number flex row rendered edge-to-edge outside the
+  12 mm margins), CMP FAIL (absolute “no URL/date/path” doc claims misleading
+  for literal caller-supplied footer/header text; MCHR `pageFooter` note).
+  ILA not triggered (no catalog key or UI copy; literal footer same in every
+  locale); PSA not triggered (no prompts/skills changes). PCA trigger
+  decision: not run — the change is a small static template/CSS (+37 B) with
+  no hot path, streaming or memory impact; counter below the run threshold.
+- **Fixer round 1:** `6ac43fa` (12 mm `padding:0 12mm;box-sizing:border-box`
+  inset on the combined row, Chromium/pdftotext-verified; parity e2e extended
+  to Letter/`100x150` header+page numbers+footer+title; template/tests/spec
+  updated; bundles re-pinned 515,145/440,425 B, ceilings 525,447/449,233) and
+  `3d1ee38` (docs/spec/pin corrections incl. literal-text caveat, MCHR note,
+  ARCHITECTURE CLI docs/guards, DROP-IN assertion, preamble/proposal/BACKLOG
+  status). Host rows re-verified PASS on the inset build (`a4968a5`); full
+  gate rerun green (`47c11f0`: check 234 files/4,706 passed/64 skipped, e2e
+  927 passed/48 skipped, package 106 entries).
+- **Re-review 1 at `47c11f0`:** SCR PASS, CR PASS, STR PASS, SEC PASS, UXR
+  PASS (inset independently verified in Chromium: footer starts ~12 mm, page
+  numbers end ~12 mm on A4; `30x150` starts at 12 mm); DAR FAIL (tasks preamble
+  after 5.1 tick, `proposal.md` planning-time claims, `llms.txt` wrapping
+  wording, `AGENT-INTERFACE.md` garbled clause); CMP FAIL (remaining MCHR “no
+  footer option” wording in DROP-IN/evidence records).
+- **Fixer round 2:** `f01f192` (docs/evidence/test-guard-only fixes: MCHR
+  wording, status preambles, `llms.txt`, `AGENT-INTERFACE.md`, docs-test guard
+  on current host-row re-check section, explicit literal URL/date/secret unit
+  case) and `d305e68` (post-fix verification note: hygiene PASS; check chain
+  PASS; `test:coverage` local timing flake in the pre-existing
+  `redact-text-idempotence` 4 s assertion under unrelated CPU load, all other
+  233 files/4,705 passed, standalone and `--maxWorkers=4` coverage run green
+  234 files/4,706 passed/64 skipped; no assertion weakened; e2e carried over
+  from unchanged build; package 106 entries).
+- **Re-review 2 at `d305e68`:** CMP PASS, DAR PASS. **All seven review roles
+  PASS** (SCR, CR, DAR, STR, SEC, UXR, CMP) with no blockers; non-blocking
+  notes are recorded above or accepted (repeated caveat wording, historical
+  pre-inset records).
+- **Final contract check (5.4):** `openspec validate pdf-footer-text --strict`
+  exit 0 `Change 'pdf-footer-text' is valid`, zero warnings;
+  `openspec validate --specs` 10 passed, 0 failed (only pre-existing
+  requirement-length warnings from unmodified main specs; no main spec
+  edited). Parity baseline string keeps `pdf-footer-text over pdf-paper custom
+  paper on 0.10.0 release on 0.9.0 baseline 2b57000` with `0.9.0`/`2b57000`
+  tokens. Landed sibling `pdf-paper-size` options, validation/conflicts,
+  narrow-paper facts, help placement (`--pdf-paper` immediately after
+  `--pdf-format`) and pins are preserved across spec deltas, docs and tests.
+  Tracking issue #49 updated and left open until 0.11.0 release closeout;
+  change folder stays unarchived until then; no release/version/tag action.

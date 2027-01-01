@@ -6,8 +6,9 @@ after IR review; recorded in `baseline-evidence.md` and
 `c212831`, `0b23efb`, `435d90c`). Task `5.1` is complete (full gate rerun
 recorded in `evidence.md`, commit `47c11f0`); task `5.2` is complete (host rows
 PASS, with the current inset re-check at `a4968a5` superseding the pre-inset
-`a91dd95` record). Only tasks `5.3` (review evidence) and `5.4` (final
-contract/rebase check) remain coordinator open. This is the contract for
+`a91dd95` record). Tasks `5.3` (blind review batch, two fixer rounds, all seven
+roles PASS) and `5.4` (final contract/rebase/evidence check) are complete and
+recorded in `evidence.md`. This is the contract for
 `pdf-footer-text` (B-022), prepared on 2026-12-31; the maintainer approved all
 six 0.11.0 "PDF delivery controls" specs on 2027-01-01 (card
 `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"). Workers never tag,
@@ -450,7 +451,7 @@ these at once.
   formatter first, then MCHR, Allure and Playwright) for PDF footer/print
   behavior and path-leak posture per `docs/agents/review.md`; record findings
   and file durable follow-ups per issue-tracker.
-- [ ] 5.3 Run the blind review batch on spec + diff (max 2 h): SCR, CR, DAR,
+- [x] 5.3 Run the blind review batch on spec + diff (max 2 h): SCR, CR, DAR,
   STR plus triggered SEC (footer template injection/escaping, placeholder
   non-expansion, no URL/date/path/network), UXR (footer text/page-number
   composition, template guarantee vs long/wide/landed narrow-paper wrapping/
@@ -463,7 +464,7 @@ these at once.
   (not the implementer of record); the coordinator re-runs `npm run hygiene`,
   `npm run check` and `npm run test:e2e` and re-reviews until all PASS; record
   verdicts in `evidence.md`. Never weaken tests/pins to fix a finding.
-- [ ] 5.4 Final contract, rebase and evidence check (max 1 h): `openspec
+- [x] 5.4 Final contract, rebase and evidence check (max 1 h): `openspec
   validate pdf-footer-text --strict` exits 0 with zero warnings and `openspec
   validate --specs` reports no new warnings or failures. Before archive,
   re-check the rebased MODIFIED requirement blocks, docs/help text and parity
