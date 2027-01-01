@@ -414,7 +414,11 @@ metadata entries can exceed it.
   narrow paper may clip or overflow, an accepted limit; keep footer text short),
   and Tolkira never auto-adds a URL/date/path; caller-supplied header/footer
   text is literal after sanitization/escaping (including any path/URL/date/secret
-  in it) and is not path-redacted. The font/image wait and print use an
+  in it) and is not path-redacted. Opt-in `--pdf-tagged`/`tagged` (off by
+  default, needs `--pdf`) adds Chromium best-effort tagged PDF structure on
+  supported Playwright/Chromium versions with no silent untagged fallback and no
+  PDF/UA or WCAG compliance claim; it composes with `--pdf-paper`, `--pdf-footer`,
+  `--pdf-sandbox` and the advisory `--max-size` warning. The font/image wait and print use an
   explicit five-minute deadline (`--pdf-timeout`/`PdfOptions.timeoutMs`), because
   `page.pdf` has no timeout option. It is a fresh page, so the CLI filter does not
   apply; the browser print stays the filtered route (landscape-shaped PDF pages
@@ -537,7 +541,7 @@ Direction A is implemented in production:
   view), light palette, fitted tables and page breaks, with the screen state
   restored where `afterprint` fires and a no-JavaScript fallback for the active
   Report;
-- opt-in `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-footer`/`--pdf-sandbox`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`
+- opt-in `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-footer`/`--pdf-sandbox`/`--pdf-tagged`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`
   export of that complete print state through
   optional Playwright Chromium, A4 portrait/12 mm by default, Letter or custom
   paper dimensions (width × height sets orientation; landscape is not a named

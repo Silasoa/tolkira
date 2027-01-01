@@ -24,6 +24,13 @@ Keep a Changelog and the project uses semantic versioning.
   silent fallback, fixed failure guidance, root/container limits and
   Windows/macOS OS-sandbox behavior; composes with `--pdf-paper`, `--pdf-footer`
   and the advisory PDF size warning without changing default outputs.
+- Opt-in tagged PDF structure via `--pdf-tagged` and `PdfOptions.tagged`
+  (B-027, `tagged-pdf`, issue #52): off by default and needs `--pdf`; Chromium
+  best-effort tagged structure on supported Playwright/Chromium versions with no
+  PDF/UA or WCAG compliance claim, no silent untagged fallback and no report HTML
+  remediation; larger tagged PDFs can trigger the advisory `--max-size` PDF size
+  warning; composes with `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox` and
+  existing outputs without changing default outputs.
 
 ## [0.10.0] - 2026-12-31
 

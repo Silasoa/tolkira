@@ -99,6 +99,10 @@ fallback; the default launch stays unsandboxed (`chromiumSandbox: false` /
 unprivileged user namespaces and a permitting runtime policy) fail clearly, and
 Windows/macOS use their OS sandbox. `--pdf-sandbox` composes with `--pdf-paper`,
 `--pdf-footer` and the `--max-size` warning without changing default outputs.
+Opt-in `--pdf-tagged` (off by default, needs `--pdf`) asks Chromium for
+best-effort tagged PDF structure on supported Playwright/Chromium versions with
+no silent untagged fallback; it is not a PDF/UA or WCAG compliance claim, and
+larger tagged PDFs can trigger the same `--max-size` advisory PDF size warning.
 `--pdf-timeout <ms>` sets the
 render deadline; the optional engine is a dynamic import, and default install,
 runtime dependencies, report, JSON and CI bytes are unchanged. The write order

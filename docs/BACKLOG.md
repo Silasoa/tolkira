@@ -44,7 +44,7 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | B-020 | Report | P3 | Print button: the browser print command needs no in-report UI or catalog key | A measured usability failure shows users cannot find the browser print command; it then needs a catalog key. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-023 | Email | P3 | `.eml` draft with a real subject | A user needs a ready-to-open draft or a subject that travels with the file; the HTML body cannot set one. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-024 | Email | P3 | Small capped CID or inline logo in the email | A brand requirement shows the text header is not enough and the added bytes stay inside the 100 KB budget and client limits. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
-| B-027 | Report | P3 | Tagged PDF/accessibility | A user has an accessibility or compliance requirement for a tagged PDF or reading order; start with Chromium's `tagged` option and verify the text order with a screen reader. | [#52](https://github.com/Silasoa/tolkira/issues/52) (provenance [#13](https://github.com/Silasoa/tolkira/issues/13)) |
+| B-027 | Report | P3 | Tagged PDF/accessibility — resolved in 0.11.0 `tagged-pdf` via opt-in `--pdf-tagged`/`tagged` (Chromium best-effort structure, no compliance claim, no silent fallback) | A proven report-markup semantic accessibility defect needs a separate follow-up; an engine accepting-but-ignoring `tagged` is not runtime-detected. | [#52](https://github.com/Silasoa/tolkira/issues/52) (provenance [#13](https://github.com/Silasoa/tolkira/issues/13)) |
 | B-028 | Report | P3 | PDF size warning — resolved as the advisory warning slice in 0.11.0 `pdf-size-warning`; hard cap, abort, discard and streaming remain unsupported | A user hits a CI artifact, mail or memory limit despite the advisory warning, or PDF buffering memory is measured as a problem; only then revisit a hard cap or streaming slice. | [#50](https://github.com/Silasoa/tolkira/issues/50) (provenance [#13](https://github.com/Silasoa/tolkira/issues/13)) |
 | B-029 | Report | P3 | Chromium OS sandbox for PDF renders — resolved in 0.11.0 `pdf-os-sandbox` via opt-in `--pdf-sandbox`/`chromiumSandbox`; the default launch stays unsandboxed with no silent fallback | A new host/container sandbox mechanism needs verification; the verified non-root Linux path uses unprivileged user namespaces with a permitting runtime/seccomp policy; otherwise the opt-in sandbox contract stays as documented in PDF.md. | [#51](https://github.com/Silasoa/tolkira/issues/51) (provenance [#13](https://github.com/Silasoa/tolkira/issues/13)) |
 | B-031 | Test | P3 | Performance e2e can exceed its 10 s budget under full parallel load | The spec passes alone and on rerun; repeat CI failures or a real slowdown mean isolate the perf spec or recalibrate the budget after measuring. | — |
@@ -72,7 +72,10 @@ Custom paper (B-030) was resolved in the 0.11.0
 The Chromium OS sandbox (B-029) was resolved in the 0.11.0 `pdf-os-sandbox`
 slice via opt-in `--pdf-sandbox`/`chromiumSandbox` (off by default, no silent
 fallback; the default launch stays unsandboxed and root/containers without Linux
-sandbox support fail clearly). Tagged PDF/accessibility remains B-027.
+sandbox support fail clearly). Tagged PDF was resolved as B-027 in the 0.11.0
+`tagged-pdf` slice via opt-in `--pdf-tagged`/`tagged` (best-effort Chromium
+structure on supported versions, no PDF/UA or WCAG compliance claim, no silent
+fallback).
 The advisory PDF size warning was resolved as B-028 in the 0.11.0
 `pdf-size-warning` slice through the shared `--max-size` threshold (default
 10 MB); hard cap, abort, discard and streaming remain unsupported. US Letter is
@@ -121,6 +124,24 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **B-027 tagged PDF** — resolved on 2027-01-01 in `tagged-pdf` (backlog B-027,
+  issue #52): opt-in CLI `--pdf-tagged` and API `PdfOptions.tagged?: boolean`
+  pass Chromium `page.pdf` `tagged: true` for best-effort tagged PDF structure
+  (core structure markers plus page/MediaBox/text/image parity) on supported
+  Playwright/Chromium versions. Off by default with unchanged print options and
+  default bytes, requiring `--pdf` and exit 2 on invalid values or missing
+  `--pdf`, no silent untagged fallback, and `renderPdf` stays silent with no
+  size/warning option. It is not a PDF/UA, WCAG or accessibility compliance
+  claim, does not guarantee reading order, alt text, headings, lists, tables,
+  links, attachments or screen-reader behavior, does not remediate report HTML
+  and requires manual validation; an engine accepting-but-ignoring `tagged` is
+  not runtime-detected. It composes with `--pdf-paper`, `--pdf-footer`,
+  `--pdf-sandbox`, header/page numbers, timeout and other outputs; larger
+  tagged PDFs use the advisory `--max-size` size warning with no new cap.
+  `--capabilities` stays schema-1 byte-identical. Tests: `test/pdf/pdf-tagged.test.ts`,
+  `test/cli/pdf-tagged-cli.test.ts`, `test/docs/pdf-tagged-docs.test.ts`,
+  `test/e2e/pdf-tagged.spec.ts`. Details in
+  [`tagged-pdf`](../openspec/changes/tagged-pdf/) (`evidence.md`).
 - **B-022 custom PDF footer text** — resolved on 2027-01-01 in `pdf-footer-text`
   (local backlog B-022, issue #49): opt-in CLI `--pdf-footer <text>` and API
   `PdfOptions.footer?: string` add literal footer text, off by default with
@@ -1282,7 +1303,9 @@ asks or a locale needs them:
   was resolved in the 0.11.0 `pdf-os-sandbox` slice via opt-in
   `--pdf-sandbox`/`chromiumSandbox` (off by default with no silent fallback;
   the default launch stays unsandboxed, and root/containers without Linux
-  sandbox support fail clearly). Tagged PDF/accessibility remains B-027; the advisory PDF
+  sandbox support fail clearly). Tagged PDF was resolved as B-027 in the 0.11.0
+  `tagged-pdf` slice via opt-in `--pdf-tagged`/`tagged` (best-effort Chromium
+  structure, no compliance claim, no silent untagged fallback); the advisory PDF
   size warning resolved B-028 in the 0.11.0 `pdf-size-warning` slice via the
   shared `--max-size` (default 10 MB), with hard cap, abort, discard and
   streaming still unsupported; custom paper (B-030) was resolved in the 0.11.0

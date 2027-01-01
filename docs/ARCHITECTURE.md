@@ -720,7 +720,7 @@ and is covered by real producer fixtures.
 
 ### `src/pdf`
 
-- Opt-in PDF export: `renderPdf(html, { timeoutMs?, format?, paper?, header?, pageNumbers?, title?, footer?, chromiumSandbox? })`
+- Opt-in PDF export: `renderPdf(html, { timeoutMs?, format?, paper?, header?, pageNumbers?, title?, footer?, chromiumSandbox?, tagged? })`
   returns the PDF bytes for already rendered report HTML; it writes no file and
   starts no server. `header`/`pageNumbers` are booleans (default off), `title`
   is a string (default `Tolkira report`, ignored without header) and `footer`
@@ -731,7 +731,12 @@ and is covered by real producer fixtures.
   numeric finite `widthMm`/`heightMm` from 30 to 5000 mm with at most two
   decimals; `format` combined with `paper` rejects naming both before validating
   either value (mutually exclusive, no precedence), otherwise invalid `paper`
-  rejects with the fixed paper error.
+  rejects with the fixed paper error. `tagged?: boolean` defaults to `false`; a
+  defined non-boolean rejects with `Invalid tagged: use true or false.` after
+  `chromiumSandbox` validation and before engine import/launch, and `true` adds
+  `tagged: true` to `page.pdf` only (Chromium best-effort tagged structure on
+  supported Playwright/Chromium versions, no silent untagged fallback, no
+  runtime PDF-structure validation); omitted or `false` adds no key.
 - `playwright-core` is imported dynamically inside the call, with a
   `createRequire(cwd/package.json)` fallback for globally installed or npx-cached
   Tolkira, launched headless, and marked external in the shared tsdown config.
@@ -785,7 +790,11 @@ and is covered by real producer fixtures.
   support (verified with unprivileged user namespaces) and a permitting runtime
   policy; Windows/macOS use their OS sandbox; the Chromium headless shell package
   ships no SUID helper, and SUID-helper support is not verified or documented as
-  available. The CLI measures
+  available. Opt-in `tagged`/`--pdf-tagged` keeps Chromium-only best-effort
+  structure (markers, page/MediaBox/text/image parity, no PDF/UA or WCAG
+  compliance claim, no silent untagged fallback) composing with custom paper,
+  footer text, sandbox and the shared advisory `--max-size` PDF size warning.
+  The CLI measures
   the written PDF byte length and emits the advisory PDF size warning when it is
   strictly above the shared `--max-size` (default 10 MB) threshold; `renderPdf`
   itself returns bytes without a warning and the print options/bytes stay
@@ -957,7 +966,7 @@ and is covered by real producer fixtures.
 ### `src/cli`
 
 - `tolkira <input...> [--out <file>] [--static] [--pdf <file>]`
-  `[--pdf-format a4|letter] [--pdf-paper <width>x<height>] [--pdf-timeout <ms>] [--pdf-header] [--pdf-page-numbers] [--pdf-footer <text>] [--pdf-sandbox] [--email <file>] [--email-limit <n>] [--email-errors] [--email-meta] [--json] [--details]`
+  `[--pdf-format a4|letter] [--pdf-paper <width>x<height>] [--pdf-timeout <ms>] [--pdf-header] [--pdf-page-numbers] [--pdf-footer <text>] [--pdf-sandbox] [--pdf-tagged] [--email <file>] [--email-limit <n>] [--email-errors] [--email-meta] [--json] [--details]`
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
@@ -1069,7 +1078,8 @@ and is covered by real producer fixtures.
   value forms exit 2 naming `--pdf-sandbox`, and `--capabilities --pdf-sandbox`
   exits 2 with the capabilities-alone message. The plan carries `pdfSandbox`
   only when enabled; the `writePdf` guard tests `sandbox !== undefined` (plus
-  `timeoutMs`/`format`/`paper`/`footer`/`header`/`pageNumbers`, never `title`)
+  `timeoutMs`/`format`/`paper`/`footer`/`header`/`pageNumbers`/`!tagged`, never
+  `title`)
   and forwards `chromiumSandbox: true` only when enabled, so a lone flag builds
   `{ chromiumSandbox: true }` and the absent flag adds no key. The default launch
   stays unsandboxed (`--no-sandbox`); a sandboxed launch failure has no silent
@@ -1077,7 +1087,16 @@ and is covered by real producer fixtures.
   support (for example user namespaces), container and the omit option
   (root/container limits); raw Chromium detail stays on `cause`.
   `--pdf-sandbox` composes with `--pdf-paper`, `--pdf-footer`, `--max-size` and
-  the post-write PDF size warning unchanged. The PDF is
+  the post-write PDF size warning unchanged. `--pdf-tagged` is an opt-in boolean
+  modifier requiring `--pdf` (`--pdf-tagged requires --pdf`, exit 2 before
+  reads/writes); value forms exit 2 naming `--pdf-tagged`, and
+  `--capabilities --pdf-tagged` exits 2 with the capabilities-alone message.
+  The plan carries `pdfTagged` only when enabled; `writePdf` forwards
+  `{ tagged: true }` only when enabled and a lone `--pdf-tagged` builds
+  `{ tagged: true }` (absent adds no key), preserving every landed sibling
+  option. A tagged render failure exits 1 with no silent untagged fallback and
+  no second print; larger tagged PDFs use the unchanged post-write PDF size
+  warning with no new cap or compression. The PDF is
   written atomically after the report and before the email, history, CI file,
   index and manifest; the path is validated against inputs, the logo, `--out`,
   `--ci-out`, `--history`,
@@ -1440,25 +1459,27 @@ Test names, metadata, file names and attachments are untrusted input.
   email template, metrics, escaping, locale, size, CLI composition and
   600/320 px rendering. `test/pdf/pdf.test.ts`,
   `test/pdf/pdf-header-s18.test.ts`, `test/pdf/pdf-paper.test.ts`,
-  `test/pdf/pdf-footer.test.ts`, `test/pdf/pdf-size-warning-api.test.ts` and
-  `test/pdf/pdf-sandbox.test.ts` mock
-  `playwright-core` and pin the print options, sandbox launch/guidance, header/footer templates
+  `test/pdf/pdf-footer.test.ts`, `test/pdf/pdf-size-warning-api.test.ts`,
+  `test/pdf/pdf-sandbox.test.ts` and `test/pdf/pdf-tagged.test.ts` mock
+  `playwright-core` and pin the print options, sandbox launch/guidance, tagged validation/structure option, header/footer templates
   (including the 12 mm-inset combined footer row), title/footer
   escaping/sanitization/cap, validation, deadline, eager lazy images, HTTP(S)
   abort, cwd fallback, fonts/images, browser close, install errors and the muted
   byte-returning API without launching a browser;
   `test/cli/cli-pdf.test.ts`, `test/cli/pdf-header-cli-s18.test.ts`,
   `test/cli/pdf-paper-cli.test.ts`, `test/cli/pdf-footer-cli.test.ts`,
-  `test/cli/pdf-size-warning.test.ts`, `test/cli/pdf-sandbox-cli.test.ts` and
+  `test/cli/pdf-size-warning.test.ts`, `test/cli/pdf-sandbox-cli.test.ts`,
+  `test/cli/pdf-tagged-cli.test.ts` and
   `test/cli/pdf-size-warning-order.test.ts` pin
-  `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`/`--pdf-footer`/`--pdf-sandbox`,
+  `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`/`--pdf-footer`/`--pdf-sandbox`/`--pdf-tagged`,
   order, paths, atomic binary write, option forwarding, failure and the post-write
   PDF size warning and its ordering; the
   Chromium-only `test/e2e/pdf.spec.ts`, `test/e2e/pdf-paper.spec.ts`,
-  `test/e2e/pdf-footer.spec.ts` and the gated `test/e2e/pdf-sandbox.spec.ts`
+  `test/e2e/pdf-footer.spec.ts`, the gated `test/e2e/pdf-sandbox.spec.ts` and
+  `test/e2e/pdf-tagged.spec.ts`
   assert the real `%PDF`, page count, A4/Letter/custom
   MediaBox, 12 mm inset, German text and embedded screenshots, plus footer text,
-  header/page-number footers and API/CLI parity.
+  header/page-number footers, tagged structure markers and API/CLI parity.
 - `test/input/path-identity.test.ts` pins the file-identity leaf directly:
   symlink, junction, case, dot-dot, alias-leaf, out-link and missing-tail rows
   on Windows and Linux, plus a structural pin that each of the four

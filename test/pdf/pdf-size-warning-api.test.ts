@@ -193,10 +193,10 @@ describe('PDF size warning API guard', () => {
     const declarationHash = parity.declarationHashes['dist/pdf.d.ts'];
 
     expect(declarationHash).toBe(
-      '53167a13741f020bb8c50655e6edda7a8a4e6c47ea5bf247c44eb677605c8d8b',
+      '689d7e5e9e29e6ed8f12dd4f427eb9fdc705cda6f125433df8dfcf2cefe74cf4',
     );
     expect(parity.declarationManifest.sha256).toBe(
-      'c86b8236827edd98a0136b375d62b752f6a32688a59fbf9ea8b23e27f6653968',
+      '03fd803840993a52fee6e603494e4c61c10977c1af007c6dcd7bfe379b5ee289',
     );
 
     const built = path.join(repoRoot, 'dist', 'pdf.d.ts');

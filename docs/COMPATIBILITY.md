@@ -230,7 +230,10 @@ the sidecar afterwards.
   opt-in `--pdf-sandbox`/`chromiumSandbox` (off by default: Chromium OS sandbox
   with no silent fallback; the default stays unsandboxed with `--no-sandbox` /
   `chromiumSandbox: false`, and root or containers without Linux sandbox support
-  fail clearly) and
+  fail clearly), opt-in `--pdf-tagged`/`tagged` (off by default, needs `--pdf`:
+  Chromium best-effort tagged structure on supported Playwright/Chromium
+  versions with no silent untagged fallback, no PDF/UA or WCAG compliance claim,
+  and larger tagged PDFs can trigger the advisory `--max-size` warning) and
   `--pdf-timeout`; a named landscape option is not exposed); it is not
   exposed as a
   cucumber-html-reporter option. The core CLI's advisory PDF size warning shares

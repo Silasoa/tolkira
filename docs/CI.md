@@ -552,10 +552,14 @@ millimetres (30 to 5000 each, up to two decimals), requires `--pdf` and
 conflicts with `--pdf-format`; `--pdf-timeout` overrides the PDF render deadline;
 `--pdf-header` (escaped/capped title, default `Tolkira report`),
 `--pdf-page-numbers` (language-neutral `pageNumber`/`totalPages` footer),
-`--pdf-footer <text>` (literal escaped/capped footer text, off by default) and
+`--pdf-footer <text>` (literal escaped/capped footer text, off by default),
 `--pdf-sandbox` (off by default: opt-in Chromium OS sandbox with
 `chromiumSandbox: true` and no silent fallback; the default launch stays
 unsandboxed, and root or containers without Linux sandbox support fail clearly)
+and `--pdf-tagged` (off by default, needs `--pdf`: Chromium best-effort tagged
+structure on supported Playwright/Chromium versions with no silent untagged
+fallback and no compliance claim; larger tagged PDFs can trigger the advisory
+`--max-size` warning)
 are opt-in options requiring `--pdf` and do not change any CI output.
 
 `--history-limit <n>` is orthogonal to the stdout rows: it needs `--history`,

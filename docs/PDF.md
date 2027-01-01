@@ -169,6 +169,7 @@ tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
 tolkira test-results/ --pdf report.pdf --title "Nightly <Checkout>" --pdf-header --pdf-page-numbers
 tolkira test-results/ --pdf report.pdf --pdf-footer "Confidential – nightly build"
 tolkira test-results/ --pdf report.pdf --pdf-sandbox
+tolkira test-results/ --pdf report.pdf --pdf-tagged
 ```
 
 - At least one of `--out`, `--pdf`, `--json`, `--ci`, `--email`, `--manifest` or
@@ -287,6 +288,26 @@ tolkira test-results/ --pdf report.pdf --pdf-sandbox
   PDF. `--pdf-sandbox` composes with `--pdf-paper`, `--pdf-footer` and the other
   PDF flags without dropping values. The flag is a modifier not enumerated in
   `--capabilities`; schema 1 stays byte-identical.
+- `--pdf-tagged` is an opt-in boolean flag (off by default) that requires
+  `--pdf` (`--pdf-tagged requires --pdf`); it passes Chromium `tagged: true` to
+  produce best-effort tagged PDF structure on supported Playwright/Chromium
+  versions. Value forms (`--pdf-tagged=false`, `=true`, `=1` and `=`) are
+  parse-time failures from `parseArgs` with exit 2 naming `--pdf-tagged` before
+  reads or writes; using it without `--pdf` exits 2 naming `--pdf-tagged` and
+  `--pdf` before reads, writes or parsing input; `--help --pdf-tagged` and
+  `--version --pdf-tagged` keep help/version precedence, and
+  `--capabilities --pdf-tagged` exits 2 with the capabilities-alone message.
+  Without the flag the plan carries no `pdfTagged` property, no `tagged` key is
+  added to the print options and default print options and PDF bytes stay
+  unchanged. It composes with `--pdf-paper`/`paper`, `--pdf-footer`/`footer`,
+  `--pdf-sandbox`/`chromiumSandbox`, `--pdf-format`, `--pdf-header`/`title`,
+  `--pdf-page-numbers`/`pageNumbers`, `--pdf-timeout` and the other outputs
+  without dropping values; larger tagged PDFs can trigger the advisory
+  `--max-size` PDF size warning and a tagged render failure exits 1 naming the
+  PDF path with no silent untagged fallback. It is a modifier not enumerated in
+  `--capabilities` (schema 1 stays byte-identical); the Chromium best-effort
+  structure is not a compliance claim, and an engine that accepts but ignores
+  `tagged` is not detected at runtime.
 - The write order is **report → PDF → email → history → `--ci-out` → index →
   manifest → stdout**. The PDF is written before the email that names it, so a
   PDF failure exits 1, names the PDF path, keeps an already written report and
@@ -309,6 +330,42 @@ tolkira test-results/ --pdf report.pdf --pdf-sandbox
 - The report HTML size warning also covers a PDF-only run (it measures the
   in-memory report HTML), and a successful `--pdf` write emits a separate PDF
   size warning when the written PDF is above the same `--max-size` threshold.
+
+## Tagged PDF
+
+`--pdf-tagged` (API `tagged: true`) is opt-in and off by default. On supported
+Playwright/Chromium versions Chromium receives `tagged: true` on `page.pdf`, and
+the generated PDF carries Chromium's best-effort tagged structure markers
+(`/StructTreeRoot`, `/MarkInfo` with `/Marked true`, `/StructParents`,
+`/ParentTree` and `/StructElem`) while keeping the same page count, MediaBox,
+whitespace-normalized extracted text and embedded images as the untagged render
+for the same HTML and engine. This is Chromium-only best-effort tagged
+structure, not a PDF/UA, WCAG, Section 508 or other accessibility compliance
+claim or certification.
+
+Complete or correct reading order, alt text, headings, lists, tables, links,
+attachments and screen-reader behavior are not guaranteed; report HTML markup is
+not automatically remediated by this option, and manual reading-order and
+screen-reader validation remains required before relying on the PDF for
+accessibility. An engine that accepts but ignores `tagged` is not detected at
+runtime: Tolkira does not parse or validate PDF structure and returns the
+engine bytes as produced.
+
+Tagged PDFs can be larger than untagged output because Chromium adds structure
+data, so a larger tagged PDF triggers the landed advisory `--max-size` PDF size
+warning on a successful CLI write when above the threshold; there is no new cap,
+compression or streaming, and `renderPdf` stays silent and adds no size or
+warning option. `--pdf-tagged` composes with `--pdf-paper`/`paper` (30–5000 mm,
+two decimals, format conflict, orientation, narrow 30 mm = 6 mm content box),
+`--pdf-footer`/`footer` (literal sanitized/escaped/capped text, 12 mm-inset
+combined row, narrow/long accepted limits), `--pdf-sandbox`/`chromiumSandbox`
+(default false/no silent fallback, verified user namespaces, no SUID helper),
+`--pdf-format`, `--pdf-header`/`title`, `--pdf-page-numbers`/`pageNumbers`,
+`--pdf-timeout` and the other outputs while preserving the 12 mm `@page` margins
+and sibling values. If Chromium rejects the tagged print, the render fails like
+an existing PDF failure with no silent untagged fallback and no second print
+call; the CLI exits 1 naming the PDF path, keeps a written report, skips later
+outputs and leaves no partial PDF.
 
 ## Size warnings
 
@@ -390,18 +447,26 @@ await writeFile('report.pdf', pdf);
 | `pageNumbers` | Optional boolean (default `false`); prints the language-neutral `pageNumber`/`totalPages` footer when `true` |
 | `title` | Optional string for the header label; default `Tolkira report`; ignored without header |
 | `chromiumSandbox` | Optional boolean (default `false`); enables the Chromium OS sandbox with no silent fallback; invalid non-boolean values reject naming `chromiumSandbox` before launch |
+| `tagged` | Optional boolean (default `false`); opt-in Chromium best-effort tagged PDF structure (`tagged: true` on `page.pdf`) with no silent untagged fallback; invalid non-boolean values reject naming `tagged` before launch |
 
 `PdfOptions` declares `format?: 'a4' | 'letter'` (default `'a4'`),
 `paper?: { widthMm: number; heightMm: number }`, `header?: boolean`,
 `pageNumbers?: boolean` and `footer?: string` (default off),
-`title?: string` (default `Tolkira report`, ignored without header) and
-`chromiumSandbox?: boolean` (default `false`). The other
+`title?: string` (default `Tolkira report`, ignored without header),
+`chromiumSandbox?: boolean` (default `false`) and `tagged?: boolean` (default
+`false`). The other
 print options and the default A4/Letter bytes stay unchanged. Invalid `format`,
-`paper`, `header`, `pageNumbers`, `title`, `footer` or `chromiumSandbox` values
+`paper`, `header`, `pageNumbers`, `title`, `footer`, `chromiumSandbox` or
+`tagged` values
 reject with a clear error naming the option before the browser launches;
 `chromiumSandbox` must be a boolean (an invalid value rejects with `Invalid
 chromiumSandbox: use true or false.`), and `true` launches Chromium once with
-the OS sandbox enabled and never falls back to an unsandboxed launch; `paper`
+the OS sandbox enabled and never falls back to an unsandboxed launch; `tagged`
+must be a boolean (an invalid value rejects with `Invalid tagged: use true or
+false.` immediately after `chromiumSandbox` validation and before engine
+import/launch), and `true` passes Chromium `tagged: true` for best-effort
+structure with no silent untagged fallback while omitted or `false` adds no
+`tagged` key; `paper`
 must be a non-null,
 non-array object with own numeric finite `widthMm` and `heightMm` from 30 to
 5000 mm with at most two decimals, `header` and `pageNumbers` must be booleans,
@@ -591,11 +656,24 @@ packages is a normal network step.
   permitting runtime policy; Windows/macOS use their OS sandbox. The Chromium
   headless shell package ships no SUID helper; SUID-helper support is not
   verified or documented as available.
-- Tagged PDF/accessibility is B-027; custom paper (B-030) is resolved by
-  `--pdf-paper`/`paper` and literal footer text (B-022) by `--pdf-footer`/
-  `footer`. The opt-in Chromium OS sandbox (B-029) is resolved by
-  `--pdf-sandbox`/`chromiumSandbox`. The advisory PDF size
-  warning resolves B-028; a hard cap, abort, discard and streaming remain
+- Opt-in tagged PDF (`--pdf-tagged` / `tagged: true`) is Chromium-only
+  best-effort structure on supported Playwright/Chromium versions and off by
+  default; it is not a PDF/UA, WCAG or other accessibility compliance claim and
+  does not guarantee reading order, alt text, headings, lists, tables, links,
+  attachments or screen-reader behavior; report HTML markup is not automatically
+  remediated and manual reading-order/screen-reader validation is required.
+  Larger tagged PDFs can trigger the advisory `--max-size` PDF size warning (no
+  new cap or compression); a tagged render failure exits 1 naming the PDF path
+  with no silent untagged fallback, an engine accepting-but-ignoring `tagged` is
+  not runtime-detected, and Tolkira does not parse or validate PDF structure. It
+  composes with `--pdf-paper`/`paper`, `--pdf-footer`/`footer`, `--pdf-sandbox`/
+  `chromiumSandbox` and the existing format/header/page-number/timeout options,
+  keeping the 12 mm `@page` margins.
+- Custom paper (B-030) is resolved by `--pdf-paper`/`paper` and literal footer
+  text (B-022) by `--pdf-footer`/`footer`. The opt-in Chromium OS sandbox
+  (B-029) is resolved by `--pdf-sandbox`/`chromiumSandbox`. The advisory PDF
+  size warning resolves B-028 and tagged PDF (B-027) is resolved by
+  `--pdf-tagged`/`tagged`; a hard cap, abort, discard and streaming remain
   unsupported.
 - No CLI search/filter state; the browser print is the filtered route, and
   custom paper dimensions cover landscape-shaped pages without a named landscape

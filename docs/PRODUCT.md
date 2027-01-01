@@ -253,6 +253,11 @@ it. The gap is the combination.
   (`chromiumSandbox: false` / `--no-sandbox`), root and containers without Linux
   sandbox support (for example unprivileged user namespaces and a permitting
   runtime policy) fail clearly, and Windows/macOS use their OS sandbox.
+  Opt-in `--pdf-tagged` (off by default, needs `--pdf`) adds Chromium
+  best-effort tagged PDF structure on supported Playwright/Chromium versions
+  with no silent untagged fallback; it is not a PDF/UA or WCAG compliance claim,
+  and larger tagged PDFs can trigger the advisory `--max-size` PDF size warning.
+  It composes with `--pdf-paper`, `--pdf-footer` and `--pdf-sandbox`.
   `--pdf-timeout <ms>`
   overrides the five-minute render deadline. It composes with the report, email, history, JSON, CI, index and
   manifest outputs and follows the report locale; a fresh page means no CLI
@@ -313,11 +318,11 @@ it. The gap is the combination.
 - External attachments / split-assets mode: rejected for now (ADR 0006);
   revisit only when a user cannot share a report because of media size, and
   only as an explicitly approved new mode with a new ADR.
-- Tagged PDF/accessibility (B-027);
-  landscape as a named option is unscheduled. The Chromium engine, the
+- Landscape as a named option is unscheduled. The Chromium engine, the
   A4/Letter archive, opt-in custom paper via `--pdf-paper`/`paper` (narrow
   custom paper may wrap or clip wide matrices), the opt-in header/page numbers,
-  opt-in literal footer text via `--pdf-footer`/`footer` are available.
+  opt-in literal footer text via `--pdf-footer`/`footer` and opt-in tagged PDF
+  via `--pdf-tagged` are available.
   The advisory PDF size warning (B-028) is available through the shared
   `--max-size` (default 10 MB); a hard cap, abort, discard and streaming remain
   unsupported (deferred).

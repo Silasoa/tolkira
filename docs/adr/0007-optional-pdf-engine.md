@@ -93,8 +93,11 @@ is Letter-only by default and puts the local `file://` URL in its footer.
   The advisory PDF size warning resolved B-028 in the 0.11.0 `pdf-size-warning`
   slice through the shared `--max-size` threshold (default 10 MB); it adds no
   engine feature, flag, API/PdfOptions field or print-option change, and a hard
-  cap, discard, abort or streaming remains unsupported. Tagged PDF is B-027 and
-  landscape is unscheduled.
+  cap, discard, abort or streaming remains unsupported. Opt-in
+  `--pdf-tagged`/`PdfOptions.tagged` (B-027, resolved in the 0.11.0 `tagged-pdf`
+  slice) produces Chromium best-effort tagged PDF structure on supported
+  Playwright/Chromium versions with no silent untagged fallback and no PDF/UA or
+  WCAG compliance claim; landscape is unscheduled.
 - Playwright's default `chromiumSandbox: false` (`--no-sandbox`) stays the
   default so root/container CI works, with the launch config, options and bytes
   unchanged. The CSP and escaped attachment content remain the boundary;

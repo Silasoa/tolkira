@@ -148,9 +148,12 @@ stays unsandboxed (`--no-sandbox`), root and containers without Linux sandbox
 support (verified with unprivileged user namespaces and a permitting runtime
 policy) fail clearly, and Windows/macOS use their OS sandbox; the Chromium
 headless shell package ships no SUID helper, and SUID-helper support is not
-verified or documented as available. It composes with `--pdf-paper`,
-`--pdf-footer` and the advisory `--max-size` warning; `renderPdf` stays silent
-and returns bytes.
+verified or documented as available. Opt-in `--pdf-tagged` (off by default,
+needs `--pdf`) adds Chromium best-effort tagged PDF structure on supported
+Playwright/Chromium versions with no silent untagged fallback; it is not a
+PDF/UA or WCAG compliance claim, and larger tagged PDFs can trigger the advisory
+`--max-size` warning. It composes with `--pdf-paper`, `--pdf-footer` and the
+advisory `--max-size` warning; `renderPdf` stays silent and returns bytes.
 The PDF is
 Chromium-only, has no CLI filter state, video/audio or
 PDF-only logo/Trends; width × height sets orientation and a named landscape
