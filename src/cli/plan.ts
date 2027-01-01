@@ -72,6 +72,8 @@ export interface CliPlan {
   pdfPageNumbers?: boolean;
   /** Opt-in Chromium OS sandbox for PDF renders; absent unless enabled. */
   pdfSandbox?: boolean;
+  /** Opt-in Chromium best-effort tagged PDF structure; absent unless enabled. */
+  pdfTagged?: boolean;
   historyLimit?: number;
   /** Email failed-scenario cap; absent when the flag is absent. */
   emailLimit?: number;
@@ -328,6 +330,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (options.pdfHeader) plan.pdfHeader = true;
   if (options.pdfPageNumbers) plan.pdfPageNumbers = true;
   if (options.pdfSandbox) plan.pdfSandbox = true;
+  if (options.pdfTagged) plan.pdfTagged = true;
   if (options.historyLimit !== undefined) {
     plan.historyLimit = options.historyLimit;
   }

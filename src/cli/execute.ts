@@ -209,6 +209,7 @@ async function writePdf(
   title?: string,
   footer?: string,
   sandbox?: boolean,
+  tagged?: boolean,
 ): Promise<number> {
   const options =
     timeoutMs === undefined &&
@@ -217,7 +218,8 @@ async function writePdf(
     footer === undefined &&
     !header &&
     !pageNumbers &&
-    sandbox === undefined
+    sandbox === undefined &&
+    !tagged
       ? undefined
       : {
           ...(timeoutMs === undefined ? {} : { timeoutMs }),
@@ -227,6 +229,7 @@ async function writePdf(
           ...(pageNumbers ? { pageNumbers: true } : {}),
           ...(footer === undefined ? {} : { footer }),
           ...(sandbox ? { chromiumSandbox: true } : {}),
+          ...(tagged ? { tagged: true } : {}),
         };
   let bytes: Uint8Array;
   try {
@@ -538,6 +541,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
           plan.title,
           plan.pdfFooter,
           plan.pdfSandbox,
+          plan.pdfTagged,
         );
       }
     }

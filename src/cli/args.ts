@@ -59,6 +59,7 @@ export function parseCliArgs(argv: string[]) {
       'pdf-header': { type: 'boolean' },
       'pdf-page-numbers': { type: 'boolean' },
       'pdf-sandbox': { type: 'boolean' },
+      'pdf-tagged': { type: 'boolean' },
       email: { type: 'string' },
       'email-limit': { type: 'string' },
       'email-errors': { type: 'boolean' },

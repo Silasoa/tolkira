@@ -197,6 +197,7 @@ export async function writePdf(
     footer?: string;
     header?: boolean;
     pageNumbers?: boolean;
+    tagged?: boolean;
     extraArgs?: string[];
   } = {},
 ): Promise<PdfFile> {
@@ -227,6 +228,7 @@ export async function writePdf(
   }
   if (options.header) args.push('--pdf-header');
   if (options.pageNumbers) args.push('--pdf-page-numbers');
+  if (options.tagged) args.push('--pdf-tagged');
   args.push(...(options.extraArgs ?? []));
   let stderr = '';
   try {

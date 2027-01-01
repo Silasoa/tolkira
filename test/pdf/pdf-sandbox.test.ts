@@ -59,6 +59,7 @@ const PDF_OPTION_KEYS = [
   'title',
   'footer',
   'chromiumSandbox',
+  'tagged',
 ];
 
 function resetEngine(): void {

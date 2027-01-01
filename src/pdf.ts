@@ -28,6 +28,8 @@ export interface PdfOptions {
   footer?: string;
   /** Enable the Chromium OS sandbox; off by default. */
   chromiumSandbox?: boolean;
+  /** Generate best-effort tagged PDF structure with Chromium; off by default. */
+  tagged?: boolean;
 }
 
 /** `--pdf-timeout` default, documented in the capabilities document. */
@@ -185,7 +187,11 @@ export async function renderPdf(
   ) {
     throw new Error('Invalid chromiumSandbox: use true or false.');
   }
+  if (options.tagged !== undefined && typeof options.tagged !== 'boolean') {
+    throw new Error('Invalid tagged: use true or false.');
+  }
   const sandbox = options.chromiumSandbox === true;
+  const tagged = options.tagged === true;
   const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const chromium = await loadChromium();
   let browser: Awaited<ReturnType<Chromium['launch']>> | undefined;
@@ -253,6 +259,7 @@ export async function renderPdf(
       ...(header || pageNumbers || hasFooter
         ? { displayHeaderFooter: true, headerTemplate, footerTemplate }
         : {}),
+      ...(tagged ? { tagged: true } : {}),
     };
     const pdf = await withDeadline(page.pdf(printOptions), timeout, 'print');
     // Return a view over the engine bytes; the PDF can be large.

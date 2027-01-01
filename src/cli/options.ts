@@ -37,6 +37,7 @@ export interface CliOptions {
   pdfHeader?: boolean;
   pdfPageNumbers?: boolean;
   pdfSandbox?: boolean;
+  pdfTagged?: boolean;
   historyLimit?: number;
   emailLimit?: number;
   emailErrors?: boolean;
@@ -150,6 +151,9 @@ export function planOptions(argv: string[]): CliOptionsResult {
   }
   if (parsed.values['pdf-sandbox'] && pdf === undefined) {
     return fail('--pdf-sandbox requires --pdf');
+  }
+  if (parsed.values['pdf-tagged'] && pdf === undefined) {
+    return fail('--pdf-tagged requires --pdf');
   }
 
   let pdfFormat: 'a4' | 'letter' | undefined;
@@ -314,6 +318,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (parsed.values['pdf-header']) options.pdfHeader = true;
   if (parsed.values['pdf-page-numbers']) options.pdfPageNumbers = true;
   if (parsed.values['pdf-sandbox']) options.pdfSandbox = true;
+  if (parsed.values['pdf-tagged']) options.pdfTagged = true;
   if (historyLimit !== undefined) options.historyLimit = historyLimit;
   if (emailLimit !== undefined) options.emailLimit = emailLimit;
   if (parsed.values['email-errors']) options.emailErrors = true;

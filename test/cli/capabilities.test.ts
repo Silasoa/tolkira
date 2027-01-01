@@ -267,6 +267,16 @@ describe('CLI --capabilities', () => {
     expect(help.stdout).toContain('--email-meta');
     expect(help.stdout).toContain('--pdf-paper');
     expect(help.stdout).toContain('--pdf-footer');
+    expect(help.stdout).toContain('--pdf-tagged');
+    const taggedHelpLine = help.stdout
+      .split('\n')
+      .find((line) => line.includes('--pdf-tagged'));
+    expect(taggedHelpLine, '--pdf-tagged short help line').toBeDefined();
+    expect(taggedHelpLine).toMatch(/off by default|default off/i);
+    expect(taggedHelpLine).toMatch(/--pdf(?!-)/);
+    expect(taggedHelpLine).toMatch(/Chromium/i);
+    expect(taggedHelpLine).toMatch(/best-effort/i);
+    expect(taggedHelpLine).toMatch(/no .*compliance claim/i);
   });
 
   it('proves the documented exit codes with success, usage, input and gate failures', async () => {
@@ -317,6 +327,7 @@ describe('CLI --capabilities', () => {
       ['--pdf-paper', ['--pdf-paper', '100x150']],
       ['--pdf-footer', ['--pdf-footer', 'ignored']],
       ['--pdf-timeout', ['--pdf-timeout', '1000']],
+      ['--pdf-tagged', ['--pdf-tagged']],
       ['--email', ['--email', email]],
       ['--email-meta', ['--email-meta']],
       ['--title', ['--title', 'ignored']],
@@ -412,6 +423,8 @@ describe('CLI --capabilities', () => {
     expect(first.stdout).not.toContain('--pdf-footer');
     expect(first.stdout).not.toContain('"pdfFooter"');
     expect(first.stdout).not.toMatch(/\bfooter\b/i);
+    expect(first.stdout).not.toContain('--pdf-tagged');
+    expect(first.stdout).not.toContain('"pdfTagged"');
     expect(first.stdout).not.toContain('"modifiers"');
     expect(first.stdout).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
 
