@@ -36,14 +36,13 @@ status and never archiving a delta that drops one. The option list and delta
 stay additive for `email-default-wrap`; the pre-archive gate re-inspects the
 landed state before archive.
 
-Tracking issue: prep prepared one B-027 tracking issue draft (title, labels,
-scope, acceptance criteria and file surface; not posted). B-027 is tracked in
-`docs/BACKLOG.md`; issue #13 is closed provenance for the PDF work. An
-independent IR review and a GitHub tracking issue are required before
-implementation per `docs/agents/review.md` and `docs/agents/issue-tracker.md`.
-The maintainer approved all six 0.11.0 "PDF delivery controls" specs on
-2027-01-01 (card `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)");
-the coordinator runs IR and posts the tracking issue.
+Tracking issue: [#52](https://github.com/Silasoa/tolkira/issues/52) (opened
+2027-01-01 after independent IR PASS; labels `area:cli-api`, `priority:p2`,
+`ready-for-agent`). B-027 is tracked in `docs/BACKLOG.md`; issue #13 is closed
+provenance for the PDF work. The maintainer approved all six 0.11.0 "PDF
+delivery controls" specs on 2027-01-01 (card `spec-approval-011`, "Alle 6
+Specs freigeben (Empfohlen)"); PIR/DXR re-review both PASS at `601bbf2`
+(recorded in `pir-dxr-evidence.md`).
 
 ## What Changes
 

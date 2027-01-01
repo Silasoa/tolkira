@@ -214,10 +214,15 @@ controls" specs including `tagged-pdf` D1–D6. Product-rule decisions approved:
   issue; PSA note in task 5.4; `email-default-wrap` wording in cli-api/proposal/
   test-infrastructure/issue; issue draft updated (public-safe, no card IDs or
   local paths, title/labels unchanged).
-- **Status:** PIR/DXR re-review remains coordinator-open (task 1.3 unticked,
-  pending blind re-review after this fixer round); task 1.1 remains unticked
-  (IR PASS recorded, draft not posted); tasks 1.2/1.4 remain ticked. No
-  production code, test, script, current-doc or specs edit in this follow-up.
+- **Status (updated after re-review and posting):** blind PIR and DXR
+  re-review over `601bbf2` both PASS (DXR: no blockers, one ordering note;
+  PIR: zero blockers, notes resolved, D1–D6/sibling preservation intact).
+  IR re-review PASS; tracking issue
+  [#52](https://github.com/Silasoa/tolkira/issues/52) posted 2027-01-01 and
+  verified (`gh issue view 52 --json number,title,labels,state`: OPEN, labels
+  `area:cli-api`, `priority:p2`, `ready-for-agent`). Tasks 1.1 and 1.3 ticked;
+  tasks 1.2/1.4 already complete; 2.x–5.x remain open for TDD-Red/implementer.
+  No production code, test, script, current-doc or specs edit in this follow-up.
   `openspec validate tagged-pdf --strict` exits 0 with zero warnings after the
   fixes; `git diff --exit-code -- src test scripts package.json package-lock.json`
   empty.
