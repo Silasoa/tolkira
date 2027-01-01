@@ -266,6 +266,7 @@ describe('CLI --capabilities', () => {
     expect(help.stdout).toContain('--capabilities');
     expect(help.stdout).toContain('--email-meta');
     expect(help.stdout).toContain('--pdf-paper');
+    expect(help.stdout).toContain('--pdf-footer');
   });
 
   it('proves the documented exit codes with success, usage, input and gate failures', async () => {
@@ -314,6 +315,7 @@ describe('CLI --capabilities', () => {
       ['--static', ['--static']],
       ['--pdf', ['--pdf', pdfPath]],
       ['--pdf-paper', ['--pdf-paper', '100x150']],
+      ['--pdf-footer', ['--pdf-footer', 'ignored']],
       ['--pdf-timeout', ['--pdf-timeout', '1000']],
       ['--email', ['--email', email]],
       ['--email-meta', ['--email-meta']],
@@ -407,6 +409,9 @@ describe('CLI --capabilities', () => {
     expect(first.stdout).not.toContain('--email-meta');
     expect(first.stdout).not.toContain('--pdf-paper');
     expect(first.stdout).not.toContain('"pdfPaper"');
+    expect(first.stdout).not.toContain('--pdf-footer');
+    expect(first.stdout).not.toContain('"pdfFooter"');
+    expect(first.stdout).not.toMatch(/\bfooter\b/i);
     expect(first.stdout).not.toContain('"modifiers"');
     expect(first.stdout).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
 

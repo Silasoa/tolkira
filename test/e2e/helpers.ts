@@ -194,6 +194,7 @@ export async function writePdf(
     timeoutMs?: number;
     format?: 'a4' | 'letter';
     paper?: string;
+    footer?: string;
     header?: boolean;
     pageNumbers?: boolean;
     extraArgs?: string[];
@@ -220,6 +221,9 @@ export async function writePdf(
   }
   if (options.paper !== undefined) {
     args.push('--pdf-paper', options.paper);
+  }
+  if (options.footer !== undefined) {
+    args.push('--pdf-footer', options.footer);
   }
   if (options.header) args.push('--pdf-header');
   if (options.pageNumbers) args.push('--pdf-page-numbers');

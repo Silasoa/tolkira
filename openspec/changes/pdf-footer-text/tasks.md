@@ -127,7 +127,7 @@ these at once.
 
 ## 2. TDD-Red (tests only, no production code)
 
-- [ ] 2.1 Add `test/pdf/pdf-footer.test.ts` covering the API/rendering contract
+- [x] 2.1 Add `test/pdf/pdf-footer.test.ts` covering the API/rendering contract
   with the fake engine pattern (no browser launch) (max 2 h): `PdfOptions`
   declaration contains `footer?: string` (and keeps landed `paper?: { widthMm:
   number; heightMm: number }`); root package `renderPdf` export and
@@ -157,7 +157,7 @@ these at once.
   function) reject naming `footer` and string before `chromium.launch` even
   with other chrome options off; header S18 outputs unchanged. Run
   `npx vitest run test/pdf/pdf-footer.test.ts` and record RED failures.
-- [ ] 2.2 Add `test/cli/pdf-footer-cli.test.ts` covering the CLI contract with
+- [x] 2.2 Add `test/cli/pdf-footer-cli.test.ts` covering the CLI contract with
   mocked `renderPdf` (max 2 h): plan has own `pdfFooter` string property only
   when `--pdf-footer` is present including empty (`--pdf-footer=`), absent when
   omitted; `--pdf-footer <text>` without `--pdf` across no-other-output,
@@ -190,7 +190,7 @@ these at once.
   `renderPdf` default options/deterministic fake-engine bytes equal the
   measured baseline. Run `npx vitest run test/cli/pdf-footer-cli.test.ts`
   and record RED.
-- [ ] 2.3 Add `test/docs/pdf-footer-docs.test.ts` and update pre-existing doc
+- [x] 2.3 Add `test/docs/pdf-footer-docs.test.ts` and update pre-existing doc
   guard tests before implementation (max 2 h): assert the help line;
   `docs/PDF.md` documents `--pdf-footer <text>`, `PdfOptions.footer`, default/
   off, `--pdf` requirement/exit 2, sanitization/control/bidi stripping,
@@ -224,7 +224,7 @@ these at once.
   assertions and `test/cli/cli-pdf.test.ts` help-line assertions without
   changing capability byte/SHA pins. Run the focused docs/CLI tests and record
   RED.
-- [ ] 2.4 Add Chromium PDF e2e coverage before implementation (max 2 h):
+- [x] 2.4 Add Chromium PDF e2e coverage before implementation (max 2 h):
   extend `test/e2e/helpers.ts` `writePdf` preserving landed `paper?: string`
   and adding `footer?: string` appended only when `options.footer !== undefined`
   (not truthy, so `''`/whitespace reach the CLI; keep helper under 600 hard
@@ -245,14 +245,14 @@ these at once.
   use an explicit fixture. Run `npx playwright test test/e2e/pdf-footer.spec.ts
   --project=chromium` and record RED (CLI currently exits 2 Unknown option /
   API ignores `footer`).
-- [ ] 2.5 Confirm the new tests fail for the intended missing behavior (not
+- [x] 2.5 Confirm the new tests fail for the intended missing behavior (not
   setup/type errors), record commands, failing/passing counts and any corrected
   test defects in `openspec/changes/pdf-footer-text/red-run.md` (max 1 h), and
   verify no production/test weakening, skip or deletion occurred.
 
 ## 3. Implement the vertical slice (TDD-GREEN)
 
-- [ ] 3.1 Implement footer rendering in `src/pdf.ts` per design D1–D3 (max 2 h):
+- [x] 3.1 Implement footer rendering in `src/pdf.ts` per design D1–D3 (max 2 h):
   add `footer?: string` with JSDoc to `PdfOptions`; validate non-string
   `footer` with `Invalid footer: use a string.` before `loadChromium`; extract
   the existing header sanitization/cap/escape/` onerror=` break into one
@@ -275,7 +275,7 @@ these at once.
   test/pdf/pdf-header-s18.test.ts test/pdf/pdf-format-s17.test.ts
   test/pdf/pdf.test.ts test/pdf/pdf-paper.test.ts` plus landed sibling PDF tests
   green and existing S18 header outputs unchanged.
-- [ ] 3.2 Implement CLI plumbing in `src/cli/args.ts`, `src/cli/options.ts`,
+- [x] 3.2 Implement CLI plumbing in `src/cli/args.ts`, `src/cli/options.ts`,
   `src/cli/plan.ts`, `src/cli/execute.ts` and the help line in `src/cli.ts`
   per design D1/D4 (max 2 h): string `pdf-footer`; `CliOptions.pdfFooter` and
   `CliPlan.pdfFooter` optional fields set only when present including empty;
@@ -295,7 +295,7 @@ these at once.
   test/cli/cli-plan.test.ts test/cli/cli-plan-options.test.ts` plus landed
   sibling CLI tests (`test/cli/pdf-paper-cli.test.ts`) green (re-pin help only
   in 4.2 where needed).
-- [ ] 3.3 Verify capabilities stays schema-1 byte-identical and update its
+- [x] 3.3 Verify capabilities stays schema-1 byte-identical and update its
   add-only guard tests (max 1 h): do not edit `src/cli/capabilities.ts`; in
   `test/cli/capabilities.test.ts` add `--pdf-footer` to capabilities rejection
   and help assertions while keeping output structure, per-output keys, byte/SHA
@@ -305,13 +305,13 @@ these at once.
   `test/docs/pdf-header-docs-s18.test.ts` and
   `test/docs/agent-interface-docs.test.ts` equal to the measured pre-change
   baseline. Run those focused tests green.
-- [ ] 3.4 Add the declaration guard in `test/tooling/package-pdf.test.ts` (or
+- [x] 3.4 Add the declaration guard in `test/tooling/package-pdf.test.ts` (or
   the appropriate existing PDF package test) asserting `PdfOptions.footer?:
   string` appears in `dist/pdf.d.ts` (beside landed `PdfOptions.paper`), that
   `dist/index.d.ts` re-exports `PdfOptions` by name and stays byte-identical,
   and the `renderPdf` root export, without weakening existing checks (max 1 h);
   run `npx vitest run test/tooling/package-pdf.test.ts` green.
-- [ ] 3.5 Run the focused Chromium PDF e2e tests and existing PDF e2e suite
+- [x] 3.5 Run the focused Chromium PDF e2e tests and existing PDF e2e suite
   (max 2 h): `npx playwright test test/e2e/pdf-footer.spec.ts
   --project=chromium` and `npx playwright test test/e2e/pdf.spec.ts
   --project=chromium` (plus landed `test/e2e/pdf-paper.spec.ts` stays green)

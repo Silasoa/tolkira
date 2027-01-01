@@ -32,6 +32,7 @@ export interface CliOptions {
   static: boolean;
   pdfFormat?: 'a4' | 'letter';
   pdfPaper?: { widthMm: number; heightMm: number };
+  pdfFooter?: string;
   pdfTimeout?: number;
   pdfHeader?: boolean;
   pdfPageNumbers?: boolean;
@@ -73,9 +74,13 @@ export function planOptions(argv: string[]): CliOptionsResult {
     parsed = parseCliArgs(argv);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    // Node's ambiguous-argument error spans lines; keep the --pdf-paper plan
-    // error one line for the single-line planCli contract.
-    return fail(detail.includes('--pdf-paper') ? oneLine(detail) : detail);
+    // Node's ambiguous-argument error spans lines; keep the PDF plan errors one
+    // line for the single-line planCli contract.
+    return fail(
+      detail.includes('--pdf-paper') || detail.includes('--pdf-footer')
+        ? oneLine(detail)
+        : detail,
+    );
   }
   if (parsed.values.help) return { ok: true, action: 'help' };
   if (parsed.values.version) return { ok: true, action: 'version' };
@@ -136,6 +141,9 @@ export function planOptions(argv: string[]): CliOptionsResult {
   }
   if (parsed.values['pdf-page-numbers'] && pdf === undefined) {
     return fail('--pdf-page-numbers requires --pdf');
+  }
+  if (parsed.values['pdf-footer'] !== undefined && pdf === undefined) {
+    return fail('--pdf-footer requires --pdf');
   }
 
   let pdfFormat: 'a4' | 'letter' | undefined;
@@ -293,6 +301,9 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (locale !== undefined) options.locale = locale;
   if (pdfFormat !== undefined) options.pdfFormat = pdfFormat;
   if (pdfPaper !== undefined) options.pdfPaper = pdfPaper;
+  if (parsed.values['pdf-footer'] !== undefined) {
+    options.pdfFooter = parsed.values['pdf-footer'];
+  }
   if (pdfTimeout !== undefined) options.pdfTimeout = pdfTimeout;
   if (parsed.values['pdf-header']) options.pdfHeader = true;
   if (parsed.values['pdf-page-numbers']) options.pdfPageNumbers = true;

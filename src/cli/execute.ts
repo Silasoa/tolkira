@@ -207,11 +207,13 @@ async function writePdf(
   header?: boolean,
   pageNumbers?: boolean,
   title?: string,
+  footer?: string,
 ): Promise<void> {
   const options =
     timeoutMs === undefined &&
     format === undefined &&
     paper === undefined &&
+    footer === undefined &&
     !header &&
     !pageNumbers
       ? undefined
@@ -221,6 +223,7 @@ async function writePdf(
           ...(paper === undefined ? {} : { paper }),
           ...(header ? { header: true, title: title ?? 'Tolkira report' } : {}),
           ...(pageNumbers ? { pageNumbers: true } : {}),
+          ...(footer === undefined ? {} : { footer }),
         };
   let bytes: Uint8Array;
   try {
@@ -528,6 +531,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
           plan.pdfHeader,
           plan.pdfPageNumbers,
           plan.title,
+          plan.pdfFooter,
         );
       }
     }

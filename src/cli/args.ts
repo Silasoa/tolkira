@@ -54,6 +54,7 @@ export function parseCliArgs(argv: string[]) {
       pdf: { type: 'string' },
       'pdf-format': { type: 'string' },
       'pdf-paper': { type: 'string' },
+      'pdf-footer': { type: 'string' },
       'pdf-timeout': { type: 'string' },
       'pdf-header': { type: 'boolean' },
       'pdf-page-numbers': { type: 'boolean' },

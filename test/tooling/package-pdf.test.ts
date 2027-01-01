@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -199,6 +200,33 @@ describe('PDF package metadata', () => {
         `${label} ./cucumber-html-reporter.js literal external`,
       ).toBe(job === cjsCompat);
     }
+  });
+
+  it('declares PdfOptions.paper and footer and keeps the public re-export unchanged', (context) => {
+    if (!existsSync(path.join(repoRoot, 'dist/pdf.d.ts'))) {
+      context.skip(
+        'dist/pdf.d.ts is missing (clean tree); run npm run build before this assertion',
+      );
+      return;
+    }
+    const pdfDeclaration = read('dist/pdf.d.ts');
+    const optionsBlock =
+      /export interface PdfOptions \{([\s\S]*?)\n\}/.exec(pdfDeclaration)?.[1] ??
+      '';
+
+    expect(optionsBlock).toMatch(/footer\?:\s*string/);
+    expect(optionsBlock).toMatch(
+      /paper\?:\s*\{\s*widthMm\s*:\s*number\s*;\s*heightMm\s*:\s*number\s*;?\s*\}/,
+    );
+
+    const indexDeclaration = read('dist/index.d.ts');
+    expect(indexDeclaration).toContain(
+      "export type { PdfOptions } from './pdf.js';",
+    );
+    expect(indexDeclaration).toContain("export { renderPdf } from './pdf.js';");
+    expect(
+      createHash('sha256').update(indexDeclaration).digest('hex'),
+    ).toBe('1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d');
   });
 
   it('keeps the peer type out of the emitted declarations when built', (context) => {

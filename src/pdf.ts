@@ -24,6 +24,8 @@ export interface PdfOptions {
   pageNumbers?: boolean;
   /** Header title; defaults to 'Tolkira report'; ignored without header. */
   title?: string;
+  /** Literal footer text; off by default. */
+  footer?: string;
 }
 
 /** `--pdf-timeout` default, documented in the capabilities document. */
@@ -105,8 +107,8 @@ function templateSpan(content: string): string {
   return `<span style="width:100%;text-align:center;font-size:8px">${content}</span>`;
 }
 
-function headerText(title: string): string {
-  const safe = sanitizeSingleLineText(title).replaceAll(/\s+/g, ' ');
+function bannerText(value: string): string {
+  const safe = sanitizeSingleLineText(value).replaceAll(/\s+/g, ' ');
   const capped = truncateCodePoints(safe, 200);
   // The escaped text is already inert; break any literal ` onerror=` in the
   // raw template with an empty span that renders nothing.
@@ -145,7 +147,7 @@ export async function renderPdf(
   html: string,
   options: PdfOptions = {},
 ): Promise<Uint8Array> {
-  const { header, pageNumbers, title } = options;
+  const { header, pageNumbers, title, footer } = options;
   // Conflict first: do not destructure `format = 'a4'` before this check.
   if (options.format !== undefined && options.paper !== undefined) {
     throw new Error('Invalid paper: cannot combine with format; use one.');
@@ -168,6 +170,9 @@ export async function renderPdf(
   }
   if (title !== undefined && typeof title !== 'string') {
     throw new Error('Invalid title: use a string.');
+  }
+  if (footer !== undefined && typeof footer !== 'string') {
+    throw new Error('Invalid footer: use a string.');
   }
   const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const chromium = await loadChromium();
@@ -200,14 +205,22 @@ export async function renderPdf(
       timeout,
       'font/image wait',
     );
+    const escapedFooter = footer === undefined ? '' : bannerText(footer);
+    const hasFooter = escapedFooter !== '';
     const headerTemplate = templateSpan(
-      header ? headerText(title ?? 'Tolkira report') : '',
+      header ? bannerText(title ?? 'Tolkira report') : '',
     );
-    const footerTemplate = templateSpan(
-      pageNumbers
-        ? '<span class="pageNumber"></span> / <span class="totalPages"></span>'
-        : '',
-    );
+    const pageNumberSpans =
+      '<span class="pageNumber"></span> / <span class="totalPages"></span>';
+    const footerTemplate = hasFooter
+      ? pageNumbers
+        ? '<div style="width:100%;display:flex;align-items:baseline;' +
+          'justify-content:space-between;gap:8px;font-size:8px">' +
+          `<span style="min-width:0;overflow-wrap:anywhere">${escapedFooter}</span>` +
+          '<span style="flex:none;white-space:nowrap">' +
+          `${pageNumberSpans}</span></div>`
+        : templateSpan(escapedFooter)
+      : templateSpan(pageNumbers ? pageNumberSpans : '');
     const size =
       paper === undefined
         ? { format: format === 'letter' ? 'Letter' : 'A4' }
@@ -217,7 +230,7 @@ export async function renderPdf(
       printBackground: true,
       preferCSSPageSize: true,
       displayHeaderFooter: false,
-      ...(header || pageNumbers
+      ...(header || pageNumbers || hasFooter
         ? { displayHeaderFooter: true, headerTemplate, footerTemplate }
         : {}),
     };

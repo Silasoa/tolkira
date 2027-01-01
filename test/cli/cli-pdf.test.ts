@@ -778,6 +778,13 @@ describe('CLI --pdf', () => {
     expect(pagesLine).toMatch(/page/i);
     expect(pagesLine).toMatch(/number/i);
     expect(pagesLine).toMatch(/default|off|opt-in/i);
+    const footerLine = lines.find((line) => line.includes('--pdf-footer'));
+    expect(footerLine, 'help line for --pdf-footer').toBeDefined();
+    expect(footerLine).toMatch(/--pdf-footer\s+<text>/);
+    expect(footerLine).toMatch(/--pdf(?!-)/);
+    expect(footerLine).toMatch(/footer/i);
+    expect(footerLine).toMatch(/text/i);
+    expect(footerLine).toMatch(/default|off|opt-in/i);
     expect(result.stdout).toMatch(
       /At least one of --out, --pdf, --json, --ci, --email, --manifest or --index is required/,
     );
