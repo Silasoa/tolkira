@@ -124,18 +124,19 @@ None.
   (`--max-size` help line only). `src/pdf.ts`, `src/cli/args.ts`,
   `src/cli/options.ts`, `src/cli/plan.ts`, `src/cli/capabilities.ts`,
   `src/cli/warnings.ts`, catalogs and the client bundle are untouched.
-- Tests: new `test/cli/pdf-size-warning.test.ts`,
-  `test/pdf/pdf-size-warning-api.test.ts` and
-  `test/docs/pdf-size-warning-docs.test.ts`; intentional updates to
+- Tests: new `test/cli/pdf-size-warning.test.ts`, new
+  `test/cli/pdf-size-warning-order.test.ts` (focused `executePlan` order and
+  suppression cases because `test/cli/cli-execute.test.ts` stays pinned at
+  1,503 lines), new `test/pdf/pdf-size-warning-api.test.ts` and new
+  `test/docs/pdf-size-warning-docs.test.ts`; intentional guard updates to
   `test/cli/cli-equivalence.test.ts` (help/bare usage bytes and SHA-256),
-  `test/cli/cli-execute.test.ts` (PDF warning ordering and suppression cases),
   `test/tooling/build-parity.test.ts` and `test/fixtures/build/parity.json`
   (measured `dist/cli.js` bundle baseline/ceiling only; declarations,
-  capabilities, report hash and public hashes unchanged), and
-  `test/report/display-uri-hardening-s9.test.ts` bundle ceiling pins only if
-  measured changed. Existing doc guards remain intact; any guard asserting a
-  stale claim is updated only to the approved behavior without weakening
-  unrelated guards.
+  capabilities, report hash and public hashes unchanged),
+  `test/report/display-uri-hardening-s9.test.ts` (measured `dist/cli.js`
+  ceiling pin only) and `test/docs/featureless-messages-docs-s8.test.ts`
+  (`Last verified` date pin 2026-12-31 → 2027-01-01); existing doc guards
+  otherwise intact.
 - Pins/bytes: default report HTML, default email, JSON summary, CI, history,
   manifest, index, `--capabilities` (1,464 B schema 1, `fa405b04…`),
   `--version` (7 B, `dc24feb5…`) and API declarations stay equal to the

@@ -1,13 +1,21 @@
 # Tasks
 
-Tasks `1.2`, `1.3` and `2.1` are complete: the maintainer approved all six
-0.11.0 "PDF delivery controls" specs on 2027-01-01 (card `spec-approval-011`,
-"Alle 6 Specs freigeben (Empfohlen)"), PIR/DXR PASS and the pre-implementation
-rebase on landed `pdf-paper-size`/`pdf-footer-text` are recorded in
+Tasks `1.1`–`4.4` are complete: `1.1` posted tracking issue
+[#50](https://github.com/Silasoa/tolkira/issues/50) after IR PASS (verified in
+`pir-dxr-evidence.md`); the maintainer approved all six 0.11.0 "PDF delivery
+controls" specs on 2027-01-01 (card `spec-approval-011`, "Alle 6 Specs
+freigeben (Empfohlen)"), PIR/DXR PASS and the pre-implementation rebase on
+landed `pdf-paper-size`/`pdf-footer-text` are recorded in
 `pir-dxr-evidence.md`, and the measured implementation-start baseline at HEAD
-`615bf8a` is recorded in `evidence.md`. Task `1.1` remains open (issue draft
-prepared for the lead's IR review and posting; no remote issue posted yet);
-implementation tasks `2.2+` remain unticked for TDD-Red.
+`615bf8a` is recorded in `evidence.md`. Tasks `2.x` recorded RED before
+implementation; `3.x`/`4.x` landed in commits `2179246`/`32fcf1b`/`259f61a`;
+focused `executePlan` order tests live in separate
+`test/cli/pdf-size-warning-order.test.ts` because `test/cli/cli-execute.test.ts`
+is pinned at 1,503 lines; the intentional
+`test/docs/featureless-messages-docs-s8.test.ts` guard update (`Last verified`
+2026-12-31 → 2027-01-01) is recorded. Task `5.2` is complete (host rows 1–5
+PASS, host record `226fcad`). Tasks `5.1`, `5.3` and `5.4` remain coordinator
+open.
 
 Sequence and shared files (canonical for all six 0.11.0 PDF-delivery
 siblings): implementation/archive order is `pdf-paper-size` → `pdf-footer-text`
@@ -40,9 +48,10 @@ publish is authorized.
   `area:*` (suggest `area:cli-api` or the PDF area), one `priority:*` and
   `accepted` until 1.3 (no `ready-for-agent` before explicit approval; 1.3
   approval recorded 2027-01-01, so the draft issue proposes `ready-for-agent`).
-  The issue itself is not posted yet. Verify with `gh issue view <n> --json
-  number,title,body,labels` and no duplicate existing issue. No new remote issue
-  exists at authoring time; #13 is closed provenance.
+  Posted 2027-01-01 as [#50](https://github.com/Silasoa/tolkira/issues/50) after
+  IR PASS, verified with `gh issue view 50 --json number,title,body,labels` and
+  no duplicate existing issue; recorded in `pir-dxr-evidence.md`. #13 is closed
+  provenance.
 - [x] 1.2 Coordinator runs PIR and DXR as two blind parallel reviewers over
   `openspec/changes/pdf-size-warning/{proposal.md,design.md,specs/**/spec.md}`;
   resolve blockers in the artifacts and re-review until both PASS; record
@@ -127,7 +136,10 @@ publish is authorized.
   warning; `--ci-out`, index or manifest write failure occurs after the
   warning block so the PDF warning has already been emitted, with existing exit
   1/later-output behavior. Keep existing report warning and skipped-attachment
-  tests green. Run the focused test and record RED.
+  tests green. Run the focused test and record RED. (Focused `executePlan` cases
+  live in separate `test/cli/pdf-size-warning-order.test.ts` because
+  `test/cli/cli-execute.test.ts` is pinned at 1,503 lines; RED recorded in
+  `red-run.md`.)
 - [x] 2.4 Add `test/docs/pdf-size-warning-docs.test.ts` with per-document
   assertions matching D4 (not all facts in every doc): `--help` `--max-size`
   line stays in the Options block, mentions report or PDF and default 10,

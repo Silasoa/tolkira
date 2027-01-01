@@ -566,7 +566,9 @@ also requires `--json`, `--ci`, `--manifest` or `--index`; `--out --history
 JSON never include history data.
 
 Report warnings, such as skipped path attachments, go to stderr when HTML or a
-PDF is written. The stderr warning never enters stdout or the CI text; the
+PDF is written. The advisory report HTML and PDF size warnings share
+`--max-size <mb>` (default 10 MB, strict above) and stay on stderr. The stderr
+warning never enters stdout or the CI text; the
 default JSON summary has no warning field, while `--details` adds only the
 count-only `warnings.skippedAttachments` to the JSON summary and the count-only
 `Warnings:` line to Markdown CI. The early input warning is

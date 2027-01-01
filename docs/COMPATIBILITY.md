@@ -229,7 +229,10 @@ the sidecar afterwards.
   literal escaped/capped footer text (off by default, empty treated as off) and
   `--pdf-timeout`; a named landscape option is not exposed); it is not
   exposed as a
-  cucumber-html-reporter option. The shim itself has no email option either; the
+  cucumber-html-reporter option. The core CLI's advisory PDF size warning shares
+  `--max-size <mb>` (default 10 MB, strict above) and stays CLI-only;
+  `renderPdf` remains silent and returns bytes. The shim itself has no email
+  option either; the
   core CLI/API adds the opt-in `--email` summary. See [`PDF.md`](PDF.md) and
   [`EMAIL.md`](EMAIL.md).
 

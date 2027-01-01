@@ -264,6 +264,12 @@ batch at `615bf8a` (not copied from 0.10.0 release literals):
 
 ## Implementation GREEN evidence (tasks 3.1–4.4, 2027-01-01)
 
+Traceability: the final code/docs commits for tasks 3.1–4.4 are `2179246`
+(implementation), `32fcf1b` (docs/help/parity re-pins) and `259f61a`
+(type-aware lint fix in the API test); the task 5.2 host record commit is
+`226fcad`. Task 5.1 full-gate counts are recorded by the coordinator after the
+gate runs and are not asserted here.
+
 Implementation slice committed locally as `2179246`
 (`feat(cli): warn when generated PDF exceeds --max-size threshold (B-028)`).
 `src/cli/execute.ts` (`writePdf` returns the written `bytes.byteLength` after
