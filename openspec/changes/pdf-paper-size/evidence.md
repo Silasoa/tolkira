@@ -79,13 +79,18 @@ remains byte-identical to live and free of `paper`/`pdfPaper`.
 
 | Bundle | Pre-change baseline | Post-change measured | Delta | +2% ceiling |
 | --- | ---: | ---: | ---: | ---: |
-| `dist/cli.js` | 511,678 | **514,007** | +2,329 (+0.455%) | 524,287 |
-| `dist/index.js` | 438,882 | **439,819** | +937 (+0.213%) | 448,615 |
+| `dist/cli.js` | 511,678 | **513,982** | +2,304 (+0.450%) | 524,261 |
+| `dist/index.js` | 438,882 | **439,792** | +910 (+0.207%) | 448,587 |
 | `dist/compat/cucumber-html-reporter.js` | 18,761 | **18,761** | 0 | 19,136 |
 | `dist/compat/cucumber-html-reporter.cjs` | 300 | **300** | 0 | 306 |
 
 Both changed bundles stay well under the B-088 2% stop rule; ceilings are the
 standard `floor(preChangeBytes * 1.02)` values written by the parity updater.
+The final post-lint tree (`ef28b87` replaced the unsafe option cast in
+`src/pdf.ts` with the existing `isRecord` guard; `667598d` formatted the
+`parsePdfPaper` regex) measures 513,982 B for `dist/cli.js` (-25 B from the
+pre-lint 514,007 B) and 439,792 B for `dist/index.js` (-27 B from 439,819 B);
+the fixture baselines, ceilings and pins above record those final values.
 
 - `test/fixtures/build/parity.json`: baseline label
   `pdf-paper custom paper over 0.10.0 release on 0.9.0 baseline 2b57000`;

@@ -209,8 +209,8 @@ describe('build parity fixture', () => {
     // 0.11.0 pdf-paper re-baseline (opt-in custom PDF paper): each bundle
     // baseline is the measured size and its ceiling is the standard +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 514007,
-      'dist/index.js': 439819,
+      'dist/cli.js': 513982,
+      'dist/index.js': 439792,
       'dist/compat/cucumber-html-reporter.js': 18761,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };
