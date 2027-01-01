@@ -40,7 +40,8 @@ function expectPdfHeader(bytes: Uint8Array): void {
 }
 
 function compact(value: string): string {
-  return value.replaceAll(/\s+/g, '');
+  // Linux Chromium PDF text extraction emits ToUnicode ligatures (for example ﬁ).
+  return value.normalize('NFKC').replaceAll(/\s+/g, '');
 }
 
 function pageTexts(info: PdfInfo): string[] {
