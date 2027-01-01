@@ -30,8 +30,6 @@ import { planCli, type CliPlan } from '../../src/cli/plan.js';
 import { oneLine } from '../../src/text.js';
 import { version } from '../../src/version.js';
 
-type SandboxPlan = CliPlan & { pdfSandbox?: boolean };
-
 const fixture = fileURLToPath(
   new URL('../fixtures/messages/screenshot.ndjson', import.meta.url),
 );
@@ -96,7 +94,7 @@ async function cli(argv: string[]) {
   return { code, stdout, stderr };
 }
 
-async function runPlan(argv: string[]): Promise<SandboxPlan> {
+async function runPlan(argv: string[]): Promise<CliPlan> {
   const result = await planCli(argv);
   if (!result.ok) {
     throw new Error(`expected a plan, got ${JSON.stringify(result)}`);
@@ -104,7 +102,7 @@ async function runPlan(argv: string[]): Promise<SandboxPlan> {
   if (result.action.kind !== 'run') {
     throw new Error(`expected a run action, got ${result.action.kind}`);
   }
-  return result.action.plan as SandboxPlan;
+  return result.action.plan;
 }
 
 async function planFailure(argv: string[]): Promise<string> {

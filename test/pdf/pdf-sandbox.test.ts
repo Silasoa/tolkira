@@ -34,8 +34,6 @@ const engine = vi.hoisted(() => {
   return { page, browser, chromium };
 });
 
-type SandboxPdfOptions = PdfOptions & { chromiumSandbox?: boolean };
-
 const HTML =
   '<!doctype html>\n<html lang="en" dir="ltr"><head><title>PDF sandbox run</title></head><body><h1>Report</h1></body></html>';
 
@@ -141,7 +139,7 @@ describe('PDF Chromium OS sandbox API', () => {
 
   it('keeps omitted and explicit false launch, print options, bytes, call order and close unchanged', async () => {
     const renderPdf = await loadRenderPdf();
-    const cases: Array<[string, SandboxPdfOptions | undefined]> = [
+    const cases: Array<[string, PdfOptions | undefined]> = [
       ['omitted', undefined],
       ['false', { chromiumSandbox: false }],
     ];
@@ -194,9 +192,7 @@ describe('PDF Chromium OS sandbox API', () => {
     expect(baselineLaunch).toEqual({ headless: true });
 
     resetEngine();
-    const sandboxed = await renderPdf(HTML, {
-      chromiumSandbox: true,
-    } as SandboxPdfOptions);
+    const sandboxed = await renderPdf(HTML, { chromiumSandbox: true });
 
     expect(Buffer.from(sandboxed)).toEqual(PDF_BYTES);
     expect(sandboxed.buffer).toBe(PDF_BYTES.buffer);
@@ -222,7 +218,7 @@ describe('PDF Chromium OS sandbox API', () => {
 
   it('composes chromiumSandbox true with format, header/title, page numbers, timeoutMs and landed paper/footer options without dropping any', async () => {
     const renderPdf = await loadRenderPdf();
-    const combos: Array<[string, SandboxPdfOptions]> = [
+    const combos: Array<[string, PdfOptions]> = [
       [
         'Letter with header, title, page numbers, footer and timeout',
         {
@@ -259,7 +255,7 @@ describe('PDF Chromium OS sandbox API', () => {
       const sandboxed = await renderPdf(HTML, {
         ...options,
         chromiumSandbox: true,
-      } as SandboxPdfOptions);
+      });
       const printed = printOptions();
 
       expect(Buffer.from(sandboxed), label).toEqual(PDF_BYTES);
@@ -304,7 +300,7 @@ describe('PDF Chromium OS sandbox API', () => {
     await renderPdf(HTML, {
       chromiumSandbox: true,
       title: 'Ignored without header',
-    } as SandboxPdfOptions);
+    });
     expect(printOptions()).toEqual(DEFAULT_PRINT_OPTIONS);
     expect(launchOptions()).toEqual({
       headless: true,
@@ -338,7 +334,7 @@ describe('PDF Chromium OS sandbox API', () => {
       const label = `chromiumSandbox ${String(value)}`;
       const error = await renderPdf(HTML, {
         chromiumSandbox: value,
-      } as unknown as SandboxPdfOptions).catch((reason: unknown) => reason);
+      } as unknown as PdfOptions).catch((reason: unknown) => reason);
 
       expect(error, label).toBeInstanceOf(Error);
       expect((error as Error).message, label).toBe(
@@ -360,7 +356,7 @@ describe('PDF Chromium OS sandbox API', () => {
 
     const error = await renderPdf(HTML, {
       chromiumSandbox: true,
-    } as SandboxPdfOptions).catch((reason: unknown) => reason);
+    }).catch((reason: unknown) => reason);
 
     expect(error).toBeInstanceOf(Error);
     const message = (error as Error).message;
@@ -404,7 +400,7 @@ describe('PDF Chromium OS sandbox API', () => {
       const renderPdf = await loadRenderPdf();
       const error = await renderPdf(HTML, {
         chromiumSandbox: true,
-      } as SandboxPdfOptions).catch((reason: unknown) => reason);
+      }).catch((reason: unknown) => reason);
 
       expect(error).toBeInstanceOf(Error);
       const message = (error as Error).message;
@@ -433,7 +429,7 @@ describe('PDF Chromium OS sandbox API', () => {
 
     const error = await renderPdf(HTML, {
       chromiumSandbox: true,
-    } as SandboxPdfOptions).catch((reason: unknown) => reason);
+    }).catch((reason: unknown) => reason);
 
     expect(error).toBeInstanceOf(Error);
     const message = (error as Error).message;
@@ -461,7 +457,7 @@ describe('PDF Chromium OS sandbox API', () => {
     const failures: Array<{
       label: string;
       setup: () => void;
-      options?: SandboxPdfOptions;
+      options?: PdfOptions;
       expected: string | RegExp;
     }> = [
       {
@@ -498,7 +494,7 @@ describe('PDF Chromium OS sandbox API', () => {
     for (const failure of failures) {
       resetEngine();
       failure.setup();
-      const options: SandboxPdfOptions = failure.options ?? {
+      const options: PdfOptions = failure.options ?? {
         chromiumSandbox: true,
       };
       const error = await renderPdf(HTML, options).catch(
@@ -534,7 +530,7 @@ describe('PDF Chromium OS sandbox API', () => {
     const rawError = new Error(
       'Running as root without --no-sandbox is not supported. See https://crbug.com/638180.',
     );
-    const cases: Array<[string, SandboxPdfOptions | undefined]> = [
+    const cases: Array<[string, PdfOptions | undefined]> = [
       ['omitted', undefined],
       ['false', { chromiumSandbox: false }],
     ];
