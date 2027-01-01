@@ -4,10 +4,13 @@ Date: 2027-01-01. Branch `main`, implementation-start HEAD `1f38c60`
 (`docs(openspec): record pdf-os-sandbox PIR/DXR PASS and task 1.3 (B-029)`),
 with the TDD-Red tests from `red-run.md` uncommitted in the working tree. Host:
 Windows `win32`/x64, Node `v26.15.1`, npm `12.2.3`, Vitest `5.1.2`,
-Playwright/`playwright-core` `1.66.1`. Tasks 3.1–4.4 implemented; tasks 5.x/6.x
-remain open (Linux proof, negative control, DROP-IN host rows, full gate,
-reviews, archive, release). `baseline-evidence.md` and `red-run.md` are
-preserved unchanged.
+Playwright/`playwright-core` `1.66.1`. Tasks 3.1–4.4 implemented and
+verified; tasks 5.1–5.5 are complete and verified (5.1–5.3 in
+`sandbox-evidence.md`, 5.4 host rows below and in `docs/DROP-IN-VALIDATION.md`,
+5.5 in `gate-evidence.md`). Tasks 6.x remain coordinator-open (reviews,
+pre-archive rebase, handover, archive, release). `baseline-evidence.md` is
+preserved unchanged; `red-run.md` keeps its Red-time record with line counts
+marked historical.
 
 ## Implementation summary
 
@@ -53,15 +56,18 @@ preserved unchanged.
   with no silent fallback, root/container limits, Linux sandbox support (user
   namespaces/verified host-supported mechanism and runtime/seccomp policy),
   Windows/macOS OS sandbox, and provisional SUID-helper wording not presented as
-  available until the non-root Linux proof (task 5.1). `PdfOptions` sentences in
-  `docs/PDF.md` and `docs/AGENT-INTERFACE.md` were reworded to drop
+  available until the non-root Linux proof (task 5.1; later updated to the
+  verified no-SUID-helper wording per `sandbox-evidence.md`). `PdfOptions`
+  sentences in `docs/PDF.md` and `docs/AGENT-INTERFACE.md` were reworded to drop
   `is unchanged`/`unchanged` while retaining "adds no size or warning option",
   silent `renderPdf` and CLI-only warning. `GLOSSARY.md` and `docs/I18N.md`
   needed no edit (stale-list/term checks clean; existing "PDF size warning" term
   preserved). Landed paper/footer/header/page-number/size-warning facts and
   resolved B-022/B-028/B-030 entries preserved; B-029 resolved in BACKLOG/ADR.
-  `docs/DROP-IN-VALIDATION.md` records only that the `--pdf-sandbox` host-row
-  check is pending task 5.2; no host row result is claimed.
+  At task 4.1 time, `docs/DROP-IN-VALIDATION.md` recorded only that the
+  `--pdf-sandbox` host-row check was pending task 5.4 (not 5.2); no host row
+  result was claimed then. Task 5.4 later replaced that pending note with the
+  host-row record below.
 - **4.2 help pin:** `--help` and bare usage are both 4,038 B / SHA-256
   `4cd58bbcfbe0da0ae3cd18f971c90ff36598043235a58f2444e405ce2ff366a7`
   (baseline 3,929 B / `22252241…`; +109 B from the single new `--pdf-sandbox`
@@ -202,15 +208,23 @@ Changed declaration hashes (fixture and built match):
 - `npm run hygiene` and `git diff --check` — run before the local commit; no
   bypass.
 
-## Not done / open (not part of 3.x/4.x)
+## Later verification tasks (5.x complete; 6.x open)
 
-- Task 5.1 non-root Linux sandbox proof (required; SUID wording remains
-  provisional until then), 5.2 root/sandbox-restricted negative control and
-  `docs/DROP-IN-VALIDATION.md` host-row record (currently marked pending), 5.3
-  Windows/macOS evidence record (this Windows smoke is supplementary only), 5.4
-  DROP-IN host rows, 5.5 full local gate (`npm run check`, full
-  `npm run test:e2e`, evidence).
-- Tasks 6.x reviews/archive/release. No push/tag/stage/archive/publish; no
+At the time of the 3.x/4.x implementation record above, tasks 5.1–5.5 were
+still open. They are now complete and verified:
+
+- Task 5.1 non-root Linux sandbox proof and 5.2 root/sandbox-restricted
+  negative control recorded in `sandbox-evidence.md` (verified unprivileged
+  user namespaces with a permitting runtime/seccomp policy; the Chromium
+  headless shell ships no SUID helper and current docs carry no SUID-helper
+  availability claim). Task 5.3 Windows/macOS behavior record in
+  `sandbox-evidence.md` (Windows rerun passed; macOS not run, no host
+  available, expected behavior noted as unverified; supplementary only).
+- Task 5.4 DROP-IN host rows recorded in the section below and
+  `docs/DROP-IN-VALIDATION.md`; task 5.5 full local gate recorded in
+  `gate-evidence.md`.
+- Tasks 6.x (reviews, pre-archive sibling rebase, final handover/archive/
+  release) remain coordinator-open. No push/tag/stage/archive/publish; no
   `openspec/specs/**` or sibling change edits; no dependency/tooling changes.
 
 ## DROP-IN host validation (task 5.4, 2027-01-01)
@@ -311,7 +325,7 @@ insets/byte length and normalized text as default, report/summary bytes equal
 to baseline, and no fallback (single launch, no retry path; exit 0 with the
 sandbox requested). Sandbox PDF SHA-256 differs from default only by Chromium
 metadata/IDs (informational, never asserted). Linux non-root proof and negative
-control remain separate tasks 5.1/5.2 evidence (`sandbox-evidence.md`), not part
+control were separate tasks 5.1/5.2 recorded in `sandbox-evidence.md`, not part
 of this host-row record.
 
 Surface invariants: `--version` stayed `0.10.0` (7 B); `--capabilities` exited

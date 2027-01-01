@@ -5,8 +5,12 @@ posted 2027-01-01 after IR PASS, verified in `pir-dxr-evidence.md`), `1.2` and
 `1.4` are complete (recorded in `baseline-evidence.md` and
 `pir-dxr-evidence.md`). Task `1.3` (coordinator blind PIR/DXR re-review over
 the rebased artifacts) is complete: after two fixer rounds, PIR and DXR both
-PASS at `a6b9012` (recorded in `pir-dxr-evidence.md`). Tasks `2.x`–`6.x`
-remain unchecked. The maintainer
+PASS at `a6b9012` (recorded in `pir-dxr-evidence.md`). Tasks `2.x`–`5.x` are
+complete: implementation `596df0e`, docs/pins `dcb8b11`, lint fix `daff065`,
+host rows `5197f0a`, Linux proof/negative control `8c60514`, full gate
+`ae6f358`; 5.1–5.5 recorded in `sandbox-evidence.md`, `evidence.md`,
+`gate-evidence.md` and `docs/DROP-IN-VALIDATION.md`. Tasks `6.x` remain
+coordinator-open. The maintainer
 approved all six 0.11.0 "PDF delivery controls" specs on 2027-01-01 (card
 `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"), covering D1–D6; no
 product decision remains unapproved. Workers never post/push/close/archive/
@@ -101,9 +105,8 @@ them concurrently with another parity-changing change.
   blockers in the artifacts and re-review until both PASS; record verdicts and
   decisions in `openspec/changes/pdf-os-sandbox/pir-dxr-evidence.md`. Verify
   `openspec validate pdf-os-sandbox --strict` exits 0 with zero warnings.
-  (Coordinator-open: DXR PASS; PIR re-review FAIL with two contract blockers
-  fixed in the 2027-01-01 second fixer round; blind re-review over the fixed
-  artifacts still pending, task stays unticked until both PASS. max 2 h)
+  (PIR and DXR both PASS at `a6b9012` after two fixer rounds; recorded in
+  `pir-dxr-evidence.md`. max 2 h)
 - [x] 1.4 Coordinator presents the decisions (D1 names/defaults/validation,
   D2 launch/no-fallback/error guidance and missing-engine/browser split, D3
   mandatory canonical docs surfaces/security claims and provisional SUID

@@ -1001,8 +1001,11 @@ describe('PDF OS sandbox help, docs and capabilities', () => {
     for (const [name, text] of currentSurfaces) {
       if (!/SUID/i.test(text)) continue;
       const context = contextsFor(text, ['SUID'], 250, 350);
-      expect(context, `${name} provisional SUID`).toMatch(
-        /provisional|not (?:verified|available|required|documented)|until|unproven/i,
+      expect(context, `${name} verified no-SUID-helper wording`).toMatch(
+        /\bships no SUID(?:\s+sandbox)? helper\b/i,
+      );
+      expect(context, `${name} no SUID availability claim wording`).toMatch(
+        /not verified or documented as available/i,
       );
       expect(context, `${name} no unproven SUID availability`).not.toMatch(
         /SUID[^.\n]{0,120}(?:\bis\s+(?:available|required|supported)|remains?\s+available)/i,

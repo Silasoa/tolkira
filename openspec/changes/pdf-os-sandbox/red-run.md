@@ -25,8 +25,9 @@ Added:
   lone and composed forwarding, byte-identical non-PDF outputs, post-write size
   warning success/failure behavior, sandbox-guidance/install-guidance failure
   write order, no partial/temp PDF).
-- `test/docs/pdf-sandbox-docs.test.ts` (1,041 lines) — help/capabilities guards,
-  exact new-claim assertions across every canonical current-doc surface
+- `test/docs/pdf-sandbox-docs.test.ts` (1,041 lines at Red time; historical) —
+  help/capabilities guards, exact new-claim assertions across every canonical
+  current-doc surface
   (`README.md`, `llms.txt`, `docs/README.md`, `docs/AGENT-SNIPPET.md`,
   `docs/PDF.md`, `docs/AGENT-INTERFACE.md`, `docs/CI.md`,
   `docs/COMPATIBILITY.md`, `docs/LIMITATIONS.md`, `docs/PRODUCT.md`,
@@ -190,7 +191,8 @@ untouched (help/bare-usage pins stay baseline for task 4.2); `scripts/size-ratch
   folder edited; no dependency or new dist/tarball/package entry added.
 - No existing test assertion deleted, skipped or loosened; the two landed guard
   files only gained additive `chromiumSandbox` expectations/title updates.
-- Line counts recorded: `test/pdf/pdf-sandbox.test.ts` 559,
+- Line counts recorded at Red time (historical; later edits may change them):
+  `test/pdf/pdf-sandbox.test.ts` 559,
   `test/cli/pdf-sandbox-cli.test.ts` 928, `test/docs/pdf-sandbox-docs.test.ts`
   1,041, `test/e2e/pdf-sandbox.spec.ts` 145; `test/e2e/helpers.ts` 519;
   `test/report/display-uri-hardening-s9.test.ts` 2,069;

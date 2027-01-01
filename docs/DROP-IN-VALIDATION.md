@@ -2790,9 +2790,9 @@ NDJSON 118,027 B 4/1; row 3 286,131 B 45/0; row 4 363,256 B 63/0; row 5
 148,942 B 10/0), no fallback (single launch, exit 0 with sandbox requested),
 and report/summary bytes equal to the baseline; sandbox PDF SHA-256 differed
 from default only by Chromium metadata/IDs (recorded for information in
-change evidence, never asserted). Linux non-root proof and the root/sandbox
--restricted negative control are separate tasks 5.1/5.2 recorded in
-`openspec/changes/pdf-os-sandbox/sandbox-evidence.md`, not part of this
+change evidence, never asserted). Linux non-root proof and the
+root/sandbox-restricted negative control were separate tasks 5.1/5.2 recorded
+in `openspec/changes/pdf-os-sandbox/sandbox-evidence.md`, not part of this
 host-row record.
 
 | Row | Host pin | Input | Result and measured values |

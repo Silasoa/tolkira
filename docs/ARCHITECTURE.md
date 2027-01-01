@@ -1454,8 +1454,9 @@ Test names, metadata, file names and attachments are untrusted input.
   `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`/`--pdf-footer`/`--pdf-sandbox`,
   order, paths, atomic binary write, option forwarding, failure and the post-write
   PDF size warning and its ordering; the
-  Chromium-only `test/e2e/pdf.spec.ts`, `test/e2e/pdf-paper.spec.ts` and
-  `test/e2e/pdf-footer.spec.ts` assert the real `%PDF`, page count, A4/Letter/custom
+  Chromium-only `test/e2e/pdf.spec.ts`, `test/e2e/pdf-paper.spec.ts`,
+  `test/e2e/pdf-footer.spec.ts` and the gated `test/e2e/pdf-sandbox.spec.ts`
+  assert the real `%PDF`, page count, A4/Letter/custom
   MediaBox, 12 mm inset, German text and embedded screenshots, plus footer text,
   header/page-number footers and API/CLI parity.
 - `test/input/path-identity.test.ts` pins the file-identity leaf directly:

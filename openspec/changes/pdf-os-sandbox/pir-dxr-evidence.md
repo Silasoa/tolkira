@@ -11,12 +11,13 @@ clean tracked tree (see `baseline-evidence.md`). At PIR/DXR review time this
 folder was planning work with no production code; after prep and issue posting
 tasks `1.1` (tracking issue
 [#51](https://github.com/Silasoa/tolkira/issues/51) posted, verified below),
-`1.2` (baseline/rebase) and `1.4` (approval recorded) are complete; task `1.3`
-(coordinator blind PIR/DXR re-review over the rebased artifacts) remains
-coordinator-open pending re-review after the 2027-01-01 fixer rounds (DXR PASS;
-PIR re-review FAIL with two contract blockers fixed in the second round), and
-no `pdf-os-sandbox` production code or test exists at `8513941`/`cde86d6`
-(docs-only changes through the issue record).
+`1.2` (baseline/rebase) and `1.4` (approval recorded) are complete, and task
+`1.3` (coordinator blind PIR/DXR re-review over the rebased artifacts) is
+complete: after two 2027-01-01 fixer rounds, PIR and DXR both PASS at `a6b9012`
+(final state below; earlier round sections are historical snapshots). At the
+review bases `8513941`/`cde86d6` no `pdf-os-sandbox` production code or test
+existed (docs-only changes through the issue record; implementation followed
+in `596df0e`).
 
 ## Canonical 0.11.0 sequence and single-writer rule
 

@@ -37,7 +37,9 @@ This change is approved 2027-01-01 for implementation as part of the six
 freigeben (Empfohlen)"; PIR and DXR pre-review PASS and the pre-implementation
 rebase recorded in `pir-dxr-evidence.md`); 0.11.0 release scope/approval stays
 separate. The coordinator's blind PIR/DXR re-review over the rebased artifacts
-remains task 1.3. Landed earlier siblings at the implementation-start baseline
+(task 1.3) is complete: PIR and DXR both PASS at `a6b9012` after two fixer
+rounds (see `pir-dxr-evidence.md`). Landed earlier siblings at the
+implementation-start baseline
 (HEAD `8513941`, clean tree): `pdf-paper-size` (B-030: `--pdf-paper`/`paper`,
 30–5000 mm and up to two decimals, format conflict, orientation follows width
 × height, narrow 30 mm/6 mm content box), `pdf-footer-text` (B-022, issue #49:
@@ -276,9 +278,9 @@ sandbox option.
   2. else if `sandbox` -> throw a new `Error(SANDBOX_GUIDANCE, { cause: error
      })` with a fixed one-line message:
      `Chromium could not start with the OS sandbox enabled. The sandbox needs a
-     non-root user and OS sandbox support (for example unprivileged user
-     namespaces on Linux; a container must allow them). Run as a non-root user
-     on a supported host, or omit --pdf-sandbox / chromiumSandbox to use the
+     non-root user and Linux sandbox support (for example unprivileged user
+     namespaces; a container must allow them). Run as a non-root user on a
+     supported host, or omit --pdf-sandbox / chromiumSandbox to use the
      unsandboxed default.`
   3. else rethrow the raw error as today.
   The message is under the CLI's 500-character one-line cap, names the sandbox,
@@ -650,7 +652,8 @@ every diff cause in change evidence. No pin is dropped, skipped or loosened.
   upcoming `tagged-pdf` or other sibling options. Status: completed at HEAD
   `8513941`; the rebased artifacts are in `proposal.md`, this design,
   `specs/**/spec.md` and `baseline-evidence.md` (coordinator blind re-review
-  remains task 1.3).
+  task 1.3 is complete: PIR and DXR both PASS at `a6b9012`, see
+  `pir-dxr-evidence.md`).
 - **Pre-archive rebase:** before archive, re-check against every landed sibling
   in canonical order (or any sibling that landed earlier), re-run the rebase of
   MODIFIED blocks, docs/help and parity pins from the latest baseline,
@@ -746,7 +749,8 @@ every diff cause in change evidence. No pin is dropped, skipped or loosened.
   `npm run package:check`; guarded parity re-pin; `openspec validate
   pdf-os-sandbox --strict` zero warnings.
 - Reviews: pre-implementation PIR + DXR (PASS before rebase; coordinator blind
-  PIR/DXR re-review over the rebased artifacts is task 1.3); blind SCR, CR,
+  PIR/DXR re-review over the rebased artifacts completed with PIR and DXR PASS
+  at `a6b9012`, see `pir-dxr-evidence.md`); blind SCR, CR,
   DAR, STR plus triggered SEC (sandbox/no-fallback/error text/security docs),
   PCA (only if bundle/launch review is triggered; record not-triggered reason
   otherwise) and CMP (user-facing PDF parity/vision); a separate fixer resolves
