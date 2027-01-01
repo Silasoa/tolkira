@@ -2386,3 +2386,46 @@ shell deltas.
   ids/timestamps/Chromium metadata. Full per-row details, full hashes and
   commands: [`release-host-evidence.md`](../openspec/changes/archive/2026-12-31-report-filter-print-polish/release-host-evidence.md).
 
+## PDF paper size host-row check (2027-01-01, `pdf-paper-size` B-030)
+
+**`pdf-paper-size` (opt-in custom PDF paper `--pdf-paper`/`PdfOptions.paper`,
+B-030) host-row check (2027-01-01, HEAD `3e8de19`; built `dist/cli.js`, not a
+packed tarball).** All five required rows (six input variants: row 1 story JSON,
+row 2 `out.json` and `out.ndjson`, row 3 Playwright JSON, row 4 Surefire
+directory, row 5 Cucumber-JSON) were checked on the built `dist/cli.js` with the
+pinned 0.8.0 host inputs reused from `%TEMP%\tolkira-0.8.0-host-row1` through
+`%TEMP%\tolkira-0.8.0-host-row5` (host suites, Maven and Docker were not
+re-invoked; evidence root `%TEMP%\tolkira-0110-pdf-paper-hosts`, outputs,
+scripts and `results.json` not committed; no packed tarball, full packed matrix
+at release prep). Host: Windows 11 Pro `10.0.26300` x64, Node `v26.15.1`, npm
+`12.2.3`, Playwright `1.66.1` / Chromium `161.0.8219.4`, OpenSpec `2.5.0`.
+Inputs matched the pinned bytes/SHA-256 (`6bf46802…` row 1 9,782 B;
+`6a76cacc…`/`765ba504…` row 2 3,302/9,974 B; `03ecec3b…` row 3 234,816 B; row 4
+18 `TEST-*.xml`/938,743 B; `186394cc…` row 5 14,774 B). All six variants passed
+(`PDF PAPER ROW 1 OK` through `PDF PAPER ROW 5 OK`): default `--pdf` and
+explicit `--pdf-format a4` produced A4 MediaBox 595.91998x842.88 pt, and
+`--pdf-format letter` produced 612x792 pt, with 12 mm insets (±2 pt) and page
+counts/images matching the pinned S17/S18 rows on every variant (row 1 5 pages /
+2 images A4 and 5/2 Letter; row 2 JSON and NDJSON 4/1 A4 and 4/1 Letter; row 3
+45/0 A4 vs 48/0 Letter; row 4 63/0 vs 66/0; row 5 10/0 both). `--pdf-paper
+100x150` produced MediaBox 283.91998x426 pt (nominal 283.46x425.20, ±2 pt) and
+`--pdf-paper 100.5x150.25` produced 285.12x426 pt (nominal 284.88x425.91), both
+with 12 mm insets, the same image counts as default, archive text and no
+`about:blank`/URL/temp-path/browser footer; report HTML bytes were identical with
+and without `--pdf-paper`. `--pdf-header --pdf-page-numbers --pdf-paper 100x150
+--title "Host <PDF>"` kept the custom MediaBox, insets and screenshots, rendered
+the escaped `Host <PDF>` header and `N/M` footer on every page (rows 1–5: 12,
+10, 10, 141, 233, 24 pages) with no browser footer or path leak. CLI/API parity:
+built `dist/index.js` `renderPdf(html, { paper: { widthMm: 100, heightMm: 150 }
+})` on the same report HTML matched CLI 100x150 page count, MediaBox, images and
+insets on all six variants (same byte lengths; SHA-256 differed only in Chromium
+metadata/IDs, not byte-identical). No temp files or committed artifacts
+remained. Limitations: built CLI, not a packed tarball; host suites, Maven and
+Docker were not re-run; host inputs are English; narrow custom paper paginates
+heavily (row 3 141 vs 45 A4 pages, row 4 233 vs 63), a documented print/delivery
+limit rather than mobile readability; Chromium only on Windows; row 4 directory
+has 36 files / 945,561 B total (the 18 XML input bytes match; the 0.9.1 table's
+946,919 B aggregate is a different `host-petclinic-0.5.1` corpus). Evidence
+details including the CMP parity comparison:
+`openspec/changes/pdf-paper-size/host-evidence.md`.
+

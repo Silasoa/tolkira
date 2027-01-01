@@ -321,7 +321,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   hash baseline status, custom MediaBox evidence and the UXR narrow-paper
   decision in `openspec/changes/pdf-paper-size/evidence.md` or
   `gate-evidence.md` (max 2 h).
-- [ ] 5.2 PDF DROP-IN validation and parity comparison: because this changes
+- [x] 5.2 PDF DROP-IN validation and parity comparison: because this changes
   the PDF print surface, run the relevant PDF rows in
   `docs/DROP-IN-VALIDATION.md` per the documented protocol (built CLI or packed
   tarball as required; five pinned host inputs or a written approved exception)
