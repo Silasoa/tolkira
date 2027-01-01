@@ -29,8 +29,10 @@ License: MIT
   Markdown detail lines, Jenkins HTML Publisher, sharded reports, GitLab and
   step summaries, caps and exit codes.
 - [Email summary](https://github.com/Silasoa/tolkira/blob/main/docs/EMAIL.md):
-  opt-in HTML mail body with `--email`, 600 px inline template, report note and
-  CI mail-step example; no sending, no SMTP and no network.
+  opt-in HTML mail body with `--email`, 600 px inline template, shared
+  `h2{overflow-wrap:anywhere}` heading rule (27 B metadata-free/off/empty
+  default delta; rendered non-empty metadata-block emails byte-identical),
+  report note and CI mail-step example; no sending, no SMTP and no network.
 - [PDF export](https://github.com/Silasoa/tolkira/blob/main/docs/PDF.md):
   opt-in `--pdf`, `--pdf-format a4|letter`, `--pdf-paper <width>x<height>`,
   `--pdf-footer <text>`, `--pdf-sandbox`, `--pdf-tagged`, `--pdf-header`,

@@ -1,5 +1,5 @@
 {
-  "baseline": "tagged-pdf over pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000",
+  "baseline": "email-default-wrap over tagged-pdf over pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000",
   "tarballEntries": [
     "DESIGN.md",
     "GLOSSARY.md",
@@ -297,8 +297,8 @@
   },
   "bundles": {
     "dist/cli.js": {
-      "preChangeBytes": 517367,
-      "ceilingBytes": 527714
+      "preChangeBytes": 517307,
+      "ceilingBytes": 527653
     },
     "dist/compat/cucumber-html-reporter.cjs": {
       "preChangeBytes": 300,
@@ -309,8 +309,8 @@
       "ceilingBytes": 19136
     },
     "dist/index.js": {
-      "preChangeBytes": 441299,
-      "ceilingBytes": 450124
+      "preChangeBytes": 441239,
+      "ceilingBytes": 450063
     }
   },
   "sourceMaps": [

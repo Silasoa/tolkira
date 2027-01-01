@@ -12,7 +12,7 @@ import { legacyFixture } from '../helpers/fixtures.js';
 const fixture = legacyFixture('email-errors-s16.json');
 const FROZEN = new Date('2026-11-20T09:30:00.000Z');
 const DEFAULT_EMAIL_SHA256 =
-  '74fb89bbf30a79ee9c399c58260d13dfa5cbb881253ad9eff8ad4ef7def80f0e';
+  'eaf6e2a35801f91a513595317815c1d2f4efeb21d66d3db55b08190bacb6e24c';
 const tempDirs: string[] = [];
 
 beforeEach(() => {
@@ -277,7 +277,7 @@ describe('S16 CLI --email-errors', () => {
     expect(versionRun.stderr).toBe('');
   });
 
-  it('keeps the default CLI email byte-identical to 0.8.0 and matches renderEmail without snippets', async () => {
+  it('keeps the default CLI email bytes pinned and matches renderEmail without snippets', async () => {
     const dir = await tempDir();
     const email = path.join(dir, 'email.html');
 

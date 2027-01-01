@@ -32,6 +32,19 @@ Keep a Changelog and the project uses semantic versioning.
   warning; composes with `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox` and
   existing outputs without changing default outputs.
 
+### Fixed
+
+- Shared email heading wrap (B-099, `email-default-wrap`): every rendered email
+  now includes the shared base style rule `h2{overflow-wrap:anywhere}` (27 B),
+  so the failed-section heading wraps anywhere (including the German
+  metadata-free default at 320 px/200 % text under wide DejaVu-like metrics)
+  across locales, metadata states, all-passed and empty runs. Metadata-free,
+  metadata-off and empty/omitted-metadata default emails intentionally grow by
+  the measured 27 B and equal the new default output; emails rendering a
+  non-empty metadata block stay byte-identical to the pre-change baseline. No
+  CLI flag, API option, catalog key or schema change; report, PDF, JSON, CI,
+  history, manifest, index and capabilities bytes stay unchanged.
+
 ## [0.10.0] - 2026-12-31
 
 Pre-1.0 minor release. JSON summary `schemaVersion` stays `2` and

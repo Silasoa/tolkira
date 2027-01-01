@@ -144,7 +144,7 @@ and the email pin files in 4.1; never run two writers on them at once.
 
 ## 4. Measured re-pins, parity and docs
 
-- [ ] 4.1 Re-pin default-email byte/SHA pins with measured values only (max
+- [x] 4.1 Re-pin default-email byte/SHA pins with measured values only (max
   2 h):
   - `test/email/email-limit-s15.test.ts`,
     `test/email/email-errors-s16.test.ts`,
@@ -160,7 +160,7 @@ and the email pin files in 4.1; never run two writers on them at once.
     the only HTML change is the added rule line; update stale test
     titles/comments claiming 0.8.0 identity where now false without weakening
     assertions. Run the focused email/CLI tests green.
-- [ ] 4.2 Guarded build-parity re-pin (max 2 h): after `npm run build`, record
+- [x] 4.2 Guarded build-parity re-pin (max 2 h): after `npm run build`, record
   measured pre/post values and run
   `npm run parity:update -- "--baseline=<label>"` via npm with a baseline label
   that keeps the asserted `0.9.0`/`2b57000` tokens (never invoke the script
@@ -175,7 +175,7 @@ and the email pin files in 4.1; never run two writers on them at once.
   `npx vitest run test/tooling/build-parity.test.ts
   test/report/display-uri-hardening-s9.test.ts
   test/tooling/report-surfaces.test.ts` green.
-- [ ] 4.3 Documentation and backlog (Implementer/DAR; max 2 h):
+- [x] 4.3 Documentation and backlog (Implementer/DAR; max 2 h):
   - `docs/BACKLOG.md`: move B-099 to Resolved with a dated entry naming
     `email-default-wrap` and evidence links; remove the open row and trigger
     note; keep archive links and historical records intact.
@@ -214,7 +214,7 @@ and the email pin files in 4.1; never run two writers on them at once.
   - Run docs tests (`npx vitest run test/docs/`) and `npm run format:check`;
     fix stale assertions only to the new approved behavior, never weaken
     guards.
-- [ ] 4.4 Commit re-pin/docs locally after `npm run hygiene`; explicit path
+- [x] 4.4 Commit re-pin/docs locally after `npm run hygiene`; explicit path
   staging including `parity.json` and generated files only if measured; no
   push.
 

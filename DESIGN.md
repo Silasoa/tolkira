@@ -211,7 +211,13 @@ the report shell. It is a 600 px table (`width: 100%`, `max-width: 600px`) with
 inline styles and a small `<style>` block that applies below 480 px, so 600 px
 keeps the 2 by 2 metric grid: an inline system font stack, the status colour as a
 pill whose count and label stay separated, the validated accent as the top
-border, and no image, icon, script, link, preheader or remote asset. The heading,
+border, and no image, icon, script, link, preheader or remote asset. Every
+email includes the shared base style rule `h2{overflow-wrap:anywhere}` (27 B),
+so the failed-section heading wraps anywhere in every email (all locales,
+metadata on/off, failed, all-passed and empty runs); metadata-free, metadata-off
+and empty/omitted-metadata default emails gain only that 27 B rule and equal
+each other, while emails rendering a non-empty metadata block stay
+byte-identical to the pre-change baseline with one shared rule. The heading,
 note and failed names wrap anywhere, and displayed feature, scenario and
 report-name strings are capped at 200 characters with an ellipsis. The layout is
 intentionally plainer than the report so a mail client that strips `<style>`
@@ -230,14 +236,19 @@ stay unchanged. `--email-errors` / `EmailOptions.includeErrors` opt in to one
 short failure snippet per listed failed row, unredacted by default (shared
 failure-message selection, controls/bidi stripped, whitespace collapsed,
 200-code-point cap with an ellipsis, HTML-escaped under the localized
-`email.errorLabel`), with default bytes unchanged; `--redact-paths` /
+`email.errorLabel`), adds no bytes relative to the default email; `--redact-paths` /
 `EmailOptions.redactPaths` opts in to path-only home/absolute redaction of
 those snippets before the cap. `--email-meta` / `EmailOptions.includeMetadata`
 (off by default) adds one metadata block between the metrics and failed list
 from explicit `--meta`/`metadata` entries, using the localized
 `email.metadataLabel` heading (`Metadata` / `Metadaten`) and sanitized,
 200-code-point-capped, HTML-escaped plain `key: value` rows with no links;
-empty entries are omitted and off/empty bytes stay unchanged. A standard
+empty entries are omitted and metadata-off or empty/omitted metadata equals the
+new default output with the same shared 27 B rule, while rendered non-empty
+metadata blocks stay byte-identical. The 27 B move and removal of the
+conditional metadata branch measure −60 B on each built bundle
+(`dist/cli.js` 517,307 B, ceiling 527,653 B; `dist/index.js` 441,239 B, ceiling
+450,063 B; compat unchanged 18,761/300 B under 19,136/306 B). A standard
 summary with typical names stays under 100 KB; escape-heavy names, messages or
 metadata entries can exceed it.
 
@@ -372,7 +383,12 @@ metadata entries can exceed it.
   for the #120 script cleanup (`minimal.html` 75,075 B / `56074ccf…`,
   `attachments-presentation.html` 79,385 B / `2cf87707…`; 17 values changed,
   the 3 static option hashes stay unchanged) while summary-minus-example stays
-  6,152 B / `88c7fb25…`.
+  6,152 B / `88c7fb25…`. The 0.11.0 PDF delivery controls and shared email
+  heading wrap re-baseline the current parity bundles to `dist/cli.js` 517,307 B
+  (ceiling 527,653 B) and `dist/index.js` 441,239 B (ceiling 450,063 B), compat
+  unchanged 18,761/300 B under 19,136/306 B; the email move measures −60 B on
+  each bundle with the shared 27 B heading rule in every email and rendered
+  non-empty metadata-block emails byte-identical.
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the

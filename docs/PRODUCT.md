@@ -293,20 +293,28 @@ it. The gap is the combination.
   summary: title/status, attempted pass rate (percentage with a full-sentence
   note), every non-zero status plus unexecuted, counts, duration, inline
   attachments and the first five failed scenarios in summary order by default.
+  Every email includes the shared base style rule `h2{overflow-wrap:anywhere}`
+  (27 B), so the failed-section heading wraps anywhere in every email (all
+  locales, metadata on/off, failed, all-passed and empty runs) at 320 px and
+  200 % text under wide DejaVu-like metrics. Emails rendering a non-empty
+  metadata block stay byte-identical to the pre-change baseline with one shared
+  rule (no duplicate); metadata-free, metadata-off and empty/omitted metadata
+  default emails gain only that 27 B rule and equal each other.
   `--email-limit <n>` / `EmailOptions.maxFailed` configure that failed-scenario
-  cap from 1 to 50 (default 5; `--email-limit` needs `--email`), with default
-  bytes unchanged and 50 rows with typical long names still under the 100 KB
-  budget (escape-heavy names or messages can exceed it).
+  cap from 1 to 50 (default 5; `--email-limit` needs `--email`), adds no bytes
+  relative to the default email and keeps 50 rows with typical long names under
+  the 100 KB budget (escape-heavy names or messages can exceed it).
   `--email-errors` / `EmailOptions.includeErrors` opt in to one short failure
   snippet per listed failed row, unredacted by default (controls/bidi stripped,
-  whitespace collapsed, 200-code-point cap, HTML-escaped; default off with
-  unchanged bytes); `--redact-paths` / `EmailOptions.redactPaths` opts in to
+  whitespace collapsed, 200-code-point cap, HTML-escaped; default off, adds no
+  bytes relative to the default email); `--redact-paths` / `EmailOptions.redactPaths` opts in to
   path-only home/absolute redaction of those snippets before the cap. `--email-meta` / `EmailOptions.includeMetadata` with
   `EmailOptions.metadata` (`Record<string, string>`) opt in (off by default,
   needs `--email`) to one metadata block from explicit `--meta` entries between
   the metrics and failed list, rendered as sanitized, escaped plain text with
-  no links (200-code-point cap, unredacted values, empty entries omitted,
-  default bytes unchanged when off or empty). It follows `--locale`,
+  no links (200-code-point cap, unredacted values, empty entries omitted;
+  metadata-off or empty/omitted metadata equals the default output with the
+  same shared 27 B rule). It follows `--locale`,
   names the report basename or states that no full report is attached, has no
   image, script, link or remote asset, keeps a standard summary with typical
   names under 100 KB (escape-heavy or many metadata entries can exceed it) and

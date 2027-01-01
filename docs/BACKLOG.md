@@ -40,7 +40,6 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 
 | ID | Area | Priority | Item | Revisit trigger | Issue |
 | --- | --- | --- | --- | --- | --- |
-| B-099 | Email | P3 | Pre-existing German metadata-free default email overflows at 320 px and 200% text under DejaVu/Linux metrics (failed-section h2 `Fehlgeschlagene Szenarien` unbreakable word; opted-in metadata emails are fixed by the conditional wrap style in `363a083`, but default bytes are pinned by D4 and out of B-025 scope) | Next intentional default email byte change or email shell change; then wrap the shared failed-section h2 for all emails and re-pin the default emails. | — |
 | B-100 | Report | P3 | Tagged PDF residual Chromium/reader quirks from the `tagged-pdf` manual audit: Chromium emits `Strong`/`Em` roles without `/RoleMap` and Form/PrintField attributes, decorative `alt=""` thumbnails are not artifact-marked, and some readers flatten roles or duplicate image names; these are unproven report-markup defects and residual risks, not claimed compliance | A tag-aware reader or screen-reader audit proves a report-markup semantic accessibility defect, or a compliance requirement demands verified roles/structure; then revisit custom structure/role rewriting or reader-quirk remediation as a separate change (no GitHub issue opened). | — |
 | B-020 | Report | P3 | Print button: the browser print command needs no in-report UI or catalog key | A measured usability failure shows users cannot find the browser print command; it then needs a catalog key. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-023 | Email | P3 | `.eml` draft with a real subject | A user needs a ready-to-open draft or a subject that travels with the file; the HTML body cannot set one. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
@@ -125,6 +124,24 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **B-099 shared email heading wrap** — resolved on 2027-01-02 in `email-default-wrap`
+  (backlog B-099, no remote tracking issue): every rendered email now carries the
+  shared base style rule `h2{overflow-wrap:anywhere}` (27 B), so the
+  failed-section heading wraps anywhere in every email (all locales, metadata
+  on/off, failed, all-passed and empty runs) and the German metadata-free default
+  email no longer overflows at 320 px and 200 % text under DejaVu/Linux-like wide
+  metrics. Metadata-free, metadata-off and empty/omitted-metadata default emails
+  gain only that 27 B rule and equal the new default output; emails rendering a
+  non-empty metadata block stay byte-identical to the pre-change baseline with
+  one shared rule. No CLI flag, API option, catalog key, schema or dependency
+  change; report, PDF, JSON, CI, history, manifest, index, report CSS and client
+  bytes stay unchanged apart from the default-email pins and measured bundle
+  re-pins (`dist/cli.js` 517,307 B / ceiling 527,653 B; `dist/index.js` 441,239 B
+  / ceiling 450,063 B; compat 18,761/300 B unchanged). Tests:
+  `test/email/email-wrap.test.ts`, `test/e2e/email-wrap.spec.ts`,
+  `test/docs/email-wrap-docs.test.ts`. Details in
+  [`email-default-wrap`](../openspec/changes/email-default-wrap/)
+  (`baseline-evidence.md`, `red-run.md`, `evidence.md`).
 - **B-027 tagged PDF** — resolved on 2027-01-01 in `tagged-pdf` (backlog B-027,
   issue #52): opt-in CLI `--pdf-tagged` and API `PdfOptions.tagged?: boolean`
   pass Chromium `page.pdf` `tagged: true` for best-effort tagged PDF structure

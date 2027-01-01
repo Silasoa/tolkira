@@ -373,7 +373,7 @@ describe('S15 email failure cap API and rendering', () => {
     }
   });
 
-  it('keeps the default five-failure email byte-identical to 0.8.0', async () => {
+  it('keeps the default five-failure email bytes pinned with the shared heading wrap', async () => {
     const screenshotSummary = await summarizeReport(
       fixturePath('messages', 'screenshot.ndjson'),
     );
@@ -385,7 +385,7 @@ describe('S15 email failure cap API and rendering', () => {
     };
     const screenshotHtml = renderEmail(screenshotSummary, options);
     expect(sha256(screenshotHtml)).toBe(
-      '1a9290eb7075c073a766cacc5812b5069b79f4296ddb5fce41863c794c08dba5',
+      '7c3f0e34f4f4890043318092550857e3da8ab281cc7d6036d9aa1b4f61246592',
     );
     expect(screenshotHtml).toBe(
       renderEmail(screenshotSummary, withMaxFailed(5, options)),
@@ -394,7 +394,7 @@ describe('S15 email failure cap API and rendering', () => {
     const eight = summaryFrom(failedScenarios(8));
     const eightHtml = renderEmail(eight, options);
     expect(sha256(eightHtml)).toBe(
-      'b73186e48138c2150ef154a1fa00e85bbe5ec60f309c8af825f3425ee5b720bb',
+      '7a423272433f0578d7f28cf5f134e6cbfce26838e33c7049cd3acfea0b806a71',
     );
     expect(eightHtml).toBe(renderEmail(eight, withMaxFailed(5, options)));
     expect(eightHtml).toBe(

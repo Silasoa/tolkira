@@ -26,7 +26,7 @@ const fixture = legacyFixture('email-errors-s16.json');
 const screenshot = fixturePath('messages', 'screenshot.ndjson');
 const FROZEN = new Date('2026-11-20T09:30:00.000Z');
 const DEFAULT_EMAIL_SHA256 =
-  '74fb89bbf30a79ee9c399c58260d13dfa5cbb881253ad9eff8ad4ef7def80f0e';
+  'eaf6e2a35801f91a513595317815c1d2f4efeb21d66d3db55b08190bacb6e24c';
 const CAPABILITIES_BYTES = 1464;
 const CAPABILITIES_SHA =
   'fa405b0483a90f8f23a6e55b3485968c8064d890998b377275e07ca0647f6e28';

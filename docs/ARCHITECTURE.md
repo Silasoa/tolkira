@@ -542,7 +542,12 @@ and is covered by real producer fixtures.
   for the #120 script cleanup (the 3 static option hashes stay unchanged:
   `minimal.html` 75,075 B / `56074ccf…`, `attachments-presentation.html`
   79,385 B / `2cf87707…`); the summary-minus-example pin stays 6,152 B /
-  `88c7fb25…`.
+  `88c7fb25…`. The 0.11.0 PDF delivery controls and shared email heading wrap
+  re-baseline the current parity bundles to `dist/cli.js` 517,307 B (ceiling
+  527,653 B) and `dist/index.js` 441,239 B (ceiling 450,063 B), compat unchanged
+  18,761/300 B under 19,136/306 B; the email move measures −60 B on each bundle
+  with the shared 27 B heading rule in every email and rendered non-empty
+  metadata-block emails byte-identical.
 - Adds a small shell: visible title, optional logo and accent colour, system
   dark mode.
 - No CDN, no external fonts, no network requests.
@@ -678,21 +683,28 @@ and is covered by real producer fixtures.
   600 px keeps the 2 by 2 metric grid; no scripts, images, links, hidden
   preheader or remote assets, so it makes no request and a standard summary
   with typical names stays under 100 KB; escape-heavy names or messages can
-  exceed it.
+  exceed it. Every email includes exactly one shared base style rule
+  `h2{overflow-wrap:anywhere}` (27 B), so the failed-section heading wraps
+  anywhere in every email (all locales, metadata on/off, failed, all-passed and
+  empty runs); metadata-free, metadata-off and empty/omitted-metadata default
+  emails gain only those 27 B and equal each other, while emails rendering a
+  non-empty metadata block stay byte-identical to the pre-change baseline with
+  one shared rule.
 - Shows the title/status, generation time, attempted pass rate as a percentage
   with a full-sentence note that skipped scenarios are not attempts, every
   non-zero status plus unexecuted, counts, feature/step/duration totals and the
   inline-attachment count labelled `Attachments in the run`, then the first
   `EmailOptions.maxFailed` failed scenarios in summary order (default 5, strict
   integer 1–50, validated before rendering; invalid values throw naming
-  `maxFailed`, and the default 5 bytes stay unchanged). `--email-errors` /
+  `maxFailed`, and the default 5 output is unchanged relative to the default
+  email). `--email-errors` /
   `EmailOptions.includeErrors` (boolean, default false, validated before
   rendering) adds one short failure snippet per listed failed row, unredacted by
   default:
   shared failure-message selection, ANSI/OSC/C0/C1/bidi stripped, whitespace
   collapsed, 200-code-point cap with an ellipsis, HTML-escaped under the
-  localized `email.errorLabel`, no attachment content or step bodies; default
-  bytes stay unchanged. Opt-in `--redact-paths` / `EmailOptions.redactPaths`
+  localized `email.errorLabel`, no attachment content or step bodies; adds no
+  bytes relative to the default email. Opt-in `--redact-paths` / `EmailOptions.redactPaths`
   (boolean, default false, validated before rendering) applies the shared
   `redactTextPaths` presentation leaf to those snippets after sanitize/collapse
   and before the cap, using `[redacted-path]` when the display result is empty
@@ -706,9 +718,14 @@ and is covered by real producer fixtures.
   points with an ellipsis without splitting surrogate pairs, and HTML-escaped
   as plain text with no links even for http(s) values; empty entries are
   omitted, invalid `includeMetadata`/`metadata` throw before rendering, and
-  with the flag off or no entries remaining the bytes stay unchanged. The
-  empty and all-unexecuted states are distinct. The
-  heading, note and failed names wrap anywhere, and displayed names are capped at 200 characters with an ellipsis.
+  with the flag off or no entries remaining the email equals the new default
+  output with the same shared 27 B rule, while rendered non-empty metadata
+  blocks stay byte-identical. The empty and all-unexecuted states are distinct.
+  The failed-section heading, note and failed names wrap anywhere, and displayed
+  names are capped at 200 characters with an ellipsis. The 27 B move and
+  removal of the conditional metadata branch measure −60 B each on the built
+  bundles (`dist/cli.js` 517,307 B, ceiling 527,653 B; `dist/index.js` 441,239 B,
+  ceiling 450,063 B; compat unchanged 18,761/300 B under 19,136/306 B).
   The report note keeps only the basename, or states that no full report is
   attached.
 - Uses the report translator for labels, percentages, dates and locale number

@@ -626,9 +626,16 @@ tolkira test-results/ --email email.html --email-meta --meta Branch=main --meta 
 
 - The file is a 600 px table with an inline system font stack and a small style
   block below 480 px, no scripts, images, links, remote assets or hidden
-  preheader. The heading, note and failed names wrap anywhere; displayed feature,
-  scenario and report-name strings are capped at 200 characters with an ellipsis.
-  A standard summary with typical names stays under 100 KB;
+  preheader. Every email includes the shared base style rule
+  `h2{overflow-wrap:anywhere}` (27 B), so the failed-section heading wraps
+  anywhere in every email (all locales, metadata on/off, failed, all-passed and
+  empty runs) and the metadata heading shares that rule; the note and failed
+  names also wrap anywhere, and displayed feature, scenario and report-name
+  strings are capped at 200 characters with an ellipsis. Emails rendering a
+  non-empty metadata block stay byte-identical to the pre-change baseline with
+  one shared rule; metadata-free, metadata-off and empty/omitted-metadata
+  default emails gain only that 27 B rule and equal each other. A standard
+  summary with typical names stays under 100 KB;
   escape-heavy names or messages can exceed it.
 - It shows the title and status, generation time, attempted pass rate as a
   percentage with a full-sentence note that the rate counts only executed
@@ -645,12 +652,13 @@ tolkira test-results/ --email email.html --email-meta --meta Branch=main --meta 
   (default 5) that needs `--email`; invalid, empty or missing values exit 2
   before reads or writes. `EmailOptions.maxFailed` accepts the same 1–50 integer
   range and default 5 and throws on invalid values. With the default 5, this
-  option itself leaves email bytes unchanged (byte-identical to 0.8.0 on
-  inputs unaffected by S8/S9: S8 fallback feature names for featureless
+  option itself leaves email bytes unchanged relative to the default email (the
+  shared 27 B `h2{overflow-wrap:anywhere}` heading rule is in every email);
+  the S8/S9 caveats still apply: S8 fallback feature names for featureless
   pickles or missing, empty or whitespace-only real feature names change
   `counts.features` and `scenario.feature` text, and S9 canonicalized
   `displayUri` changes email text where that fallback name derives from
-  `displayUri`); 50 rows with typical long names stay under 100 KB
+  `displayUri`; 50 rows with typical long names stay under 100 KB
   (escape-heavy names can exceed it).
 - `--email-errors` adds one short failure snippet per listed failed row. It is a
   boolean flag, off by default (opt-in), and needs `--email`; using it without
@@ -664,10 +672,10 @@ tolkira test-results/ --email email.html --email-meta --meta Branch=main --meta 
   producer failure text, can contain paths or tokens, and exclude step bodies,
   tags and attachment content; `--redact-paths` / `EmailOptions.redactPaths`
   opts in to path-token redaction before the cap. With the flag absent or `includeErrors: false`,
-  this option itself leaves email bytes unchanged (byte-identical to 0.8.0 on
-  inputs unaffected by S8/S9; the S8/S9 default-output changes noted below
-  still apply to fallback feature names, `counts.features` and display-URI
-  fallback text); 50 long rows with
+  this option itself leaves email bytes unchanged relative to the default email
+  (the shared 27 B `h2{overflow-wrap:anywhere}` heading rule is in every
+  email); the S8/S9 caveats still apply to fallback feature names,
+  `counts.features` and display-URI fallback text; 50 long rows with
   typical snippets stay under the 100 KB budget (escape-heavy names or messages
   can exceed it).
 - `--email-meta` adds one escaped metadata block to the email from the existing
@@ -685,7 +693,9 @@ tolkira test-results/ --email email.html --email-meta --meta Branch=main --meta 
   ANSI/OSC/bidi/C0/C1 controls, collapses whitespace and caps each key/value
   at 200 code points with an ellipsis without splitting surrogate pairs. Empty
   or whitespace/control-only entries are omitted; with no remaining entries no
-  block is emitted and email bytes equal the default output. Values are
+  block is emitted and email bytes equal the default output (including the
+  shared 27 B heading rule), while emails rendering a non-empty metadata block
+  stay byte-identical to the pre-change baseline with one shared rule. Values are
   unredacted producer text, so opt in only when the recipient may see them;
   typical 50-row emails with typical metadata stay under 100 KB, while
   escape-heavy or many entries can exceed it. `--meta` keeps its last-wins
@@ -1037,10 +1047,11 @@ writes for the same summary, options and clock. `EmailOptions` has `title`,
 `locale`, `reportName`, `accent`, `now`, `maxFailed`, `includeErrors`,
 `redactPaths`, `includeMetadata` and `metadata`; there is no logo option.
 `maxFailed` is an integer from 1 to 50 (default 5, same as `--email-limit`);
-invalid values throw an error naming `maxFailed` and the range, and default
-bytes stay unchanged. `includeErrors` is a boolean (default false, same as
-`--email-errors`); any non-boolean throws naming `includeErrors`, and `false` or
-`undefined` leaves the default bytes unchanged. `redactPaths` is a boolean
+invalid values throw an error naming `maxFailed` and the range, and the default
+5 output is unchanged relative to the default email. `includeErrors` is a
+boolean (default false, same as `--email-errors`); any non-boolean throws naming
+`includeErrors`, and `false` or `undefined` leaves the email equal to the
+default output (with the shared heading rule). `redactPaths` is a boolean
 (default false, same as `--redact-paths`); any non-boolean throws an error
 naming `redactPaths` before rendering, and with `includeErrors: true` it redacts
 home/absolute path tokens in snippets after sanitize/collapse and before the
@@ -1052,7 +1063,9 @@ stays idempotent. `includeMetadata` is a boolean (default false, same as
 `includeMetadata` throws naming `includeMetadata`, and invalid `metadata`
 throws naming `metadata` even when metadata is disabled. Only own enumerable
 string entries render; when `includeMetadata` is false/undefined or no entries
-remain, default bytes stay unchanged. Rendered entries are sanitized,
+remain, the email equals the metadata-free default output (including the shared
+27 B heading rule), and a rendered non-empty metadata block stays byte-identical
+to the pre-change baseline. Rendered entries are sanitized,
 200-code-point-capped, HTML-escaped plain `key: value` rows with no links (not
 redacted; opt-in only). It writes nothing and sends nothing.
 Invalid accents are ignored, an unrecognised summary status falls back to the
@@ -1301,7 +1314,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | static | `--static` renders the script-free all-expanded form; needs `--out` or `--pdf` | `static: true` |
 | path redaction | `--redact-paths` (boolean, off by default; `=false`/`=true`/`=1`/`=` exit 2 before reads/writes; works with `--out`, `--pdf`, `--json`, `--ci`/`--ci-out`, `--email`, `--manifest`, `--index`; modifier not enumerated in schema 1, `--capabilities --redact-paths` exits 2) replaces home/absolute path tokens in producer failure/hook/run-hook/earlier-attempt/log/attachment text with the canonical display path or `[redacted-path]` when empty or unstable; path-only (no secrets/OCR/relative/network URLs; `file:` URL paths are in scope) | `redactPaths?: boolean` on `RenderReportOptions` (default false; inherited by `BaselineRenderOptions`, `SummaryOptions`, `ReportFileOptions` and `GenerateReportOptions`; accepted by `CucumberHtmlStream`) and `EmailOptions.redactPaths` for snippets; non-boolean rejects/throws naming `redactPaths` before reads/rendering; default bytes unchanged |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
-| email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short failure snippet per listed failed row (unredacted by default; `--redact-paths` path-redacts it); `--email-meta` (boolean, off by default, needs `--email`) adds one escaped plain-text metadata block from `--meta` entries (no links, unredacted; `--capabilities` stays schema-1 byte-identical) | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); `EmailOptions.redactPaths` (boolean, default false; non-boolean throws; `[redacted-path]` when empty or unstable); `EmailOptions.includeMetadata` (boolean, default false; non-boolean throws) and `EmailOptions.metadata` (`Record<string, string>`; invalid throws); no-option bytes unchanged; 50 long rows with typical names/snippets/metadata stay under 100 KB, escape-heavy or many entries can exceed it |
+| email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short failure snippet per listed failed row (unredacted by default; `--redact-paths` path-redacts it); `--email-meta` (boolean, off by default, needs `--email`) adds one escaped plain-text metadata block from `--meta` entries (no links, unredacted; `--capabilities` stays schema-1 byte-identical) | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); `EmailOptions.redactPaths` (boolean, default false; non-boolean throws; `[redacted-path]` when empty or unstable); `EmailOptions.includeMetadata` (boolean, default false; non-boolean throws) and `EmailOptions.metadata` (`Record<string, string>`; invalid throws); adds no bytes relative to the default email (shared 27 B `h2{overflow-wrap:anywhere}` heading rule in every email; rendered non-empty metadata-block emails byte-identical); 50 long rows with typical names/snippets/metadata stay under 100 KB, escape-heavy or many entries can exceed it |
 | pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-format <a4\|letter>` selects the paper (default `a4`, needs `--pdf`); `--pdf-paper <width>x<height>` selects a custom paper size in millimetres (30 to 5000 each, up to 2 decimals, needs `--pdf`, cannot be combined with `--pdf-format`); `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline; `--pdf-header` and `--pdf-page-numbers` opt in to the escaped/capped title header (default `Tolkira report`) and language-neutral page numbers (needs `--pdf`); `--pdf-footer <text>` adds opt-in literal footer text (needs `--pdf`, off by default, sanitized/capped/escaped); `--pdf-sandbox` opts in to the Chromium OS sandbox (needs `--pdf`, off by default, no silent fallback); `--pdf-tagged` opts in to Chromium best-effort tagged PDF structure (needs `--pdf`, off by default, no compliance claim, no silent untagged fallback) | `renderPdf(html, { timeoutMs, format, paper, header, pageNumbers, title, footer })`; `renderPdf(html, { chromiumSandbox: true })`; `renderPdf(html, { tagged: true })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
@@ -2397,7 +2410,11 @@ baseline fallbacks may still render stale user-name text until re-baselined.
   scenario rows beyond the first 10 failures.
 - The email summary is opt-in and file-only. It has no sending, recipients,
   scheduling, `.eml` draft or logo; by default the report basename (or the
-  no-report note) is the only path-like content. `--email-errors` /
+  no-report note) is the only path-like content. Every email carries the shared
+  `h2{overflow-wrap:anywhere}` base style rule (27 B) so the failed-section
+  heading wraps anywhere; metadata-free/off/empty defaults equal the new
+  default output, while emails rendering a non-empty metadata block stay
+  byte-identical. `--email-errors` /
   `includeErrors` opts in to one short unredacted failure snippet per listed
   failed row, which can contain paths or tokens by default; `--redact-paths` /
   `EmailOptions.redactPaths` opts in (off by default) to path-token redaction

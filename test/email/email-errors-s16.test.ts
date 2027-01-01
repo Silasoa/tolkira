@@ -19,7 +19,7 @@ import { fixturePath, legacyFixture } from '../helpers/fixtures.js';
 const NOW = new Date('2026-11-20T09:30:00.000Z');
 const ERROR_LABEL = 'Error';
 const DEFAULT_FIXTURE_SHA256 =
-  '74fb89bbf30a79ee9c399c58260d13dfa5cbb881253ad9eff8ad4ef7def80f0e';
+  'eaf6e2a35801f91a513595317815c1d2f4efeb21d66d3db55b08190bacb6e24c';
 
 function statusCounts(
   values: Partial<Omit<StatusCounts, 'total'>> = {},
@@ -232,7 +232,7 @@ describe('S16 email opt-in error snippets API', () => {
     );
   });
 
-  it('keeps default output byte-identical to 0.8.0 pins with messages present and when includeErrors is false', async () => {
+  it('keeps default output bytes pinned with the shared heading wrap when includeErrors is false', async () => {
     const screenshot = await summarizeReport(
       fixturePath('messages', 'screenshot.ndjson'),
     );
@@ -244,7 +244,7 @@ describe('S16 email opt-in error snippets API', () => {
     };
     const screenshotBase = renderEmail(screenshot, screenshotOptions);
     expect(sha256(screenshotBase)).toBe(
-      '1a9290eb7075c073a766cacc5812b5069b79f4296ddb5fce41863c794c08dba5',
+      '7c3f0e34f4f4890043318092550857e3da8ab281cc7d6036d9aa1b4f61246592',
     );
     expect(
       renderEmail(screenshot, withIncludeErrors(false, screenshotOptions)),

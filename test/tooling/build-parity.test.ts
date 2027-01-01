@@ -206,12 +206,12 @@ describe('build parity fixture', () => {
     expect(fixture.declarationManifest.algorithm).toMatch(/POSIX/);
     expect(fixture.publicDeclarationHashes).toEqual(EXPECTED_PUBLIC_HASHES);
     expect(Object.keys(fixture.bundles).sort()).toEqual(EXPECTED_JS_BUNDLES);
-    // 0.11.0 PDF option re-baselines (custom paper, literal footer text, OS
-    // sandbox, tagged PDF): each bundle baseline is the measured size and its
-    // ceiling is the +2% rule.
+    // 0.11.0 re-baselines (PDF custom paper, literal footer text, OS sandbox,
+    // tagged PDF, shared email heading wrap): each bundle baseline is the
+    // measured size and its ceiling is the +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 517367,
-      'dist/index.js': 441299,
+      'dist/cli.js': 517307,
+      'dist/index.js': 441239,
       'dist/compat/cucumber-html-reporter.js': 18761,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };

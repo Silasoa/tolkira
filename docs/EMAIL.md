@@ -9,6 +9,14 @@ mail step. The full report stays the detailed artifact and, when one is written,
 is attached or shared separately. Tolkira never sends mail, opens a connection or
 talks to a mail server; it writes one HTML file.
 
+Every rendered email includes one shared `h2{overflow-wrap:anywhere}` base
+style rule (27 B), so the failed-section heading wraps anywhere in every email
+(all locales, metadata on or off, failed, all-passed and empty runs). Emails
+rendering a non-empty metadata block stay byte-identical to the pre-B-099
+output for the same summary, options and clock; metadata-free, metadata-off and
+empty/omitted-metadata default emails gain only that 27 B rule and equal each
+other.
+
 ```shell
 # Email next to the report; the email names report.html
 tolkira test-results/ --out report.html --email email.html
@@ -66,12 +74,14 @@ invalid, missing or non-positive value exits 2 before any input is read or
 output written. Library callers use `EmailOptions.maxFailed` with the same
 1–50 integer range and default 5; an invalid value throws an error naming
 `maxFailed`. With the default 5 this option itself leaves email bytes
-unchanged (byte-identical to 0.8.0 on inputs unaffected by S8/S9: S8 fallback
-feature names for featureless pickles or missing, empty or whitespace-only
-real feature names change `counts.features` and `scenario.feature` text, and
-S9 canonicalized `displayUri` changes email text where that fallback name
-derives from `displayUri`); 50 rows with typical long names stay under the
-100 KB budget, while escape-heavy names or messages can exceed it.
+unchanged relative to the default email (the shared 27 B
+`h2{overflow-wrap:anywhere}` heading rule is in every email); the S8/S9
+caveats still apply: S8 fallback feature names for featureless pickles or
+missing, empty or whitespace-only real feature names change
+`counts.features` and `scenario.feature` text, and S9 canonicalized
+`displayUri` changes email text where that fallback name derives from
+`displayUri`; 50 rows with typical long names stay under the 100 KB budget,
+while escape-heavy names or messages can exceed it.
 
 `--email-errors` adds one short failure snippet under each listed failed
 scenario. It is a boolean flag, off by default (opt-in), and needs `--email`;
@@ -111,12 +121,14 @@ snippet bytes stay unchanged.
 
 Step bodies, tags, attachment content and definitions stay out. With `--email-errors` absent or
 `includeErrors` false, this option itself leaves email bytes unchanged
-(byte-identical to 0.8.0 on inputs unaffected by S8/S9; S8 fallback feature
-names for featureless or missing/empty/whitespace-only real feature names and
-S9 canonicalized `displayUri` where used for that fallback feature name can
-still change `counts.features` and `scenario.feature` email text); 50 long
-rows with typical 200-code-point snippets stay under the 100 KB budget, while
-escape-heavy names or failure messages can exceed it.
+relative to the default email (the shared 27 B
+`h2{overflow-wrap:anywhere}` heading rule is in every email); the S8/S9
+caveats still apply: S8 fallback feature names for featureless or
+missing/empty/whitespace-only real feature names and S9 canonicalized
+`displayUri` where used for that fallback feature name can still change
+`counts.features` and `scenario.feature` email text; 50 long rows with typical
+200-code-point snippets stay under the 100 KB budget, while escape-heavy names
+or failure messages can exceed it.
 
 `--email-meta` adds one optional metadata block to the email from the existing
 `--meta key=value` map. It is a boolean flag, off by default (opt-in), and needs
@@ -140,7 +152,10 @@ value throws an error naming `metadata`, even when metadata is disabled. Only
 own enumerable string entries are iterated; empty/whitespace-only or
 control-only keys and values are omitted. With `includeMetadata` absent or
 false, or with no remaining entries (no `--meta`, `{}` or all entries omitted),
-no heading or block is emitted and the email bytes equal the default output.
+no heading or block is emitted and the email bytes equal the metadata-free
+default output (including the shared 27 B heading rule); emails rendering a
+non-empty metadata block stay byte-identical to the pre-change baseline with one
+shared rule.
 
 When enabled with at least one entry, the block sits between the metrics and the
 failed-scenarios list: each row is plain `key: value` text in map order under
@@ -238,8 +253,10 @@ and mail clients clip or strip it.
   above for validation, duplicate-key and privacy rules.
 - The first five failed scenarios in summary order by default (or the first
   `--email-limit <n>` / `maxFailed` from 1 to 50), with feature, scenario name,
-  status and duration. The heading, note and failed names wrap anywhere, and
-  displayed feature, scenario and report-name strings are capped at 200
+  status and duration. The shared base style rule `h2{overflow-wrap:anywhere}`
+  (27 B) makes the failed-section heading wrap anywhere in every email and
+  also covers the metadata heading; the note and failed names wrap anywhere,
+  and displayed feature, scenario and report-name strings are capped at 200
   characters with an ellipsis, so one hostile name cannot break the layout or the
   size budget. By default the email has no step bodies, failure text, tags or
   attachments; with `--email-errors` / `includeErrors: true` each listed failed
@@ -333,9 +350,11 @@ catalog rules.
 ## Mail-client limits
 
 - The template is a 600 px table (`width: 100%`, `max-width: 600px`) with inline
-  styles plus a small `<style>` block that applies below 480 px. A 600 px view
+  styles plus a small `<style>` block that applies below 480 px and carries the
+  shared `h2{overflow-wrap:anywhere}` rule (27 B) in every email. A 600 px view
   keeps the 2 by 2 metric grid; narrower views stack it. Real clients
-  differ in CSS support; the table carries the layout when `<style>` is stripped.
+  differ in CSS support; the table carries the layout when `<style>` is stripped,
+  though the shared failed-section heading wrap rule is then stripped too.
 - Gmail clips large HTML bodies at about 102 KB. A standard summary with typical
   names stays under 100 KB because it lists at most 50 failures (default 5),
   not every scenario, and caps long names; escape-heavy names, opted-in
@@ -348,10 +367,13 @@ catalog rules.
   status.
 - There is no automatic subject and no `.eml` draft.
 - Very old clients may not support the media query, forced-colours fallback or
-  system font stack; the content remains readable, the heading and note wrap
-  anywhere, and names are capped at 200 characters.
-- Browser preview is not a guarantee of a specific mail client's rendering.
-  Check the actual client once if the mail is business-critical.
+  system font stack; the content remains readable, the report note and failed
+  names carry inline `overflow-wrap:anywhere` styles, the failed-section heading
+  uses the shared base style rule, and names are capped at 200 characters.
+- Browser preview is covered at 600 and 320 px, including the German
+  metadata-free heading at 320 px/200 % text with wide DejaVu-like metrics, but
+  it is not a guarantee of a specific mail client's rendering. Check the actual
+  client once if the mail is business-critical.
 
 ## CI mail-step example
 

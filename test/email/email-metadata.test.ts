@@ -22,11 +22,11 @@ import { fixturePath, legacyFixture } from '../helpers/fixtures.js';
 const NOW = new Date('2026-11-20T09:30:00.000Z');
 const TITLE = 'Nightly run';
 const SCREENSHOT_SHA256 =
-  '1a9290eb7075c073a766cacc5812b5069b79f4296ddb5fce41863c794c08dba5';
+  '7c3f0e34f4f4890043318092550857e3da8ab281cc7d6036d9aa1b4f61246592';
 const FIXTURE_SHA256 =
-  '74fb89bbf30a79ee9c399c58260d13dfa5cbb881253ad9eff8ad4ef7def80f0e';
+  'eaf6e2a35801f91a513595317815c1d2f4efeb21d66d3db55b08190bacb6e24c';
 const EIGHT_FAILURES_SHA256 =
-  'b73186e48138c2150ef154a1fa00e85bbe5ec60f309c8af825f3425ee5b720bb';
+  '7a423272433f0578d7f28cf5f134e6cbfce26838e33c7049cd3acfea0b806a71';
 const ORDERED_DURATIONS = [5000, 1000, 8000, 2000, 7000, 3000, 6000, 4000];
 const tempDirs: string[] = [];
 

@@ -12,7 +12,7 @@ import { legacyFixture } from '../helpers/fixtures.js';
 const fixture = legacyFixture('email-limit-s15.json');
 const FROZEN = new Date('2026-11-20T09:30:00.000Z');
 const DEFAULT_EMAIL_SHA256 =
-  'd4a6c58174b9d04a441b76bd27b193d16b52547c28b7538fb948495f4e7d9e3c';
+  '46776cd64e2a19ecc27228fae6c085a2504f996f9b976e3db3e044dee97ccd7a';
 const tempDirs: string[] = [];
 
 beforeEach(() => {
@@ -317,7 +317,7 @@ describe('S15 CLI --email-limit', () => {
     );
   });
 
-  it('writes the default first five failures with 0.8.0 bytes', async () => {
+  it('writes the default first five failures with pinned bytes', async () => {
     const dir = await tempDir();
     const email = path.join(dir, 'email.html');
 

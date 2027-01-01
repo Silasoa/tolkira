@@ -21,12 +21,12 @@ import {
 const FIXED_NOW = new Date('2026-11-20T09:30:00.000Z');
 const FIXED_TITLE = 'Redaction synthetic';
 
-const EMAIL_DEFAULT_BYTES = 4771;
+const EMAIL_DEFAULT_BYTES = 4798;
 const EMAIL_DEFAULT_SHA =
-  '0273cddf975369eb4b3106112d9d248031b942c377bd8ca4676ee49e5a3fe704';
-const EMAIL_ERRORS_DEFAULT_BYTES = 4940;
+  '6ee9cb86fd0cbb2033b33b9c5f5bad1e62493e60ec4748e222a9a1d22b5e6a2a';
+const EMAIL_ERRORS_DEFAULT_BYTES = 4967;
 const EMAIL_ERRORS_DEFAULT_SHA =
-  'd6920f2b5cb0ab79ca4e0ace51926f9809eebd3ce06d1af657a78c2f23a744d3';
+  '3579bcb037ab5003e0885d27d2609ffea9f087cf41964104ca3ca8279d39a954';
 
 const dirs: string[] = [];
 
@@ -213,7 +213,7 @@ describe('email path-redacted snippets', () => {
       now: FIXED_NOW,
     });
     expect(sha256(screenshotHtml)).toBe(
-      '1a9290eb7075c073a766cacc5812b5069b79f4296ddb5fce41863c794c08dba5',
+      '7c3f0e34f4f4890043318092550857e3da8ab281cc7d6036d9aa1b4f61246592',
     );
     const fixtureSummary = await summarizeReport(
       legacyFixture('email-errors-s16.json'),
@@ -223,7 +223,7 @@ describe('email path-redacted snippets', () => {
       now: FIXED_NOW,
     });
     expect(sha256(fixtureHtml)).toBe(
-      '74fb89bbf30a79ee9c399c58260d13dfa5cbb881253ad9eff8ad4ef7def80f0e',
+      'eaf6e2a35801f91a513595317815c1d2f4efeb21d66d3db55b08190bacb6e24c',
     );
   });
 
