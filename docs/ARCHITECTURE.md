@@ -720,7 +720,7 @@ and is covered by real producer fixtures.
 
 ### `src/pdf`
 
-- Opt-in PDF export: `renderPdf(html, { timeoutMs?, format?, paper?, header?, pageNumbers?, title?, footer? })`
+- Opt-in PDF export: `renderPdf(html, { timeoutMs?, format?, paper?, header?, pageNumbers?, title?, footer?, chromiumSandbox? })`
   returns the PDF bytes for already rendered report HTML; it writes no file and
   starts no server. `header`/`pageNumbers` are booleans (default off), `title`
   is a string (default `Tolkira report`, ignored without header) and `footer`
@@ -775,12 +775,20 @@ and is covered by real producer fixtures.
   route. Chromium-only; A4 default, opt-in Letter or opt-in custom paper
   dimensions (`--pdf-paper`/`paper`, millimetres 30 to 5000 with two decimals,
   width × height sets orientation) while landscape is not a named option; narrow
-  custom paper may wrap or clip wide matrices and footer text. The CLI measures
+  custom paper may wrap or clip wide matrices and footer text. Opt-in
+  `--pdf-sandbox`/`chromiumSandbox?: boolean` (off by default; invalid
+  non-boolean values reject with `Invalid chromiumSandbox: use true or false.`
+  before launch) launches Chromium once with `chromiumSandbox: true` and no
+  silent fallback: the default launch stays unsandboxed
+  (`--no-sandbox`/`chromiumSandbox: false`), root lacks sandbox privileges and
+  fails clearly, and a container needs a non-root user with Linux sandbox
+  support (for example unprivileged user namespaces) and a permitting runtime
+  policy; Windows/macOS use their OS sandbox; SUID-helper wording stays
+  provisional until the non-root Linux proof. The CLI measures
   the written PDF byte length and emits the advisory PDF size warning when it is
   strictly above the shared `--max-size` (default 10 MB) threshold; `renderPdf`
   itself returns bytes without a warning and the print options/bytes stay
-  unchanged. The accepted `--no-sandbox` risk is documented in `docs/PDF.md`;
-  B-029 tracks the OS sandbox. See `docs/PDF.md`.
+  unchanged. See `docs/PDF.md`.
 
 ### `src/history`
 
@@ -948,7 +956,7 @@ and is covered by real producer fixtures.
 ### `src/cli`
 
 - `tolkira <input...> [--out <file>] [--static] [--pdf <file>]`
-  `[--pdf-format a4|letter] [--pdf-paper <width>x<height>] [--pdf-timeout <ms>] [--pdf-header] [--pdf-page-numbers] [--pdf-footer <text>] [--email <file>] [--email-limit <n>] [--email-errors] [--email-meta] [--json] [--details]`
+  `[--pdf-format a4|letter] [--pdf-paper <width>x<height>] [--pdf-timeout <ms>] [--pdf-header] [--pdf-page-numbers] [--pdf-footer <text>] [--pdf-sandbox] [--email <file>] [--email-limit <n>] [--email-errors] [--email-meta] [--json] [--details]`
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
@@ -1055,7 +1063,20 @@ and is covered by real producer fixtures.
   absent. The footer template is sanitized/capped/escaped like the header and
   never auto-adds a URL/date/path/title (caller-supplied text is literal and not
   path-redacted); `--capabilities` stays schema-1 byte-identical and rejects
-  `--pdf-footer` with exit 2. The PDF is
+  `--pdf-footer` with exit 2. `--pdf-sandbox` is an opt-in boolean modifier
+  requiring `--pdf`: `--pdf-sandbox requires --pdf` exits 2 before reads/writes,
+  value forms exit 2 naming `--pdf-sandbox`, and `--capabilities --pdf-sandbox`
+  exits 2 with the capabilities-alone message. The plan carries `pdfSandbox`
+  only when enabled; the `writePdf` guard tests `sandbox !== undefined` (plus
+  `timeoutMs`/`format`/`paper`/`footer`/`header`/`pageNumbers`, never `title`)
+  and forwards `chromiumSandbox: true` only when enabled, so a lone flag builds
+  `{ chromiumSandbox: true }` and the absent flag adds no key. The default launch
+  stays unsandboxed (`--no-sandbox`); a sandboxed launch failure has no silent
+  fallback and uses fixed single-line guidance naming non-root, Linux sandbox
+  support (for example user namespaces), container and the omit option
+  (root/container limits); raw Chromium detail stays on `cause`.
+  `--pdf-sandbox` composes with `--pdf-paper`, `--pdf-footer`, `--max-size` and
+  the post-write PDF size warning unchanged. The PDF is
   written atomically after the report and before the email, history, CI file,
   index and manifest; the path is validated against inputs, the logo, `--out`,
   `--ci-out`, `--history`,
@@ -1418,17 +1439,18 @@ Test names, metadata, file names and attachments are untrusted input.
   email template, metrics, escaping, locale, size, CLI composition and
   600/320 px rendering. `test/pdf/pdf.test.ts`,
   `test/pdf/pdf-header-s18.test.ts`, `test/pdf/pdf-paper.test.ts`,
-  `test/pdf/pdf-footer.test.ts` and `test/pdf/pdf-size-warning-api.test.ts` mock
-  `playwright-core` and pin the print options, header/footer templates
+  `test/pdf/pdf-footer.test.ts`, `test/pdf/pdf-size-warning-api.test.ts` and
+  `test/pdf/pdf-sandbox.test.ts` mock
+  `playwright-core` and pin the print options, sandbox launch/guidance, header/footer templates
   (including the 12 mm-inset combined footer row), title/footer
   escaping/sanitization/cap, validation, deadline, eager lazy images, HTTP(S)
   abort, cwd fallback, fonts/images, browser close, install errors and the muted
   byte-returning API without launching a browser;
   `test/cli/cli-pdf.test.ts`, `test/cli/pdf-header-cli-s18.test.ts`,
   `test/cli/pdf-paper-cli.test.ts`, `test/cli/pdf-footer-cli.test.ts`,
-  `test/cli/pdf-size-warning.test.ts` and
+  `test/cli/pdf-size-warning.test.ts`, `test/cli/pdf-sandbox-cli.test.ts` and
   `test/cli/pdf-size-warning-order.test.ts` pin
-  `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`/`--pdf-footer`,
+  `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`/`--pdf-footer`/`--pdf-sandbox`,
   order, paths, atomic binary write, option forwarding, failure and the post-write
   PDF size warning and its ordering; the
   Chromium-only `test/e2e/pdf.spec.ts`, `test/e2e/pdf-paper.spec.ts` and

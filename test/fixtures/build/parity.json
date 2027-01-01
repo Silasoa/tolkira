@@ -1,5 +1,5 @@
 {
-  "baseline": "pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000",
+  "baseline": "pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000",
   "tarballEntries": [
     "DESIGN.md",
     "GLOSSARY.md",
@@ -203,20 +203,20 @@
   "declarationCount": 83,
   "declarationManifest": {
     "algorithm": "POSIX-normalized dist-relative paths, sorted \"<path> <sha256>\" lines joined by newline, no trailing newline, UTF-8 SHA-256",
-    "sha256": "6c30b2d7d30fb979ac4bea0c531cb459ff29030798d65ba35a99644d48d3d955"
+    "sha256": "c86b8236827edd98a0136b375d62b752f6a32688a59fbf9ea8b23e27f6653968"
   },
   "declarationHashes": {
     "dist/attachment.d.ts": "dcfc7918faa1727e3bbf529f4fe4bc031e85810342bf03b611d01aa70228e010",
     "dist/baseline.d.ts": "2dd03e00164bacebc7fada8c1c5a5d8102e1ba130e8a542791dacb841c0e09a4",
     "dist/ci.d.ts": "e0a87d5f68e77a4ed1e1b4335aef60acd91bf2aa6ef7dbe1c8411d3c2b3b7237",
     "dist/cli.d.ts": "39d03902f3d8d90a6f062ffc7baf8814699b465be3aae4ffe282ee60291b2667",
-    "dist/cli/args.d.ts": "a19cd257d960f5afc503226f6cd07ef720111bb4f07d801c330d7e37fd1e5c3f",
+    "dist/cli/args.d.ts": "0838bb56dae7c43bc00f9327cad300bf90c6e8d3b9790617790944c93dd20bcd",
     "dist/cli/capabilities.d.ts": "e6831350421f12238dafc73cc06c349f53d387cdeda5ca914af70ecaa31f81a4",
     "dist/cli/execute.d.ts": "6b5e1189fdcff9c220a010444c4f212800e1715a9e5f0fe821533d4675517de0",
     "dist/cli/logo.d.ts": "82b78db6f5ef453ddf271529bbdd82b9c7a780c9c1a3936170c72db2bf7c9ed4",
-    "dist/cli/options.d.ts": "7b489ae228bfaaaf34fa358881e6185f332702fa64113dff8cb079aae8bb13a1",
+    "dist/cli/options.d.ts": "cb7ada56924ef32dcde512a200af7331e957f9cecdfc64aa38cbf72dd4645a12",
     "dist/cli/paths.d.ts": "48cc5382414d0a2d9e880758ced9ddf4ebc2a042ea2153d564e10d94ae103933",
-    "dist/cli/plan.d.ts": "f1c96788eeca406db64a18ec4a9639abbbfc2a4e4dd8ec4230a541a12faa0093",
+    "dist/cli/plan.d.ts": "eacc0585583c1aba2f817d65cbd1c70361bdea7719f1dac70866e0d1878d52c6",
     "dist/cli/warnings.d.ts": "fad237f008f399f963d8107b4123baf2af9fe0b574723267319a6a617171cb90",
     "dist/compat/cucumber-html-reporter.d.cts": "eaf9f492d13e945e54972cedb884b6f757ee8a9edeebb70045afd27f4426f4bd",
     "dist/compat/cucumber-html-reporter.d.ts": "cfc766937702a216ea5b566f73b3c5704a804b3ed2ff8f3091220d48bf43c723",
@@ -244,7 +244,7 @@
     "dist/options.d.ts": "e01ef875b620dfa3ac999f017bc8510c9d4fa82af8ed428060e649c0860e9725",
     "dist/output.d.ts": "32b89f562eae9dba395f801248042339dad70448c6f07ecfea1502011a2cc8bd",
     "dist/path-identity.d.ts": "7aaca305fc6f5744955ebe62368a917f4ba383592ee1c5270a0902127e527019",
-    "dist/pdf.d.ts": "cdbf05628a5030d28d5f64612e6ac20e0baf043e883f58ecabd807e18c7d607b",
+    "dist/pdf.d.ts": "53167a13741f020bb8c50655e6edda7a8a4e6c47ea5bf247c44eb677605c8d8b",
     "dist/render/ansi.d.ts": "944035008b74b5825440250b43f760711d4fd7ecdec6688a2994583f9fd7c545",
     "dist/render/attachments.d.ts": "8ede3c623dfdb8567a4e176582f1e1ee39326a3adf0d8871352bb48285565454",
     "dist/render/baseline.d.ts": "2d6f1f3d28d85f547fe0d4c0268415897b627b963b827d6b6d7e600eacf3eb53",
@@ -297,8 +297,8 @@
   },
   "bundles": {
     "dist/cli.js": {
-      "preChangeBytes": 515562,
-      "ceilingBytes": 525873
+      "preChangeBytes": 516719,
+      "ceilingBytes": 527053
     },
     "dist/compat/cucumber-html-reporter.cjs": {
       "preChangeBytes": 300,
@@ -309,8 +309,8 @@
       "ceilingBytes": 19136
     },
     "dist/index.js": {
-      "preChangeBytes": 440425,
-      "ceilingBytes": 449233
+      "preChangeBytes": 441094,
+      "ceilingBytes": 449915
     }
   },
   "sourceMaps": [

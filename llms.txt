@@ -33,10 +33,11 @@ License: MIT
   CI mail-step example; no sending, no SMTP and no network.
 - [PDF export](https://github.com/Silasoa/tolkira/blob/main/docs/PDF.md):
   opt-in `--pdf`, `--pdf-format a4|letter`, `--pdf-paper <width>x<height>`,
-  `--pdf-footer <text>`, `--pdf-header`, `--pdf-page-numbers`, `--pdf-timeout`
-  and `renderPdf`, optional Playwright Chromium install in the project, A4
-  default, Letter or custom millimetre paper print archive, escaped title
-  header, literal escaped/capped footer text and language-neutral page numbers,
+  `--pdf-footer <text>`, `--pdf-sandbox`, `--pdf-header`, `--pdf-page-numbers`,
+  `--pdf-timeout` and `renderPdf`, optional Playwright Chromium install in the
+  project, A4 default, Letter or custom millimetre paper print archive, escaped
+  title header, literal escaped/capped footer text and language-neutral page
+  numbers, opt-in OS sandbox with no silent fallback and root/container limits,
   advisory PDF size warning sharing `--max-size` (default 10 MB), write order
   and limits.
 - [Drop-in host validation](https://github.com/Silasoa/tolkira/blob/main/docs/DROP-IN-VALIDATION.md):
@@ -125,7 +126,12 @@ License: MIT
   `--pdf-page-numbers` adds language-neutral `pageNumber`/`totalPages` footer
   numbers and `--pdf-footer <text>` adds literal escaped/capped footer text (off
   by default; empty is off; with page numbers it is text left and page numbers
-  right); all need `--pdf`. The PDF is Chromium-only, has no CLI filter state,
+  right); all need `--pdf`. Opt-in `--pdf-sandbox` (off by default, needs
+  `--pdf`) enables the Chromium OS sandbox (`chromiumSandbox: true`) with no
+  silent fallback; the default launch stays unsandboxed (`--no-sandbox`), root
+  and containers without Linux sandbox support (for example unprivileged user
+  namespaces and a permitting runtime policy) fail clearly instead of falling
+  back, and Windows/macOS use their OS sandbox. The PDF is Chromium-only, has no CLI filter state,
   narrow custom paper may wrap or clip wide matrices, the combined footer row is
   inset 12 mm left and right, and very long or wide footer text may wrap upward
   into page content or clip on narrow paper (accepted limit; keep footer text
@@ -133,4 +139,4 @@ License: MIT
   `--pdf-timeout <ms>` overrides the five-minute render deadline. An advisory
   PDF size warning shares `--max-size` (default 10 MB) and adds one plain
   English stderr line when the written PDF exceeds it; there is no hard cap or
-  streaming, and the API stays silent and returns bytes.
+  streaming, and `renderPdf` stays silent and returns bytes.

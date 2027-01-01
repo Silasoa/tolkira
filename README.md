@@ -92,7 +92,14 @@ state. `--pdf-header` adds an escaped header (default `Tolkira report`, capped
 at 200 code points), `--pdf-page-numbers` adds language-neutral page numbers and
 `--pdf-footer <text>` adds literal escaped/capped footer text (off by default;
 empty is off; with page numbers it is text left and unbroken page numbers
-right); all need `--pdf`. `--pdf-timeout <ms>` sets the
+right); all need `--pdf`. Opt-in `--pdf-sandbox` (off by default, needs `--pdf`)
+enables the Chromium OS sandbox (`chromiumSandbox: true`) with no silent
+fallback; the default launch stays unsandboxed (`chromiumSandbox: false` /
+`--no-sandbox`), root and containers without Linux sandbox support (for example
+unprivileged user namespaces and a permitting runtime policy) fail clearly, and
+Windows/macOS use their OS sandbox. `--pdf-sandbox` composes with `--pdf-paper`,
+`--pdf-footer` and the `--max-size` warning without changing default outputs.
+`--pdf-timeout <ms>` sets the
 render deadline; the optional engine is a dynamic import, and default install,
 runtime dependencies, report, JSON and CI bytes are unchanged. The write order
 is report → PDF → email → history → `--ci-out` → index → manifest → stdout; a

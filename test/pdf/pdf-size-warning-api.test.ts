@@ -179,7 +179,7 @@ describe('PDF size warning API guard', () => {
     expect(source).not.toMatch(/cli\/warnings/);
   });
 
-  it('keeps the pdf declarations and declaration manifest hashes unchanged', () => {
+  it('pins the measured pdf declarations and declaration manifest hashes', () => {
     const parity = JSON.parse(
       readFileSync(
         path.join(repoRoot, 'test', 'fixtures', 'build', 'parity.json'),
@@ -192,10 +192,10 @@ describe('PDF size warning API guard', () => {
     const declarationHash = parity.declarationHashes['dist/pdf.d.ts'];
 
     expect(declarationHash).toBe(
-      'cdbf05628a5030d28d5f64612e6ac20e0baf043e883f58ecabd807e18c7d607b',
+      '53167a13741f020bb8c50655e6edda7a8a4e6c47ea5bf247c44eb677605c8d8b',
     );
     expect(parity.declarationManifest.sha256).toBe(
-      '6c30b2d7d30fb979ac4bea0c531cb459ff29030798d65ba35a99644d48d3d955',
+      'c86b8236827edd98a0136b375d62b752f6a32688a59fbf9ea8b23e27f6653968',
     );
 
     const built = path.join(repoRoot, 'dist', 'pdf.d.ts');

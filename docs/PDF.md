@@ -168,6 +168,7 @@ tolkira test-results/ --pdf report.pdf --pdf-paper 297x210
 tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
 tolkira test-results/ --pdf report.pdf --title "Nightly <Checkout>" --pdf-header --pdf-page-numbers
 tolkira test-results/ --pdf report.pdf --pdf-footer "Confidential – nightly build"
+tolkira test-results/ --pdf report.pdf --pdf-sandbox
 ```
 
 - At least one of `--out`, `--pdf`, `--json`, `--ci`, `--email`, `--manifest` or
@@ -268,6 +269,24 @@ tolkira test-results/ --pdf report.pdf --pdf-footer "Confidential – nightly bu
   enabling none of them keeps `displayHeaderFooter: false`, the default options
   and the default PDF bytes unchanged (identical). They compose with `--title`,
   `--pdf-timeout` and either `--pdf-format` or `--pdf-paper`.
+- `--pdf-sandbox` is an opt-in boolean flag (off by default) that requires
+  `--pdf` (`--pdf-sandbox requires --pdf`); it enables the Chromium OS sandbox
+  (`chromiumSandbox: true`) with no silent fallback or retry without the
+  sandbox. Value forms (`--pdf-sandbox=false`, `=true`, `=1` and `=`) are
+  parse-time failures from `parseArgs` with exit 2 naming `--pdf-sandbox` before
+  reads or writes; `--help --pdf-sandbox` and `--version --pdf-sandbox` keep
+  help/version precedence, and `--capabilities --pdf-sandbox` exits 2 with the
+  capabilities-alone message. Without the flag the plan carries no `pdfSandbox`
+  property and no `chromiumSandbox` key is added to the launch or options.
+  When the sandboxed launch fails (for example as root, or in a container
+  without sandbox privileges), the CLI exits 1 with `tolkira: Cannot render PDF
+  for <path>: <sandbox guidance>` on stderr (fixed single-line guidance naming
+  the non-root requirement, Linux sandbox support such as user namespaces, the
+  container and the omit option), keeps the report and skips the email,
+  history, `--ci-out`, index, manifest and stdout with no partial or temporary
+  PDF. `--pdf-sandbox` composes with `--pdf-paper`, `--pdf-footer` and the other
+  PDF flags without dropping values. The flag is a modifier not enumerated in
+  `--capabilities`; schema 1 stays byte-identical.
 - The write order is **report → PDF → email → history → `--ci-out` → index →
   manifest → stdout**. The PDF is written before the email that names it, so a
   PDF failure exits 1, names the PDF path, keeps an already written report and
@@ -339,8 +358,8 @@ with its existing error line, no partial PDF and no PDF size warning.
 
 `renderPdf` returns the PDF bytes without a warning: it emits no stderr output
 and writes no file. Callers can inspect `pdf.byteLength` themselves against
-their own threshold. `PdfOptions` is unchanged and adds no size or warning
-option; the warning is CLI-only.
+their own threshold. `PdfOptions` adds no size or warning option; the warning
+is CLI-only.
 
 ## API
 
@@ -370,14 +389,20 @@ await writeFile('report.pdf', pdf);
 | `header` | Optional boolean (default `false`); prints the title header when `true` |
 | `pageNumbers` | Optional boolean (default `false`); prints the language-neutral `pageNumber`/`totalPages` footer when `true` |
 | `title` | Optional string for the header label; default `Tolkira report`; ignored without header |
+| `chromiumSandbox` | Optional boolean (default `false`); enables the Chromium OS sandbox with no silent fallback; invalid non-boolean values reject naming `chromiumSandbox` before launch |
 
 `PdfOptions` declares `format?: 'a4' | 'letter'` (default `'a4'`),
 `paper?: { widthMm: number; heightMm: number }`, `header?: boolean`,
-`pageNumbers?: boolean` and `footer?: string` (default off) and
-`title?: string` (default `Tolkira report`, ignored without header). The other
+`pageNumbers?: boolean` and `footer?: string` (default off),
+`title?: string` (default `Tolkira report`, ignored without header) and
+`chromiumSandbox?: boolean` (default `false`). The other
 print options and the default A4/Letter bytes stay unchanged. Invalid `format`,
-`paper`, `header`, `pageNumbers`, `title` or `footer` values reject with a clear
-error naming the option before the browser launches; `paper` must be a non-null,
+`paper`, `header`, `pageNumbers`, `title`, `footer` or `chromiumSandbox` values
+reject with a clear error naming the option before the browser launches;
+`chromiumSandbox` must be a boolean (an invalid value rejects with `Invalid
+chromiumSandbox: use true or false.`), and `true` launches Chromium once with
+the OS sandbox enabled and never falls back to an unsandboxed launch; `paper`
+must be a non-null,
 non-array object with own numeric finite `widthMm` and `heightMm` from 30 to
 5000 mm with at most two decimals, `header` and `pageNumbers` must be booleans,
 `title` must be a string and `footer` must be a string (a defined non-string
@@ -442,10 +467,26 @@ asked for is written.
 The render is local and makes no network request: HTTP(S) subresources in caller
 HTML are aborted and inline `data:` images render. Playwright launches Chromium
 with `chromiumSandbox: false` (`--no-sandbox`) by default, and Tolkira keeps that
-default so root/container CI keeps working. The renderer is therefore not
-OS-sandboxed. The security boundary is the report's Content Security Policy plus
-escaped attachment content; run untrusted attachments in a container or VM.
-Revisit the sandbox when the CI runner supports it (B-029). The optional header
+default so root/container CI keeps working; the default renderer is unsandboxed.
+The security boundary is the report's Content Security Policy plus escaped
+attachment content; run untrusted attachments in a container or VM.
+
+The opt-in `--pdf-sandbox` flag / `chromiumSandbox: true` launches Chromium with
+the OS sandbox enabled as defense-in-depth, with no silent fallback or retry
+without it. Root lacks sandbox privileges, so a sandboxed launch fails clearly as
+root; a container needs a non-root user with Linux sandbox support (for example
+unprivileged user namespaces, or another verified host-supported mechanism) and
+a runtime/seccomp policy that permits it. SUID sandbox-helper wording is
+provisional and not documented as available until the non-root Linux proof.
+Windows and macOS use their OS sandbox mechanisms; the CLI cannot promise that
+every host/container supports the sandbox. A sandboxed launch failure rejects
+with fixed single-line guidance and the CLI exits 1 naming the PDF path (report
+kept, later outputs skipped, no partial PDF), without echoing raw Chromium
+command lines or local paths. The HTTP(S) abort, inline `data:` rendering,
+header/page-number escaping and footer sanitization/escaping invariants stay
+unchanged.
+
+The optional header
 title is sanitized (ANSI/OSC, control and bidi characters stripped, whitespace
 collapsed, 200-code-point cap) and HTML-escaped before it enters Chromium's
 header template; page numbers use only Chromium's fixed `pageNumber` and
@@ -541,8 +582,17 @@ packages is a normal network step.
   1,048,577 bytes displays `1.0 MB` above a `1 MB` threshold). There is no hard
   cap, abort, discard, compression, rewrite or streaming; `renderPdf` is silent
   and returns bytes. Raising `--max-size` silences both size warnings.
-- Tagged PDF/accessibility is B-027 and the Chromium OS sandbox is B-029; custom
-  paper (B-030) is resolved by `--pdf-paper`/`paper`. The advisory PDF size
+- The default Chromium launch remains unsandboxed (`chromiumSandbox: false` /
+  `--no-sandbox`); opt-in `--pdf-sandbox` (or `chromiumSandbox: true`) enables
+  the Chromium OS sandbox as defense-in-depth with no silent fallback, fails
+  clearly as root or in an unsupported container, and needs a non-root user plus
+  Linux sandbox support (for example unprivileged user namespaces) and a
+  permitting runtime policy; Windows/macOS use their OS sandbox. SUID-helper
+  wording stays provisional until the non-root Linux proof.
+- Tagged PDF/accessibility is B-027; custom paper (B-030) is resolved by
+  `--pdf-paper`/`paper` and literal footer text (B-022) by `--pdf-footer`/
+  `footer`. The opt-in Chromium OS sandbox (B-029) is resolved by
+  `--pdf-sandbox`/`chromiumSandbox`. The advisory PDF size
   warning resolves B-028; a hard cap, abort, discard and streaming remain
   unsupported.
 - No CLI search/filter state; the browser print is the filtered route, and

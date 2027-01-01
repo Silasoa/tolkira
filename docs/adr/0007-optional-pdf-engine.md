@@ -95,10 +95,17 @@ is Letter-only by default and puts the local `file://` URL in its footer.
   engine feature, flag, API/PdfOptions field or print-option change, and a hard
   cap, discard, abort or streaming remains unsupported. Tagged PDF is B-027 and
   landscape is unscheduled.
-- Playwright's default `chromiumSandbox: false` (`--no-sandbox`) is kept so
-  root/container CI works. The CSP and escaped attachment content are the
-  boundary; untrusted attachments belong in a container or VM. B-029 tracks the
-  OS sandbox.
+- Playwright's default `chromiumSandbox: false` (`--no-sandbox`) stays the
+  default so root/container CI works, with the launch config, options and bytes
+  unchanged. The CSP and escaped attachment content remain the boundary;
+  untrusted attachments belong in a container or VM. Opt-in `--pdf-sandbox` /
+  `PdfOptions.chromiumSandbox: true` (B-029, resolved in the 0.11.0
+  `pdf-os-sandbox` slice) enables the Chromium OS sandbox as defense-in-depth
+  with no silent fallback: root lacks sandbox privileges and fails clearly, and a
+  container needs a non-root user with Linux sandbox support (for example
+  unprivileged user namespaces) and a permitting runtime policy; Windows/macOS
+  use their OS sandbox. SUID-helper wording stays provisional until the non-root
+  Linux proof.
 - No temporary HTML: `page.setContent` keeps report data out of the file system.
   The PDF can be large; the five-minute render deadline is overridable through
   `--pdf-timeout`/`timeoutMs` and the print volume limits apply.

@@ -2718,3 +2718,11 @@ warning (HTML > PDF); temporary evidence root removed. Full per-row details,
 commands, hashes and CMP findings in `openspec/changes/pdf-size-warning/
 evidence.md` (task 5.2).
 
+## PDF OS sandbox host-row check (pending)
+
+`pdf-os-sandbox` (B-029, issue #51) adds the opt-in `--pdf-sandbox` /
+`chromiumSandbox` launch path and therefore triggers the required PDF host-row
+check. No host row for `--pdf-sandbox` has been run yet in this change; the
+coordinator/host worker records the five pinned host rows, host pins and PASS
+results under task 5.2 before handover.
+

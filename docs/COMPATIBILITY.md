@@ -226,7 +226,11 @@ the sidecar afterwards.
   mutually exclusive with `--pdf-format`, opt-in `--pdf-header` escaped/capped
   title header, `--pdf-page-numbers` language-neutral
   `pageNumber`/`totalPages` footer, opt-in `--pdf-footer <text>`/`footer`
-  literal escaped/capped footer text (off by default, empty treated as off) and
+  literal escaped/capped footer text (off by default, empty treated as off),
+  opt-in `--pdf-sandbox`/`chromiumSandbox` (off by default: Chromium OS sandbox
+  with no silent fallback; the default stays unsandboxed with `--no-sandbox` /
+  `chromiumSandbox: false`, and root or containers without Linux sandbox support
+  fail clearly) and
   `--pdf-timeout`; a named landscape option is not exposed); it is not
   exposed as a
   cucumber-html-reporter option. The core CLI's advisory PDF size warning shares

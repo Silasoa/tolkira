@@ -237,11 +237,13 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
 - The document is deterministic: no timestamp, cwd, environment value or
   unbounded array. It stays under 4,096 bytes.
 - `--static`, `--attachment-root`, `--details`, `--email-errors`, `--email-meta`,
-  `--redact-paths`, `--slowest`, `--pdf-paper`, `--pdf-footer` and the other
+  `--redact-paths`, `--slowest`, `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox`
+  and the other
   modifiers are not enumerated in schema 1; `--help` and this document own them
   (stated, not enumerated, so capability bytes stay schema-1 byte-identical). A
   future additive schema can add them. `--capabilities --redact-paths`,
-  `--capabilities --pdf-paper` and `--capabilities --pdf-footer x`/`=` exit 2
+  `--capabilities --pdf-paper`, `--capabilities --pdf-footer x`/`=` and
+  `--capabilities --pdf-sandbox` exit 2
   with the capabilities-alone message, and `--capabilities` output stays
   schema-1 byte-identical.
 
@@ -755,6 +757,7 @@ tolkira test-results/ --pdf report.pdf --pdf-paper 100.5x150.25
 tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
 tolkira test-results/ --pdf report.pdf --title "Nightly <Checkout>" --pdf-header --pdf-page-numbers
 tolkira test-results/ --pdf report.pdf --pdf-footer "Confidential – nightly build"
+tolkira test-results/ --pdf report.pdf --pdf-sandbox
 ```
 
 On Windows PowerShell 5.1, `>` writes UTF-16; use PowerShell 7 or `cmd /c`
@@ -853,6 +856,21 @@ redirection before parsing the JSON.
   sets `displayHeaderFooter: true` with `headerTemplate`/`footerTemplate`;
   enabling none keeps `displayHeaderFooter: false`, the default options and the
   default PDF bytes unchanged (identical).
+- `--pdf-sandbox` is an opt-in boolean modifier (off by default) that needs
+  `--pdf` (`--pdf-sandbox requires --pdf`); value forms (`--pdf-sandbox=false`,
+  `=true`, `=1`, `=`) exit 2 naming `--pdf-sandbox` before reads/writes, and
+  `--capabilities --pdf-sandbox` exits 2 with the capabilities-alone message.
+  It enables the Chromium OS sandbox (`chromiumSandbox: true`) with no silent
+  fallback or retry without it; without the flag the plan has no `pdfSandbox`
+  property and `renderPdf` receives no `chromiumSandbox` key. The default launch
+  stays unsandboxed (`chromiumSandbox: false`/`--no-sandbox`); root lacks sandbox
+  privileges and fails clearly, and a container needs a non-root user with Linux
+  sandbox support (for example unprivileged user namespaces) and a permitting
+  runtime/seccomp policy. Windows/macOS use their OS sandbox mechanisms;
+  SUID-helper wording stays provisional until the non-root Linux proof. On
+  failure `renderPdf` rejects with fixed single-line guidance and the CLI exits
+  1 with `tolkira: Cannot render PDF for <path>: <guidance>`, keeping the report
+  and skipping later outputs with no partial PDF.
 - It is the complete archive (all views and details, screenshots, fitted tables)
   from a fresh page: the CLI search/filter does not apply. The email is the
   concise summary; video/audio do not print. HTTP(S) images in caller HTML are
@@ -888,7 +906,7 @@ redirection before parsing the JSON.
   streaming, and PDF bytes, stdout, exit codes and other outputs stay unchanged;
   raising `--max-size` silences both size warnings. `renderPdf` does not warn and
   returns bytes without a warning; callers can inspect `byteLength` themselves.
-  `PdfOptions` is unchanged and adds no size or warning option.
+  `PdfOptions` adds no size or warning option; the warning is CLI-only.
 - `PDF written to <path>` is printed only when stdout is free, like the report and
   email lines. JSON/CI stdout stays byte-identical; `--json --ci-out` also
   suppresses the PDF line.
@@ -1013,7 +1031,10 @@ HTML. `PdfOptions` has optional `timeoutMs` (default five minutes),
 `format?: 'a4' | 'letter'` (default `'a4'`), `paper?: { widthMm: number;
 heightMm: number }`, boolean `header` and `pageNumbers` (both default off),
 string `footer` (default off, literal footer text) and string `title` (default
-`Tolkira report`, ignored without header). `'a4'` maps to Chromium
+`Tolkira report`, ignored without header), plus boolean `chromiumSandbox`
+(default `false`; `true` launches Chromium once with the OS sandbox enabled and
+no silent fallback, while a non-boolean rejects with `Invalid chromiumSandbox:
+use true or false.` before the engine launches). `'a4'` maps to Chromium
 `format: 'A4'` and `'letter'` to `format: 'Letter'`, keeping the other print
 options unchanged; `paper` maps to Chromium `width`/`height` mm strings without a
 `format` key, uses width × height as given (orientation follows it; landscape is
@@ -1021,10 +1042,10 @@ not a named option) and cannot be combined with `format` (including `'a4'`),
 which rejects naming both before validating either value. `paper` must be a
 non-null, non-array object with own numeric finite `widthMm`/`heightMm` values
 from 30 to 5000 mm with at most two decimals; invalid `format`, `paper`,
-`header`, `pageNumbers`, `title` or `footer` values reject with a clear error
-naming the option before the engine launches; a defined non-string `footer`
-throws `Invalid footer: use a string.`. Narrow custom paper may wrap or clip
-wide matrices. Enabling `header`, `pageNumbers` or non-empty footer text sets
+`header`, `pageNumbers`, `title`, `footer` or `chromiumSandbox` values reject
+with a clear error naming the option before the engine launches; a defined
+non-string `footer` throws `Invalid footer: use a string.`. Narrow custom paper
+may wrap or clip wide matrices. Enabling `header`, `pageNumbers` or non-empty footer text sets
 `displayHeaderFooter: true` with the escaped/capped header and/or footer
 template; otherwise the default options stay unchanged. Footer text is
 sanitized, capped at 200 code points and HTML-escaped like the header title,
@@ -1241,7 +1262,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | path redaction | `--redact-paths` (boolean, off by default; `=false`/`=true`/`=1`/`=` exit 2 before reads/writes; works with `--out`, `--pdf`, `--json`, `--ci`/`--ci-out`, `--email`, `--manifest`, `--index`; modifier not enumerated in schema 1, `--capabilities --redact-paths` exits 2) replaces home/absolute path tokens in producer failure/hook/run-hook/earlier-attempt/log/attachment text with the canonical display path or `[redacted-path]` when empty or unstable; path-only (no secrets/OCR/relative/network URLs; `file:` URL paths are in scope) | `redactPaths?: boolean` on `RenderReportOptions` (default false; inherited by `BaselineRenderOptions`, `SummaryOptions`, `ReportFileOptions` and `GenerateReportOptions`; accepted by `CucumberHtmlStream`) and `EmailOptions.redactPaths` for snippets; non-boolean rejects/throws naming `redactPaths` before reads/rendering; default bytes unchanged |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
 | email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short failure snippet per listed failed row (unredacted by default; `--redact-paths` path-redacts it); `--email-meta` (boolean, off by default, needs `--email`) adds one escaped plain-text metadata block from `--meta` entries (no links, unredacted; `--capabilities` stays schema-1 byte-identical) | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); `EmailOptions.redactPaths` (boolean, default false; non-boolean throws; `[redacted-path]` when empty or unstable); `EmailOptions.includeMetadata` (boolean, default false; non-boolean throws) and `EmailOptions.metadata` (`Record<string, string>`; invalid throws); no-option bytes unchanged; 50 long rows with typical names/snippets/metadata stay under 100 KB, escape-heavy or many entries can exceed it |
-| pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-format <a4\|letter>` selects the paper (default `a4`, needs `--pdf`); `--pdf-paper <width>x<height>` selects a custom paper size in millimetres (30 to 5000 each, up to 2 decimals, needs `--pdf`, cannot be combined with `--pdf-format`); `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline; `--pdf-header` and `--pdf-page-numbers` opt in to the escaped/capped title header (default `Tolkira report`) and language-neutral page numbers (needs `--pdf`); `--pdf-footer <text>` adds opt-in literal footer text (needs `--pdf`, off by default, sanitized/capped/escaped) | `renderPdf(html, { timeoutMs, format, paper, header, pageNumbers, title, footer })` |
+| pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-format <a4\|letter>` selects the paper (default `a4`, needs `--pdf`); `--pdf-paper <width>x<height>` selects a custom paper size in millimetres (30 to 5000 each, up to 2 decimals, needs `--pdf`, cannot be combined with `--pdf-format`); `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline; `--pdf-header` and `--pdf-page-numbers` opt in to the escaped/capped title header (default `Tolkira report`) and language-neutral page numbers (needs `--pdf`); `--pdf-footer <text>` adds opt-in literal footer text (needs `--pdf`, off by default, sanitized/capped/escaped); `--pdf-sandbox` opts in to the Chromium OS sandbox (needs `--pdf`, off by default, no silent fallback) | `renderPdf(html, { timeoutMs, format, paper, header, pageNumbers, title, footer })`; `renderPdf(html, { chromiumSandbox: true })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
 | details | `--details` adds optional detail fields to the schema-2 summary, source locations to GitHub/generic annotations and `Warnings:`/`Retries:` lines to Markdown CI; needs `--json`, `--ci`, `--manifest` or `--index`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
@@ -2362,7 +2383,12 @@ baseline fallbacks may still render stale user-name text until re-baselined.
   `--max-size` (default 10 MB) threshold, on stderr after the report HTML
   warning and before the skipped-attachment warning; there is no hard cap,
   abort, discard or streaming, and `renderPdf` stays silent and returns bytes.
-  The default Chromium launch is not OS-sandboxed; see [`PDF.md`](PDF.md).
+  The default Chromium launch stays unsandboxed (`chromiumSandbox: false` /
+  `--no-sandbox`); opt-in `--pdf-sandbox` / `chromiumSandbox: true` enables the
+  Chromium OS sandbox as defense-in-depth with no silent fallback, fails clearly
+  as root or in an unsupported container, and needs a non-root user with Linux
+  sandbox support (for example unprivileged user namespaces) and a permitting
+  runtime policy; Windows/macOS use their OS sandbox. See [`PDF.md`](PDF.md).
 - Playwright path attachments are embedded only when the resolved regular file
   is inside an allowed root: by default the input file's directory and the
   process working directory; `--attachment-root`/`attachmentRoots` replace

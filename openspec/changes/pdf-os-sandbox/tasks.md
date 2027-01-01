@@ -314,7 +314,7 @@ them concurrently with another parity-changing change.
 
 ## 4. Documentation, parity and pins
 
-- [ ] 4.1 Update docs per design D3 (max 2 h) — mandatory updates across every
+- [x] 4.1 Update docs per design D3 (max 2 h) — mandatory updates across every
   canonical current-doc surface touched by PDF delivery/security, preserving
   landed sibling options/statuses and docs/backlog resolutions:
   - `docs/PDF.md`: CLI contract/example for `--pdf-sandbox`, API options table
@@ -385,7 +385,7 @@ them concurrently with another parity-changing change.
     "PDF size warning" term already defined and owned by the size-warning docs
     test), and historical CHANGELOG sections and `docs/research/**` are
     excluded.
-- [ ] 4.2 Update help/doc pins after 3.2/4.1 (max 1 h):
+- [x] 4.2 Update help/doc pins after 3.2/4.1 (max 1 h):
   `test/cli/cli-equivalence.test.ts` pins both `--help` and bare usage to the
   same measured changed bytes and SHA-256; update both pins to that same
   value and keep `--version` and capabilities rows equal to the measured
@@ -396,7 +396,7 @@ them concurrently with another parity-changing change.
   `test/docs/pdf-{paper,footer,size-warning}-docs.test.ts`,
   `test/cli/pdf-{paper,footer}-cli.test.ts` and
   `test/cli/pdf-size-warning*.test.ts` suites.
-- [ ] 4.3 Guarded parity re-pin after `npm run build` (max 2 h): rebase on
+- [x] 4.3 Guarded parity re-pin after `npm run build` (max 2 h): rebase on
   the already-landed sibling parity pins and record the measured baseline and
   pre-update public/declaration/report hashes and counts; run
   `npm run parity:update` with the coordinator-approved 0.11.0 baseline label
@@ -431,7 +431,7 @@ them concurrently with another parity-changing change.
   THIRD-PARTY-NOTICES.md`), enumerated new test files permitted, run
   `npm run package:check`, and record measured values in
   `openspec/changes/pdf-os-sandbox/evidence.md`.
-- [ ] 4.4 Commit docs/pins/parity locally after `npm run hygiene`; stage
+- [x] 4.4 Commit docs/pins/parity locally after `npm run hygiene`; stage
   explicit files; no push. (max 1 h)
 
 ## 5. Verification evidence and gates

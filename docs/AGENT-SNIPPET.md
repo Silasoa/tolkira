@@ -142,7 +142,14 @@ Opt-in `--pdf-header` adds the escaped/capped title header (default `Tolkira
 report`), `--pdf-page-numbers` adds language-neutral `pageNumber`/`totalPages`
 footer numbers and `--pdf-footer <text>` adds literal escaped/capped footer text
 (off by default; empty is off; with page numbers text left and page numbers
-right); all need `--pdf`. The PDF is
+right); all need `--pdf`. Opt-in `--pdf-sandbox` (off by default, needs `--pdf`)
+launches Chromium with the OS sandbox and no silent fallback; the default launch
+stays unsandboxed (`--no-sandbox`), root and containers without Linux sandbox
+support (for example unprivileged user namespaces and a permitting runtime
+policy) fail clearly, and Windows/macOS use their OS sandbox; SUID-helper
+wording stays provisional. It composes with `--pdf-paper`, `--pdf-footer` and
+the advisory `--max-size` warning; `renderPdf` stays silent and returns bytes.
+The PDF is
 Chromium-only, has no CLI filter state, video/audio or
 PDF-only logo/Trends; width × height sets orientation and a named landscape
 option is unscheduled (narrow custom paper may wrap or clip wide matrices);

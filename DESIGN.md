@@ -421,7 +421,14 @@ metadata entries can exceed it.
   come from `--pdf-paper` dimensions, not a named option). The
   engine is an optional dynamic import (`src/pdf.ts`, resolved beside Tolkira or
   from the project) and never enters the report bundle; the default Chromium
-  launch is not OS-sandboxed (B-029). An advisory PDF size warning shares
+  launch stays unsandboxed (`chromiumSandbox: false` / `--no-sandbox`). Opt-in
+  `--pdf-sandbox` (off by default, needs `--pdf`) / `chromiumSandbox: true`
+  launches Chromium once with the Chromium OS sandbox and no silent fallback;
+  root lacks sandbox privileges and fails clearly, and a container needs a
+  non-root user with Linux sandbox support (for example unprivileged user
+  namespaces and a permitting runtime policy); Windows/macOS use their OS
+  sandbox; SUID-helper wording stays provisional until the non-root Linux proof.
+  An advisory PDF size warning shares
   `--max-size` (default 10 MB): a successfully written PDF strictly above the
   threshold adds one plain English stderr line; PDF bytes, print options and
   stdout stay unchanged, and `renderPdf` stays silent. See
@@ -529,7 +536,7 @@ Direction A is implemented in production:
   view), light palette, fitted tables and page breaks, with the screen state
   restored where `afterprint` fires and a no-JavaScript fallback for the active
   Report;
-- opt-in `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-footer`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`
+- opt-in `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-footer`/`--pdf-sandbox`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`
   export of that complete print state through
   optional Playwright Chromium, A4 portrait/12 mm by default, Letter or custom
   paper dimensions (width × height sets orientation; landscape is not a named

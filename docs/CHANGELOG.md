@@ -18,6 +18,12 @@ Keep a Changelog and the project uses semantic versioning.
   threshold (default 10 MB) adds one plain English stderr warning with its
   actual size and a reduction hint, without a cap, exit-code or output change;
   raising `--max-size` silences it.
+- Opt-in Chromium OS sandbox for PDF renders via `--pdf-sandbox` and
+  `PdfOptions.chromiumSandbox` (B-029, `pdf-os-sandbox`, issue #51): off by
+  default with the default launch unchanged and unsandboxed (`--no-sandbox`), no
+  silent fallback, fixed failure guidance, root/container limits and
+  Windows/macOS OS-sandbox behavior; composes with `--pdf-paper`, `--pdf-footer`
+  and the advisory PDF size warning without changing default outputs.
 
 ## [0.10.0] - 2026-12-31
 

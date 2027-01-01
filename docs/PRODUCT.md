@@ -247,7 +247,13 @@ it. The gap is the combination.
   in millimetres (30 to 5000 each, up to two decimals, mutually exclusive with
   `--pdf-format`, needs `--pdf`); width × height determines orientation, narrow
   custom paper may wrap or clip wide matrices and footer text (accepted limit),
-  and landscape is not a named option. `--pdf-timeout <ms>`
+  and landscape is not a named option. Opt-in `--pdf-sandbox` (off by default,
+  needs `--pdf`) / `chromiumSandbox: true` enables the Chromium OS sandbox as
+  defense-in-depth with no silent fallback; the default launch stays unsandboxed
+  (`chromiumSandbox: false` / `--no-sandbox`), root and containers without Linux
+  sandbox support (for example unprivileged user namespaces and a permitting
+  runtime policy) fail clearly, and Windows/macOS use their OS sandbox.
+  `--pdf-timeout <ms>`
   overrides the five-minute render deadline. It composes with the report, email, history, JSON, CI, index and
   manifest outputs and follows the report locale; a fresh page means no CLI
   filter state. The write order is report → PDF → email → history → `--ci-out` →
@@ -307,11 +313,11 @@ it. The gap is the combination.
 - External attachments / split-assets mode: rejected for now (ADR 0006);
   revisit only when a user cannot share a report because of media size, and
   only as an explicitly approved new mode with a new ADR.
-- Tagged PDF/accessibility (B-027) and the Chromium OS sandbox (B-029);
+- Tagged PDF/accessibility (B-027);
   landscape as a named option is unscheduled. The Chromium engine, the
   A4/Letter archive, opt-in custom paper via `--pdf-paper`/`paper` (narrow
-  custom paper may wrap or clip wide matrices), the opt-in header/page numbers
-  and opt-in literal footer text via `--pdf-footer`/`footer` are available.
+  custom paper may wrap or clip wide matrices), the opt-in header/page numbers,
+  opt-in literal footer text via `--pdf-footer`/`footer` are available.
   The advisory PDF size warning (B-028) is available through the shared
   `--max-size` (default 10 MB); a hard cap, abort, discard and streaming remain
   unsupported (deferred).
