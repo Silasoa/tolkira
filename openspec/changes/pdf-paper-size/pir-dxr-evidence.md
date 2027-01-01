@@ -2,8 +2,9 @@
 
 Change: `pdf-paper-size` (backlog **B-030**). Base: `main`, HEAD `034bdc2`
 (`docs(release): record 0.10.0 live release and verification (#42)`), clean
-tracked tree. This folder is untracked planning work; no production code exists
-and no task in `tasks.md` is ticked.
+tracked tree. At review time this folder was untracked planning work; no
+production code exists and no implementation task (2.x+) is ticked. Maintainer
+approval and coordinator prep are recorded below (`HEAD b83db13`).
 
 ## Canonical 0.11.0 sequence and single-writer rule
 
@@ -73,24 +74,34 @@ at implementation start (0.10.0 values are historical/indicative only).
   wide matrices; documented as a print/delivery limit, not a mobile layout
   target; UXR recorded as not triggered.
 
-## Maintainer spec approval pending
+## Maintainer spec approval (2027-01-01)
 
-Maintainer spec approval pending. Product-rule decisions awaiting approval:
+Maintainer spec approval was recorded before implementation:
 
-- CLI `--pdf-paper <width>x<height>` in millimetres: 30–5000 mm per dimension,
-  at most two decimals, lowercase `x`, requires `--pdf`, mutually exclusive with
-  `--pdf-format` (exit 2, no silent precedence).
-- API `PdfOptions.paper?: { widthMm: number; heightMm: number }` with the same
-  bounds/precision and conflict validation before input read, engine launch or
-  write.
-- Dimensions are used as given so orientation follows width × height; no named
-  landscape option (remains unscheduled).
-- Default A4/Letter print options and PDF bytes, default report/summary/email/
-  CI/history/manifest/index bytes and `--capabilities` schema-1 bytes stay
-  unchanged; `--pdf-paper` is a documented modifier not enumerated in
-  capabilities.
-- B-030 is resolved by this change; docs record the narrow-paper wrap/clip
-  limit.
-- Canonical six-change order and single-writer/rebase rules.
-- Not approved yet; no task is ticked and no implementation starts before
-  explicit approval.
+- Date: **2027-01-01**.
+- Card: `spec-approval-011` ("Specs für 0.11.0 freigeben?").
+- Selected option: **"Alle 6 Specs freigeben (Empfohlen)"**.
+- Approved for implementation: decisions **D1–D6** of this change — CLI/API
+  shapes (`--pdf-paper <width>x<height>` and
+  `PdfOptions.paper?: { widthMm: number; heightMm: number }`); 30–5000 mm per
+  dimension with at most two decimals and lowercase `x`; parse-time vs
+  value-error taxonomy; format conflict semantics (`--pdf-paper` requires
+  `--pdf`, is mutually exclusive with `--pdf-format`/`format`, exit 2, no
+  silent precedence); orientation/landscape boundary (dimensions used as given
+  so orientation follows width × height; no named landscape option, remains
+  unscheduled); default/byte/capabilities invariants (default A4/Letter print
+  options and PDF bytes, default report/summary/email/CI/history/manifest/
+  index bytes and `--capabilities` schema-1 bytes stay unchanged;
+  `--pdf-paper` is a documented modifier not enumerated in capabilities);
+  docs surfaces and pin rules (including B-030 resolution, narrow-paper
+  wrap/clip recorded as a print/delivery limit, UXR recorded as not triggered).
+- Canonical six-change order and single-writer/rebase rules accepted.
+- Pre-approval commit verification: HEAD `b83db13` (`docs(openspec): propose
+  0.11.0 PDF delivery controls and email wrap changes`) is docs/specs only
+  (changes under `openspec/changes/**`); production files are identical to the
+  0.10.0 release `034bdc2` (`git diff --exit-code 034bdc2 -- src test scripts
+  package.json package-lock.json` empty). No production commit exists or
+  predates this approval.
+- Status: **approved**; implementation tasks 2.x+ may start for
+  `pdf-paper-size` only, respecting the canonical order and single-writer
+  rules above.

@@ -32,28 +32,28 @@ pin: update in place, line-neutral, and never edit the allowlist.
 
 ## 1. Governance, pre-implementation gates and baseline
 
-- [ ] 1.1 Coordinator confirms B-030 tracking: B-030 is the local backlog row
+- [x] 1.1 Coordinator confirms B-030 tracking: B-030 is the local backlog row
   (linked to closed issue #13 as provenance) and no open remote issue exists
   yet. If an issue will be posted, draft it from this change, run one
   independent IR review per `docs/agents/review.md` /
   `docs/agents/issue-tracker.md`, fix blockers, then post with one `area:*`
   (`area:cli-api`), one `priority:*` and `accepted` until 1.3; verify with
   `gh issue view <n> --json number,title,body,labels` (max 1 h).
-- [ ] 1.2 Coordinator runs PIR and DXR as two blind parallel reviewers over
+- [x] 1.2 Coordinator runs PIR and DXR as two blind parallel reviewers over
   `openspec/changes/pdf-paper-size/{proposal.md,design.md,specs/**/spec.md}`
   (`docs/agents/review.md`); resolve blockers in the artifacts and re-review
   until both PASS. Record verdicts, decisions and any accepted deviations in
   `openspec/changes/pdf-paper-size/pir-dxr-evidence.md`; confirm
   `openspec validate pdf-paper-size --strict` exits 0 with zero warnings and
   `git status` shows no production changes (max 2 h).
-- [ ] 1.3 Coordinator presents D1–D6 (CLI/API shapes, 30–5000 mm/two-decimal
+- [x] 1.3 Coordinator presents D1–D6 (CLI/API shapes, 30–5000 mm/two-decimal
   bounds, parse-time vs value-error taxonomy, conflict semantics,
   orientation/landscape boundary, default/byte/capabilities invariants, docs
   surfaces and pin rules) to the user and records explicit spec approval in
   `openspec/changes/pdf-paper-size/pir-dxr-evidence.md` before any production
   code is written. Verify the approval line exists and no production commit
   predates it (max 1 h).
-- [ ] 1.4 Record the measured pre-change baseline at implementation start in
+- [x] 1.4 Record the measured pre-change baseline at implementation start in
   `openspec/changes/pdf-paper-size/baseline-evidence.md`: clean HEAD/branch,
   whether the canonical order held (this change first; no sibling landed
   concurrently), `--help`/bare usage bytes/SHA, `--capabilities` bytes/SHA,
@@ -65,7 +65,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   versions. Do not copy 0.10.0 literals as normative; verify `git diff --exit-code
   -- src test scripts package.json package-lock.json` is empty at spec handoff
   (max 2 h).
-- [ ] 1.5 Record the cross-sibling coordination state in
+- [x] 1.5 Record the cross-sibling coordination state in
   `baseline-evidence.md`: canonical six-change order, shared-file single writer,
   that later siblings must rebase MODIFIED requirement blocks/docs/help/parity
   pins on landed changes and preserve every landed option (never archive a
