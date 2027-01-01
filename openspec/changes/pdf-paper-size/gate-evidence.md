@@ -188,3 +188,26 @@ custom paper size.
   documentation commit.
 - `git diff --check` exit 0; working tree clean modulo gitignored `dist/`,
   `coverage/` and `test-results/`.
+
+## Post-review docs fix re-run (c4e6d5a)
+
+Date: 2027-01-01. HEAD
+`c4e6d5a58a2b59076b3edf99f0bba9fe688c215e` (`c4e6d5a`,
+`docs(pdf): resolve custom-paper review contradictions and doc gaps (B-030)`).
+The fixer commit changed only docs/evidence files (`DESIGN.md`,
+`docs/AGENT-INTERFACE.md`, `docs/CI.md`, `docs/DROP-IN-VALIDATION.md`,
+`docs/PDF.md`, `openspec/changes/pdf-paper-size/{evidence,host-evidence,red-run}.md`)
+— no `src/`, `test/`, assets, parity fixture or pins — so all measurements in
+the `3e8de19` gate section above remain valid.
+
+| Command | Exit | Result |
+| --- | ---: | --- |
+| `npm run hygiene` | 0 | PASS — 1412 tracked files and 1086 commits; ratchet ok (390 files checked, 14 allowlisted, 55 over soft) |
+| `npm run check` | 0 | PASS — i18n:check **1 file / 29 tests passed**; assets/typecheck/lint/knip/format:check/build clean; test:coverage **231 test files passed, 4,674 passed | 64 skipped (4,738 tests)**, 75.73 s; coverage unchanged at 96.56 % statements / 92.71 % branches / 97.42 % functions / 97.57 % lines |
+| `npm run test:e2e` | 0 | PASS — **948 tests, 918 passed, 30 skipped, 0 failed**, 3.6 m; per project: chromium 316 passed / 0 skipped, firefox 301 passed / 15 skipped, webkit 301 passed / 15 skipped |
+| `npm run package:check` | 0 | PASS — built and publint/attw all green; tarball `tolkira-0.10.0.tgz` **106 entries** |
+| `npx vitest run test/docs` | 0 | PASS — **19 files, 127 tests passed**, 921 ms |
+| `git diff --check` | 0 | clean |
+
+No retries, transient failures or incidents in this re-run. Task boxes were
+left unchanged.
