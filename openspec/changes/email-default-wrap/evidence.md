@@ -62,6 +62,15 @@ pins and all behavior assertions stay intact. Stale test titles claiming
 - `test/email/redact-paths-email.test.ts`: `EMAIL_DEFAULT_BYTES` 4,798 / SHA `6ee9cb86…`, `EMAIL_ERRORS_DEFAULT_BYTES` 4,967 / SHA `3579bcb0…`, screenshot `7c3f0e34…`, fixture `eaf6e2a3…`.
 - `test/cli/email-limit-cli-s15.test.ts`: `DEFAULT_EMAIL_SHA256` `46776cd6…`.
 - `test/cli/email-errors-cli-s16.test.ts` and `test/cli/email-metadata-cli.test.ts`: `DEFAULT_EMAIL_SHA256` `eaf6e2a3…`.
+- `test/render/render-incident-html.test.ts`: missed default-email pin found
+  by the full gate, re-pinned after the measured render — metadata-free default
+  email (`messages/screenshot.ndjson`, default title, clock
+  `2026-01-01T00:00:00.000Z`) `181a24b5bd5e9a79360c586000eceb5ac3b030786a82439669344c73cc3f0f17`
+  -> `586d00f2680619dbd1450f317c08f5c8565e4fa906f14fb352974d48af5bc62e`
+  (intentional shared-rule +27 B; JSON, CI, manifest and history pins stay
+  unchanged). A repo/test-wide search found no other stale default-email
+  byte-length or hash pin; the only old baseline values left are the explicit
+  before/after baselines in `test/email/email-wrap.test.ts`.
 
 ## Measured bundles, ceilings and build parity (4.2)
 
