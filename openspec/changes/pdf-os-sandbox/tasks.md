@@ -9,8 +9,12 @@ PASS at `a6b9012` (recorded in `pir-dxr-evidence.md`). Tasks `2.x`–`5.x` are
 complete: implementation `596df0e`, docs/pins `dcb8b11`, lint fix `daff065`,
 host rows `5197f0a`, Linux proof/negative control `8c60514`, full gate
 `ae6f358`; 5.1–5.5 recorded in `sandbox-evidence.md`, `evidence.md`,
-`gate-evidence.md` and `docs/DROP-IN-VALIDATION.md`. Tasks `6.x` remain
-coordinator-open. The maintainer
+`gate-evidence.md` and `docs/DROP-IN-VALIDATION.md`. Tasks `6.1`–`6.3` are
+complete: blind reviews CR/STR/SEC/CMP PASS, SCR/DAR PASS after one fixer round
+(`34b7feb`, gate note `527d7e9`), recorded in `review-evidence.md`;
+pre-archive sibling rebase and final verification recorded in
+`gate-evidence.md`. The change stays unarchived and issue #51 open until the
+0.11.0 release closeout. The maintainer
 approved all six 0.11.0 "PDF delivery controls" specs on 2027-01-01 (card
 `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"), covering D1–D6; no
 product decision remains unapproved. Workers never post/push/close/archive/
@@ -518,7 +522,7 @@ them concurrently with another parity-changing change.
 
 ## 6. Reviews, fixer and final handover
 
-- [ ] 6.1 Blind review batch (coordinator; max 2 h): spawn independent
+- [x] 6.1 Blind review batch (coordinator; max 2 h): spawn independent
   reviewers over spec + diff: SCR, CR, DAR, STR plus triggered SEC (sandbox
   boundary, no fallback, missing engine/browser split, error text leakage,
   security docs claims and canonical docs updates), CMP (user-facing PDF
@@ -531,7 +535,7 @@ them concurrently with another parity-changing change.
   resolve blockers; every finding is fixed, filed as an IR-reviewed issue or
   recorded with a trigger in `docs/BACKLOG.md`; re-run affected checks after
   fixes.
-- [ ] 6.2 Pre-archive sibling rebase (coordinator; max 2 h): before archive,
+- [x] 6.2 Pre-archive sibling rebase (coordinator; max 2 h): before archive,
   verify the change against the latest landed siblings in canonical order
   (`pdf-paper-size`, `pdf-footer-text`, `pdf-size-warning`, plus any sibling
   that landed earlier). Rebase MODIFIED requirement blocks (including the
@@ -543,7 +547,7 @@ them concurrently with another parity-changing change.
   that drops a landed sibling option. Re-run affected pin/parity/docs/PDF
   tests and `openspec validate pdf-os-sandbox --strict` (zero warnings); record
   the rebase check and results in `openspec/changes/pdf-os-sandbox/gate-evidence.md`.
-- [ ] 6.3 Final verification and handover (coordinator; max 1–2 h): confirm
+- [x] 6.3 Final verification and handover (coordinator; max 1–2 h): confirm
   `openspec validate pdf-os-sandbox --strict` exits 0 with zero warnings,
   `npm run hygiene`, `npm run check`, `npm run test:e2e` and
   `npm run package:check` are green, `sandbox-evidence.md` records the

@@ -66,3 +66,51 @@ stays `0.10.0`).
   skipped (4,834)**); `test:e2e` result carries over from `ae6f358` (same
   built artifacts, **927 passed | 54 skipped**); `npm run package:check` was
   green at `dcb8b11` (106 entries) and package files are unchanged.
+
+## Task 6.2 - pre-archive sibling rebase check
+
+- **Canonical siblings landed before archive:** `pdf-paper-size` (B-030),
+  `pdf-footer-text` (B-022, issue #49), `pdf-size-warning` (B-028, issue #50);
+  no later sibling (`tagged-pdf`/`email-default-wrap`) has landed yet.
+  `pdf-os-sandbox` was implemented and reviewed after those three; no later
+  sibling rebase is needed before archive.
+- **Spec/contract check:** `openspec validate pdf-os-sandbox --strict` exit 0
+  (`Change 'pdf-os-sandbox' is valid`, zero warnings);
+  `openspec validate --specs` 10 passed / 0 failed (only pre-existing
+  long-requirement warnings in unchanged main specs). Delta MODIFIED blocks /
+  additive inventory include `--pdf-sandbox` alongside every landed sibling
+  flag (`--pdf-paper`, `--pdf-footer`/footer 12 mm inset/literal caveat,
+  `--max-size` shared size warning with ordering/rounding/English/API-silent
+  facts, `--pdf-format`, `--pdf-timeout`, `--pdf-header`, `--pdf-page-numbers`);
+  no stale "custom paper unsupported"/"only deviations"/closed-list claim
+  remains.
+- **Help/docs preservation:** `node dist/cli.js --help` lists every landed
+  sibling PDF flag and `--max-size` plus the new `--pdf-sandbox` line after
+  `--pdf-footer`; capabilities JSON byte-identical (1,464 B/`fa405b04…`);
+  landed B-030/B-022/B-028 resolutions/wording preserved in docs/BACKLOG.
+- **Pins/tests:** parity fixture and pins reflect the current landed baseline
+  (`pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper
+  custom paper on 0.10.0 release on 0.9.0 baseline 2b57000`), declarations
+  83/90/106 unchanged, public/report hashes unchanged; focused docs/API/CLI/
+  parity tests green in the check suite.
+- Task `6.2` complete; no archive or sibling-folder edits performed.
+
+## Task 6.3 - final verification and handover
+
+- `openspec validate pdf-os-sandbox --strict` green (zero warnings),
+  `npm run hygiene`, `npm run check` (241 files, 4,770 passed, 64 skipped),
+  `npm run test:e2e` (927 passed, 54 skipped; unchanged build carried from
+  `ae6f358`, docs-only commits after it), `npm run package:check` (106 entries)
+  green; `git diff --exit-code package.json package-lock.json
+  THIRD-PARTY-NOTICES.md` empty.
+- `sandbox-evidence.md` records the non-root Linux proof (verified unprivileged
+  user namespaces + permitting seccomp profile, sandbox-active evidence),
+  root negative control, Windows smoke and macOS not-run note; DROP-IN rows
+  1-5 PASS recorded in `docs/DROP-IN-VALIDATION.md` and `evidence.md`; review
+  verdicts in `review-evidence.md`; pre-archive rebase check above;
+  capabilities/sandbox-off surfaces equal baseline; no dependency, new
+  dist/tarball/package entry, out-of-scope work or guard/pin weakening; tracking
+  issue #51 updated and left open until the 0.11.0 release closeout.
+- Tasks 6.1-6.3 complete; change folder stays unarchived until release
+  closeout; 0.11.0 release scope/approval remains separate and not yet
+  approved. No tag/stage/publish/close action.
