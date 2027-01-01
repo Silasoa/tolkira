@@ -4,10 +4,9 @@ Tasks `1.1` (tracking issue [#51](https://github.com/Silasoa/tolkira/issues/51)
 posted 2027-01-01 after IR PASS, verified in `pir-dxr-evidence.md`), `1.2` and
 `1.4` are complete (recorded in `baseline-evidence.md` and
 `pir-dxr-evidence.md`). Task `1.3` (coordinator blind PIR/DXR re-review over
-the rebased artifacts) remains coordinator-open until re-review passes (DXR
-PASS; post-approval PIR initial PASS with notes and a subsequent PIR re-review
-FAIL with two contract blockers were addressed in the 2027-01-01 fixer rounds;
-re-review pending), and tasks `2.x`–`6.x` remain unchecked. The maintainer
+the rebased artifacts) is complete: after two fixer rounds, PIR and DXR both
+PASS at `a6b9012` (recorded in `pir-dxr-evidence.md`). Tasks `2.x`–`6.x`
+remain unchecked. The maintainer
 approved all six 0.11.0 "PDF delivery controls" specs on 2027-01-01 (card
 `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"), covering D1–D6; no
 product decision remains unapproved. Workers never post/push/close/archive/
@@ -96,7 +95,7 @@ them concurrently with another parity-changing change.
   empty at spec handoff and `openspec validate pdf-os-sandbox --strict` has zero
   warnings. (Baseline and rebase recorded at HEAD `8513941`; sibling options/
   statuses preserved; validation exit 0 zero warnings.)
-- [ ] 1.3 Coordinator runs PIR and DXR as two blind parallel reviewers over
+- [x] 1.3 Coordinator runs PIR and DXR as two blind parallel reviewers over
   the rebased `openspec/changes/pdf-os-sandbox/{proposal.md,design.md,specs/**/spec.md}`;
   verify additive sibling preservation and the D6 order/rebase rules; resolve
   blockers in the artifacts and re-review until both PASS; record verdicts and

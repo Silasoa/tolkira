@@ -408,5 +408,15 @@ package-lock.json` empty.
 
 ### Re-review state
 
-Coordinator blind PIR/DXR re-review over these fixed artifacts is pending; task
-`1.3` remains unticked/coordinator-open until both PASS.
+- **Post-fix re-review at `a6b9012`:** DXR PASS (no blockers; verified
+  declaration field-preservation vs measured hash re-pin, landed
+  `test/pdf/pdf-size-warning-api.test.ts` update plan coherent, docs-test
+  citations accurate, stale display-uri cite removed, prior DXR PASS intact);
+  PIR PASS (no blockers; blockers fixed, notes fixed and verified against actual
+  lines, D1–D6/sibling preservation/spec quality intact). Non-blocking notes:
+  rename the landed hash-pin test title when replacing its pins and keep
+  `chromiumSandbox` in the same position in `PdfOptions`/`PDF_OPTION_KEYS`;
+  task 3.1 defers that landed test's green to task 4.3 after measured pins
+  (expected red between 3.1 and 4.3, to be recorded in red-run/evidence);
+  cosmetic baseline mention of task 3.2. Task `1.3` ticked;
+  `1.1`/`1.2`/`1.4` already complete; `2.x`–`6.x` remain open.
