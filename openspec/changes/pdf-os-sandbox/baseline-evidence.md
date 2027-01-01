@@ -366,15 +366,17 @@ batches at `8513941` (not copied from 0.10.0 release literals):
     the size-warning sibling. The rebased wording locates the guard by content
     and covers the landed options; tasks 6.1 names only SCR, CR, DAR, STR plus
     triggered SEC/CMP/PCA (no UXR/ILA/PSA trigger notes in the tasks).
-- Status: tasks `1.1` (tracking issue
+- Status (historical prep snapshot; final status in `tasks.md` and
+  `pir-dxr-evidence.md`: `1.3` complete with PIR/DXR PASS at `a6b9012`,
+  `2.x`–`5.x` complete, `6.x` open): tasks `1.1` (tracking issue
   [#51](https://github.com/Silasoa/tolkira/issues/51) posted 2027-01-01 after
   IR PASS, verified in `pir-dxr-evidence.md`), `1.2` and `1.4` are complete;
   task `1.3` (coordinator blind PIR/DXR re-review over the rebased artifacts)
-  remains coordinator-open pending re-review after the 2027-01-01 fixer rounds
-  (DXR PASS; PIR initial PASS with non-blocking notes and subsequent PIR
-  re-review FAIL with two contract blockers fixed in the change artifacts);
-  `2.x`–`6.x` remain open. No production code, tests or current docs were
-  changed by prep or the fixer rounds; no push/tag/stage/archive/publish.
+  was pending at prep time after the 2027-01-01 fixer rounds (DXR PASS; PIR
+  initial PASS with non-blocking notes and subsequent PIR re-review FAIL with
+  two contract blockers fixed in the change artifacts); `2.x`–`6.x` were open
+  at prep time. No production code, tests or current docs were changed by prep
+  or the fixer rounds; no push/tag/stage/archive/publish.
 - Post-approval fixer round (2027-01-01, change-artifact only; see
   `pir-dxr-evidence.md`): D1 `writePdf` guard/forwarding corrected to exclude
   `title` (it is unchanged and forwarded only with `header`); GLOSSARY
