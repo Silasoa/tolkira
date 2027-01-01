@@ -234,11 +234,13 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
 - The document is deterministic: no timestamp, cwd, environment value or
   unbounded array. It stays under 4,096 bytes.
 - `--static`, `--attachment-root`, `--details`, `--email-errors`, `--email-meta`,
-  `--redact-paths`, `--slowest`, `--pdf-paper` and the other modifiers are not
-  enumerated in schema 1; `--help` and this document own them. A future additive
-  schema can add them. `--capabilities --redact-paths` and
-  `--capabilities --pdf-paper` exit 2 with the capabilities-alone message, and
-  `--capabilities` output stays schema-1 byte-identical.
+  `--redact-paths`, `--slowest`, `--pdf-paper`, `--pdf-footer` and the other
+  modifiers are not enumerated in schema 1; `--help` and this document own them
+  (stated, not enumerated, so capability bytes stay schema-1 byte-identical). A
+  future additive schema can add them. `--capabilities --redact-paths`,
+  `--capabilities --pdf-paper` and `--capabilities --pdf-footer x`/`=` exit 2
+  with the capabilities-alone message, and `--capabilities` output stays
+  schema-1 byte-identical.
 
 ## Run manifest
 
@@ -749,6 +751,7 @@ tolkira test-results/ --pdf report.pdf --pdf-paper 100x150
 tolkira test-results/ --pdf report.pdf --pdf-paper 100.5x150.25
 tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
 tolkira test-results/ --pdf report.pdf --title "Nightly <Checkout>" --pdf-header --pdf-page-numbers
+tolkira test-results/ --pdf report.pdf --pdf-footer "Confidential – nightly build"
 ```
 
 On Windows PowerShell 5.1, `>` writes UTF-16; use PowerShell 7 or `cmd /c`
@@ -810,10 +813,36 @@ redirection before parsing the JSON.
   reads/writes. It prints language-neutral page numbers in the PDF footer using
   the `pageNumber` and `totalPages` spans, with no catalog key and no URL, date
   or local path. Without the flag the footer template stays empty.
-- Enabling either flag sets `displayHeaderFooter: true` with
-  `headerTemplate`/`footerTemplate`; enabling neither keeps
-  `displayHeaderFooter: false`, the default options and the default PDF bytes
-  unchanged (identical).
+- `--pdf-footer <text>` opts in to literal footer text in the PDF and needs
+  `--pdf` (`--pdf-footer requires --pdf`); it is off by default. Missing or
+  ambiguous values (for example `--pdf-footer` at the end, `--pdf-footer --out
+  ...` or space-form `--pdf-footer -Draft`; use `--pdf-footer=-Draft`) are
+  parse-time failures from `parseArgs`: they exit 2 naming `--pdf-footer` before
+  reads/writes, including bare `--help --pdf-footer` and `--version
+  --pdf-footer`; value-bearing `--help --pdf-footer x`/`=` and `--version
+  --pdf-footer x`/`=` keep help/version precedence. `--pdf-footer ''`,
+  `--pdf-footer=` and whitespace/control/bidi-only values are accepted with
+  `--pdf` and treated as footer off; without `--pdf` they still exit 2 with the
+  usage error before reads/writes. Footer text is sanitized like the header
+  title (ANSI/OSC, control and bidi characters stripped, whitespace collapsed,
+  200-code-point cap with an ellipsis) and HTML-escaped so markup, attributes
+  and placeholder-like syntax stay literal inert text; literals such as
+  `${page}`, `{page}` or `%p` are not expanded and no placeholder is added. It
+  never auto-adds a URL, date, local path or the report title, adds no catalog
+  key and is the same in every locale (language-neutral literal data). Footer
+  text alone uses a centered 8 px footer span; with `--pdf-page-numbers` it
+  uses one full-width flex row with escaped text left and unbroken
+  `pageNumber`/`totalPages` spans right, while the page-numbers-only template
+  stays unchanged (identical). Very long or wide text and narrow custom paper
+  (for example 30 mm/`30x150`) may wrap or clip, an accepted limit. Empty,
+  whitespace-only or sanitized-empty footer text is off and leaves the default
+  print options and deterministic fake-engine bytes unchanged when no other
+  chrome option is enabled; `--pdf-header --title ''` still enables an empty
+  header template, unlike sanitized-empty footer text.
+- Enabling `--pdf-header`, `--pdf-page-numbers` or non-empty `--pdf-footer` text
+  sets `displayHeaderFooter: true` with `headerTemplate`/`footerTemplate`;
+  enabling none keeps `displayHeaderFooter: false`, the default options and the
+  default PDF bytes unchanged (identical).
 - It is the complete archive (all views and details, screenshots, fitted tables)
   from a fresh page: the CLI search/filter does not apply. The email is the
   concise summary; video/audio do not print. HTTP(S) images in caller HTML are
@@ -953,21 +982,30 @@ confirmation.
 `renderPdf(html, options)` returns the PDF bytes for already rendered report
 HTML. `PdfOptions` has optional `timeoutMs` (default five minutes),
 `format?: 'a4' | 'letter'` (default `'a4'`), `paper?: { widthMm: number;
-heightMm: number }`, boolean `header` and `pageNumbers` (both default off) and
-string `title` (default `Tolkira report`, ignored without header). `'a4'` maps
-to Chromium `format: 'A4'` and `'letter'` to `format: 'Letter'`, keeping the
-other print options unchanged; `paper` maps to Chromium `width`/`height` mm
-strings without a `format` key, uses width × height as given (orientation
-follows it; landscape is not a named option) and cannot be combined with
-`format` (including `'a4'`), which rejects naming both before validating either
-value. `paper` must be a non-null, non-array object with own numeric finite
-`widthMm`/`heightMm` values from 30 to 5000 mm with at most two decimals;
-invalid `format`, `paper`, `header`, `pageNumbers` or `title` values reject with
-a clear error naming the option before the engine launches. Narrow custom paper
-may wrap or clip wide matrices. Enabling `header` or `pageNumbers` sets
-`displayHeaderFooter: true` with the escaped/capped header and/or
-`pageNumber`/`totalPages` footer template; otherwise the default options stay
-unchanged. It
+heightMm: number }`, boolean `header` and `pageNumbers` (both default off),
+string `footer` (default off, literal footer text) and string `title` (default
+`Tolkira report`, ignored without header). `'a4'` maps to Chromium
+`format: 'A4'` and `'letter'` to `format: 'Letter'`, keeping the other print
+options unchanged; `paper` maps to Chromium `width`/`height` mm strings without a
+`format` key, uses width × height as given (orientation follows it; landscape is
+not a named option) and cannot be combined with `format` (including `'a4'`),
+which rejects naming both before validating either value. `paper` must be a
+non-null, non-array object with own numeric finite `widthMm`/`heightMm` values
+from 30 to 5000 mm with at most two decimals; invalid `format`, `paper`,
+`header`, `pageNumbers`, `title` or `footer` values reject with a clear error
+naming the option before the engine launches; a defined non-string `footer`
+throws `Invalid footer: use a string.`. Narrow custom paper may wrap or clip
+wide matrices. Enabling `header`, `pageNumbers` or non-empty footer text sets
+`displayHeaderFooter: true` with the escaped/capped header and/or footer
+template; otherwise the default options stay unchanged. Footer text is
+sanitized, capped at 200 code points and HTML-escaped like the header title,
+expands no placeholder and adds no URL, date, path or title; an empty or
+sanitized-empty `footer` string is accepted and treated as off, leaving the
+default options/bytes unchanged, while `header: true` with `title: ''` still
+enables an empty header. Footer text alone uses a centered 8 px span; with
+`pageNumbers` it is one full-width flex row with escaped text left and unbroken
+`pageNumber`/`totalPages` spans right, while page-number-only stays unchanged.
+It
 writes no file, starts no server, aborts HTTP(S) subresources and uses the same
 optional Chromium engine as the CLI; a missing engine throws an install error.
 The CLI and API produce equivalent PDFs for the same HTML and engine.
@@ -1171,7 +1209,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | path redaction | `--redact-paths` (boolean, off by default; `=false`/`=true`/`=1`/`=` exit 2 before reads/writes; works with `--out`, `--pdf`, `--json`, `--ci`/`--ci-out`, `--email`, `--manifest`, `--index`; modifier not enumerated in schema 1, `--capabilities --redact-paths` exits 2) replaces home/absolute path tokens in producer failure/hook/run-hook/earlier-attempt/log/attachment text with the canonical display path or `[redacted-path]` when empty or unstable; path-only (no secrets/OCR/relative/network URLs; `file:` URL paths are in scope) | `redactPaths?: boolean` on `RenderReportOptions` (default false; inherited by `BaselineRenderOptions`, `SummaryOptions`, `ReportFileOptions` and `GenerateReportOptions`; accepted by `CucumberHtmlStream`) and `EmailOptions.redactPaths` for snippets; non-boolean rejects/throws naming `redactPaths` before reads/rendering; default bytes unchanged |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
 | email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short failure snippet per listed failed row (unredacted by default; `--redact-paths` path-redacts it); `--email-meta` (boolean, off by default, needs `--email`) adds one escaped plain-text metadata block from `--meta` entries (no links, unredacted; `--capabilities` stays schema-1 byte-identical) | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); `EmailOptions.redactPaths` (boolean, default false; non-boolean throws; `[redacted-path]` when empty or unstable); `EmailOptions.includeMetadata` (boolean, default false; non-boolean throws) and `EmailOptions.metadata` (`Record<string, string>`; invalid throws); no-option bytes unchanged; 50 long rows with typical names/snippets/metadata stay under 100 KB, escape-heavy or many entries can exceed it |
-| pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-format <a4\|letter>` selects the paper (default `a4`, needs `--pdf`); `--pdf-paper <width>x<height>` selects a custom paper size in millimetres (30 to 5000 each, up to 2 decimals, needs `--pdf`, cannot be combined with `--pdf-format`); `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline; `--pdf-header` and `--pdf-page-numbers` opt in to the escaped/capped title header (default `Tolkira report`) and language-neutral page numbers (needs `--pdf`) | `renderPdf(html, { timeoutMs, format, paper, header, pageNumbers, title })` |
+| pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-format <a4\|letter>` selects the paper (default `a4`, needs `--pdf`); `--pdf-paper <width>x<height>` selects a custom paper size in millimetres (30 to 5000 each, up to 2 decimals, needs `--pdf`, cannot be combined with `--pdf-format`); `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline; `--pdf-header` and `--pdf-page-numbers` opt in to the escaped/capped title header (default `Tolkira report`) and language-neutral page numbers (needs `--pdf`); `--pdf-footer <text>` adds opt-in literal footer text (needs `--pdf`, off by default, sanitized/capped/escaped) | `renderPdf(html, { timeoutMs, format, paper, header, pageNumbers, title, footer })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
 | details | `--details` adds optional detail fields to the schema-2 summary, source locations to GitHub/generic annotations and `Warnings:`/`Retries:` lines to Markdown CI; needs `--json`, `--ci`, `--manifest` or `--index`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
@@ -2282,11 +2320,13 @@ baseline fallbacks may still render stale user-name text until re-baselined.
   (millimetres 30 to 5000 each, up to two decimals, mutually exclusive with
   format, orientation follows width × height; narrow custom paper may wrap or
   clip wide matrices), with opt-in `--pdf-header`/`header` (escaped/capped
-  title, default `Tolkira report`) and `--pdf-page-numbers`/`pageNumbers`
-  (language-neutral `pageNumber`/`totalPages` footer), no custom footer text,
-  tagged PDF, CLI filter, named landscape option, PDF-only logo or PDF-only
-  Trends; it needs a separate project-local engine and browser install. The
-  default Chromium launch is not OS-sandboxed; see [`PDF.md`](PDF.md).
+  title, default `Tolkira report`), `--pdf-page-numbers`/`pageNumbers`
+  (language-neutral `pageNumber`/`totalPages` footer) and `--pdf-footer <text>`/
+  `footer` (literal escaped/capped footer text, off by default, empty treated as
+  off, text left/page numbers right when composed), no tagged PDF, CLI filter,
+  named landscape option, PDF-only logo or PDF-only Trends; it needs a separate
+  project-local engine and browser install. The default Chromium launch is not
+  OS-sandboxed; see [`PDF.md`](PDF.md).
 - Playwright path attachments are embedded only when the resolved regular file
   is inside an allowed root: by default the input file's directory and the
   process working directory; `--attachment-root`/`attachmentRoots` replace

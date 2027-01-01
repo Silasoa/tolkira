@@ -324,7 +324,7 @@ these at once.
 
 ## 4. Documentation and intentional pin updates
 
-- [ ] 4.1 Update current-state docs per design D4 (max 2 h), rebasing on
+- [x] 4.1 Update current-state docs per design D4 (max 2 h), rebasing on
   landed sibling PDF options and removing stale custom-footer-absent wording
   while preserving landed custom-paper wording: `docs/PDF.md` (example
   `--pdf-footer "Confidential – nightly build"`; What the PDF contains
@@ -365,7 +365,7 @@ these at once.
   (`pdf-header-docs-s18`, `pdf-format-docs-s17`, `pdf-paper-docs`, `agent-interface-docs`,
   capability/index/ci/gate doc tests) green; fix only stale assertions to
   approved behavior and never weaken unrelated guards.
-- [ ] 4.2 Update intentional help/doc pins (max 1 h) after rebasing on landed
+- [x] 4.2 Update intentional help/doc pins (max 1 h) after rebasing on landed
   sibling help text: re-pin only `--help` and bare usage in
   `test/cli/cli-equivalence.test.ts` to the measured new bytes/SHA-256;
   update `test/cli/cli-pdf.test.ts` help assertions to include `--pdf-footer`
@@ -379,7 +379,7 @@ these at once.
   `pdf-header-docs-s18.test.ts` and `agent-interface-docs.test.ts`; verify the
   `docs/AGENT-INTERFACE.md` capability JSON block stays byte-equal to
   `capabilitiesJson()`. Run the focused doc/CLI tests green.
-- [ ] 4.3 Build and re-pin parity per the test-infrastructure delta (max 2 h):
+- [x] 4.3 Build and re-pin parity per the test-infrastructure delta (max 2 h):
   from the recorded measured pre-change baseline (post-`pdf-paper-size` at
   `64cd87d`), run `npm run build`, then `npm run parity:update --
   "--baseline=<coordinator-approved label>"` via npm (never invoke the script
@@ -407,7 +407,7 @@ these at once.
   test/report/display-uri-hardening-s9.test.ts
   test/tooling/report-surfaces.test.ts
   test/render/render-characterization.test.ts` green.
-- [ ] 4.4 Verify packaging and dependency surface unchanged (max 1 h): run
+- [x] 4.4 Verify packaging and dependency surface unchanged (max 1 h): run
   `npm run package:check`; `git diff --exit-code package.json package-lock.json
   THIRD-PARTY-NOTICES.md` (no new dependency; design records built-ins/shared
   helpers cover the feature, so no dependency approval is needed); confirm no

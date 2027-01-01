@@ -184,6 +184,17 @@ only when the recipient may see that text. Nothing ambient is read: no git
 command, environment variable or CI environment probing runs; only the
 explicit `--meta` map reaches the block.
 
+### PDF footer text
+
+The opt-in PDF footer text (`--pdf-footer`/`PdfOptions.footer`) is untrusted
+input like other text: it is stripped of ANSI/OSC, control and bidi characters,
+whitespace-collapsed, capped at 200 code points (without splitting a surrogate
+pair), HTML-escaped and hardened against literal ` onerror=` before entering
+Chromium's footer template. User text stays literal escaped text: markup,
+attributes and placeholder-like syntax add no element, class or Chromium
+placeholder, and template construction adds no network request, file read or
+telemetry and emits no URL, date, local path or report title.
+
 Tolkira does not send telemetry and does not make network requests. A report
 should remain fully offline.
 

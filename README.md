@@ -89,8 +89,10 @@ needing `--pdf`; width × height sets orientation, landscape is not a named
 option, and narrow custom paper may wrap or clip wide matrices),
 follows the report locale, and has no browser header/footer or CLI filter
 state. `--pdf-header` adds an escaped header (default `Tolkira report`, capped
-at 200 code points) and `--pdf-page-numbers` adds language-neutral page
-numbers; both need `--pdf` and are off by default. `--pdf-timeout <ms>` sets the
+at 200 code points), `--pdf-page-numbers` adds language-neutral page numbers and
+`--pdf-footer <text>` adds literal escaped/capped footer text (off by default;
+empty is off; with page numbers it is text left and unbroken page numbers
+right); all need `--pdf`. `--pdf-timeout <ms>` sets the
 render deadline; the optional engine is a dynamic import, and default install,
 runtime dependencies, report, JSON and CI bytes are unchanged. The write order
 is report → PDF → email → history → `--ci-out` → index → manifest → stdout; a

@@ -224,9 +224,10 @@ the sidecar afterwards.
   `--pdf-format a4|letter`, opt-in `--pdf-paper <width>x<height>`/`paper` custom
   paper dimensions in millimetres from 30 to 5000 each with up to two decimals,
   mutually exclusive with `--pdf-format`, opt-in `--pdf-header` escaped/capped
-  title header and `--pdf-page-numbers` language-neutral
-  `pageNumber`/`totalPages` footer, `--pdf-timeout`; custom footer text or a
-  named landscape option are not exposed); it is not
+  title header, `--pdf-page-numbers` language-neutral
+  `pageNumber`/`totalPages` footer, opt-in `--pdf-footer <text>`/`footer`
+  literal escaped/capped footer text (off by default, empty treated as off) and
+  `--pdf-timeout`; a named landscape option is not exposed); it is not
   exposed as a
   cucumber-html-reporter option. The shim itself has no email option either; the
   core CLI/API adds the opt-in `--email` summary. See [`PDF.md`](PDF.md) and

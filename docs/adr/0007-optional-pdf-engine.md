@@ -59,10 +59,11 @@ is Letter-only by default and puts the local `file://` URL in its footer.
   print's landscape. Video/audio are not printable. These are documented limits,
   not silent behaviour. Later opt-in slices added Letter (`--pdf-format`), the
   escaped/capped title header (`--pdf-header`), language-neutral page numbers
-  (`--pdf-page-numbers`) and custom paper dimensions (`--pdf-paper`/
+  (`--pdf-page-numbers`), custom paper dimensions (`--pdf-paper`/
   `PdfOptions.paper` in millimetres, 30 to 5000 each with up to two decimals,
-  mutually exclusive with format, orientation follows width × height), with
-  browser chrome off and defaults unchanged.
+  mutually exclusive with format, orientation follows width × height) and
+  literal footer text (`--pdf-footer`/`PdfOptions.footer`), with browser chrome
+  off and defaults unchanged.
 - Update the package peer metadata, docs (`docs/PDF.md`), README,
   AGENT-INTERFACE, ARCHITECTURE, LIMITATIONS, COMPATIBILITY, PRODUCT, CHANGELOG
   and BACKLOG.
@@ -84,11 +85,13 @@ is Letter-only by default and puts the local `file://` URL in its footer.
 - Chromium-only output; a CLI filter, a forced landscape, custom paper,
   custom footer text, tagged PDF/accessibility and a pure-JS/hosted route remain
   out of slice 1. The browser print remains the filtered/landscape route. Later
-  opt-in slices added Letter (`--pdf-format`) and custom paper (
-  `--pdf-paper`/`PdfOptions.paper` dimensions, resolved as B-030 in the 0.11.0
-  `pdf-paper-size` slice); the header/page-number items B-021/B-022 are
-  resolved in 0.9.0 S18 (custom footer text remains under B-022), tagged PDF is
-  B-027 and a size cap/streaming is B-028; landscape is unscheduled.
+  opt-in slices added Letter (`--pdf-format`), custom paper
+  (`--pdf-paper`/`PdfOptions.paper` dimensions, resolved as B-030 in the 0.11.0
+  `pdf-paper-size` slice) and custom footer text (`--pdf-footer`/
+  `PdfOptions.footer`, resolved as B-022 in the 0.11.0 `pdf-footer-text`
+  slice); the header/page-number items B-021/B-022 are resolved in 0.9.0 S18,
+  tagged PDF is B-027 and a size cap/streaming is B-028; landscape is
+  unscheduled.
 - Playwright's default `chromiumSandbox: false` (`--no-sandbox`) is kept so
   root/container CI works. The CSP and escaped attachment content are the
   boundary; untrusted attachments belong in a container or VM. B-029 tracks the

@@ -91,16 +91,46 @@ page number (`displayHeaderFooter: false`). The layout engine is Chromium-only;
 Firefox and WebKit are not PDF engines here. Default A4/Letter options and PDF
 bytes stay unchanged when custom paper is absent.
 
-Optional headers and page numbers are opt-in and off by default. With either
-enabled, Chromium receives `displayHeaderFooter: true` and only the requested
-`headerTemplate`/`footerTemplate`; the other template stays empty. The header
-shows the report title (`--title` or API `title`, default `Tolkira report`)
-escaped for HTML and capped at 200 code points with an ellipsis; ANSI/OSC,
-control and bidi characters and newlines are stripped or collapsed to spaces
-first. The footer shows language-neutral page numbers through the
+Optional headers, page numbers and footer text are opt-in and off by default.
+With any of them enabled, Chromium receives `displayHeaderFooter: true` and only
+the requested `headerTemplate`/`footerTemplate`; the other template stays empty.
+The header shows the report title (`--title` or API `title`, default `Tolkira
+report`) escaped for HTML and capped at 200 code points with an ellipsis;
+ANSI/OSC, control and bidi characters and newlines are stripped or collapsed to
+spaces first. The footer shows language-neutral page numbers through the
 `pageNumber` and `totalPages` spans. Neither template contains a URL, date or
-local path. Without the options the default A4/Letter print options and PDF
-bytes are unchanged.
+local path.
+
+`--pdf-footer <text>` (API `footer`) adds literal footer text that is off by
+default. It uses the same header-title sanitize/cap/escape rules: ANSI/OSC,
+control and bidi characters and newlines are stripped or collapsed to spaces,
+repeated whitespace is collapsed and edges are trimmed, the text is capped at 200
+Unicode code points with an ellipsis (`…`, never splitting a surrogate pair),
+and it is HTML-escaped and hardened so markup and ` onerror=` stay inert. Footer
+text is literal only: `${page}`, `{page}`, `%p` and similar placeholders are not
+expanded, and user markup such as `<span class="pageNumber"></span>` prints as
+escaped text rather than becoming a Chromium placeholder. No catalog key is
+added and the literal text is the same in English and German locales. The footer
+never auto-adds the report title, URL, date or local path; only Tolkira emits the
+fixed `pageNumber`/`totalPages` markup when page numbers are requested.
+
+Footer text alone prints a centered 8 px footer span with only that escaped text.
+Combined with page numbers, the footer is one full-width 8 px flex row with the
+escaped footer text left (`min-width:0`, `overflow-wrap:anywhere`) and the
+unbroken `pageNumber`/`totalPages` spans right (`flex:none`,
+`white-space:nowrap`), so the template regions do not overlap; the
+page-numbers-only footer template is unchanged (identical) to the existing
+centered string. Very long or wide footer text may wrap or clip inside Chromium's
+fixed footer area, and narrow custom paper (for example `30x150` leaves a 6 mm
+content box after 12 mm margins) may wrap or clip footer text and page numbers;
+this is an accepted limit, not a layout guarantee. Empty, whitespace-only or
+otherwise sanitized-empty footer text is treated as off: it adds no footer text
+and leaves the default print options and deterministic fake-engine bytes
+unchanged when no other chrome option is enabled. This differs from the existing
+header boolean: `--pdf-header --title ''` still sets `displayHeaderFooter: true`
+with an empty header template, while sanitized-empty footer text is footer off.
+Without the options the default A4/Letter print options and PDF bytes are
+unchanged.
 
 The PDF is generated from a fresh page. The CLI search and filter state is not
 applied, so the PDF always archives the whole run. Use the browser print if you
@@ -128,6 +158,7 @@ tolkira test-results/ --pdf report.pdf --pdf-paper 100.5x150.25
 tolkira test-results/ --pdf report.pdf --pdf-paper 297x210
 tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
 tolkira test-results/ --pdf report.pdf --title "Nightly <Checkout>" --pdf-header --pdf-page-numbers
+tolkira test-results/ --pdf report.pdf --pdf-footer "Confidential – nightly build"
 ```
 
 - At least one of `--out`, `--pdf`, `--json`, `--ci`, `--email`, `--manifest` or
@@ -185,11 +216,40 @@ tolkira test-results/ --pdf report.pdf --title "Nightly <Checkout>" --pdf-header
   it requires `--pdf` and is off by default (opt-in). The footer uses the
   `pageNumber` and `totalPages` spans, with no catalog key and no URL, date or
   local path; without the flag the footer template stays empty.
-- Both flags are booleans: `=value` forms and combinations without `--pdf`
-  exit 2 with a usage error before reads or writes. Enabling either sets
-  `displayHeaderFooter: true` and `headerTemplate`/`footerTemplate`; enabling
-  neither keeps `displayHeaderFooter: false`, the default options and the
-  default PDF bytes unchanged (identical). They compose with `--title`,
+- `--pdf-footer <text>` opts in to literal footer text in the PDF; it requires
+  `--pdf` (`--pdf-footer requires --pdf`) and is off by default. Missing or
+  ambiguous values (for example `--pdf-footer` at the end, `--pdf-footer --out
+  ...` or space-form `--pdf-footer -Draft`; use `--pdf-footer=-Draft`) are
+  parse-time failures from `parseArgs` that exit 2 naming `--pdf-footer` before
+  reads or writes, even with bare `--help --pdf-footer` or `--version
+  --pdf-footer`; value-bearing `--help --pdf-footer x`/`=` and `--version
+  --pdf-footer x`/`=` keep help/version precedence. `--pdf-footer ''`,
+  `--pdf-footer=` and whitespace/control/bidi-only values are accepted with
+  `--pdf` and treated as footer off; without `--pdf` they still exit 2 with the
+  usage error before reads or writes. Footer text is sanitized like the header
+  title (ANSI/OSC, control and bidi characters stripped, tabs/newlines/repeated
+  whitespace collapsed to single spaces, edges trimmed, capped at 200 code points
+  with an ellipsis without splitting a surrogate pair) and HTML-escaped so
+  markup, quotes and ` onerror=` stay inert; it is literal only with no
+  placeholder or template expansion (`${page}`, `{page}`, `%p` stay literal),
+  no catalog key and the same text in every locale. It never adds a URL, date,
+  local path or `--title` text. Footer text alone uses a centered 8 px footer
+  span; with `--pdf-page-numbers` it uses one full-width 8 px flex row with the
+  escaped text left and unbroken `pageNumber`/`totalPages` spans right, while the
+  page-numbers-only template stays unchanged (identical). Very long or wide text
+  and narrow custom paper (for example `30 mm`/`30x150`, 6 mm content box) may
+  wrap or clip: an accepted limit. Empty or sanitized-empty footer text leaves
+  the default print options and deterministic fake-engine bytes unchanged when
+  no other chrome option is enabled; `--pdf-header --title ''` still enables an
+  empty header, unlike sanitized-empty footer text. Chromium PDF bytes are not
+  byte-deterministic across engines, fonts or OS versions; tests compare print
+  options, fake-engine bytes and extracted text/page shape.
+- `--pdf-header` and `--pdf-page-numbers` are booleans: `=value` forms and
+  combinations without `--pdf` exit 2 with a usage error before reads or writes.
+  Enabling `--pdf-header`, `--pdf-page-numbers` or non-empty `--pdf-footer` text
+  sets `displayHeaderFooter: true` and `headerTemplate`/`footerTemplate`;
+  enabling none of them keeps `displayHeaderFooter: false`, the default options
+  and the default PDF bytes unchanged (identical). They compose with `--title`,
   `--pdf-timeout` and either `--pdf-format` or `--pdf-paper`.
 - The write order is **report → PDF → email → history → `--ci-out` → index →
   manifest → stdout**. The PDF is written before the email that names it, so a
@@ -237,29 +297,38 @@ await writeFile('report.pdf', pdf);
 | `timeoutMs` | Render deadline in milliseconds; default `300000` (five minutes) |
 | `format` | Optional paper format: `a4` or `letter` (default `a4`); maps to Chromium `format: 'A4'` or `format: 'Letter'` |
 | `paper` | Optional custom paper size `{ widthMm: number; heightMm: number }` in millimetres (30 to 5000 each, up to 2 decimals); maps to Chromium `width`/`height` mm strings without `format`; cannot be combined with `format` |
+| `footer` | Optional literal footer text string; off by default (empty or sanitized-empty is off); sanitized, capped at 200 code points and HTML-escaped like the header title; invalid non-string values reject naming `footer` |
 | `header` | Optional boolean (default `false`); prints the title header when `true` |
 | `pageNumbers` | Optional boolean (default `false`); prints the language-neutral `pageNumber`/`totalPages` footer when `true` |
 | `title` | Optional string for the header label; default `Tolkira report`; ignored without header |
 
 `PdfOptions` declares `format?: 'a4' | 'letter'` (default `'a4'`),
-`paper?: { widthMm: number; heightMm: number }`, `header?: boolean` and
-`pageNumbers?: boolean` (both default off) and `title?: string` (default
-`Tolkira report`, ignored without header). The other print options and the
-default A4/Letter bytes stay unchanged. Invalid `format`, `paper`, `header`,
-`pageNumbers` or `title` values reject with a clear error naming the option
-before the browser launches; `paper` must be a non-null, non-array object with
-own numeric finite `widthMm` and `heightMm` from 30 to 5000 mm with at most two
-decimals, `header` and `pageNumbers` must be booleans and `title` must be a
-string. Combining `format` (including `'a4'`) with `paper` rejects naming both
-options (`Invalid paper: cannot combine with format; use one.`) before
-validating either value; an invalid `paper` rejects with `Invalid paper: use
-widthMm and heightMm as numbers from 30 to 5000 mm with up to 2 decimals.`
-before the engine launches. Custom paper maps to Chromium `width`/`height` mm
-strings without a `format` key; orientation follows width × height and
-landscape is not a named option. With either flag enabled,
-`displayHeaderFooter: true` and the escaped/capped header and/or
-pageNumber/totalPages footer templates are set; the disabled template stays
-empty and no URL, date or path is exposed.
+`paper?: { widthMm: number; heightMm: number }`, `header?: boolean`,
+`pageNumbers?: boolean` and `footer?: string` (default off) and
+`title?: string` (default `Tolkira report`, ignored without header). The other
+print options and the default A4/Letter bytes stay unchanged. Invalid `format`,
+`paper`, `header`, `pageNumbers`, `title` or `footer` values reject with a clear
+error naming the option before the browser launches; `paper` must be a non-null,
+non-array object with own numeric finite `widthMm` and `heightMm` from 30 to
+5000 mm with at most two decimals, `header` and `pageNumbers` must be booleans,
+`title` must be a string and `footer` must be a string (a defined non-string
+rejects with `Invalid footer: use a string.`). Combining `format` (including
+`'a4'`) with `paper` rejects naming both options (`Invalid paper: cannot combine
+with format; use one.`) before validating either value; an invalid `paper`
+rejects with `Invalid paper: use widthMm and heightMm as numbers from 30 to
+5000 mm with up to 2 decimals.` before the engine launches. Custom paper maps to
+Chromium `width`/`height` mm strings without a `format` key; orientation follows
+width × height and landscape is not a named option. With `header`, `pageNumbers`
+or non-empty `footer` text enabled, `displayHeaderFooter: true` and the
+escaped/capped header and/or footer templates are set; the disabled template
+stays empty and no URL, date or path is exposed. `footer` accepts any string: an
+empty or sanitized-empty value is accepted and treated as off, contributes no
+footer text and leaves the default print options/bytes unchanged when no other
+chrome option is enabled. Non-empty footer text alone sets a centered 8 px span;
+with `pageNumbers` it sets one full-width flex row with escaped footer text left
+and unbroken `pageNumber`/`totalPages` spans right; `header` stays independent.
+Footer text never expands placeholders and never adds a URL, date, local path or
+`title`.
 
 The CLI and `renderPdf` produce equivalent PDFs for the same HTML and engine.
 The API returns a `Uint8Array` view over the engine bytes; it never writes an
@@ -303,7 +372,12 @@ Revisit the sandbox when the CI runner supports it (B-029). The optional header
 title is sanitized (ANSI/OSC, control and bidi characters stripped, whitespace
 collapsed, 200-code-point cap) and HTML-escaped before it enters Chromium's
 header template; page numbers use only Chromium's fixed `pageNumber` and
-`totalPages` classes, never the page URL, date or local path.
+`totalPages` classes, never the page URL, date or local path. Footer text
+(`--pdf-footer`/`PdfOptions.footer`) goes through the same sanitization,
+200-code-point cap and HTML escaping as the header title, with ` onerror=`
+hardened; markup and placeholder-like syntax stay literal escaped text.
+Template construction is pure string building with no network request, file read
+or telemetry, and emits no URL, date, local path or report title.
 
 ## Missing engine
 
@@ -360,14 +434,22 @@ packages is a normal network step.
 - A4 portrait by default with 12 mm margins, no header/footer/URL/page numbers;
   `--pdf-format letter` (API `format: 'letter'`) selects Letter, and
   `--pdf-header`/`--pdf-page-numbers` opt in to the escaped/capped title header
-  and language-neutral pageNumber/totalPages footer. Custom paper is available
-  via opt-in `--pdf-paper <width>x<height>` (API `paper`) in millimetres from 30
-  to 5000 each with up to two decimals and dimensions used as given (orientation
-  follows width × height); narrow custom paper may wrap or clip wide matrices, so
-  use wider paper or browser print. Landscape is not a named option and remains
+  and language-neutral pageNumber/totalPages footer; opt-in `--pdf-footer <text>`
+  (API `footer`) adds literal escaped/capped footer text (off by default, empty
+  treated as off) that composes with page numbers as text left and unbroken page
+  numbers right. Custom paper is available via opt-in
+  `--pdf-paper <width>x<height>` (API `paper`) in millimetres from 30 to 5000
+  each with up to two decimals and dimensions used as given (orientation follows
+  width × height); narrow custom paper may wrap or clip wide matrices, so use
+  wider paper or browser print. Landscape is not a named option and remains
   unscheduled.
-- Custom footer text is not exposed and remains open under B-022; fixed
-  language-neutral page numbers are available via `--pdf-page-numbers`.
+- Opt-in footer text (`--pdf-footer <text>` / API `footer`) is literal only (no
+  placeholders or auto title/URL/date/path), sanitized, capped at 200 code points
+  and HTML-escaped. Very long or wide footer text may wrap or clip inside
+  Chromium's fixed footer area; narrow custom paper (for example 30 mm width,
+  `30x150`, leaves a 6 mm content box after 12 mm margins) can clip or overflow
+  footer text and page numbers. That wrapping/clipping is an accepted cosmetic
+  limit; keep footer text short.
 - Tagged PDF/accessibility is B-027, a PDF size cap is B-028 and the Chromium OS
   sandbox is B-029; custom paper (B-030) is resolved by `--pdf-paper`/`paper`.
 - No CLI search/filter state; the browser print is the filtered route, and

@@ -270,7 +270,7 @@ describe('PDF paper size help, docs and capabilities', () => {
     expect(tableRow, 'AGENT-INTERFACE.md PDF option table row').toBeDefined();
     expect(tableRow).toContain('--pdf-paper');
     expect(tableRow).toMatch(
-      /renderPdf\(html,\s*\{\s*timeoutMs,\s*format,\s*paper,\s*header,\s*pageNumbers,\s*title\s*\}\)/,
+      /renderPdf\(html,\s*\{\s*timeoutMs,\s*format,\s*paper,\s*header,\s*pageNumbers,\s*title,\s*footer\s*\}\)/,
     );
 
     const modifierRule = contextsFor(docs.agent, ['not enumerated'], 500, 500);

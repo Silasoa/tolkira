@@ -139,9 +139,11 @@ through optional Playwright Chromium, needs
 `playwright-core@^1.66.0` and the Chromium headless shell installed in the
 project, and `--pdf-timeout <ms>` overrides the five-minute render deadline.
 Opt-in `--pdf-header` adds the escaped/capped title header (default `Tolkira
-report`) and `--pdf-page-numbers` adds language-neutral `pageNumber`/`totalPages`
-footer numbers; both need `--pdf` and are off by default. The PDF is
-Chromium-only, has no CLI filter state, custom footer text, video/audio or
+report`), `--pdf-page-numbers` adds language-neutral `pageNumber`/`totalPages`
+footer numbers and `--pdf-footer <text>` adds literal escaped/capped footer text
+(off by default; empty is off; with page numbers text left and page numbers
+right); all need `--pdf`. The PDF is
+Chromium-only, has no CLI filter state, video/audio or
 PDF-only logo/Trends; width × height sets orientation and a named landscape
 option is unscheduled (narrow custom paper may wrap or clip wide matrices);
 `--logo`/`--history` require `--out`. Write

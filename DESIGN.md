@@ -389,8 +389,8 @@ metadata entries can exceed it.
   every `.tableWrap` table including the German Trends case, and starts each
   present view on a new page. Without JavaScript the active Report prints with
   its closed state; a print button and custom browser-print headers/page numbers
-  are deliberately absent. The PDF export can add opt-in header/page numbers and
-  custom paper dimensions without browser chrome.
+  are deliberately absent. The PDF export can add opt-in header, literal footer
+  text, page numbers and custom paper dimensions without browser chrome.
 - The opt-in PDF export prints that exact print state through Playwright
   Chromium: `page.setContent` with the report HTML, lazy images set eager, HTTP(S)
   subresources aborted, fonts and images awaited, A4 portrait by default via
@@ -403,10 +403,15 @@ metadata entries can exceed it.
   orientation, so landscape is not a named option, and narrow custom paper may
   wrap or clip wide matrices (use wider paper or browser print). Opt-in `--pdf-header`/
   `header` adds an escaped, sanitized title header (default `Tolkira report`,
-  200-code-point cap with ellipsis) and `--pdf-page-numbers`/`pageNumbers` adds
-  a language-neutral `pageNumber`/`totalPages` footer; either sets
-  `displayHeaderFooter: true`, the disabled template stays empty, and no
-  URL/date/path is exposed. The font/image wait and print use an
+  200-code-point cap with ellipsis), `--pdf-footer <text>`/`footer` adds literal
+  escaped, sanitized, capped footer text (off by default; empty treated as off;
+  no placeholder expansion and no auto URL/date/path/title) and
+  `--pdf-page-numbers`/`pageNumbers` adds a language-neutral
+  `pageNumber`/`totalPages` footer; enabling any sets `displayHeaderFooter: true`,
+  the disabled template stays empty, footer text alone is centered and with page
+  numbers is one full-width flex row with escaped text left and unbroken page
+  numbers right (long/wide text or narrow paper may wrap or clip, an accepted
+  limit), and no URL/date/path is exposed. The font/image wait and print use an
   explicit five-minute deadline (`--pdf-timeout`/`PdfOptions.timeoutMs`), because
   `page.pdf` has no timeout option. It is a fresh page, so the CLI filter does not
   apply; the browser print stays the filtered route (landscape-shaped PDF pages
@@ -517,12 +522,13 @@ Direction A is implemented in production:
   view), light palette, fitted tables and page breaks, with the screen state
   restored where `afterprint` fires and a no-JavaScript fallback for the active
   Report;
-- opt-in `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`
+- opt-in `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-footer`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`
   export of that complete print state through
   optional Playwright Chromium, A4 portrait/12 mm by default, Letter or custom
   paper dimensions (width × height sets orientation; landscape is not a named
   option; narrow custom paper may wrap or clip wide matrices), with
-  opt-in escaped/capped title header and language-neutral `pageNumber`/`totalPages`
+  opt-in escaped/capped title header, literal escaped/capped footer text and
+  language-neutral `pageNumber`/`totalPages`
   footer (default no header/footer/page numbers, unchanged default options/bytes),
   composed with the report, email, history, JSON
   and CI outputs;

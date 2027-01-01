@@ -33,10 +33,11 @@ License: MIT
   CI mail-step example; no sending, no SMTP and no network.
 - [PDF export](https://github.com/Silasoa/tolkira/blob/main/docs/PDF.md):
   opt-in `--pdf`, `--pdf-format a4|letter`, `--pdf-paper <width>x<height>`,
-  `--pdf-header`, `--pdf-page-numbers`, `--pdf-timeout` and `renderPdf`,
-  optional Playwright Chromium install in the project, A4 default, Letter or
-  custom millimetre paper print archive, escaped title header and
-  language-neutral page numbers, write order and limits.
+  `--pdf-footer <text>`, `--pdf-header`, `--pdf-page-numbers`, `--pdf-timeout`
+  and `renderPdf`, optional Playwright Chromium install in the project, A4
+  default, Letter or custom millimetre paper print archive, escaped title
+  header, literal escaped/capped footer text and language-neutral page numbers,
+  write order and limits.
 - [Drop-in host validation](https://github.com/Silasoa/tolkira/blob/main/docs/DROP-IN-VALIDATION.md):
   real host projects run before releases and major adapter/report changes.
 - [Limitations](https://github.com/Silasoa/tolkira/blob/main/docs/LIMITATIONS.md):
@@ -119,10 +120,12 @@ License: MIT
   optional Playwright Chromium engine is installed in the project where Tolkira
   runs (`npm i -D playwright-core@^1.66.0`, then
   `npx playwright-core install chromium-headless-shell`). Opt-in
-  `--pdf-header` adds the escaped/capped title header (default `Tolkira report`)
-  and `--pdf-page-numbers` adds language-neutral `pageNumber`/`totalPages`
-  footer numbers; both need `--pdf` and are off by default. The PDF is
-  Chromium-only, has no CLI filter or custom footer text, narrow custom paper
-  may wrap or clip wide matrices, and it is written before the email;
-  a missing engine exits 1. `--pdf-timeout <ms>` overrides the five-minute
-  render deadline.
+  `--pdf-header` adds the escaped/capped title header (default `Tolkira report`),
+  `--pdf-page-numbers` adds language-neutral `pageNumber`/`totalPages` footer
+  numbers and `--pdf-footer <text>` adds literal escaped/capped footer text (off
+  by default; empty is off; with page numbers it is text left and page numbers
+  right); all need `--pdf`. The PDF is Chromium-only, has no CLI filter state,
+  narrow custom paper may wrap or clip wide matrices and very long or wide
+  footer text may wrap or clip in the fixed footer area (accepted limit), and it
+  is written before the email; a missing engine exits 1. `--pdf-timeout <ms>`
+  overrides the five-minute render deadline.

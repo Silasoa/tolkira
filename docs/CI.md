@@ -550,10 +550,10 @@ report and email lines. `--pdf-format a4|letter` selects A4 (default) or Letter
 and requires `--pdf`; `--pdf-paper <width>x<height>` selects custom paper in
 millimetres (30 to 5000 each, up to two decimals), requires `--pdf` and
 conflicts with `--pdf-format`; `--pdf-timeout` overrides the PDF render deadline;
-`--pdf-header` (escaped/capped title, default `Tolkira report`) and
-`--pdf-page-numbers` (language-neutral `pageNumber`/`totalPages` footer) are
-opt-in booleans requiring `--pdf` and are off by default without changing any
-CI output.
+`--pdf-header` (escaped/capped title, default `Tolkira report`),
+`--pdf-page-numbers` (language-neutral `pageNumber`/`totalPages` footer) and
+`--pdf-footer <text>` (literal escaped/capped footer text, off by default) are
+opt-in options requiring `--pdf` and do not change any CI output.
 
 `--history-limit <n>` is orthogonal to the stdout rows: it needs `--history`,
 accepts 1 to 365 (default 30) and changes only how many aggregate runs are read,

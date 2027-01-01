@@ -42,7 +42,6 @@ product ideas. Nothing is silently discarded: every finding is either **fixed**,
 | --- | --- | --- | --- | --- | --- |
 | B-099 | Email | P3 | Pre-existing German metadata-free default email overflows at 320 px and 200% text under DejaVu/Linux metrics (failed-section h2 `Fehlgeschlagene Szenarien` unbreakable word; opted-in metadata emails are fixed by the conditional wrap style in `363a083`, but default bytes are pinned by D4 and out of B-025 scope) | Next intentional default email byte change or email shell change; then wrap the shared failed-section h2 for all emails and re-pin the default emails. | — |
 | B-020 | Report | P3 | Print button: the browser print command needs no in-report UI or catalog key | A measured usability failure shows users cannot find the browser print command; it then needs a catalog key. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
-| B-022 | Report | P3 | Custom print footer text (language-neutral page numbers resolved in S18 via `--pdf-page-numbers`/`pageNumbers`) | A user needs custom footer text beyond the fixed page numbers; the browser footer stays off because it can expose local paths. | [#49](https://github.com/Silasoa/tolkira/issues/49) (provenance [#13](https://github.com/Silasoa/tolkira/issues/13)) |
 | B-023 | Email | P3 | `.eml` draft with a real subject | A user needs a ready-to-open draft or a subject that travels with the file; the HTML body cannot set one. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-024 | Email | P3 | Small capped CID or inline logo in the email | A brand requirement shows the text header is not enough and the added bytes stay inside the 100 KB budget and client limits. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
 | B-027 | Report | P3 | Tagged PDF/accessibility | A user has an accessibility or compliance requirement for a tagged PDF or reading order; start with Chromium's `tagged` option and verify the text order with a screen reader. | [#13](https://github.com/Silasoa/tolkira/issues/13) |
@@ -66,7 +65,8 @@ bytes are unchanged; the package gains the PDF docs. Page identity and page
 numbers (B-021/B-022) are resolved in S18 via opt-in
 `--pdf-header`/`--pdf-page-numbers` (escaped/capped title header default
 `Tolkira report` and language-neutral `pageNumber`/`totalPages` footer, browser
-chrome off, defaults unchanged); custom footer text remains open under B-022.
+chrome off, defaults unchanged); custom footer text was resolved as B-022 in
+the 0.11.0 `pdf-footer-text` slice via opt-in `--pdf-footer`/`PdfOptions.footer`.
 Tagged PDF/accessibility is B-027, a size
 cap/streaming is B-028 and the Chromium OS sandbox is B-029; custom paper
 (B-030) was resolved in the 0.11.0 `pdf-paper-size` slice via opt-in
@@ -116,6 +116,22 @@ asks or a locale needs them:
 
 ## Resolved
 
+- **B-022 custom PDF footer text** — resolved on 2027-01-01 in `pdf-footer-text`
+  (local backlog B-022, issue #49): opt-in CLI `--pdf-footer <text>` and API
+  `PdfOptions.footer?: string` add literal footer text, off by default with
+  empty/whitespace/sanitized-empty treated as off, requiring `--pdf` and exit 2
+  on missing values or use without `--pdf`. Footer text uses the header-title
+  sanitize/cap/escape rules (ANSI/OSC, controls and bidi stripped, 200 code
+  points plus ellipsis, HTML-escaped with ` onerror=` hardening), expands no
+  placeholder and adds no URL/date/path/title. It composes with page numbers as
+  text left and unbroken page numbers right, with very long or wide text and
+  narrow custom paper wrapping/clipping as an accepted limit. Default outputs,
+  `--capabilities` and non-PDF bytes stay unchanged; help is re-pinned and
+  capabilities stays at baseline. Tests: `test/pdf/pdf-footer.test.ts`,
+  `test/cli/pdf-footer-cli.test.ts`, `test/docs/pdf-footer-docs.test.ts`,
+  `test/e2e/pdf-footer.spec.ts`. Details in
+  [`pdf-footer-text`](../openspec/changes/pdf-footer-text/) (`red-run.md`,
+  `evidence.md`).
 - **B-030 custom PDF paper size** — resolved on 2027-01-01 in `pdf-paper-size`
   (local backlog B-030, closed issue #13 provenance): opt-in CLI `--pdf-paper
   <width>x<height>` and API `PdfOptions.paper?: { widthMm: number; heightMm:
@@ -289,7 +305,8 @@ asks or a locale needs them:
   title header and a language-neutral `pageNumber`/`totalPages` footer; the
   disabled template stays empty and neither exposes URL/date/path. Default
   A4/Letter print options and bytes, capabilities, default report/summary bytes
-  and catalogs stay unchanged. Custom footer text remains open under B-022.
+  and catalogs stay unchanged. Custom footer text was later resolved in the
+  0.11.0 `pdf-footer-text` slice (`--pdf-footer`/`PdfOptions.footer`).
   Details in
   [`s18-evidence.md`](../openspec/changes/ci-gate-agent-model/s18-evidence.md).
 - **B-030 Letter paper subset** — resolved on 2026-12-22 in S17 of
@@ -1219,8 +1236,9 @@ asks or a locale needs them:
   runtime dependency surface, report, JSON, CI and email bytes are unchanged; the
   package gains the PDF docs. Page header and page numbers were resolved in S18
   via opt-in `--pdf-header`/`--pdf-page-numbers` (fixed page numbers and their
-  limits remain tracked under B-022); custom footer text remains open under
-  B-022. Tagged PDF, a size cap and the Chromium OS sandbox are B-027, B-028
+  limits remain tracked under B-022); custom footer text was resolved in the
+  0.11.0 `pdf-footer-text` slice via `--pdf-footer`/`PdfOptions.footer`.
+  Tagged PDF, a size cap and the Chromium OS sandbox are B-027, B-028
   and B-029; custom paper (B-030) was resolved in the 0.11.0 `pdf-paper-size`
   slice via opt-in `--pdf-paper`/`PdfOptions.paper` dimensions, US Letter was
   resolved in S17, and landscape is unscheduled. The #13a–#13c slices are complete; #13 is closed and these

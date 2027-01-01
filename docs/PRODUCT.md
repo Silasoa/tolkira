@@ -200,9 +200,9 @@ it. The gap is the combination.
   user-controlled; video/audio do not print and unusually wide matrices may need
   landscape. Report size rows label binary 1024² values as `MiB` with the
   existing 1 MiB threshold and exact-byte row; CLI size warnings keep `MB`. The
-  opt-in PDF export adds its own optional escaped title header and
-  language-neutral page numbers without browser chrome. No print button or
-  custom page-number formatting.
+  opt-in PDF export adds its own optional escaped title header, literal escaped
+  footer text and language-neutral page numbers without browser chrome. No print
+  button or custom page-number formatting.
 
 ### Static no-JS report
 
@@ -233,11 +233,16 @@ it. The gap is the combination.
   200 code points) and `--pdf-page-numbers` (API `pageNumbers`) prints
   language-neutral `pageNumber`/`totalPages` footer numbers; both need `--pdf`
   and are off by default with unchanged default options/bytes. Opt-in
+  `--pdf-footer <text>` (API `footer`) adds literal escaped/capped footer text
+  (off by default; empty or sanitized-empty treated as off; no placeholder
+  expansion or auto title/URL/date/path; centered alone and with page numbers a
+  full-width flex row with text left and unbroken page numbers right) and needs
+  `--pdf`. Opt-in
   `--pdf-paper <width>x<height>` (API `paper`) selects custom paper dimensions
   in millimetres (30 to 5000 each, up to two decimals, mutually exclusive with
   `--pdf-format`, needs `--pdf`); width × height determines orientation, narrow
-  custom paper may wrap or clip wide matrices, and landscape is not a named
-  option. Custom footer text is not exposed (B-022). `--pdf-timeout <ms>`
+  custom paper may wrap or clip wide matrices and footer text (accepted limit),
+  and landscape is not a named option. `--pdf-timeout <ms>`
   overrides the five-minute render deadline. It composes with the report, email, history, JSON, CI, index and
   manifest outputs and follows the report locale; a fresh page means no CLI
   filter state. The write order is report → PDF → email → history → `--ci-out` →
@@ -297,11 +302,12 @@ it. The gap is the combination.
 - External attachments / split-assets mode: rejected for now (ADR 0006);
   revisit only when a user cannot share a report because of media size, and
   only as an explicitly approved new mode with a new ADR.
-- Tagged PDF/accessibility (B-027), a size cap (B-028), the Chromium OS sandbox
-  (B-029) and custom print footer text (B-022); landscape as a named option is
-  unscheduled. The Chromium engine, the A4/Letter archive, opt-in custom paper
-  via `--pdf-paper`/`paper` (narrow custom paper may wrap or clip wide matrices)
-  and the opt-in header/page numbers are available.
+- Tagged PDF/accessibility (B-027), a size cap (B-028) and the Chromium OS
+  sandbox (B-029); landscape as a named option is unscheduled. The Chromium
+  engine, the A4/Letter archive, opt-in custom paper via `--pdf-paper`/`paper`
+  (narrow custom paper may wrap or clip wide matrices), the opt-in
+  header/page numbers and opt-in literal footer text via `--pdf-footer`/`footer`
+  are available.
 - An `.eml` draft with a real subject (B-023) and a capped logo (B-024); short
   failure snippets use the opt-in `--email-errors` flag and metadata uses the
   opt-in `--email-meta` flag above.

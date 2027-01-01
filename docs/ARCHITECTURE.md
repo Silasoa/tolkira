@@ -720,11 +720,13 @@ and is covered by real producer fixtures.
 
 ### `src/pdf`
 
-- Opt-in PDF export: `renderPdf(html, { timeoutMs?, format?, paper?, header?, pageNumbers?, title? })`
+- Opt-in PDF export: `renderPdf(html, { timeoutMs?, format?, paper?, header?, pageNumbers?, title?, footer? })`
   returns the PDF bytes for already rendered report HTML; it writes no file and
   starts no server. `header`/`pageNumbers` are booleans (default off), `title`
-  is a string (default `Tolkira report`, ignored without header) and invalid
-  types reject before engine launch. `paper?: { widthMm: number; heightMm:
+  is a string (default `Tolkira report`, ignored without header) and `footer`
+  is an optional literal footer string (off by default; empty or sanitized-empty
+  text is off); invalid types reject before engine launch, including a defined
+  non-string `footer` (`Invalid footer: use a string.`). `paper?: { widthMm: number; heightMm:
   number }` is validated before launch: a non-null, non-array object with own
   numeric finite `widthMm`/`heightMm` from 30 to 5000 mm with at most two
   decimals; `format` combined with `paper` rejects naming both before validating
@@ -750,10 +752,16 @@ and is covered by real producer fixtures.
   `preferCSSPageSize` only lets a declared CSS `size` take priority; the report
   declares none, so the selected paper applies. Opt-in `--pdf-header`/`header` (default title `Tolkira report`,
   controls/bidi stripped, whitespace collapsed, 200-code-point cap with
-  ellipsis, HTML-escaped) and `--pdf-page-numbers`/`pageNumbers`
-  (language-neutral `pageNumber`/`totalPages` spans) set
-  `displayHeaderFooter: true` and `headerTemplate`/`footerTemplate` with the
-  disabled template empty and no URL/date/path; default options/bytes stay
+  ellipsis, HTML-escaped), `--pdf-footer`/`footer` (literal footer text using
+  the same shared sanitize/cap/escape helper, no placeholder expansion and no
+  auto title/URL/date/path; centered span alone, full-width flex row with
+  escaped text left and unbroken page numbers right when page numbers are on,
+  with long/wide/narrow-paper wrapping/clipping as an accepted limit) and
+  `--pdf-page-numbers`/`pageNumbers` (language-neutral
+  `pageNumber`/`totalPages` spans) set `displayHeaderFooter: true` and
+  `headerTemplate`/`footerTemplate` with the disabled template empty and no
+  URL/date/path; header empty-enablement (`header: true`, `title: ''`) differs
+  from sanitized-empty footer text, which is off; default options/bytes stay
   unchanged. The load uses the `setContent` timeout; the font/image wait and
   the print are each
   bounded by an explicit five-minute deadline (`--pdf-timeout`/
@@ -763,7 +771,7 @@ and is covered by real producer fixtures.
   route. Chromium-only; A4 default, opt-in Letter or opt-in custom paper
   dimensions (`--pdf-paper`/`paper`, millimetres 30 to 5000 with two decimals,
   width × height sets orientation) while landscape is not a named option; narrow
-  custom paper may wrap or clip wide matrices. The accepted
+  custom paper may wrap or clip wide matrices and footer text. The accepted
   `--no-sandbox` risk is documented in `docs/PDF.md`; B-029 tracks the OS
   sandbox. See `docs/PDF.md`.
 
