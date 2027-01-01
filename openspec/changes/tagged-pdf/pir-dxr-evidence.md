@@ -1,9 +1,12 @@
 # PIR and DXR review evidence
 
-Change: `tagged-pdf` (backlog **B-027**). Base: `main`, HEAD `034bdc2`
+Change: `tagged-pdf` (backlog **B-027**). Planning base: `main`, HEAD `034bdc2`
 (`docs(release): record 0.10.0 live release and verification (#42)`), clean
-tracked tree. This folder is untracked planning work; no production code exists
-and no task in `tasks.md` is ticked.
+tracked tree. This folder began as untracked planning work; at the prep update
+on 2027-01-01 (HEAD `1c504ff`) the contract is tracked, rebased on the four
+landed preceding PDF siblings, and tasks 1.2 and 1.4 are ticked. No tagged-pdf
+production code exists yet; the original planning note recorded no production
+code and no ticked task at planning time.
 
 ## Canonical 0.11.0 sequence and single-writer rule
 
@@ -77,9 +80,11 @@ siblings when landed (0.10.0 values are historical/indicative only).
   text/image parity or an explicit accepted rationale); B-027 tracking issue/IR
   is required before implementation.
 
-## Maintainer spec approval pending
+## Maintainer spec approval recorded (2027-01-01)
 
-Maintainer spec approval pending. Product-rule decisions awaiting approval:
+Maintainer spec approval recorded on 2027-01-01 via card `spec-approval-011`
+("Alle 6 Specs freigeben (Empfohlen)"), approving all six 0.11.0 "PDF delivery
+controls" specs including `tagged-pdf` D1–D6. Product-rule decisions approved:
 
 - Opt-in CLI `--pdf-tagged` (boolean, off by default, requires `--pdf`) and API
   `PdfOptions.tagged?: boolean` (default `false`), mapped to Chromium
@@ -91,13 +96,61 @@ Maintainer spec approval pending. Product-rule decisions awaiting approval:
 - Off/omitted/false keeps existing print options and default bytes unchanged
   (mocked/fake-engine byte identity; real Chromium compared by shape/markers/
   pages/MediaBox/text/images); no silent fallback to untagged on engine failure.
-- Manual reading-order/screen-reader spot-check pending as a required gate-time
-  evidence task.
+- Manual reading-order/screen-reader spot-check recorded as a required gate-time
+  evidence task (best-effort spot-check, not a compliance certification;
+  screen-reader unavailability recorded honestly without claiming validation).
 - `--capabilities` stays schema-1 byte-identical and does not enumerate
   `--pdf-tagged`; short help line only; full non-claim set in `docs/PDF.md`,
   `docs/LIMITATIONS.md` and `docs/AGENT-INTERFACE.md`; `llms.txt` included.
 - B-027 recorded resolved in the branch with evidence; coordinator updates
   tracking issue/archive after merge/approval; 0.11.0 release scope/timing is a
   separate decision.
-- Not approved yet; no task is ticked and no implementation starts before
-  explicit approval.
+- Release target/timing and tracking issue creation are maintainer-approved
+  decisions. Spec approval is recorded before any tagged-pdf production code:
+  `git log` shows no tagged-pdf production commit predating it, the prep working
+  tree has no production/test/script/package change (`git diff --exit-code --
+  src test scripts package.json package-lock.json` empty), and no
+  `--pdf-tagged`/`pdfTagged` production code exists.
+
+## Rebase and baseline update (2027-01-01, HEAD 1c504ff)
+
+- The four preceding 0.11.0 PDF siblings landed in canonical order before prep:
+  `pdf-paper-size` (B-030), `pdf-footer-text` (B-022, issue #49),
+  `pdf-size-warning` (B-028, issue #50) and `pdf-os-sandbox` (B-029, issue #51).
+  This prep rebased `proposal.md`, `design.md`, `specs/**/spec.md` and the
+  tasks/docs/help/parity references on their landed state at HEAD `1c504ff`,
+  preserving every landed option/behavior/status (`paper`/`--pdf-paper` 30–5000
+  mm/two decimals/`format` conflict/orientation/narrow 30 mm = 6 mm content box;
+  `footer`/`--pdf-footer` literal sanitize/cap/escape with literal caller-text
+  caveat/no path redaction, centered alone, 12 mm-inset combined row, long/wide/
+  narrow limits; shared `--max-size` CLI-only advisory PDF size warning ordered
+  post-write/plain English/API silent/`reportWarnMb` shared-default prose;
+  `chromiumSandbox`/`--pdf-sandbox` default false/no fallback/verified non-root
+  Linux user namespaces/permitting policy/no SUID helper shipped or documented
+  as available/Windows/macOS OS sandbox; capabilities byte-identity/rejections)
+  and resolved B-022/B-028/B-029/B-030. `--pdf-tagged` joined the additive CLI
+  opt-in inventory alongside `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox`
+  and future `email-default-wrap`; no landed sibling option/status was dropped
+  and no closed option list was introduced. Product semantics and D1–D6 are
+  unchanged by the rebase.
+- Measured pre-change baseline at HEAD `1c504ff` recorded in
+  `baseline-evidence.md`: package `0.10.0`; `--help`/bare usage 4,038 B /
+  `4cd58bbc…`; `--version` 7 B / `dc24feb5…`; `--capabilities` 1,464 B /
+  `fa405b04…` (schema-1 JSON block in `docs/AGENT-INTERFACE.md` byte-equal,
+  `reportWarnMb` shared prose); bundles `dist/cli.js` 516,719 B / ceiling
+  527,053, `dist/index.js` 441,094 B / ceiling 449,915, compat 18,761/300 B;
+  declaration manifest `c86b8236…`; declarations/dist/tarball 83/90/106; report
+  `eba3e404…`; parity baseline `pdf-os-sandbox over pdf-size-warning over
+  pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0
+  baseline 2b57000`; landed sibling pins/options unchanged; default PDF probe
+  shape/markers untagged.
+- Task 1.2 (sibling rebase/baseline) and task 1.4 (approval) are ticked in
+  `tasks.md`. Task 1.1 (IR + tracking issue) remains coordinator-open: prep
+  prepared the public-safe issue draft (title, labels, body) and did not post
+  it. Task 1.3 (blind PIR/DXR re-review over these rebased artifacts) remains
+  coordinator-open and is not yet PASS; no production code starts before it
+  passes.
+- Prep validation after the rebase is recorded in `baseline-evidence.md`
+  (`openspec validate tagged-pdf --strict` exits 0 with zero warnings;
+  focused baseline/docs tests green; `git diff --exit-code -- src test scripts
+  package.json package-lock.json` empty).

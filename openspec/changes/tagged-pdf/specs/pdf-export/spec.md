@@ -4,7 +4,7 @@
 
 ### Requirement: Add opt-in tagged PDF output
 
-`--pdf-tagged`/`tagged?: boolean` SHALL be off by default; off SHALL leave print options and fake/mocked default bytes unchanged (real Chromium compared by shape, markers, pages, MediaBox, text and images). Enabled, on supported Playwright/Chromium versions it SHALL produce best-effort tagged structure with page/MediaBox/text/image parity to the untagged render. It SHALL compose with existing PDF options/outputs and fail without untagged fallback. No PDF/UA or WCAG compliance is claimed.
+`--pdf-tagged`/`tagged?: boolean` SHALL be off by default; off SHALL leave print options and fake/mocked default bytes unchanged (real Chromium compared by shape/markers/pages/MediaBox/text/images). Enabled, on supported Playwright/Chromium versions it SHALL produce best-effort tagged structure with page/MediaBox/text/image parity. It SHALL compose with existing options/outputs without dropping landed siblings and fail without untagged fallback. No PDF/UA or WCAG compliance is claimed.
 
 #### Scenario: Default stays untagged and unchanged
 
@@ -29,10 +29,10 @@
 
 #### Scenario: Tagged composes with landed PDF options and outputs
 
-- **WHEN** `--pdf-tagged` is combined with any of `--pdf-format`, `--pdf-paper`/custom `paper` (mutually exclusive with `--pdf-format`/`format`; never both), `--pdf-header`/title, `--pdf-page-numbers`/`pageNumbers`, `--pdf-footer`/`footer`, `--pdf-sandbox`/`chromiumSandbox`, `--pdf-timeout`, `--locale` and the `--out`/`--email`/`--json`/`--ci`/`--manifest`/`--index` outputs
-- **THEN** the tagged PDF keeps its structure markers and parity, and the format, custom paper, header, page-number, footer-text, sandbox launch mode, locale and timeout options apply as they do without `--pdf-tagged`
-- **AND** a larger tagged PDF triggers the advisory PDF size warning from `--max-size` when that landed sibling is present on a successful CLI write; there is no new cap, abort, compression, fallback or API warning
-- **AND** the report HTML and the other outputs keep their bytes and contracts from the same run without `--pdf-tagged`
+- **WHEN** `--pdf-tagged` is combined with any of `--pdf-format`, `--pdf-paper`/custom `paper` (30–5000 mm each, up to two decimals, mutually exclusive with `--pdf-format`/`format`; never both; orientation follows width × height; narrow 30 mm leaves a 6 mm content box), `--pdf-header`/title, `--pdf-page-numbers`/`pageNumbers`, `--pdf-footer`/`footer` (literal sanitized/escaped/capped text with literal caller-text caveat and no path redaction, centered alone and 12 mm-inset combined row with page numbers, long/wide/narrow wrapping/clipping accepted limit), `--pdf-sandbox`/`chromiumSandbox` (default `chromiumSandbox: false`/`--no-sandbox`; opt-in OS sandbox launch once with no fallback, root/container limits, verified non-root Linux user namespaces and permitting policy, no SUID helper shipped or documented as available, Windows/macOS OS sandbox), `--pdf-timeout`, `--locale` and the `--out`/`--email`/`--json`/`--ci`/`--manifest`/`--index` outputs
+- **THEN** the tagged PDF keeps its structure markers and parity, and the format, custom paper, header, page-number, footer-text, sandbox launch mode, locale and timeout options apply as they do without `--pdf-tagged`, preserving the 12 mm `@page` margins/insets
+- **AND** a larger tagged PDF triggers the shared landed advisory PDF size warning from `--max-size` (default 10 MB, strict-above exact bytes, one-decimal MiB-as-MB display, plain English in every locale) on a successful CLI write, emitted post-write after the report HTML warning and before the skipped-attachment warning (email/history write failure suppresses it; later `--ci-out`/index/manifest failure occurs after it); there is no new cap, abort, discard, compression, streaming, fallback or API warning, `renderPdf` stays silent and adds no size/warning option, and raising `--max-size` silences both warnings
+- **AND** the report HTML and the other outputs keep their bytes and contracts from the same run without `--pdf-tagged`; landed sibling validation, defaults, help lines, docs facts/statuses (B-022/B-028/B-029/B-030 resolved), capabilities byte-identity (1,464 B / `fa405b04…` at prep baseline, schema-1 JSON block byte-equal, `reportWarnMb` shared-default prose, landed rejections) and option inventory stay preserved and additive
 
 #### Scenario: Tagged print failure
 
@@ -51,7 +51,7 @@
 
 ### Requirement: State tagged PDF limits and manual validation
 
-`docs/PDF.md`, `docs/LIMITATIONS.md` and `docs/AGENT-INTERFACE.md` SHALL state that `--pdf-tagged`/`tagged` is Chromium-only best-effort structure, not a PDF/UA/WCAG compliance claim, with no guaranteed reading order, alt text, tables, links, attachments or screen-reader behavior, no report HTML remediation and required manual validation. `--help` SHALL list only the flag, off default, `--pdf`, best-effort structure and no compliance claim. A manual spot-check SHALL be recorded before merge.
+`docs/PDF.md`, `docs/LIMITATIONS.md` and `docs/AGENT-INTERFACE.md` SHALL state that `--pdf-tagged`/`tagged` is Chromium-only best-effort structure, not a PDF/UA/WCAG compliance claim, with no guaranteed reading order, alt text, tables, links, attachments or screen-reader behavior, no report HTML remediation and required manual validation; they SHALL preserve landed sibling docs/statuses. `--help` SHALL list only the short flag line. A manual spot-check SHALL be recorded before merge.
 
 #### Scenario: Documentation states full scope and non-claims
 
@@ -59,7 +59,7 @@
 - **THEN** each states that the option is off by default and produces Chromium-only best-effort tagged structure on supported Playwright/Chromium versions, not a PDF/UA, WCAG or accessibility compliance claim
 - **AND** each states that complete reading order, alt text, headings, lists, tables, links, attachments and screen-reader behavior are not guaranteed and that report HTML markup is not remediated
 - **AND** `docs/PDF.md` and `docs/AGENT-INTERFACE.md` describe the CLI flag, the API option, composition with landed PDF options (custom paper, footer text, sandbox and advisory size warning), failure behavior without fallback, and that tagged PDFs can be larger
-- **AND** stale statements that tagged PDF is only a backlog item (`B-027`) or remains absent are removed from the PDF limits documentation while landed sibling statuses (B-022/B-028/B-029/B-030 as resolved by their changes) are preserved
+- **AND** stale statements that tagged PDF is only a backlog item (`B-027`) or remains absent are removed from the PDF limits documentation while landed sibling facts/statuses are preserved: `--pdf-paper`/`paper` (30–5000 mm, two decimals, format conflict, orientation, narrow 30 mm = 6 mm content box), `--pdf-footer`/`footer` (literal sanitize/cap/escape and caller-text caveat/no path redaction, centered alone, 12 mm-inset combined row, long/wide/narrow limits), shared `--max-size` CLI-only advisory PDF size warning (default 10 MB, strict-above, ordered post-write, plain English in every locale, API silent), `--pdf-sandbox`/`chromiumSandbox` (default `false`/`--no-sandbox`, no silent fallback, root/container limits, verified non-root user namespaces/no SUID helper, Windows/macOS OS sandbox), `--capabilities` byte-identity/rejections/`reportWarnMb` shared-default prose and resolved B-022/B-028/B-029/B-030 entries; no absence claim for a landed sibling remains
 - **AND** manual reading-order and screen-reader validation is stated as required
 
 #### Scenario: Help line stays short
@@ -79,7 +79,7 @@
 
 ### Requirement: Generate an opt-in PDF
 
-The CLI SHALL accept `--pdf <file>` and `renderPdf(html, options)` SHALL return bytes; without the flag no PDF is created and HTML default stays unchanged. Default PDF SHALL contain the complete archive (all views/details, screenshots, light palette, fitted tables, A4 portrait, 12 mm margins, no header/footer); opt-in paper, format, header, page-number, footer-text, tagged and sandbox options extend it while defaults stay unchanged.
+The CLI SHALL accept `--pdf <file>` and `renderPdf(html, options)` SHALL return bytes; without the flag no PDF is created and HTML default stays unchanged. Default PDF SHALL contain the complete archive (all views/details, screenshots, light palette, fitted tables, A4 portrait, 12 mm margins, no header/footer, tagged off); opt-in paper/format/header/page-number/footer-text/tagged/sandbox options extend it while defaults and landed sibling options/statuses stay unchanged; the list is additive.
 
 #### Scenario: PDF next to a report
 
@@ -105,7 +105,7 @@ The CLI SHALL accept `--pdf <file>` and `renderPdf(html, options)` SHALL return 
 
 ### Requirement: Keep the PDF A4 and header-free
 
-By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackground`, `preferCSSPageSize`, no header/footer/URL/page number and tagged off. Opt-in Letter, custom paper, header, page-number, footer-text, tagged and Chromium sandbox options compose as documented; sandbox changes only launch mode. Without them defaults and bytes stay unchanged. Chromium-only; no named landscape option; custom paper uses width/height mm without `format`; tagged adds `tagged: true` only.
+By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackground`, `preferCSSPageSize`, no header/footer/URL/page number and tagged off. Opt-in Letter, custom paper, header, page-number, footer-text, tagged and sandbox options SHALL extend it without changing defaults, landed sibling defaults/statuses or bytes and the list stays additive. Chromium-only; no named landscape option; tagged adds `tagged: true` only.
 
 #### Scenario: A4 and margins
 
@@ -113,7 +113,8 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 - **THEN** the A4 MediaBox and 12 mm @page inset are asserted in the PDF test
 - **AND** no browser header, footer, URL or page number is added
 - **AND** `displayHeaderFooter` is false
-- **AND** `page.pdf` receives no `tagged` property, no custom paper dimensions and no footer text; the default output contains no tagged structure markers and launches with the existing unsandboxed Chromium config
+- **AND** `page.pdf` receives no `tagged` property, no custom paper dimensions and no footer text; the default output contains no tagged structure markers and launches with the existing unsandboxed Chromium config (`chromiumSandbox: false`/`--no-sandbox` semantics)
+- **AND** the landed defaults (12 mm `@page` insets, A4/Letter mapping, paper validation/conflict/orientation, footer literal/sanitize/12 mm-inset limits, sandbox default false/no fallback, shared `--max-size` warning) stay unchanged and no sibling option is dropped
 
 #### Scenario: Opt-in Letter and header/footer
 
@@ -128,10 +129,11 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 
 #### Scenario: Custom paper and footer text stay opt-in
 
-- **WHEN** `--pdf-paper 100x150`/`paper` is used or `--pdf-footer`/`footer` is supplied
-- **THEN** custom paper passes Chromium `width`/`height` in mm without `format` and footer text uses the literal escaped/capped footer template, with existing margins/print options and header/page numbers preserved
-- **AND** without those options A4 and empty footer templates stay unchanged
-- **AND** `--pdf-paper` with `--pdf-format` rejects/exits 2 naming both before reads or writes
+- **WHEN** `--pdf-paper 100x150`/`paper` (or fractional/orientation/narrow 30x150 variants) is used or `--pdf-footer`/`footer` is supplied
+- **THEN** custom paper passes Chromium `width`/`height` in mm without `format` (30–5000 mm, up to two decimals, orientation as given, narrow 30 mm = 6 mm content box accepted limit), and footer text uses the literal sanitized/escaped/capped footer template with literal caller-text caveat/no path redaction, centered alone or one full-width 12 mm left/right inset flex row with escaped text left and unbroken page numbers right, with existing 12 mm margins/print options and header/page numbers preserved; long/wide footer text may wrap into content and narrow paper may clip/overflow as accepted limits
+- **AND** without those options A4, 12 mm insets and empty footer templates stay unchanged
+- **AND** `--pdf-paper` requires `--pdf` and with `--pdf-format` rejects/exits 2 naming both before reads or writes without silent precedence
+- **AND** `footer` absent/empty/sanitized-empty stays off and non-string API values reject naming `footer` before launch; invalid paper values reject/exit 2 naming `paper`/`--pdf-paper`
 
 #### Scenario: Tagged deviation
 
@@ -142,9 +144,11 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 #### Scenario: Sandbox launch keeps the print state
 
 - **WHEN** `renderPdf(html, { chromiumSandbox: true, format: 'letter', header: true, pageNumbers: true, title, timeoutMs })` runs and the CLI uses the same options with `--pdf-sandbox`
-- **THEN** Chromium launches with the OS sandbox enabled and `page.setContent` receives the same HTML and `page.pdf` receives the same format, header, footer and timeout behavior as the same call without the sandbox
-- **AND** the resulting PDF has the same archive content, paper and header/footer as the same options without the sandbox
-- **AND** default A4/header-free options and bytes stay unchanged when the sandbox option is absent or `false`
+- **THEN** Chromium launches once with the OS sandbox enabled (`{ headless: true, chromiumSandbox: true }`) and `page.setContent` receives the same HTML and `page.pdf` receives the same format, header, footer and timeout behavior as the same call without the sandbox
+- **AND** the resulting PDF has the same archive content, paper, 12 mm insets and header/footer as the same options without the sandbox; no silent fallback/retry launch occurs
+- **AND** a sandboxed launch failure rejects with the landed fixed single-line guidance naming non-root/Linux sandbox support/container/omit option (install guidance takes precedence for a missing engine/browser), the CLI exits 1 naming the PDF path, keeps the report, skips later outputs, leaves no partial PDF and emits no post-write PDF size warning; root lacks sandbox privileges and fails clearly, Linux/container verification uses unprivileged user namespaces with a permitting runtime policy, the headless shell ships no SUID helper and SUID-helper support is not verified or documented as available, and Windows/macOS use their OS sandbox
+- **AND** default A4/header-free options, landed sibling defaults and bytes stay unchanged when the sandbox option is absent or `false`, with no `chromiumSandbox` key
+- **AND** the landed CLI-only advisory PDF size warning keeps shared `--max-size` (default 10 MB), strict-above/one-decimal MiB-as-MB copy, order after report HTML warning before skipped-attachment warning, plain English in every locale, unchanged bytes/stdout/exit and silent `renderPdf`; `--capabilities` stays schema-1 byte-identical with `reportWarnMb: 10` shared-default prose and landed rejections; the option inventory stays additive for tagged PDF and later siblings and no landed sibling option/status is dropped
 
 #### Scenario: Chromium-only
 
@@ -157,7 +161,7 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 
 ### Requirement: Keep the PDF API small
 
-`renderPdf(html, options)` SHALL return PDF bytes without writing files or starting a server via the optional engine. Options SHALL include `timeoutMs`, `format?` (`a4`/`letter`, default `a4`), `paper?` (mm width/height), `header?`, `pageNumbers?`, `title?`, `footer?` (literal text), `tagged?` (default false) and `chromiumSandbox?` (default false); invalid values reject before launch, defaults preserve existing bytes, and CLI/API PDFs SHALL match.
+`renderPdf(html, options)` SHALL return PDF bytes without writing files or starting a server via the optional engine. Options SHALL include `timeoutMs`, `format?` (`a4`/`letter`, default `a4`), `paper?`, `header?`, `pageNumbers?`, `title?`, `footer?`, `tagged?` (default false) and `chromiumSandbox?` (default false), plus landed sibling options; the list is additive. Invalid values reject before launch, defaults preserve existing bytes, and CLI/API PDFs SHALL match.
 
 #### Scenario: Library use
 
@@ -168,12 +172,13 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 #### Scenario: Defaults and option validation
 
 - **WHEN** a caller omits the options
-- **THEN** the call uses A4, no custom paper, no header/footer/page numbers, no footer text, tagged off, no OS sandbox launch option and the existing timeout default
-- **AND** `title` is ignored without `header`; `footer` absent or sanitized-empty, `tagged` absent/false, `chromiumSandbox` absent/false and `paper` absent keep defaults; `renderPdf` emits no size warning
-- **AND** `page.pdf` receives no `tagged` property and rendered PDFs remain silent on size
+- **THEN** the call uses A4, 12 mm `@page` insets, no custom paper, no header/footer/page numbers, no footer text, tagged off, no OS sandbox launch option (`chromiumSandbox: false`/`--no-sandbox` semantics, no key) and the existing timeout default
+- **AND** `title` is ignored without `header`; `footer` absent/empty/sanitized-empty, `tagged` absent/false, `chromiumSandbox` absent/false and `paper` absent keep defaults; `renderPdf` emits no size warning and adds no size/warning option
+- **AND** `page.pdf` receives no `tagged` property and rendered PDFs remain silent on size; landed sibling defaults (`paper` 30–5000 mm/two decimals/conflict/orientation, `footer` sanitize/cap/escape/literal caveat/12 mm-inset row/narrow limits, header/page numbers, `chromiumSandbox` default false/no fallback) stay unchanged
 - **WHEN** a caller passes an invalid format/paper/header/pageNumbers/title/footer/tagged/chromiumSandbox value, or combines `format` with `paper`
-- **THEN** the call rejects with a clear error naming the option (both options for the conflict)
+- **THEN** the call rejects with a clear error naming the option (both options for the conflict; `tagged`/`chromiumSandbox` must be boolean, `footer` a string, `paper` valid dimensions)
 - **AND** no file, server or browser launch occurs for the rejected call
+- **AND** `--capabilities` bytes/SHA stay at the measured pre-change baseline (1,464 B / `fa405b04…` at prep; schema-1 JSON block in `docs/AGENT-INTERFACE.md` byte-equal; `reportWarnMb` shared-default prose and landed rejections preserved; no `tagged`/`pdf-tagged`/`modifiers`)
 
 #### Scenario: Sandbox option validation and parity
 

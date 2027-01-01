@@ -27,49 +27,83 @@ Tolkira does not parse or validate the PDF structure.
 Canonical 0.11.0 PDF-delivery order for all six sibling changes:
 `pdf-paper-size` -> `pdf-footer-text` -> `pdf-size-warning` ->
 `pdf-os-sandbox` -> `tagged-pdf` (this change) -> `email-default-wrap`,
-never concurrent; all pin-changing changes are sequential. Each later change
-rebases its MODIFIED requirements, docs/help text and parity pins on landed
-siblings before implementation and before archive, preserving every landed
-sibling option/status and never archiving a delta that drops one.
+never concurrent; all pin-changing changes are sequential. The four preceding
+PDF siblings (`pdf-paper-size`, `pdf-footer-text`, `pdf-size-warning`,
+`pdf-os-sandbox`) landed in that order before this prep; this change's MODIFIED
+requirements, docs/help references and parity prose are rebased on their landed
+state at prep HEAD `1c504ff`, preserving every landed sibling option/behavior/
+status and never archiving a delta that drops one. The option list and delta
+stay additive for `email-default-wrap`; the pre-archive gate re-inspects the
+landed state before archive.
 
-Tracking issue: no separate open remote tracking issue exists yet. B-027 is
-tracked in `docs/BACKLOG.md`; issue #13 is closed provenance for the PDF work.
-An independent IR review and a GitHub tracking issue are required before
-implementation per `docs/agents/review.md` and `docs/agents/issue-tracker.md`;
-they were not created in this planning pass because the maintainer is away and
-this change is pending spec approval.
+Tracking issue: prep prepared one B-027 tracking issue draft (title, labels,
+scope, acceptance criteria and file surface; not posted). B-027 is tracked in
+`docs/BACKLOG.md`; issue #13 is closed provenance for the PDF work. An
+independent IR review and a GitHub tracking issue are required before
+implementation per `docs/agents/review.md` and `docs/agents/issue-tracker.md`.
+The maintainer approved all six 0.11.0 "PDF delivery controls" specs on
+2027-01-01 (card `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)");
+the coordinator runs IR and posts the tracking issue.
 
 ## What Changes
 
 - Add the opt-in CLI flag `--pdf-tagged` (boolean, off by default, requires
   `--pdf`). Invalid values, `=value` forms, use without `--pdf` and use with
-  `--capabilities` exit 2 before any input read or output write. `--help` lists
-  only a short line: flag, off/default, `--pdf` requirement, Chromium
+  `--capabilities` exit 2 before any input read or output write. `--help` adds
+  one aligned short line after the landed sibling PDF flags (`--pdf-sandbox`
+  last) containing only flag, off/default, `--pdf` requirement, Chromium
   best-effort structure and no compliance claim; the full non-claim set belongs
-  in the primary docs. `--capabilities` stays schema 1 byte-identical and does
-  not enumerate the modifier.
+  in the primary docs, and every landed sibling help line and the `--max-size`
+  line stay intact in existing order. `--capabilities` stays schema 1
+  byte-identical (1,464 B / `fa405b04…` at prep baseline, schema-1 JSON block
+  in `docs/AGENT-INTERFACE.md` byte-equal, `defaults.reportWarnMb: 10`
+  documented as the shared default for report HTML and PDF warnings) and does
+  not enumerate the modifier; `--capabilities --pdf-tagged` exits 2 with the
+  capabilities-alone message while landed `--capabilities --pdf-paper`,
+  `--pdf-footer x`/`=`, `--pdf-sandbox` and `--max-size 5` rejections stay.
 - Add `PdfOptions.tagged?: boolean` (default `false`) to the public API. A
   non-boolean value rejects with an error naming `tagged` before the engine
   launches. When enabled, the CLI and API pass Chromium `page.pdf`'s
   `tagged: true`; when omitted or `false`, they pass no `tagged` property and
   the existing print options and default PDF output stay unchanged (identical
   fake/mocked engine bytes and print options; real Chromium compared by shape,
-  markers, pages, MediaBox, text and images, not cross-run hashes).
+  markers, pages, MediaBox, text and images, not cross-run hashes). Landed
+  sibling API options keep their validation, defaults and mappings: `paper?`
+  (30–5000 mm, up to two decimals, conflict with `format`, width/height mm
+  without `format`, orientation follows width × height), `footer?` (literal
+  string, sanitize/cap/escape, empty/sanitized-empty off), `chromiumSandbox?`
+  (boolean default `false`, `true` launches once with the OS sandbox and no
+  fallback) and header/page-number/timeout behavior.
 - Produce Chromium's best-effort tagged PDF structure when enabled on supported
   Playwright/Chromium versions: the output carries `/StructTreeRoot`,
   `/MarkInfo` with `/Marked true`, `/StructParents`/`/ParentTree` entries and
   `/StructElem` elements, and keeps the same page count, MediaBox, extracted
   text and embedded images as the untagged output for the same HTML and engine.
-  Tagged output composes with landed sibling PDF options (`--pdf-paper`/
-  `paper`, `--pdf-footer`/`footer`, `--pdf-sandbox`/`chromiumSandbox`, the
-  advisory PDF size warning from `--max-size`) and with `--pdf-format`,
-  `--pdf-header`, `--pdf-page-numbers`, `--pdf-timeout`, `--locale` and the
-  other outputs. Larger tagged PDFs can trigger the landed advisory size
-  warning on a successful CLI write; no new cap, compression or fallback is
-  added. If Chromium rejects the tagged print, the render fails under the
-  existing PDF failure rules with no silent fallback to an untagged PDF. An
-  engine that accepts but ignores `tagged` is not detected or validated at
-  runtime.
+  Tagged output composes with landed sibling PDF options: `--pdf-paper`/`paper`
+  (30–5000 mm, up to two decimals, `format` conflict, orientation follows
+  width × height, narrow 30 mm = 6 mm content box limit), `--pdf-footer`/`footer`
+  (literal sanitized/escaped/capped text with literal caller-text caveat and no
+  path redaction, centered alone or one 12 mm-inset left/right flex row with
+  page numbers, long/wide/narrow wrapping/clipping accepted limit),
+  `--pdf-sandbox`/`chromiumSandbox` (default unsandboxed
+  `chromiumSandbox: false`/`--no-sandbox`; opt-in OS sandbox launch once with no
+  silent fallback, root/container limits, verified non-root Linux path uses
+  unprivileged user namespaces with a permitting runtime/seccomp policy, no
+  SUID helper is shipped or documented as available, Windows/macOS use their OS
+  sandbox) and the CLI-only advisory PDF size warning sharing `--max-size`
+  (default 10 MB, strict-above exact bytes, one-decimal MiB-as-MB display,
+  plain English stderr line in every locale, post-write after the report HTML
+  warning and before the skipped-attachment warning, email/history failures
+  suppress it while later `--ci-out`/index/manifest failures occur after it,
+  silent byte-returning `renderPdf`, no hard cap/abort/discard/compression/
+  streaming). It also composes with `--pdf-format`, `--pdf-header`,
+  `--pdf-page-numbers`, `--pdf-timeout`, `--locale` and the other outputs,
+  preserving the 12 mm `@page` margins/insets. Larger tagged PDFs can trigger
+  the landed advisory size warning on a successful CLI write; no new cap,
+  compression or fallback is added. If Chromium rejects the tagged print, the
+  render fails under the existing PDF failure rules with no silent fallback to
+  an untagged PDF. An engine that accepts but ignores `tagged` is not detected
+  or validated at runtime.
 - Keep tagging a PDF print option only: default report HTML markup and bytes,
   CSS, client script, catalogs and all non-PDF outputs stay unchanged. If a
   proven report-markup semantic defect is found, it is recorded as a separate
@@ -86,6 +120,13 @@ this change is pending spec approval.
   exclude historical `docs/CHANGELOG.md` sections and `docs/research/**`. The
   change evidence records a manual reading-order/screen-reader spot-check at
   gate time with named host, supported engine version, reader/tool and limits.
+  Landed sibling docs facts/statuses (`--pdf-paper`/`paper`, `--pdf-footer`/
+  `footer` incl. 12 mm inset/literal caveat/narrow facts, shared `--max-size`/
+  ordered warning/API silent/English, `--pdf-sandbox`/`chromiumSandbox`
+  verified user namespaces/no SUID helper, `--capabilities` byte-identity/
+  rejections/`reportWarnMb` shared prose and resolved B-022/B-028/B-029/B-030)
+  are preserved, not reopened or claimed absent; a stale-claim scan finds no
+  absence claims for landed siblings.
 - In the branch, `docs/BACKLOG.md` records B-027 resolved with this change and
   evidence, and `docs/PRODUCT.md` removes B-027 from its deferred list; workers
   do not merge or close issues, and the coordinator updates the tracking issue
@@ -120,13 +161,18 @@ None.
 - `pdf-export`: ADDED `Add opt-in tagged PDF output` and `State tagged PDF
   limits and manual validation`; MODIFIED `Generate an opt-in PDF`, `Keep the
   PDF A4 and header-free` and `Keep the PDF API small`, rebased additively on
-  landed siblings (`paper`, `footer`, `chromiumSandbox`, advisory PDF size
-  warning) for the opt-in tagged option, marker/parity behavior, failure rules
-  and API option.
+  landed siblings (`paper`, `footer` incl. 12 mm inset/literal caveat/narrow
+  facts, `chromiumSandbox` incl. default false/no fallback/verified user
+  namespaces/no SUID helper, advisory PDF size warning shared `--max-size`/
+  post-write order/API silent/English) for the opt-in tagged option,
+  marker/parity behavior, failure rules and API option.
 - `cli-api`: ADDED `Add the tagged PDF option` for flag validation, short help,
-  `--capabilities` byte identity and composition; MODIFIED `Expose renderPdf`
-  for `tagged?: boolean` validation and CLI/API parity, preserving landed
-  sibling options.
+  `--capabilities` byte identity/`reportWarnMb` shared prose/rejections and
+  composition; MODIFIED `Expose renderPdf` for `tagged?: boolean` validation
+  and CLI/API parity, and MODIFIED `Keep default outputs and opt-in boundaries`
+  for the additive flag inventory including `--pdf-tagged` alongside landed
+  `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox` and future
+  `email-default-wrap`, preserving landed sibling options/statuses.
 - `test-infrastructure`: ADDED `Pin tagged PDF declarations and parity surfaces`
   for declaration/parity pin rules, line-neutral display-URI pin updates and
   the pre-implementation/pre-archive sibling rebase gate.
@@ -159,8 +205,9 @@ None.
   tarball file, no catalog key and no schema bump.
 - Docs: canonical current surfaces that list PDF flags or facts —
   `docs/PDF.md`, `docs/LIMITATIONS.md`, `docs/AGENT-INTERFACE.md`, `README.md`,
-  `llms.txt` (packed; PDF index/rules sections, lines 34–38 and 113–124 at
-  spec time; locate by content/tokens or recompute after sibling edits), `docs/README.md`,
+  `llms.txt` (packed; PDF index/rules sections, lines 34–42 and 117–142 at
+  prep HEAD `1c504ff`; locate by content/tokens or recompute after sibling
+  edits), `docs/README.md`,
   `docs/CI.md`, `docs/AGENT-SNIPPET.md`, `docs/PRODUCT.md`,
   `docs/ARCHITECTURE.md`, `DESIGN.md`, `docs/COMPATIBILITY.md`,
   `docs/adr/0007-optional-pdf-engine.md`, `docs/BACKLOG.md` (B-027 resolved in
@@ -168,13 +215,15 @@ None.
   `docs/DROP-IN-VALIDATION.md` (PDF host-row evidence), `GLOSSARY.md` (checked;
   update only if a shared term is added), `docs/CHANGELOG.md` `[Unreleased]`
   only. Historical changelog sections and `docs/research/**` are excluded.
-- Governance/sequence: maintainer away; this is a planning spec for a possible
-  next 0.11.0 "PDF delivery controls" minor, pending explicit approval. No
-  production code, commits, issue posting, version bump, tag, stage, publish or
-  archive in this planning pass. Implementation requires IR/issue creation,
-  PIR + DXR review, explicit spec approval, TDD-Red then implementer in the
-  canonical sequential order after the four earlier PDF siblings; never run
-  parity/report-pin-changing changes concurrently. Release approval is per
+- Governance/sequence: maintainer approved all six 0.11.0 "PDF delivery
+  controls" specs on 2027-01-01 (card `spec-approval-011`, "Alle 6 Specs
+  freigeben (Empfohlen)"). This change's contract is rebased on the four landed
+  preceding PDF siblings at prep HEAD `1c504ff`; no tagged-pdf production code
+  exists yet. Implementation starts only after the tracking issue/IR, the
+  rebased PIR + DXR review PASS, TDD-Red then implementer in the canonical
+  sequential order (fifth, before `email-default-wrap`); never run
+  parity/report-pin-changing changes concurrently. Workers commit locally only
+  and never push, tag, stage, archive or publish; release approval is per
   version; B-027 is recorded resolved in the branch and the coordinator updates
   the issue/archive after merge.
 
@@ -191,13 +240,25 @@ None.
 - PDF outlines/bookmarks (Chromium's `outline` option is not exposed), tagged
   email, browser-print tagging or PDF post-processing.
 - Any change to or regression of landed sibling PDF options: custom paper
-  (`--pdf-paper`/`paper`), footer text (`--pdf-footer`/`footer`), the advisory
-  PDF size warning from `--max-size`, or the opt-in Chromium OS sandbox
-  (`--pdf-sandbox`/`chromiumSandbox`). Hard size cap, abort, discard,
-  compression and streaming remain unsupported and are not added; B-022, B-028
-  (advisory slice), B-029 and B-030 are preserved as landed sibling statuses,
-  not reopened. No named landscape option, other reporter templates or custom
-  Gherkin renderer work.
+  (`--pdf-paper`/`paper`: 30–5000 mm, two decimals, `format` conflict,
+  orientation follows width × height, narrow 30 mm = 6 mm content box),
+  footer text (`--pdf-footer`/`footer`: literal sanitized/escaped/capped text
+  with literal caller-text caveat/no path redaction, centered alone, 12 mm-inset
+  combined row with page numbers, long/wide/narrow wrapping/clipping accepted
+  limit), the shared `--max-size` CLI-only advisory PDF size warning (default
+  10 MB, strict-above, ordered post-write after report HTML warning and before
+  skipped-attachment warning, plain English in every locale, silent `renderPdf`,
+  unchanged bytes/stdout/exit, `reportWarnMb` shared default prose), or the
+  opt-in Chromium OS sandbox (`--pdf-sandbox`/`chromiumSandbox`: default
+  `false`/`--no-sandbox`, launch once with OS sandbox and no silent fallback,
+  root/container limits, verified non-root Linux path uses unprivileged user
+  namespaces with a permitting policy, no SUID helper is shipped or documented
+  as available, Windows/macOS use their OS sandbox). Hard size cap, abort,
+  discard, compression and streaming remain unsupported and are not added;
+  B-022, B-028 (advisory slice), B-029 and B-030 are preserved as landed
+  sibling statuses, not reopened. `--capabilities` rejects
+  `--pdf-tagged` while keeping landed rejection behavior. No named landscape
+  option, other reporter templates or custom Gherkin renderer work.
 - New runtime/dev dependencies; `--capabilities` schema bump; new locales or
   catalog keys; default-output byte changes; version bump, changelog release
   heading, tag, stage or publish.

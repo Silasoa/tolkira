@@ -7,18 +7,21 @@ slice. The original PDF research note and ADR 0007 listed `tagged` as a
 Playwright `page.pdf` capability and deferred it; the backlog trigger is "A user
 has an accessibility or compliance requirement for a tagged PDF or reading
 order; start with Chromium's `tagged` option and verify the text order with a
-screen reader." Tolkira 0.10.0 was released on 2026-12-31. This change is a
-planning contract prepared while the maintainer is away for a possible next
-0.11.0 "PDF delivery controls" minor, pending explicit approval. It is spec-only
-until IR, PIR/DXR review and maintainer spec approval; no production code,
-commits, issue posting, version bump, tag, stage, publish or archive happen in
-this planning pass.
+screen reader." Tolkira 0.10.0 was released on 2026-12-31. The maintainer
+approved all six 0.11.0 "PDF delivery controls" specs on 2027-01-01 (card
+`spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"). This prep rebased
+the approved contract on the four landed preceding PDF siblings at HEAD
+`1c504ff`; no tagged-pdf production code exists yet. Implementation starts only
+after the tracking issue/IR and the rebased PIR/DXR review PASS, in the
+canonical order below; workers commit locally only and never push, tag, stage,
+archive or publish.
 
 **Canonical 0.11.0 PDF-delivery sequence and single-writer ownership.** All six
 sibling changes follow one sequential, never-concurrent implementation/archive
 order: `pdf-paper-size` -> `pdf-footer-text` -> `pdf-size-warning` ->
 `pdf-os-sandbox` -> `tagged-pdf` (this change) -> `email-default-wrap`; all
-pin-changing changes are sequential. Shared files have one writer at a time:
+pin-changing changes are sequential. The four preceding PDF siblings landed in
+that order before prep HEAD `1c504ff`. Shared files have one writer at a time:
 `src/pdf.ts`, `src/cli.ts`, `src/cli/args.ts`, `src/cli/options.ts`,
 `src/cli/plan.ts`, `src/cli/execute.ts`, `test/e2e/helpers.ts`,
 `test/cli/cli-equivalence.test.ts`, the parity fixture and build-parity/
@@ -26,18 +29,28 @@ display-URI/report-surfaces pin files, `docs/PDF.md`, `docs/AGENT-INTERFACE.md`,
 `docs/LIMITATIONS.md`, `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`, help
 and docs surfaces, and the canonical current docs listed under D4.
 
-**Pre-implementation and pre-archive sibling rebase gate.** Before
-implementation and again before archive, this change SHALL inspect the landed
-sibling changes and current main specs, help/docs and parity fixture, then
-rebase its MODIFIED requirement blocks, docs/help text and parity pins on what
-actually landed. It SHALL preserve every landed sibling option and resolved B
-status (`paper`/`--pdf-paper`, `footer`/`--pdf-footer`, advisory PDF size
-warning from `--max-size`, `chromiumSandbox`/`--pdf-sandbox`, and resolved
-B-022/B-028/B-029/B-030), remove stale "custom paper unsupported"/"only
-deviations" claims, re-label/re-pin the parity baseline if a sibling landed
-first, and never archive a delta that drops a landed sibling option. Because
-`tagged-pdf` is fifth, it must ship after the four preceding PDF siblings and
-before `email-default-wrap`; no two pin-changing changes run concurrently.
+**Pre-implementation and pre-archive sibling rebase gate.** This change was
+rebased at prep HEAD `1c504ff` on the landed state of the four preceding PDF
+siblings and current main specs, help/docs and parity fixture; the same
+inspection SHALL run again before archive. It SHALL preserve every landed
+sibling option/behavior and resolved B status: `paper`/`--pdf-paper` (30–5000
+mm, two decimals, `format` conflict, orientation follows width × height, narrow
+30 mm = 6 mm content box), `footer`/`--pdf-footer` (literal sanitize/cap/escape,
+literal caller-text caveat without path redaction, centered alone, 12 mm-inset
+combined row with page numbers, long/wide/narrow wrapping/clipping accepted
+limit), advisory CLI-only PDF size warning sharing `--max-size` (default 10 MB,
+strict-above, ordered post-write/plain English/silent API), `chromiumSandbox`/
+`--pdf-sandbox` (default `false`/`--no-sandbox`, opt-in launch once with OS
+sandbox and no silent fallback, root/container limits, verified non-root Linux
+path uses unprivileged user namespaces with a permitting runtime/seccomp policy,
+no SUID helper shipped or documented as available, Windows/macOS OS sandbox)
+and resolved B-022/B-028/B-029/B-030; `--capabilities` byte-identity,
+rejections and `reportWarnMb` shared-default prose stay intact. The option
+inventory and delta SHALL stay additive for `email-default-wrap`; no landed
+sibling option is dropped, reopened or declared unsupported, and a delta that
+drops one blocks archive. Because `tagged-pdf` is fifth, it ships after the four
+preceding PDF siblings and before `email-default-wrap`; no two pin-changing
+changes run concurrently.
 
 Relevant ADRs: ADR 0001 (hybrid report engine — Tolkira owns adapters and
 shell, no fork of old reporter templates), ADR 0002 (single ESM package, Node
@@ -137,21 +150,28 @@ of metadata/IDs, and tagged files are larger.
   Chromium compared by shape/markers/pages/MediaBox/text/images), report HTML
   markup/bytes, all other outputs, public declarations and dependencies
   unchanged relative to the measured pre-change baseline.
-- Compose with landed sibling PDF options (`paper`/`--pdf-paper`,
-  `footer`/`--pdf-footer`, `chromiumSandbox`/`--pdf-sandbox`, the advisory PDF
-  size warning from `--max-size`) and the existing format/header/page-number/
-  locale/timeout and output options; larger tagged PDFs trigger the advisory
-  size warning when present (no new cap); fail like an existing PDF failure on
-  engine rejection, with no silent untagged fallback.
+- Compose with landed sibling PDF options (`paper`/`--pdf-paper` incl. 30–5000
+  mm/two decimals/`format` conflict/orientation/narrow 30 mm facts,
+  `footer`/`--pdf-footer` incl. literal caveat/12 mm inset/narrow facts,
+  `chromiumSandbox`/`--pdf-sandbox` incl. default `false`/no fallback/verified
+  user namespaces/no SUID helper, the shared `--max-size` CLI-only advisory PDF
+  size warning incl. post-write order/plain English/silent API/`reportWarnMb`
+  shared-default prose) and the existing format/header/page-number/locale/
+  timeout and output options while preserving the 12 mm `@page` insets; larger
+  tagged PDFs trigger the advisory size warning when present (no new cap); fail
+  like an existing PDF failure on engine rejection, with no silent untagged
+  fallback.
 - Document the full honest guarantees and non-claims in `docs/PDF.md`,
   `docs/LIMITATIONS.md` and `docs/AGENT-INTERFACE.md`; keep `--help` to the
   short line (flag, off/default, `--pdf`, Chromium best-effort structure, no
-  compliance claim); require a recorded manual reading-order/screen-reader
-  spot-check at gate time.
+  compliance claim) after the landed sibling PDF flags; preserve landed sibling
+  docs/statuses, `--capabilities` byte identity/`reportWarnMb` shared prose/
+  rejections; require a recorded manual reading-order/screen-reader spot-check
+  at gate time.
 - Verify markers/parity on supported Playwright/Chromium versions with
   Chromium-only e2e, unit/CLI/docs/canonical-surface tests (including
   `llms.txt`), a DROP-IN PDF host row and blind reviews; re-pin only measured
-  intentional surfaces and rebase on landed siblings.
+  intentional surfaces on the landed sibling baseline.
 
 **Non-Goals:**
 
@@ -165,10 +185,14 @@ of metadata/IDs, and tagged files are larger.
 - No outline/bookmarks (Chromium `outline` option not exposed), no tagged
   email, no post-processing library, no new runtime/dev dependency.
 - No change to or regression of landed sibling PDF options/statuses (B-022
-  footer text, B-028 advisory size warning slice, B-029 opt-in OS sandbox,
-  B-030 custom paper); no hard size cap, abort, discard, compression or
-  streaming; no named landscape option; no capabilities schema bump; no new
-  locale/key; no version bump/tag/stage/publish.
+  footer text incl. 12 mm inset/literal caveat/narrow facts, B-028 advisory
+  size warning slice sharing `--max-size` with ordered post-write/API-silent/
+  English facts and `reportWarnMb` shared prose, B-029 opt-in OS sandbox with
+  default `false`/no fallback/verified user namespaces/no SUID helper, B-030
+  custom paper) or their `--capabilities` byte identity/rejections; no hard
+  size cap, abort, discard, compression or streaming; no named landscape
+  option; no capabilities schema bump; no new locale/key; no version
+  bump/tag/stage/publish.
 
 ## Decisions
 
@@ -177,52 +201,74 @@ of metadata/IDs, and tagged files are larger.
 - **CLI flag:** `--pdf-tagged`, a boolean in `src/cli/args.ts` (no `=value`
   form; Node `parseArgs` boolean rejects `--pdf-tagged=false|true|1|=` with
   exit 2 and a message naming the option). In `src/cli/options.ts`
-  (`planOptions`), validate beside the other PDF flags before plan path checks,
-  input resolution or writes: `if (parsed.values['pdf-tagged'] && pdf ===
-  undefined) return fail('--pdf-tagged requires --pdf');`. `--help`/`--version`
-  precedence and the `--capabilities` "no other option" check stay earlier.
-  `--pdf-tagged` is a modifier, does not satisfy the at-least-one-output rule
-  and composes with every existing output.
+  (`planOptions`), validate beside the landed PDF flags after the empty-path
+  checks (`--pdf ''`) and before plan path checks, input resolution or writes,
+  for example after the `--pdf-sandbox requires --pdf` check: `if
+  (parsed.values['pdf-tagged'] && pdf === undefined) return fail('--pdf-tagged
+  requires --pdf');`. Landed checks stay in place: `--pdf-paper`/`--pdf-format`
+  conflict, `--pdf-paper`/`--pdf-footer`/`--pdf-sandbox` require `--pdf`, the
+  `--pdf-paper` parse-error one-line normalization, and the
+  `--capabilities` "no other option" check before plan checks.
+  `--help`/`--version` precedence stays earlier. `--pdf-tagged` is a modifier,
+  does not satisfy the at-least-one-output rule and composes with every existing
+  output.
 - **Plan/execute:** add `pdfTagged?: boolean` to `CliOptions`/`CliPlan`, set it
   only when true (`Object.hasOwn(plan, 'pdfTagged')` false otherwise). Extend
   `writePdf` in `src/cli/execute.ts` with an optional `tagged` parameter. The
-  current no-options guard at `src/cli/execute.ts:210-218` returns `undefined`
-  when `timeoutMs`, `format`, `header` and `pageNumbers` are all absent; after
-  landed siblings it also carries `paper`, `footer` and `chromiumSandbox`
-  (and `writePdf` returns the PDF byte length after the size-warning sibling).
-  Include `!tagged` in that guard (or build the options object first and return
-  `undefined` only when the built options object is empty), and add
-  `...(tagged ? { tagged: true } : {})` only when enabled. This ensures
-  `--pdf-tagged` alone forwards `{ tagged: true }` (not `undefined`) to
-  `renderPdf`, while the absent flag preserves the previous `undefined`/object,
-  keys and landed sibling options exactly. Pass `plan.pdfTagged`; without the
-  flag no `tagged` property is added.
-- **API option:** `PdfOptions` gains `tagged?: boolean` (default false). In
-  `renderPdf`, a defined non-boolean value (null, number, string, object, array,
-  function, NaN) throws `Error('Invalid tagged: use true or false.')` naming
-  `tagged`, before `loadChromium()`/browser launch, parallel to `header` and
-  `pageNumbers`. `tagged: false` and omitted both count as off.
+  current no-options guard returns `undefined` only when all landed options are
+  absent: `timeoutMs`, `format`, `paper`, `footer`, `header`, `pageNumbers` and
+  `sandbox === undefined` (`title` is never in the guard and is forwarded only
+  with `header`), and `writePdf` returns the PDF byte length after the atomic
+  write (landed size-warning sibling). Include `!tagged` in that guard (or build
+  the options object first and return `undefined` only when the built options
+  object is empty), and add `...(tagged ? { tagged: true } : {})` only when
+  enabled. This ensures `--pdf-tagged` alone forwards `{ tagged: true }` (not
+  `undefined`) to `renderPdf`, while the absent flag preserves the previous
+  `undefined`/object, keys and every landed sibling option (`paper`, `footer`,
+  `chromiumSandbox`, `format`, header/page numbers, timeout) exactly. Pass
+  `plan.pdfTagged`; without the flag no `tagged` property is added.
+- **API option:** `PdfOptions` gains `tagged?: boolean` (default false), with a
+  short JSDoc noting opt-in Chromium best-effort structure and off-by-default.
+  In `renderPdf`, a defined non-boolean value (null, number, string, object,
+  array, function, NaN) throws `Error('Invalid tagged: use true or false.')`
+  naming `tagged`, before `loadChromium()`/browser launch, parallel to `header`,
+  `pageNumbers`, `footer` and `chromiumSandbox`. Landed validation order and
+  messages stay unchanged (format/paper conflict first, format, paper, header,
+  pageNumbers, title, footer, chromiumSandbox); `tagged: false` and omitted
+  both count as off.
 - **Chromium mapping:** print options keep the existing object (including
-  landed `width`/`height` custom paper, header/footer templates and footer text;
-  sandbox changes only the launch config, not print options) and add
+  landed `format`, `width`/`height` custom paper without `format`,
+  header/footer templates and literal footer text with the 12 mm-inset combined
+  row; sandbox changes only the launch config, not print options; the advisory
+  PDF size warning is CLI post-write behavior, not a print option) and add
   `tagged: true` only when enabled. Never pass `tagged: false`; omission
   preserves existing exact-option tests and default behavior. Playwright maps
   `tagged` to `generateTaggedPDF` (D1 evidence).
-- **Help line:** add one aligned short line to `src/cli.ts`, for example:
+- **Help line:** add one aligned short line to `src/cli.ts` immediately after
+  the landed sibling PDF flag lines (`--pdf-sandbox` last, before `--email`),
+  for example:
   `      --pdf-tagged     Generate best-effort tagged PDF structure with Chromium (off by default; needs --pdf; no compliance claim)`.
-  Help is acceptance-tested only for the flag, off/default, `--pdf`
-  requirement, Chromium best-effort structure and no compliance claim; the full
-  non-claim list (reading order, alt text, tables, links, attachments,
-  screen-reader behavior, report HTML not remediated, manual validation)
-  applies only to `docs/PDF.md`, `docs/LIMITATIONS.md` and
-  `docs/AGENT-INTERFACE.md` (D4), not the one-line help.
-- **`--capabilities`:** stays schema 1 byte-identical; do not edit
-  `src/cli/capabilities.ts` or add a `modifiers` field/entry. `--pdf-tagged` is
-  not enumerated (same rule as `--static`, `--details`, `--email-meta`,
-  `--redact-paths`, `--pdf-format`, `--pdf-header`, `--pdf-page-numbers`,
-  `--pdf-footer`, `--pdf-paper`, `--pdf-sandbox` and other modifiers).
-  `--capabilities --pdf-tagged` exits 2 with the existing capabilities-alone
-  message. `--help` and `docs/AGENT-INTERFACE.md` own it.
+  Keep every landed sibling help line (`--pdf-format`, `--pdf-paper`,
+  `--pdf-timeout`, `--pdf-header`, `--pdf-page-numbers`, `--pdf-footer`,
+  `--pdf-sandbox`) and the `--max-size <mb>` line in existing order. Help is
+  acceptance-tested only for the flag, off/default, `--pdf` requirement,
+  Chromium best-effort structure and no compliance claim; the full non-claim
+  list (reading order, alt text, tables, links, attachments, screen-reader
+  behavior, report HTML not remediated, manual validation) applies only to
+  `docs/PDF.md`, `docs/LIMITATIONS.md` and `docs/AGENT-INTERFACE.md` (D4), not
+  the one-line help.
+- **`--capabilities`:** stays schema 1 byte-identical to the measured prep
+  baseline (1,464 B / `fa405b04…`; schema-1 JSON block in
+  `docs/AGENT-INTERFACE.md` byte-equal; `defaults.reportWarnMb: 10` stays the
+  unchanged key and is documented as the shared default for report HTML and PDF
+  warnings); do not edit `src/cli/capabilities.ts` or add a `modifiers`
+  field/entry. `--pdf-tagged` is not enumerated (same rule as `--static`,
+  `--details`, `--email-meta`, `--redact-paths`, `--pdf-format`, `--pdf-header`,
+  `--pdf-page-numbers`, `--pdf-footer`, `--pdf-paper`, `--pdf-sandbox` and
+  other modifiers). `--capabilities --pdf-tagged` exits 2 with the existing
+  capabilities-alone message while landed `--capabilities --pdf-paper`,
+  `--pdf-footer x`/`=`, `--pdf-sandbox` and `--max-size 5` rejections stay
+  intact. `--help` and `docs/AGENT-INTERFACE.md` own it.
 
 ### D2 — Behavior, composition and failure rules
 
@@ -243,17 +289,31 @@ of metadata/IDs, and tagged files are larger.
   does not parse or validate PDF structure and returns/writes engine bytes as
   produced; marker tests and the manual audit cover supported versions.
 - **Composition:** tagged spreads on top of the existing options, so it works
-  with landed `--pdf-paper`/`paper` (custom `width`/`height` mm),
-  `--pdf-footer`/`footer` (literal footer text), `--pdf-sandbox`/
-  `chromiumSandbox` (launch mode only) and `--pdf-format a4|letter`,
-  `--pdf-header`/`title`, `--pdf-page-numbers`/`pageNumbers`, `--pdf-timeout`,
-  `--locale`, `--static` (which requires `--out`/`--pdf`) and the other outputs.
-  It does not change margins, templates, locale, timeout, write order, path
-  validation, stdout confirmation or other output bytes. A larger tagged PDF
-  can exceed the landed advisory `--max-size` threshold on a successful CLI
-  write and emit that existing one-line stderr warning; there is no new cap,
+  with landed `--pdf-paper`/`paper` (custom `width`/`height` mm, 30–5000 mm/two
+  decimals, `format` conflict, orientation follows width × height, narrow 30 mm
+  = 6 mm content box), `--pdf-footer`/`footer` (literal sanitized/escaped/capped
+  footer text with literal caller-text caveat/no path redaction, centered alone
+  or combined with page numbers as one 12 mm-inset left/right flex row with
+  text left/unbroken page numbers right; long/wide/narrow wrapping/clipping
+  accepted limit), `--pdf-sandbox`/`chromiumSandbox` (default unsandboxed
+  `chromiumSandbox: false`/`--no-sandbox`; opt-in launch once with OS sandbox
+  and no silent fallback/retry, root/container limits, verified non-root Linux
+  path uses unprivileged user namespaces with permitting runtime/seccomp policy,
+  no SUID helper shipped or documented as available, Windows/macOS OS sandbox)
+  and `--pdf-format a4|letter`, `--pdf-header`/`title`,
+  `--pdf-page-numbers`/`pageNumbers`, `--pdf-timeout`, `--locale`, `--static`
+  (which requires `--out`/`--pdf`) and the other outputs, preserving the 12 mm
+  `@page` insets/margins. It does not change margins, templates, locale,
+  timeout, write order, path validation, stdout confirmation or other output
+  bytes. A larger tagged PDF can exceed the shared landed advisory `--max-size`
+  threshold (default 10 MB, strict-above exact bytes, one-decimal MiB-as-MB
+  display, plain English in every locale) on a successful CLI write and emit
+  that existing one-line stderr warning after the report HTML warning and
+  before the skipped-attachment warning; email/history failures suppress it and
+  later `--ci-out`/index/manifest failures occur after it. There is no new cap,
   abort, discard, compression, streaming, API warning or fallback (hard cap/
-  streaming remain unsupported).
+  streaming remain unsupported); raising `--max-size` silences both size
+  warnings; `renderPdf` stays silent and adds no size/warning option.
 - **Failure:** if Chromium/Playwright rejects `generateTaggedPDF`/`tagged` or
   `page.pdf` fails while tagged, `renderPdf` rejects with the engine error and
   closes the browser in `finally` as before; the CLI exits 1 naming the PDF path
@@ -271,31 +331,34 @@ of metadata/IDs, and tagged files are larger.
 
 - **API unit tests (`test/pdf/pdf-tagged.test.ts`, mocked engine; never launches
   a browser in `npm run check`):** `PdfOptions` declaration includes
-  `tagged?: boolean`; default/omitted and explicit `tagged: false` pass the
-  exact pre-change options with no `tagged` property and return identical
-  mocked engine bytes; `tagged: true` adds `tagged: true` alongside existing
-  options and composes with landed `paper`, `footer`, `chromiumSandbox`
-  (launch config separately) and `format`, `header`, `pageNumbers`, `title` and
-  `timeoutMs`; invalid non-boolean values reject naming `tagged` before
-  `chromium.launch`; `page.pdf` rejection rejects and closes the browser; root
-  export parity; the return value remains a view over engine bytes; `renderPdf`
-  remains silent about PDF size.
+  `tagged?: boolean` plus landed `paper?`, `footer?` and `chromiumSandbox?`;
+  default/omitted and explicit `tagged: false` pass the exact pre-change
+  options with no `tagged` property and return identical mocked engine bytes;
+  `tagged: true` adds `tagged: true` alongside existing options and composes
+  with landed `paper`, `footer`, `chromiumSandbox` (launch config separately)
+  and `format`, `header`, `pageNumbers`, `title` and `timeoutMs` without
+  changing the 12 mm-inset footer template, launch config or sibling values;
+  invalid non-boolean values reject naming `tagged` before `chromium.launch`;
+  `page.pdf` rejection rejects and closes the browser; root export parity; the
+  return value remains a view over engine bytes; `renderPdf` remains silent
+  about PDF size.
 - **CLI unit tests (`test/cli/pdf-tagged-cli.test.ts`, mocked PDF module):**
   plan field only with `--pdf` and only when true; without `--pdf` (using the
   other output flags, not `--pdf` itself), value forms, `--capabilities
   --pdf-tagged` and `--pdf '' --pdf-tagged` exit 2 before reads or writes;
-  broken input plus existing output is untouched; short help line and
-  precedence; `renderPdf` receives `{ tagged: true }` when the flag is used
-  alone or with landed `--pdf-paper`/`--pdf-footer`/`--pdf-sandbox` and other PDF
-  flags/outputs; the `writePdf` no-options guard returns `undefined` only when
-  the built options object is empty, so `--pdf-tagged` alone forwards
-  `{ tagged: true }` and absent preserves previous options/keys; default
-  `renderPdf` arguments/options unchanged; report HTML and other output bytes
-  unchanged relative to the same run without the flag; larger tagged PDF
-  triggers the landed advisory size warning when present with no new cap; tagged
-  failure exit 1 with report kept, later outputs skipped and no temp file;
-  `--capabilities` bytes/SHA equal the measured pre-change baseline and reject
-  the flag.
+  broken input plus existing output is untouched; short help line after landed
+  sibling flag lines and precedence; `renderPdf` receives `{ tagged: true }`
+  when the flag is used alone or with landed `--pdf-paper`/`--pdf-footer`/
+  `--pdf-sandbox` and other PDF flags/outputs; the `writePdf` no-options guard
+  returns `undefined` only when the built options object is empty, so
+  `--pdf-tagged` alone forwards `{ tagged: true }` and absent preserves previous
+  options/keys and every landed sibling option; default `renderPdf`
+  arguments/options unchanged; report HTML and other output bytes unchanged
+  relative to the same run without the flag; larger tagged PDF triggers the
+  landed advisory size warning when present with no new cap; tagged failure
+  exit 1 with report kept, later outputs skipped and no temp file;
+  `--capabilities` bytes/SHA equal the measured pre-change baseline (1,464 B /
+  `fa405b04…` at prep), preserve landed rejections and reject the flag.
 - **Chromium-only e2e (`test/e2e/pdf-tagged.spec.ts`, skip non-Chromium like
   `pdf.spec.ts`):** generate tagged and untagged PDFs from the same fixture on
   the installed supported Playwright/Chromium version; assert `%PDF`,
@@ -308,10 +371,10 @@ of metadata/IDs, and tagged files are larger.
   paper, footer text or sandbox composition where supported; assert the report
   HTML bytes are unchanged by the flag. Extend `writePdf` options in
   `test/e2e/helpers.ts` with `tagged?: boolean` (two lines; helper bucket soft
-  400 (advisory) / hard 600; current 511 lines, already above soft 400 and
-  below hard 600; the extension stays below the 600 hard limit) and put marker
-  helpers local to the new spec or a small `test/e2e/*-helpers.ts` if needed,
-  avoiding bloat in the shared helper.
+  400 (advisory) / hard 600; current 519 lines at prep HEAD `1c504ff`, already
+  above soft 400 and below hard 600; the extension stays below the 600 hard
+  limit) and put marker helpers local to the new spec or a small
+  `test/e2e/*-helpers.ts` if needed, avoiding bloat in the shared helper.
 - **Default byte identity honesty:** default byte identity is pinned only with
   identical print options/fake-engine or mocked engine bytes; real Chromium
   runs compare shape, structure markers, page count/MediaBox, extracted text and
@@ -323,20 +386,25 @@ of metadata/IDs, and tagged files are larger.
   (flag/off default/`--pdf`/Chromium best-effort/no compliance claim) without
   requiring the full non-claim set in `--help`; full non-claim set in
   `docs/PDF.md`, `docs/LIMITATIONS.md` and `docs/AGENT-INTERFACE.md`; packed
-  `llms.txt` PDF index/rules sections (lines 34–38 and 113–124 at spec time;
-  locate by content/tokens or recompute after sibling edits) mention
+  `llms.txt` PDF index/rules sections (lines 34–42 and 117–142 at prep HEAD
+  `1c504ff`; locate by content/tokens or recompute after sibling edits) mention
   `--pdf-tagged`, best-effort/no-compliance and larger-PDF limits; removal of
   stale "tagged PDF is B-027"/"tagged PDF absent" claims; landed sibling
-  options/statuses preserved; capabilities pins unchanged and rejection;
-  options/API docs. Canonical current-doc checks cover README.md, llms.txt,
-  docs/README.md, docs/AGENT-SNIPPET.md, docs/PDF.md, docs/AGENT-INTERFACE.md,
-  docs/LIMITATIONS.md, docs/PRODUCT.md, docs/ARCHITECTURE.md, DESIGN.md,
-  docs/BACKLOG.md, docs/DROP-IN-VALIDATION.md,
-  docs/adr/0007-optional-pdf-engine.md and GLOSSARY.md as touched, and exclude
-  historical `docs/CHANGELOG.md` sections (only `[Unreleased]` is current) and
-  `docs/research/**`; pinned facts stay intact. Existing S17/S18 docs/capability
-  pins stay equal to the measured pre-change baseline (no re-pin of
-  capabilities).
+  options/statuses preserved (paper/narrow facts, footer literal caveat/12 mm
+  inset/narrow facts, shared `--max-size` advisory warning/order/API silent/
+  English, sandbox default false/no fallback/verified user namespaces/no SUID
+  helper, resolved B-022/B-028/B-029/B-030); capabilities byte-identity,
+  `reportWarnMb` shared-default prose, rejections (`--pdf-tagged` and landed
+  sibling rejections) and options/API docs. Canonical current-doc checks cover
+  README.md, llms.txt, docs/README.md, docs/AGENT-SNIPPET.md, docs/PDF.md,
+  docs/AGENT-INTERFACE.md, docs/LIMITATIONS.md, docs/PRODUCT.md,
+  docs/ARCHITECTURE.md, DESIGN.md, docs/BACKLOG.md,
+  docs/DROP-IN-VALIDATION.md, docs/adr/0007-optional-pdf-engine.md and
+  GLOSSARY.md as touched, and exclude historical `docs/CHANGELOG.md` sections
+  (only `[Unreleased]` is current) and `docs/research/**`; pinned facts stay
+  intact. Existing S17/S18 docs/capability pins stay equal to the measured
+  pre-change baseline (no re-pin of capabilities; 1,464 B / `fa405b04…` at
+  prep).
 - **Manual audit (required, cannot be fully automated):** before merge, open a
   tagged PDF generated on supported Playwright/Chromium versions from a
   representative fixture (en and de, with headings, steps, tables, links,
@@ -362,53 +430,62 @@ guaranteed; that report HTML markup is not automatically remediated; that
 manual reading-order/screen-reader validation remains required; and that
 tagged PDFs can be larger (and may trigger the landed advisory `--max-size`
 warning). They also describe the CLI/API contract, validation, composition
-with landed custom paper/footer/sandbox and existing format/header/page-number/
-timeout/locale outputs, failure rules with no silent untagged fallback, no new
-cap/fallback, and that an engine accepting-but-ignoring `tagged` is not
-runtime-detected. Tests use concept regexes, not brittle full paragraphs.
+with landed custom paper/footer/sandbox (preserving their exact facts/statuses)
+and existing format/header/page-number/timeout/locale outputs, failure rules
+with no silent untagged fallback, no new cap/fallback, and that an engine
+accepting-but-ignoring `tagged` is not runtime-detected. Tests use concept
+regexes, not brittle full paragraphs.
 
 **`--help` stays short.** The `--pdf-tagged` line only names the flag, off
 default, `--pdf` requirement, Chromium best-effort structure and no compliance
 claim. The full documentation non-claim list above is NOT required in `--help`;
-help tests match only the short-line tokens.
+help tests match only the short-line tokens. The line goes after the landed
+sibling PDF flag lines (`--pdf-sandbox` last) and every landed sibling help line
+and `--max-size` line stays in existing order.
 
 **Stale claims and landed sibling statuses.** Remove the stale
 "Tagged PDF/accessibility is B-027" absence item from `docs/PDF.md` Limits and
-"tagged PDF" from `docs/LIMITATIONS.md`'s absent list, and remove/rebase any
-stale "custom paper unsupported"/"only deviations"/"no sandbox"/"no PDF size
-warning"/"no custom footer" claims so landed sibling docs stay accurate. Before
-editing docs, inspect the landed sibling changes and preserve their current
-options, resolved B statuses (B-022, B-028 advisory slice, B-029, B-030) and
-historical records; do not claim those backlog items remain open and do not
-drop their option docs. Do not rewrite historical CHANGELOG release sections or
-`docs/research/**`.
+"tagged PDF" from `docs/LIMITATIONS.md`'s absent list. Keep landed sibling docs
+accurate and do not reintroduce absence claims for landed custom paper, footer
+text, OS sandbox or advisory size warning. Before editing docs, inspect the
+landed sibling changes and preserve their current options/facts, resolved B
+statuses (B-022, B-028 advisory slice, B-029, B-030) and historical records; do
+not claim those backlog items remain open and do not drop their option docs.
+Preserve the landed capabilities byte-identity/rejections/`reportWarnMb`
+shared-default prose and the `docs/AGENT-INTERFACE.md` JSON block; assert
+`--capabilities --pdf-tagged` rejection alongside landed rejections. Do not
+rewrite historical CHANGELOG release sections or `docs/research/**`.
 
 **Canonical current-doc surfaces:** update what this change touches among
-`README.md`, packed `llms.txt` PDF index/rules sections (lines 34–38 and
-113–124 at spec time; locate by content/tokens or recompute after sibling
-edits) get `--pdf-tagged`, best-effort/no-compliance and larger-PDF/
+`README.md`, packed `llms.txt` PDF index/rules sections (lines 34–42 and
+117–142 at prep HEAD `1c504ff`; locate by content/tokens or recompute after
+sibling edits) get `--pdf-tagged`, best-effort/no-compliance and larger-PDF/
 advisory-warning limits, `docs/README.md`, `docs/AGENT-SNIPPET.md`, `docs/PDF.md`,
 `docs/AGENT-INTERFACE.md`, `docs/LIMITATIONS.md`, `docs/PRODUCT.md`,
 `docs/ARCHITECTURE.md`, `DESIGN.md`, `docs/BACKLOG.md`,
 `docs/DROP-IN-VALIDATION.md`, `docs/adr/0007-optional-pdf-engine.md` and
 `GLOSSARY.md` (checked; add/update a concise tagged-PDF term only if the
 glossary owns one), plus `docs/CI.md`/`docs/COMPATIBILITY.md` where they list
-PDF flags and `docs/CHANGELOG.md` `[Unreleased]` only. Preserve existing
-pinned facts/guards and the `docs/AGENT-INTERFACE.md` capabilities JSON block
-(byte-identical to `capabilitiesJson()`). Verify `docs/PRODUCT.md` explicitly
-removes B-027 from its "Deferred and later" list and adds opt-in tagged output
-to its PDF export section.
+PDF flags, `SECURITY.md` (checked; preserve landed sandbox/security wording, no
+tagged security model change) and `docs/CHANGELOG.md` `[Unreleased]` only.
+Preserve existing pinned facts/guards and the `docs/AGENT-INTERFACE.md`
+capabilities JSON block (byte-identical to `capabilitiesJson()`). Verify
+`docs/PRODUCT.md` explicitly removes B-027 from its "Deferred and later" list
+and adds opt-in tagged output to its PDF export section while preserving
+landed sibling entries.
 
 **B-027 resolution timing.** In the branch, update `docs/BACKLOG.md` to record
 B-027 resolved with this change and evidence (keeping #13 as closed
-provenance), and update the tracking issue/evidence in the branch as needed.
-Workers do not merge or close issues; after merge/approval the coordinator
-updates the GitHub issue/closure and archives the change. Do not rewrite
-historical backlog records or sibling resolved entries.
+provenance; preserving landed sibling resolved entries B-022/B-028/B-029/B-030
+and historical records), and update the tracking issue/evidence in the branch
+as needed. Workers do not merge or close issues; after merge/approval the
+coordinator updates the GitHub issue/closure and archives the change. Do not
+rewrite historical backlog records or sibling resolved entries.
 
 **Review protocol note.** SCR, CR, DAR, STR, SEC, PCA and CMP run per
 `docs/agents/review.md`; ILA is not triggered because no report-shell, HTML
-markup, catalog or localized UI copy changes. UXR is addressed explicitly:
+markup, catalog or localized UI copy changes; PSA is not triggered because no
+prompts or skills change. UXR is addressed explicitly:
 `docs/agents/review.md` lists print under UXR, so UXR runs or the coordinator
 records an explicit accepted rationale that this change is structure-only with
 no report-shell/HTML/CSS change, e2e verifies visual/page/MediaBox/text/image
@@ -416,26 +493,40 @@ parity and the manual audit covers reading order/screen-reader behavior.
 
 ### D5 — Intentional pins, declarations and parity surfaces
 
-This change is fifth in the canonical sequence, so it rebases on the four
-landed PDF siblings (`pdf-paper-size`, `pdf-footer-text`, `pdf-size-warning`,
-`pdf-os-sandbox`) before implementation and again before archive. Measure
-everything on the clean tree at implementation start (including landed sibling
-options/help lines/parity baseline) and record it in `baseline-evidence.md`;
-current 0.10.0 values are indicative only and must not be copied as normative
-literals (at spec time `test/fixtures/build/parity.json` labels the 0.10.0
-release over report-filter-print-polish, `--help` is 3,678 B, `--capabilities`
-is 1,464 B, and capabilities pins in S17/S18 docs tests are historical).
-Re-label/re-pin the parity baseline if a sibling landed first and keep every
-landed sibling option/status in requirement blocks, help/docs and pins.
-The `specs/test-infrastructure/spec.md` delta in this change pins the
-declaration/parity rules, line-neutral pin updates and the sibling rebase gate.
+This change is fifth in the canonical sequence; the four preceding PDF siblings
+(`pdf-paper-size`, `pdf-footer-text`, `pdf-size-warning`, `pdf-os-sandbox`)
+landed before prep HEAD `1c504ff`, and this contract was rebased on that state.
+Measure everything on the clean tree at implementation start (including landed
+sibling options/help lines/parity baseline) and record it in
+`baseline-evidence.md`; prep measured the baseline at HEAD `1c504ff` in that
+file. Prep baseline values (re-measure at implementation start if the tree
+changed; do not copy older 0.10.0/spec-time numbers): package `0.10.0`;
+`--help`/bare usage 4,038 B / `4cd58bbc…`; `--version` 7 B / `dc24feb5…`;
+`--capabilities` 1,464 B / `fa405b04…` (schema-1 JSON block in
+`docs/AGENT-INTERFACE.md` byte-equal, `reportWarnMb` shared-default prose);
+`dist/cli.js` 516,719 B / ceiling 527,053 B; `dist/index.js` 441,094 B /
+ceiling 449,915 B; compat 18,761 B ESM / 300 B CJS / ceilings 19,136/306;
+declaration manifest `c86b8236…`; declarations/dist/tarball 83/90/106; report
+`eba3e404…`; parity label `pdf-os-sandbox over pdf-size-warning over
+pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline
+2b57000`. Re-label/re-pin the parity baseline on the landed baseline only at
+implementation; keep every landed sibling option/status in requirement blocks,
+help/docs and pins. The `specs/test-infrastructure/spec.md` delta in this
+change pins the declaration/parity rules, line-neutral pin updates and the
+sibling rebase gate.
 
 Expected unchanged relative to that measured baseline (verify, do not re-pin):
 
 - default report HTML hash / `report.sha256`, characterization/golden hashes,
-  `REPORT_CSS`, `CLIENT_SCRIPT`, `BASELINE_CSS`/`BASELINE_SCRIPT`;
+  `REPORT_CSS`, `CLIENT_SCRIPT`, `BASELINE_CSS`/`BASELINE_SCRIPT`; generated
+  catalogs 232 keys × 2 locales;
 - summary, CI, email, history, manifest, index, version and capabilities bytes
-  and SHA; `--capabilities` stays under 4,096 B and free of `tagged`;
+  and SHA; `--capabilities` stays under 4,096 B, byte-identical/free of `tagged`
+  while preserving landed rejections and `reportWarnMb: 10` shared-default
+  prose;
+- landed sibling defaults and behavior (`paper`, `footer` incl. 12 mm inset/
+  literal caveat/narrow facts, `chromiumSandbox` default false/no fallback,
+  CLI-only post-write advisory `--max-size` warning ordered/English/API-silent);
 - public declaration hashes (`dist/index.d.ts` re-exports `PdfOptions` by name,
   compat `.d.ts`/`.d.cts` unchanged), dependency/files/bin/exports metadata,
   no new dependency, no new source/dist/tarball file.
@@ -448,11 +539,11 @@ Expected intentional updates (measure and inspect):
   and `dist/index.js` (small growth from validation/option plumbing; within
   existing +2% ceilings; compat expected unchanged).
 - `test/fixtures/build/parity.json` via
-  `npm run parity:update -- "--baseline=tagged-pdf over <current landed sibling baseline> keeping 0.9.0 baseline 2b57000"`
-  (always through npm, never invoke the script directly on Windows; keep the
-  `2b57000` and `0.9.0` tokens asserted by `test/tooling/build-parity.test.ts`;
-  if a sibling landed first, use its landed baseline label and re-label/re-pin
-  on that exact baseline rather than copying 0.10.0); update
+  `npm run parity:update -- "--baseline=tagged-pdf over pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000"`
+  (a label example at prep baseline; if a sibling changes the baseline first,
+  use that exact landed label; always through npm, never invoke the script
+  directly on Windows; keep the `2b57000` and `0.9.0` tokens asserted by
+  `test/tooling/build-parity.test.ts`); update
   `test/tooling/build-parity.test.ts` (`EXPECTED_MANIFEST_SHA256`,
   `expectedPreChangeBytes`, `EXPECTED_PUBLIC_HASHES` only if measured changed,
   `EXPECTED_REPORT_SHA256` must equal measured pre-change report hash),
@@ -460,11 +551,14 @@ Expected intentional updates (measure and inspect):
   ceilings only as measured; keep report/public/`display-path` prefixes equal to
   measured baseline; this file is pinned at 2069/2069 `overLimit`, so pin
   updates must be line-neutral and add no lines),
-  `test/tooling/report-surfaces.test.ts` only if `dist/index.d.ts` changed
-  (expected unchanged).
+  `test/pdf/pdf-size-warning-api.test.ts` (measured `dist/pdf.d.ts` and manifest
+  hashes plus adding `tagged` to `PDF_OPTION_KEYS`; keep its no size/warning
+  option guard unchanged), `test/tooling/report-surfaces.test.ts` only if
+  `dist/index.d.ts` changed (expected unchanged).
 - `--help` and bare usage bytes/SHA in `test/cli/cli-equivalence.test.ts`
-  (intentional new line); keep `--capabilities` and `--version` rows equal to
-  the measured pre-change baseline.
+  (intentional new line after `--pdf-sandbox`); keep `--capabilities` and
+  `--version` rows equal to the measured pre-change baseline (1,464 B /
+  `fa405b04…`, 7 B / `dc24feb5…`).
 - `test/cli/capabilities.test.ts` additive rejection/help assertions only; keep
   schema-1 structure and byte/SHA pins equal to measured baseline. Add
   `--pdf-tagged` to existing rejection lists in
@@ -512,32 +606,41 @@ Expected intentional updates (measure and inspect):
   tag list/counts/sizes; engine rejection fails loudly with no fallback and the
   manual audit covers supported versions.
 - Larger PDFs and print volume (probes +16.7% to +27.0%; landed `pdf-size-warning`
-  advisory warning from `--max-size` applies when present; hard cap/streaming
-  remain unsupported; no new cap/fallback) → document size growth and the
-  advisory warning, keep five-minute timeout/print volume rules and warning
-  unchanged; PCA review measures fixture deltas and bundle growth.
+  advisory warning from `--max-size` applies when present: shared
+  `--max-size` default 10 MB, strict-above exact bytes, one-decimal MiB-as-MB
+  display, ordered post-write after report HTML warning/before skipped-attachment
+  warning, plain English in every locale, silent API; hard cap/streaming remain
+  unsupported; no new cap/fallback) → document size growth and the advisory
+  warning, keep five-minute timeout/print volume rules and warning unchanged;
+  PCA review measures fixture deltas and bundle growth.
 - Default option/byte regression → omit `tagged` property when off/false; keep
-  existing exact-option unit tests and default pins green; re-pin only measured
-  intentional surfaces.
+  existing exact-option unit tests and default pins green; preserve landed
+  sibling defaults (`paper`, `footer` 12 mm inset/literal caveat/narrow facts,
+  `chromiumSandbox` default false/no fallback, shared `--max-size` warning);
+  re-pin only measured intentional surfaces.
 - Capabilities/docs pin drift → do not touch `capabilities.ts`; add rejection
-  and short-help tests; verify unchanged byte/SHA pins; intentionally re-pin
-  only help/bare usage; keep landed sibling help/docs lines and resolve
-  stale-claim/sibling-rebase findings in the pre-implementation and pre-archive
-  gates; `llms.txt` is packed and docs checks exclude historical CHANGELOG
-  sections and `docs/research/**`.
+  and short-help tests; verify unchanged byte/SHA pins, `reportWarnMb` shared
+  default prose and landed rejections; intentionally re-pin only help/bare
+  usage; keep landed sibling help/docs lines and resolve stale-claim/
+  sibling-rebase findings in the pre-implementation and pre-archive gates;
+  `llms.txt` is packed and docs checks exclude historical CHANGELOG sections
+  and `docs/research/**`.
 - Manual validation availability → record exact host/tool/limits honestly; if
   a screen reader is unavailable, record that limitation and make no
   screen-reader claim; coordinator gates on the recorded evidence.
 - Security/offline → boolean option only; no new HTML/string sinks, escaping
   changes, network, file reads or attachment handling; existing HTTP(S) abort,
-  CSP and sandbox caveat stay; no secrets or local paths added by tagging.
+  CSP, landed sandbox caveat (`chromiumSandbox: false` default, opt-in
+  `--pdf-sandbox` no silent fallback, verified user namespaces/no SUID helper)
+  and escaping/attachment handling stay; no secrets or local paths added by
+  tagging.
 
 **Migration/rollback:** additive options only; no data migration. `tagged:
 false`/omitted preserves the old behavior; removing the flag/option, docs and
-pins together reverts the slice. No version bump or release in this change;
-tagging/staging/publishing requires explicit per-version maintainer approval.
-B-027 is recorded resolved in the branch; the coordinator updates the GitHub
-issue/archive after merge/approval.
+pins together reverts the slice. Spec approval recorded 2027-01-01; no version
+bump or release in this change; tagging/staging/publishing requires explicit
+per-version maintainer approval. B-027 is recorded resolved in the branch; the
+coordinator updates the GitHub issue/archive after merge/approval.
 
 ## Open Questions
 
@@ -545,7 +648,9 @@ None required for implementation. Product choices resolved here: flag/API names
 `--pdf-tagged`/`PdfOptions.tagged`; off by default with unchanged defaults;
 Chromium `tagged` only, no post-processing; no silent fallback; best-effort
 wording with no compliance claim; no report HTML remediation; no bookmarks or
-new dependencies; `--capabilities` stays schema-1 byte-identical; manual
-reading-order/screen-reader spot-check required at gate time with honest limits.
-Release version/timing (possible 0.11.0 "PDF delivery controls" minor) and the
-tracking issue/implementation start remain maintainer-approved decisions.
+new dependencies; `--capabilities` stays schema-1 byte-identical with landed
+rejections/`reportWarnMb` prose; manual reading-order/screen-reader spot-check
+required at gate time with honest limits. Specs approved 2027-01-01 (card
+`spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"). Release
+version/timing (possibly 0.11.0 "PDF delivery controls" minor) and the tracking
+issue posting/implementation start remain maintainer-approved decisions.
