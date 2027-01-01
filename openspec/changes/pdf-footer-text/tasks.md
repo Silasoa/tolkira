@@ -419,7 +419,7 @@ these at once.
 
 ## 5. Gate, host validation, reviews and final evidence
 
-- [ ] 5.1 Run the full gate in the foreground (max 2 h): `npm run hygiene`,
+- [x] 5.1 Run the full gate in the foreground (max 2 h): `npm run hygiene`,
   `npm run check` (includes i18n check, assets regeneration, typecheck, lint,
   dead-code/knip, unit tests, build) and `npm run test:e2e` (Chromium, Firefox
   and WebKit at 320/390/768/1024/1440 px plus 320 px at 200 % text zoom; PDF

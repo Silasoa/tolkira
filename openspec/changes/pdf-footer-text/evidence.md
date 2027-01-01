@@ -654,3 +654,31 @@ A4/Letter and does not change path-leak posture or add a parity gap/follow-up.
   `npm run hygiene` and `git diff --check` green; task `5.2` remains ticked,
   tasks `5.1`, `5.3` and `5.4` untouched. Local commit only; no push, tag,
   stage, archive, issue close or publish.
+
+## Full gate rerun after fixer (task 5.1, 2027-01-01)
+
+- **HEAD:** `a4968a5` (code/docs `6ac43fa` + `3d1ee38`, host re-record
+  `a4968a5`; clean working tree; version stays `0.10.0`).
+- **`npm run hygiene`:** PASS (1,421 tracked files; ratchet ok, 394 files
+  checked, 14 allowlisted, 55 over soft).
+- **`npm run check`:** PASS — `i18n:check`, `assets`, `typecheck`, `lint`,
+  `lint:dead`, `format:check`, `build`, `test:coverage`; unit tests **234 files,
+  4,706 passed | 64 skipped (4,770)**; coverage statements 96.56%, branches
+  92.74%, functions 97.42%, lines 97.58%.
+- **`npm run test:e2e`:** PASS — **927 passed | 48 skipped** (7.3 min; PDF
+  specs run on Chromium and skip Firefox/WebKit as existing). Run note: the
+  first attempt after the machine resume hung inside a Firefox worker process
+  (no test failure; process tree terminated) and the clean rerun passed. No
+  test was skipped or weakened.
+- **`npm run package:check`:** PASS — `tolkira-0.10.0.tgz`, **106 entries**,
+  publint all good.
+- **Measured pins on this HEAD:** bundles `dist/cli.js` **515,145 B** (ceiling
+  525,447), `dist/index.js` **440,425 B** (ceiling 449,233), +37 B each from the
+  12 mm inset; compat bundles `18,761`/`300` unchanged; declarations/dist/
+  tarball counts **83/90/106**; `dist/index.d.ts`, compat declarations, report
+  hash and manifest `6c30b2d7…` unchanged; `--help`/bare usage **3,922 B**
+  (`401aa092…`), `--capabilities` **1,464 B** (`fa405b04…`), `--version`
+  **7 B** (`dc24feb5…`) unchanged.
+- **Host rows:** all five DROP-IN rows PASS on the current inset build
+  (`a4968a5` record above); default report/`--json` hashes unchanged.
+- Tasks `5.1` ticked; `5.3` (reviews) and `5.4` remain open.
