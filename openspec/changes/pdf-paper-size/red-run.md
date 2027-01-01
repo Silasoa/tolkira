@@ -29,7 +29,8 @@ vitest `5.1.2`, Playwright `1.66.1` with Chromium `161.0.8219.4`.
   `renderPdf(html, { timeoutMs, format, paper, header, pageNumbers, title })`,
   modifier rule, complete current-state docs surfaces and stale-claim removal,
   plus I18N/glossary/drop-in review guards.
-- Added `test/e2e/pdf-paper.spec.ts` (284 lines) — Chromium-only custom
+- Added `test/e2e/pdf-paper.spec.ts` (284 lines at RED; 280 after the `ef28b87`
+  lint-fix trim) — Chromium-only custom
   `100x150` (header/page-number composition + API page/MediaBox parity),
   fractional `100.5x150.25`, `215.9x279.4`, landscape-shaped `150x100`, insets,
   screenshots/archive text/no URL-temp-path/browser-footer checks, and
@@ -151,8 +152,11 @@ typecheck-clean, not a setup/type error).
   **2,069 lines** (≤2069 `overLimit` pin); `scripts/size-ratchet-allowlist.json`
   untouched.
 - Other line counts: `test/pdf/pdf-paper.test.ts` 449, `test/cli/pdf-paper-cli.test.ts`
-  791, `test/docs/pdf-paper-docs.test.ts` 377, `test/e2e/pdf-paper.spec.ts` 284,
-  `test/e2e/helpers.ts` 515 (all within soft/hard budgets).
+  791, `test/docs/pdf-paper-docs.test.ts` 377, `test/e2e/pdf-paper.spec.ts` 284
+  at RED (280 after the `ef28b87` lint fix), `test/e2e/helpers.ts` 515 (all
+  within soft/hard budgets). The post-RED `ef28b87` lint fix also removed
+  unnecessary casts in `test/pdf/pdf-paper.test.ts`; RED counts above stay
+  RED-time historical figures.
 - No model names, secrets, dependency changes, generated artifacts or commits.
 - Existing `test/cli/cli-equivalence.test.ts` help/capabilities pins and
   S17/S18 doc guards are unchanged and green; help/bare-usage intentional re-pin

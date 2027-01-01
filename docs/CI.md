@@ -547,7 +547,9 @@ bytes. Their own confirmations appear only when stdout is free; `--json
 before the email, history, CI file, index and manifest, so a PDF failure keeps
 the report and skips the later outputs; `PDF written to` appears between the
 report and email lines. `--pdf-format a4|letter` selects A4 (default) or Letter
-and requires `--pdf`; `--pdf-timeout` overrides the PDF render deadline;
+and requires `--pdf`; `--pdf-paper <width>x<height>` selects custom paper in
+millimetres (30 to 5000 each, up to two decimals), requires `--pdf` and
+conflicts with `--pdf-format`; `--pdf-timeout` overrides the PDF render deadline;
 `--pdf-header` (escaped/capped title, default `Tolkira report`) and
 `--pdf-page-numbers` (language-neutral `pageNumber`/`totalPages` footer) are
 opt-in booleans requiring `--pdf` and are off by default without changing any

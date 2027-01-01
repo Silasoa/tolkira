@@ -87,7 +87,9 @@ remains byte-identical to live and free of `paper`/`pdfPaper`.
 Both changed bundles stay well under the B-088 2% stop rule; ceilings are the
 standard `floor(preChangeBytes * 1.02)` values written by the parity updater.
 The final post-lint tree (`ef28b87` replaced the unsafe option cast in
-`src/pdf.ts` with the existing `isRecord` guard; `667598d` formatted the
+`src/pdf.ts` with the existing `isRecord` guard, removed unnecessary
+`PaperPdfOptions` casts in `test/pdf/pdf-paper.test.ts` and trimmed
+`test/e2e/pdf-paper.spec.ts` to 280 lines; `667598d` formatted the
 `parsePdfPaper` regex) measures 513,982 B for `dist/cli.js` (-25 B from the
 pre-lint 514,007 B) and 439,792 B for `dist/index.js` (-27 B from 439,819 B);
 the fixture baselines, ceilings and pins above record those final values.

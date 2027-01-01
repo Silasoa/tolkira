@@ -409,7 +409,8 @@ metadata entries can exceed it.
   URL/date/path is exposed. The font/image wait and print use an
   explicit five-minute deadline (`--pdf-timeout`/`PdfOptions.timeoutMs`), because
   `page.pdf` has no timeout option. It is a fresh page, so the CLI filter does not
-  apply; the browser print stays the filtered and landscape route. The
+  apply; the browser print stays the filtered route (landscape-shaped PDF pages
+  come from `--pdf-paper` dimensions, not a named option). The
   engine is an optional dynamic import (`src/pdf.ts`, resolved beside Tolkira or
   from the project) and never enters the report bundle; the default Chromium
   launch is not OS-sandboxed (B-029). See [`docs/PDF.md`](docs/PDF.md).

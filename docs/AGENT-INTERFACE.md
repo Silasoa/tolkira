@@ -762,8 +762,8 @@ redirection before parsing the JSON.
   margins, the light print palette and no browser header, footer, URL or page
   number. `--pdf-format letter` (API `format: 'letter'`) selects Chromium
   `format: 'Letter'`; opt-in `--pdf-paper` selects custom paper dimensions in
-  millimetres (custom paper). The engine is Chromium-only; landscape is not a
-  named option.
+  millimetres (30 to 5000 each, up to two decimals). The engine is
+  Chromium-only; landscape is not a named option.
 - `--pdf-format <a4|letter>` needs `--pdf`, accepts exact lowercase `a4` or
   `letter` (default `a4`), and rejects empty, missing, uppercase, mixed-case or
   other values with exit 2 before reads/writes. `a4` maps to Chromium

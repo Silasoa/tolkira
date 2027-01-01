@@ -104,7 +104,8 @@ bytes are unchanged.
 
 The PDF is generated from a fresh page. The CLI search and filter state is not
 applied, so the PDF always archives the whole run. Use the browser print if you
-want the failures-only filtered view or landscape for an unusually wide matrix.
+want the failures-only filtered view, or pass landscape-shaped `--pdf-paper`
+dimensions (for example `297x210`) or wider paper for an unusually wide matrix.
 Video and audio attachments cannot print; screenshots, text attachments and the
 skipped-attachment notice do. The PDF is a delivery artifact, not a pixel
 contract: Chromium and font updates can shift line breaks. The PDF-only route has
@@ -189,7 +190,7 @@ tolkira test-results/ --pdf report.pdf --title "Nightly <Checkout>" --pdf-header
   `displayHeaderFooter: true` and `headerTemplate`/`footerTemplate`; enabling
   neither keeps `displayHeaderFooter: false`, the default options and the
   default PDF bytes unchanged (identical). They compose with `--title`,
-  `--pdf-format` and `--pdf-timeout`.
+  `--pdf-timeout` and either `--pdf-format` or `--pdf-paper`.
 - The write order is **report → PDF → email → history → `--ci-out` → index →
   manifest → stdout**. The PDF is written before the email that names it, so a
   PDF failure exits 1, names the PDF path, keeps an already written report and
@@ -282,7 +283,9 @@ CI: about 5 s for 2,000 scenarios and 670 A4 pages, 21 s for 4,000 and about
 2.7 minutes for 10,000 and about 3,337 pages. CI machines can be slower; raise
 `--pdf-timeout` when a large report needs it. The 10 MB report warning is not a
 PDF size cap; the PDF inherits the print volume limits. Very large reports mean a
-large PDF, more memory and a longer run.
+large PDF, more memory and a longer run. Very narrow paper (for example the
+30 mm minimum) can multiply page count and PDF volume on large suites;
+`--pdf-timeout` bounds the rendering time.
 
 The browser is closed in a `finally` block after success or failure.
 `setContent` keeps report data out of the file system; only the final PDF you
@@ -366,8 +369,7 @@ packages is a normal network step.
 - Custom footer text is not exposed and remains open under B-022; fixed
   language-neutral page numbers are available via `--pdf-page-numbers`.
 - Tagged PDF/accessibility is B-027, a PDF size cap is B-028 and the Chromium OS
-  sandbox is B-029; custom paper (B-030) is resolved by `--pdf-paper`/`paper` in
-  this slice.
+  sandbox is B-029; custom paper (B-030) is resolved by `--pdf-paper`/`paper`.
 - No CLI search/filter state; the browser print is the filtered route, and
   custom paper dimensions cover landscape-shaped pages without a named landscape
   option.

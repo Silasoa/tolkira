@@ -2414,7 +2414,7 @@ with 12 mm insets, the same image counts as default, archive text and no
 `about:blank`/URL/temp-path/browser footer; report HTML bytes were identical with
 and without `--pdf-paper`. `--pdf-header --pdf-page-numbers --pdf-paper 100x150
 --title "Host <PDF>"` kept the custom MediaBox, insets and screenshots, rendered
-the escaped `Host <PDF>` header and `N/M` footer on every page (rows 1–5: 12,
+the escaped `Host <PDF>` header and `N/M` footer on every page (six variants: 12,
 10, 10, 141, 233, 24 pages) with no browser footer or path leak. CLI/API parity:
 built `dist/index.js` `renderPdf(html, { paper: { widthMm: 100, heightMm: 150 }
 })` on the same report HTML matched CLI 100x150 page count, MediaBox, images and
