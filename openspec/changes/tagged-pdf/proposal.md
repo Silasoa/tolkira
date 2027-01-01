@@ -62,8 +62,11 @@ the coordinator runs IR and posts the tracking issue.
   capabilities-alone message while landed `--capabilities --pdf-paper`,
   `--pdf-footer x`/`=`, `--pdf-sandbox` and `--max-size 5` rejections stay.
 - Add `PdfOptions.tagged?: boolean` (default `false`) to the public API. A
-  non-boolean value rejects with an error naming `tagged` before the engine
-  launches. When enabled, the CLI and API pass Chromium `page.pdf`'s
+  defined non-boolean value is validated after landed `chromiumSandbox` and
+  before engine import/launch, rejecting with an error naming `tagged`; landed
+  option defaults stay unchanged (`title?` default `Tolkira report`, ignored
+  without `header`; `paper`, `footer`, `chromiumSandbox` as landed). When
+  enabled, the CLI and API pass Chromium `page.pdf`'s
   `tagged: true`; when omitted or `false`, they pass no `tagged` property and
   the existing print options and default PDF output stay unchanged (identical
   fake/mocked engine bytes and print options; real Chromium compared by shape,
@@ -170,9 +173,10 @@ None.
   `--capabilities` byte identity/`reportWarnMb` shared prose/rejections and
   composition; MODIFIED `Expose renderPdf` for `tagged?: boolean` validation
   and CLI/API parity, and MODIFIED `Keep default outputs and opt-in boundaries`
-  for the additive flag inventory including `--pdf-tagged` alongside landed
-  `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox` and future
-  `email-default-wrap`, preserving landed sibling options/statuses.
+  for the additive opt-in inventory including `--pdf-tagged` alongside landed
+  `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox` and future additive sibling
+  `email-default-wrap` (no new CLI flag or API option), preserving landed
+  sibling options/statuses.
 - `test-infrastructure`: ADDED `Pin tagged PDF declarations and parity surfaces`
   for declaration/parity pin rules, line-neutral display-URI pin updates and
   the pre-implementation/pre-archive sibling rebase gate.
@@ -191,9 +195,15 @@ None.
   `test/cli/cli-equivalence.test.ts` help/usage pins,
   `test/cli/capabilities.test.ts` rejection/help assertions, build-parity pin
   files where measured (line-neutral at `display-uri-hardening-s9` 2069/2069
-  overLimit), and docs tests where stale absence claims change. Docs tests
-  check the canonical current-doc surfaces including packed `llms.txt` and
-  exclude historical `docs/CHANGELOG.md` sections and `docs/research/**`.
+  overLimit), existing option-key/declaration guards
+  `test/pdf/pdf-sandbox.test.ts` and `test/pdf/pdf-size-warning-api.test.ts`
+  (append `tagged` after `chromiumSandbox` in interface order to each
+  `PDF_OPTION_KEYS`; keep sibling-presence/chromiumSandbox and no size/warning
+  option assertions intact, plus measured `dist/pdf.d.ts`/manifest hashes in
+  the size-warning API test), and docs tests where stale absence claims change.
+  Docs tests check the canonical current-doc surfaces including packed
+  `llms.txt` and exclude historical `docs/CHANGELOG.md` sections and
+  `docs/research/**`.
 - Byte/parity impact: relative to the measured pre-change baseline at
   implementation start after landed sibling changes, default report HTML, CSS,
   client script, summary, CI, email, PDF defaults (landed sibling options
@@ -209,9 +219,13 @@ None.
   prep HEAD `1c504ff`; locate by content/tokens or recompute after sibling
   edits), `docs/README.md`,
   `docs/CI.md`, `docs/AGENT-SNIPPET.md`, `docs/PRODUCT.md`,
-  `docs/ARCHITECTURE.md`, `DESIGN.md`, `docs/COMPATIBILITY.md`,
-  `docs/adr/0007-optional-pdf-engine.md`, `docs/BACKLOG.md` (B-027 resolved in
-  branch with evidence; landed sibling statuses preserved),
+  `docs/ARCHITECTURE.md` (append `[--pdf-tagged]` immediately after
+  `[--pdf-sandbox]` in the synopsis/option lists and update the src/pdf
+  description), `DESIGN.md`, `docs/COMPATIBILITY.md`,
+  `docs/adr/0007-optional-pdf-engine.md`, `docs/BACKLOG.md` (resolve the
+  current B-027 open-work row and PDF-slice paragraph with this change and
+  evidence; preserve landed sibling statuses and the historical B-019 PDF
+  engine record; no stale paired-open B-027/B-029 claim),
   `docs/DROP-IN-VALIDATION.md` (PDF host-row evidence), `GLOSSARY.md` (checked;
   update only if a shared term is added), `docs/CHANGELOG.md` `[Unreleased]`
   only. Historical changelog sections and `docs/research/**` are excluded.
@@ -237,8 +251,10 @@ None.
 - Automatic report HTML markup remediation, accessibility refactor or changes
   to default report markup/CSS/client/catalogs; a proven semantic defect is a
   separate follow-up.
-- PDF outlines/bookmarks (Chromium's `outline` option is not exposed), tagged
-  email, browser-print tagging or PDF post-processing.
+- PDF outlines/bookmarks: Playwright 1.66.1 exposes `outline?: boolean`
+  (`generateDocumentOutline`), but Tolkira does not expose or use it (out of
+  scope, default false; Playwright's outline/`generateDocumentOutline` stays
+  unused/unset), tagged email, browser-print tagging or PDF post-processing.
 - Any change to or regression of landed sibling PDF options: custom paper
   (`--pdf-paper`/`paper`: 30–5000 mm, two decimals, `format` conflict,
   orientation follows width × height, narrow 30 mm = 6 mm content box),

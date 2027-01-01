@@ -52,7 +52,7 @@ The CLI SHALL accept `--pdf-tagged` as an off-by-default boolean requiring `--pd
 
 ### Requirement: Expose renderPdf
 
-`renderPdf(html, options)` SHALL return PDF bytes without writing files or launching servers via the optional engine. Options SHALL include `timeoutMs`, `format?` (`a4`/`letter`, default `a4`), `paper?`, `header?`, `pageNumbers?`, `title?`, `footer?`, `tagged?` (default false) and `chromiumSandbox?` (default false), plus landed sibling options; the list is additive. Defaults preserve behavior; invalid values reject before launch; tagged/sandbox use `pdf-export` rules with no fallback.
+`renderPdf(html, options)` SHALL return PDF bytes without writing files or a server via the optional engine. Options SHALL include `timeoutMs`, `format?` (`a4`/`letter`, default `a4`), `paper?`, `header?`, `pageNumbers?`, `title?` (default `Tolkira report`), `footer?`, `tagged?` (default false) and `chromiumSandbox?` (default false), plus landed sibling options; the list is additive. Defaults preserve behavior; invalid values reject before launch; tagged/sandbox follow `pdf-export`; no fallback.
 
 #### Scenario: API and CLI parity
 
@@ -65,7 +65,7 @@ The CLI SHALL accept `--pdf-tagged` as an off-by-default boolean requiring `--pd
 
 - **WHEN** `renderPdf(html)` is called without any new options, or with `paper`, `footer`, `tagged` or `chromiumSandbox` absent or off/default
 - **THEN** it uses A4, no custom paper, no header/footer/page numbers or footer text, tagged off, no OS sandbox launch option (`chromiumSandbox: false`/`--no-sandbox` semantics, no key) and the existing timeout default, with the 12 mm `@page` insets
-- **AND** `page.pdf` receives no `tagged` property and output matches the existing default contract and deterministic fake/mocked engine bytes; landed sibling defaults stay unchanged
+- **AND** `page.pdf` receives no `tagged` property and output matches the existing default contract and deterministic fake/mocked engine bytes; landed sibling defaults stay unchanged, including `title` default `Tolkira report` and ignored without `header`
 - **AND** `renderPdf` emits no PDF size warning and adds no size/warning option
 
 #### Scenario: Opt-in print state parity
@@ -78,7 +78,7 @@ The CLI SHALL accept `--pdf-tagged` as an off-by-default boolean requiring `--pd
 - **AND** `paper` stays 30–5000 mm with up to two decimals, maps to Chromium width/height mm without `format`, and orientation follows width × height; `footer` stays literal sanitized/escaped/capped with literal caller-text caveat/no path redaction, centered alone or 12 mm-inset row with page numbers, long/wide/narrow accepted limits
 - **WHEN** the CLI uses `--pdf --pdf-sandbox` and `renderPdf` is called with `chromiumSandbox: true` for the same HTML and engine
 - **THEN** both produce equivalent PDFs on a supported host and both reject/exit 1 with sandbox guidance when the sandbox cannot start, with no silent fallback/retry; default launch stays unsandboxed, root/container limits, verified non-root user namespaces/permitting policy and no SUID helper shipped/documented as available stay preserved
-- **AND** invalid option values (including non-string `footer`, bad `paper`, `format` with `paper`, non-boolean `tagged` or `chromiumSandbox`) reject/exit 2 before writes as specified in `pdf-export`
+- **AND** invalid option values (including non-string `footer`, bad `paper`, `format` with `paper`, non-boolean `tagged` or `chromiumSandbox`) reject/exit 2 before writes, checked in landed validation order (format/paper conflict first, format, paper, header, pageNumbers, title, footer, chromiumSandbox, then `tagged` after `chromiumSandbox` and before engine import/launch), so combined-invalid precedence is pinned, as specified in `pdf-export`
 - **AND** `--capabilities` stays schema-1 byte-identical (1,464 B / `fa405b04…` at prep; JSON block byte-equal; `reportWarnMb` shared-default prose and landed rejections preserved; no `tagged`/`modifiers`)
 
 #### Scenario: Sandbox option validation and parity
@@ -108,6 +108,6 @@ Without new opt-in flags or `--baseline`, default report HTML, JSON summary, CI,
 
 #### Scenario: Opt-in flag inventory
 
-- **WHEN** the new opt-in flags (including `--pdf-tagged` and every landed 0.11.0 sibling flag `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox`; existing `--details`, `--fail-on`, `--index`, `--details`-gated locations, `--slowest`, `--email-limit`, `--email-errors`, `--pdf-format`, `--pdf-header`, `--pdf-page-numbers`, `--playwright-group-by`, `--redact-paths`; and later additive siblings such as `email-default-wrap` when landed) are absent
+- **WHEN** the new opt-in flags (`--pdf-tagged` and landed 0.11.0 sibling flags `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox`; existing `--details`, `--fail-on`, `--index`, `--details`-gated locations, `--slowest`, `--email-limit`, `--email-errors`, `--pdf-format`, `--pdf-header`, `--pdf-page-numbers`, `--playwright-group-by`, `--redact-paths`) are absent, and the future additive sibling `email-default-wrap` (no new CLI flag or API option) has not yet landed
 - **THEN** no corresponding new field, line, file, panel, annotation property, redaction marker, `tagged` print option, tagged marker, launch option, warning or exit code appears in default outputs
-- **AND** the inventory is additive and rebased on landed siblings, including `--pdf-tagged` alongside `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox` and future `email-default-wrap`, with no landed sibling flag/option/status (B-022/B-028/B-029/B-030) dropped and no closed option list; `--capabilities` stays schema-1 byte-identical with `reportWarnMb` shared-default prose and landed rejections
+- **AND** the inventory is additive and rebased on landed siblings, including `--pdf-tagged` alongside `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox`; no landed sibling flag/option/status (B-022/B-028/B-029/B-030) is dropped and no closed option list is introduced; future `email-default-wrap` remains an additive sibling (not an opt-in flag or API option) after this change; `--capabilities` stays schema-1 byte-identical with `reportWarnMb` shared-default prose and landed rejections

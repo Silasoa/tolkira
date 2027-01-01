@@ -182,8 +182,11 @@ of metadata/IDs, and tagged files are larger.
   behavior.
 - No report HTML markup remediation; no CSS/client/catalog/report renderer
   change; any proven semantic defect is a separate follow-up.
-- No outline/bookmarks (Chromium `outline` option not exposed), no tagged
-  email, no post-processing library, no new runtime/dev dependency.
+- No outline/bookmarks. Playwright 1.66.1 exposes `outline?: boolean`
+  (`generateDocumentOutline`), but Tolkira does not expose or use it (out of
+  scope, default false); Playwright's outline/`generateDocumentOutline` stays
+  unused/unset. No tagged email, no post-processing library, no new
+  runtime/dev dependency.
 - No change to or regression of landed sibling PDF options/statuses (B-022
   footer text incl. 12 mm inset/literal caveat/narrow facts, B-028 advisory
   size warning slice sharing `--max-size` with ordered post-write/API-silent/
@@ -228,14 +231,18 @@ of metadata/IDs, and tagged files are larger.
   `chromiumSandbox`, `format`, header/page numbers, timeout) exactly. Pass
   `plan.pdfTagged`; without the flag no `tagged` property is added.
 - **API option:** `PdfOptions` gains `tagged?: boolean` (default false), with a
-  short JSDoc noting opt-in Chromium best-effort structure and off-by-default.
-  In `renderPdf`, a defined non-boolean value (null, number, string, object,
-  array, function, NaN) throws `Error('Invalid tagged: use true or false.')`
-  naming `tagged`, before `loadChromium()`/browser launch, parallel to `header`,
-  `pageNumbers`, `footer` and `chromiumSandbox`. Landed validation order and
-  messages stay unchanged (format/paper conflict first, format, paper, header,
-  pageNumbers, title, footer, chromiumSandbox); `tagged: false` and omitted
-  both count as off.
+  short JSDoc noting opt-in Chromium best-effort structure and off-by-default;
+  landed option defaults stay unchanged (`title?` default `Tolkira report`,
+  ignored without `header`; `paper`, `footer`, `chromiumSandbox` as landed). In
+  `renderPdf`, validate landed options in the existing order (format/paper
+  conflict first, format, paper, header, pageNumbers, title, footer,
+  chromiumSandbox) unchanged, then validate a defined non-boolean `tagged`
+  (null, number, string, object, array, function, NaN) immediately after
+  `chromiumSandbox` and before `loadChromium()`/browser launch, throwing
+  `Error('Invalid tagged: use true or false.')` naming `tagged`. Combined-
+  invalid precedence is pinned in that order (an earlier landed option error
+  wins and the `tagged` error precedes engine import/launch). `tagged: false`
+  and omitted both count as off.
 - **Chromium mapping:** print options keep the existing object (including
   landed `format`, `width`/`height` custom paper without `format`,
   header/footer templates and literal footer text with the 12 mm-inset combined
@@ -332,16 +339,21 @@ of metadata/IDs, and tagged files are larger.
 - **API unit tests (`test/pdf/pdf-tagged.test.ts`, mocked engine; never launches
   a browser in `npm run check`):** `PdfOptions` declaration includes
   `tagged?: boolean` plus landed `paper?`, `footer?` and `chromiumSandbox?`;
+  update the landed exact-key pins in `test/pdf/pdf-sandbox.test.ts` and
+  `test/pdf/pdf-size-warning-api.test.ts` additively (`tagged` appended after
+  `chromiumSandbox` in interface order in each `PDF_OPTION_KEYS`, preserving
+  sibling-presence/chromiumSandbox and no size/warning assertions);
   default/omitted and explicit `tagged: false` pass the exact pre-change
   options with no `tagged` property and return identical mocked engine bytes;
   `tagged: true` adds `tagged: true` alongside existing options and composes
   with landed `paper`, `footer`, `chromiumSandbox` (launch config separately)
   and `format`, `header`, `pageNumbers`, `title` and `timeoutMs` without
   changing the 12 mm-inset footer template, launch config or sibling values;
-  invalid non-boolean values reject naming `tagged` before `chromium.launch`;
-  `page.pdf` rejection rejects and closes the browser; root export parity; the
-  return value remains a view over engine bytes; `renderPdf` remains silent
-  about PDF size.
+  invalid non-boolean values reject naming `tagged` after landed validation
+  (after `chromiumSandbox`) and before `chromium.launch`; combined-invalid
+  precedence is pinned; `page.pdf` rejection rejects and closes the browser;
+  root export parity; the return value remains a view over engine bytes;
+  `renderPdf` remains silent about PDF size.
 - **CLI unit tests (`test/cli/pdf-tagged-cli.test.ts`, mocked PDF module):**
   plan field only with `--pdf` and only when true; without `--pdf` (using the
   other output flags, not `--pdf` itself), value forms, `--capabilities
@@ -462,23 +474,28 @@ rewrite historical CHANGELOG release sections or `docs/research/**`.
 sibling edits) get `--pdf-tagged`, best-effort/no-compliance and larger-PDF/
 advisory-warning limits, `docs/README.md`, `docs/AGENT-SNIPPET.md`, `docs/PDF.md`,
 `docs/AGENT-INTERFACE.md`, `docs/LIMITATIONS.md`, `docs/PRODUCT.md`,
-`docs/ARCHITECTURE.md`, `DESIGN.md`, `docs/BACKLOG.md`,
-`docs/DROP-IN-VALIDATION.md`, `docs/adr/0007-optional-pdf-engine.md` and
-`GLOSSARY.md` (checked; add/update a concise tagged-PDF term only if the
-glossary owns one), plus `docs/CI.md`/`docs/COMPATIBILITY.md` where they list
-PDF flags, `SECURITY.md` (checked; preserve landed sandbox/security wording, no
-tagged security model change) and `docs/CHANGELOG.md` `[Unreleased]` only.
-Preserve existing pinned facts/guards and the `docs/AGENT-INTERFACE.md`
-capabilities JSON block (byte-identical to `capabilitiesJson()`). Verify
-`docs/PRODUCT.md` explicitly removes B-027 from its "Deferred and later" list
-and adds opt-in tagged output to its PDF export section while preserving
-landed sibling entries.
+`docs/ARCHITECTURE.md` (PDF/CLI/help option lists: append `[--pdf-tagged]`
+immediately after `[--pdf-sandbox]` in the synopsis while preserving landed
+option order, and update the src/pdf description/test map), `DESIGN.md`,
+`docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`,
+`docs/adr/0007-optional-pdf-engine.md` and `GLOSSARY.md` (checked; add/update a
+concise tagged-PDF term only if the glossary owns one), plus
+`docs/CI.md`/`docs/COMPATIBILITY.md` where they list PDF flags, `SECURITY.md`
+(checked; preserve landed sandbox/security wording, no tagged security model
+change) and `docs/CHANGELOG.md` `[Unreleased]` only. Preserve existing pinned
+facts/guards and the `docs/AGENT-INTERFACE.md` capabilities JSON block
+(byte-identical to `capabilitiesJson()`). Verify `docs/PRODUCT.md` explicitly
+removes B-027 from its "Deferred and later" list and adds opt-in tagged output
+to its PDF export section while preserving landed sibling entries.
 
 **B-027 resolution timing.** In the branch, update `docs/BACKLOG.md` to record
-B-027 resolved with this change and evidence (keeping #13 as closed
-provenance; preserving landed sibling resolved entries B-022/B-028/B-029/B-030
-and historical records), and update the tracking issue/evidence in the branch
-as needed. Workers do not merge or close issues; after merge/approval the
+B-027 resolved with this change and evidence: resolve the current B-027
+open-work row and the PDF-slice paragraph (which still say tagged PDF/accessibility
+remains B-027) as the 0.11.0 `tagged-pdf` slice, keeping #13 as closed
+provenance; preserve landed sibling resolved entries B-022/B-028/B-029/B-030
+and the historical B-019 PDF engine record, do not leave any stale paired-open
+B-027/B-029 claim, and update the tracking issue/evidence in the branch as
+needed. Workers do not merge or close issues; after merge/approval the
 coordinator updates the GitHub issue/closure and archives the change. Do not
 rewrite historical backlog records or sibling resolved entries.
 
@@ -551,10 +568,13 @@ Expected intentional updates (measure and inspect):
   ceilings only as measured; keep report/public/`display-path` prefixes equal to
   measured baseline; this file is pinned at 2069/2069 `overLimit`, so pin
   updates must be line-neutral and add no lines),
+  `test/pdf/pdf-sandbox.test.ts` (append `tagged` after `chromiumSandbox` in
+  `PDF_OPTION_KEYS` in interface order; keep its sibling-presence/
+  chromiumSandbox and no size/warning-option assertions intact),
   `test/pdf/pdf-size-warning-api.test.ts` (measured `dist/pdf.d.ts` and manifest
-  hashes plus adding `tagged` to `PDF_OPTION_KEYS`; keep its no size/warning
-  option guard unchanged), `test/tooling/report-surfaces.test.ts` only if
-  `dist/index.d.ts` changed (expected unchanged).
+  hashes plus adding `tagged` in interface order to `PDF_OPTION_KEYS`; keep its
+  no size/warning option guard unchanged), `test/tooling/report-surfaces.test.ts`
+  only if `dist/index.d.ts` changed (expected unchanged).
 - `--help` and bare usage bytes/SHA in `test/cli/cli-equivalence.test.ts`
   (intentional new line after `--pdf-sandbox`); keep `--capabilities` and
   `--version` rows equal to the measured pre-change baseline (1,464 B /
@@ -588,8 +608,9 @@ Expected intentional updates (measure and inspect):
 - **Silent fallback to untagged on engine rejection:** misleading for callers
   who asked for tagged output; rejected in favor of loud failure per existing
   PDF failure rules.
-- **Bundle Chromium `outline`/bookmarks:** separate feature not requested;
-  rejected.
+- **Expose Playwright's `outline` option (`generateDocumentOutline`)/
+  bookmarks:** Playwright 1.66.1 supports it, but it is a separate feature not
+  requested and Tolkira keeps it unexposed and unset; rejected.
 
 **Risks / mitigations:**
 

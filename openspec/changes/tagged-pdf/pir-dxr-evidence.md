@@ -154,3 +154,70 @@ controls" specs including `tagged-pdf` D1–D6. Product-rule decisions approved:
   (`openspec validate tagged-pdf --strict` exits 0 with zero warnings;
   focused baseline/docs tests green; `git diff --exit-code -- src test scripts
   package.json package-lock.json` empty).
+
+## IR PASS and PIR/DXR FAIL — fixer round (2027-01-01, prep follow-up)
+
+- **IR: PASS.** Note: mention the `test/pdf/pdf-sandbox.test.ts` update in the
+  intentional test-update plan and temp issue draft File surface.
+- **PIR: FAIL — 1 blocker. DXR: FAIL — same blocker.**
+  - Blocker: landed sibling exact-key guard `test/pdf/pdf-sandbox.test.ts`
+    (lines 53–62) defines exhaustive
+    `PDF_OPTION_KEYS = ['timeoutMs','format','paper','header','pageNumbers',
+    'title','footer','chromiumSandbox']` and line 121 asserts
+    `expect(keys).toEqual(PDF_OPTION_KEYS)`; adding
+    `PdfOptions.tagged?: boolean` necessarily breaks it. The guard was not
+    folded into the intentional test-update plan beside
+    `test/pdf/pdf-size-warning-api.test.ts`.
+  - Notes (PIR/DXR/IR):
+    - Outline wording false: design/proposal claimed Chromium's `outline`
+      option was not exposed; Playwright 1.66.1 actually exposes
+      `outline?: boolean` (`generateDocumentOutline`), but Tolkira does not
+      expose or use it (out of scope, default false; Playwright's
+      outline/`generateDocumentOutline` stays unused/unset).
+    - Validation precedence: state that `tagged` is validated after landed
+      `chromiumSandbox` validation and before `loadChromium()`, and pin
+      combined-invalid precedence; mirror in cli-api/pdf-export scenarios.
+    - Dropped sibling default: `title?` default `Tolkira report` was missing
+      from the tagged-pdf `pdf-export`/`cli-api` MODIFIED blocks and scenarios;
+      restore it while keeping strict requirement prose within 500 characters.
+    - Docs scope: `specs/test-infrastructure/spec.md` omitted `docs/CI.md` and
+      `docs/COMPATIBILITY.md` from canonical surfaces despite design/task
+      inclusions; align surfaces (including `SECURITY.md`). BACKLOG resolution
+      instructions must resolve the current B-027 row/PDF-slice paragraph while
+      preserving the historical B-019 PDF engine record and avoiding the stale
+      paired-open B-027/B-029 wording rejected by docs tests. `ARCHITECTURE.md`
+      synopsis/option lists must append `[--pdf-tagged]` after
+      `[--pdf-sandbox]` so landed docs guards stay green.
+    - Review triggers: add the PSA-not-triggered note to task 5.4 (design and
+      issue verification already record it).
+    - `email-default-wrap` wording: the future sibling has no new CLI flag or
+      API option; reword cli-api inventory so it is not called an opt-in flag.
+    - Issue draft: mention adding `tagged` to `test/pdf/pdf-sandbox.test.ts`
+      `PDF_OPTION_KEYS` (preserve sibling keys/guards) in File surface, state
+      implementation starts only after PIR/DXR re-review PASS, and trim
+      repeated internal workflow rules while keeping title/labels/public safety.
+- **Fixer round applied (this follow-up):** blocker folded into
+  `design.md` D3/D5, `specs/test-infrastructure/spec.md`,
+  `tasks.md` 2.1/3.1/4.4, `proposal.md` Impact and the temp issue draft File
+  surface/acceptance: append `tagged` after `chromiumSandbox` in interface
+  order to `PDF_OPTION_KEYS` in both `test/pdf/pdf-sandbox.test.ts` and
+  `test/pdf/pdf-size-warning-api.test.ts` (measured `pdf.d.ts`/manifest hashes
+  in the latter), preserving sibling-presence/chromiumSandbox and no size/
+  warning-option assertions; clarified task 3.1 that the declaration-key pin is
+  updated additively in TDD-Red, not left unchanged. All non-blocking notes
+  fixed: outline wording in `design.md`/`proposal.md`/issue; validation
+  precedence in `design.md`, `specs/pdf-export/spec.md`,
+  `specs/cli-api/spec.md`, tasks 2.1/3.1 and issue; `title?` default restored
+  in `specs/pdf-export/spec.md` and `specs/cli-api/spec.md` (strict requirement
+  lengths still <=500); docs surfaces/BACKLOG/B-019/ARCHITECTURE alignment in
+  `design.md`, `specs/test-infrastructure/spec.md`, tasks 2.4/4.2, proposal and
+  issue; PSA note in task 5.4; `email-default-wrap` wording in cli-api/proposal/
+  test-infrastructure/issue; issue draft updated (public-safe, no card IDs or
+  local paths, title/labels unchanged).
+- **Status:** PIR/DXR re-review remains coordinator-open (task 1.3 unticked,
+  pending blind re-review after this fixer round); task 1.1 remains unticked
+  (IR PASS recorded, draft not posted); tasks 1.2/1.4 remain ticked. No
+  production code, test, script, current-doc or specs edit in this follow-up.
+  `openspec validate tagged-pdf --strict` exits 0 with zero warnings after the
+  fixes; `git diff --exit-code -- src test scripts package.json package-lock.json`
+  empty.

@@ -295,6 +295,14 @@ source root file, dist entry or tarball entry.
   `c86b8236…`; `expectedPreChangeBytes` matches the bundle table above;
   `EXPECTED_PUBLIC_HASHES`/`EXPECTED_REPORT_SHA256` match the values above;
   `test/tooling/report-surfaces.test.ts` pins unchanged public hashes.
+- Existing landed declaration-key guards at prep: `test/pdf/pdf-sandbox.test.ts`
+  lines 53–62 define exhaustive `PDF_OPTION_KEYS` and line 121 asserts
+  `expect(keys).toEqual(PDF_OPTION_KEYS)`; `test/pdf/pdf-size-warning-api.test.ts`
+  has the same exhaustive `PDF_OPTION_KEYS` list and also pins
+  `dist/pdf.d.ts`/declaration-manifest hashes. Both must add `tagged` after
+  `chromiumSandbox` in interface order in the TDD-Red/update plan while
+  preserving sibling-presence/chromiumSandbox and no size/warning-option
+  assertions.
 - Existing PDF/API/CLI/docs sibling tests present and green in the focused
   baseline batch below: `test/pdf/` (including `pdf-paper`, `pdf-footer`,
   `pdf-format-s17`, `pdf-header-s18`, `pdf-size-warning-api`, `pdf-sandbox`),

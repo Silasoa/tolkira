@@ -161,7 +161,7 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 
 ### Requirement: Keep the PDF API small
 
-`renderPdf(html, options)` SHALL return PDF bytes without writing files or starting a server via the optional engine. Options SHALL include `timeoutMs`, `format?` (`a4`/`letter`, default `a4`), `paper?`, `header?`, `pageNumbers?`, `title?`, `footer?`, `tagged?` (default false) and `chromiumSandbox?` (default false), plus landed sibling options; the list is additive. Invalid values reject before launch, defaults preserve existing bytes, and CLI/API PDFs SHALL match.
+`renderPdf(html, options)` SHALL return PDF bytes without writing files or starting a server via the optional engine. Options SHALL include `timeoutMs`, `format?` (`a4`/`letter`, default `a4`), `paper?`, `header?`, `pageNumbers?`, `title?` (default `Tolkira report`), `footer?`, `tagged?` (default false) and `chromiumSandbox?` (default false), plus landed sibling options; the list is additive. Invalid values reject before launch, defaults preserve existing bytes, and CLI/API PDFs SHALL match.
 
 #### Scenario: Library use
 
@@ -173,10 +173,11 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 
 - **WHEN** a caller omits the options
 - **THEN** the call uses A4, 12 mm `@page` insets, no custom paper, no header/footer/page numbers, no footer text, tagged off, no OS sandbox launch option (`chromiumSandbox: false`/`--no-sandbox` semantics, no key) and the existing timeout default
-- **AND** `title` is ignored without `header`; `footer` absent/empty/sanitized-empty, `tagged` absent/false, `chromiumSandbox` absent/false and `paper` absent keep defaults; `renderPdf` emits no size warning and adds no size/warning option
-- **AND** `page.pdf` receives no `tagged` property and rendered PDFs remain silent on size; landed sibling defaults (`paper` 30–5000 mm/two decimals/conflict/orientation, `footer` sanitize/cap/escape/literal caveat/12 mm-inset row/narrow limits, header/page numbers, `chromiumSandbox` default false/no fallback) stay unchanged
+- **AND** `title` defaults to `Tolkira report` and is ignored without `header`; `footer` absent/empty/sanitized-empty, `tagged` absent/false, `chromiumSandbox` absent/false and `paper` absent keep defaults; `renderPdf` emits no size warning and adds no size/warning option
+- **AND** `page.pdf` receives no `tagged` property and rendered PDFs remain silent on size; landed sibling defaults (`paper` 30–5000 mm/two decimals/conflict/orientation, `footer` sanitize/cap/escape/literal caveat/12 mm-inset row/narrow limits, header/page numbers, `title` default `Tolkira report`, `chromiumSandbox` default false/no fallback) stay unchanged
 - **WHEN** a caller passes an invalid format/paper/header/pageNumbers/title/footer/tagged/chromiumSandbox value, or combines `format` with `paper`
 - **THEN** the call rejects with a clear error naming the option (both options for the conflict; `tagged`/`chromiumSandbox` must be boolean, `footer` a string, `paper` valid dimensions)
+- **AND** invalid values are checked in landed validation order (format/paper conflict first, format, paper, header, pageNumbers, title, footer, chromiumSandbox, then `tagged` after `chromiumSandbox` and before engine import/launch), so combined-invalid precedence is pinned
 - **AND** no file, server or browser launch occurs for the rejected call
 - **AND** `--capabilities` bytes/SHA stay at the measured pre-change baseline (1,464 B / `fa405b04…` at prep; schema-1 JSON block in `docs/AGENT-INTERFACE.md` byte-equal; `reportWarnMb` shared-default prose and landed rejections preserved; no `tagged`/`pdf-tagged`/`modifiers`)
 
