@@ -114,3 +114,21 @@ stays `0.10.0`).
 - Tasks 6.1-6.3 complete; change folder stays unarchived until release
   closeout; 0.11.0 release scope/approval remains separate and not yet
   approved. No tag/stage/publish/close action.
+
+## GitHub Actions evidence (2027-01-01)
+
+- Push of `1c504ff` (B-029 implementation/docs/handover plus local B-028 CI
+  evidence): CI run
+  [53199405391](https://github.com/Silasoa/tolkira/actions/runs/53199405391)
+  — **all 13 jobs success** after retrying the macOS job: changes, hygiene,
+  check (22/24/26), check-windows, workflows, package, e2e
+  chromium/firefox/webkit, **e2e-macos success** (first attempt cancelled after
+  15 min without a runner acquired — GitHub macOS runner capacity, no
+  test/code failure; retry at 21:26Z acquired a runner and passed). Container
+  smoke
+  [53199405434](https://github.com/Silasoa/tolkira/actions/runs/53199405434)
+  success; CodeQL
+  [53199405408](https://github.com/Silasoa/tolkira/actions/runs/53199405408)
+  success; Scorecard
+  [53199405380](https://github.com/Silasoa/tolkira/actions/runs/53199405380)
+  success.
