@@ -133,6 +133,17 @@ tree; version stays `0.10.0`).
 
 ### GitHub Actions evidence (2027-01-02)
 
-- To be recorded after pushing the final implementation/evidence commit and
-  observing CI.
+- Push of `ef5634e` (B-027 implementation/docs/verification/handover): CI run
+  [53213654161](https://github.com/Silasoa/tolkira/actions/runs/53213654161)
+  — **all 13 jobs success**: changes, hygiene, check (22/24/26),
+  check-windows, workflows, package, e2e chromium/firefox/webkit, e2e-macos.
+  Container smoke
+  [53213654351](https://github.com/Silasoa/tolkira/actions/runs/53213654351)
+  success; CodeQL
+  [53213654306](https://github.com/Silasoa/tolkira/actions/runs/53213654306)
+  success; Scorecard
+  [53213654540](https://github.com/Silasoa/tolkira/actions/runs/53213654540)
+  success. Local full gate (`check` chain/coverage suite with limited workers
+  after environmental timeout note) recorded above; CI confirms full
+  `npm run check` and three-engine `npm run test:e2e` on a clean runner.
 - Tasks `5.4`, `5.5`, `5.6` ticked.
