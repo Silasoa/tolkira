@@ -101,7 +101,7 @@ const PDF_OPTION_KEYS = [
 
 async function loadRenderPdf(): Promise<RenderPdf> {
   const module = await import('../../src/pdf.js');
-  return module.renderPdf as RenderPdf;
+  return module.renderPdf;
 }
 
 function sha256(value: string | Uint8Array): string {
