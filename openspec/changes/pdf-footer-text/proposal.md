@@ -86,8 +86,10 @@ delivery controls" minor; no version bump or release decision is made here.
   invariants, documentation/pin alignment and Chromium PDF e2e footer
   assertions (footer alone, page numbers alone unchanged, both composed,
   empty). Public declaration/parity/manifest pins are handled in tasks only
-  where measured. This planning change adds no production code or release
-  action; the only local commit touches this change folder.
+  where measured. The feature is implemented and fixer/gate-checked in local
+  commits `c212831`, `0b23efb`, `435d90c` (implementation), `6ac43fa`,
+  `3d1ee38`, `a4968a5` and `47c11f0` (fixer, host re-check, full gate); no
+  release action is taken.
 
 Out of scope: placeholders/templates or format tokens, custom page-number
 format or separators, browser print headers/footers, footer text in the HTML
@@ -175,6 +177,8 @@ None.
   triggered (no catalog, UI-copy or prompt changes); a failing review spawns a
   separate fixer. Specs approved by the maintainer on 2027-01-01 (card
   `spec-approval-011`) for the 0.11.0 "PDF delivery controls" minor; tracking
-  issue #49 is opened and tasks 1–4 are complete (implementation committed in
-  `c212831`, `0b23efb` and `435d90c`; host rows recorded in `a91dd95`), with no
-  release or version action taken.
+  issue #49 is opened, tasks 1–4 are complete (implementation committed in
+  `c212831`, `0b23efb` and `435d90c`), task 5.1 full gate is recorded in
+  `evidence.md` at `47c11f0`, task 5.2 host rows are complete with the current
+  inset re-check at `a4968a5` (superseding the pre-inset `a91dd95` record), and
+  tasks 5.3/5.4 remain open, with no release or version action taken.

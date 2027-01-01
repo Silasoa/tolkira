@@ -341,11 +341,11 @@ and `allure-report/index.html` 9,662 B); local `playwright-core@1.66.1` types
 
 | Peer | Local version / concrete check | PDF footer/print surface and path-leak posture | Tolkira comparison; gaps / what not to copy |
 | --- | --- | --- | --- |
-| Official `@cucumber/html-formatter` | `24.4.0` in `%TEMP%\cmp-official`; `official.html` and `main.css` had no `@page`, no `@media print`, no `print()`/`window.print`, no `headerTemplate`/`footerTemplate`/`pageNumber`/`totalPages`, no `.pdf(`; CSS only `prefers-color-scheme` media; messages embedded in `window.CUCUMBER_MESSAGES` | HTML report only; no built-in PDF export, footer option or print stylesheet. Browser printing is user-controlled, so browser headers/footers can expose URL/date/title. No PDF footer to transport paths. | Not a parity gap: Tolkira adds local opt-in PDF footer text; host PDFs contain only fixed `pageNumber`/`totalPages` spans and escaped literal text. Do not copy the ~2 MB React/message payload, external attachment URLs or client-side search index. |
-| MCHR (`multiple-cucumber-html-reporter`) | `4.6.0` in `%TEMP%\cmp-mchr`; README and 94 `dist` files (19 rendered report files) had no `@page`, `@media print`, `window.print`, `footerTemplate` or PDF export; `pageNumber`/`totalPages` only in client-side dashboard table pagination, `fa-file-pdf` only a Font Awesome icon | Folder/dashboard HTML (legacy JSON + Messages), metadata, optional email; no built-in PDF or footer option. Browser print headers/footers remain user-controlled. | Not a parity gap. Do not copy folder/dashboard delivery, CDN/Bootstrap/custom script options, `externalizeMedia` split assets or browser auto-open (one-file/offline/CSP contract). |
-| Allure | `3.22.1` in `%TEMP%\cmp-allure`; CLI commands include `csv`, `awesome`, `classic`, `dashboard`, `generate`, `history`, no `pdf` command; generated report 142 files / `index.html` 9,662 B had no `pdf`, `@page` or `@media print` | Static report site/folder; CSV export, no built-in PDF generator, header/footer or print stylesheet. Browser print headers/footers remain user-controlled. | Not a parity gap. Do not copy folder/server defaults, plugin marketplace, history/retries infrastructure or analytics defaults. |
+| Official `@cucumber/html-formatter` | `24.4.0` in `%TEMP%\cmp-official`; `official.html` and `main.css` had no `@page`, no `@media print`, no `print()`/`window.print`, no `headerTemplate`/`footerTemplate`/`pageNumber`/`totalPages`, no `.pdf(`; CSS only `prefers-color-scheme` media; messages embedded in `window.CUCUMBER_MESSAGES` | HTML report only; no built-in PDF export, no PDF/print footer option and no print stylesheet. Browser printing is user-controlled, so browser headers/footers can expose URL/date/title. No PDF footer to transport paths. | Not a parity gap: Tolkira adds local opt-in PDF footer text; host PDFs contain only fixed `pageNumber`/`totalPages` spans and escaped literal text. Do not copy the ~2 MB React/message payload, external attachment URLs or client-side search index. |
+| MCHR (`multiple-cucumber-html-reporter`) | `4.6.0` in `%TEMP%\cmp-mchr`; README and 94 `dist` files (19 rendered report files) had no `@page`, `@media print`, `window.print`, `footerTemplate` or PDF export; `pageNumber`/`totalPages` only in client-side dashboard table pagination, `fa-file-pdf` only a Font Awesome icon | Folder/dashboard HTML (legacy JSON + Messages), metadata, optional email; no built-in PDF export, no PDF/print footer option and no print stylesheet. MCHR `pageFooter` is an HTML report-page option only (HTML/Tailwind), not a PDF footer — see `docs/COMPATIBILITY.md`. Browser print headers/footers remain user-controlled. | Not a parity gap. Do not copy folder/dashboard delivery, CDN/Bootstrap/custom script options, `externalizeMedia` split assets or browser auto-open (one-file/offline/CSP contract). |
+| Allure | `3.22.1` in `%TEMP%\cmp-allure`; CLI commands include `csv`, `awesome`, `classic`, `dashboard`, `generate`, `history`, no `pdf` command; generated report 142 files / `index.html` 9,662 B had no `pdf`, `@page` or `@media print` | Static report site/folder; CSV export; no built-in PDF export, no PDF/print footer option and no print stylesheet. Browser print headers/footers remain user-controlled. | Not a parity gap. Do not copy folder/server defaults, plugin marketplace, history/retries infrastructure or analytics defaults. |
 | Playwright `page.pdf` | `playwright-core@1.66.1` local types lines 4133–4168: `displayHeaderFooter` defaults `false`; `headerTemplate`/`footerTemplate` accept arbitrary HTML with Chromium-injected classes `date`, `title`, `url`, `pageNumber`, `totalPages`; scripts not evaluated/page styles not visible; `format` defaults `Letter` | Only peer with built-in footer templates; `url`/`date`/`title` classes are exactly the URL/date/title/path-leak surface Tolkira avoids. Tolkira never uses those classes and exposes no arbitrary template option. | Deliberate narrower surface, not an overclaim: Tolkira provides fixed `pageNumber`/`totalPages` spans, sanitized/escaped literal footer, default A4, no URL/date/title auto-fill or arbitrary HTML template. Do not copy Playwright's arbitrary templates with `url`/`date`/`title`, default Letter or format precedence; landscape/margin/tagged remain documented non-goals/backlog (tagged PDF is B-027). |
-| Legacy `cucumber-html-reporter` | `7.2.0` reference from `docs/research/cucumber-html-parity.md` and prior 0.8.0 host records | Legacy JSON HTML with CDN Bootstrap/jQuery/3D charts; no built-in PDF or footer; host Seed-Test uses jsPDF separately. | No parity gap; do not copy CDN assets, themes/charts, `launchReport` or LambdaTest rerun metadata. |
+| Legacy `cucumber-html-reporter` | `7.2.0` reference from `docs/research/cucumber-html-parity.md` and prior 0.8.0 host records | Legacy JSON HTML with CDN Bootstrap/jQuery/3D charts; no built-in PDF export, no PDF/print footer option and no print stylesheet; host Seed-Test uses jsPDF separately. | No parity gap; do not copy CDN assets, themes/charts, `launchReport` or LambdaTest rerun metadata. |
 
 **CMP findings:** no new parity gap or regression; no peer has built-in PDF
 footer text except Playwright's arbitrary Chromium template surface, which
@@ -440,7 +440,9 @@ commit that follows; no test, skip or pin was weakened, removed or loosened.
   `src/cli` section, the `## Testing` map and the DROP-IN footer host row
   directly. `openspec/changes/pdf-footer-text/tasks.md` preamble and
   `proposal.md`/`design.md` status reflect issue #49 and completed tasks 1–4
-  (task 5.2 PASS `a91dd95`); `5.1`/`5.3`/`5.4` remain coordinator scope.
+  (task 5.2 PASS `a91dd95`; superseded by the inset re-check below); `5.1`,
+  `5.3` and `5.4` remained coordinator scope at that point, with 5.1 and the
+  inset host re-check recorded in the later sections below.
   `docs/BACKLOG.md:1239` drops the stale B-022 parenthetical and points to
   `docs/PDF.md`.
 - **Test coverage (STR/SCR/CR):** `test/e2e/pdf-footer.spec.ts` parity now
@@ -466,10 +468,10 @@ commit that follows; no test, skip or pin was weakened, removed or loosened.
   `pdf-footer.spec.ts` + `pdf.spec.ts` + `pdf-paper.spec.ts` **19 passed**
   (pdf-footer 9/9); `npm run typecheck`, `npm run lint`, `npm run format:check`,
   `npm run build` and `npm run hygiene` green. The full `npm run check` /
-  `npm run test:e2e` gate and re-recording of task 5.1 remain coordinator scope;
-  host rows were not re-run after the inset change (built CLI changed by 37 B),
-  so a fresh host-row run remains coordinator scope if required before archive.
-  Local commits only; no push, tag, stage, archive, issue close or publish.
+  `npm run test:e2e` gate and host-row re-run after the inset change were
+  subsequently completed and recorded in the task 5.1 full-gate and task 5.2
+  inset re-check sections below. Local commits only; no push, tag, stage,
+  archive, issue close or publish.
 
 ## Host validation re-check on inset build (task 5.2, 2027-01-01, HEAD 3d1ee38)
 
@@ -630,8 +632,10 @@ template/stream layout, and Chromium PDF SHA-256 values are not byte-pins.
   `c24e818c…`/`FFCF5697…`, `100bc0b6…`/`77559D16…`, `9dd4494e…`/`808C41C0…`).
 
 CMP parity findings are unchanged from the pre-inset section (local official
-`@cucumber/html-formatter@24.4.0`, MCHR `4.6.0`, Allure `3.22.1` have no
-built-in PDF/footer/print surface; Playwright `1.66.1` `page.pdf` exposes
+`@cucumber/html-formatter@24.4.0`, MCHR `4.6.0` and Allure `3.22.1` have no
+built-in PDF export, no PDF/print footer option and no print stylesheet; MCHR
+`pageFooter` is an HTML report-page option only (HTML/Tailwind), not a PDF
+footer — see `docs/COMPATIBILITY.md`; Playwright `1.66.1` `page.pdf` exposes
 `date`/`title`/`url`/`pageNumber`/`totalPages` templates that Tolkira
 intentionally narrows to fixed safe spans and escaped literal footer text); the
 inset fix only moves Tolkira's own fixed footer row onto the print margins on

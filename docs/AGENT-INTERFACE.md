@@ -840,8 +840,8 @@ redirection before parsing the JSON.
   page-numbers-only template stays unchanged (identical). Chromium renders
   footer templates at the paper width, so very long or wide text may wrap and
   extend upward into page content; narrow custom paper (for example
-  30 mm/`30x150`) may clip or overflow footer text and unbroken page numbers
-  clip or overflow rather than wrap, an accepted limit; keep footer text short.
+  30 mm/`30x150`) may clip or overflow footer text, while unbroken page numbers
+  clip or overflow rather than wrap; an accepted limit; keep footer text short.
   Empty, whitespace-only or sanitized-empty footer text is off and leaves the
   default print options and deterministic fake-engine bytes unchanged when no
   other chrome option is enabled; `--pdf-header --title ''` still enables an

@@ -498,28 +498,44 @@ describe('PDF footer text help, docs and capabilities', () => {
     expect(testMap).toContain('test/e2e/pdf.spec.ts');
   });
 
-  it('records the footer host row in docs/DROP-IN-VALIDATION.md without stale footer claims', () => {
-    const headingIndex = raw.dropIn.indexOf(
-      '## PDF footer text host-row check',
+  it('records the footer host rows and current re-check in docs/DROP-IN-VALIDATION.md without stale footer claims', () => {
+    const checkIndex = raw.dropIn.indexOf('## PDF footer text host-row check');
+    const recheckIndex = raw.dropIn.indexOf(
+      '## PDF footer text host-row re-check',
     );
     expect(
-      headingIndex,
-      'DROP-IN PDF footer host-row heading',
+      checkIndex,
+      'DROP-IN PDF footer host-row check heading',
     ).toBeGreaterThanOrEqual(0);
-    const section = normalized(
-      raw.dropIn.slice(headingIndex).split(/\n## /)[0] ?? '',
+    expect(
+      recheckIndex,
+      'DROP-IN PDF footer host-row re-check heading',
+    ).toBeGreaterThan(checkIndex);
+    const sections = [
+      ['pre-inset host row', checkIndex],
+      ['current inset re-check', recheckIndex],
+    ] as const;
+    for (const [name, index] of sections) {
+      const section = normalized(
+        raw.dropIn.slice(index).split(/\n## /)[0] ?? '',
+      );
+      expect(section, name).toContain('pdf-footer-text');
+      expect(section, name).toContain('--pdf-footer');
+      expect(section, name).toContain('PdfOptions.footer');
+      expect(section, name).toContain('--pdf-header');
+      expect(section, name).toContain('--pdf-page-numbers');
+      expect(section, name).toContain('--pdf-paper');
+      expect(section, name).toContain('B-022');
+      expect(section, name).toMatch(/Pass\b/);
+      expect(section, name).not.toMatch(
+        /custom (?:print )?footer text[^.\n|]{0,160}(?:absent|not exposed|deferred|open)/i,
+      );
+    }
+    const current = normalized(
+      raw.dropIn.slice(recheckIndex).split(/\n## /)[0] ?? '',
     );
-    expect(section).toContain('pdf-footer-text');
-    expect(section).toContain('--pdf-footer');
-    expect(section).toContain('PdfOptions.footer');
-    expect(section).toContain('--pdf-header');
-    expect(section).toContain('--pdf-page-numbers');
-    expect(section).toContain('--pdf-paper');
-    expect(section).toContain('B-022');
-    expect(section).toMatch(/Pass\b/);
-    expect(section).not.toMatch(
-      /custom (?:print )?footer text[^.\n|]{0,160}(?:absent|not exposed|deferred|open)/i,
-    );
+    expect(current).toContain('12 mm');
+    expect(current).toContain('11.997');
   });
 
   it('keeps reviewed I18N, glossary and drop-in docs free of stale footer claims and adds no PDF catalog key', () => {

@@ -2510,7 +2510,9 @@ Authentication`) and row 5 (missing `Addition`); that is the pre-existing landed
 screenshots are preserved on A4, Letter, German and `100x150`. CMP parity:
 official `@cucumber/html-formatter@24.4.0`, `multiple-cucumber-html-reporter@4.6.0`
 and `allure@3.22.1` checked from local pinned installs have no built-in PDF
-export, footer option or print stylesheet (rendered output/README/CSS/command
+export, no PDF/print footer option and no print stylesheet; MCHR `pageFooter` is
+an HTML report-page option only (HTML/Tailwind), not a PDF footer — see
+`docs/COMPATIBILITY.md` (rendered output/README/CSS/command
 scan: no `@page`, `@media print`, `window.print`, `headerTemplate`,
 `footerTemplate` or `pdf` command); local `playwright-core@1.66.1`
 `page.pdf` has `displayHeaderFooter`/`headerTemplate`/`footerTemplate` with
@@ -2530,7 +2532,8 @@ details, commands, hashes and CMP table in
 
 ## PDF footer text host-row re-check (2027-01-01, HEAD `3d1ee38`, inset build)
 
-**`pdf-footer-text` current-build host-row re-check (2027-01-01, HEAD
+**`pdf-footer-text` (opt-in literal PDF footer `--pdf-footer`/`PdfOptions.footer`,
+B-022, issue #49) current-build host-row re-check (2027-01-01, HEAD
 `3d1ee38c57d533a9e810e697627004346ac1654e`; built `dist/cli.js` 515,145 B,
 SHA-256
 `da793351c9b1a5aaa7713185159fdbedc58e5350f25cf390175f4dc69db2c09d`, ceiling
@@ -2597,9 +2600,11 @@ content box wraps long/wide text upward off the page, leaving only the trailing
 61/60 characters on every page and clipping the page-number spans off
 (`pageNumberPages 0/50`), the documented narrow wrapping/clipping accepted
 limit (the pre-inset full narrow extraction above is historical). CMP parity
-findings are unchanged from the pre-inset record (official 24.4.0, MCHR 4.6.0,
-Allure 3.22.1 have no built-in PDF/footer/print surface; Playwright 1.66.1
-exposes `date`/`title`/`url`/`pageNumber`/`totalPages` templates that Tolkira
+findings are unchanged from the pre-inset record (official 24.4.0, MCHR 4.6.0
+and Allure 3.22.1 have no built-in PDF export, no PDF/print footer option and no
+print stylesheet; MCHR `pageFooter` is an HTML report-page option only
+(HTML/Tailwind), not a PDF footer — see `docs/COMPATIBILITY.md`; Playwright
+1.66.1 exposes `date`/`title`/`url`/`pageNumber`/`totalPages` templates that Tolkira
 intentionally narrows to fixed safe spans and literal escaped footer text); no
 new parity gap or follow-up.
 

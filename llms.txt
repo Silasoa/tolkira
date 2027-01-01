@@ -125,7 +125,8 @@ License: MIT
   numbers and `--pdf-footer <text>` adds literal escaped/capped footer text (off
   by default; empty is off; with page numbers it is text left and page numbers
   right); all need `--pdf`. The PDF is Chromium-only, has no CLI filter state,
-  narrow custom paper may wrap or clip wide matrices and very long or wide
-  footer text may wrap or clip in the fixed footer area (accepted limit), and it
-  is written before the email; a missing engine exits 1. `--pdf-timeout <ms>`
-  overrides the five-minute render deadline.
+  narrow custom paper may wrap or clip wide matrices, the combined footer row is
+  inset 12 mm left and right, and very long or wide footer text may wrap upward
+  into page content or clip on narrow paper (accepted limit; keep footer text
+  short), and it is written before the email; a missing engine exits 1.
+  `--pdf-timeout <ms>` overrides the five-minute render deadline.

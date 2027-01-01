@@ -298,6 +298,15 @@ describe('PDF footer text API', () => {
     expect(text).toContain('{pages}');
     expect(text).toContain('%p');
     expect(text).toContain('C:\\builds\\nightly\\run.pdf');
+
+    engine.page.pdf.mockClear();
+    await renderPdf(HTML, {
+      footer: 'https://example.test/build 2027-01-02 secret-token',
+    });
+    const literal = templateText(printOptions().footerTemplate);
+    expect(literal).toContain('https://example.test/build');
+    expect(literal).toContain('2027-01-02');
+    expect(literal).toContain('secret-token');
   });
   it('caps footer text at 200 code points with an ellipsis at Unicode boundaries', async () => {
     const renderPdf = await loadRenderPdf();

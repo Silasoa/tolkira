@@ -3,10 +3,11 @@
 Tasks `1.1`–`1.5` are complete, including `1.2` (tracking issue #49 opened
 after IR review; recorded in `baseline-evidence.md` and
 `pir-dxr-evidence.md`). Implementation tasks `2.x`–`4.4` are complete (commits
-`c212831`, `0b23efb`, `435d90c`) and task `5.2` is complete (host rows PASS at
-`a91dd95`). Tasks `5.1`, `5.3` and `5.4` remain coordinator scope: `5.3` review
-rounds are running, `5.1` is the full gate to rerun and record after the fixer
-round, and `5.4` is the final contract/rebase check. This is the contract for
+`c212831`, `0b23efb`, `435d90c`). Task `5.1` is complete (full gate rerun
+recorded in `evidence.md`, commit `47c11f0`); task `5.2` is complete (host rows
+PASS, with the current inset re-check at `a4968a5` superseding the pre-inset
+`a91dd95` record). Only tasks `5.3` (review evidence) and `5.4` (final
+contract/rebase check) remain coordinator open. This is the contract for
 `pdf-footer-text` (B-022), prepared on 2026-12-31; the maintainer approved all
 six 0.11.0 "PDF delivery controls" specs on 2027-01-01 (card
 `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"). Workers never tag,
