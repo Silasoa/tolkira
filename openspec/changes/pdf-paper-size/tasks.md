@@ -310,7 +310,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
 
 ## 5. Gate, DROP-IN validation, reviews, evidence and handover
 
-- [ ] 5.1 Full local gate in the foreground: `npm run hygiene`, `npm run check`,
+- [x] 5.1 Full local gate in the foreground: `npm run hygiene`, `npm run check`,
   `npm run test:e2e` (Chromium, Firefox, WebKit; 320/390/768/1024/1440 px plus
   320 px at 200 % text zoom; Chromium PDF custom cases) and
   `npm run package:check`. Record commands/results, test counts, measured
