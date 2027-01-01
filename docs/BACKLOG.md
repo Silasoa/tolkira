@@ -2272,6 +2272,33 @@ asks or a locale needs them:
   migration or test-case management. Trigger: a user asks for case import or
   export; this is not report parity and no issue exists yet.
 
+## Review follow-ups (2027-01-01)
+
+- **pdf-paper-size (B-030) — accepted non-blocking review notes.** Blind review
+  batch PASS (SCR/CR/STR/SEC/PCA/CMP; DAR FAIL fixed in `c4e6d5a` and
+  re-reviewed PASS); details in `review-evidence.md`. Accepted notes with
+  triggers: in-process validation/mapping getter re-read (TOCTOU) is not a
+  privilege boundary because Playwright re-parses validated mm strings —
+  revisit only if API option objects from untrusted callers appear; `oneLine`
+  lacks U+2028/U+2029 (existing helper behavior) — trigger if
+  terminal-escape/single-line requirements expand; optional error-reflection
+  length cap follows existing `parsePdfFormat`/`parseHistoryLimit` — trigger a
+  new validation policy; redundant `PaperPdfOptions`/`PaperPlan` aliases are
+  harmless — clean up if the files are touched; test-hardening ideas (getter
+  and U+2028 tests, symmetric inherited-width/own-height API row, some valid
+  boundaries via `planCli` not `runCli`→`renderPdf`, paper-only output dir
+  only-run.pdf assertion, `preferCSSPageSize` override) — add when next
+  touching PDF tests or a regression escapes; `test/e2e/helpers.ts` 515 lines
+  is under the 600 hard limit — extract PDF helpers before the next PDF
+  sibling grows it; 5000 mm upper bound is unit-only deliberately per design
+  D2 — add a render test if an upper-bound issue is reported; host rows used
+  the built CLI, not a packed tarball — the packed host matrix belongs to
+  0.11.0 release preparation; `detail.includes('--pdf-paper')` text sniffing
+  in `src/cli/options.ts` — make structural if the `parseArgs` error contract
+  changes; unpinned `--pdf-format requires --pdf` precedence vs conflict when
+  `--pdf` is absent — pin if a user reports it; over-broad docs-test prose
+  windows — tighten if stale docs slip through.
+
 ## Fixed in 0.3
 
 - Outlines/examples, hooks, diagnostics, empty-run semantics, rules/tags,

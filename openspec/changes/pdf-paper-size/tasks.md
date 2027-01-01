@@ -334,7 +334,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   HTML formatter, MCHR, Allure 3, Playwright/legacy) for the user-facing PDF
   option and record findings; file any durable follow-up per
   `docs/agents/issue-tracker.md` (max 2 h).
-- [ ] 5.3 Independent blind review batch on spec + diff (coordinator; parallel
+- [x] 5.3 Independent blind review batch on spec + diff (coordinator; parallel
   batch): SCR, CR, DAR and STR, plus triggered SEC (CLI/API validation boundary,
   parse-time vs value-error reflection, `oneLine` safety, Chromium
   `width`/`height` injection, no URL/date/path leak, no network/dependency
@@ -349,7 +349,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   PASS. Every finding is fixed, filed or recorded in `docs/BACKLOG.md` with a
   written reason; record verdicts and fix rounds in
   `openspec/changes/pdf-paper-size/review-evidence.md` (max 2 h).
-- [ ] 5.4 Final contract verification and handover: confirm
+- [x] 5.4 Final contract verification and handover: confirm
   `openspec validate pdf-paper-size --strict` exits 0 with zero warnings and
   `openspec validate --specs` reports no new warnings/failures; confirm the
   gate is green, no guard/pin/cap was weakened, default A4/Letter and
