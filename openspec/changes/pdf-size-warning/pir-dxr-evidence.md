@@ -125,13 +125,22 @@ exists, and the prep commits touch only `openspec/changes/pdf-size-warning/**`.
   pre-existing long-requirement (>500 characters) warnings in unchanged main
   specs remain.
 
-## Tracking issue (draft, not posted)
+## Tracking issue (posted 2027-01-01)
 
-- Issue draft prepared with proposed title
-  `feat: warn when generated PDF exceeds shared size threshold` and proposed
-  labels `area:cli-api`, `priority:p3`, `ready-for-agent`; not posted. Task `1.1`
-  remains open for the lead's independent IR review and posting; no card ID or
-  internal path is included in the public draft.
+- Draft `feat: warn when generated PDF exceeds shared size threshold`;
+  independent IR review (read-only, `docs/agents/review.md` issue gate)
+  initially FAIL with two blockers: priority label `priority:p3` contradicted
+  the approved 0.11.0 batch (sibling #49 carries `priority:p2`), and the file
+  surface named an unapproved new `test/e2e/pdf-size-warning.spec.ts` (tasks
+  2.2–2.4 name only CLI/API/docs tests plus existing PDF specs). Fixed to
+  `priority:p2`, removed the new e2e spec clause (existing Chromium-only PDF e2e
+  specs stay green), narrowed capabilities assertions to additive absence
+  checks, clarified compat baseline and context wording. Re-review PASS with no
+  blockers.
+- Posted: [#50](https://github.com/Silasoa/tolkira/issues/50), labels
+  `area:cli-api`, `priority:p2`, `ready-for-agent`; verified with
+  `gh issue view 50 --json number,title,labels,state` (OPEN, labels match).
+  Task `1.1` ticked; no internal card ID or path in the public issue.
 
 ## Pre-implementation rebase on landed `pdf-paper-size` and `pdf-footer-text` (2027-01-01)
 

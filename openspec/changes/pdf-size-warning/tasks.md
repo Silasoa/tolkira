@@ -32,7 +32,7 @@ publish is authorized.
 
 ## 1. Governance, pre-implementation gates and contract approval
 
-- [ ] 1.1 Coordinator opens one GitHub tracking issue for `pdf-size-warning`
+- [x] 1.1 Coordinator opens one GitHub tracking issue for `pdf-size-warning`
   after one independent IR review (`docs/agents/review.md` /
   `docs/agents/issue-tracker.md`); the body cites B-028, this change path, the
   exact D1/D2 semantics in `design.md`, non-goals (no hard cap/abort/discard,

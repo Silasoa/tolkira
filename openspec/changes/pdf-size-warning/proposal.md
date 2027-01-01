@@ -17,11 +17,10 @@ controls" specs (PIR and DXR PASS recorded in `pir-dxr-evidence.md`); the
 pre-implementation rebase on landed `pdf-paper-size` and `pdf-footer-text` is
 complete.
 
-Tracking issue: issue draft prepared for the lead's independent IR review and
-posting; no new remote tracking issue exists yet. GitHub issue #13 is closed
-provenance for the PDF slice; `docs/BACKLOG.md` row B-028 is the open backlog
-item. Open one tracking issue after the IR review before implementation
-(`docs/agents/issue-tracker.md`).
+Tracking issue: [#50](https://github.com/Silasoa/tolkira/issues/50) (opened
+2027-01-01 after an independent IR review passed; labels `area:cli-api`,
+`priority:p2`, `ready-for-agent`). GitHub issue #13 is closed provenance for
+the PDF slice; `docs/BACKLOG.md` row B-028 is the open backlog item.
 
 ## What Changes
 
