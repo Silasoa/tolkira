@@ -39,8 +39,10 @@ License: MIT
   print archive, escaped title header, literal escaped/capped footer text and
   language-neutral page numbers, opt-in OS sandbox with no silent fallback and
   root/container limits, opt-in Chromium best-effort tagged PDF structure with
-  no compliance claim and larger tagged PDFs, advisory PDF size warning sharing
-  `--max-size` (default 10 MB), write order and limits.
+  no compliance claim and larger tagged PDFs (measured +26.9% on the fixture and
+  +26.4% to +140.8% on five host inputs; see `docs/DROP-IN-VALIDATION.md`),
+  advisory PDF size warning sharing `--max-size` (default 10 MB), write order
+  and limits.
 - [Drop-in host validation](https://github.com/Silasoa/tolkira/blob/main/docs/DROP-IN-VALIDATION.md):
   real host projects run before releases and major adapter/report changes.
 - [Limitations](https://github.com/Silasoa/tolkira/blob/main/docs/LIMITATIONS.md):
@@ -135,8 +137,13 @@ License: MIT
   back, and Windows/macOS use their OS sandbox. Opt-in `--pdf-tagged` (off by
   default, needs `--pdf`) produces Chromium best-effort tagged PDF structure on
   supported Playwright/Chromium versions with no silent untagged fallback; it is
-  not a PDF/UA or WCAG compliance claim, and larger tagged PDFs can trigger the
-  advisory `--max-size` size warning. The PDF is Chromium-only, has no CLI filter state,
+  not a PDF/UA or WCAG compliance claim, and tagged PDFs add Chromium structure
+  data and are often substantially larger (measured +26.9% on the fixture and
+  +26.4% to +140.8% on five host inputs; see `docs/DROP-IN-VALIDATION.md`), so
+  they can trigger the advisory `--max-size` size warning with no cap. Open
+  tagged PDFs in a tag-aware reader and screen reader to check reading order,
+  headings, tables/lists, links and image alt; markers are necessary but not
+  sufficient and no PDF/UA or WCAG compliance is claimed. The PDF is Chromium-only, has no CLI filter state,
   narrow custom paper may wrap or clip wide matrices, the combined footer row is
   inset 12 mm left and right, and very long or wide footer text may wrap upward
   into page content or clip on narrow paper (accepted limit; keep footer text

@@ -9,7 +9,7 @@ screen-reader validation (see "Screen-reader availability" and "Residual
 limits"). Temporary PDFs, reports, screenshots and scripts lived only under
 `<TEMP>/tolkira-tagged-audit-20270101` and were removed after the audit; no
 generated artifacts were added to the repository. Tasks were not ticked by
-this worker: task 5.1 remains unticked for the coordinator.
+this worker; task 5.1 was subsequently accepted and ticked by the coordinator.
 
 ## Host, versions and tools
 
@@ -241,9 +241,11 @@ rendered pages (Poppler `pdftoppm` PNGs for en pages 1-3/6-7 and de pages
 
 ## Defects and follow-up recommendation
 
-No proven report-markup semantic defect requiring a separate follow-up was
-found in this spot-check. Observations that are Chromium-tagger or
-reader-mapping issues, not report-markup defects in this change:
+No proven report-markup semantic defect was found in this spot-check; residual
+Chromium/reader quirks below are recorded as a trigger-only decision (B-100 in
+`docs/BACKLOG.md`), not bundled as a defect. Observations that are
+Chromium-tagger or reader-mapping issues, not report-markup defects in this
+change:
 
 1. Chromium emits non-standard `Strong`/`Em` structure roles without
    `/RoleMap` and Form `PrintField` attributes that Poppler 24.04.0 warns
@@ -257,8 +259,9 @@ reader-mapping issues, not report-markup defects in this change:
    figure wrappers, flattened the large examples data table on page 6 to
    `Text`, and did not expose heading roles.
 
-Per issue-tracker rules, no GitHub issue was filed; any follow-up decision
-belongs to the coordinator.
+Per issue-tracker rules, no GitHub issue was filed; the residual quirks above
+are recorded as decision row B-100 in `docs/BACKLOG.md` with a concrete revisit
+trigger.
 
 ## Residual limits and non-certification
 
@@ -289,10 +292,10 @@ belongs to the coordinator.
   were measured larger than untagged on these larger fixtures; no hard size
   cap/compression was added. Chromium PDF metadata/IDs are non-deterministic.
 
-## Task 5.1 status for coordinator
+## Task 5.1 status
 
 Manual reading-order/structure spot-check evidence is complete and recorded
 here, including the explicit screen-reader-unavailable/unverifiable
 limitation above. No tasks were ticked and no files other than this
-`manual-audit.md` were created or edited by this audit; coordinator to decide
-whether task 5.1 is acceptable and tick it if so.
+`manual-audit.md` were created or edited by this audit worker; task 5.1 was
+subsequently accepted and ticked by the coordinator.

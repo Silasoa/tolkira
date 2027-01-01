@@ -890,11 +890,13 @@ redirection before parsing the JSON.
   composes with `--pdf-paper`/`paper`, `--pdf-footer`/`footer`,
   `--pdf-sandbox`/`chromiumSandbox`, `--pdf-format`, `--pdf-header`/`title`,
   `--pdf-page-numbers`/`pageNumbers`, `--pdf-timeout` and the other outputs while
-  preserving the 12 mm `@page` margins and sibling values; larger tagged PDFs
-  can trigger the advisory `--max-size` PDF size warning with no new cap or
-  compression. A tagged render failure exits 1 naming the PDF path, keeps a
-  written report and skips later outputs with no silent untagged fallback or
-  second print.
+  preserving the 12 mm `@page` margins and existing option values; tagged PDFs
+  add Chromium structure data and are often substantially larger (measured
+  +26.9% on the fixture and +26.4% to +140.8% on the five host inputs; see
+  `docs/DROP-IN-VALIDATION.md`), so they can trigger the advisory `--max-size`
+  PDF size warning with no new cap or compression. A tagged render failure
+  exits 1 naming the PDF path, keeps a written report and skips later outputs
+  with no silent untagged fallback or second print.
 - Tagged output is Chromium-only best-effort structure on supported
   Playwright/Chromium versions, not a PDF/UA, WCAG or accessibility compliance
   claim. It does not guarantee reading order, alt text, headings, lists, tables,
@@ -2416,16 +2418,19 @@ baseline fallbacks may still render stale user-name text until re-baselined.
   `footer` (literal escaped/capped footer text, off by default, empty treated as
   off, text left/page numbers right when composed), opt-in `--pdf-tagged`
   (off by default, needs `--pdf`, Chromium best-effort tagged PDF structure on
-  supported Playwright/Chromium versions with no silent untagged fallback), CLI
-  filter, named landscape option, PDF-only logo or PDF-only Trends; it needs a
-  separate project-local engine and browser install. `--pdf-tagged`/`tagged` is
+  supported Playwright/Chromium versions with no silent untagged fallback) and
+  has no CLI filter, named landscape option, PDF-only logo or PDF-only Trends;
+  it needs a separate project-local engine and browser install. `--pdf-tagged`/`tagged` is
   Chromium-only best-effort structure, not a PDF/UA, WCAG or accessibility
   compliance claim; it does not guarantee reading order, alt text, headings,
   lists, tables, links, attachments or screen-reader behavior, report HTML
   markup is not automatically remediated and manual reading-order/screen-reader
-  validation is required; larger tagged PDFs can trigger the advisory
-  `--max-size` PDF size warning. A successful PDF write also gets the advisory
-  PDF size warning when the written PDF is above the shared `--max-size`
+  validation is required; tagged PDFs add Chromium structure data and are often
+  substantially larger (measured +26.9% on the fixture and +26.4% to +140.8% on
+  the five host inputs; see `docs/DROP-IN-VALIDATION.md`), so they can trigger
+  the advisory `--max-size` PDF size warning with no cap. A successful PDF
+  write also gets the advisory PDF size warning when the written PDF is above
+  the shared `--max-size`
   (default 10 MB) threshold, on stderr after the report HTML warning and before
   the skipped-attachment warning; there is no hard cap, abort, discard or
   streaming, and `renderPdf` stays silent and returns bytes.

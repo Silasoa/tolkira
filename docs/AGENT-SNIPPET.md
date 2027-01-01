@@ -151,9 +151,11 @@ headless shell package ships no SUID helper, and SUID-helper support is not
 verified or documented as available. Opt-in `--pdf-tagged` (off by default,
 needs `--pdf`) adds Chromium best-effort tagged PDF structure on supported
 Playwright/Chromium versions with no silent untagged fallback; it is not a
-PDF/UA or WCAG compliance claim, and larger tagged PDFs can trigger the advisory
-`--max-size` warning. It composes with `--pdf-paper`, `--pdf-footer` and the
-advisory `--max-size` warning; `renderPdf` stays silent and returns bytes.
+PDF/UA or WCAG compliance claim, and larger tagged PDFs (measured +26.9% on the
+fixture and +26.4% to +140.8% on five host inputs; see
+`docs/DROP-IN-VALIDATION.md`) can trigger the advisory `--max-size` warning. It
+composes with `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox` and the advisory
+`--max-size` warning; `renderPdf` stays silent and returns bytes.
 The PDF is
 Chromium-only, has no CLI filter state, video/audio or
 PDF-only logo/Trends; width × height sets orientation and a named landscape

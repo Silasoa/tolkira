@@ -347,25 +347,42 @@ Complete or correct reading order, alt text, headings, lists, tables, links,
 attachments and screen-reader behavior are not guaranteed; report HTML markup is
 not automatically remediated by this option, and manual reading-order and
 screen-reader validation remains required before relying on the PDF for
-accessibility. An engine that accepts but ignores `tagged` is not detected at
-runtime: Tolkira does not parse or validate PDF structure and returns the
-engine bytes as produced.
+accessibility. To check tagged output manually, open the PDF in a tag-aware PDF
+reader and, where available, a screen reader, then step through reading order
+and inspect headings, tables and lists, links and image alternative text.
+Marker, parity and build checks are necessary but not sufficient; no PDF/UA or
+WCAG conformance is claimed. An engine that accepts but ignores `tagged` is not
+detected at runtime: Tolkira does not parse or validate PDF structure and
+returns the engine bytes as produced.
 
-Tagged PDFs can be larger than untagged output because Chromium adds structure
-data, so a larger tagged PDF triggers the landed advisory `--max-size` PDF size
-warning on a successful CLI write when above the threshold; there is no new cap,
-compression or streaming, and `renderPdf` stays silent and adds no size or
-warning option. `--pdf-tagged` composes with `--pdf-paper`/`paper` (30–5000 mm,
-two decimals, format conflict, orientation, narrow 30 mm = 6 mm content box),
-`--pdf-footer`/`footer` (literal sanitized/escaped/capped text, 12 mm-inset
-combined row, narrow/long accepted limits), `--pdf-sandbox`/`chromiumSandbox`
-(default false/no silent fallback, verified user namespaces, no SUID helper),
-`--pdf-format`, `--pdf-header`/`title`, `--pdf-page-numbers`/`pageNumbers`,
-`--pdf-timeout` and the other outputs while preserving the 12 mm `@page` margins
-and sibling values. If Chromium rejects the tagged print, the render fails like
-an existing PDF failure with no silent untagged fallback and no second print
-call; the CLI exits 1 naming the PDF path, keeps a written report, skips later
-outputs and leaves no partial PDF.
+Chromium and reader quirks observed in the manual audit are residual risks, not
+proven defects in Tolkira's report markup or a compliance claim: Chromium emits
+`Strong`/`Em` roles without a `/RoleMap` and Form/PrintField attributes, some
+readers flatten roles or duplicate image names, and decorative `alt=""`
+thumbnails are not artifact-marked. Revisit custom structure/role rewriting or
+reader-quirk remediation if a tag-aware reader or screen-reader audit proves a
+report-markup semantic defect or a compliance requirement demands verified
+roles (recorded as a trigger in `docs/BACKLOG.md`).
+
+Tagged PDFs are often substantially larger than untagged output because
+Chromium adds structure data: measured +26.9% on the fixture (111,447 B ->
+141,442 B) and +26.4% to +140.8% on the five pinned host inputs (for example
+the text-heavy Playwright host 286,131 B -> 689,000 B, 2.4x; see
+[DROP-IN-VALIDATION.md](DROP-IN-VALIDATION.md) for the per-variant table). The
+advisory `--max-size` PDF size warning still fires on a successful CLI write
+when above the threshold; there is no new cap, compression or streaming, and
+`renderPdf` stays silent and adds no size or warning option. `--pdf-tagged`
+composes with `--pdf-paper`/`paper` (30–5000 mm, two decimals, format conflict,
+orientation, narrow 30 mm = 6 mm content box), `--pdf-footer`/`footer` (literal
+sanitized/escaped/capped text, 12 mm-inset combined row, narrow/long accepted
+limits), `--pdf-sandbox`/`chromiumSandbox` (default false/no silent fallback,
+verified user namespaces, no SUID helper), `--pdf-format`,
+`--pdf-header`/`title`, `--pdf-page-numbers`/`pageNumbers`, `--pdf-timeout` and
+the other outputs while
+preserving the 12 mm `@page` margins and existing option values. If Chromium
+rejects the tagged print, the render fails like an existing PDF failure with no
+silent untagged fallback and no second print call; the CLI exits 1 naming the
+PDF path, keeps a written report, skips later outputs and leaves no partial PDF.
 
 ## Size warnings
 
@@ -662,10 +679,16 @@ packages is a normal network step.
   does not guarantee reading order, alt text, headings, lists, tables, links,
   attachments or screen-reader behavior; report HTML markup is not automatically
   remediated and manual reading-order/screen-reader validation is required.
-  Larger tagged PDFs can trigger the advisory `--max-size` PDF size warning (no
-  new cap or compression); a tagged render failure exits 1 naming the PDF path
-  with no silent untagged fallback, an engine accepting-but-ignoring `tagged` is
-  not runtime-detected, and Tolkira does not parse or validate PDF structure. It
+  Tagged PDFs add Chromium structure data and are often substantially larger
+  (measured +26.9% on the fixture and +26.4% to +140.8% on the five host inputs;
+  see [DROP-IN-VALIDATION.md](DROP-IN-VALIDATION.md)), so they can trigger the
+  advisory `--max-size` PDF size warning (no new cap or compression).
+  Chromium/reader quirks (unmapped Strong/Em roles, Form/PrintField attributes,
+  reader role flattening or duplicate image names, unmarked decorative `alt=""`
+  thumbnails) are residual risks, not proven report-markup defects or compliance
+  claims; a tagged render failure exits 1 naming the PDF path with no silent
+  untagged fallback, an engine accepting-but-ignoring `tagged` is not
+  runtime-detected, and Tolkira does not parse or validate PDF structure. It
   composes with `--pdf-paper`/`paper`, `--pdf-footer`/`footer`, `--pdf-sandbox`/
   `chromiumSandbox` and the existing format/header/page-number/timeout options,
   keeping the 12 mm `@page` margins.

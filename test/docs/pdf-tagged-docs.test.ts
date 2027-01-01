@@ -967,4 +967,51 @@ describe('PDF tagged canonical docs and landed sibling preservation', () => {
       expect(packed.files, file).toContain(file);
     }
   });
+
+  it('documents measured tagged size growth, manual reading-order checks and residual quirks', () => {
+    for (const [name, text] of [
+      ['docs/PDF.md', docs.pdf],
+      ['docs/LIMITATIONS.md', docs.limitations],
+      ['README.md', docs.readme],
+      ['llms.txt', docs.llms],
+    ] as Array<[string, string]>) {
+      expectContainsAll(text, [
+        '+26.9%',
+        '+26.4%',
+        '+140.8%',
+        'DROP-IN-VALIDATION.md',
+      ]);
+      expect(text, `${name} measured size`).toMatch(
+        /larger|growth|grow|inflate|bigger/i,
+      );
+    }
+    expectContainsAll(docs.pdf, [
+      'tag-aware PDF reader',
+      'screen reader',
+      'Strong',
+      'RoleMap',
+      'PrintField',
+      'artifact-marked',
+    ]);
+    expectContainsAll(docs.limitations, [
+      'tag-aware reader',
+      'Strong/Em',
+      'RoleMap',
+    ]);
+    expect(docs.pdf).toContain('286,131 B -> 689,000 B');
+    expect(docs.pdf).not.toContain('sibling values');
+    expect(docs.agent).not.toContain('sibling values');
+    expect(docs.agent).toMatch(
+      /no silent untagged fallback\) and has no CLI filter, named landscape option, PDF-only logo or PDF-only Trends/,
+    );
+    const b100Row = raw.backlog
+      .split('\n')
+      .find((line) => line.startsWith('| B-100 |'));
+    expect(b100Row, 'BACKLOG.md B-100 row').toBeDefined();
+    expectPatterns(b100Row ?? '', [
+      [/tagged/i, 'tagged'],
+      [/trigger|revisit/i, 'trigger'],
+      [/no GitHub issue opened/i, 'no issue'],
+    ]);
+  });
 });

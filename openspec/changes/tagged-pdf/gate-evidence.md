@@ -61,11 +61,12 @@ tree; version stays `0.10.0`).
   printed report; reading order follows logical report flow and Edge
   UIA/TextPattern order; screenshots present with descriptive `/Alt` values
   (German UTF-16BE decoded); untagged outputs have zero markers and identical
-  HTML/pages/MediaBox/images/normalized text. Honest limits: Narration process
+  HTML/pages/MediaBox/images/normalized text. Honest limits: Narrator process
   starts but spoken output could not be observed/captured, NVDA/JAWS absent;
   **no screen-reader validation claimed**; best-effort spot-check only, not a
-  certification; Chromium/reader quirks recorded as residual notes; no proven
-  report-markup semantic defect, no follow-up issue.
+  certification; Chromium/reader quirks recorded as residual notes (trigger
+  B-100 in `docs/BACKLOG.md`); no proven report-markup semantic defect, no
+  GitHub issue filed.
 - **DROP-IN host rows (task 5.3):** all five rows / six variants PASS in a
   temporary offline sandbox with built CLI + optional `playwright-core` 1.66.1
   / Chromium 161.0.8219.4; 44/44 CLI runs exit 0; default PDFs match landed

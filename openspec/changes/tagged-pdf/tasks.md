@@ -1,12 +1,17 @@
 # Tasks
 
-Sequence and status: planning contract only. Tolkira 0.10.0 was released on
-2026-12-31. The maintainer approved all six 0.11.0 "PDF delivery controls" specs
-on 2027-01-01 (card `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)").
-This prep rebased the approved contract on the four landed preceding PDF
-siblings at HEAD `1c504ff` (2027-01-01); no tagged-pdf production code exists
-yet. Workers commit locally only; no push, tag, stage, archive or publish;
-release target/timing remains a separate maintainer decision.
+Sequence and status: tasks 1.1–5.3 are complete and locally committed — prep,
+IR and PIR/DXR PASS; implementation `96ab9c7`; docs/pins `a8f96f1`; manual audit,
+DROP-IN host rows, gate and task tick at `28efda4`. Tasks 5.4–5.6 (blind review
+batch, fixer round/final contract verification, pre-archive sibling gate) remain
+coordinator-owned and open; merge, tag, stage, archive and publish follow after
+approval. Tolkira 0.10.0 was released on 2026-12-31. The maintainer approved all
+six 0.11.0 "PDF delivery controls" specs on 2027-01-01 (card
+`spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"). Prep rebased the
+approved contract on the four landed preceding PDF siblings at the exact
+starting commit `1c504ff` (2027-01-01; baseline in `baseline-evidence.md`).
+Workers commit locally only; no push, tag, stage, archive or publish; release
+target/timing remains a separate maintainer decision.
 
 Canonical 0.11.0 PDF-delivery implementation/archive order for all six sibling
 changes: `pdf-paper-size` -> `pdf-footer-text` -> `pdf-size-warning` ->
@@ -32,9 +37,9 @@ warning ordered/post-write/English/API-silent/`reportWarnMb` shared prose,
 namespaces/no SUID helper, and resolved B-022/B-028/B-029/B-030); keep the
 option inventory additive for `email-default-wrap`; never archive a delta that
 drops a landed sibling option. Re-check the landed state before archive.
-Measure the pre-change baseline on the clean tree at implementation start; prep
-measured HEAD `1c504ff` in `baseline-evidence.md` (re-measure if the tree
-changed).
+The pre-change baseline was measured on the clean tree in `baseline-evidence.md`
+(exact starting commit `1c504ff`; measured tree `1c9cc72` had the same source,
+tests, scripts and pins).
 
 Execution discipline: one vertical slice at a time in a TDD pair (TDD-Red
 writes failing acceptance/edge tests from this spec, then the Implementer makes

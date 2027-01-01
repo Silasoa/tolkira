@@ -1,11 +1,14 @@
 # Implementation, docs and pin evidence — tagged-pdf (B-027)
 
 Date: 2027-01-01. Change `tagged-pdf` (backlog **B-027**, tracking issue #52).
-Branch `main`; measured pre-change baseline at `1c9cc72` on the landed
-`pdf-os-sandbox`/`pdf-size-warning`/`pdf-footer-text`/`pdf-paper-size` tree
-(`baseline-evidence.md` is preserved). Implementation slice committed locally
-at `96ab9c7`; this docs/pins/evidence slice follows in a local commit. No push,
-tag, stage, archive or publish. Tasks 3.1–4.5 are ticked; 5.x/6.x remain open.
+Branch `main`; measured pre-change baseline on the tree at `1c9cc72` (same
+source, tests, scripts and pins as the exact starting commit `1c504ff`; only
+preparation OpenSpec docs and the B-027 issue link changed in between;
+`baseline-evidence.md` is preserved). Implementation slice committed locally
+at `96ab9c7`; docs/pins/evidence slices at `a8f96f1` and `28efda4`
+(verification/gate). No push, tag, stage, archive or publish. Tasks 1.1–5.3 are
+ticked; 5.4–5.6 remain open for coordinator handover (no 6.x tasks in this
+change).
 
 ## Implementation summary
 
@@ -39,8 +42,9 @@ tag, stage, archive or publish. Tasks 3.1–4.5 are ticked; 5.x/6.x remain open.
   (no new shared term/security model). Landed sibling docs/statuses
   (B-022/B-028/B-029/B-030, paper/footer/size-warning/sandbox facts) are
   preserved; B-027 is recorded resolved in the branch and stale absence claims
-  are removed. `docs/DROP-IN-VALIDATION.md` host-row evidence and the manual
-  reading-order/screen-reader audit remain tasks 5.x.
+  are removed. `docs/DROP-IN-VALIDATION.md` host-row evidence, the manual
+  reading-order/screen-reader audit (`manual-audit.md`) and the full gate
+  (`gate-evidence.md`) record completed tasks 5.1–5.3.
 
 ## Focused test results
 
@@ -172,10 +176,13 @@ deleted, skipped, loosened or redirected:
    `server.close(...)` (oxlint `no-promise-executor-return`); braces were added
    without changing the close behavior.
 
-## Open items left for 5.x / coordinator
+## Open items left for coordinator (5.4–5.6)
 
-- Manual reading-order/screen-reader spot-check (5.1), full gate (5.2), PDF
-  host row 5.3, blind review batch 5.4–5.5, pre-archive sibling gate 5.6.
+Completed 5.1–5.3 evidence is recorded in `manual-audit.md`, `gate-evidence.md`,
+`docs/DROP-IN-VALIDATION.md` and the sections below.
+
+- Blind review batch (5.4), fixer round/final contract verification (5.5) and
+  pre-archive sibling gate (5.6).
 - Coordinator updates/archives the tracking issue and change after merge and
   approval; no version bump, tag, stage, archive or publish was performed here.
 
@@ -207,8 +214,9 @@ outputs, copied `pdf-analysis.mjs` mirroring `readPdf` from
 `result-*.json`, merged `results.json`, and the sandbox were not committed and
 the temporary root was removed after recording). No production code, tests,
 scripts, pins or host repos were edited; this worker edited only
-`docs/DROP-IN-VALIDATION.md` and this `evidence.md`; no commit was made. Task
-5.3 is left unticked in `tasks.md` for coordinator integration.
+`docs/DROP-IN-VALIDATION.md` and this `evidence.md`; no commit was made by this
+worker. Task 5.3 was subsequently ticked in `tasks.md` on integration
+(`28efda4`).
 
 ### Host sandbox, offline peer install and run isolation
 
@@ -395,5 +403,6 @@ spec.
   root removed and no host artifacts/screenshots/local paths committed.
 - **Readiness:** task 5.3 host-row checks are **PASS on all five rows / six
   variants**; recorded in `docs/DROP-IN-VALIDATION.md` and here. `tasks.md` was
-  not edited (coordinator ticks 5.3); no commit, push, tag, stage, archive or
-  publish was performed.
+  not edited by this worker (task 5.3 was subsequently ticked at integration,
+  `28efda4`); no commit by this worker, push, tag, stage, archive or publish was
+  performed.
