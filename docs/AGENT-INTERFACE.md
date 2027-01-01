@@ -234,10 +234,11 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
 - The document is deterministic: no timestamp, cwd, environment value or
   unbounded array. It stays under 4,096 bytes.
 - `--static`, `--attachment-root`, `--details`, `--email-errors`, `--email-meta`,
-  `--redact-paths`, `--slowest` and the other modifiers are not enumerated in
-  schema 1; `--help` and this document own them. A future additive schema can
-  add them. `--capabilities --redact-paths` exits 2 with the capabilities-alone
-  message, and `--capabilities` output stays schema-1 byte-identical.
+  `--redact-paths`, `--slowest`, `--pdf-paper` and the other modifiers are not
+  enumerated in schema 1; `--help` and this document own them. A future additive
+  schema can add them. `--capabilities --redact-paths` and
+  `--capabilities --pdf-paper` exit 2 with the capabilities-alone message, and
+  `--capabilities` output stays schema-1 byte-identical.
 
 ## Run manifest
 
@@ -744,6 +745,8 @@ tolkira test-results/ --out report.html --pdf report.pdf
 tolkira test-results/ --pdf report.pdf --json > summary.json
 tolkira test-results/ --pdf report.pdf --locale de
 tolkira test-results/ --pdf report.pdf --pdf-format letter
+tolkira test-results/ --pdf report.pdf --pdf-paper 100x150
+tolkira test-results/ --pdf report.pdf --pdf-paper 100.5x150.25
 tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
 tolkira test-results/ --pdf report.pdf --title "Nightly <Checkout>" --pdf-header --pdf-page-numbers
 ```
@@ -758,13 +761,44 @@ redirection before parsing the JSON.
 - By default the PDF is A4 portrait (`format: 'A4'`) with 12 mm `@page` print CSS
   margins, the light print palette and no browser header, footer, URL or page
   number. `--pdf-format letter` (API `format: 'letter'`) selects Chromium
-  `format: 'Letter'`. Chromium only; custom paper and landscape are not exposed.
+  `format: 'Letter'`; opt-in `--pdf-paper` selects custom paper dimensions in
+  millimetres (custom paper). The engine is Chromium-only; landscape is not a
+  named option.
 - `--pdf-format <a4|letter>` needs `--pdf`, accepts exact lowercase `a4` or
   `letter` (default `a4`), and rejects empty, missing, uppercase, mixed-case or
   other values with exit 2 before reads/writes. `a4` maps to Chromium
   `format: 'A4'` and `letter` to `format: 'Letter'`; without the flag the default
   A4 print options and bytes are unchanged. It composes with `--pdf-timeout` and
   the other outputs.
+- `--pdf-paper <width>x<height>` opts in to a custom paper size in millimetres
+  (30 to 5000 each, up to 2 decimals, one lowercase `x`; for example `100x150`,
+  `100.5x150.25` or `215.9x279.4`). It needs `--pdf` (`--pdf-paper requires
+  --pdf`) and cannot be combined with `--pdf-format` (`--pdf-paper and
+  --pdf-format cannot be combined; use one.`); either condition exits 2 before
+  reads/writes, and `--pdf-paper` does not satisfy the at-least-one-output rule.
+  Dimensions are used as given, so width × height determines orientation
+  (`150x100` and `297x210` are landscape-shaped) and landscape is not a named
+  option. Valid values map to Chromium `width`/`height` mm strings without a
+  `format` key, keeping the 12 mm `@page` margin, `printBackground`,
+  `preferCSSPageSize` and the header/footer options; `preferCSSPageSize` keeps
+  its semantics: the report declares no CSS page size, so the custom dimensions
+  apply, while caller HTML declaring `@page { size: ... }` still takes priority.
+  Missing, option-followed or ambiguous argument values (for example
+  `--pdf-paper` at the end, `--pdf-paper --pdf ...` or space-form
+  `--pdf-paper -100x150`) are parse-time failures from `parseArgs`: they exit 2,
+  and the `planCli` failure message / first `tolkira:` stderr line names
+  `--pdf-paper` without syntax/bounds wording, while full stderr appends `USAGE`
+  containing the help line. Values reaching `parsePdfPaper` (ordinary space-form
+  values, equals forms such as `--pdf-paper=-100x150`, `--pdf-paper=`,
+  malformed, zero, non-finite, out-of-range, over-precision or hostile
+  control/newline text) exit 2 naming `--pdf-paper` with the exact syntax and
+  bounds message `Invalid --pdf-paper "<one-lined value>". Use <width>x<height>
+  in millimetres (30 to 5000 each, up to 2 decimals), for example 100x150.`; the
+  value is rendered one-lined with no raw control or newline. Both errors happen
+  before reads or writes. Narrow custom paper (for example 30 mm) leaves a 6 mm
+  content box inside the 12 mm margins and may wrap or clip wide matrices; use
+  wider paper or browser print for wide runs. Without `--pdf-paper` the default
+  A4/Letter print options and bytes are unchanged.
 - `--pdf-header` is an opt-in boolean (off by default) that needs `--pdf`;
   invalid values or use without `--pdf` exit 2 with a usage error before
   reads/writes. It prints the title (`--title` or default `Tolkira report`) in
@@ -918,12 +952,19 @@ confirmation.
 
 `renderPdf(html, options)` returns the PDF bytes for already rendered report
 HTML. `PdfOptions` has optional `timeoutMs` (default five minutes),
-`format?: 'a4' | 'letter'` (default `'a4'`), boolean `header` and `pageNumbers`
-(both default off) and string `title` (default `Tolkira report`, ignored
-without header). `'a4'` maps to Chromium `format: 'A4'` and `'letter'` to
-`format: 'Letter'`, keeping the other print options unchanged; invalid `format`,
-`header`, `pageNumbers` or `title` values reject with a clear error naming the
-option before the engine launches. Enabling `header` or `pageNumbers` sets
+`format?: 'a4' | 'letter'` (default `'a4'`), `paper?: { widthMm: number;
+heightMm: number }`, boolean `header` and `pageNumbers` (both default off) and
+string `title` (default `Tolkira report`, ignored without header). `'a4'` maps
+to Chromium `format: 'A4'` and `'letter'` to `format: 'Letter'`, keeping the
+other print options unchanged; `paper` maps to Chromium `width`/`height` mm
+strings without a `format` key, uses width × height as given (orientation
+follows it; landscape is not a named option) and cannot be combined with
+`format` (including `'a4'`), which rejects naming both before validating either
+value. `paper` must be a non-null, non-array object with own numeric finite
+`widthMm`/`heightMm` values from 30 to 5000 mm with at most two decimals;
+invalid `format`, `paper`, `header`, `pageNumbers` or `title` values reject with
+a clear error naming the option before the engine launches. Narrow custom paper
+may wrap or clip wide matrices. Enabling `header` or `pageNumbers` sets
 `displayHeaderFooter: true` with the escaped/capped header and/or
 `pageNumber`/`totalPages` footer template; otherwise the default options stay
 unchanged. It
@@ -1130,7 +1171,7 @@ The package is ESM, Node.js 22 or newer, and has no network or telemetry code.
 | path redaction | `--redact-paths` (boolean, off by default; `=false`/`=true`/`=1`/`=` exit 2 before reads/writes; works with `--out`, `--pdf`, `--json`, `--ci`/`--ci-out`, `--email`, `--manifest`, `--index`; modifier not enumerated in schema 1, `--capabilities --redact-paths` exits 2) replaces home/absolute path tokens in producer failure/hook/run-hook/earlier-attempt/log/attachment text with the canonical display path or `[redacted-path]` when empty or unstable; path-only (no secrets/OCR/relative/network URLs; `file:` URL paths are in scope) | `redactPaths?: boolean` on `RenderReportOptions` (default false; inherited by `BaselineRenderOptions`, `SummaryOptions`, `ReportFileOptions` and `GenerateReportOptions`; accepted by `CucumberHtmlStream`) and `EmailOptions.redactPaths` for snippets; non-boolean rejects/throws naming `redactPaths` before reads/rendering; default bytes unchanged |
 | locale | `--locale <tag>` (`en` or `de`; needs `--out`, `--pdf` or `--email`) | `locale` string; default `en` |
 | email | `--email <file>` writes an HTML summary; `--email-limit <n>` (strict integer 1 to 50, default 5; needs `--email`; invalid or missing values exit 2 before reads/writes) bounds the failed list; `--email-errors` (boolean, off by default, needs `--email`) adds one short failure snippet per listed failed row (unredacted by default; `--redact-paths` path-redacts it); `--email-meta` (boolean, off by default, needs `--email`) adds one escaped plain-text metadata block from `--meta` entries (no links, unredacted; `--capabilities` stays schema-1 byte-identical) | `renderEmail(summary, options)`; `EmailOptions.maxFailed` (same 1–50 range and default; invalid throws); `EmailOptions.includeErrors` (boolean, default false; non-boolean throws); `EmailOptions.redactPaths` (boolean, default false; non-boolean throws; `[redacted-path]` when empty or unstable); `EmailOptions.includeMetadata` (boolean, default false; non-boolean throws) and `EmailOptions.metadata` (`Record<string, string>`; invalid throws); no-option bytes unchanged; 50 long rows with typical names/snippets/metadata stay under 100 KB, escape-heavy or many entries can exceed it |
-| pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-format <a4\|letter>` selects the paper (default `a4`, needs `--pdf`); `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline; `--pdf-header` and `--pdf-page-numbers` opt in to the escaped/capped title header (default `Tolkira report`) and language-neutral page numbers (needs `--pdf`) | `renderPdf(html, { timeoutMs, format, header, pageNumbers, title })` |
+| pdf | `--pdf <file>` prints the report with optional Playwright Chromium; `--pdf-format <a4\|letter>` selects the paper (default `a4`, needs `--pdf`); `--pdf-paper <width>x<height>` selects a custom paper size in millimetres (30 to 5000 each, up to 2 decimals, needs `--pdf`, cannot be combined with `--pdf-format`); `--pdf-timeout <ms>` (needs `--pdf`) overrides the deadline; `--pdf-header` and `--pdf-page-numbers` opt in to the escaped/capped title header (default `Tolkira report`) and language-neutral page numbers (needs `--pdf`) | `renderPdf(html, { timeoutMs, format, paper, header, pageNumbers, title })` |
 | capabilities | `--capabilities` prints the schema-1 machine document and exits; it takes no input and no other option | not applicable |
 | manifest | `--manifest <file>` writes a schema-1 run manifest; alone it satisfies the at-least-one-output rule | not applicable; the CLI owns the run |
 | details | `--details` adds optional detail fields to the schema-2 summary, source locations to GitHub/generic annotations and `Warnings:`/`Retries:` lines to Markdown CI; needs `--json`, `--ci`, `--manifest` or `--index`; manifest failure rows add optional `line`/`column` | `details: true` on `SummaryOptions` for `summarizeReport` and `GenerateReportOptions` for `generateReport`; not on `renderReport`, `renderHtml`, `RenderReportOptions` or `CucumberHtmlStream`; no HTML change |
@@ -2236,13 +2277,16 @@ baseline fallbacks may still render stale user-name text until re-baselined.
   `--meta` entries with no links; those values remain unredacted too, and no
   git, environment or CI metadata is probed.
 - PDF export is opt-in, Chromium-only and file-only. It is A4 portrait by
-  default or Letter via `--pdf-format letter`/`format: 'letter'`, with opt-in
-  `--pdf-header`/`header` (escaped/capped title, default `Tolkira report`) and
-  `--pdf-page-numbers`/`pageNumbers` (language-neutral `pageNumber`/`totalPages`
-  footer), no custom paper, custom footer text, tagged
-  PDF, CLI filter, forced landscape, PDF-only logo or PDF-only Trends; it needs a
-  separate project-local engine and browser install. The default Chromium launch
-  is not OS-sandboxed; see [`PDF.md`](PDF.md).
+  default, Letter via `--pdf-format letter`/`format: 'letter'`, or custom paper
+  dimensions via `--pdf-paper <width>x<height>`/`paper: { widthMm, heightMm }`
+  (millimetres 30 to 5000 each, up to two decimals, mutually exclusive with
+  format, orientation follows width × height; narrow custom paper may wrap or
+  clip wide matrices), with opt-in `--pdf-header`/`header` (escaped/capped
+  title, default `Tolkira report`) and `--pdf-page-numbers`/`pageNumbers`
+  (language-neutral `pageNumber`/`totalPages` footer), no custom footer text,
+  tagged PDF, CLI filter, named landscape option, PDF-only logo or PDF-only
+  Trends; it needs a separate project-local engine and browser install. The
+  default Chromium launch is not OS-sandboxed; see [`PDF.md`](PDF.md).
 - Playwright path attachments are embedded only when the resolved regular file
   is inside an allowed root: by default the input file's directory and the
   process working directory; `--attachment-root`/`attachmentRoots` replace

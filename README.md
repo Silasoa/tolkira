@@ -82,7 +82,11 @@ npx playwright-core install chromium-headless-shell
 tolkira test-results/ --out report.html --pdf report.pdf
 ```
 
-The PDF is A4 portrait by default (`--pdf-format a4|letter` selects Letter),
+The PDF is A4 portrait by default (`--pdf-format a4|letter` selects Letter, and
+`--pdf-paper <width>x<height>` opts in to custom paper in millimetres from 30 to
+5000 each with up to two decimals, mutually exclusive with `--pdf-format` and
+needing `--pdf`; width × height sets orientation, landscape is not a named
+option, and narrow custom paper may wrap or clip wide matrices),
 follows the report locale, and has no browser header/footer or CLI filter
 state. `--pdf-header` adds an escaped header (default `Tolkira report`, capped
 at 200 code points) and `--pdf-page-numbers` adds language-neutral page

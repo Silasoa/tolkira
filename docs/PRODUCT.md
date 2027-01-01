@@ -232,8 +232,12 @@ it. The gap is the combination.
   prints an escaped, sanitized title header (default `Tolkira report`, capped at
   200 code points) and `--pdf-page-numbers` (API `pageNumbers`) prints
   language-neutral `pageNumber`/`totalPages` footer numbers; both need `--pdf`
-  and are off by default with unchanged default options/bytes. Custom paper and
-  custom footer text are not exposed. `--pdf-timeout <ms>`
+  and are off by default with unchanged default options/bytes. Opt-in
+  `--pdf-paper <width>x<height>` (API `paper`) selects custom paper dimensions
+  in millimetres (30 to 5000 each, up to two decimals, mutually exclusive with
+  `--pdf-format`, needs `--pdf`); width × height determines orientation, narrow
+  custom paper may wrap or clip wide matrices, and landscape is not a named
+  option. Custom footer text is not exposed (B-022). `--pdf-timeout <ms>`
   overrides the five-minute render deadline. It composes with the report, email, history, JSON, CI, index and
   manifest outputs and follows the report locale; a fresh page means no CLI
   filter state. The write order is report → PDF → email → history → `--ci-out` →
@@ -294,9 +298,10 @@ it. The gap is the combination.
   revisit only when a user cannot share a report because of media size, and
   only as an explicitly approved new mode with a new ADR.
 - Tagged PDF/accessibility (B-027), a size cap (B-028), the Chromium OS sandbox
-  (B-029), custom paper (B-030) and custom print footer text (B-022);
-  landscape is unscheduled. The Chromium engine, the A4/Letter archive and the
-  opt-in header/page numbers are available.
+  (B-029) and custom print footer text (B-022); landscape as a named option is
+  unscheduled. The Chromium engine, the A4/Letter archive, opt-in custom paper
+  via `--pdf-paper`/`paper` (narrow custom paper may wrap or clip wide matrices)
+  and the opt-in header/page numbers are available.
 - An `.eml` draft with a real subject (B-023) and a capped logo (B-024); short
   failure snippets use the opt-in `--email-errors` flag and metadata uses the
   opt-in `--email-meta` flag above.

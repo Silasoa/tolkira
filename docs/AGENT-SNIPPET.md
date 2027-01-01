@@ -132,15 +132,19 @@ escaped plain-text metadata from `--meta` entries with `--email-meta` or
 unredacted values, no ambient git/CI probing), no
 sending, no images/scripts/links, typically under 100 KB (escape-heavy text can
 exceed it), follows `--locale en|de`); `--pdf <file>` writes the complete print
-archive (A4 portrait by default, or Letter with `--pdf-format letter`) through
-optional Playwright Chromium, needs
+archive (A4 portrait by default, Letter with `--pdf-format letter`, or custom
+millimetre dimensions with `--pdf-paper <width>x<height>`, 30 to 5000 each with
+up to two decimals, mutually exclusive with `--pdf-format` and needing `--pdf`)
+through optional Playwright Chromium, needs
 `playwright-core@^1.66.0` and the Chromium headless shell installed in the
 project, and `--pdf-timeout <ms>` overrides the five-minute render deadline.
 Opt-in `--pdf-header` adds the escaped/capped title header (default `Tolkira
 report`) and `--pdf-page-numbers` adds language-neutral `pageNumber`/`totalPages`
 footer numbers; both need `--pdf` and are off by default. The PDF is
-Chromium-only, has no CLI filter state, custom paper, custom footer text,
-video/audio or PDF-only logo/Trends; `--logo`/`--history` require `--out`. Write
+Chromium-only, has no CLI filter state, custom footer text, video/audio or
+PDF-only logo/Trends; width × height sets orientation and a named landscape
+option is unscheduled (narrow custom paper may wrap or clip wide matrices);
+`--logo`/`--history` require `--out`. Write
 order is report -> PDF -> email -> history -> `--ci-out` -> index -> manifest ->
 stdout; a failure exits 1 and keeps earlier outputs while skipping later ones.
 `--static` writes a script-free all-expanded report and needs `--out` or `--pdf`;

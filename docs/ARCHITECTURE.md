@@ -720,11 +720,16 @@ and is covered by real producer fixtures.
 
 ### `src/pdf`
 
-- Opt-in PDF export: `renderPdf(html, { timeoutMs?, format?, header?, pageNumbers?, title? })`
+- Opt-in PDF export: `renderPdf(html, { timeoutMs?, format?, paper?, header?, pageNumbers?, title? })`
   returns the PDF bytes for already rendered report HTML; it writes no file and
   starts no server. `header`/`pageNumbers` are booleans (default off), `title`
   is a string (default `Tolkira report`, ignored without header) and invalid
-  types reject before engine launch.
+  types reject before engine launch. `paper?: { widthMm: number; heightMm:
+  number }` is validated before launch: a non-null, non-array object with own
+  numeric finite `widthMm`/`heightMm` from 30 to 5000 mm with at most two
+  decimals; `format` combined with `paper` rejects naming both before validating
+  either value (mutually exclusive, no precedence), otherwise invalid `paper`
+  rejects with the fixed paper error.
 - `playwright-core` is imported dynamically inside the call, with a
   `createRequire(cwd/package.json)` fallback for globally installed or npx-cached
   Tolkira, launched headless, and marked external in the shared tsdown config.
@@ -738,8 +743,12 @@ and is covered by real producer fixtures.
   native `page.pdf` lifecycle fires `beforeprint`, so the print script opens
   every detail without a manual dispatch. Print options use `format: 'A4'` by
   default or `format: 'Letter'` with `--pdf-format letter`/`format: 'letter'`,
-  plus `printBackground`, `preferCSSPageSize` and `displayHeaderFooter: false`
-  by default. Opt-in `--pdf-header`/`header` (default title `Tolkira report`,
+  or `width`/`height` mm strings with no `format` key for opt-in custom paper
+  (`--pdf-paper`/`paper`, dimensions used as given so orientation follows width
+  × height, landscape is not a named option), plus `printBackground`,
+  `preferCSSPageSize` and `displayHeaderFooter: false` by default.
+  `preferCSSPageSize` only lets a declared CSS `size` take priority; the report
+  declares none, so the selected paper applies. Opt-in `--pdf-header`/`header` (default title `Tolkira report`,
   controls/bidi stripped, whitespace collapsed, 200-code-point cap with
   ellipsis, HTML-escaped) and `--pdf-page-numbers`/`pageNumbers`
   (language-neutral `pageNumber`/`totalPages` spans) set
@@ -751,8 +760,10 @@ and is covered by real producer fixtures.
   `PdfOptions.timeoutMs`), because `page.pdf` has no timeout option. The browser
   is closed in `finally` with a short close deadline.
 - A fresh page has no CLI filter state; the browser print remains the filtered
-  and landscape route. Chromium-only; A4 default or opt-in Letter, no custom
-  paper or landscape. The accepted
+  route. Chromium-only; A4 default, opt-in Letter or opt-in custom paper
+  dimensions (`--pdf-paper`/`paper`, millimetres 30 to 5000 with two decimals,
+  width × height sets orientation) while landscape is not a named option; narrow
+  custom paper may wrap or clip wide matrices. The accepted
   `--no-sandbox` risk is documented in `docs/PDF.md`; B-029 tracks the OS
   sandbox. See `docs/PDF.md`.
 
@@ -922,7 +933,7 @@ and is covered by real producer fixtures.
 ### `src/cli`
 
 - `tolkira <input...> [--out <file>] [--static] [--pdf <file>]`
-  `[--pdf-format a4|letter] [--pdf-timeout <ms>] [--pdf-header] [--pdf-page-numbers] [--email <file>] [--email-limit <n>] [--email-errors] [--email-meta] [--json] [--details]`
+  `[--pdf-format a4|letter] [--pdf-paper <width>x<height>] [--pdf-timeout <ms>] [--pdf-header] [--pdf-page-numbers] [--email <file>] [--email-limit <n>] [--email-errors] [--email-meta] [--json] [--details]`
   `[--fail-on <statuses>]`
   `[--ci github|azure|generic|markdown] [--ci-out <file>] [--history <file>]`
   `[--history-limit <n>] [--baseline <file>] [--manifest <file>] [--index <file>]`
@@ -997,7 +1008,20 @@ and is covered by real producer fixtures.
   `--ci`/`--ci-out`, `--history`, `--manifest` and `--index`. `--pdf-format
   a4|letter` selects the paper format (exact lowercase, default `a4`) and
   requires `--pdf`; invalid or missing values exit 2 before reads or writes.
-  `--pdf-timeout <ms>` requires `--pdf` and accepts a positive integer up to
+  `--pdf-paper <width>x<height>` selects custom paper in millimetres (30 to
+  5000 each, up to two decimals, lowercase `x`), requires `--pdf` and cannot be
+  combined with `--pdf-format` (mutually exclusive, message names both, checked
+  before value parsing, reads or writes, no precedence). Missing, option-followed
+  or ambiguous argument values fail in `parseArgs`/`planCli` (plan message names
+  `--pdf-paper` without syntax/bounds wording; full stderr appends `USAGE`);
+  values reaching `parsePdfPaper` exit 2 with the exact syntax and bounds
+  message, one-lined and before reads/writes. The plan carries `pdfPaper` only
+  when set; `writePdf` forwards `{ paper }` and the no-option guard stays
+  `undefined` when absent. Dimensions are used as given (orientation follows
+  width × height; landscape is not a named option), narrow custom paper may wrap
+  or clip wide matrices, and `preferCSSPageSize` keeps its semantics: the report
+  declares no CSS page size, so the selected paper applies while caller HTML
+  declaring `@page { size: ... }` still takes priority. `--pdf-timeout <ms>` requires `--pdf` and accepts a positive integer up to
   2,147,483,647; the value is passed to `renderPdf` as `timeoutMs`. `--pdf-header`
   and `--pdf-page-numbers` are booleans requiring `--pdf`; invalid/value forms or
   missing `--pdf` exit 2 before reads/writes, the plan carries `pdfHeader`/
@@ -1151,7 +1175,7 @@ same way and selects the script-free stacked form; `--static` needs `--out` or
 synchronous email renderer; it takes a `ReportSummary` and validated options,
 writes nothing and shares the translator. `renderPdf` takes rendered
 report HTML, returns PDF bytes and launches the optional engine only when
-called; it accepts `PdfOptions` (`timeoutMs`, `format`, `header`,
+called; it accepts `PdfOptions` (`timeoutMs`, `format`, `paper`, `header`,
 `pageNumbers`, `title`) and writes no file. The CLI
 resolves inputs once and drives the internal resolved entry points
 (`generateReportChunksFromResolved`, `generateReportFromResolved` and
@@ -1361,15 +1385,17 @@ Test names, metadata, file names and attachments are untrusted input.
   `test/email/email.test.ts`, `test/cli/cli-email.test.ts`,
   `test/email/email-catalog.test.ts` and `test/e2e/email.spec.ts` pin the
   email template, metrics, escaping, locale, size, CLI composition and
-  600/320 px rendering. `test/pdf/pdf.test.ts` and
-  `test/pdf/pdf-header-s18.test.ts` mock `playwright-core` and pin the print
+  600/320 px rendering. `test/pdf/pdf.test.ts`,
+  `test/pdf/pdf-header-s18.test.ts` and `test/pdf/pdf-paper.test.ts` mock
+  `playwright-core` and pin the print
   options, header/footer templates, title escaping/sanitization/cap,
   validation, deadline, eager lazy images, HTTP(S) abort, cwd fallback,
   fonts/images, browser close and install errors without launching a browser;
-  `test/cli/cli-pdf.test.ts` and `test/cli/pdf-header-cli-s18.test.ts` pin
-  `--pdf`/`--pdf-format`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`,
+  `test/cli/cli-pdf.test.ts`, `test/cli/pdf-header-cli-s18.test.ts` and
+  `test/cli/pdf-paper-cli.test.ts` pin
+  `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`,
   order, paths, atomic binary write, option forwarding and failure; the
-  Chromium-only `test/e2e/pdf.spec.ts` asserts the real `%PDF`, page count, A4
+  Chromium-only `test/e2e/pdf.spec.ts` and `test/e2e/pdf-paper.spec.ts` assert the real `%PDF`, page count, A4
   MediaBox, 12 mm inset, German text and embedded screenshots, plus the
   opt-in Letter MediaBox, header/page-number footer and API/CLI parity.
 - `test/input/path-identity.test.ts` pins the file-identity leaf directly:

@@ -389,14 +389,19 @@ metadata entries can exceed it.
   every `.tableWrap` table including the German Trends case, and starts each
   present view on a new page. Without JavaScript the active Report prints with
   its closed state; a print button and custom browser-print headers/page numbers
-  are deliberately absent. The PDF export can add opt-in header/page numbers
-  without browser chrome.
+  are deliberately absent. The PDF export can add opt-in header/page numbers and
+  custom paper dimensions without browser chrome.
 - The opt-in PDF export prints that exact print state through Playwright
   Chromium: `page.setContent` with the report HTML, lazy images set eager, HTTP(S)
   subresources aborted, fonts and images awaited, A4 portrait by default via
-  `format: 'A4'` (or Letter via `format: 'letter'`/`--pdf-format letter`) with
-  the print CSS 12 mm margins, `printBackground` and
-  `preferCSSPageSize`, no header/footer by default. Opt-in `--pdf-header`/
+  `format: 'A4'` (or Letter via `format: 'letter'`/`--pdf-format letter`, or
+  custom millimetre dimensions via `--pdf-paper <width>x<height>`/`paper:
+  { widthMm, heightMm }`, 30 to 5000 each with up to two decimals, mutually
+  exclusive with format and mapped to Chromium `width`/`height` mm without a
+  `format` key) with the print CSS 12 mm margins, `printBackground` and
+  `preferCSSPageSize`, no header/footer by default. Width × height sets the
+  orientation, so landscape is not a named option, and narrow custom paper may
+  wrap or clip wide matrices (use wider paper or browser print). Opt-in `--pdf-header`/
   `header` adds an escaped, sanitized title header (default `Tolkira report`,
   200-code-point cap with ellipsis) and `--pdf-page-numbers`/`pageNumbers` adds
   a language-neutral `pageNumber`/`totalPages` footer; either sets
@@ -511,9 +516,11 @@ Direction A is implemented in production:
   view), light palette, fitted tables and page breaks, with the screen state
   restored where `afterprint` fires and a no-JavaScript fallback for the active
   Report;
-- opt-in `--pdf`/`--pdf-format`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`
+- opt-in `--pdf`/`--pdf-format`/`--pdf-paper`/`--pdf-timeout`/`--pdf-header`/`--pdf-page-numbers`
   export of that complete print state through
-  optional Playwright Chromium, A4 portrait/12 mm by default or Letter, with
+  optional Playwright Chromium, A4 portrait/12 mm by default, Letter or custom
+  paper dimensions (width × height sets orientation; landscape is not a named
+  option; narrow custom paper may wrap or clip wide matrices), with
   opt-in escaped/capped title header and language-neutral `pageNumber`/`totalPages`
   footer (default no header/footer/page numbers, unchanged default options/bytes),
   composed with the report, email, history, JSON

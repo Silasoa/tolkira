@@ -32,9 +32,10 @@ License: MIT
   opt-in HTML mail body with `--email`, 600 px inline template, report note and
   CI mail-step example; no sending, no SMTP and no network.
 - [PDF export](https://github.com/Silasoa/tolkira/blob/main/docs/PDF.md):
-  opt-in `--pdf`, `--pdf-format a4|letter`, `--pdf-header`, `--pdf-page-numbers`,
-  `--pdf-timeout` and `renderPdf`, optional Playwright Chromium install in the
-  project, A4 default or Letter print archive, escaped title header and
+  opt-in `--pdf`, `--pdf-format a4|letter`, `--pdf-paper <width>x<height>`,
+  `--pdf-header`, `--pdf-page-numbers`, `--pdf-timeout` and `renderPdf`,
+  optional Playwright Chromium install in the project, A4 default, Letter or
+  custom millimetre paper print archive, escaped title header and
   language-neutral page numbers, write order and limits.
 - [Drop-in host validation](https://github.com/Silasoa/tolkira/blob/main/docs/DROP-IN-VALIDATION.md):
   real host projects run before releases and major adapter/report changes.
@@ -110,15 +111,18 @@ License: MIT
   `report.html` separately. Without `--fail-on`, Tolkira exits 0 on failing
   tests, so take a mail subject from `summary.json` (`status`), not from the job
   status.
-- Add `--pdf report.pdf` for the complete print archive (A4 by default, or
-  Letter with `--pdf-format letter`) only when the
+- Add `--pdf report.pdf` for the complete print archive (A4 by default, Letter
+  with `--pdf-format letter`, or custom millimetre dimensions with `--pdf-paper
+  <width>x<height>` from 30 to 5000 each and up to two decimals, mutually
+  exclusive with `--pdf-format` and needing `--pdf`; width × height sets
+  orientation and landscape is not a named option) only when the
   optional Playwright Chromium engine is installed in the project where Tolkira
   runs (`npm i -D playwright-core@^1.66.0`, then
   `npx playwright-core install chromium-headless-shell`). Opt-in
   `--pdf-header` adds the escaped/capped title header (default `Tolkira report`)
   and `--pdf-page-numbers` adds language-neutral `pageNumber`/`totalPages`
   footer numbers; both need `--pdf` and are off by default. The PDF is
-  Chromium-only, has no CLI filter, custom paper or custom footer text, and is
-  written before the email;
+  Chromium-only, has no CLI filter or custom footer text, narrow custom paper
+  may wrap or clip wide matrices, and it is written before the email;
   a missing engine exits 1. `--pdf-timeout <ms>` overrides the five-minute
   render deadline.

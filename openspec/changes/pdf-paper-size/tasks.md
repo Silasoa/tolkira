@@ -236,7 +236,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
 
 ## 4. Documentation, tooling and intentional pin updates
 
-- [ ] 4.1 Update current-state docs per design D5: `docs/PDF.md` (paper
+- [x] 4.1 Update current-state docs per design D5: `docs/PDF.md` (paper
   examples, mapping, bounds/precision, conflict, requires-`--pdf`, parse-time
   vs value-error wording, orientation/landscape boundary, narrow-paper matrix
   limit, `preferCSSPageSize` semantics, API table/`PdfOptions` paragraph,
@@ -262,7 +262,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   test/docs/pdf-header-docs-s18.test.ts test/docs/agent-interface-docs.test.ts`
   and the full `test/docs` suite green; never weaken unrelated doc guards
   (max 2 h).
-- [ ] 4.2 Re-pin intentional help bytes after 3.2/4.1: re-pin only `--help` and
+- [x] 4.2 Re-pin intentional help bytes after 3.2/4.1: re-pin only `--help` and
   bare usage in `test/cli/cli-equivalence.test.ts` to the measured new
   bytes/SHA-256; keep `--version` and `--capabilities` rows equal to the
   measured baseline. Verify `--pdf-paper` remains immediately after the
@@ -271,7 +271,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   capability pins in `test/docs/*`/`test/cli/cli-attachment-roots.test.ts`
   equal to baseline; update any modifier-list doc-guard test only for the
   additive `--pdf-paper` wording. Run those focused tests green (max 1 h).
-- [ ] 4.3 Re-pin build parity/declarations after `npm run build`: record the
+- [x] 4.3 Re-pin build parity/declarations after `npm run build`: record the
   measured pre-change baseline (public hashes, declaration manifest/counts,
   dist/tarball counts, bundle sizes, report hash, help/capabilities) in
   `baseline-evidence.md`; run
@@ -300,7 +300,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   test/report/display-uri-hardening-s9.test.ts
   test/tooling/report-surfaces.test.ts test/render/render-characterization.test.ts`
   is green (max 2 h).
-- [ ] 4.4 Verify packaging and dependency surface: run `npm run package:check`;
+- [x] 4.4 Verify packaging and dependency surface: run `npm run package:check`;
   `git diff --exit-code package.json package-lock.json
   THIRD-PARTY-NOTICES.md`; confirm measured declaration/dist/tarball counts and
   no new source/dist/tarball entry (unless measured and explained), no new

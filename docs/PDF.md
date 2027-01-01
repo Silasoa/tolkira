@@ -75,11 +75,21 @@ The PDF is A4 portrait by default. A4 comes from `format: 'A4'`, and the 12 mm
 inset comes from the print CSS `@page { margin: 12mm }`. `preferCSSPageSize`
 only lets a declared CSS `size` take priority; the report declares none today,
 so the selected paper applies. `--pdf-format letter` (API `format: 'letter'`)
-selects US Letter and maps to Chromium `format: 'Letter'`. Background colours
-print (`printBackground`), and by default there is no browser header, footer,
-URL or page number (`displayHeaderFooter: false`). The layout engine is Chromium
-only; Firefox and WebKit are not PDF engines here. Custom paper and landscape
-are not exposed; use browser print for those.
+selects US Letter and maps to Chromium `format: 'Letter'`. Opt-in custom paper
+via `--pdf-paper <width>x<height>` (API `paper: { widthMm, heightMm }`) accepts
+millimetres from 30 to 5000 each with up to two decimals and maps to Chromium
+`width`/`height` mm strings without a `format` key; width × height is used as
+given, so orientation follows it (for example `150x100` or `297x210` is
+landscape-shaped) and landscape is not a named option. `preferCSSPageSize` keeps
+its semantics: the report declares no CSS page size, so the validated custom
+dimensions apply, while caller HTML that declares `@page { size: ... }` still
+takes priority. Narrow custom paper (for example 30 mm) leaves a small content
+box inside the 12 mm margins and may wrap or clip wide matrices; use a wider
+paper or browser print for wide runs. Background colours print
+(`printBackground`), and by default there is no browser header, footer, URL or
+page number (`displayHeaderFooter: false`). The layout engine is Chromium-only;
+Firefox and WebKit are not PDF engines here. Default A4/Letter options and PDF
+bytes stay unchanged when custom paper is absent.
 
 Optional headers and page numbers are opt-in and off by default. With either
 enabled, Chromium receives `displayHeaderFooter: true` and only the requested
@@ -112,6 +122,9 @@ tolkira test-results/ --pdf report.pdf --json > summary.json
 tolkira test-results/ --pdf report.pdf --email email.html
 tolkira test-results/ --out report.html --pdf report.pdf --locale de
 tolkira test-results/ --pdf report.pdf --pdf-format letter
+tolkira test-results/ --pdf report.pdf --pdf-paper 100x150
+tolkira test-results/ --pdf report.pdf --pdf-paper 100.5x150.25
+tolkira test-results/ --pdf report.pdf --pdf-paper 297x210
 tolkira test-results/ --pdf report.pdf --pdf-timeout 600000
 tolkira test-results/ --pdf report.pdf --title "Nightly <Checkout>" --pdf-header --pdf-page-numbers
 ```
@@ -129,6 +142,35 @@ tolkira test-results/ --pdf report.pdf --title "Nightly <Checkout>" --pdf-header
   input or writing files. `a4` maps to Chromium `format: 'A4'` and `letter` to
   `format: 'Letter'`; without the flag the default A4 print options and PDF
   bytes are unchanged. It composes with `--pdf-timeout` and the other outputs.
+- `--pdf-paper <width>x<height>` opts in to a custom paper size in millimetres
+  (30 to 5000 each, up to 2 decimals, one lowercase `x`; for example `100x150`,
+  `100.5x150.25` or `215.9x279.4`). It requires `--pdf` (`--pdf-paper requires
+  --pdf`) and cannot be combined with `--pdf-format` (`--pdf-paper and
+  --pdf-format cannot be combined; use one.`); either condition exits 2 before
+  reading input or writing files, and `--pdf-paper` does not satisfy the
+  at-least-one-output rule. Dimensions are used as given, so width × height
+  determines orientation (`150x100` and `297x210` are landscape-shaped) and
+  landscape is not a named option. Valid values map to Chromium `width`/`height`
+  mm strings with no `format` key, keeping the 12 mm `@page` margin,
+  `printBackground`, `preferCSSPageSize` and the header/footer options;
+  `preferCSSPageSize` keeps its semantics: the report declares no CSS page size,
+  so the custom dimensions apply, while caller HTML declaring `@page { size:
+  ... }` still takes priority. Missing, option-followed or ambiguous argument
+  values (for example `--pdf-paper` at the end, `--pdf-paper --pdf ...` or
+  space-form `--pdf-paper -100x150`) are parse-time failures from `parseArgs`:
+  they exit 2, and the `planCli` failure message / first `tolkira:` stderr line
+  names `--pdf-paper` without syntax/bounds wording, while full stderr appends
+  `USAGE` containing the help line. Values reaching `parsePdfPaper` (ordinary
+  space-form values, equals forms such as `--pdf-paper=-100x150`,
+  `--pdf-paper=`, malformed, zero, non-finite, out-of-range, over-precision or
+  hostile control/newline text) exit 2 naming `--pdf-paper` with the exact
+  syntax and bounds message `Invalid --pdf-paper "<one-lined value>". Use
+  <width>x<height> in millimetres (30 to 5000 each, up to 2 decimals), for
+  example 100x150.`; the value is rendered one-lined with no raw control or
+  newline. Both errors happen before reads or writes. Narrow custom paper (for
+  example 30 mm) leaves a 6 mm content box inside the 12 mm margins and may wrap
+  or clip wide matrices; use wider paper or browser print for wide runs. Without
+  `--pdf-paper` the default A4/Letter print options and PDF bytes are unchanged.
 - `--pdf-timeout <ms>` overrides the render deadline. It requires `--pdf`,
   accepts a positive integer up to `2147483647` and rejects `0`, negative,
   fractional, non-numeric and leading-zero values with exit 2.
@@ -193,19 +235,30 @@ await writeFile('report.pdf', pdf);
 | --- | --- |
 | `timeoutMs` | Render deadline in milliseconds; default `300000` (five minutes) |
 | `format` | Optional paper format: `a4` or `letter` (default `a4`); maps to Chromium `format: 'A4'` or `format: 'Letter'` |
+| `paper` | Optional custom paper size `{ widthMm: number; heightMm: number }` in millimetres (30 to 5000 each, up to 2 decimals); maps to Chromium `width`/`height` mm strings without `format`; cannot be combined with `format` |
 | `header` | Optional boolean (default `false`); prints the title header when `true` |
 | `pageNumbers` | Optional boolean (default `false`); prints the language-neutral `pageNumber`/`totalPages` footer when `true` |
 | `title` | Optional string for the header label; default `Tolkira report`; ignored without header |
 
-`PdfOptions` declares `format?: 'a4' | 'letter'` (default `'a4'`), `header?: boolean`
-and `pageNumbers?: boolean` (both default off) and `title?: string` (default
+`PdfOptions` declares `format?: 'a4' | 'letter'` (default `'a4'`),
+`paper?: { widthMm: number; heightMm: number }`, `header?: boolean` and
+`pageNumbers?: boolean` (both default off) and `title?: string` (default
 `Tolkira report`, ignored without header). The other print options and the
-default A4/Letter bytes stay unchanged. Invalid `format`, `header`, `pageNumbers`
-or `title` values (wrong type) reject with a clear error naming the option before
-the browser launches; `header` and `pageNumbers` must be booleans and `title`
-must be a string. With either flag enabled, `displayHeaderFooter: true` and the
-escaped/capped header and/or pageNumber/totalPages footer templates are set; the
-disabled template stays empty and no URL, date or path is exposed.
+default A4/Letter bytes stay unchanged. Invalid `format`, `paper`, `header`,
+`pageNumbers` or `title` values reject with a clear error naming the option
+before the browser launches; `paper` must be a non-null, non-array object with
+own numeric finite `widthMm` and `heightMm` from 30 to 5000 mm with at most two
+decimals, `header` and `pageNumbers` must be booleans and `title` must be a
+string. Combining `format` (including `'a4'`) with `paper` rejects naming both
+options (`Invalid paper: cannot combine with format; use one.`) before
+validating either value; an invalid `paper` rejects with `Invalid paper: use
+widthMm and heightMm as numbers from 30 to 5000 mm with up to 2 decimals.`
+before the engine launches. Custom paper maps to Chromium `width`/`height` mm
+strings without a `format` key; orientation follows width × height and
+landscape is not a named option. With either flag enabled,
+`displayHeaderFooter: true` and the escaped/capped header and/or
+pageNumber/totalPages footer templates are set; the disabled template stays
+empty and no URL, date or path is exposed.
 
 The CLI and `renderPdf` produce equivalent PDFs for the same HTML and engine.
 The API returns a `Uint8Array` view over the engine bytes; it never writes an
@@ -304,15 +357,22 @@ packages is a normal network step.
 - A4 portrait by default with 12 mm margins, no header/footer/URL/page numbers;
   `--pdf-format letter` (API `format: 'letter'`) selects Letter, and
   `--pdf-header`/`--pdf-page-numbers` opt in to the escaped/capped title header
-  and language-neutral pageNumber/totalPages footer. Custom paper and landscape
-  are not exposed; use browser print for those.
+  and language-neutral pageNumber/totalPages footer. Custom paper is available
+  via opt-in `--pdf-paper <width>x<height>` (API `paper`) in millimetres from 30
+  to 5000 each with up to two decimals and dimensions used as given (orientation
+  follows width × height); narrow custom paper may wrap or clip wide matrices, so
+  use wider paper or browser print. Landscape is not a named option and remains
+  unscheduled.
 - Custom footer text is not exposed and remains open under B-022; fixed
   language-neutral page numbers are available via `--pdf-page-numbers`.
-- Tagged PDF/accessibility is B-027, a PDF size cap is B-028, the Chromium OS
-  sandbox is B-029 and custom paper is B-030.
-- No CLI search/filter state; the browser print is the filtered and landscape
-  route.
-- Video/audio do not print. An unusually wide matrix may need browser landscape.
+- Tagged PDF/accessibility is B-027, a PDF size cap is B-028 and the Chromium OS
+  sandbox is B-029; custom paper (B-030) is resolved by `--pdf-paper`/`paper` in
+  this slice.
+- No CLI search/filter state; the browser print is the filtered route, and
+  custom paper dimensions cover landscape-shaped pages without a named landscape
+  option.
+- Video/audio do not print. An unusually wide matrix may need browser landscape
+  or a wider custom paper.
 - The PDF-only route has no logo or Trends; `--logo`/`--history` require `--out`.
 - The engine is an optional install: about 13 MB for `playwright-core`, a
   285.8 MB unpacked headless shell and about 4 MB of helpers (ffmpeg/winldd),
