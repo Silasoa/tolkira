@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { escapeHtml } from './render/escape.js';
 import { sanitizeSingleLineText, truncateCodePoints } from './text.js';
+import { isRecord } from './validation.js';
 
 export interface PdfOptions {
   /** Print timeout in milliseconds; defaults to five minutes. */
@@ -118,13 +119,13 @@ function headerText(title: string): string {
 function validPaper(
   value: unknown,
 ): value is { widthMm: number; heightMm: number } {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+  if (!isRecord(value) || Array.isArray(value)) {
     return false;
   }
   if (!Object.hasOwn(value, 'widthMm') || !Object.hasOwn(value, 'heightMm')) {
     return false;
   }
-  const { widthMm, heightMm } = value as Record<string, unknown>;
+  const { widthMm, heightMm } = value;
   return [widthMm, heightMm].every(
     (dimension) =>
       typeof dimension === 'number' &&

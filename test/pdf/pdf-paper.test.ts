@@ -153,7 +153,7 @@ describe('PDF paper size API', () => {
       const label = `${widthMm}x${heightMm}`;
       const pdf = await renderPdf(HTML, {
         paper: { widthMm, heightMm },
-      } as PaperPdfOptions);
+      });
 
       expect(pdf, label).toBeInstanceOf(Uint8Array);
       expect(Buffer.from(pdf), label).toEqual(PDF_BYTES);
@@ -361,7 +361,7 @@ describe('PDF paper size API', () => {
       pageNumbers: true,
       title: 'Custom <Title>',
       timeoutMs: 120_000,
-    } as PaperPdfOptions);
+    });
 
     expect(Buffer.from(pdf)).toEqual(PDF_BYTES);
     expect(engine.page.setContent).toHaveBeenCalledWith(
@@ -395,7 +395,7 @@ describe('PDF paper size API', () => {
     );
 
     engine.page.pdf.mockClear();
-    await renderPdf(HTML, { paper, header: true } as PaperPdfOptions);
+    await renderPdf(HTML, { paper, header: true });
     const headerOnly = printOptions();
     expect(headerOnly).toMatchObject({
       ...paperPrintOptions(100, 150),
@@ -406,7 +406,7 @@ describe('PDF paper size API', () => {
     expect(templateText(headerOnly.footerTemplate)).toBe('');
 
     engine.page.pdf.mockClear();
-    await renderPdf(HTML, { paper, pageNumbers: true } as PaperPdfOptions);
+    await renderPdf(HTML, { paper, pageNumbers: true });
     const pagesOnly = printOptions();
     expect(pagesOnly).toMatchObject({
       ...paperPrintOptions(100, 150),
@@ -422,7 +422,7 @@ describe('PDF paper size API', () => {
 
     const pdf = await renderPdf(HTML, {
       paper: { widthMm: 100, heightMm: 150 },
-    } as PaperPdfOptions);
+    });
     expect(Buffer.from(pdf)).toEqual(PDF_BYTES);
     expect(pdf.buffer).toBe(PDF_BYTES.buffer);
     expect(pdf.byteOffset).toBe(PDF_BYTES.byteOffset);
@@ -433,7 +433,7 @@ describe('PDF paper size API', () => {
     const conflict = await renderPdf(HTML, {
       format: 'a4',
       paper: { widthMm: 100, heightMm: 150 },
-    } as PaperPdfOptions).catch((reason: unknown) => reason);
+    }).catch((reason: unknown) => reason);
     expect(conflict).toBeInstanceOf(Error);
     expect((conflict as Error).message).toMatch(/paper/i);
     expect((conflict as Error).message).toMatch(/format/i);

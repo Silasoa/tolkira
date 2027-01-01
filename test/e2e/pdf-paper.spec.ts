@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runCli, type CliIO } from '../../src/cli.js';
-import { renderPdf, type PdfOptions } from '../../src/pdf.js';
+import { renderPdf } from '../../src/pdf.js';
 import { messagesFixture } from '../helpers/fixtures.js';
 import {
   readPdf,
@@ -24,10 +24,6 @@ const germanInput = fileURLToPath(
 );
 const presentation = messagesFixture('attachments-presentation.ndjson');
 const fixture = messagesFixture('screenshot.ndjson');
-
-type PaperPdfOptions = PdfOptions & {
-  paper?: { widthMm: number; heightMm: number };
-};
 
 function mmToPt(mm: number): number {
   return (mm * 72) / 25.4;
@@ -134,7 +130,7 @@ test.describe('CLI Chromium custom PDF paper', () => {
         pageNumbers: true,
         title: 'Druckbericht',
         timeoutMs: 120_000,
-      } as PaperPdfOptions);
+      });
       expectPdfHeader(apiBytes);
       const apiInfo = readPdf(apiBytes);
       expectCustomPaperPdf(apiInfo, file, 100, 150);
