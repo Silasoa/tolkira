@@ -77,7 +77,7 @@ publish is authorized.
   in `openspec/changes/pdf-size-warning/evidence.md`. Do not re-pin historical
   0.10.0 literals; measure the current tree. (Landed siblings confirmed; baseline
   recorded at HEAD `615bf8a`; no concurrent implementation.)
-- [ ] 2.2 Add CLI/API tests before implementation:
+- [x] 2.2 Add CLI/API tests before implementation:
   - `test/cli/pdf-size-warning.test.ts` with a mocked `../../src/pdf.js`
     `renderPdf` returning synthetic `Uint8Array` bytes (no browser launch):
     `--max-size 1` boundary with 1,048,575 (below), 1,048,576 (at) and
@@ -116,7 +116,7 @@ publish is authorized.
     guard may pass at baseline; record that separately from the RED CLI/docs
     failures. Run `npx vitest run test/pdf/pdf-size-warning-api.test.ts` and
     record result.
-- [ ] 2.3 Extend `test/cli/cli-execute.test.ts` warning-order coverage (or add
+- [x] 2.3 Extend `test/cli/cli-execute.test.ts` warning-order coverage (or add
   a focused `executePlan` case there) with a PDF above threshold: assert event
   order early input warning before generate/parse; after report/PDF/email/
   history writes the report HTML size warning (when HTML exceeds), then the
@@ -128,7 +128,7 @@ publish is authorized.
   warning block so the PDF warning has already been emitted, with existing exit
   1/later-output behavior. Keep existing report warning and skipped-attachment
   tests green. Run the focused test and record RED.
-- [ ] 2.4 Add `test/docs/pdf-size-warning-docs.test.ts` with per-document
+- [x] 2.4 Add `test/docs/pdf-size-warning-docs.test.ts` with per-document
   assertions matching D4 (not all facts in every doc): `--help` `--max-size`
   line stays in the Options block, mentions report or PDF and default 10,
   preserves landed sibling PDF flag lines and lists no new PDF size flag;
@@ -157,7 +157,7 @@ publish is authorized.
   `pdf-paper-size`/`pdf-footer-text` wording and facts. Keep existing doc
   guards intact; update only intentionally changed assertions without
   weakening unrelated guards. Run focused docs tests and record RED.
-- [ ] 2.5 Confirm new tests fail for the intended missing behavior (not
+- [x] 2.5 Confirm new tests fail for the intended missing behavior (not
   setup/type errors; API guard may pass), record commands, failing/passing
   counts and any corrected test defects in
   `openspec/changes/pdf-size-warning/red-run.md`, and verify no production/
@@ -165,7 +165,7 @@ publish is authorized.
 
 ## 3. Implement the vertical slice (TDD-GREEN)
 
-- [ ] 3.1 Implement the warning in `src/cli/execute.ts` per design D1/D2:
+- [x] 3.1 Implement the warning in `src/cli/execute.ts` per design D1/D2:
   make `writePdf` return `Promise<number>` with `bytes.byteLength` after the
   atomic write succeeds; capture `pdfBytes` in `executePlan`; in the existing
   post-write warning block, after the report HTML warning and before the
@@ -181,7 +181,7 @@ publish is authorized.
   test/cli/cli-pdf.test.ts test/cli/cli-size-warning.test.ts
   test/cli/pdf-format-cli-s17.test.ts test/cli/pdf-header-cli-s18.test.ts
   test/render/size-diagnostics.test.ts` is green.
-- [ ] 3.2 Help lines are already rebased on landed `pdf-paper-size` and
+- [x] 3.2 Help lines are already rebased on landed `pdf-paper-size` and
   `pdf-footer-text` (`--pdf-format`, `--pdf-paper`, `--pdf-timeout`,
   `--pdf-header`, `--pdf-page-numbers`, `--pdf-footer`); update only the
   `--max-size` usage line in `src/cli.ts` to
@@ -192,7 +192,7 @@ publish is authorized.
   existing help-line guards stay green and doc test passes. Run
   `npx vitest run test/cli/cli-pdf.test.ts
   test/docs/pdf-size-warning-docs.test.ts` green.
-- [ ] 3.3 Verify API/declaration/catalog/surface invariance: `src/pdf.ts` and
+- [x] 3.3 Verify API/declaration/catalog/surface invariance: `src/pdf.ts` and
   `PdfOptions` untouched; run `npx vitest run
   test/pdf/pdf-size-warning-api.test.ts test/pdf/pdf.test.ts
   test/pdf/pdf-header-s18.test.ts test/tooling/package-pdf.test.ts` green;

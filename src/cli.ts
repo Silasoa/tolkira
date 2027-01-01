@@ -45,7 +45,7 @@ Options:
       --meta key=value Add metadata (repeatable)
       --logo <file>    Embed a PNG, JPEG, GIF, WebP or SVG logo; needs --out
       --accent <color> Header accent as a hex colour, e.g. #1b5e20
-      --max-size <mb>  Warn when the report exceeds this size (default 10)
+      --max-size <mb>  Warn when the report or PDF exceeds this size (default 10)
       --capabilities   Print the JSON capabilities document and exit
   -h, --help           Show this help
   -v, --version        Show the version

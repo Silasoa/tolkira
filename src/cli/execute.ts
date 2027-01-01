@@ -208,7 +208,7 @@ async function writePdf(
   pageNumbers?: boolean,
   title?: string,
   footer?: string,
-): Promise<void> {
+): Promise<number> {
   const options =
     timeoutMs === undefined &&
     format === undefined &&
@@ -237,6 +237,7 @@ async function writePdf(
     );
   }
   await writeOutput(file, bytes, 'PDF');
+  return bytes.byteLength;
 }
 
 function ciTextFor(summary: ReportSummary, plan: CliPlan): string | undefined {
@@ -497,6 +498,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
     let inputBytes = 0;
     let html: string | undefined;
     let reportBytes: number | undefined;
+    let pdfBytes: number | undefined;
     if (chunkedReport && plan.report !== undefined) {
       const chunked = await generateReportChunksFromResolved(
         resolvedInputs,
@@ -522,7 +524,7 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
         await writeOutput(plan.report, html, 'report');
       }
       if (plan.pdf !== undefined) {
-        await writePdf(
+        pdfBytes = await writePdf(
           plan.pdf,
           html,
           plan.pdfTimeout,
@@ -558,6 +560,14 @@ export async function executePlan(plan: CliPlan, io: CliIO): Promise<number> {
             `inflate the HTML and the PDF.\n`,
         );
       }
+    }
+    if (pdfBytes !== undefined && pdfBytes > plan.maxSizeMb * 1024 * 1024) {
+      io.stderr(
+        `tolkira: warning: PDF is ${formatMegabytes(pdfBytes)} MB, above the ` +
+          `${plan.maxSizeMb} MB threshold; large screenshots or attachments ` +
+          `inflate the PDF and can exceed CI artifact, mail or memory limits. ` +
+          `Reduce scope or attachments, or use browser print for a filtered view.\n`,
+      );
     }
     if (skippedAttachments > 0) {
       io.stderr(
