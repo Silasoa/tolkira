@@ -79,3 +79,60 @@ tree; version stays `0.10.0`).
   unchanged; no temp leftovers. Details in `docs/DROP-IN-VALIDATION.md`
   (`tagged-pdf` section) and `evidence.md`.
 - Tasks `5.1`, `5.2`, `5.3` ticked.
+
+## Tasks 5.4-5.6 - review fixer, final verification and pre-archive rebase
+
+- **Task 5.4 (blind reviews):** recorded in `review-evidence.md`. SCR, CR,
+  STR, SEC, PCA PASS; CMP FAIL (docs negation blocker + doc notes) and DAR
+  FAIL (stale change-artifact status text) -> separate fixer `f57d51e` ->
+  CMP and DAR re-reviews PASS. All seven engaged roles PASS; UXR explicitly
+  addressed (structure-only change, visual parity e2e/host rows, reading
+  order manual audit; no report-shell/CSS/HTML change); ILA and PSA not
+  triggered.
+- **Task 5.5 (post-fix final verification):**
+  - `f57d51e` touches docs/evidence/change artifacts and one docs test
+    (`test/docs/pdf-tagged-docs.test.ts`; 1,017 lines, under hard 1,200) only;
+    no `src/**`, production tests, pins, bundles or build config changes
+    (built artifacts identical to `a8f96f1`).
+  - `test/docs`: 23 files, 157 passed; focused tagged docs test 7 passed;
+    `npm run hygiene`, `format:check` and `openspec validate tagged-pdf
+    --strict` (zero warnings) green.
+  - Full coverage suite under the default parallel workers hit only
+    environment-induced timeouts (15 `TestTimeoutError`/`HookTimeoutError`
+    across 7 unrelated files, no assertion failures) while an unrelated local
+    game process loaded the CPU; the same coverage suite with
+    `--maxWorkers=4` passed **244 files, 4,799 passed | 64 skipped (4,863)**.
+    The full `npm run check` chain passed at `a8f96f1` (244 files, 4,798
+    passed/64 skipped); `test:e2e` passed at `a8f96f1`/`28efda4` (931 passed,
+    65 skipped) and carries over to `f57d51e` because build/output code is
+    unchanged; `package:check` passed (106 entries).
+  - No guard/pin/cap weakened; declarations/default outputs/capabilities
+    unchanged from measured baseline; landed paper/footer/size-warning/sandbox
+    options/statuses preserved; docs disclaimers/non-claims, `llms.txt` size/
+    reading-order guidance and manual audit limits accurate; B-027 resolved in
+    BACKLOG with historical B-019 and sibling resolutions intact; B-100 trigger
+    recorded; no unrelated/report-markup-remediation scope added.
+- **Task 5.6 (pre-archive sibling rebase gate):**
+  - Canonical archive order confirmed: `tagged-pdf` precedes
+    `email-default-wrap`; all four preceding siblings (`pdf-paper-size`,
+    `pdf-footer-text`, `pdf-size-warning`, `pdf-os-sandbox`) landed and their
+    MODIFIED blocks/docs/help/parity pins preserved (`--pdf-paper`,
+    `--pdf-footer`/12 mm inset/literal/narrow facts, `--max-size` shared
+    advisory warning ordering/English/API-silent/`reportWarnMb`, `--pdf-sandbox`
+    default false/no fallback/verified userns/no SUID helper, resolved
+    B-022/B-028/B-029/B-030); `--pdf-tagged` remains additive before future
+    `email-default-wrap`.
+  - `openspec validate tagged-pdf --strict` exit 0 zero warnings;
+    `openspec validate --specs` 10 passed/0 failed (only pre-existing
+    main-spec requirement-length warnings in unchanged main specs); help
+    lists all landed sibling flags + `--pdf-tagged` after `--pdf-sandbox`;
+    capabilities byte-identical (1,464 B/`fa405b04…`); focused docs/pin/PDF
+    tests green; no sibling option/status dropped, no stale claim.
+  - No archive/close/tag/stage/publish action; change folder and issue #52
+    remain open until 0.11.0 release closeout.
+
+### GitHub Actions evidence (2027-01-02)
+
+- To be recorded after pushing the final implementation/evidence commit and
+  observing CI.
+- Tasks `5.4`, `5.5`, `5.6` ticked.
