@@ -60,7 +60,7 @@ and the email pin files in 4.1; never run two writers on them at once.
 
 ## 2. TDD-Red (tests only, no production code)
 
-- [ ] 2.1 Add focused browser coverage in `test/e2e/email-wrap.spec.ts` (keep
+- [x] 2.1 Add focused browser coverage in `test/e2e/email-wrap.spec.ts` (keep
   existing `email.spec.ts`/`email-metadata.spec.ts` within soft budgets; max
   2 h): generate the German metadata-free default email with existing
   `writeEmail` and `fixtures/i18n/german-testdata.json` (`--locale de`, no
@@ -81,7 +81,7 @@ and the email pin files in 4.1; never run two writers on them at once.
   word-break evidence) in `openspec/changes/email-default-wrap/red-run.md`. No
   engine skip; if a host fallback needs extra tracking, adjust only the
   injected test style and record it, never weaken assertions.
-- [ ] 2.2 Add `test/email/email-wrap.test.ts` covering the API/rendering
+- [x] 2.2 Add `test/email/email-wrap.test.ts` covering the API/rendering
   contract before implementation (max 2 h): matrix for en and de, metadata
   absent/false/`includeMetadata: true` with entries/`includeMetadata: true`
   with empty or omitted entries, and failed run, all-passed run (no failed
@@ -101,7 +101,7 @@ and the email pin files in 4.1; never run two writers on them at once.
   implementation); metadata/failed heading text and content stay
   visible/unchanged, no script/link/image/external font. Run
   `npx vitest run test/email/email-wrap.test.ts` and record RED.
-- [ ] 2.3 Add docs guard assertions (in a small new docs test or the focused
+- [x] 2.3 Add docs guard assertions (in a small new docs test or the focused
   wrap test) for updated B-099 resolution, shared failed-heading wrap wording,
   `docs/PRODUCT.md` (option-relative byte wording, shared 27 B rule in every
   email, rendered-metadata byte identity, shared failed-heading wrap),
@@ -111,7 +111,7 @@ and the email pin files in 4.1; never run two writers on them at once.
   `test/docs/email-errors-docs-s16.test.ts`,
   `test/docs/email-limit-docs-s15.test.ts` or
   `test/docs/email-metadata-docs.test.ts` assertions. Verify focused RED.
-- [ ] 2.4 Confirm the new tests fail for the intended missing behavior (not
+- [x] 2.4 Confirm the new tests fail for the intended missing behavior (not
   setup/type errors); record commands, counts, pre-fix overflow measurements
   and hygiene checks (`npx oxfmt --check`, `npx tsc --noEmit`, `npm run
   hygiene`, no production/package/lockfile diff) in `red-run.md`. Leave test
@@ -119,7 +119,7 @@ and the email pin files in 4.1; never run two writers on them at once.
 
 ## 3. Implement the vertical slice (TDD-GREEN)
 
-- [ ] 3.1 In `src/email.ts`, remove the conditional `metadataStyle` local and
+- [x] 3.1 In `src/email.ts`, remove the conditional `metadataStyle` local and
   its comment; place `h2{overflow-wrap:anywhere}\n` in the shared base
   `<style>` block immediately before `</style>` (same position as the previous
   conditional append) per design D1 (max 2 h). No markup, catalog, option,
@@ -131,7 +131,7 @@ and the email pin files in 4.1; never run two writers on them at once.
   and WebKit. Confirm existing default-email pin failures are only the expected
   +27 B drift (deferred to 4.1); verify report/summary/CI/client/CSS/catalog
   files unchanged.
-- [ ] 3.2 Run the existing email suites
+- [x] 3.2 Run the existing email suites
   (`npx vitest run test/email test/cli/email-metadata-cli.test.ts
   test/cli/email-limit-cli-s15.test.ts test/cli/email-errors-cli-s16.test.ts
   test/cli/cli-email.test.ts`) and focused e2e (`email.spec.ts`,
