@@ -209,10 +209,11 @@ attachment content, and untrusted attachments belong in a container or VM.
 Opt-in `--pdf-sandbox` (off by default) or `PdfOptions.chromiumSandbox: true`
 enables the Chromium OS sandbox as defense-in-depth with no silent fallback:
 root lacks sandbox privileges and fails clearly, and a container needs a
-non-root user with Linux sandbox support (for example unprivileged user
+non-root user with Linux sandbox support (verified with unprivileged user
 namespaces) and a runtime/seccomp policy that permits it; Windows and macOS use
-their OS sandbox mechanisms. SUID sandbox-helper wording is provisional and not
-verified as available until the non-root Linux proof. A sandboxed launch failure
+their OS sandbox mechanisms. The Chromium headless shell package ships no SUID
+sandbox helper, and SUID-helper support is not verified or documented as
+available. A sandboxed launch failure
 uses fixed single-line guidance (non-root, Linux sandbox support, container and
 omit option) without raw Chromium command-line or local path detail; raw detail
 stays on `cause` for API callers. Header/page-number escaping, literal footer

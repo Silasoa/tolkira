@@ -474,10 +474,11 @@ attachment content; run untrusted attachments in a container or VM.
 The opt-in `--pdf-sandbox` flag / `chromiumSandbox: true` launches Chromium with
 the OS sandbox enabled as defense-in-depth, with no silent fallback or retry
 without it. Root lacks sandbox privileges, so a sandboxed launch fails clearly as
-root; a container needs a non-root user with Linux sandbox support (for example
-unprivileged user namespaces, or another verified host-supported mechanism) and
-a runtime/seccomp policy that permits it. SUID sandbox-helper wording is
-provisional and not documented as available until the non-root Linux proof.
+root; a container needs a non-root user with Linux sandbox support (verified with
+unprivileged user namespaces) and a runtime/seccomp policy that permits it. The
+Chromium headless shell package ships no SUID sandbox helper, and SUID-helper
+support is not verified or documented as available; the verified non-root Linux
+path uses unprivileged user namespaces with a permitting runtime/seccomp policy.
 Windows and macOS use their OS sandbox mechanisms; the CLI cannot promise that
 every host/container supports the sandbox. A sandboxed launch failure rejects
 with fixed single-line guidance and the CLI exits 1 naming the PDF path (report
@@ -586,9 +587,10 @@ packages is a normal network step.
   `--no-sandbox`); opt-in `--pdf-sandbox` (or `chromiumSandbox: true`) enables
   the Chromium OS sandbox as defense-in-depth with no silent fallback, fails
   clearly as root or in an unsupported container, and needs a non-root user plus
-  Linux sandbox support (for example unprivileged user namespaces) and a
-  permitting runtime policy; Windows/macOS use their OS sandbox. SUID-helper
-  wording stays provisional until the non-root Linux proof.
+  Linux sandbox support (verified with unprivileged user namespaces) and a
+  permitting runtime policy; Windows/macOS use their OS sandbox. The Chromium
+  headless shell package ships no SUID helper; SUID-helper support is not
+  verified or documented as available.
 - Tagged PDF/accessibility is B-027; custom paper (B-030) is resolved by
   `--pdf-paper`/`paper` and literal footer text (B-022) by `--pdf-footer`/
   `footer`. The opt-in Chromium OS sandbox (B-029) is resolved by

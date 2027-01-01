@@ -104,8 +104,8 @@ is Letter-only by default and puts the local `file://` URL in its footer.
   with no silent fallback: root lacks sandbox privileges and fails clearly, and a
   container needs a non-root user with Linux sandbox support (for example
   unprivileged user namespaces) and a permitting runtime policy; Windows/macOS
-  use their OS sandbox. SUID-helper wording stays provisional until the non-root
-  Linux proof.
+  use their OS sandbox. The Chromium headless shell package ships no SUID helper,
+  and SUID-helper support is not verified or documented as available.
 - No temporary HTML: `page.setContent` keeps report data out of the file system.
   The PDF can be large; the five-minute render deadline is overridable through
   `--pdf-timeout`/`timeoutMs` and the print volume limits apply.

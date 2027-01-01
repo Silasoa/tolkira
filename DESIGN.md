@@ -425,9 +425,10 @@ metadata entries can exceed it.
   `--pdf-sandbox` (off by default, needs `--pdf`) / `chromiumSandbox: true`
   launches Chromium once with the Chromium OS sandbox and no silent fallback;
   root lacks sandbox privileges and fails clearly, and a container needs a
-  non-root user with Linux sandbox support (for example unprivileged user
+  non-root user with Linux sandbox support (verified with unprivileged user
   namespaces and a permitting runtime policy); Windows/macOS use their OS
-  sandbox; SUID-helper wording stays provisional until the non-root Linux proof.
+  sandbox; the Chromium headless shell package ships no SUID helper, and
+  SUID-helper support is not verified or documented as available.
   An advisory PDF size warning shares
   `--max-size` (default 10 MB): a successfully written PDF strictly above the
   threshold adds one plain English stderr line; PDF bytes, print options and

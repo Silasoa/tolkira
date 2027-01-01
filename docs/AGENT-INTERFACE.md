@@ -865,11 +865,12 @@ redirection before parsing the JSON.
   property and `renderPdf` receives no `chromiumSandbox` key. The default launch
   stays unsandboxed (`chromiumSandbox: false`/`--no-sandbox`); root lacks sandbox
   privileges and fails clearly, and a container needs a non-root user with Linux
-  sandbox support (for example unprivileged user namespaces) and a permitting
-  runtime/seccomp policy. Windows/macOS use their OS sandbox mechanisms;
-  SUID-helper wording stays provisional until the non-root Linux proof. On
-  failure `renderPdf` rejects with fixed single-line guidance and the CLI exits
-  1 with `tolkira: Cannot render PDF for <path>: <guidance>`, keeping the report
+  sandbox support (verified with unprivileged user namespaces) and a permitting
+  runtime/seccomp policy. Windows/macOS use their OS sandbox mechanisms; the
+  Chromium headless shell package ships no SUID helper, and SUID-helper support
+  is not verified or documented as available. On failure `renderPdf` rejects
+  with fixed single-line guidance and the CLI exits 1 with
+  `tolkira: Cannot render PDF for <path>: <guidance>`, keeping the report
   and skipping later outputs with no partial PDF.
 - It is the complete archive (all views and details, screenshots, fitted tables)
   from a fresh page: the CLI search/filter does not apply. The email is the
@@ -2387,7 +2388,7 @@ baseline fallbacks may still render stale user-name text until re-baselined.
   `--no-sandbox`); opt-in `--pdf-sandbox` / `chromiumSandbox: true` enables the
   Chromium OS sandbox as defense-in-depth with no silent fallback, fails clearly
   as root or in an unsupported container, and needs a non-root user with Linux
-  sandbox support (for example unprivileged user namespaces) and a permitting
+  sandbox support (verified with unprivileged user namespaces) and a permitting
   runtime policy; Windows/macOS use their OS sandbox. See [`PDF.md`](PDF.md).
 - Playwright path attachments are embedded only when the resolved regular file
   is inside an allowed root: by default the input file's directory and the

@@ -782,9 +782,10 @@ and is covered by real producer fixtures.
   silent fallback: the default launch stays unsandboxed
   (`--no-sandbox`/`chromiumSandbox: false`), root lacks sandbox privileges and
   fails clearly, and a container needs a non-root user with Linux sandbox
-  support (for example unprivileged user namespaces) and a permitting runtime
-  policy; Windows/macOS use their OS sandbox; SUID-helper wording stays
-  provisional until the non-root Linux proof. The CLI measures
+  support (verified with unprivileged user namespaces) and a permitting runtime
+  policy; Windows/macOS use their OS sandbox; the Chromium headless shell package
+  ships no SUID helper, and SUID-helper support is not verified or documented as
+  available. The CLI measures
   the written PDF byte length and emits the advisory PDF size warning when it is
   strictly above the shared `--max-size` (default 10 MB) threshold; `renderPdf`
   itself returns bytes without a warning and the print options/bytes stay

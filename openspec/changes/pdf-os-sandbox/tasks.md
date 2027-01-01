@@ -436,7 +436,7 @@ them concurrently with another parity-changing change.
 
 ## 5. Verification evidence and gates
 
-- [ ] 5.1 Non-root Linux sandbox verification (max 2 h): prepare/use a pinned
+- [x] 5.1 Non-root Linux sandbox verification (max 2 h): prepare/use a pinned
   Linux host or container (non-root user) with the project `playwright-core`
   `1.66.1` and Chromium headless shell and working Linux sandbox support (for
   example unprivileged user namespaces, or another verified host-supported
@@ -455,8 +455,13 @@ them concurrently with another parity-changing change.
   a Linux mechanism, update docs only to verified behavior (never document
   SUID as available before proof); if the pinned headless shell cannot sandbox
   on an available Linux host, stop and report a blocker; do not fall back or
-  weaken docs.
-- [ ] 5.2 Linux root/sandbox-restricted negative control (max 1 h): in a root
+  weaken docs. (Verified in a pinned Debian 12 container as non-root uid 1000
+  with unprivileged user namespaces and a custom seccomp policy permitting
+  `unshare`/`clone`; built CLI exit 0, valid A4 PDF, report/email/manifest/index
+  unchanged, no temp files, sandbox-active namespace/cmdline evidence and
+  verified user-namespace mechanism recorded in `sandbox-evidence.md`; current
+  docs updated to verified wording with no SUID availability claim. max 2 h)
+- [x] 5.2 Linux root/sandbox-restricted negative control (max 1 h): in a root
   container or a sandbox-restricted non-root environment (user namespaces or
   verified mechanism unavailable) where reproducible, run
   `tolkira test-results/ --out report.html --pdf run.pdf --email email.html
@@ -468,14 +473,20 @@ them concurrently with another parity-changing change.
   environment is reproducible, record why and note the mocked launch-failure
   test as the failure-contract proof. If the negative control is reproducible
   in CI, keep an env-gated test for it; do not add privileged containers to
-  CI.
-- [ ] 5.3 Windows/macOS behavior record (max 1 h): rerun the sandbox smoke on
+  CI. (Reproduced in the root container with default Docker seccomp: exit 1, one
+  stderr line naming `run.pdf` and sandbox guidance, `report.html` kept,
+  email/JSON/manifest/index/stdout skipped, no `run.pdf`/temp/partial PDF, no
+  fallback launch; recorded in `sandbox-evidence.md`. max 1 h)
+- [x] 5.3 Windows/macOS behavior record (max 1 h): rerun the sandbox smoke on
   Windows (or cite/refresh the recorded 2026-12-31 probe on Chromium/
   playwright-core 1.66.1) and on macOS if a host is available; otherwise
   record the explicit not-run reason and the expected OS-sandbox behavior.
   Record versions, commands, results and that Windows/macOS use their OS
   sandbox without the Linux root/userns constraint in `sandbox-evidence.md`.
-  This is supplementary to 5.1, never a substitute.
+  This is supplementary to 5.1, never a substitute. (Windows CLI default and
+  `--pdf-sandbox` runs and the gated Chromium e2e rerun passed; non-Chromium
+  projects skipped; macOS not run because no macOS host is available, with
+  expected OS-sandbox behavior recorded in `sandbox-evidence.md`. max 1 h)
 - [x] 5.4 DROP-IN PDF host rows (max 2 h): because the PDF launch path
   changes, run the required five pinned host rows from
   `docs/DROP-IN-VALIDATION.md` with the built or packed CLI; a written exception
