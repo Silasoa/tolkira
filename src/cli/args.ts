@@ -139,7 +139,9 @@ export function parsePdfPaper(
 ): { widthMm: number; heightMm: number } | undefined {
   if (value === undefined) return undefined;
   const match =
-    /^((?:0|[1-9]\d*)(?:\.\d{1,2})?)x((?:0|[1-9]\d*)(?:\.\d{1,2})?)$/.exec(value);
+    /^((?:0|[1-9]\d*)(?:\.\d{1,2})?)x((?:0|[1-9]\d*)(?:\.\d{1,2})?)$/.exec(
+      value,
+    );
   const widthMm = match ? Number(match[1]) : Number.NaN;
   const heightMm = match ? Number(match[2]) : Number.NaN;
   const inRange = (mm: number): boolean => mm >= 30 && mm <= 5000;
