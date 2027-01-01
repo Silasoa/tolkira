@@ -560,3 +560,34 @@ GitHub issue/backlog follow-up is genuinely needed.
   `git diff --check` and the focused docs guards are green; only task `5.2` was
   ticked in `tasks.md`, leaving `5.1`, `5.3` and `5.4` untouched. Local commit
   only; no push, tag, stage, archive or version bump.
+
+## Full gate (task 5.1, 2027-01-01)
+
+- **HEAD:** `e8aeec3` (code/docs `2179246`/`32fcf1b`/`259f61a`, host record
+  `226fcad`, review-doc fixer `e8aeec3`; clean tree; version stays `0.10.0`).
+  `e8aeec3` touches only docs/evidence/change artifacts; built
+  `dist/cli.js` 515,562 B / `dist/index.js` 440,425 B are identical to
+  `259f61a`.
+- **`npm run hygiene`:** PASS (ratchet ok, 398 files checked, 14 allowlisted,
+  56 over soft).
+- **`npm run check`:** PASS — `i18n:check`, `assets`, `typecheck`, `lint`
+  (type-aware, zero warnings), `lint:dead`, `format:check`, `build`,
+  `test:coverage`; unit tests **238 files, 4,739 passed | 64 skipped (4,803)**.
+- **`npm run test:e2e`:** PASS on `259f61a` (same built artifacts; later
+  commits docs/test-only): **927 passed | 48 skipped** (5.2 min).
+- **`npm run package:check`:** PASS — `tolkira-0.10.0.tgz`, 106 entries,
+  publint all good.
+- **Measured pins:** `dist/cli.js` **515,562 B** (+417 B) / SHA `a7e591ca…` /
+  ceiling **525,873** (headroom 10,311 B); `dist/index.js` 440,425 B / ceiling
+  449,233; compat 18,761 B ESM / 300 B CJS; `--help`/bare usage **3,929 B** /
+  SHA `222522416d6fce015cba83edee7a2a2b2ec334363cdfc2a7bddcac4674d1ded2`
+  (baseline 3,922 B / `401aa092…`; only `--max-size` line differs);
+  `--capabilities` 1,464 B / `fa405b04…`, `--version` 7 B / `dc24feb5…`
+  unchanged; declarations/dist/tarball **83/90/106**; manifest `6c30b2d7…`,
+  report `eba3e404…`, public hashes unchanged; catalogs/client/styles hashes
+  equal baseline; default report/email/CI pins green in the suite.
+- **Host rows:** all five DROP-IN rows PASS (`226fcad` record above),
+  682 checks passed, 0 failed; default report/JSON hashes and default PDF byte
+  lengths/pages/MediaBox/insets equal the implementation-start baseline;
+  ordered HTML-then-PDF warnings verified.
+- Task `5.1` ticked; `5.3` (reviews/evidence) and `5.4` remain open.

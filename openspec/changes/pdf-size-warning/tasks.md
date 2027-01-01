@@ -14,8 +14,8 @@ focused `executePlan` order tests live in separate
 is pinned at 1,503 lines; the intentional
 `test/docs/featureless-messages-docs-s8.test.ts` guard update (`Last verified`
 2026-12-31 → 2027-01-01) is recorded. Task `5.2` is complete (host rows 1–5
-PASS, host record `226fcad`). Tasks `5.1`, `5.3` and `5.4` remain coordinator
-open.
+PASS, host record `226fcad`). Task `5.1` is complete (full gate evidence in
+`evidence.md`, HEAD `e8aeec3`). Tasks `5.3` and `5.4` remain coordinator open.
 
 Sequence and shared files (canonical for all six 0.11.0 PDF-delivery
 siblings): implementation/archive order is `pdf-paper-size` → `pdf-footer-text`
@@ -277,7 +277,7 @@ publish is authorized.
 
 ## 5. Gate, host validation, reviews and evidence
 
-- [ ] 5.1 Run the full gate in the foreground: `npm run hygiene`, `npm run
+- [x] 5.1 Run the full gate in the foreground: `npm run hygiene`, `npm run
   check`, `npm run test:e2e` (Chromium, Firefox and WebKit at 320/390/768/1024/
   1440 px plus 320 px at 200% text zoom; existing Chromium-only PDF specs skip
   on Firefox/WebKit as before). All must be green; record test counts, measured
