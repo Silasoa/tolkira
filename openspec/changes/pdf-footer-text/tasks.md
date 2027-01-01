@@ -427,7 +427,7 @@ these at once.
   tarball counts, default hashes (print options + deterministic fake-engine
   bytes; Chromium e2e compares text/page shape, not raw PDF hashes) and PDF
   e2e results in `evidence.md`.
-- [ ] 5.2 Run the required DROP-IN PDF host-row checks (max 2 h): because
+- [x] 5.2 Run the required DROP-IN PDF host-row checks (max 2 h): because
   print/PDF changes, run `docs/DROP-IN-VALIDATION.md` row 1–5 PDF checks on the
   built `dist/cli.js` with the pinned host inputs per protocol (reuse pinned
   host artifacts; host suites/Maven/Docker need not be re-run unless artifacts

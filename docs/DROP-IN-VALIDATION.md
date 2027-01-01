@@ -2429,3 +2429,99 @@ has 36 files / 945,561 B total (the 18 XML input bytes match; the 0.9.1 table's
 details including the CMP parity comparison:
 `openspec/changes/pdf-paper-size/host-evidence.md`.
 
+## PDF footer text host-row check (2027-01-01, `pdf-footer-text` B-022)
+
+**`pdf-footer-text` (opt-in literal PDF footer `--pdf-footer`/`PdfOptions.footer`,
+B-022, issue #49) host-row check (2027-01-01, HEAD `435d90c`; built
+`dist/cli.js` 515,108 B, SHA-256
+`c7549655c9d874ce7e48fdd5cd2c304d024ff4a0840caccc483a2a400f792432`; built
+`dist/index.js` 440,388 B, SHA-256
+`fc92ee2d926d843345e6c024f0daf2052159f48d9204d1487816867bb6e04328`; not a
+packed tarball).** All five required rows (six input variants: row 1 story JSON,
+row 2 `out.json` and `out.ndjson`, row 3 Playwright JSON, row 4 Surefire
+directory, row 5 Cucumber-JSON) were checked on the built `dist/cli.js` with the
+pinned 0.8.0 host inputs reused from `%TEMP%\tolkira-0.8.0-host-row1` through
+`%TEMP%\tolkira-0.8.0-host-row5` (host suites, Maven and Docker were not
+re-invoked; evidence root `%TEMP%\tolkira-0110-pdf-footer-hosts`, outputs,
+scripts and `results.json` not committed and the temporary root removed after
+recording; full packed matrix at release prep). Host: Windows 11 Pro
+`10.0.26300` x64, Node `v26.15.1`, npm `12.2.3`, Playwright/`playwright-core`
+`1.66.1`, Chromium `161.0.8219.4`, OpenSpec `2.5.0`. Inputs matched the pinned
+bytes/SHA-256 (`6bf46802…` row 1 9,782 B; `6a76cacc…`/`765ba504…` row 2
+3,302/9,974 B; `03ecec3b…` row 3 234,816 B; row 4 18 `TEST-*.xml`/938,743 B
+(36 files/945,561 B); `186394cc…` row 5 14,774 B). Every variant ran, with
+`--title "Host <PDF>"` and footer `"Confidential Host <PDF>"`: report/`--json`
+baseline; default `--out … --pdf … --json`; `--pdf-footer` alone; composed
+`--pdf-footer --pdf-header --pdf-page-numbers` on A4 and Letter
+(`--pdf-format letter`); `--locale de` default and composed A4; landed narrow
+`--pdf-paper 30x150` composed; and custom `--pdf-paper 100x150` composed. All
+six variants passed (`PDF FOOTER <slug> OK` for every variant): A4
+MediaBox **595.91998×842.88 pt**, Letter **612×792 pt**, `100x150`
+**283.91998×426 pt** (nominal 283.46×425.20), `30x150` **85.919998×426 pt**
+(nominal 85.04×425.20); 12 mm insets measured left/bottom 33.75 pt and
+right/top 34.18–34.29 pt (all within ±2 pt of 34.0157 pt) on every PDF; footer
+text once, escaped header `Host <PDF>` and unbroken `N/M` page numbers on every
+page (exact per-page text delta against the default A4/German PDF proved only
+header/footer/page number added, no double-escaped entities); screenshots
+preserved (row 1 2 images, row 2 both 1, rows 3–5 0) on every A4, Letter,
+German and `100x150` run; no `about:blank`, `chrome://`, URL, `file://`, added
+date, local/evidence/output path or browser `Page N of M`; no `.tmp` or
+unexpected leftover files (row 1 20 files including six inspection PDFs, the 14
+main files; all other variants 14 files). Default report HTML bytes/hashes
+matched the landed `pdf-paper-size` host-row baseline and are identical with
+and without footer/paper flags: row 1 100,218 B (`5c646464…`), row 2 JSON
+82,041 B (`c0aec989…`), row 2 NDJSON 82,317 B (`0f6229f3…`), row 3 292,553 B
+(`c24e818c…`), row 4 287,654 B (`100bc0b6…`), row 5 104,768 B (`9dd4494e…`);
+`--json` summaries matched the pinned candidate/paper baseline and are identical
+across runs: 3,497 B (`114398c0…`), 2,191 B (`d0dc05ea…`) for both row 2
+inputs, 73,582 B (`ffcf5697…`), 44,080 B (`77559d16…`), 11,166 B
+(`808c41c0…`).
+
+| Row | Host pin | Input | Result and PDF pages / images (A4 · Letter · German · 100x150 · 30x150) |
+| --- | --- | --- | --- |
+| 1 — Seed-Test legacy JSON | `adessoSE/Seed-Test` branch `AI-integration-prototype` at `ce2cad890bfda23f49cb9b2c47182f49df846f20` | story JSON 9,782 B | **Pass.** MediaBoxes/insets/footer/page numbers/leaks/no leftovers all clear; 5·2 · 5·2 · 5·2 · 12·2 · 50·0 (pre-existing narrow clipping). |
+| 2 — Cucumber legacy JSON and Messages | official `@cucumber/cucumber@13.3.0`; `out.json` 3,302 B and `out.ndjson` 9,974 B | legacy JSON and Messages | **Pass.** JSON 4·1 · 4·1 · 4·1 · 10·1 · 40·1; NDJSON 4·1 · 4·1 · 4·1 · 10·1 · 43·1. |
+| 3 — Playwright movies-app | `debs-obrien/playwright-movies-app` at `5d2cdf08e12a454132b6c86b3f72718d257ca460` | `playwright.json` 234,816 B | **Pass.** 45·0 · 48·0 · 45·0 · 141·0 · 330·0. |
+| 4 — JUnit XML | `spring-projects/spring-petclinic` at `500158f732419217507c7656904b8e6aa1bcc0d6` | 18 Surefire XMLs / 938,743 B | **Pass.** 63·0 · 66·0 · 63·0 · 233·0 · 1,685·0. |
+| 5 — Cucumber JSON from Cucumber-JVM | `cucumber/cucumber-jvm-examples` at `f71480fba12239cc10c8d1a87fab69cfcf31686c` (`calculator-java-junit-jupiter` module) | `cucumber.json` 14,774 B | **Pass.** 10·0 · 10·0 · 10·0 · 24·0 · 99·0. |
+
+Long/wide footer inspection on row 1 (188-code-point realistic build banner
+`Confidential nightly build for the checkout acceptance suite - branch
+feature/pdf-footer-text - environment staging - do not distribute externally -
+generated for PDF delivery verification`, and 113-code-point mixed CJK/wide
+banner `机密 – 内部使用 – 构建 2027-01-01 – 分支 feature/pdf-footer-text – 环境
+staging – Vertraulich – Überprüfung – 请勿外传 – PDF 交付验证`, both under the
+200-code-point cap and rendered without ellipsis) on A4, Letter and `30x150`
+with `--pdf-page-numbers`: the complete escaped footer was extracted exactly
+once and `N/M` on every page (A4/Letter 5/5 pages, 2 images; `30x150` 50/50
+pages, 0 images from pre-existing narrow clipping), with no leaks/added chrome.
+This is a text-layer inspection only, not an overlap-free or full-visibility
+claim: long/wide footer text may wrap or clip inside Chromium's fixed footer
+height and the `30x150` 6 mm content box is the documented accepted limit.
+Narrow `30x150` also clipped report content/screenshots on row 1 (0 images,
+missing `Locked account`; a paper-only `30x150` run without any footer
+reproduced the same 50 pages/0 images/missing marker), row 2 NDJSON (missing
+`Failing scenario with a screenshot`), row 3 (missing `Manage List Pages Require
+Authentication`) and row 5 (missing `Addition`); that is the pre-existing landed
+`pdf-paper-size` narrow-paper limit, not footer behavior, and all markers and
+screenshots are preserved on A4, Letter, German and `100x150`. CMP parity:
+official `@cucumber/html-formatter@24.4.0`, `multiple-cucumber-html-reporter@4.6.0`
+and `allure@3.22.1` checked from local pinned installs have no built-in PDF
+export, footer option or print stylesheet (rendered output/README/CSS/command
+scan: no `@page`, `@media print`, `window.print`, `headerTemplate`,
+`footerTemplate` or `pdf` command); local `playwright-core@1.66.1`
+`page.pdf` has `displayHeaderFooter`/`headerTemplate`/`footerTemplate` with
+Chromium classes `date`, `title`, `url`, `pageNumber`, `totalPages` (scripts not
+evaluated, page styles not visible). Tolkira intentionally emits only fixed
+`pageNumber`/`totalPages` spans and sanitized/escaped literal footer text, never
+`url`/`date`/`title` classes or arbitrary templates; no parity gap, no
+overclaim and no new follow-up issue/backlog item (existing product boundaries
+cover the differences). Limitations: built CLI not packed tarball; host
+suites/Maven/Docker not re-run and pinned native 0.8.0 inputs reused
+(hash-verified); Chromium-only on Windows; host inputs English plus German
+locale variant; Chromium PDF SHA-256 not byte-deterministic (shape/text
+compared); narrow `30x150` pagination is heavy (row 4 1,685 pages) and clips
+content (documented limit); evidence root temporary and removed. Full per-row
+details, commands, hashes and CMP table in
+`openspec/changes/pdf-footer-text/evidence.md` (task 5.2).
+
