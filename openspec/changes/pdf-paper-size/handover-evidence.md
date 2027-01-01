@@ -103,8 +103,19 @@ Final measured facts: `dist/cli.js` **513,982 / 524,261** (`+0.450 %`),
 **1,464 B** baseline; declaration/manifest/tarball counts **83/90/106**;
 tarball **106 entries**; no new dependency, no package or lockfile change.
 
-## Coordinator follow-up
+## Post-push CI evidence (2027-01-01)
 
-Coordinator will push `main` and record CI/Actions evidence separately in a
-follow-up docs commit. Workers did not push, tag, archive, stage, publish or
-open/close an issue.
+`main` pushed `b83db13..64cd87d` to `origin/main` on 2027-01-01. All Actions
+workflows on `64cd87d15733f22a0e9f649114988150828dd7f8` completed **success**:
+
+- CI run `53080722014`: every job success (`changes`, `check (22)`,
+  `check (24)`, `check (26)`, `check-windows`, `e2e (chromium)`,
+  `e2e (firefox)`, `e2e (webkit)`, `e2e-macos`, `hygiene`, `package`,
+  `workflows`).
+- Container smoke `53080722053`: success.
+- CodeQL `53080722066`: success (no new alerts; expected open Scorecard
+  findings unchanged).
+- Scorecard `53080722025`: success.
+
+Workers did not push, tag, archive, stage, publish or open/close an issue.
+The change folder remains unarchived until the 0.11.0 release closeout.
