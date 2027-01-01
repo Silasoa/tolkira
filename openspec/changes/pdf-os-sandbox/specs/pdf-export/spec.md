@@ -258,7 +258,9 @@ The sandbox option SHALL change only the Chromium launch mode and compose unchan
   no size or warning option" (`docs/PDF.md`, `docs/AGENT-INTERFACE.md`) is
   reworded to drop `is unchanged`/`unchanged` while retaining that `PdfOptions`
   adds no size or warning option, the silent API and the CLI-only warning,
-  keeping `test/docs/pdf-size-warning-docs.test.ts:263` green
+  keeping `test/docs/pdf-size-warning-docs.test.ts` green (its `:263` option
+  guard covers `docs/PDF.md`; the AGENT-INTERFACE silent/warning assertions
+  around `:290–293` cover that rewording)
 - **AND** a stale-list scan over those surfaces (including `docs/CI.md`,
   `docs/COMPATIBILITY.md` and `GLOSSARY.md`) finds no open-B-029,
   "not OS-sandboxed", "no opt-in OS sandbox", "custom paper unsupported",

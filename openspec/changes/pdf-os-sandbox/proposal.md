@@ -20,11 +20,13 @@ root/container CI.
 Spec status: approved 2027-01-01 as part of the six 0.11.0 "PDF delivery
 controls" specs (PIR and DXR pre-review PASS recorded in `pir-dxr-evidence.md`;
 post-approval PIR PASS with non-blocking notes and DXR FAIL with three blockers
-plus notes were addressed in the 2027-01-01 fixer round, with coordinator blind
-re-review remaining task 1.3); the release decision and 0.11.0 scope/approval
-stay separate. The pre-implementation rebase on landed `pdf-paper-size`,
-`pdf-footer-text` and `pdf-size-warning` is complete at HEAD `8513941`
-(baseline in `baseline-evidence.md`).
+plus notes were addressed in the first 2027-01-01 fixer round, then DXR PASS
+and a PIR re-review FAIL with two contract blockers were addressed in the
+second 2027-01-01 fixer round, with coordinator blind re-review remaining
+task 1.3); the release decision and 0.11.0 scope/approval stay separate. The
+pre-implementation rebase on landed `pdf-paper-size`, `pdf-footer-text` and
+`pdf-size-warning` is complete at HEAD `8513941` (baseline in
+`baseline-evidence.md`).
 
 Tracking issue: [#51](https://github.com/Silasoa/tolkira/issues/51) (opened
 2027-01-01 after an independent IR review passed; labels `area:cli-api`,
@@ -190,8 +192,9 @@ None.
 - **Process:** approved 2027-01-01 for implementation as part of the six 0.11.0
   "PDF delivery controls" specs; tasks `1.1` (issue [#51](https://github.com/Silasoa/tolkira/issues/51)
   posted after IR PASS), `1.2` and `1.4` are complete; blind PIR/DXR re-review
-  over the rebased/fixed artifacts (`1.3`) remains coordinator-open (PIR PASS
-  with notes; DXR blockers fixed in the fixer round, re-review pending). One
+  over the rebased/fixed artifacts (`1.3`) remains coordinator-open (DXR PASS;
+  PIR re-review FAIL with two contract blockers fixed in the second fixer
+  round, re-review pending). One
   implementer per change, TDD-Red then implementer; pre-implementation PIR +
   DXR and blind SCR, CR, DAR, STR plus triggered SEC, CMP and PCA (only if
   triggered; record not-triggered reason otherwise); a separate fixer resolves

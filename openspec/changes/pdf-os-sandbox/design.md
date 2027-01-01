@@ -409,9 +409,10 @@ sandbox option.
     sentence "`PdfOptions` is unchanged and adds no size or warning option."
     (`docs/AGENT-INTERFACE.md:891`) to drop "is unchanged" while retaining
     "`PdfOptions` adds no size or warning option", the silent API and CLI-only
-    warning, keeping `test/docs/pdf-size-warning-docs.test.ts` green;
-    preserve the landed size-warning facts including plain English in every
-    locale.
+    warning, keeping `test/docs/pdf-size-warning-docs.test.ts` green (its
+    AGENT-INTERFACE silent/warning assertions around `:290–293` cover this
+    rewording; `:263` is the `docs/PDF.md` option guard); preserve the landed
+    size-warning facts including plain English in every locale.
   - `README.md`, `llms.txt`, `docs/README.md` and `docs/AGENT-SNIPPET.md`:
     update the PDF export/security summaries and any option/default lists to
     state the default unsandboxed boundary, opt-in `--pdf-sandbox` with no
@@ -511,8 +512,9 @@ sandbox option.
   "only deviations" claims, excluding historical `docs/CHANGELOG.md` sections
   and `docs/research/**`; capabilities byte/SHA unchanged and free of the new
   flag. Existing S17/S18 and `test/docs/pdf-size-warning-docs.test.ts` docs
-  tests (including line 263's API-wording guard, kept green by the rewording)
-  and `test/cli/capabilities.test.ts` pins stay green/equal to the measured
+  tests (PDF.md option guard at `:263` and AGENT-INTERFACE silent/warning
+  assertions around `:290–293`, kept green by the rewordings) and
+  `test/cli/capabilities.test.ts` pins stay green/equal to the measured
   baseline; `test/cli/cli-equivalence.test.ts` pins both `--help` and bare
   usage to the same measured changed bytes/SHA and leaves `--version`
   unchanged; update only stale assertions, never weaken guards.
@@ -586,7 +588,7 @@ pre-implementation and pre-archive rebase (D6):
 
 | Surface | Expected change | Handling |
 | --- | --- | --- |
-| `dist/pdf.d.ts`, measured CLI declarations (`dist/cli/args.d.ts`, `dist/cli/options.d.ts`, `dist/cli/plan.d.ts`) / declaration manifest | `chromiumSandbox?: boolean` and the `pdf-sandbox`/`pdfSandbox` CLI fields added; landed `paper`/`footer` and sibling declarations preserved; `declarationCount` unchanged; manifest hash changes | Record measured hashes; guarded `parity:update`; update parity pins and declared-surface tests (`test/tooling/package-pdf.test.ts` and measured equivalents) |
+| `dist/pdf.d.ts`, measured CLI declarations (`dist/cli/args.d.ts`, `dist/cli/options.d.ts`, `dist/cli/plan.d.ts`) / declaration manifest | `chromiumSandbox?: boolean` and the `pdf-sandbox`/`pdfSandbox` CLI fields added; landed sibling option fields (`paper`, `footer`, `pdfPaper`, `pdfFooter`) preserved in declarations; `declarationCount` unchanged; declaration file hashes and manifest hash change | Record measured hashes; guarded `parity:update`; update parity pins and declared-surface tests (`test/tooling/package-pdf.test.ts`, landed `test/pdf/pdf-size-warning-api.test.ts` and measured equivalents) |
 | `dist/cli.js`, `dist/index.js` bundles | Small size increase from option validation/guidance/help/option fields; within existing bundle ceilings | Re-pin measured `preChangeBytes`/`ceilingBytes` via guarded parity update relative to landed sibling baselines; no cap loosened |
 | `--help` and bare usage output | One new `--pdf-sandbox` line after landed sibling PDF lines changes both; `cli-equivalence` pins `--help` and bare usage to the same bytes/SHA; landed sibling lines/order preserved | Re-pin both pins in `test/cli/cli-equivalence.test.ts` to the same measured bytes/SHA; `--version` stays unchanged |
 | `--capabilities` | None: schema 1 byte-identical, no new field/string; `defaults.reportWarnMb: 10` shared prose/JSON block preserved | Keep `test/cli/capabilities.test.ts`, S17/S18 docs pins and new docs guard equal to measured baseline; `--capabilities --pdf-sandbox` exits 2 with the capabilities-alone message; `--capabilities --max-size 5` and landed sibling rejections stay |
@@ -606,12 +608,18 @@ and ensure only measured declaration hashes (`dist/pdf.d.ts` and measured CLI
 declarations), declaration manifest, bundle baselines/ceilings and baseline
 label changes appear relative to the latest landed sibling fixture;
 update `test/tooling/build-parity.test.ts`, `test/tooling/package-pdf.test.ts`,
-`test/tooling/report-surfaces.test.ts` only if `dist/index.d.ts` changed, and
+`test/tooling/report-surfaces.test.ts` only if `dist/index.d.ts` changed,
 `test/report/display-uri-hardening-s9.test.ts` in place/line-neutral only for
 measured manifest/bundle changes (manifest prefix `:1929`, bundle ceilings
-`:1937–1944` / cited `:1940–1947`, still 2,069 lines); re-run focused parity
-tests and record every diff cause in change evidence. No pin is dropped,
-skipped or loosened.
+`:1937–1944`, still 2,069 lines), and landed
+`test/pdf/pdf-size-warning-api.test.ts`: add `chromiumSandbox` to
+`PDF_OPTION_KEYS` (source and built declaration key lists), replace its
+hardcoded `dist/pdf.d.ts` (`cdbf0562…`) and declaration-manifest (`6c30b2d7…`)
+pin expectations with the measured post-change values, and keep/rename its
+no-size-or-warning guard (option-key exclusion and source/declaration regexes
+around `:172–180` and `:211–214`) without weakening it (the CLI warning stays
+CLI-only and `renderPdf` stays silent); re-run focused parity tests and record
+every diff cause in change evidence. No pin is dropped, skipped or loosened.
 
 ### D6 - 0.11.0 sibling order, single-writer and rebase rules
 

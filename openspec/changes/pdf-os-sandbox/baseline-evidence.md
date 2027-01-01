@@ -370,11 +370,11 @@ batches at `8513941` (not copied from 0.10.0 release literals):
   [#51](https://github.com/Silasoa/tolkira/issues/51) posted 2027-01-01 after
   IR PASS, verified in `pir-dxr-evidence.md`), `1.2` and `1.4` are complete;
   task `1.3` (coordinator blind PIR/DXR re-review over the rebased artifacts)
-  remains coordinator-open pending re-review after the 2027-01-01 fixer round
-  (PIR PASS with non-blocking notes; DXR FAIL with three blockers plus notes
-  fixed in the change artifacts); `2.x`–`6.x` remain open. No production code
-  or current docs were changed by prep or the fixer round; no
-  push/tag/stage/archive/publish.
+  remains coordinator-open pending re-review after the 2027-01-01 fixer rounds
+  (DXR PASS; PIR initial PASS with non-blocking notes and subsequent PIR
+  re-review FAIL with two contract blockers fixed in the change artifacts);
+  `2.x`–`6.x` remain open. No production code, tests or current docs were
+  changed by prep or the fixer rounds; no push/tag/stage/archive/publish.
 - Post-approval fixer round (2027-01-01, change-artifact only; see
   `pir-dxr-evidence.md`): D1 `writePdf` guard/forwarding corrected to exclude
   `title` (it is unchanged and forwarded only with `header`); GLOSSARY
@@ -389,3 +389,15 @@ batches at `8513941` (not copied from 0.10.0 release literals):
   CLI/docs tests added to D3/tasks focused runs; display-uri line references
   named; stale 1.1 posting status and 0.11.0 release-approval wording fixed.
   No production/test/current-doc/sibling files edited.
+- PIR re-review FAIL second fixer round (2027-01-01, change-artifact only; see
+  `pir-dxr-evidence.md`): test-infrastructure scenario corrected so landed
+  sibling option fields are preserved in declarations while measured
+  `dist/pdf.d.ts`/CLI declaration hashes + manifest are re-pinned (not
+  required equal to file-hash baseline); landed
+  `test/pdf/pdf-size-warning-api.test.ts` added to design D5/tasks 2.3/3.1/4.3
+  (`PDF_OPTION_KEYS` gains `chromiumSandbox`; hardcoded `dist/pdf.d.ts`/
+  manifest pins updated to measured values; no-size-or-warning guard kept
+  without weakening); stale `:1940–1947` display-uri cite dropped in favor of
+  actual `:1929`/`:1937–1944`; size-warning docs test citation clarified
+  (`:263` PDF.md option guard, `:290–293` AGENT-INTERFACE checks). No
+  production/test/current-doc/sibling files edited.

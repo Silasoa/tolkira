@@ -120,10 +120,15 @@ Relative to the measured baseline after landed `pdf-paper-size`, `pdf-footer-tex
   are byte-identical
 - **AND** `declarationCount`, `distEntries`, `tarballEntries`, public
   declaration hashes (unless measured/inspected), report hashes, landed sibling
-  declaration hashes (`paper`, `footer` options and CLI declarations),
-  landed sibling help/capabilities/`--max-size` rejection behavior,
-  capabilities/`reportWarnMb` shared prose and resolved sibling statuses equal
-  the baseline
+  help/capabilities/`--max-size` rejection behavior, capabilities/`reportWarnMb`
+  shared prose and resolved sibling statuses equal the baseline
+- **AND** landed sibling options/fields are preserved in declarations (for
+  example `paper` and `footer` remain declared in `dist/pdf.d.ts`, and landed
+  `pdfPaper`/`pdfFooter` fields remain in the shipped CLI declarations), while
+  measured `dist/pdf.d.ts` and CLI declaration hashes
+  (`dist/cli/{args,options,plan}.d.ts`) and the declaration manifest are
+  re-pinned as allowed below rather than required equal to the file-hash
+  baseline
 - **AND** the enumerated new test files (`test/pdf/pdf-sandbox.test.ts`,
   `test/cli/pdf-sandbox-cli.test.ts`, `test/docs/pdf-sandbox-docs.test.ts` and
   the gated Chromium sandbox e2e) are permitted and are not dist, tarball or
@@ -147,7 +152,17 @@ Relative to the measured baseline after landed `pdf-paper-size`, `pdf-footer-tex
   public hashes (only if measured changed), `expectedPreChangeBytes` and report
   hash (unchanged unless measured), and
   `test/report/display-uri-hardening-s9.test.ts` keeps its
-  report/declaration/public prefixes equal to measured values
+  report/declaration/public prefixes equal to measured values (manifest prefix
+  at `:1929`, bundle ceilings at `:1937–1944`, edited in place/line-neutral and
+  still 2,069 lines)
+- **AND** the landed `test/pdf/pdf-size-warning-api.test.ts` declaration/option
+  guard is updated: `PDF_OPTION_KEYS` gains `chromiumSandbox` (source and built
+  declaration key lists), its hardcoded `dist/pdf.d.ts` hash (`cdbf0562…`) and
+  declaration-manifest hash (`6c30b2d7…`) pins are replaced with the measured
+  post-change values, and its no-size-or-warning guard (option-key exclusion
+  and source/declaration regex checks, around `:172–180` and `:211–214`) is
+  kept or renamed without weakening; `renderPdf` stays silent and the warning
+  stays CLI-only
 - **AND** every changed pin names its inspected cause; no pin is dropped,
   skipped or loosened
 
@@ -184,7 +199,9 @@ Relative to the measured baseline after landed `pdf-paper-size`, `pdf-footer-tex
   option" text in `docs/PDF.md`/`docs/AGENT-INTERFACE.md` is reworded to drop
   `is unchanged`/`unchanged` while retaining "adds no size or warning option",
   silent API and CLI-only warning, keeping
-  `test/docs/pdf-size-warning-docs.test.ts` green
+  `test/docs/pdf-size-warning-docs.test.ts` green (its `:263` option guard
+  covers `docs/PDF.md`; the AGENT-INTERFACE silent/warning assertions around
+  `:290–293` cover that rewording)
 - **AND** a stale-list scan over those current-doc surfaces including
   `docs/CI.md`, `docs/COMPATIBILITY.md` and `GLOSSARY.md` finds no open-B-029,
   "not OS-sandboxed", "no opt-in OS sandbox", "custom paper unsupported",

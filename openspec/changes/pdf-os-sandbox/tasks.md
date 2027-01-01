@@ -4,9 +4,10 @@ Tasks `1.1` (tracking issue [#51](https://github.com/Silasoa/tolkira/issues/51)
 posted 2027-01-01 after IR PASS, verified in `pir-dxr-evidence.md`), `1.2` and
 `1.4` are complete (recorded in `baseline-evidence.md` and
 `pir-dxr-evidence.md`). Task `1.3` (coordinator blind PIR/DXR re-review over
-the rebased artifacts) remains coordinator-open until re-review passes (PIR
-PASS with notes; DXR FAIL with three blockers plus notes fixed in the
-2027-01-01 fixer round), and tasks `2.x`–`6.x` remain unchecked. The maintainer
+the rebased artifacts) remains coordinator-open until re-review passes (DXR
+PASS; post-approval PIR initial PASS with notes and a subsequent PIR re-review
+FAIL with two contract blockers were addressed in the 2027-01-01 fixer rounds;
+re-review pending), and tasks `2.x`–`6.x` remain unchecked. The maintainer
 approved all six 0.11.0 "PDF delivery controls" specs on 2027-01-01 (card
 `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"), covering D1–D6; no
 product decision remains unapproved. Workers never post/push/close/archive/
@@ -101,8 +102,8 @@ them concurrently with another parity-changing change.
   blockers in the artifacts and re-review until both PASS; record verdicts and
   decisions in `openspec/changes/pdf-os-sandbox/pir-dxr-evidence.md`. Verify
   `openspec validate pdf-os-sandbox --strict` exits 0 with zero warnings.
-  (Coordinator-open: PIR PASS with notes; DXR FAIL with three blockers plus
-  notes fixed in the 2027-01-01 fixer round; blind re-review over the fixed
+  (Coordinator-open: DXR PASS; PIR re-review FAIL with two contract blockers
+  fixed in the 2027-01-01 second fixer round; blind re-review over the fixed
   artifacts still pending, task stays unticked until both PASS. max 2 h)
 - [x] 1.4 Coordinator presents the decisions (D1 names/defaults/validation,
   D2 launch/no-fallback/error guidance and missing-engine/browser split, D3
@@ -229,11 +230,18 @@ them concurrently with another parity-changing change.
     matrix unchanged;
   - add a focused parity/declaration test or update existing parity/declaration
     guards (`test/tooling/package-pdf.test.ts`, `test/tooling/build-parity.test.ts`,
-    `test/report/display-uri-hardening-s9.test.ts`, `test/tooling/report-surfaces.test.ts`
-    as measured) so the expected `PdfOptions` declaration
-    (`chromiumSandbox?: boolean` plus landed sibling options), measured CLI
-    declarations and both `--help`/bare usage pins are checked; confirm no
-    default report/PDF/capabilities pin changes.
+    `test/report/display-uri-hardening-s9.test.ts`,
+    `test/tooling/report-surfaces.test.ts` and landed
+    `test/pdf/pdf-size-warning-api.test.ts`; add `chromiumSandbox` to its
+    `PDF_OPTION_KEYS` source/declaration key lists, keep/rename its
+    no-size-or-warning option/source/declaration guard around `:172–180` and
+    `:211–214` without weakening it, and note that its hardcoded
+    `dist/pdf.d.ts` (`cdbf0562…`) and declaration-manifest (`6c30b2d7…`) pins
+    are replaced with measured values in task 4.3 after build; the warning
+    stays CLI-only and `renderPdf` silent) so the expected `PdfOptions`
+    declaration (`chromiumSandbox?: boolean` plus landed sibling options),
+    measured CLI declarations and both `--help`/bare usage pins are checked;
+    confirm no default report/PDF/capabilities pin changes.
 - [ ] 2.4 Run focused tests
   (`npx vitest run test/pdf/pdf-sandbox.test.ts
   test/cli/pdf-sandbox-cli.test.ts test/docs/pdf-sandbox-docs.test.ts` and the
@@ -259,11 +267,19 @@ them concurrently with another parity-changing change.
   verified mechanism, container, omit option; no raw command line/path echo;
   SUID helper not presented as available); no retry/fallback; preserve every
   landed sibling option; keep page/print/timeout/close behavior untouched.
+  Update landed `test/pdf/pdf-size-warning-api.test.ts` for `chromiumSandbox`:
+  add it to `PDF_OPTION_KEYS` (source and built declaration key lists), and
+  keep/rename the no-size-or-warning guard (option keys and source/declaration
+  regexes around `:172–180` and `:211–214`) without weakening it; its hardcoded
+  `dist/pdf.d.ts` (`cdbf0562…`) and declaration-manifest (`6c30b2d7…`) pins are
+  replaced with the measured post-build values in the guarded parity re-pin
+  (task 4.3); `renderPdf` stays silent and the warning CLI-only.
   Verify focused `test/pdf` tests and existing `pdf.test.ts` /
   `pdf-header-s18.test.ts` / `pdf-format-s17.test.ts` plus landed sibling PDF
   tests (`test/pdf/pdf-paper.test.ts`, `test/pdf/pdf-footer.test.ts`,
-  `test/pdf/pdf-size-warning-api.test.ts`) are green; confirm no default
-  print-option or launch-call change.
+  `test/pdf/pdf-size-warning-api.test.ts`, green once its measured pins are
+  set in task 4.3) are green; confirm no default print-option or launch-call
+  change.
 - [ ] 3.2 Implement CLI plumbing in `src/cli/args.ts`, `src/cli/options.ts`,
   `src/cli/plan.ts`, `src/cli/execute.ts` and the help line in `src/cli.ts`
   per design D1/D6 (max 2 h): boolean `pdf-sandbox`; `--pdf-sandbox requires
@@ -284,7 +300,11 @@ them concurrently with another parity-changing change.
   test/cli/pdf-size-warning-order.test.ts test/cli/cli-pdf.test.ts
   test/cli/cli-plan-options.test.ts test/cli/cli-options-execute.test.ts
   test/cli/cli-execute.test.ts test/cli/capabilities.test.ts` is green (no
-  separate "landed sibling CLI tests" placeholder remains).
+  separate "landed sibling CLI tests" placeholder remains). Keep the landed
+  `test/pdf/pdf-size-warning-api.test.ts` declaration/option guard intact:
+  its `PDF_OPTION_KEYS`/pin update is coordinated in task 3.1 and its measured
+  `dist/pdf.d.ts`/manifest pins are set in task 4.3; do not weaken its
+  no-size-or-warning checks.
 - [ ] 3.3 Run the focused unit/CLI tests and the gated Chromium sandbox smoke
   on a supported local host (e.g. Windows; non-Chromium projects skip) plus the
   unchanged `test/e2e/pdf.spec.ts` default PDF matrix on Chromium; verify valid
@@ -324,7 +344,9 @@ them concurrently with another parity-changing change.
     limits bullet; reword the landed "`PdfOptions` is unchanged and adds no
     size or warning option." sentence to drop "is unchanged" while retaining
     "`PdfOptions` adds no size or warning option", silent API and CLI-only
-    warning, keeping `test/docs/pdf-size-warning-docs.test.ts` green and
+    warning, keeping `test/docs/pdf-size-warning-docs.test.ts` green (its
+    `:263` option guard covers `docs/PDF.md`; the AGENT-INTERFACE
+    silent/warning assertions around `:290–293` cover that rewording) and
     preserving landed size-warning facts including plain English in every
     locale;
   - `docs/CI.md`: update the PDF flags list and PDF write-order/security/limit
@@ -392,12 +414,19 @@ them concurrently with another parity-changing change.
   `EXPECTED_PUBLIC_HASHES` only if measured, `EXPECTED_REPORT_SHA256` and
   `expectedPreChangeBytes`), `test/report/display-uri-hardening-s9.test.ts`
   in place/line-neutral only for measured changes: manifest prefix `:1929`
-  (`^6c30b2d7`) and bundle ceilings `:1937–1944` / cited `:1940–1947`
-  (cli `525_873`, index `449_233`, compat `19_136`/`306`; locate by
-  `ceilingBytes`), keeping report prefix/public/display-path prefixes equal to
-  baseline unless measured and the file pinned at **2,069 lines** (allowlist
-  untouched); `test/tooling/report-surfaces.test.ts` only if
-  `dist/index.d.ts` changed, and any recorded bundle sizes in docs.
+  (`^6c30b2d7`) and bundle ceilings `:1937–1944` (cli `525_873`, index
+  `449_233`, compat `19_136`/`306`; locate by `ceilingBytes`), keeping report
+  prefix/public/display-path prefixes equal to baseline unless measured and
+  the file pinned at **2,069 lines** (allowlist untouched);
+  `test/tooling/report-surfaces.test.ts` only if `dist/index.d.ts` changed,
+  and landed `test/pdf/pdf-size-warning-api.test.ts`: add/confirm
+  `chromiumSandbox` in `PDF_OPTION_KEYS` (source and built declaration key
+  lists), replace its hardcoded `dist/pdf.d.ts` (`cdbf0562…`) and
+  declaration-manifest (`6c30b2d7…`) pin expectations with the measured
+  post-change values from the parity fixture, and keep/rename its
+  no-size-or-warning guard around `:172–180` and `:211–214` without weakening
+  it (silent `renderPdf`, CLI-only warning); any recorded bundle sizes in
+  docs.
   Verify no new dist/tarball/package entry and no dependency change
   (`git diff --exit-code package.json package-lock.json
   THIRD-PARTY-NOTICES.md`), enumerated new test files permitted, run

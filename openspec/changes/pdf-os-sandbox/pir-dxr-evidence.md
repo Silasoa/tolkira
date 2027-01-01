@@ -13,8 +13,9 @@ tasks `1.1` (tracking issue
 [#51](https://github.com/Silasoa/tolkira/issues/51) posted, verified below),
 `1.2` (baseline/rebase) and `1.4` (approval recorded) are complete; task `1.3`
 (coordinator blind PIR/DXR re-review over the rebased artifacts) remains
-coordinator-open pending re-review after the 2027-01-01 fixer round, and no
-`pdf-os-sandbox` production code or test exists at `8513941`/`cde86d6`
+coordinator-open pending re-review after the 2027-01-01 fixer rounds (DXR PASS;
+PIR re-review FAIL with two contract blockers fixed in the second round), and
+no `pdf-os-sandbox` production code or test exists at `8513941`/`cde86d6`
 (docs-only changes through the issue record).
 
 ## Canonical 0.11.0 sequence and single-writer rule
@@ -273,8 +274,8 @@ exists, and the prep commits touch only `openspec/changes/pdf-os-sandbox/**`.
   unchanged 10 passed / 0 failed with only pre-existing main-spec warnings.
 - Prep status: tasks `1.1` (issue #51 posted after IR PASS, verified above),
   `1.2` and `1.4` complete; `1.3` (blind PIR/DXR re-review over these rebased
-  artifacts) coordinator-open (PIR PASS with notes; DXR FAIL blockers fixed in
-  the 2027-01-01 fixer round; re-review pending).
+  artifacts) coordinator-open (DXR PASS; PIR re-review FAIL with two contract
+  blockers fixed in the 2027-01-01 second fixer round; re-review pending).
 
 ## Post-approval PIR/DXR re-review and fixer round (2027-01-01)
 
@@ -300,9 +301,9 @@ Notes fixed in the same round:
   `test/docs/pdf-{paper,footer,size-warning}-docs.test.ts`) and landed PDF API
   tests to 3.1.
 - Name `test/report/display-uri-hardening-s9.test.ts:1929` (manifest prefix)
-  and the bundle-ceiling pins (`:1937–1944`, reviewer-cited `:1940–1947`;
-  locate by `ceilingBytes`) in task 4.3/design D5, edited in place/line-neutral
-  and pinned at 2,069 lines.
+  and the bundle-ceiling pins (`:1937–1944`; locate by `ceilingBytes`) in task
+  4.3/design D5, edited in place/line-neutral and pinned at 2,069 lines.
+  (Second round corrected the stale reviewer-cited `:1940–1947` range.)
 - Update stale "1.1 draft not posted / coordinator-open" prose to issue #51
   posted in tasks, proposal, baseline evidence and this evidence; reflect
   `1.1`/`1.2`/`1.4` complete, `1.3` coordinator-open until re-review passes,
@@ -338,7 +339,8 @@ Notes fixed in the same round:
    the true landed fact "adds no size or warning option", the silent API and
    the CLI-only warning (for example "`PdfOptions` adds no size or warning
    option; the warning is CLI-only."), keeping
-   `test/docs/pdf-size-warning-docs.test.ts:263` green.
+   `test/docs/pdf-size-warning-docs.test.ts` green (`:263` PDF.md option guard;
+   AGENT-INTERFACE silent/warning assertions `:290–293`).
 
 ### Fixer round (2027-01-01, change artifacts only)
 
@@ -352,4 +354,59 @@ package-lock.json` empty.
 ### Re-review state
 
 Coordinator blind PIR/DXR re-review over the fixed artifacts is pending; task
+`1.3` remains unticked/coordinator-open until both PASS. (Superseded by the
+PIR re-review FAIL and second fixer round below.)
+
+## PIR re-review FAIL and second fixer round (2027-01-01)
+
+Coordinator re-review after `0bd64f9`: **DXR PASS; PIR FAIL — 2 contract
+blockers + non-blocking notes.** Fixed in change artifacts only.
+
+### PIR blockers fixed
+
+1. `specs/test-infrastructure/spec.md` `Unchanged default surfaces` required
+   landed sibling declaration hashes (`paper`, `footer` options and CLI
+   declarations) equal to baseline, contradicting that `dist/pdf.d.ts` and
+   `dist/cli/{args,options,plan}.d.ts` are exactly the files changing and later
+   bullets allow measured declaration hashes and manifest to be re-pinned.
+   Fixed to require preservation of landed sibling option fields in
+   declarations (`paper`/`footer` in `dist/pdf.d.ts`, landed `pdfPaper`/
+   `pdfFooter` in CLI declarations) while measured `dist/pdf.d.ts`/CLI
+   declaration hashes and manifest are re-pinned per the guarded update; design
+   D5 table and tasks 4.3 aligned to option-field preservation, not file-hash
+   equality.
+2. Landed `test/pdf/pdf-size-warning-api.test.ts` would fail once
+   `chromiumSandbox` is added: `PDF_OPTION_KEYS` lacks it, key equality checks
+   (`~:171`, `~:210`) fail, and hardcoded `dist/pdf.d.ts` (`cdbf0562…`)/
+   declaration-manifest (`6c30b2d7…`) pins (`~:181–198`) go stale, yet tasks
+   3.1/2.3/4.x required it green. Added to design D5 table/update list,
+   test-infrastructure spec guarded-parity/declared-surface scenario, and tasks
+   2.3, 3.1, 3.2, 4.3: add `chromiumSandbox` to `PDF_OPTION_KEYS` (source and
+   built declaration key lists), replace hardcoded `dist/pdf.d.ts`/manifest
+   pins with measured post-change values, and keep/rename the
+   no-size-or-warning guard (`~:172–180`, `~:211–214`) without weakening;
+   `renderPdf` stays silent and the warning stays CLI-only.
+
+### Non-blocking notes fixed
+
+- Dropped stale display-uri reviewer range `:1940–1947` in tasks 4.3/design D5
+  and recorded actual lines: manifest prefix `:1929`, bundle ceilings
+  `:1937–1944` (still 2,069 lines, line-neutral).
+- Clarified `test/docs/pdf-size-warning-docs.test.ts` citations: `:263` is the
+  `docs/PDF.md` option guard; AGENT-INTERFACE silent/warning assertions around
+  `:290–293` cover that rewording (design D3/D4, specs, tasks, baseline).
+- Updated current status wording in proposal/tasks/baseline to DXR PASS + PIR
+  re-review FAIL blockers fixed; `1.3` remains unticked/coordinator-open.
+
+### Second fixer round (2027-01-01, change artifacts only)
+
+Commit `docs(openspec): fix pdf-os-sandbox declaration-hash and API test plan
+(B-029)`; edits limited to `openspec/changes/pdf-os-sandbox/**`.
+`openspec validate pdf-os-sandbox --strict` exit 0 zero warnings; `npm run
+hygiene` PASS; `git diff --exit-code -- src test scripts package.json
+package-lock.json` empty.
+
+### Re-review state
+
+Coordinator blind PIR/DXR re-review over these fixed artifacts is pending; task
 `1.3` remains unticked/coordinator-open until both PASS.
