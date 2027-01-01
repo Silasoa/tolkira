@@ -202,7 +202,7 @@ describe('PDF package metadata', () => {
     }
   });
 
-  it('declares PdfOptions.paper and footer and keeps the public re-export unchanged', (context) => {
+  it('declares PdfOptions.paper, footer and chromiumSandbox and keeps the public re-export unchanged', (context) => {
     if (!existsSync(path.join(repoRoot, 'dist/pdf.d.ts'))) {
       context.skip(
         'dist/pdf.d.ts is missing (clean tree); run npm run build before this assertion',
@@ -216,6 +216,7 @@ describe('PDF package metadata', () => {
       )?.[1] ?? '';
 
     expect(optionsBlock).toMatch(/footer\?:\s*string/);
+    expect(optionsBlock).toMatch(/chromiumSandbox\?:\s*boolean/);
     expect(optionsBlock).toMatch(
       /paper\?:\s*\{\s*widthMm\s*:\s*number\s*;\s*heightMm\s*:\s*number\s*;?\s*\}/,
     );

@@ -36,6 +36,7 @@ export interface CliOptions {
   pdfTimeout?: number;
   pdfHeader?: boolean;
   pdfPageNumbers?: boolean;
+  pdfSandbox?: boolean;
   historyLimit?: number;
   emailLimit?: number;
   emailErrors?: boolean;
@@ -77,7 +78,9 @@ export function planOptions(argv: string[]): CliOptionsResult {
     // Node's ambiguous-argument error spans lines; keep the PDF plan errors one
     // line for the single-line planCli contract.
     return fail(
-      detail.includes('--pdf-paper') || detail.includes('--pdf-footer')
+      detail.includes('--pdf-paper') ||
+        detail.includes('--pdf-footer') ||
+        detail.includes('--pdf-sandbox')
         ? oneLine(detail)
         : detail,
     );
@@ -144,6 +147,9 @@ export function planOptions(argv: string[]): CliOptionsResult {
   }
   if (parsed.values['pdf-footer'] !== undefined && pdf === undefined) {
     return fail('--pdf-footer requires --pdf');
+  }
+  if (parsed.values['pdf-sandbox'] && pdf === undefined) {
+    return fail('--pdf-sandbox requires --pdf');
   }
 
   let pdfFormat: 'a4' | 'letter' | undefined;
@@ -307,6 +313,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (pdfTimeout !== undefined) options.pdfTimeout = pdfTimeout;
   if (parsed.values['pdf-header']) options.pdfHeader = true;
   if (parsed.values['pdf-page-numbers']) options.pdfPageNumbers = true;
+  if (parsed.values['pdf-sandbox']) options.pdfSandbox = true;
   if (historyLimit !== undefined) options.historyLimit = historyLimit;
   if (emailLimit !== undefined) options.emailLimit = emailLimit;
   if (parsed.values['email-errors']) options.emailErrors = true;

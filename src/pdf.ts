@@ -26,6 +26,8 @@ export interface PdfOptions {
   title?: string;
   /** Literal footer text; off by default. */
   footer?: string;
+  /** Enable the Chromium OS sandbox; off by default. */
+  chromiumSandbox?: boolean;
 }
 
 /** `--pdf-timeout` default, documented in the capabilities document. */
@@ -36,6 +38,9 @@ const INSTALL_GUIDANCE = `PDF output needs the optional Playwright Chromium engi
 In your project: npm i -D playwright-core@^1.66.0
 Then: npx playwright-core install chromium-headless-shell
 A project-local Tolkira install is recommended. Or omit --pdf.`;
+
+const SANDBOX_GUIDANCE =
+  'Chromium could not start with the OS sandbox enabled. The sandbox needs a non-root user and Linux sandbox support (for example unprivileged user namespaces; a container must allow them). Run as a non-root user on a supported host, or omit --pdf-sandbox / chromiumSandbox to use the unsandboxed default.';
 
 type Chromium = typeof import('playwright-core').chromium;
 type Engine = typeof import('playwright-core');
@@ -174,15 +179,29 @@ export async function renderPdf(
   if (footer !== undefined && typeof footer !== 'string') {
     throw new Error('Invalid footer: use a string.');
   }
+  if (
+    options.chromiumSandbox !== undefined &&
+    typeof options.chromiumSandbox !== 'boolean'
+  ) {
+    throw new Error('Invalid chromiumSandbox: use true or false.');
+  }
+  const sandbox = options.chromiumSandbox === true;
   const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const chromium = await loadChromium();
   let browser: Awaited<ReturnType<Chromium['launch']>> | undefined;
   try {
     try {
-      browser = await chromium.launch({ headless: true });
+      browser = await chromium.launch(
+        sandbox
+          ? { headless: true, chromiumSandbox: true }
+          : { headless: true },
+      );
     } catch (error) {
       if (missingBrowser(error)) {
         throw new Error(INSTALL_GUIDANCE, { cause: error });
+      }
+      if (sandbox) {
+        throw new Error(SANDBOX_GUIDANCE, { cause: error });
       }
       throw error;
     }

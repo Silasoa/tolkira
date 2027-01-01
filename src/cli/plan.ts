@@ -70,6 +70,8 @@ export interface CliPlan {
   pdfHeader?: boolean;
   /** Opt-in page numbers in the PDF footer; absent unless enabled. */
   pdfPageNumbers?: boolean;
+  /** Opt-in Chromium OS sandbox for PDF renders; absent unless enabled. */
+  pdfSandbox?: boolean;
   historyLimit?: number;
   /** Email failed-scenario cap; absent when the flag is absent. */
   emailLimit?: number;
@@ -325,6 +327,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (options.pdfTimeout !== undefined) plan.pdfTimeout = options.pdfTimeout;
   if (options.pdfHeader) plan.pdfHeader = true;
   if (options.pdfPageNumbers) plan.pdfPageNumbers = true;
+  if (options.pdfSandbox) plan.pdfSandbox = true;
   if (options.historyLimit !== undefined) {
     plan.historyLimit = options.historyLimit;
   }

@@ -119,7 +119,7 @@ them concurrently with another parity-changing change.
 
 ## 2. TDD-Red (tests only, no production code)
 
-- [ ] 2.1 Add `test/pdf/pdf-sandbox.test.ts` (mocked `playwright-core`, no
+- [x] 2.1 Add `test/pdf/pdf-sandbox.test.ts` (mocked `playwright-core`, no
   browser; follow `pdf.test.ts`/`pdf-header-s18.test.ts`) covering the API
   contract before implementation on the rebased tree (max 2 h):
   - source/declaration test that `PdfOptions` declares `chromiumSandbox?:
@@ -151,7 +151,7 @@ them concurrently with another parity-changing change.
   - post-launch failure (`newPage`, `setContent`, `pdf`, timeout) keeps the
     existing error/close behavior, no relaunch/fallback;
   - default no-sandbox failure path stays unchanged.
-- [ ] 2.2 Add `test/cli/pdf-sandbox-cli.test.ts` (mocked `renderPdf`, never
+- [x] 2.2 Add `test/cli/pdf-sandbox-cli.test.ts` (mocked `renderPdf`, never
   launches a browser) covering the CLI contract before implementation
   (max 2 h):
   - plan has no `pdfSandbox` property by default and `pdfSandbox: true` only
@@ -188,7 +188,7 @@ them concurrently with another parity-changing change.
     sandbox, and preserves landed sibling help lines;
   - report/email/JSON/CI/history/manifest/index/stdout bytes unchanged by the
     flag relative to the same run without it.
-- [ ] 2.3 Add doc/declaration/e2e guards before implementation (max 2 h):
+- [x] 2.3 Add doc/declaration/e2e guards before implementation (max 2 h):
   - `test/docs/pdf-sandbox-docs.test.ts` asserting the help line and mandatory
     exact claims across every canonical current-doc surface touched by PDF
     delivery/security: `README.md`, `llms.txt`, `docs/README.md`,
@@ -241,7 +241,7 @@ them concurrently with another parity-changing change.
     declaration (`chromiumSandbox?: boolean` plus landed sibling options),
     measured CLI declarations and both `--help`/bare usage pins are checked;
     confirm no default report/PDF/capabilities pin changes.
-- [ ] 2.4 Run focused tests
+- [x] 2.4 Run focused tests
   (`npx vitest run test/pdf/pdf-sandbox.test.ts
   test/cli/pdf-sandbox-cli.test.ts test/docs/pdf-sandbox-docs.test.ts` and the
   gated Chromium smoke where a browser is available; non-Chromium projects
@@ -253,7 +253,7 @@ them concurrently with another parity-changing change.
 
 ## 3. Implement the vertical slice (TDD-GREEN)
 
-- [ ] 3.1 Implement the API in `src/pdf.ts` per design D1/D2 on the rebased
+- [x] 3.1 Implement the API in `src/pdf.ts` per design D1/D2 on the rebased
   tree (max 2 h): add `chromiumSandbox?: boolean` to `PdfOptions`; validate
   non-boolean values before `loadChromium()` with `Invalid chromiumSandbox:
   use true or false.`; compute `sandbox = options.chromiumSandbox === true`;
@@ -279,7 +279,7 @@ them concurrently with another parity-changing change.
   `test/pdf/pdf-size-warning-api.test.ts`, green once its measured pins are
   set in task 4.3) are green; confirm no default print-option or launch-call
   change.
-- [ ] 3.2 Implement CLI plumbing in `src/cli/args.ts`, `src/cli/options.ts`,
+- [x] 3.2 Implement CLI plumbing in `src/cli/args.ts`, `src/cli/options.ts`,
   `src/cli/plan.ts`, `src/cli/execute.ts` and the help line in `src/cli.ts`
   per design D1/D6 (max 2 h): boolean `pdf-sandbox`; `--pdf-sandbox requires
   --pdf` check before path/input steps beside landed sibling PDF checks;
@@ -304,7 +304,7 @@ them concurrently with another parity-changing change.
   its `PDF_OPTION_KEYS`/pin update is coordinated in task 3.1 and its measured
   `dist/pdf.d.ts`/manifest pins are set in task 4.3; do not weaken its
   no-size-or-warning checks.
-- [ ] 3.3 Run the focused unit/CLI tests and the gated Chromium sandbox smoke
+- [x] 3.3 Run the focused unit/CLI tests and the gated Chromium sandbox smoke
   on a supported local host (e.g. Windows; non-Chromium projects skip) plus the
   unchanged `test/e2e/pdf.spec.ts` default PDF matrix on Chromium; verify valid
   PDF, unchanged default outputs and no temp/partial files. Commit the vertical

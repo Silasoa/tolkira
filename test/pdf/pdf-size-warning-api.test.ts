@@ -97,6 +97,7 @@ const PDF_OPTION_KEYS = [
   'pageNumbers',
   'title',
   'footer',
+  'chromiumSandbox',
 ];
 
 async function loadRenderPdf(): Promise<RenderPdf> {
@@ -157,7 +158,7 @@ describe('PDF size warning API guard', () => {
     );
   });
 
-  it('keeps PdfOptions at the existing option set and src/pdf.ts free of size or warning options', async () => {
+  it('keeps PdfOptions at the existing option set (including chromiumSandbox) and src/pdf.ts free of size or warning options', async () => {
     const source = await readFile(
       new URL('../../src/pdf.ts', import.meta.url),
       'utf8',
