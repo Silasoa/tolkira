@@ -159,16 +159,23 @@ no `pdf-sandbox`/`chromiumSandbox`/`pdfSandbox`/`pdf-tagged`/`pdfTagged` in
 `src`/`test`/`scripts`/`package.json`, no `pdf-os-sandbox` production commit
 exists, and the prep commits touch only `openspec/changes/pdf-os-sandbox/**`.
 
-## Tracking issue draft (not posted; task 1.1 coordinator-open)
+## Tracking issue (posted 2027-01-01)
 
-Draft prepared for the coordinator's independent IR review and posting; not
-posted (task 1.1 remains open). Title `feat: add opt-in Chromium OS sandbox for
-PDF export`; proposed labels `area:report`, `priority:p2`, `ready-for-agent`.
-The `docs/BACKLOG.md` row B-029 carries Report/P3, but the approved 0.11.0
-batch schedules this change fourth and sibling issues #49/#50 use
-`priority:p2`; approval recorded 2027-01-01 makes the draft ready-for-agent.
-GitHub issue #13 remains closed provenance, not open issue work; no duplicate
-existing issue was found in the planning notes.
+- Draft `feat: add opt-in Chromium OS sandbox for PDF export`; independent IR
+  review initially FAIL with two blockers: label `area:report` contradicted
+  the touched CLI/API/PDF-launcher surface (`area:cli-api` like siblings
+  #49/#50), and the draft Verification hardcoded an OpenSpec CLI command/flags
+  (`docs/agents/issue-tracker.md` forbids CLI names/flags in issues). Fixed to
+  `area:cli-api`, generic strict-validation wording, added `red-run`/
+  `review-evidence` to the evidence list, and rewrote the review-trigger note
+  (SCR/CR/DAR/STR + SEC/CMP, PCA conditional, UXR/ILA/PSA not triggered).
+  Change docs (`tasks.md` 1.1, this evidence) synced to `area:cli-api`.
+  Re-review PASS with no blockers.
+- Posted: [#51](https://github.com/Silasoa/tolkira/issues/51), labels
+  `area:cli-api`, `priority:p2`, `ready-for-agent`; verified with
+  `gh issue view 51 --json number,title,labels,state` (OPEN, labels match).
+  Task `1.1` ticked; no internal card ID or path in the public issue. GitHub
+  issue #13 remains closed provenance, not open issue work.
 
 ## Validation (2027-01-01, prep base HEAD 8513941 after rebase)
 

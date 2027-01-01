@@ -51,15 +51,16 @@ them concurrently with another parity-changing change.
 
 ## 1. Governance, pre-implementation gates and baseline
 
-- [ ] 1.1 Coordinator opens one GitHub tracking issue for `pdf-os-sandbox` after
+- [x] 1.1 Coordinator opens one GitHub tracking issue for `pdf-os-sandbox` after
   one independent IR review (`docs/agents/review.md` /
   `docs/agents/issue-tracker.md`); body cites B-029, this change path, the
   exact semantics in `design.md` D1-D6, canonical sibling order/rebase rule,
-  non-goals and verification; apply one `area:*` label (Report area), one
-  `priority:*` label and `accepted` until 1.4 (no `ready-for-agent` before
-  explicit approval; 1.4 approval recorded 2027-01-01, so the draft issue
-  proposes `ready-for-agent` with `area:report`, `priority:p2` like the
-  sibling batch, noting the backlog row's Report/P3). Verify with
+  non-goals and verification; apply one `area:*` label (`area:cli-api`, the
+  touched CLI/API/PDF-launcher surface), one `priority:*` label and `accepted`
+  until 1.4 (no `ready-for-agent` before explicit approval; 1.4 approval
+  recorded 2027-01-01, so the draft issue proposes `ready-for-agent` with
+  `area:cli-api`, `priority:p2` like the sibling batch, noting the backlog
+  row's Report/P3). Verify with
   `gh issue view <n> --json number,title,body,labels`
   and no duplicate existing issue; remember #13 is closed provenance, not open
   work. (Draft prepared; not posted; coordinator-open. max 1 h)

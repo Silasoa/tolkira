@@ -25,13 +25,11 @@ pre-implementation rebase on landed `pdf-paper-size`, `pdf-footer-text` and
 `pdf-size-warning` is complete at HEAD `8513941` (baseline in
 `baseline-evidence.md`).
 
-Tracking issue: issue draft prepared for the lead's independent IR review and
-posting; no remote tracking issue exists yet for `pdf-os-sandbox`.
-`docs/BACKLOG.md` row B-029 is the local intake record; the linked #13 is
-closed provenance for the earlier PDF slices, not open issue work. One GitHub
-tracking issue is opened after one independent IR review, per
-`docs/agents/issue-tracker.md` and `docs/agents/review.md` (task 1.1 remains
-coordinator-open).
+Tracking issue: [#51](https://github.com/Silasoa/tolkira/issues/51) (opened
+2027-01-01 after an independent IR review passed; labels `area:cli-api`,
+`priority:p2`, `ready-for-agent`). `docs/BACKLOG.md` row B-029 is the local
+intake record; the linked #13 is closed provenance for the earlier PDF slices,
+not open issue work.
 
 ## What Changes
 
