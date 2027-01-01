@@ -503,7 +503,7 @@ them concurrently with another parity-changing change.
   all six `--pdf-sandbox` smoke runs exited 0 with same shape/bytes/text and
   unchanged report/summary; recorded in `evidence.md` and
   `docs/DROP-IN-VALIDATION.md`. Linux proof remains task 5.1/5.2. max 2 h)
-- [ ] 5.5 Full local gate (max 2 h): run in the foreground `npm run hygiene`,
+- [x] 5.5 Full local gate (max 2 h): run in the foreground `npm run hygiene`,
   `npm run check`, `npm run test:e2e` (Chromium/Firefox/WebKit at 320/390/768/
   1024/1440 px plus 320 px at 200% text; default PDF smoke unchanged; gated
   sandbox spec separately where env set and skipping non-Chromium projects) and
