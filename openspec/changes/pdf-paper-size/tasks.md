@@ -77,7 +77,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
 
 ## 2. TDD-Red (tests only, no production code)
 
-- [ ] 2.1 Add `test/pdf/pdf-paper.test.ts` covering design D1/D2 before
+- [x] 2.1 Add `test/pdf/pdf-paper.test.ts` covering design D1/D2 before
   implementation: `PdfOptions` declaration/source contains
   `paper?: { widthMm: number; heightMm: number }`; valid boundaries
   (`30x30`, `5000x5000`, fractional/integer values), invalid API values (null,
@@ -91,7 +91,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   title/pageNumbers/timeout composition, default and Letter options/bytes
   unchanged, engine byte view unchanged and package-root `renderPdf` parity.
   Run `npx vitest run test/pdf/pdf-paper.test.ts` and record RED (max 2 h).
-- [ ] 2.2 Add `test/cli/pdf-paper-cli.test.ts` covering the CLI contract before
+- [x] 2.2 Add `test/cli/pdf-paper-cli.test.ts` covering the CLI contract before
   implementation: plan `pdfPaper` only when passed (`Object.hasOwn` absent
   otherwise) and `pdfFormat` absent; accepts `--pdf-paper 100x150`,
   `--pdf-paper=100x150`, valid boundaries `30x30`, `5000x5000`,
@@ -127,7 +127,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   capabilities bytes/SHA equal to the measured baseline and free of
   `paper`/`pdfPaper`. Run `npx vitest run test/cli/pdf-paper-cli.test.ts` and
   record RED (max 2 h).
-- [ ] 2.3 Add focused Chromium PDF e2e coverage in
+- [x] 2.3 Add focused Chromium PDF e2e coverage in
   `test/e2e/pdf-paper.spec.ts` (or extend `test/e2e/pdf.spec.ts` only if it
   stays within its 600-line soft budget; add optional `paper?: string` to
   `writePdf` in `test/e2e/helpers.ts` and use existing `readPdf`): keep existing
@@ -144,7 +144,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   comments or `red-run.md` (narrow custom paper is a print/delivery limit; e2e
   checks 100x150 archive text/screenshots, not mobile readability). Run the
   focused Chromium spec and record RED (max 2 h).
-- [ ] 2.4 Add `test/docs/pdf-paper-docs.test.ts` before implementation: `--help`
+- [x] 2.4 Add `test/docs/pdf-paper-docs.test.ts` before implementation: `--help`
   line tokens/placement **immediately after the `--pdf-format` line**
   (`--pdf-paper`, `<width>x<height>`, millimetres, 30–5000, two decimals,
   100x150, `--pdf`, `--pdf-format` exclusion); `docs/PDF.md` and
@@ -171,7 +171,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   rejects `--capabilities --pdf-paper 100x150`. Keep existing S17/S18 doc guards
   green without weakening. Run the new and existing docs tests and record RED
   (max 2 h).
-- [ ] 2.5 Confirm the new tests fail for the intended missing behavior (not
+- [x] 2.5 Confirm the new tests fail for the intended missing behavior (not
   setup/type errors): record commands, failing/passing counts and any corrected
   test defects in `openspec/changes/pdf-paper-size/red-run.md`; verify no
   production or existing test assertion was weakened or deleted. Keep edits
@@ -181,7 +181,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
 
 ## 3. Implement the vertical slice (TDD-GREEN)
 
-- [ ] 3.1 Implement `PdfOptions.paper` and validation/mapping in `src/pdf.ts`
+- [x] 3.1 Implement `PdfOptions.paper` and validation/mapping in `src/pdf.ts`
   per design D1/D2: conflict check before value validation
   (`Invalid paper: cannot combine with format; use one.`), object/own-property/
   finite/range/two-decimal validation
@@ -193,7 +193,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   test/pdf/pdf-paper.test.ts test/pdf/pdf.test.ts
   test/pdf/pdf-format-s17.test.ts test/pdf/pdf-header-s18.test.ts` is green
   (max 2 h).
-- [ ] 3.2 Implement CLI plumbing per design D1: `--pdf-paper` string option and
+- [x] 3.2 Implement CLI plumbing per design D1: `--pdf-paper` string option and
   `parsePdfPaper` in `src/cli/args.ts` (strict regex, 30–5000 bounds,
   `oneLine` error message); in `src/cli/options.ts` keep parse-time failures in
   `parseArgs` (missing value at end, option-followed/space-form ambiguous
@@ -216,7 +216,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   test/cli/cli-pdf.test.ts test/cli/pdf-format-cli-s17.test.ts
   test/cli/pdf-header-cli-s18.test.ts test/cli/cli-plan.test.ts
   test/cli/cli-plan-options.test.ts` is green (max 2 h).
-- [ ] 3.3 Keep `--capabilities` byte-identical per design D3: confirm
+- [x] 3.3 Keep `--capabilities` byte-identical per design D3: confirm
   `src/cli/capabilities.ts` is untouched, add only additive `--pdf-paper`
   rejection/help/absence assertions in `test/cli/capabilities.test.ts` if
   needed, and verify `test/cli/capabilities.test.ts`,
@@ -225,7 +225,7 @@ pin: update in place, line-neutral, and never edit the allowlist.
   `test/docs/pdf-format-docs-s17.test.ts` and
   `test/docs/pdf-header-docs-s18.test.ts` keep their capability bytes/SHA equal
   to the measured pre-change baseline (do not re-pin them) (max 1 h).
-- [ ] 3.4 Run focused Chromium e2e PDF tests from 2.3 green, then the focused
+- [x] 3.4 Run focused Chromium e2e PDF tests from 2.3 green, then the focused
   unit/CLI/docs PDF suite; confirm no non-target report/email/JSON/CI/default
   PDF pin changed relative to the measured baseline (fix or record any
   intentional pin only after inspection). Confirm `dist/index.d.ts` assumption

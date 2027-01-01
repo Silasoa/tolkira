@@ -53,6 +53,7 @@ export function parseCliArgs(argv: string[]) {
       static: { type: 'boolean' },
       pdf: { type: 'string' },
       'pdf-format': { type: 'string' },
+      'pdf-paper': { type: 'string' },
       'pdf-timeout': { type: 'string' },
       'pdf-header': { type: 'boolean' },
       'pdf-page-numbers': { type: 'boolean' },
@@ -131,6 +132,23 @@ export function parsePdfFormat(
   throw new Error(
     `Invalid --pdf-format "${oneLine(value)}". Use a4 or letter.`,
   );
+}
+
+export function parsePdfPaper(
+  value: string | undefined,
+): { widthMm: number; heightMm: number } | undefined {
+  if (value === undefined) return undefined;
+  const match =
+    /^((?:0|[1-9]\d*)(?:\.\d{1,2})?)x((?:0|[1-9]\d*)(?:\.\d{1,2})?)$/.exec(value);
+  const widthMm = match ? Number(match[1]) : Number.NaN;
+  const heightMm = match ? Number(match[2]) : Number.NaN;
+  const inRange = (mm: number): boolean => mm >= 30 && mm <= 5000;
+  if (!inRange(widthMm) || !inRange(heightMm)) {
+    throw new Error(
+      `Invalid --pdf-paper "${oneLine(value)}". Use <width>x<height> in millimetres (30 to 5000 each, up to 2 decimals), for example 100x150.`,
+    );
+  }
+  return { widthMm, heightMm };
 }
 
 export function parseHistoryLimit(

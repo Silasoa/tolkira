@@ -1,5 +1,6 @@
 import type { CiFormat } from '../ci.js';
 import { resolveLocale } from '../render/i18n.js';
+import { oneLine } from '../text.js';
 import {
   parseCiFormat,
   parseCliArgs,
@@ -7,6 +8,7 @@ import {
   parseHistoryLimit,
   parseLimit,
   parsePdfFormat,
+  parsePdfPaper,
   parsePdfTimeout,
   type FailOnStatus,
 } from './args.js';
@@ -29,6 +31,7 @@ export interface CliOptions {
   locale?: string;
   static: boolean;
   pdfFormat?: 'a4' | 'letter';
+  pdfPaper?: { widthMm: number; heightMm: number };
   pdfTimeout?: number;
   pdfHeader?: boolean;
   pdfPageNumbers?: boolean;
@@ -69,7 +72,10 @@ export function planOptions(argv: string[]): CliOptionsResult {
   try {
     parsed = parseCliArgs(argv);
   } catch (error) {
-    return fromError(error);
+    const detail = error instanceof Error ? error.message : String(error);
+    // Node's ambiguous-argument error spans lines; keep the --pdf-paper plan
+    // error one line for the single-line planCli contract.
+    return fail(detail.includes('--pdf-paper') ? oneLine(detail) : detail);
   }
   if (parsed.values.help) return { ok: true, action: 'help' };
   if (parsed.values.version) return { ok: true, action: 'version' };
@@ -116,6 +122,15 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (parsed.values['pdf-format'] !== undefined && pdf === undefined) {
     return fail('--pdf-format requires --pdf');
   }
+  if (parsed.values['pdf-paper'] !== undefined && pdf === undefined) {
+    return fail('--pdf-paper requires --pdf');
+  }
+  if (
+    parsed.values['pdf-paper'] !== undefined &&
+    parsed.values['pdf-format'] !== undefined
+  ) {
+    return fail('--pdf-paper and --pdf-format cannot be combined; use one.');
+  }
   if (parsed.values['pdf-header'] && pdf === undefined) {
     return fail('--pdf-header requires --pdf');
   }
@@ -124,9 +139,11 @@ export function planOptions(argv: string[]): CliOptionsResult {
   }
 
   let pdfFormat: 'a4' | 'letter' | undefined;
+  let pdfPaper: { widthMm: number; heightMm: number } | undefined;
   let pdfTimeout: number | undefined;
   try {
     pdfFormat = parsePdfFormat(parsed.values['pdf-format']);
+    pdfPaper = parsePdfPaper(parsed.values['pdf-paper']);
     pdfTimeout = parsePdfTimeout(parsed.values['pdf-timeout']);
   } catch (error) {
     return fromError(error);
@@ -275,6 +292,7 @@ export function planOptions(argv: string[]): CliOptionsResult {
   if (parsed.values.title !== undefined) options.title = parsed.values.title;
   if (locale !== undefined) options.locale = locale;
   if (pdfFormat !== undefined) options.pdfFormat = pdfFormat;
+  if (pdfPaper !== undefined) options.pdfPaper = pdfPaper;
   if (pdfTimeout !== undefined) options.pdfTimeout = pdfTimeout;
   if (parsed.values['pdf-header']) options.pdfHeader = true;
   if (parsed.values['pdf-page-numbers']) options.pdfPageNumbers = true;

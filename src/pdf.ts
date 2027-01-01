@@ -9,8 +9,14 @@ import { sanitizeSingleLineText, truncateCodePoints } from './text.js';
 export interface PdfOptions {
   /** Print timeout in milliseconds; defaults to five minutes. */
   timeoutMs?: number;
-  /** Paper format; defaults to 'a4'. */
+  /** Paper format; defaults to 'a4'. Cannot be combined with `paper`. */
   format?: 'a4' | 'letter';
+  /**
+   * Opt-in custom paper size in millimetres (30 to 5000 each, up to two
+   * decimals); maps to Chromium width/height without a format. Cannot be
+   * combined with `format`.
+   */
+  paper?: { widthMm: number; heightMm: number };
   /** Print the report title in the page header; off by default. */
   header?: boolean;
   /** Print page numbers in the page footer; off by default. */
@@ -109,17 +115,49 @@ function headerText(title: string): string {
   );
 }
 
+function validPaper(
+  value: unknown,
+): value is { widthMm: number; heightMm: number } {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  if (!Object.hasOwn(value, 'widthMm') || !Object.hasOwn(value, 'heightMm')) {
+    return false;
+  }
+  const { widthMm, heightMm } = value as Record<string, unknown>;
+  return [widthMm, heightMm].every(
+    (dimension) =>
+      typeof dimension === 'number' &&
+      Number.isFinite(dimension) &&
+      dimension >= 30 &&
+      dimension <= 5000 &&
+      Number(dimension.toFixed(2)) === dimension,
+  );
+}
+
 /**
- * Prints report HTML to A4 or Letter PDF bytes with Chromium. Writes no file
- * and starts no server; the native print lifecycle supplies `beforeprint`.
+ * Prints report HTML to A4/Letter or opt-in custom-paper PDF bytes with
+ * Chromium. Writes no file and starts no server; the native print lifecycle
+ * supplies `beforeprint`.
  */
 export async function renderPdf(
   html: string,
   options: PdfOptions = {},
 ): Promise<Uint8Array> {
-  const { format = 'a4', header, pageNumbers, title } = options;
+  const { header, pageNumbers, title } = options;
+  // Conflict first: do not destructure `format = 'a4'` before this check.
+  if (options.format !== undefined && options.paper !== undefined) {
+    throw new Error('Invalid paper: cannot combine with format; use one.');
+  }
+  const format = options.format === undefined ? 'a4' : options.format;
   if (format !== 'a4' && format !== 'letter') {
     throw new Error("Invalid format: use 'a4' or 'letter'.");
+  }
+  const { paper } = options;
+  if (paper !== undefined && !validPaper(paper)) {
+    throw new Error(
+      'Invalid paper: use widthMm and heightMm as numbers from 30 to 5000 mm with up to 2 decimals.',
+    );
   }
   if (header !== undefined && typeof header !== 'boolean') {
     throw new Error('Invalid header: use true or false.');
@@ -169,8 +207,12 @@ export async function renderPdf(
         ? '<span class="pageNumber"></span> / <span class="totalPages"></span>'
         : '',
     );
+    const size =
+      paper === undefined
+        ? { format: format === 'letter' ? 'Letter' : 'A4' }
+        : { width: `${paper.widthMm}mm`, height: `${paper.heightMm}mm` };
     const printOptions = {
-      format: format === 'letter' ? 'Letter' : 'A4',
+      ...size,
       printBackground: true,
       preferCSSPageSize: true,
       displayHeaderFooter: false,

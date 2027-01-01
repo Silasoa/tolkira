@@ -17,6 +17,7 @@ Options:
       --static         Script-free static report with every view and detail open; needs --out or --pdf
       --pdf <file>     Write a PDF through the optional Playwright engine (default A4)
       --pdf-format <a4|letter> PDF paper format, exact lowercase (default a4); needs --pdf
+      --pdf-paper <width>x<height> Custom PDF paper in millimetres (30-5000 each, up to 2 decimals, e.g. 100x150); needs --pdf, not --pdf-format
       --pdf-timeout <ms> PDF render deadline in milliseconds (default 300000); needs --pdf
       --pdf-header     Print the report title in the PDF header (default Tolkira report); off by default, needs --pdf
       --pdf-page-numbers Print page numbers in the PDF footer (language-neutral); off by default, needs --pdf

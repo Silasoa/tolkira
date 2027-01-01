@@ -61,6 +61,8 @@ export interface CliPlan {
   static: boolean;
   maxSizeMb: number;
   pdfFormat?: 'a4' | 'letter';
+  /** Opt-in custom paper in millimetres; absent unless passed. */
+  pdfPaper?: { widthMm: number; heightMm: number };
   pdfTimeout?: number;
   /** Opt-in report title in the PDF header; absent unless enabled. */
   pdfHeader?: boolean;
@@ -316,6 +318,7 @@ export async function planCli(argv: string[]): Promise<CliPlanResult> {
   if (accent !== undefined) plan.accent = accent;
   if (logoDataUri !== undefined) plan.logoDataUri = logoDataUri;
   if (options.pdfFormat !== undefined) plan.pdfFormat = options.pdfFormat;
+  if (options.pdfPaper !== undefined) plan.pdfPaper = options.pdfPaper;
   if (options.pdfTimeout !== undefined) plan.pdfTimeout = options.pdfTimeout;
   if (options.pdfHeader) plan.pdfHeader = true;
   if (options.pdfPageNumbers) plan.pdfPageNumbers = true;
