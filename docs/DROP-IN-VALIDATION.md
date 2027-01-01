@@ -2429,7 +2429,7 @@ has 36 files / 945,561 B total (the 18 XML input bytes match; the 0.9.1 table's
 details including the CMP parity comparison:
 `openspec/changes/pdf-paper-size/host-evidence.md`.
 
-## PDF footer text host-row check (2027-01-01, `pdf-footer-text` B-022)
+## PDF footer text host-row check (2027-01-01, `pdf-footer-text` B-022, pre-inset HEAD 435d90c; superseded by the 3d1ee38 re-check below)
 
 **`pdf-footer-text` (opt-in literal PDF footer `--pdf-footer`/`PdfOptions.footer`,
 B-022, issue #49) host-row check (2027-01-01, HEAD `435d90c`; built
@@ -2527,4 +2527,96 @@ compared); narrow `30x150` pagination is heavy (row 4 1,685 pages) and clips
 content (documented limit); evidence root temporary and removed. Full per-row
 details, commands, hashes and CMP table in
 `openspec/changes/pdf-footer-text/evidence.md` (task 5.2).
+
+## PDF footer text host-row re-check (2027-01-01, HEAD `3d1ee38`, inset build)
+
+**`pdf-footer-text` current-build host-row re-check (2027-01-01, HEAD
+`3d1ee38c57d533a9e810e697627004346ac1654e`; built `dist/cli.js` 515,145 B,
+SHA-256
+`da793351c9b1a5aaa7713185159fdbedc58e5350f25cf390175f4dc69db2c09d`, ceiling
+525,447 B; built `dist/index.js` 440,425 B, SHA-256
+`57cd06016745fb49be4c8a57f2283ec7a1b73d8f45c35b1cf0f1ad0d481814cd`, ceiling
+449,233 B; not a packed tarball).** This supersedes the pre-inset `435d90c`
+record above (kept historical, commit `a91dd95`); the fixer commits `6ac43fa` +
+`3d1ee38` inset the combined footer+pageNumbers flex row with
+`width:100%;box-sizing:border-box;padding:0 12mm`. All five required rows (six
+input variants: row 1 story JSON, row 2 `out.json` and `out.ndjson`, row 3
+Playwright JSON, row 4 Surefire directory, row 5 Cucumber-JSON) were re-run on
+the freshly built `dist/cli.js` with the same pinned 0.8.0 host inputs reused
+from `%TEMP%\tolkira-0.8.0-host-row1` through `%TEMP%\tolkira-0.8.0-host-row5`
+(host suites, Maven and Docker not re-invoked; inputs hash-verified; evidence
+root `%TEMP%\tolkira-0110-pdf-footer-insets-hosts` temporary; outputs, scripts
+and `results.json` not committed and the temporary root removed after
+recording). Host: Windows 11 Pro `10.0.26300` x64, Node `v26.15.1`, npm
+`12.2.3`, Playwright/`playwright-core` `1.66.1`, Chromium `161.0.8219.4`,
+OpenSpec `2.5.0`. Every variant ran, with `--title "Host <PDF>"` and footer
+`"Confidential Host <PDF>"`: report/`--json` baseline; default `--pdf`;
+`--pdf-footer` alone; composed `--pdf-footer --pdf-header --pdf-page-numbers`
+on A4 and Letter (`--pdf-format letter`); `--locale de` default and composed
+A4; landed narrow `--pdf-paper 30x150` composed; and custom `--pdf-paper
+100x150` composed; row 1 also ran the 188-code-point `<LONG>` and 113-code-point
+`<WIDE>` inspection banners on A4, Letter and `30x150` with
+`--pdf-page-numbers`. All six variants passed (`PDF FOOTER INSET <slug> OK` for
+every variant): MediaBoxes A4 **595.91998×842.88 pt**, Letter **612×792 pt**,
+`100x150` **283.91998×426 pt**, `30x150` **85.919998×426 pt**; report-content
+12 mm insets left/bottom 33.75 pt, right/top 34.18–34.29 pt (within ±2 pt of
+34.0157 pt) on every PDF. **Combined-row geometry (current inset build, measured
+per page):** on A4, Letter, German and `100x150` the footer text starts
+**11.997 mm** from the left edge and unbroken page numbers end
+**11.969–11.999 mm** from the right edge on every page (A4/German
+11.969–11.970, Letter 11.998–11.999, `100x150` 11.970–11.971; within ~0.03 mm
+of the 12 mm margins; matches the fixer-round A4 `pdftotext -bbox` 34.0078 pt
+text xMin / 561.993 pt page-number xMax). On `30x150` footer text starts
+**11.997 mm** from the left edge on every page across all 2,247 pages and
+header/footer/page-number text geometry matches, but the 6 mm content box
+cannot hold the 8 px gap plus an unbroken page-number span: page numbers end
+**9.721–10.899 mm** from the right edge on rows 1, 2 and 5, **7.365–9.722 mm**
+on row 3 and **5.014–8.545 mm** on row 4 — **1.10–6.99 mm overflow past the
+12 mm right inset**, still at least 5.01 mm inside the paper edge; this is the
+documented accepted narrow-paper overflow limit (page numbers clip/overflow
+rather than wrap; footer text wraps upward), not an overlap-free claim. Footer
+text once, literal escaped header `Host <PDF>` and `N/M` on every page; exact
+per-page text delta against default A4/German proved only header/footer/page
+number added; no `about:blank`, `chrome://`, URL, `file://`, added date,
+local/evidence/output path or browser `Page N of M`; no `.tmp`/leftover files
+(row 1 20 files incl six inspection PDFs, others 14 files). Default report
+HTML bytes/hashes and `--json` summaries are unchanged from the pre-inset run
+and pinned baselines: row 1 100,218 B (`5c646464…`) / 3,497 B (`114398c0…`),
+row 2 both 82,041/82,317 B (`c0aec989…`/`0f6229f3…`) / 2,191 B (`d0dc05ea…`),
+row 3 292,553 B (`c24e818c…`) / 73,582 B (`ffcf5697…`), row 4 287,654 B
+(`100bc0b6…`) / 44,080 B (`77559d16…`), row 5 104,768 B (`9dd4494e…`) /
+11,166 B (`808c41c0…`); reports and summaries are identical across all
+`--json`/output runs. Screenshots preserved on A4/Letter/German/`100x150` (row
+1 2, row 2 both 1, rows 3–5 0). Narrow `30x150` keeps short-footer
+header/footer/`N/M` text on every page but retains the pre-existing report
+clipping (row 1 0 images + missing `Locked account`; row 2 NDJSON, row 3 and
+row 5 missing the same markers as before; row 4 all markers). Long/wide
+inspection: A4/Letter extract complete footer once + `N/M` on every page (5/5,
+2 images; geometry L 11.997 / R 11.969–11.998 mm); on `30x150` the inset 6 mm
+content box wraps long/wide text upward off the page, leaving only the trailing
+61/60 characters on every page and clipping the page-number spans off
+(`pageNumberPages 0/50`), the documented narrow wrapping/clipping accepted
+limit (the pre-inset full narrow extraction above is historical). CMP parity
+findings are unchanged from the pre-inset record (official 24.4.0, MCHR 4.6.0,
+Allure 3.22.1 have no built-in PDF/footer/print surface; Playwright 1.66.1
+exposes `date`/`title`/`url`/`pageNumber`/`totalPages` templates that Tolkira
+intentionally narrows to fixed safe spans and literal escaped footer text); no
+new parity gap or follow-up.
+
+| Row | Host pin | Input | Result and PDF pages / images (A4 · Letter · German · 100x150 · 30x150) |
+| --- | --- | --- | --- |
+| 1 — Seed-Test legacy JSON | `adessoSE/Seed-Test` branch `AI-integration-prototype` at `ce2cad890bfda23f49cb9b2c47182f49df846f20` | story JSON 9,782 B | **Pass.** 5·2 · 5·2 · 5·2 · 12·2 · 50·0; combined A4 L/R 11.997/11.969 mm, 30x150 L/R 11.997/9.721–10.899 mm. |
+| 2 — Cucumber legacy JSON and Messages | official `@cucumber/cucumber@13.3.0`; `out.json` 3,302 B and `out.ndjson` 9,974 B | legacy JSON and Messages | **Pass.** JSON 4·1 · 4·1 · 4·1 · 10·1 · 40·1; NDJSON 4·1 · 4·1 · 4·1 · 10·1 · 43·1; combined A4 L/R 11.997/11.969 mm, 30x150 L/R 11.997/9.721–10.899 mm. |
+| 3 — Playwright movies-app | `debs-obrien/playwright-movies-app` at `5d2cdf08e12a454132b6c86b3f72718d257ca460` | `playwright.json` 234,816 B | **Pass.** 45·0 · 48·0 · 45·0 · 141·0 · 330·0; combined A4 L/R 11.997/11.970 mm, 30x150 L/R 11.997/7.365–9.722 mm. |
+| 4 — JUnit XML | `spring-projects/spring-petclinic` at `500158f732419217507c7656904b8e6aa1bcc0d6` | 18 Surefire XMLs / 938,743 B | **Pass.** 63·0 · 66·0 · 63·0 · 233·0 · 1,685·0; combined A4 L/R 11.997/11.970 mm, 30x150 L/R 11.997/5.014–8.545 mm. |
+| 5 — Cucumber JSON from Cucumber-JVM | `cucumber/cucumber-jvm-examples` at `f71480fba12239cc10c8d1a87fab69cfcf31686c` (`calculator-java-junit-jupiter` module) | `cucumber.json` 14,774 B | **Pass.** 10·0 · 10·0 · 10·0 · 24·0 · 99·0; combined A4 L/R 11.997/11.970 mm, 30x150 L/R 11.997/9.721–10.899 mm. |
+
+Limitations: built CLI not packed tarball; host suites/Maven/Docker not re-run
+and pinned native 0.8.0 inputs reused (hash-verified); Chromium-only on
+Windows; host inputs English plus German locale; Chromium PDF SHA-256 not
+byte-deterministic (shape/text/geometry compared); long/wide footer text may
+wrap upward/clip and narrow `30x150` footer text/page numbers clip or overflow
+(documented accepted limits, not overlap-free/pixel claims); temporary evidence
+root removed. Full per-row details, commands, hashes and geometry measurements
+in `openspec/changes/pdf-footer-text/evidence.md` (task 5.2 re-check).
 

@@ -134,7 +134,7 @@ allowlist was untouched.
 Tasks `3.1`–`4.4` are ticked; `5.x` remain unticked for the coordinator gate,
 host rows and reviews.
 
-## Host validation and CMP parity evidence (task 5.2, 2027-01-01)
+## Host validation and CMP parity evidence (task 5.2, 2027-01-01, pre-inset HEAD 435d90c; superseded by the 3d1ee38 re-check below)
 
 Host: Windows 11 Pro `10.0.26300` x64 (`win32`), Node `v26.15.1`, npm `12.2.3`,
 Playwright/`playwright-core` `1.66.1`, Chromium `161.0.8219.4`, OpenSpec
@@ -470,3 +470,187 @@ commit that follows; no test, skip or pin was weakened, removed or loosened.
   host rows were not re-run after the inset change (built CLI changed by 37 B),
   so a fresh host-row run remains coordinator scope if required before archive.
   Local commits only; no push, tag, stage, archive, issue close or publish.
+
+## Host validation re-check on inset build (task 5.2, 2027-01-01, HEAD 3d1ee38)
+
+Date: 2027-01-01. Branch `main`, HEAD
+`3d1ee38c57d533a9e810e697627004346ac1654e` (`3d1ee38`, clean tree). This
+re-records the required DROP-IN rows 1–5 PDF checks on the current built
+`dist/cli.js` after fixer commits `6ac43fa` + `3d1ee38` added
+`width:100%;box-sizing:border-box;padding:0 12mm` to the combined
+footer+pageNumbers flex row and re-pinned bundles. It supersedes the pre-inset
+`435d90c` host-section measurements above (which remain historical; commit
+`a91dd95` keeps that prior record) and resolves the fixer-round note that host
+rows had not been re-run after the inset change. Built artifact at this HEAD:
+`dist/cli.js` **515,145 B** (SHA-256
+`da793351c9b1a5aaa7713185159fdbedc58e5350f25cf390175f4dc69db2c09d`), ceiling
+525,447 B; `dist/index.js` **440,425 B** (SHA-256
+`57cd06016745fb49be4c8a57f2283ec7a1b73d8f45c35b1cf0f1ad0d481814cd`), ceiling
+449,233 B. Built CLI, not a packed tarball; no production code, tests, scripts
+or pins were edited in this re-check. Host: Windows 11 Pro `10.0.26300` x64
+(`win32`), Node `v26.15.1`, npm `12.2.3`, Playwright/`playwright-core`
+`1.66.1`, Chromium `161.0.8219.4`, OpenSpec `2.5.0`. Evidence root:
+`%TEMP%\tolkira-0110-pdf-footer-insets-hosts` (temporary; PDFs, reports,
+scripts and `results.json` were not committed and the temporary root was
+removed after recording).
+
+### Protocol, pinned inputs and commands
+
+The same pinned 0.8.0 host artifacts were reused from
+`%TEMP%\tolkira-0.8.0-host-row1` through `%TEMP%\tolkira-0.8.0-host-row5` and
+verified by bytes/SHA-256 before any run; host suites, Maven and Docker were
+not re-invoked (pinned native captures reused; host is Java 25 / no Maven). Six
+input variants: row 1 Seed-Test story JSON 9,782 B
+(`6bf468020d7d59af5de1889ecb4a2f2149841b18c575c08592cbc59d8e11584c`); row 2
+official `@cucumber/cucumber@13.3.0` `out.json` 3,302 B
+(`6a76cacc6a7119c2ab17832100cd4d9d15dd8ddaa013d24c8e21d0c693cebc66`) and
+`out.ndjson` 9,974 B
+(`765ba5049f56fef25fa3a88e64632a1b32090ed6d9d4c025cf3d729de31e1de6`); row 3
+Playwright movies-app `5d2cdf08e12a454132b6c86b3f72718d257ca460`
+`playwright.json` 234,816 B
+(`03ecec3b4156befa286560b4b8cb813cf352dbc532317573dd898b500a84de9b`); row 4
+Spring PetClinic `500158f732419217507c7656904b8e6aa1bcc0d6` 18 Surefire XMLs /
+938,743 B (36 files / 945,561 B); row 5 Cucumber-JVM examples
+`f71480fba12239cc10c8d1a87fab69cfcf31686c` (`calculator-java-junit-jupiter`)
+`cucumber.json` 14,774 B
+(`186394cc85e5fb2100eee95b7b9af31b80b65e8b761e90d23da09b78c9c03095`). Row 1/3
+pins are `adessoSE/Seed-Test` `ce2cad890bfda23f49cb9b2c47182f49df846f20` and
+Playwright movies-app as above.
+
+Every variant ran the built `dist/cli.js` with `--title "Host <PDF>"` and
+footer literal `Confidential Host <PDF>`: report/`--json` baseline
+(`--out report.html --json`); default A4 (`--out report-default.html --pdf
+default.pdf --json`); footer alone (`--out report-footer.html --pdf
+footer-alone-a4.pdf --json --pdf-footer "Confidential Host <PDF>"`); composed
+A4 and Letter (`--out report-composed.html --pdf composed-a4.pdf --json` and
+`--pdf composed-letter.pdf --pdf-format letter`, both with `--pdf-footer
+"Confidential Host <PDF>" --pdf-header --pdf-page-numbers`); German default
+and composed A4 (`--pdf german-default.pdf --locale de` and `--pdf
+german-a4.pdf --locale de` with footer/header/page numbers); narrow custom
+paper (`--out report-narrow.html --pdf narrow-30x150.pdf --json --pdf-paper
+30x150` with footer/header/page numbers); and validated custom paper (`--out
+report-100x150.html --pdf custom-100x150.pdf --json --pdf-paper 100x150` with
+footer/header/page numbers). Row 1 also ran the six long/wide inspection PDFs
+on A4, Letter and `30x150` with `--pdf-page-numbers` (188-code-point `<LONG>`
+and 113-code-point mixed-script `<WIDE>` banners from the prior section, both
+under the cap and unchanged).
+
+### Per-row PASS, unchanged defaults and measured values
+
+All CLI runs exited 0 with empty stderr; all six variants passed (`PDF FOOTER
+INSET <slug> OK`, 0 failures; expected files only, no `.tmp`/leftover files:
+row 1 20 files including six inspection PDFs, rows 2–5 variants 14 files each).
+Report HTML bytes/hashes were identical across report-only, default PDF,
+footer-alone, composed A4, narrow and 100x150 runs and matched the
+landed `pdf-paper-size` host baseline and prior `435d90c` values; `--json`
+summaries were identical across runs and matched the pinned baseline:
+
+| Variant | Row | Report HTML | JSON summary | A4 / Letter / German / 100x150 / 30x150 pages·images | A4 combined L/R insets | Letter combined L/R insets | 30x150 combined L/R insets | Result |
+| --- | ---: | --- | --- | --- | --- | --- | --- | --- |
+| `row1-story` | 1 | 100,218 B / `5c646464819fdbc8c6b1cf1aadfcdb7ebc780c51962f3197b3282965746b9ea3` | 3,497 B / `114398c08b7d4c08b44d2e1ad646d67962aa44680823dfa70a1a040015dc542c` | 5·2 / 5·2 / 5·2 / 12·2 / 50·0 | 11.997 / 11.969 mm | 11.997 / 11.998 mm | 11.997 / 9.721–10.899 mm | **PASS** |
+| `row2-out-json` | 2 | 82,041 B / `c0aec98983be648a0e60b88872fba85b210783b87a832bae06b594104bbdd3fb` | 2,191 B / `d0dc05eab64977110303130cc2db370650ad25d0c878f785b6906b93d28ea306` | 4·1 / 4·1 / 4·1 / 10·1 / 40·1 | 11.997 / 11.969 mm | 11.997 / 11.998 mm | 11.997 / 9.721–10.899 mm | **PASS** |
+| `row2-out-ndjson` | 2 | 82,317 B / `0f6229f34244b37997289d4d1dd26ba75ece4a51ea34938a0557398394d99d8a` | 2,191 B / `d0dc05eab64977110303130cc2db370650ad25d0c878f785b6906b93d28ea306` | 4·1 / 4·1 / 4·1 / 10·1 / 43·1 | 11.997 / 11.969 mm | 11.997 / 11.998 mm | 11.997 / 9.721–10.899 mm | **PASS** |
+| `row3-playwright` | 3 | 292,553 B / `c24e818c100b40c13d62b5662e47eb60e9c64a3cd0141758f4ef496c1c570e8e` | 73,582 B / `ffcf5697e8b6fd8b86f09ecd18ee1bee22a8a0c0b6f9299f0c4bfb292e419623` | 45·0 / 48·0 / 45·0 / 141·0 / 330·0 | 11.997 / 11.970 mm | 11.997 / 11.999 mm | 11.997 / 7.365–9.722 mm | **PASS** |
+| `row4-surefire` | 4 | 287,654 B / `100bc0b629e848693e957fabad341867e0bf38a662b7afcfd9ce4fc31f13eee7` | 44,080 B / `77559d167e158acc11d26b5575c346502935d79971f1a2c53fa19d9290ddfb2b` | 63·0 / 66·0 / 63·0 / 233·0 / 1,685·0 | 11.997 / 11.970 mm | 11.997 / 11.999 mm | 11.997 / 5.014–8.545 mm | **PASS** |
+| `row5-cucumber` | 5 | 104,768 B / `9dd4494e83c6e07a8916fe1ce260dc2d30820a26691f6a252d6f6b7d83482d97` | 11,166 B / `808c41c04c084a52d22acfc7f2dbb335fbf803783359e942fa61668ecdbce212` | 10·0 / 10·0 / 10·0 / 24·0 / 99·0 | 11.997 / 11.970 mm | 11.997 / 11.999 mm | 11.997 / 9.721–10.899 mm | **PASS** |
+
+Current PDF byte sizes (default/footer-alone/composed A4): row 1
+124,538/140,344/142,661; row 2 JSON 117,264/132,990/134,913; row 2 NDJSON
+118,027/133,753/135,682; row 3 286,131/305,438/311,386; row 4
+363,256/384,928/391,808; row 5 148,942/165,252/169,720. Composed Letter:
+143,360 / 134,892 / 135,587 / 315,967 / 394,760 / 169,612. German default and
+composed A4: 130,934 & 149,051; 122,025 & 139,678; 123,367 & 141,023; 289,523 &
+314,786; 365,320 & 393,830; 152,117 & 172,873. Custom `100x150`: 154,455 /
+146,275 / 145,811 / 444,432 / 601,228 / 189,991. Narrow `30x150`: 180,680 /
+160,643 / 165,375 / 642,545 / 2,072,364 / 265,162. Default and footer-alone PDF
+sizes/shape are unchanged from the pre-inset run; composed sizes move only by
+template/stream layout, and Chromium PDF SHA-256 values are not byte-pins.
+
+### Geometry, text, MediaBox and leak findings
+
+- **MediaBox** (all 54 PDFs): A4 `595.91998×842.88 pt`; Letter `612×792 pt`;
+  `100x150` `283.91998×426 pt`; `30x150` `85.919998×426 pt`. Report content clip
+  insets remain 12 mm: left/bottom `33.75 pt`, right/top `34.18–34.29 pt` vs
+  nominal `34.0157 pt`, all within ±2 pt on every PDF.
+- **Combined footer-row geometry (current code, measured per page from the PDF
+  content stream text matrices and font advance widths):** on **A4, Letter,
+  German and `100x150`** the escaped footer text starts **11.997 mm** from the
+  left paper edge on every page (all 131 A4, 137 Letter, 131 German and 430
+  `100x150` pages), and the unbroken page-number spans end **11.969–11.999 mm**
+  from the right paper edge (A4/German 11.969–11.970, Letter 11.998–11.999,
+  `100x150` 11.970–11.971) — inside the 12 mm print margins within ~0.03 mm.
+  Footer text, header title and page-number token geometry matched on every
+  page. This matches the fixer-round `pdftotext -bbox` A4 measurement (text
+  xMin 34.0078 pt, page-number xMax 561.993 pt = 11.969 mm from the right edge)
+  and replaces the pre-inset paper-edge alignment.
+- **Narrow `30x150` combined-row geometry:** left text starts **11.997 mm**
+  from the left edge on every page across all six variants (2,247 pages total);
+  footer text, header title and page-number text geometry still match on every
+  page. Because the 6 mm content box cannot hold both the 8 px gap and an
+  unbroken page-number span, page numbers overflow the 12 mm right padding:
+  right-edge distance is **9.721–10.899 mm** on 1–2 digit page totals (rows 1,
+  2 and 5), **7.365–9.722 mm** on row 3 (330 pages) and **5.014–8.545 mm** on
+  row 4 (1,685 pages) — **1.10–6.99 mm overflow past the 12 mm right inset**,
+  still **5.01 mm or more inside the paper edge**. This is the documented
+  accepted narrow-paper overflow limit (unbroken page numbers clip/overflow
+  rather than wrap; footer text wraps upward into page content), not an
+  overlap-free or full-visibility claim; all short-footer `N/M` numbers remain
+  present on every page.
+- **Text/footer/page-number/header presence:** composed A4 per-page compact text
+  still equals default page text + header `Host <PDF>` + footer `Confidential
+  Host <PDF>` (once per page) + `${page}/${pages}` exactly; German composed
+  equals German default page + the same literal chrome; no double-escaped
+  `&lt;`/`&gt;`; footer alone equals default + footer only. No `about:blank`,
+  `chrome://`, URL, `file://`, added date, local/evidence/output path or browser
+  `Page N of M` in any PDF (URL/file/date counts never above the matching
+  default); no `.tmp` or unexpected files. Screenshots preserved on A4, Letter,
+  German and `100x150` (row 1 2 images, row 2 both 1, rows 3–5 0); markers all
+  present there. Narrow `30x150` short-footer runs keep all footer/header/N/M
+  text on every page but retain the pre-existing report clipping (row 1 0
+  images + missing `Locked account`; row 2 NDJSON, row 3 and row 5 missing the
+  same markers as before; row 4 all markers).
+- **Long/wide inspection on the inset build:** on A4 and Letter the 188- and
+  113-code-point banners still extract the complete escaped footer once and
+  `N/M` on every page (5/5 pages, 2 images; A4 geometry L 11.997 / R 11.969 mm,
+  Letter L 11.997 / R 11.998 mm; bytes long A4 148,117, Letter 148,832; wide
+  A4 164,413, Letter 165,116), with no leaks. On `30x150` the inset 6 mm content
+  box makes long/wide footer text wrap upward beyond the page top: only the
+  trailing **61 characters** of `<LONG>` (`do not distribute externally -
+  generated for PDF delivery verification`) and **60 characters** of `<WIDE>`
+  (`f-footer-text – ... – PDF 交付验证`) remain on each of the 50 pages
+  (`footerPages 0/50` full-match), and the page-number spans are clipped off
+  the page (`pageNumberPages 0/50`, geometry has no page-number tokens); the
+  visible tail lines still start at **11.997 mm** from the left edge. This is
+  the documented narrow-paper wrapping/clipping accepted limit (the pre-inset
+  run's full narrow extraction no longer applies); no overlap-free claim is
+  made. A4/Letter remain fully present on every page.
+- **Default report/JSON unchanged:** report HTML hashes and summary hashes are
+  byte-identical to the pre-inset run and pinned baselines listed in the table
+  (`5c646464…`/`114398C0…`, `c0aec989…`/`D0DC05EA…`, `0f6229f3…`/`D0DC05EA…`,
+  `c24e818c…`/`FFCF5697…`, `100bc0b6…`/`77559D16…`, `9dd4494e…`/`808C41C0…`).
+
+CMP parity findings are unchanged from the pre-inset section (local official
+`@cucumber/html-formatter@24.4.0`, MCHR `4.6.0`, Allure `3.22.1` have no
+built-in PDF/footer/print surface; Playwright `1.66.1` `page.pdf` exposes
+`date`/`title`/`url`/`pageNumber`/`totalPages` templates that Tolkira
+intentionally narrows to fixed safe spans and escaped literal footer text); the
+inset fix only moves Tolkira's own fixed footer row onto the print margins on
+A4/Letter and does not change path-leak posture or add a parity gap/follow-up.
+
+### Limitations and checks
+
+- Built `dist/cli.js`/`dist/index.js` at HEAD `3d1ee38`, not a packed tarball;
+  host suites, Maven and Docker not re-invoked; pinned 0.8.0 native inputs
+  reused and hash-verified.
+- Chromium-only on Windows; host inputs English plus German-locale variant.
+- Chromium PDF SHA-256 not byte-deterministic; shape, text and geometry
+  compared.
+- Long/wide footer text and narrow `30x150` clipping/overflow remain accepted
+  printed limits (unbroken page numbers clip/overflow on narrow paper; footer
+  text wraps upward); no pixel/overlap-free claim.
+- No generated PDFs, reports, scripts or `results.json` committed; temporary
+  evidence root removed after recording.
+- Checks: `npx vitest run test/docs/pdf-footer-docs.test.ts` green;
+  `npm run hygiene` and `git diff --check` green; task `5.2` remains ticked,
+  tasks `5.1`, `5.3` and `5.4` untouched. Local commit only; no push, tag,
+  stage, archive, issue close or publish.
