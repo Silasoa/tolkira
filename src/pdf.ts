@@ -214,8 +214,9 @@ export async function renderPdf(
       '<span class="pageNumber"></span> / <span class="totalPages"></span>';
     const footerTemplate = hasFooter
       ? pageNumbers
-        ? '<div style="width:100%;display:flex;align-items:baseline;' +
-          'justify-content:space-between;gap:8px;font-size:8px">' +
+        ? '<div style="width:100%;box-sizing:border-box;padding:0 12mm;' +
+          'display:flex;align-items:baseline;justify-content:space-between;' +
+          'gap:8px;font-size:8px">' +
           `<span style="min-width:0;overflow-wrap:anywhere">${escapedFooter}</span>` +
           '<span style="flex:none;white-space:nowrap">' +
           `${pageNumberSpans}</span></div>`

@@ -12,12 +12,15 @@ import {
   type PdfInfo,
 } from './helpers.js';
 
-// UXR decision (recorded in design D3 and red-run.md): the footer flex row keeps
-// footer text left and page numbers unbroken right. Very long or wide footer
-// text and landed narrow custom paper (30 mm = 6 mm content after 12 mm
-// margins) may wrap or clip inside Chromium's fixed footer area. This is an
-// accepted limit, not an overlap-free or full-visibility claim; e2e checks
-// text/page presence and page numbers, not raw hashes or pixel geometry.
+// UXR decision (recorded in design D3 and red-run.md): the combined footer
+// flex row is inset 12 mm left/right (`box-sizing:border-box;padding:0 12mm`)
+// so footer text and page numbers stay inside the print margins; footer text
+// stays left and page numbers unbroken right. Chromium renders footer templates
+// at the paper width, so very long or wide text and landed narrow custom paper
+// (30 mm) may wrap upward into page content or clip/overflow (page numbers
+// never wrap). This is an accepted limit, not an overlap-free or
+// full-visibility claim; e2e checks text/page presence and page numbers, not
+// raw hashes or pixel geometry.
 const PAGE_INSET = (12 / 25.4) * 72;
 const germanInput = fileURLToPath(
   new URL('../fixtures/i18n/german-testdata.json', import.meta.url),
@@ -78,6 +81,17 @@ function expectNoBrowserChrome(
   if (file) {
     expect(text).not.toContain(file.dir);
     expect(text).not.toContain(path.basename(file.dir));
+  }
+}
+
+function expectHeaderOnEveryPage(info: PdfInfo, title: string): void {
+  const pages = pageTexts(info);
+  expect(pages).toHaveLength(info.pages);
+  const expected = compact(title);
+  for (let page = 1; page <= info.pages; page += 1) {
+    expect(compact(pages[page - 1] ?? ''), `page ${page} header`).toContain(
+      expected,
+    );
   }
 }
 
@@ -330,7 +344,7 @@ test.describe('CLI Chromium PDF footer text', () => {
     }
   });
 
-  test('composes footer text and page numbers with landed narrow custom paper 30x150', async ({
+  test('keeps 30x150 custom paper geometry and 12 mm insets with footer text and page numbers enabled', async ({
     browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'the PDF engine is Chromium');
@@ -430,62 +444,108 @@ test.describe('API Chromium PDF footer text', () => {
     expect(info.text).not.toContain('about:blank');
   });
 
-  test('matches the CLI footer and page-number output for the same HTML on Letter', async ({
+  test('matches the CLI header, footer and page-number output for the same HTML on Letter and custom paper', async ({
     browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'the PDF engine is Chromium');
     test.setTimeout(180_000);
 
     const footer = 'Confidential nightly build';
-    let file: PdfFile | undefined;
-    try {
-      file = await writePdf([germanInput, presentation], {
-        title: 'Footer parity',
-        locale: 'de',
-        withReport: true,
-        prefix: 'tolkira-pdf-footer-parity-',
-        format: 'letter',
-        footer,
-        pageNumbers: true,
-      });
-      expect(file.report).toBeDefined();
+    const title = 'Footer parity <PDF>';
+    const cases: Array<{
+      name: string;
+      cli: { format?: 'letter'; paper?: string };
+      api: {
+        format?: 'letter';
+        paper?: { widthMm: number; heightMm: number };
+      };
+      width: [number, number];
+      height: [number, number];
+    }> = [
+      {
+        name: 'Letter',
+        cli: { format: 'letter' },
+        api: { format: 'letter' },
+        width: [606, 618],
+        height: [786, 798],
+      },
+      {
+        name: '100x150',
+        cli: { paper: '100x150' },
+        api: { paper: { widthMm: 100, heightMm: 150 } },
+        width: [mmToPt(100) - 2, mmToPt(100) + 2],
+        height: [mmToPt(150) - 2, mmToPt(150) + 2],
+      },
+    ];
 
-      const cliBytes = await readFile(file.pdf);
-      expectPdfHeader(cliBytes);
-      const cliInfo = readPdf(cliBytes);
-      expect(cliInfo.pages, 'Letter pages').toBeGreaterThanOrEqual(2);
-      expect(cliInfo.width, 'Letter width').toBeGreaterThan(606);
-      expect(cliInfo.width, 'Letter width').toBeLessThan(618);
-      expect(cliInfo.height, 'Letter height').toBeGreaterThan(786);
-      expect(cliInfo.height, 'Letter height').toBeLessThan(798);
-      expectFooterOnEveryPage(cliInfo, footer, true);
+    for (const entry of cases) {
+      let file: PdfFile | undefined;
+      try {
+        file = await writePdf([germanInput, presentation], {
+          title,
+          locale: 'de',
+          withReport: true,
+          prefix: `tolkira-pdf-footer-parity-${entry.name.toLowerCase()}-`,
+          ...entry.cli,
+          header: true,
+          footer,
+          pageNumbers: true,
+        });
+        expect(file.report).toBeDefined();
 
-      const reportHtml = await readFile(file.report as string, 'utf8');
-      const apiBytes = await renderPdf(reportHtml, {
-        format: 'letter',
-        footer,
-        pageNumbers: true,
-        timeoutMs: 120_000,
-      });
-      expectPdfHeader(apiBytes);
-      const apiInfo = readPdf(apiBytes);
-      expect(apiInfo.pages, 'API page count parity').toBe(cliInfo.pages);
-      expect(
-        Math.abs(apiInfo.width - cliInfo.width),
-        'API width parity',
-      ).toBeLessThan(1);
-      expect(
-        Math.abs(apiInfo.height - cliInfo.height),
-        'API height parity',
-      ).toBeLessThan(1);
-      expect(apiInfo.images, 'API image parity').toBe(cliInfo.images);
-      expectFooterOnEveryPage(apiInfo, footer, true);
-      expect((await readdir(file.dir)).sort()).toEqual([
-        'report.html',
-        'run.pdf',
-      ]);
-    } finally {
-      if (file) await removeReport(file.dir);
+        const cliBytes = await readFile(file.pdf);
+        expectPdfHeader(cliBytes);
+        const cliInfo = readPdf(cliBytes);
+        expect(cliInfo.pages, `${entry.name} pages`).toBeGreaterThanOrEqual(2);
+        expect(cliInfo.width, `${entry.name} width`).toBeGreaterThan(
+          entry.width[0],
+        );
+        expect(cliInfo.width, `${entry.name} width`).toBeLessThan(
+          entry.width[1],
+        );
+        expect(cliInfo.height, `${entry.name} height`).toBeGreaterThan(
+          entry.height[0],
+        );
+        expect(cliInfo.height, `${entry.name} height`).toBeLessThan(
+          entry.height[1],
+        );
+        expectHeaderOnEveryPage(cliInfo, title);
+        expectFooterOnEveryPage(cliInfo, footer, true);
+
+        const reportHtml = await readFile(file.report as string, 'utf8');
+        const apiBytes = await renderPdf(reportHtml, {
+          ...entry.api,
+          header: true,
+          footer,
+          pageNumbers: true,
+          title,
+          timeoutMs: 120_000,
+        });
+        expectPdfHeader(apiBytes);
+        const apiInfo = readPdf(apiBytes);
+        expect(apiInfo.pages, `${entry.name} API page count parity`).toBe(
+          cliInfo.pages,
+        );
+        expect(
+          Math.abs(apiInfo.width - cliInfo.width),
+          `${entry.name} API width parity`,
+        ).toBeLessThan(1);
+        expect(
+          Math.abs(apiInfo.height - cliInfo.height),
+          `${entry.name} API height parity`,
+        ).toBeLessThan(1);
+        expect(apiInfo.images, `${entry.name} API image parity`).toBe(
+          cliInfo.images,
+        );
+        expectHeaderOnEveryPage(apiInfo, title);
+        expectFooterOnEveryPage(apiInfo, footer, true);
+        expect((await readdir(file.dir)).sort()).toEqual([
+          'report.html',
+          'run.pdf',
+        ]);
+      } finally {
+        if (file) await removeReport(file.dir);
+      }
     }
   });
 });

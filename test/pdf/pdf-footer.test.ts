@@ -33,12 +33,6 @@ const engine = vi.hoisted(() => {
   return { page, browser, chromium };
 });
 
-type PdfPaper = { widthMm: number; heightMm: number };
-type FooterPdfOptions = PdfOptions & {
-  footer?: string;
-  paper?: PdfPaper;
-};
-
 const HTML =
   '<!doctype html>\n<html lang="en" dir="ltr"><head><title>PDF footer run</title></head><body><h1>Report</h1></body></html>';
 const DE_HTML =
@@ -73,8 +67,9 @@ const PAGE_NUMBER_TEMPLATE = templateSpan(
 
 function flexFooterTemplate(escapedFooter: string): string {
   return (
-    '<div style="width:100%;display:flex;align-items:baseline;' +
-    'justify-content:space-between;gap:8px;font-size:8px">' +
+    '<div style="width:100%;box-sizing:border-box;padding:0 12mm;' +
+    'display:flex;align-items:baseline;justify-content:space-between;' +
+    'gap:8px;font-size:8px">' +
     `<span style="min-width:0;overflow-wrap:anywhere">${escapedFooter}</span>` +
     '<span style="flex:none;white-space:nowrap">' +
     '<span class="pageNumber"></span> / <span class="totalPages"></span>' +
@@ -159,7 +154,7 @@ function templateText(template: unknown): string {
 
 async function renderWithFooter(options: unknown): Promise<unknown> {
   const renderPdf = await loadRenderPdf();
-  return renderPdf(HTML, options as FooterPdfOptions).catch(
+  return renderPdf(HTML, options as PdfOptions).catch(
     (reason: unknown) => reason,
   );
 }
@@ -209,10 +204,10 @@ describe('PDF footer text API', () => {
     engine.chromium.launch.mockClear();
     for (const value of [42, null, {}, [], true]) {
       await expect(
-        renderPdf(HTML, { footer: value } as unknown as FooterPdfOptions),
+        renderPdf(HTML, { footer: value } as unknown as PdfOptions),
       ).rejects.toThrow(/footer/i);
       await expect(
-        renderPdf(HTML, { footer: value } as unknown as FooterPdfOptions),
+        renderPdf(HTML, { footer: value } as unknown as PdfOptions),
       ).rejects.toThrow(/string/i);
     }
     expect(engine.chromium.launch).not.toHaveBeenCalled();
@@ -453,7 +448,7 @@ describe('PDF footer text API', () => {
 
     for (const entry of cases) {
       const label = `header ${entry.header} pages ${entry.pageNumbers} footer ${entry.footer ?? 'absent'}`;
-      const raw: FooterPdfOptions = {
+      const raw: PdfOptions = {
         header: entry.header,
         pageNumbers: entry.pageNumbers,
         title,
@@ -478,6 +473,11 @@ describe('PDF footer text API', () => {
         headerTemplate: entry.headerTemplate,
         footerTemplate: entry.footerTemplate,
       });
+      if (entry.footer && entry.pageNumbers) {
+        expect(options.footerTemplate, label).toContain(
+          'box-sizing:border-box;padding:0 12mm',
+        );
+      }
       for (const key of [
         'margin',
         'top',
@@ -499,7 +499,7 @@ describe('PDF footer text API', () => {
 
     const cases: Array<{
       label: string;
-      options: FooterPdfOptions;
+      options: PdfOptions;
       expected: Record<string, unknown>;
     }> = [
       {
@@ -586,13 +586,10 @@ describe('PDF footer text API', () => {
   });
   it('keeps default print options, deterministic fake-engine bytes and views unchanged for absent or sanitized-empty footer', async () => {
     const renderPdf = await loadRenderPdf();
-    const cases: Array<[string, FooterPdfOptions | undefined]> = [
+    const cases: Array<[string, PdfOptions | undefined]> = [
       ['no options', undefined],
       ['empty options', {}],
-      [
-        'footer undefined',
-        { footer: undefined } as unknown as FooterPdfOptions,
-      ],
+      ['footer undefined', { footer: undefined } as unknown as PdfOptions],
       ['footer empty string', { footer: '' }],
       ['footer whitespace', { footer: ' \t\n\r  ' }],
       [
