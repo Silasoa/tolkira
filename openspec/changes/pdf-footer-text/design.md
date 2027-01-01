@@ -4,22 +4,30 @@
 
 B-022 in `docs/BACKLOG.md` keeps custom PDF footer text open after 0.9.0/S18
 shipped fixed language-neutral page numbers. The 0.10.0 release is dated
-2026-12-31; this change is prepared for a possible next 0.11.0 "PDF delivery
-controls" minor, pending maintainer approval. It adds opt-in literal footer
-text to the existing optional Chromium PDF export; browser headers/footers
-stay off because Chromium's browser footer can print a local `file://` path or
-page URL.
+2026-12-31; the maintainer approved all six 0.11.0 "PDF delivery controls" specs
+on 2027-01-01 (card `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)").
+This change adds opt-in literal footer text to the existing optional Chromium
+PDF export; browser headers/footers stay off because Chromium's browser footer
+can print a local `file://` path or page URL. The sibling `pdf-paper-size`
+change (B-030) has landed first with opt-in `--pdf-paper`/`PdfOptions.paper`;
+this change preserves its options, validation/conflict behavior, narrow-paper
+facts and pins.
 
-Existing contract evidence (measured on the 0.10.0 tree at authoring time and
-indicative only; implementation re-measures its own pre-change baseline after
-the siblings landed before it, initially `pdf-paper-size`):
+Existing contract evidence (0.10.0 authoring values are historical/indicative
+only; the implementation-start measurements after landed `pdf-paper-size` are
+authoritative and recorded in `baseline-evidence.md`):
 
 - `src/pdf.ts`: `PdfOptions` has `timeoutMs?`, `format?: 'a4' | 'letter'`,
-  `header?: boolean`, `pageNumbers?: boolean` and `title?: string`. `renderPdf`
-  validates each option before `loadChromium()` and prints with
-  `{ format: 'A4' | 'Letter', printBackground: true, preferCSSPageSize: true,
-  displayHeaderFooter: false }`, adding `displayHeaderFooter: true` plus
-  `headerTemplate`/`footerTemplate` only when `header || pageNumbers`.
+  `paper?: { widthMm: number; heightMm: number }`, `header?: boolean`,
+  `pageNumbers?: boolean` and `title?: string`. `renderPdf` validates each
+  option before `loadChromium()` (including `format` with `paper` conflict and
+  paper 30–5000 mm/two-decimal bounds) and prints with `{ format: 'A4' |
+  'Letter', printBackground: true, preferCSSPageSize: true,
+  displayHeaderFooter: false }`, or for custom paper `{ width: '<w>mm',
+  height: '<h>mm', printBackground: true, preferCSSPageSize: true,
+  displayHeaderFooter: false }` with no `format` key; it adds
+  `displayHeaderFooter: true` plus `headerTemplate`/`footerTemplate` only when
+  `header || pageNumbers` (and after this change when footer text is non-empty).
 - `templateSpan(content)` wraps content in
   `<span style="width:100%;text-align:center;font-size:8px">…</span>`.
   `headerText(title)` sanitizes via `sanitizeSingleLineText` (`src/text.ts`),
@@ -33,43 +41,53 @@ the siblings landed before it, initially `pdf-paper-size`):
 - The page-number footer is exactly `templateSpan('<span
   class="pageNumber"></span> / <span class="totalPages"></span>')`, centered
   8px, language-neutral, with no catalog key and no URL/date/path.
-- CLI plumbing: `src/cli/args.ts` declares boolean `pdf-header` and
-  `pdf-page-numbers`; `src/cli/options.ts` (`planOptions`) checks
-  `parsed.values['pdf-header'] && pdf === undefined` (same for
-  `--pdf-page-numbers`) and copies flags to `CliOptions` only when true;
-  `src/cli/plan.ts` copies them to own `CliPlan` properties only when set;
+- CLI plumbing: `src/cli/args.ts` declares boolean `pdf-header`,
+  `pdf-page-numbers` and string `pdf-paper` with `parsePdfPaper`;
+  `src/cli/options.ts` (`planOptions`) checks `--pdf-paper requires --pdf`, the
+  `--pdf-paper`/`--pdf-format` conflict, and `parsed.values['pdf-header'] &&
+  pdf === undefined` (same for `--pdf-page-numbers`); `src/cli/plan.ts` copies
+  `pdfPaper`/chrome options to own `CliPlan` properties only when set;
   `src/cli/execute.ts` (`writePdf`) passes `undefined`/no extra keys when no
-  PDF option is enabled, otherwise merges `{ timeoutMs, format, header, title,
-  pageNumbers }`; `src/cli.ts` owns the `USAGE` help text;
-  `src/cli/capabilities.ts` is unchanged and `--capabilities` stays schema-1
-  byte-identical, with modifiers such as `--email-meta`/`--redact-paths` not
-  enumerated.
-- Current docs/limitations (to update): `docs/PDF.md` "Limits" says custom
-  footer text is not exposed and remains open under B-022;
+  PDF option is enabled (guard includes `paper === undefined`), otherwise
+  merges `{ timeoutMs, format, paper, header, title, pageNumbers }`; `src/cli.ts`
+  owns the `USAGE` help text with `--pdf-paper` immediately after
+  `--pdf-format`; `src/cli/capabilities.ts` is unchanged and `--capabilities`
+  stays schema-1 byte-identical, with modifiers such as
+  `--email-meta`/`--redact-paths`/`--pdf-paper` not enumerated.
+- Current docs/limitations (to update; landed paper wording is already present):
+  `docs/PDF.md` "Limits" says custom footer text is not exposed and remains
+  open under B-022, while custom paper is resolved via `--pdf-paper`/`paper`;
   `docs/LIMITATIONS.md` Print and PDF row says custom footer text remains
-  absent; `llms.txt` line 121 says "has no CLI filter, custom paper or custom
-  footer text"; `docs/adr/0007-optional-pdf-engine.md` lines 82-85 still list
-  custom footer text under B-022; `docs/AGENT-INTERFACE.md` line 1133 PDF
-  option table row and PDF/API bullets omit footer; `docs/README.md` line 17
-  PDF list omits it; `docs/CI.md` lines 549-554 omit it; `README.md`,
-  `docs/AGENT-SNIPPET.md`, `docs/PRODUCT.md`, `docs/COMPATIBILITY.md`,
-  `DESIGN.md` and `docs/BACKLOG.md` carry matching stale wording.
-  `docs/DROP-IN-VALIDATION.md` has S17/S18 PDF host-row precedent and protocol.
+  absent and carries the landed paper contract; `llms.txt` line ~125 says
+  "Chromium-only, has no CLI filter or custom footer text, narrow custom
+  paper"; `docs/adr/0007-optional-pdf-engine.md` lines ~84-90 list custom paper
+  as resolved (B-030) and custom footer text under B-022;
+  `docs/AGENT-INTERFACE.md` PDF option table row ~1174 and PDF/API bullets
+  include `--pdf-paper`/`paper` but omit footer; `docs/README.md` line 17
+  includes `--pdf-paper` but omits footer; `docs/CI.md` lines ~549-554 include
+  paper but omit footer; `README.md`, `docs/AGENT-SNIPPET.md`,
+  `docs/PRODUCT.md`, `docs/COMPATIBILITY.md`, `DESIGN.md` and `docs/BACKLOG.md`
+  carry matching custom-footer-absent wording plus resolved custom-paper
+  wording. `docs/DROP-IN-VALIDATION.md` has S17/S18 PDF host-row precedent,
+  protocol and a landed `pdf-paper-size` host row.
 
 Data flow for this change (input → report HTML → PDF):
 
 1. Input parsing, normalisation and report HTML generation are untouched. The
    footer option never enters the report HTML, JSON summary, CI text, email,
    history, manifest or index.
-2. CLI argv → `parseCliArgs` (`pdf-footer` string) → `planOptions` (presence
-   requires `--pdf`, value copied to `CliOptions.pdfFooter`) → `planCli`
-   (path/metadata/input checks; own `CliPlan.pdfFooter` only when the flag is
-   present) → `executePlan` → `writePdf` → `renderPdf(html, { …, footer })`.
-   The API path calls `renderPdf(html, { footer })` directly.
+2. CLI argv → `parseCliArgs` (`pdf-paper`/`pdf-footer` strings; `parsePdfPaper`
+   validates paper) → `planOptions` (`--pdf-paper` requirements/conflict
+   preserved; presence of `--pdf-footer` requires `--pdf`, value copied to
+   `CliOptions.pdfFooter`) → `planCli` (path/metadata/input checks; own
+   `CliPlan.pdfFooter` only when the flag is present) → `executePlan` →
+   `writePdf` → `renderPdf(html, { …, paper, footer })`. The API path calls
+   `renderPdf(html, { footer })` directly (or with landed paper options).
 3. `renderPdf` sanitizes/caps/escapes the footer text and builds Chromium's
    `footerTemplate`; Chromium writes PDF bytes. The existing write order
    (`report → PDF → email → history → --ci-out → index → manifest → stdout`)
-   and atomic PDF write are unchanged.
+   and atomic PDF write are unchanged. Landed custom paper mapping, validation,
+   conflict and orientation behavior are preserved.
 4. No network, filesystem or telemetry read is added; footer text is in-memory
    data passed to Chromium's print template.
 
@@ -83,8 +101,8 @@ feature, so no alternatives analysis for a package is needed.
 
 ### Coordination, sibling order and rebase rule
 
-Canonical decisions for all six possible 0.11.0 PDF-delivery siblings:
-implementation and archive order is `pdf-paper-size` -> `pdf-footer-text` ->
+Canonical decisions for all six 0.11.0 PDF-delivery siblings: implementation
+and archive order is `pdf-paper-size` -> `pdf-footer-text` ->
 `pdf-size-warning` -> `pdf-os-sandbox` -> `tagged-pdf` -> `email-default-wrap`;
 never run them concurrently, and all pin-changing changes are sequential.
 Shared files have a single writer at a time: `src/pdf.ts`, `src/cli.ts`,
@@ -94,13 +112,14 @@ Shared files have a single writer at a time: `src/pdf.ts`, `src/cli.ts`,
 report-surfaces pins, `docs/PDF.md`, `docs/AGENT-INTERFACE.md`,
 `docs/LIMITATIONS.md`, `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md` and
 help/docs surfaces. Each later change SHALL rebase its MODIFIED requirement
-blocks, docs/help text and parity pins on already-landed sibling changes
-before implementation and before archive, preserving every landed sibling
-option and status, removing stale "custom paper unsupported"/"only
-deviations" claims, and never archiving a delta that drops a landed sibling
-option (for example `PdfOptions.paper`/`--pdf-paper` once `pdf-paper-size` has
-landed). This change's MODIFIED requirements are phrased additively and carry
-an explicit rebase step in `tasks.md`.
+blocks, docs/help text and parity pins on already-landed sibling changes before
+implementation and before archive, preserving every landed sibling option and
+status, and never archiving a delta that drops a landed sibling option (for
+example `PdfOptions.paper`/`--pdf-paper`, landed in `pdf-paper-size`). This
+change has completed its pre-implementation rebase on landed `pdf-paper-size`
+(recorded in `pir-dxr-evidence.md`; see D5); its MODIFIED requirements include
+the landed paper options, validation/conflict scenarios, orientation and 30 mm
+narrow-paper facts additively. Repeat the rebase check before archive.
 
 Canonical current-doc surfaces touched by this change: `README.md`,
 `llms.txt`, `docs/README.md`, `docs/AGENT-SNIPPET.md`, `docs/PDF.md`,
@@ -111,7 +130,9 @@ relevant), `docs/adr/0007-optional-pdf-engine.md`, `GLOSSARY.md`, plus the
 touched current docs `docs/CI.md`, `docs/COMPATIBILITY.md`, `SECURITY.md` and
 the `docs/CHANGELOG.md` `[Unreleased]` entry only. Historical
 `docs/CHANGELOG.md` sections and `docs/research/**` are excluded from
-stale-wording assertions.
+stale-wording assertions. Preserve the landed `--pdf-paper`/`PdfOptions.paper`
+wording, validation/conflict facts and 30 mm narrow-paper statements in those
+surfaces while adding `--pdf-footer`/`PdfOptions.footer`.
 
 ## Goals / Non-Goals
 
@@ -127,7 +148,12 @@ stale-wording assertions.
 - Compose with `--pdf-page-numbers`/`pageNumbers` (and header): template puts
   footer text left (wrapping in its available width) and unbroken page numbers
   right, page-number-only footer unchanged; very long/wide text or narrow
-  custom paper may wrap or clip inside the fixed footer area (accepted limit).
+  custom paper from landed `pdf-paper-size` may wrap or clip inside the fixed
+  footer area (accepted limit).
+- Preserve landed sibling `--pdf-paper`/`PdfOptions.paper` validation (30–5000
+  mm, up to two decimals), `--pdf-format`/`format` mutual exclusion, orientation
+  follows dimensions, narrow 30 mm/6 mm content-box facts, Chromium mapping,
+  defaults and pins unchanged.
 - Keep `--capabilities` schema-1 byte-identical and update help/docs and
   intentional pins only where measured.
 
@@ -138,12 +164,14 @@ stale-wording assertions.
 - No browser print headers/footers (browser chrome stays user-controlled and
   off for Tolkira PDF), no footer in HTML report, email, CI, JSON summary,
   history, manifest or index.
-- No custom paper/landscape scope changes (owned by sibling changes), tagged
-  PDF, size cap, Chromium sandbox change, new catalog key/locale, capabilities
-  schema bump, compat-shim option or new runtime/dev dependency.
-- No production code, commit, version bump or release action in this planning
-  change; implementation starts only after approval, PIR + DXR and IR/tracking
-  issue.
+- No changes to landed custom paper (`--pdf-paper`/`PdfOptions.paper`
+  validation, conflict, dimensions or mapping) and no named landscape option
+  (landscape remains unscheduled); no tagged PDF, size cap, Chromium sandbox
+  change, new catalog key/locale, capabilities schema bump, compat-shim option
+  or new runtime/dev dependency.
+- No production code, version bump or release action in this prep/planning
+  work; implementation starts only after the remaining task 1.2 IR review and
+  tracking issue, with the rebase on landed `pdf-paper-size` already complete.
 
 ## Decisions
 
@@ -159,9 +187,10 @@ stale-wording assertions.
   `parseArgs` first and exit 2 naming `--pdf-footer` before help/version
   precedence or any read/write. Only value-bearing forms (`--help --pdf-footer
   x`/`=x`/`=`, `--version --pdf-footer x`/`=x`/`=`) reach help/version
-  precedence.
-- **`planOptions` validation:** next to the header/page-number checks in
-  `src/cli/options.ts`, add:
+  precedence. Landed `--pdf-paper` parsing and its parse-time/value-error
+  handling stay untouched.
+- **`planOptions` validation:** next to the header/page-number and landed
+  paper checks in `src/cli/options.ts`, add:
   `if (parsed.values['pdf-footer'] !== undefined && pdf === undefined) return
   fail('--pdf-footer requires --pdf');`. Presence is checked with
   `!== undefined` so `--pdf-footer=` also requires `--pdf`. This runs after
@@ -173,7 +202,9 @@ stale-wording assertions.
   --pdf-footer x` and `--capabilities --pdf-footer=` therefore exit 2 with the
   existing `--capabilities takes no input and no other option; run tolkira
   --capabilities alone` message; bare `--capabilities --pdf-footer` fails
-  `parseArgs` exit 2 naming `--pdf-footer`.
+  `parseArgs` exit 2 naming `--pdf-footer`. Landed `--pdf-paper requires --pdf`,
+  its conflict with `--pdf-format` and its value parsing keep their current
+  order/behavior.
 - **Empty/whitespace text and header contrast:** a CLI string value is valid;
   `''`, `--pdf-footer=`, whitespace-only, control-only and bidi-only values
   sanitize to empty and mean footer off. This shares the header sanitizer/cap/
@@ -185,33 +216,41 @@ stale-wording assertions.
   still exits 2 (`--pdf-footer requires --pdf`). This is chosen over rejecting
   empty text because the API type contract is `footer?: string` (any string is
   type-valid), CLI/API must stay equivalent, and the sanitizer already defines
-  the header's empty text behavior. The rejected alternative is a CLI/API empty
-  error (`--pdf-footer requires non-empty text` / API throw); see open
-  questions.
+  the header's empty text behavior. The maintainer approved empty-as-off
+  semantics on 2027-01-01 (card `spec-approval-011`); the rejected alternative
+  is a strict CLI/API empty-value error (`--pdf-footer requires non-empty text`
+  / API throw), not adopted.
 - **Plan and execute:** add `pdfFooter?: string` to `CliOptions` and
   `CliPlan`; assign only when `!== undefined` so `Object.hasOwn(plan,
   'pdfFooter')` is true for present text including `''` and false when the
   flag is absent. Extend `writePdf` in `src/cli/execute.ts` with a `footer`
-  parameter. Inspect the guard at `src/cli/execute.ts:210-218`: make it test
-  `footer !== undefined` (equivalent to adding `footer === undefined` to the
-  "use default/undefined options" condition that currently checks `timeoutMs`,
-  `format`, `!header` and `!pageNumbers`) so a present footer (including `''`)
-  builds the options object, and spread `...(footer === undefined ? {} : { footer })`.
-  Never use a truthy check for `footer`: `--pdf-footer ''` must
-  forward `{ footer: '' }` and let `renderPdf` treat sanitized-empty as off.
-  Keep the existing `header ? { header: true,
+  parameter. Its undefined-options guard currently checks `timeoutMs ===
+  undefined`, `format === undefined`, `paper === undefined`, `!header` and
+  `!pageNumbers` (landed paper added `paper !== undefined` to the guard): make
+  it also test `footer !== undefined` (equivalent to adding `footer ===
+  undefined` to the "use default/undefined options" condition) so a present
+  footer (including `''`) builds the options object, and spread `...(footer ===
+  undefined ? {} : { footer })`. Never use a truthy check for `footer`:
+  `--pdf-footer ''` must forward `{ footer: '' }` and let `renderPdf` treat
+  sanitized-empty as off. Keep the existing `paper` forwarding
+  (`...(paper === undefined ? {} : { paper })`) and `header ? { header: true,
   title: title ?? 'Tolkira report' }` rule; footer text never uses `--title`
   and does not leak `--title` when header is off. All other CLI behavior, write
   order, confirmations, stdout suppression, manifest fields and artifact lists
   stay unchanged.
 - **API:** add `footer?: string` to `PdfOptions` in `src/pdf.ts` with a short
   JSDoc comment (literal footer text; off by default). Validate before
-  `loadChromium()`, alongside the existing checks:
+  `loadChromium()`, alongside the existing checks including landed `paper`
+  validation/conflict:
   `if (footer !== undefined && typeof footer !== 'string') throw new
   Error('Invalid footer: use a string.');` (mirrors `title`). Validate even
   when `header`/`pageNumbers` are absent/false, like `title`. A valid empty
-  string is accepted and behaves as off.
-- **Help line:** add one `src/cli.ts` usage line next to the other PDF lines:
+  string is accepted and behaves as off. Keep `paper`/`format` validation,
+  conflict and defaults exactly as landed.
+- **Help line:** add one `src/cli.ts` usage line next to the other PDF lines,
+  after the landed `--pdf-page-numbers` line (do not insert between
+  `--pdf-format` and `--pdf-paper`, preserving the paper line immediately after
+  `--pdf-format` and S17 first-line guards):
   `      --pdf-footer <text> Print custom literal footer text in the PDF; off by default, needs --pdf`
   (tests match `--pdf-footer`, `footer`/`text`, default/off and `--pdf`, not
   exact column spacing). Tests cover value-bearing `--help --pdf-footer x`/`=`
@@ -268,10 +307,11 @@ stale-wording assertions.
 
 ### D3 - Template composition and decision table
 
-`displayHeaderFooter` stays false and the exact existing print object
-(`format`, `printBackground`, `preferCSSPageSize`, `displayHeaderFooter: false`,
-no template/margin keys) is passed when `header`, `pageNumbers` and
-`hasFooter` are all off/absent. Otherwise `displayHeaderFooter: true` with
+`displayHeaderFooter` stays false and the exact existing print object (A4 or
+Letter `format`, or landed custom paper `width`/`height` mm without `format`,
+plus `printBackground`, `preferCSSPageSize`, `displayHeaderFooter: false`, no
+template/margin keys) is passed when `header`, `pageNumbers` and `hasFooter`
+are all off/absent. Otherwise `displayHeaderFooter: true` with
 `headerTemplate` and `footerTemplate` built as follows:
 
 - **Header (always independent):** `templateSpan(header ? bannerText(title ??
@@ -288,7 +328,7 @@ no template/margin keys) is passed when `header`, `pageNumbers` and
     (`flex:none`, `white-space:nowrap`). This is a layout-structure guarantee,
     not a promise that arbitrary long/wide text is fully visible: very long or
     wide text may wrap or clip inside Chromium's fixed footer height, and on
-    narrow custom paper (for example sibling `pdf-paper-size` allows 30 mm
+    narrow custom paper from landed sibling `pdf-paper-size` (minimum 30 mm
     width, leaving 6 mm content after 12 mm margins) footer text/page numbers
     may clip or overflow. The page-number markup and order are the same fixed
     Chromium spans as today.
@@ -326,13 +366,13 @@ Decision table (`displayHeaderFooter` true in every non-default row):
   CSS/CSP); the footer area height comes from the 12 mm print margin. 200 code
   points of wide text can wrap onto two or more lines; very long/emoji/CJK
   text could reach or clip the fixed footer height depending on engine/font.
-  Narrow custom paper (if `pdf-paper-size` has landed: minimum 30 mm width,
-  12 mm margins each side = 6 mm content width) can further clip/overflow
-  footer text and page numbers. This is an accepted cosmetic limit; docs
-  recommend short footer text and UXR/evidence checks realistic long text on
-  A4/Letter and narrow custom paper such as 30x150 mm (6 mm content width)
-  when `pdf-paper-size` has landed. Default print options/fake-engine byte
-  invariants are unaffected.
+  Landed sibling `pdf-paper-size` allows a minimum 30 mm width; 12 mm margins
+  each side leave a 6 mm content width, which can further clip/overflow footer
+  text and page numbers. This is an accepted cosmetic limit; docs recommend
+  short footer text and UXR/evidence checks realistic long text on A4/Letter
+  and a narrow custom paper such as `30x150` mm (6 mm content width). Default
+  print options/fake-engine byte invariants are unaffected, and landed custom
+  paper behavior remains unchanged.
 - **Offline/security:** template generation is pure string building; no
   network, file, URL, date or path is read or emitted. HTML-escape plus the
   fixed spans keep injected markup/attributes/classes inert.
@@ -340,48 +380,59 @@ Decision table (`displayHeaderFooter` true in every non-default row):
 ### D4 - Byte, declaration, parity and documentation impact
 
 Default/off invariants measured against the pre-change baseline at
-implementation start (0.10.0 release values are indicative only):
+implementation start (recorded in `baseline-evidence.md`; 0.10.0 release values
+are historical/indicative only and the post-`pdf-paper-size` tree at `64cd87d`
+is authoritative):
 
 - Without `--pdf-footer`/`footer`, or with sanitized-empty text and no other
   chrome option, `renderPdf` passes the exact measured default print options
   and the deterministic fake-engine bytes stay identical (unit tests compare
   options and fake-engine bytes; Chromium PDF bytes are not byte-deterministic
   across runs, so Chromium e2e compares extracted text, page count, MediaBox,
-  insets and shape, not raw PDF hashes). CLI forwards the same `renderPdf`
-  options and writes the same bytes; existing S17/S18 format/header/page-number
-  tests and goldens stay unchanged. `renderPdf(html, { footer: '' })` and
-  whitespace-only footer equal `renderPdf(html)` options and fake-engine
-  bytes.
+  insets and shape, not raw PDF hashes). This holds for default A4/Letter and
+  for landed custom `paper` options (`width`/`height` mm without `format`).
+  CLI forwards the same `renderPdf` options and writes the same bytes; existing
+  S17/S18 format/header/page-number tests and goldens and the landed
+  `pdf-paper-size` tests (`test/pdf/pdf-paper.test.ts`,
+  `test/cli/pdf-paper-cli.test.ts`, `test/e2e/pdf-paper.spec.ts`) stay
+  unchanged. `renderPdf(html, { footer: '' })` and whitespace-only footer equal
+  `renderPdf(html)` options and fake-engine bytes.
 - Report HTML/`report.sha256`, characterization/golden snapshots,
   `REPORT_CSS`/`CLIENT_SCRIPT` pins, JSON summary, CI, email, history, manifest,
   index, `--capabilities` bytes/SHA and `--version` stay unchanged; no catalog
   key, client/CSS/report source change, new dependency, `package.json`/
   lockfile or new source/tarball file.
 - Intentional surfaces:
-  - `dist/pdf.d.ts` declares `footer?: string` on exported `PdfOptions` (assert
-    this in tests); `dist/cli/args.d.ts` (parse result includes `'pdf-footer'`),
+  - `dist/pdf.d.ts` declares `footer?: string` on exported `PdfOptions` (in
+    addition to landed `paper?: { widthMm: number; heightMm: number }`; assert
+    both); `dist/cli/args.d.ts` (parse result includes `'pdf-footer'`),
     `dist/cli/options.d.ts` (`CliOptions.pdfFooter`), `dist/cli/plan.d.ts`
-    (`CliPlan.pdfFooter`) change as measured; `dist/index.d.ts` re-exports
-    `PdfOptions` by name without spelling its fields and stays byte-identical,
-    as do compat `.d.ts`/`.d.cts`, declaration count, dist entries and tarball
-    entries.
+    (`CliPlan.pdfFooter`) change relative to the post-paper baseline as
+    measured; `dist/index.d.ts` re-exports `PdfOptions` by name without
+    spelling its fields and stays byte-identical, as do compat `.d.ts`/`.d.cts`,
+    declaration count, dist entries and tarball entries.
   - Declaration manifest hash changes; `test/fixtures/build/parity.json`,
     `test/tooling/build-parity.test.ts` and
-    `test/report/display-uri-hardening-s9.test.ts` are re-pinned only where
-    the build reports changes; `test/tooling/report-surfaces.test.ts` only if
-    measured. Bundle `preChangeBytes`/ceilings follow the existing +2% rule
-    (`floor(preChangeBytes * 1.02)`) for `dist/cli.js`/`dist/index.js`;
-    compat bundles expected unchanged. Run `npm run parity:update` through npm
-    after `npm run build` with the coordinator-approved baseline label rebased
-    on the siblings landed at implementation start (initially `pdf-paper-size`;
-    candidate pattern `--baseline=pdf-footer-text over pdf-paper custom paper
+    `test/report/display-uri-hardening-s9.test.ts` (in place, line-neutral,
+    2,069 lines) are re-pinned only where the build reports changes;
+    `test/tooling/report-surfaces.test.ts` only if measured. Bundle
+    `preChangeBytes`/ceilings follow the existing +2% rule
+    (`floor(preChangeBytes * 1.02)`) for `dist/cli.js`/`dist/index.js`,
+    measured from the post-paper baseline (513,982/524,261 and 439,792/448,587
+    in the current fixture; new measured sizes set the new `preChangeBytes` and
+    ceilings, never manually raised); compat bundles expected unchanged and the
+    landed paper declaration/help/bundle pins preserved. Run `npm run
+    parity:update` through npm after `npm run build` with the
+    coordinator-approved baseline label rebased on landed `pdf-paper-size`
+    (candidate pattern `--baseline=pdf-footer-text over pdf-paper custom paper
     on 0.10.0 release on 0.9.0 baseline 2b57000`), keeping `0.9.0` and
     `2b57000` in the baseline string; inspect the diff before updating test
     expectations.
   - `--help` and bare usage text change (one line) and are re-pinned in
-    `test/cli/cli-equivalence.test.ts` after rebasing on landed sibling help
-    text; `test/cli/cli-pdf.test.ts`/doc tests gain footer assertions while
-    keeping existing pins/guards. Existing capability pins in
+    `test/cli/cli-equivalence.test.ts` after rebasing on the landed
+    `--pdf-paper` help text, keeping `--pdf-paper` immediately after
+    `--pdf-format`; `test/cli/cli-pdf.test.ts`/doc tests gain footer assertions
+    while keeping existing pins/guards. Existing capability pins in
     `test/cli/cli-attachment-roots.test.ts`, `test/cli/capabilities.test.ts`,
     `test/docs/pdf-format-docs-s17.test.ts`,
     `test/docs/pdf-header-docs-s18.test.ts`,
@@ -389,105 +440,121 @@ implementation start (0.10.0 release values are indicative only):
     baseline; `docs/AGENT-INTERFACE.md`'s capabilities JSON block stays
     byte-equal to live `capabilitiesJson()`.
   - The `cli-api` `Opt-in flag inventory`/`Keep default outputs and opt-in
-    boundaries` requirement is not modified by this delta (no delta
-    collision); if the coordinator updates the inventory for 0.11.0, add
+    boundaries` requirement is not modified by this footer delta (landed
+    `pdf-paper-size` wording and `--pdf-paper` stay in the current main spec
+    and paper delta); if the coordinator updates the inventory for 0.11.0, add
     `--pdf-footer` without removing landed sibling flags (`--pdf-paper`, ...),
     and keep `--capabilities` schema-1 byte-identical/not enumerated.
 - Docs to update (current-state surfaces only; preserve landed sibling PDF
-  options and remove stale custom-footer-absent wording): `docs/PDF.md`
-  (example, What the PDF contains, CLI contract bullet, API options
-  table/paragraph, Security, Limits removal of B-022 open wording and
-  wrapping/narrow-paper limit), `docs/AGENT-INTERFACE.md` (PDF section examples/
-  bullets, PDF API paragraph, PDF option table row at ~line 1133,
-  capabilities modifier prose), `docs/LIMITATIONS.md` (Print and PDF row,
-  remove custom footer text absent), `docs/PRODUCT.md`,
-  `docs/ARCHITECTURE.md`, `docs/COMPATIBILITY.md`, `SECURITY.md`,
-  `docs/CI.md` (lines ~549-554), `README.md`, `llms.txt` (line ~121),
-  `docs/README.md` (line ~17), `DESIGN.md`, `docs/AGENT-SNIPPET.md`,
-  `docs/adr/0007-optional-pdf-engine.md` (lines ~82-85 current resolution
-  status), `docs/CHANGELOG.md` `[Unreleased]` only, `docs/BACKLOG.md` (B-022
-  resolved with change/evidence; leave sibling rows alone),
-  `docs/DROP-IN-VALIDATION.md` (new PDF host-row record) and `GLOSSARY.md` if
-  it carries stale PDF wording. `docs/I18N.md` needs no catalog key; update
-  only if it carries stale PDF footer wording. Stale-wording tests assert
-  current docs only and do not inspect historical `docs/CHANGELOG.md` sections
-  or `docs/research/**`.
+  options including `--pdf-paper` wording/validation/conflict/narrow-paper
+  facts, and remove stale custom-footer-absent wording):
+  `docs/PDF.md` (example `--pdf-footer`, What the PDF contains, CLI contract
+  bullet, API options table/paragraph next to landed `paper`,
+  Security, Limits removal of B-022 open wording and wrapping/narrow-paper
+  limit while keeping B-030 resolved), `docs/AGENT-INTERFACE.md` (PDF section
+  examples/bullets, PDF API paragraph, PDF option table row ~line 1174,
+  capabilities modifier prose adds `--pdf-footer` beside `--pdf-paper`),
+  `docs/LIMITATIONS.md` (Print and PDF row, remove custom footer text absent,
+  preserve landed paper contract), `docs/PRODUCT.md` (remove B-022 deferred
+  wording, keep B-030 resolved), `docs/ARCHITECTURE.md`,
+  `docs/COMPATIBILITY.md`, `SECURITY.md`, `docs/CI.md` (lines ~549-554),
+  `README.md`, `llms.txt` (line ~125 remove "custom footer text", preserve
+  landed paper wording), `docs/README.md` (line ~17 adds `--pdf-footer` beside
+  `--pdf-paper`), `DESIGN.md` (add `--pdf-footer` to PDF option list),
+  `docs/AGENT-SNIPPET.md` (remove custom footer text from absent list, add
+  footer), `docs/adr/0007-optional-pdf-engine.md` (lines ~84-90 current
+  resolution status for B-022 and sibling paper B-030 status, preserving the
+  historical slice-1 decision context), `docs/CHANGELOG.md` `[Unreleased]`
+  only, `docs/BACKLOG.md` (B-022 resolved with change/evidence; leave sibling
+  rows including resolved B-030 alone), `docs/DROP-IN-VALIDATION.md` (new PDF
+  host-row record), and `GLOSSARY.md` if it carries stale PDF wording.
+  `docs/I18N.md` needs no catalog key; update only if it carries stale PDF
+  footer wording. Stale-wording tests assert current docs only and do not
+  inspect historical `docs/CHANGELOG.md` sections or `docs/research/**`.
 
 ### D5 - Test and evidence plan
 
-- **Coordination before code and archive:** before implementation, rebase
-  this change's MODIFIED requirement blocks, help/docs lists and parity
-  labels on siblings already landed (initially `pdf-paper-size`: include
-  `--pdf-paper`/`PdfOptions.paper`, its validation/conflict scenarios and
-  stale-claim removal, preserving all landed options); repeat the rebase check
-  before archive. Shared files stay single-writer during each slice.
+- **Coordination before code and archive:** the pre-implementation rebase of
+  this change's MODIFIED requirement blocks, help/docs lists and parity labels
+  on landed `pdf-paper-size` (including `--pdf-paper`/`PdfOptions.paper`, its
+  validation/conflict scenarios, orientation, 30 mm/6 mm narrow-paper facts and
+  stale-claim removal) is complete and recorded in `pir-dxr-evidence.md`; repeat
+  the rebase check before archive. Shared files stay single-writer during each
+  slice.
 - **Unit (no browser):** new `test/pdf/pdf-footer.test.ts` with the fake
   engine pattern from `test/pdf/pdf-header-s18.test.ts`: declaration check,
   sanitize/cap/Unicode/escaping/injection boundary tables, literal placeholder
   non-expansion, composition decision table/templates (flex text left,
   unbreakable page numbers right), default print options and deterministic
   fake-engine byte invariants, API type validation before launch, package-root
-  parity, unchanged header outputs and the explicit header-vs-footer
-  empty-enablement contrast (`--pdf-header --title ''` still enables
-  `displayHeaderFooter: true`; sanitized-empty footer is off).
+  parity, composition with landed `paper` values/conflict, unchanged header
+  outputs and the explicit header-vs-footer empty-enablement contrast
+  (`--pdf-header --title ''` still enables `displayHeaderFooter: true`;
+  sanitized-empty footer is off).
 - **CLI (mock `renderPdf`):** new `test/cli/pdf-footer-cli.test.ts`: flag
   validation (missing `--pdf`, missing/ambiguous value, `=value`, empty off,
   value-bearing `--help --pdf-footer x`/`=` and `--version --pdf-footer x`/`=`
   precedence, bare `--help --pdf-footer`/`--version --pdf-footer` exit 2 naming
   `--pdf-footer`, capabilities rejection), plan own-property mapping,
   forwarding, composition with outputs/locale/static/history and landed
-  sibling options, manifest/stdout/report/email/summary/CI/index byte
-  invariants, capabilities byte-identical pins and help line.
+  sibling options (`--pdf-format`, `--pdf-paper`, `--pdf-header`,
+  `--pdf-page-numbers`, `--pdf-timeout`), manifest/stdout/report/email/summary/
+  CI/index byte invariants, capabilities byte-identical pins and help line with
+  `--pdf-paper` immediately after `--pdf-format`.
 - **Docs:** new `test/docs/pdf-footer-docs.test.ts` asserting help/docs/API/
   capabilities wording across canonical current-doc surfaces (`README.md`,
   `llms.txt`, `docs/README.md`, `docs/AGENT-SNIPPET.md`, `docs/PDF.md`,
-  `docs/AGENT-INTERFACE.md` including its renderPdf option table at ~line 1133,
+  `docs/AGENT-INTERFACE.md` including its renderPdf option table at ~line 1174,
   `docs/LIMITATIONS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`,
-  `DESIGN.md`, `docs/CI.md`, `docs/COMPATIBILITY.md`, `SECURITY.md`,
-  `docs/adr/0007-optional-pdf-engine.md` lines ~82-85, `docs/BACKLOG.md`,
+  `docs/COMPATIBILITY.md`, `DESIGN.md`, `docs/CI.md`, `SECURITY.md`,
+  `docs/adr/0007-optional-pdf-engine.md` lines ~84-90, `docs/BACKLOG.md`,
   `docs/DROP-IN-VALIDATION.md`, `docs/I18N.md` where relevant and
   `GLOSSARY.md`), stale wording removal scoped to current docs only (exclude
   historical `docs/CHANGELOG.md` sections and `docs/research/**`), measured
   capability pins and `docs/AGENT-INTERFACE.md` JSON block equality; keep
-  existing S17/S18 doc guards green.
+  existing S17/S18 and landed S19/pdf-paper doc guards green and preserve the
+  landed `--pdf-paper` docs assertions.
 - **Browser e2e (Chromium-only cases skip other engines like existing PDF
-  tests):** extend `test/e2e/helpers.ts` `writePdf` with `footer?: string`
-  appended only when `footer !== undefined` (not truthy, so `''`/whitespace
-  reach the CLI; helper currently under 600 hard lines; one option stays
-  under) and add a focused `test/e2e/pdf-footer.spec.ts` (keep under 600 soft
-  lines) covering footer alone, page numbers alone unchanged, both composed,
-  empty/whitespace input, hostile escaped literal footer, non-ASCII Unicode,
-  realistic long footer text (page numbers still present on every page; no
-  raw-hash or geometry overclaim) and CLI/API parity on the real Chromium
-  engine. Existing `test/e2e/pdf.spec.ts` stays intact.
+  tests):** extend `test/e2e/helpers.ts` `writePdf` (currently 515 lines with
+  landed `paper?: string`) with `footer?: string` appended only when
+  `footer !== undefined` (not truthy, so `''`/whitespace reach the CLI; helper
+  stays well under its 600 hard limit; keep `paper` untouched) and add a
+  focused `test/e2e/pdf-footer.spec.ts` (keep under 600 soft lines) covering
+  footer alone, page numbers alone unchanged, both composed, empty/whitespace
+  input, hostile escaped literal footer, non-ASCII Unicode, realistic long
+  footer text (page numbers still present on every page; no raw-hash or
+  geometry overclaim), a landed `--pdf-paper` narrow case (for example
+  `30x150`), and CLI/API parity on the real Chromium engine. Existing
+  `test/e2e/pdf.spec.ts` and `test/e2e/pdf-paper.spec.ts` stay intact.
 - **Host rows and reviews:** because print/PDF changes, run the PDF checks of
   `docs/DROP-IN-VALIDATION.md` rows 1–5 on the built CLI with pinned host
-  inputs (default, footer alone, header+page numbers+footer, A4/Letter) and
-  record pins/results in BOTH `evidence.md` and a new host-row record in
+  inputs (default, footer alone, header+page numbers+footer, A4/Letter and a
+  landed `--pdf-paper` narrow variant such as `30x150`) and record pins/results
+  in BOTH `evidence.md` and a new host-row record in
   `docs/DROP-IN-VALIDATION.md` (or a written approved exception). UXR/evidence
-  checks realistic long footer text on A4/Letter and narrow custom paper
-  (for example 30x150 mm, 6 mm content width) when `pdf-paper-size` has
-  landed, noting wrapping/clipping as an accepted limit. CMP parity comparison
-  runs for this user-facing PDF feature. Pre-implementation PIR + DXR;
-  post-implementation blind SCR, CR, DAR, STR plus triggered SEC (template
-  injection/escaping/no network), UXR (footer readability/wrapping/clipping on
-  A4/Letter and narrow paper) and CMP; record ILA and PSA as not triggered (no
-  catalog/UI copy or prompt changes) and make an explicit PCA trigger decision
-  (tiny static template, no hot path/streaming/memory change; run if the
-  counter requires). A failing review spawns a separate fixer; all findings are
-  fixed, filed or recorded with a trigger.
+  checks realistic long footer text on A4/Letter and the landed narrow custom
+  paper (for example `30x150` mm, 6 mm content width), noting wrapping/clipping
+  as an accepted limit. CMP parity comparison runs for this user-facing PDF
+  feature. Pre-implementation PIR + DXR; post-implementation blind SCR, CR,
+  DAR, STR plus triggered SEC (template injection/escaping/no network), UXR
+  (footer readability/wrapping/clipping on A4/Letter and narrow paper) and
+  CMP; record ILA and PSA as not triggered (no catalog/UI copy or prompt
+  changes) and make an explicit PCA trigger decision (tiny static template, no
+  hot path/streaming/memory change; run if the counter requires). A failing
+  review spawns a separate fixer; all findings are fixed, filed or recorded
+  with a trigger.
 
 ## Risks / Trade-offs
 
 - **Long/wide footer wrapping/clipping and narrow paper:** the flex template
   guarantees text-left/numbers-right separation, not universal visibility. 200
   code points can wrap over lines or, with wide glyphs/emoji, reach or clip
-  the fixed 12 mm footer height; narrow custom paper from sibling
+  the fixed 12 mm footer height; narrow custom paper from landed sibling
   `pdf-paper-size` (30 mm width = 6 mm content after 12 mm margins) can clip or
   overflow footer text and page numbers. Keep footer text short; document as
   an accepted limit and verify realistic long text on A4/Letter and narrow
-  paper in UXR/evidence once paper-size lands. The text cap prevents unbounded
-  template growth.
+  paper in UXR/evidence using landed `--pdf-paper`. The text cap prevents
+  unbounded template growth.
 - **Escaping ↔ hardening:** HTML escaping is the safety boundary; the
   ` onerror=` break is defense in depth mirrored from the header. Tests assert
   both escaped text and absence of raw tags/attributes/controls. No bespoke
@@ -504,20 +571,22 @@ implementation start (0.10.0 release values are indicative only):
   variable), but matches the API type contract and keeps CLI/API parity. It
   differs from existing `--pdf-header --title ''`, which still enables
   `displayHeaderFooter: true` with an empty header template; document this
-  explicitly and raise empty-as-off as an open question for maintainer
-  preference.
+  explicitly. The maintainer approved empty-as-off semantics on 2027-01-01
+  (card `spec-approval-011`), so no strict empty-value error is added.
 - **Sibling integration and shared-file contention:** siblings touch the same
   PDF/CLI/docs/parity files. Parallel writers could drop options or stale
   claims; the canonical single-writer sequence and mandatory rebase before
   implementation and archive prevent a delta from dropping landed
-  `pdf-paper-size` or later sibling options.
+  `pdf-paper-size` or later sibling options. This change's pre-implementation
+  rebase on landed `pdf-paper-size` is complete; preserve its declaration,
+  help, bundle and baseline-label pins in tasks 4.2/4.3.
 - **Capability discoverability:** `--capabilities` stays schema-1
   byte-identical, so agents discover `--pdf-footer` through `--help` and
   `docs/AGENT-INTERFACE.md`; a future additive schema can enumerate modifiers.
 - **Pin churn:** declaration manifest/bundle/help pins change intentionally and
   must be re-measured at implementation start; report/asset/default/capability
-  pins must stay untouched, so the task list separates intentional re-pins from
-  guards.
+  pins and landed sibling pins must stay untouched, so the task list separates
+  intentional re-pins from guards.
 
 ## Alternatives Considered
 
@@ -530,11 +599,11 @@ implementation start (0.10.0 release values are indicative only):
 - **Reject overlength footer text instead of capping:** rejected; the header
   title caps with an ellipsis, long build identifiers should not fail PDF
   generation, and mirroring header keeps one discipline.
-- **Reject empty/whitespace footer text at CLI/API:** considered; the API
-  contract is `footer?: string` and the sanitizer already makes empty header
-  text inert, so treating sanitized-empty as off preserves CLI/API parity.
-  Open for maintainer preference; changing it would add an explicit empty error
-  in both paths.
+- **Reject empty/whitespace footer text at CLI/API:** considered and rejected;
+  the API contract is `footer?: string` and the sanitizer already makes empty
+  header text inert, so treating sanitized-empty as off preserves CLI/API
+  parity. The maintainer approved this empty-as-off semantics on 2027-01-01
+  (card `spec-approval-011`); a strict empty error is not adopted.
 - **Template placeholders (`{page}`, `${title}`, `%p`):** rejected as
   scope creep; page numbers have their own opt-in flag and literal text avoids
   injection/format ambiguity. Literal user syntax stays literal text.
@@ -551,3 +620,7 @@ implementation start (0.10.0 release values are indicative only):
   schema bump is out of scope.
 - **New dependency:** rejected; existing sanitizer, truncation and escape
   helpers and Chromium's built-in footer template cover the feature.
+- **Alter landed custom paper semantics (for example make paper a preset
+  registry or add landscape):** rejected; `pdf-paper-size` is already landed
+  and this change only composes with it, preserving its dimensions, conflict
+  and orientation contract.

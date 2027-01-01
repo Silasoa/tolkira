@@ -10,14 +10,17 @@ environment or "Confidential" label), while browser headers/footers must stay
 off because the browser footer can print a local `file://` path or page URL.
 This change adds opt-in literal PDF footer text that is sanitized and escaped
 without turning on browser chrome or template expansion, and without changing
-any default output.
+any default output. The sibling `pdf-paper-size` change (B-030) landed first
+with opt-in `--pdf-paper`/`PdfOptions.paper`; this change preserves those
+options, their validation/conflict behavior, narrow-paper facts and pins.
 
 Tracking issue: no dedicated remote tracking issue exists yet. The intake entry
 is B-022 in `docs/BACKLOG.md`; issue #13 is grouped provenance for the
 email/PDF work. The coordinator opens one tracking issue after an independent
-IR review before implementation. This change is prepared on 2026-12-31 for a
-possible next 0.11.0 "PDF delivery controls" minor, pending maintainer
-approval; no version bump or release decision is made here.
+IR review before implementation. This change was prepared on 2026-12-31 and
+its specs were approved by the maintainer on 2027-01-01 (card
+`spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)") for the 0.11.0 "PDF
+delivery controls" minor; no version bump or release decision is made here.
 
 ## What Changes
 
@@ -27,7 +30,9 @@ approval; no version bump or release decision is made here.
   a missing CLI value or use without `--pdf` exits 2 before reads or writes.
   A bare missing value exits 2 naming `--pdf-footer` even with `--help` or
   `--version`; value-bearing `--help --pdf-footer x`/`=` and `--version
-  --pdf-footer x`/`=` keep precedence.
+  --pdf-footer x`/`=` keep precedence. Footer options compose additively with
+  landed `--pdf-paper`/`PdfOptions.paper` and existing format/header/page-number
+  options.
 - Sanitize footer text with the same header-title sanitize/cap/escape rules
   (not its empty-enablement behavior; see below): strip ANSI/OSC, control and
   bidi characters, collapse tabs, newlines and repeated whitespace to single
@@ -47,14 +52,15 @@ approval; no version bump or release decision is made here.
   `totalPages` footer unchanged; both use one full-width 8px flex row with the
   footer text left (`min-width:0`/`overflow-wrap:anywhere`) and the unbroken
   page-number spans right (`flex:none`/`white-space:nowrap`), so the template
-  regions do not overlap. Very long or wide text, and narrow custom paper when
-  the sibling paper-size change lands (for example 30 mm width = 6 mm content),
-  may wrap or clip inside Chromium's fixed footer area; this is an accepted
-  limit, checked in UXR/evidence. The header stays independent (title only).
-  No title, URL, date or local path is auto-added. Opt-in defaults stay
-  unchanged: without footer text and without other chrome options the print
-  options stay identical (deterministic fake-engine bytes equal the baseline;
-  Chromium e2e compares text/page shape, not raw PDF hashes).
+  regions do not overlap. Very long or wide text, and narrow custom paper from
+  the landed sibling `pdf-paper-size` (for example 30 mm width = 6 mm content
+  after 12 mm margins), may wrap or clip inside Chromium's fixed footer area;
+  this is an accepted limit, checked in UXR/evidence. The header stays
+  independent (title only). No title, URL, date or local path is auto-added.
+  Opt-in defaults stay unchanged: without footer text and without other chrome
+  options the print options stay identical (deterministic fake-engine bytes
+  equal the baseline; Chromium e2e compares text/page shape, not raw PDF
+  hashes).
 - Update current-state docs (including `README.md`, `llms.txt`,
   `docs/README.md`, `docs/AGENT-SNIPPET.md`, `docs/PDF.md`,
   `docs/AGENT-INTERFACE.md` incl. its renderPdf option table,
@@ -62,31 +68,33 @@ approval; no version bump or release decision is made here.
   `docs/CI.md`, `docs/COMPATIBILITY.md`, `SECURITY.md`,
   `docs/adr/0007-optional-pdf-engine.md`, `docs/BACKLOG.md`,
   `docs/DROP-IN-VALIDATION.md`, `docs/I18N.md` if relevant and `GLOSSARY.md`);
-  preserve landed sibling PDF options and exclude historical
-  `docs/CHANGELOG.md` sections and `docs/research/**` from stale-wording
-  assertions. `--capabilities` stays schema-1 byte-identical and does not
-  enumerate `--pdf-footer` (it is a modifier, like the other opt-in
+  preserve landed sibling PDF options (including `--pdf-paper`/
+  `PdfOptions.paper` wording, validation/conflict and narrow-paper facts) and
+  exclude historical `docs/CHANGELOG.md` sections and `docs/research/**` from
+  stale-wording assertions. `--capabilities` stays schema-1 byte-identical and
+  does not enumerate `--pdf-footer` (it is a modifier, like the other opt-in
   modifiers); `--capabilities --pdf-footer` exits 2.
 - Tests cover sanitization/cap/Unicode/injection boundary tables, CLI
   validation/help/plan forwarding, API/CLI parity, default byte/option
   invariants, documentation/pin alignment and Chromium PDF e2e footer
   assertions (footer alone, page numbers alone unchanged, both composed,
   empty). Public declaration/parity/manifest pins are handled in tasks only
-  where measured. This planning change adds no production code, commit or
-  release action.
+  where measured. This planning change adds no production code or release
+  action; the only local commit touches this change folder.
 
 Out of scope: placeholders/templates or format tokens, custom page-number
 format or separators, browser print headers/footers, footer text in the HTML
 report, email, CI, JSON summary, history, manifest or index, automatic
 title/date/URL/path in the PDF header or footer, logo/Trends in PDF-only runs,
-custom paper/landscape options owned by sibling changes, tagged PDF, PDF size
-caps, Chromium sandbox changes, new catalog keys/locales, a capabilities schema
-bump, a compatibility-shim option, a new runtime/dev dependency, and
-version/tag/stage/publish decisions.
+changes to landed custom paper (`--pdf-paper`/`PdfOptions.paper`, delivered by
+sibling `pdf-paper-size`) or a named landscape option (landscape remains
+unscheduled), tagged PDF, PDF size caps, Chromium sandbox changes, new catalog
+keys/locales, a capabilities schema bump, a compatibility-shim option, a new
+runtime/dev dependency, and version/tag/stage/publish decisions.
 
 ## Coordination and Delivery Sequence
 
-Canonical decisions for all six possible 0.11.0 PDF-delivery siblings:
+Canonical decisions for all six 0.11.0 PDF-delivery siblings:
 implementation and archive order is `pdf-paper-size` -> `pdf-footer-text` ->
 `pdf-size-warning` -> `pdf-os-sandbox` -> `tagged-pdf` -> `email-default-wrap`;
 never run them concurrently, and all pin-changing changes are sequential.
@@ -99,11 +107,11 @@ report-surfaces pins, `docs/PDF.md`, `docs/AGENT-INTERFACE.md`,
 help/docs surfaces. Each later change SHALL rebase its MODIFIED requirement
 blocks, docs/help text and parity pins on already-landed sibling changes before
 implementation and before archive, preserving every landed sibling option and
-status, removing stale "custom paper unsupported"/"only deviations" claims and
-never archiving a delta that drops a landed sibling option. Canonical
-current-doc surfaces touched by this change are listed in Impact; historical
-`docs/CHANGELOG.md` sections and `docs/research/**` are excluded from
-stale-wording assertions.
+status and never archiving a delta that drops a landed sibling option. This
+change has completed its pre-implementation rebase on landed `pdf-paper-size`
+(recorded in `pir-dxr-evidence.md`). Canonical current-doc surfaces touched by
+this change are listed in Impact; historical `docs/CHANGELOG.md` sections and
+`docs/research/**` are excluded from stale-wording assertions.
 
 ## Capabilities
 
@@ -132,15 +140,18 @@ None.
   header-only/page-number-only outputs stay unchanged; Chromium PDF e2e
   compares text and page shape because raw PDF hashes are not deterministic.
   Footer text is capped to the header rule (first 200 code points plus `…` when
-  longer); very long or wide text, and narrow custom paper when
-  `pdf-paper-size` lands, may wrap or clip inside the fixed print footer margin,
-  so keep it short.
+  longer); very long or wide text, and narrow custom paper from landed
+  `pdf-paper-size`, may wrap or clip inside the fixed print footer margin, so
+  keep it short. Landed sibling `--pdf-paper`/`PdfOptions.paper` defaults,
+  validation/conflict behavior, orientation and narrow-paper wording remain
+  unchanged.
 - Byte/parity impact: measured expected declaration changes (`dist/pdf.d.ts`
   declaring `footer?: string` and measured CLI option/plan declarations),
   declaration manifest hash and measured `dist/cli.js`/`dist/index.js` bundle
   sizes within the existing +2% ceiling rule; help/usage pins and added
-  tests/docs change, rebased on landed sibling help/parity at implementation
-  start. `dist/index.d.ts` (re-exporting `PdfOptions` by name), compat
+  tests/docs change, rebased on the landed `pdf-paper-size` help/parity pins
+  measured in `baseline-evidence.md` and preserving those sibling pins.
+  `dist/index.d.ts` (re-exporting `PdfOptions` by name), compat
   declarations, declaration/dist/tarball counts, report hash, shared report
   assets, default outputs and capabilities bytes/SHA stay equal to the measured
   pre-change baseline at implementation start. The parity baseline label is
@@ -154,5 +165,7 @@ None.
   approved exception); CMP parity comparison; blind SCR, CR, DAR and STR plus
   triggered SEC, UXR and CMP, with a PCA decision or run; ILA and PSA not
   triggered (no catalog, UI-copy or prompt changes); a failing review spawns a
-  separate fixer. Prepared for a possible 0.11.0 "PDF delivery controls" minor
-  pending approval; no release or version action is taken.
+  separate fixer. Specs approved by the maintainer on 2027-01-01 (card
+  `spec-approval-011`) for the 0.11.0 "PDF delivery controls" minor;
+  implementation still awaits task 1.2's IR review and tracking issue, and no
+  release or version action is taken.

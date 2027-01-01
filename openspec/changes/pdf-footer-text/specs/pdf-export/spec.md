@@ -4,7 +4,7 @@
 
 ### Requirement: Generate an opt-in PDF
 
-The CLI SHALL accept `--pdf <file>` and `renderPdf(html, options)` SHALL return bytes; without the flag no PDF is created and HTML default stays unchanged. Default PDF SHALL contain the complete archive (all views/details, screenshots, light palette, fitted tables, A4 portrait, 12 mm margins, no header/footer); opt-in PDF options extend it additively while defaults stay unchanged.
+The CLI SHALL accept `--pdf <file>` and `renderPdf(html, options)` SHALL return bytes; without the flag no PDF is created and HTML default stays unchanged. Default PDF SHALL contain the complete archive (all views/details, screenshots, light palette, fitted tables, A4 portrait, 12 mm margins, no header/footer); opt-in format/paper, header, page-number and footer-text options extend it while defaults stay unchanged.
 
 #### Scenario: PDF next to a report
 
@@ -23,23 +23,28 @@ The CLI SHALL accept `--pdf <file>` and `renderPdf(html, options)` SHALL return 
 
 #### Scenario: PDF option composition
 
-- **WHEN** supported opt-in PDF options (including footer text where enabled)
-  are combined with a PDF-only run
+- **WHEN** opt-in PDF options such as format, custom paper dimensions
+  (`--pdf-paper <width>x<height>`/`paper: { widthMm, heightMm }`), header,
+  page numbers and footer text (`--pdf-footer <text>`/`footer`) are combined
+  with a PDF-only run
 - **THEN** the options apply to the in-memory HTML archive
 - **AND** the footer text renders in the generated PDF
+- **AND** custom paper, format, header and page-number options keep their
+  landed contracts (custom paper maps to Chromium `width`/`height` mm without
+  `format`; format and paper remain mutually exclusive; defaults unchanged)
 - **AND** no report file is created
-- **AND** landed sibling PDF options keep their contracts (rebase this scenario
-  on landed siblings before implementation and archive)
 
 ### Requirement: State the PDF content limits
 
-The PDF SHALL use a fresh report page with no CLI filter state; browser print remains the filtered route. Default paper is A4 portrait with 12 mm margins; Letter and other paper options are additive; video/audio do not print and wide matrices may need browser landscape. Opt-in PDF templates add only requested escaped text/page numbers, never URL/date/path/title/chrome.
+PDF SHALL use a fresh page with no CLI filter; browser print stays the filtered route. Default paper is A4 portrait, 12 mm margins; opt-in format selects Letter, opt-in paper selects millimetre dimensions (orientation follows width × height), and landscape is not named. Video/audio do not print; wide matrices may need landscape or wider paper; narrow custom paper can wrap or clip. Optional header/page numbers/footer add only requested escaped text, never URL/date/path or unrequested title.
 
 #### Scenario: Complete archive
 
 - **WHEN** a report has screenshots and a wide matrix
-- **THEN** the PDF contains the screenshots and fits the standard matrix at the
-  selected paper size
+- **THEN** the PDF contains the screenshots
+- **AND** the standard matrix fits the selected A4 or Letter paper; wider custom
+  paper may fit it, while narrow custom paper (for example 30 mm) may wrap or
+  clip the matrix and need a wider paper or browser print
 - **AND** video/audio are documented as not printable
 
 #### Scenario: No CLI filter
@@ -50,26 +55,34 @@ The PDF SHALL use a fresh report page with no CLI filter state; browser print re
 
 #### Scenario: Paper and header limits
 
-- **WHEN** `--pdf-format` has an unsupported value or a caller passes another
-  invalid PDF option value through the CLI or API
+- **WHEN** `--pdf-format` has an unsupported value, `--pdf-paper` is malformed,
+  outside 30–5000 mm, has more than two decimals or is combined with
+  `--pdf-format`, or the caller requests an unsupported landscape paper option
+  through the CLI or API
 - **THEN** the CLI exits 2 or the API rejects as invalid usage naming the option
+  (both options for the paper/format conflict)
 - **AND** default A4 and Letter printing remain portrait with no browser
   URL/date header or footer
+- **AND** `--pdf-paper 150x100` is accepted as a landscape-shaped page because
+  dimensions are used as given, without a named landscape option
+- **AND** narrow custom paper (for example 30 mm width leaves a 6 mm content box
+  after 12 mm margins) can wrap or clip wide matrices
 - **WHEN** `--pdf-footer`/`footer` is combined with `--pdf-page-numbers`/
   `pageNumbers` or `--pdf-header`/`header`
 - **THEN** the footer shows only the requested literal escaped footer text
   and/or the page numbers, and the header shows only the requested title
 - **AND** no URL, date, local path or report title is auto-added to the footer
-- **AND** landed sibling paper options and scenarios are preserved by rebasing
-  this block before implementation and archive
+- **WHEN** footer text is a non-string API value or an invalid CLI value
+- **THEN** the API rejects naming `footer` and the CLI exits 2 naming
+  `--pdf-footer` as specified in the footer requirements
 
 ### Requirement: Keep the PDF A4 and header-free
 
-By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackground`, `preferCSSPageSize` and no header/footer/URL/page number. Without any opt-in PDF option the 0.8.0 A4/header-free print state and unit-tested default bytes stay unchanged; opt-in PDF options extend this default additively without changing it when absent. The engine SHALL remain Chromium-only; paper and landscape behavior follows the active PDF requirements.
+By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackground`, `preferCSSPageSize` and no header/footer/URL/page number. Opt-in format, custom paper, header, page-number, footer and later options SHALL extend it without changing defaults; without them the 0.8.0 A4/header-free print state and bytes stay unchanged. Custom paper passes Chromium `width`/`height` mm without `format`; Chromium-only; landscape is not a named option.
 
 #### Scenario: A4 and margins
 
-- **WHEN** the PDF is generated without opt-in PDF options
+- **WHEN** the PDF is generated without the new options
 - **THEN** the A4 MediaBox and 12 mm @page inset are asserted in the PDF test
 - **AND** no browser header, footer, URL or page number is added
 - **AND** `displayHeaderFooter` is false
@@ -79,24 +92,30 @@ By default the PDF SHALL use `format: 'A4'`, 12 mm `@page` margins, `printBackgr
 - **WHEN** `--pdf-format letter` is used
 - **THEN** Chromium receives `format: 'Letter'` and the Letter page box is
   asserted in the PDF test
-- **WHEN** `--pdf-header`, `--pdf-page-numbers` or `--pdf-footer` is enabled
-- **THEN** `displayHeaderFooter` is true and only the requested templates are
-  populated (unrequested templates stay empty, except that footer text and
-  page numbers compose when both are requested)
-- **AND** A4 remains the default when no paper/format option is present
-- **AND** landed sibling paper options and assertions are preserved by rebasing
-  this block before implementation and archive
+- **WHEN** `--pdf-header` or `--pdf-page-numbers` is enabled without non-empty
+  footer text
+- **THEN** `displayHeaderFooter` is true and only the requested title/page
+  number templates are populated (the other template stays empty)
+- **WHEN** non-empty `--pdf-footer`/`footer` text is enabled
+- **THEN** `displayHeaderFooter` is true and the footer template contains only
+  the requested escaped/capped literal footer text and, when page numbers are
+  also enabled, the fixed `pageNumber`/`totalPages` spans
+- **AND** the header template stays empty unless `--pdf-header`/`header` is
+  enabled
+- **AND** A4 remains the default when `--pdf-format` and `--pdf-paper` are
+  absent
 
 #### Scenario: Chromium-only
 
 - **WHEN** a PDF is exported
 - **THEN** the engine is Chromium
 - **AND** the documentation names the Chromium-only limits
-- **AND** an unsupported format or invalid paper option exits 2 or rejects in
-  the API naming the option
-- **AND** paper dimensions and landscape scope follow the active PDF
-  requirements (including landed sibling `pdf-paper-size` when present), with
-  no landscape claim added by this requirement
+- **AND** an unsupported paper/format value exits 2 or rejects in the API
+- **AND** invalid footer text exits 2 or rejects in the API naming the option
+- **AND** landscape is not a named option; custom paper uses width × height
+  dimensions
+- **AND** footer template construction adds no network request, file read or
+  telemetry and never adds a URL, date or local path
 
 ### Requirement: Add optional PDF header title and page numbers
 
@@ -137,13 +156,13 @@ The CLI SHALL accept `--pdf-header` and `--pdf-page-numbers` (booleans requiring
 - **WHEN** either flag is used without `--pdf`
 - **THEN** the CLI exits 2 naming the option and writes nothing
 - **AND** the flags compose with other PDF and output options (including
-  report/email/JSON/CI/index/manifest, locale, format/paper and timeout as
-  supported) without changing their contracts or dropping landed sibling
-  behavior
+  report/email/JSON/CI/index/manifest, locale, `--pdf-format`/`--pdf-paper`,
+  timeout and footer text as supported) without changing their contracts or
+  dropping landed sibling behavior
 
 ### Requirement: Keep the PDF API small
 
-`renderPdf(html, options)` SHALL return PDF bytes without writing files or launching a server and SHALL use the same optional engine. Options SHALL include optional `timeoutMs` plus additive PDF options (including `format`, `header`, `pageNumbers`, `title`, `footer?: string` and landed sibling options such as `paper`); invalid values reject before launch/render, defaults preserve 0.8.0, and CLI/API PDFs SHALL match.
+`renderPdf(html, options)` SHALL return PDF bytes without writing files or launching a server using the same optional engine. Options SHALL include `timeoutMs` and additive `format?: 'a4'|'letter'` (default `a4`), `paper?: { widthMm: number; heightMm: number }`, `header?`, `pageNumbers?` (default false), `title?` (default `Tolkira report`) and `footer?: string`; invalid values, non-string `footer` and `format` with `paper` reject before launch; defaults preserve 0.8.0; CLI/API PDFs SHALL match.
 
 #### Scenario: Library use
 
@@ -153,24 +172,25 @@ The CLI SHALL accept `--pdf-header` and `--pdf-page-numbers` (booleans requiring
 
 #### Scenario: Defaults and option validation
 
-- **WHEN** a caller omits the new options
+- **WHEN** a caller omits the new options or passes `footer` absent, `''` or
+  sanitized-empty text
 - **THEN** the call uses A4, no header/footer/page numbers and the existing
   timeout default
 - **AND** `title` is ignored without `header`
-- **AND** `footer` absent, `''` or sanitized-empty leaves the default print
-  options and deterministic fake-engine bytes unchanged (Chromium e2e compares
-  text and page shape, not raw PDF hashes)
-- **WHEN** a caller passes an invalid option type or value (including a
-  non-string `footer`, or invalid landed sibling options such as `paper`/
-  `format` conflict once landed)
-- **THEN** the call rejects with a clear error naming the option
+- **AND** absent or sanitized-empty footer leaves the default print options and
+  deterministic fake-engine bytes unchanged (Chromium e2e compares text and page
+  shape, not raw PDF hashes)
+- **WHEN** a caller passes an invalid format/paper/header/pageNumbers/title type
+  or value, a non-string `footer`, or combines `format` with `paper`
+- **THEN** the call rejects with a clear error naming the option (both options
+  for the `format`/`paper` conflict; the footer error names `footer` and string)
 - **AND** no file, server or browser launch occurs for the rejected call
 
 ## ADDED Requirements
 
 ### Requirement: Add optional PDF footer text
 
-The CLI SHALL accept `--pdf-footer <text>` and `renderPdf` SHALL accept `footer?: string` as opt-in PDF-only literal footer text, default off. Use the header-title sanitize/cap/escape rules; no placeholder expands, no catalog key is added, and a defined non-string `footer` rejects before launch. Without footer text, defaults and existing header/page-number templates stay unchanged; non-empty text sets `displayHeaderFooter: true` and composes per its scenarios. CLI/API PDFs SHALL match.
+The CLI SHALL accept `--pdf-footer <text>` and `renderPdf` SHALL accept `footer?: string` as opt-in PDF-only literal footer text, default off. Use the header-title sanitize/cap/escape rules; no placeholder expands, no catalog key is added, and a defined non-string `footer` rejects before launch. Without footer text, defaults and existing templates stay unchanged; non-empty text sets `displayHeaderFooter: true` and composes with landed sibling PDF options; CLI/API PDFs SHALL match.
 
 #### Scenario: Footer text alone
 
@@ -199,9 +219,9 @@ The CLI SHALL accept `--pdf-footer <text>` and `renderPdf` SHALL accept `footer?
   in that order, so the two template regions do not overlap
 - **AND** realistic footer text fits A4/Letter, while very long or wide text
   may wrap or clip in Chromium's fixed footer area; on narrow custom paper
-  (for example 30 mm width = 6 mm content after 12 mm margins) footer text may
-  clip or overflow (accepted limit, checked in UXR/evidence when
-  `pdf-paper-size` has landed)
+  from landed sibling `pdf-paper-size` (for example 30 mm width = 6 mm content
+  after 12 mm margins) footer text may clip or overflow (accepted limit,
+  checked in UXR/evidence)
 - **AND** page-number order and format, and the centered `/` footer when only
   page numbers are enabled, stay unchanged
 - **WHEN** footer text is enabled without `pageNumbers`
@@ -209,6 +229,11 @@ The CLI SHALL accept `--pdf-footer <text>` and `renderPdf` SHALL accept `footer?
 - **WHEN** header text is also enabled
 - **THEN** the header keeps only the escaped/capped title template and footer
   text never duplicates or replaces it
+- **WHEN** footer text is composed with landed `--pdf-paper <width>x<height>`
+  or `paper: { widthMm, heightMm }`
+- **THEN** custom paper keeps its width/height mm mapping without `format`, its
+  30–5000 mm/two-decimal validation, its conflict with format and its
+  orientation-follows-dimensions behavior
 
 #### Scenario: Footer off and empty stay unchanged
 
@@ -216,9 +241,10 @@ The CLI SHALL accept `--pdf-footer <text>` and `renderPdf` SHALL accept `footer?
   whitespace-only, control-only or bidi-only text that sanitizes empty
 - **THEN** no footer text is rendered; when header and pageNumbers are also off,
   Chromium receives the default print options with `displayHeaderFooter:
-  false`, no template keys and unchanged A4/Letter print options and
-  deterministic fake-engine bytes (Chromium e2e compares text and page shape,
-  not raw PDF hashes)
+  false` (or the requested A4/Letter/custom-paper options with `width`/`height`
+  mm and no `format`), no template keys and unchanged A4/Letter/custom-paper
+  print options and deterministic fake-engine bytes (Chromium e2e compares
+  text and page shape, not raw PDF hashes)
 - **AND** when `pageNumbers` is enabled, the footer template equals the existing
   page-number-only template
 - **AND** when `header` is enabled, the header-only output is unchanged

@@ -4,13 +4,14 @@
 
 ### Requirement: Expose renderPdf
 
-The package SHALL export `renderPdf(html, options)`, returning PDF bytes without writing files/launching servers, using the same optional engine. It SHALL accept the existing print state/timeout plus additive PDF options defined by `pdf-export` (including `format`, `header`, `pageNumbers`, `title`, `footer?: string` for literal footer text, and landed sibling options such as `paper`). Defaults SHALL preserve 0.8.0; invalid values reject before rendering.
+The package SHALL export `renderPdf(html, options)`, returning PDF bytes without writing files/launching servers, using the same optional engine. It SHALL accept `timeoutMs` and additive options: `format?: 'a4'|'letter'` (default `a4`), `paper?: { widthMm: number; heightMm: number }`, `header?`, `pageNumbers?` (default false), `title?` (default `Tolkira report`) and `footer?: string`; invalid values, non-string `footer` and `format` with `paper` reject before rendering; defaults preserve 0.8.0.
 
 #### Scenario: API and CLI parity
 
 - **WHEN** the CLI writes a PDF, including with `--pdf-footer <text>` or
-  landed sibling PDF options, and `renderPdf` is called with the same HTML,
-  equivalent options and engine
+  landed sibling `--pdf-paper <width>x<height>`, and `renderPdf` is called with
+  the same HTML, equivalent options (including `footer` and/or `paper`) and
+  engine
 - **THEN** the PDFs are equivalent for the same engine
 - **AND** no file is written by the API
 
@@ -24,21 +25,27 @@ The package SHALL export `renderPdf(html, options)`, returning PDF bytes without
 
 #### Scenario: Opt-in print state parity
 
-- **WHEN** the CLI uses supported opt-in PDF options (including `--pdf-format
-  letter --pdf-header --pdf-page-numbers --pdf-footer "<text>"`, and landed
-  sibling paper options once landed) and `renderPdf` is called with equivalent
-  options, title and the same HTML
+- **WHEN** the CLI uses `--pdf-format letter --pdf-header --pdf-page-numbers
+  --pdf-footer "<text>"` and `renderPdf` is called with `format: 'letter',
+  header: true, pageNumbers: true, footer: "<text>"`, title and the same HTML
+- **THEN** both produce equivalent PDFs for the same engine
+- **WHEN** the CLI uses `--pdf-paper 100x150` and `renderPdf` is called with
+  `paper: { widthMm: 100, heightMm: 150 }`, header/pageNumbers/footer and the
+  same HTML
 - **THEN** both produce equivalent PDFs for the same engine
 - **AND** invalid option values (including a non-string `footer`) reject/exit 2
   before writes as specified in `pdf-export`
-- **AND** landed sibling option parity assertions are preserved by rebasing
-  this block before implementation and archive
+- **AND** out-of-range, non-finite, over-precision or wrongly typed paper
+  values reject/exit 2 naming `paper`/`--pdf-paper`, and `format` with `paper`
+  rejects/exits 2 naming both before launch or writes
+- **AND** footer text composes with landed sibling paper options without
+  dropping their validation, conflict or orientation behavior
 
 ## ADDED Requirements
 
 ### Requirement: Add the PDF footer text option
 
-The CLI SHALL accept `--pdf-footer <text>` as an opt-in string option requiring `--pdf`; missing values or use without `--pdf` exit 2 before reads/writes. It SHALL be a default-off modifier listed in `--help` and not enumerated in `--capabilities`, which stays schema-1 byte-identical. With `--pdf`, it SHALL forward `footer` to `renderPdf` and compose with existing PDF/output options (including landed sibling options); without it, no footer option is passed and defaults stay unchanged.
+The CLI SHALL accept `--pdf-footer <text>` as an opt-in string option requiring `--pdf`; missing values or use without `--pdf` exit 2 before reads/writes. It SHALL be a default-off modifier listed in `--help` and not enumerated in `--capabilities` (schema-1 byte-identical). With `--pdf`, it forwards `footer` to `renderPdf` and composes with existing PDF/output options including landed `--pdf-paper`/`paper`; without it, no footer option is passed and defaults stay unchanged.
 
 #### Scenario: Flag validation
 
@@ -92,6 +99,7 @@ The CLI SHALL accept `--pdf-footer <text>` as an opt-in string option requiring 
   x`, `--help --pdf-footer=x` and `--help --pdf-footer=`)
 - **THEN** the usage text lists `--pdf-footer <text>`, describes custom literal
   footer text, states default/off and that it needs `--pdf`
+- **AND** the landed `--pdf-paper` line stays immediately after `--pdf-format`
 - **WHEN** `--version --pdf-footer x`, `--version --pdf-footer=x` or
   `--version --pdf-footer=` runs
 - **THEN** version output and precedence are kept
@@ -123,8 +131,8 @@ The CLI SHALL accept `--pdf-footer <text>` as an opt-in string option requiring 
   the measured pre-change baseline at implementation start
 - **AND** no footer text, `footer` option, `pdfFooter` field or catalog key
   appears in default outputs
-- **AND** landed sibling PDF option defaults/behavior stay covered by rebasing
-  this scenario before implementation and archive
+- **AND** landed sibling `--pdf-paper`/`paper` defaults, validation, conflict
+  and help behavior remain covered unchanged by this change
 - **AND** the existing main-spec opt-in boundaries remain true without a delta
   change; any coordinator inventory update adds `--pdf-footer` without removing
-  landed sibling flags
+  landed sibling flags (`--pdf-paper`, ...)
