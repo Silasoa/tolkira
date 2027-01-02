@@ -257,7 +257,7 @@ for facts, readability and agent discoverability. Then run
 fails on tracked tool-cache folders such as `.impeccable/`, a duplicate root
 `PRODUCT.md`, unexpected root directories, tarball source maps or forbidden
 allowlist entries, tarball size growth above 10% over the previous release
-tarball (default baseline: the published 0.10.0 tarball, 436,975 B), and
+tarball (default baseline: the published 0.11.0 tarball, 456,733 B), and
 release-doc structure, budget or discoverability failures from
 `scripts/release-docs.mjs`.
 
