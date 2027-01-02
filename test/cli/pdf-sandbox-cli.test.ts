@@ -39,7 +39,7 @@ const historyFixture = fileURLToPath(
 
 const CAPABILITIES_BYTES = 1464;
 const CAPABILITIES_SHA =
-  '6efc95e8791ac1ee0c0686a17f45cbd712d0fd6c886ea174dddba80a2eddb9a0';
+  '371eeb787f781fe6208724b98808460c69bf463946358d1fa0e672d7b5a322fe';
 const CAPABILITIES_ALONE =
   '--capabilities takes no input and no other option; run tolkira --capabilities alone';
 

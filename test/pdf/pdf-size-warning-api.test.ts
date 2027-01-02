@@ -196,7 +196,7 @@ describe('PDF size warning API guard', () => {
       '689d7e5e9e29e6ed8f12dd4f427eb9fdc705cda6f125433df8dfcf2cefe74cf4',
     );
     expect(parity.declarationManifest.sha256).toBe(
-      'd18fe5ede6a0679f2de70158eb2110a13f2ecbc233fe1953099cc46b160b135c',
+      '49016604ba7fdfa438a013b93113b16d9ad58c910f2b1b36fcfa94382e6fe684',
     );
 
     const built = path.join(repoRoot, 'dist', 'pdf.d.ts');

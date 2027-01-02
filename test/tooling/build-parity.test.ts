@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  'd18fe5ede6a0679f2de70158eb2110a13f2ecbc233fe1953099cc46b160b135c';
+  '49016604ba7fdfa438a013b93113b16d9ad58c910f2b1b36fcfa94382e6fe684';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
@@ -210,8 +210,10 @@ describe('build parity fixture', () => {
     expect(Object.keys(fixture.bundles).sort()).toEqual(EXPECTED_JS_BUNDLES);
     // 0.11.0 re-baselines (PDF custom paper, literal footer text, OS sandbox,
     // tagged PDF, shared email heading wrap), the 0.11.1 message-format-leaf
-    // +77 B re-baseline and the feature-layout-planner +344 B re-baseline:
-    // each bundle baseline is the measured size and its ceiling is the +2% rule.
+    // +77 B re-baseline and the feature-layout-planner +344 B re-baseline;
+    // the 0.11.1 version bump leaves bundle sizes unchanged (version literal
+    // only), so each bundle baseline is the measured size and its ceiling the
+    // +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
       'dist/cli.js': 517728,
       'dist/index.js': 441660,
@@ -567,7 +569,7 @@ describe('published metadata invariants', () => {
     const pkg = JSON.parse(read('package.json')) as PackageJson;
 
     expect(pkg.name).toBe('tolkira');
-    expect(pkg.version).toBe('0.11.0');
+    expect(pkg.version).toBe('0.11.1');
     expect(pkg.type).toBe('module');
     expect(pkg.bin).toEqual({ tolkira: './dist/cli.js' });
     expect(pkg.types).toBe('./dist/index.d.ts');

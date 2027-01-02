@@ -9,7 +9,7 @@ manager, live server or trace viewer.
 
 ![Tolkira report with incident panel and inline screenshot](docs/comparison/tolkira-report.png)
 
-Current release: **v0.11.0** - [npm](https://www.npmjs.com/package/tolkira) -
+Current release: **v0.11.1** - [npm](https://www.npmjs.com/package/tolkira) -
 [Changelog](https://github.com/Silasoa/tolkira/blob/main/docs/CHANGELOG.md)
 
 [![OpenSSF Scorecard][scorecard-badge]][scorecard]

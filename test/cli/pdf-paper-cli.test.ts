@@ -46,7 +46,7 @@ const DEFAULT_SUMMARY_SHA256 =
   '09c4be0d7b20f5f9981521956e94d3b7cffc7a932856850090d49c3cce9b2da8';
 const CAPABILITIES_BYTES = 1464;
 const CAPABILITIES_SHA =
-  '6efc95e8791ac1ee0c0686a17f45cbd712d0fd6c886ea174dddba80a2eddb9a0';
+  '371eeb787f781fe6208724b98808460c69bf463946358d1fa0e672d7b5a322fe';
 const INVALID_PAPER_SUFFIX =
   '. Use <width>x<height> in millimetres (30 to 5000 each, up to 2 decimals), for example 100x150.';
 const CONFLICT_MESSAGE =

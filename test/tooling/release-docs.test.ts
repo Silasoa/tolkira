@@ -125,7 +125,7 @@ describe('release-docs gate on the repository', () => {
     expect(report.findings).toEqual([]);
     expect(report.ok).toBe(true);
     expect(report.summary).toMatch(
-      /CHANGELOG: \d+ releases, latest 0\.11\.0 \(\d+ content lines\); README: \d+ lines/,
+      /CHANGELOG: \d+ releases, latest 0\.11\.1 \(\d+ content lines\); README: \d+ lines/,
     );
   });
 
@@ -139,7 +139,7 @@ describe('release-docs gate on the repository', () => {
 
 describe('CHANGELOG checks', () => {
   it('requires the # Changelog header and an empty top Unreleased section', async () => {
-    const valid = releaseSection({ version: '0.11.0' });
+    const valid = releaseSection({ version: '0.11.1' });
     const noHeader = makeRoot({
       'docs/CHANGELOG.md': makeChangelog([valid]).replace(
         '# Changelog',
@@ -181,14 +181,14 @@ describe('CHANGELOG checks', () => {
   it('validates version headings, dates, order and the package version match', async () => {
     const earlyYear = makeRoot({
       'docs/CHANGELOG.md': makeChangelog([
-        releaseSection({ version: '0.11.0', date: '0099-01-01' }),
+        releaseSection({ version: '0.11.1', date: '0099-01-01' }),
       ]),
     });
     expect(await findingsFor(earlyYear)).toBe('');
 
     const nonLeapCentury = makeRoot({
       'docs/CHANGELOG.md': makeChangelog([
-        releaseSection({ version: '0.11.0', date: '2100-02-29' }),
+        releaseSection({ version: '0.11.1', date: '2100-02-29' }),
       ]),
     });
     expect(await findingsFor(nonLeapCentury)).toContain(
@@ -198,8 +198,8 @@ describe('CHANGELOG checks', () => {
     const malformed = makeRoot({
       'docs/CHANGELOG.md': makeChangelog([
         releaseSection({
-          version: '0.11.0',
-          heading: '## v0.11.0 - 2027-01-02',
+          version: '0.11.1',
+          heading: '## v0.11.1 - 2027-01-02',
         }),
       ]),
     });
@@ -209,7 +209,7 @@ describe('CHANGELOG checks', () => {
 
     const invalidDate = makeRoot({
       'docs/CHANGELOG.md': makeChangelog([
-        releaseSection({ version: '0.11.0', date: '2027-02-30' }),
+        releaseSection({ version: '0.11.1', date: '2027-02-30' }),
       ]),
     });
     expect(await findingsFor(invalidDate)).toContain(
@@ -219,37 +219,37 @@ describe('CHANGELOG checks', () => {
     const wrongOrder = makeRoot({
       'docs/CHANGELOG.md': makeChangelog([
         releaseSection({ version: '0.10.0' }),
-        releaseSection({ version: '0.11.0' }),
+        releaseSection({ version: '0.11.1' }),
       ]),
     });
     expect(await findingsFor(wrongOrder)).toMatch(
-      /versions must be unique and newest first \(0\.10\.0 then 0\.11\.0\)/,
+      /versions must be unique and newest first \(0\.10\.0 then 0\.11\.1\)/,
     );
 
     const duplicate = makeRoot({
       'docs/CHANGELOG.md': makeChangelog([
-        releaseSection({ version: '0.11.0' }),
-        releaseSection({ version: '0.11.0' }),
+        releaseSection({ version: '0.11.1' }),
+        releaseSection({ version: '0.11.1' }),
       ]),
     });
     expect(await findingsFor(duplicate)).toMatch(
-      /versions must be unique and newest first \(0\.11\.0 then 0\.11\.0\)/,
+      /versions must be unique and newest first \(0\.11\.1 then 0\.11\.1\)/,
     );
 
     const mismatch = makeRoot({
       'package.json': JSON.stringify({ version: '0.12.0' }),
       'docs/CHANGELOG.md': makeChangelog([
-        releaseSection({ version: '0.11.0' }),
+        releaseSection({ version: '0.11.1' }),
       ]),
     });
     expect(await findingsFor(mismatch)).toContain(
-      'latest release 0.11.0 must match package.json version 0.12.0',
+      'latest release 0.11.1 must match package.json version 0.12.0',
     );
   });
 
   it('enforces allowed categories, Breaking first and non-empty categories', async () => {
     const badSection = [
-      '## [0.11.0] - 2027-01-02',
+      '## [0.11.1] - 2027-01-02',
       '',
       'Summary.',
       '',
@@ -280,32 +280,32 @@ describe('CHANGELOG checks', () => {
     const findings = await findingsFor(root);
     expect(findings).toContain('unsupported category "### Known gaps"');
     expect(findings).toContain(
-      'release 0.11.0 must put "### Breaking" before other categories',
+      'release 0.11.1 must put "### Breaking" before other categories',
     );
     expect(findings).toContain('category "### Fixed" has no list items');
-    expect(findings).toContain('release 0.11.0 may only use ### categories');
+    expect(findings).toContain('release 0.11.1 may only use ### categories');
 
     const noCategory = makeRoot({
-      'docs/CHANGELOG.md': `# Changelog\n\n## [Unreleased]\n\n## [0.11.0] - 2027-01-02\n\n${Array.from(
+      'docs/CHANGELOG.md': `# Changelog\n\n## [Unreleased]\n\n## [0.11.1] - 2027-01-02\n\n${Array.from(
         { length: 20 },
         (_, index) => `Line ${index + 1}.`,
       ).join('\n')}\n`,
     });
     expect(await findingsFor(noCategory)).toContain(
-      'release 0.11.0 has no ### category',
+      'release 0.11.1 has no ### category',
     );
   });
 
   it('enforces content-line budgets for current and historical releases', async () => {
     const emptyLatest = makeRoot({
-      'docs/CHANGELOG.md': makeChangelog(['## [0.11.0] - 2027-01-02\n']),
+      'docs/CHANGELOG.md': makeChangelog(['## [0.11.1] - 2027-01-02\n']),
     });
     expect(await findingsFor(emptyLatest)).toContain(
-      'latest release 0.11.0 has no content lines (must not be empty)',
+      'latest release 0.11.1 has no content lines (must not be empty)',
     );
 
     const minOneLine = [
-      '## [0.11.0] - 2027-01-02',
+      '## [0.11.1] - 2027-01-02',
       '',
       '### Added',
       '',
@@ -320,7 +320,7 @@ describe('CHANGELOG checks', () => {
 
     const maxPass = makeRoot({
       'docs/CHANGELOG.md': makeChangelog([
-        releaseSection({ version: '0.11.0', contentLines: 40 }),
+        releaseSection({ version: '0.11.1', contentLines: 40 }),
         releaseSection({ version: '0.10.0', contentLines: 4 }),
       ]),
     });
@@ -328,7 +328,7 @@ describe('CHANGELOG checks', () => {
 
     const historicalBloated = makeRoot({
       'docs/CHANGELOG.md': makeChangelog([
-        releaseSection({ version: '0.11.0', contentLines: 40 }),
+        releaseSection({ version: '0.11.1', contentLines: 40 }),
         releaseSection({ version: '0.10.0', contentLines: 41 }),
       ]),
     });
@@ -338,22 +338,22 @@ describe('CHANGELOG checks', () => {
 
     const latestBloated = makeRoot({
       'docs/CHANGELOG.md': makeChangelog([
-        releaseSection({ version: '0.11.0', contentLines: 41 }),
+        releaseSection({ version: '0.11.1', contentLines: 41 }),
       ]),
     });
     expect(await findingsFor(latestBloated)).toContain(
-      'release 0.11.0 has 41 content lines (max 40)',
+      'release 0.11.1 has 41 content lines (max 40)',
     );
   });
 
   it('ignores footer reference definitions in content lines and release parsing', async () => {
     const sections = [
-      releaseSection({ version: '0.11.0', contentLines: 40 }),
+      releaseSection({ version: '0.11.1', contentLines: 40 }),
       releaseSection({ version: '0.10.0', contentLines: 40 }),
     ];
     const definitions = [
-      '[Unreleased]: https://example.test/compare/v0.11.0...HEAD',
-      '[0.11.0]: https://example.test/compare/v0.10.0...v0.11.0',
+      '[Unreleased]: https://example.test/compare/v0.11.1...HEAD',
+      '[0.11.1]: https://example.test/compare/v0.10.0...v0.11.1',
       ...Array.from(
         { length: 40 },
         (_, index) =>
@@ -367,13 +367,13 @@ describe('CHANGELOG checks', () => {
     const report = checkReleaseDocs({ root });
     expect(report.findings).toEqual([]);
     expect(report.summary).toContain(
-      'CHANGELOG: 2 releases, latest 0.11.0 (40 content lines)',
+      'CHANGELOG: 2 releases, latest 0.11.1 (40 content lines)',
     );
   });
 
   it('rejects **Breaking:** markers outside the Breaking category', async () => {
     const outside = [
-      '## [0.11.0] - 2027-01-02',
+      '## [0.11.1] - 2027-01-02',
       '',
       'Summary.',
       '',
@@ -391,7 +391,7 @@ describe('CHANGELOG checks', () => {
     );
 
     const inside = [
-      '## [0.11.0] - 2027-01-02',
+      '## [0.11.1] - 2027-01-02',
       '',
       '### Breaking',
       '',

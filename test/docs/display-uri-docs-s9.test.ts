@@ -462,7 +462,7 @@ describe('S9 display-URI public documentation contract', () => {
 
   it('pins the CHANGELOG Breaking display-URI and baseline migration note', () => {
     const changelog = normalized(productDocs.changelog);
-    const start = changelog.indexOf('## [Unreleased]');
+    const start = changelog.indexOf('## [0.9.0]');
     expect(start).toBeGreaterThanOrEqual(0);
     const end = changelog.indexOf('## [0.8.0]', start);
     expect(end).toBeGreaterThan(start);

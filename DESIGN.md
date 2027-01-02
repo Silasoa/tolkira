@@ -404,7 +404,14 @@ metadata entries can exceed it.
   re-pins only the version-bearing surfaces: declaration manifest `0d536bd2…`
   (version literal only), `--version` 7 B / `795d6bc7…` and `--capabilities`
   1,464 B / `6efc95e8…`; bundle sizes, public declaration hashes and report SHA
-  `eba3e404…` stay unchanged.
+  `eba3e404…` stay unchanged. The 0.11.1 message-format-leaf and
+  feature-layout-planner refactors re-baseline the current parity bundles to
+  `dist/cli.js` 517,728 B (ceiling 528,082 B) and `dist/index.js` 441,660 B
+  (ceiling 450,493 B), compat unchanged 18,761/300 B under 19,136/306 B; the
+  0.11.1 version bump re-pins only the version-bearing surfaces: declaration
+  manifest `49016604…` (version literal only), `--version` 7 B / `fe8b2341…`
+  and `--capabilities` 1,464 B / `371eeb78…`; bundle sizes, public declaration
+  hashes and report SHA `eba3e404…` stay unchanged.
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the

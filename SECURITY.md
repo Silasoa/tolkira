@@ -372,13 +372,13 @@ with 2FA; `tolkira@0.11.0` is the npm `latest` and the GitHub Release
   `dismissed_reason`) and the fresh `state=open` query returned zero CodeQL
   alerts. No production code was changed to chase golden-fixture alerts and no
   CodeQL `paths-ignore` or analysis configuration was changed.
-- **Scorecard (10 open, documented as expected/accepted open for 0.11.0).**
+- **Scorecard (10 open, documented as expected/accepted open for 0.11.1).**
   Only `BranchProtectionID` #37 is due to unprotected `main` (accepted
   expectation). `PinnedDependenciesID` #38–#43 (6 alerts on `ci.yml` and
   `release.yml`) are Scorecard `npmCommand` findings: Scorecard's model flags
   npm commands (`npm ci`, `npm install -g npm@12.2.3`, `npm pack`/`npm sbom`)
   that are not pinned by a package integrity hash (versions are pinned, hashes
-  are not) — these are not unpinned action SHAs; acceptable/expected for 0.11.0
+  are not) — these are not unpinned action SHAs; acceptable/expected for 0.11.1
   with a review trigger if the upstream model or workflow changes.
   `MaintainedID` #45 reflects a repository younger than 90 days (automatic
   over time). `CodeReviewID` #46 reflects 0/30 reviewed/approved changesets in

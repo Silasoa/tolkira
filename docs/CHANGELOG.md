@@ -565,7 +565,8 @@ attachments/doc strings and a broader edge-case matrix.
 Evidence: [0.1.0 archive](../openspec/changes/archive/2026-11-04-bootstrap-tolkira-core/proposal.md) and
 sibling 2026-11-04 entries.
 
-[Unreleased]: https://github.com/Silasoa/tolkira/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/Silasoa/tolkira/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/Silasoa/tolkira/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/Silasoa/tolkira/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Silasoa/tolkira/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/Silasoa/tolkira/compare/v0.9.1...v0.9.2

@@ -511,7 +511,7 @@ and is covered by real producer fixtures.
   17,500-byte client budget (user-approved 2026-12-22, raised from 16,000 B to
   17,000 B for S24/S25 and stepwise to 17,500 B for the S26 review fix under
   the recorded lead budget decision and fresh public-safe market comparison;
-  current 0.11.0 17,487 B, 13 B to the 17,500 B cap (12 B strict margin below
+  current 0.11.1 17,487 B, 13 B to the 17,500 B cap (12 B strict margin below
   < 17,500 B; pre-#120 historical 17,490 B / `ce8f86cf…`), SHA-256
   `fb906f80…` (0.9.1 `68d10a20…`, historical);
   incident density kept 17,492 B with 0 B growth and SHA-256 `c1800e45…`,
@@ -559,6 +559,14 @@ and is covered by real producer fixtures.
   only), `--version` 7 B / `795d6bc7…`, `--capabilities` 1,464 B /
   `6efc95e8…`; bundle sizes `dist/cli.js` 517,307 B and `dist/index.js`
   441,239 B, public declaration hashes and report SHA `eba3e404…` unchanged.
+  The 0.11.1 message-format-leaf and feature-layout-planner refactors
+  re-baseline the current parity bundles to `dist/cli.js` 517,728 B (ceiling
+  528,082 B) and `dist/index.js` 441,660 B (ceiling 450,493 B), compat
+  unchanged 18,761/300 B under 19,136/306 B; the 0.11.1 version bump re-pins
+  only version-bearing outputs: declaration manifest `49016604…` (version
+  literal only), `--version` 7 B / `fe8b2341…`, `--capabilities` 1,464 B /
+  `371eeb78…`; bundle sizes, public declaration hashes and report SHA
+  `eba3e404…` unchanged.
 - Adds a small shell: visible title, optional logo and accent colour, system
   dark mode.
 - No CDN, no external fonts, no network requests.
