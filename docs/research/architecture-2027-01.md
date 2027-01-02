@@ -44,7 +44,8 @@ strings. The module is the largest hand-written server render module apart
 from the browser client and `i18n.ts`. This is the 2026-11 §3.7 candidate,
 unchanged in substance. **Propose `feature-layout-planner`**: a pure
 `src/render/feature-layout.ts` exporting `planFeature`, markup left in
-`scenarios.ts`, expected ~595 lines after.
+`scenarios.ts`, expected ~596-598 lines after moving comment 588-589 into the
+planner and keeping the type import one 71-column line (at or below 600).
 
 ### 2.2 One ICU message parser/formatter — smaller slice proposed, full merge skipped
 
@@ -54,10 +55,11 @@ Three grammar implementations exist today:
 - browser regex formatter in `src/render/client-i18n.ts:7-10,29-55`;
 - catalog-check grammar scanner in `test/i18n/i18n-catalog.test.ts:92-208`.
 
-The catalog check is not the runtime parser. `docs/I18N.md` records a concrete
-divergence: a stray `}` is rejected by the renderer but accepted by the
-catalog check; other grammar drift can enter the test scanner independently.
-The server and browser formatters also differ deliberately on invalid
+The catalog check is not the runtime parser. Today's scanner accepts a stray
+`}`, `{name,}`, `{name extra}`, `{name{foo}}` and `{name!}` while the runtime
+parser rejects them; `docs/I18N.md` records the stray-`}` case, and other
+grammar drift can enter the test scanner independently. The server and browser
+formatters also differ deliberately on invalid
 parameters: the server throws for a missing/non-finite plural count
 (`test/i18n/i18n.test.ts:251-264`) while the browser coerces to `0`
 (`test/render/client-i18n.test.ts:49-55`). `CLIENT_SCRIPT` is 17,487 bytes
@@ -66,10 +68,12 @@ report, so importing a shared parser into the browser bundle would either
 exceed the budget or change report bytes.
 
 **Propose `message-format-leaf`**: extract the server parser/formatter into
-`src/i18n/message-format.ts`, add `analyzeMessage`, make the catalog check use
-the same parser (removing the stray-`}` acceptance and the duplicate scanner),
-and add a server/browser cross-formatter parity test over every shipped `en`
-and `de` message with valid numeric parameters. The browser formatter stays a
+`src/i18n/message-format.ts` (~235-245 lines), add `analyzeMessage`, make the
+catalog check use the same parser (removing all of those accepted forms and
+the duplicate scanner, with a test-only stray-`}` boundary regression), and
+pin server/browser parity over every shipped `en` and `de` key with valid
+numeric boundary values and non-plural string/empty/missing/edge probes
+including `de-AT`. The browser formatter stays a
 compact, pinned adapter. The full single-browser-runtime parser is deferred:
 it needs a user-approved client-budget/report-byte decision and a decision on
 the pinned invalid-parameter behavior, neither of which belongs to a
@@ -91,7 +95,7 @@ small failed-only preset bookkeeping: server eligibility in
 
 The server bundles were checked: the tag parser text present in `dist/cli.js`
 and `dist/index.js` is inside the embedded `CLIENT_SCRIPT` string constant,
-not a second server-side parser copy (esbuild tree-shakes the unused
+not a second server-side parser copy (the tsdown bundle tree-shakes the unused
 browser-only export). Moving the sentinel/preset helper would touch
 `report-client.ts` and `search.ts`, change the minified client bundle, and
 therefore change every report HTML byte; with 13 B of budget headroom it could
@@ -194,10 +198,18 @@ and never mixed with a feature or markup change:
 Expected byte impact: both changes leave every report, summary, CI, email,
 history, manifest, PDF, help, capabilities, version, client-script, CSS and
 catalog byte unchanged. Package contents grow by one internal declaration per
-slice (tarball 106 → 107 each; final 108 if both land; declaration count 83 →
-84 each), with the build-parity fixture/manifest hash re-pinned per approved
-build-contract change. Bundle deltas are measured per bundle; ±500 B is a
-diagnostic trigger and above 2 % stops.
+slice: `message-format-leaf` moves the current baseline 90/106/83/87 →
+91/107/84/88 (declarations 82 → 83 `.d.ts`); `feature-layout-planner` rebases
+on that landed base, expected 91/107/84/88 → 92/108/85/89 (`.d.ts` 83 → 84,
+non-map 88 → 89), always re-measured at the implementation base. The
+build-parity fixture/manifest hash is re-recorded as part of change approval
+through `npm run parity:update` only, preserving the `0.9.0`/`2b57000`
+lineage tokens. If all measured JS bundles are byte-identical, existing
+baselines/ceilings keep their numbers and only counts/hashes pins change; if
+any bundle shifts, it is re-baselined only through the approved path,
+diagnosed and recorded (old→new delta, ±500 B diagnostic, above 2 % stop),
+with `expectedPreChangeBytes`, ceiling pins and the line-neutral
+`display-uri-hardening-s9` counts updated consistently.
 
 ## 4. Boundaries kept
 
