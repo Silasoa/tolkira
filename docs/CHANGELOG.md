@@ -5,212 +5,97 @@ Keep a Changelog and the project uses semantic versioning.
 
 ## [Unreleased]
 
+Pre-1.0 minor release candidate. New PDF options are opt-in, need `--pdf`, compose with each
+other and existing outputs, and leave default report, PDF, JSON, CI, history, manifest, index and
+`--capabilities` schema-1 bytes unchanged; only default email grows (27 B). See
+[PDF.md](PDF.md) and [EMAIL.md](EMAIL.md).
+
 ### Added
 
-- Opt-in PDF footer text via `--pdf-footer <text>` and `PdfOptions.footer`
-  (B-022, `pdf-footer-text`, issue #49): literal footer text, sanitized and
-  HTML-escaped with the header-title 200-code-point cap, off by default and
-  empty treated as off; composes with `--pdf-page-numbers` (text left, page
-  numbers right), existing `--pdf-paper`/`--pdf-header` and existing output options
-  without changing default outputs.
-- Advisory PDF size warning for `--pdf` output (B-028, `pdf-size-warning`,
-  issue #50): after a successful PDF write, a PDF above the shared `--max-size`
-  threshold (default 10 MB) adds one plain English stderr warning with its
-  actual size and a reduction hint, without a cap, exit-code or output change;
-  raising `--max-size` silences it.
-- Opt-in Chromium OS sandbox for PDF renders via `--pdf-sandbox` and
-  `PdfOptions.chromiumSandbox` (B-029, `pdf-os-sandbox`, issue #51): off by
-  default with the default launch unchanged and unsandboxed (`--no-sandbox`), no
-  silent fallback, fixed failure guidance, root/container limits and
-  Windows/macOS OS-sandbox behavior; composes with `--pdf-paper`, `--pdf-footer`
-  and the advisory PDF size warning without changing default outputs.
-- Opt-in tagged PDF structure via `--pdf-tagged` and `PdfOptions.tagged`
-  (B-027, `tagged-pdf`, issue #52): off by default and needs `--pdf`; Chromium
-  best-effort tagged structure on supported Playwright/Chromium versions with no
-  PDF/UA or WCAG compliance claim, no silent untagged fallback and no report HTML
-  remediation; larger tagged PDFs can trigger the advisory `--max-size` PDF size
-  warning; composes with `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox` and
-  existing outputs without changing default outputs.
+- Custom PDF paper via `--pdf-paper <width>x<height>` (`PdfOptions.paper`, B-030): 30 to 5000 mm
+  each, up to two decimals, needs `--pdf`, not with `--pdf-format`; width x height sets orientation
+  (landscape is not a named option) and narrow paper may wrap or clip wide matrices.
+- Literal PDF footer text via `--pdf-footer <text>` (`PdfOptions.footer`, B-022): sanitized,
+  escaped, capped at 200 code points, literal only (no placeholders or auto title/URL/date/path),
+  off by default and empty off; with `--pdf-page-numbers`, text left and unbroken page numbers
+  right; long text may wrap or clip on narrow paper.
+- Opt-in Chromium OS sandbox via `--pdf-sandbox` (`PdfOptions.chromiumSandbox`, B-029): off by
+  default, no silent fallback; default stays unsandboxed (`chromiumSandbox: false` /
+  `--no-sandbox`), root and containers without Linux sandbox support (non-root user, verified
+  unprivileged user namespaces, permitting runtime policy) fail clearly, Windows/macOS use their OS
+  sandbox; the headless shell ships no SUID helper (SUID support is not verified or documented as
+  available).
+- Opt-in tagged PDF structure via `--pdf-tagged` (`PdfOptions.tagged`, B-027): off by default, needs
+  `--pdf`; Chromium best-effort structure on supported Playwright/Chromium versions, no silent
+  untagged fallback, not a PDF/UA or WCAG compliance claim; report HTML is not remediated and
+  manual reading-order and screen-reader checks are still required. Tagged PDFs are larger
+  (measured +26.9% on the fixture and +26.4% to +140.8% on five host inputs; see
+  [DROP-IN-VALIDATION.md](DROP-IN-VALIDATION.md)) and may trigger the advisory `--max-size` PDF
+  size warning with no new cap.
+- Advisory PDF size warning for `--pdf` output (B-028): a written PDF above the shared `--max-size`
+  threshold (default 10 MB) adds one plain English stderr warning with its one-decimal MiB-labelled
+  MB size and a hint, without changing bytes, stdout or exit code; raising `--max-size` silences
+  it, there is no hard cap or streaming, and `renderPdf` returns bytes silently (CLI-only).
 
 ### Fixed
 
-- Shared email heading wrap (B-099, `email-default-wrap`): every rendered email
-  now includes the shared base style rule `h2{overflow-wrap:anywhere}` (27 B);
-  the failed-section heading wraps anywhere where rendered (including the
-  German metadata-free default at 320 px/200 % text under wide DejaVu-like
-  metrics) across locales, metadata states and failed or all-passed runs (an
-  all-passed run keeps its no-failure heading). Only an empty run (no scenario
-  rows) has no failed-section heading. A metadata-free empty run has no `<h2>`
-  and carries the rule alone, while a rendered non-empty metadata heading uses
-  the same rule. Metadata-free,
-  metadata-off and empty/omitted-metadata default emails intentionally grow by
-  the measured 27 B and equal the new default output; emails rendering a
-  non-empty metadata block stay byte-identical to the pre-change baseline. No
-  CLI flag, API option, catalog key or schema change; report, PDF, JSON, CI,
-  history, manifest, index and capabilities bytes stay unchanged.
+- Shared email heading wrap (B-099): every rendered email includes the 27 B
+  `h2{overflow-wrap:anywhere}` rule and the failed-section heading wraps anywhere where rendered
+  across locales, metadata states and failed or all-passed runs (an all-passed run keeps its
+  no-failure heading). Only an empty run has no failed-section heading. A metadata-free empty run
+  has no `<h2>` and carries the rule alone, while a rendered non-empty metadata heading uses the
+  same rule. The default email growth is intentional: metadata-free, metadata-off and
+  empty-metadata emails equal the new default, and emails with a non-empty metadata block stay
+  byte-identical to the pre-change baseline. No CLI flag, catalog key, API or schema change.
 
 ## [0.10.0] - 2026-12-31
 
-Pre-1.0 minor release. JSON summary `schemaVersion` stays `2` and
-`--capabilities` stays schema 1. Default report HTML bytes change intentionally
-through the incident-density and report-polish markup, CSS, catalog copy and
-client-script updates (characterization and golden snapshots re-pinned);
-message text containing CR now strips CR consistently (CRLF becomes LF). Inputs
-without CR or terminal controls keep their bytes; other machine surfaces stay
-unchanged apart from version-bearing `--version`/capabilities/manifest outputs,
-the documented CR normalization and opt-in fields when enabled. The local
-packed release tarball measured **436,969 B** (106 entries, 0 `.map` files;
-+4.89 % over the 416,596 B 0.9.0 baseline and +6.34 % over the 410,903 B 0.9.2
-tarball, below the 10 % housekeeping limit).
+Pre-1.0 minor release. Summary schema 2, capabilities schema 1 and default machine outputs stay
+unchanged apart from version-bearing outputs, CR normalization and opt-in fields; default report
+HTML, CSS and client script changed intentionally for incident panel density and report polish.
+Message text containing CR now strips CR (CRLF becomes LF).
 
 ### Added
 
-- Opt-in email metadata block via `--email-meta` and
-  `EmailOptions.includeMetadata` / `metadata` (#48, B-025): off by default,
-  requires `--email`, renders explicit `--meta` entries between the metrics and
-  failed list as sanitized, 200-code-point-capped, HTML-escaped plain text with
-  no links under the localized `email.metadataLabel` (`Metadata` / `Metadaten`);
-  empty entries are omitted, duplicate keys keep the last value and no git/CI
-  ambient metadata is read. Default outputs stay byte-identical and
-  `--capabilities` stays schema-1 byte-identical (the flag is a modifier, not
-  enumerated); a typical 50-row email with typical metadata stays under 100 KB.
-  The pre-existing German metadata-free default email 320 px/200 % overflow
-  stays open under B-099.
-- Opt-in producer-text path redaction via `--redact-paths` and `redactPaths`
-  (B-068, `opt-in-path-redaction`): off by default; replaces home and absolute
-  path tokens in failure/hook/run-hook/earlier-attempt messages, plain/text/
-  log/HTML/JSON/uri-list/CSV attachment bodies, HTML `data-search` and copy
-  actions, `--json` step messages, CI/GitHub/Azure/generic/Markdown and
-  `--index` output and opt-in `--email-errors` snippets with the canonical
-  display path or `[redacted-path]` when empty or unstable. Default
-  report/JSON/CI/email/PDF/history/manifest/index bytes, raw envelopes,
-  attachment counts/bytes/names/media and `--capabilities` stay unchanged. Path
-  shapes only: no secret/token/credential redaction or OCR/media scrubbing;
-  relative paths, network URLs (http, https, ftp and other non-`file:` schemes),
-  `~/`, single-backslash roots and percent-encoded leading separators stay out
-  of scope; host-retention forms are shortened with the canonical host kept
-  while `file:` URL paths are in scope. The transformation is deterministic,
-  idempotent and linear. Measured bundle growth for the redaction leaf moved
-  `dist/cli.js` to 510,935 B (+3.06 % over the 495,783 B pre-change baseline;
-  ceiling 521,153 B) and `dist/index.js` to 438,139 B (+3.59 % over the
-  422,955 B pre-change baseline; ceiling 446,901 B); the maintainer approved
-  that measured ceiling exception on 2026-12-31. Later 0.10.0 changes (CR
-  stripping, incident density and report polish) moved the bundles to
-  511,680/521,913 B (`cli`) and 438,884/447,661 B (`index`); the 0.10.0
-  version bump adds 1 B and the pre-release CodeQL #120 copy-helper cleanup
-  removes 3 B, for final release bundles 511,678/521,911 B and
-  438,882/447,659 B.
-- CI browser matrix and docs-only fast path (#46): Linux runs the browser gate
-  as three parallel `chromium`, `firefox` and `webkit` jobs, each installing
-  only its engine and running its project's full collected set; macOS
-  `e2e-macos` runs WebKit only and keeps build, `npm pack`, global install,
-  `--help` and the minimal-fixture smoke; docs-only changes (`**/*.md` or
-  `openspec/**`) skip the browser jobs while `hygiene`, `check`,
-  `check-windows`, `package` and `workflows` still run, and code, config, mixed,
-  empty or unknown diffs plus `workflow_dispatch` run every browser job.
-  No browser test is deleted, skipped or moved; `.github/workflows/release.yml`
-  keeps the full three-engine `gate-linux` and `gate-macos` gates, and no new
-  workflow, action or dependency is added.
-- Container install smoke (B-053, #45): `scripts/container-smoke.mjs` (Node
-  built-ins only) installs the checked `tolkira-<version>.tgz` into clean
-  projects inside digest-pinned `node:22-alpine` and `node:22-slim` containers
-  and verifies installed-CLI legacy JSON, Messages and JUnit reports with
-  `--network none`, non-empty HTML markers, matching schema-2 summaries and
-  Messages `--fail-on failed` exit 3. The release `package` job runs the smoke
-  after digest recording and before artifact/SBOM upload; the standalone
-  `.github/workflows/container-smoke.yml` runs on `push` to `main` and
-  `workflow_dispatch` only. The non-PDF/no-browser scope is documented; no new
-  dependency, action or tarball change was added by the change.
-- Incident panel density (#43): the Report view gives the incident panel,
-  needs-attention triage and scenario row distinct roles. The compact incident
-  summary keeps identity, metadata (including the rule label when present),
-  attempt/start/baseline facts and the failing step or hook label (or
-  diagnostic/status lead) with no duplicate error preview; the reused
-  `incidentCompact` detail keeps chronological steps/hooks, full errors once,
-  diagnostics, tables, earlier attempts and copy actions without repeated
-  `.detailMeta`. The triage stays a compact feature index (only features other
-  than the incident lead keep the escaped 120-character failure-reason excerpt)
-  and the incident row stays a compact `Shown above` link. Scripted non-
-  screenshot text/JSON/URI-list/log incident attachments default to closed
-  native `<details>` (screenshots/video/audio stay inline); scripted logs keep
-  a visible sibling copy control; `--static`/print open disclosures and hide
-  controls, and default no-JS keeps native closed disclosures operable. No new
-  catalog key, script or dependency is added: `client.*` stays 21, the client
-  bundle stayed 17,492 B (0 B growth at that change) and `REPORT_CSS` became
-  46,298 B (+224 B); report/golden/asset pins were re-pinned from that measured
-  pre-change baseline.
-- Report filter, print and unit polish (#42, B-070): the native tag `<select>`
-  keeps option values, `?tag=` state and the localized `report.tag` accessible
-  name while exposing the full active tag via `title` (empty when inactive,
-  synced on select, URL restore, clear and resets) and staying inside the
-  viewport with no page overflow at 320 px / 200 % text; slowest rows carry
-  `.slowestItem` with print `break-inside: avoid` while ordinary triage rows
-  keep default print breaks; count/status pairs use a non-breaking separator and
-  shared count containers wrap long labels; report-shell binary sizes label
-  `MiB` (`format.megabytes`, `{count} MiB`, non-breaking space, 1 MiB threshold;
-  exact bytes below and CLI `MB` wording unchanged); English `triage.lead` and
-  `format.passedOfAttempted` use ICU plural grammar (German values unchanged);
-  and `details.matrixHint` uses the reported-results copy with 320 px/200 %
-  wrapping. Measured `CLIENT_SCRIPT` 17,487 B after the pre-release #120
-  cleanup (17,490 B at polish, −2 B vs the 17,492 B pre-polish baseline; final
-  −5 B vs that baseline and 13 B below the 17,500 B budget, 12 B strict
-  margin), `REPORT_CSS` 46,394 B (+96 B: slowest print selector +13 B, grouped
-  count wrap +60 B, matrix-hint wrap +23 B); no catalog key or declaration is
-  added; at polish all 20 characterization hashes, both golden snapshots and
-  report pins were re-checked and re-pinned in one inspected pass, and the
-  later #120 cleanup changes 17 characterization values while the 3 static
-  option hashes stay unchanged.
-- Internal-seam template wording (B-088, docs only): added the maintained
-  `docs/agents/internal-seam-template.md` (linked from `AGENTS.md` and
-  `docs/README.md`) with the corrected per-bundle bundle-delta expectation:
-  state the expected direction per bundle (a consumer bundle shrinks only if it
-  carried both copies of the deduplicated code; esbuild rename cascades can move
-  unrelated bytes), treat ±500 B per bundle as a diagnostic trigger (diagnose
-  and record any leave; PCA runs) and a delta above 2 % per bundle as a hard
-  stop. Acceptance criteria remain in `design.md` with `skip_specs: true`; no
-  runtime, test, package or frozen archive changed.
+- Opt-in email metadata via `--email-meta` (`EmailOptions.includeMetadata`/`metadata`, #48, B-025):
+  off by default, needs `--email`; explicit `--meta` entries render as sanitized escaped plain text
+  with no links, 200-code-point cap, unredacted values and no ambient git/CI probing. Typical
+  50-row emails stay under 100 KB; escape-heavy names or entries can exceed it; the German
+  metadata-free default email 320 px/200 % overflow stays open under B-099. See [EMAIL.md](EMAIL.md).
+- Opt-in producer-text path redaction via `--redact-paths`/`redactPaths` (B-068): off by default;
+  replaces home/absolute path tokens in producer text, HTML copy/search, JSON step messages,
+  CI/index and email snippets with the canonical display path or `[redacted-path]` when empty or
+  unstable; path-only (no secrets/OCR/media scrubbing), relative paths and network URLs stay
+  unchanged while `file:` URL paths are in scope. See [SECURITY.md](../SECURITY.md).
+- Report incident panel density (#43): compact incident summary/triage, closed native text/log
+  disclosures in scripted reports, open disclosures in static/print; default no-JS keeps closed
+  disclosures operable. See [DESIGN.md](../DESIGN.md).
+- Report filter, print and unit polish (#42, B-070): full active tag via title inside the viewport,
+  slowest print breaks, grouped count wrapping, `MiB` size labels, ICU plurals and 320 px/200 % wrapping.
+- CI browser matrix and docs-only fast path (#46): Linux runs Chromium, Firefox and WebKit as three
+  parallel jobs, macOS runs WebKit plus package smoke, docs-only changes skip browser jobs while
+  `hygiene`, `check`, `check-windows`, `package` and `workflows` still run; release gates stay three-engine.
+- Container install smoke (B-053, #45): digest-pinned `node:22-alpine` and `node:22-slim` install
+  and run the checked tarball offline on release and CI.
+- Internal-seam template wording (B-088, docs only): per-bundle delta guidance and thresholds in
+  [internal-seam-template.md](agents/internal-seam-template.md).
 
 ### Fixed
 
-- Copy helper unused result initializer (CodeQL #120): the legacy clipboard
-  fallback in `src/render/report-client.ts` now declares `let ok: boolean;`
-  (instead of an initial `false` overwritten in both `try` and `catch`), so the
-  copy result is assigned before return with identical behavior: `execCommand`
-  returns its boolean, any throw returns `false`, and `finally` still removes
-  the textarea and restores focus. Fixed at the source, not dismissed.
-  `CLIENT_SCRIPT` shrinks 17,490 -> 17,487 B (−3 B, SHA-256 `ce8f86cf…` ->
-  `fb906f80…`); `REPORT_CSS` (46,394 B / `6b31180c…`) and `BASELINE_SCRIPT`
-  stay unchanged; both consumer bundles shrink 3 B to final 511,678/521,911 B
-  (`cli`) and 438,882/447,659 B (`index`), compat unchanged; parity report
-  SHA-256 moves `72ef10f5…` -> `eba3e404…`, and both golden snapshots re-pin
-  (`minimal.html` 75,075 B / `56074ccf…`, `attachments-presentation.html`
-  79,385 B / `2cf87707…`), with 17 characterization hash values changed (the
-  3 static option hashes stay unchanged), report/redaction pins and
-  current-state docs updated. Alert #120 stays open from the prior
-  analysis until the next CodeQL analysis on push; this source change is
-  expected to close it.
-- Consistent CR stripping (B-098, `strip-ansi-cr-fast-path`): the `stripAnsi`
-  no-control fast-path probe (`ANSI_CONTROLS`) now includes CR (U+000D), so
-  CR-only and CRLF/mixed text take the scan path and CR is stripped without a
-  space like other C0 controls (CRLF becomes LF; tab, LF, the escape grammar,
-  `renderAnsiLog` and public exports stay unchanged). Clean text stays
-  byte-identical on the fast path and inputs without CR or terminal controls
-  keep their bytes across HTML, JSON summary, CI and email. Deliberate pin
-  updates: `Rule\rX` summary text becomes `RuleX` and Azure CRLF escaping
-  becomes `%0A` (GitHub `%0D%0A` stays). `docs/AGENT-INTERFACE.md`, `docs/CI.md`
-  and `docs/EMAIL.md` document the rule; `npm run bench:ansi` reports
-  `outputIdentical: true`, `decision: "keep"` and a production median within
-  the 500 ms budget; each bundle grew 43 B for the probe change (included in
-  the measured 0.10.0 bundles above). The archive-time spec sync reconciles the
-  main `cli-api` Azure wording with this behavior.
+- Consistent CR stripping (B-098): CR-only and CRLF/mixed producer text now has CR stripped like
+  other controls (CRLF becomes LF); clean inputs and inputs without CR or terminal controls keep
+  their bytes.
+- CodeQL #120 copy-helper cleanup in `src/render/report-client.ts` (no behavior change), with
+  matching report byte pins.
 
 ### Security
 
-- Opt-in path redaction for shared reports (B-068): `--redact-paths` /
-  `redactPaths` (file/summary/stream APIs and `EmailOptions.redactPaths` for
-  snippets) limits home/absolute path leakage in producer text while keeping raw
-  producer text the default evidence; path-only, no secret redaction and no
-  media scrubbing.
+- Path redaction for shared reports (B-068): `--redact-paths` limits home/absolute path leakage
+  while raw producer text remains the default evidence; path-only, no secret redaction/media scrubbing.
+
+Evidence and host checks: [DROP-IN-VALIDATION.md](DROP-IN-VALIDATION.md), [BACKLOG.md](BACKLOG.md)
+and archived OpenSpec changes under
+[`../openspec/changes/archive/`](../openspec/changes/archive) (`2026-12-31-*`).
 
 ## [0.9.2] - 2026-12-28
 

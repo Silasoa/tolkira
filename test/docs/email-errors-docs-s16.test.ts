@@ -230,8 +230,9 @@ describe('S16 email-errors help, catalogs and documentation', () => {
     expect(docs.email).not.toMatch(/email stays location-free/i);
     expect(docs.email).toMatch(/adds no source-location fields/i);
     expect(docs.readme).toMatch(
-      /`--email-errors` \/ `EmailOptions\.includeErrors` opts in to one short unredacted producer failure snippet per listed failed row, which may contain paths or tokens/i,
+      /`--email-errors` adds one short unredacted producer failure snippet per listed failed row, which may contain paths or tokens/i,
     );
+    expect(docs.readme).toContain('--redact-paths');
   });
 
   it('documents the 100 KB email caveat for escape-heavy names or messages', () => {

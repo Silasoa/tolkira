@@ -236,8 +236,7 @@ describe('email metadata documentation', () => {
     expect(readme).toMatch(/off by default|default false|opt-in/i);
     expect(readme).toMatch(/unredacted|not redacted/i);
     expect(readme).toMatch(/--meta|metadata/i);
-    expect(docs.readme).toContain('EmailOptions.metadata');
-    expect(readme).toContain('Record<string, string>');
+    expect(readme).toContain('docs/EMAIL.md');
 
     expect(docs.i18n).toContain('email.metadataLabel');
     const label = contextsFor(docs.i18n, ['email.metadataLabel'], 500, 1600);

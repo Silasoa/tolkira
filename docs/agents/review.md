@@ -12,6 +12,7 @@ coordinator) is the only adversarial check.
 | Spec/design | PIR + DXR | parallel, before code |
 | Implementation | SCR + CR + DAR (+ triggered) | parallel, blind |
 | User-facing report feature | CMP | before merge |
+| Release notes | Technical Writer (fresh worker) | before every release |
 
 ## Rule: docs-only skips review, everything else is reviewed
 
@@ -84,6 +85,17 @@ review.
 
 Blockers are fixed in the spec before code. The post-implementation CMP review
 still runs for every user-facing report feature.
+
+## Release writer gate (before release)
+
+Before every release, a fresh Technical Writer worker (separate from the
+implementer and coordinator) rewrites the release's `docs/CHANGELOG.md` section
+human-first (~20-40 content lines: highlights, Added/Changed/Fixed,
+migration/limits, evidence linked) and keeps `README.md` a concise npm landing
+page (~100-150 lines; agent detail stays in `llms.txt`,
+`docs/AGENT-INTERFACE.md`, `--capabilities` and `--json`). An unwritten or
+bloated changelog section or README blocks the release; see `AGENTS.md`
+(`Release`).
 
 ## Triggered reviewers
 

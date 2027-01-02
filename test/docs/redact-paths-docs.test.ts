@@ -260,7 +260,6 @@ describe('path redaction documentation pins', () => {
     for (const [name, text] of Object.entries({
       security: docs.security,
       limitations: docs.limitations,
-      readme: docs.readme,
       agent: docs.agent,
       snippet: docs.snippet,
       llms: docs.llms,
@@ -274,7 +273,6 @@ describe('path redaction documentation pins', () => {
     for (const [name, text] of Object.entries({
       security: docs.security,
       limitations: docs.limitations,
-      readme: docs.readme,
     })) {
       expect(text, name).toMatch(/JSON-escaped UNC/i);
       expect(text, name).toMatch(/four-slash/i);
@@ -289,13 +287,12 @@ describe('path redaction documentation pins', () => {
       expect(text, name).toMatch(/attachment.*names?|fileName/i);
       expect(text, name).toMatch(/Playwright annotation/i);
     }
+    expect(docs.readme).toContain('--redact-paths');
+    expect(docs.readme).toContain('SECURITY.md');
     expect(docs.security).toMatch(
       /JSON-escaped UNC strings \(`\\+server\\+share/,
     );
     expect(docs.security).toMatch(
-      /bare `\\+server\\+share` becomes `server\/share`/,
-    );
-    expect(docs.readme).toMatch(
       /bare `\\+server\\+share` becomes `server\/share`/,
     );
     expect(docs.limitations).toMatch(

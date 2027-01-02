@@ -114,6 +114,12 @@ Spec first, tests first, small vertical slices.
   (performance/complexity), PSA (prompts/skills).
 - **Fixer:** a separate worker for review findings, not the implementer of
   record.
+- **Technical Writer (release gate):** a fresh worker before every release,
+  separate from the implementer and coordinator. Rewrites the release's
+  CHANGELOG section human-first (~20-40 content lines: highlights,
+  Added/Changed/Fixed, migration/limits, evidence linked) and keeps `README.md`
+  a concise npm landing page (~100-150 lines; agent detail stays in
+  `llms.txt`, `docs/AGENT-INTERFACE.md`, `--capabilities` and `--json`).
 
 ## Orchestration
 
@@ -189,6 +195,11 @@ and result. A red host blocks or needs a written, approved exception.
 - Prepare the release locally (version, changelog, gate, review) and present
   the result. Do not create a tag, stage a package or publish until the user
   says yes to that exact version.
+- Every release runs a dedicated fresh Technical Writer pass before the tag or
+  stage: its CHANGELOG section (~20-40 content lines, human-first, evidence
+  linked) and npm `README.md` (~100-150 lines) must be rewritten for that
+  release. An unwritten or bloated CHANGELOG section or README blocks the
+  release.
 - Batch patch releases. Do not cut a version for a single internal fix or a
   one-line change; fold it into the next meaningful patch or minor release.
 - `npm publish`/`npm stage publish` runs from a tag with provenance. The

@@ -206,25 +206,40 @@ Use short, imperative English messages, for example:
 
 ## Changelog and release notes
 
-`docs/CHANGELOG.md` is the detailed technical record and follows Keep a
-Changelog and semantic versioning. Tolkira is pre-1.0: breaking changes should
-be avoided or made opt-in where possible. Pre-1.0 minor releases may carry
-breaking changes per SemVer, but never silently. Every breaking change to the
-public API, CLI flags or defaults, exit codes, output or report byte contracts,
-JSON summary or manifest schemas, the compatibility shim or minimum runtime
-support MUST be listed in its own `### Breaking` subsection at the top of that
-version's changelog entry, with a short migration note.
+`docs/CHANGELOG.md` is the human-first release record and follows Keep a
+Changelog and semantic versioning. Keep each release section to about 20-40
+content lines: a short highlights paragraph or bullets, `Added`/`Changed`/
+`Fixed` (and `Breaking` first when needed), and migration/limits, with evidence
+linked to product docs, `docs/BACKLOG.md` or archived OpenSpec changes instead of
+listing bytes, hashes, review details or test counts. Tolkira is pre-1.0:
+breaking changes should be avoided or made opt-in where possible. Pre-1.0 minor
+releases may carry breaking changes per SemVer, but never silently. Every
+breaking change to the public API, CLI flags or defaults, exit codes, output or
+report byte contracts, JSON summary or manifest schemas, the compatibility shim
+or minimum runtime support MUST be listed in its own `### Breaking` subsection
+at the top of that version's changelog entry, with a short migration note.
 
-The GitHub Release description is a short user-facing summary of what users
-get and what matters when upgrading, for example an intro, three or four
-highlights and a link to the changelog. Keep internal details such as file
-names, declaration counts, test counts, benchmark host details and hashes in
-the changelog only.
+`README.md` is the concise npm landing page (about 100-150 lines): what Tolkira
+is, install, quick start, the main features including opt-in PDF/email, limits
+and links. Agent and contract detail belongs in `llms.txt`,
+`docs/AGENT-INTERFACE.md`, `--capabilities` and `--json`, not the README.
+
+Every release needs a fresh Technical Writer pass before the tag or stage:
+prepare the release locally by rewriting that release's changelog section and
+refreshing the README; an unwritten or bloated changelog section or README
+blocks the release. The GitHub Release description is a short user-facing
+summary of what users get and what matters when upgrading, for example an
+intro, three or four highlights and a link to the changelog. Keep internal
+details such as file names, declaration counts, test counts, benchmark host
+details and hashes in docs or OpenSpec evidence, not in the release notes.
 
 ## Releases
 
-Before planning any release tag, run `npm run release:housekeeping` (after
-`npm run build`, so `dist/` exists). It fails on tracked tool-cache folders such
+Before planning any release tag, run the fresh Technical Writer pass required
+by `AGENTS.md` (`Release`): the release's `docs/CHANGELOG.md` section and
+`README.md` must be human-first and within the size guidance; an unwritten or
+bloated result blocks the release. Then run `npm run release:housekeeping`
+(after `npm run build`, so `dist/` exists). It fails on tracked tool-cache folders such
 as `.impeccable/`, a duplicate root `PRODUCT.md`, unexpected root directories,
 tarball source maps or forbidden allowlist entries, and tarball size growth
 above 10% over the previous release tarball (default baseline: the published
