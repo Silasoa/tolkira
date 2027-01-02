@@ -1,9 +1,12 @@
 # 0.11.0 release preparation evidence
 
-Date: 2027-01-02. Branch `main`; base `HEAD` `74ab8f6` plus local release
-preparation commits. Local preparation only: no push, tag, stage, publish,
-GitHub Release or issue closure was performed. Explicit per-version approval
-from the maintainer is still required before any tag, stage or publish.
+Date: 2027-01-02. Branch `main`; base `HEAD` `74ab8f6` plus release
+preparation commits. Preparation commits through `e7a6552` were pushed for
+CI/CodeQL, with green CI run 53233816660 on `e7a6552`; final commits
+(`e4e9ad5`, `2b97b9f`, `40fafd5` and any later) are local/unpushed at this
+evidence snapshot. No tag, stage, publish, GitHub Release or issue closure was
+performed. Explicit per-version approval from the maintainer is still required
+before any tag, stage or publish.
 
 ## Version, changelog and build parity
 
@@ -82,19 +85,20 @@ from the maintainer is still required before any tag, stage or publish.
 
 ## Writer gate compliance
 
-- `docs/CHANGELOG.md` 0.11.0 section after the date rename: 45 raw lines, 40
+- `docs/CHANGELOG.md` 0.11.0 section after the date rename: 46 raw lines, 40
   non-blank, 37 content lines (3 headings + intro + Added/Fixed bullets),
-  459 words; human-first, no byte/hash/test-count bloat. The intro now states
+  463 words; human-first, no byte/hash/test-count bloat. The intro now states
   the composition exception (`--pdf-paper` cannot combine with `--pdf-format`),
-  that default report/PDF/JSON/CI/history/index bytes are unchanged with only
-  default email growing by 27 B, and that version-bearing outputs carry the
-  0.11.0 literal with `--capabilities` schema 1 unchanged in shape.
+  that default report/JSON/CI/history/index bytes and default PDF size/shape
+  are unchanged (PDF SHA is not byte-deterministic) with only default email
+  growing by 27 B, and that version-bearing outputs carry the 0.11.0 literal
+  with `--capabilities` schema 1 unchanged in shape.
 - `README.md` after the writer-gate follow-up rewrite: **128 lines (108
   non-blank), 1,005 words, maximum line length 119 characters**; current
   release line `**v0.11.0**`. The npm landing page now carries only
   landing-level summaries and links; option contracts, flags detail, schema
-  caps, revisions, privacy internals and measured PDF/email byte details stay
-  in `llms.txt`, `docs/AGENT-INTERFACE.md`, `docs/PDF.md`, `docs/EMAIL.md`,
+  caps, revisions, privacy internals and detailed byte contracts stay in
+  `llms.txt`, `docs/AGENT-INTERFACE.md`, `docs/PDF.md`, `docs/EMAIL.md`,
   `--capabilities` and `--json`. README-specific docs guards were reduced to
   landing-level assertions while canonical docs keep the detailed contracts.
   Privacy wording is precise: `--email-meta` metadata values are never
@@ -135,7 +139,9 @@ from the maintainer is still required before any tag, stage or publish.
   `incident-filters.spec.ts:651`, `incident-toggle.spec.ts:60`; WebKit
   `landmarks.spec.ts:84`. Limited-worker targeted reruns (`--workers=2` / 1)
   passed all 5 (4 passed in 8.1 s; 1 passed in 4.6 s); no product regression
-  observed. A clean full CI run remains desired before the tag.
+  observed. CI run 53233816660 on `e7a6552` is green; a final-HEAD CI run on
+  `40fafd5` is pending and will be recorded separately by the coordinator
+  after completion.
 - `npm run package:check`: **PASS** (exit 0) - `tolkira v0.11.0`, 106 tarball
   entries, 0 `.map`, publint `All good!`, attw green (node10 expected ignore).
 - Initial local pack before the Writer README follow-up (`765abc2`; temp only,
@@ -228,13 +234,13 @@ from the maintainer is still required before any tag, stage or publish.
 
 ## Remaining before tag
 
-- Final full required host matrix (rows 1-5) on the final packed 0.11.0
-  tarball (456,579 B, SHA-256
-  `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`): **PASS**
-  on 2027-01-02 at HEAD `2b97b9f` (all rows/seven variants + compat shim; see
-  "Host matrix on final tarball" below); no exception needed.
-- Clean full `npm run test:e2e` run in CI (local full run had 5 timing timeouts
-  that passed on limited-worker rerun).
+- Completed: final full required host matrix (rows 1-5) on the final packed
+  0.11.0 tarball (456,579 B, SHA-256
+  `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`):
+  **PASS** on 2027-01-02 at HEAD `2b97b9f` (all rows/seven variants + compat
+  shim; no exception; see "Host matrix on final tarball" below).
+- Final-HEAD CI run on `40fafd5` is pending and will be recorded separately by
+  the coordinator after completion; CI run 53233816660 on `e7a6552` is green.
 - Final reviews, explicit per-version maintainer approval, then push/tag/stage/
   publish and issue #49/#50/#51/#52 closeout by the coordinator.
 - No CodeQL disposition remains: #121-#131 are fixed and no CodeQL alert is
@@ -308,3 +314,8 @@ from the maintainer is still required before any tag, stage or publish.
 - Detailed final-tarball pins, per-row values, delta evidence and limitations:
   [`release-host-matrix.md`](release-host-matrix.md) "Final tarball host-matrix
   validation (HEAD `2b97b9f`)"; summary in `docs/DROP-IN-VALIDATION.md`.
+- **Provenance:** `40fafd5` (and this evidence-status follow-up) changed only
+  docs/evidence/CHANGELOG paths outside the package `files` set; the final
+  packed tarball stays 456,579 B, 106 entries, 0 `.map`, SHA-256
+  `1618df47…` (shasum `f65c575e…`), identical to the HEAD `2b97b9f`
+  final-tarball hash validated here.

@@ -8,10 +8,10 @@ Keep a Changelog and the project uses semantic versioning.
 ## [0.11.0] - 2027-01-02
 
 Pre-1.0 minor release. New PDF options are opt-in, need `--pdf`, and compose with
-existing outputs, except `--pdf-paper` cannot combine with `--pdf-format`. Default report, PDF, JSON,
-CI, history and index bytes are unchanged; only default email grows (27 B), and version-bearing outputs
-carry the 0.11.0 literal (`--capabilities` schema 1 stays unchanged in shape). See [PDF.md](PDF.md) and
-[EMAIL.md](EMAIL.md).
+existing outputs, except `--pdf-paper` cannot combine with `--pdf-format`. Default report, JSON, CI,
+history and index bytes are unchanged, default PDF size/shape is unchanged, and only default email grows
+(27 B); version-bearing outputs carry the 0.11.0 literal (`--capabilities` schema 1 stays unchanged in
+shape). See [PDF.md](PDF.md) and [EMAIL.md](EMAIL.md).
 
 ### Added
 
