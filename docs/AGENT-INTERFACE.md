@@ -628,10 +628,11 @@ tolkira test-results/ --email email.html --email-meta --meta Branch=main --meta 
   block below 480 px, no scripts, images, links, remote assets or hidden
   preheader. Every email includes the shared base style rule
   `h2{overflow-wrap:anywhere}` (27 B); the failed-section heading wraps
-  anywhere where rendered (all locales, metadata on/off, failed runs) and the
-  metadata heading shares that rule, while all-passed and empty runs carry the
-  rule without a failed section; the note and failed names also wrap anywhere,
-  and displayed feature, scenario and report-name
+  anywhere where rendered in all locales, metadata on/off and failed or
+  all-passed runs (an all-passed run keeps its no-failure heading) and the
+  metadata heading shares that rule, while only an empty run (no scenario rows)
+  has no `<h2>` and carries the rule alone; the note and failed names also wrap
+  anywhere, and displayed feature, scenario and report-name
   strings are capped at 200 characters with an ellipsis. Emails rendering a
   non-empty metadata block stay byte-identical to the pre-change baseline with
   one shared rule; metadata-free, metadata-off and empty/omitted-metadata

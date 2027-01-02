@@ -294,10 +294,11 @@ it. The gap is the combination.
   note), every non-zero status plus unexecuted, counts, duration, inline
   attachments and the first five failed scenarios in summary order by default.
   Every email includes the shared base style rule `h2{overflow-wrap:anywhere}`
-  (27 B); the failed-section heading wraps anywhere where rendered (all
-  locales, metadata on/off, failed runs) at 320 px and 200 % text under wide
-  DejaVu-like metrics, while all-passed and empty runs carry the rule without a
-  failed section. Emails rendering a non-empty
+  (27 B); the failed-section heading wraps anywhere where rendered in all
+  locales, metadata on/off and failed or all-passed runs (an all-passed run
+  keeps its no-failure heading) at 320 px and 200 % text under wide DejaVu-like
+  metrics, while only an empty run (no scenario rows) has no `<h2>` and carries
+  the rule alone. Emails rendering a non-empty
   metadata block stay byte-identical to the pre-change baseline with one shared
   rule (no duplicate); metadata-free, metadata-off and empty/omitted metadata
   default emails gain only that 27 B rule and equal each other.

@@ -685,8 +685,9 @@ and is covered by real producer fixtures.
   with typical names stays under 100 KB; escape-heavy names or messages can
   exceed it. Every email includes exactly one shared base style rule
   `h2{overflow-wrap:anywhere}` (27 B); the failed-section heading wraps
-  anywhere where rendered (all locales, metadata on/off, failed runs), while
-  all-passed and empty runs carry the rule without a failed section;
+  anywhere where rendered in all locales, metadata on/off and failed or
+  all-passed runs (an all-passed run keeps its no-failure heading), while only
+  an empty run (no scenario rows) has no `<h2>` and carries the rule alone;
   metadata-free, metadata-off and empty/omitted-metadata default
   emails gain only those 27 B and equal each other, while emails rendering a
   non-empty metadata block stay byte-identical to the pre-change baseline with

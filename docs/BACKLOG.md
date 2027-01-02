@@ -127,11 +127,12 @@ asks or a locale needs them:
 - **B-099 shared email heading wrap** — resolved on 2027-01-02 in `email-default-wrap`
   (backlog B-099, no remote tracking issue): every rendered email now carries the
   shared base style rule `h2{overflow-wrap:anywhere}` (27 B); the failed-section
-  heading wraps anywhere where rendered (all locales, metadata on/off, failed
-  runs), all-passed and empty runs carry the rule without a failed section, and
-  the German metadata-free default email no longer overflows at 320 px and 200 %
-  text under DejaVu/Linux-like wide metrics. Metadata-free, metadata-off and
-  empty/omitted-metadata default emails
+  heading wraps anywhere where rendered in all locales, metadata on/off and
+  failed or all-passed runs (an all-passed run keeps its no-failure heading),
+  and only an empty run (no scenario rows) has no `<h2>` and carries the rule
+  alone; the German metadata-free default email no longer overflows at 320 px
+  and 200 % text under DejaVu/Linux-like wide metrics. Metadata-free,
+  metadata-off and empty/omitted-metadata default emails
   gain only that 27 B rule and equal the new default output; emails rendering a
   non-empty metadata block stay byte-identical to the pre-change baseline with
   one shared rule. No CLI flag, API option, catalog key, schema or dependency
