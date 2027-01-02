@@ -70,14 +70,17 @@ one independent IR (Issue Review) runs before it is posted.
   `message-format-leaf` i18n import-list assertion;
   `test/tooling/module-layout.test.ts` adds `feature-layout.ts` to the exact
   render module set. Add AC1/AC3 source-pin assertions in the new pure test
-  (planner import whitelist; `scenarios.ts` uses `planFeature`, imports
-  `displayUri` from `../display-path.js` not `../summary.js`, has no
-  `RenderItem`/`RuleBlock` interfaces, no `inputIndex`/`groups`/`ruleBlocks`
-  construction, no `topItems.sort` and no moved comment).
+  (exact pin strings as in AC3: planner import whitelist; `scenarios.ts` uses
+  `planFeature` and the one-line type import, imports `displayUri` from
+  `../display-path.js` not `../summary.js`, has no `interface RenderItem`/
+  `interface RuleBlock`, no `const inputIndex`/`const groups`/
+  `const ruleBlocks`, no `topItems.sort` and no moved comment).
 - Update the renderer module map in `docs/ARCHITECTURE.md` and `DESIGN.md`
   (exact sentences in `design.md`), including the `feature-layout.ts`
   description, the four-layer ordering sentence and the stale
-  "emits all 82 declarations" line made count-free (or measured).
+  "emits all 82 declarations" line replaced with the count-free sentence
+  "emits one declaration per `src` module in one `tsc -p tsconfig.build.json`
+  pass".
 - Re-record the build-parity fixture (part of this change's approval) and the
   pinned declarations and test expectations listed in `design.md`; no runtime
   or report bytes change.

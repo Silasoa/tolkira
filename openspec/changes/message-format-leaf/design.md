@@ -54,8 +54,11 @@ Measured on `main` at `37209ce` (0.11.0 release, 2027-01-02):
   report SHA; `tsconfig.build.json` emits one declaration per
   `src/**/*.ts` file, so a new leaf adds exactly one declaration.
   `test/report/display-uri-hardening-s9.test.ts` (exactly 2,069 lines,
-  pinned `maxLines: 2069`) and `test/pdf/pdf-size-warning-api.test.ts` also
-  pin the fixture counts/manifest hash/ceilings and must be updated.
+  pinned `maxLines: 2069`) pins fixture counts, the manifest prefix and
+  ceilings; `test/pdf/pdf-size-warning-api.test.ts` pins only the
+  `dist/pdf.d.ts` declaration hash and the declaration-manifest hash
+  (:195-199), not fixture counts or ceilings. Both must be updated (the PDF
+  test changes only :198-199, keeping `dist/pdf.d.ts` at :195-197 unchanged).
 
 Review target: `docs/BACKLOG.md` B-057;
 `docs/research/architecture-2026-11.md` §2.8/§2.12;
@@ -213,7 +216,7 @@ identical.
 | `test/report/display-uri-hardening-s9.test.ts` | Line-neutral within 2,069/2,069 `maxLines`: update :1925-1929 counts 84/84/91/107 and measured manifest prefix; update :1937-1944 ceilings only if a bundle shifts; keep `dist/display-path.d.ts` prefix, public `dist/index.d.ts` hash and report prefix unchanged |
 | `test/pdf/pdf-size-warning-api.test.ts` | Update :198-199 full declaration manifest hash to the measured new hash; keep `dist/pdf.d.ts` hash :195-197 unchanged |
 | `docs/ARCHITECTURE.md` | Replace "Two shared foundation modules carry localisation: `i18n.ts` owns locale resolution..." with "Three localisation modules carry the shared message path: `src/i18n/message-format.ts` owns the message grammar, `formatMessage` and `analyzeMessage`; `i18n.ts` owns locale resolution, the catalog translator and locale-aware number/percent/duration/date helpers, caching `Intl` formatters per translator; `client-i18n.ts` owns the browser formatter for the embedded `client.*` block, with every `Intl.PluralRules` category and numeric `#` parameters." Keep the render foundation list (`escape.ts` ... `i18n.ts` and `client-i18n.ts`) unchanged because `src/i18n/message-format.ts` lives outside `src/render/`; note browser parity pin |
-| `docs/I18N.md` | Replace "The catalog check rejects all of these except a stray `}`, which only the renderer rejects." with shared-parser wording covering stray `}` and malformed placeholder forms; extend "The client formatter lives in `src/render/client-i18n.ts`." with the parity test |
+| `docs/I18N.md` | Replace "The catalog check rejects all of these except a stray `}`, which only the renderer rejects." with shared-parser wording covering stray `}` and malformed placeholder forms; extend the mid-sentence clause "the client formatter lives in `src/render/client-i18n.ts`." with the parity test |
 | `DESIGN.md` | `i18n.ts` bullet adds the leaf; `client-i18n.ts` bullet notes shipped-message parity pin |
 
 Forbidden in this change: `src/render/client-i18n.ts`, `src/render/report-client.ts`,
@@ -403,8 +406,10 @@ implementation base.
   rejects all of these except a stray `}`, which only the renderer rejects."
   becomes shared-parser wording rejecting stray `}` and malformed placeholder
   forms while keeping active-category/placeholder checks, and the
-  client-formatter sentence "The client formatter lives in
-  `src/render/client-i18n.ts`." notes the shipped-message parity test.
+  client-formatter clause "the client formatter lives in
+  `src/render/client-i18n.ts`." (lowercase mid-sentence in the final paragraph
+  after "the embedded `client.*` messages ... data block;") notes the
+  shipped-message parity test.
   `DESIGN.md` bullets "- `i18n.ts` - locale resolution, catalogs, translator
   and locale-aware number, percent, duration and date helpers; caches `Intl`
   formatters per translator." and "- `client-i18n.ts` - browser formatter for
@@ -445,11 +450,13 @@ implementation base.
    unchanged; update every pinned test/hash/count and the docs; record the
    fixture diff inspection, manifest hash, counts and bundle outcome in
    `gate-evidence.md`; verify the display-URI test is still 2,069 lines.
-5. **Byte/coverage/browser gate:** run `npm run assets` and confirm
-   generated `client-bundle.ts`, `styles.ts` and `catalogs.ts` are
-   byte-identical; run `npm run check` (build + coverage) and verify the
-   pinned report/golden/parity hashes; run `npm run test:e2e` on all three
-   engines.
+5. **Pre-review byte/coverage/browser gate:** run `npm run hygiene` and
+   `npm run assets` and confirm generated `client-bundle.ts`, `styles.ts` and
+   `catalogs.ts` are byte-identical; run `npm run check` (build + coverage)
+   and verify the pinned report/golden/parity hashes; run
+   `npm run test:e2e` on all three engines (optionally `npm run package:check`
+   before review). This is the pre-review gate before 5.1; task 5.2 remains
+   the post-fixer final full gate.
 6. **Reviews and DROP-IN:** SCR, CR, DAR, STR and ILA (localisation surface);
    PCA if a bundle delta leaves ±500 B or the change counter reaches three.
    No CMP (no user-facing feature), no SEC (no untrusted input, HTML sink,

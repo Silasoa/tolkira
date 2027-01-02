@@ -155,10 +155,18 @@ landed counts/pins. Commit only after the final full-gate task is green.
   `feature-layout.ts` description ("`feature-layout.ts` owns the pure
   per-feature layout plan (`planFeature`: outline/rule groups,
   examples/status ordering, `idIndex` and `topItems`) consumed by
-  `scenarios.ts`."); update `scenarios.ts` description (:327-331) to call
-  `planFeature`/render from `feature-layout.ts`; replace stale "emits all 82
-  declarations" at :1540-1542 with count-free "emits one declaration per
-  `src` module in one `tsc -p tsconfig.build.json` pass" (or measured count).
+  `scenarios.ts`."); replace `scenarios.ts` description at :327-331
+  "`scenarios.ts` owns the feature-row tree: backgrounds, rule blocks, outlines
+  with their examples blocks, scenario rows, the shared detail builder and the
+  row search text, and omits `.detailMeta` only when `detailClass` contains
+  `incidentCompact` (scenario rows keep their meta);" with "`scenarios.ts` owns
+  the feature-row markup tree: backgrounds, rule blocks, outlines with their
+  examples blocks, scenario rows, the shared detail builder and the row search
+  text, calling `planFeature` from `feature-layout.ts` for outline/rule order
+  and `idIndex`, and omits `.detailMeta` only when `detailClass` contains
+  `incidentCompact` (scenario rows keep their meta);"; replace stale "emits all
+  82 declarations" at :1540-1542 with the count-free sentence "emits one
+  declaration per `src` module in one `tsc -p tsconfig.build.json` pass".
   Update `DESIGN.md` renderer list (`feature-layout.ts` bullet) and peer
   sentence at :185-188 to the same four-further-layers wording. No README,
   changelog, package, `docs/I18N.md`, `GLOSSARY.md` or other doc edit.

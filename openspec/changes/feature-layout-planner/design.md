@@ -235,7 +235,7 @@ except the same values now returned as a plain object.
 | `test/tooling/build-parity.test.ts` | Update enumerated pins: `EXPECTED_MANIFEST_SHA256` (:20-21), baseline tokens (:180-181), dist (:182,184,247,249), tarball (:185,187), non-map (:193), declarations/hash count (:198-199,252,290), `.d.ts` sub-count (:253-255), `expectedPreChangeBytes` (:212-217) and ceiling consistency (:224-226) only if any bundle shifts; public hashes and report SHA stay unchanged. Values are current→single-slice (90→91, 106→107, 83→84, 82→83, 87→88) or post-`message-format-leaf` base→target (91→92, 107→108, 84→85, 83→84, 88→89), always re-measured |
 | `test/report/display-uri-hardening-s9.test.ts` | Line-neutral within 2,069/2,069 `maxLines`: update :1925-1929 counts (declarations/hash count, dist, tarball) and measured manifest prefix; update :1937-1944 ceilings only if a bundle shifts; keep `dist/display-path.d.ts` prefix, public `dist/index.d.ts` hash and report prefix unchanged |
 | `test/pdf/pdf-size-warning-api.test.ts` | Update :198-199 full declaration manifest hash to the measured new hash; keep `dist/pdf.d.ts` hash :195-197 unchanged |
-| `docs/ARCHITECTURE.md` | Renderer module map sentence "below them `scenarios.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on three further layers, in that order" becomes "below them `scenarios.ts`, `feature-layout.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on four further layers, in that order"; add one-line `feature-layout.ts` description ("`feature-layout.ts` owns the pure per-feature layout plan (`planFeature`: outline/rule groups, examples/status ordering, `idIndex` and `topItems`) consumed by `scenarios.ts`."); `scenarios.ts` description at :327-331 renders the plan from `feature-layout.ts` / calls `planFeature`; update stale "emits all 82 declarations" at :1540-1542 to count-free "emits one declaration per `src` module in one `tsc -p tsconfig.build.json` pass" (or the measured count) |
+| `docs/ARCHITECTURE.md` | Renderer module map sentence "below them `scenarios.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on three further layers, in that order" becomes "below them `scenarios.ts`, `feature-layout.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on four further layers, in that order"; add one-line `feature-layout.ts` description ("`feature-layout.ts` owns the pure per-feature layout plan (`planFeature`: outline/rule groups, examples/status ordering, `idIndex` and `topItems`) consumed by `scenarios.ts`."); replace the `scenarios.ts` description at :327-331 "`scenarios.ts` owns the feature-row tree: backgrounds, rule blocks, outlines with their examples blocks, scenario rows, the shared detail builder and the row search text, and omits `.detailMeta` only when `detailClass` contains `incidentCompact` (scenario rows keep their meta);" with "`scenarios.ts` owns the feature-row markup tree: backgrounds, rule blocks, outlines with their examples blocks, scenario rows, the shared detail builder and the row search text, calling `planFeature` from `feature-layout.ts` for outline/rule order and `idIndex`, and omits `.detailMeta` only when `detailClass` contains `incidentCompact` (scenario rows keep their meta);"; replace stale "emits all 82 declarations" at :1540-1542 with "emits one declaration per `src` module in one `tsc -p tsconfig.build.json` pass" |
 | `DESIGN.md` | Renderer module list adds a `feature-layout.ts` bullet ("`feature-layout.ts` - pure per-feature layout plan (`planFeature`): outline/rule grouping, example/status ordering, `idIndex` and `topItems`, no markup; consumed by `scenarios.ts`."); peer/layer sentence "below them `scenarios.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on three further layers, in that order" becomes "below them `scenarios.ts`, `feature-layout.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on four further layers, in that order" |
 
 Forbidden in this change: `src/render/html.ts`, `chunks.ts`, `report.ts`,
@@ -429,11 +429,19 @@ build`:
   order"; add one-line `feature-layout.ts` description "`feature-layout.ts`
   owns the pure per-feature layout plan (`planFeature`: outline/rule groups,
   examples/status ordering, `idIndex` and `topItems`) consumed by
-  `scenarios.ts`."; update the `scenarios.ts` description at :327-331 to
-  render the plan from `feature-layout.ts` / call `planFeature`; update stale
-  "emits all 82 declarations" at :1540-1542 to count-free "emits one
-  declaration per `src` module in one `tsc -p tsconfig.build.json` pass" (or
-  the measured count). `DESIGN.md` renderer list adds the
+  `scenarios.ts`."; replace the `scenarios.ts` description at :327-331
+  "`scenarios.ts` owns the feature-row tree: backgrounds, rule blocks, outlines
+  with their examples blocks, scenario rows, the shared detail builder and the
+  row search text, and omits `.detailMeta` only when `detailClass` contains
+  `incidentCompact` (scenario rows keep their meta);" with "`scenarios.ts` owns
+  the feature-row markup tree: backgrounds, rule blocks, outlines with their
+  examples blocks, scenario rows, the shared detail builder and the row search
+  text, calling `planFeature` from `feature-layout.ts` for outline/rule order
+  and `idIndex`, and omits `.detailMeta` only when `detailClass` contains
+  `incidentCompact` (scenario rows keep their meta);"; replace stale "emits all
+  82 declarations" at :1540-1542 with the count-free sentence "emits one
+  declaration per `src` module in one `tsc -p tsconfig.build.json` pass".
+  `DESIGN.md` renderer list adds the
   `feature-layout.ts` bullet "`feature-layout.ts` - pure per-feature layout
   plan (`planFeature`): outline/rule grouping, example/status ordering,
   `idIndex` and `topItems`, no markup; consumed by `scenarios.ts`." and the

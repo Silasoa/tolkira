@@ -150,19 +150,22 @@ afterwards. Commit only after the final full-gate task is green.
   outside `src/render/`); `docs/I18N.md` supported-syntax paragraph "The
   catalog check rejects all of these except a stray `}`, which only the
   renderer rejects." (shared-parser wording covering stray `}` and malformed
-  placeholder forms) and "The client formatter lives in
-  `src/render/client-i18n.ts`." (add shipped-message parity test);
+  placeholder forms) and the exact mid-sentence clause "the client formatter
+  lives in `src/render/client-i18n.ts`." (add shipped-message parity test);
   `DESIGN.md` `i18n.ts`/`client-i18n.ts` bullets. No README, changelog,
   package, `GLOSSARY.md` or other doc edit unless a stale claim is directly
   caused by the moved leaf.
-- [ ] 4.4 (max 2 h) Byte/coverage/browser gate (AC5/AC7): run
-  `npm run assets` and confirm generated `client-bundle.ts`, `styles.ts` and
-  `catalogs.ts` are byte-identical; run `npm run check` (assets, typecheck,
+- [ ] 4.4 (max 2 h) Pre-review byte/coverage/browser gate (AC5/AC7): run
+  `npm run hygiene` and `npm run assets` and confirm generated
+  `client-bundle.ts`, `styles.ts` and `catalogs.ts` are byte-identical; run
+  `npm run check` (assets, typecheck,
   lint, knip, format, build, coverage) and confirm characterization hashes,
   goldens, report parity SHA, summary/CI/email/history/manifest/capabilities/
   help/version pins and `CLIENT_SCRIPT`/`BASELINE_SCRIPT`/CSS/catalog pins are
   unchanged; record coverage and no new suppression; run `npm run test:e2e` on
-  Chromium, Firefox and WebKit. Record results and the coordinator-accepted
+  Chromium, Firefox and WebKit (optionally `npm run package:check` before
+  review). Task 5.2 remains the post-fixer final full gate. Record results and
+  the coordinator-accepted
   DROP-IN no-host-row reason (all observable output bytes identical; no
   adapter, shell markup, print, PDF, email or shim behavior change) in
   `openspec/changes/message-format-leaf/gate-evidence.md`; the fallback if
