@@ -102,7 +102,7 @@ open there).
 
 ## Target shape
 
-### `src/render/feature-layout.ts` (new internal module, ~130 lines, layer 5)
+### `src/render/feature-layout.ts` (new internal module, 145 lines, layer 5)
 
 Imports: `ReportFeature`, `ReportOutline`, `ReportRule`, `ReportScenario`
 types from `../report/types.js`; `type ReportStatus`,
@@ -226,7 +226,7 @@ except the same values now returned as a plain object.
 
 | File | Change |
 | --- | --- |
-| `src/render/feature-layout.ts` | New pure module: `LayoutItem`, `LayoutRuleBlock`, `FeatureLayout`, `planFeature`; ~130 lines; includes the two original comment lines from scenarios.ts:588-589 verbatim above the layout block |
+| `src/render/feature-layout.ts` | New pure module: `LayoutItem`, `LayoutRuleBlock`, `FeatureLayout`, `planFeature`; 145 lines; includes the two original comment lines from scenarios.ts:588-589 verbatim above the layout block |
 | `src/render/scenarios.ts` | Import `planFeature` + one-line type import; remove interfaces/comment/layout block (452-468, 588-687); render from `layout.topItems`/`layout.idIndex`; direct `display-path` import; expected ~595-598 lines, at or below 600 |
 | `test/render/feature-layout.test.ts` | New pure layout tests incl. edge rows, AC1/AC3 source-pin assertions (planner import whitelist; scenarios.ts uses `planFeature`, imports `displayUri` from `../display-path.js` not `../summary.js`, no `RenderItem`/`RuleBlock`, no `inputIndex`/`groups`/`ruleBlocks` construction, no `topItems.sort`, no moved comment; does not ban legitimate `layout.idIndex`/helper params), minimal fixture/order table; consumes `FeatureLayout` type |
 | `test/render/render-modules.test.ts` | Layer map gains `feature-layout: 5`, lower layers renumbered (steps 6, attachments/baseline 7, format 8, types 9), exact module set follows, add `scenarios.ts` ≤ 600-line pin; preserve the sibling `message-format-leaf` i18n import-list assertion unchanged |

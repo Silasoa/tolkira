@@ -332,7 +332,8 @@ and is covered by real producer fixtures.
   `incidentCompact` (scenario rows keep their meta); `feature-layout.ts` owns
   the pure per-feature layout plan (`planFeature`: outline/rule groups,
   examples/status ordering, `idIndex` and `topItems`) consumed by
-  `scenarios.ts`; `steps.ts` owns the step and hook leaf renderers — diagnostics, step
+  `scenarios.ts`. `steps.ts` owns the step and hook leaf renderers —
+  diagnostics, step
   parameter highlighting, data tables and run hooks; `triage.ts` owns the
   needs-attention feature index and source strip, taking the selected incident id as a
   parameter so its first incident link points at the panel and the lead

@@ -41,18 +41,17 @@ Recorded before touching `test/fixtures/build/parity.json`:
 
 ## Task 3 — implementation notes
 
-- `src/render/feature-layout.ts` created: exports `LayoutItem`,
-  `LayoutRuleBlock`, `FeatureLayout` and `planFeature`; imports only
-  `../report/status.js`, `../report/types.js` and `./format.js`; layout block
-  moved verbatim from `scenarios.ts` with the same Map insertion order,
-  `worstExecutedStatus` calls, `compareStatus` sorts, `Math.min` order and
-  `{ idIndex, topItems }` return.
-- The two original severity-order comment lines moved into `planFeature` above
-  `const idIndex` verbatim inside a block comment: the Red source-pin test
-  requires the literal `// ...\n// ...` substring at column 0, while oxfmt
-  re-indents standalone line comments inside the function body. Wrapping the
-  two verbatim lines in `/* ... */` keeps both the Red test and `format:check`
-  green without touching the Red test.
+- `src/render/feature-layout.ts` created at 145 lines (measured, ratchet
+  newline-terminated lines): exports `LayoutItem`, `LayoutRuleBlock`,
+  `FeatureLayout` and `planFeature`; imports only `../report/status.js`,
+  `../report/types.js` and `./format.js`; layout block moved verbatim from
+  `scenarios.ts` with the same Map insertion order, `worstExecutedStatus`
+  calls, `compareStatus` sorts, `Math.min` order and `{ idIndex, topItems }`
+  return.
+- The two original severity-order comment lines moved into `planFeature`
+  verbatim above `const idIndex` as two-space-indented `//` line comments
+  (`  // Triage ...` / `  // the display ...`), per design.md:146-153 and task
+  3.1; oxfmt keeps them in place.
 - `src/render/scenarios.ts` reduced to 595 ratchet lines (from 713): removed
   `RenderItem`/`RuleBlock` (and one collapsed blank line), status imports,
   `compareStatus` import, the moved comment/layout block; added `planFeature`
@@ -121,9 +120,10 @@ Recorded before touching `test/fixtures/build/parity.json`:
 - `docs/ARCHITECTURE.md`: renderer module-map sentence now names
   `feature-layout.ts` on the four further layers; `scenarios.ts` description is
   the feature-row markup tree calling `planFeature` for outline/rule order and
-  `idIndex`; added the `feature-layout.ts` ownership sentence; replaced
-  "emits all 82 declarations" with "emits one declaration per `src` module in
-  one `tsc -p tsconfig.build.json` pass".
+  `idIndex`; added the exact AC8 `feature-layout.ts` ownership sentence ending
+  with `.` after `scenarios.ts`, followed by a new `steps.ts` sentence;
+  replaced "emits all 82 declarations" with "emits one declaration per `src`
+  module in one `tsc -p tsconfig.build.json` pass".
 - `DESIGN.md`: added the `feature-layout.ts` renderer bullet and changed the
   peer/layer sentence to four further layers.
 - No README, changelog, package, `docs/I18N.md`, `GLOSSARY.md`, backlog or
@@ -131,8 +131,11 @@ Recorded before touching `test/fixtures/build/parity.json`:
 
 ## Task 4.4 — pre-review byte/coverage/browser gate
 
-- `npm run hygiene` green: `hygiene: ok`, checked 1482 tracked files and 1179
-  commits; ratchet ok (413 files checked, 14 allowlisted, 59 over soft).
+- `npm run hygiene` green (pre-commit snapshot before the Red/implementation
+  commits `159d7b7`/`5d2f3b5`): `hygiene: ok`, checked 1482 tracked files and
+  1179 commits; ratchet ok (413 files checked, 14 allowlisted, 59 over soft).
+  Current post-commit HEAD `5d2f3b5` snapshot is 1484 tracked files, 1180
+  commits and 414 ratchet files checked.
 - `npm run assets` green and byte-identical (tracked generated modules
   unchanged; SHA-256 `client-bundle.ts`
   `011a125807d6dc1a8c8ab825e91bb65af3d3563df242ebe836df0039ce33f2f4`,
@@ -163,7 +166,8 @@ Recorded before touching `test/fixtures/build/parity.json`:
 
 ## Task 5.2 — final full gate
 
-Final full gate run in the foreground after docs/pin updates and task ticks:
+Final full gate run in the foreground after docs/pin updates and task ticks
+(pre-commit snapshot before `159d7b7`/`5d2f3b5`):
 `npm run hygiene` green (`hygiene: ok`, checked 1482 tracked files and 1179
 commits; ratchet 413 files checked, 14 allowlisted, 59 over soft);
 `npm run check` green (249 files, 4,893 passed, 64 skipped; coverage totals
@@ -175,12 +179,72 @@ lines. No new dependency, suppression directive, root allowlist entry or config
 entry; `dist/index.d.ts`, `dist/render/scenarios.d.ts`, public declaration
 hashes and report SHA unchanged.
 
+## Fixer pass — review findings on 5d2f3b5
+
+Applied all blind-review findings without weakening acceptance intent:
+
+- BLOCKER (SCR FAIL / CR FAIL / STR major): `src/render/feature-layout.ts`
+  lines 42-43 now use the original two-space-indented `//` comment lines
+  directly above `const idIndex` inside `planFeature`, replacing the
+  `/* ... */` wrapper. `test/render/feature-layout.test.ts` now pins the exact
+  indented two-line text and placement (after `export function planFeature(`,
+  immediately before `  const idIndex = new Map(`); the comment pin correction
+  was explicitly authorized by the reviews.
+- STR MINOR: `test/render/feature-layout.test.ts` replaces raw import-line
+  text pins with a `namedImports` helper plus `importSpecifiers` to prove
+  `scenarios.ts` imports `planFeature` from `./feature-layout.js` and the
+  `LayoutItem`/`LayoutRuleBlock` names, imports `displayUri` from
+  `../display-path.js` (not `../summary.js`), uses
+  `planFeature(feature, scenarios)` plus `layout.topItems`/`layout.idIndex`,
+  and keeps all banned-symbol/comment assertions.
+- DAR MINOR: planner line estimate corrected to measured 145 lines in
+  `proposal.md` and `design.md` (Task 3 and handover record actual 145).
+- DAR MINOR: `docs/ARCHITECTURE.md` carries the exact AC8 `feature-layout.ts`
+  sentence ending with `.` after `scenarios.ts`, followed by a new sentence
+  starting `steps.ts`.
+- DAR MINOR: hygiene snapshots are clearly labelled pre-commit vs
+  post-commit; the current HEAD (`5d2f3b5`) snapshot is 1484 tracked files,
+  1180 commits, 414 ratchet files checked.
+
+### Fixer pass — final full gate rerun
+
+Run in the foreground on HEAD `5d2f3b5` plus the fixer changes:
+
+- `npm run format:check` green (467 files).
+- Focused tests green: `test/render/feature-layout.test.ts`,
+  `test/render/render-modules.test.ts`,
+  `test/tooling/module-layout.test.ts`,
+  `test/docs/display-uri-docs-s9.test.ts` and
+  `test/docs/index-docs.test.ts` (5 files, 77 passed).
+- `npm run hygiene` green: `hygiene: ok`, checked 1484 tracked files and 1180
+  commits; ratchet ok (414 files checked, 14 allowlisted, 59 over soft) —
+  pre-commit snapshot. Post-commit snapshot after this fixer commit: 1484
+  tracked files, 1181 commits, 414 ratchet files checked.
+- `npm run check` green: i18n:check 30 tests, typecheck both projects, oxlint
+  0 warnings, knip clean, oxfmt format check (467 files), build, coverage;
+  249 test files, 4,893 passed, 64 skipped, 0 failed; coverage totals
+  statements 96.68%, branches 92.92%, functions 97.43%, lines 97.61%; new leaf
+  `src/render/feature-layout.ts` statements 97.56%, branches 88.88%, functions
+  100%, lines 100%; `src/render/scenarios.ts` 98.57% statements, 95.47%
+  branches, 100% functions, 99.26% lines.
+- `npm run test:e2e` green: 1,005 tests across Chromium, Firefox and WebKit,
+  940 passed, 65 skipped, 0 failed (4.4m).
+- `npm run package:check` green: publint `All good!`, attw node16/bundler
+  green for `tolkira` and `tolkira/compat/cucumber-html-reporter`, tarball 108
+  entries.
+- `test/report/display-uri-hardening-s9.test.ts` remains exactly 2,069 lines;
+  no new dependency, suppression directive, root allowlist entry or config
+  entry; `dist/index.d.ts`, `dist/render/scenarios.d.ts`, public declaration
+  hashes and report SHA unchanged. Task 5.1 remains unticked for coordinator
+  re-review.
+
 ## Task 5.3 — handover notes
 
-- `src/render/feature-layout.ts` is the pure per-feature layout planner;
-  `src/render/scenarios.ts` keeps markup, feature open policy, search text and
-  detail rendering at 595 lines.
+- `src/render/feature-layout.ts` is the pure per-feature layout planner at
+  measured 145 lines; `src/render/scenarios.ts` keeps markup, feature open
+  policy, search text and detail rendering at 595 lines.
 - B-057 remains open for the other slices; no version bump, changelog, tag,
   stage or publish.
 - Independent review set (SCR, CR, DAR, STR; PCA only if required) remains for
-  the coordinator after handover.
+  the coordinator after handover; the fixer pass answered the findings on
+  `5d2f3b5`.

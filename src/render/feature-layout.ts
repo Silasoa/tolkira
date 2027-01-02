@@ -39,10 +39,8 @@ export function planFeature(
   feature: ReportFeature,
   scenarios: ReportScenario[],
 ): FeatureLayout {
-  /*
-// Triage and row anchors share this severity order; grouping only changes
-// the display order, never the ids.
-  */
+  // Triage and row anchors share this severity order; grouping only changes
+  // the display order, never the ids.
   const idIndex = new Map(
     scenarios.map((scenario, index) => [scenario.id, index]),
   );

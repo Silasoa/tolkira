@@ -27,6 +27,22 @@ function importSpecifiers(source: string): string[] {
   ].map((match) => match[1] as string);
 }
 
+function namedImports(source: string, specifier: string): string[] {
+  const names: string[] = [];
+  const pattern = /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"]([^'"]+)['"]/g;
+  for (const match of source.matchAll(pattern)) {
+    if (match[2] !== specifier) continue;
+    for (const entry of (match[1] ?? '').split(',')) {
+      const name = entry
+        .trim()
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+/)[0];
+      if (name !== undefined && name.length > 0) names.push(name);
+    }
+  }
+  return names;
+}
+
 function outline(overrides: Partial<ReportOutline> = {}): ReportOutline {
   return {
     id: 'o1',
@@ -648,29 +664,31 @@ describe('feature-layout source contract', () => {
 
   it('moves the severity-order comment verbatim above the layout block', () => {
     const planner = renderSource('feature-layout');
-    const comment = [
-      '// Triage and row anchors share this severity order; grouping only changes',
-      '// the display order, never the ids.',
-    ].join('\n');
-    const functionStart = planner.indexOf('export function planFeature');
-    const layoutStart = planner.indexOf('const idIndex');
+    const lines = planner.split('\n');
+    const functionLine = lines.indexOf('export function planFeature(');
+    const commentLine = lines.indexOf(
+      '  // Triage and row anchors share this severity order; grouping only changes',
+    );
+    const idIndexLine = lines.indexOf('  const idIndex = new Map(');
 
-    expect(functionStart).toBeGreaterThan(-1);
-    expect(layoutStart).toBeGreaterThan(-1);
-    expect(planner).toContain(comment);
-    expect(planner.indexOf(comment)).toBeGreaterThan(functionStart);
-    expect(planner.indexOf(comment)).toBeLessThan(layoutStart);
+    expect(functionLine).toBeGreaterThan(-1);
+    expect(idIndexLine).toBeGreaterThan(-1);
+    expect(commentLine).toBeGreaterThan(functionLine);
+    expect(lines[commentLine + 1]).toBe(
+      '  // the display order, never the ids.',
+    );
+    expect(idIndexLine).toBe(commentLine + 2);
   });
 
-  it('has scenarios.ts use planFeature and the single-line layout type import', () => {
+  it('has scenarios.ts use planFeature and the layout types', () => {
     const scenarios = renderSource('scenarios');
 
-    expect(scenarios).toContain(
-      "import { planFeature } from './feature-layout.js';",
-    );
-    expect(scenarios).toContain(
-      "import type { LayoutItem, LayoutRuleBlock } from './feature-layout.js';",
-    );
+    expect(importSpecifiers(scenarios)).toContain('./feature-layout.js');
+    expect(namedImports(scenarios, './feature-layout.js').sort()).toEqual([
+      'LayoutItem',
+      'LayoutRuleBlock',
+      'planFeature',
+    ]);
     expect(scenarios).toContain('planFeature(feature, scenarios)');
     expect(scenarios).toContain('layout.topItems');
     expect(scenarios).toContain('layout.idIndex');
@@ -679,8 +697,9 @@ describe('feature-layout source contract', () => {
   it('has scenarios.ts import displayUri from display-path directly', () => {
     const scenarios = renderSource('scenarios');
 
-    expect(scenarios).toContain(
-      "import { displayUri } from '../display-path.js';",
+    expect(importSpecifiers(scenarios)).toContain('../display-path.js');
+    expect(namedImports(scenarios, '../display-path.js')).toContain(
+      'displayUri',
     );
     expect(importSpecifiers(scenarios)).not.toContain('../summary.js');
   });
