@@ -1,24 +1,24 @@
 # 0.11.0 release preparation evidence
 
 Date: 2027-01-02. Branch `main`; base `HEAD` `74ab8f6` plus release
-preparation commits. Release-doc follow-ups through `11dd87d` are pushed to
-`origin/main` (including `b31d687` changelog rewrite, `0fc4d88`
-technical-writer playbook/release-docs gate and `11dd87d` final host-matrix
-record): CI run `53243803057` on `11dd87d` passed all 12 jobs (incl.
-three-engine e2e and `e2e-macos`), with Container smoke `53243803078`, CodeQL
-`53243803069` and Scorecard `53243803184` green. Earlier green runs:
-`53233816660` on `e7a6552`, `53238310450` on `40fafd5`, docs-only
-`53239010762` on `d89a661` and `53239426274` on `3aa0d8f`; the earlier
-`d89a661` Container smoke/CodeQL/Scorecard runs `53239010562`/`53239010614`/
-`53239010630` were also green. A final local release-doc fixer commit follows
-`11dd87d` (local, unpushed at this snapshot) and changes only unpacked release
-docs, playbook/governance docs, scripts/tooling tests and evidence; its pushed
-final HEAD still needs the docs-only CI gate confirmed by the coordinator. No
-tag, stage, publish, GitHub Release or issue closure was performed. The
-maintainer has given explicit per-version approval for 0.11.0 (coordinator
-handoff, 2027-01-02); tag, stage, publish, GitHub Release and issue closure
-remain coordinator actions after the final CI gate and final independent
-release-doc re-review.
+preparation commits. All preparation and release-doc follow-up commits through
+`1f6884d` are pushed to `origin/main` (`b31d687` changelog rewrite, `0fc4d88`
+technical-writer playbook/release-docs gate, `11dd87d` final host-matrix
+record, `1f6884d` final changelog/gate fixes): CI run `53245151636` on
+`1f6884d` passed all 13 jobs (incl. three-engine e2e and `e2e-macos`), with
+Container smoke `53245151536`, CodeQL `53245151521` and Scorecard
+`53245151517` green. Earlier green runs: `53233816660` on `e7a6552`,
+`53238310450` on `40fafd5`, docs-only `53239010762` on `d89a661`,
+`53239426274` on `3aa0d8f`, `53243803057` on `11dd87d` (all 13 jobs) with
+Container smoke `53243803078`/CodeQL `53243803069`/Scorecard `53243803184`
+green. `1f6884d` changes only unpacked release docs, playbook/governance docs,
+scripts/tooling tests and evidence; the definitive tarball remains 456,730 B /
+SHA `413a447c…`. Final independent release-doc reviews on the rewritten docs
+all PASS (SCR, CR, DAR/Writer-Gate, SEC). No tag, stage, publish, GitHub
+Release or issue closure was performed. The maintainer has given explicit
+per-version approval for 0.11.0 (coordinator handoff, 2027-01-02); tag, stage,
+publish, GitHub Release and issue closure remain coordinator actions after
+this final gate.
 
 ## Version, changelog and build parity
 
@@ -210,8 +210,8 @@ release-doc re-review.
 
 ## Gate results
 
-- Final release-doc fixer round (this local commit after `11dd87d`; docs,
-  playbook, scripts/tooling tests and evidence only): `npx vitest run test/docs
+- Final release-doc fixer round (`1f6884d` after `11dd87d`; docs, playbook,
+  scripts/tooling tests and evidence only): `npx vitest run test/docs
   test/tooling/release-docs.test.ts test/tooling/release-housekeeping.test.ts`
   **PASS** (26 files / 207 tests); `npm run typecheck` **PASS**; `npm run lint`
   **PASS**; `npm run format:check` **PASS** (463 files); `npm run hygiene`
@@ -257,7 +257,7 @@ release-doc re-review.
   No tracked tool-cache folders, duplicate root `PRODUCT.md`, unexpected root
   directories, source maps or forbidden allowlist entries.
 - **Final tarball re-measurement** (after the Writer README follow-up
-  `e4e9ad5` and the final `SECURITY.md` audit update in this commit; temp-only
+  `e4e9ad5` and the `2b97b9f` `SECURITY.md` audit update; temp-only
   pack, not committed): `npm run package:check` **PASS** (exit 0) - `tolkira
   v0.11.0`, 106 entries, 0 `.map`, publint `All good!`, attw green (node10
   expected ignore); packed `tolkira-0.11.0.tgz` **456,579 B**, 106 entries,
@@ -347,38 +347,35 @@ release-doc re-review.
   rule-removed-equal, 70 metadata checks 0 B, PDF options/API/browser parity;
   see "Host matrix on final-final tarball" below). The 456,579 B PASS remains
   historical.
-- Completed (earlier rounds): CI run `53233816660` on `e7a6552` passed all 13
-  jobs; `53238310450` on `40fafd5` passed all 13 jobs; `d89a661` docs-only CI
-  run `53239010762`, Container smoke, CodeQL and Scorecard green; `3aa0d8f`
-  CI run `53239426274` green; pushed to `origin/main` through `11dd87d` with
-  CI run `53243803057` green (all 12 jobs incl. three-engine e2e and
-  `e2e-macos`), Container smoke `53243803078`, CodeQL `53243803069` and
-  Scorecard `53243803184` green.
-- Completed (earlier round at `3aa0d8f`): final release reviews SCR, CR,
-  DAR/Writer-Gate and SEC PASS after fixer rounds `e4e9ad5`, `2b97b9f`,
-  `40fafd5`, `d89a661` and final evidence refresh. These verdicts predate the
-  CHANGELOG rewrite/playbook/gate commits and are not current for the rewritten
-  release docs.
-- Post-rewrite release-doc review round on `11dd87d` (current docs before this
-  commit): SEC PASS with notes; SCR FAIL (3 changelog blockers: 0.4.0
-  attributed the later `--static` feature, 0.3.0 breaking JSON schema bullet
-  lived inside `### Changed`, 0.10.0 carried CodeQL/internal-only bullets; plus
-  0.11.0 byte/measurement/CSS detail, missing version links and budget/gate
-  gaps) fixed in this commit; DAR FAIL (stale evidence status,
-  changelog/playbook conflicts, budget contradiction) fixed in this commit;
-  CR PASS with non-blocking technical notes (footer reference definitions
-  counted as content lines; `Date.UTC` year 0000-0099 mapping) folded in this
-  commit. SCR/DAR re-review is still pending; do not record SCR/DAR PASS for
-  the rewritten release docs before that re-review.
+- Completed: final CI run `53245151636` on `1f6884d` passed all 13 jobs
+  (three-engine e2e and `e2e-macos` included), Container smoke
+  `53245151536`, CodeQL `53245151521`, Scorecard `53245151517` green; prior
+  runs `53233816660` (`e7a6552`), `53238310450` (`40fafd5`), docs-only
+  `53239010762` (`d89a661`), `53239426274` (`3aa0d8f`) and `53243803057`
+  (`11dd87d`, Container/CodeQL/Scorecard `53243803078`/`53243803069`/
+  `53243803184`) green.
+- Completed (earlier release-review round at `3aa0d8f`): SCR, CR, DAR and SEC
+  PASS after fixer rounds `e4e9ad5`, `2b97b9f`, `40fafd5`, `d89a661` and final
+  evidence refresh; those verdicts predate the CHANGELOG rewrite/playbook/gate
+  commits.
+- Completed (post-rewrite release-doc review round): on `11dd87d`, SEC PASS
+  with notes and CR PASS with technical notes; SCR FAIL (0.4.0 `--static`
+  anachronism, 0.3.0 breaking schema not in `### Breaking`, 0.10.0
+  CodeQL/internal-only bullet; plus 0.11.0 byte/measurement/CSS detail, version
+  links and budget/gate gaps) and DAR FAIL (stale evidence status,
+  changelog/playbook conflicts, budget contradiction) — all fixed in `1f6884d`
+  (docs/playbook/scripts/tests/evidence only; footer reference definitions
+  excluded from content counting, explicit ISO-date validation, bold
+  `**Breaking:**` rejected outside `### Breaking`, latest non-empty/hard max
+  40). Re-reviews on `1f6884d`: SCR PASS, CR PASS, DAR/Writer-Gate PASS, SEC
+  PASS; all blocking findings closed.
 - Approval recorded: maintainer explicit per-version approval for 0.11.0 has
   been given (coordinator handoff, 2027-01-02); tag, stage, publish, GitHub
-  Release and issue #49/#50/#51/#52 closeout remain coordinator actions after
-  the final gate.
-- Remaining before tag: push this local fixer commit (docs/playbook/scripts/
-  tests/evidence-only), confirm final CI on the pushed final HEAD, run the
-  final independent release-doc re-review (SCR/DAR blockers plus SEC/CR
-  confirmation) on the rewritten `docs/CHANGELOG.md`, playbook, gate and
-  evidence, then coordinator tag/stage/publish after the final gate.
+  Release and issue #49/#50/#51/#52 closeout remain coordinator actions.
+- Remaining before tag: none beyond the coordinator tag/stage/publish actions
+  (final CI green on `1f6884d`, final independent release-doc reviews PASS,
+  definitive host matrix PASS on 456,730 B / `413a447c…`, release-docs gate
+  PASS).
 - No CodeQL disposition remains: #121-#131 are fixed and no CodeQL alert is
   open; the 10 expected Scorecard alerts remain documented.
 
