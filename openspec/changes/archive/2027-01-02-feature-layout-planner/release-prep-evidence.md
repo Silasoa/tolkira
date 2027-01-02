@@ -2,11 +2,14 @@
 
 Date: 2027-01-02. Branch `main`; base `HEAD` `29a283d` (fresh Technical
 Writer commit on top of `b751e94`) plus this local release-preparation commit.
-All work is local; nothing was pushed, tagged, staged or published. No tag,
-GitHub Release, npm stage/publish or issue closure was performed. Coordinator
-actions remain: independent release-doc review, full host matrix on the final
-candidate tarball, CI green on the pushed preparation, and explicit per-version
-user approval for 0.11.1.
+At preparation time all work was local; nothing was pushed, tagged, staged or
+published. **Update 2027-01-02:** the preparation commits through `21c6174`
+were pushed by the coordinator; `main` = `origin/main` at
+`21c6174f31ee55badb2f4f527a50302be1d39a5b`. No tag, GitHub Release, npm
+stage/publish or issue closure was performed. Coordinator actions remain:
+independent release-doc review, CI green on the pushed preparation, and
+explicit per-version user approval for 0.11.1; the full host matrix ran on the
+final candidate tarball (see Host matrix prerequisite).
 
 ## Version, changelog and build parity
 
@@ -119,7 +122,7 @@ user approval for 0.11.1.
     the new 0.11.1 `### Changed` section sits above 0.9.0 and broke the old
     broad slice. Assertions are unchanged and now cover the intended 0.9.0
     section only. Existing 0.11.0 PDF feature guards keep reading
-    `## [0.11.0]`, where those flags landed (the 0.11.1 security section has no
+    `## [0.11.0]`, where those flags landed (the 0.11.1 Changed section has no
     feature flag changes).
 
 ## OpenSpec archive and spec sync
@@ -143,9 +146,11 @@ user approval for 0.11.1.
 ## Writer gate compliance
 
 - Fresh Technical Writer commit `29a283d` (`docs(changelog): write the 0.11.1
-  release notes (0.11.1)`) authored the `## [0.11.1] - 2027-01-02` section and
-  the README current-release line; it changed only `docs/CHANGELOG.md` and
-  `README.md`.
+  release notes (0.11.1)`) removed the README email byte note and wrote the
+  `## [0.11.1] - 2027-01-02` section in `docs/CHANGELOG.md`; it changed only
+  `docs/CHANGELOG.md` and `README.md`. The README current-release line
+  (`**v0.11.1**`) was set by release-preparation commit `21c6174`, which also
+  added the `[0.11.1]` changelog compare links.
 - `docs/CHANGELOG.md`: 19 releases, latest 0.11.1, 15 content lines (within the
   ~10-40 target and hard max 40; non-empty), one `### Changed` category with
   two bullets, canonical links to archived proposal/review evidence and the
@@ -223,9 +228,32 @@ archive moves and docs edits (before this evidence-only file):
 
 ## Host matrix prerequisite
 
-- The full required host matrix rows in `docs/DROP-IN-VALIDATION.md` must run
-  and pass on the final candidate tarball before tag/stage; the coordinator runs
-  them. No host matrix was run in this preparation step.
+- **Completed 2027-01-02 on the final candidate tarball built from clean HEAD
+  `21c6174`: PASS.** All five required host rows and seven variants from
+  `docs/DROP-IN-VALIDATION.md` plus the Seed-Test CJS/ESM compat shim ran on
+  `tolkira-0.11.1.tgz` (**458,098 B**, **108 entries**, **0 `.map`**, SHA-256
+  `ab1794f9daeb7d291b45bb32c56886331f22624a7b4a63bf66415f2428f14260`, shasum
+  `071726ec866191bd5a770544a83825349d171bef`; clean offline install, 17
+  packages, no repo link; `--version` `0.11.1`; `--capabilities` `0.11.1`).
+  No row failed and no exception was requested. Default/static/German/baseline/
+  email-report HTML, plain/details/baseline/German/email/history/slowest/gate/
+  redacted summaries, CI, index and compat outputs are byte-identical to the
+  stored 0.10.0 baselines and recorded 0.11.0 expectations; manifests are
+  normalized-equal except the required `tool.version` `0.11.1`; default email
+  matches the recorded 0.11.0 +27 B values (`4,962 / 4,961 / 4,996 / 4,996 /
+  4,732 / 4,730 / 4,509` B, rule-removed equal to 0.10.0); 17 temp-only
+  Chromium screenshots with 0 failures, 0 console/page errors, 0 non-local
+  requests and no horizontal overflow; installed API `summarizeReport` equals
+  CLI summaries on all seven and `renderEmail` equals the CLI email. Evidence:
+  [`release-host-matrix.md`](release-host-matrix.md) and the 0.11.1 section in
+  `docs/DROP-IN-VALIDATION.md`.
+- Limitations: host suites, Maven and Docker were not re-invoked (pinned native
+  captures reused read-only and hash/byte-verified before and after, as in the
+  0.11.0 matrix); browser checks were Chromium-only on Windows; no PDF or
+  email-metadata composition rows were re-run because 0.11.1 touches neither
+  PDF nor email; the approved producer-payload path exceptions remain (row 2
+  report 2 tokens and JSON/CI/index 1 each, row 4 report 28; `--redact-paths`
+  removes them to 0).
 - Reasoning recorded for the coordinator: no input-adapter, report-shell,
   print/PDF, email or compatibility-shim change is in 0.11.1. The two slices are
   internal seams (`message-format-leaf`, `feature-layout-planner`) whose
@@ -235,17 +263,21 @@ archive moves and docs edits (before this evidence-only file):
   literals (`0.11.1` in `--version`, capabilities, manifest `tool.version` and
   declaration/bundle version literal). Reports, JSON summaries, CI, history,
   email, PDF, help and compatibility outputs are byte-identical apart from that
-  version-bearing literal. Coordinator still runs the full required host rows
-  on the final candidate tarball for release evidence.
+  version-bearing literal. The full required host rows were run on the final
+  candidate tarball for release evidence as recorded above.
 
 ## Remaining before tag
 
 - Independent release-doc review of the 0.11.1 CHANGELOG/README/docs
-  (coordinator).
-- Full required host matrix on the final candidate tarball, with host pins and
-  results recorded in `docs/DROP-IN-VALIDATION.md` (coordinator).
-- CI green on the pushed preparation commit(s); this commit is local only and
-  not pushed.
+  (coordinator); its three MINOR wording notes are folded in this evidence.
+- Host matrix: completed 2027-01-02 on the final candidate tarball built from
+  `21c6174`; all five required rows PASS (see above and
+  `release-host-matrix.md`; results also recorded in
+  `docs/DROP-IN-VALIDATION.md`).
+- CI green on the pushed preparation commit(s); dated note 2027-01-02:
+  preparation commits through `21c6174` were pushed and `main` = `origin/main`
+  at `21c6174`. The host-matrix evidence commit is docs-only and local until
+  pushed.
 - Explicit user per-version release approval for 0.11.1 (coordinator requests
   after prep, review and host matrix).
 - No tag, npm stage, publish, GitHub Release or issue closure has been done.

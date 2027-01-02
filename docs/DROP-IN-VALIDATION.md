@@ -3346,3 +3346,67 @@ vs 2 English (Chromium print layout; report HTML is byte-identical to stored
 repeated. Full per-row details, exact commands, hashes, marker counts and
 limitations: [`release-host-matrix.md`](../openspec/changes/archive/2027-01-02-email-default-wrap/release-host-matrix.md).
 
+## 0.11.1 release host matrix (2027-01-02, final candidate tarball HEAD `21c6174`)
+
+**PASSED** on the final candidate packed `tolkira-0.11.1.tgz` built from clean
+HEAD `21c6174` (`21c6174f31ee55badb2f4f527a50302be1d39a5b`, `main` =
+`origin/main`) — **458,098 B**, **108 entries**, **0 `.map`**, SHA-256
+`ab1794f9daeb7d291b45bb32c56886331f22624a7b4a63bf66415f2428f14260`, shasum
+`071726ec866191bd5a770544a83825349d171bef`, `package.json` `0.11.1`. Offline
+isolated sandbox install (`npm install <tarball> --ignore-scripts --no-audit
+--no-fund --offline`, 17 packages, no repo link; `--version` 7 B `0.11.1\n`
+`fe8b2341…`; `--help` 4,168 B `8fb22b03…`; bare usage exit 2 same 4,168 B
+stderr; `--capabilities` 1,464 B `371eeb78…`, 0.11.1 schema 1 summary schema 2
+en/de, version-swap reproduces 0.11.0 `6efc95e8…`; caps+options exit 2).
+Environment: Windows 11 Pro `10.0.26300` x64, Node `v26.15.1`, npm `12.2.3`,
+Playwright/`playwright-core` `1.66.1`, Chromium `161.0.8219.4`. Host pins:
+Seed-Test AI branch `ce2cad8`, `@cucumber/cucumber@13.3.0`, movies-app
+`5d2cdf0`, PetClinic `500158f`, cucumber-jvm-examples `f71480f`; pinned native
+inputs reused read-only and hash/byte-verified before and after (row 1 story
+9,782 B `6bf46802…`; group 8,956 + 9,033 B `fb673660…` + `91554b1e…`; row 2
+3,302 B `6a76cacc…` / 9,974 B `765ba504…`; row 3 234,816 B `03ecec3b…`; row 4
+18 XML = 938,743 B / 36 files = 945,561 B byte-identical to pinned snapshot;
+row 5 14,774 B `186394cc…`, baseline-source summary 11,167 B `b57cd001…`).
+The 105 stored 0.10.0 candidate reference files were hash-verified (0
+mismatches); host suites/Maven/Docker were not re-invoked, as in the 0.11.0
+matrix.
+
+All five required rows (seven variants) plus the Seed-Test CJS/ESM compat shim
+passed: every default/static/German/baseline/email-report HTML, plain/details/
+baseline/German/email/history/slowest/gate/redacted summary, CI Markdown,
+baseline CI, index Markdown and compat output is byte-identical to stored 0.10.0
+baselines and recorded 0.11.0 expectations (default reports 100,212 / 118,911
+/ 82,035 / 82,311 / 292,547 / 287,648 / 104,762 B; plain summaries 3,497 /
+4,446 / 2,191 / 2,191 / 73,582 / 44,080 / 11,166 B). Manifests have the same
+byte length and are normalized-equal except required `tool.version` `0.11.1`
+(only version strings in generated outputs; no stale `0.10.0`/`0.11.0` literal
+in reports/summaries/CI/index/email). Default email matches the recorded 0.11.0
+values (4,962 / 4,961 / 4,996 / 4,996 / 4,732 / 4,730 / 4,509 B exact SHA;
++27 B wrap rule over 0.10.0, rule-removed bytes equal 0.10.0). History and
+history.json are normalized-equal (run ids/timestamps only, same byte lengths).
+`--fail-on failed` exits 3 on rows 1–2 (both variants) and 0 on rows 3–5;
+`--redact-paths` keeps summary shape and reduces default producer-payload path
+tokens (row 2 report 2 / JSON, CI, index 1 each; row 4 report 28; others 0) to
+0; row 2 `--details` misuse exits 2 without output and `--details --manifest`
+exits 0; `--slowest 3` adds 2–3 rows with plain JSON unchanged. Compat CJS/ESM
+are byte-identical and equal to stored 0.10.0 (story 100,795 B `ae0bdac2…`,
+group 119,380 B `c8a0aeeb…`, sidecar 21,579 B `f2dcd170…`, deep-equal old
+reporter 21,580 B apart from one trailing LF; rerun stable; three expected
+ignored-option warnings; zero stderr). 70 HTML form checks pass one `<main>`,
+CSP/hash integrity, static 0 scripts/all details open, offline/self-contained
+markup and 0 temp/repo path leaks. Installed API `summarizeReport` equals the
+CLI plain summary on all seven and `renderEmail` equals the CLI default email.
+Chromium browser smoke passed with 0 failures: 17 full-page screenshots
+temp-only, 0 console/page errors, 0 non-local requests, expected row counts and
+static 0 scripts at 1440x900 / 390x844, search no-match/restore and first-match,
+baseline `all`/`new-failure`/`fixed`/`changed` counts matching summaries,
+inline images loaded on rows 1–2, German row 1 and compat story/group. Row 4
+zero-test `PostgresIntegrationTests` renders no feature. **Limitations:**
+host suites/Maven/Docker not re-run (pinned captures reused, hash-verified);
+browser Chromium-only on Windows; row 3 input has no retries; no PDF or
+email-metadata composition rows were re-run because 0.11.1 touches neither PDF
+nor email; approved producer-payload path exception remains (redaction removes
+all). Evidence root `%TEMP%\tolkira-0111-host-matrix-20270102` removed. Full
+per-row details and commands:
+[`release-host-matrix.md`](../openspec/changes/archive/2027-01-02-feature-layout-planner/release-host-matrix.md).
+
