@@ -178,9 +178,13 @@ describe the viewport, not the font.
 - `types.ts` - view-facing `RenderOptions`, `DisplayStatus` and
   `OrderedFeature`.
 - `i18n.ts` - locale resolution, catalogs, translator and locale-aware number,
-  percent, duration and date helpers; caches `Intl` formatters per translator.
+  percent, duration and date helpers; caches `Intl` formatters per translator;
+  imports `src/i18n/message-format.ts`, which owns the message grammar,
+  `formatMessage` and `analyzeMessage`.
 - `client-i18n.ts` - browser formatter for the embedded `client.*` block, with
-  every `Intl.PluralRules` category and numeric `#` parameters.
+  every `Intl.PluralRules` category and numeric `#` parameters; shipped-message
+  parity with the server formatter is pinned by
+  `test/i18n/message-format.test.ts`.
 
 `report.ts`, `details.ts` and `trends.ts` are peers, as are `incident.ts`,
 `triage.ts`, `matrix.ts`, `tags.ts` and `ci.ts`; below them `scenarios.ts`,

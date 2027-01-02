@@ -18,7 +18,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const distDir = path.join(repoRoot, 'dist');
 
 const EXPECTED_MANIFEST_SHA256 =
-  '0d536bd2e49ffcd596522d7d7b6ac436f75f5f36b024ed75316b81bc30ad0cf4';
+  '00f520eaca5438f2e89995aa0d32f3ff8b1fe956190b36dcb61268e84706005d';
 const EXPECTED_PUBLIC_HASHES = {
   'dist/index.d.ts':
     '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
@@ -177,26 +177,27 @@ function runBuiltCli(args: string[]): {
 
 describe('build parity fixture', () => {
   it('pins the approved pre-change baseline without local paths', () => {
+    expect(fixture.baseline).toContain('message-format-leaf');
     expect(fixture.baseline).toContain('2b57000');
     expect(fixture.baseline).toContain('0.9.0');
-    expect(fixture.distEntries).toHaveLength(90);
+    expect(fixture.distEntries).toHaveLength(91);
     expect(fixture.distEntries).toEqual([...fixture.distEntries].sort());
-    expect(new Set(fixture.distEntries).size).toBe(90);
-    expect(fixture.tarballEntries).toHaveLength(106);
+    expect(new Set(fixture.distEntries).size).toBe(91);
+    expect(fixture.tarballEntries).toHaveLength(107);
     expect(fixture.tarballEntries).toEqual([...fixture.tarballEntries].sort());
-    expect(new Set(fixture.tarballEntries).size).toBe(106);
+    expect(new Set(fixture.tarballEntries).size).toBe(107);
     expect(
       fixture.tarballEntries.filter((file) => file.startsWith('dist/')),
     ).toEqual(fixture.distEntries.filter((file) => !file.endsWith('.map')));
     expect(
       fixture.distEntries.filter((file) => !file.endsWith('.map')),
-    ).toHaveLength(87);
+    ).toHaveLength(88);
     expect(
       fixture.tarballEntries.filter((file) => !file.startsWith('dist/')),
     ).toHaveLength(19);
 
-    expect(fixture.declarationCount).toBe(83);
-    expect(Object.keys(fixture.declarationHashes)).toHaveLength(83);
+    expect(fixture.declarationCount).toBe(84);
+    expect(Object.keys(fixture.declarationHashes)).toHaveLength(84);
     expect(fixture.distEntries.filter((file) => !isDeclaration(file))).toEqual(
       [...EXPECTED_JS_BUNDLES, ...EXPECTED_SOURCE_MAPS].sort((left, right) =>
         left < right ? -1 : 1,
@@ -210,8 +211,8 @@ describe('build parity fixture', () => {
     // tagged PDF, shared email heading wrap): each bundle baseline is the
     // measured size and its ceiling is the +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
-      'dist/cli.js': 517307,
-      'dist/index.js': 441239,
+      'dist/cli.js': 517384,
+      'dist/index.js': 441316,
       'dist/compat/cucumber-html-reporter.js': 18761,
       'dist/compat/cucumber-html-reporter.cjs': 300,
     };
@@ -244,14 +245,14 @@ describe('built dist parity', () => {
     if (skipWithoutDist(context)) return;
     const files = listFiles(distDir, 'dist');
 
-    expect(files).toHaveLength(90);
+    expect(files).toHaveLength(91);
     expect(files).toEqual(fixture.distEntries);
-    expect(new Set(files).size).toBe(90);
+    expect(new Set(files).size).toBe(91);
 
     const declarations = files.filter((file) => isDeclaration(file));
-    expect(declarations).toHaveLength(83);
+    expect(declarations).toHaveLength(84);
     expect(declarations.filter((file) => file.endsWith('.d.ts'))).toHaveLength(
-      82,
+      83,
     );
     expect(declarations.filter((file) => file.endsWith('.d.cts'))).toEqual([
       'dist/compat/cucumber-html-reporter.d.cts',
@@ -287,7 +288,7 @@ describe('built dist parity', () => {
     const declarations = fixture.distEntries.filter((file) =>
       isDeclaration(file),
     );
-    expect(declarations).toHaveLength(83);
+    expect(declarations).toHaveLength(84);
 
     const lines: string[] = [];
     const computed: Record<string, string> = {};

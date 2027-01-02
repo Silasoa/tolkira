@@ -350,11 +350,13 @@ and is covered by real producer fixtures.
   `types.ts` owns the view-facing `RenderOptions` (`renderRun` fills
   `comparison` and both input counts from the loaded run), `DisplayStatus` and
   `OrderedFeature`.
-  Two shared foundation modules carry localisation:
-  `i18n.ts` owns locale resolution, the catalog translator and locale-aware
-  number/percent/duration/date helpers, caching `Intl` formatters per translator;
-  `client-i18n.ts` owns the browser formatter for the embedded `client.*` block,
-  with every `Intl.PluralRules` category and numeric `#` parameters. `escape.ts`,
+  Three localisation modules carry the shared message path:
+  `src/i18n/message-format.ts` owns the message grammar, `formatMessage` and
+  `analyzeMessage`; `i18n.ts` owns locale resolution, the catalog translator and
+  locale-aware number/percent/duration/date helpers, caching `Intl` formatters
+  per translator; `client-i18n.ts` owns the browser formatter for the embedded
+  `client.*` block, with every `Intl.PluralRules` category and numeric `#`
+  parameters. `escape.ts`,
   `dom-contract.ts`, `markdown.ts`, `ansi.ts`, `styles.ts`, `client-bundle.ts`,
   `third-party-notice.ts`, `search.ts`, `report-client.ts`, `i18n.ts` and
   `client-i18n.ts` are shared foundation, importable from every layer.
