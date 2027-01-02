@@ -6,18 +6,24 @@ seven input variants (row 1 Seed-Test story + group-mode, row 2 Cucumber
 legacy JSON + Messages, row 3 Playwright JSON, row 4 Surefire directory, row 5
 Cucumber-JVM JSON), the Seed-Test CJS/ESM compat shim, report/PDF/email/
 browser/API checks, and the 0.11.0 PDF/email/size-warning surface. All rows and
-variants passed in both runs; no exception was requested or needed.
+variants passed in all runs; no exception was requested or needed.
 
-**Status:** this file records two runs. The **authoritative final-tarball
-matrix** is at the end of this file, section "Final tarball host-matrix
-validation (HEAD `2b97b9f`)" (tarball **456,579 B**, 106 entries, SHA-256
-`1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`, shasum
-`f65c575e4e746201ddd67862161af6ed58a71852`). The earlier run below is kept as
-the **pre-Writer candidate** record at HEAD `765abc2` (tarball **459,199 B**,
-SHA-256 `7d5dbf6494c891ad61b4470e09092e3f8885e234b2115b7534aff4d67a0c7be6`,
-shasum `6e7319153e0f63defa34c25fcdc6ab7e225ea0b4`) and is **superseded for the
-final tarball**; runtime outputs are identical, only packed `README.md` and
-`SECURITY.md` content changed.
+**Status:** this file records three host-matrix checkpoints. The
+**authoritative final-final tarball matrix** is at the end of this file,
+section "Final-final tarball host-matrix validation (HEAD `0fc4d88`)" (tarball
+**456,730 B**, 106 entries, 0 `.map`, SHA-256
+`413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`, shasum
+`e16bfeec134149192199b9fe646e79ab821f9639`). Earlier runs are kept as history
+and are superseded for the final tarball: the **Writer/audit final candidate**
+at HEAD `2b97b9f` (tarball **456,579 B**, SHA-256 `1618df47…`, shasum
+`f65c575e…`) and the **pre-Writer candidate** at HEAD `765abc2` (tarball
+**459,199 B**, SHA-256 `7d5dbf64…`, shasum `6e731915…`). The intermediate
+**456,683 B** tarball after `b31d687` (SHA-256 `b3a8cd28…`, shasum
+`6f6a1ffd…`) was not host-matrixed and is also superseded by the final
+456,730 B tarball. Runtime `dist/*` entries and all measured runtime outputs are
+identical across these tarballs; packed deltas are docs-only (`README.md` /
+`SECURITY.md` between `765abc2` and `2b97b9f`; `docs/README.md` and `llms.txt`
+between `2b97b9f` and `0fc4d88`).
 
 ## Pre-Writer candidate provenance and environment (HEAD `765abc2`; superseded for final tarball)
 
@@ -442,13 +448,14 @@ stable and match baselines).
   no host-generated artifact, tarball or local path was committed. No test,
   source, pin or task files were edited by this validation worker.
 
-## Final tarball host-matrix validation (HEAD `2b97b9f`; tarball 456,579 B `1618df47…`; authoritative for 0.11.0)
+## Earlier Writer-pass candidate host-matrix validation (HEAD `2b97b9f`; tarball 456,579 B `1618df47…`; superseded for final tarball)
 
-Date: 2027-01-02. Rerun of the full required matrix on the final packed
+Date: 2027-01-02. Rerun of the full required matrix on the earlier packed
 `tolkira-0.11.0.tgz` from clean HEAD
 `2b97b9ff8dc0489bd6dc608353780ab9dc0632b2` (`main`, local/unpushed release
-prep). This section supersedes the pre-Writer candidate section above for
-release gating. Temporary evidence root
+prep). This earlier Writer/audit candidate run superseded the pre-Writer
+section above for its tarball; it is kept as history and is superseded by the
+final-final section at the end for the final tarball. Temporary evidence root
 `%TEMP%\tolkira-0110-host-matrix-final-20270102` (scripts, sandbox, outputs,
 PDFs, screenshots, result JSONs; never committed) was removed after recording.
 No commit, tag, stage, archive, publish, or edit to source/tests/pins/package/
@@ -593,3 +600,163 @@ the pre-Writer final evidence tables.
   per-page text additions and 12 mm insets checked); row 1 group German PDF
   has 3 image XObjects vs 2 English (Chromium print layout; report HTML
   byte-identical to stored 0.10.0 German); Docker container smoke not repeated.
+
+## Final-final tarball host-matrix validation (HEAD `0fc4d88`; tarball 456,730 B `413a447c…`; authoritative for 0.11.0)
+
+Date: 2027-01-02. Final re-confirmation of the full required matrix on the
+final packed `tolkira-0.11.0.tgz` from clean HEAD
+`0fc4d88a5f73f0f59980fec4f164a6080a0ba3f9` (`main`; local/unpushed
+release-doc follow-ups `b31d687` and `0fc4d88` after pushed `3aa0d8f`). This
+section supersedes all earlier candidate sections above for release gating;
+they remain as history. Temporary evidence root
+`%TEMP%\tolkira-0110-host-matrix-final3-20270102` (scripts, sandbox, outputs,
+PDFs, screenshots, result JSONs; never committed) was removed after recording.
+No commit, tag, stage, archive, publish, or edit to source/tests/pins/package/
+README/SECURITY/llms/docs README/scripts/specs was made by this worker. Host
+suites, Maven and Docker were not re-invoked; pinned native inputs were reused
+read-only and hash/byte-verified before and after every phase.
+
+### Final-final tarball provenance and delta
+
+- `npm pack --pack-destination <temp>` (npm `12.2.3`) from clean HEAD `0fc4d88`:
+  `tolkira-0.11.0.tgz`, **456,730 B**, **106 entries**, **0 `.map`**, SHA-256
+  `413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`, shasum
+  `e16bfeec134149192199b9fe646e79ab821f9639`, `package.json` version `0.11.0`;
+  `package/README.md`, `package/dist/cli.js` and
+  `package/THIRD-PARTY-NOTICES.md` present. Matches the final release-prep pack
+  re-measurement (housekeeping PASS, +4.5 % over the 436,975 B published 0.10.0
+  baseline).
+- **Delta vs earlier 456,579 B candidate (`2b97b9f`):** only two packed entries
+  changed — `llms.txt` 10,627 B `a90f9c78…` → 10,832 B `8d83fb1f…` (+205
+  uncompressed) and `docs/README.md` 2,822 B `2bebdcb4…` → 3,058 B
+  `968c6989…` (+236); `README.md` (8,207 B `c12f7d48…`), `SECURITY.md` (30,197 B
+  `0fe53dc4…`) and `DESIGN.md` are unchanged. Compressed tarball size
+  456,579 → 456,730 B (+151 B; gzip delta is not the uncompressed sum). The
+  intermediate **456,683 B** tarball after `b31d687` (SHA-256 `b3a8cd28…`,
+  shasum `6f6a1ffd…`) differed only in packed docs (`llms.txt`/`docs/README.md`
+  content; not separately host-matrixed); it is superseded by this 456,730 B
+  tarball, whose only packed delta vs `2b97b9f` is the same two docs entries.
+  All remaining changed files since `2b97b9f` (`AGENTS.md`, `CONTRIBUTING.md`,
+  `docs/CHANGELOG.md`, `docs/agents/*`, release evidence, `scripts/*`,
+  `test/tooling/*`) are outside the package `files` set. Packed runtime entries
+  are byte-identical to the working tree and all earlier tarballs:
+  `dist/cli.js` 517,307 B SHA-256
+  `5603ff0ee2cc0ef4bd621e0c756a1b64f1c8b1b2c48012346dcd5425451bfda5`,
+  `dist/index.js` 441,239 B
+  `f89ae1818899fa9089bb33a9dae8eb86e26ff02a33906253672139e63dbc1e1a`,
+  compat 18,761 B
+  `8278d0da009fbfa8f4449246004c745c28acf9827300f95012be52a66df7df60`,
+  `dist/version.d.ts` 85 B
+  `b6b8854656dca48ff5b9140a28c8e639ca4ef535e08997dcf6c5e105f34410b0`.
+  Every runtime output below equals the prior candidate values and stored
+  0.10.0 baselines; only packed docs metadata changed.
+- Environment/install/pins identical to prior runs: Windows 11 Pro `10.0.26300`
+  x64 (`win32`), Node `v26.15.1`, npm `12.2.3`,
+  Playwright/`playwright-core` `1.66.1`, Chromium `161.0.8219.4`; isolated
+  offline clean install (`npm install <tarball> --ignore-scripts --no-audit
+  --no-fund --offline`, 17 packages, no repo link; `--version` `0.11.0`), then
+  optional `playwright-core@1.66.1` installed offline only after non-PDF rows
+  (18 packages). Runtime deps resolved identically in candidate and 0.10.0
+  reference sandboxes (`@cucumber/messages@35.0.0`, `fast-xml-parser@5.12.2`,
+  `markdown-it@15.3.0`, `linkify-it@6.1.3`, `argparse@3.0.5`). The 105 stored
+  0.10.0 files in `%TEMP%\tolkira-0100-host-matrix-20261231\out-final` were
+  hash-verified against `results-final.json` (0 mismatches); landed 0.11 PDF
+  baselines in `%TEMP%\tolkira-0110-pdf-paper-hosts` and 0.10.0 `pdf-final`
+  were reused read-only. All pinned host inputs matched bytes/SHA-256 before and
+  after every phase (row 1 story 9,782 B `6bf46802…`; group 8,956 + 9,033 B
+  `fb673660…` + `91554b1e…`; row 2 3,302 B `6a76cacc…` / 9,974 B `765ba504…`;
+  row 3 234,816 B `03ecec3b…`; row 4 18 XML = 938,743 B / 36 files = 945,561 B
+  aggregate `8d51c148…`; row 5 14,774 B `186394cc…`).
+- CLI surface: `--version` 7 B `0.11.0\n` SHA-256 `795d6bc7…`; `--help`
+  4,168 B `8fb22b03…` (`Usage: tolkira`); bare usage exit 2, empty stdout,
+  identical 4,168 B stderr; `--capabilities` 1,464 B `6efc95e8…` (0.11.0,
+  schema 1, summary schema 2, locales `en`/`de`; identical to installed 0.10.0
+  after replacing only the version literal, ref `fa405b04…`);
+  `--capabilities --max-size 5` and `--capabilities --pdf-footer x` exit 2 with
+  empty stdout.
+
+### Final-final required rows (all PASS)
+
+All five required rows and seven variants plus the Seed-Test CJS/ESM compat
+shim passed using the exact same commands, fixed clock, metadata 3-key/6-key
+compositions, German defaults, compat options, PDF flags, warning thresholds,
+browser checks and API smokes as the prior sections, run from this tarball's
+temporary sandbox. Every compared default/static/German/baseline/email-report
+HTML, plain/details/baseline/German/email/history/slowest/gate/redacted
+summary, CI Markdown, baseline CI, index Markdown and compat output is
+byte-identical to stored 0.10.0 baselines; every measured value equals the
+prior candidate tables.
+
+| Variant (row) | Result | Default report B / SHA-256 | Plain summary B / SHA-256 | Default email 0.10.0 → final | Default A4 → tagged PDF B |
+| --- | --- | --- | --- | --- | --- |
+| row1-story (1) | **PASS** | 100,212 / `82b77fdefaa2b50564dbed177ef5b3109a9d67de67319c07e9c7da957cbf58b2` | 3,497 / `114398c08b7d4c08b44d2e1ad646d67962aa44680823dfa70a1a040015dc542c` | 4,935→**4,962** (`a6a3a05f…`) | 124,538→167,568 |
+| row1-group (1) | **PASS** | 118,911 / `f580da38431e5dc3b802fb331d20467aeed8b32ffddc126209a4b2f4842b2d80` | 4,446 / `94ae7bd7ad97030cf95c914d20ba021f04c397a7428d83b931f96ff7266d896f` | 4,934→**4,961** (`7887008a…`) | 135,111→189,401 |
+| row2-legacy (2) | **PASS** | 82,035 / `fcb331ff2320eb5ae407c4c17f70c5ed439b23e64e4616ed5e258210a4221390` | 2,191 / `d0dc05eab64977110303130cc2db370650ad25d0c878f785b6906b93d28ea306` | 4,969→**4,996** (`94341ed3…`) | 117,264→148,236 |
+| row2-messages (2) | **PASS** | 82,311 / `202b2db149cc442177e7a14d49a3550ad83c84f9d8f9d985de0043ec146db338` | 2,191 / `d0dc05eab64977110303130cc2db370650ad25d0c878f785b6906b93d28ea306` | 4,969→**4,996** (`94341ed3…`) | 118,027→151,218 |
+| row3-playwright (3) | **PASS** | 292,547 / `78a0a3ba67f7cbd7a0fd20b2007fff1a5376425cf600beaad6e9d99c956f48da` | 73,582 / `ffcf5697e8b6fd8b86f09ecd18ee1bee22a8a0c0b6f9299f0c4bfb292e419623` | 4,705→**4,732** (`7720caf0…`) | 286,131→689,000 |
+| row4-junit (4) | **PASS** | 287,648 / `5edb25c23271c2797326542e6108ad694d41a99fabfdb0f250b9d653e1413395` | 44,080 / `77559d167e158acc11d26b5575c346502935d79971f1a2c53fa19d9290ddfb2b` | 4,703→**4,730** (`0575967c…`) | 363,256→640,301 |
+| row5-cucumber-jvm (5) | **PASS** | 104,762 / `d7cd8603e8f92eba292e5f5f9eb0c0da19c1a3622f142b1b3df23b84ce7bd4ea` | 11,166 / `808c41c04c084a52d22acfc7f2dbb335fbf803783359e942fa61668ecdbce212` | 4,482→**4,509** (`c57b9456…`) | 148,942→249,748 |
+
+- **Checklist confirmations:** metadata-free email +27 B with one
+  `h2{overflow-wrap:anywhere}\n` line immediately before `</style>` and
+  rule-removed bytes equal to stored 0.10.0 (all seven; German defaults 5,056 /
+  5,056 / 5,091 / 5,091 / 4,830 / 4,828 / 4,586 B; row 2 `--email-errors`
+  5,248 B raw / 5,161 B redacted, tokens 1→0); 70 3-key/6-key metadata
+  composition checks (all seven en/de/errors; stored 3-key rows 1 story/2
+  legacy/4) all 0 B byte-identical to installed 0.10.0 with one shared rule,
+  escaped metadata, no links/scripts, under 100 KB; metadata-off/empty equal
+  new default; manifests same byte lengths and normalized-equal except
+  required `tool.version` 0.11.0; `history-1.html`/summaries exact and two-run
+  history normalized-equal/same lengths; `--fail-on failed` exits 3 rows 1–2 /
+  0 rows 3–5; `--redact-paths` default tokens (row 2 report 2 / JSON, CI,
+  index 1 each; row 4 report 28; others 0) → 0; row 2 `--details` misuse exits
+  2 without output and `--details --manifest` exits 0; slowest 2–3 rows,
+  default none; compat CJS/ESM byte-identical to each other and stored 0.10.0
+  (story 100,795 B `ae0bdac2…`, group 119,380 B `c8a0aeeb…`, sidecar 21,579 B
+  `f2dcd170…`; deep-equal old reporter 21,580 B apart from one trailing LF;
+  rerun stable; three expected warnings; zero stderr); 35 HTML files pass
+  one `<main>`/CSP/static/offline checks; non-PDF API `summarizeReport`/
+  `renderEmail`/metadata parity passes; 42 Chromium browser checks (16
+  temp-only screenshots) pass.
+- **PDF (158 files) / API:** all default A4/Letter/100x150/fractional/narrow/
+  tagged/sandbox/footer/German/size-warning results match the prior tables
+  exactly: default A4 124,538 / 117,264 / 118,027 / 286,131 / 363,256 /
+  148,942 B and row 1 group 135,111 B (pages 5/4/4/45/63/10 and group 6; images
+  2/1/1/0/0/0 and group 2), MediaBox 595.91998x842.88 pt, 12 mm insets;
+  tagged markers/growth identical (row1 story 167,568 B +34.6%
+  2/2/1/5/3/353; group 189,401 B +40.2%; row2 legacy 148,236 B +26.4%;
+  Messages 151,218 B +28.1%; row3 689,000 B +140.8%; row4 640,301 B +76.3%;
+  row5 249,748 B +67.7%); 100x150 pairs 133,513→176,185; 140,806→193,682;
+  125,470→155,904; 125,139→157,835; 405,812→819,192; 547,676→844,771;
+  167,451→270,386 B; fractional 285.12x426 pt; narrow row2 131,634→164,214 B
+  40p/1i; sandbox/sandbox+tagged match default/tagged byte lengths; footer
+  alone/composed A4/Letter/100x150/tagged/German/narrow exact per-page text
+  suffix and 12 mm insets, no double escaping/browser footer/path leaks;
+  long/wide banners complete once/page A4/Letter; `--max-size 0.001` exact
+  report+PDF stderr lines, `0.1`/`0.12`/`0.3` PDF-only thresholds, `--max-size 1`
+  silent, no-PDF only report warning, German forced English copy with German
+  bytes; API `renderPdf` paper 100x150 parity all seven (same shape/text/byte
+  length; SHA differs Chromium metadata) and options
+  default/footer/tagged/sandbox/combined (combined 197,132 B 12p markers
+  2/2/1/12/2/341).
+- **Counts/leaks/leftovers:** 860 output files = 158 PDFs + 702 non-PDF files
+  (700 scanned product text files: 530 HTML, 100 JSON, 35 MD, 35 TXT; 2 compat
+  harness `result.json` files excluded from the product leak scan; plus 158
+  PDFs). 0 forbidden evidence/host/repo path tokens; 0 `.tmp`/extra leftovers;
+  all seven result JSONs have 0 failures; host inputs unchanged; temp root
+  removed. `npm run hygiene`, `git diff --check` and
+  `npm run release:housekeeping` all pass on the working tree (tarball stays
+  106 entries, 456,730 B; growth +4.5 % over the 436,975 B published 0.10.0
+  baseline); no packaged file was edited.
+- **Limitations:** same as prior sections: host suites/Maven/Docker not
+  re-executed (pinned captures reused, hash-verified); browser/PDF
+  Chromium-only on Windows; row 3 input has no retries; fresh installs resolved
+  identical newer patch transitives (`markdown-it@15.3.0`, `linkify-it@6.1.3`,
+  `argparse@3.0.5`); approved producer-payload path exception remains
+  (redaction removes all); PDF/API SHA-256 not byte-deterministic across
+  Chromium launches (shape/pages/MediaBox/insets/byte length/text compared,
+  byte lengths matched); footer mm text x-geometry not re-measured (landed
+  footer re-check remains geometry reference; exact per-page text additions and
+  12 mm insets checked); row 1 group German PDF has 3 image XObjects vs 2
+  English (Chromium print layout; report HTML byte-identical to stored 0.10.0
+  German); Docker container-install smoke not repeated.

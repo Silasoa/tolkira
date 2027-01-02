@@ -3145,9 +3145,52 @@ outputs are unchanged and covered by the landed sibling records/e2e gate. Full
 per-row details, commands, full hashes and results:
 `openspec/changes/archive/2027-01-02-email-default-wrap/evidence.md` (task 5.2).
 
-## 0.11.0 release host matrix (2027-01-02, final tarball HEAD `2b97b9f`; pre-Writer candidate HEAD `765abc2` kept as history)
+## 0.11.0 release host matrix (2027-01-02, final-final tarball HEAD `0fc4d88`; earlier candidate HEAD `2b97b9f` and pre-Writer HEAD `765abc2` kept as history)
 
-**Final confirmation (2027-01-02, HEAD `2b97b9f`):** the required rows 1–5
+**Final-final confirmation (2027-01-02, HEAD `0fc4d88`):** the required rows
+1–5 (seven variants) plus the Seed-Test CJS/ESM compat shim were re-run and
+**PASSED** on the final-final packed `tolkira-0.11.0.tgz` — **456,730 B**,
+**106 entries**, **0 `.map`**, SHA-256
+`413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`, shasum
+`e16bfeec134149192199b9fe646e79ab821f9639`, `package.json` `0.11.0`, clean HEAD
+`0fc4d88a5f73f0f59980fec4f164a6080a0ba3f9`. Offline isolated sandbox install
+(`npm install <tarball> --ignore-scripts --no-audit --no-fund --offline`, 17
+packages, no repo link; optional `playwright-core@1.66.1` added offline only
+after non-PDF rows; `--version` 7 B `0.11.0\n` `795d6bc7…`; `--help` 4,168 B
+`8fb22b03…`; bare usage exit 2 same 4,168 B stderr; `--capabilities` 1,464 B
+`6efc95e8…`, 0.11.0 schema 1 summary schema 2 en/de; caps+options exit 2).
+Same host pins/engine: Windows 11 Pro `10.0.26300` x64, Node `v26.15.1`, npm
+`12.2.3`, Playwright/`playwright-core` `1.66.1`, Chromium `161.0.8219.4`;
+pinned inputs `%TEMP%\tolkira-0.8.0-host-row1`..`row5` reused read-only and
+hash/byte-verified; 105 stored 0.10.0 files hash-verified; host
+suites/Maven/Docker not re-invoked. Runtime outputs are identical to the
+earlier candidates below and stored 0.10.0 baselines: report/static/German/
+baseline/email-report HTML, summaries, CI, index and compat outputs
+byte-identical; default email +27 B rule-removed-equal (German/`--email-errors`
+likewise); 70 metadata-block email composition checks 0 B byte-identical;
+manifests same length normalized-equal except required `tool.version` 0.11.0;
+history normalized-equal (run ids/timestamps only, same lengths); `--fail-on`
+gates, redaction tokens 0, details misuse, slowest, 35 HTML files, API
+non-PDF/PDF parity, 42 Chromium checks (16 temp screenshots), PDF
+default/Letter/100x150/fractional/narrow/tagged/sandbox/footer/German/shared
+`--max-size` warnings all pass with the same sizes/markers/shapes. Packed
+tarball delta vs 456,579 B (`2b97b9f`) is **only `docs/README.md` and
+`llms.txt` content** (llms 10,627→10,832 B `a90f9c78…`→`8d83fb1f…`;
+docs/README 2,822→3,058 B `2bebdcb4…`→`968c6989…`; compressed tarball
+456,579→456,730 B; `README.md`, `SECURITY.md` and runtime `dist/*` entries
+byte-identical); the intermediate 456,683 B tarball after `b31d687` was
+docs-only and is superseded. Final evidence root
+`%TEMP%\tolkira-0110-host-matrix-final3-20270102` removed. Accurate count:
+**860 output files = 158 PDFs + 702 non-PDF files** (700 scanned product text
+files + 2 compat harness `result.json` files; 530 HTML, 102 JSON, 35 MD, 35
+TXT, 158 PDF), 0 forbidden path leaks, 0 `.tmp` leftovers, all result JSONs 0
+failures. `npm run hygiene`, `git diff --check` and
+`npm run release:housekeeping` pass on the working tree (tarball unchanged at
+456,730 B, +4.5 % over the 436,975 B published 0.10.0 baseline; releasedocs ok).
+Detailed final-final section appended in
+[`release-host-matrix.md`](../openspec/changes/archive/2027-01-02-email-default-wrap/release-host-matrix.md).
+
+**Earlier Writer-pass candidate confirmation (2027-01-02, HEAD `2b97b9f`; tarball 456,579 B; superseded for final tarball):** the required rows 1–5
 (seven variants) plus the Seed-Test CJS/ESM compat shim were re-run and
 **PASSED** on the final packed `tolkira-0.11.0.tgz` — **456,579 B**, **106
 entries**, **0 `.map`**, SHA-256

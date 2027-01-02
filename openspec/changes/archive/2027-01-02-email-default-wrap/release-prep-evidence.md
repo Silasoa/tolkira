@@ -10,8 +10,10 @@ docs-only CI run `53239010762` green (browser jobs skipped as expected),
 Container smoke `53239010562`, CodeQL `53239010614` and Scorecard
 `53239010630` green; this final evidence-recording commit is docs-only and
 runs the standard docs-only CI gate on push. No tag, stage, publish, GitHub
-Release or issue closure was performed. Explicit per-version approval from the
-maintainer is still required before any tag, stage or publish.
+Release or issue closure was performed. The maintainer has given explicit
+per-version approval for 0.11.0 (coordinator handoff, 2027-01-02); tag, stage,
+publish, GitHub Release and issue closure remain coordinator actions after the
+final gate and final independent release-doc review.
 
 ## Version, changelog and build parity
 
@@ -153,12 +155,16 @@ maintainer is still required before any tag, stage or publish.
   **PASS** (`tarball: 106 entries, 456730 bytes; tracked files: 1461`; growth
   over the 436,975 B published-0.10.0 baseline is 4.5%, under 10%; also prints
   the release-docs ok line). Dist/runtime bytes are unchanged; only
-  `docs/README.md` among packed entries differs from 456,683 B. The prior
-  host-matrix PASS (456,579 B) does not cover 456,683 B or 456,730 B, so the
-  coordinator/host worker must re-confirm or rerun final host-matrix /
-  provenance verification on the **456,730 B** tarball (SHA-256
-  `413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`)
-  before tag/stage.
+  `docs/README.md` among packed entries differs from 456,683 B. The 456,579 B
+  host-matrix PASS is historical for its tarball; the final host-matrix /
+  provenance re-confirmation on the **456,730 B** tarball (SHA-256
+  `413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`, shasum
+  `e16bfeec134149192199b9fe646e79ab821f9639`) at HEAD `0fc4d88` **PASSED**
+  on 2027-01-02 (all rows/seven variants + compat shim; no exception; see
+  "Host matrix on final-final tarball" below). The intermediate 456,683 B
+  tarball was not host-matrixed and is superseded by 456,730 B; only
+  `docs/README.md` and `llms.txt` content changed vs 456,579 B, runtime
+  `dist/*` entries are byte-identical.
 
 ## Gate results
 
@@ -254,15 +260,15 @@ maintainer is still required before any tag, stage or publish.
   and fix are recorded in `SECURITY.md`; no open production-code CodeQL alert
   remains.
 
-## Host matrix prerequisite (completed on final tarball 2027-01-02)
+## Host matrix prerequisite (completed on final-final tarball 2027-01-02)
 
 - Environment: Windows 11, Node `v26.15.1`, npm `12.2.3`. The five pinned host
   input roots `%TEMP%\tolkira-0.8.0-host-row1` through `row5` exist on this host.
-- Final required matrix rows 1-5 on the final packed `tolkira-0.11.0.tgz` were
-  completed by the host worker at HEAD `2b97b9f` (456,579 B, 106 entries, 0
-  `.map`, SHA-256
-  `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`, shasum
-  `f65c575e4e746201ddd67862161af6ed58a71852`): clean-installed offline in an
+- Final required matrix rows 1-5 on the final-final packed `tolkira-0.11.0.tgz`
+  were completed by the host worker at HEAD `0fc4d88` (**456,730 B**, 106
+  entries, 0 `.map`, SHA-256
+  `413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`, shasum
+  `e16bfeec134149192199b9fe646e79ab821f9639`): clean-installed offline in an
   isolated sandbox (`npm install <tarball> --ignore-scripts --no-audit
   --no-fund --offline`, 17 packages; optional `playwright-core@1.66.1` added
   only for PDF rows), `--version` `0.11.0`, `--help` starts `Usage: tolkira`,
@@ -273,28 +279,39 @@ maintainer is still required before any tag, stage or publish.
   evidence recorded in `docs/DROP-IN-VALIDATION.md` and
   [`release-host-matrix.md`](release-host-matrix.md). No tarball, output or
   screenshot was committed.
+- Earlier 456,579 B tarball at HEAD `2b97b9f` (SHA-256
+  `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`, shasum
+  `f65c575e4e746201ddd67862161af6ed58a71852`) was also clean-installed offline
+  (17 packages; optional `playwright-core@1.66.1` for PDF rows) and passed the
+  same seven-variant matrix + compat shim — **PASS**, no exception; kept as
+  historical candidate evidence.
 
 ## Remaining before tag
 
-- Completed: final full required host matrix (rows 1-5) on the final packed
-  0.11.0 tarball (456,579 B, SHA-256
-  `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`):
-  **PASS** on 2027-01-02 at HEAD `2b97b9f` (all rows/seven variants + compat
-  shim; no exception; see "Host matrix on final tarball" below).
+- Completed: final full required host matrix (rows 1-5) on the final-final
+  packed 0.11.0 tarball (456,730 B, 106 entries, 0 `.map`, SHA-256
+  `413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`, shasum
+  `e16bfeec134149192199b9fe646e79ab821f9639`): **PASS** on 2027-01-02 at HEAD
+  `0fc4d88` (all rows/seven variants + compat shim; report/JSON/CI/email +27 B
+  rule-removed-equal, 70 metadata checks 0 B, PDF options/API/browser parity;
+  see "Host matrix on final-final tarball" below). The 456,579 B PASS remains
+  historical.
 - Completed: CI run `53238310450` on `40fafd5` passed all 13 jobs;
   `d89a661` docs-only CI run `53239010762`, Container smoke, CodeQL and
-  Scorecard green; this evidence-recording commit runs docs-only CI on push.
+  Scorecard green; pushed through `3aa0d8f`.
 - Completed: final release reviews SCR, CR, DAR/Writer-Gate and SEC PASS after
   fixer rounds `e4e9ad5`, `2b97b9f`, `40fafd5`, `d89a661` and final evidence
   refresh.
-- Remaining: explicit per-version maintainer approval for 0.11.0, then
-  tag/stage/publish, GitHub Release and issue #49/#50/#51/#52 closeout by the
-  coordinator.
-- Pending before tag: re-confirm or rerun final host-matrix/provenance checks on
-  the current **456,730 B** tarball (SHA-256
-  `413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`) produced
-  after the technical-writer/docs-README follow-up; the 456,579 B host-matrix
-  PASS remains historical.
+- Approval recorded: maintainer explicit per-version approval for 0.11.0 has
+  been given (coordinator handoff, 2027-01-02); tag, stage, publish, GitHub
+  Release and issue #49/#50/#51/#52 closeout remain coordinator actions after
+  the final gate.
+- Remaining before tag: final CI on the final HEAD `0fc4d88` (local docs-only
+  commits `b31d687` and `0fc4d88` are not yet pushed; push and confirm the
+  docs-only CI gate is green) and final independent release-doc review of the
+  CHANGELOG retro rewrite and technical-writer playbook/release-docs gate
+  (`docs/agents/technical-writer.md`, `scripts/release-docs.mjs`); then
+  coordinator tag/stage/publish after the final gate.
 - No CodeQL disposition remains: #121-#131 are fixed and no CodeQL alert is
   open; the 10 expected Scorecard alerts remain documented.
 
@@ -332,7 +349,7 @@ maintainer is still required before any tag, stage or publish.
   HEAD `2b97b9f` passed and is recorded below; this pre-Writer record remains
   historical.
 
-## Host matrix on final tarball (2027-01-02, HEAD `2b97b9f`)
+## Earlier Writer-pass candidate host matrix on 456,579 B tarball (2027-01-02, HEAD `2b97b9f`; superseded for final tarball)
 
 - **PASS, no exception.** All five required rows (seven variants) plus the
   Seed-Test CJS/ESM compat shim passed on the offline clean-installed final
@@ -371,8 +388,50 @@ maintainer is still required before any tag, stage or publish.
   packed tarball stays 456,579 B, 106 entries, 0 `.map`, SHA-256
   `1618df47…` (shasum `f65c575e…`), identical to the HEAD `2b97b9f`
   final-tarball hash validated here.
-- **Later follow-ups:** `b31d687` (changelog/agent links) and this
-  technical-writer/docs-README follow-up changed the packed tarball to
-  456,683 B and then **456,730 B** (SHA-256 `413a447c…`); the host-matrix PASS
-  above was on 456,579 B, so final host-matrix/provenance re-confirmation on
-  456,730 B is still pending before tag/stage.
+- **Later follow-ups:** `b31d687` (changelog/agent links) and `0fc4d88`
+  (technical-writer playbook/release-docs gate) changed the packed tarball to
+  456,683 B (intermediate, not host-matrixed) and then **456,730 B** (SHA-256
+  `413a447c…`); the final-final host-matrix/provenance re-confirmation on
+  456,730 B at HEAD `0fc4d88` **passed** and is recorded below; this 456,579 B
+  PASS remains historical.
+
+## Host matrix on final-final tarball (2027-01-02, HEAD `0fc4d88`; authoritative for 0.11.0)
+
+- **PASS, no exception.** All five required rows (seven variants: row 1
+  Seed-Test story + group-mode, row 2 Cucumber legacy JSON + Messages, row 3
+  Playwright JSON, row 4 Surefire directory, row 5 Cucumber-JVM JSON) plus the
+  Seed-Test CJS/ESM compat shim passed on the offline clean-installed final
+  packed `tolkira-0.11.0.tgz` (456,730 B, 106 entries, 0 `.map`, SHA-256
+  `413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`, shasum
+  `e16bfeec134149192199b9fe646e79ab821f9639`; Windows 11 Pro 10.0.26300 x64,
+  Node v26.15.1, npm 12.2.3, Playwright/playwright-core 1.66.1, Chromium
+  161.0.8219.4; 17 packages, optional playwright-core added only for PDF rows).
+  Evidence root `%TEMP%\tolkira-0110-host-matrix-final3-20270102` removed; no
+  tarball/output/local path committed; no source/tests/pins/package/README/
+  SECURITY/llms/docs README/scripts/specs edited.
+- Packed delta vs 456,579 B (`2b97b9f`): only `llms.txt` (10,627→10,832 B,
+  `a90f9c78…`→`8d83fb1f…`) and `docs/README.md` (2,822→3,058 B,
+  `2bebdcb4…`→`968c6989…`) changed among packed entries (compressed tarball
+  456,579→456,730 B, +151 B); `README.md` (8,207 B `c12f7d48…`), `SECURITY.md`
+  (30,197 B `0fe53dc4…`) and all runtime `dist/*` entries are byte-identical.
+  The intermediate 456,683 B tarball after `b31d687` (SHA-256 `b3a8cd28…`,
+  shasum `6f6a1ffd…`) was docs-only and is superseded by 456,730 B. All
+  measured runtime outputs equal the earlier host-matrix values and stored
+  0.10.0 baselines: reports/static/German/baseline/email-report HTML, summaries,
+  CI, index and compat outputs byte-identical (105 stored files hash-verified;
+  inputs read-only hash/byte-verified before/after); metadata-free default
+  email +27 B rule-removed-equal (German/`--email-errors` likewise); 70
+  metadata compositions 0 B byte-identical; manifests normalized-equal with
+  required `tool.version` 0.11.0; history normalized-equal (same lengths);
+  PDF default/Letter/100x150/fractional/narrow/tagged/sandbox/footer/max-size
+  rows and installed API PDF/email/summary parity pass on all seven variants
+  with the same sizes/markers/byte lengths; 35 HTML files validated; 42
+  Chromium browser checks with 16 temp-only screenshots; output counts 860
+  files = 158 PDFs + 702 non-PDF (700 scanned product text files + 2 compat
+  harness `result.json`; 530 HTML, 102 JSON, 35 MD, 35 TXT, 158 PDF); 0
+  forbidden path leaks, 0 `.tmp` leftovers; all result JSONs 0 failures; host
+  suites/Maven/Docker not re-invoked (pinned captures reused).
+- Detailed final-final pins, per-row values, delta evidence and limitations:
+  [`release-host-matrix.md`](release-host-matrix.md) "Final-final tarball
+  host-matrix validation (HEAD `0fc4d88`)"; summary in
+  `docs/DROP-IN-VALIDATION.md`.
