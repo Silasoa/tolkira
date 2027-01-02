@@ -24,7 +24,7 @@ now and include B-099 in the 0.11.0 batch by adding the shared heading wrap rule
 to every email (all locales, metadata on or off), accepting one deliberate
 default-email byte change of about 27 bytes per metadata-free email; emails
 that render a non-empty metadata block stay byte-identical. The approval was
-recorded before any production code; no production code exists yet.
+recorded before any production code; no production code existed at approval.
 
 No remote tracking issue exists yet for B-099 (the backlog row's Issue column
 is `—`). IR review and a remote issue are optional: the coordinator may open

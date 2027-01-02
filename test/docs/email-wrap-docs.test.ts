@@ -53,6 +53,7 @@ function resolvedEntry(text: string, id: string): string {
 const FAILED_HEADING_WRAP =
   /(?:failed[- ](?:section|scenario|heading)[^.]{0,180}wrap|wrap[^.]{0,180}failed[- ](?:section|scenario|heading)|failed[- ]heading wrap|shared[^.]{0,80}(?:heading|failed[- ]section|failed[- ]scenario|h2)[^.]{0,80}wrap|h2\{overflow-wrap:anywhere\})/i;
 const EVERY_EMAIL = /every email|all emails|every rendered email/i;
+const WRAP_WHERE_RENDERED = /wrap[^.]{0,60}where rendered/i;
 const SHARED_RULE =
   /h2\{overflow-wrap:anywhere\}|shared[^.]{0,120}(?:base[^.]{0,40})?(?:style )?rule/i;
 const RULE_27B = /27[\s-]*(?:UTF-8[\s-]*)?(?:B\b|bytes?)/i;
@@ -276,6 +277,27 @@ describe('email default wrap documentation', () => {
       expect(context, `${name}: byte token`).toMatch(/byte|bytes/i);
       expect(context, `${name}: unchanged token`).toMatch(
         /unchanged|identical|same/i,
+      );
+    }
+
+    for (const [name, text] of [
+      ['docs/EMAIL.md', docs.email],
+      ['docs/PRODUCT.md', docs.product],
+      ['docs/AGENT-INTERFACE.md', docs.agent],
+      ['docs/LIMITATIONS.md', docs.limitations],
+      ['docs/ARCHITECTURE.md', docs.architecture],
+      ['DESIGN.md', docs.design],
+      ['docs/BACKLOG.md', docs.backlog],
+      ['docs/CHANGELOG.md', docs.changelog],
+      ['README.md', docs.readme],
+      ['docs/AGENT-SNIPPET.md', docs.snippet],
+      ['docs/COMPATIBILITY.md', docs.compatibility],
+    ] as Array<[string, string]>) {
+      expect(text, `${name}: wrap scope`).not.toMatch(
+        /wraps? anywhere in every email/i,
+      );
+      expect(text, `${name}: rendered wrap wording`).toMatch(
+        WRAP_WHERE_RENDERED,
       );
     }
 

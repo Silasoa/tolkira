@@ -10,10 +10,21 @@ archive, and measure the pre-change baseline on that tree. Values from the
 0.10.0 release quoted in `design.md` are inspection hints only; implementation
 records its own measured pre-change and post-change values.
 
-Planning contract only until maintainer approval and PIR/DXR review. Workers
-never commit to `main` during planning, never post/push/close/archive/tag/stage
-or publish without coordinator direction, and never add `Co-authored-by`, model
-names or secrets. Code, comments, tests, docs and commits are English.
+Sequence and status: tasks 1.1–5.2 are complete, ticked and committed — prep
+`42b3c05` (rebased on the measured pre-change baseline `ef5634e` in
+`baseline-evidence.md`) recorded PIR/DXR PASS and maintainer approval 2027-01-01
+(card `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"); implementation
+`5fb7add`; docs/pins `8991deb`; test-only lint fix `314383a`; missed email pin
+`7187904`; gate, DROP-IN validation and task ticks `439cf1d`. Blind review
+round 1: SCR/CR/UXR/ILA/CMP/SEC/STR PASS; DAR FAIL on stale change-artifact
+status text only; fixer round in the local commit after `439cf1d` (recorded in
+`evidence.md`), re-review pending. Tasks 5.3 (blind review closeout) and 5.4
+(final verification and handover) remain open for the coordinator; merge, tag,
+stage, archive, publish and closeout follow only after explicit approval and the
+0.11.0 release closeout. Workers commit locally only; never post, push, close,
+archive, tag, stage or publish without coordinator direction, and never add
+`Co-authored-by`, model names or secrets. Code, comments, tests, docs and
+commits are English.
 
 Execution discipline: one vertical slice in a TDD pair (TDD-Red writes failing
 acceptance/edge tests from this spec, then Implementer makes them green without

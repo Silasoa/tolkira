@@ -10,8 +10,9 @@ is attached or shared separately. Tolkira never sends mail, opens a connection o
 talks to a mail server; it writes one HTML file.
 
 Every rendered email includes one shared `h2{overflow-wrap:anywhere}` base
-style rule (27 B), so the failed-section heading wraps anywhere in every email
-(all locales, metadata on or off, failed, all-passed and empty runs). Emails
+style rule (27 B); the failed-section heading wraps anywhere where rendered
+(all locales, metadata on or off, failed runs), while all-passed and empty runs
+carry the rule without a failed section. Emails
 rendering a non-empty metadata block stay byte-identical to the pre-B-099
 output for the same summary, options and clock; metadata-free, metadata-off and
 empty/omitted-metadata default emails gain only that 27 B rule and equal each
@@ -254,8 +255,9 @@ and mail clients clip or strip it.
 - The first five failed scenarios in summary order by default (or the first
   `--email-limit <n>` / `maxFailed` from 1 to 50), with feature, scenario name,
   status and duration. The shared base style rule `h2{overflow-wrap:anywhere}`
-  (27 B) makes the failed-section heading wrap anywhere in every email and
-  also covers the metadata heading; the note and failed names wrap anywhere,
+  (27 B) is in every email; it makes the failed-section heading wrap anywhere
+  where rendered and also covers the metadata heading; the note and failed
+  names wrap anywhere,
   and displayed feature, scenario and report-name strings are capped at 200
   characters with an ellipsis, so one hostile name cannot break the layout or the
   size budget. By default the email has no step bodies, failure text, tags or

@@ -3,10 +3,15 @@
 Date: 2027-01-02. Branch `main`. Implementation base `42b3c05` (rebased prep
 commit over the measured baseline `ef5634e` in `baseline-evidence.md`); slice
 commit `5fb7add` (`fix(email): wrap default email headings at narrow widths
-(B-099)`); measured re-pins, docs and this evidence follow in the docs/pins
-commit. Host: Windows 11 Pro `10.0.26300` x64, Node `v26.15.1`, npm `12.2.3`,
-Vitest `5.1.2`, Playwright `1.66.1`, Chromium `161.0.8219.4`, Firefox
-`162.0.1`, WebKit `27.2`.
+(B-099)`); docs/pins `8991deb`; test-only lint fix `314383a`; missed email pin
+`7187904`; gate, DROP-IN validation and task ticks `439cf1d`. Host: Windows 11
+Pro `10.0.26300` x64, Node `v26.15.1`, npm `12.2.3`, Vitest `5.1.2`,
+Playwright `1.66.1`, Chromium `161.0.8219.4`, Firefox `162.0.1`, WebKit `27.2`.
+Tasks 1.1–5.2 are complete, ticked and committed; tasks 5.3 (blind review
+closeout) and 5.4 (final verification and handover) remain open for the
+coordinator. Blind review round 1: SCR/CR/UXR/ILA/CMP/SEC/STR PASS; DAR FAIL on
+stale change-artifact status/wording only; follow-up fixer round is recorded
+below (re-review pending).
 
 ## Change summary
 
@@ -174,8 +179,8 @@ no dependency, root file, catalog key, CLI flag, API option or schema change.
   (0.8.0 email byte identity, default-bytes-unchanged/off-empty wording, missing
   shared wrap scope) removed while keeping option-relative byte wording and
   existing guard phrases. Landed PDF sibling docs/statuses and archive links
-  stay intact. `docs/DROP-IN-VALIDATION.md` email host-row section remains for
-  task 5.2.
+  stay intact. `docs/DROP-IN-VALIDATION.md` email host-row section was added
+  subsequently in task 5.2 (recorded at `439cf1d`).
 
 ## DROP-IN host validation and CMP (task 5.2, 2027-01-02)
 
@@ -197,10 +202,11 @@ Playwright `1.66.1`, Chromium headless shell `161.0.8219.4`, Firefox `162.0.1`,
 WebKit `27.2`. Evidence root:
 `%TEMP%\tolkira-0110-email-wrap-hosts` (temporary; per-variant outputs, scripts,
 fixed-clock preload `fake-date.cjs`, `validate.mjs` and `results.json` not
-committed; temporary root removed after recording). No production code, tests,
-scripts, pins, host repos or sibling folders were edited; this worker edited
-only `docs/DROP-IN-VALIDATION.md` and appended this section; no commit was made
-by this worker; tasks were not ticked.
+committed; temporary root removed after recording). The task 5.2 worker did
+not edit production code, tests, scripts, pins, host repos or sibling folders;
+it edited only `docs/DROP-IN-VALIDATION.md` and appended this section, made no
+commit and did not tick tasks. The coordinator subsequently committed this
+section and ticked tasks 5.1 and 5.2 at `439cf1d`.
 
 ### Pinned host inputs (reused read-only, hash/byte-verified before and after)
 
@@ -494,5 +500,25 @@ evidence root removed; no generated artifacts or local paths committed.
 **Readiness:** task 5.2 host-row and CMP evidence is **PASS on all five rows /
 seven variants** (554 checks, 0 failures; 9/9 browser wrap tests across three
 engines); recorded in `docs/DROP-IN-VALIDATION.md` and here. `tasks.md` was not
-edited or ticked by this worker; no commit, push, tag, stage, archive or
-publish was performed.
+edited or ticked by the task 5.2 worker; the coordinator ticked tasks 5.1 and
+5.2 at `439cf1d`. No push, tag, stage, archive or publish was performed.
+
+## Blind review fixer round (2027-01-02, task 5.3 in progress)
+
+- Blind review round 1: SCR, CR, UXR, ILA, CMP, SEC and STR PASS; DAR FAIL on
+  stale change-artifact status text only, plus cheap doc-wording notes
+  (user-facing docs, evidence and pins verified accurate).
+- A separate fixer fixed the DAR blockers and wording notes in the local commit
+  after `439cf1d`: status headers/dated snapshot wording in `tasks.md`,
+  `pir-dxr-evidence.md`, `proposal.md`, `evidence.md` and
+  `baseline-evidence.md`; empty-run wording tightened in `docs/EMAIL.md`,
+  `docs/PRODUCT.md`, `docs/LIMITATIONS.md`, `docs/AGENT-INTERFACE.md`,
+  `docs/BACKLOG.md`, `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md` and `DESIGN.md`
+  (the shared rule is in every email; the failed-section heading wraps anywhere
+  where rendered); byte-identical referent clarified in `README.md` and
+  `docs/COMPATIBILITY.md`; LIMITATIONS Email summary row rephrased; the docs
+  guard updated to assert the corrected wrap wording without weakening other
+  assertions.
+- No production code, pins, bundles, `openspec/specs/**` or sibling folders
+  changed; tasks 5.3 and 5.4 stay open and unticked; re-review is pending with
+  the coordinator; no push, tag, stage, archive or publish was performed.

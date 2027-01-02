@@ -130,9 +130,9 @@ escaped plain-text metadata from `--meta` entries with `--email-meta` or
 `EmailOptions.includeMetadata` and `EmailOptions.metadata`
 (`Record<string, string>`) (off by default, needs `--email`, no links,
 unredacted values, no ambient git/CI probing), every email includes the shared
-base style rule `h2{overflow-wrap:anywhere}` (27 B), so the failed-section
-heading wraps anywhere; metadata-free/off/empty defaults equal the new default
-output while rendered non-empty metadata-block emails stay byte-identical, no
+base style rule `h2{overflow-wrap:anywhere}` (27 B); the failed-section heading
+wraps anywhere where rendered; metadata-free/off/empty defaults equal the new
+default output while rendered non-empty metadata-block emails stay byte-identical, no
 sending, no images/scripts/links, typically under 100 KB (escape-heavy text can
 exceed it), follows `--locale en|de`); `--pdf <file>` writes the complete print
 archive (A4 portrait by default, Letter with `--pdf-format letter`, or custom

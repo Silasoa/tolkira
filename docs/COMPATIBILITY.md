@@ -273,8 +273,8 @@ first five **failed** scenarios in summary order by default (`--email-limit`
 1–50), with no per-feature cards, metadata or logo; an explicit `--email-meta`
 opt-in adds one unredacted metadata block as escaped plain text with no links.
 Every email includes the shared 27 B `h2{overflow-wrap:anywhere}` heading rule
-(failed-section heading wraps anywhere; rendered non-empty metadata-block emails
-stay byte-identical).
+(the failed-section heading wraps anywhere where rendered; rendered non-empty
+metadata-block emails stay byte-identical to the pre-change baseline).
 MCHR and Allure 3's `mail`
 plugin both only generate the file and leave delivery to a mail step: no
 sending is shared, not a Tolkira

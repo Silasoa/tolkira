@@ -9,9 +9,20 @@ rebase base (2027-01-02): `main`, HEAD
 `ef5634e0c33bb20e17f757ba3b52d0a2bced3b72` (`ef5634e`,
 `docs(openspec): record tagged-pdf reviews and final handover (B-027)`), clean
 tracked tree with all five preceding PDF siblings landed; measurement and
-status details are in `baseline-evidence.md`. No production code, test,
-current-doc or pin change exists; prep edits only under
+status details are in `baseline-evidence.md`. At that prep base no production
+code, test, current-doc or pin change existed; prep edits touched only
 `openspec/changes/email-default-wrap/`.
+
+Current status (2027-01-02): tasks 1.1–5.2 are complete, ticked and committed —
+prep `42b3c05` (over measured baseline `ef5634e`), implementation `5fb7add`,
+docs/pins `8991deb`, test-only lint fix `314383a`, missed email pin `7187904`,
+gate/DROP-IN evidence and task ticks `439cf1d`. Tasks 5.3 (blind review
+closeout) and 5.4 (final verification and handover) remain open for the
+coordinator. Blind review round 1: SCR/CR/UXR/ILA/CMP/SEC/STR PASS; DAR FAIL on
+stale change-artifact status text only; fixer round in the local commit after
+`439cf1d` (recorded in `evidence.md`), re-review pending. The dated sections
+below describe the review/prep snapshots at their stated commits and are kept
+as history.
 
 ## Canonical 0.11.0 sequence and single-writer rule
 
@@ -133,5 +144,7 @@ pre-approval pending status is superseded):
   no-remote decision in change evidence; this is not blocking after spec
   approval and no issue task is required here.
 - Tasks 1.1 (measured baseline), 1.2 (PIR/DXR review and strict validation) and
-  1.3 (approval) are ticked by this prep. No production code, test, pin or
-  current-doc edit exists yet; task 2.1 (TDD-Red) is next.
+  1.3 (approval) were ticked by the prep at `42b3c05`. At that prep base no
+  production code, test, pin or current-doc edit existed yet; task 2.1
+  (TDD-Red) followed, and tasks 2.1–5.2 are now complete and committed (see
+  current status above).

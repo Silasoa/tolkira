@@ -156,9 +156,10 @@ to one sanitized, escaped plain-text metadata block between the metrics and
 failed scenarios from explicit `--meta` entries (no links, 200-code-point cap,
 unredacted values, no git or CI probing); typical emails stay under 100 KB
 while escape-heavy or many entries can exceed it. Every email includes the
-shared 27 B `h2{overflow-wrap:anywhere}` base style rule, so the failed-section
-heading wraps anywhere; metadata-off or empty metadata equals the default email,
-while emails rendering a non-empty metadata block stay byte-identical. See
+shared 27 B `h2{overflow-wrap:anywhere}` base style rule; the failed-section
+heading wraps anywhere where rendered; metadata-off or empty metadata equals the
+default email, while emails rendering a non-empty metadata block stay
+byte-identical to the pre-B-099 output. See
 [`docs/EMAIL.md`](docs/EMAIL.md).
 
 ### CI annotations and step summaries

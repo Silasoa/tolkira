@@ -212,9 +212,10 @@ inline styles and a small `<style>` block that applies below 480 px, so 600 px
 keeps the 2 by 2 metric grid: an inline system font stack, the status colour as a
 pill whose count and label stay separated, the validated accent as the top
 border, and no image, icon, script, link, preheader or remote asset. Every
-email includes the shared base style rule `h2{overflow-wrap:anywhere}` (27 B),
-so the failed-section heading wraps anywhere in every email (all locales,
-metadata on/off, failed, all-passed and empty runs); metadata-free, metadata-off
+email includes the shared base style rule `h2{overflow-wrap:anywhere}` (27 B);
+the failed-section heading wraps anywhere where rendered (all locales,
+metadata on/off, failed runs), while all-passed and empty runs carry the rule
+without a failed section; metadata-free, metadata-off
 and empty/omitted-metadata default emails gain only that 27 B rule and equal
 each other, while emails rendering a non-empty metadata block stay
 byte-identical to the pre-change baseline with one shared rule. The heading,

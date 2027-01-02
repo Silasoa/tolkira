@@ -1,15 +1,17 @@
 # Baseline evidence — email-default-wrap (B-099)
 
 Date: 2027-01-02. Change `email-default-wrap` (backlog **B-099**, no remote
-tracking issue). Branch `main`, exact starting commit
-`ef5634e0c33bb20e17f757ba3b52d0a2bced3b72` (`ef5634e`,
-`docs(openspec): record tagged-pdf reviews and final handover (B-027)`), clean
-tracked tree before these OpenSpec prep edits. Host: Windows 11 Pro
-`10.0.26300` x64 (`win32`), Node `v26.15.1`, npm `12.2.3`, Vitest `5.1.2`,
-OpenSpec `2.5.0`, Playwright/`playwright-core` `1.66.1`, Chromium headless
-shell `161.0.8219.4`, Firefox `162.0.1`, WebKit `27.2`. Package version stays
-`0.10.0`; no production code, test, script, dependency, pin, current-doc or
-version change exists in this prep.
+tracking issue). This file is the dated prep snapshot at prep commit `42b3c05`
+over the exact starting commit `ef5634e0c33bb20e17f757ba3b52d0a2bced3b72`
+(`ef5634e`, `docs(openspec): record tagged-pdf reviews and final handover
+(B-027)`), clean tracked tree before these OpenSpec prep edits. Subsequent
+implementation, docs/pins, gate and review status is recorded in `evidence.md`
+(tasks 1.1–5.2 complete; 5.3–5.4 open). Host: Windows 11 Pro `10.0.26300` x64
+(`win32`), Node `v26.15.1`, npm `12.2.3`, Vitest `5.1.2`, OpenSpec `2.5.0`,
+Playwright/`playwright-core` `1.66.1`, Chromium headless shell `161.0.8219.4`,
+Firefox `162.0.1`, WebKit `27.2`. At this prep snapshot the package version
+stayed `0.10.0`; no production code, test, script, dependency, pin, current-doc
+or version change existed in this prep.
 
 `npm run build` regenerated only gitignored `dist/` and generated assets; no
 tracked source/test/script/package file was edited. Prep writes only under
@@ -395,8 +397,9 @@ word-break evidence in `red-run.md`; no engine skip.
 - `git diff --exit-code -- src test scripts package.json package-lock.json`:
   exit 0 (empty) at spec handoff; `git diff --exit-code -- package.json
   package-lock.json THIRD-PARTY-NOTICES.md`: exit 0 (empty).
-- Maintainer spec approval recorded 2027-01-01 (card `spec-approval-011`,
-  "Alle 6 Specs freigeben (Empfohlen)") in `pir-dxr-evidence.md`; tasks 1.1,
-  1.2 and 1.3 ticked; tasks 2.1 onward remain open. No issue created; no
-  production code, test, current-doc edit, push, tag, stage, archive or publish
-  in this prep.
+- At this prep snapshot, maintainer spec approval was recorded 2027-01-01 (card
+  `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)") in
+  `pir-dxr-evidence.md`; tasks 1.1, 1.2 and 1.3 were ticked and tasks 2.1
+  onward remained open. No issue was created; no production code, test,
+  current-doc edit, push, tag, stage, archive or publish happened in this prep
+  (later implementation and gate commits are recorded in `evidence.md`).

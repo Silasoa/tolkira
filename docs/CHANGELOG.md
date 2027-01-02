@@ -35,10 +35,11 @@ Keep a Changelog and the project uses semantic versioning.
 ### Fixed
 
 - Shared email heading wrap (B-099, `email-default-wrap`): every rendered email
-  now includes the shared base style rule `h2{overflow-wrap:anywhere}` (27 B),
-  so the failed-section heading wraps anywhere (including the German
-  metadata-free default at 320 px/200 % text under wide DejaVu-like metrics)
-  across locales, metadata states, all-passed and empty runs. Metadata-free,
+  now includes the shared base style rule `h2{overflow-wrap:anywhere}` (27 B);
+  the failed-section heading wraps anywhere where rendered (including the
+  German metadata-free default at 320 px/200 % text under wide DejaVu-like
+  metrics) across locales, metadata states and failed runs, while all-passed
+  and empty runs carry the rule without a failed section. Metadata-free,
   metadata-off and empty/omitted-metadata default emails intentionally grow by
   the measured 27 B and equal the new default output; emails rendering a
   non-empty metadata block stay byte-identical to the pre-change baseline. No
