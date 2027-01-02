@@ -5,9 +5,12 @@ Keep a Changelog and the project uses semantic versioning.
 
 ## [Unreleased]
 
-Pre-1.0 minor release candidate. New PDF options are opt-in, need `--pdf`, compose with each
+## [0.11.0] - 2027-01-02
+
+Pre-1.0 minor release. New PDF options are opt-in, need `--pdf`, compose with each
 other and existing outputs, and leave default report, PDF, JSON, CI, history, manifest, index and
-`--capabilities` schema-1 bytes unchanged; only default email grows (27 B). See
+`--capabilities` schema-1 bytes unchanged apart from the 0.11.0 version literal; only default email
+grows (27 B). See
 [PDF.md](PDF.md) and [EMAIL.md](EMAIL.md).
 
 ### Added

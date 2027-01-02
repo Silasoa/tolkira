@@ -610,10 +610,10 @@ describe('PDF size warning help, docs and capabilities', () => {
       /Tagged PDF, a size cap and the Chromium OS sandbox are B-027, B-028/i,
     );
 
-    const unreleasedStart = raw.changelog.indexOf('## [Unreleased]');
+    const unreleasedStart = raw.changelog.indexOf('## [0.11.0]');
     expect(
       unreleasedStart,
-      'docs/CHANGELOG.md [Unreleased] heading',
+      'docs/CHANGELOG.md [0.11.0] heading',
     ).toBeGreaterThanOrEqual(0);
     const unreleased =
       raw.changelog.slice(unreleasedStart).split(/\n## \[/)[0] ?? '';
@@ -638,7 +638,7 @@ describe('PDF size warning help, docs and capabilities', () => {
       ['DESIGN.md', docs.design],
       ['docs/adr/0007-optional-pdf-engine.md', docs.adr],
       ['docs/BACKLOG.md', docs.backlog],
-      ['docs/CHANGELOG.md [Unreleased]', normalized(unreleased)],
+      ['docs/CHANGELOG.md [0.11.0]', normalized(unreleased)],
     ];
     const staleClaims: Array<[RegExp, string]> = [
       [

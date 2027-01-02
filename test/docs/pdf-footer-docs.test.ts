@@ -64,7 +64,7 @@ function jsonExampleAfter(text: string, heading: string): string {
 
 const CAPABILITIES_BYTES = 1464;
 const CAPABILITIES_SHA =
-  'fa405b0483a90f8f23a6e55b3485968c8064d890998b377275e07ca0647f6e28';
+  '6efc95e8791ac1ee0c0686a17f45cbd712d0fd6c886ea174dddba80a2eddb9a0';
 const CAPABILITIES_ALONE =
   '--capabilities takes no input and no other option; run tolkira --capabilities alone';
 
@@ -439,10 +439,10 @@ describe('PDF footer text help, docs and capabilities', () => {
     expect(docs.backlog).toMatch(/B-030[\s\S]{0,800}--pdf-paper/i);
     expect(docs.backlog).toMatch(/B-030[\s\S]{0,500}resolved/i);
 
-    const unreleasedStart = raw.changelog.indexOf('## [Unreleased]');
+    const unreleasedStart = raw.changelog.indexOf('## [0.11.0]');
     expect(
       unreleasedStart,
-      'docs/CHANGELOG.md [Unreleased] heading',
+      'docs/CHANGELOG.md [0.11.0] heading',
     ).toBeGreaterThanOrEqual(0);
     const unreleased =
       raw.changelog.slice(unreleasedStart).split(/\n## \[/)[0] ?? '';

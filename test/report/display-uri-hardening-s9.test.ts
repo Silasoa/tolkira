@@ -1926,7 +1926,7 @@ describe('display URI build, declaration and characterization pins', () => {
     expect(Object.keys(parity.declarationHashes)).toHaveLength(83);
     expect(parity.distEntries).toHaveLength(90);
     expect(parity.tarballEntries).toHaveLength(106);
-    expect(parity.declarationManifest.sha256).toMatch(/^03fd8038/);
+    expect(parity.declarationManifest.sha256).toMatch(/^0d536bd2/);
     expect(parity.declarationHashes['dist/display-path.d.ts']).toMatch(
       /^24047463/,
     );

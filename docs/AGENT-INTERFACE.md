@@ -134,7 +134,7 @@ written; an unknown flag keeps the normal unknown-option error. `--help` and
 {
   "schemaVersion": 1,
   "name": "tolkira",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "node": ">=22",
   "inputs": [
     "cucumber-legacy-json",
@@ -262,7 +262,7 @@ tolkira test-results/ --out report.html --json --manifest run.json
 ```json
 {
   "schemaVersion": 1,
-  "tool": { "name": "tolkira", "version": "0.10.0" },
+  "tool": { "name": "tolkira", "version": "0.11.0" },
   "status": "failed",
   "counts": {
     "features": 1,

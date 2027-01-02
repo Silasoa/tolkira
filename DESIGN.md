@@ -392,7 +392,11 @@ metadata entries can exceed it.
   (ceiling 527,653 B) and `dist/index.js` 441,239 B (ceiling 450,063 B), compat
   unchanged 18,761/300 B under 19,136/306 B; the email move measures −60 B on
   each bundle with the shared 27 B heading rule in every email and rendered
-  non-empty metadata-block emails byte-identical.
+  non-empty metadata-block emails byte-identical. The 0.11.0 version bump
+  re-pins only the version-bearing surfaces: declaration manifest `0d536bd2…`
+  (version literal only), `--version` 7 B / `795d6bc7…` and `--capabilities`
+  1,464 B / `6efc95e8…`; bundle sizes, public declaration hashes and report SHA
+  `eba3e404…` stay unchanged.
   `beforeprint` adds `body.printing`; its reveal rule lives inside
   `@media print`, so it cannot change the screen, and `afterprint` removes it.
   The handler stores the originally closed details, the open lightbox and the

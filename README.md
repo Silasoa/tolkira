@@ -6,7 +6,7 @@ Tolkira turns test results into one HTML file you can open offline, attach to a 
 
 ![Tolkira report showing the collapsible What happened panel with the failed scenario, its error and an inline screenshot](docs/comparison/tolkira-report.png)
 
-Current release: **v0.10.0** - [npm](https://www.npmjs.com/package/tolkira) - [Changelog](https://github.com/Silasoa/tolkira/blob/main/docs/CHANGELOG.md)
+Current release: **v0.11.0** - [npm](https://www.npmjs.com/package/tolkira) - [Changelog](https://github.com/Silasoa/tolkira/blob/main/docs/CHANGELOG.md)
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Silasoa/tolkira/badge)](https://scorecard.dev/viewer/?uri=github.com/Silasoa/tolkira)
 

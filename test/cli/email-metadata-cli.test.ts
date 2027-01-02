@@ -29,7 +29,7 @@ const DEFAULT_EMAIL_SHA256 =
   'eaf6e2a35801f91a513595317815c1d2f4efeb21d66d3db55b08190bacb6e24c';
 const CAPABILITIES_BYTES = 1464;
 const CAPABILITIES_SHA =
-  'fa405b0483a90f8f23a6e55b3485968c8064d890998b377275e07ca0647f6e28';
+  '6efc95e8791ac1ee0c0686a17f45cbd712d0fd6c886ea174dddba80a2eddb9a0';
 const PDF_BYTES = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e]);
 const tempDirs: string[] = [];
 

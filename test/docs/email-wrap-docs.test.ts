@@ -226,8 +226,8 @@ describe('email default wrap documentation', () => {
     expect(architecture).not.toMatch(STALE_DEFAULT_BYTES);
   });
 
-  it('adds an Unreleased B-099 entry with the 27 B default delta, rendered-metadata identity and no surface change', () => {
-    const start = raw.changelog.indexOf('## [Unreleased]');
+  it('adds a released 0.11.0 B-099 entry with the 27 B default delta, rendered-metadata identity and no surface change', () => {
+    const start = raw.changelog.indexOf('## [0.11.0]');
     expect(start).toBeGreaterThan(-1);
     const end = raw.changelog.indexOf('\n## [', start + 1);
     const unreleased = normalized(

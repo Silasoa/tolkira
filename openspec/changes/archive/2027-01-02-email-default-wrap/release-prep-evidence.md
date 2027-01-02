@@ -1,0 +1,191 @@
+# 0.11.0 release preparation evidence
+
+Date: 2027-01-02. Branch `main`; base `HEAD` `74ab8f6` plus local release
+preparation commits. Local preparation only: no push, tag, stage, publish,
+GitHub Release or issue closure was performed. Explicit per-version approval
+from the maintainer is still required before any tag, stage or publish.
+
+## Version, changelog and build parity
+
+- `package.json`, both root and `packages[""]` versions in `package-lock.json`,
+  `src/version.ts`, and the `README.md` current release line are `0.11.0`
+  (`v0.11.0`); `docs/AGENT-INTERFACE.md` capabilities and manifest examples
+  show `0.11.0`. No dependency version changed.
+- `docs/CHANGELOG.md`: empty `## [Unreleased]` kept on top; new
+  `## [0.11.0] - 2027-01-02` section keeps the Writer content for all six
+  changes (PDF paper size, footer text, size warning, OS sandbox, tagged PDF,
+  shared email heading wrap) and the condensed 0.10.0 section. The intro says
+  "Pre-1.0 minor release" and notes the 0.11.0 version literal exception.
+- Measured 0.11.0 output changes (build from the bumped version):
+  - `--version`: 7 B, SHA-256
+    `795d6bc79574d2aec03ad9cfec404bb95083c9dd210e6521e0d4199772d28d44`
+    (`0.11.0\n`; was `0.10.0` 7 B `dc24feb5…`).
+  - `--capabilities`: 1,464 B, SHA-256
+    `6efc95e8791ac1ee0c0686a17f45cbd712d0fd6c886ea174dddba80a2eddb9a0`
+    (schema 1 unchanged; replacing only `"version": "0.11.0"` with the 0.10.0
+    literal reproduces the old 1,464 B `fa405b04…` bytes).
+  - `--help` and bare usage unchanged: 4,168 B, SHA-256
+    `8fb22b03970fdab8b2796c638005564668e42dc8e8e24fc82d1f3b5d037c968c`.
+  - Default report unchanged: 96,749 B, SHA-256 `eba3e404…`.
+  - Bundle sizes/ceilings unchanged: `dist/cli.js` 517,307 B / 527,653 B,
+    `dist/index.js` 441,239 B / 450,063 B, compat 18,761/300 B under
+    19,136/306 B; `dist` entries 90, tarball entries 106, declarations 83,
+    public declaration hashes unchanged.
+  - Guarded `npm run parity:update -- "--baseline=0.11.0 release on
+    email-default-wrap over tagged-pdf over pdf-os-sandbox over pdf-size-warning
+    over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0
+    baseline 2b57000"` changed only the baseline label, declaration manifest
+    `0d536bd2…` (only `dist/version.d.ts` hash changed to `b6b88546…`) and the
+    `dist/version.d.ts` declaration hash in `test/fixtures/build/parity.json`.
+- Version-pin updates from measured output only, no assertion weakened:
+  `test/tooling/build-parity.test.ts`, `test/render/smoke.test.ts`,
+  `test/cli/cli-equivalence.test.ts`, capabilities SHA pins in
+  `test/cli/{capabilities,cli-attachment-roots,email-metadata-cli,pdf-footer-cli,pdf-paper-cli,pdf-sandbox-cli,pdf-tagged-cli,redact-paths-cli}.test.ts`
+  and
+  `test/docs/{email-metadata-docs,pdf-footer-docs,pdf-format-docs-s17,pdf-header-docs-s18,pdf-paper-docs,pdf-sandbox-docs,pdf-tagged-docs}.test.ts`,
+  declaration-manifest pins in `test/pdf/pdf-size-warning-api.test.ts` and
+  `test/report/display-uri-hardening-s9.test.ts`, and tool-version manifest
+  hashes in `test/render/render-incident-html.test.ts` and
+  `test/summary/redact-paths-summary.test.ts`. `docs/ARCHITECTURE.md` and
+  `DESIGN.md` record the 0.11.0 version-bump re-pin. Release-heading guards in
+  the 0.11.0 doc tests now read `## [0.11.0]` instead of `## [Unreleased]`.
+
+## OpenSpec archive and spec sync
+
+- All six changes archived with the installed OpenSpec archive command to
+  `openspec/changes/archive/2027-01-02-<change>`:
+  `pdf-paper-size` (added 2, modified 6), `pdf-footer-text` (added 3,
+  modified 6), `pdf-size-warning` (added 5, modified 0), `pdf-os-sandbox`
+  (added 6, modified 4), `tagged-pdf` (added 4, modified 5) and
+  `email-default-wrap` (added 1, modified 3): 21 requirements added and 24
+  modified across `cli-api`, `pdf-export`, `test-infrastructure` and
+  `email-summary`.
+- `openspec list`: no active changes found. `openspec validate --specs`: 10
+  passed, 0 failed. Strict validation has 6 passed and 4 failed solely on 16
+  pre-existing long-requirement warnings (cli-api 4, compatibility 1,
+  input-formats 3, report-rendering 8; no errors). No delta headers remain and
+  no duplicate requirement titles exist in any main spec. Modified requirements
+  preserve all landed sibling PDF options/statuses and the shared email wrap.
+- Main-spec stale wording cleaned after the merge: `[Unreleased]` changelog
+  references now say `[0.11.0]`, the tagged-PDF inventory says the landed
+  `email-default-wrap` remains additive with no CLI flag/API option, and the
+  sandbox evidence path points to the archived `pdf-os-sandbox` folder.
+- B-098 cli-api CR spec-sync debt verified already resolved: the Azure
+  requirement strips ANSI/C0/C1 controls including CR before escaping (the CR
+  `%0D` branch is unreachable defence), GitHub mode intentionally still escapes
+  CR, and `docs/CI.md` matches. The BACKLOG note records the 0.10.0 resolution;
+  no further edit was needed.
+- Current docs evidence links updated to archived paths: six resolved entries
+  in `docs/BACKLOG.md`, eight host-evidence references in
+  `docs/DROP-IN-VALIDATION.md`; the email-wrap archive-link guard updated.
+  Change artifacts keep their historical internal paths.
+
+## Writer gate compliance
+
+- `docs/CHANGELOG.md` 0.11.0 section after the date rename: 46 raw lines, 40
+  non-blank, 37 content lines (three headings + intro + Added/Fixed bullets);
+  human-first, no byte/hash/test-count bloat added by release prep.
+- `README.md`: 150 lines (97 non-blank), concise npm landing; current release
+  line `**v0.11.0**`; agent detail stays in `llms.txt`,
+  `docs/AGENT-INTERFACE.md`, `--capabilities` and `--json`.
+- Only minimal release-date/version/archive/dead-guard edits were applied on
+  top of the Technical Writer rewrite (`74ab8f6`).
+
+## Gate results
+
+- `npm run check`: **PASS** (exit 0) - `i18n:check` 29 passed; assets
+  `catalogs.ts` 232 keys / 2 locales, `styles.ts` 46,394 + 1,350 B,
+  `client-bundle.ts` 17,487 B (budget 17,500); typecheck, oxlint
+  (`--max-warnings=0`), knip (2 pre-existing configuration hints) and
+  format:check (460 files) green; build green; coverage suite **246 test files
+  passed, 4,810 passed, 64 skipped (4,874 total)**; coverage 96.59 % statements
+  / 92.8 % branches / 97.42 % functions / 97.6 % lines.
+  - Two earlier failures were real version pins (manifest hashes in
+    `render-incident-html` and `redact-paths-summary`) and were re-pinned from
+    measured output. A later rerun under CPU load hit known timing flakes
+    (8 files with 5-20 s timeouts and `redact-text-idempotence` 4,121.8 ms vs
+    4,000 ms); the clean rerun above passed all 246 files.
+- `npm run test:e2e`: full run 1,005 tests: **935 passed, 65 skipped, 5 failed**
+  in 9.0 min across Chromium/Firefox/WebKit. All 5 failures were 30 s timeouts
+  under 6-worker load: Firefox
+  `failed-only.spec.ts:451`, `featureless.spec.ts:145`,
+  `incident-filters.spec.ts:651`, `incident-toggle.spec.ts:60`; WebKit
+  `landmarks.spec.ts:84`. Limited-worker targeted reruns (`--workers=2` / 1)
+  passed all 5 (4 passed in 8.1 s; 1 passed in 4.6 s); no product regression
+  observed. A clean full CI run remains desired before the tag.
+- `npm run package:check`: **PASS** (exit 0) - `tolkira v0.11.0`, 106 tarball
+  entries, 0 `.map`, publint `All good!`, attw green (node10 expected ignore).
+- Local pack (temp only, not committed): `tolkira-0.11.0.tgz`, **459,199 B**,
+  106 entries, 0 `.map`, SHA-256
+  `7d5dbf6494c891ad61b4470e09092e3f8885e234b2115b7534aff4d67a0c7be6`.
+- `npm run build` then `npm run release:housekeeping`: initially flagged
+  459,199 B vs the old default 416,596 B (0.9.0 baseline; +10.2 %). The default
+  baseline was updated to the previous release tarball, the published 0.10.0
+  tarball 436,975 B (with AGENTS.md/CONTRIBUTING.md wording); final run
+  **PASS** - `tarball: 106 entries, 459199 bytes; tracked files: 1456`,
+  `release:housekeeping: ok`. Growth +5.1 % over published 0.10.0, under the
+  10 % limit (cumulative +10.2 % over the old 0.9.0 baseline noted). No tracked
+  tool-cache folders, duplicate root `PRODUCT.md`, unexpected root directories,
+  source maps or forbidden allowlist entries.
+
+## Pre-release audit
+
+- **Commit identities:** 4 distinct author identities -
+  `Silas Meilbeck`, `Silasoa`, `Tolkira`, `dependabot[bot]`; emails classify as
+  3 GitHub noreply/web-flow addresses and 1 project-local alias; committers add
+  one GitHub web-flow address. No private personal address category appears.
+- **Secret/key scan (value-free):** current tracked tree 0 files/0 lines for
+  private keys, GitHub tokens, npm tokens, AWS keys, `sk-` keys, Google API keys
+  and Slack tokens; 0 tracked env/key paths. Full history (`git log --all -p
+  -U0`) 0 changed lines/0 commits for the same categories and 0 unique key
+  paths. Only categories and counts were recorded.
+- **Email-like strings (value-free):** 116 matches in 34 tracked files
+  (GitHub noreply/web 16, project alias 1, example/fixture 33, Gherkin/URI
+  `.feature` false positives 66); 141 changed-line matches across 28 history
+  commits (GitHub 18, project alias 2, example/fixture 34, `.feature` false
+  positives 87). No private personal email domain found.
+- **Images/notes:** 27 tracked PNGs (including the 26 `docs/comparison`/hero
+  rasters), 0 PNG text metadata chunks (tEXt/zTXt/iTXt/eXIf); comparison images
+  unchanged since the 0.10.0 release prep (last touched `66577ca`), no browser
+  chrome, local path, personal name or email added. 0.11.0 CHANGELOG text has
+  no local paths or emails.
+- **GitHub/npm read-only endpoints:** secret-scanning open **0**; Dependabot
+  open **0**; `gh secret list` names **`NPM_TOKEN` only** (values never read);
+  `npm view tolkira maintainers` reports the established project-role alias
+  `tolkira-devs` only; `npm view tolkira version` is `0.10.0` (0.11.0 not
+  published).
+- **Open code-scanning finding:** 21 open = 10 expected Scorecard alerts
+  (unchanged set) + **11 open CodeQL alerts in new 0.11.0 tests**
+  (#121-#131): `js/incomplete-sanitization` in
+  `test/pdf/pdf-sandbox.test.ts` (lines 286, 289) and
+  `test/pdf/pdf-tagged.test.ts` (lines 326, 332),
+  `js/incomplete-multi-character-sanitization` in
+  `test/pdf/pdf-paper.test.ts` (line 89), and `js/file-system-race` in
+  `test/cli/pdf-paper-cli.test.ts` (lines 499, 522). All are test-only and not
+  shipped in the tarball; none was dismissed during release prep, and the set is
+  recorded in `SECURITY.md`. No open production-code CodeQL alert. This is
+  reported for coordinator/maintainer disposition before the tag.
+
+## Host matrix prerequisite (not run here)
+
+- Environment: Windows 11, Node `v26.15.1`, npm `12.2.3`. The five pinned host
+  input roots `%TEMP%\tolkira-0.8.0-host-row1` through `row5` exist on this host.
+- Final required matrix rows 1-5 on the packed `tolkira-0.11.0.tgz` remain for
+  the coordinator/another worker: clean-install the final tarball in an isolated
+  sandbox (`npm install <tarball> --ignore-scripts --no-audit --no-fund`), check
+  `--version` prints `0.11.0` and `--help` starts `Usage: tolkira`, run the six
+  variants (row 1 Seed-Test story + group + CJS/ESM compat shim, row 2
+  `out.json` + `out.ndjson`, row 3 Playwright JSON, row 4 Surefire directory,
+  row 5 Cucumber-JVM JSON), compare against the recorded 0.10.0 host matrix
+  baselines in `docs/DROP-IN-VALIDATION.md`, and record the pass/exception in
+  `docs/DROP-IN-VALIDATION.md`. Do not commit tarballs, outputs or host
+  screenshots.
+
+## Remaining before tag
+
+- Final full required host matrix (rows 1-5) on the packed 0.11.0 tarball.
+- Coordinator/maintainer disposition of the 11 open test-only CodeQL alerts.
+- Clean full `npm run test:e2e` run in CI (local full run had 5 timing timeouts
+  that passed on limited-worker rerun).
+- Final reviews, explicit per-version maintainer approval, then push/tag/stage/
+  publish and issue #49/#50/#51/#52 closeout by the coordinator.

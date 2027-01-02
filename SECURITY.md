@@ -322,6 +322,18 @@ Post-release verification (2026-12-31, after push and publication): CodeQL run
 fresh `state=open` query returned **10 open code-scanning alerts, all expected
 Scorecard** (0 open CodeQL, 0 open secret-scanning, 0 open Dependabot).
 
+Release-prep audit snapshot (read-only API check, 2027-01-02): 0 open
+secret-scanning alerts, 0 open Dependabot alerts, and 21 open code-scanning
+alerts = 10 expected Scorecard alerts (unchanged set) + 11 open CodeQL alerts
+from the 0.11.0 PDF tests (#121–#131: `js/incomplete-sanitization` in
+`test/pdf/pdf-sandbox.test.ts` and `test/pdf/pdf-tagged.test.ts`,
+`js/incomplete-multi-character-sanitization` in `test/pdf/pdf-paper.test.ts`,
+and `js/file-system-race` in `test/cli/pdf-paper-cli.test.ts`). All 11 are in
+test files, none is in shipped code or the package tarball, and none was
+dismissed during this release prep; they remain open for maintainer/coordinator
+disposition. `gh secret list` names only `NPM_TOKEN`. No open production-code
+CodeQL alert is in the set.
+
 - **CodeQL (0 open at the 2026-12-23 snapshot; #120 fixed after the 2026-12-31
   push analysis as recorded above).** High-severity alert **#87**
   (`js/incomplete-multi-character-sanitization`) is **`state: fixed`**
@@ -342,13 +354,13 @@ Scorecard** (0 open CodeQL, 0 open secret-scanning, 0 open Dependabot).
   `dismissed_reason`) and the fresh `state=open` query returned zero CodeQL
   alerts. No production code was changed to chase golden-fixture alerts and no
   CodeQL `paths-ignore` or analysis configuration was changed.
-- **Scorecard (10 open, documented as expected/accepted open for 0.10.0).**
+- **Scorecard (10 open, documented as expected/accepted open for 0.11.0).**
   Only `BranchProtectionID` #37 is due to unprotected `main` (accepted
   expectation). `PinnedDependenciesID` #38–#43 (6 alerts on `ci.yml` and
   `release.yml`) are Scorecard `npmCommand` findings: Scorecard's model flags
   npm commands (`npm ci`, `npm install -g npm@12.2.3`, `npm pack`/`npm sbom`)
   that are not pinned by a package integrity hash (versions are pinned, hashes
-  are not) — these are not unpinned action SHAs; acceptable/expected for 0.10.0
+  are not) — these are not unpinned action SHAs; acceptable/expected for 0.11.0
   with a review trigger if the upstream model or workflow changes.
   `MaintainedID` #45 reflects a repository younger than 90 days (automatic
   over time). `CodeReviewID` #46 reflects 0/30 reviewed/approved changesets in

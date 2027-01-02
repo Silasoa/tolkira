@@ -621,14 +621,14 @@ describe('built CLI from a temporary esbuild bundle', () => {
         0,
         'stdout',
         7,
-        'dc24feb5bd35084d8ae32a4eafbec12352707d4662401fcbcc9bbd696cde77a9',
+        '795d6bc79574d2aec03ad9cfec404bb95083c9dd210e6521e0d4199772d28d44',
       ],
       [
         ['--capabilities'],
         0,
         'stdout',
         1464,
-        'fa405b0483a90f8f23a6e55b3485968c8064d890998b377275e07ca0647f6e28',
+        '6efc95e8791ac1ee0c0686a17f45cbd712d0fd6c886ea174dddba80a2eddb9a0',
       ],
       [
         [],

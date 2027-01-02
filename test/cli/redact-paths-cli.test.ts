@@ -40,7 +40,7 @@ import {
 const FROZEN = new Date('2026-11-20T09:30:00.000Z');
 const CAPABILITIES_BYTES = 1464;
 const CAPABILITIES_SHA =
-  'fa405b0483a90f8f23a6e55b3485968c8064d890998b377275e07ca0647f6e28';
+  '6efc95e8791ac1ee0c0686a17f45cbd712d0fd6c886ea174dddba80a2eddb9a0';
 const CAPABILITIES_ALONE =
   '--capabilities takes no input and no other option; run tolkira --capabilities alone';
 const PDF_BYTES = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e]);
