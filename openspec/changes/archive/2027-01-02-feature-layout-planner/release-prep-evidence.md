@@ -266,18 +266,41 @@ archive moves and docs edits (before this evidence-only file):
   version-bearing literal. The full required host rows were run on the final
   candidate tarball for release evidence as recorded above.
 
+## Independent release-doc review (2027-01-02)
+
+Fresh read-only reviewer (not the Technical Writer, not the prep worker, not
+the coordinator) returned **PASS** with no BLOCKER/MAJOR and four MINOR notes:
+three wording lines in this evidence file, fixed in the host-matrix evidence
+commit `51aab39` ("Changed section" wording, dated pushed note, README
+current-release attribution to prep commit `21c6174`), and pre-existing
+relative README repo-doc links (accepted as pre-existing; release-docs gate
+green; optional future doc pass). Changelog facts/budget/links (19 releases,
+latest 0.11.1 with 15 content lines), README v0.11.1 at 128 lines,
+AGENT-INTERFACE version examples, llms.txt/docs/README changelog links,
+compare links and `node scripts/release-docs.mjs` /
+`node scripts/release-housekeeping.mjs` all verified. No CHANGELOG or README
+edit followed the review.
+
+## CI evidence on pushed commits
+
+- Full gate commit `21c6174`: CI run **53313686553** success (all jobs incl.
+  checks on Node 22/24/26, Windows, package, Chromium/Firefox/WebKit e2e and
+  e2e-macos), CodeQL **53313686549** success, Container smoke **53313686565**
+  success, Scorecard **53313686584** success.
+- Host-matrix evidence commit `51aab39` (docs-only): CI run **53315536814**
+  success (e2e jobs skipped as docs-only), Container smoke **53315536840**
+  success, CodeQL **53315536892** success, Scorecard **53315536861** success.
+- Final pre-release housekeeping on clean `main` at `51aab39`: `npm run build`
+  + `npm run release:housekeeping` ok (tarball **108 entries, 458,098 B**,
+  1,487 tracked files; CHANGELOG 19 releases, latest 0.11.1 with 15 content
+  lines; README 128 lines; growth +0.299 % over 456,733 B); `npm run hygiene`
+  ok. Local `npm pack` at `51aab39` reproduces **458,098 B**, SHA-256
+  `ab1794f9daeb7d291b45bb32c56886331f22624a7b4a63bf66415f2428f14260`
+  (identical to the host-matrix candidate; `51aab39` changes only non-packed
+  `openspec/**` evidence and `docs/DROP-IN-VALIDATION.md`).
+
 ## Remaining before tag
 
-- Independent release-doc review of the 0.11.1 CHANGELOG/README/docs
-  (coordinator); its three MINOR wording notes are folded in this evidence.
-- Host matrix: completed 2027-01-02 on the final candidate tarball built from
-  `21c6174`; all five required rows PASS (see above and
-  `release-host-matrix.md`; results also recorded in
-  `docs/DROP-IN-VALIDATION.md`).
-- CI green on the pushed preparation commit(s); dated note 2027-01-02:
-  preparation commits through `21c6174` were pushed and `main` = `origin/main`
-  at `21c6174`. The host-matrix evidence commit is docs-only and local until
-  pushed.
 - Explicit user per-version release approval for 0.11.1 (coordinator requests
-  after prep, review and host matrix).
-- No tag, npm stage, publish, GitHub Release or issue closure has been done.
+  now). No tag, npm stage, publish, GitHub Release or issue closure has been
+  done.
