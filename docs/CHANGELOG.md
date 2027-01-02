@@ -7,9 +7,9 @@ semantic versioning.
 How to read: entries use stable `## [version] - YYYY-MM-DD` headings, newest
 first, with Keep a Changelog categories (`Added`, `Changed`, `Fixed`,
 `Security`, plus `Breaking` or `Removed` where needed). Canonical docs and
-archived OpenSpec evidence hold full contracts; links in each entry point to the
-user-facing details for humans and agents. Newest release notes are also linked
-from [README.md](../README.md), [docs/README.md](README.md) and
+archived OpenSpec evidence hold full contracts; canonical links where relevant
+point to user-facing details for humans and agents. Newest release notes are also
+linked from [README.md](../README.md), [docs/README.md](README.md) and
 [llms.txt](../llms.txt).
 
 ## [Unreleased]
@@ -18,9 +18,9 @@ from [README.md](../README.md), [docs/README.md](README.md) and
 
 Pre-1.0 minor release. New PDF options are opt-in, need `--pdf`, and compose with
 existing outputs, except `--pdf-paper` cannot combine with `--pdf-format`. Default report, JSON, CI,
-history and index bytes are unchanged, default PDF size/shape is unchanged, and only default email grows
-(27 B); version-bearing outputs carry the 0.11.0 literal (`--capabilities` schema 1 stays unchanged in
-shape). See [PDF.md](PDF.md) and [EMAIL.md](EMAIL.md).
+history and index bytes are unchanged, default PDF size/shape is unchanged, and default email gains
+only the shared wrap rule; version-bearing outputs carry the 0.11.0 literal (`--capabilities` schema 1
+stays unchanged in shape). See [PDF.md](PDF.md) and [EMAIL.md](EMAIL.md).
 
 ### Added
 
@@ -40,10 +40,8 @@ shape). See [PDF.md](PDF.md) and [EMAIL.md](EMAIL.md).
 - Opt-in tagged PDF structure via `--pdf-tagged` (`PdfOptions.tagged`, B-027): off by default, needs
   `--pdf`; Chromium best-effort structure on supported Playwright/Chromium versions, no silent
   untagged fallback, not a PDF/UA or WCAG compliance claim; report HTML is not remediated and
-  manual reading-order and screen-reader checks are still required. Tagged PDFs are larger
-  (measured +26.9% on the fixture and +26.4% to +140.8% on five host inputs; see
-  [DROP-IN-VALIDATION.md](DROP-IN-VALIDATION.md)) and may trigger the advisory `--max-size` PDF
-  size warning with no new cap.
+  manual reading-order and screen-reader checks are still required. Tagged PDFs are larger and may
+  trigger the advisory `--max-size` PDF size warning with no new cap; see [PDF.md](PDF.md).
 - Advisory PDF size warning for `--pdf` output (B-028): a written PDF above the shared `--max-size`
   threshold (default 10 MB) adds one plain English stderr warning with its one-decimal MiB-labelled
   MB size and a hint, without changing bytes, stdout or exit code; raising `--max-size` silences
@@ -51,14 +49,13 @@ shape). See [PDF.md](PDF.md) and [EMAIL.md](EMAIL.md).
 
 ### Fixed
 
-- Shared email heading wrap (B-099): every rendered email includes the 27 B
-  `h2{overflow-wrap:anywhere}` rule and the failed-section heading wraps anywhere where rendered
-  across locales, metadata states and failed or all-passed runs (an all-passed run keeps its
-  no-failure heading). Only an empty run has no failed-section heading. A metadata-free empty run
-  has no `<h2>` and carries the rule alone, while a rendered non-empty metadata heading uses the
-  same rule. The default email growth is intentional: metadata-free, metadata-off and
-  empty-metadata emails equal the new default, and emails with a non-empty metadata block stay
-  byte-identical to the pre-change baseline. No CLI flag, catalog key, API or schema change.
+- Shared email heading wrap (B-099): every rendered email carries the shared wrap rule; the
+  failed-section heading wraps anywhere where rendered across locales, metadata states, narrow
+  widths and failed or all-passed runs (an all-passed run keeps its no-failure heading). Only an
+  empty run has no failed-section heading. A metadata-free empty run carries the rule alone and a
+  rendered non-empty metadata heading uses the same rule. Default emails include the shared wrap
+  rule while emails with a non-empty metadata block stay unchanged. No CLI flag, catalog key, API
+  or schema change. See [EMAIL.md](EMAIL.md).
 
 ## [0.10.0] - 2026-12-31
 
@@ -89,16 +86,12 @@ Message text containing CR now strips CR (CRLF becomes LF).
   `hygiene`, `check`, `check-windows`, `package` and `workflows` still run; release gates stay three-engine.
 - Container install smoke (B-053, #45): digest-pinned `node:22-alpine` and `node:22-slim` install
   and run the checked tarball offline on release and CI.
-- Internal-seam template wording (B-088, docs only): per-bundle delta guidance and thresholds in
-  [internal-seam-template.md](agents/internal-seam-template.md).
 
 ### Fixed
 
 - Consistent CR stripping (B-098): CR-only and CRLF/mixed producer text now has CR stripped like
   other controls (CRLF becomes LF); clean inputs and inputs without CR or terminal controls keep
   their bytes.
-- CodeQL #120 copy-helper cleanup in `src/render/report-client.ts` (no behavior change), with
-  matching report byte pins.
 
 ### Security
 
@@ -193,8 +186,7 @@ Pre-1.0 minor release; breaking display-URI/fallback changes and migrations belo
 ### Security
 
 - Bounded `--logo` reader (2 MB cap) and linear SVG prefix scanner; display-URI privacy hardening; GitHub
-  annotation sanitization; `markdown-it` 15.2.1 ReDoS fix; raw producer bodies unredacted until opt-in path
-  redaction in 0.10.
+  annotation sanitization; `markdown-it` 15.2.1 ReDoS fix; raw producer bodies are unredacted by default.
 - CodeQL/Scorecard workflows, handle-based reads, no dev source maps in the npm tarball, release
   attestation/immutable releases (new only). See [SECURITY.md](../SECURITY.md),
   [COMPATIBILITY.md](COMPATIBILITY.md), [DROP-IN-VALIDATION.md](DROP-IN-VALIDATION.md) and
@@ -385,8 +377,8 @@ Evidence: [0.5.0 archive](../openspec/changes/archive/2026-11-22-retry-evidence/
   `playwright-core` Chromium: prints the report print view (A4, 12 mm margins, print view, all
   details/images); before email; failures exit 1 and keep report. See [PDF.md](PDF.md), [ADR
   0007](adr/0007-optional-pdf-engine.md).
-- Browser print/Save as PDF stylesheet and beforeprint/afterprint detail reveal; `--static` gives
-  script-free print.
+- Browser print/Save as PDF stylesheet and beforeprint/afterprint detail reveal; without JavaScript
+  the active Report prints with closed details unchanged.
 - Report localisation `--locale en|de`: translated shell/status/accessibility text, locale counts/plurals;
   test data/JSON/CI/English unchanged; one locale, no switcher. See [I18N.md](I18N.md).
 - Opt-in history `--history <file>` and Trends tab: schema-1 aggregate sidecar (newest 30 runs) with
@@ -413,6 +405,16 @@ Evidence: [0.4.0 archive](../openspec/changes/archive/2026-11-20-add-email-summa
 
 ## [0.3.0] - 2026-11-13
 
+### Breaking
+
+- JSON summary schema version 2: every scenario has `executed`; scenario counts cover executed
+  rows only (`counts.scenarios.total` can be smaller than `scenarios.length`); unexecuted rows keep
+  `status: "unknown"` and `executed: false`; overall status ignores unexecuted scenarios. Legacy JSON
+  scenarios with no steps/hooks become unexecuted (totals drop by one vs v1); legacy steps without
+  result and JUnit cases remain executed. Migration: schema-2 consumers must accept `executed`;
+  legacy no-step scenarios become unexecuted, so `counts.scenarios.total` can be smaller than
+  `scenarios.length`.
+
 ### Added
 
 - `CucumberHtmlStream` Node Transform over Messages envelopes: buffers the run and emits the same HTML as
@@ -437,11 +439,6 @@ Evidence: [0.4.0 archive](../openspec/changes/archive/2026-11-20-add-email-summa
 
 ### Changed
 
-- **Breaking:** JSON summary schema version 2: every scenario has `executed`; scenario counts cover executed
-  rows only (`counts.scenarios.total` can be smaller than `scenarios.length`); unexecuted rows keep `status:
-  "unknown"` and `executed: false`; overall status ignores unexecuted scenarios. Legacy JSON scenarios with
-  no steps/hooks become unexecuted (totals drop by one vs v1); legacy steps without result and JUnit cases
-  remain executed.
 - Empty/unexecuted scenarios match the official formatter: zero-result started cases render unexecuted with
   attachments dropped; never-started pickles stay pruned; all-unexecuted features merge as `unknown` and
   open; header shows `passed / total` (`0 / 0` empty).
@@ -546,3 +543,23 @@ attachments/doc strings and a broader edge-case matrix.
 
 Evidence: [0.1.0 archive](../openspec/changes/archive/2026-11-04-bootstrap-tolkira-core/proposal.md) and
 sibling 2026-11-04 entries.
+
+[Unreleased]: https://github.com/Silasoa/tolkira/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Silasoa/tolkira/compare/v0.10.0...v0.11.0
+[0.10.0]: https://github.com/Silasoa/tolkira/compare/v0.9.2...v0.10.0
+[0.9.2]: https://github.com/Silasoa/tolkira/compare/v0.9.1...v0.9.2
+[0.9.1]: https://github.com/Silasoa/tolkira/compare/v0.9.0...v0.9.1
+[0.9.0]: https://github.com/Silasoa/tolkira/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/Silasoa/tolkira/compare/v0.7.1...v0.8.0
+[0.7.1]: https://github.com/Silasoa/tolkira/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/Silasoa/tolkira/compare/v0.6.1...v0.7.0
+[0.6.1]: https://github.com/Silasoa/tolkira/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/Silasoa/tolkira/compare/v0.5.1...v0.6.0
+[0.5.1]: https://github.com/Silasoa/tolkira/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/Silasoa/tolkira/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/Silasoa/tolkira/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/Silasoa/tolkira/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/Silasoa/tolkira/compare/v0.1.2...v0.2.0
+[0.1.2]: https://github.com/Silasoa/tolkira/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/Silasoa/tolkira/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/Silasoa/tolkira/releases/tag/v0.1.0

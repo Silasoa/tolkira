@@ -179,6 +179,22 @@ describe('CHANGELOG checks', () => {
   });
 
   it('validates version headings, dates, order and the package version match', async () => {
+    const earlyYear = makeRoot({
+      'docs/CHANGELOG.md': makeChangelog([
+        releaseSection({ version: '0.11.0', date: '0099-01-01' }),
+      ]),
+    });
+    expect(await findingsFor(earlyYear)).toBe('');
+
+    const nonLeapCentury = makeRoot({
+      'docs/CHANGELOG.md': makeChangelog([
+        releaseSection({ version: '0.11.0', date: '2100-02-29' }),
+      ]),
+    });
+    expect(await findingsFor(nonLeapCentury)).toContain(
+      'invalid release date 2100-02-29',
+    );
+
     const malformed = makeRoot({
       'docs/CHANGELOG.md': makeChangelog([
         releaseSection({
@@ -281,19 +297,23 @@ describe('CHANGELOG checks', () => {
   });
 
   it('enforces content-line budgets for current and historical releases', async () => {
-    const tooShort = makeRoot({
-      'docs/CHANGELOG.md': makeChangelog([
-        releaseSection({ version: '0.11.0', contentLines: 19 }),
-      ]),
+    const emptyLatest = makeRoot({
+      'docs/CHANGELOG.md': makeChangelog(['## [0.11.0] - 2027-01-02\n']),
     });
-    expect(await findingsFor(tooShort)).toContain(
-      'latest release 0.11.0 has 19 content lines (min 20)',
+    expect(await findingsFor(emptyLatest)).toContain(
+      'latest release 0.11.0 has no content lines (must not be empty)',
     );
 
+    const minOneLine = [
+      '## [0.11.0] - 2027-01-02',
+      '',
+      '### Added',
+      '',
+      '- Change one.',
+      '',
+    ].join('\n');
     const minPass = makeRoot({
-      'docs/CHANGELOG.md': makeChangelog([
-        releaseSection({ version: '0.11.0', contentLines: 20 }),
-      ]),
+      'docs/CHANGELOG.md': makeChangelog([minOneLine]),
     });
     const { checkReleaseDocs } = await loadModule();
     expect(checkReleaseDocs({ root: minPass }).ok).toBe(true);
@@ -324,6 +344,66 @@ describe('CHANGELOG checks', () => {
     expect(await findingsFor(latestBloated)).toContain(
       'release 0.11.0 has 41 content lines (max 40)',
     );
+  });
+
+  it('ignores footer reference definitions in content lines and release parsing', async () => {
+    const sections = [
+      releaseSection({ version: '0.11.0', contentLines: 40 }),
+      releaseSection({ version: '0.10.0', contentLines: 40 }),
+    ];
+    const definitions = [
+      '[Unreleased]: https://example.test/compare/v0.11.0...HEAD',
+      '[0.11.0]: https://example.test/compare/v0.10.0...v0.11.0',
+      ...Array.from(
+        { length: 40 },
+        (_, index) =>
+          `[0.9.${index}]: https://example.test/compare/v0.9.${index}.x...v0.9.${index}.y`,
+      ),
+    ].join('\n');
+    const root = makeRoot({
+      'docs/CHANGELOG.md': `${makeChangelog(sections)}\n${definitions}\n`,
+    });
+    const { checkReleaseDocs } = await loadModule();
+    const report = checkReleaseDocs({ root });
+    expect(report.findings).toEqual([]);
+    expect(report.summary).toContain(
+      'CHANGELOG: 2 releases, latest 0.11.0 (40 content lines)',
+    );
+  });
+
+  it('rejects **Breaking:** markers outside the Breaking category', async () => {
+    const outside = [
+      '## [0.11.0] - 2027-01-02',
+      '',
+      'Summary.',
+      '',
+      '### Changed',
+      '',
+      '- **Breaking:** Schema changed.',
+      '',
+    ].join('\n');
+    expect(
+      await findingsFor(
+        makeRoot({ 'docs/CHANGELOG.md': makeChangelog([outside]) }),
+      ),
+    ).toContain(
+      'use a "### Breaking" category instead of "**Breaking:**" outside it',
+    );
+
+    const inside = [
+      '## [0.11.0] - 2027-01-02',
+      '',
+      '### Breaking',
+      '',
+      '- **Breaking:** Schema changed.',
+      '',
+    ].join('\n');
+    const { checkReleaseDocs } = await loadModule();
+    expect(
+      checkReleaseDocs({
+        root: makeRoot({ 'docs/CHANGELOG.md': makeChangelog([inside]) }),
+      }).ok,
+    ).toBe(true);
   });
 });
 

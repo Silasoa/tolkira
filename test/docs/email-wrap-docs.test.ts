@@ -226,7 +226,7 @@ describe('email default wrap documentation', () => {
     expect(architecture).not.toMatch(STALE_DEFAULT_BYTES);
   });
 
-  it('adds a released 0.11.0 B-099 entry with the 27 B default delta, rendered-metadata identity and no surface change', () => {
+  it('adds a released 0.11.0 B-099 entry with shared wrap, metadata identity, links and no surface change', () => {
     const start = raw.changelog.indexOf('## [0.11.0]');
     expect(start).toBeGreaterThan(-1);
     const end = raw.changelog.indexOf('\n## [', start + 1);
@@ -235,13 +235,16 @@ describe('email default wrap documentation', () => {
     );
     expect(unreleased).toContain('B-099');
     expect(unreleased).toMatch(FAILED_HEADING_WRAP);
-    expect(unreleased).toMatch(RULE_27B);
+    expect(unreleased).toMatch(WRAP_WHERE_RENDERED);
+    expect(unreleased).toMatch(/narrow/i);
+    expect(unreleased).not.toMatch(RULE_27B);
+    expect(unreleased).not.toMatch(/<h2>|h2\s*\{/i);
+    expect(unreleased).toContain('EMAIL.md');
+    expect(unreleased).toContain('PDF.md');
+    expect(unreleased).toMatch(/metadata[- ]block[^.]{0,80}unchanged/i);
     expect(unreleased).toMatch(
-      /metadata-free|metadata off|metadata-off|empty metadata|omitted metadata/i,
+      /default[- ]emails?[^.]{0,120}shared wrap rule/i,
     );
-    expect(unreleased).toMatch(/default[- ]email|default email/i);
-    expect(unreleased).toMatch(/intentional|deliberate/i);
-    expect(unreleased).toMatch(METADATA_IDENTITY);
     expect(unreleased).toMatch(
       /(?:no|not|without|unchanged)[^.]{0,240}(?:flag|catalog|API|schema)/i,
     );
@@ -326,11 +329,22 @@ describe('email default wrap documentation', () => {
       expect(text, `${name}: all-passed heading scope`).not.toMatch(
         STALE_ALL_PASSED_SCOPE,
       );
-      expect(text, `${name}: all-passed heading notice`).toMatch(
-        ALL_PASSED_HEADING,
-      );
       expect(text, `${name}: unqualified empty-run claim`).not.toMatch(
         STALE_EMPTY_RUN_NO_H2,
+      );
+    }
+
+    for (const [name, text] of [
+      ['docs/EMAIL.md', docs.email],
+      ['docs/PRODUCT.md', docs.product],
+      ['docs/AGENT-INTERFACE.md', docs.agent],
+      ['docs/LIMITATIONS.md', docs.limitations],
+      ['docs/ARCHITECTURE.md', docs.architecture],
+      ['DESIGN.md', docs.design],
+      ['docs/BACKLOG.md', docs.backlog],
+    ] as Array<[string, string]>) {
+      expect(text, `${name}: all-passed heading notice`).toMatch(
+        ALL_PASSED_HEADING,
       );
       expect(text, `${name}: empty-run failed heading scope`).toMatch(
         EMPTY_RUN_NO_FAILED_HEADING,

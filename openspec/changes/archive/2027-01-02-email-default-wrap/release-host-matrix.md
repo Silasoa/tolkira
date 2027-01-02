@@ -13,7 +13,10 @@ variants passed in all runs; no exception was requested or needed.
 section "Final-final tarball host-matrix validation (HEAD `0fc4d88`)" (tarball
 **456,730 B**, 106 entries, 0 `.map`, SHA-256
 `413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`, shasum
-`e16bfeec134149192199b9fe646e79ab821f9639`). Earlier runs are kept as history
+`e16bfeec134149192199b9fe646e79ab821f9639`). Later release-doc-only commits
+(`11dd87d` and the final fixer commit) change no packaged file: the same
+456,730 B tarball bytes and this host matrix remain authoritative for 0.11.0.
+Earlier runs are kept as history
 and are superseded for the final tarball: the **Writer/audit final candidate**
 at HEAD `2b97b9f` (tarball **456,579 B**, SHA-256 `1618df47…`, shasum
 `f65c575e…`) and the **pre-Writer candidate** at HEAD `765abc2` (tarball

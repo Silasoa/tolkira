@@ -16,13 +16,13 @@ export const ALLOWED_CATEGORIES = Object.freeze([
   'Security',
 ]);
 export const MAX_CONTENT_LINES = 40;
-export const MIN_LATEST_CONTENT_LINES = 20;
 export const README_MIN_LINES = 90;
 export const README_MAX_LINES = 160;
 
 const VERSION_HEADING = /^## \[(\d+\.\d+\.\d+)\] - (\d{4})-(\d{2})-(\d{2})$/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
 const BULLET = /^\s*[-*+]\s+/;
+const REFERENCE_DEFINITION = /^\s*\[[^\]]+\]:\s*\S+/;
 const GITHUB_BLOB = 'https://github.com/Silasoa/tolkira/blob/main/';
 const GITHUB_RAW = 'https://raw.githubusercontent.com/Silasoa/tolkira/main/';
 const NPM_PACKAGE_URL = 'https://www.npmjs.com/package/tolkira';
@@ -97,13 +97,23 @@ function physicalLineCount(text) {
 }
 
 function isValidDate(year, month, day) {
-  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
+  if (month < 1 || month > 12 || day < 1) return false;
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [
+    31,
+    leapYear ? 29 : 28,
+    31,
+    30,
+    31,
+    30,
+    31,
+    31,
+    30,
+    31,
+    30,
+    31,
+  ];
+  return day <= (daysInMonth[month - 1] ?? 0);
 }
 
 function compareVersions(a, b) {
@@ -177,7 +187,7 @@ function checkChangelog(text, packageVersion, findings) {
     const end = next ? next.index : lines.length;
     const hasContent = lines
       .slice(firstUnreleased.index + 1, end)
-      .some((line) => line.trim() !== '');
+      .some((line) => line.trim() !== '' && !REFERENCE_DEFINITION.test(line));
     if (hasContent) {
       findings.push(
         'docs/CHANGELOG.md: "## [Unreleased]" must be empty at the release gate; move entries into the version section',
@@ -229,11 +239,12 @@ function checkChangelog(text, packageVersion, findings) {
     for (let offset = 0; offset < body.length; offset += 1) {
       const raw = body[offset] ?? '';
       const trimmed = raw.trim();
+      if (REFERENCE_DEFINITION.test(raw)) continue;
+      const lineNumber = heading.index + 2 + offset;
       const headingMatch = HEADING.exec(raw);
       if (headingMatch !== null) {
         const level = headingMatch[1]?.length ?? 0;
         const title = (headingMatch[2] ?? '').trim();
-        const lineNumber = heading.index + 2 + offset;
         if (level === 3) {
           if (!ALLOWED_CATEGORIES.includes(title)) {
             findings.push(
@@ -257,6 +268,14 @@ function checkChangelog(text, packageVersion, findings) {
       }
       if (trimmed === '') continue;
       contentLines += 1;
+      if (
+        trimmed.includes('**Breaking:**') &&
+        currentCategory?.name !== 'Breaking'
+      ) {
+        findings.push(
+          `docs/CHANGELOG.md:${lineNumber}: use a "### Breaking" category instead of "**Breaking:**" outside it`,
+        );
+      }
       if (currentCategory !== undefined && BULLET.test(raw)) {
         currentCategory.bullets += 1;
       }
@@ -301,9 +320,9 @@ function checkChangelog(text, packageVersion, findings) {
         `docs/CHANGELOG.md: latest release ${latest.version} must match package.json version ${packageVersion}`,
       );
     }
-    if (latest.contentLines < MIN_LATEST_CONTENT_LINES) {
+    if (latest.contentLines === 0) {
       findings.push(
-        `docs/CHANGELOG.md: latest release ${latest.version} has ${latest.contentLines} content lines (min ${MIN_LATEST_CONTENT_LINES})`,
+        `docs/CHANGELOG.md: latest release ${latest.version} has no content lines (must not be empty)`,
       );
     }
   }

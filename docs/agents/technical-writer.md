@@ -28,9 +28,11 @@ it before every release or changelog rewrite.
 `scripts/release-docs.mjs` enforces structure via `npm run release:housekeeping`;
 it does not judge prose.
 
-- Current release: 20-40 content lines (gate min 20, hard max 40); content
-  lines are non-blank, non-heading lines, and wrapped bullet lines count.
-- Historical sections: 10-40 target, hard max 40; small genuine patches may be
+- Current release: ~10-40 content lines target, hard max 40; the latest section
+  must be non-empty (gate min 1), and small genuine patches may be shorter,
+  never padded. Content lines are non-blank, non-heading,
+  non-reference-definition lines; wrapped bullet lines count.
+- Historical sections: ~10-40 target, hard max 40; small genuine patches may be
   shorter, never padded. `README.md`: 100-150 physical lines target (gate
   tolerance 90-160).
 - GitHub Release: concise intro, 3-4 highlights, upgrade/migration note when
@@ -68,9 +70,10 @@ when needed. [Common Changelog](https://common-changelog.org/) is stricter
   `SECURITY.md`, `COMPATIBILITY.md`) or archived OpenSpec/BACKLOG entries; no
   byte deltas, hashes, test/declaration/tarball counts, review verdicts, session
   IDs, CodeQL/alert numbers or host pins; keep user-facing limits (e.g. 10 MB).
-- Version links: reference definitions at the bottom only for existing tags
-  (e.g. `[0.10.0]: .../compare/v0.9.2...v0.10.0`); add `[Unreleased]` and the
-  new release link in the commit the tag points to, never a missing one.
+- Version links: reference definitions at the bottom for every existing tag
+  (e.g. `[0.10.0]: .../compare/v0.9.2...v0.10.0`) plus `[Unreleased]`; add the
+  new release's compare link in the final commit the tag will point to (it
+  resolves once tagged), never a link to a missing tag earlier.
 - Historical rewrites: preserve versions, dates, order, breaking/security facts
   and migration notes; compress internal mechanics into outcomes and links;
   never move a later feature into an earlier section; keep the 0.9.0
@@ -159,9 +162,12 @@ paste the full changelog or internal evidence.
 
 Automated (`scripts/release-docs.mjs` via `npm run release:housekeeping`; unit
 coverage in `test/tooling/release-docs.test.ts`): CHANGELOG header, empty
-Unreleased, heading/date/SemVer format/order, latest matches `package.json`,
-allowed categories/Breaking-first order, non-empty categories, content-line
-budgets, README line budget, required links/files and writer-guide references.
+Unreleased, heading/exact ISO date/SemVer format/order, latest matches
+`package.json`, allowed categories/Breaking-first order, non-empty categories,
+`**Breaking:**` markers rejected outside `### Breaking`, footer reference
+definitions excluded from content-line budgets and release parsing, content-line
+budgets (latest non-empty, hard max 40), README line budget, required
+links/files and writer-guide references.
 
 Human/reviewer: factual accuracy, user relevance, priority/order, plain
 language, migration completeness, over-claims, release-note highlights and

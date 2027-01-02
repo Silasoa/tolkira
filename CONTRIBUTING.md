@@ -212,7 +212,8 @@ The normative checklist is
 [`docs/agents/technical-writer.md`](docs/agents/technical-writer.md); this
 section is the contributor summary. Use stable `## [x.y.z] - YYYY-MM-DD` headings, newest first, and standard
 categories (`Added`, `Changed`, `Fixed`, `Security`, plus `Breaking` or
-`Removed` where needed); keep each release to about 10-40 content lines (large
+`Removed` where needed); keep each release to about 10-40 content lines (hard
+max 40, non-empty; small genuine patches may be shorter, never padded; large
 releases condensed too) with highlights, migration/limits and links to
 canonical docs, `docs/BACKLOG.md` or archived OpenSpec changes instead of
 listing bytes, hashes, review details or test counts. Keep the changelog

@@ -1,19 +1,24 @@
 # 0.11.0 release preparation evidence
 
 Date: 2027-01-02. Branch `main`; base `HEAD` `74ab8f6` plus release
-preparation commits. Preparation commits through `40fafd5` are pushed to
-`origin/main`: CI run `53233816660` on `e7a6552` passed all 13 jobs (incl.
-three-engine e2e and `e2e-macos`); CI run `53238310450` on `40fafd5` passed all
-13 jobs, with Container smoke `53238310486`, CodeQL `53238310474` and
-Scorecard `53238310449` green. Evidence refresh `d89a661` is pushed with
-docs-only CI run `53239010762` green (browser jobs skipped as expected),
-Container smoke `53239010562`, CodeQL `53239010614` and Scorecard
-`53239010630` green; this final evidence-recording commit is docs-only and
-runs the standard docs-only CI gate on push. No tag, stage, publish, GitHub
-Release or issue closure was performed. The maintainer has given explicit
-per-version approval for 0.11.0 (coordinator handoff, 2027-01-02); tag, stage,
-publish, GitHub Release and issue closure remain coordinator actions after the
-final gate and final independent release-doc review.
+preparation commits. Release-doc follow-ups through `11dd87d` are pushed to
+`origin/main` (including `b31d687` changelog rewrite, `0fc4d88`
+technical-writer playbook/release-docs gate and `11dd87d` final host-matrix
+record): CI run `53243803057` on `11dd87d` passed all 12 jobs (incl.
+three-engine e2e and `e2e-macos`), with Container smoke `53243803078`, CodeQL
+`53243803069` and Scorecard `53243803184` green. Earlier green runs:
+`53233816660` on `e7a6552`, `53238310450` on `40fafd5`, docs-only
+`53239010762` on `d89a661` and `53239426274` on `3aa0d8f`; the earlier
+`d89a661` Container smoke/CodeQL/Scorecard runs `53239010562`/`53239010614`/
+`53239010630` were also green. A final local release-doc fixer commit follows
+`11dd87d` (local, unpushed at this snapshot) and changes only unpacked release
+docs, playbook/governance docs, scripts/tooling tests and evidence; its pushed
+final HEAD still needs the docs-only CI gate confirmed by the coordinator. No
+tag, stage, publish, GitHub Release or issue closure was performed. The
+maintainer has given explicit per-version approval for 0.11.0 (coordinator
+handoff, 2027-01-02); tag, stage, publish, GitHub Release and issue closure
+remain coordinator actions after the final CI gate and final independent
+release-doc re-review.
 
 ## Version, changelog and build parity
 
@@ -22,10 +27,12 @@ final gate and final independent release-doc review.
   (`v0.11.0`); `docs/AGENT-INTERFACE.md` capabilities and manifest examples
   show `0.11.0`. No dependency version changed.
 - `docs/CHANGELOG.md`: empty `## [Unreleased]` kept on top; new
-  `## [0.11.0] - 2027-01-02` section keeps the Writer content for all six
+  `## [0.11.0] - 2027-01-02` section keeps the user-facing facts for all six
   changes (PDF paper size, footer text, size warning, OS sandbox, tagged PDF,
-  shared email heading wrap) and the condensed 0.10.0 section. The intro says
-  "Pre-1.0 minor release" and notes the 0.11.0 version literal exception.
+  shared email heading wrap), canonical PDF/EMAIL links and the condensed
+  0.10.0 section; byte/fixture/host-percentage and CSS details are removed from
+  the landing-level entry. The intro says "Pre-1.0 minor release" and notes
+  the 0.11.0 version literal exception.
 - Measured 0.11.0 output changes (build from the bumped version):
   - `--version`: 7 B, SHA-256
     `795d6bc79574d2aec03ad9cfec404bb95083c9dd210e6521e0d4199772d28d44`
@@ -92,23 +99,34 @@ final gate and final independent release-doc review.
 
 ## Writer gate compliance
 
-- Full-changelog follow-up pass after `3aa0d8f`: `docs/CHANGELOG.md` is now
-  **548 lines, 435 non-blank, 4,110 words, maximum line length 108 characters**
-  (was 1,853 lines / 17,182 words). All 19 headings/dates are preserved
-  (`[Unreleased]` empty; 0.11.0 through 0.1.0 unchanged dates/order).
-  Per-release content lines: 0.11.0 37 (preserved), 0.10.0 36 (condensed in the
-  earlier pass), 0.9.2 7, 0.9.1 15, 0.9.0 35, 0.8.0 11, 0.7.1 8, 0.7.0 23,
-  0.6.1 21, 0.6.0 19, 0.5.1 5, 0.5.0 21, 0.4.0 35, 0.3.0 34, 0.2.0 15, 0.1.2 4,
-  0.1.1 12, 0.1.0 28. 0.9.0 condensed from 589 raw lines to 35 content lines
-  (359 words) while preserving the Breaking display-URI canonicalize-then-redact
-  rule, baseline re-normalisation/migration note, examples and all other
-  user-visible features/security facts with canonical/archive links.
+- Full-changelog follow-up pass after `3aa0d8f`, refreshed in the final fixer
+  round: `docs/CHANGELOG.md` is now **565 lines, 449 non-blank, 4,115 words,
+  maximum line length 108 characters** (previous rewrite: 548 lines / 435
+  non-blank / 4,110 words; original: 1,853 lines / 17,182 words). All 19
+  headings/dates are preserved (`[Unreleased]` empty; 0.11.0 through 0.1.0
+  unchanged dates/order). Per-release content lines (footer reference
+  definitions excluded): 0.11.0 34, 0.10.0 32, 0.9.2 7, 0.9.1 15, 0.9.0 34,
+  0.8.0 11, 0.7.1 8, 0.7.0 23, 0.6.1 21, 0.6.0 19, 0.5.1 5, 0.5.0 21, 0.4.0 35,
+  0.3.0 36, 0.2.0 15, 0.1.2 4, 0.1.1 12, 0.1.0 28. 0.9.0 condensed from 589 raw
+  lines to 34 content lines (370 words) while preserving the Breaking
+  display-URI canonicalize-then-redact rule, baseline re-normalisation/migration
+  note, examples and all other user-visible features/security facts with
+  canonical/archive links. Fixer corrections: 0.4.0 no longer attributes the
+  0.6.0 `--static` feature (states 0.4.0-era no-JavaScript print behaviour);
+  0.3.0 schema v2 bullet moved to `### Breaking` first with an explicit
+  migration note; 0.10.0 internal-only template bullet and CodeQL copy-helper
+  bullet removed; 0.9.0 forward reference to 0.10 removed; 0.11.0 byte,
+  fixture/host percentage and CSS details removed.
 - Header keeps "All notable changes..." plus [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)/semantic
   versioning and adds a "How to read" note for humans and agents (stable
   `## [version] - YYYY-MM-DD` headings, standard categories, canonical docs and
-  archived OpenSpec evidence as detail sources). All 51 relative links resolve
-  from `docs/`; no compare/tag link references were added because `v0.11.0` is
-  not yet tagged (verified tags only).
+  archived OpenSpec evidence as detail sources; "canonical links where
+  relevant"). All 50 relative inline links resolve from `docs/`; 1 external
+  inline link (Keep a Changelog) plus 19 external version reference definitions
+  at the bottom: `[Unreleased]` and compare/tag links for all 18 release
+  headings (the 17 existing tags `v0.1.0`..`v0.10.0` verified with
+  `git tag -l`, plus `[0.11.0]` whose tag is created on the final commit;
+  `[0.1.0]` points to the release tag page).
 - `README.md` is unchanged by this pass: **128 lines (108 non-blank), 1,005
   words, maximum line length 119 characters**; current release line
   `**v0.11.0**`. Earlier landing-level summaries/links and precise privacy
@@ -116,28 +134,42 @@ final gate and final independent release-doc review.
 - Agent discoverability: `llms.txt` Start here links the Changelog with a
   one-line note that canonical docs stay authoritative; `docs/README.md` notes
   released behaviour/migrations with the same authority note. Writer-gate
-  guidance (`AGENTS.md`, `CONTRIBUTING.md`, `docs/agents/review.md`) now records
-  Keep a Changelog categories, stable headings/dates, ~10-40 content lines,
-  canonical/evidence links, no byte/hash/test-count clutter and changelog links
-  for agents via `llms.txt`/`docs/README.md`. `docs/CHANGELOG.md` stays out of
-  the npm `files` list.
-- Test guards: `npx vitest run test/docs` passed 24 files / 162 tests with no
-  test changes needed; existing historical changelog guards (display-URI /
-  baseline migration, featureless/PDF/email/redaction slices) remain intact
-  against the rewritten sections.
-- **Technical Writer playbook and release-docs gate (this follow-up commit,
-  local):** added `docs/agents/technical-writer.md` (179 lines, linked from
-  `AGENTS.md`, `CONTRIBUTING.md`, `docs/agents/review.md` and `docs/README.md`),
-  `scripts/release-docs.mjs` + `scripts/release-docs.d.mts` (pure Node built-ins,
-  wired into `scripts/release-housekeeping.mjs`) and
+  guidance (`AGENTS.md`, `CONTRIBUTING.md`, `docs/agents/review.md`, playbook)
+  records Keep a Changelog categories, stable headings/dates, ~10-40 content
+  lines target with hard max 40 and non-empty (small genuine patches may be
+  shorter, never padded), canonical/evidence links, no byte/hash/test-count
+  clutter and changelog links for agents via `llms.txt`/`docs/README.md`.
+  `docs/CHANGELOG.md` stays out of the npm `files` list.
+- Test guards: `npx vitest run test/docs` passes 24 files / 162 tests; the
+  0.11.0 email-wrap changelog guard now checks wrap/narrow/metadata/links and
+  absence of byte or CSS detail at landing level while canonical
+  `docs/EMAIL.md` guards keep the exact 27 B and rule facts; existing
+  historical changelog guards (display-URI / baseline migration,
+  featureless/PDF/email/redaction slices) remain intact against the rewritten
+  sections.
+- **Technical Writer playbook and release-docs gate (earlier follow-up plus
+  final fixer alignment):** `docs/agents/technical-writer.md` (185 lines,
+  linked from `AGENTS.md`, `CONTRIBUTING.md`, `docs/agents/review.md` and
+  `docs/README.md`), `scripts/release-docs.mjs` + `scripts/release-docs.d.mts`
+  (pure Node built-ins, wired into `scripts/release-housekeeping.mjs`) and
   `test/tooling/release-docs.test.ts`. The gate checks CHANGELOG
-  structure/categories/budgets/latest version, README 90-160 physical lines and
-  canonical links, required files and playbook/agent discoverability references;
-  it does not judge prose. `node scripts/release-docs.mjs` and
-  `npm run release:housekeeping` pass:
-  `release docs: ok (CHANGELOG: 18 releases, latest 0.11.0 (37 content lines); README: 128 lines)`.
+  structure/categories/Breaking-first order/latest version, README 90-160
+  physical lines and canonical links, required files and playbook/agent
+  discoverability references; it does not judge prose. Final alignment: the
+  latest release must be non-empty (gate min 1) while the target stays ~10-40
+  and hard max 40, matching `AGENTS.md`/`CONTRIBUTING.md`/`review.md`/playbook;
+  footer reference definitions are excluded from content-line budgets and
+  release parsing; ISO dates use explicit year/month/day validation (years
+  0000-0099 such as `0099-01-01` are accepted, `2100-02-29` rejected);
+  `**Breaking:**` markers outside `### Breaking` are rejected. `node
+  scripts/release-docs.mjs` and `npm run release:housekeeping` pass:
+  `release docs: ok (CHANGELOG: 18 releases, latest 0.11.0 (34 content lines); README: 128 lines)`.
   `npx vitest run test/tooling/release-docs.test.ts test/tooling/release-housekeeping.test.ts test/docs`
-  passes 26 files / 205 tests, with no test-guard weakening.
+  passes 26 files / 207 tests (adds footer-reference and `**Breaking:**`
+  regression coverage plus date/empty-latest boundaries); the email-wrap
+  changelog guard now checks wrap/metadata/links/no byte or CSS detail at
+  landing level while canonical `docs/EMAIL.md` guards keep exact 27 B and
+  rule facts.
 - **Tarball/host impact:** earlier README/evidence follow-ups reduced the packed
   tarball to 456,579 B, 106 entries, SHA-256
   `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`, shasum
@@ -164,10 +196,29 @@ final gate and final independent release-doc review.
   "Host matrix on final-final tarball" below). The intermediate 456,683 B
   tarball was not host-matrixed and is superseded by 456,730 B; only
   `docs/README.md` and `llms.txt` content changed vs 456,579 B, runtime
-  `dist/*` entries are byte-identical.
+  `dist/*` entries are byte-identical. The final release-doc fixer commit
+  after `11dd87d` changes no packed file (CHANGELOG, playbook/governance docs,
+  scripts/tooling tests and release evidence are all outside the package
+  `files` set); re-packed to a temp directory after those edits: **456,730 B**,
+  106 entries, 0 `.map`, same SHA-256
+  `413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`, shasum
+  `e16bfeec134149192199b9fe646e79ab821f9639`; `npm run release:housekeeping`:
+  **PASS** (`tarball: 106 entries, 456730 bytes; tracked files: 1461`,
+  `release docs: ok (CHANGELOG: 18 releases, latest 0.11.0 (34 content lines); README: 128 lines)`).
+  The host-matrix results on 456,730 B remain authoritative for the unchanged
+  tarball bytes.
 
 ## Gate results
 
+- Final release-doc fixer round (this local commit after `11dd87d`; docs,
+  playbook, scripts/tooling tests and evidence only): `npx vitest run test/docs
+  test/tooling/release-docs.test.ts test/tooling/release-housekeeping.test.ts`
+  **PASS** (26 files / 207 tests); `npm run typecheck` **PASS**; `npm run lint`
+  **PASS**; `npm run format:check` **PASS** (463 files); `npm run hygiene`
+  **PASS** (`1461 tracked files`, ratchet ok); `npm run release:housekeeping`
+  **PASS** (`tarball: 106 entries, 456730 bytes; tracked files: 1461`,
+  `release docs: ok`); `git diff --check` clean. The broader results below are
+  from the earlier release tree before the docs-only rewrites.
 - `npm run check`: **PASS** (exit 0) - `i18n:check` 29 passed; assets
   `catalogs.ts` 232 keys / 2 locales, `styles.ts` 46,394 + 1,350 B,
   `client-bundle.ts` 17,487 B (budget 17,500); typecheck, oxlint
@@ -296,22 +347,38 @@ final gate and final independent release-doc review.
   rule-removed-equal, 70 metadata checks 0 B, PDF options/API/browser parity;
   see "Host matrix on final-final tarball" below). The 456,579 B PASS remains
   historical.
-- Completed: CI run `53238310450` on `40fafd5` passed all 13 jobs;
-  `d89a661` docs-only CI run `53239010762`, Container smoke, CodeQL and
-  Scorecard green; pushed through `3aa0d8f`.
-- Completed: final release reviews SCR, CR, DAR/Writer-Gate and SEC PASS after
-  fixer rounds `e4e9ad5`, `2b97b9f`, `40fafd5`, `d89a661` and final evidence
-  refresh.
+- Completed (earlier rounds): CI run `53233816660` on `e7a6552` passed all 13
+  jobs; `53238310450` on `40fafd5` passed all 13 jobs; `d89a661` docs-only CI
+  run `53239010762`, Container smoke, CodeQL and Scorecard green; `3aa0d8f`
+  CI run `53239426274` green; pushed to `origin/main` through `11dd87d` with
+  CI run `53243803057` green (all 12 jobs incl. three-engine e2e and
+  `e2e-macos`), Container smoke `53243803078`, CodeQL `53243803069` and
+  Scorecard `53243803184` green.
+- Completed (earlier round at `3aa0d8f`): final release reviews SCR, CR,
+  DAR/Writer-Gate and SEC PASS after fixer rounds `e4e9ad5`, `2b97b9f`,
+  `40fafd5`, `d89a661` and final evidence refresh. These verdicts predate the
+  CHANGELOG rewrite/playbook/gate commits and are not current for the rewritten
+  release docs.
+- Post-rewrite release-doc review round on `11dd87d` (current docs before this
+  commit): SEC PASS with notes; SCR FAIL (3 changelog blockers: 0.4.0
+  attributed the later `--static` feature, 0.3.0 breaking JSON schema bullet
+  lived inside `### Changed`, 0.10.0 carried CodeQL/internal-only bullets; plus
+  0.11.0 byte/measurement/CSS detail, missing version links and budget/gate
+  gaps) fixed in this commit; DAR FAIL (stale evidence status,
+  changelog/playbook conflicts, budget contradiction) fixed in this commit;
+  CR PASS with non-blocking technical notes (footer reference definitions
+  counted as content lines; `Date.UTC` year 0000-0099 mapping) folded in this
+  commit. SCR/DAR re-review is still pending; do not record SCR/DAR PASS for
+  the rewritten release docs before that re-review.
 - Approval recorded: maintainer explicit per-version approval for 0.11.0 has
   been given (coordinator handoff, 2027-01-02); tag, stage, publish, GitHub
   Release and issue #49/#50/#51/#52 closeout remain coordinator actions after
   the final gate.
-- Remaining before tag: final CI on the final HEAD `0fc4d88` (local docs-only
-  commits `b31d687` and `0fc4d88` are not yet pushed; push and confirm the
-  docs-only CI gate is green) and final independent release-doc review of the
-  CHANGELOG retro rewrite and technical-writer playbook/release-docs gate
-  (`docs/agents/technical-writer.md`, `scripts/release-docs.mjs`); then
-  coordinator tag/stage/publish after the final gate.
+- Remaining before tag: push this local fixer commit (docs/playbook/scripts/
+  tests/evidence-only), confirm final CI on the pushed final HEAD, run the
+  final independent release-doc re-review (SCR/DAR blockers plus SEC/CR
+  confirmation) on the rewritten `docs/CHANGELOG.md`, playbook, gate and
+  evidence, then coordinator tag/stage/publish after the final gate.
 - No CodeQL disposition remains: #121-#131 are fixed and no CodeQL alert is
   open; the 10 expected Scorecard alerts remain documented.
 
