@@ -1,5 +1,5 @@
 {
-  "baseline": "message-format-leaf over 0.11.0 release on email-default-wrap over tagged-pdf over pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000",
+  "baseline": "feature-layout-planner over message-format-leaf over 0.11.0 release on email-default-wrap over tagged-pdf over pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000",
   "tarballEntries": [
     "DESIGN.md",
     "GLOSSARY.md",
@@ -61,6 +61,7 @@
     "dist/render/details.d.ts",
     "dist/render/dom-contract.d.ts",
     "dist/render/escape.d.ts",
+    "dist/render/feature-layout.d.ts",
     "dist/render/format.d.ts",
     "dist/render/html.d.ts",
     "dist/render/i18n.d.ts",
@@ -167,6 +168,7 @@
     "dist/render/details.d.ts",
     "dist/render/dom-contract.d.ts",
     "dist/render/escape.d.ts",
+    "dist/render/feature-layout.d.ts",
     "dist/render/format.d.ts",
     "dist/render/html.d.ts",
     "dist/render/i18n.d.ts",
@@ -202,10 +204,10 @@
     "dist/validation.d.ts",
     "dist/version.d.ts"
   ],
-  "declarationCount": 84,
+  "declarationCount": 85,
   "declarationManifest": {
     "algorithm": "POSIX-normalized dist-relative paths, sorted \"<path> <sha256>\" lines joined by newline, no trailing newline, UTF-8 SHA-256",
-    "sha256": "00f520eaca5438f2e89995aa0d32f3ff8b1fe956190b36dcb61268e84706005d"
+    "sha256": "d18fe5ede6a0679f2de70158eb2110a13f2ecbc233fe1953099cc46b160b135c"
   },
   "declarationHashes": {
     "dist/attachment.d.ts": "dcfc7918faa1727e3bbf529f4fe4bc031e85810342bf03b611d01aa70228e010",
@@ -258,6 +260,7 @@
     "dist/render/details.d.ts": "f66bfad08acbb9b0981a2c46251460a18deb0a24cfb28566a87f05177fa43ccd",
     "dist/render/dom-contract.d.ts": "5241a4f18b5592e8431d9c7d97e8cb4e16fda4393882686778b903570c282e55",
     "dist/render/escape.d.ts": "93ca2dc2b77dc60848bcdeb8dec51f5e082be7a6eff76d0143cae374eeb56820",
+    "dist/render/feature-layout.d.ts": "bf972a91322aeff5c358eaa2a71707b72be4269897af1f3df55520d17ab83cb1",
     "dist/render/format.d.ts": "2b67dc38c33e5d330bdd641ee9ffd5857e34a8a15e20cf99102f25a5e9564726",
     "dist/render/html.d.ts": "a2009390e4981708ad243746297f4e83582fe6122dcf339a9d5124c40e649c5b",
     "dist/render/i18n.d.ts": "6015b43327d08eede33522784d07d656d576e774cf76208dee51c90aebf9ca9a",
@@ -300,8 +303,8 @@
   },
   "bundles": {
     "dist/cli.js": {
-      "preChangeBytes": 517384,
-      "ceilingBytes": 527731
+      "preChangeBytes": 517728,
+      "ceilingBytes": 528082
     },
     "dist/compat/cucumber-html-reporter.cjs": {
       "preChangeBytes": 300,
@@ -312,8 +315,8 @@
       "ceilingBytes": 19136
     },
     "dist/index.js": {
-      "preChangeBytes": 441316,
-      "ceilingBytes": 450142
+      "preChangeBytes": 441660,
+      "ceilingBytes": 450493
     }
   },
   "sourceMaps": [

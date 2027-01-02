@@ -301,9 +301,9 @@ and is covered by real producer fixtures.
 - Renderer module map (top to bottom; a module imports only lower layers, and
   same-layer modules never import each other — `report.ts`, `details.ts` and
   `trends.ts` are peers, as are `incident.ts`, `triage.ts`, `matrix.ts`,
-  `tags.ts` and `ci.ts`; below them `scenarios.ts`, `steps.ts` and the
-  `attachments.ts`/`baseline.ts` pair sit on three further layers, in that
-  order): `html.ts` is the thin shell entry (`renderRun`, `renderHtml` and
+  `tags.ts` and `ci.ts`; below them `scenarios.ts`, `feature-layout.ts`,
+  `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on four further
+  layers, in that order): `html.ts` is the thin shell entry (`renderRun`, `renderHtml` and
   the re-exported `renderRunChunks`/`inlineScriptHashes` from `chunks.ts`);
   `chunks.ts` owns the buffered shell and chunk assembly (document-order
   shell head/topbar/copy-live notice, report/analysis/trends producer calls
@@ -324,11 +324,15 @@ and is covered by real producer fixtures.
   (`aria-expanded="true"`, `aria-controls="incident-detail"`, visible label from
   `client.incidentToggleCollapse`) and the detail-region id, while `staticMode`
   omits the toggle, detail id, wrapper attributes and any other new attributes
-  (static bytes intentionally re-pinned for incident density); `scenarios.ts` owns the
-  feature-row tree: backgrounds, rule blocks, outlines with their examples
-  blocks, scenario rows, the shared detail builder and the row search text, and
-  omits `.detailMeta` only when `detailClass` contains `incidentCompact`
-  (scenario rows keep their meta); `steps.ts` owns the step and hook leaf renderers — diagnostics, step
+  (static bytes intentionally re-pinned for incident density); `scenarios.ts`
+  owns the feature-row markup tree: backgrounds, rule blocks, outlines with
+  their examples blocks, scenario rows, the shared detail builder and the row
+  search text, calling `planFeature` from `feature-layout.ts` for outline/rule
+  order and `idIndex`, and omits `.detailMeta` only when `detailClass` contains
+  `incidentCompact` (scenario rows keep their meta); `feature-layout.ts` owns
+  the pure per-feature layout plan (`planFeature`: outline/rule groups,
+  examples/status ordering, `idIndex` and `topItems`) consumed by
+  `scenarios.ts`; `steps.ts` owns the step and hook leaf renderers — diagnostics, step
   parameter highlighting, data tables and run hooks; `triage.ts` owns the
   needs-attention feature index and source strip, taking the selected incident id as a
   parameter so its first incident link points at the panel and the lead
@@ -1540,8 +1544,8 @@ Test names, metadata, file names and attachments are untrusted input.
   (`scripts/build-i18n.mjs` is pure Node; `scripts/build-styles.mjs` and
   `scripts/build-search.mjs` use esbuild), bundles the four JavaScript entry
   points with tsdown 0.23.11 (`dist/index.js`, `dist/cli.js`, the ESM
-  compatibility shim and the CJS compatibility wrapper) and emits all 82
-  declarations in one `tsc -p tsconfig.build.json` pass. `esbuild` remains a
+  compatibility shim and the CJS compatibility wrapper) and emits one
+  declaration per `src` module in one `tsc -p tsconfig.build.json` pass. `esbuild` remains a
   development dependency for the style/search asset generators,
   `scripts/bench-ansi.mjs` and test harnesses; runtime dependencies and the
   optional `playwright-core` peer stay external and explicit.

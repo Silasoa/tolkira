@@ -7,9 +7,7 @@ import type {
   ReportRule,
   ReportScenario,
 } from '../report/types.js';
-import type { ReportStatus } from '../report/status.js';
-import { worstExecutedStatus } from '../report/status.js';
-import { displayUri } from '../summary.js';
+import { displayUri } from '../display-path.js';
 import { renderAttachment } from './attachments.js';
 import { baselineBadge } from './baseline.js';
 import {
@@ -19,9 +17,10 @@ import {
   scenarioId,
 } from './dom-contract.js';
 import { escapeHtml } from './escape.js';
+import { planFeature } from './feature-layout.js';
+import type { LayoutItem, LayoutRuleBlock } from './feature-layout.js';
 import {
   attentionCounts,
-  compareStatus,
   dateLabel,
   durationLabel,
   executedOnly,
@@ -449,26 +448,8 @@ function renderOutline(
   return `<section class="outline" data-outline data-search="${escapeHtml(outline.description)}">${tagsMarkup(outline.tags)}<h3 class="outlineTitle"><span class="kw">${escapeHtml(outline.keyword)}:</span> ${escapeHtml(outline.name)}</h3>${description}${exampleBlocks}</section>`;
 }
 
-interface RenderItem {
-  kind: 'scenario' | 'outline';
-  status: ReportStatus;
-  order: number;
-  ruleId?: string;
-  scenario?: ReportScenario;
-  outline?: ReportOutline;
-  rows?: ReportScenario[];
-}
-
-interface RuleBlock {
-  kind: 'rule';
-  status: ReportStatus;
-  order: number;
-  rule: ReportRule;
-  items: RenderItem[];
-}
-
 function renderFeatureItem(
-  item: RenderItem,
+  item: LayoutItem,
   featureIndex: number,
   idIndex: Map<string, number>,
   inRule: boolean,
@@ -503,7 +484,7 @@ function renderFeatureItem(
 }
 
 function renderRuleBlock(
-  block: RuleBlock,
+  block: LayoutRuleBlock,
   featureIndex: number,
   idIndex: Map<string, number>,
   t: Translator,
@@ -585,116 +566,17 @@ export function renderFeature(
         scenario.attachments.some((attachment) => attachment.kind === 'image'),
     );
   const description = renderDescription(feature.description, t);
-  // Triage and row anchors share this severity order; grouping only changes
-  // the display order, never the ids.
-  const idIndex = new Map(
-    scenarios.map((scenario, index) => [scenario.id, index]),
-  );
-  const inputIndex = new Map(
-    feature.scenarios.map((scenario, index) => [scenario.id, index]),
-  );
-  const groups = new Map<
-    string,
-    {
-      outline: ReportOutline;
-      rows: ReportScenario[];
-      order: number;
-      ruleId?: string;
-    }
-  >();
-  const items: RenderItem[] = [];
-  for (const scenario of feature.scenarios) {
-    if (scenario.outline) {
-      const group = groups.get(scenario.outline.id) ?? {
-        outline: scenario.outline,
-        rows: [],
-        order: inputIndex.get(scenario.id) ?? 0,
-        ...(scenario.rule ? { ruleId: scenario.rule.id } : {}),
-      };
-      group.rows.push(scenario);
-      groups.set(scenario.outline.id, group);
-    } else {
-      items.push({
-        kind: 'scenario',
-        status: scenario.status,
-        order: inputIndex.get(scenario.id) ?? 0,
-        ...(scenario.rule ? { ruleId: scenario.rule.id } : {}),
-        scenario,
-      });
-    }
-  }
-  for (const group of groups.values()) {
-    group.rows.sort((a, b) => {
-      const outlineA = a.outline;
-      const outlineB = b.outline;
-      if (!outlineA || !outlineB) return 0;
-      return (
-        outlineA.examplesIndex - outlineB.examplesIndex ||
-        outlineA.exampleIndex - outlineB.exampleIndex
-      );
-    });
-    items.push({
-      kind: 'outline',
-      status: worstExecutedStatus(group.rows),
-      order: group.order,
-      ...(group.ruleId ? { ruleId: group.ruleId } : {}),
-      outline: group.outline,
-      rows: group.rows,
-    });
-  }
-  items.sort((a, b) => {
-    const status = compareStatus(a.status, b.status);
-    return status !== 0 ? status : a.order - b.order;
-  });
-
-  const featureItems: RenderItem[] = [];
-  const ruleBlocks = new Map<
-    string,
-    { rule: ReportRule; items: RenderItem[]; order: number }
-  >();
-  for (const item of items) {
-    const rule = item.scenario?.rule ?? item.rows?.[0]?.rule;
-    if (!item.ruleId || !rule) {
-      featureItems.push(item);
-      continue;
-    }
-    const block = ruleBlocks.get(item.ruleId) ?? {
-      rule,
-      items: [],
-      order: item.order,
-    };
-    block.items.push(item);
-    block.order = Math.min(block.order, item.order);
-    ruleBlocks.set(item.ruleId, block);
-  }
-  const topItems: Array<RenderItem | RuleBlock> = [
-    ...featureItems,
-    ...[...ruleBlocks.values()].map((block): RuleBlock => ({
-      kind: 'rule',
-      status: worstExecutedStatus(
-        block.items.flatMap((item) =>
-          item.scenario ? [item.scenario] : (item.rows ?? []),
-        ),
-      ),
-      order: block.order,
-      rule: block.rule,
-      items: block.items,
-    })),
-  ];
-  topItems.sort((a, b) => {
-    const status = compareStatus(a.status, b.status);
-    return status !== 0 ? status : a.order - b.order;
-  });
+  const layout = planFeature(feature, scenarios);
   const backgroundSearch = escapeHtml(
     feature.backgrounds.map(backgroundText).join(' '),
   );
-  return `<details class="feature ${feature.status === 'failed' ? 'has-fail' : 'has-pass'}" id="${featureId(featureIndex)}" data-feature data-background-search="${backgroundSearch}" ${open ? 'open' : ''}>${featureSummary(feature, scenarios, t)}${description}${backgroundMarkup(feature.backgrounds, t)}<div class="rows">${topItems
+  return `<details class="feature ${feature.status === 'failed' ? 'has-fail' : 'has-pass'}" id="${featureId(featureIndex)}" data-feature data-background-search="${backgroundSearch}" ${open ? 'open' : ''}>${featureSummary(feature, scenarios, t)}${description}${backgroundMarkup(feature.backgrounds, t)}<div class="rows">${layout.topItems
     .map((item) =>
       item.kind === 'rule'
         ? renderRuleBlock(
             item,
             featureIndex,
-            idIndex,
+            layout.idIndex,
             t,
             staticMode,
             incidentId,
@@ -702,7 +584,7 @@ export function renderFeature(
         : renderFeatureItem(
             item,
             featureIndex,
-            idIndex,
+            layout.idIndex,
             false,
             t,
             staticMode,

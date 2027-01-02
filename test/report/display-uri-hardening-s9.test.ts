@@ -1922,11 +1922,11 @@ describe('display URI build, declaration and characterization pins', () => {
       report: { sha256: string };
     };
 
-    expect(parity.declarationCount).toBe(84);
-    expect(Object.keys(parity.declarationHashes)).toHaveLength(84);
-    expect(parity.distEntries).toHaveLength(91);
-    expect(parity.tarballEntries).toHaveLength(107);
-    expect(parity.declarationManifest.sha256).toMatch(/^00f520ea/);
+    expect(parity.declarationCount).toBe(85);
+    expect(Object.keys(parity.declarationHashes)).toHaveLength(85);
+    expect(parity.distEntries).toHaveLength(92);
+    expect(parity.tarballEntries).toHaveLength(108);
+    expect(parity.declarationManifest.sha256).toMatch(/^d18fe5ed/);
     expect(parity.declarationHashes['dist/display-path.d.ts']).toMatch(
       /^24047463/,
     );
@@ -1934,8 +1934,8 @@ describe('display URI build, declaration and characterization pins', () => {
       '1a222efaa19b32559f98f3431dd4faccaaca251e91d3578c057034e7066c6d0d',
     );
     expect(parity.report.sha256).toMatch(/^eba3e404/);
-    expect(parity.bundles['dist/cli.js']?.ceilingBytes).toBe(527_731);
-    expect(parity.bundles['dist/index.js']?.ceilingBytes).toBe(450_142);
+    expect(parity.bundles['dist/cli.js']?.ceilingBytes).toBe(528_082);
+    expect(parity.bundles['dist/index.js']?.ceilingBytes).toBe(450_493);
     expect(
       parity.bundles['dist/compat/cucumber-html-reporter.js']?.ceilingBytes,
     ).toBe(19_136);

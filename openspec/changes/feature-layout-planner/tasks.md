@@ -7,14 +7,14 @@ landed counts/pins. Commit only after the final full-gate task is green.
 
 ## 1. Contract and pre-implementation review
 
-- [ ] 1.1 (max 2 h) Finish the change contract: `proposal.md`, this file and
+- [x] 1.1 (max 2 h) Finish the change contract: `proposal.md`, this file and
   `design.md`, including AC1-AC8, the exact layout/comment line ranges in
   `src/render/scenarios.ts` (interfaces 452-468, comment 588-589, layout
   590-687), the ~595-598 line arithmetic and compact imports, `planFeature`
   interface, target layer map with every existing edge checked, edge rows,
   AC1/AC3 source-pin assertions, build-parity re-record policy and stop
   conditions.
-- [ ] 1.2 (max 2 h) Run PIR and DXR in parallel before any production code.
+- [x] 1.2 (max 2 h) Run PIR and DXR in parallel before any production code.
   PIR checks that no user-visible or parity change is claimed, no B-057
   sibling is absorbed and the new module is a report-renderer internal seam
   under ADR 0005. DXR checks that the moved algorithm matches the real code,
@@ -24,14 +24,14 @@ landed counts/pins. Commit only after the final full-gate task is green.
   module-set pin), the export names/one-line type import compile against
   `scenarios.ts`, and `knip` is satisfied by `FeatureLayout` consumed in the
   new test.
-- [ ] 1.3 (max 2 h) Fold every PIR/DXR blocker into the contract; record
+- [x] 1.3 (max 2 h) Fold every PIR/DXR blocker into the contract; record
   verdicts, resolutions, sequencing/base counts and the coordinator's
   accepted `skip_specs`, parity re-record and DROP-IN decisions in
   `openspec/changes/feature-layout-planner/gate-evidence.md`.
 
 ## 2. TDD-Red
 
-- [ ] 2.1 (max 2 h) Add `test/render/feature-layout.test.ts` only: pure tests
+- [x] 2.1 (max 2 h) Add `test/render/feature-layout.test.ts` only: pure tests
   for `planFeature` covering `idIndex` from ordered `scenarios`, standalone
   and outline `order`/`ruleId`, outline grouping by `outline.id` and row
   order by `examplesIndex`/`exampleIndex`, outline/rule status through
@@ -64,7 +64,7 @@ landed counts/pins. Commit only after the final full-gate task is green.
     `topItems.sort` and no moved comment; do not ban legitimate
     `layout.idIndex` or helper parameters;
   - a typed use of `FeatureLayout` so all leaf exports stay consumed.
-- [ ] 2.2 (max 2 h) Update the structural pins in the same Red slice:
+- [x] 2.2 (max 2 h) Update the structural pins in the same Red slice:
   `test/render/render-modules.test.ts` layer map (`feature-layout: 5`,
   `steps: 6`, `attachments/baseline: 7`, `format: 8`, `types: 9`), exact
   module set, and the `scenarios.ts` ≤ 600-line pin, while preserving the
@@ -73,7 +73,7 @@ landed counts/pins. Commit only after the final full-gate task is green.
   `test/tooling/module-layout.test.ts` `RENDER_MODULES` adds
   `feature-layout.ts` in sorted position. No other test file is touched in
   Red.
-- [ ] 2.3 (max 2 h) Record the red state in
+- [x] 2.3 (max 2 h) Record the red state in
   `openspec/changes/feature-layout-planner/red-run.md`: the new test cannot
   collect because `src/render/feature-layout.ts` is missing; the module-set
   assertion fails; the scenarios line pin fails at 713 lines. Confirm the
@@ -84,7 +84,7 @@ landed counts/pins. Commit only after the final full-gate task is green.
 
 ## 3. Implementation (one slice; no commit before the final full gate)
 
-- [ ] 3.1 (max 2 h) Create `src/render/feature-layout.ts`: move
+- [x] 3.1 (max 2 h) Create `src/render/feature-layout.ts`: move
   `RenderItem`/`RuleBlock` as `LayoutItem`/`LayoutRuleBlock`, add
   `FeatureLayout`, keep the two original comment lines
   `// Triage and row anchors share this severity order; grouping only changes`
@@ -94,7 +94,7 @@ landed counts/pins. Commit only after the final full-gate task is green.
   insertion order, `worstExecutedStatus` calls, `compareStatus` sorts,
   `Math.min` order and returned `idIndex`/`topItems`. Imports only report
   types/status and `./format.js`.
-- [ ] 3.2 (max 2 h) Rewire `src/render/scenarios.ts`: import `planFeature`
+- [x] 3.2 (max 2 h) Rewire `src/render/scenarios.ts`: import `planFeature`
   and `LayoutItem`, `LayoutRuleBlock` on a single compact one-line type
   import (71 cols); delete interfaces/comment/layout block; render
   `layout.topItems` with `layout.idIndex`; type
@@ -104,7 +104,7 @@ landed counts/pins. Commit only after the final full-gate task is green.
   blank line, at or below 600), keep every markup line identical, make the
   source-pin assertions green, and confirm `knip` sees `FeatureLayout`
   consumed by the new test.
-- [ ] 3.3 (max 2 h) Make Red green without deleting, skipping or loosening an
+- [x] 3.3 (max 2 h) Make Red green without deleting, skipping or loosening an
   assertion. Verify `src/render/scenarios.ts` is at or below 600 ratchet
   lines and the focused/full unit suite is green; run `npm run assets` and
   confirm generated modules byte-identical; leave changes uncommitted for the
@@ -112,14 +112,14 @@ landed counts/pins. Commit only after the final full-gate task is green.
 
 ## 4. Pre-update facts, parity re-record, pins, docs and verification
 
-- [ ] 4.1 (max 2 h) Record pre-update facts and build/package-check: record
+- [x] 4.1 (max 2 h) Record pre-update facts and build/package-check: record
   the change-approval record for the parity re-record and the parity baseline
   facts in `openspec/changes/feature-layout-planner/gate-evidence.md`
   (landed sibling base counts/manifest/baseline label, public hashes, report
   SHA and four bundle preChange/ceiling pairs), then run `npm run build` and
   `npm run package:check`; inspect and record outputs. Do not touch the parity
   fixture yet.
-- [ ] 4.2 (max 2 h) Build-parity re-record and pin updates (AC6): use the
+- [x] 4.2 (max 2 h) Build-parity re-record and pin updates (AC6): use the
   approved path only (through npm, never direct script on Windows). Record
   the re-measured base; on the expected post-`message-format-leaf` base run:
   `npm run parity:update -- "--baseline=feature-layout-planner over message-format-leaf over 0.11.0 release on email-default-wrap over tagged-pdf over pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000"`
@@ -146,7 +146,7 @@ landed counts/pins. Commit only after the final full-gate task is green.
   hash/report prefix); `test/pdf/pdf-size-warning-api.test.ts`
   (:198-199 measured manifest hash; keep `dist/pdf.d.ts` hash). Record all
   measurements and pin diffs in `gate-evidence.md`.
-- [ ] 4.3 (max 2 h) Docs (AC8): update `docs/ARCHITECTURE.md` exact
+- [x] 4.3 (max 2 h) Docs (AC8): update `docs/ARCHITECTURE.md` exact
   replacement sentences — module-map sentence "below them `scenarios.ts`,
   `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on three further
   layers, in that order" becomes "below them `scenarios.ts`,
@@ -170,7 +170,7 @@ landed counts/pins. Commit only after the final full-gate task is green.
   Update `DESIGN.md` renderer list (`feature-layout.ts` bullet) and peer
   sentence at :185-188 to the same four-further-layers wording. No README,
   changelog, package, `docs/I18N.md`, `GLOSSARY.md` or other doc edit.
-- [ ] 4.4 (max 2 h) Byte/coverage/browser gate (AC4/AC7): run
+- [x] 4.4 (max 2 h) Byte/coverage/browser gate (AC4/AC7): run
   `npm run check` and confirm the full unit suite/coverage,
   characterization 21 pins (9 fixtures + 10 option rows + outline summary +
   Trends), goldens, report parity SHA, summary/CI/email/history/manifest/
@@ -188,14 +188,14 @@ landed counts/pins. Commit only after the final full-gate task is green.
   bundle delta leaves ±500 B or the change counter reaches three. Fix
   findings through a separate fixer; record final verdicts in
   `openspec/changes/feature-layout-planner/gate-evidence.md`.
-- [ ] 5.2 (max 2 h) Explicit final full gate after 4.4 and any fixer pass:
+- [x] 5.2 (max 2 h) Explicit final full gate after 4.4 and any fixer pass:
   run `npm run hygiene`, `npm run check`, `npm run test:e2e` and
   `npm run package:check` in the foreground; record all results in
   `openspec/changes/feature-layout-planner/gate-evidence.md`. Commit only
   after this full gate is green, using explicit path staging, a conventional
   prefix with the B-057/change reference, and no Co-authored-by trailer. If
   any fixer pass changes files, repeat the full gate before committing.
-- [ ] 5.3 (max 2 h) Handover: record gate results and deferred follow-ups in
+- [x] 5.3 (max 2 h) Handover: record gate results and deferred follow-ups in
   `openspec/changes/feature-layout-planner/gate-evidence.md`; workers do not
   close, archive or publish. B-057 remains open for the other slices.
 

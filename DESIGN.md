@@ -159,6 +159,9 @@ describe the viewport, not the font.
   with examples, scenario rows, the shared scenario detail builder and the
   row search text; `scenarioBody` omits `.detailMeta` only when `detailClass`
   contains `incidentCompact` (scenario rows keep their meta).
+- `feature-layout.ts` - pure per-feature layout plan (`planFeature`):
+  outline/rule grouping, example/status ordering, `idIndex` and `topItems`, no
+  markup; consumed by `scenarios.ts`.
 - `steps.ts` - step and hook leaf rendering: diagnostics, parameter
   highlighting, data tables and run hooks.
 - `triage.ts` - needs-attention feature index and source strip; the incident
@@ -188,8 +191,9 @@ describe the viewport, not the font.
 
 `report.ts`, `details.ts` and `trends.ts` are peers, as are `incident.ts`,
 `triage.ts`, `matrix.ts`, `tags.ts` and `ci.ts`; below them `scenarios.ts`,
-`steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on three further
-layers, in that order. A module imports only from a lower layer.
+`feature-layout.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair
+sit on four further layers, in that order. A module imports only from a lower
+layer.
 `src/cli/capabilities.ts` owns the schema-1 capabilities document and
 `src/report/artifacts.ts` owns the run manifest builder and artifact ledger;
 both are CLI-side and do not join the renderer layer order.
