@@ -14,6 +14,27 @@ linked from [README.md](../README.md), [docs/README.md](README.md) and
 
 ## [Unreleased]
 
+## [0.11.1] - 2027-01-02
+
+Patch release with two internal architecture refactors and no user-facing change.
+Report, CLI, JSON summary, CI, history, email, PDF, manifest, capabilities and help
+outputs, options, formats, defaults and public API are unchanged; version-bearing
+outputs carry `0.11.1`. See the [January 2027 architecture audit](research/architecture-2027-01.md).
+
+### Changed
+
+- Share one internal ICU message parser and formatter between runtime
+  translation and catalog validation, replacing the duplicate test scanner; a
+  parity pin covers every shipped English and German catalog key against the
+  compact browser formatter. Evidence:
+  [proposal](../openspec/changes/archive/2027-01-02-message-format-leaf/proposal.md),
+  [review evidence](../openspec/changes/archive/2027-01-02-message-format-leaf/review-evidence.md).
+- Extract a pure feature layout planner from the scenario renderer so row,
+  rule-block and anchor ordering are testable without HTML; report markup stays
+  unchanged. Evidence:
+  [proposal](../openspec/changes/archive/2027-01-02-feature-layout-planner/proposal.md),
+  [review evidence](../openspec/changes/archive/2027-01-02-feature-layout-planner/review-evidence.md).
+
 ## [0.11.0] - 2027-01-02
 
 Pre-1.0 minor release. New PDF options are opt-in, need `--pdf`, and compose with

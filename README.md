@@ -63,7 +63,7 @@ await writeFile('report.html', html, 'utf8');
   summary and adds change labels and filters.
 - **Static and print.** Browser print/Save as PDF captures the archive; `--static` is script-free and all-expanded.
 - **Optional email.** `--email <file>` writes a small HTML mail body (never sent); the failed-section
-  heading wraps anywhere where rendered and default emails gain 27 B. See [docs/EMAIL.md](docs/EMAIL.md).
+  heading wraps anywhere where rendered. See [docs/EMAIL.md](docs/EMAIL.md).
 - **Accessible and local.** Keyboard navigation, visible focus, dark mode, 200% reflow, `--locale de`, branding.
 
 ## Agents and CI
