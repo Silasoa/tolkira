@@ -1412,3 +1412,329 @@ The intentional report byte change SHALL re-pin the canonical characterization h
 - **THEN** `CLIENT_SCRIPT` stays under 17,500 B with the tag-title sync included, `BASELINE_SCRIPT` stays at most 6,000 B, and no cap is raised
 - **AND** `REPORT_CSS` and `CLIENT_SCRIPT` SHA pins in `test/helpers/asset-pins.ts` are re-pinned to the measured regenerated assets
 - **AND** `npm run hygiene` and `npm run check` stay green
+
+### Requirement: Pin the PDF footer text declarations and parity surfaces
+
+Relative to the measured baseline, this change SHALL change only expected declarations, manifest hash, bundle baselines/ceilings (+2%), help/usage text and tests/docs, preserving all landed `pdf-paper-size` pins. `dist/index.d.ts`, compat declarations, counts, report hash/assets, default outputs and capabilities bytes/SHA SHALL stay equal. `parity:update` SHALL use the approved label keeping `0.9.0`/`2b57000` tokens on landed paper; no pin is weakened and no dependency added.
+
+#### Scenario: Changed and unchanged surfaces
+
+- **WHEN** build outputs before and after the change are compared
+- **THEN** only the expected declaration hashes (`dist/pdf.d.ts` declaring
+  `paper?: { widthMm: number; heightMm: number }` plus `footer?: string`,
+  `dist/cli/args.d.ts`, `dist/cli/options.d.ts`, `dist/cli/plan.d.ts` or the
+  measured equivalent), the declaration manifest hash and measured
+  `dist/cli.js`/`dist/index.js` bundle baselines/ceilings differ
+- **AND** landed sibling `pdf-paper-size` declaration hashes (`dist/pdf.d.ts`
+  paper field, CLI argument/plan declarations), its `--pdf-paper` help line
+  immediately after `--pdf-format`, its bundle baselines/ceilings and its
+  baseline-label content are preserved unless measured forward
+- **AND** `dist/index.d.ts` (which re-exports `PdfOptions` by name), compat
+  `.d.ts`/`.d.cts`, declaration/dist/tarball counts, report hash,
+  `REPORT_CSS`/`CLIENT_SCRIPT` hash pins, JSON summary, CI, email, default
+  `renderPdf` print options and deterministic fake-engine bytes (not raw
+  Chromium PDF hashes), history, manifest, index and capabilities bytes/SHA
+  stay equal to the measured pre-change baseline
+- **AND** `--help` and bare usage output are re-pinned to the measured new
+  bytes after rebasing on the landed `--pdf-paper` help text, while
+  `--capabilities` and `--version` keep the measured baseline pins
+- **AND** `package.json`, `package-lock.json` and `THIRD-PARTY-NOTICES.md` are
+  unchanged and no new dependency, source root file or tarball entry appears
+
+#### Scenario: Guarded parity update
+
+- **WHEN** `npm run build` then `npm run parity:update -- "--baseline=<coordinator-approved label>"` (candidate pattern: `pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000`, rebased on landed `pdf-paper-size`) runs through npm
+- **THEN** the pre-update hashes and counts are recorded and the
+  `test/fixtures/build/parity.json` diff is inspected to confirm only the
+  expected declaration/bundle/help-driven measured changes and the baseline
+  label
+- **AND** `test/tooling/build-parity.test.ts`,
+  `test/report/display-uri-hardening-s9.test.ts` (in place, line-neutral,
+  2,069-line pin) and `test/tooling/report-surfaces.test.ts` are updated only
+  where measured values changed, and `test/fixtures/build/parity.json` keeps
+  both `2b57000` and `0.9.0` in its baseline string plus the
+  coordinator-approved label
+- **AND** landed sibling declaration/help/parity pins and the
+  `pdf-paper custom paper` baseline content are preserved, and no pin is
+  silently dropped, skipped or weakened
+
+#### Scenario: Declaration and docs guard alignment
+
+- **WHEN** the declaration and documentation tests run
+- **THEN** `test/tooling/package-pdf.test.ts` and the new PDF footer
+  unit/CLI/doc tests assert `PdfOptions.footer?: string` in `dist/pdf.d.ts`,
+  the CLI option/plan field, the help line, and the current-state docs listed
+  in design D4 (including `docs/PDF.md`, `docs/AGENT-INTERFACE.md` and its
+  renderPdf option table, `llms.txt`, `docs/README.md`, `docs/CI.md`,
+  `docs/COMPATIBILITY.md`, `SECURITY.md`,
+  `docs/adr/0007-optional-pdf-engine.md`, `README.md`, `docs/AGENT-SNIPPET.md`
+  PDF lists, `docs/LIMITATIONS.md`, `docs/PRODUCT.md`,
+  `docs/ARCHITECTURE.md`, `DESIGN.md`, `docs/BACKLOG.md`,
+  `docs/DROP-IN-VALIDATION.md`, `docs/I18N.md` where relevant and
+  `GLOSSARY.md`)
+- **AND** current docs keep the landed `pdf-paper-size` wording
+  (`--pdf-paper`/`PdfOptions.paper`, 30–5000 mm/two-decimal validation, format
+  conflict, orientation follows dimensions, 30 mm/6 mm narrow-paper facts)
+  alongside the new footer text
+- **AND** stale custom-footer-not-exposed assertions are scoped to current
+  docs only, excluding historical `docs/CHANGELOG.md` sections and
+  `docs/research/**`
+- **AND** the `docs/AGENT-INTERFACE.md` capabilities JSON block stays
+  byte-equal to the live `capabilitiesJson()` and no capability output gains a
+  footer token
+
+### Requirement: Verify the opt-in Chromium sandbox for PDF
+
+Unit and CLI tests SHALL cover the sandbox with mocked engines: omitted/`false` keeps `{ headless: true }`; `true` maps once to the sandbox launch with no fallback; invalid types reject before launch; failure and install guidance, CLI write order and no partial output are asserted. Default PDF smoke SHALL stay unchanged. Windows/macOS behavior SHALL be recorded. No dependency SHALL be added.
+
+#### Scenario: Launch mapping without a browser
+
+- **WHEN** the mocked-engine PDF unit and CLI tests run in `npm run check`
+- **THEN** `chromiumSandbox` omitted or `false` launches exactly
+  `{ headless: true }` with unchanged print options and bytes
+- **AND** `chromiumSandbox: true` launches exactly
+  `{ headless: true, chromiumSandbox: true }` once and combines with existing
+  and landed sibling print/timeout/header/footer/paper options (and later
+  landed siblings such as tagged PDF when present) without changing them; the
+  CLI-only PDF size warning remains a post-write behavior, not a
+  launch/print option
+- **AND** a non-boolean `chromiumSandbox` rejects naming the option before
+  launch
+- **AND** a launch failure with sandbox enabled rejects with the guidance and
+  the launch call count is one with no un-sandboxed call; missing
+  `playwright-core` fails before launch with install guidance, while a missing
+  Chromium browser detected by the single sandboxed launch maps to install
+  guidance with no retry or fallback
+- **AND** CLI tests cover plan/forwarding (including the execute-time option
+  guard for lone `--pdf-sandbox` and every landed sibling option), flag
+  validation, help/capabilities stability preserving landed sibling behavior
+  and the failure write order with no partial PDF or PDF size warning
+- **AND** no browser is launched by the unit/CLI suite
+
+#### Scenario: Default browser gate stays unchanged
+
+- **WHEN** `npm run test:e2e` runs without the sandbox gate enabled
+- **THEN** the existing Chromium-only `test/e2e/pdf.spec.ts` default PDF smoke
+  passes unchanged on the unsandboxed default path
+- **AND** the sandbox e2e smoke is skipped unless explicitly enabled for a
+  supported host via `TOLKIRA_PDF_SANDBOX_E2E=1`
+- **AND** even when enabled it skips non-Chromium projects
+  (`browserName !== 'chromium'`) because the PDF engine is Chromium-only
+- **AND** no new CI job or privileged container is required by this change
+
+#### Scenario: Windows and macOS behavior recorded
+
+- **WHEN** the sandbox smoke runs on Windows or macOS (or a host is
+  unavailable)
+- **THEN** the change evidence records the version/command/result or the
+  explicit not-run reason
+- **AND** it notes that Windows/macOS use their OS sandbox without the Linux
+  root/user-namespace constraint
+- **AND** this evidence is supplementary to the Linux proof, never a
+  substitute
+
+### Requirement: Prove the opt-in sandbox on Linux and record DROP-IN evidence
+
+Implementation SHALL record a non-root Linux host or container run with the supported Playwright/Chromium engine proving the sandbox is active (not merely requested), and a root or sandbox-restricted negative control SHALL fail clearly per the contract where reproducible. PDF DROP-IN host rows SHALL be run; a written exception is permitted only for a red host with explicit maintainer approval. Evidence SHALL record host pins, commands and results.
+
+#### Scenario: Active non-root Linux sandbox proof
+
+- **WHEN** the gated sandbox smoke/CLI runs on a pinned non-root Linux host or
+  container with `playwright-core` `1.66.1` and the Chromium headless shell
+  and working Linux sandbox support (for example unprivileged user namespaces,
+  or another verified host-supported mechanism, with a container/runtime
+  policy that permits it)
+- **THEN** `--pdf --pdf-sandbox` and `renderPdf(html, { chromiumSandbox: true
+  })` exit/return successfully with a valid PDF and unchanged archive/options,
+  and no fallback launch occurs
+- **AND** the change evidence in `openspec/changes/archive/2027-01-02-pdf-os-sandbox/` records
+  the host/container pin, OS/kernel, non-root uid, user-namespace or verified
+  mechanism setup, container/seccomp note, Node, `playwright-core` and
+  Chromium versions, exact commands and results
+- **AND** the evidence proves the sandbox is active (for example the Chromium
+  process command line has no `--no-sandbox` and/or renderer isolation/seccomp
+  status is recorded), not merely that the option was passed
+- **AND** SUID-helper wording stays provisional and is not documented as
+  available unless this proof verifies that mechanism; if the proof verifies
+  another mechanism, docs describe only verified behavior
+- **AND** if the pinned headless shell cannot run sandboxed on an available
+  supported Linux host, the change stops and reports a blocker instead of
+  falling back, weakening the contract or claiming support
+
+#### Scenario: Root or sandbox-restricted negative control
+
+- **WHEN** `--pdf --pdf-sandbox` runs as root or in a Linux environment whose
+  sandbox privileges (user namespaces or verified mechanism) are removed (for
+  example a restricted container) where that environment is reproducible
+- **THEN** the CLI exits 1, names the PDF path and sandbox/host guidance on
+  stderr, keeps an already written report, skips email/history/`--ci-out`/
+  index/manifest/stdout and leaves no partial or temporary PDF
+- **AND** no silent no-sandbox fallback occurs
+- **AND** if no such environment is reproducible in the change, the evidence
+  records why and the mocked launch-failure test remains the failure contract
+  proof
+
+#### Scenario: DROP-IN host rows
+
+- **WHEN** the required `docs/DROP-IN-VALIDATION.md` host rows are run for
+  the PDF launch change, or a written exception is recorded only for a red host
+  with explicit maintainer approval per the protocol
+- **THEN** the host pins and PASS results are recorded in the change evidence
+  and `docs/DROP-IN-VALIDATION.md`
+- **AND** default `--pdf` shape/page count/images/insets/text are unchanged
+  from the previous baseline, preserving landed sibling defaults (paper,
+  footer, header/page numbers) and the CLI-only advisory PDF size warning
+  behavior, with optional `--pdf-sandbox` evidence on a supported host
+- **AND** no host screenshots, generated artifacts or local paths are
+  committed
+
+### Requirement: Keep sandbox-off surfaces unchanged and re-pin only measured surfaces
+
+Relative to the measured baseline after landed `pdf-paper-size`, `pdf-footer-text` and `pdf-size-warning`, sandbox-off output SHALL keep the default surfaces unchanged and preserve landed sibling options/status and the CLI-only PDF size warning. Only measured `dist/pdf.d.ts`, CLI declarations, manifest, help and bundle sizes SHALL be re-pinned in one guarded update. No guard SHALL be weakened; no dependency or new dist/tarball/package entry SHALL be added.
+
+#### Scenario: Unchanged default surfaces
+
+- **WHEN** build outputs and fixtures before and after the change are compared
+  on the measured pre-change baseline
+- **THEN** report HTML, summary JSON, CI, email, history, manifest, index,
+  default PDF options/bytes, client/CSS/catalog/i18n assets and capabilities
+  are byte-identical
+- **AND** `declarationCount`, `distEntries`, `tarballEntries`, public
+  declaration hashes (unless measured/inspected), report hashes, landed sibling
+  help/capabilities/`--max-size` rejection behavior, capabilities/`reportWarnMb`
+  shared prose and resolved sibling statuses equal the baseline
+- **AND** landed sibling options/fields are preserved in declarations (for
+  example `paper` and `footer` remain declared in `dist/pdf.d.ts`, and landed
+  `pdfPaper`/`pdfFooter` fields remain in the shipped CLI declarations), while
+  measured `dist/pdf.d.ts` and CLI declaration hashes
+  (`dist/cli/{args,options,plan}.d.ts`) and the declaration manifest are
+  re-pinned as allowed below rather than required equal to the file-hash
+  baseline
+- **AND** the enumerated new test files (`test/pdf/pdf-sandbox.test.ts`,
+  `test/cli/pdf-sandbox-cli.test.ts`, `test/docs/pdf-sandbox-docs.test.ts` and
+  the gated Chromium sandbox e2e) are permitted and are not dist, tarball or
+  package entries
+- **AND** `package.json`, `package-lock.json` and `THIRD-PARTY-NOTICES.md` show
+  no new or changed dependency
+- **AND** only `dist/pdf.d.ts`, the measured CLI declaration hashes,
+  declaration manifest, help text and measured `dist/cli.js`/`dist/index.js`
+  bundle sizes differ, within the existing bundle rule
+
+#### Scenario: Guarded parity re-pin
+
+- **WHEN** `npm run build` then `npm run parity:update` runs with the
+  coordinator-approved 0.11.0 baseline label, keeping required baseline tokens
+  (`0.9.0` and `2b57000`) and never invoking the script directly on Windows
+- **THEN** the pre-update declaration/public/report hashes and dist/tarball
+  counts are recorded and verified after the update, with only the measured
+  declaration hashes (`dist/pdf.d.ts` and measured CLI declarations),
+  declaration manifest, bundle sizes/ceilings and baseline label changing
+- **AND** `test/tooling/build-parity.test.ts` gets the measured manifest,
+  public hashes (only if measured changed), `expectedPreChangeBytes` and report
+  hash (unchanged unless measured), and
+  `test/report/display-uri-hardening-s9.test.ts` keeps its
+  report/declaration/public prefixes equal to measured values (manifest prefix
+  at `:1929`, bundle ceilings at `:1937–1944`, edited in place/line-neutral and
+  still 2,069 lines)
+- **AND** the landed `test/pdf/pdf-size-warning-api.test.ts` declaration/option
+  guard is updated: `PDF_OPTION_KEYS` gains `chromiumSandbox` (source and built
+  declaration key lists), its hardcoded `dist/pdf.d.ts` hash (`cdbf0562…`) and
+  declaration-manifest hash (`6c30b2d7…`) pins are replaced with the measured
+  post-change values, and its no-size-or-warning guard (option-key exclusion
+  and source/declaration regex checks, around `:172–180` and `:211–214`) is
+  kept or renamed without weakening; `renderPdf` stays silent and the warning
+  stays CLI-only
+- **AND** every changed pin names its inspected cause; no pin is dropped,
+  skipped or loosened
+
+#### Scenario: Help, docs and capabilities guards
+
+- **WHEN** doc and CLI guard tests run
+- **THEN** `test/docs/pdf-sandbox-docs.test.ts` pins the help line and the
+  required updates across every canonical current-doc surface (`README.md`,
+  `llms.txt`, `docs/README.md`, `docs/AGENT-SNIPPET.md`, `docs/PDF.md`,
+  `docs/AGENT-INTERFACE.md` including the `renderPdf` option table,
+  `docs/CI.md` PDF flags/write order, `docs/COMPATIBILITY.md` PDF flags/limit
+  summary preserving landed sibling paper/footer claims and any later landed
+  sibling, `docs/LIMITATIONS.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`,
+  `DESIGN.md`, `docs/BACKLOG.md`, `docs/DROP-IN-VALIDATION.md`,
+  `docs/adr/0007-optional-pdf-engine.md`, plus `SECURITY.md`, and the
+  `docs/CHANGELOG.md` `[0.11.0]` bullet) for the documented default
+  boundary, opt-in sandbox, no-fallback, root/container limits, no unproven
+  Linux helper (including SUID) presented as available, Windows/macOS
+  behavior and unchanged offline/escaping invariants, noting packaged docs;
+  exact new-claim assertions exclude `GLOSSARY.md`, which is
+  stale-list/term-checked only (the landed "PDF size warning" term is already
+  defined and stays accurate, no new sandbox term is added, no edit required
+  unless flagged)
+- **AND** those docs preserve landed sibling facts/statuses: `--pdf-paper`/
+  `paper` validation/conflict/orientation and narrow 30 mm/6 mm content box,
+  `--pdf-footer`/`footer` literal sanitize/cap/escape and literal caller-text
+  caveat, 12 mm-inset combined footer row and long/wide/narrow limits, header
+  and page numbers, advisory PDF size warning (shared `--max-size`, exact
+  line, ordering, rounding example, plain English in every locale including
+  `--locale de`, silent API, no cap/streaming), `--capabilities`
+  byte-identity/`reportWarnMb` shared prose and resolved B-030/B-022/B-028
+  entries
+- **AND** the landed "`PdfOptions` is unchanged and adds no size or warning
+  option" text in `docs/PDF.md`/`docs/AGENT-INTERFACE.md` is reworded to drop
+  `is unchanged`/`unchanged` while retaining "adds no size or warning option",
+  silent API and CLI-only warning, keeping
+  `test/docs/pdf-size-warning-docs.test.ts` green (its `:263` option guard
+  covers `docs/PDF.md`; the AGENT-INTERFACE silent/warning assertions around
+  `:290–293` cover that rewording)
+- **AND** a stale-list scan over those current-doc surfaces including
+  `docs/CI.md`, `docs/COMPATIBILITY.md` and `GLOSSARY.md` finds no open-B-029,
+  "not OS-sandboxed", "no opt-in OS sandbox", "custom paper unsupported",
+  "no custom paper", "no custom footer" or "only deviations" claims, excluding
+  historical `docs/CHANGELOG.md` sections and `docs/research/**`
+- **AND** `test/cli/cli-equivalence.test.ts` re-pins both `--help` and bare
+  usage to the same measured changed bytes/SHA while `--version` stays
+  unchanged and landed sibling help lines/order (`--pdf-paper` after
+  `--pdf-format`, `--pdf-footer` after `--pdf-page-numbers`, `--max-size` line)
+  stay intact
+- **AND** `test/cli/capabilities.test.ts`, `test/docs/pdf-format-docs-s17.test.ts`,
+  `test/docs/pdf-header-docs-s18.test.ts`,
+  `test/docs/pdf-paper-docs.test.ts`, `test/docs/pdf-footer-docs.test.ts`
+  and `test/docs/pdf-size-warning-docs.test.ts` stay green with capabilities
+  bytes/SHA equal to the measured baseline and reject
+  `--capabilities --pdf-sandbox` while keeping `--capabilities --max-size 5`
+  and landed sibling rejections; `test/report/display-uri-hardening-s9.test.ts`
+  is updated only for measured manifest/bundle pins, in place/line-neutral and
+  still 2,069 lines
+- **AND** the default remains documented as unsandboxed
+
+### Requirement: Pin tagged PDF declarations and parity surfaces
+
+Relative to the measured pre-change baseline (prep HEAD `1c504ff`; re-measure if the tree changed), `tagged-pdf` SHALL change only expected declarations, manifest, bundle baselines/ceilings (+2% rule), help/bare usage, docs and tests. Public declarations, counts, report/assets, default outputs, landed sibling defaults/pins and capabilities bytes/SHA stay equal; `npm run parity:update` keeps `0.9.0`/`2b57000`, re-labels on the landed baseline, and no pin/guard/dependency is weakened.
+
+#### Scenario: Changed and unchanged surfaces
+
+- **WHEN** build outputs before and after the change are compared on the measured pre-change baseline after the preceding landed 0.11.0 PDF siblings
+- **THEN** only expected declaration hashes (`dist/pdf.d.ts`, measured CLI declarations), the declaration manifest hash, measured `dist/cli.js`/`dist/index.js` bundle baselines/ceilings and the `tagged-pdf` baseline label differ
+- **AND** `dist/index.d.ts`, compat `.d.ts`/`.d.cts`, declaration/dist/tarball counts (83/90/106 at prep), report hash, `REPORT_CSS`/`CLIENT_SCRIPT`/`BASELINE_CSS`/`BASELINE_SCRIPT` pins, generated catalogs, JSON summary, CI, email, default `renderPdf` print options/fake-engine bytes, history, manifest, index and capabilities bytes/SHA (1,464 B / `fa405b04…` at prep; `reportWarnMb` shared-default prose and landed rejections preserved; schema-1 JSON block in `docs/AGENT-INTERFACE.md` byte-equal) stay equal to the measured baseline
+- **AND** `--help` and bare usage are re-pinned to measured new bytes while `--capabilities` and `--version` (7 B / `dc24feb5…` at prep) keep measured baseline pins; landed sibling PDF flag/help lines (`--pdf-format`, `--pdf-paper`, `--pdf-timeout`, `--pdf-header`, `--pdf-page-numbers`, `--pdf-footer`, `--pdf-sandbox`), `--max-size` line and options/statuses remain present
+- **AND** `package.json`, `package-lock.json`, `THIRD-PARTY-NOTICES.md` and package files are unchanged with no new dependency, source root file or tarball entry
+
+#### Scenario: Guarded parity update and line-neutral pin
+
+- **WHEN** `npm run build` then `npm run parity:update -- "--baseline=tagged-pdf over pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000"` (label example at prep baseline; if the landed baseline changes first, use that exact label) runs through npm (never direct on Windows)
+- **THEN** the pre-update hashes/counts/baseline label are recorded; the baseline label is re-labeled/re-pinned on the exact landed baseline, and the `parity.json` diff is inspected to confirm only expected declaration/bundle/help-driven measured changes
+- **AND** `test/tooling/build-parity.test.ts`, `test/report/display-uri-hardening-s9.test.ts`, `test/pdf/pdf-sandbox.test.ts` (append `tagged` after `chromiumSandbox` in `PDF_OPTION_KEYS` in interface order; keep sibling-presence/chromiumSandbox and no size/warning-option assertions intact), `test/pdf/pdf-size-warning-api.test.ts` (measured `dist/pdf.d.ts`/manifest hashes and append `tagged` after `chromiumSandbox` in interface order to `PDF_OPTION_KEYS`, preserving its no size/warning option guard) and `test/tooling/report-surfaces.test.ts` are updated only as required above and for measured values; `test/report/display-uri-hardening-s9.test.ts` is at its 2069/2069 `overLimit` ceiling, so pin updates stay line-neutral and never add lines
+- **AND** no pin, guard or ceiling is dropped, skipped or loosened
+
+#### Scenario: Pre-implementation and pre-archive sibling rebase
+
+- **WHEN** this change is implemented or reviewed for archive after `pdf-paper-size`, `pdf-footer-text`, `pdf-size-warning` and `pdf-os-sandbox` have landed in the canonical order (prep rebased at HEAD `1c504ff` and recorded in `baseline-evidence.md`)
+- **THEN** its MODIFIED requirement blocks (including `Generate an opt-in PDF`, `Keep the PDF A4 and header-free`, `Keep the PDF API small`, `Expose renderPdf` and `Keep default outputs and opt-in boundaries`), docs/help references and parity pins are rebased on the current main specs, docs and parity fixture, preserving every landed sibling option/behavior (`paper`, `footer` incl. 12 mm inset/literal caveat/narrow facts, shared `--max-size` advisory PDF size warning ordered/English/API-silent/`reportWarnMb` shared prose, `chromiumSandbox` default false/no fallback/verified user namespaces/no SUID helper) and resolved B status (B-022, B-028, B-029, B-030)
+- **AND** no stale absence claim for a landed sibling option/status remains and no closed option list is introduced; `--pdf-tagged` joins the additive opt-in inventory alongside `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox` and landed additive sibling `email-default-wrap` (no new CLI flag or API option), the delta never drops a landed sibling option/status and single-writer/sequential ownership is respected
+- **AND** a delta that drops a landed sibling option blocks archive
+
+#### Scenario: Declaration and docs guard alignment
+
+- **WHEN** declaration and documentation tests run
+- **THEN** `test/pdf/pdf-tagged.test.ts`, `test/cli/pdf-tagged-cli.test.ts` and `test/docs/pdf-tagged-docs.test.ts` assert `PdfOptions.tagged?: boolean`, the CLI option/plan field, forwarding, the short help line, the full docs non-claims in `docs/PDF.md`/`docs/LIMITATIONS.md`/`docs/AGENT-INTERFACE.md`, packed `llms.txt` PDF index/rules sections (locate by content/tokens or recompute after sibling edits) with `--pdf-tagged`/best-effort/no-compliance/larger-PDF limits, and removal of stale B-027 absence claims without losing landed sibling documentation
+- **AND** `test/pdf/pdf-sandbox.test.ts` and `test/pdf/pdf-size-warning-api.test.ts` exact-key `PDF_OPTION_KEYS` lists add `tagged` after `chromiumSandbox` in interface order while preserving sibling presence, chromiumSandbox presence, no size/warning-option guards, and the size-warning API declaration/manifest pins; both suites stay green
+- **AND** `test/tooling/package-pdf.test.ts` stays unchanged (its existing peer-type-free `dist/index.d.ts` `renderPdf` check still passes because `PdfOptions` is re-exported by name)
+- **AND** `docs/AGENT-INTERFACE.md`'s capabilities JSON block stays byte-equal to live `capabilitiesJson()` and no capability output gains a tagged token
+- **AND** current-doc checks cover the canonical surfaces touched by this change (README.md, llms.txt, docs/README.md, docs/AGENT-SNIPPET.md, docs/PDF.md, docs/AGENT-INTERFACE.md, docs/LIMITATIONS.md, docs/PRODUCT.md, docs/ARCHITECTURE.md, DESIGN.md, docs/CI.md, docs/COMPATIBILITY.md, docs/BACKLOG.md, docs/DROP-IN-VALIDATION.md, docs/adr/0007-optional-pdf-engine.md, GLOSSARY.md, SECURITY.md) and exclude historical `docs/CHANGELOG.md` sections and `docs/research/**`; pinned facts stay intact, the current B-027 row/PDF-slice paragraph resolve while the historical B-019 record stays, no stale paired-open B-027/B-029 wording remains, and `docs/ARCHITECTURE.md` synopsis/option lists keep `[--pdf-tagged]` after `[--pdf-sandbox]`

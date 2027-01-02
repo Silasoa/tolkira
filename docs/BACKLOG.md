@@ -144,7 +144,7 @@ asks or a locale needs them:
   / ceiling 450,063 B; compat 18,761/300 B unchanged). Tests:
   `test/email/email-wrap.test.ts`, `test/e2e/email-wrap.spec.ts`,
   `test/docs/email-wrap-docs.test.ts`. Details in
-  [`email-default-wrap`](../openspec/changes/email-default-wrap/)
+  [`email-default-wrap`](../openspec/changes/archive/2027-01-02-email-default-wrap/)
   (`baseline-evidence.md`, `red-run.md`, `evidence.md`).
 - **B-027 tagged PDF** — resolved on 2027-01-01 in `tagged-pdf` (backlog B-027,
   issue #52): opt-in CLI `--pdf-tagged` and API `PdfOptions.tagged?: boolean`
@@ -163,7 +163,7 @@ asks or a locale needs them:
   `--capabilities` stays schema-1 byte-identical. Tests: `test/pdf/pdf-tagged.test.ts`,
   `test/cli/pdf-tagged-cli.test.ts`, `test/docs/pdf-tagged-docs.test.ts`,
   `test/e2e/pdf-tagged.spec.ts`. Details in
-  [`tagged-pdf`](../openspec/changes/tagged-pdf/) (`evidence.md`).
+  [`tagged-pdf`](../openspec/changes/archive/2027-01-02-tagged-pdf/) (`evidence.md`).
 - **B-022 custom PDF footer text** — resolved on 2027-01-01 in `pdf-footer-text`
   (local backlog B-022, issue #49): opt-in CLI `--pdf-footer <text>` and API
   `PdfOptions.footer?: string` add literal footer text, off by default with
@@ -181,7 +181,7 @@ asks or a locale needs them:
   capabilities stays at baseline. Tests: `test/pdf/pdf-footer.test.ts`,
   `test/cli/pdf-footer-cli.test.ts`, `test/docs/pdf-footer-docs.test.ts`,
   `test/e2e/pdf-footer.spec.ts`. Details in
-  [`pdf-footer-text`](../openspec/changes/pdf-footer-text/) (`red-run.md`,
+  [`pdf-footer-text`](../openspec/changes/archive/2027-01-02-pdf-footer-text/) (`red-run.md`,
   `evidence.md`).
 - **B-028 PDF size warning** — resolved on 2027-01-01 in `pdf-size-warning`
   (backlog B-028, issue #50): the CLI emits one advisory plain English PDF size
@@ -197,7 +197,7 @@ asks or a locale needs them:
   `test/cli/pdf-size-warning-order.test.ts`,
   `test/pdf/pdf-size-warning-api.test.ts`,
   `test/docs/pdf-size-warning-docs.test.ts`. Details in
-  [`pdf-size-warning`](../openspec/changes/pdf-size-warning/) (`red-run.md`,
+  [`pdf-size-warning`](../openspec/changes/archive/2027-01-02-pdf-size-warning/) (`red-run.md`,
   `evidence.md`).
 - **B-029 Chromium OS sandbox for PDF renders** — resolved on 2027-01-01 in
   `pdf-os-sandbox` (backlog B-029, issue #51): opt-in CLI `--pdf-sandbox` and API
@@ -214,7 +214,7 @@ asks or a locale needs them:
   as available. Tests:
   `test/pdf/pdf-sandbox.test.ts`, `test/cli/pdf-sandbox-cli.test.ts`,
   `test/docs/pdf-sandbox-docs.test.ts`, `test/e2e/pdf-sandbox.spec.ts`. Details
-  in [`pdf-os-sandbox`](../openspec/changes/pdf-os-sandbox/).
+  in [`pdf-os-sandbox`](../openspec/changes/archive/2027-01-02-pdf-os-sandbox/).
 - **B-030 custom PDF paper size** — resolved on 2027-01-01 in `pdf-paper-size`
   (local backlog B-030, closed issue #13 provenance): opt-in CLI `--pdf-paper
   <width>x<height>` and API `PdfOptions.paper?: { widthMm: number; heightMm:
@@ -230,7 +230,7 @@ asks or a locale needs them:
   immediately after `--pdf-format`) and capabilities stays at baseline. Tests:
   `test/pdf/pdf-paper.test.ts`, `test/cli/pdf-paper-cli.test.ts`,
   `test/docs/pdf-paper-docs.test.ts`, `test/e2e/pdf-paper.spec.ts`. Details in
-  [`pdf-paper-size`](../openspec/changes/pdf-paper-size/) (`red-run.md`,
+  [`pdf-paper-size`](../openspec/changes/archive/2027-01-02-pdf-paper-size/) (`red-run.md`,
   `evidence.md`).
 - **B-070 tag filter long-label readability** — resolved on 2026-12-31 in
   `report-filter-print-polish` (#42; evidence

@@ -76,7 +76,7 @@ distinct. English digits SHALL be grouped and durations SHALL use a human form.
 
 ### Requirement: List the failed scenarios
 
-The email SHALL list failed scenarios in summary order (default first five) with feature, scenario, status, duration and a localized further-failures count; long text wraps and names cap at 200 characters. The CLI SHALL accept `--email-limit <n>` (1-50, default 5; requires `--email`; invalid exits 2 before writes) and `EmailOptions.maxFailed` (same range/default; invalid throws). Default bytes stay unchanged; a typical summary stays under 100 KB; escape-heavy text can exceed it.
+The email SHALL list failed scenarios in summary order (first five by default) with feature, scenario, status, duration and a localized further-failures count; long text and the failed-scenario heading wrap anywhere, names cap at 200 characters. `--email-limit <n>` (1-50, default 5; needs `--email`; invalid exits 2) and `EmailOptions.maxFailed` (same range/default; invalid throws) set the cap; it adds no default-email bytes. A typical summary stays under 100 KB; escape-heavy text can exceed it.
 
 #### Scenario: Default five and configurable cap
 
@@ -117,6 +117,15 @@ The email SHALL list failed scenarios in summary order (default first five) with
 - **WHEN** a feature or scenario name contains markup
 - **THEN** the email shows the literal text
 - **AND** no markup or attribute is created
+
+#### Scenario: Failed heading wraps at narrow widths
+
+- **WHEN** a German email with failed scenarios is opened at 320 px and 200 %
+  text under DejaVu/Linux-like wide glyph metrics
+- **THEN** the failed-scenario heading wraps inside the email card (the word
+  `Fehlgeschlagene` breaks internally) without horizontal document overflow
+- **AND** the listed failed rows, counts and report note remain visible
+  unchanged
 
 ### Requirement: Name the full report without a server
 
@@ -183,20 +192,16 @@ style input SHALL reach the output.
 
 ### Requirement: Include optional short failure snippets in the email
 
-`--email-errors` (needs `--email`, else exit 2 before writes) and
-`EmailOptions.includeErrors` (boolean, default false) SHALL add one escaped
-failed-row snippet under localized `email.errorLabel` (controls/bidi stripped,
-whitespace collapsed, 200-code-point cap, empty omitted). `--redact-paths` /
-`EmailOptions.redactPaths` (boolean, default false) SHALL redact home/absolute
-tokens before the cap; otherwise they stay unredacted. Defaults unchanged;
-typical bodies under 100 KB; docs state limits.
+`--email-errors` / `EmailOptions.includeErrors` (needs `--email`; boolean, default false) SHALL add one escaped failed-row snippet under localized `email.errorLabel` (controls/bidi stripped, spaces collapsed, 200-code-point cap, empty omitted). `--redact-paths` / `EmailOptions.redactPaths` (boolean, default false) SHALL redact home/absolute tokens pre-cap; else unredacted. Adds no default-email bytes; typical bodies under 100 KB; escape-heavy names/messages can exceed it; docs state limits.
 
 #### Scenario: Snippets off by default
 
 - **WHEN** `--email email.html` or `renderEmail(summary, options)` runs without
   `--email-errors`/`includeErrors`
 - **THEN** no failure snippet or error label appears
-- **AND** the email bytes equal 0.8.0 for the same summary/options/clock
+- **AND** the email bytes equal the default email output for this build
+  (including the shared failed-heading wrap rule) for the same summary, options
+  and clock
 - **WHEN** `--email-errors` is used without `--email`
 - **THEN** the CLI exits 2 and writes nothing
 
@@ -231,7 +236,8 @@ typical bodies under 100 KB; docs state limits.
 - **AND** no synthetic user name, home root, drive prefix or `file://` marker
   from those tokens remains
 - **AND** without the flag or with `redactPaths: false`, snippets stay
-  unredacted and bytes equal the pre-change option output
+  unredacted and bytes equal the same email output without redaction, with the
+  shared failed-heading wrap rule still present
 - **AND** a non-boolean `redactPaths` throws an error naming `redactPaths`;
   with `includeErrors` false or `redactPaths: false` email bytes stay unchanged
 - **AND** applying `renderEmail(..., { includeErrors: true, redactPaths: true })`
@@ -239,7 +245,7 @@ typical bodies under 100 KB; docs state limits.
 
 ### Requirement: Include optional metadata in the email
 
-The CLI SHALL accept `--email-meta` with `--email`; `renderEmail` SHALL accept `includeMetadata?: boolean` (default false) and `metadata?: Record<string, string>`. Only when enabled SHALL the email render one escaped metadata block under localized `email.metadataLabel`, after the metrics and before the failed list. Default bytes SHALL stay equal to the measured pre-change baseline; a typical 50-row body with typical metadata SHALL stay under 100 KB.
+`--email-meta` SHALL require `--email`; `renderEmail` SHALL accept `includeMetadata?: boolean` (default false) and `metadata?: Record<string, string>`. Enabled with entries, it SHALL render one escaped metadata block under localized `email.metadataLabel` between metrics and failures; otherwise it SHALL equal default output. Emails rendering a non-empty metadata block SHALL stay byte-identical to the pre-change baseline with one heading wrap rule; typical 50-row metadata bodies stay under 100 KB.
 
 #### Scenario: Rendered metadata block
 
@@ -252,6 +258,10 @@ The CLI SHALL accept `--email-meta` with `--email`; `renderEmail` SHALL accept `
 - **AND** each entry renders as its key and value in provided order
   (`Branch: main`, `Build: 42`), HTML-escaped with no link even for http(s) or
   other URL-like values
+- **AND** the email keeps exactly one shared `h2{overflow-wrap:anywhere}` rule
+  with no duplicate or inline copy
+- **AND** for the same summary, options and clock the email bytes equal the
+  measured pre-change baseline
 - **WHEN** `renderEmail(summary, { includeMetadata: true, metadata: { Branch:
   'main', Build: '42' }, locale, now })` is called with the same summary,
   options and clock as the CLI run
@@ -262,18 +272,22 @@ The CLI SHALL accept `--email-meta` with `--email`; `renderEmail` SHALL accept `
 - **WHEN** `--email email.html` or `--email email.html --meta Branch=main` runs
   without `--email-meta`
 - **THEN** no metadata label, heading, block or empty row appears
-- **AND** the email bytes equal the measured pre-change baseline output for the
-  same summary, options and clock
+- **AND** the email bytes equal the default email output for this build
+  (including the shared heading wrap rule) for the same summary, options and
+  clock
 - **WHEN** `renderEmail` is called with `includeMetadata` absent or `false`,
   with or without `metadata`
 - **THEN** no metadata label, heading, block or empty row appears
-- **AND** the email bytes equal the default output
+- **AND** the email bytes equal the metadata-free default output for this build
+  (including the shared heading wrap rule)
 - **WHEN** `--email-meta` is used with no `--meta`, or every `--meta` entry has
   an empty, whitespace-only or control-only key or value (for example
   `--meta Empty=`), or `renderEmail` runs with `includeMetadata: true` and
   `metadata` is absent, `{}` or has only omitted entries
 - **THEN** no metadata heading or block is rendered
-- **AND** the email bytes equal the run without metadata enabled
+- **AND** the email bytes equal the metadata-free default output for this build
+  (including the shared heading wrap rule), not the pre-change metadata-free
+  baseline (+27 B rule only)
 
 #### Scenario: Metadata sanitization and cap
 
@@ -338,3 +352,71 @@ The CLI SHALL accept `--email-meta` with `--email`; `renderEmail` SHALL accept `
 - **THEN** no branch, build, PR or CI metadata is read or rendered
 - **AND** no git command, environment probe or network request runs
 - **AND** the email equals the run without `--email-meta`
+
+### Requirement: Wrap the failed-scenario heading in every email
+
+Every rendered email SHALL include exactly one `h2{overflow-wrap:anywhere}` rule in its base `<style>` block, for every locale, metadata on or off, with or without failed or metadata sections. The failed-scenario heading SHALL wrap at 320 px and 200 % text without horizontal overflow. Only this rule and measured email-byte re-pins SHALL change; emails that render a non-empty metadata block and non-email outputs SHALL stay byte-identical.
+
+#### Scenario: Narrow German metadata-free default email
+
+- **WHEN** a German metadata-free default email (`--email email.html --locale de`,
+  no `--email-meta`) with failed scenarios renders and is opened at 320 px
+  viewport width with 200 % text and DejaVu/Linux-like wide glyph metrics
+- **THEN** the failed-scenario heading `Fehlgeschlagene Szenarien` computes
+  `overflow-wrap:anywhere` and wraps inside the email card
+- **AND** the word `Fehlgeschlagene` breaks internally (not only at the space
+  between words)
+- **AND** the document has no horizontal overflow
+  (`scrollWidth - innerWidth <= 1`)
+- **AND** the title, counts, listed failed scenario name and report note remain
+  visible and unchanged
+
+#### Scenario: Shared rule across locales and metadata states
+
+- **WHEN** `renderEmail` renders English and German emails with metadata
+  absent, `includeMetadata: false`, enabled with entries, or enabled with empty
+  metadata, and with failed scenarios, all-passed scenarios, or no scenarios
+  (empty run)
+- **THEN** the `<style>` block contains exactly one
+  `h2{overflow-wrap:anywhere}` rule in every email
+- **AND** no second h2 rule, conflicting declaration or inline duplicate is
+  emitted
+- **AND** an empty run has no failed-section heading while still carrying
+  exactly one rule (a metadata-free empty run renders no h2 and carries the
+  rule alone, while a rendered non-empty metadata heading uses that rule), and
+  an all-passed run's no-failure state keeps its no-failure heading with
+  exactly one rule without a conflicting rule
+- **AND** emails that render a non-empty metadata block keep their previous
+  single-rule behavior, and both the failed heading and a rendered metadata
+  heading wrap anywhere
+- **AND** metadata-off and enabled-with-empty, absent or all-omitted metadata
+  equal the new metadata-free default output (the added rule only), not the
+  pre-change baseline
+
+#### Scenario: Deliberate default-email bytes
+
+- **WHEN** a metadata-free email (metadata off, or metadata enabled with
+  absent/empty/no remaining entries) rendered from the same summary, options
+  and pinned clock is compared with the measured pre-change baseline (unchanged
+  from 0.10.0 across the five landed PDF siblings)
+- **THEN** the only HTML difference is the added shared heading rule inside
+  `<style>` (about 27 UTF-8 bytes; exact bytes and sizes are measured during
+  implementation)
+- **AND** emails that render a non-empty metadata block for the same summary,
+  options and clock stay byte-identical to that baseline
+- **AND** affected default-email size/SHA pins and measured parity bundle
+  values are re-pinned only to measured values
+
+#### Scenario: Non-email surfaces stay unchanged
+
+- **WHEN** the built change is compared with the measured pre-change baseline
+- **THEN** `--capabilities`, `--help`, `--version`, JSON summary, CI text, HTML
+  report, PDF, history, manifest, index, client script, report CSS, report
+  goldens and generated catalogs are byte-identical
+- **AND** no catalog key, CLI flag, API option, schema version, dependency or
+  network behavior is added
+- **AND** the landed PDF sibling options and outputs (`--pdf-paper`,
+  `--pdf-footer`, the shared `--max-size` advisory PDF warning, `--pdf-sandbox`,
+  `--pdf-tagged`) stay unchanged from the measured pre-change baseline
+- **AND** report footer size digits do not change because report bytes do not
+  change

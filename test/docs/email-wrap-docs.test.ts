@@ -116,7 +116,7 @@ describe('email default wrap documentation', () => {
     expect(entry, 'B-099 date').toMatch(/\b2027-\d{2}-\d{2}\b/);
     expect(entry, 'B-099 change name').toContain('email-default-wrap');
     expect(entry, 'B-099 evidence folder').toMatch(
-      /openspec\/changes\/email-default-wrap\//,
+      /openspec\/changes\/archive\/2027-01-02-email-default-wrap\//,
     );
     expect(entry, 'B-099 evidence link').toMatch(/\.md\b|evidence/i);
     expect(entry, 'B-099 wrap wording').toMatch(FAILED_HEADING_WRAP);

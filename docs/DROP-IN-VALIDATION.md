@@ -2427,7 +2427,7 @@ limit rather than mobile readability; Chromium only on Windows; row 4 directory
 has 36 files / 945,561 B total (the 18 XML input bytes match; the 0.9.1 table's
 946,919 B aggregate is a different `host-petclinic-0.5.1` corpus). Evidence
 details including the CMP parity comparison:
-`openspec/changes/pdf-paper-size/host-evidence.md`.
+`openspec/changes/archive/2027-01-02-pdf-paper-size/host-evidence.md`.
 
 ## PDF footer text host-row check (2027-01-01, `pdf-footer-text` B-022, pre-inset HEAD 435d90c; superseded by the 3d1ee38 re-check below)
 
@@ -2528,7 +2528,7 @@ locale variant; Chromium PDF SHA-256 not byte-deterministic (shape/text
 compared); narrow `30x150` pagination is heavy (row 4 1,685 pages) and clips
 content (documented limit); evidence root temporary and removed. Full per-row
 details, commands, hashes and CMP table in
-`openspec/changes/pdf-footer-text/evidence.md` (task 5.2).
+`openspec/changes/archive/2027-01-02-pdf-footer-text/evidence.md` (task 5.2).
 
 ## PDF footer text host-row re-check (2027-01-01, HEAD `3d1ee38`, inset build)
 
@@ -2623,7 +2623,7 @@ byte-deterministic (shape/text/geometry compared); long/wide footer text may
 wrap upward/clip and narrow `30x150` footer text/page numbers clip or overflow
 (documented accepted limits, not overlap-free/pixel claims); temporary evidence
 root removed. Full per-row details, commands, hashes and geometry measurements
-in `openspec/changes/pdf-footer-text/evidence.md` (task 5.2 re-check).
+in `openspec/changes/archive/2027-01-02-pdf-footer-text/evidence.md` (task 5.2 re-check).
 
 ## PDF size warning host-row check (2027-01-01, `pdf-size-warning` B-028, issue #50)
 
@@ -2715,7 +2715,7 @@ host suites/Maven/Docker not re-run and pinned native 0.8.0 inputs reused
 locale; Chromium PDF SHA-256 not byte-deterministic (shape/page count/
 MediaBox/byte length compared); row 3 cannot produce a PDF-only threshold
 warning (HTML > PDF); temporary evidence root removed. Full per-row details,
-commands, hashes and CMP findings in `openspec/changes/pdf-size-warning/
+commands, hashes and CMP findings in `openspec/changes/archive/2027-01-02-pdf-size-warning/
 evidence.md` (task 5.2).
 
 ## PDF OS sandbox host-row check (2027-01-01, `pdf-os-sandbox` B-029, issue #51)
@@ -2792,7 +2792,7 @@ and report/summary bytes equal to the baseline; sandbox PDF SHA-256 differed
 from default only by Chromium metadata/IDs (recorded for information in
 change evidence, never asserted). Linux non-root proof and the
 root/sandbox-restricted negative control were separate tasks 5.1/5.2 recorded
-in `openspec/changes/pdf-os-sandbox/sandbox-evidence.md`, not part of this
+in `openspec/changes/archive/2027-01-02-pdf-os-sandbox/sandbox-evidence.md`, not part of this
 host-row record.
 
 | Row | Host pin | Input | Result and measured values |
@@ -2812,7 +2812,7 @@ baseline default PDFs and host record, not a freshly re-rendered pre-change
 Chromium PDF; sandbox smoke is supplementary Windows behavior, not the Linux
 proof; email compared via fixed-clock `renderEmail` to the recorded S16 host
 baseline; temporary evidence root removed. Full per-row details, exact commands,
-hashes and results in `openspec/changes/pdf-os-sandbox/evidence.md` (task 5.4).
+hashes and results in `openspec/changes/archive/2027-01-02-pdf-os-sandbox/evidence.md` (task 5.4).
 
 ## Tagged PDF host-row check (2027-01-01, `tagged-pdf` B-027, issue #52)
 
@@ -2962,7 +2962,7 @@ pre-change render; narrow `30x150` composition was run only on row 2 `out.json`;
 no host screenshots/browser smoke were re-run for this PDF-focused row (report
 HTML bytes were unchanged and the three-engine e2e gate covers browsers);
 temporary evidence root removed. Full per-row details, commands, full hashes,
-marker counts and sandbox pins in `openspec/changes/tagged-pdf/evidence.md`
+marker counts and sandbox pins in `openspec/changes/archive/2027-01-02-tagged-pdf/evidence.md`
 (task 5.3).
 
 ## Email default heading wrap host-row check (2027-01-02, `email-default-wrap` B-099)
@@ -3143,5 +3143,5 @@ classic/Playwright CMP was static template/source/package inspection; no host
 screenshots, PDF or report-browser rows were re-run because report HTML/PDF
 outputs are unchanged and covered by the landed sibling records/e2e gate. Full
 per-row details, commands, full hashes and results:
-`openspec/changes/email-default-wrap/evidence.md` (task 5.2).
+`openspec/changes/archive/2027-01-02-email-default-wrap/evidence.md` (task 5.2).
 

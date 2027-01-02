@@ -817,29 +817,47 @@ stdout, and leave no partial PDF.
 
 ### Requirement: Expose renderPdf
 
-The package SHALL export `renderPdf(html, options)`, returning PDF bytes without writing files/launching servers, using the same optional engine. It SHALL accept the existing print state/timeout plus additive options `format?: 'a4'|'letter'` (default `a4`), `header?`, `pageNumbers?` (default false) and `title?` (header label, default `Tolkira report`). Defaults SHALL preserve 0.8.0; invalid values reject before rendering.
+`renderPdf(html, options)` SHALL return PDF bytes without writing files or a server via the optional engine. Options SHALL include `timeoutMs`, `format?` (`a4`/`letter`, default `a4`), `paper?`, `header?`, `pageNumbers?`, `title?` (default `Tolkira report`), `footer?`, `tagged?` (default false) and `chromiumSandbox?` (default false), plus landed sibling options; the list is additive. Defaults preserve behavior; invalid values reject before launch; tagged/sandbox follow `pdf-export`; no fallback.
 
 #### Scenario: API and CLI parity
 
-- **WHEN** the CLI writes a PDF and `renderPdf` is called with the same HTML
+- **WHEN** the CLI writes a PDF with supported opt-in PDF options (including landed `--pdf-format` or `--pdf-paper` as valid alternatives, never together, plus `--pdf-header`, `--pdf-page-numbers`, `--pdf-footer`, `--pdf-sandbox` and `--pdf-tagged`) and `renderPdf` is called with the same HTML, equivalent options and engine
 - **THEN** the PDFs are equivalent for the same engine
 - **AND** no file is written by the API
+- **AND** every landed sibling option/value (paper dimensions/conflict/orientation, literal footer text/12 mm inset row/narrow facts, sandbox launch mode/no fallback, header/page numbers/timeout) is preserved, not dropped
 
 #### Scenario: Default print state unchanged
 
-- **WHEN** `renderPdf(html)` is called without new options
-- **THEN** it uses A4, no header/footer/page numbers and the existing timeout
-  default
-- **AND** output matches the 0.8.0 contract
+- **WHEN** `renderPdf(html)` is called without any new options, or with `paper`, `footer`, `tagged` or `chromiumSandbox` absent or off/default
+- **THEN** it uses A4, no custom paper, no header/footer/page numbers or footer text, tagged off, no OS sandbox launch option (`chromiumSandbox: false`/`--no-sandbox` semantics, no key) and the existing timeout default, with the 12 mm `@page` insets
+- **AND** `page.pdf` receives no `tagged` property and output matches the existing default contract and deterministic fake/mocked engine bytes; landed sibling defaults stay unchanged, including `title` default `Tolkira report` and ignored without `header`
+- **AND** `renderPdf` emits no PDF size warning and adds no size/warning option
 
 #### Scenario: Opt-in print state parity
 
-- **WHEN** the CLI uses `--pdf-format letter --pdf-header --pdf-page-numbers`
-  and `renderPdf` is called with `format: 'letter', header: true,
-  pageNumbers: true`, title and the same HTML
+- **WHEN** the CLI uses `--pdf-format letter --pdf-header --pdf-page-numbers --pdf-footer "<text>" --pdf-tagged` (format Letter without `--pdf-paper`) and `renderPdf` is called with equivalent `format`, `header`, `pageNumbers`, `title`, `footer`, `tagged` and same HTML
 - **THEN** both produce equivalent PDFs for the same engine
-- **AND** invalid option values reject/exit 2 before writes as specified in
-  `pdf-export`
+- **WHEN** the CLI uses `--pdf-paper <w>x<h> --pdf-header --pdf-page-numbers --pdf-footer "<text>" --pdf-tagged` (custom paper without `--pdf-format`) and `renderPdf` is called with equivalent `paper`, `header`, `pageNumbers`, `title`, `footer`, `tagged` and same HTML
+- **THEN** both produce equivalent PDFs for the same engine
+- **AND** `--pdf-format` and `--pdf-paper` are never passed together; combining them is a validation error (exit 2/reject naming both) per `pdf-export`
+- **AND** `paper` stays 30–5000 mm with up to two decimals, maps to Chromium width/height mm without `format`, and orientation follows width × height; `footer` stays literal sanitized/escaped/capped with literal caller-text caveat/no path redaction, centered alone or 12 mm-inset row with page numbers, long/wide/narrow accepted limits
+- **WHEN** the CLI uses `--pdf --pdf-sandbox` and `renderPdf` is called with `chromiumSandbox: true` for the same HTML and engine
+- **THEN** both produce equivalent PDFs on a supported host and both reject/exit 1 with sandbox guidance when the sandbox cannot start, with no silent fallback/retry; default launch stays unsandboxed, root/container limits, verified non-root user namespaces/permitting policy and no SUID helper shipped/documented as available stay preserved
+- **AND** invalid option values (including non-string `footer`, bad `paper`, `format` with `paper`, non-boolean `tagged` or `chromiumSandbox`) reject/exit 2 before writes, checked in landed validation order (format/paper conflict first, format, paper, header, pageNumbers, title, footer, chromiumSandbox, then `tagged` after `chromiumSandbox` and before engine import/launch), so combined-invalid precedence is pinned, as specified in `pdf-export`
+- **AND** `--capabilities` stays schema-1 byte-identical (1,464 B / `fa405b04…` at prep; JSON block byte-equal; `reportWarnMb` shared-default prose and landed rejections preserved; no `tagged`/`modifiers`)
+
+#### Scenario: Sandbox option validation and parity
+
+- **WHEN** `renderPdf` receives a non-boolean `chromiumSandbox` (null, number, string, object, array or function)
+- **THEN** it rejects with an error naming `chromiumSandbox` before importing or launching the engine
+- **AND** no PDF bytes or file are produced
+- **AND** `chromiumSandbox: false` and an omitted value both keep the existing launch config and bytes
+
+#### Scenario: Tagged API parity
+
+- **WHEN** `renderPdf(html, { tagged: true })` is called with the same HTML and engine as the CLI `--pdf-tagged` run, including composition with landed paper/footer/sandbox options
+- **THEN** both produce equivalent tagged PDFs on supported Playwright/Chromium versions with the same structure markers, page count, MediaBox, extracted text and embedded images
+- **AND** `tagged: false` leaves the default options and bytes unchanged and preserves landed sibling options/statuses
 
 ### Requirement: Emit Azure DevOps annotations
 
@@ -2994,30 +3012,21 @@ source every value from the module/type that enforces it.
 
 ### Requirement: Keep default outputs and opt-in boundaries
 
-Without new opt-in flags or `--baseline`, default report HTML, JSON summary, CI,
-email, PDF, history, manifest and stream HTML SHALL remain byte-identical to
-0.8.0 except listed security/bug/label fixes and version surfaces. No new
-runtime/peer dependency, network call, telemetry or attachment policy change is
-introduced.
+Without new opt-in flags or `--baseline`, default report HTML, JSON summary, CI, email, PDF, history, manifest and stream HTML SHALL remain byte-identical to 0.8.0 except listed fixes/version surfaces. No new runtime/peer dependency, network, telemetry or attachment policy change is introduced. Without `--pdf-tagged`, default outputs, landed sibling behavior and capabilities stay equal to the measured baseline; the opt-in inventory stays additive.
 
 #### Scenario: Default matrix
 
-- **WHEN** representative fixtures run with `--out`, `--json`, `--ci github`,
-  `--ci azure`, `--ci markdown`, `--email`, `--manifest`, `--history` and report
-  API calls without new flags/baseline
-- **THEN** all characterisation/golden/hash tests for those surfaces pass
-  unchanged except the documented CI/GitHub label/security pins
-- **AND** no new dependency appears in package metadata
-- **AND** no network call is made
+- **WHEN** representative fixtures run with `--out`, `--json`, `--ci github`, `--ci azure`, `--ci markdown`, `--email`, `--pdf`, `--manifest`, `--history` and report API calls without new flags/baseline
+- **THEN** all characterisation/golden/hash tests for those surfaces pass unchanged except the documented CI/GitHub label/security pins
+- **AND** default PDF print options/fake-engine bytes equal the measured pre-change baseline with landed sibling defaults preserved (A4/Letter/custom paper, header/page numbers, literal footer text/12 mm inset, unsandboxed default launch, CLI-only post-write PDF size warning) and `renderPdf` silent
+- **AND** no new dependency appears in package metadata, no network call is made, and no `tagged` property, `pdf-tagged` capabilities entry, tagged structure marker or telemetry appears
+- **AND** no existing main-spec opt-in boundary, landed sibling behavior or sibling status (B-022/B-028/B-029/B-030) is removed, weakened or reopened
 
 #### Scenario: Opt-in flag inventory
 
-- **WHEN** the new flags (`--details`, `--fail-on`, `--index`, `--details`-gated
-  locations, `--slowest`, `--email-limit`, `--email-errors`, `--pdf-format`,
-  `--pdf-header`, `--pdf-page-numbers`, `--playwright-group-by`,
-  `--redact-paths`) are absent
-- **THEN** no corresponding new field, line, file, panel, annotation property,
-  redaction marker or exit code appears in default outputs
+- **WHEN** the new opt-in flags (`--pdf-tagged` and landed 0.11.0 sibling flags `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox`; existing `--details`, `--fail-on`, `--index`, `--details`-gated locations, `--slowest`, `--email-limit`, `--email-errors`, `--pdf-format`, `--pdf-header`, `--pdf-page-numbers`, `--playwright-group-by`, `--redact-paths`) are absent; the landed additive sibling `email-default-wrap` adds no CLI flag or API option
+- **THEN** no corresponding new field, line, file, panel, annotation property, redaction marker, `tagged` print option, tagged marker, launch option, warning or exit code appears in default outputs
+- **AND** the inventory is additive and rebased on landed siblings, including `--pdf-tagged` alongside `--pdf-paper`, `--pdf-footer`, `--pdf-sandbox`; no landed sibling flag/option/status (B-022/B-028/B-029/B-030) is dropped and no closed option list is introduced; the landed `email-default-wrap` remains an additive sibling (no opt-in flag or API option); `--capabilities` stays schema-1 byte-identical with `reportWarnMb` shared-default prose and landed rejections
 
 ### Requirement: Read a logo through one bounded handle
 
@@ -3275,3 +3284,469 @@ truncation, escaping, manifest and history SHALL stay unchanged.
   producer failure or log text
 - **AND** manifest failure identities use display URIs, summary schema stays 2,
   and no redaction marker or path is added to structured fields
+
+### Requirement: Add the PDF paper size option
+
+The CLI SHALL accept `--pdf-paper <width>x<height>` in millimetres only with `--pdf`, mutually exclusive with `--pdf-format`. Malformed, zero, negative, non-finite, over-precision or out-of-range values (outside 30–5000 mm), a missing `--pdf`, or both options together SHALL exit 2 before reads/writes and write nothing. `--help` SHALL list the flag; `--capabilities` SHALL stay schema-1 byte-identical and not enumerate it.
+
+#### Scenario: Flag validation and boundaries
+
+- **WHEN** `--pdf-paper` is `100x150`, `30x30`, `5000x5000`, `100.5x150.25`,
+  `215.9x279.4`, `100.00x150.0` or the equals form `--pdf-paper=100x150` with
+  `--pdf`
+- **THEN** the CLI exits 0 and passes the parsed `{ widthMm, heightMm }` paper
+  dimensions to `renderPdf`
+- **WHEN** a value reaches `parsePdfPaper` and is malformed (`100`, `100x`,
+  `x150`, `100x150x200`, `100X150`, `100 x 150`, `100,5x150`, `.5x150`,
+  `100.123x150`, `+100x150`, `1e2x150`, empty or an invalid equals form), zero
+  or negative (`0x150`, `100x0`, `--pdf-paper=-100x150`,
+  `--pdf-paper=-1x150`), non-finite (`NaNx150`, `Infinityx150`), out of range
+  (`29.99x150`, `100x5000.01`, `5001x100`) or hostile control/newline text
+- **THEN** the CLI exits 2 naming `--pdf-paper` with its syntax and 30–5000 /
+  two-decimal bounds, rendering the value one-lined with no raw control or
+  newline, before reading input or writing files
+- **WHEN** `parseArgs` fails before value parsing: a missing value (`--pdf-paper`
+  at the end), an option-followed value (`--pdf-paper --pdf ...`, ambiguous),
+  a space-form leading-dash value (`--pdf-paper -100x150`, ambiguous), or bare
+  `--help --pdf-paper`
+- **THEN** the CLI exits 2 before reads/writes; the `parseArgs` error message
+  (`planCli` failure message / first `tolkira: ...` stderr line) names
+  `--pdf-paper` without the syntax/bounds wording, while full `runCli` stderr
+  appends `USAGE` containing the `--pdf-paper` help line with
+  millimetres/bounds; `--pdf-paper -100x150` is parse-time, while
+  `--pdf-paper=-100x150` reaches `parsePdfPaper` and carries the syntax/bounds
+  message
+- **AND** tests assert the `planCli` message / first error line, not
+  whole-stderr absence of syntax/bounds wording
+- **WHEN** a broken input and an existing output file are combined with an
+  invalid `--pdf-paper` value
+- **THEN** the CLI exits 2 before parsing the input or replacing the existing
+  file, naming `--pdf-paper`, not an input parse error
+- **AND** no PDF or other output is created and `renderPdf` is not called
+
+#### Scenario: Requires PDF and conflicts with --pdf-format
+
+- **WHEN** `--pdf-paper 100x150` is used without `--pdf` (with no other output,
+  `--out`, `--json`, `--email`, `--ci github`, `--ci markdown --ci-out`,
+  `--manifest` or `--index`)
+- **THEN** the CLI exits 2 naming `--pdf-paper` and the missing `--pdf`, writes
+  nothing and does not satisfy the at-least-one-output rule
+- **WHEN** both raw option values `--pdf-paper 100x150` and `--pdf-format a4`
+  (or `letter` or any other value) are present with `--pdf`
+- **THEN** the CLI exits 2 naming both options and that they cannot be
+  combined, before value parsing or reads/writes, with no silent precedence for
+  either value
+- **AND** `--pdf-format a4` or `--pdf-format letter` without `--pdf-paper`
+  keeps its existing plan, options and output
+- **AND** value-bearing `--help --pdf-paper nonsense` and
+  `--version --pdf-paper nonsense` keep precedence and exit 0, while bare
+  `--help --pdf-paper` (missing value) exits 2 from `parseArgs`
+
+#### Scenario: Plan and output composition
+
+- **WHEN** `--pdf-paper 100x150` is used with `--pdf` and any of `--out`,
+  `--email`, `--json`, `--ci`/`--ci-out`, `--manifest`, `--index`, `--locale`,
+  `--static`, `--title`, `--pdf-header`, `--pdf-page-numbers` or
+  `--pdf-timeout`
+- **THEN** `planCli` carries `pdfPaper: { widthMm: 100, heightMm: 150 }` and no
+  `pdfFormat`, and `renderPdf` receives `{ paper: { widthMm: 100, heightMm: 150 } }`
+  composed with the other requested PDF options, including when `--pdf-paper`
+  is the only PDF option (the `writePdf` undefined-options guard includes
+  `paper !== undefined`)
+- **AND** the report, JSON summary, CI, email, history, manifest, index and
+  stdout confirmation bytes equal the same run without `--pdf-paper`
+- **AND** no paper field appears in the manifest or summary and the write order
+  stays report → PDF → email → history → `--ci-out` → index → manifest → stdout
+- **WHEN** `--pdf-paper` is absent
+- **THEN** `planCli`/`CliPlan` has no `pdfPaper` property and the default
+  `renderPdf` call options and PDF bytes equal the measured pre-change baseline
+
+#### Scenario: Help lists the option and capabilities stays byte-identical
+
+- **WHEN** `--help` is requested
+- **THEN** the usage text lists `--pdf-paper <width>x<height>` immediately after
+  the `--pdf-format` line, with millimetres, the 30–5000 bounds and two-decimal
+  limit, the `--pdf` requirement and that it cannot be combined with
+  `--pdf-format`
+- **WHEN** `tolkira --capabilities` runs
+- **THEN** the schema-1 document has the same bytes, SHA-256, outputs, keys and
+  values as the measured pre-change baseline, under 4,096 bytes and
+  deterministic
+- **AND** no `--pdf-paper`/`pdfPaper` string or modifier field appears
+- **WHEN** `--capabilities --pdf-paper 100x150` is used
+- **THEN** the CLI exits 2 with the
+  `--capabilities takes no input and no other option` message
+
+#### Scenario: Default outputs stay unchanged
+
+- **WHEN** representative fixtures run with `--pdf`, `--pdf-format a4|letter`,
+  `--out`, `--json`, `--ci`, `--email`, `--manifest`, `--history`,
+  `--index` and PDF API calls without `--pdf-paper`/`paper`
+- **THEN** default A4/Letter PDF print options and bytes, report HTML, JSON
+  summary, CI, email, history, manifest and index bytes equal the measured
+  pre-change baseline at implementation start
+- **AND** `--pdf-paper` is never added to `capabilities`, default options,
+  report HTML, summaries, manifests, CI, email or history
+- **AND** existing S17/S18 PDF format, header, timeout, path and offline
+  behavior stays unchanged
+
+### Requirement: Add the PDF footer text option
+
+The CLI SHALL accept `--pdf-footer <text>` as an opt-in string option requiring `--pdf`; missing values or use without `--pdf` exit 2 before reads/writes. It SHALL be a default-off modifier listed in `--help` and not enumerated in `--capabilities` (schema-1 byte-identical). With `--pdf`, it forwards `footer` to `renderPdf` and composes with existing PDF/output options including landed `--pdf-paper`/`paper`; without it, no footer option is passed and defaults stay unchanged.
+
+#### Scenario: Flag validation
+
+- **WHEN** `--pdf-footer <text>` is used without `--pdf` (with no other output,
+  `--out`, `--email`, `--json`, `--ci`, `--manifest`, `--index` or
+  `--history` with `--out`)
+- **THEN** the CLI exits 2, writes nothing, names `--pdf-footer` and `--pdf`,
+  and does not read a broken input or replace an existing file
+- **WHEN** `--pdf-footer` is used without a value at the end of the arguments
+  or followed by another option such as `--out`
+- **THEN** the CLI exits 2 naming `--pdf-footer`, not an unknown option, and
+  writes nothing
+- **WHEN** `--pdf-footer ''`, `--pdf-footer=` or `--pdf-footer` with only
+  whitespace/control/bidi text is used
+- **THEN** the CLI accepts the string value when `--pdf` is present and exits 0
+  with the default PDF unchanged (footer off)
+- **AND** without `--pdf` the same value still exits 2 with the
+  `--pdf-footer requires --pdf` message
+- **WHEN** `--pdf-footer=-Draft` equals-form text starting with a dash is used
+  with `--pdf`
+- **THEN** the value is accepted as literal text
+- **WHEN** `--pdf-footer` composes with a broken input, existing output target
+  or invalid other flag without `--pdf`
+- **THEN** the CLI exits 2 before reading, writing or replacing anything
+
+#### Scenario: Flag composes with outputs and plan
+
+- **WHEN** `planCli` plans `--pdf run.pdf --pdf-footer "Nightly"`,
+  `--pdf run.pdf --pdf-footer ""` and `--pdf run.pdf` without the flag
+- **THEN** the plan has an own `pdfFooter` string property for the first two
+  (including the empty string) and no `pdfFooter` property when absent
+- **WHEN** the CLI executes `--pdf run.pdf --pdf-footer "Nightly"` or
+  `--pdf-footer ""`
+- **THEN** it forwards `{ footer: 'Nightly' }` or `{ footer: '' }` to
+  `renderPdf` and writes the returned bytes
+- **WHEN** `--pdf-footer` is combined with supported PDF and output options
+  (for example `--pdf-header`, `--pdf-page-numbers`, `--pdf-format`/landed
+  `--pdf-paper`, `--pdf-timeout`, `--title`, `--out`, `--email`, `--json`,
+  `--ci markdown --ci-out`, `--history` with `--out`, `--manifest`, `--index`,
+  `--locale de` and `--static`) in valid combinations
+- **THEN** the footer option is forwarded and composes with those options,
+  preserving every landed sibling PDF option
+- **AND** stdout confirmations or machine stdout, report, email, JSON summary,
+  CI, history, manifest, index and capability bytes equal the same run without
+  `--pdf-footer`
+- **AND** no manifest field, summary field or report markup is added
+
+#### Scenario: Help lists the option and capabilities stays byte-identical
+
+- **WHEN** `--help` is requested (including value-bearing `--help --pdf-footer
+  x`, `--help --pdf-footer=x` and `--help --pdf-footer=`)
+- **THEN** the usage text lists `--pdf-footer <text>`, describes custom literal
+  footer text, states default/off and that it needs `--pdf`
+- **AND** the landed `--pdf-paper` line stays immediately after `--pdf-format`
+- **WHEN** `--version --pdf-footer x`, `--version --pdf-footer=x` or
+  `--version --pdf-footer=` runs
+- **THEN** version output and precedence are kept
+- **WHEN** bare `--help --pdf-footer`, `--version --pdf-footer` or
+  `--pdf-footer` without a value is used
+- **THEN** argument parsing exits 2 naming `--pdf-footer` before help/version
+  precedence applies, and writes nothing
+- **WHEN** `tolkira --capabilities` runs
+- **THEN** the schema-1 document has the same bytes, SHA-256, keys, values and
+  outputs as the measured pre-change baseline at implementation start, stays
+  under 4,096 bytes and deterministic
+- **AND** no `--pdf-footer`, `pdfFooter`, `footer` token or `modifiers` field
+  appears in it
+- **WHEN** `--capabilities --pdf-footer x` or `--capabilities --pdf-footer=` is
+  used
+- **THEN** the CLI exits 2 with the
+  `--capabilities takes no input and no other option` message and writes
+  nothing
+
+#### Scenario: Default outputs stay unchanged
+
+- **WHEN** representative fixtures run across supported output options
+  (including `--out`, `--json`, `--ci github`, `--ci azure`, `--ci generic`,
+  `--ci markdown`, `--email`, `--pdf`, `--manifest`, `--history`, `--index`)
+  and report/PDF API calls without `--pdf-footer`
+- **THEN** default report HTML, JSON summary, CI, email, history, manifest,
+  index, capabilities, `renderPdf` print options and deterministic fake-engine
+  bytes (Chromium e2e compares text and page shape, not raw PDF hashes) equal
+  the measured pre-change baseline at implementation start
+- **AND** no footer text, `footer` option, `pdfFooter` field or catalog key
+  appears in default outputs
+- **AND** landed sibling `--pdf-paper`/`paper` defaults, validation, conflict
+  and help behavior remain covered unchanged by this change
+- **AND** the existing main-spec opt-in boundaries remain true without a delta
+  change; any coordinator inventory update adds `--pdf-footer` without removing
+  landed sibling flags (`--pdf-paper`, ...)
+
+### Requirement: Share the size warning threshold with PDF output
+
+The `--max-size <mb>` option (default 10, parsing unchanged) SHALL govern both the report HTML size warning and the advisory PDF size warning; no new flag, quiet mode or capability field SHALL be added. `--capabilities` SHALL stay schema-1 byte-identical; its `reportWarnMb` key stays 10 and SHALL be documented as the shared default. The `--max-size <mb>` help line SHALL stay in the Options block, cover report or PDF, and be re-pinned with bare usage.
+
+#### Scenario: Shared threshold and validation
+
+- **WHEN** `--max-size` is omitted
+- **THEN** both the report HTML and PDF size warnings use the 10 MB default
+  (10,485,760 bytes threshold) while valid PDFs under or exactly at it stay
+  silent
+- **WHEN** `--max-size 2.5` is supplied
+- **THEN** both warnings use 2.5 MB and the existing positive-number parsing
+  rules are unchanged
+- **WHEN** `--max-size 1` writes a 1,048,577-byte PDF
+- **THEN** the strict byte comparison (1,048,577 > 1,048,576) warns while the
+  displayed size rounds to `PDF is 1.0 MB, above the 1 MB threshold`; docs
+  explain the one-decimal MiB-labelled-MB rounding
+- **WHEN** `--max-size` is invalid (for example `0`, negative or non-numeric)
+- **THEN** the CLI still exits 2 naming `--max-size` before any input read or
+  output write
+- **WHEN** an unknown PDF size flag such as `--pdf-max-size` is used
+- **THEN** the CLI still rejects it as an unknown option and no new flag,
+  option type or quiet/disable mode exists
+
+#### Scenario: Help and capabilities
+
+- **WHEN** `--help` is requested
+- **THEN** the `--max-size <mb>` line stays in its existing Options block and
+  states that it warns when the report or PDF exceeds the size and keeps the
+  default 10
+- **AND** relative to the rebased pre-change help text measured at HEAD
+  `615bf8a` after landed `pdf-paper-size`/`pdf-footer-text` (3,922 B /
+  `401aa092…`), only that line's wording changes, every landed sibling PDF flag
+  line (`--pdf-format`, `--pdf-paper`, `--pdf-timeout`, `--pdf-header`,
+  `--pdf-page-numbers`, `--pdf-footer`) stays intact in existing order,
+  existing help-line guards stay green, and `--help`/bare usage bytes are
+  intentionally re-pinned
+- **WHEN** `tolkira --capabilities` runs
+- **THEN** the schema-1 document keeps the same bytes, SHA-256, keys and values
+  as the measured pre-change baseline (1,464 B / `fa405b04…`, including
+  `defaults.reportWarnMb: 10`) and adds no PDF size field or modifier; prose
+  documents `reportWarnMb` as the shared default for report HTML and PDF
+  warnings
+- **AND** it does not enumerate `--max-size` or landed sibling flags
+- **AND** `--capabilities --max-size 5` still exits 2 with the
+  `--capabilities takes no input and no other option` message
+- **AND** `--version` stays unchanged (7 B / `dc24feb5…`)
+
+#### Scenario: Landed sibling PDF options preserved
+
+- **WHEN** help output, docs or spec deltas are checked for regression
+- **THEN** the landed `pdf-paper-size` and `pdf-footer-text` options
+  (`--pdf-paper`, `--pdf-footer`, `--pdf-format`, `--pdf-header`,
+  `--pdf-page-numbers`, `--pdf-timeout`), their validation/conflict,
+  narrow-paper, literal-footer caveat/12 mm inset facts and `--capabilities`
+  byte-identity/rejection semantics remain intact
+- **AND** no delta drops a landed sibling option or resolved B-030/B-022
+  status
+
+### Requirement: Place the PDF size warning after the report warning
+
+The PDF size warning SHALL be plain English on stderr in every locale, appear after the report HTML size warning and before the skipped-attachment warning in the post-write warning block, and leave stdout, exit codes and all output bytes unchanged. The block runs after report/PDF/email/history writes and before `--ci-out`/index/manifest/stdout: an email/history write failure exits 1 and suppresses the warning, while `--ci-out`/index/manifest failures occur after it.
+
+#### Scenario: Warning order and both warnings
+
+- **WHEN** a run has a large input, report HTML above the threshold, written
+  PDF above the threshold and skipped path attachments
+- **THEN** the early input warning is written before parsing
+- **AND** after report/PDF/email/history writes and before
+  `--ci-out`/index/manifest/stdout, stderr carries the report HTML warning,
+  then exactly one PDF size warning line, then the skipped-attachment warning
+  in that order
+- **AND** both size warnings may appear in one run and measure different
+  artifacts
+- **WHEN** the report HTML is below the threshold but the PDF is above it
+- **THEN** only the PDF size warning appears among the size warnings
+- **WHEN** `--pdf` is not used
+- **THEN** no PDF size warning appears
+
+#### Scenario: Later write failures
+
+- **WHEN** the email or history write fails after the PDF was written above the
+  threshold
+- **THEN** the CLI exits 1 with its existing error line and suppresses the PDF
+  size warning (the warning block is not reached)
+- **WHEN** `--ci-out`, index or manifest write fails after the warning block
+- **THEN** the PDF size warning has already been emitted on stderr, the CLI
+  exits 1 with its existing error line, and later outputs/stdout follow the
+  existing failure behavior
+
+#### Scenario: Machine stdout, gate and locale unchanged
+
+- **WHEN** the warning fires with `--json`, `--ci markdown` on stdout,
+  `--fail-on` triggered, or `--locale de`
+- **THEN** JSON and CI stdout bytes equal the same run whose stderr has no
+  warning, and the exit code stays 0 or 3 according to the existing gate
+- **AND** the warning stays plain English under `--locale de` and is one PDF
+  size warning line among any other warnings
+- **AND** report, PDF, email, CI, history, manifest and index bytes are
+  unchanged; a failed PDF/email or later write keeps its existing exit 1 and
+  stdout behavior
+- **AND** landed sibling PDF options, default print options and their outputs
+  remain unchanged whether the warning fires or stays silent
+
+### Requirement: Add the PDF sandbox option
+
+`--pdf-sandbox` SHALL be an off-by-default CLI boolean requiring `--pdf`; value forms or missing `--pdf` exit 2 before reads/writes, and `--capabilities --pdf-sandbox` exits 2 with the capabilities-alone message. With it the plan carries `pdfSandbox: true` and forwards `chromiumSandbox: true`; without it no keys. `--help` lists it after landed sibling PDF flags; `--capabilities` stays schema-1 byte-identical and omits it. Landed siblings and the additive inventory stay.
+
+#### Scenario: Flag validation
+
+- **WHEN** `--pdf-sandbox` is used without `--pdf` (with no other output,
+  `--out`, `--email`, `--json`, `--ci github`, `--ci markdown --ci-out`,
+  `--manifest`, `--index` or `--baseline`)
+- **THEN** the CLI exits 2, writes nothing and names `--pdf-sandbox` and
+  `--pdf`
+- **WHEN** `--pdf-sandbox=false`, `--pdf-sandbox=true`, `--pdf-sandbox=1` or
+  `--pdf-sandbox=` is used
+- **THEN** the CLI exits 2 naming `--pdf-sandbox`, not an unknown option, and
+  writes nothing
+- **WHEN** a broken input, an existing report path and `--out` are combined
+  with `--pdf-sandbox` without `--pdf`
+- **THEN** the CLI exits 2 before reading the input or replacing the existing
+  file, with no parse error and the existing file untouched
+- **WHEN** `--pdf '' --pdf-sandbox` is used
+- **THEN** the CLI exits 2 with the existing empty-path error naming `--pdf`
+- **AND** landed sibling flags keep their validation and capabilities
+  rejection semantics (`--pdf-paper` format conflict, `--pdf-footer`
+  missing-value/empty-as-off, `--capabilities --pdf-paper`/`--pdf-footer` and
+  `--capabilities --max-size 5` rejections)
+
+#### Scenario: Plan and forwarding
+
+- **WHEN** the plan is built for `--pdf run.pdf`
+- **THEN** the plan has no `pdfSandbox` property and `renderPdf` receives no
+  `chromiumSandbox` key, with exactly the previous options (including
+  `timeoutMs`, `format`, `paper`, `header`, `pageNumbers`, `footer`
+  combinations and `title` only with `header`; `--title` alone creates no
+  options)
+- **WHEN** the plan is built for `--pdf run.pdf --pdf-sandbox`
+- **THEN** the plan has `pdfSandbox: true` and `renderPdf` receives
+  `{ chromiumSandbox: true }`
+- **WHEN** `--pdf-format letter --pdf-timeout 1000 --pdf-header
+  --pdf-page-numbers --title "Nightly" --pdf-sandbox` is used, including with
+  landed sibling options (`--pdf-paper`/`paper`, `--pdf-footer`/`footer`; later
+  landed siblings such as tagged PDF when landed)
+- **THEN** `renderPdf` receives `format: 'letter'`, `timeoutMs: 1000`,
+  `header: true`, `title: 'Nightly'`, `pageNumbers: true`,
+  `chromiumSandbox: true` and every landed sibling option/value (paper,
+  footer and their validation/conflict/literal facts) without dropping any
+- **AND** the PDF is written normally, the CLI-only PDF size warning keeps its
+  post-write behavior (not a `renderPdf` option) and capabilities/help
+  behavior stays as specified
+- **WHEN** only `--pdf run.pdf --pdf-sandbox` is used
+- **THEN** the execute-time option guard builds `{ chromiumSandbox: true }`
+  (not `undefined`) and the guard/forwarding also covers every landed sibling
+  option (`paper !== undefined`, `footer !== undefined`, timeout, format,
+  header, page numbers); `title` is NOT in the guard, is unchanged and is
+  forwarded only with `header` (adding `title !== undefined` would violate
+  unchanged option behavior); with the flag absent no `chromiumSandbox` key is
+  passed even when landed sibling options are enabled
+
+#### Scenario: Sandbox failure write order
+
+- **WHEN** `renderPdf` rejects with the sandbox guidance in a run with
+  `--out report.html --pdf run.pdf --email email.html --history history.json
+  --ci markdown --ci-out summary.md --manifest manifest.json --index index.md
+  --pdf-sandbox`
+- **THEN** the CLI exits 1, stdout is empty and stderr is one
+  `tolkira: Cannot render PDF for run.pdf: <guidance>` line naming the
+  sandbox/host requirements
+- **AND** the already written report stays
+- **AND** the email, history, `--ci-out`, index, manifest and stdout outputs
+  are skipped
+- **AND** no `run.pdf` or temporary/partial PDF remains, no fallback launch is
+  attempted and no PDF size warning line is emitted (the warning is post-write
+  and requires a successful PDF write)
+
+#### Scenario: Help, capabilities and precedence
+
+- **WHEN** `--help` is requested
+- **THEN** the usage text lists `--pdf-sandbox` after the landed sibling PDF
+  flag lines (`--pdf-footer` last), states that it is off by default and needs
+  `--pdf`, mentions the OS sandbox and preserves every landed sibling help line
+  (`--pdf-format`, `--pdf-paper`, `--pdf-timeout`, `--pdf-header`,
+  `--pdf-page-numbers`, `--pdf-footer`) and the `--max-size` line in existing
+  order
+- **WHEN** `tolkira --capabilities` runs
+- **THEN** the schema-1 document has the same bytes, SHA-256, outputs, keys
+  and values as the measured pre-change baseline, under 4,096 bytes and
+  deterministic, with `defaults.reportWarnMb: 10` preserved and documented as
+  the shared default for report HTML and PDF warnings
+- **AND** no `--pdf-sandbox` string and no `pdfSandbox` field appears
+- **WHEN** `--capabilities --pdf-sandbox` is used
+- **THEN** the CLI exits 2 with the
+  `--capabilities takes no input and no other option` message
+- **AND** `--capabilities --max-size 5` keeps exiting 2 with the same message
+  and `--help --pdf-sandbox` and `--version --pdf-sandbox` keep their
+  precedence
+- **AND** `--version` stays at its measured baseline (7 B / `dc24feb5…`)
+
+#### Scenario: Composition and default outputs unchanged
+
+- **WHEN** `--pdf report.pdf --pdf-sandbox` runs with `--out`, `--email`,
+  `--json`, `--ci`, `--history`, `--manifest`, `--index`, `--locale`,
+  `--static`, `--baseline`, `--slowest`, `--redact-paths` and any landed 0.11.0
+  sibling option (`--pdf-paper`/`paper`, `--pdf-footer`/`footer`; later landed
+  siblings such as tagged PDF when landed)
+- **THEN** the report, email, JSON summary, CI text, history, manifest, index
+  and machine stdout bytes equal the same run without `--pdf-sandbox`
+- **AND** the PDF keeps the complete archive and paper/header/footer and other
+  landed options of the same run without the flag; the CLI-only PDF size
+  warning remains a post-write behavior with its shared `--max-size` threshold,
+  exact line, ordering, plain English in every locale and unchanged outputs;
+  only the launch mode changes
+- **AND** `--capabilities` stays schema-1 byte-identical
+- **WHEN** representative runs use `--pdf` without `--pdf-sandbox`
+- **THEN** default report/PDF/JSON/CI/email/history/manifest/index bytes equal
+  the measured pre-change baseline, landed sibling defaults and the CLI-only
+  post-write PDF size warning behavior are preserved, and no `chromiumSandbox`
+  option is forwarded
+
+### Requirement: Add the tagged PDF option
+
+The CLI SHALL accept `--pdf-tagged` as an off-by-default boolean requiring `--pdf`; invalid values, missing `--pdf` or `--capabilities` SHALL exit 2 before reads/writes. Enabled, it SHALL pass `tagged: true` to `renderPdf`; off/unset SHALL omit it and keep default options/bytes and other outputs unchanged, preserving landed sibling options/statuses. `--help` SHALL list it shortly after landed sibling flags; `--capabilities` SHALL stay schema-1 byte-identical without enumerating it.
+
+#### Scenario: Flag validation
+
+- **WHEN** `--pdf-tagged` is used without `--pdf` (with no other output, `--out`, `--json`, `--ci github`, `--ci markdown --ci-out`, `--email`, `--manifest`, `--index` or `--history`)
+- **THEN** the CLI exits 2, writes nothing and names `--pdf-tagged` and `--pdf`
+- **WHEN** `--pdf-tagged=false`, `--pdf-tagged=true`, `--pdf-tagged=1` or `--pdf-tagged=` is used
+- **THEN** the CLI exits 2 naming `--pdf-tagged`, not an unknown option, and writes nothing
+- **WHEN** a broken input, existing report/PDF paths and `--pdf-tagged` without `--pdf` are combined
+- **THEN** the CLI exits 2 before reading the input or replacing the existing files, with no parse error
+- **WHEN** `--pdf '' --pdf-tagged` is used
+- **THEN** the CLI exits 2 with the existing empty-path error naming `--pdf`
+- **AND** landed sibling validation/rejections stay intact (`--pdf-paper`/`--pdf-format` conflict and require `--pdf`, `--pdf-footer` missing-value/empty-as-off/require `--pdf`, `--pdf-sandbox` value-form/require `--pdf`, `--capabilities --pdf-paper`/`--pdf-footer x`/`=`/`--pdf-sandbox`/`--max-size 5`); `--pdf-tagged` is a modifier and does not satisfy the at-least-one-output rule
+
+#### Scenario: Flag composes with landed PDF options and outputs
+
+- **WHEN** `--pdf run.pdf --pdf-tagged` runs alone or with any valid combination of `--out`, `--email`, `--json`, `--ci`, `--manifest`, `--index`, `--locale`, `--pdf-format` or `--pdf-paper` (mutually exclusive; never both; 30–5000 mm/two decimals, orientation follows width × height, narrow 30 mm = 6 mm content box), `--pdf-header`, `--pdf-page-numbers`, `--pdf-footer` (literal sanitized/escaped/capped text with literal caller-text caveat/no path redaction, centered alone and 12 mm-inset combined row with page numbers, long/wide/narrow wrapping/clipping accepted limit), `--pdf-sandbox` (off by default; opt-in OS sandbox launch once with no silent fallback, root/container limits, verified non-root user namespaces/permitting policy, no SUID helper shipped/documented as available, Windows/macOS OS sandbox) or `--pdf-timeout`
+- **THEN** `renderPdf` receives `{ tagged: true }` together with the other enabled PDF options; `--pdf-tagged` alone forwards `{ tagged: true }` (not `undefined`) and composes with landed sibling options without changing them, their defaults, validation or the 12 mm `@page` insets
+- **AND** the tagged PDF is written; report HTML, JSON summary, CI text, email, history, manifest and index bytes equal the same run without `--pdf-tagged`
+- **AND** a larger tagged PDF triggers the shared landed advisory `--max-size` PDF warning (default 10 MB, strict-above exact bytes, one-decimal MiB-as-MB, plain English in every locale) on a successful CLI write, emitted post-write after the report HTML warning and before the skipped-attachment warning; email/history failure suppresses it and later `--ci-out`/index/manifest failure occurs after it; there is no new cap, abort, compression, streaming, fallback or API warning, `renderPdf` stays silent, and raising `--max-size` silences both warnings
+- **AND** stdout confirmation or machine stdout behaves as before (no new confirmation line; the PDF line is printed only when stdout is free)
+- **WHEN** `--pdf run.pdf` runs without `--pdf-tagged`
+- **THEN** `renderPdf` receives exactly the previous options with no `tagged` property, preserving landed sibling options/keys
+- **AND** default PDF options, behavior and deterministic fake/mocked engine bytes stay unchanged
+
+#### Scenario: Help lists the option and capabilities stays byte-identical
+
+- **WHEN** `--help` is requested
+- **THEN** the usage text lists `--pdf-tagged` after the landed sibling PDF flag lines (`--pdf-sandbox` last), states that it is off by default and needs `--pdf`, and describes Chromium best-effort tagged structure with no compliance claim
+- **AND** the full documentation non-claim list is not required in the short help line; every landed sibling help line (`--pdf-format`, `--pdf-paper`, `--pdf-timeout`, `--pdf-header`, `--pdf-page-numbers`, `--pdf-footer`, `--pdf-sandbox`) and the `--max-size <mb>` line stay intact in existing order
+- **WHEN** `tolkira --capabilities` runs
+- **THEN** the schema-1 document has the same bytes, SHA-256, outputs, keys and values as the measured pre-change baseline (1,464 B / `fa405b04…` at prep), under 4,096 bytes and deterministic; its JSON block in `docs/AGENT-INTERFACE.md` stays byte-equal and `defaults.reportWarnMb: 10` stays documented as the shared default for report HTML and PDF warnings
+- **AND** no `--pdf-tagged`/`pdfTagged` string and no `modifiers` field appears; landed rejections stay
+- **WHEN** `--capabilities --pdf-tagged` is used
+- **THEN** the CLI exits 2 with the `--capabilities takes no input and no other option` message while `--capabilities --pdf-paper`, `--pdf-footer x`/`=`, `--pdf-sandbox` and `--max-size 5` keep rejecting with the same message
+- **AND** `--help --pdf-tagged` and `--version --pdf-tagged` keep their precedence, and `--version` stays 7 B / `dc24feb5…`
+
+#### Scenario: Default outputs stay unchanged
+
+- **WHEN** representative fixtures run with `--out`, `--pdf`, `--json`, `--ci github`, `--ci azure`, `--ci generic`, `--ci markdown`, `--email`, `--history`, `--manifest`, `--index` and report/PDF API calls without `--pdf-tagged`
+- **THEN** default report HTML, JSON summary, CI, email, history, manifest, index, capabilities and `renderPdf` print options/fake-engine bytes equal the measured pre-change baseline at implementation start; real Chromium default output is compared by shape, markers, page count, MediaBox, text and images
+- **AND** no `tagged` property, `pdf-tagged` capabilities entry, tagged structure marker, custom-paper/footer-text/sandbox/size-warning behavior regression or landed sibling pin loss appears in default outputs; landed sibling defaults and resolved statuses (B-022/B-028/B-029/B-030) stay preserved
+- **AND** the additive opt-in boundaries in the MODIFIED `Keep default outputs and opt-in boundaries` block below remain true
