@@ -133,5 +133,16 @@ lint fix `314383a`, missed email pin `7187904` (clean tree; version stays
 
 ### GitHub Actions evidence (2027-01-02)
 
-- To be recorded after pushing the implementation/evidence commits and
-  observing CI.
+- Push of `8fe048f` (B-099 implementation/docs/verification/handover plus
+  prior unpushed prep/fixer commits): CI run
+  [53222639611](https://github.com/Silasoa/tolkira/actions/runs/53222639611)
+  — **all 13 jobs success**: changes, hygiene, check (22/24/26),
+  check-windows, workflows, package, e2e chromium/firefox/webkit, e2e-macos.
+  Container smoke
+  [53222639629](https://github.com/Silasoa/tolkira/actions/runs/53222639629)
+  success; CodeQL
+  [53222639579](https://github.com/Silasoa/tolkira/actions/runs/53222639579)
+  success; Scorecard
+  [53222639653](https://github.com/Silasoa/tolkira/actions/runs/53222639653)
+  success. CI clean-run confirms full `npm run check` and three-engine
+  `npm run test:e2e` (default local worker flake disclosed above).
