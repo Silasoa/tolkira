@@ -102,7 +102,7 @@ open there).
 
 ## Target shape
 
-### `src/render/feature-layout.ts` (new internal module, 145 lines, layer 5)
+### `src/render/feature-layout.ts` (new internal module, 143 lines, layer 5)
 
 Imports: `ReportFeature`, `ReportOutline`, `ReportRule`, `ReportScenario`
 types from `../report/types.js`; `type ReportStatus`,
@@ -226,7 +226,7 @@ except the same values now returned as a plain object.
 
 | File | Change |
 | --- | --- |
-| `src/render/feature-layout.ts` | New pure module: `LayoutItem`, `LayoutRuleBlock`, `FeatureLayout`, `planFeature`; 145 lines; includes the two original comment lines from scenarios.ts:588-589 verbatim above the layout block |
+| `src/render/feature-layout.ts` | New pure module: `LayoutItem`, `LayoutRuleBlock`, `FeatureLayout`, `planFeature`; 143 lines; includes the two original comment lines from scenarios.ts:588-589 verbatim above the layout block |
 | `src/render/scenarios.ts` | Import `planFeature` + one-line type import; remove interfaces/comment/layout block (452-468, 588-687); render from `layout.topItems`/`layout.idIndex`; direct `display-path` import; expected ~595-598 lines, at or below 600 |
 | `test/render/feature-layout.test.ts` | New pure layout tests incl. edge rows, AC1/AC3 source-pin assertions (planner import whitelist; scenarios.ts uses `planFeature`, imports `displayUri` from `../display-path.js` not `../summary.js`, no `RenderItem`/`RuleBlock`, no `inputIndex`/`groups`/`ruleBlocks` construction, no `topItems.sort`, no moved comment; does not ban legitimate `layout.idIndex`/helper params), minimal fixture/order table; consumes `FeatureLayout` type |
 | `test/render/render-modules.test.ts` | Layer map gains `feature-layout: 5`, lower layers renumbered (steps 6, attachments/baseline 7, format 8, types 9), exact module set follows, add `scenarios.ts` ≤ 600-line pin; preserve the sibling `message-format-leaf` i18n import-list assertion unchanged |
@@ -363,13 +363,18 @@ build`:
   `renderScenarioDetail`, `UNDEFINED_LEAD` and `AMBIGUOUS_LEAD` with unchanged
   exports and signatures. The file is at or below 600 size-ratchet lines
   (expected ~595-598, arithmetic in Context). Proof: source-pin assertions in
-  `test/render/feature-layout.test.ts` check exactly these strings/absences
-  (planner import whitelist; `scenarios.ts` uses `planFeature` and the
-  one-line type import, imports `displayUri` from `../display-path.js` not
-  `../summary.js`, declares no `interface RenderItem`/`interface RuleBlock`,
-  no `const inputIndex`/`const groups`/`const ruleBlocks`, no `topItems.sort`,
-  and no moved comment lines; do not ban legitimate `layout.idIndex` or
-  helper parameters) plus the 600-line pin and diff review.
+  `test/render/feature-layout.test.ts` check these relationships and absences
+  via semantic named-import assertions (`importSpecifiers`/`namedImports`)
+  where imports are involved: planner import whitelist; `scenarios.ts` uses
+  `planFeature`, imports `LayoutItem`/`LayoutRuleBlock` from
+  `./feature-layout.js` (the import stays a single 71-column line under
+  oxfmt), imports `displayUri` from `../display-path.js` not
+  `../summary.js`, uses `layout.topItems`/`layout.idIndex`, declares no
+  `interface RenderItem`/`interface RuleBlock`, no `const inputIndex`/`const
+  groups`/`const ruleBlocks`, no `topItems.sort`, and no moved comment lines
+  (the two verbatim commented lines are pinned by exact indented text and
+  placement); do not ban legitimate `layout.idIndex` or helper parameters;
+  plus the 600-line pin and diff review.
 - **AC4 — Every output byte unchanged.** Existing report characterization
   (9 fixtures + 10 option rows + Trends), both golden snapshots, report parity
   SHA `eba3e404…`, incident/density/attachment/HTML suites, model tests,

@@ -184,7 +184,7 @@ landed counts/pins. Commit only after the final full-gate task is green.
 
 ## 5. Review, final full gate, commit and handover
 
-- [ ] 5.1 (max 2 h) Run the reviewer set SCR, CR, DAR, STR; add PCA if a
+- [x] 5.1 (max 2 h) Run the reviewer set SCR, CR, DAR, STR; add PCA if a
   bundle delta leaves ±500 B or the change counter reaches three. Fix
   findings through a separate fixer; record final verdicts in
   `openspec/changes/feature-layout-planner/gate-evidence.md`.

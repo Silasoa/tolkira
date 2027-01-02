@@ -44,7 +44,7 @@ one independent IR (Issue Review) runs before it is posted.
 
 ## What Changes
 
-- Add `src/render/feature-layout.ts` (145 lines): one pure internal module
+- Add `src/render/feature-layout.ts` (143 lines): one pure internal module
   exporting `planFeature(feature, scenarios)`, `FeatureLayout`, `LayoutItem`
   and `LayoutRuleBlock`. It owns the outline grouping, examples ordering,
   status ordering, rule-block aggregation and `idIndex` calculation moved

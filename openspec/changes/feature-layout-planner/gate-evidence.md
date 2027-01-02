@@ -41,8 +41,9 @@ Recorded before touching `test/fixtures/build/parity.json`:
 
 ## Task 3 — implementation notes
 
-- `src/render/feature-layout.ts` created at 145 lines (measured, ratchet
-  newline-terminated lines): exports `LayoutItem`, `LayoutRuleBlock`,
+- `src/render/feature-layout.ts` created at 145 lines, 143 after the fixer
+  pass restored the two verbatim indented line comments (final measured,
+  ratchet newline-terminated lines): exports `LayoutItem`, `LayoutRuleBlock`,
   `FeatureLayout` and `planFeature`; imports only `../report/status.js`,
   `../report/types.js` and `./format.js`; layout block moved verbatim from
   `scenarios.ts` with the same Map insertion order, `worstExecutedStatus`
@@ -197,8 +198,9 @@ Applied all blind-review findings without weakening acceptance intent:
   `../display-path.js` (not `../summary.js`), uses
   `planFeature(feature, scenarios)` plus `layout.topItems`/`layout.idIndex`,
   and keeps all banned-symbol/comment assertions.
-- DAR MINOR: planner line estimate corrected to measured 145 lines in
-  `proposal.md` and `design.md` (Task 3 and handover record actual 145).
+- DAR MINOR: planner line estimate corrected to measured 143 lines in
+  `proposal.md` and `design.md` (145 at creation, 143 final after the fixer
+  pass; Task 3 and handover record actual 143).
 - DAR MINOR: `docs/ARCHITECTURE.md` carries the exact AC8 `feature-layout.ts`
   sentence ending with `.` after `scenarios.ts`, followed by a new sentence
   starting `steps.ts`.
@@ -241,10 +243,33 @@ Run in the foreground on HEAD `5d2f3b5` plus the fixer changes:
 ## Task 5.3 — handover notes
 
 - `src/render/feature-layout.ts` is the pure per-feature layout planner at
-  measured 145 lines; `src/render/scenarios.ts` keeps markup, feature open
+  measured 143 lines; `src/render/scenarios.ts` keeps markup, feature open
   policy, search text and detail rendering at 595 lines.
-- B-057 remains open for the other slices; no version bump, changelog, tag,
-  stage or publish.
-- Independent review set (SCR, CR, DAR, STR; PCA only if required) remains for
-  the coordinator after handover; the fixer pass answered the findings on
-  `5d2f3b5`.
+- Both approved 0.11.1 slices are complete after this change (B-057 remains a
+  ledger for the backlogged triggers B-101–B-109); no version bump, changelog,
+  tag, stage or publish here (0.11.1 release prep follows separately).
+- Independent review set (SCR, CR, DAR, STR; PCA not triggered) ran after
+  handover; details and round-2 re-review verdicts are in `review-evidence.md`.
+
+## Final review verdicts (task 5.1)
+
+Blind, read-only reviews on implementation base `5d2f3b5` (diff
+`fc2e6b4..5d2f3b5`): SCR FAIL (1 BLOCKER — comment moved as a `/* ... */`
+workaround, not verbatim indented `//` lines; all other ACs passed), CR FAIL
+(same BLOCKER), STR PASS with 1 MAJOR (same comment workaround) and 1 MINOR
+(brittle exact import-line pins), DAR PASS with 3 MINOR documentation notes.
+PCA not triggered (bundle delta +344 B per CLI/index bundle is within the
+±500 B diagnostic; compat byte-identical). A separate fixer pass `d4e7f03`
+restored the original two-space-indented comment lines above `const idIndex`,
+corrected the mis-specified comment pin (authorized by SCR/CR/STR without
+weakening intent), replaced raw import-line pins with
+`namedImports`/`importSpecifiers` assertions, and fixed the DAR minors; full
+gate re-run green (format:check 467 files; focused 77 passed; hygiene 1,484
+tracked / 1,181 commits / 414 ratchet files; check 249 files, 4,893 passed,
+64 skipped; e2e 1,005 tests, 940 passed, 65 skipped; package:check 108
+entries). Round-2 blind re-reviews on `d4e7f03`: SCR PASS (2 MINOR wording),
+CR PASS (1 MINOR line-count wording), STR PASS (1 MINOR line-count wording),
+DAR round-1 PASS. The round-2 wording minors were folded by the coordinator:
+planner final size 143 lines recorded across proposal/design/gate-evidence,
+and AC3 wording aligned to the semantic named-import pin. All required
+reviewers PASS; details in `review-evidence.md`.
