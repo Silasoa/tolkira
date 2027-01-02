@@ -351,6 +351,17 @@ with 2FA; `tolkira@0.11.0` is the npm `latest` and the GitHub Release
 `v0.11.0` is immutable with five verified assets (live evidence:
 `openspec/changes/archive/2027-01-02-email-default-wrap/release-live-evidence.md`).
 
+Post-release verification (2027-01-02, tag `v0.11.1` on `0350b41`): release
+workflow `53317247812` succeeded (`gate-linux`, `gate-macos` after a hosted
+runner-capacity rerun, `package`, `attest`, `publish`); CodeQL run
+`53316017362` on `0350b41` succeeded. Fresh live queries: **10 open
+code-scanning alerts, all expected Scorecard** (#37–#43, #45–#47); 0 open
+CodeQL; 0 open secret-scanning; 0 open Dependabot. `npm stage approve`
+(stage `03c42fa1-be86-4f17-8cb1-9141da9e8188`) was approved by the maintainer
+with 2FA; `tolkira@0.11.1` is the npm `latest` and the GitHub Release
+`v0.11.1` is immutable with five verified assets (live evidence:
+`openspec/changes/archive/2027-01-02-feature-layout-planner/release-live-evidence.md`).
+
 - **CodeQL (0 open at the 2026-12-23 snapshot; #120 fixed after the 2026-12-31
   push analysis and #121–#131 fixed after the 2027-01-02 push analysis, as
   recorded above).** High-severity alert **#87**
