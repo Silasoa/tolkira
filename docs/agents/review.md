@@ -12,13 +12,18 @@ coordinator) is the only adversarial check.
 | Spec/design | PIR + DXR | parallel, before code |
 | Implementation | SCR + CR + DAR (+ triggered) | parallel, blind |
 | User-facing report feature | CMP | before merge |
-| Release notes | Technical Writer (fresh worker) | before every release |
+| Release docs | Technical Writer (fresh worker) + independent DAR-style review | before every release |
 
 ## Rule: docs-only skips review, everything else is reviewed
 
 - **Docs/comments only** (markdown, comments, changelog, specs, ADRs): no
   review. The coordinator reviews and the gate runs. Issue drafts are the
   exception: IR runs before posting even though the issue is text.
+- **Release documentation is the exception:** the release's
+  `docs/CHANGELOG.md` section, `README.md` and GitHub Release draft require an
+  independent reviewer different from the Technical Writer (DAR-style factual,
+  readability and agent-accessibility check) even though they are markdown-only;
+  see [`technical-writer.md`](technical-writer.md).
 - **Anything else** (code, config, prompts, generated assets, fixtures):
   the standard reviewer set runs before push. There is no “small code change”
   exemption.
@@ -97,7 +102,9 @@ clutter) and keeps `README.md` a concise npm landing page (~100-150 lines; agent
 detail stays in `llms.txt`, `docs/AGENT-INTERFACE.md`, `--capabilities` and
 `--json`). Keep the changelog linked for agents from `llms.txt` and
 `docs/README.md`. An unwritten or bloated changelog section or README blocks
-the release; see `AGENTS.md` (`Release`).
+the release; see `AGENTS.md` (`Release`). Follow the playbook and checklist in
+[`technical-writer.md`](technical-writer.md); an independent reviewer (not the
+writer) then checks facts, readability and agent discoverability.
 
 ## Triggered reviewers
 

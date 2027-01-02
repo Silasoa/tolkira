@@ -208,7 +208,9 @@ Use short, imperative English messages, for example:
 
 `docs/CHANGELOG.md` is the human-first release record and follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and semantic versioning.
-Use stable `## [x.y.z] - YYYY-MM-DD` headings, newest first, and standard
+The normative checklist is
+[`docs/agents/technical-writer.md`](docs/agents/technical-writer.md); this
+section is the contributor summary. Use stable `## [x.y.z] - YYYY-MM-DD` headings, newest first, and standard
 categories (`Added`, `Changed`, `Fixed`, `Security`, plus `Breaking` or
 `Removed` where needed); keep each release to about 10-40 content lines (large
 releases condensed too) with highlights, migration/limits and links to
@@ -238,19 +240,25 @@ description is a short user-facing summary of what users get and what matters
 when upgrading, for example an intro, three or four highlights and a link to
 the changelog. Keep internal details such as file names, declaration counts,
 test counts, benchmark host details and hashes in docs or OpenSpec evidence,
-not in the release notes.
+not in the release notes. Follow the checklist, templates and review rules in
+[`docs/agents/technical-writer.md`](docs/agents/technical-writer.md).
 
 ## Releases
 
 Before planning any release tag, run the fresh Technical Writer pass required
-by `AGENTS.md` (`Release`): the release's `docs/CHANGELOG.md` section and
-`README.md` must be human-first and within the size guidance; an unwritten or
-bloated result blocks the release. Then run `npm run release:housekeeping`
-(after `npm run build`, so `dist/` exists). It fails on tracked tool-cache folders such
-as `.impeccable/`, a duplicate root `PRODUCT.md`, unexpected root directories,
-tarball source maps or forbidden allowlist entries, and tarball size growth
-above 10% over the previous release tarball (default baseline: the published
-0.10.0 tarball, 436,975 B).
+by `AGENTS.md` (`Release`) using
+[`docs/agents/technical-writer.md`](docs/agents/technical-writer.md): the
+release's `docs/CHANGELOG.md` section and `README.md` must be human-first and
+within the size guidance; an unwritten or bloated result blocks the release.
+An independent reviewer different from the writer then checks the release docs
+for facts, readability and agent discoverability. Then run
+`npm run release:housekeeping` (after `npm run build`, so `dist/` exists). It
+fails on tracked tool-cache folders such as `.impeccable/`, a duplicate root
+`PRODUCT.md`, unexpected root directories, tarball source maps or forbidden
+allowlist entries, tarball size growth above 10% over the previous release
+tarball (default baseline: the published 0.10.0 tarball, 436,975 B), and
+release-doc structure, budget or discoverability failures from
+`scripts/release-docs.mjs`.
 
 A release stages the tarball that passed the gate. The workflow is the release
 path; a manual `npm publish` also runs the package check through

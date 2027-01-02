@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Pre-release housekeeping checks: tracked tool workspaces, root-folder layout,
-// tarball allowlist/source maps and tarball size growth. Pure helpers plus a
-// guarded CLI so tests can import the module without side effects.
+// tarball allowlist/source maps, tarball size growth and release-doc rules.
+// Pure helpers plus a guarded CLI so tests can import the module without side
+// effects.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packEntries, verifyPackList } from './package-check.mjs';
+import { checkReleaseDocs } from './release-docs.mjs';
 
 export const FORBIDDEN_TOOL_DIRS = [
   '.impeccable',
@@ -225,8 +227,12 @@ function main(argv) {
       ? { maxGrowthRatio: options.maxGrowthRatio }
       : {}),
   });
-  const findings = [...preFindings, ...report.findings];
+  const docsReport = checkReleaseDocs({ root: repoRoot });
+  const findings = [...preFindings, ...report.findings, ...docsReport.findings];
   console.log(`release:housekeeping: ${report.summary}`);
+  console.log(
+    `release docs: ${docsReport.ok ? 'ok' : 'failed'} (${docsReport.summary})`,
+  );
   if (findings.length > 0) {
     console.error(`release:housekeeping: ${findings.length} finding(s)`);
     for (const finding of findings) console.error(`  ${finding}`);

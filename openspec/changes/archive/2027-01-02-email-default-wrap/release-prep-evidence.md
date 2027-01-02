@@ -123,21 +123,42 @@ maintainer is still required before any tag, stage or publish.
   test changes needed; existing historical changelog guards (display-URI /
   baseline migration, featureless/PDF/email/redaction slices) remain intact
   against the rewritten sections.
+- **Technical Writer playbook and release-docs gate (this follow-up commit,
+  local):** added `docs/agents/technical-writer.md` (179 lines, linked from
+  `AGENTS.md`, `CONTRIBUTING.md`, `docs/agents/review.md` and `docs/README.md`),
+  `scripts/release-docs.mjs` + `scripts/release-docs.d.mts` (pure Node built-ins,
+  wired into `scripts/release-housekeeping.mjs`) and
+  `test/tooling/release-docs.test.ts`. The gate checks CHANGELOG
+  structure/categories/budgets/latest version, README 90-160 physical lines and
+  canonical links, required files and playbook/agent discoverability references;
+  it does not judge prose. `node scripts/release-docs.mjs` and
+  `npm run release:housekeeping` pass:
+  `release docs: ok (CHANGELOG: 18 releases, latest 0.11.0 (37 content lines); README: 128 lines)`.
+  `npx vitest run test/tooling/release-docs.test.ts test/tooling/release-housekeeping.test.ts test/docs`
+  passes 26 files / 205 tests, with no test-guard weakening.
 - **Tarball/host impact:** earlier README/evidence follow-ups reduced the packed
   tarball to 456,579 B, 106 entries, SHA-256
   `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`, shasum
   `f65c575e4e746201ddd67862161af6ed58a71852`, and the final host matrix passed on
-  that tarball at HEAD `2b97b9f`. This changelog pass edits two packed docs files
-  (`llms.txt`, `docs/README.md`); re-packed at current HEAD: **456,683 B** (104 B
-  larger), 106 entries, 0 `.map`, SHA-256
+  that tarball at HEAD `2b97b9f`. The changelog pass (`b31d687`) edited two
+  packed docs files (`llms.txt`, `docs/README.md`), yielding 456,683 B, 106
+  entries, 0 `.map`, SHA-256
   `b3a8cd289df5eecfbc3473897215414b8c0a08d0b64bb93f2762c4bbdb2a6d81`, shasum
-  `6f6a1ffda682680809c743cd16f9fa29a901566f`. `npm run release:housekeeping`:
-  **PASS** (`tarball: 106 entries, 456683 bytes; tracked files: 1457`; growth
-  over the 436,975 B published-0.10.0 baseline is 4.5%, under 10%). Dist/runtime
-  bytes are unchanged and only those two docs files differ from the 456,579 B
-  tarball; the prior host-matrix PASS does not automatically cover the new
-  tarball, so the coordinator/host worker must confirm or rerun final host-matrix
-  / provenance verification on the 456,683 B tarball before tag/stage.
+  `6f6a1ffda682680809c743cd16f9fa29a901566f`. This follow-up adds the
+  writer-guide link to packed `docs/README.md` (all other new/changed files are
+  unpacked); re-packed at this local tree: **456,730 B** (+151 B vs 456,579 B;
+  +47 B vs 456,683 B), 106 entries, 0 `.map`, SHA-256
+  `413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`, shasum
+  `e16bfeec134149192199b9fe646e79ab821f9639`. `npm run release:housekeeping`:
+  **PASS** (`tarball: 106 entries, 456730 bytes; tracked files: 1461`; growth
+  over the 436,975 B published-0.10.0 baseline is 4.5%, under 10%; also prints
+  the release-docs ok line). Dist/runtime bytes are unchanged; only
+  `docs/README.md` among packed entries differs from 456,683 B. The prior
+  host-matrix PASS (456,579 B) does not cover 456,683 B or 456,730 B, so the
+  coordinator/host worker must re-confirm or rerun final host-matrix /
+  provenance verification on the **456,730 B** tarball (SHA-256
+  `413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`)
+  before tag/stage.
 
 ## Gate results
 
@@ -269,6 +290,11 @@ maintainer is still required before any tag, stage or publish.
 - Remaining: explicit per-version maintainer approval for 0.11.0, then
   tag/stage/publish, GitHub Release and issue #49/#50/#51/#52 closeout by the
   coordinator.
+- Pending before tag: re-confirm or rerun final host-matrix/provenance checks on
+  the current **456,730 B** tarball (SHA-256
+  `413a447c7a7b7ecfb8aae2f159bd81d606ba2c99c49b059f4a2ca267d49b66db`) produced
+  after the technical-writer/docs-README follow-up; the 456,579 B host-matrix
+  PASS remains historical.
 - No CodeQL disposition remains: #121-#131 are fixed and no CodeQL alert is
   open; the 10 expected Scorecard alerts remain documented.
 
@@ -345,3 +371,8 @@ maintainer is still required before any tag, stage or publish.
   packed tarball stays 456,579 B, 106 entries, 0 `.map`, SHA-256
   `1618df47…` (shasum `f65c575e…`), identical to the HEAD `2b97b9f`
   final-tarball hash validated here.
+- **Later follow-ups:** `b31d687` (changelog/agent links) and this
+  technical-writer/docs-README follow-up changed the packed tarball to
+  456,683 B and then **456,730 B** (SHA-256 `413a447c…`); the host-matrix PASS
+  above was on 456,579 B, so final host-matrix/provenance re-confirmation on
+  456,730 B is still pending before tag/stage.

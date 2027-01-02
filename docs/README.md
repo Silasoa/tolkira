@@ -31,6 +31,8 @@ Start here for product, architecture, compatibility and agent-facing docs.
 - [Specs](../openspec/) — change contracts and spec history.
 - [Changelog](CHANGELOG.md) — released behaviour and migrations (Keep a Changelog; canonical docs stay authoritative for current contracts).
 - [Backlog](BACKLOG.md) — open findings and decisions.
+- [Technical writer](agents/technical-writer.md) — release-writing playbook:
+  CHANGELOG, README, release notes, budgets and review checklist.
 - [Issue and commit workflow](agents/issue-tracker.md) — issue vs backlog,
   labels, templates and commit hygiene.
 - [Internal-seam template](agents/internal-seam-template.md) — byte-identical
