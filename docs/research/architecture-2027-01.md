@@ -1,9 +1,9 @@
 # Tolkira architecture audit, January 2027
 
 Status: research note. It changes no source, test, package, README or changelog
-file; the resulting OpenSpec proposals are under
-`openspec/changes/message-format-leaf/` and
-`openspec/changes/feature-layout-planner/`.
+file; the resulting OpenSpec proposals are archived under
+`openspec/changes/archive/2027-01-02-message-format-leaf/` and
+`openspec/changes/archive/2027-01-02-feature-layout-planner/`.
 
 Scope: `src/`, `test/`, `scripts/`, `docs/` and the archived OpenSpec changes
 on `main` at commit `37209ce` (0.11.0 release, 2027-01-02). Every B-057
