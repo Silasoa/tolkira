@@ -58,8 +58,14 @@ const STALE_ALL_PASSED_SCOPE =
   /all-passed[^.]{0,160}(?:without a failed section|carry the rule without)/i;
 const ALL_PASSED_HEADING =
   /all-passed[^.]{0,120}(?:no-failure heading|heading)/i;
+const EMPTY_RUN_NO_FAILED_HEADING =
+  /only an empty run[^.]{0,120}has no failed-section heading/i;
 const EMPTY_RUN_NO_H2 =
-  /only an empty run[^.]{0,160}no `<h2>`[^.]{0,80}carries the rule alone/i;
+  /metadata-free empty run[^.]{0,120}no `<h2>`[^.]{0,80}carries the rule alone/i;
+const METADATA_HEADING_SAME_RULE =
+  /rendered non-empty metadata heading[^.]{0,80}same rule/i;
+const STALE_EMPTY_RUN_NO_H2 =
+  /only an empty run[^.]{0,80}(?:no `<h2>`|carries the rule alone|renders no h2)|empty run renders no h2/i;
 const SHARED_RULE =
   /h2\{overflow-wrap:anywhere\}|shared[^.]{0,120}(?:base[^.]{0,40})?(?:style )?rule/i;
 const RULE_27B = /27[\s-]*(?:UTF-8[\s-]*)?(?:B\b|bytes?)/i;
@@ -323,7 +329,16 @@ describe('email default wrap documentation', () => {
       expect(text, `${name}: all-passed heading notice`).toMatch(
         ALL_PASSED_HEADING,
       );
+      expect(text, `${name}: unqualified empty-run claim`).not.toMatch(
+        STALE_EMPTY_RUN_NO_H2,
+      );
+      expect(text, `${name}: empty-run failed heading scope`).toMatch(
+        EMPTY_RUN_NO_FAILED_HEADING,
+      );
       expect(text, `${name}: empty-run rule alone`).toMatch(EMPTY_RUN_NO_H2);
+      expect(text, `${name}: metadata heading rule`).toMatch(
+        METADATA_HEADING_SAME_RULE,
+      );
     }
 
     const agentEmailRow =

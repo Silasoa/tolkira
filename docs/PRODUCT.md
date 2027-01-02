@@ -297,8 +297,9 @@ it. The gap is the combination.
   (27 B); the failed-section heading wraps anywhere where rendered in all
   locales, metadata on/off and failed or all-passed runs (an all-passed run
   keeps its no-failure heading) at 320 px and 200 % text under wide DejaVu-like
-  metrics, while only an empty run (no scenario rows) has no `<h2>` and carries
-  the rule alone. Emails rendering a non-empty
+  metrics. Only an empty run (no scenario rows) has no failed-section heading.
+  A metadata-free empty run has no `<h2>` and carries the rule alone, while a
+  rendered non-empty metadata heading uses the same rule. Emails rendering a non-empty
   metadata block stay byte-identical to the pre-change baseline with one shared
   rule (no duplicate); metadata-free, metadata-off and empty/omitted metadata
   default emails gain only that 27 B rule and equal each other.

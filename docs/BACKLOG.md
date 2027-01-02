@@ -128,9 +128,11 @@ asks or a locale needs them:
   (backlog B-099, no remote tracking issue): every rendered email now carries the
   shared base style rule `h2{overflow-wrap:anywhere}` (27 B); the failed-section
   heading wraps anywhere where rendered in all locales, metadata on/off and
-  failed or all-passed runs (an all-passed run keeps its no-failure heading),
-  and only an empty run (no scenario rows) has no `<h2>` and carries the rule
-  alone; the German metadata-free default email no longer overflows at 320 px
+  failed or all-passed runs (an all-passed run keeps its no-failure heading).
+  Only an empty run (no scenario rows) has no failed-section heading. A
+  metadata-free empty run has no `<h2>` and carries the rule alone, while a
+  rendered non-empty metadata heading uses the same rule; the German
+  metadata-free default email no longer overflows at 320 px
   and 200 % text under DejaVu/Linux-like wide metrics. Metadata-free,
   metadata-off and empty/omitted-metadata default emails
   gain only that 27 B rule and equal the new default output; emails rendering a

@@ -12,9 +12,10 @@ talks to a mail server; it writes one HTML file.
 Every rendered email includes one shared `h2{overflow-wrap:anywhere}` base
 style rule (27 B); the failed-section heading wraps anywhere where rendered in
 all locales, metadata on/off and failed or all-passed runs (an all-passed run
-keeps its no-failure heading), while only an empty run (no scenario rows) has
-no `<h2>` and carries the rule alone. Emails
-rendering a non-empty metadata block stay byte-identical to the pre-B-099
+keeps its no-failure heading). Only an empty run (no scenario rows) has no
+failed-section heading. A metadata-free empty run has no `<h2>` and carries the
+rule alone, while a rendered non-empty metadata heading uses the same rule.
+Emails rendering a non-empty metadata block stay byte-identical to the pre-B-099
 output for the same summary, options and clock; metadata-free, metadata-off and
 empty/omitted-metadata default emails gain only that 27 B rule and equal each
 other.

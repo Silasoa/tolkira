@@ -30,9 +30,11 @@ Every rendered email SHALL include exactly one `h2{overflow-wrap:anywhere}` rule
   `h2{overflow-wrap:anywhere}` rule in every email
 - **AND** no second h2 rule, conflicting declaration or inline duplicate is
   emitted
-- **AND** an empty run renders no h2 while still carrying exactly one rule, and
-  an all-passed run's no-failure state keeps exactly one rule without a
-  conflicting rule
+- **AND** an empty run has no failed-section heading while still carrying
+  exactly one rule (a metadata-free empty run renders no h2 and carries the
+  rule alone, while a rendered non-empty metadata heading uses that rule), and
+  an all-passed run's no-failure state keeps its no-failure heading with
+  exactly one rule without a conflicting rule
 - **AND** emails that render a non-empty metadata block keep their previous
   single-rule behavior, and both the failed heading and a rendered metadata
   heading wrap anywhere

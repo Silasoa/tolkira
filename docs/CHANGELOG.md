@@ -39,8 +39,10 @@ Keep a Changelog and the project uses semantic versioning.
   the failed-section heading wraps anywhere where rendered (including the
   German metadata-free default at 320 px/200 % text under wide DejaVu-like
   metrics) across locales, metadata states and failed or all-passed runs (an
-  all-passed run keeps its no-failure heading), while only an empty run (no
-  scenario rows) has no `<h2>` and carries the rule alone. Metadata-free,
+  all-passed run keeps its no-failure heading). Only an empty run (no scenario
+  rows) has no failed-section heading. A metadata-free empty run has no `<h2>`
+  and carries the rule alone, while a rendered non-empty metadata heading uses
+  the same rule. Metadata-free,
   metadata-off and empty/omitted-metadata default emails intentionally grow by
   the measured 27 B and equal the new default output; emails rendering a
   non-empty metadata block stay byte-identical to the pre-change baseline. No
