@@ -11,17 +11,18 @@ Measured on `main` at `37209ce` (0.11.0 release, 2027-01-02):
 
   | Lines | Content |
   | --- | --- |
-  | 12-19 | private node types `TextNode`, `ParamNode`, `PluralNode`, `Node` |
-  | 32-55 | `MAX_MESSAGE_LENGTH`, parse cache, `pluralRules`/`numberFormat` caches |
-  | 107-212 | `invalid`, `closingBrace`, `topLevelComma`, `parseBranches`, `parsePlaceholder`, `parseNodes`, `parse` |
-  | 214-279 | `isEnglish`, `hashValue`, `paramValue`, `pluralValue`, `formatNodes`, `formatMessage` |
+  | 12-19 | private node types `TextNode`, `ParamNode`, `PluralNode`, `Node` (8 lines) |
+  | 31-55 | `MAX_MESSAGE_LENGTH` doc comment + value, parse cache, `pluralRules`/`numberFormat` caches (25 lines) |
+  | 107-212 | `invalid`, `closingBrace`, `topLevelComma`, `parseBranches`, `parsePlaceholder`, `parseNodes`, `parse` (106 lines) |
+  | 214-279 | `isEnglish`, `hashValue`, `paramValue`, `pluralValue`, `formatNodes`, `formatMessage` (66 lines) |
 
-  Those moved spans total 205 lines before adding `analyzeMessage`, so the
-  new leaf is expected at ~235-245 lines.
+  Those moved spans total 205 lines (8 + 25 + 106 + 66) before adding
+  `analyzeMessage`, so the new leaf is expected at ~235-245 lines. Line 31 is
+  the `MAX_MESSAGE_LENGTH` JSDoc comment so it moves with its constant.
 
 - `src/render/client-i18n.ts` is 57 lines with a regex formatter
   (`PLURAL`, `BRANCH`, `PARAM` at lines 7-10; `createClientFormatter` at
-  18-56). `test/render/client-i18n.test.ts:49-55` pins that a missing or
+  18-57, closing brace on line 57). `test/render/client-i18n.test.ts:49-55` pins that a missing or
   invalid plural count coerces to `0`; the server test
   `test/i18n/i18n.test.ts:251-264` pins a throw for the same input. The
   browser module imports nothing (`test/render/render-modules.test.ts:113`).
@@ -170,12 +171,17 @@ The fixture table (`bad-missing-key`, `bad-missing-description`,
 `bad-empty-value`, `bad-placeholder`, `bad-missing-other`, `bad-category`,
 `bad-unsorted`, `bad-html`, `bad-select`, `bad-quote`, `bad-long`) stays
 unchanged and every fixture still throws with `file` and `key` in the
-message. Add one inline regression case in the same file (no new fixture;
-`test/fixtures/` stays frozen) using `validatePair(...)` with a pair whose
-English and German value contains a stray `}`, asserting the error names
-`file` and `key`. Shipped catalogs and catalog key counts stay untouched.
-This test-only validation correction is covered by AC3 under the accepted
-`skip_specs: true` decision.
+message. Add one inline regression case in the same file using
+`validatePair(...)` with a pair whose English and German value contains a
+stray `}`, asserting the error names `file` and `key`. No new i18n fixture is
+added; render/E2E fixtures and goldens stay frozen; only the approved
+`test/fixtures/build/parity.json` re-record changes. Shipped catalogs and
+catalog key counts stay untouched. This test-only validation correction is
+covered by AC3 under the accepted `skip_specs: true` decision. The catalog
+test keeps importing `formatMessage` from `../../src/render/i18n.js` (its
+existing re-export) and imports `analyzeMessage` from
+`../../src/i18n/message-format.js`, dropping the moved
+`MAX_MESSAGE_LENGTH` import.
 
 ## Data flow (input to single HTML file — unchanged)
 
@@ -199,14 +205,14 @@ identical.
 | --- | --- |
 | `src/i18n/message-format.ts` | New leaf; parser, caches, `formatMessage`, `analyzeMessage`, `isEnglishLocale`, `MAX_MESSAGE_LENGTH`, `MessageInfo`; ~235-245 lines |
 | `src/render/i18n.ts` | Drop moved bodies; single import statement + local `export { formatMessage };`; remove `MAX_MESSAGE_LENGTH` export; `createTranslator` uses `isEnglishLocale`; ~180-220 lines |
-| `test/i18n/i18n-catalog.test.ts` | Replace local grammar with `analyzeMessage` adapter; keep active-category/placeholder checks and fixture table; add inline stray-`}` `validatePair` regression; import `analyzeMessage` from the leaf, drop the moved `MAX_MESSAGE_LENGTH` import |
+| `test/i18n/i18n-catalog.test.ts` | Replace local grammar with `analyzeMessage` adapter; keep active-category/placeholder checks and fixture table; add inline stray-`}` `validatePair` regression; keep `formatMessage` imported from `src/render/i18n.js`; import `analyzeMessage` from the leaf; drop the moved `MAX_MESSAGE_LENGTH` import |
 | `test/i18n/message-format.test.ts` | New: structural pin, `analyzeMessage` edge tests, typed with `MessageInfo`/`MAX_MESSAGE_LENGTH`, and cross-formatter parity over all shipped `en`/`de` keys with numeric boundary + string/empty/missing/edge probes incl. `de-AT` |
 | `test/render/render-modules.test.ts` | Update the pinned `i18n.ts` import list to exactly `['../i18n/catalogs.js', '../i18n/message-format.js']` (single import + local export) |
 | `test/fixtures/build/parity.json` | Approved re-record: one new declaration and changed `i18n.d.ts`/manifest/counts; baseline label keeps `0.9.0`/`2b57000` lineage tokens |
 | `test/tooling/build-parity.test.ts` | Update enumerated pins: `EXPECTED_MANIFEST_SHA256` (:20-21), baseline tokens (:180-181), dist 90→91 (:182,184,247,249), tarball 106→107 (:185,187), non-map 87→88 (:193), declarations/hash count 83→84 (:198-199,252,290), `.d.ts` 82→83 (:253-255); `expectedPreChangeBytes` (:212-217) and ceiling consistency (:224-226) only if any bundle shifts; public hashes and report SHA stay unchanged |
 | `test/report/display-uri-hardening-s9.test.ts` | Line-neutral within 2,069/2,069 `maxLines`: update :1925-1929 counts 84/84/91/107 and measured manifest prefix; update :1937-1944 ceilings only if a bundle shifts; keep `dist/display-path.d.ts` prefix, public `dist/index.d.ts` hash and report prefix unchanged |
 | `test/pdf/pdf-size-warning-api.test.ts` | Update :198-199 full declaration manifest hash to the measured new hash; keep `dist/pdf.d.ts` hash :195-197 unchanged |
-| `docs/ARCHITECTURE.md` | Foundation paragraph "Two shared foundation modules carry localisation: `i18n.ts` owns locale resolution..." gains `src/i18n/message-format.ts` as the grammar/formatter leaf; keep `i18n.ts` locale resolution/translator; note browser parity pin |
+| `docs/ARCHITECTURE.md` | Replace "Two shared foundation modules carry localisation: `i18n.ts` owns locale resolution..." with "Three localisation modules carry the shared message path: `src/i18n/message-format.ts` owns the message grammar, `formatMessage` and `analyzeMessage`; `i18n.ts` owns locale resolution, the catalog translator and locale-aware number/percent/duration/date helpers, caching `Intl` formatters per translator; `client-i18n.ts` owns the browser formatter for the embedded `client.*` block, with every `Intl.PluralRules` category and numeric `#` parameters." Keep the render foundation list (`escape.ts` ... `i18n.ts` and `client-i18n.ts`) unchanged because `src/i18n/message-format.ts` lives outside `src/render/`; note browser parity pin |
 | `docs/I18N.md` | Replace "The catalog check rejects all of these except a stray `}`, which only the renderer rejects." with shared-parser wording covering stray `}` and malformed placeholder forms; extend "The client formatter lives in `src/render/client-i18n.ts`." with the parity test |
 | `DESIGN.md` | `i18n.ts` bullet adds the leaf; `client-i18n.ts` bullet notes shipped-message parity pin |
 
@@ -276,15 +282,20 @@ implementation base.
   `formatMessage`, `analyzeMessage` and `isEnglishLocale`; every export has a
   consumer (the new test uses `MessageInfo`, `MAX_MESSAGE_LENGTH`,
   `analyzeMessage` and `formatMessage`; the catalog test uses
-  `analyzeMessage`; `i18n.ts` uses `formatMessage` and `isEnglishLocale`).
-  `src/render/i18n.ts` declares no `function closingBrace`, `topLevelComma`,
-  `parseBranches`, `parsePlaceholder`, `parseNodes`, `parse` or `formatNodes`;
-  it uses one import statement from the leaf and a local
-  `export { formatMessage };`; `test/i18n/i18n-catalog.test.ts` declares no
-  `function closingBrace`, `function pluralBranches` or `const HEADER`, and
-  imports `analyzeMessage`. Proof: structural pin in the new test plus diff
-  review; the new test cannot collect on the pre-change tree because the leaf
-  is missing (Red).
+  `analyzeMessage` and imports `formatMessage` from `src/render/i18n.js`;
+  `i18n.ts` uses `formatMessage` and `isEnglishLocale`).
+  `src/render/i18n.ts` declares none of `function invalid`, `pluralRules`,
+  `numberFormat`, `closingBrace`, `topLevelComma`, `parseBranches`,
+  `parsePlaceholder`, `parseNodes`, `parse`, `isEnglish`, `hashValue`,
+  `paramValue`, `pluralValue`, `formatNodes`, `formatMessage`; it uses one
+  import statement from the leaf and a local `export { formatMessage };`.
+  `test/i18n/i18n-catalog.test.ts` declares no `function closingBrace`,
+  `function pluralBranches` or `const HEADER`, imports `analyzeMessage` from
+  `../../src/i18n/message-format.js`, keeps importing `formatMessage` from
+  `../../src/render/i18n.js`, and drops `MAX_MESSAGE_LENGTH`. Proof:
+  structural pin in the new test (all assertions above) plus diff review; the
+  new test cannot collect on the pre-change tree because the leaf is missing
+  (Red).
 - **AC2 — Runtime behavior identical.** Every existing
   `test/i18n/i18n.test.ts` assertion passes unmodified; `formatMessage` keeps
   its cache, fallback and error text; `createTranslator` keeps its
@@ -307,8 +318,10 @@ implementation base.
   placeholder including `{name,}`, `{name extra}`, `{name{foo}}`, `{name!}`,
   unsupported type/`select`, nested plural, missing `other`, malformed
   branch).
-- **AC4 — Cross-formatter parity on shipped keys.** For every key in both
-  shipped catalogs (`en` and `de`):
+- **AC4 — Cross-formatter parity on shipped keys.** The parity test iterates
+  all shipped catalog keys dynamically (`Object.keys` of the generated `en`
+  and `de` catalogs, asserting the sets are non-empty and equal — not a
+  hardcoded 232-key snapshot). For every key in both shipped catalogs:
   1. **numeric boundary pass**: every placeholder supplied each value from
      `0`, `1`, `2`, `5`, `1234` (including plural parameters), comparing
      `formatMessage(message, params, locale)` with
@@ -323,8 +336,12 @@ implementation base.
   `test/render/client-i18n.test.ts:49-55` and
   `test/i18n/i18n.test.ts:251-264`. The test also asserts `analyzeMessage`
   finds the expected non-empty placeholder set for plural keys and that a
-  message with no placeholders round-trips. Record the verified zero-
-  divergence baseline in `red-run.md`.
+  message with no placeholders round-trips. The browser adapter remains a
+  regex subset with canonical `{name, plural, ...}` spacing; shipped
+  catalogs are authored in that form and the parity test covers them (a
+  future non-canonical spacing form belongs to the deferred parser
+  unification). Record the verified zero-divergence baseline in
+  `red-run.md`.
 - **AC5 — No observable byte change.** All report characterization hashes
   (9 fixtures + 10 option rows + Trends), both HTML goldens, report parity SHA
   `eba3e40494b60c50c1ff557daa2191e91156ba9d7ebe24810582d946563b79a3`,
@@ -355,43 +372,51 @@ implementation base.
   diagnose the delta per bundle (±500 B diagnostic, above 2 % stop), update
   `expectedPreChangeBytes` and all ceiling assertions consistently, and never
   claim old ceilings apply unconditionally.
-- **AC7 — Gate green and tests not weakened.** `npm run hygiene` and
-  `npm run check` are green (typecheck both projects, lint, knip, format,
-  build, coverage at existing thresholds, no new suppression directive); the
-  browser gate `npm run test:e2e` passes on Chromium, Firefox and WebKit
-  because rendered report text passes through the moved module. No existing
-  assertion is deleted, skipped or loosened; the only test edits are the
-  catalog scanner replacement with inline stray-`}` regression, the
-  render-modules import-list update, the new test, the approved parity pin
-  updates in `test/tooling/build-parity.test.ts`,
+- **AC7 — Gate green and tests not weakened.** `npm run hygiene`,
+  `npm run check` (typecheck both projects, lint, knip, format, build,
+  coverage at existing thresholds, no new suppression directive),
+  `npm run test:e2e` on Chromium, Firefox and WebKit and
+  `npm run package:check` are all green in the explicit final full-gate task
+  after the docs/pin updates and any fixer pass; commit only after that gate
+  passes. No existing assertion is deleted, skipped or loosened; the only
+  test edits are the catalog scanner replacement with inline stray-`}`
+  regression, the render-modules import-list update, the new test, the
+  approved parity pin updates in `test/tooling/build-parity.test.ts`,
   `test/report/display-uri-hardening-s9.test.ts` (exact 2,069 lines) and
   `test/pdf/pdf-size-warning-api.test.ts`, and the approved
   `test/fixtures/build/parity.json` re-record.
 - **AC8 — Docs current and boundaries held.** Update the exact sentences:
-  `docs/ARCHITECTURE.md` foundation paragraph ("Two shared foundation modules
+  `docs/ARCHITECTURE.md` foundation paragraph "Two shared foundation modules
   carry localisation: `i18n.ts` owns locale resolution, the catalog translator
   and locale-aware number/percent/duration/date helpers, caching `Intl`
   formatters per translator; `client-i18n.ts` owns the browser formatter for
   the embedded `client.*` block, with every `Intl.PluralRules` category and
-  numeric `#` parameters.") to add `src/i18n/message-format.ts` as the
-  grammar/formatter leaf, keep `i18n.ts` locale resolution/translator and note
-  the browser parity pin; `docs/I18N.md` supported-syntax paragraph ("The
-  catalog check rejects all of these except a stray `}`, which only the
-  renderer rejects.") to state the catalog check shares the runtime parser
-  (rejecting stray `}` and malformed placeholder forms) while keeping
-  active-category/placeholder checks, plus the client-formatter sentence
-  ("The client formatter lives in `src/render/client-i18n.ts`.") noting the
-  shipped-message parity test; `DESIGN.md` bullets "- `i18n.ts` - locale
-  resolution, catalogs, translator and locale-aware number, percent, duration
-  and date helpers; caches `Intl` formatters per translator." and
-  "- `client-i18n.ts` - browser formatter for the embedded `client.*` block,
-  with every `Intl.PluralRules` category and numeric `#` parameters." to add
-  the leaf and parity pin. No README, changelog, package, spec, backlog row,
-  adapter, report shell, PDF, email option or other B-057 candidate is
-  touched. The coordinator accepted the DROP-IN no-host-row exception for
-  byte-identical outputs; record the reason in
-  `openspec/changes/message-format-leaf/gate-evidence.md` (rows 1 and 3 only
-  if the exception is revoked).
+  numeric `#` parameters." becomes "Three localisation modules carry the
+  shared message path: `src/i18n/message-format.ts` owns the message grammar,
+  `formatMessage` and `analyzeMessage`; `i18n.ts` owns locale resolution, the
+  catalog translator and locale-aware number/percent/duration/date helpers,
+  caching `Intl` formatters per translator; `client-i18n.ts` owns the browser
+  formatter for the embedded `client.*` block, with every `Intl.PluralRules`
+  category and numeric `#` parameters." (the render foundation list at
+  :357-360 stays unchanged because `src/i18n/message-format.ts` is outside
+  `src/render/`). `docs/I18N.md` supported-syntax paragraph "The catalog check
+  rejects all of these except a stray `}`, which only the renderer rejects."
+  becomes shared-parser wording rejecting stray `}` and malformed placeholder
+  forms while keeping active-category/placeholder checks, and the
+  client-formatter sentence "The client formatter lives in
+  `src/render/client-i18n.ts`." notes the shipped-message parity test.
+  `DESIGN.md` bullets "- `i18n.ts` - locale resolution, catalogs, translator
+  and locale-aware number, percent, duration and date helpers; caches `Intl`
+  formatters per translator." and "- `client-i18n.ts` - browser formatter for
+  the embedded `client.*` block, with every `Intl.PluralRules` category and
+  numeric `#` parameters." add the leaf and parity pin. No README, changelog,
+  package, spec, backlog row, adapter, report shell, PDF, email option or
+  other B-057 candidate is touched. The coordinator accepted the DROP-IN
+  no-host-row exception for byte-identical outputs; the byte-identity reason
+  will be recorded in
+  `openspec/changes/message-format-leaf/gate-evidence.md` (the fallback if
+  revoked is the full five-row host matrix, since the moved formatter is
+  shared by every report/email/PDF host row).
 
 ## Proof and verification plan
 
@@ -400,30 +425,43 @@ implementation base.
    `src/i18n/message-format.ts`), and the `render-modules` import-list
    assertion fails once updated; record both outputs. Record the verified
    parity baseline (numeric boundary + string/empty/missing/edge incl.
-   `de-AT` over all 232+232 keys, 0 divergences) and the current catalog
-   scanner divergence probes (stray `}`, `{name,}`, `{name extra}`,
-   `{name{foo}}`, `{name!}`) before moving code.
+   `de-AT` over all dynamically enumerated shipped keys, 0 divergences) and
+   the current catalog scanner divergence probes (stray `}`, `{name,}`,
+   `{name extra}`, `{name{foo}}`, `{name!}`) before moving code.
 2. **Green/refactor:** move the parser/formatter bodies verbatim; update the
    catalog adapter and inline stray-`}` regression; run the i18n suites,
    catalog check, characterization and goldens. A diff check (`git diff -M`)
    confirms moved blocks have no intra-block edits beyond export/rename
-   lines.
-3. **Byte probe:** run `npm run check` (includes `npm run assets`) and verify
-   `git status` shows no change in generated `client-bundle.ts`, `styles.ts`
-   or `catalogs.ts`; verify the pinned report/golden/parity hashes.
-4. **Package probe:** run `npm run build` then `npm run package:check`;
-   follow the Build-parity re-record policy above and record the pre-update
-   facts, fixture diff inspection, manifest hash, counts and bundle outcomes
-   in `openspec/changes/message-format-leaf/gate-evidence.md`; verify the
-   display-URI test is still 2,069 lines.
-5. **Browser gate:** `npm run test:e2e` on all three engines.
+   lines. Do not commit yet.
+3. **Record pre-update facts, build and package check:** record the
+   pre-update parity facts in
+   `openspec/changes/message-format-leaf/gate-evidence.md` (baseline label,
+   counts, manifest/public/report hashes, bundle pairs), then run
+   `npm run build` and `npm run package:check` before touching the parity
+   fixture.
+4. **Parity re-record and pin/docs updates:** run the approved
+   `npm run parity:update` invocation from the Build-parity re-record policy
+   above; inspect the fixture diff and confirm public hashes/report SHA
+   unchanged; update every pinned test/hash/count and the docs; record the
+   fixture diff inspection, manifest hash, counts and bundle outcome in
+   `gate-evidence.md`; verify the display-URI test is still 2,069 lines.
+5. **Byte/coverage/browser gate:** run `npm run assets` and confirm
+   generated `client-bundle.ts`, `styles.ts` and `catalogs.ts` are
+   byte-identical; run `npm run check` (build + coverage) and verify the
+   pinned report/golden/parity hashes; run `npm run test:e2e` on all three
+   engines.
 6. **Reviews and DROP-IN:** SCR, CR, DAR, STR and ILA (localisation surface);
    PCA if a bundle delta leaves ±500 B or the change counter reaches three.
    No CMP (no user-facing feature), no SEC (no untrusted input, HTML sink,
    path or dependency change), no UXR (no markup/CSS change). Record
    PIR/DXR verdicts, coverage, parity measurements and the coordinator-
    accepted DROP-IN no-host-row reason in
-   `openspec/changes/message-format-leaf/gate-evidence.md`.
+   `openspec/changes/message-format-leaf/gate-evidence.md`; fold any fixer
+   findings and repeat the affected checks.
+7. **Final full gate and commit:** after docs and any fixer pass, run the
+   explicit full gate in the foreground — `npm run hygiene`, `npm run check`,
+   `npm run test:e2e`, `npm run package:check` — record the results in
+   `gate-evidence.md`, and commit only after the full gate is green.
 
 ## Hard parts and risks
 

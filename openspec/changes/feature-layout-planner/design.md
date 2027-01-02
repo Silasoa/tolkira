@@ -22,20 +22,21 @@ ratchet's line-count convention (newline-terminated lines):
   id (596-625), row sort by `examplesIndex` then `exampleIndex` (626-635),
   outline items with `worstExecutedStatus(group.rows)` (636-644), top-level
   sort by `compareStatus` then order (645-648), rule blocks keyed by
-  `rule.id` with minimum order and flattened worst status (650-683), and the
-  final top-level sort (684-687). `compareStatus` lives in
+  `item.ruleId` with minimum order and flattened worst status (650-683), and
+  the final top-level sort (684-687). `compareStatus` lives in
   `src/render/format.ts:81-84`; `worstExecutedStatus` in
   `src/report/status.ts` ignores unexecuted rows (returns `unknown` when none
   executed, otherwise the worst executed status, `passed` if all executed
   passed).
 - Exact move arithmetic: 713 − 17 (interfaces 452-468) − 98 (layout
   590-687) − 2 (status type/import lines 10-11) − 1 (`compareStatus` import
-  line 24) − 2 (severity comment 588-589 moved into the planner) = 593;
-  adding `import { planFeature } from './feature-layout.js';` (+1), the
+  line 24) − 2 (severity comment 588-589 moved verbatim into the planner) =
+  593; adding `import { planFeature } from './feature-layout.js';` (+1), the
   one-line type import `import type { LayoutItem, LayoutRuleBlock } from
   './feature-layout.js';` (+1, 71 columns) and
   `const layout = planFeature(feature, scenarios);` (+1) gives **596** lines
-  (596-598 with any wrapped formatting). `FeatureLayout` is consumed by
+  (or 595 if deleting interfaces 452-468 collapses one adjacent blank line;
+  ~595-598 with any wrapped formatting). `FeatureLayout` is consumed by
   `test/render/feature-layout.test.ts` (not imported by `scenarios.ts`) so
   knip sees every export used. The `displayUri` import line changes from
   `../summary.js` to `../display-path.js` at the same line count. Target:
@@ -77,8 +78,9 @@ open there).
 
 - One pure layout planner for one feature, testable without HTML.
 - `src/render/scenarios.ts` keeps the same exported interface and markup and
-  lands at or below 600 ratchet lines (expected 596-598), with the severity
-  comment moved into the planner and compact one-line imports.
+  lands at or below 600 ratchet lines (expected ~595-598), with the two-line
+  severity comment moved verbatim into the planner and compact one-line
+  imports.
 - The renderer layer map, exact module set and package declaration pins are
   updated deliberately and remain honest.
 - Every observable output byte and every existing render/model/e2e assertion
@@ -134,8 +136,6 @@ export interface FeatureLayout {
 /**
  * Pure feature-row plan: stable row ids, outline groups ordered by examples,
  * rule blocks and status-first top-level order. Does not mutate its inputs.
- * Triage and row anchors share this severity order; grouping only changes the
- * display order, never the ids (moved from scenarios.ts:588-589).
  */
 export function planFeature(
   feature: ReportFeature,
@@ -143,14 +143,22 @@ export function planFeature(
 ): FeatureLayout;
 ```
 
-The layout algorithm is moved verbatim from `scenarios.ts:590-687`, including
-the comment at 588-589: copy the `RenderItem`/`RuleBlock` interfaces as
-`LayoutItem`/`LayoutRuleBlock` (same fields and optional spreads), keep the
-same Map insertion order, same `worstExecutedStatus` calls, same
-`compareStatus` sort, same `Math.min` rule-block order, and return
-`{ idIndex, topItems }`. `idIndex` is built from the passed `scenarios` array
-exactly as today, so triage anchors and row ids do not change. The function
-has no module state and allocates only local collections.
+The layout algorithm is moved verbatim from `scenarios.ts:590-687`. Keep the
+two original comment lines verbatim above the layout computation inside
+`planFeature`:
+
+```ts
+  // Triage and row anchors share this severity order; grouping only changes
+  // the display order, never the ids.
+```
+
+Do not put old line numbers in the JSDoc. Copy the `RenderItem`/`RuleBlock`
+interfaces as `LayoutItem`/`LayoutRuleBlock` (same fields and optional
+spreads), keep the same Map insertion order, same `worstExecutedStatus`
+calls, same `compareStatus` sort, same `Math.min` rule-block order, and
+return `{ idIndex, topItems }`. `idIndex` is built from the passed `scenarios`
+array exactly as today, so triage anchors and row ids do not change. The
+function has no module state and allocates only local collections.
 
 ### `src/render/scenarios.ts`
 
@@ -172,8 +180,8 @@ has no module state and allocates only local collections.
   `../display-path.js` (same leaf function; previously imported through
   `summary.ts`). No other line in the file's markup changes.
 - Exports stay `renderFeature`, `renderScenarioDetail`, `UNDEFINED_LEAD` and
-  `AMBIGUOUS_LEAD` with unchanged signatures. Exact target ~596 lines, at or
-  below 600.
+  `AMBIGUOUS_LEAD` with unchanged signatures. Exact target ~595-598 lines (596
+  before any collapsed blank line), at or below 600.
 
 ### Layer map and module pins
 
@@ -218,17 +226,17 @@ except the same values now returned as a plain object.
 
 | File | Change |
 | --- | --- |
-| `src/render/feature-layout.ts` | New pure module: `LayoutItem`, `LayoutRuleBlock`, `FeatureLayout`, `planFeature`; ~130 lines; includes comment moved from scenarios.ts:588-589 |
-| `src/render/scenarios.ts` | Import `planFeature` + one-line type import; remove interfaces/comment/layout block (452-468, 588-687); render from `layout.topItems`/`layout.idIndex`; direct `display-path` import; expected ~596-598 lines, at or below 600 |
-| `test/render/feature-layout.test.ts` | New pure layout tests incl. edge rows, structural import check and minimal fixture/order table; consumes `FeatureLayout` type |
-| `test/render/render-modules.test.ts` | Layer map gains `feature-layout: 5`, lower layers renumbered (steps 6, attachments/baseline 7, format 8, types 9), exact module set follows, add `scenarios.ts` ≤ 600-line pin |
+| `src/render/feature-layout.ts` | New pure module: `LayoutItem`, `LayoutRuleBlock`, `FeatureLayout`, `planFeature`; ~130 lines; includes the two original comment lines from scenarios.ts:588-589 verbatim above the layout block |
+| `src/render/scenarios.ts` | Import `planFeature` + one-line type import; remove interfaces/comment/layout block (452-468, 588-687); render from `layout.topItems`/`layout.idIndex`; direct `display-path` import; expected ~595-598 lines, at or below 600 |
+| `test/render/feature-layout.test.ts` | New pure layout tests incl. edge rows, AC1/AC3 source-pin assertions (planner import whitelist; scenarios.ts uses `planFeature`, imports `displayUri` from `../display-path.js` not `../summary.js`, no `RenderItem`/`RuleBlock`, no `inputIndex`/`groups`/`ruleBlocks` construction, no `topItems.sort`, no moved comment; does not ban legitimate `layout.idIndex`/helper params), minimal fixture/order table; consumes `FeatureLayout` type |
+| `test/render/render-modules.test.ts` | Layer map gains `feature-layout: 5`, lower layers renumbered (steps 6, attachments/baseline 7, format 8, types 9), exact module set follows, add `scenarios.ts` ≤ 600-line pin; preserve the sibling `message-format-leaf` i18n import-list assertion unchanged |
 | `test/tooling/module-layout.test.ts` | `RENDER_MODULES` adds `feature-layout.ts` (28 → 29 files) |
 | `test/fixtures/build/parity.json` | Approved re-record: one new declaration and new manifest hash; baseline label preserves `0.9.0`/`2b57000` lineage tokens and names the landed sibling |
 | `test/tooling/build-parity.test.ts` | Update enumerated pins: `EXPECTED_MANIFEST_SHA256` (:20-21), baseline tokens (:180-181), dist (:182,184,247,249), tarball (:185,187), non-map (:193), declarations/hash count (:198-199,252,290), `.d.ts` sub-count (:253-255), `expectedPreChangeBytes` (:212-217) and ceiling consistency (:224-226) only if any bundle shifts; public hashes and report SHA stay unchanged. Values are current→single-slice (90→91, 106→107, 83→84, 82→83, 87→88) or post-`message-format-leaf` base→target (91→92, 107→108, 84→85, 83→84, 88→89), always re-measured |
 | `test/report/display-uri-hardening-s9.test.ts` | Line-neutral within 2,069/2,069 `maxLines`: update :1925-1929 counts (declarations/hash count, dist, tarball) and measured manifest prefix; update :1937-1944 ceilings only if a bundle shifts; keep `dist/display-path.d.ts` prefix, public `dist/index.d.ts` hash and report prefix unchanged |
 | `test/pdf/pdf-size-warning-api.test.ts` | Update :198-199 full declaration manifest hash to the measured new hash; keep `dist/pdf.d.ts` hash :195-197 unchanged |
-| `docs/ARCHITECTURE.md` | Renderer module map sentence "below them `scenarios.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on three further layers, in that order" becomes four further layers naming `feature-layout.ts`; `scenarios.ts` description at :327-331 names the layout planner |
-| `DESIGN.md` | Renderer module list adds a `feature-layout.ts` bullet; peer/layer sentence "below them `scenarios.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on three further layers, in that order" becomes four further layers naming `feature-layout.ts` |
+| `docs/ARCHITECTURE.md` | Renderer module map sentence "below them `scenarios.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on three further layers, in that order" becomes "below them `scenarios.ts`, `feature-layout.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on four further layers, in that order"; add one-line `feature-layout.ts` description ("`feature-layout.ts` owns the pure per-feature layout plan (`planFeature`: outline/rule groups, examples/status ordering, `idIndex` and `topItems`) consumed by `scenarios.ts`."); `scenarios.ts` description at :327-331 renders the plan from `feature-layout.ts` / calls `planFeature`; update stale "emits all 82 declarations" at :1540-1542 to count-free "emits one declaration per `src` module in one `tsc -p tsconfig.build.json` pass" (or the measured count) |
+| `DESIGN.md` | Renderer module list adds a `feature-layout.ts` bullet ("`feature-layout.ts` - pure per-feature layout plan (`planFeature`): outline/rule grouping, example/status ordering, `idIndex` and `topItems`, no markup; consumed by `scenarios.ts`."); peer/layer sentence "below them `scenarios.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on three further layers, in that order" becomes "below them `scenarios.ts`, `feature-layout.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on four further layers, in that order" |
 
 Forbidden in this change: `src/render/html.ts`, `chunks.ts`, `report.ts`,
 `details.ts`, `trends.ts`, `incident.ts`, `triage.ts`, `matrix.ts`, `tags.ts`,
@@ -305,9 +313,12 @@ build`:
   other exports by `scenarios.ts` so knip stays clean. It imports only report
   types/status and `./format.js`, and contains no HTML, escape, translator,
   DOM, summary or client import. `planFeature` mutates neither input array
-  nor any scenario/outline/rule object. Proof: structural/behaviour tests in
-  `test/render/feature-layout.test.ts` plus diff review; the test cannot
-  collect before the module exists (Red).
+  nor any scenario/outline/rule object. Proof: source-pin assertion in
+  `test/render/feature-layout.test.ts` checks the planner's import whitelist
+  (`../report/types.js`, `../report/status.js`, `./format.js` only; no
+  `escape`/`i18n`/`dom-contract`/`summary`/client import), plus
+  structural/behaviour tests and diff review; the test cannot collect before
+  the module exists (Red).
 - **AC2 — Layout behavior matches today.** Pure tests pin:
   1. `idIndex` maps `scenarios` array order (passed ordered display list) to
      indexes and is unaffected by `feature.scenarios` order or status
@@ -316,21 +327,27 @@ build`:
      keep `ruleId` only when `scenario.rule` exists, and sort by
      `compareStatus` then `order`;
   3. outline rows group by `outline.id` (not `examplesId`), the group keeps
-     the first row's outline metadata, `order` and `ruleId`
-     (`scenarios.ts:608-612`), rows sort by `examplesIndex` then
-     `exampleIndex`, and the outline status is `worstExecutedStatus` of its
-     rows;
+     the first-encountered row's outline metadata, `order` and `ruleId`
+     before the examples/status sort (`scenarios.ts:608-612`), rows sort by
+     `examplesIndex` then `exampleIndex`, and the outline status is
+     `worstExecutedStatus` of its rows;
   4. `worstExecutedStatus` ignores unexecuted outline/rule rows: an outline
      or rule block whose rows are all unexecuted is `unknown`, unexecuted
      rows never worsen an executed result, and executed `passed` only wins
      when every executed row passed;
-  5. rule blocks group items with the same rule id when the rule object
+  5. rule blocks group items with the same `item.ruleId` when the rule object
      exists, preserve item order, take `Math.min` of item orders, and take
      `worstExecutedStatus` over all flat scenarios/rows; the defensive
-     branch where `ruleId` is present without a `rule` object
+     branch where `item.ruleId` is present without a matching `rule` object
      (`scenarios.ts:656-660`) keeps the item top-level rather than creating a
-     rule block (covered by an explicit test fixture, e.g. a rule accessor
-     that supplies the id then yields absent, or an equivalent locked fixture);
+     rule block. Use the plain fixture shape: in one outline group make the
+     first-encountered `feature.scenarios` row carry `rule` while the
+     sorted-first row (`examplesIndex`/`exampleIndex` lower) has no `rule`.
+     `scenarios.ts:608-613` sets the group `ruleId` from that first-encountered
+     row, `:656-660` finds `item.rows[0].rule` absent and keeps the outline
+     top-level, and the row sort still orders the rule-less row first; this
+     also pins first-encountered outline metadata/order/ruleId before the
+     examples sort;
   6. top-level items are the final status-then-order sort over feature items
      and rule blocks;
   7. empty `feature.scenarios`/`scenarios` returns empty `topItems` and an
@@ -338,13 +355,21 @@ build`:
      outline-within-rule and input non-mutation are pinned.
   Include a minimal fixture/order table in the test (see tasks 2.1).
 - **AC3 — Scenarios keeps its interface and stays at or below 600.**
-  `scenarios.ts` declares no `RenderItem`/`RuleBlock`, no `idIndex`/
+  `scenarios.ts` declares no `interface RenderItem`/`interface RuleBlock`, no
   `inputIndex`/`groups`/`ruleBlocks` layout construction, no `topItems.sort`
-  and no moved comment; `renderFeature`, `renderScenarioDetail`,
-  `UNDEFINED_LEAD` and `AMBIGUOUS_LEAD` keep their exports and signatures;
-  the file is at or below 600 size-ratchet lines (expected 596-598, arithmetic
-  in Context) with the compact one-line type import and `planFeature` import;
-  its only import cleanup is `displayUri` from `../display-path.js`.
+  and no moved comment; it uses `planFeature` and the one-line type import,
+  renders `layout.topItems`/`layout.idIndex`, imports `displayUri` from
+  `../display-path.js` (not `../summary.js`), and keeps `renderFeature`,
+  `renderScenarioDetail`, `UNDEFINED_LEAD` and `AMBIGUOUS_LEAD` with unchanged
+  exports and signatures. The file is at or below 600 size-ratchet lines
+  (expected ~595-598, arithmetic in Context). Proof: source-pin assertions in
+  `test/render/feature-layout.test.ts` check exactly these strings/absences
+  (planner import whitelist; `scenarios.ts` uses `planFeature` and the
+  one-line type import, imports `displayUri` from `../display-path.js` not
+  `../summary.js`, declares no `interface RenderItem`/`interface RuleBlock`,
+  no `const inputIndex`/`const groups`/`const ruleBlocks`, no `topItems.sort`,
+  and no moved comment lines; do not ban legitimate `layout.idIndex` or
+  helper parameters) plus the 600-line pin and diff review.
 - **AC4 — Every output byte unchanged.** Existing report characterization
   (9 fixtures + 10 option rows + Trends), both golden snapshots, report parity
   SHA `eba3e404…`, incident/density/attachment/HTML suites, model tests,
@@ -357,8 +382,11 @@ build`:
 - **AC5 — Structural pins updated honestly.** `test/render/render-modules.test.ts`
   has the exact new layer map and module set, all existing edges satisfy
   `from < to`, foundation purity is intact, and the scenarios ≤ 600-line pin
-  passes; `test/tooling/module-layout.test.ts` has the exact new
-  `RENDER_MODULES` list (28 → 29 files). No other structural test is loosened.
+  passes; it preserves the landed `message-format-leaf` i18n import-list
+  assertion (`['../i18n/catalogs.js', '../i18n/message-format.js']`)
+  unchanged while adding the layer map, module set and scenarios pin;
+  `test/tooling/module-layout.test.ts` has the exact new `RENDER_MODULES`
+  list (28 → 29 files). No other structural test is loosened.
 - **AC6 — Package and bundle contract.** `npm run package:check` is green.
   Re-measure at the implementation base: current baseline 90/106/83/87 →
   single-slice 91/107/84/88 (declarations 83 → 84, `.d.ts` 82 → 83, non-map
@@ -374,83 +402,120 @@ build`:
   `test/report/display-uri-hardening-s9.test.ts` (:1925-1929 and ceilings
   :1937-1944 only per outcome, line-neutral at 2,069 lines) and
   `test/pdf/pdf-size-warning-api.test.ts` (:198-199, keep `dist/pdf.d.ts`
-  hash). Measure all four JS bundles: if byte-identical keep existing
+  hash). Per-bundle expected direction: `dist/cli.js` and `dist/index.js`
+  each carry one moved copy (near-flat or small plumbing growth; tsdown/
+  bundler rename-cascade possible); `dist/compat/cucumber-html-reporter.js`
+  (externalizes `../index.js`, pinned at
+  `test/tooling/build-parity.test.ts:471-478`) and
+  `dist/compat/cucumber-html-reporter.cjs` are expected byte-identical.
+  Measure all four JS bundles: if byte-identical keep existing
   baselines/ceilings; if any shifts, record and diagnose the per-bundle
   old→new delta (±500 B diagnostic, above 2 % hard stop), update
   `expectedPreChangeBytes` and all ceiling assertions consistently, and
   never claim old ceilings apply unconditionally.
-- **AC7 — Gate green.** `npm run hygiene` and `npm run check` are green
-  (typecheck, lint, knip, format, build, coverage thresholds, no new
-  suppression directive); `npm run test:e2e` passes on Chromium, Firefox and
-  WebKit because this is a report-level change. No new dependency, config
-  entry, allowlist entry or suppress comment. No assertion is deleted,
-  skipped or loosened.
+- **AC7 — Gate green.** `npm run hygiene`, `npm run check` (typecheck, lint,
+  knip, format, build, coverage thresholds, no new suppression directive),
+  `npm run test:e2e` on Chromium, Firefox and WebKit and
+  `npm run package:check` are all green in the explicit final full-gate task
+  after the docs/pin updates and any fixer pass; commit only after that gate
+  passes. No new dependency, config entry, allowlist entry or suppress
+  comment. No assertion is deleted, skipped or loosened.
 - **AC8 — Docs current, evidence named and boundaries held.** Update the exact
   sentences: `docs/ARCHITECTURE.md` renderer module-map sentence at :301-306
-  ("below them `scenarios.ts`, `steps.ts` and the `attachments.ts`/
-  `baseline.ts` pair sit on three further layers, in that order") to four
-  further layers naming `feature-layout.ts`, and the `scenarios.ts`
-  description at :327-331 to name the layout planner; `DESIGN.md` renderer
-  list adds a `feature-layout.ts` bullet and the peer sentence at :185-188
-  ("below them `scenarios.ts`, `steps.ts` and the `attachments.ts`/
-  `baseline.ts` pair sit on three further layers, in that order") becomes
-  four further layers naming `feature-layout.ts`. Record PIR/DXR verdicts,
-  Red state, coverage, parity measurements and the coordinator-accepted
-  DROP-IN no-host-row reason in
-  `openspec/changes/feature-layout-planner/gate-evidence.md` and the Red state
-  in `openspec/changes/feature-layout-planner/red-run.md`. No README,
+  "below them `scenarios.ts`, `steps.ts` and the `attachments.ts`/
+  `baseline.ts` pair sit on three further layers, in that order" becomes
+  "below them `scenarios.ts`, `feature-layout.ts`, `steps.ts` and the
+  `attachments.ts`/`baseline.ts` pair sit on four further layers, in that
+  order"; add one-line `feature-layout.ts` description "`feature-layout.ts`
+  owns the pure per-feature layout plan (`planFeature`: outline/rule groups,
+  examples/status ordering, `idIndex` and `topItems`) consumed by
+  `scenarios.ts`."; update the `scenarios.ts` description at :327-331 to
+  render the plan from `feature-layout.ts` / call `planFeature`; update stale
+  "emits all 82 declarations" at :1540-1542 to count-free "emits one
+  declaration per `src` module in one `tsc -p tsconfig.build.json` pass" (or
+  the measured count). `DESIGN.md` renderer list adds the
+  `feature-layout.ts` bullet "`feature-layout.ts` - pure per-feature layout
+  plan (`planFeature`): outline/rule grouping, example/status ordering,
+  `idIndex` and `topItems`, no markup; consumed by `scenarios.ts`." and the
+  peer sentence at :185-188 "below them `scenarios.ts`, `steps.ts` and the
+  `attachments.ts`/`baseline.ts` pair sit on three further layers, in that
+  order" becomes "below them `scenarios.ts`, `feature-layout.ts`, `steps.ts`
+  and the `attachments.ts`/`baseline.ts` pair sit on four further layers, in
+  that order". PIR/DXR verdicts, Red state, coverage, parity measurements and
+  the coordinator-accepted DROP-IN no-host-row reason will be recorded in
+  `openspec/changes/feature-layout-planner/gate-evidence.md` (and the Red
+  state in `openspec/changes/feature-layout-planner/red-run.md`); the
+  fallback if the DROP-IN exception is revoked is the full five-row host
+  matrix, because this renderer seam affects every host report. No README,
   changelog, package, spec, backlog, `docs/I18N.md` or other B-057 candidate
   is touched. B-073/B-091/B-092/B-020/B-023/B-024/B-100 remain untouched.
 
 ## Proof and verification plan
 
 1. **Red (`openspec/changes/feature-layout-planner/red-run.md`):** write
-   `test/render/feature-layout.test.ts` (with the minimal fixture/order table
-   and edge rows) and update the two structural pins first. On the current
-   tree the new test cannot collect (missing module) and the module-set
-   assertion fails (`feature-layout` absent); record both. Validate the
-   expected layout rows against the current `renderFeature` behavior through
-   the existing characterization/golden suites before moving code. Confirm
-   the implementation base includes `message-format-leaf` and record its
-   counts/manifest/baseline label.
-2. **Green/refactor:** create the module with the layout block and comment
-   (588-589) moved verbatim, rewire `scenarios.ts` with the compact imports,
-   and run the new pure tests plus the full render suites. `git diff -M`
-   confirms moved logic has no intra-block edits. Verify `scenarios.ts` is
-   at or below 600 ratchet lines (expected ~596) and knip sees all four leaf
-   exports used.
-3. **Byte proof:** run `npm run check` and confirm the full unit suite,
-   characterization hashes, goldens, report parity SHA and generated assets
-   are unchanged (`npm run assets` output files byte-identical).
-4. **Package/bundle proof:** run `npm run package:check`, follow the
-   approved build-parity re-record policy above, inspect the fixture diff,
-   update every enumerated pin, keep the display-URI test at exactly 2,069
-   lines, and record pre/post facts, bundle deltas, manifest hash and counts
-   in `openspec/changes/feature-layout-planner/gate-evidence.md`.
-5. **Browser gate:** `npm run test:e2e` on all three engines. The coordinator
-   accepted the no-host-row exception for this byte-identical renderer seam
-   (all observable output bytes identical; no adapter, report-shell markup/
-   CSS, print, PDF, email, compatibility-shim or output-byte change); record
-   the reason in `openspec/changes/feature-layout-planner/gate-evidence.md`;
-   rows 1 and 3 are relevant only if that exception is revoked.
+   `test/render/feature-layout.test.ts` (with the minimal fixture/order table,
+   edge rows and AC1/AC3 source-pin assertions) and update the two structural
+   pins first. On the current tree the new test cannot collect (missing
+   module) and the module-set assertion fails (`feature-layout` absent);
+   record both. Validate the expected layout rows against the current
+   `renderFeature` behavior through the existing characterization/golden
+   suites before moving code. Confirm the implementation base includes
+   `message-format-leaf` and record its counts/manifest/baseline label.
+2. **Green/refactor:** create the module with the layout block and the two
+   original comment lines (588-589) moved verbatim above the layout
+   computation, rewire `scenarios.ts` with the compact imports, and run the
+   new pure tests plus the full render suites. `git diff -M` confirms moved
+   logic has no intra-block edits. Verify `scenarios.ts` is at or below 600
+   ratchet lines (expected ~595-598) and knip sees all four leaf exports used.
+   Do not commit yet.
+3. **Record pre-update facts, build and package check:** record the
+   pre-update parity facts in
+   `openspec/changes/feature-layout-planner/gate-evidence.md` (landed sibling
+   base counts/manifest/baseline label, public/report hashes, bundle pairs),
+   then run `npm run build` and `npm run package:check` before touching the
+   parity fixture.
+4. **Parity re-record, pins and docs:** run the approved
+   `npm run parity:update` invocation from the policy above; inspect the
+   fixture diff, confirm public hashes/report SHA unchanged and the expected
+   declaration/counts, update every enumerated pin, keep the display-URI test
+   at exactly 2,069 lines, update docs, and record the facts/deltas/manifest/
+   counts in `gate-evidence.md`.
+5. **Byte/coverage/browser gate:** run `npm run assets` and confirm generated
+   modules are byte-identical; run `npm run check` and confirm
+   characterization hashes (21 pins: 9 fixtures + 10 option rows + outline
+   summary + Trends), goldens, report parity SHA and summary/CI/email/
+   history/manifest/capabilities/help/version/client/CSS/catalog pins are
+   unchanged; run `npm run test:e2e` on all three engines. Record coverage
+   and the coordinator-accepted DROP-IN no-host-row reason (all observable
+   output bytes identical; no adapter, report-shell markup/CSS, print, PDF,
+   email, compatibility-shim or output-byte change) in
+   `gate-evidence.md`; the fallback if revoked is the full five-row host
+   matrix.
 6. **Reviews:** SCR, CR, DAR, STR; add PCA if a bundle delta leaves ±500 B or
    the change counter reaches three. UXR, SEC, CMP, ILA are not triggered (no
    markup/CSS/client change, no untrusted-input boundary, no user-facing
    feature, no catalog text). Every reviewer check includes the layer/module
-   pins and placement of the new module.
+   pins and placement of the new module; fold any fixer findings and repeat
+   affected checks.
+7. **Final full gate and commit:** after docs and any fixer pass, run the
+   explicit full gate in the foreground — `npm run hygiene`, `npm run check`,
+   `npm run test:e2e`, `npm run package:check` — record the results in
+   `gate-evidence.md`, and commit only after the full gate is green.
 
 ## Hard parts and risks
 
-- **Byte-pinned renderer.** Eleven characterization hashes, two goldens,
-  report parity SHA and the e2e suite pin the feature order, ids, classes and
-  whitespace. Mitigation: no markup line changes; move the exact layout body
-  and comment and let the existing suites prove it; new pure tests pin the
-  layout itself.
-- **Tight line budget.** `scenarios.ts` lands at 596-598 lines with a 0-4
-  line margin under 600; the two-line comment moves to the planner and the
-  type import must stay one 71-column line (`LayoutItem, LayoutRuleBlock`),
-  with `FeatureLayout` consumed by the test. Verify the count after every
-  formatting run; stop if >600.
+- **Byte-pinned renderer.** The 21 characterization hash pins (9 fixtures +
+  10 option rows + outline summary pin + Trends), two goldens, report parity
+  SHA and the e2e suite pin the feature order, ids, classes and whitespace.
+  Mitigation: no markup line changes; move the exact layout body and the two
+  comment lines verbatim and let the existing suites prove it; new pure tests
+  pin the layout and source-pin assertions.
+- **Tight line budget.** `scenarios.ts` lands at ~595-598 lines with a small
+  margin under 600; the two-line comment moves verbatim to the planner and
+  the type import must stay one 71-column line (`LayoutItem,
+  LayoutRuleBlock`), with `FeatureLayout` consumed by the test. Deleting
+  452-468 may collapse one adjacent blank line (595); verify the count after
+  every formatting run and stop if >600.
 - **`idIndex` is load-bearing.** Triage links (`renderTriage(ordered, ...,
   incidentId)`) and scenario anchors share `idIndex` built from the
   `scenarios` array, not from `feature.scenarios`. Keeping it returned from

@@ -63,8 +63,9 @@ one independent IR (Issue Review) runs before it is posted.
   with the leaf's `analyzeMessage`; the active-plural-category and
   placeholder-parity checks stay in the catalog test as policy on top of the
   shared parse. Add one inline catalog boundary regression case for a stray
-  `}` using `validatePair(...)` (no fixture file; `test/fixtures/` stays
-  frozen).
+  `}` using `validatePair(...)` (no new i18n fixture; render/E2E fixtures and
+  goldens stay frozen; only the approved `test/fixtures/build/parity.json`
+  re-record changes).
 - Add `test/i18n/message-format.test.ts`: pure `analyzeMessage` and error
   tests, a structural pin that the parser lives only in the leaf, and a
   cross-formatter parity table over every shipped English and German catalog
@@ -157,6 +158,7 @@ tests named in `tasks.md`.
 - DROP-IN: coordinator accepted the no-host-row exception for this
   byte-identical change (all observable output bytes stay identical; no
   input adapter, report shell markup, print, PDF, email or compatibility-shim
-  behavior changes). The reason is recorded in
-  `openspec/changes/message-format-leaf/gate-evidence.md`; rows 1 and 3 are
-  relevant only if that exception is revoked.
+  behavior changes). The byte-identity reason will be recorded in
+  `openspec/changes/message-format-leaf/gate-evidence.md`; the fallback if
+  revoked is the full five-row host matrix, since the moved formatter is
+  shared by every report/email/PDF host row.

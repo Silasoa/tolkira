@@ -48,12 +48,13 @@ one independent IR (Issue Review) runs before it is posted.
   exporting `planFeature(feature, scenarios)`, `FeatureLayout`, `LayoutItem`
   and `LayoutRuleBlock`. It owns the outline grouping, examples ordering,
   status ordering, rule-block aggregation and `idIndex` calculation moved
-  verbatim from `renderFeature`, plus the severity-order comment (588-589).
+  verbatim from `renderFeature`, plus the two original severity-order comment
+  lines (588-589) moved verbatim above the layout block in `feature-layout.ts`.
 - `src/render/scenarios.ts` imports the planner, deletes its private layout
   interfaces and computation, and keeps markup, feature shape/summary, item/
   rule rendering, `scenarioText`, the feature `open` policy,
   `backgroundSearch` and scenario detail rendering. The module lands at
-  ~596-598 lines (at or below the 600-line soft budget); `renderFeature` and
+  ~595-598 lines (at or below the 600-line soft budget); `renderFeature` and
   the other exported functions keep their names and signatures.
 - Fold the small leaf-import cleanup in the touched file: `scenarios.ts`
   imports `displayUri` from `../display-path.js` instead of through
@@ -65,11 +66,18 @@ one independent IR (Issue Review) runs before it is posted.
   input and input non-mutation, including a minimal fixture/order table.
 - Extend the structural tests deliberately: `test/render/render-modules.test.ts`
   adds the planner layer, renumbers the lower layers and pins `scenarios.ts`
-  at or below the 600-line soft budget; `test/tooling/module-layout.test.ts`
-  adds `feature-layout.ts` to the exact render module set.
+  at or below the 600-line soft budget while preserving the landed
+  `message-format-leaf` i18n import-list assertion;
+  `test/tooling/module-layout.test.ts` adds `feature-layout.ts` to the exact
+  render module set. Add AC1/AC3 source-pin assertions in the new pure test
+  (planner import whitelist; `scenarios.ts` uses `planFeature`, imports
+  `displayUri` from `../display-path.js` not `../summary.js`, has no
+  `RenderItem`/`RuleBlock` interfaces, no `inputIndex`/`groups`/`ruleBlocks`
+  construction, no `topItems.sort` and no moved comment).
 - Update the renderer module map in `docs/ARCHITECTURE.md` and `DESIGN.md`
-  (exact sentences in `design.md`), including `feature-layout.ts` and the
-  four-layer ordering sentence.
+  (exact sentences in `design.md`), including the `feature-layout.ts`
+  description, the four-layer ordering sentence and the stale
+  "emits all 82 declarations" line made count-free (or measured).
 - Re-record the build-parity fixture (part of this change's approval) and the
   pinned declarations and test expectations listed in `design.md`; no runtime
   or report bytes change.
@@ -122,10 +130,13 @@ No spec delta: the change is an internal, byte-identical seam, so
   2,069-line pin) and `test/pdf/pdf-size-warning-api.test.ts` change only
   their measured count/manifest/ceiling pins; no assertion is weakened,
   skipped or deleted.
-- Bundles: `dist/cli.js` and `dist/index.js` carry the moved layout code and
-  `dist/compat/cucumber-html-reporter.js`/`.cjs` are measured too; expected
-  near-flat with possible tsdown/bundler rename or shift cascades. There is
-  no unconditional ceilings promise: if all measured JS bundles are
+- Bundles: `dist/cli.js` and `dist/index.js` each carry one moved copy of the
+  layout code (expected near-flat or small plumbing growth, with possible
+  tsdown/bundler rename-cascade shifts);
+  `dist/compat/cucumber-html-reporter.js` (which externalizes `../index.js`,
+  pinned at `test/tooling/build-parity.test.ts:471-478`) and
+  `dist/compat/cucumber-html-reporter.cjs` are expected byte-identical. There
+  is no unconditional ceilings promise: if all measured JS bundles are
   byte-identical, existing baselines/ceilings keep their numbers; if any
   shifts, re-baseline only through the approved parity path, diagnose and
   record the old→new delta (±500 B diagnostic, above 2 % stop) and update the
@@ -133,6 +144,7 @@ No spec delta: the change is an internal, byte-identical seam, so
 - DROP-IN: coordinator accepted the no-host-row exception for this
   byte-identical renderer seam (all observable output bytes stay identical;
   no input adapter, report-shell markup/CSS, print, PDF, email or
-  compatibility-shim behavior changes). Record the reason in
-  `openspec/changes/feature-layout-planner/gate-evidence.md`; rows 1 and 3 are
-  relevant only if revoked.
+  compatibility-shim behavior changes). The byte-identity reason will be
+  recorded in `openspec/changes/feature-layout-planner/gate-evidence.md`; the
+  fallback if revoked is the full five-row host matrix, because this renderer
+  seam affects every host report.

@@ -1,18 +1,19 @@
 # Tasks — feature-layout-planner
 
 Estimate: 7-8 h total (TDD-Red ≈ 2 h, implementer ≈ 2 h, proofs/parity/browser/
-docs ≈ 2 h, fixer ≈ 1-2 h), two workers, no new dependency, no new fixture.
-This change lands after `message-format-leaf` and rebases on its landed
-counts/pins.
+docs/final gate ≈ 2 h, fixer ≈ 1-2 h), two workers, no new dependency, no new
+fixture. This change lands after `message-format-leaf` and rebases on its
+landed counts/pins. Commit only after the final full-gate task is green.
 
 ## 1. Contract and pre-implementation review
 
 - [ ] 1.1 (max 2 h) Finish the change contract: `proposal.md`, this file and
   `design.md`, including AC1-AC8, the exact layout/comment line ranges in
   `src/render/scenarios.ts` (interfaces 452-468, comment 588-589, layout
-  590-687), the 596-598 line arithmetic and compact imports,
-  `planFeature` interface, target layer map with every existing edge checked,
-  edge rows, build-parity re-record policy and stop conditions.
+  590-687), the ~595-598 line arithmetic and compact imports, `planFeature`
+  interface, target layer map with every existing edge checked, edge rows,
+  AC1/AC3 source-pin assertions, build-parity re-record policy and stop
+  conditions.
 - [ ] 1.2 (max 2 h) Run PIR and DXR in parallel before any production code.
   PIR checks that no user-visible or parity change is claimed, no B-057
   sibling is absorbed and the new module is a report-renderer internal seam
@@ -46,65 +47,81 @@ counts/pins.
     rule block);
   - the edge rows: unexecuted outline/rule rows ignored by
     `worstExecutedStatus` (all unexecuted → `unknown`, unexecuted never
-    worsens an executed result), an outline group keeps the first row's
-    outline metadata, and the defensive `ruleId` present without a `rule`
-    object (`scenarios.ts:656-660`) stays top-level;
-  - the structural import check for the new module and a typed use of
-    `FeatureLayout` so all exports stay consumed.
+    worsens an executed result); an outline group keeps the first-encountered
+    row's outline metadata, order and ruleId before the examples sort; and
+    the defensive `ruleId`-without-`rule` branch (`scenarios.ts:656-660`)
+    keeps the outline top-level using the plain fixture shape: in one outline
+    group the first-encountered `feature.scenarios` row carries `rule` while
+    the sorted-first row (`examplesIndex`/`exampleIndex` lower) has no
+    `rule` (`scenarios.ts:608-613` sets `group.ruleId`; `:656-660` finds
+    `item.rows[0].rule` absent);
+  - AC1/AC3 source-pin assertions: `feature-layout.ts` imports only the
+    report types/status and `./format.js` (no HTML/escape/i18n/dom/summary/
+    client import); `scenarios.ts` uses `planFeature` and the one-line type
+    import, imports `displayUri` from `../display-path.js` (not
+    `../summary.js`), has no `interface RenderItem`/`interface RuleBlock`,
+    no `const inputIndex`/`const groups`/`const ruleBlocks`, no
+    `topItems.sort` and no moved comment; do not ban legitimate
+    `layout.idIndex` or helper parameters;
+  - a typed use of `FeatureLayout` so all leaf exports stay consumed.
 - [ ] 2.2 (max 2 h) Update the structural pins in the same Red slice:
   `test/render/render-modules.test.ts` layer map (`feature-layout: 5`,
   `steps: 6`, `attachments/baseline: 7`, `format: 8`, `types: 9`), exact
-  module set, and the `scenarios.ts` ≤ 600-line pin; `test/tooling/module-layout.test.ts`
-  `RENDER_MODULES` adds `feature-layout.ts` in sorted position. No other test
-  file is touched in Red.
+  module set, and the `scenarios.ts` ≤ 600-line pin, while preserving the
+  landed `message-format-leaf` i18n import-list assertion
+  (`['../i18n/catalogs.js', '../i18n/message-format.js']`) unchanged;
+  `test/tooling/module-layout.test.ts` `RENDER_MODULES` adds
+  `feature-layout.ts` in sorted position. No other test file is touched in
+  Red.
 - [ ] 2.3 (max 2 h) Record the red state in
   `openspec/changes/feature-layout-planner/red-run.md`: the new test cannot
   collect because `src/render/feature-layout.ts` is missing; the module-set
   assertion fails; the scenarios line pin fails at 713 lines. Confirm the
-  byte harness is green on the implementation base (`render-characterization`,
-  `render-golden`, incident and render suites) and record the landed
-  `message-format-leaf` base counts/manifest/baseline label; paste outputs in
-  `red-run.md`.
+  byte harness is green on the implementation base (`render-characterization`
+  with its 21 pins, `render-golden`, incident and render suites) and record
+  the landed `message-format-leaf` base counts/manifest/baseline label; paste
+  outputs in `red-run.md`.
 
-## 3. Implementation (one slice, green and committed)
+## 3. Implementation (one slice; no commit before the final full gate)
 
 - [ ] 3.1 (max 2 h) Create `src/render/feature-layout.ts`: move
   `RenderItem`/`RuleBlock` as `LayoutItem`/`LayoutRuleBlock`, add
-  `FeatureLayout`, move comment `scenarios.ts:588-589` into the planner
-  JSDoc/comment, move layout block `scenarios.ts:590-687` verbatim into
-  `planFeature`, keep the same Map insertion order, `worstExecutedStatus`
-  calls, `compareStatus` sorts, `Math.min` order and returned
-  `idIndex`/`topItems`. Imports only report types/status and `./format.js`.
+  `FeatureLayout`, keep the two original comment lines
+  `// Triage and row anchors share this severity order; grouping only changes`
+  and `// the display order, never the ids.` verbatim above the layout
+  computation (clean contract JSDoc without old line numbers), move layout
+  block `scenarios.ts:590-687` verbatim into `planFeature`, keep the same Map
+  insertion order, `worstExecutedStatus` calls, `compareStatus` sorts,
+  `Math.min` order and returned `idIndex`/`topItems`. Imports only report
+  types/status and `./format.js`.
 - [ ] 3.2 (max 2 h) Rewire `src/render/scenarios.ts`: import `planFeature`
   and `LayoutItem`, `LayoutRuleBlock` on a single compact one-line type
   import (71 cols); delete interfaces/comment/layout block; render
   `layout.topItems` with `layout.idIndex`; type
   `renderFeatureItem`/`renderRuleBlock` with imported layout types; change
   `displayUri` import to `../display-path.js`. Verify the exact line
-  arithmetic (expected 596-598 ratchet lines, at or below 600), keep every
-  markup line identical, and confirm `knip` sees `FeatureLayout` consumed by
-  the new test.
+  arithmetic (expected ~595-598 ratchet lines including a possibly collapsed
+  blank line, at or below 600), keep every markup line identical, make the
+  source-pin assertions green, and confirm `knip` sees `FeatureLayout`
+  consumed by the new test.
 - [ ] 3.3 (max 2 h) Make Red green without deleting, skipping or loosening an
   assertion. Verify `src/render/scenarios.ts` is at or below 600 ratchet
-  lines and the focused/full unit suite is green; commit the implementation
-  slice locally after `npm run hygiene`.
+  lines and the focused/full unit suite is green; run `npm run assets` and
+  confirm generated modules byte-identical; leave changes uncommitted for the
+  verification/parity/docs sequence and final full gate.
 
-## 4. Proofs, parity, browser and docs
+## 4. Pre-update facts, parity re-record, pins, docs and verification
 
-- [ ] 4.1 (max 2 h) Byte-identity proof (AC4): full unit suite and coverage;
-  record the pre-update parity baseline facts in
-  `openspec/changes/feature-layout-planner/gate-evidence.md` (landed sibling
-  base counts/manifest/baseline label, public hashes, report SHA and four
-  bundle preChange/ceiling pairs); confirm characterization hashes, goldens,
-  report parity SHA, summary/CI/email/history/manifest/capabilities/help/
-  version pins and client/CSS/catalog pins unchanged; `npm run assets` leaves
-  generated modules byte-identical.
-- [ ] 4.2 (max 2 h) Package/bundle and build-parity re-record (AC6): record
-  the change-approval record for the parity re-record in
-  `openspec/changes/feature-layout-planner/gate-evidence.md`, then run
-  `npm run build` and `npm run package:check`; use the approved path only
-  (through npm, never direct script on Windows). Record the re-measured base;
-  on the expected post-`message-format-leaf` base run:
+- [ ] 4.1 (max 2 h) Record pre-update facts and build/package-check: record
+  the change-approval record for the parity re-record and the parity baseline
+  facts in `openspec/changes/feature-layout-planner/gate-evidence.md`
+  (landed sibling base counts/manifest/baseline label, public hashes, report
+  SHA and four bundle preChange/ceiling pairs), then run `npm run build` and
+  `npm run package:check`; inspect and record outputs. Do not touch the parity
+  fixture yet.
+- [ ] 4.2 (max 2 h) Build-parity re-record and pin updates (AC6): use the
+  approved path only (through npm, never direct script on Windows). Record
+  the re-measured base; on the expected post-`message-format-leaf` base run:
   `npm run parity:update -- "--baseline=feature-layout-planner over message-format-leaf over 0.11.0 release on email-default-wrap over tagged-pdf over pdf-os-sandbox over pdf-size-warning over pdf-footer-text over pdf-paper custom paper on 0.10.0 release on 0.9.0 baseline 2b57000"`
   (preserve `0.9.0`/`2b57000`; adapt the label only to the actual landed
   base). Inspect the `test/fixtures/build/parity.json` diff: confirm public
@@ -115,7 +132,10 @@ counts/pins.
   (`.d.ts` 83→84, non-map 88→89). If all four JS bundles are byte-identical
   keep existing preChange/ceiling numbers and update only counts/hashes/label;
   if any shifts, diagnose/record old→new deltas (±500 B diagnostic, >2 % stop)
-  and update bundle pins consistently. Update every named pin:
+  and update bundle pins consistently. Per-bundle expectation: `cli.js` and
+  `index.js` near-flat or small plumbing growth with possible rename-cascade;
+  compat ESM/CJS expected byte-identical (compat ESM externalizes `../index.js`
+  pinned at `build-parity.test.ts:471-478`). Update every named pin:
   `test/tooling/build-parity.test.ts` (`EXPECTED_MANIFEST_SHA256` :20-21,
   baseline tokens :180-181, dist :182,184,247,249, tarball :185,187, non-map
   :193, declarations/hash :198-199,252,290, `.d.ts` :253-255, bundles
@@ -126,32 +146,47 @@ counts/pins.
   hash/report prefix); `test/pdf/pdf-size-warning-api.test.ts`
   (:198-199 measured manifest hash; keep `dist/pdf.d.ts` hash). Record all
   measurements and pin diffs in `gate-evidence.md`.
-- [ ] 4.3 (max 2 h) Browser gate and DROP-IN (AC7/AC8): `npm run test:e2e` on
-  Chromium, Firefox and WebKit at the standard viewport matrix because the
-  report renderer is touched. Record the coordinator-accepted no-host-row
-  exception reason (all observable output bytes identical; no adapter, shell
-  markup/CSS, print, PDF, email, shim or output-byte change) in
-  `openspec/changes/feature-layout-planner/gate-evidence.md`; rows 1 and 3
-  only if revoked.
-- [ ] 4.4 (max 2 h) Docs (AC8): update `docs/ARCHITECTURE.md` renderer
-  module-map sentence "below them `scenarios.ts`, `steps.ts` and the
-  `attachments.ts`/`baseline.ts` pair sit on three further layers, in that
-  order" to four further layers naming `feature-layout.ts`, and the
-  `scenarios.ts` description (:327-331) to name the layout planner; update
-  `DESIGN.md` renderer module list (add `feature-layout.ts` bullet) and the
-  peer sentence at :185-188 to four further layers naming
-  `feature-layout.ts`. No README, changelog, package, `docs/I18N.md`,
-  `GLOSSARY.md` or other doc edit.
+- [ ] 4.3 (max 2 h) Docs (AC8): update `docs/ARCHITECTURE.md` exact
+  replacement sentences — module-map sentence "below them `scenarios.ts`,
+  `steps.ts` and the `attachments.ts`/`baseline.ts` pair sit on three further
+  layers, in that order" becomes "below them `scenarios.ts`,
+  `feature-layout.ts`, `steps.ts` and the `attachments.ts`/`baseline.ts` pair
+  sit on four further layers, in that order"; add one-line
+  `feature-layout.ts` description ("`feature-layout.ts` owns the pure
+  per-feature layout plan (`planFeature`: outline/rule groups,
+  examples/status ordering, `idIndex` and `topItems`) consumed by
+  `scenarios.ts`."); update `scenarios.ts` description (:327-331) to call
+  `planFeature`/render from `feature-layout.ts`; replace stale "emits all 82
+  declarations" at :1540-1542 with count-free "emits one declaration per
+  `src` module in one `tsc -p tsconfig.build.json` pass" (or measured count).
+  Update `DESIGN.md` renderer list (`feature-layout.ts` bullet) and peer
+  sentence at :185-188 to the same four-further-layers wording. No README,
+  changelog, package, `docs/I18N.md`, `GLOSSARY.md` or other doc edit.
+- [ ] 4.4 (max 2 h) Byte/coverage/browser gate (AC4/AC7): run
+  `npm run check` and confirm the full unit suite/coverage,
+  characterization 21 pins (9 fixtures + 10 option rows + outline summary +
+  Trends), goldens, report parity SHA, summary/CI/email/history/manifest/
+  capabilities/help/version pins and client/CSS/catalog pins unchanged; run
+  `npm run test:e2e` on Chromium, Firefox and WebKit at the standard viewport
+  matrix. Record coverage and the coordinator-accepted DROP-IN no-host-row
+  reason (all observable output bytes identical; no adapter, report-shell
+  markup/CSS, print, PDF, email, compatibility-shim or output-byte change) in
+  `openspec/changes/feature-layout-planner/gate-evidence.md`; the fallback if
+  revoked is the full five-row host matrix.
 
-## 5. Review and handover
+## 5. Review, final full gate, commit and handover
 
 - [ ] 5.1 (max 2 h) Run the reviewer set SCR, CR, DAR, STR; add PCA if a
   bundle delta leaves ±500 B or the change counter reaches three. Fix
-  findings through a separate fixer and re-run the gate; record final
-  verdicts in `openspec/changes/feature-layout-planner/gate-evidence.md`.
-- [ ] 5.2 (max 2 h) Run `npm run hygiene` before every commit; one logical
-  change per commit with a conventional prefix and a B-057/change reference;
-  explicit path staging; no Co-authored-by trailer.
+  findings through a separate fixer; record final verdicts in
+  `openspec/changes/feature-layout-planner/gate-evidence.md`.
+- [ ] 5.2 (max 2 h) Explicit final full gate after 4.4 and any fixer pass:
+  run `npm run hygiene`, `npm run check`, `npm run test:e2e` and
+  `npm run package:check` in the foreground; record all results in
+  `openspec/changes/feature-layout-planner/gate-evidence.md`. Commit only
+  after this full gate is green, using explicit path staging, a conventional
+  prefix with the B-057/change reference, and no Co-authored-by trailer. If
+  any fixer pass changes files, repeat the full gate before committing.
 - [ ] 5.3 (max 2 h) Handover: record gate results and deferred follow-ups in
   `openspec/changes/feature-layout-planner/gate-evidence.md`; workers do not
   close, archive or publish. B-057 remains open for the other slices.
@@ -166,9 +201,11 @@ counts/pins.
 - `src/render/scenarios.ts` remains above 600 ratchet lines or the planner
   imports markup, i18n, DOM, summary or client modules → stop.
 - A layout rule requires a logic edit beyond the type/interface rename,
-  moved comment and returned `idIndex`/`topItems` object → re-open the design.
+  verbatim comment move and returned `idIndex`/`topItems` object → re-open
+  the design.
 - The layer map or exact module set cannot be updated without weakening an
-  existing edge/assertion → stop.
+  existing edge/assertion (including the landed sibling's render-modules i18n
+  assertion) → stop.
 - `dist/index.d.ts`, `dist/render/scenarios.d.ts`, a public declaration hash
   or report SHA changes, a dependency/export changes,
   `display-uri-hardening-s9.test.ts` leaves 2,069 lines, or a bundle delta
@@ -177,3 +214,5 @@ counts/pins.
   fixture diff contains an unexpected declaration/file/option change → stop.
 - A new root allowlist entry, suppression directive or dependency is needed →
   stop; the new file lives in `src/render/`.
+- Any commit is attempted before the final full gate in task 5.2 is green →
+  stop and run the gate first.

@@ -44,8 +44,9 @@ strings. The module is the largest hand-written server render module apart
 from the browser client and `i18n.ts`. This is the 2026-11 §3.7 candidate,
 unchanged in substance. **Propose `feature-layout-planner`**: a pure
 `src/render/feature-layout.ts` exporting `planFeature`, markup left in
-`scenarios.ts`, expected ~596-598 lines after moving comment 588-589 into the
-planner and keeping the type import one 71-column line (at or below 600).
+`scenarios.ts`, expected ~595-598 lines after moving the two comment lines
+588-589 verbatim into the planner and keeping the type import one 71-column
+line (at or below 600).
 
 ### 2.2 One ICU message parser/formatter — smaller slice proposed, full merge skipped
 
