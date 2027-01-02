@@ -341,6 +341,16 @@ succeeded, and alerts **#121–#131** are `state: fixed` (`fixed_at`
 code-scanning alerts, all expected Scorecard** (0 open CodeQL, 0 open
 secret-scanning, 0 open Dependabot).
 
+Post-release verification (2027-01-02, tag `v0.11.0` on `74457ba`): CodeQL run
+`53246165444` on `74457ba` succeeded and alerts **#121–#131** remain
+`state: fixed` (fixed in source, not dismissed). Fresh live queries: **10 open
+code-scanning alerts, all expected Scorecard** (#37–#43, #45–#47); 0 open
+CodeQL; 0 open secret-scanning; 0 open Dependabot. `npm stage approve`
+(stage `95313251-d383-46c6-8336-30e5845cb175`) was approved by the maintainer
+with 2FA; `tolkira@0.11.0` is the npm `latest` and the GitHub Release
+`v0.11.0` is immutable with five verified assets (live evidence:
+`openspec/changes/archive/2027-01-02-email-default-wrap/release-live-evidence.md`).
+
 - **CodeQL (0 open at the 2026-12-23 snapshot; #120 fixed after the 2026-12-31
   push analysis and #121–#131 fixed after the 2027-01-02 push analysis, as
   recorded above).** High-severity alert **#87**
