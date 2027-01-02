@@ -466,30 +466,13 @@ describe('S5 index documentation and machine surfaces', () => {
       'skips the history, `--ci-out`, index and `--manifest`',
     );
 
-    const readmePdf = normalized(
-      section(readme, '### PDF file with `--pdf`', '## For agents and CI'),
-    );
-    expect(readmePdf).toContain(
-      'report → PDF → email → history → `--ci-out` → index → manifest → stdout',
-    );
-    const readmeCi = normalized(
-      section(
-        readme,
-        '### CI annotations and step summaries',
-        '## What you get',
-      ),
-    );
-    expect(readmeCi).toContain(
-      'the logo, `--out`, `--pdf`, `--email`, `--history`, `--baseline`, `--index` or `--manifest`',
-    );
-    const readmeShim = normalized(
-      section(
-        readme,
-        '## Migrating from cucumber-html-reporter',
-        '### From multiple-cucumber-html-reporter',
-      ),
-    );
-    expect(readmeShim).toContain('`--index` from 0.9.0');
+    const readmeFlat = normalized(readme);
+    expect(readmeFlat).toContain('--pdf');
+    expect(readme).toContain('docs/PDF.md');
+    expect(readmeFlat).toContain('--ci');
+    expect(readme).toContain('docs/CI.md');
+    expect(readmeFlat).toContain('CommonJS shim');
+    expect(readme).toContain('docs/COMPATIBILITY.md');
 
     const compatibilitySection = normalized(
       section(

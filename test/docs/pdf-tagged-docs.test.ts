@@ -972,7 +972,6 @@ describe('PDF tagged canonical docs and landed sibling preservation', () => {
     for (const [name, text] of [
       ['docs/PDF.md', docs.pdf],
       ['docs/LIMITATIONS.md', docs.limitations],
-      ['README.md', docs.readme],
       ['llms.txt', docs.llms],
     ] as Array<[string, string]>) {
       expectContainsAll(text, [
@@ -985,6 +984,9 @@ describe('PDF tagged canonical docs and landed sibling preservation', () => {
         /larger|growth|grow|inflate|bigger/i,
       );
     }
+    expect(docs.readme).toContain('--pdf-tagged');
+    expect(docs.readme).toMatch(/larger|growth|grow|inflate|bigger/i);
+    expect(docs.readme).toContain('docs/PDF.md');
     expectContainsAll(docs.pdf, [
       'tag-aware PDF reader',
       'screen reader',

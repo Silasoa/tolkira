@@ -121,10 +121,10 @@ describe('S2 gate documentation and machine surfaces', () => {
     expect(text).not.toContain('every output unchanged');
   });
 
-  it('uses the 0.9 snippet floor and qualifies default exit 0 in README and llms.txt', () => {
-    expect(readme).toContain('A longer copy-paste block for 0.9 or newer');
+  it('keeps README landing-level and pins the 0.9 snippet floor in llms.txt', () => {
     expect(readme).not.toContain('copy-paste block for 0.7 or newer');
-    expect(readme).toMatch(/Without `--fail-on`/);
+    expect(normalized(readme)).toMatch(/--fail-on/);
+    expect(readme).toContain('docs/AGENT-INTERFACE.md');
     const text = normalized(llms);
     expect(text).toMatch(/Without `--fail-on`, exit code 0 means/);
     expect(text).toMatch(/--fail-on <statuses>/);

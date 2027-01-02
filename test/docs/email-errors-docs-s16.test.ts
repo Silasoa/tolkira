@@ -222,17 +222,14 @@ describe('S16 email-errors help, catalogs and documentation', () => {
     for (const [name, text] of Object.entries({
       playwright: docs.playwright,
       email: docs.email,
-      readme: docs.readme,
     })) {
       expect(text, name).not.toMatch(/email stays location-free/i);
       expect(text, name).toMatch(/adds no source-location fields/i);
     }
     expect(docs.email).not.toMatch(/email stays location-free/i);
     expect(docs.email).toMatch(/adds no source-location fields/i);
-    expect(docs.readme).toMatch(
-      /`--email-errors` adds one short unredacted producer failure snippet per listed failed row, which may contain paths or tokens/i,
-    );
-    expect(docs.readme).toContain('--redact-paths');
+    expect(docs.readme).toContain('--email-errors');
+    expect(docs.readme).toContain('SECURITY.md');
   });
 
   it('documents the 100 KB email caveat for escape-heavy names or messages', () => {

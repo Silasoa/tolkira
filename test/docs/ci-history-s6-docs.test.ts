@@ -222,35 +222,11 @@ describe('S6 documentation and help surfaces', () => {
     );
     expect(ciGlossary).toMatch(/history[^.]*revision|revision[^.]*history/i);
 
-    const readmeCi = normalized(
-      section(
-        readme,
-        '`--ci github`, `--ci azure` and `--ci generic` write to stdout only',
-        '## What you get',
-      ),
-    );
-    expect(readmeCi).toContain('Test time');
-    expect(readmeCi).toContain('scenarios with results');
-    expect(readmeCi).toMatch(/0\.9 aligns CI labels/i);
-    const readmeHistory = normalized(
-      section(readme, '- **Opt-in run trends.**', '- **Baseline comparison.**'),
-    );
-    expect(readmeHistory).toContain('revision');
-    expect(readmeHistory).toMatch(/0\.9/);
-    expect(readmeHistory).toContain(
-      '`--details` with `--history` requires `--json`, `--ci`, `--manifest` or `--index`',
-    );
-    const readmeLimitsHistory = normalized(
-      section(
-        readme,
-        '- History is opt-in and aggregate-only.',
-        '- Baseline comparison is opt-in and file-only.',
-      ),
-    );
-    expect(readmeLimitsHistory).toMatch(/sanitized\s+`revision`/);
-    expect(readmeLimitsHistory).toContain(
-      '`--details` with `--history` requires `--json`, `--ci`, `--manifest` or `--index`',
-    );
+    const readmeFlat = normalized(readme);
+    expect(readmeFlat).toContain('--ci');
+    expect(readmeFlat).toContain('--history');
+    expect(readme).toContain('docs/CI.md');
+    expect(readme).toContain('docs/AGENT-INTERFACE.md');
 
     const llmsText = normalized(llms);
     expect(llmsText).toContain('Test time');

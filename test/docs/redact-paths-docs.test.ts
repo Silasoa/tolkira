@@ -304,7 +304,6 @@ describe('path redaction documentation pins', () => {
     for (const [name, text] of Object.entries({
       security: docs.security,
       limitations: docs.limitations,
-      readme: docs.readme,
       agent: docs.agent,
       snippet: docs.snippet,
       playwright: docs.playwright,
@@ -321,12 +320,13 @@ describe('path redaction documentation pins', () => {
       expect(text, name).toContain('`file:` URL paths are in scope');
       expect(text, name).not.toMatch(/URLs with a scheme stay unchanged/i);
     }
+    expect(docs.readme).toMatch(/network[- ]URLs?/i);
+    expect(docs.readme).toContain('SECURITY.md');
   });
 
   it('documents the sentinel when the display result is empty or unstable in core docs', () => {
     for (const [name, text] of Object.entries({
       security: docs.security,
-      readme: docs.readme,
       agent: docs.agent,
       limitations: docs.limitations,
     })) {
@@ -335,6 +335,8 @@ describe('path redaction documentation pins', () => {
       );
       expect(text, name).toContain('empty or unstable');
     }
+    expect(docs.readme).toContain('--redact-paths');
+    expect(docs.readme).toContain('SECURITY.md');
   });
 
   it('pins the run-hook scope and plain attachment wording in options docs', () => {

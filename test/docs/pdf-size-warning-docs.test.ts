@@ -461,15 +461,12 @@ describe('PDF size warning help, docs and capabilities', () => {
     expect(readmePdf).toMatch(/default 10|10\s*MB/i);
     expect(readmePdf).toMatch(/advisory/i);
     expect(readmePdf).toMatch(/no (?:hard )?cap|no (?:streaming|stream)/i);
-    expect(readmePdf).toMatch(
-      /API[\s\S]{0,160}(?:bytes|silent|no warning)|renderPdf[\s\S]{0,160}(?:bytes|silent|no warning)/i,
-    );
     expect(readmePdf).toContain('--pdf-format');
     expect(readmePdf).toContain('--pdf-paper');
     expect(readmePdf).toContain('--pdf-footer');
     expect(readmePdf).toContain('--pdf-header');
     expect(readmePdf).toContain('--pdf-page-numbers');
-    expect(readmePdf).toContain('--pdf-timeout');
+    expect(raw.readme).toContain('docs/PDF.md');
 
     const llmsPdfLink = bulletStarting(raw.llms, '- [PDF export]');
     expect(llmsPdfLink).toMatch(/advisory|--max-size|size warning/i);

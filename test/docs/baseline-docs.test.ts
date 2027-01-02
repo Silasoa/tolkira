@@ -101,7 +101,6 @@ describe('S4 baseline documentation pins', () => {
     for (const [name, source] of [
       ['CI.md', docs.ci],
       ['AGENT-INTERFACE.md', docs.agent],
-      ['README.md', docs.readme],
       ['COMPATIBILITY.md', docs.compatibility],
       ['llms.txt', docs.llms],
       ['AGENT-SNIPPET.md', docs.snippet],
@@ -117,6 +116,8 @@ describe('S4 baseline documentation pins', () => {
       );
       expect(around, `${name}: change filter`).toContain('change filter');
     }
+    expect(normalized(docs.readme)).toContain('--baseline');
+    expect(docs.readme).toContain('docs/AGENT-INTERFACE.md');
   });
 
   it('pins honest 50-entry capped wording and the literal [truncated] marker', () => {
@@ -140,14 +141,8 @@ describe('S4 baseline documentation pins', () => {
     expect(agentLists).toContain('rows only counted');
     expect(agentLists).toContain('literal `[truncated]` marker');
 
-    const readmeBaseline = normalized(
-      docs.readme.slice(
-        docs.readme.indexOf('**Baseline comparison.**'),
-        docs.readme.indexOf('**A stable summary for agents.**'),
-      ),
-    );
-    expect(readmeBaseline).toContain('50-entry `--json` cap');
-    expect(readmeBaseline).toContain('how many rows are only counted');
+    expect(normalized(docs.readme)).toContain('--baseline');
+    expect(docs.readme).toContain('docs/AGENT-INTERFACE.md');
   });
 
   it('names client.emptyPreset for baseline empty-state client copy', () => {
@@ -172,14 +167,9 @@ describe('S4 baseline documentation pins', () => {
     expect(agentLimits).toContain('baseline change filter controls');
     expect(agentLimits).toContain('`?change=` URL still shows the full report');
 
-    const readmeUrl = normalized(
-      docs.readme.slice(
-        docs.readme.indexOf('**Shareable filtered views.**'),
-        docs.readme.indexOf('**Parameter highlighting.**'),
-      ),
-    );
-    expect(readmeUrl).toContain('?change=new-failure|fixed|changed');
-    expect(readmeUrl).toContain('omitted in `--static`');
+    expect(normalized(docs.readme)).toMatch(/--baseline/);
+    expect(normalized(docs.readme)).toMatch(/shareable URLs/i);
+    expect(docs.readme).toContain('docs/AGENT-INTERFACE.md');
   });
 
   it('keeps stale pre-S4 baseline phrases out of the docs', () => {

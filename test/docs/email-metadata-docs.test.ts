@@ -226,17 +226,10 @@ describe('email metadata documentation', () => {
 
   it('documents email metadata opt-in in README.md and email.metadataLabel in I18N.md', () => {
     expect(docs.readme).toContain('--email-meta');
-    const readme = contextsFor(
-      docs.readme,
-      ['--email-meta', 'includeMetadata'],
-      700,
-      2600,
-    );
+    const readme = contextsFor(docs.readme, ['--email-meta'], 300, 700);
     expect(readme).toMatch(/metadata/i);
-    expect(readme).toMatch(/off by default|default false|opt-in/i);
-    expect(readme).toMatch(/unredacted|not redacted/i);
-    expect(readme).toMatch(/--meta|metadata/i);
-    expect(readme).toContain('docs/EMAIL.md');
+    expect(readme).toMatch(/never path-redacted/i);
+    expect(docs.readme).toContain('docs/EMAIL.md');
 
     expect(docs.i18n).toContain('email.metadataLabel');
     const label = contextsFor(docs.i18n, ['email.metadataLabel'], 500, 1600);

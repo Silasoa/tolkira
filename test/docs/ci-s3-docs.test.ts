@@ -223,7 +223,6 @@ describe('S3 CI documentation and machine surfaces', () => {
 
   it('documents --ci generic and --details CI effects in README, llms, docs map and snippet', () => {
     for (const [name, doc] of [
-      ['README.md', readme],
       ['llms.txt', llms],
       ['docs/README.md', docsReadme],
       ['docs/AGENT-SNIPPET.md', agentSnippet],
@@ -235,6 +234,8 @@ describe('S3 CI documentation and machine surfaces', () => {
         /source (?:locations|annotations)|detail lines/i,
       );
     }
+    expect(normalized(readme)).toContain('--ci');
+    expect(readme).toContain('docs/CI.md');
     for (const [name, doc] of [
       ['README.md', readme],
       ['llms.txt', llms],

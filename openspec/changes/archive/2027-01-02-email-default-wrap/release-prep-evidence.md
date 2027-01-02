@@ -82,14 +82,32 @@ from the maintainer is still required before any tag, stage or publish.
 
 ## Writer gate compliance
 
-- `docs/CHANGELOG.md` 0.11.0 section after the date rename: 46 raw lines, 40
-  non-blank, 37 content lines (three headings + intro + Added/Fixed bullets);
-  human-first, no byte/hash/test-count bloat added by release prep.
-- `README.md`: 150 lines (97 non-blank), concise npm landing; current release
-  line `**v0.11.0**`; agent detail stays in `llms.txt`,
-  `docs/AGENT-INTERFACE.md`, `--capabilities` and `--json`.
-- Only minimal release-date/version/archive/dead-guard edits were applied on
-  top of the Technical Writer rewrite (`74ab8f6`).
+- `docs/CHANGELOG.md` 0.11.0 section after the date rename: 45 raw lines, 40
+  non-blank, 37 content lines (3 headings + intro + Added/Fixed bullets),
+  459 words; human-first, no byte/hash/test-count bloat. The intro now states
+  the composition exception (`--pdf-paper` cannot combine with `--pdf-format`),
+  that default report/PDF/JSON/CI/history/index bytes are unchanged with only
+  default email growing by 27 B, and that version-bearing outputs carry the
+  0.11.0 literal with `--capabilities` schema 1 unchanged in shape.
+- `README.md` after the writer-gate follow-up rewrite: **128 lines (108
+  non-blank), 1,005 words, maximum line length 119 characters**; current
+  release line `**v0.11.0**`. The npm landing page now carries only
+  landing-level summaries and links; option contracts, flags detail, schema
+  caps, revisions, privacy internals and measured PDF/email byte details stay
+  in `llms.txt`, `docs/AGENT-INTERFACE.md`, `docs/PDF.md`, `docs/EMAIL.md`,
+  `--capabilities` and `--json`. README-specific docs guards were reduced to
+  landing-level assertions while canonical docs keep the detailed contracts.
+  Privacy wording is precise: `--email-meta` metadata values are never
+  path-redacted; `--redact-paths` applies only to producer text, including
+  `--email-errors` snippets.
+- README follow-up commits after release preparation (`e7a6552`) are a local
+  Technical Writer pass; earlier release-date/version/archive edits remain
+  intact.
+- **Tarball/host impact:** this README rewrite changes the packed npm tarball
+  bytes and size relative to the `tolkira-0.11.0.tgz` measured above
+  (459,199 B, 106 entries, SHA-256 `7d5dbf64…`). Release prep must re-measure
+  the packed tarball size/SHA-256, refresh package/housekeeping and host-matrix
+  evidence after this commit before any tag or stage.
 
 ## Gate results
 
