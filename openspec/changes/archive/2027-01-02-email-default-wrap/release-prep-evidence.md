@@ -107,9 +107,12 @@ from the maintainer is still required before any tag, stage or publish.
   bytes and size relative to the earlier `tolkira-0.11.0.tgz` measured above
   (459,199 B, 106 entries, SHA-256 `7d5dbf64…`). Re-measured after the follow-up
   (see the final re-measurement below): `tolkira-0.11.0.tgz` is 456,579 B, 106
-  entries, SHA-256 `1618df47…`. A final host-matrix re-run on that tarball is
-  pending and its evidence will be appended separately by the host worker
-  before any tag or stage.
+  entries, 0 `.map`, SHA-256
+  `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`, shasum
+  `f65c575e4e746201ddd67862161af6ed58a71852`. The final host-matrix re-run on
+  this final tarball at HEAD `2b97b9f` **passed** (all rows/variants; see "Host
+  matrix on final tarball" below); only packed `README.md` and `SECURITY.md`
+  changed vs the candidate tarball.
 
 ## Gate results
 
@@ -203,27 +206,33 @@ from the maintainer is still required before any tag, stage or publish.
   and fix are recorded in `SECURITY.md`; no open production-code CodeQL alert
   remains.
 
-## Host matrix prerequisite (not run here)
+## Host matrix prerequisite (completed on final tarball 2027-01-02)
 
 - Environment: Windows 11, Node `v26.15.1`, npm `12.2.3`. The five pinned host
   input roots `%TEMP%\tolkira-0.8.0-host-row1` through `row5` exist on this host.
-- Final required matrix rows 1-5 on the packed `tolkira-0.11.0.tgz` remain for
-  the coordinator/another worker: clean-install the final tarball in an isolated
-  sandbox (`npm install <tarball> --ignore-scripts --no-audit --no-fund`), check
-  `--version` prints `0.11.0` and `--help` starts `Usage: tolkira`, run the six
-  variants (row 1 Seed-Test story + group + CJS/ESM compat shim, row 2
-  `out.json` + `out.ndjson`, row 3 Playwright JSON, row 4 Surefire directory,
-  row 5 Cucumber-JVM JSON), compare against the recorded 0.10.0 host matrix
-  baselines in `docs/DROP-IN-VALIDATION.md`, and record the pass/exception in
-  `docs/DROP-IN-VALIDATION.md`. Do not commit tarballs, outputs or host
-  screenshots.
+- Final required matrix rows 1-5 on the final packed `tolkira-0.11.0.tgz` were
+  completed by the host worker at HEAD `2b97b9f` (456,579 B, 106 entries, 0
+  `.map`, SHA-256
+  `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`, shasum
+  `f65c575e4e746201ddd67862161af6ed58a71852`): clean-installed offline in an
+  isolated sandbox (`npm install <tarball> --ignore-scripts --no-audit
+  --no-fund --offline`, 17 packages; optional `playwright-core@1.66.1` added
+  only for PDF rows), `--version` `0.11.0`, `--help` starts `Usage: tolkira`,
+  all seven variants (row 1 Seed-Test story + group + CJS/ESM compat shim, row
+  2 `out.json` + `out.ndjson`, row 3 Playwright JSON, row 4 Surefire
+  directory, row 5 Cucumber-JVM JSON) compared against the recorded 0.10.0
+  host baselines in `docs/DROP-IN-VALIDATION.md` — **PASS**, no exception;
+  evidence recorded in `docs/DROP-IN-VALIDATION.md` and
+  [`release-host-matrix.md`](release-host-matrix.md). No tarball, output or
+  screenshot was committed.
 
 ## Remaining before tag
 
 - Final full required host matrix (rows 1-5) on the final packed 0.11.0
-  tarball (456,579 B, SHA-256 `1618df47…`) after the Writer README follow-up
-  and final `SECURITY.md` audit update; the initial matrix below ran on the
-  earlier 459,199 B tarball.
+  tarball (456,579 B, SHA-256
+  `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`): **PASS**
+  on 2027-01-02 at HEAD `2b97b9f` (all rows/seven variants + compat shim; see
+  "Host matrix on final tarball" below); no exception needed.
 - Clean full `npm run test:e2e` run in CI (local full run had 5 timing timeouts
   that passed on limited-worker rerun).
 - Final reviews, explicit per-version maintainer approval, then push/tag/stage/
@@ -261,5 +270,41 @@ from the maintainer is still required before any tag, stage or publish.
 - **Candidate note:** this initial matrix ran on the pre-Writer packed tarball
   at HEAD `765abc2` (459,199 B, SHA-256 `7d5dbf64…`). The README Writer
   follow-up (`e4e9ad5`) and final `SECURITY.md` audit update changed the packed
-  tarball to 456,579 B (SHA-256 `1618df47…`); a final host-matrix re-run on that
-  tarball is pending and will be appended separately by the host worker.
+  tarball to 456,579 B (SHA-256 `1618df47…`); the final host-matrix re-run on
+  HEAD `2b97b9f` passed and is recorded below; this pre-Writer record remains
+  historical.
+
+## Host matrix on final tarball (2027-01-02, HEAD `2b97b9f`)
+
+- **PASS, no exception.** All five required rows (seven variants) plus the
+  Seed-Test CJS/ESM compat shim passed on the offline clean-installed final
+  packed `tolkira-0.11.0.tgz` (456,579 B, 106 entries, 0 `.map`, SHA-256
+  `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`, shasum
+  `f65c575e4e746201ddd67862161af6ed58a71852`; Windows 11 Pro 10.0.26300 x64,
+  Node v26.15.1, npm 12.2.3, Playwright/playwright-core 1.66.1, Chromium
+  161.0.8219.4; 17 packages, optional playwright-core added only for PDF rows).
+  Evidence root `%TEMP%\tolkira-0110-host-matrix-final-20270102` removed; no
+  tarball/output/local path committed.
+- Packed delta vs pre-Writer candidate: only `README.md` (16,980→8,207 B,
+  `3b7c55be…`→`c12f7d48…`) and `SECURITY.md` (29,738→30,197 B,
+  `b44266ec…`→`0fe53dc4…`) among packed entries changed (tarball -2,620 B;
+  runtime `dist/` entries byte-identical to working tree/candidate). Reports/
+  static/German/baseline/email-report HTML, summaries, CI, index and compat
+  outputs are byte-identical to stored 0.10.0 baselines (105 stored files
+  hash-verified; inputs read-only hash/byte-verified before/after). Intentional
+  deltas only: metadata-free default email +27 B with rule-removed bytes equal
+  to 0.10.0 (German/`--email-errors` likewise), 70 metadata composition checks
+  0 B byte-identical to installed 0.10.0, manifests normalized-equal with
+  required `tool.version` 0.11.0 literal, history normalized-equal (run
+  ids/timestamps only, same sizes). PDF default/Letter/100x150/fractional/
+  narrow/tagged/sandbox/footer/max-size rows and installed API PDF/email/
+  summary parity passed on all seven variants with the same sizes/markers/
+  hashes as the candidate run; 35 HTML files validated; 42 Chromium browser
+  checks with 16 temp-only screenshots; output counts 860 files = 158 PDFs + 700
+  scanned product text files + 2 compat harness `result.json` files (702
+  non-PDF; 530 HTML, 102 JSON, 35 MD, 35 TXT, 158 PDF); 0 forbidden path leaks,
+  0 `.tmp` leftovers; all result JSONs 0 failures; host suites/Maven/Docker not
+  re-invoked (pinned captures reused).
+- Detailed final-tarball pins, per-row values, delta evidence and limitations:
+  [`release-host-matrix.md`](release-host-matrix.md) "Final tarball host-matrix
+  validation (HEAD `2b97b9f`)"; summary in `docs/DROP-IN-VALIDATION.md`.

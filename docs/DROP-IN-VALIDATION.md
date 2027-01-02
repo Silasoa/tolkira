@@ -3145,18 +3145,55 @@ outputs are unchanged and covered by the landed sibling records/e2e gate. Full
 per-row details, commands, full hashes and results:
 `openspec/changes/archive/2027-01-02-email-default-wrap/evidence.md` (task 5.2).
 
-## 0.11.0 release host matrix (2027-01-02, HEAD `765abc2`)
+## 0.11.0 release host matrix (2027-01-02, final tarball HEAD `2b97b9f`; pre-Writer candidate HEAD `765abc2` kept as history)
 
-**Candidate note:** this initial matrix ran on the pre-Writer packed tarball at
-HEAD `765abc2` (459,199 B, SHA-256 `7d5dbf64…`). The README Writer follow-up
-(`e4e9ad5`) and final `SECURITY.md` audit update changed the packed tarball to
-456,579 B (SHA-256 `1618df47…`); a final host-matrix re-run on that tarball is
-pending and will be appended separately by the host worker.
+**Final confirmation (2027-01-02, HEAD `2b97b9f`):** the required rows 1–5
+(seven variants) plus the Seed-Test CJS/ESM compat shim were re-run and
+**PASSED** on the final packed `tolkira-0.11.0.tgz` — **456,579 B**, **106
+entries**, **0 `.map`**, SHA-256
+`1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`, shasum
+`f65c575e4e746201ddd67862161af6ed58a71852`, `package.json` `0.11.0`, clean HEAD
+`2b97b9ff8dc0489bd6dc608353780ab9dc0632b2`. Offline isolated sandbox install
+(`npm install <tarball> --ignore-scripts --no-audit --no-fund --offline`, 17
+packages, no repo link; optional `playwright-core@1.66.1` added offline only
+after non-PDF rows; `--version` 7 B `0.11.0\n` `795d6bc7…`; `--help` 4,168 B
+`8fb22b03…`; bare usage exit 2 same 4,168 B stderr; `--capabilities` 1,464 B
+`6efc95e8…`, 0.11.0 schema 1 summary schema 2 en/de; caps+options exit 2).
+Same host pins/engine: Windows 11 Pro `10.0.26300` x64, Node `v26.15.1`, npm
+`12.2.3`, Playwright/`playwright-core` `1.66.1`, Chromium `161.0.8219.4`;
+pinned inputs `%TEMP%\tolkira-0.8.0-host-row1`..`row5` reused read-only and
+hash/byte-verified; 105 stored 0.10.0 files hash-verified; host
+suites/Maven/Docker not re-invoked. Runtime outputs are identical to the
+pre-Writer candidate below and stored 0.10.0 baselines: report/static/German/
+baseline/email-report HTML, summaries, CI, index and compat outputs
+byte-identical; default email +27 B rule-removed-equal (German/`--email-errors`
+likewise); 70 metadata-block email composition checks 0 B byte-identical;
+manifests same length normalized-equal except required `tool.version` 0.11.0;
+history normalized-equal (run ids/timestamps only, same lengths); `--fail-on`
+gates, redaction tokens 0, details misuse, slowest, 35 HTML files, API
+non-PDF/PDF parity, 42 Chromium checks (16 temp screenshots), PDF
+default/Letter/100x150/fractional/narrow/tagged/sandbox/footer/German/shared
+`--max-size` warnings all pass with the same sizes/markers/shapes. Packed
+tarball delta vs candidate is **only `README.md` and `SECURITY.md` content**
+(README 16,980→8,207 B `3b7c55be…`→`c12f7d48…`; SECURITY 29,738→30,197 B
+`b44266ec…`→`0fe53dc4…`; compressed tarball 459,199→456,579 B; runtime `dist/*`
+entries byte-identical to candidate/working tree). Final evidence root
+`%TEMP%\tolkira-0110-host-matrix-final-20270102` removed. Accurate count for
+both runs: **860 output files = 158 PDFs + 702 non-PDF files**, of which 700
+were scanned product text files (530 HTML, 100 JSON, 35 MD, 35 TXT) and 2 were
+compat harness `result.json` files (excluded from the product leak scan; the
+earlier "700 text, 158 PDFs" wording omitted those 2 harness JSONs); 0
+forbidden path leaks, 0 `.tmp` leftovers, all result JSONs 0 failures.
+Detailed final-tarball section appended in
+[`release-host-matrix.md`](../openspec/changes/archive/2027-01-02-email-default-wrap/release-host-matrix.md).
 
-**`0.11.0` initial packed host-matrix validation (2027-01-02, HEAD `765abc2`;
-local pack `tolkira-0.11.0.tgz` 459,199 B, 106 entries, 0 `.map`, SHA-256
+**`0.11.0` pre-Writer candidate host-matrix validation (2027-01-02, HEAD
+`765abc2`; local pack `tolkira-0.11.0.tgz` 459,199 B, 106 entries, 0 `.map`,
+SHA-256
 `7d5dbf6494c891ad61b4470e09092e3f8885e234b2115b7534aff4d67a0c7be6`, shasum
-`6e7319153e0f63defa34c25fcdc6ab7e225ea0b4`, `package.json` `0.11.0`).** All
+`6e7319153e0f63defa34c25fcdc6ab7e225ea0b4`, `package.json` `0.11.0`;
+superseded for the final tarball by the final confirmation above and kept as
+history).** All
 five required host rows (seven input variants: row 1 Seed-Test story JSON +
 group-mode, row 2 legacy JSON + Messages, row 3 Playwright JSON, row 4 Surefire
 directory, row 5 Cucumber-JVM JSON) plus the Seed-Test CJS/ESM compat shim
@@ -3179,8 +3216,9 @@ verified against `results-final.json` (0 mismatches) and the installed 0.10.0
 package supplied the live reference; landed 0.11 PDF baselines in
 `%TEMP%\tolkira-0110-pdf-paper-hosts` and 0.10.0 `pdf-final` were reused
 read-only. Evidence root `%TEMP%\tolkira-0110-host-matrix-20270102` (scripts,
-sandbox, outputs, 158 PDFs, screenshots and result JSON, 860 files total; not
-committed) was removed after recording.
+sandbox, outputs, 158 PDFs, screenshots and result JSON; 860 files total = 158
+PDFs + 702 non-PDF, 700 product text scanned + 2 compat harness `result.json`;
+not committed) was removed after recording.
 
 All five rows passed (`ROW 1 OK` through `ROW 5 OK`); every compared default/
 static/German/baseline/email-report HTML, plain/details/baseline/German/email/
@@ -3213,7 +3251,9 @@ screenshots missing for rows 1–2; 42 Chromium browser checks (7 variants ×
 1440x900 / 390x844 / 320x700@200% text, static, baseline filters, German,
 compat, print, slowest; 16 screenshots temp-only) pass with 0 errors/requests/
 overflow; installed API `summarizeReport`/`renderEmail`/metadata parity passes;
-860 outputs scanned with 0 forbidden path leaks and 0 `.tmp` leftovers.
+860 output files = 158 PDFs + 700 scanned product text files + 2 compat harness
+`result.json` files (702 non-PDF), with 0 forbidden path leaks and 0 `.tmp`
+leftovers.
 
 PDF (all seven variants): default A4 shape/pages/images/MediaBox
 595.91998x842.88 pt/12 mm insets/normalized text/byte length match stored 0.11
