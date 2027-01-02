@@ -188,3 +188,17 @@ script, CSS and catalogs); no input adapter, report shell markup, print, PDF,
 email option or compatibility-shim behavior changes. Fallback if revoked is the
 full five-row host matrix, since the moved formatter is shared by every
 report/email/PDF host row.
+
+## Final review verdicts (task 5.1)
+
+Blind, read-only reviews on implementation base `a2c6b45` (diff
+`c04132d..a2c6b45` excluding the unrelated `docs/BACKLOG.md` commit):
+SCR PASS (no findings), CR PASS (no findings), DAR PASS with 5 MINOR
+documentation/evidence notes, ILA PASS with 2 MINOR localization-doc/test
+clarity notes, STR PASS with 1 MINOR test-name note. A separate fixer applied
+all eight minors in `003859f` (docs/test wording only; no production logic or
+Red-test assertions changed) and re-ran the full gate green (hygiene 412
+files; check 248 files, 4,870 passed, 64 skipped; e2e 1,005 tests, 940 passed,
+65 skipped; package:check 107 entries). PCA not triggered (bundle delta
++77 B per CLI/index bundle is within the ±500 B diagnostic). All required
+reviewers PASS; details in `review-evidence.md`.
