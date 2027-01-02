@@ -2965,3 +2965,183 @@ temporary evidence root removed. Full per-row details, commands, full hashes,
 marker counts and sandbox pins in `openspec/changes/tagged-pdf/evidence.md`
 (task 5.3).
 
+## Email default heading wrap host-row check (2027-01-02, `email-default-wrap` B-099)
+
+**`email-default-wrap` (shared failed-heading wrap `h2{overflow-wrap:anywhere}`
+in every email, B-099) host-row check (2027-01-02, HEAD `314383a` [production
+`5fb7add`, docs/pins `8991deb`, test-only lint fix `314383a`; a concurrent
+test-only re-pin `7187904` landed while recording evidence and left the built
+bundles unchanged]; built `dist/cli.js` 517,307 B, SHA-256
+`0e3aa729fce897aeb8a6e0bc9798afdf5f798de6061e7343b081b22b250b2170`, ceiling
+527,653 B; built `dist/index.js` 441,239 B, SHA-256
+`845af4b7637983eb31e1b5be8ad1f04651d3a99e09c4cf81c2b3cd97bb06bf25`; built compat
+`dist/compat/cucumber-html-reporter.js` 18,761 B, SHA-256
+`8278d0da009fbfa8f4449246004c745c28acf9827300f95012be52a66df7df60` unchanged;
+not a packed tarball).** All five required rows (seven input variants: row 1
+Seed-Test story JSON + group-mode directory, row 2 `out.json` + `out.ndjson`,
+row 3 Playwright JSON, row 4 Surefire directory, row 5 Cucumber-JSON) were
+checked on the built `dist/cli.js` with the pinned 0.8.0 host inputs reused
+read-only from `%TEMP%\tolkira-0.8.0-host-row1` through
+`%TEMP%\tolkira-0.8.0-host-row5` (host suites, Maven and Docker were not
+re-invoked because the pinned producer artifacts are unchanged; inputs
+hash/byte-verified before and after every run; evidence root
+`%TEMP%\tolkira-0110-email-wrap-hosts` temporary; outputs, scripts and
+`results.json` not committed and the temporary root removed after recording; no
+host repo modified). Host: Windows 11 Pro `10.0.26300` x64, Node `v26.15.1`, npm
+`12.2.3`, Playwright `1.66.1`, Chromium `161.0.8219.4`, Firefox `162.0.1`,
+WebKit `27.2`. Inputs matched the pinned bytes/SHA-256 (`6bf46802…` row 1 story
+9,782 B; row 1 group 8,956 B `fb673660…` + 9,033 B `91554b1e…`; row 2
+`6a76cacc…` 3,302 B / `765ba504…` 9,974 B; row 3 `03ecec3b…` 234,816 B; row 4 36
+files / 18 `TEST-*.xml` = 938,743 B, 945,561 B total, byte-identical to the
+0.10.0 matrix input copy; row 5 `186394cc…` 14,774 B).
+
+Reference provenance: exact 0.10.0 email files are not committed in the repo.
+The 0.10.0 recorded reference used here is the released candidate host-matrix
+evidence root `%TEMP%\tolkira-0100-host-matrix-20261231\out-final` (2026-12-31
+HEAD `cc34c3b`; 0.10.0 candidate `tolkira@0.10.0`, whose recorded fixed-clock
+emails are listed in the 0.10.0 host-matrix section above) plus the 0.10.0
+B-025 email-metadata host root `%TEMP%\tolkira-email-metadata-hosts\out`: 146
+stored reference files were checked against their recorded bytes/SHA-256 in
+`results-final.json` / `results.json` (all matched) before comparison, and the
+clean-installed `final-env` `tolkira@0.10.0` package (`dist/cli.js` 511,678 B
+`6fe87597…`, `dist/index.js` 438,882 B `7437e458…`) supplied an independent
+0.10.0 CLI/API reference for derived German and 6-key metadata runs. Fixed clock
+`2026-11-20T09:30:00.000Z`, title `Host email`; fixed `--out` basename
+`email-report.html` for the fixed-clock email runs, `report.html` for the B-025
+metadata composition runs; `results.json`: **554 checks, 0 failures**.
+Metadata-free default fixed-clock email vs 0.10.0 reference:
+
+| Variant (row) | Default 0.10.0 email (B / SHA-256) | New default email (B / SHA-256) | Delta | Rule-removed equals 0.10.0 |
+| --- | --- | --- | ---: | --- |
+| row1 story (1) | 4,935 · `8a50ccd91afc…` | **4,962** · `a6a3a05f11d1…` | +27 B | yes |
+| row1 group (1) | 4,934 · `220c1523a795…` | **4,961** · `7887008aa35e…` | +27 B | yes |
+| row2 legacy (2) | 4,969 · `fd83a37e9924…` | **4,996** · `94341ed340fa…` | +27 B | yes |
+| row2 Messages (2) | 4,969 · `fd83a37e9924…` | **4,996** · `94341ed340fa…` | +27 B | yes |
+| row3 Playwright (3) | 4,705 · `3f22cb4c3439…` | **4,732** · `7720caf08e8e…` | +27 B | yes |
+| row4 JUnit XML (4) | 4,703 · `08b632884a83…` | **4,730** · `0575967c7818…` | +27 B | yes |
+| row5 Cucumber-JVM (5) | 4,482 · `0c60455ee573…` | **4,509** · `c57b9456d416…` | +27 B | yes |
+
+Byte-diff proof: every metadata-free default email differs only by the single
+27-byte `h2{overflow-wrap:anywhere}\n` line immediately before `</style>`;
+removing that line yields the 0.10.0 reference byte-for-byte on all seven
+variants (exact +27 B delta, one rule occurrence, rule immediately before
+`</style>`, no inline h2 `overflow-wrap`, no duplicate/conflicting rule).
+`--meta` without `--email-meta` (metadata-off) and `--email-meta` with no
+`--meta` (empty metadata) emails equal the new default output byte-for-byte on
+all seven variants, and their rule-removed bytes equal the 0.10.0 references
+(+27 B). `--email-errors` metadata-free row 2 legacy raw 5,221 -> **5,248** B
+(`5e2539a6…`) and `--redact-paths` 5,134 -> **5,161** B (`71a277e1…`), both
++27 B with rule-removed bytes equal to 0.10.0. Emails rendering a non-empty
+metadata block are **byte-identical** (0 B delta, equal SHA-256) to their 0.10.0
+references in English and German, for the 0.10.0 3-key metadata block on rows
+1 story / 2 legacy / 4 and the 6-key escaped metadata block of the B-025 host
+run on six variants, including `--email-errors --email-limit 1` composition;
+each carries exactly one shared rule, no duplicate and no inline wrap:
+
+| Variant | 3-key metadata en / de (B · SHA-256) | 6-key metadata en / de / errors (B · SHA-256) |
+| --- | --- | --- |
+| row1 story | 5,511 `4d66dcdf13d8…` / 5,603 `81672ff641f2…` | 5,937 `4c8e901806a0…` / 6,029 `fe8bc2b0b78b…` / 6,055 `56b5fdc1a1a8…` |
+| row1 group | en 5,510 `4e851e8b0adc…` (installed 0.10.0 API; no stored 3-key/de) | no stored 6-key reference |
+| row2 legacy | 5,545 `6e90ff6468db…` / 5,638 `0aa549215cd5…` | 5,971 `fea453d969e4…` / 6,064 `f4f4e475e23e…` / 6,221 `7b22c0a61d1e…` |
+| row2 Messages | no stored 3-key reference | 5,971 `fea453d969e4…` / 6,064 `f4f4e475e23e…` / 6,221 `7b22c0a61d1e…` |
+| row3 Playwright | no stored 3-key reference | 5,707 `acc94b54fe46…` / 5,803 `1173d2ce71dc…` / 5,678 `2b054cd51532…` |
+| row4 JUnit XML | 5,279 `7990eac6ed76…` / 5,375 `1e9321530aec…` | 5,705 `7ee8b1056272…` / 5,801 `0f5e3df6ed87…` / 5,676 `f6b60ce314b9…` |
+| row5 Cucumber-JVM | no stored 3-key reference | 5,484 `5bcad807b120…` / 5,559 `922c6b9035a2…` / 5,455 `0f0287a866f7…` |
+
+Reports under `--email-meta` stay byte-identical to 0.10.0 (`email-report.html`
+on the stored 3-key rows and installed 0.10.0 CLI on the six 6-key
+compositions) and `--json` stdout is unchanged by the flag. Report/JSON/CI
+without metadata are unchanged: for all seven variants the baseline run
+(`--out report.html --json --details --ci markdown --ci-out ci.md --index
+report.md --manifest manifest.json`), static run, German (`--locale de`)
+report/JSON and the email run's `email-report.html` / `summary-email.json` are
+byte-identical to the stored 0.10.0 candidate files (all matching recorded
+hashes). Key email-run report / plain summary / CI hashes: row1 story 100,200 B
+`1ca20fea7f54…` / 3,497 B `114398c08b7d…` / 512 B `609618e5a990…`; row1 group
+118,899 B `db7b9b23fe74…` / 4,446 B `94ae7bd7ad97…` / 513 B `34ebd355ac62…`;
+row2 legacy 82,023 B `74053da0388e…` / 2,191 B `d0dc05eab649…` / 664 B
+`e732b4643863…`; row2 Messages 82,299 B `72abd9672122…` / 2,191 B
+`d0dc05eab649…` / 664 B `e732b4643863…`; row3 292,535 B `bdc7147b733c…` /
+73,582 B `ffcf5697e8b6…` / 483 B `1283d8664583…`; row4 287,636 B
+`602a61ec6565…` / 44,080 B `77559d167e15…` / 541 B `aee4f31e1b6c…`; row5
+104,750 B `b6c32aa67c11…` / 11,166 B `808c41c04c08…` / 342 B `8f31148fa6db…`.
+Baseline default report/details summary/manifest are likewise unchanged (e.g.
+row1 story 100,212 B `82b77fdefaa2…` / 3,675 B `dee780a791be…` / 1,006 B
+`d667f2fac42c…`; row2 legacy CI 664 B; row4 CI 541 B; row5 CI 342 B).
+`--help` 4,168 B `8fb22b03…`, `--capabilities` 1,464 B `fa405b04…`,
+`--version` 7 B `dc24feb5…` unchanged.
+
+German default email: all seven metadata-free German default emails
+(`--locale de --title "Host email"`) were checked against the installed 0.10.0
+CLI/API reference and show the same +27 B / rule-removed-equal proof (row1
+story 5,029 -> **5,056** B `bf4810674513…`, row1 group 5,029 -> 5,056 B
+`99a84f0c0a8f…`, row2 both 5,064 -> **5,091** B `d486bcba7bf1…`, row3 4,803 ->
+**4,830** B `e3f34c1e423a…`, row4 4,801 -> **4,828** B `aa2fc5d50161…`, row5
+4,559 -> **4,586** B `8a66ebdd1036…`), with report/JSON unchanged. Browser
+smoke: `npx playwright test test/e2e/email-wrap.spec.ts --workers=3
+--reporter=line` — **9 passed (9)** in 37.2 s across Chromium `161.0.8219.4`,
+Firefox `162.0.1` and WebKit `27.2` (3 tests x 3 engines, no engine skipped):
+German metadata-free default email at 320x900 with injected wide/DejaVu-like
+metrics and 200 % text, rendered-metadata English/German, and metadata-off/empty
+German cases; all assert failed h2 `overflow-wrap:anywhere`, word-internal
+`Fehlgeschlagen` break across >=2 line rects, document horizontal overflow
+<=1 px, heading inside card/viewport, title/heading/scenario/counts/report note
+visible and no scripts/links/images/remote requests.
+
+CMP parity (per `docs/agents/review.md`; local pinned tools/research read-only,
+in required order): (1) official `@cucumber/html-formatter@24.4.0` (local
+`%TEMP%\cmp-official` install with `@cucumber/messages@35.0.0`): no bin/CLI and
+no email artifact; `email`/`mailto` hits in bundled JS are markdown autolink
+helpers, not email reporting; CSS has no `overflow-wrap`/`word-break`/
+`word-wrap`; no email output to compare, no regression. (2) Allure 3 mail:
+local `allure@3.22.1` CLI install does not bundle the optional
+`@allurereport/plugin-mail`; pinned research snapshot
+(`%TEMP%\tolkira-research\allure3-mail-*.ts` and `allure-mail-*.md`,
+`@allurereport/plugin-mail` 3.33.0 source) renders 640 px MJML `mail.html`
+from stats, pass rate, duration, optional report link, async CI
+build/branch/PR probing and failed/broken names with shortened errors (default
+`maxFailed` 20, no locale); its render code has zero `overflow-wrap`/`word-wrap`/
+`word-break`/`hyphens`, stats use `white-space:nowrap`, and failed rows have no
+anywhere-wrap rule; Tolkira intentionally differs (600 px offline table,
+explicit `--email-meta`, no report link/CI probing/preheader/MJML, 5 default
+failed rows, `en`/`de`) and now closes the failed-heading wrap gap for default
+emails too; no regression. (3) MCHR `multiple-cucumber-html-reporter@4.6.0`
+(local `%TEMP%\cmp-mchr`): `emailReport`/`--email` writes `email-report.html`
+with KPIs/statistics/top-five slowest, 960 px max-width, embedded Tailwind +
+CDN Font Awesome, localized incl RTL; `email.liquid` has zero `overflow-wrap`/
+`word-wrap`/`word-break`/`hyphens`, uses `overflow-x:auto` wrappers,
+`overflow:hidden` and `white-space:nowrap` stats/durations, and has no failed
+list/heading; no narrow-width unbreakable-heading wrap guarantee, deliberate
+no-CDN/no-slowest-list differences unchanged. (4) classic
+`cucumber-html-reporter@7.2.0` (local pinned research install
+`%TEMP%\opencode\parity-2026-11\cucumber-html-reporter`): no email option/
+artifact (`emailReport`/`--email`/`mail.html` absent); its report templates
+carry legacy Bootstrap hierarchy `word-wrap`/`word-break` rules and one
+`overflow-wrap` in the bootstrap report template only; no email to compare and
+the compat shim adds no email output. (5) Playwright `1.66.1` (local pinned
+`node_modules/playwright` + `playwright-core`; host row 3 uses 1.62.1): no
+official email reporter or email artifact; `lib/reporters` has no mail/email
+output, local `word-wrap`/`word-break` hits are in dashboard/trace-viewer/
+CodeMirror UI assets; the third-party `playwright-mail-reporter` (SMTP, result
+link/details) is not official. No regression or new parity gap; differences
+are documented non-goals; no durable follow-up issue or backlog item needed (no
+remote issue opened).
+
+Limitations: built `dist/cli.js`, not a packed tarball; host suites/Maven/Docker
+were not re-run (pinned native inputs reused, hash-verified read-only and
+unchanged); exact 0.10.0 email bytes live only in local temporary evidence roots
+(hash/byte-verified against recorded hashes before use) and are not committed;
+row 1 group has no stored 0.10.0 non-empty metadata reference (checked via
+installed 0.10.0 API) and no stored 6-key metadata reference; German
+metadata-free default reference was derived from installed 0.10.0 CLI/API (no
+0.10.0 German default host email stored); browser smoke uses the
+fixture-generated German default email in all three engines at 320 px/200 %
+wide metrics, not a real-host browser render; CMP Allure 3 mail was inspected
+from the pinned source snapshot because `@allurereport/plugin-mail` is not
+installed in the local `allure@3.22.1` CLI (no live MJML render); MCHR/official/
+classic/Playwright CMP was static template/source/package inspection; no host
+screenshots, PDF or report-browser rows were re-run because report HTML/PDF
+outputs are unchanged and covered by the landed sibling records/e2e gate. Full
+per-row details, commands, full hashes and results:
+`openspec/changes/email-default-wrap/evidence.md` (task 5.2).
+

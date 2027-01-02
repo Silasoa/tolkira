@@ -220,7 +220,7 @@ and the email pin files in 4.1; never run two writers on them at once.
 
 ## 5. Gate, host validation, reviews and handover
 
-- [ ] 5.1 Full local gate in the foreground (max 2 h): run `npm run hygiene`,
+- [x] 5.1 Full local gate in the foreground (max 2 h): run `npm run hygiene`,
   `npm run check`, `npm run test:e2e` (Chromium, Firefox, WebKit at
   320/390/768/1024/1440 px plus 320 px at 200 % text) and `npm run
   package:check`; record commands/results in
@@ -231,7 +231,7 @@ and the email pin files in 4.1; never run two writers on them at once.
   capabilities/help/version/client CSS hashes, zero skipped new tests. Verify
   `openspec validate email-default-wrap --strict` exits 0 with zero warnings
   and `openspec validate --specs` adds no warnings/failures.
-- [ ] 5.2 DROP-IN validation and CMP (max 2 h): because email output changes,
+- [x] 5.2 DROP-IN validation and CMP (max 2 h): because email output changes,
   run the required email checks across the five pinned host rows in
   `docs/DROP-IN-VALIDATION.md` (rows 1-5, seven input variants per the 0.10.0
   matrix including row 1 group-mode plus story, row 2 JSON/Messages, row 3
