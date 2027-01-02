@@ -90,12 +90,14 @@ still runs for every user-facing report feature.
 
 Before every release, a fresh Technical Writer worker (separate from the
 implementer and coordinator) rewrites the release's `docs/CHANGELOG.md` section
-human-first (~20-40 content lines: highlights, Added/Changed/Fixed,
-migration/limits, evidence linked) and keeps `README.md` a concise npm landing
-page (~100-150 lines; agent detail stays in `llms.txt`,
-`docs/AGENT-INTERFACE.md`, `--capabilities` and `--json`). An unwritten or
-bloated changelog section or README blocks the release; see `AGENTS.md`
-(`Release`).
+human-first (Keep a Changelog categories and stable `## [version] - YYYY-MM-DD`
+headings, ~10-40 content lines: highlights, Added/Changed/Fixed/Security,
+migration/limits, canonical or archived evidence linked, no byte/hash/test-count
+clutter) and keeps `README.md` a concise npm landing page (~100-150 lines; agent
+detail stays in `llms.txt`, `docs/AGENT-INTERFACE.md`, `--capabilities` and
+`--json`). Keep the changelog linked for agents from `llms.txt` and
+`docs/README.md`. An unwritten or bloated changelog section or README blocks
+the release; see `AGENTS.md` (`Release`).
 
 ## Triggered reviewers
 

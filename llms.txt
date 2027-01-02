@@ -20,6 +20,9 @@ License: MIT
   entry point to product, architecture, compatibility and research docs.
 - [README](https://github.com/Silasoa/tolkira/blob/main/README.md): install,
   quick start, migration from cucumber-html-reporter and MCHR, decision matrix.
+- [Changelog](https://github.com/Silasoa/tolkira/blob/main/docs/CHANGELOG.md):
+  released behaviour and migrations by version (Keep a Changelog; canonical
+  docs stay authoritative for current contracts).
 - [Agent interface](https://github.com/Silasoa/tolkira/blob/main/docs/AGENT-INTERFACE.md):
   CLI, API, JSON summary schema 2, capabilities, manifest and exit codes.
 - [Agent snippet](https://github.com/Silasoa/tolkira/blob/main/docs/AGENT-SNIPPET.md):

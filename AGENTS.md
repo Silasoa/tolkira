@@ -116,10 +116,13 @@ Spec first, tests first, small vertical slices.
   record.
 - **Technical Writer (release gate):** a fresh worker before every release,
   separate from the implementer and coordinator. Rewrites the release's
-  CHANGELOG section human-first (~20-40 content lines: highlights,
-  Added/Changed/Fixed, migration/limits, evidence linked) and keeps `README.md`
-  a concise npm landing page (~100-150 lines; agent detail stays in
-  `llms.txt`, `docs/AGENT-INTERFACE.md`, `--capabilities` and `--json`).
+  CHANGELOG section human-first (Keep a Changelog categories and stable
+  `## [version] - YYYY-MM-DD` headings, ~10-40 content lines: highlights,
+  Added/Changed/Fixed/Security, migration/limits, canonical or archived
+  evidence linked, no byte/hash/test-count clutter) and keeps `README.md` a
+  concise npm landing page (~100-150 lines; agent detail stays in `llms.txt`,
+  `docs/AGENT-INTERFACE.md`, `--capabilities` and `--json`). Keeps the changelog
+  linked for agents from `llms.txt` and `docs/README.md`.
 
 ## Orchestration
 
@@ -196,10 +199,11 @@ and result. A red host blocks or needs a written, approved exception.
   the result. Do not create a tag, stage a package or publish until the user
   says yes to that exact version.
 - Every release runs a dedicated fresh Technical Writer pass before the tag or
-  stage: its CHANGELOG section (~20-40 content lines, human-first, evidence
-  linked) and npm `README.md` (~100-150 lines) must be rewritten for that
-  release. An unwritten or bloated CHANGELOG section or README blocks the
-  release.
+  stage: its CHANGELOG section (Keep a Changelog categories, stable
+  `## [version] - YYYY-MM-DD` headings, ~10-40 content lines, human-first,
+  canonical/evidence links, no byte/hash/test-count clutter) and npm `README.md`
+  (~100-150 lines) must be rewritten for that release. An unwritten or bloated
+  CHANGELOG section or README blocks the release.
 - Batch patch releases. Do not cut a version for a single internal fix or a
   one-line change; fold it into the next meaningful patch or minor release.
 - `npm publish`/`npm stage publish` runs from a tag with provenance. The

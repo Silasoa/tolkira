@@ -90,40 +90,54 @@ maintainer is still required before any tag, stage or publish.
 
 ## Writer gate compliance
 
-- `docs/CHANGELOG.md` 0.11.0 section after the date rename: 46 raw lines, 40
-  non-blank, 37 content lines (3 headings + intro + Added/Fixed bullets),
-  463 words; human-first, no byte/hash/test-count bloat. The intro now states
-  the composition exception (`--pdf-paper` cannot combine with `--pdf-format`),
-  that default report/JSON/CI/history/index bytes and default PDF size/shape
-  are unchanged (PDF SHA is not byte-deterministic) with only default email
-  growing by 27 B, and that version-bearing outputs carry the 0.11.0 literal
-  with `--capabilities` schema 1 unchanged in shape.
-- `README.md` after the writer-gate follow-up rewrite: **128 lines (108
-  non-blank), 1,005 words, maximum line length 119 characters**; current
-  release line `**v0.11.0**`. The npm landing page now carries only
-  landing-level summaries and links; option contracts, flags detail, schema
-  caps, revisions, privacy internals and detailed byte contracts stay in
-  `llms.txt`, `docs/AGENT-INTERFACE.md`, `docs/PDF.md`, `docs/EMAIL.md`,
-  `--capabilities` and `--json`. README-specific docs guards were reduced to
-  landing-level assertions while canonical docs keep the detailed contracts.
-  Privacy wording is precise: `--email-meta` metadata values are never
-  path-redacted; `--redact-paths` applies only to producer text, including
-  `--email-errors` snippets.
-- README follow-up commits after release preparation (`e7a6552`) are the
-  Technical Writer pass: `e4e9ad5`, `2b97b9f` and `40fafd5` are on
-  `origin/main`; `d89a661` and this evidence-recording commit follow as docs-
-  only changes outside the packed package files. Earlier release-date/version/
-  archive edits remain intact.
-- **Tarball/host impact:** this README rewrite changed the packed npm tarball
-  bytes and size relative to the earlier `tolkira-0.11.0.tgz` measured above
-  (459,199 B, 106 entries, SHA-256 `7d5dbf64…`). Re-measured after the follow-up
-  (see the final re-measurement below): `tolkira-0.11.0.tgz` is 456,579 B, 106
-  entries, 0 `.map`, SHA-256
+- Full-changelog follow-up pass after `3aa0d8f`: `docs/CHANGELOG.md` is now
+  **548 lines, 435 non-blank, 4,110 words, maximum line length 108 characters**
+  (was 1,853 lines / 17,182 words). All 19 headings/dates are preserved
+  (`[Unreleased]` empty; 0.11.0 through 0.1.0 unchanged dates/order).
+  Per-release content lines: 0.11.0 37 (preserved), 0.10.0 36 (condensed in the
+  earlier pass), 0.9.2 7, 0.9.1 15, 0.9.0 35, 0.8.0 11, 0.7.1 8, 0.7.0 23,
+  0.6.1 21, 0.6.0 19, 0.5.1 5, 0.5.0 21, 0.4.0 35, 0.3.0 34, 0.2.0 15, 0.1.2 4,
+  0.1.1 12, 0.1.0 28. 0.9.0 condensed from 589 raw lines to 35 content lines
+  (359 words) while preserving the Breaking display-URI canonicalize-then-redact
+  rule, baseline re-normalisation/migration note, examples and all other
+  user-visible features/security facts with canonical/archive links.
+- Header keeps "All notable changes..." plus [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)/semantic
+  versioning and adds a "How to read" note for humans and agents (stable
+  `## [version] - YYYY-MM-DD` headings, standard categories, canonical docs and
+  archived OpenSpec evidence as detail sources). All 51 relative links resolve
+  from `docs/`; no compare/tag link references were added because `v0.11.0` is
+  not yet tagged (verified tags only).
+- `README.md` is unchanged by this pass: **128 lines (108 non-blank), 1,005
+  words, maximum line length 119 characters**; current release line
+  `**v0.11.0**`. Earlier landing-level summaries/links and precise privacy
+  wording from `e4e9ad5` remain in place.
+- Agent discoverability: `llms.txt` Start here links the Changelog with a
+  one-line note that canonical docs stay authoritative; `docs/README.md` notes
+  released behaviour/migrations with the same authority note. Writer-gate
+  guidance (`AGENTS.md`, `CONTRIBUTING.md`, `docs/agents/review.md`) now records
+  Keep a Changelog categories, stable headings/dates, ~10-40 content lines,
+  canonical/evidence links, no byte/hash/test-count clutter and changelog links
+  for agents via `llms.txt`/`docs/README.md`. `docs/CHANGELOG.md` stays out of
+  the npm `files` list.
+- Test guards: `npx vitest run test/docs` passed 24 files / 162 tests with no
+  test changes needed; existing historical changelog guards (display-URI /
+  baseline migration, featureless/PDF/email/redaction slices) remain intact
+  against the rewritten sections.
+- **Tarball/host impact:** earlier README/evidence follow-ups reduced the packed
+  tarball to 456,579 B, 106 entries, SHA-256
   `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`, shasum
-  `f65c575e4e746201ddd67862161af6ed58a71852`. The final host-matrix re-run on
-  this final tarball at HEAD `2b97b9f` **passed** (all rows/variants; see "Host
-  matrix on final tarball" below); only packed `README.md` and `SECURITY.md`
-  changed vs the candidate tarball.
+  `f65c575e4e746201ddd67862161af6ed58a71852`, and the final host matrix passed on
+  that tarball at HEAD `2b97b9f`. This changelog pass edits two packed docs files
+  (`llms.txt`, `docs/README.md`); re-packed at current HEAD: **456,683 B** (104 B
+  larger), 106 entries, 0 `.map`, SHA-256
+  `b3a8cd289df5eecfbc3473897215414b8c0a08d0b64bb93f2762c4bbdb2a6d81`, shasum
+  `6f6a1ffda682680809c743cd16f9fa29a901566f`. `npm run release:housekeeping`:
+  **PASS** (`tarball: 106 entries, 456683 bytes; tracked files: 1457`; growth
+  over the 436,975 B published-0.10.0 baseline is 4.5%, under 10%). Dist/runtime
+  bytes are unchanged and only those two docs files differ from the 456,579 B
+  tarball; the prior host-matrix PASS does not automatically cover the new
+  tarball, so the coordinator/host worker must confirm or rerun final host-matrix
+  / provenance verification on the 456,683 B tarball before tag/stage.
 
 ## Gate results
 

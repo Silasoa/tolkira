@@ -29,7 +29,7 @@ Start here for product, architecture, compatibility and agent-facing docs.
 - [Limitations](LIMITATIONS.md) — dated known gaps.
 - [Research](research/) — background notes; the [archive](research/archive/) is historical.
 - [Specs](../openspec/) — change contracts and spec history.
-- [Changelog](CHANGELOG.md) — released behaviour.
+- [Changelog](CHANGELOG.md) — released behaviour and migrations (Keep a Changelog; canonical docs stay authoritative for current contracts).
 - [Backlog](BACKLOG.md) — open findings and decisions.
 - [Issue and commit workflow](agents/issue-tracker.md) — issue vs backlog,
   labels, templates and commit hygiene.
