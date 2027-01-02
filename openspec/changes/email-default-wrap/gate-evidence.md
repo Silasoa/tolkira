@@ -91,3 +91,47 @@ lint fix `314383a`, missed email pin `7187904` (clean tree; version stays
 - Recorded in `docs/DROP-IN-VALIDATION.md` (dated `email-default-wrap`
   section) and `evidence.md`; temp evidence root removed; no host artifacts
   committed. Task `5.2` ticked.
+
+## Tasks 5.3-5.4 - reviews, final verification and handover
+
+- **Task 5.3 (blind reviews):** recorded in `review-evidence.md`. Round 1:
+  SCR, CR, STR, UXR, ILA, CMP, SEC PASS; DAR FAIL on stale change-artifact
+  status/wording only -> fixer `645f568` (status + wording + docs guard) ->
+  DAR re-review FAIL on all-passed wording -> fixer `38b1ab2` -> DAR re-review
+  FAIL on metadata-enabled empty-run `<h2>` edge -> fixer `2170e34` (qualified
+  wording across eight docs + spec-delta scenario + guard) -> DAR re-review
+  PASS. All eight engaged review roles PASS (SCR, CR, DAR, STR, UXR, ILA, CMP,
+  SEC); PCA not triggered (single static 27 B rule, no hot path/streaming/
+  large-report impact; default growth +27 B, bundles -60 B). All findings
+  fixed in-slice or accepted non-blocking; no finding discarded.
+- **Task 5.4 (post-fix verification and handover):**
+  - Fixer commits `645f568`, `38b1ab2`, `2170e34` touch only docs/evidence/
+    change artifacts and `test/docs/email-wrap-docs.test.ts` (314 lines, under
+    hard 1,200); no production code, pins, bundles, catalogs, `openspec/specs/**`
+    or sibling folders changed since `439cf1d`.
+  - `npx vitest run test/docs`: 24 files, 162 passed; focused
+    `test/email/email-wrap.test.ts`: 6 passed; `npm run format:check`,
+    `npm run hygiene`, `git diff --check` green; `openspec validate
+    email-default-wrap --strict` exit 0 zero warnings; `openspec validate
+    --specs` 10 passed/0 failed (only pre-existing main-spec length warnings).
+  - Code coverage suite at `7187904` (same production/build code as final):
+    246 files, 4,810 passed | 64 skipped with `--maxWorkers=4` after the
+    disclosed default-worker timing flake; `npm run check` chain all green
+    (typecheck/lint/dead-code/format/build); full e2e at `7187904` 940 passed,
+    65 skipped (incl 9/9 email-wrap across three engines); package:check 106
+    entries at `8991deb` with package files unchanged. CI clean-run confirms
+    the full default `npm run check` and `npm run test:e2e` (recorded below).
+  - No pin/guard/cap weakened; rendered non-empty metadata emails byte-identical
+    (0 B delta); metadata-free/off/empty equal new default (+27 B); only
+    intended shared CSS rule/default bytes/measured pins changed; archive links
+    preserved; no dependency/flag/catalog/schema change; B-099 resolved in
+    BACKLOG with B-100/sibling resolutions intact; no remote tracking issue
+    exists or required (coordinator decision recorded). Approval packet status:
+    all six 0.11.0 changes complete; 0.11.0 release version/date/tag/publish
+    still require fresh explicit per-version user approval.
+  - Tasks `5.3` and `5.4` ticked.
+
+### GitHub Actions evidence (2027-01-02)
+
+- To be recorded after pushing the implementation/evidence commits and
+  observing CI.

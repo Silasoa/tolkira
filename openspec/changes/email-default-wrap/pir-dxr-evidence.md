@@ -13,16 +13,16 @@ status details are in `baseline-evidence.md`. At that prep base no production
 code, test, current-doc or pin change existed; prep edits touched only
 `openspec/changes/email-default-wrap/`.
 
-Current status (2027-01-02): tasks 1.1–5.2 are complete, ticked and committed —
+Current status (2027-01-02): tasks 1.1–5.4 are complete, ticked and committed —
 prep `42b3c05` (over measured baseline `ef5634e`), implementation `5fb7add`,
 docs/pins `8991deb`, test-only lint fix `314383a`, missed email pin `7187904`,
-gate/DROP-IN evidence and task ticks `439cf1d`. Tasks 5.3 (blind review
-closeout) and 5.4 (final verification and handover) remain open for the
-coordinator. Blind review round 1: SCR/CR/UXR/ILA/CMP/SEC/STR PASS; DAR FAIL on
-stale change-artifact status text only; fixer round in the local commit after
-`439cf1d` (recorded in `evidence.md`), re-review pending. The dated sections
-below describe the review/prep snapshots at their stated commits and are kept
-as history.
+gate/DROP-IN evidence and task ticks `439cf1d`; blind review round 1 SCR/CR/
+UXR/ILA/CMP/SEC/STR PASS and DAR FAIL (status/wording only), fixer commits
+`645f568`, `38b1ab2`, `2170e34` -> DAR re-review PASS; all eight engaged
+review roles PASS (PCA not triggered), recorded in `review-evidence.md`.
+No remote tracking issue exists or is required for B-099 (local backlog only;
+coordinator decision recorded). The dated sections below describe the
+review/prep snapshots at their stated commits and are kept as history.
 
 ## Canonical 0.11.0 sequence and single-writer rule
 

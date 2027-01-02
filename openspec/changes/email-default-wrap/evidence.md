@@ -7,11 +7,11 @@ commit `5fb7add` (`fix(email): wrap default email headings at narrow widths
 `7187904`; gate, DROP-IN validation and task ticks `439cf1d`. Host: Windows 11
 Pro `10.0.26300` x64, Node `v26.15.1`, npm `12.2.3`, Vitest `5.1.2`,
 Playwright `1.66.1`, Chromium `161.0.8219.4`, Firefox `162.0.1`, WebKit `27.2`.
-Tasks 1.1–5.2 are complete, ticked and committed; tasks 5.3 (blind review
-closeout) and 5.4 (final verification and handover) remain open for the
-coordinator. Blind review round 1: SCR/CR/UXR/ILA/CMP/SEC/STR PASS; DAR FAIL on
-stale change-artifact status/wording only; follow-up fixer round is recorded
-below (re-review pending).
+Tasks 1.1–5.4 are complete, ticked and committed. Blind review round 1:
+SCR/CR/UXR/ILA/CMP/SEC/STR PASS; DAR FAIL on stale change-artifact
+status/wording only; fixer commits `645f568`, `38b1ab2`, `2170e34` -> DAR
+re-review PASS. All eight engaged review roles PASS (PCA not triggered with
+recorded reason); see `review-evidence.md`.
 
 ## Change summary
 

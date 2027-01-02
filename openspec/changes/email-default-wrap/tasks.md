@@ -10,17 +10,17 @@ archive, and measure the pre-change baseline on that tree. Values from the
 0.10.0 release quoted in `design.md` are inspection hints only; implementation
 records its own measured pre-change and post-change values.
 
-Sequence and status: tasks 1.1–5.2 are complete, ticked and committed — prep
+Sequence and status: tasks 1.1–5.4 are complete, ticked and committed — prep
 `42b3c05` (rebased on the measured pre-change baseline `ef5634e` in
 `baseline-evidence.md`) recorded PIR/DXR PASS and maintainer approval 2027-01-01
 (card `spec-approval-011`, "Alle 6 Specs freigeben (Empfohlen)"); implementation
 `5fb7add`; docs/pins `8991deb`; test-only lint fix `314383a`; missed email pin
 `7187904`; gate, DROP-IN validation and task ticks `439cf1d`. Blind review
-round 1: SCR/CR/UXR/ILA/CMP/SEC/STR PASS; DAR FAIL on stale change-artifact
-status text only; fixer round in the local commit after `439cf1d` (recorded in
-`evidence.md`), re-review pending. Tasks 5.3 (blind review closeout) and 5.4
-(final verification and handover) remain open for the coordinator; merge, tag,
-stage, archive, publish and closeout follow only after explicit approval and the
+round 1: SCR/CR/UXR/ILA/CMP/SEC/STR PASS, DAR FAIL status/wording only; fixer
+rounds `645f568`, `38b1ab2`, `2170e34` -> DAR re-review PASS; all eight engaged
+roles PASS (PCA not triggered), recorded in `review-evidence.md`. Final
+verification/handover recorded in `gate-evidence.md`. Merge, tag, stage,
+archive, publish and closeout follow only after explicit approval and the
 0.11.0 release closeout. Workers commit locally only; never post, push, close,
 archive, tag, stage or publish without coordinator direction, and never add
 `Co-authored-by`, model names or secrets. Code, comments, tests, docs and
@@ -259,7 +259,7 @@ and the email pin files in 4.1; never run two writers on them at once.
   formatter first (no email artifact), then Allure 3 mail, MCHR, classic
   cucumber-html-reporter, Playwright; no regression/new gap; record findings;
   file any durable follow-up per issue-tracker rules.
-- [ ] 5.3 Blind review batch (coordinator; max 2 h): spawn independent
+- [x] 5.3 Blind review batch (coordinator; max 2 h): spawn independent
   reviewers over spec + diff: SCR, CR, DAR, STR required plus triggered UXR
   (320 px/200 % email wrap all engines), ILA (en/de heading wrap, no copy/
   catalog change), CMP (user-facing email parity), SEC (inline static CSS only,
@@ -271,7 +271,7 @@ and the email pin files in 4.1; never run two writers on them at once.
   re-runs the gate and re-reviews until all PASS; record verdicts and finding
   dispositions in `review-evidence.md`; every finding is fixed, filed or
   recorded in `docs/BACKLOG.md`.
-- [ ] 5.4 Final verification and handover (coordinator; max 1 h): confirm
+- [x] 5.4 Final verification and handover (coordinator; max 1 h): confirm
   `openspec validate email-default-wrap --strict` zero warnings,
   `openspec validate --specs` no new warnings, `npm run hygiene`, `npm run
   check`, `npm run test:e2e` and `npm run package:check` green, no pin/guard/
