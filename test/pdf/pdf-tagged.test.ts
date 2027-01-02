@@ -323,13 +323,13 @@ describe('PDF tagged API', () => {
       if (options.header) {
         expect(printed.displayHeaderFooter, label).toBe(true);
         expect(String(printed.headerTemplate), label).toContain(
-          options.title?.replace('<', '&lt;').replace('>', '&gt;') ?? '',
+          options.title?.replaceAll('<', '&lt;').replaceAll('>', '&gt;') ?? '',
         );
       }
       if (options.footer) {
         expect(printed.displayHeaderFooter, label).toBe(true);
         expect(String(printed.footerTemplate), label).toContain(
-          options.footer.replace('<', '&lt;').replace('>', '&gt;'),
+          options.footer.replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
         );
         if (options.pageNumbers) {
           expect(String(printed.footerTemplate), label).toContain(

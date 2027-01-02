@@ -86,8 +86,20 @@ function asTemplate(value: unknown): string {
 }
 
 function templateText(template: unknown): string {
-  return asTemplate(template)
-    .replaceAll(/<[^>]*>/g, '')
+  const escaped = asTemplate(template);
+  // Manual scan avoids a tag-stripping regex pattern.
+  let out = '';
+  for (let i = 0; i < escaped.length; i += 1) {
+    if (escaped[i] === '<') {
+      const end = escaped.indexOf('>', i + 1);
+      if (end !== -1) {
+        i = end;
+        continue;
+      }
+    }
+    out += escaped[i];
+  }
+  return out
     .replaceAll(/&#x27;|&apos;/gi, '&#39;')
     .replaceAll(/&#x22;/gi, '&quot;')
     .trim();

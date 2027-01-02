@@ -283,10 +283,10 @@ describe('PDF Chromium OS sandbox API', () => {
         expect(printed, label).not.toHaveProperty('format');
       }
       expect(String(printed.headerTemplate), label).toContain(
-        options.title?.replace('<', '&lt;').replace('>', '&gt;') ?? '',
+        options.title?.replaceAll('<', '&lt;').replaceAll('>', '&gt;') ?? '',
       );
       expect(String(printed.footerTemplate), label).toContain(
-        options.footer?.replace('<', '&lt;').replace('>', '&gt;') ?? '',
+        options.footer?.replaceAll('<', '&lt;').replaceAll('>', '&gt;') ?? '',
       );
       expect(String(printed.footerTemplate), label).toMatch(
         /class=["']pageNumber["']/,

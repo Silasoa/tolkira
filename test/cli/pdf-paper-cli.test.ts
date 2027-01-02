@@ -448,9 +448,7 @@ describe('CLI --pdf-paper', () => {
       expect(run.stderr, label).not.toMatch(
         /Unknown option|Invalid --pdf-format|Invalid --pdf-paper/i,
       );
-      await expect(stat(output), label).rejects.toMatchObject({
-        code: 'ENOENT',
-      });
+      expect(await readdir(dir), label).not.toContain(path.basename(output));
     }
     expect(pdf.renderPdf).not.toHaveBeenCalled();
 
@@ -474,7 +472,7 @@ describe('CLI --pdf-paper', () => {
     expect(firstLine(beforeRead.stderr)).toBe(`tolkira: ${CONFLICT_MESSAGE}`);
     expect(beforeRead.stderr).not.toContain('Invalid JSON');
     expect(await readFile(existing, 'utf8')).toBe('keep me');
-    await expect(stat(output)).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(await readdir(dir)).not.toContain(path.basename(output));
     expect((await readdir(dir)).sort()).toEqual([
       'broken.json',
       'existing.html',
