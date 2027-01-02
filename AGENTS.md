@@ -212,7 +212,7 @@ and result. A red host blocks or needs a written, approved exception.
   (`.impeccable/`, etc.), a duplicate root `PRODUCT.md`, unexpected root
   directories with their own folders, tarball source maps and allowlist entries,
   and tarball size growth above 10% over the previous release tarball (default
-  baseline 416,596 B, the published 0.9.0 tarball).
+  baseline 436,975 B, the published 0.10.0 tarball).
 - Before tagging a release, the coordinator runs a dedicated pre-release
   housekeeping pass: clean git status, no untracked tool scratch folders outside
   `research-internal/`, `npm run release:housekeeping` PASS and

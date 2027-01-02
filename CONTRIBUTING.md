@@ -243,7 +243,7 @@ bloated result blocks the release. Then run `npm run release:housekeeping`
 as `.impeccable/`, a duplicate root `PRODUCT.md`, unexpected root directories,
 tarball source maps or forbidden allowlist entries, and tarball size growth
 above 10% over the previous release tarball (default baseline: the published
-0.9.0 tarball, 416,596 B).
+0.10.0 tarball, 436,975 B).
 
 A release stages the tarball that passed the gate. The workflow is the release
 path; a manual `npm publish` also runs the package check through

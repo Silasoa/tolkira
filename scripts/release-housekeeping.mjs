@@ -34,8 +34,8 @@ const allowedRootDirs = new Set([
   'research-internal',
 ]);
 
-// Published 0.9.0 tarball size in bytes; overridable with --baseline-bytes.
-const DEFAULT_BASELINE_BYTES = 416_596;
+// Published 0.10.0 tarball size in bytes; overridable with --baseline-bytes.
+const DEFAULT_BASELINE_BYTES = 436_975;
 const DEFAULT_MAX_GROWTH_RATIO = 1.1;
 
 const packageJsonUrl = new URL('../package.json', import.meta.url);
