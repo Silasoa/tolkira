@@ -189,3 +189,31 @@ from the maintainer is still required before any tag, stage or publish.
   that passed on limited-worker rerun).
 - Final reviews, explicit per-version maintainer approval, then push/tag/stage/
   publish and issue #49/#50/#51/#52 closeout by the coordinator.
+
+## Final host matrix (2027-01-02, HEAD `765abc2`)
+
+- **PASS, no exception.** All five required rows (seven variants: row 1
+  Seed-Test story + group-mode, row 2 Cucumber legacy JSON + Messages, row 3
+  Playwright JSON, row 4 Surefire directory, row 5 Cucumber-JVM JSON) plus the
+  Seed-Test CJS/ESM compat shim passed on the offline clean-installed packed
+  `tolkira-0.11.0.tgz` (459,199 B, 106 entries, 0 `.map`, SHA-256
+  `7d5dbf6494c891ad61b4470e09092e3f8885e234b2115b7534aff4d67a0c7be6`, shasum
+  `6e7319153e0f63defa34c25fcdc6ab7e225ea0b4`; Windows 11 Pro 10.0.26300 x64,
+  Node v26.15.1, npm 12.2.3, Playwright/playwright-core 1.66.1, Chromium
+  161.0.8219.4; 17 packages, optional playwright-core added only for PDF rows).
+- Reports/static/German/baseline/email-report HTML, summaries, CI, index and
+  compat outputs are byte-identical to the stored 0.10.0 host matrix baselines
+  (105 stored reference files hash-verified; inputs read-only and hash/byte-
+  verified). Intentional deltas only: metadata-free default email +27 B
+  (`h2{overflow-wrap:anywhere}\n`, rule-removed equals 0.10.0 byte-for-byte),
+  metadata-block emails 0 B byte-identical, manifests normalized-equal with the
+  required `tool.version` 0.11.0 literal, history reports/sidecars differ only
+  by run ids/timestamps (normalized-equal). PDF default/Letter/100x150/narrow/
+  tag/sandbox/footer/max-size rows and installed API PDF/email/summary parity
+  passed on all seven variants. 35 HTML files validated, 42 Chromium browser
+  checks with 16 temp-only screenshots, 0 forbidden path leaks, 0 `.tmp`
+  leftovers; host suites/Maven/Docker not re-invoked (pinned captures reused).
+- Evidence root `%TEMP%\tolkira-0110-host-matrix-20270102` removed; no tarball,
+  output or local path was committed. Full pins, commands, per-row results,
+  hashes, markers and limitations: [`release-host-matrix.md`](release-host-matrix.md);
+  summary in `docs/DROP-IN-VALIDATION.md` "0.11.0 release host matrix".

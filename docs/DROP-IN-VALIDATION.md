@@ -3145,3 +3145,115 @@ outputs are unchanged and covered by the landed sibling records/e2e gate. Full
 per-row details, commands, full hashes and results:
 `openspec/changes/archive/2027-01-02-email-default-wrap/evidence.md` (task 5.2).
 
+## 0.11.0 release host matrix (2027-01-02, HEAD `765abc2`)
+
+**`0.11.0` final packed host-matrix validation (2027-01-02, HEAD `765abc2`;
+local pack `tolkira-0.11.0.tgz` 459,199 B, 106 entries, 0 `.map`, SHA-256
+`7d5dbf6494c891ad61b4470e09092e3f8885e234b2115b7534aff4d67a0c7be6`, shasum
+`6e7319153e0f63defa34c25fcdc6ab7e225ea0b4`, `package.json` `0.11.0`).** All
+five required host rows (seven input variants: row 1 Seed-Test story JSON +
+group-mode, row 2 legacy JSON + Messages, row 3 Playwright JSON, row 4 Surefire
+directory, row 5 Cucumber-JVM JSON) plus the Seed-Test CJS/ESM compat shim
+passed on the offline clean-installed packed CLI and API (isolated sandbox,
+`npm install <tarball> --ignore-scripts --no-audit --no-fund --offline`,
+17 packages, no repo link; optional `playwright-core@1.66.1` added offline only
+after non-PDF rows; `--version` 7 B `0.11.0\n` SHA-256 `795d6bc7…`; `--help`
+4,168 B SHA-256 `8fb22b03…`; bare usage 4,168 B same hash, exit 2; existing
+`--help` and bare usage bytes unchanged from release prep; `--capabilities`
+1,464 B SHA-256 `6efc95e8…`, version 0.11.0, schema 1, summary schema 2, locales
+`en`/`de`, same as 0.10.0 except version literal; `--capabilities --max-size 5`
+and `--capabilities --pdf-footer x` exit 2). Environment: Windows 11 Pro
+`10.0.26300` x64 (`win32`), Node `v26.15.1`, npm `12.2.3`,
+Playwright/`playwright-core` `1.66.1`, Chromium `161.0.8219.4`. Host suites,
+Maven, Docker and producer Java hosts were not re-invoked: pinned 0.8.0 host
+captures under `%TEMP%\tolkira-0.8.0-host-row1`..`row5` were reused read-only
+and hash/byte-verified before and after every phase; 105 stored 0.10.0
+reference files in `%TEMP%\tolkira-0100-host-matrix-20261231\out-final` were
+verified against `results-final.json` (0 mismatches) and the installed 0.10.0
+package supplied the live reference; landed 0.11 PDF baselines in
+`%TEMP%\tolkira-0110-pdf-paper-hosts` and 0.10.0 `pdf-final` were reused
+read-only. Evidence root `%TEMP%\tolkira-0110-host-matrix-20270102` (scripts,
+sandbox, outputs, 158 PDFs, screenshots and result JSON, 860 files total; not
+committed) was removed after recording.
+
+All five rows passed (`ROW 1 OK` through `ROW 5 OK`); every compared default/
+static/German/baseline/email-report HTML, plain/details/baseline/German/email/
+history/slowest/gate/redacted summary, CI Markdown, baseline CI, index
+Markdown and compat output is byte-identical to the stored 0.10.0 baseline.
+Intentional deltas only: metadata-free default emails are exactly **+27 B**
+(one `h2{overflow-wrap:anywhere}\n` line immediately before `</style>`;
+removing it equals 0.10.0 byte-for-byte; row 1 story 4,935→4,962 B, group
+4,934→4,961 B, row 2 both 4,969→4,996 B, row 3 4,705→4,732 B, row 4
+4,703→4,730 B, row 5 4,482→4,509 B; German defaults and row 2 `--email-errors`
+raw/redacted likewise +27 B rule-removed-equal); metadata-block emails (3-key
+and 6-key, en/de/errors on all seven variants vs installed 0.10.0 CLI) are
+**0 B byte-identical** with the same rule; metadata-off/empty emails equal the
+new default; manifests have the same byte length and are normalized-equal,
+raw hashes differing only by the required `tool.version` `0.10.0`→`0.11.0`;
+two-run history reports/sidecars differ only in run ids/timestamps
+(normalized-equal, same byte lengths) while `history-1.html` and all history
+summaries are exact. Row counts match the pins; `--fail-on failed` exits 3 on
+rows 1–2 and 0 on rows 3–5 with `triggered` true/false and the trigger message
+on stderr only for exit 3; `--redact-paths` keeps summary shape and reduces
+default producer-payload path tokens (row 2 report 2, JSON/CI/index 1 each;
+row 4 report 28; rows 1/3/5 0) to 0; row 2 `--details` misuse exits 2 without
+output and `--details --manifest` exits 0; compat CJS/ESM byte-identical and
+equal to stored 0.10.0 (story 100,795 B `ae0bdac2…`, group 119,380 B
+`c8a0aeeb991408f6…`, sidecar 21,579 B `f2dcd170…`; JSON-deep-equal old reporter
+21,580 B apart from one trailing LF; rerun stable; exposed warnings unchanged;
+zero stderr). All 35 HTML files pass one `<main>`, matching CSP hashes/
+directives, static 0 scripts/all details open, no external resources or
+screenshots missing for rows 1–2; 42 Chromium browser checks (7 variants ×
+1440x900 / 390x844 / 320x700@200% text, static, baseline filters, German,
+compat, print, slowest; 16 screenshots temp-only) pass with 0 errors/requests/
+overflow; installed API `summarizeReport`/`renderEmail`/metadata parity passes;
+860 outputs scanned with 0 forbidden path leaks and 0 `.tmp` leftovers.
+
+PDF (all seven variants): default A4 shape/pages/images/MediaBox
+595.91998x842.88 pt/12 mm insets/normalized text/byte length match stored 0.11
+baselines for the six recorded variants (124,538 / 117,264 / 118,027 / 286,131
+/ 363,256 / 148,942 B; 5/4/4/45/63/10 pages; images 2/1/1/0/0/0) and row 1
+group matches 0.10.0 `pdf-final` shape/pages/insets/images plus masked text
+parity (135,111 B, 6 pages, 2 images); explicit A4 matches default; Letter
+612x792 pt matches baseline (row 4 Letter whole-text `0ms` difference is
+pre-existing in stored A4/Letter baselines; candidate matches stored Letter);
+tagged A4 keeps pages/MediaBox/insets/images/normalized whole/per-page text
+and adds markers on every variant (sizes: row1 story 124,538→167,568 B +34.6%
+markers 2/2/1/5/3/353, group 135,111→189,401 B +40.2%, row2 legacy
+117,264→148,236 B +26.4%, Messages 118,027→151,218 B +28.1%, row3
+286,131→689,000 B +140.8%, row4 363,256→640,301 B +76.3%, row5
+148,942→249,748 B +67.7%; default has zero markers); 100x150 untagged/tagged
+pair matches stored baseline pages/bytes/text (133,513→176,185 B 12p/2i;
+125,470→155,904 B; 125,139→157,835 B; 405,812→819,192 B; 547,676→844,771 B;
+167,451→270,386 B; row1 group 140,806→193,682 B 15p); fractional
+100.5x150.25 (285.12x426 pt) matches baselines; narrow 30x150 row2 pair
+131,634→164,214 B, 40p/1i, 85.919998x426 pt, markers only tagged; Windows
+`--pdf-sandbox` and `--pdf-sandbox --pdf-tagged` match default/tagged shape and
+byte lengths; footer alone/composed A4/Letter/100x150/tagged/German/narrow
+verify exact per-page text suffix (control + header `Host <PDF>` + footer
+`Confidential Host <PDF>` + unbroken `N/M`), no double escaping, no browser
+footer or path leaks; row 1 long (188-cp) and wide (113-cp) banners extract
+completely once per page on A4/Letter. Shared `--max-size 0.001` with PDF
+emits exactly two stderr lines (report HTML first, then PDF) with exit 0,
+unchanged stdout/report/PDF shape and byte length; `--max-size 1` silent;
+no-`--pdf` emits only the report warning; PDF-only thresholds 0.1 (rows
+1 story/2 both/5), 0.12 (row 1 group) and 0.3 (row 4) emit PDF-only warning
+(row 3 skipped: HTML > PDF); German forced warning keeps the English copy and
+German bytes. API `renderPdf` paper 100x150 matches CLI shape/text/byte length
+on all seven; row 1 API options default/footer/tagged/sandbox/combined pass
+(combined footer+header+page numbers+tagged+sandbox+paper 197,132 B, 12p,
+markers present). **Limitations:** host suites/Maven/Docker not re-run (pinned
+native captures reused, hash-verified); browser/PDF Chromium-only on Windows;
+row 3 input has no retries; fresh installs resolved identical newer patch
+transitives (markdown-it 15.3.0, linkify-it 6.1.3, argparse 3.0.5; lockfile
+pins older patch versions); approved producer-payload path exception remains
+(redaction removes all); PDF/API SHA-256 is not byte-deterministic across
+Chromium launches (shape/pages/MediaBox/insets/byte length/text compared, byte
+lengths matched); footer mm text x-geometry was not re-measured (landed footer
+re-check remains the geometry reference; exact per-page text additions and
+12 mm insets were checked); row 1 group German PDF contains 3 image XObjects
+vs 2 English (Chromium print layout; report HTML is byte-identical to stored
+0.10.0 German report); Docker container-install smoke from 0.10.0 was not
+repeated. Full per-row details, exact commands, hashes, marker counts and
+limitations: [`release-host-matrix.md`](../openspec/changes/archive/2027-01-02-email-default-wrap/release-host-matrix.md).
+
