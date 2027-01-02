@@ -3147,7 +3147,13 @@ per-row details, commands, full hashes and results:
 
 ## 0.11.0 release host matrix (2027-01-02, HEAD `765abc2`)
 
-**`0.11.0` final packed host-matrix validation (2027-01-02, HEAD `765abc2`;
+**Candidate note:** this initial matrix ran on the pre-Writer packed tarball at
+HEAD `765abc2` (459,199 B, SHA-256 `7d5dbf64…`). The README Writer follow-up
+(`e4e9ad5`) and final `SECURITY.md` audit update changed the packed tarball to
+456,579 B (SHA-256 `1618df47…`); a final host-matrix re-run on that tarball is
+pending and will be appended separately by the host worker.
+
+**`0.11.0` initial packed host-matrix validation (2027-01-02, HEAD `765abc2`;
 local pack `tolkira-0.11.0.tgz` 459,199 B, 106 entries, 0 `.map`, SHA-256
 `7d5dbf6494c891ad61b4470e09092e3f8885e234b2115b7534aff4d67a0c7be6`, shasum
 `6e7319153e0f63defa34c25fcdc6ab7e225ea0b4`, `package.json` `0.11.0`).** All

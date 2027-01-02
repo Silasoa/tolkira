@@ -504,7 +504,7 @@ and is covered by real producer fixtures.
   17,500-byte client budget (user-approved 2026-12-22, raised from 16,000 B to
   17,000 B for S24/S25 and stepwise to 17,500 B for the S26 review fix under
   the recorded lead budget decision and fresh public-safe market comparison;
-  current 0.10.0 17,487 B, 13 B to the 17,500 B cap (12 B strict margin below
+  current 0.11.0 17,487 B, 13 B to the 17,500 B cap (12 B strict margin below
   < 17,500 B; pre-#120 historical 17,490 B / `ce8f86cf…`), SHA-256
   `fb906f80…` (0.9.1 `68d10a20…`, historical);
   incident density kept 17,492 B with 0 B growth and SHA-256 `c1800e45…`,

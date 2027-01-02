@@ -13,6 +13,12 @@ committed) was removed after recording. Host suites, Maven and Docker were not
 re-invoked; pinned native inputs were reused read-only and hash/byte-verified
 before and after every run.
 
+**Candidate note:** this initial matrix ran on the pre-Writer packed tarball at
+HEAD `765abc2` (459,199 B, SHA-256 `7d5dbf64…`). The README Writer follow-up
+(`e4e9ad5`) and final `SECURITY.md` audit update changed the packed tarball to
+456,579 B (SHA-256 `1618df47…`); a final host-matrix re-run on that tarball is
+pending and will be appended separately by the host worker.
+
 ## Candidate provenance and environment
 
 - Branch `main`, HEAD `765abc2cc32feebe03ee153e5d492f4cfd1755ac`, clean working

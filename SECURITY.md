@@ -330,12 +330,20 @@ from the 0.11.0 PDF tests (#121–#131: `js/incomplete-sanitization` in
 `js/incomplete-multi-character-sanitization` in `test/pdf/pdf-paper.test.ts`,
 and `js/file-system-race` in `test/cli/pdf-paper-cli.test.ts`). All 11 are in
 test files, none is in shipped code or the package tarball, and none was
-dismissed during this release prep; they remain open for maintainer/coordinator
+dismissed during this release prep; at that snapshot they remained open for
 disposition. `gh secret list` names only `NPM_TOKEN`. No open production-code
 CodeQL alert is in the set.
 
+Post-fix verification (2027-01-02, after push): commit `02f3662` fixed the
+test-only alerts in source (not dismissed), CodeQL run 53233816482 on `e7a6552`
+succeeded, and alerts **#121–#131** are `state: fixed` (`fixed_at`
+`2027-01-02T02:11:00Z`). A fresh `state=open` query returned **10 open
+code-scanning alerts, all expected Scorecard** (0 open CodeQL, 0 open
+secret-scanning, 0 open Dependabot).
+
 - **CodeQL (0 open at the 2026-12-23 snapshot; #120 fixed after the 2026-12-31
-  push analysis as recorded above).** High-severity alert **#87**
+  push analysis and #121–#131 fixed after the 2027-01-02 push analysis, as
+  recorded above).** High-severity alert **#87**
   (`js/incomplete-multi-character-sanitization`) is **`state: fixed`**
   (`fixed_at` `2026-12-23T20:56:02Z`): test commit `b51099a` replaced the
   `templateText` tag-strip regex in `test/pdf/pdf-header-s18.test.ts` with an exact

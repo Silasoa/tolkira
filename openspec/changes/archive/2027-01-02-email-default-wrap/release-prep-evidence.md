@@ -103,11 +103,13 @@ from the maintainer is still required before any tag, stage or publish.
 - README follow-up commits after release preparation (`e7a6552`) are a local
   Technical Writer pass; earlier release-date/version/archive edits remain
   intact.
-- **Tarball/host impact:** this README rewrite changes the packed npm tarball
-  bytes and size relative to the `tolkira-0.11.0.tgz` measured above
-  (459,199 B, 106 entries, SHA-256 `7d5dbf64…`). Release prep must re-measure
-  the packed tarball size/SHA-256, refresh package/housekeeping and host-matrix
-  evidence after this commit before any tag or stage.
+- **Tarball/host impact:** this README rewrite changed the packed npm tarball
+  bytes and size relative to the earlier `tolkira-0.11.0.tgz` measured above
+  (459,199 B, 106 entries, SHA-256 `7d5dbf64…`). Re-measured after the follow-up
+  (see the final re-measurement below): `tolkira-0.11.0.tgz` is 456,579 B, 106
+  entries, SHA-256 `1618df47…`. A final host-matrix re-run on that tarball is
+  pending and its evidence will be appended separately by the host worker
+  before any tag or stage.
 
 ## Gate results
 
@@ -133,18 +135,34 @@ from the maintainer is still required before any tag, stage or publish.
   observed. A clean full CI run remains desired before the tag.
 - `npm run package:check`: **PASS** (exit 0) - `tolkira v0.11.0`, 106 tarball
   entries, 0 `.map`, publint `All good!`, attw green (node10 expected ignore).
-- Local pack (temp only, not committed): `tolkira-0.11.0.tgz`, **459,199 B**,
-  106 entries, 0 `.map`, SHA-256
+- Initial local pack before the Writer README follow-up (`765abc2`; temp only,
+  not committed): `tolkira-0.11.0.tgz`, **459,199 B**, 106 entries, 0 `.map`,
+  SHA-256
   `7d5dbf6494c891ad61b4470e09092e3f8885e234b2115b7534aff4d67a0c7be6`.
-- `npm run build` then `npm run release:housekeeping`: initially flagged
-  459,199 B vs the old default 416,596 B (0.9.0 baseline; +10.2 %). The default
-  baseline was updated to the previous release tarball, the published 0.10.0
-  tarball 436,975 B (with AGENTS.md/CONTRIBUTING.md wording); final run
-  **PASS** - `tarball: 106 entries, 459199 bytes; tracked files: 1456`,
-  `release:housekeeping: ok`. Growth +5.1 % over published 0.10.0, under the
-  10 % limit (cumulative +10.2 % over the old 0.9.0 baseline noted). No tracked
-  tool-cache folders, duplicate root `PRODUCT.md`, unexpected root directories,
-  source maps or forbidden allowlist entries.
+- `npm run build` then `npm run release:housekeeping` on that initial tree:
+  initially flagged 459,199 B vs the old default 416,596 B (0.9.0 baseline;
+  +10.2 %). The default baseline was updated to the previous release tarball,
+  the published 0.10.0 tarball 436,975 B (with AGENTS.md/CONTRIBUTING.md
+  wording); final run **PASS** - `tarball: 106 entries, 459199 bytes; tracked
+  files: 1456`, `release:housekeeping: ok`. Growth +5.1 % over published 0.10.0,
+  under the 10 % limit (cumulative +10.2 % over the old 0.9.0 baseline noted).
+  No tracked tool-cache folders, duplicate root `PRODUCT.md`, unexpected root
+  directories, source maps or forbidden allowlist entries.
+- **Final tarball re-measurement** (after the Writer README follow-up
+  `e4e9ad5` and the final `SECURITY.md` audit update in this commit; temp-only
+  pack, not committed): `npm run package:check` **PASS** (exit 0) - `tolkira
+  v0.11.0`, 106 entries, 0 `.map`, publint `All good!`, attw green (node10
+  expected ignore); packed `tolkira-0.11.0.tgz` **456,579 B**, 106 entries,
+  0 `.map`, SHA-256
+  `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`, shasum
+  `f65c575e4e746201ddd67862161af6ed58a71852` (two consecutive temp packs
+  identical). `npm run release:housekeeping` **PASS** - `tarball: 106 entries,
+  456579 bytes; tracked files: 1457`, `release:housekeeping: ok`; growth
+  **+4.5 %** over the published 0.10.0 baseline 436,975 B, under the 10 %
+  limit. Tracked files at this snapshot: 1,457 (1,456 at `765abc2` plus
+  `release-host-matrix.md` added in `e7a6552`). No tracked tool-cache folders,
+  duplicate root `PRODUCT.md`, unexpected root directories, source maps or
+  forbidden allowlist entries.
 
 ## Pre-release audit
 
@@ -172,17 +190,18 @@ from the maintainer is still required before any tag, stage or publish.
   `npm view tolkira maintainers` reports the established project-role alias
   `tolkira-devs` only; `npm view tolkira version` is `0.10.0` (0.11.0 not
   published).
-- **Open code-scanning finding:** 21 open = 10 expected Scorecard alerts
-  (unchanged set) + **11 open CodeQL alerts in new 0.11.0 tests**
-  (#121-#131): `js/incomplete-sanitization` in
-  `test/pdf/pdf-sandbox.test.ts` (lines 286, 289) and
-  `test/pdf/pdf-tagged.test.ts` (lines 326, 332),
+- **Open code-scanning finding (read-only API check, 2027-01-02):** 10 open =
+  10 expected Scorecard alerts (unchanged set: #37-#43, #45-#47), 0 open
+  CodeQL, 0 open secret-scanning, 0 open Dependabot. The 11 CodeQL alerts from
+  the 0.11.0 PDF tests (#121-#131: `js/incomplete-sanitization` in
+  `test/pdf/pdf-sandbox.test.ts` and `test/pdf/pdf-tagged.test.ts`,
   `js/incomplete-multi-character-sanitization` in
-  `test/pdf/pdf-paper.test.ts` (line 89), and `js/file-system-race` in
-  `test/cli/pdf-paper-cli.test.ts` (lines 499, 522). All are test-only and not
-  shipped in the tarball; none was dismissed during release prep, and the set is
-  recorded in `SECURITY.md`. No open production-code CodeQL alert. This is
-  reported for coordinator/maintainer disposition before the tag.
+  `test/pdf/pdf-paper.test.ts`, and `js/file-system-race` in
+  `test/cli/pdf-paper-cli.test.ts`) were fixed at source in `02f3662`
+  (test-only, not dismissed); CodeQL run 53233816482 on `e7a6552` succeeded and
+  all #121-#131 are `state: fixed` (`fixed_at` `2027-01-02T02:11:00Z`). The set
+  and fix are recorded in `SECURITY.md`; no open production-code CodeQL alert
+  remains.
 
 ## Host matrix prerequisite (not run here)
 
@@ -201,14 +220,18 @@ from the maintainer is still required before any tag, stage or publish.
 
 ## Remaining before tag
 
-- Final full required host matrix (rows 1-5) on the packed 0.11.0 tarball.
-- Coordinator/maintainer disposition of the 11 open test-only CodeQL alerts.
+- Final full required host matrix (rows 1-5) on the final packed 0.11.0
+  tarball (456,579 B, SHA-256 `1618df47…`) after the Writer README follow-up
+  and final `SECURITY.md` audit update; the initial matrix below ran on the
+  earlier 459,199 B tarball.
 - Clean full `npm run test:e2e` run in CI (local full run had 5 timing timeouts
   that passed on limited-worker rerun).
 - Final reviews, explicit per-version maintainer approval, then push/tag/stage/
   publish and issue #49/#50/#51/#52 closeout by the coordinator.
+- No CodeQL disposition remains: #121-#131 are fixed and no CodeQL alert is
+  open; the 10 expected Scorecard alerts remain documented.
 
-## Final host matrix (2027-01-02, HEAD `765abc2`)
+## Host matrix on the pre-Writer tarball (2027-01-02, HEAD `765abc2`)
 
 - **PASS, no exception.** All five required rows (seven variants: row 1
   Seed-Test story + group-mode, row 2 Cucumber legacy JSON + Messages, row 3
@@ -235,3 +258,8 @@ from the maintainer is still required before any tag, stage or publish.
   output or local path was committed. Full pins, commands, per-row results,
   hashes, markers and limitations: [`release-host-matrix.md`](release-host-matrix.md);
   summary in `docs/DROP-IN-VALIDATION.md` "0.11.0 release host matrix".
+- **Candidate note:** this initial matrix ran on the pre-Writer packed tarball
+  at HEAD `765abc2` (459,199 B, SHA-256 `7d5dbf64…`). The README Writer
+  follow-up (`e4e9ad5`) and final `SECURITY.md` audit update changed the packed
+  tarball to 456,579 B (SHA-256 `1618df47…`); a final host-matrix re-run on that
+  tarball is pending and will be appended separately by the host worker.
