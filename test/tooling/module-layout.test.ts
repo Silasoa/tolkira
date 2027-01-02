@@ -45,6 +45,7 @@ const RENDER_MODULES = [
   'details.ts',
   'dom-contract.ts',
   'escape.ts',
+  'feature-layout.ts',
   'format.ts',
   'html.ts',
   'i18n.ts',

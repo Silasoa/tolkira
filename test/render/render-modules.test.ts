@@ -18,11 +18,12 @@ const layers: Record<string, number> = {
   tags: 3,
   ci: 3,
   scenarios: 4,
-  steps: 5,
-  attachments: 6,
-  baseline: 6,
-  format: 7,
-  types: 8,
+  'feature-layout': 5,
+  steps: 6,
+  attachments: 7,
+  baseline: 7,
+  format: 8,
+  types: 9,
 };
 
 // Shared foundation: importable from every layer, but it must not import a
@@ -97,6 +98,11 @@ describe('render modules', () => {
 
   it('keeps report.ts below the split trigger', () => {
     expect(source('report').split('\n').length).toBeLessThan(801);
+  });
+
+  it('keeps scenarios.ts at or below the 600-line soft budget', () => {
+    // 600 ratchet lines, i.e. at most 601 split('\n') elements.
+    expect(source('scenarios').split('\n').length).toBeLessThanOrEqual(601);
   });
 
   it('keeps the generated catalog a leaf and i18n on its leaves', () => {
