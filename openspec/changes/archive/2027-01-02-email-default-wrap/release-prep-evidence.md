@@ -1,12 +1,17 @@
 # 0.11.0 release preparation evidence
 
 Date: 2027-01-02. Branch `main`; base `HEAD` `74ab8f6` plus release
-preparation commits. Preparation commits through `e7a6552` were pushed for
-CI/CodeQL, with green CI run 53233816660 on `e7a6552`; final commits
-(`e4e9ad5`, `2b97b9f`, `40fafd5` and any later) are local/unpushed at this
-evidence snapshot. No tag, stage, publish, GitHub Release or issue closure was
-performed. Explicit per-version approval from the maintainer is still required
-before any tag, stage or publish.
+preparation commits. Preparation commits through `40fafd5` are pushed to
+`origin/main`: CI run `53233816660` on `e7a6552` passed all 13 jobs (incl.
+three-engine e2e and `e2e-macos`); CI run `53238310450` on `40fafd5` passed all
+13 jobs, with Container smoke `53238310486`, CodeQL `53238310474` and
+Scorecard `53238310449` green. Evidence refresh `d89a661` is pushed with
+docs-only CI run `53239010762` green (browser jobs skipped as expected),
+Container smoke `53239010562`, CodeQL `53239010614` and Scorecard
+`53239010630` green; this final evidence-recording commit is docs-only and
+runs the standard docs-only CI gate on push. No tag, stage, publish, GitHub
+Release or issue closure was performed. Explicit per-version approval from the
+maintainer is still required before any tag, stage or publish.
 
 ## Version, changelog and build parity
 
@@ -104,9 +109,11 @@ before any tag, stage or publish.
   Privacy wording is precise: `--email-meta` metadata values are never
   path-redacted; `--redact-paths` applies only to producer text, including
   `--email-errors` snippets.
-- README follow-up commits after release preparation (`e7a6552`) are a local
-  Technical Writer pass; earlier release-date/version/archive edits remain
-  intact.
+- README follow-up commits after release preparation (`e7a6552`) are the
+  Technical Writer pass: `e4e9ad5`, `2b97b9f` and `40fafd5` are on
+  `origin/main`; `d89a661` and this evidence-recording commit follow as docs-
+  only changes outside the packed package files. Earlier release-date/version/
+  archive edits remain intact.
 - **Tarball/host impact:** this README rewrite changed the packed npm tarball
   bytes and size relative to the earlier `tolkira-0.11.0.tgz` measured above
   (459,199 B, 106 entries, SHA-256 `7d5dbf64…`). Re-measured after the follow-up
@@ -139,9 +146,9 @@ before any tag, stage or publish.
   `incident-filters.spec.ts:651`, `incident-toggle.spec.ts:60`; WebKit
   `landmarks.spec.ts:84`. Limited-worker targeted reruns (`--workers=2` / 1)
   passed all 5 (4 passed in 8.1 s; 1 passed in 4.6 s); no product regression
-  observed. CI run 53233816660 on `e7a6552` is green; a final-HEAD CI run on
-  `40fafd5` is pending and will be recorded separately by the coordinator
-  after completion.
+  observed. CI run `53233816660` on `e7a6552` and CI run `53238310450` on
+  `40fafd5` both passed all 13 jobs; `d89a661` passed its docs-only CI run
+  `53239010762` (browser jobs skipped as expected).
 - `npm run package:check`: **PASS** (exit 0) - `tolkira v0.11.0`, 106 tarball
   entries, 0 `.map`, publint `All good!`, attw green (node10 expected ignore).
 - Initial local pack before the Writer README follow-up (`765abc2`; temp only,
@@ -239,10 +246,15 @@ before any tag, stage or publish.
   `1618df4708941d2127309d1fff6517388f6c314b5a6e3789450db4354f8be319`):
   **PASS** on 2027-01-02 at HEAD `2b97b9f` (all rows/seven variants + compat
   shim; no exception; see "Host matrix on final tarball" below).
-- Final-HEAD CI run on `40fafd5` is pending and will be recorded separately by
-  the coordinator after completion; CI run 53233816660 on `e7a6552` is green.
-- Final reviews, explicit per-version maintainer approval, then push/tag/stage/
-  publish and issue #49/#50/#51/#52 closeout by the coordinator.
+- Completed: CI run `53238310450` on `40fafd5` passed all 13 jobs;
+  `d89a661` docs-only CI run `53239010762`, Container smoke, CodeQL and
+  Scorecard green; this evidence-recording commit runs docs-only CI on push.
+- Completed: final release reviews SCR, CR, DAR/Writer-Gate and SEC PASS after
+  fixer rounds `e4e9ad5`, `2b97b9f`, `40fafd5`, `d89a661` and final evidence
+  refresh.
+- Remaining: explicit per-version maintainer approval for 0.11.0, then
+  tag/stage/publish, GitHub Release and issue #49/#50/#51/#52 closeout by the
+  coordinator.
 - No CodeQL disposition remains: #121-#131 are fixed and no CodeQL alert is
   open; the 10 expected Scorecard alerts remain documented.
 
