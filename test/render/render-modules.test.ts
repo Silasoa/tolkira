@@ -109,7 +109,7 @@ describe('render modules', () => {
     const specs = [
       ...source('i18n').matchAll(/\bfrom\s*['"]([^'"]+)['"]/g),
     ].map((match) => match[1]);
-    expect(specs).toEqual(['../i18n/catalogs.js']);
+    expect(specs).toEqual(['../i18n/catalogs.js', '../i18n/message-format.js']);
     expect(source('client-i18n')).not.toMatch(/\bimport\b/);
   });
 });

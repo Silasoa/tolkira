@@ -6,7 +6,8 @@ import {
   en as generatedEn,
   type MessageKey,
 } from '../../src/i18n/catalogs.js';
-import { formatMessage, MAX_MESSAGE_LENGTH } from '../../src/render/i18n.js';
+import { analyzeMessage } from '../../src/i18n/message-format.js';
+import { formatMessage } from '../../src/render/i18n.js';
 
 // Catalog source files; the generated module must mirror these bytes.
 const LOCALES = new URL('../../src/i18n/locales/', import.meta.url);
@@ -89,114 +90,38 @@ function assertShape(
   }
 }
 
-function closingBrace(text: string, start: number): number {
-  let depth = 0;
-  for (let index = start; index < text.length; index += 1) {
-    if (text[index] === '{') depth += 1;
-    else if (text[index] === '}') {
-      depth -= 1;
-      if (depth === 0) return index;
-    }
-  }
-  return -1;
-}
-
 interface Scan {
   placeholders: string[];
   categories: string[];
 }
 
-const HEADER = /^\s*([A-Za-z_]\w*)\s*(?:,\s*([a-z]+)\s*,?)?/;
+const INVALID_PREFIX = 'Invalid message: ';
 
-function pluralBranches(
-  inner: string,
-  where: string,
-): Array<{ category: string; body: string }> {
-  const header = /^\s*[A-Za-z_]\w*\s*,\s*plural\s*,/.exec(inner);
-  if (!header) throw new Error(`${where}: malformed plural`);
-  const rest = inner.slice(header[0].length);
-  const branches: Array<{ category: string; body: string }> = [];
-  let index = 0;
-  while (index < rest.length) {
-    while (index < rest.length && /\s/.test(rest[index] as string)) index += 1;
-    if (index >= rest.length) break;
-    const match = /^([A-Za-z]+)\s*\{/.exec(rest.slice(index));
-    if (!match) throw new Error(`${where}: malformed plural branch`);
-    const open = index + match[0].length - 1;
-    const close = closingBrace(rest, open);
-    if (close < 0) throw new Error(`${where}: unbalanced plural branch`);
-    branches.push({
-      category: match[1] as string,
-      body: rest.slice(open + 1, close),
-    });
-    index = close + 1;
+function scanMessage(message: string, locale: string, where: string): Scan {
+  let info: ReturnType<typeof analyzeMessage>;
+  try {
+    info = analyzeMessage(message);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    const reason = detail.startsWith(INVALID_PREFIX)
+      ? detail.slice(INVALID_PREFIX.length)
+      : detail;
+    throw new Error(`${where}: ${reason}`, { cause: error });
   }
-  if (branches.length === 0)
-    throw new Error(`${where}: plural has no branches`);
-  return branches;
-}
-
-function scanMessage(
-  message: string,
-  locale: string,
-  where: string,
-  nested = false,
-): Scan {
-  if (message.length > MAX_MESSAGE_LENGTH) {
-    throw new Error(
-      `${where}: message is longer than ${MAX_MESSAGE_LENGTH} characters`,
-    );
+  if (info.pluralParams.length > 0 && !info.categories.includes('other')) {
+    throw new Error(`${where}: plural needs an other branch`);
   }
-  const placeholders: string[] = [];
-  const categories: string[] = [];
-  for (let index = 0; index < message.length; index += 1) {
-    const character = message[index];
-    if (character === '<' || character === '>') {
-      throw new Error(`${where}: HTML is not allowed in a message`);
-    }
-    if (character === '"') {
-      throw new Error(`${where}: double quotes are not allowed in a message`);
-    }
-    if (character !== '{') continue;
-    const end = closingBrace(message, index);
-    if (end < 0) throw new Error(`${where}: unbalanced placeholder`);
-    const inner = message.slice(index + 1, end);
-    const header = HEADER.exec(inner);
-    if (!header || !header[1]) {
-      throw new Error(`${where}: malformed placeholder`);
-    }
-    const name = header[1];
-    const type = header[2];
-    if (type === 'plural') {
-      if (nested) throw new Error(`${where}: nested plural is not supported`);
-      placeholders.push(name);
-      const branches = pluralBranches(inner, where);
-      const active = new Set<string>(
-        new Intl.PluralRules(locale).resolvedOptions().pluralCategories,
+  const active = new Set<string>(
+    new Intl.PluralRules(locale).resolvedOptions().pluralCategories,
+  );
+  for (const category of info.categories) {
+    if (!active.has(category)) {
+      throw new Error(
+        `${where}: plural category ${category} is not active in ${locale}`,
       );
-      if (!branches.some((branch) => branch.category === 'other')) {
-        throw new Error(`${where}: plural needs an other branch`);
-      }
-      for (const branch of branches) {
-        if (!active.has(branch.category)) {
-          throw new Error(
-            `${where}: plural category ${branch.category} is not active in ${locale}`,
-          );
-        }
-        categories.push(branch.category);
-        const innerScan = scanMessage(branch.body, locale, where, true);
-        placeholders.push(...innerScan.placeholders);
-        categories.push(...innerScan.categories);
-      }
-    } else {
-      if (type !== undefined) {
-        throw new Error(`${where}: unsupported placeholder type ${type}`);
-      }
-      placeholders.push(name);
     }
-    index = end;
   }
-  return { placeholders, categories };
+  return { placeholders: info.placeholders, categories: info.categories };
 }
 
 function placeholdersOf(
@@ -576,5 +501,28 @@ describe('catalog checker fixtures', () => {
     }
     expect(message, file).toContain(file);
     expect(message, file).toContain(key);
+  });
+
+  it('rejects a stray closing brace in an inline pair and names file and key', () => {
+    const pair: CatalogPair = {
+      en: {
+        'report.greeting': {
+          message: 'Hello {name}}',
+          description: 'Greeting',
+        },
+      },
+      de: {
+        'report.greeting': 'Hallo {name}}',
+      },
+    };
+    let message = '';
+    try {
+      validatePair(pair, 'stray-brace.json', 'de');
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    expect(message).toContain('stray-brace.json');
+    expect(message).toContain('report.greeting');
+    expect(message).toContain('stray }');
   });
 });
