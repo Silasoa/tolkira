@@ -486,6 +486,10 @@ describe('analyzeMessage', () => {
   });
 });
 
+// Deliberately excludes invalid plural parameters, whose server-throw/browser-
+// fallback policy split is pinned separately, and non-canonical plural spacing,
+// because the browser adapter is a regex subset that only matches the canonical
+// `{name, plural, ...}` form authored in the shipped catalogs.
 describe('cross-formatter parity on shipped catalogs', () => {
   it('enumerates equal non-empty shipped key sets', () => {
     const enKeys = Object.keys(EN);

@@ -1,7 +1,8 @@
 # Red run — message-format-leaf (B-057)
 
-Base: `main` at `c04132d` (0.11.0 release, 2027-01-02), before any production
-code move. No `src/**` file, fixture or pin was changed in this Red step.
+Base: `main` at `c04132d`, after the 0.11.0 release commit `37209ce`
+(2027-01-02), before any production code move. No `src/**` file, fixture or
+pin was changed in this Red step.
 
 ## Task 2.1 — pre-change parity and scanner baseline
 

@@ -208,8 +208,9 @@ describe('build parity fixture', () => {
     expect(fixture.publicDeclarationHashes).toEqual(EXPECTED_PUBLIC_HASHES);
     expect(Object.keys(fixture.bundles).sort()).toEqual(EXPECTED_JS_BUNDLES);
     // 0.11.0 re-baselines (PDF custom paper, literal footer text, OS sandbox,
-    // tagged PDF, shared email heading wrap): each bundle baseline is the
-    // measured size and its ceiling is the +2% rule.
+    // tagged PDF, shared email heading wrap) plus the 0.11.1 message-format-leaf
+    // +77 B server-bundle re-baseline: each bundle baseline is the measured
+    // size and its ceiling is the +2% rule.
     const expectedPreChangeBytes: Record<string, number> = {
       'dist/cli.js': 517384,
       'dist/index.js': 441316,
@@ -241,7 +242,7 @@ describe('build parity fixture', () => {
 });
 
 describe('built dist parity', () => {
-  it('emits the exact 81-file dist set with no chunks', (context) => {
+  it('emits the exact 91-file dist set with no chunks', (context) => {
     if (skipWithoutDist(context)) return;
     const files = listFiles(distDir, 'dist');
 

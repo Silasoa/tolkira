@@ -110,7 +110,7 @@ Recorded before touching `test/fixtures/build/parity.json`:
 
 ## Task 4.4 — pre-review byte/coverage/browser gate
 
-- `npm run hygiene` green: `hygiene: ok`, ratchet ok (411 files checked, 14
+- `npm run hygiene` green: `hygiene: ok`, ratchet ok (412 files checked, 14
   allowlisted, 60 over soft).
 - `npm run assets` green and byte-identical (only expected tracked files
   changed; headroom 13 B allocated to client budget: 17,487 / 17,500 B).
@@ -139,6 +139,34 @@ above), `npm run test:e2e` green (940 passed, 65 skipped), `npm run
 package:check` green (107 tarball entries). `test/report/display-uri-hardening-s9.test.ts`
 remains exactly 2,069 lines. No new dependency, no new suppression, public
 declaration hashes and report SHA unchanged.
+
+## Fixer pass — review minors (B-057)
+
+Applied the blind-review minor notes without production logic or Red-test
+assertion changes:
+
+- `gate-evidence.md`: ratchet count corrected 411 → 412 files (measured).
+- `test/tooling/build-parity.test.ts`: baseline comment names the
+  message-format-leaf +77 B re-baseline; dist-set test title 81 → 91 files.
+- `docs/BACKLOG.md`: B-102/B-103 `src/render/i18n.ts` anchors updated to
+  `:24-38` and `:37`; all other anchors re-checked and unchanged.
+- `red-run.md`: base `c04132d` described as after the 0.11.0 release commit
+  `37209ce`.
+- `docs/I18N.md`: shipped-message parity limits named (invalid plural
+  parameters keep the server-throw/browser-fallback policy split; the browser
+  adapter only renders canonical plural spacing).
+- `test/i18n/message-format.test.ts`: dynamic parity block documents the
+  deliberate invalid-plural and non-canonical-spacing exclusions.
+- `test/render/render-modules.test.ts`: test renamed to "keeps the generated
+  catalog a leaf and i18n on its leaves".
+
+Final gate after the fixer pass (foreground): `npm run hygiene` green
+(`hygiene: ok`, ratchet 412 files, 14 allowlisted, 60 over soft); `npm run
+check` green (248 files, 4,870 passed, 64 skipped; coverage totals unchanged:
+statements 96.68%, branches 92.92%, functions 97.42%, lines 97.61%); `npm run
+test:e2e` green (1,005 tests, 940 passed, 65 skipped); `npm run package:check`
+green (publint `All good!`, attw green, 107 tarball entries). No source or
+production-file changes in this pass.
 
 ## Task 5.3 — handover notes
 

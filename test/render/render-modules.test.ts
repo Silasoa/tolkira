@@ -99,7 +99,7 @@ describe('render modules', () => {
     expect(source('report').split('\n').length).toBeLessThan(801);
   });
 
-  it('keeps the generated catalog a leaf and i18n on it', () => {
+  it('keeps the generated catalog a leaf and i18n on its leaves', () => {
     const catalog = readFileSync(
       fileURLToPath(new URL('../../src/i18n/catalogs.ts', import.meta.url)),
       'utf8',
